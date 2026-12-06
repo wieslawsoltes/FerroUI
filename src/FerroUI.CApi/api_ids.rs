@@ -5,7 +5,7 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = 5491360316548522365;
+pub(crate) const API_FINGERPRINT: i64 = 5586566678970675260;
 
 /// The classes, by type ID.
 pub(crate) static TYPE_NAMES: [&str; 532] = [
@@ -593,7 +593,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "AutomationProperties.AutomationId",
     "AutomationProperties.ClassNameOverride",
     "AutomationProperties.ControlTypeOverride",
-    "AutomationProperties.FullDescription",
     "AutomationProperties.HeadingLevel",
     "AutomationProperties.HelpText",
     "AutomationProperties.IsColumnHeader",
@@ -607,7 +606,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "AutomationProperties.LabeledBy",
     "AutomationProperties.LandmarkType",
     "AutomationProperties.LiveSetting",
-    "AutomationProperties.LocalizedLandmarkType",
     "AutomationProperties.Name",
     "AutomationProperties.PositionInSet",
     "AutomationProperties.SizeOfSet",
@@ -646,6 +644,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "CacheLength",
     "CacheMode",
     "CacheSize",
+    "CalendarIdentifier",
     "CanChangeViews",
     "CanCopy",
     "CanCut",
@@ -979,6 +978,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "IsFocused",
     "IsGestureEnabled",
     "IsGroup",
+    "IsGroupLabelVisible",
     "IsHeaderItemsCarouselEnabled",
     "IsHitTestVisible",
     "IsIconVisible",
@@ -1000,6 +1000,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "IsNavigationStackEnabled",
     "IsNextButtonVisible",
     "IsOpen",
+    "IsOutOfScopeEnabled",
     "IsOverflowButtonVisible",
     "IsPaneOpen",
     "IsPaneToggleButtonVisible",
@@ -1410,7 +1411,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "Springiness",
     "StartAngle",
     "StartPoint",
-    "State",
     "StaysOpenOnClick",
     "StepFrequency",
     "Storyboard.TargetName",
@@ -1670,7 +1670,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
 ];
 
 /// The routed events, by event ID.
-pub(crate) static EVENT_NAMES: [&str; 99] = [
+pub(crate) static EVENT_NAMES: [&str; 98] = [
     "AccessKey",
     "AccessKeyPressed",
     "BackRequested",
@@ -1738,7 +1738,6 @@ pub(crate) static EVENT_NAMES: [&str; 99] = [
     "RefreshCompleted",
     "RefreshRequested",
     "RefreshStarted",
-    "RefreshStateChanged",
     "RequestBringIntoView",
     "RightTapped",
     "ScrollChanged",

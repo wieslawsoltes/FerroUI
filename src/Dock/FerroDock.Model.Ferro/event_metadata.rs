@@ -12,7 +12,7 @@ use ferrodock_model::{
             DockableRemovedEventArgs, DockableRestoredEventArgs, DockableSwappedEventArgs,
             DockableUndockedEventArgs, DockableUnpinnedEventArgs, FocusedDockableChangedEventArgs,
             GlobalDockTrackingChangedEventArgs, WindowActivatedEventArgs, WindowAddedEventArgs,
-            WindowClosedEventArgs, WindowClosingEventArgs, WindowDeactivatedEventArgs,
+            WindowClosedEventArgs, DockWindowClosingEventArgs, WindowDeactivatedEventArgs,
             WindowMoveDragBeginEventArgs, WindowMoveDragEndEventArgs, WindowMoveDragEventArgs,
             WindowOpenedEventArgs, WindowRemovedEventArgs,
         },
@@ -171,12 +171,12 @@ pub trait WindowClosedEventArgsMetadata {}
 ferroui_base::ferro_markup_type!(class dyn WindowClosedEventArgsMetadata as "WindowClosedEventArgs" {namespace:"FerroDock.Model.Core.Events",this:WindowClosedEventArgs,handles:[WindowClosedEventArgs,Option<WindowClosedEventArgs>],constructors:[(Option<Rc<dyn IDockWindow>>) => WindowClosedEventArgs::new],properties:[
 Window:Option<Rc<dyn IDockWindow>>{get:|this:&WindowClosedEventArgs|this.window()},
  ]});
-/// Descriptor of the original WindowClosingEventArgs class.
+/// Descriptor of the original DockWindowClosingEventArgs class.
 #[doc(hidden)]
-pub trait WindowClosingEventArgsMetadata {}
-ferroui_base::ferro_markup_type!(class dyn WindowClosingEventArgsMetadata as "WindowClosingEventArgs" {namespace:"FerroDock.Model.Core.Events",this:WindowClosingEventArgs,handles:[WindowClosingEventArgs,Option<WindowClosingEventArgs>],constructors:[(Option<Rc<dyn IDockWindow>>) => WindowClosingEventArgs::new],properties:[
-Window:Option<Rc<dyn IDockWindow>>{get:|this:&WindowClosingEventArgs|this.window()},
-Cancel:bool{get:|this:&WindowClosingEventArgs|this.cancel(),set:|this:&WindowClosingEventArgs,value:bool|this.set_cancel(value)},
+pub trait DockWindowClosingEventArgsMetadata {}
+ferroui_base::ferro_markup_type!(class dyn DockWindowClosingEventArgsMetadata as "DockWindowClosingEventArgs" {namespace:"FerroDock.Model.Core.Events",this:DockWindowClosingEventArgs,handles:[DockWindowClosingEventArgs,Option<DockWindowClosingEventArgs>],constructors:[(Option<Rc<dyn IDockWindow>>) => DockWindowClosingEventArgs::new],properties:[
+Window:Option<Rc<dyn IDockWindow>>{get:|this:&DockWindowClosingEventArgs|this.window()},
+Cancel:bool{get:|this:&DockWindowClosingEventArgs|this.cancel(),set:|this:&DockWindowClosingEventArgs,value:bool|this.set_cancel(value)},
  ]});
 /// Descriptor of the original WindowDeactivatedEventArgs class.
 #[doc(hidden)]
@@ -336,10 +336,10 @@ pub(crate) fn register() {
     ValueTypes::register_reference_identity::<WindowClosedEventArgs>(
         WindowClosedEventArgs::reference_identity,
     );
-    MarkupType::register_table(&[<dyn WindowClosingEventArgsMetadata as MarkupTyped>::MARKUP]);
-    ValueTypes::register_nullable::<WindowClosingEventArgs>();
-    ValueTypes::register_reference_identity::<WindowClosingEventArgs>(
-        WindowClosingEventArgs::reference_identity,
+    MarkupType::register_table(&[<dyn DockWindowClosingEventArgsMetadata as MarkupTyped>::MARKUP]);
+    ValueTypes::register_nullable::<DockWindowClosingEventArgs>();
+    ValueTypes::register_reference_identity::<DockWindowClosingEventArgs>(
+        DockWindowClosingEventArgs::reference_identity,
     );
     MarkupType::register_table(&[<dyn WindowDeactivatedEventArgsMetadata as MarkupTyped>::MARKUP]);
     ValueTypes::register_nullable::<WindowDeactivatedEventArgs>();
@@ -399,7 +399,7 @@ pub(crate) fn register() {
     (||std::any::TypeId::of::<WindowActivatedEventArgs>(),"::ferrodock_model::core::events::WindowActivatedEventArgs"),
     (||std::any::TypeId::of::<WindowAddedEventArgs>(),"::ferrodock_model::core::events::WindowAddedEventArgs"),
     (||std::any::TypeId::of::<WindowClosedEventArgs>(),"::ferrodock_model::core::events::WindowClosedEventArgs"),
-    (||std::any::TypeId::of::<WindowClosingEventArgs>(),"::ferrodock_model::core::events::WindowClosingEventArgs"),
+    (||std::any::TypeId::of::<DockWindowClosingEventArgs>(),"::ferrodock_model::core::events::DockWindowClosingEventArgs"),
     (||std::any::TypeId::of::<WindowDeactivatedEventArgs>(),"::ferrodock_model::core::events::WindowDeactivatedEventArgs"),
     (||std::any::TypeId::of::<WindowMoveDragBeginEventArgs>(),"::ferrodock_model::core::events::WindowMoveDragBeginEventArgs"),
     (||std::any::TypeId::of::<WindowMoveDragEndEventArgs>(),"::ferrodock_model::core::events::WindowMoveDragEndEventArgs"),
@@ -409,4 +409,4 @@ pub(crate) fn register() {
     (||std::any::TypeId::of::<GlobalDockTrackingState>(),"::ferrodock_model::core::GlobalDockTrackingState"),
     ]);}
 }
-ferroui_base::ferro_rust_paths! {classes:[],types:[],contracts:[crate::event_metadata::ActiveDockableChangedEventArgsMetadata,crate::event_metadata::DockableActivatedEventArgsMetadata,crate::event_metadata::DockableAddedEventArgsMetadata,crate::event_metadata::DockableClosedEventArgsMetadata,crate::event_metadata::DockableClosingEventArgsMetadata,crate::event_metadata::DockableDeactivatedEventArgsMetadata,crate::event_metadata::DockableDockedEventArgsMetadata,crate::event_metadata::DockableHiddenEventArgsMetadata,crate::event_metadata::DockableInitEventArgsMetadata,crate::event_metadata::DockableMovedEventArgsMetadata,crate::event_metadata::DockableOwnerChangingEventArgsMetadata,crate::event_metadata::DockablePinnedEventArgsMetadata,crate::event_metadata::DockableRemovedEventArgsMetadata,crate::event_metadata::DockableRestoredEventArgsMetadata,crate::event_metadata::DockableSwappedEventArgsMetadata,crate::event_metadata::DockableUndockedEventArgsMetadata,crate::event_metadata::DockableUnpinnedEventArgsMetadata,crate::event_metadata::FocusedDockableChangedEventArgsMetadata,crate::event_metadata::GlobalDockTrackingChangedEventArgsMetadata,crate::event_metadata::WindowActivatedEventArgsMetadata,crate::event_metadata::WindowAddedEventArgsMetadata,crate::event_metadata::WindowClosedEventArgsMetadata,crate::event_metadata::WindowClosingEventArgsMetadata,crate::event_metadata::WindowDeactivatedEventArgsMetadata,crate::event_metadata::WindowMoveDragBeginEventArgsMetadata,crate::event_metadata::WindowMoveDragEndEventArgsMetadata,crate::event_metadata::WindowMoveDragEventArgsMetadata,crate::event_metadata::WindowOpenedEventArgsMetadata,crate::event_metadata::WindowRemovedEventArgsMetadata,crate::event_metadata::GlobalDockTrackingStateMetadata],generics:[],generic_contracts:[]}
+ferroui_base::ferro_rust_paths! {classes:[],types:[],contracts:[crate::event_metadata::ActiveDockableChangedEventArgsMetadata,crate::event_metadata::DockableActivatedEventArgsMetadata,crate::event_metadata::DockableAddedEventArgsMetadata,crate::event_metadata::DockableClosedEventArgsMetadata,crate::event_metadata::DockableClosingEventArgsMetadata,crate::event_metadata::DockableDeactivatedEventArgsMetadata,crate::event_metadata::DockableDockedEventArgsMetadata,crate::event_metadata::DockableHiddenEventArgsMetadata,crate::event_metadata::DockableInitEventArgsMetadata,crate::event_metadata::DockableMovedEventArgsMetadata,crate::event_metadata::DockableOwnerChangingEventArgsMetadata,crate::event_metadata::DockablePinnedEventArgsMetadata,crate::event_metadata::DockableRemovedEventArgsMetadata,crate::event_metadata::DockableRestoredEventArgsMetadata,crate::event_metadata::DockableSwappedEventArgsMetadata,crate::event_metadata::DockableUndockedEventArgsMetadata,crate::event_metadata::DockableUnpinnedEventArgsMetadata,crate::event_metadata::FocusedDockableChangedEventArgsMetadata,crate::event_metadata::GlobalDockTrackingChangedEventArgsMetadata,crate::event_metadata::WindowActivatedEventArgsMetadata,crate::event_metadata::WindowAddedEventArgsMetadata,crate::event_metadata::WindowClosedEventArgsMetadata,crate::event_metadata::DockWindowClosingEventArgsMetadata,crate::event_metadata::WindowDeactivatedEventArgsMetadata,crate::event_metadata::WindowMoveDragBeginEventArgsMetadata,crate::event_metadata::WindowMoveDragEndEventArgsMetadata,crate::event_metadata::WindowMoveDragEventArgsMetadata,crate::event_metadata::WindowOpenedEventArgsMetadata,crate::event_metadata::WindowRemovedEventArgsMetadata,crate::event_metadata::GlobalDockTrackingStateMetadata],generics:[],generic_contracts:[]}

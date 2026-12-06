@@ -2,7 +2,7 @@
  "format": 1,
  "generated_by": "scripts/generate_api_model.py",
  "abi_version": 1,
- "fingerprint": 5491360316548522365,
+ "fingerprint": 5586566678970675260,
  "naming": "Names are the names of the framework; `words` are their words in lower case, for each backend to apply the casing of its language.",
  "abi": {
   "functions": [
@@ -3708,14 +3708,18 @@
    "children": "none",
    "properties": [
     "AllowTapRangeSelection",
+    "CalendarIdentifier",
     "DisplayDate",
     "DisplayDateEnd",
     "DisplayDateStart",
     "DisplayMode",
     "FirstDayOfWeek",
     "HeaderBackground",
+    "IsGroupLabelVisible",
+    "IsOutOfScopeEnabled",
     "IsTodayHighlighted",
     "IsWeekNumberVisible",
+    "Language",
     "SelectedDate",
     "SelectionMode",
     "WeekNumberRule"
@@ -9731,7 +9735,7 @@
     "Value"
    ],
    "events": [],
-   "doc": "A ring that shows that something is in progress (WinUI's `ProgressRing`): a spinning arc while [`is_indeterminate`](Self::is_indeterminate) (the default), the part of a ring of the [`value`](Self::value) between [`minimum`](Self::minimum) and [`maximum`](Self::maximum) otherwise, and nothing while not [`is_active`](Self::is_active). As in WinUI, `Value`, `Minimum` and `Maximum` are properties of the ring (not of `RangeBase`), coerced as `ProgressRing.cpp` coerces them: the bound set last wins, and a value outside the range is moved into it. The control sets the states of WinUI as pseudo-classes, which the control theme of the WinUI theme (`src/FerroUI.Themes.WinUI/Controls/ProgressRing.xaml`) styles: `:active` (Active), `:determinate-active` (DeterminateActive) and `:inactive` (Inactive). WinUI draws the ring with an `AnimatedVisualPlayer` and the Lottie compositions of its animated visuals, which the code plays. FerroUI has no player: the template draws the ring with `Arc` shapes, and the control moves the arc of the template part `PART_Indicator` as the code of WinUI plays the compositions: the indeterminate composition loops over two seconds (the arc grows to half the ring and shrinks while it turns 900 degrees), and a determinate change plays the determinate composition from the old to the new value (two seconds for the whole ring), a decrease at once. The clock is the ring's `Clock`, or the global clock; the motion stops while the ring is inactive, hidden or out of the visual tree. `DeterminateSource` and `IndeterminateSource` (preview members of WinUI) are not ported. The Fluent and Simple themes have no template for it (docs/porting/winui-controls.md, section 5.1)."
+   "doc": "A ring that shows that something is in progress (WinUI's `ProgressRing`): a spinning arc while [`is_indeterminate`](Self::is_indeterminate) (the default), the part of a ring of the [`value`](Self::value) between [`minimum`](Self::minimum) and [`maximum`](Self::maximum) otherwise, and nothing while not [`is_active`](Self::is_active). As in WinUI, `Value`, `Minimum` and `Maximum` are properties of the ring (not of `RangeBase`), coerced as `ProgressRing.cpp` coerces them: the bound set last wins, and a value outside the range is moved into it. The control sets the states of WinUI as pseudo-classes, which the control theme of the WinUI theme (`src/FerroUI.Themes.WinUI/Controls/ProgressRing.xaml`) styles: `:active` (Active), `:determinate-active` (DeterminateActive) and `:inactive` (Inactive). WinUI draws the ring with an `AnimatedVisualPlayer` and the Lottie compositions of its animated visuals, which the code plays. An application that links the animated-visual runtime (`ferroui-animated-visuals`, whose `register_types` installs it as the [`IProgressRingVisualHost`]) gets that: the ring shows the composition trees of WinUI's `ProgressRingIndeterminate` and `ProgressRingDeterminate`, coloured with its foreground and background, and the compositor plays them. Without it (an application that does not link the runtime does not grow), the template draws the ring with `Arc` shapes, and the control moves the arc of the template part `PART_Indicator` as the code of WinUI plays the compositions: the indeterminate composition loops over two seconds (the arc grows to half the ring and shrinks while it turns 900 degrees), and a determinate change plays the determinate composition from the old to the new value (two seconds for the whole ring), a decrease at once. The clock is the ring's `Clock`, or the global clock; the motion stops while the ring is inactive, hidden or out of the visual tree. `DeterminateSource` and `IndeterminateSource` (preview members of WinUI) are not ported. The Fluent and Simple themes have no template for it (docs/porting/winui-controls.md, section 5.1)."
   },
   {
    "id": 319,
@@ -10251,12 +10255,10 @@
    "children": "content",
    "properties": [
     "Orientation",
-    "RefreshVisualizerState",
-    "State"
+    "RefreshVisualizerState"
    ],
    "events": [
-    "RefreshRequested",
-    "RefreshStateChanged"
+    "RefreshRequested"
    ],
    "doc": "Shows the progress of a pull-to-refresh interaction and of the refresh it starts."
   },
@@ -15724,30 +15726,6 @@
   },
   {
    "id": 49,
-   "name": "AutomationProperties.FullDescription",
-   "words": [
-    "automation",
-    "properties",
-    "full",
-    "description"
-   ],
-   "declarations": [
-    {
-     "owner": "AutomationProperties",
-     "kind": "attached",
-     "value": {
-      "rust": "Option<String>",
-      "nullable": true,
-      "kind": "string"
-     },
-     "default": "None",
-     "read_only": false,
-     "doc": "Defines the AutomationProperties.FullDescription attached property: an extended description of the element, which a screen reader reads after its name and help text. This property affects the default value for `AutomationPeer::get_full_description`."
-    }
-   ]
-  },
-  {
-   "id": 50,
    "name": "AutomationProperties.HeadingLevel",
    "words": [
     "automation",
@@ -15771,7 +15749,7 @@
    ]
   },
   {
-   "id": 51,
+   "id": 50,
    "name": "AutomationProperties.HelpText",
    "words": [
     "automation",
@@ -15795,7 +15773,7 @@
    ]
   },
   {
-   "id": 52,
+   "id": 51,
    "name": "AutomationProperties.IsColumnHeader",
    "words": [
     "automation",
@@ -15820,7 +15798,7 @@
    ]
   },
   {
-   "id": 53,
+   "id": 52,
    "name": "AutomationProperties.IsControlElementOverride",
    "words": [
     "automation",
@@ -15846,7 +15824,7 @@
    ]
   },
   {
-   "id": 54,
+   "id": 53,
    "name": "AutomationProperties.IsDialog",
    "words": [
     "automation",
@@ -15870,7 +15848,7 @@
    ]
   },
   {
-   "id": 55,
+   "id": 54,
    "name": "AutomationProperties.IsOffscreenBehavior",
    "words": [
     "automation",
@@ -15896,7 +15874,7 @@
    ]
   },
   {
-   "id": 56,
+   "id": 55,
    "name": "AutomationProperties.IsRequiredForForm",
    "words": [
     "automation",
@@ -15922,7 +15900,7 @@
    ]
   },
   {
-   "id": 57,
+   "id": 56,
    "name": "AutomationProperties.IsRowHeader",
    "words": [
     "automation",
@@ -15947,7 +15925,7 @@
    ]
   },
   {
-   "id": 58,
+   "id": 57,
    "name": "AutomationProperties.ItemStatus",
    "words": [
     "automation",
@@ -15971,7 +15949,7 @@
    ]
   },
   {
-   "id": 59,
+   "id": 58,
    "name": "AutomationProperties.ItemType",
    "words": [
     "automation",
@@ -15995,7 +15973,7 @@
    ]
   },
   {
-   "id": 60,
+   "id": 59,
    "name": "AutomationProperties.LabeledBy",
    "words": [
     "automation",
@@ -16020,7 +15998,7 @@
    ]
   },
   {
-   "id": 61,
+   "id": 60,
    "name": "AutomationProperties.LandmarkType",
    "words": [
     "automation",
@@ -16045,7 +16023,7 @@
    ]
   },
   {
-   "id": 62,
+   "id": 61,
    "name": "AutomationProperties.LiveSetting",
    "words": [
     "automation",
@@ -16070,32 +16048,7 @@
    ]
   },
   {
-   "id": 63,
-   "name": "AutomationProperties.LocalizedLandmarkType",
-   "words": [
-    "automation",
-    "properties",
-    "localized",
-    "landmark",
-    "type"
-   ],
-   "declarations": [
-    {
-     "owner": "AutomationProperties",
-     "kind": "attached",
-     "value": {
-      "rust": "Option<String>",
-      "nullable": true,
-      "kind": "string"
-     },
-     "default": "None",
-     "read_only": false,
-     "doc": "Defines the AutomationProperties.LocalizedLandmarkType attached property: the name of the landmark the element is, for a `Custom` landmark or to rename a standard one. This property affects the default value for `AutomationPeer::get_localized_landmark_type`."
-    }
-   ]
-  },
-  {
-   "id": 64,
+   "id": 62,
    "name": "AutomationProperties.Name",
    "words": [
     "automation",
@@ -16118,7 +16071,7 @@
    ]
   },
   {
-   "id": 65,
+   "id": 63,
    "name": "AutomationProperties.PositionInSet",
    "words": [
     "automation",
@@ -16143,7 +16096,7 @@
    ]
   },
   {
-   "id": 66,
+   "id": 64,
    "name": "AutomationProperties.SizeOfSet",
    "words": [
     "automation",
@@ -16168,7 +16121,7 @@
    ]
   },
   {
-   "id": 67,
+   "id": 65,
    "name": "BackButtonVisibility",
    "words": [
     "back",
@@ -16191,7 +16144,7 @@
    ]
   },
   {
-   "id": 68,
+   "id": 66,
    "name": "BackStackDepth",
    "words": [
     "back",
@@ -16214,7 +16167,7 @@
    ]
   },
   {
-   "id": 69,
+   "id": 67,
    "name": "BackdropBrush",
    "words": [
     "backdrop",
@@ -16236,7 +16189,7 @@
    ]
   },
   {
-   "id": 70,
+   "id": 68,
    "name": "Background",
    "words": [
     "background"
@@ -16377,7 +16330,7 @@
    ]
   },
   {
-   "id": 71,
+   "id": 69,
    "name": "BackgroundSizing",
    "words": [
     "background",
@@ -16426,7 +16379,7 @@
    ]
   },
   {
-   "id": 72,
+   "id": 70,
    "name": "BackgroundSource",
    "words": [
     "background",
@@ -16462,7 +16415,7 @@
    ]
   },
   {
-   "id": 73,
+   "id": 71,
    "name": "BadgeGlyph",
    "words": [
     "badge",
@@ -16484,7 +16437,7 @@
    ]
   },
   {
-   "id": 74,
+   "id": 72,
    "name": "BadgeImageSource",
    "words": [
     "badge",
@@ -16507,7 +16460,7 @@
    ]
   },
   {
-   "id": 75,
+   "id": 73,
    "name": "BadgeNumber",
    "words": [
     "badge",
@@ -16529,7 +16482,7 @@
    ]
   },
   {
-   "id": 76,
+   "id": 74,
    "name": "BadgeText",
    "words": [
     "badge",
@@ -16551,7 +16504,7 @@
    ]
   },
   {
-   "id": 77,
+   "id": 75,
    "name": "BarHeight",
    "words": [
     "bar",
@@ -16573,7 +16526,7 @@
    ]
   },
   {
-   "id": 78,
+   "id": 76,
    "name": "BaselineAlignment",
    "words": [
     "baseline",
@@ -16596,7 +16549,7 @@
    ]
   },
   {
-   "id": 79,
+   "id": 77,
    "name": "BaselineOffset",
    "words": [
     "baseline",
@@ -16618,7 +16571,7 @@
    ]
   },
   {
-   "id": 80,
+   "id": 78,
    "name": "BeginTime",
    "words": [
     "begin",
@@ -16640,7 +16593,7 @@
    ]
   },
   {
-   "id": 81,
+   "id": 79,
    "name": "Behavior",
    "words": [
     "behavior"
@@ -16662,7 +16615,7 @@
    ]
   },
   {
-   "id": 82,
+   "id": 80,
    "name": "BehaviorOnInvoked",
    "words": [
     "behavior",
@@ -16686,7 +16639,7 @@
    ]
   },
   {
-   "id": 83,
+   "id": 81,
    "name": "Binding",
    "words": [
     "binding"
@@ -16707,7 +16660,7 @@
    ]
   },
   {
-   "id": 84,
+   "id": 82,
    "name": "BlendMode",
    "words": [
     "blend",
@@ -16730,7 +16683,7 @@
    ]
   },
   {
-   "id": 85,
+   "id": 83,
    "name": "BlurRadius",
    "words": [
     "blur",
@@ -16752,7 +16705,7 @@
    ]
   },
   {
-   "id": 86,
+   "id": 84,
    "name": "BoldState",
    "words": [
     "bold",
@@ -16774,7 +16727,7 @@
    ]
   },
   {
-   "id": 87,
+   "id": 85,
    "name": "BorderBrush",
    "words": [
     "border",
@@ -16820,7 +16773,7 @@
    ]
   },
   {
-   "id": 88,
+   "id": 86,
    "name": "BorderThickness",
    "words": [
     "border",
@@ -16866,7 +16819,7 @@
    ]
   },
   {
-   "id": 89,
+   "id": 87,
    "name": "BottomCommandBar",
    "words": [
     "bottom",
@@ -16889,7 +16842,7 @@
    ]
   },
   {
-   "id": 90,
+   "id": 88,
    "name": "BottomItems",
    "words": [
     "bottom",
@@ -16912,7 +16865,7 @@
    ]
   },
   {
-   "id": 91,
+   "id": 89,
    "name": "Bounces",
    "words": [
     "bounces"
@@ -16933,7 +16886,7 @@
    ]
   },
   {
-   "id": 92,
+   "id": 90,
    "name": "Bounciness",
    "words": [
     "bounciness"
@@ -16954,7 +16907,7 @@
    ]
   },
   {
-   "id": 93,
+   "id": 91,
    "name": "Bounds",
    "words": [
     "bounds"
@@ -16975,7 +16928,7 @@
    ]
   },
   {
-   "id": 94,
+   "id": 92,
    "name": "BoxShadow",
    "words": [
     "box",
@@ -17009,7 +16962,7 @@
    ]
   },
   {
-   "id": 95,
+   "id": 93,
    "name": "Brush",
    "words": [
     "brush"
@@ -17042,7 +16995,7 @@
    ]
   },
   {
-   "id": 96,
+   "id": 94,
    "name": "ButtonPanelAlwaysShowFirstLastPageIndex",
    "words": [
     "button",
@@ -17070,7 +17023,7 @@
    ]
   },
   {
-   "id": 97,
+   "id": 95,
    "name": "ButtonSpinnerLocation",
    "words": [
     "button",
@@ -17107,7 +17060,7 @@
    ]
   },
   {
-   "id": 98,
+   "id": 96,
    "name": "By",
    "words": [
     "by"
@@ -17152,7 +17105,7 @@
    ]
   },
   {
-   "id": 99,
+   "id": 97,
    "name": "CacheLength",
    "words": [
     "cache",
@@ -17174,7 +17127,7 @@
    ]
   },
   {
-   "id": 100,
+   "id": 98,
    "name": "CacheMode",
    "words": [
     "cache",
@@ -17197,7 +17150,7 @@
    ]
   },
   {
-   "id": 101,
+   "id": 99,
    "name": "CacheSize",
    "words": [
     "cache",
@@ -17219,7 +17172,29 @@
    ]
   },
   {
-   "id": 102,
+   "id": 100,
+   "name": "CalendarIdentifier",
+   "words": [
+    "calendar",
+    "identifier"
+   ],
+   "declarations": [
+    {
+     "owner": "Calendar",
+     "kind": "styled",
+     "value": {
+      "rust": "String",
+      "nullable": false,
+      "kind": "string"
+     },
+     "default": "String::from(CalendarIdentifiers::GREGORIAN)",
+     "read_only": false,
+     "doc": "Defines the `CalendarIdentifier` property: the calendar system of the views, one of [`CalendarIdentifiers`] (WinUI's `CalendarView.CalendarIdentifier`)."
+    }
+   ]
+  },
+  {
+   "id": 101,
    "name": "CanChangeViews",
    "words": [
     "can",
@@ -17242,7 +17217,7 @@
    ]
   },
   {
-   "id": 103,
+   "id": 102,
    "name": "CanCopy",
    "words": [
     "can",
@@ -17288,7 +17263,7 @@
    ]
   },
   {
-   "id": 104,
+   "id": 103,
    "name": "CanCut",
    "words": [
     "can",
@@ -17322,7 +17297,7 @@
    ]
   },
   {
-   "id": 105,
+   "id": 104,
    "name": "CanDragItems",
    "words": [
     "can",
@@ -17345,7 +17320,7 @@
    ]
   },
   {
-   "id": 106,
+   "id": 105,
    "name": "CanDragTabs",
    "words": [
     "can",
@@ -17368,7 +17343,7 @@
    ]
   },
   {
-   "id": 107,
+   "id": 106,
    "name": "CanFormat",
    "words": [
     "can",
@@ -17390,7 +17365,7 @@
    ]
   },
   {
-   "id": 108,
+   "id": 107,
    "name": "CanGoBack",
    "words": [
     "can",
@@ -17425,7 +17400,7 @@
    ]
   },
   {
-   "id": 109,
+   "id": 108,
    "name": "CanGoForward",
    "words": [
     "can",
@@ -17448,7 +17423,7 @@
    ]
   },
   {
-   "id": 110,
+   "id": 109,
    "name": "CanHorizontallyScroll",
    "words": [
     "can",
@@ -17483,7 +17458,7 @@
    ]
   },
   {
-   "id": 111,
+   "id": 110,
    "name": "CanHorizontallySwipe",
    "words": [
     "can",
@@ -17506,7 +17481,7 @@
    ]
   },
   {
-   "id": 112,
+   "id": 111,
    "name": "CanMaximize",
    "words": [
     "can",
@@ -17528,7 +17503,7 @@
    ]
   },
   {
-   "id": 113,
+   "id": 112,
    "name": "CanMinimize",
    "words": [
     "can",
@@ -17550,7 +17525,7 @@
    ]
   },
   {
-   "id": 114,
+   "id": 113,
    "name": "CanPaste",
    "words": [
     "can",
@@ -17584,7 +17559,7 @@
    ]
   },
   {
-   "id": 115,
+   "id": 114,
    "name": "CanRedo",
    "words": [
     "can",
@@ -17618,7 +17593,7 @@
    ]
   },
   {
-   "id": 116,
+   "id": 115,
    "name": "CanReorderItems",
    "words": [
     "can",
@@ -17641,7 +17616,7 @@
    ]
   },
   {
-   "id": 117,
+   "id": 116,
    "name": "CanReorderTabs",
    "words": [
     "can",
@@ -17664,7 +17639,7 @@
    ]
   },
   {
-   "id": 118,
+   "id": 117,
    "name": "CanResize",
    "words": [
     "can",
@@ -17686,7 +17661,7 @@
    ]
   },
   {
-   "id": 119,
+   "id": 118,
    "name": "CanTearOutTabs",
    "words": [
     "can",
@@ -17710,7 +17685,7 @@
    ]
   },
   {
-   "id": 120,
+   "id": 119,
    "name": "CanUndo",
    "words": [
     "can",
@@ -17744,7 +17719,7 @@
    ]
   },
   {
-   "id": 121,
+   "id": 120,
    "name": "CanUserEffectivelyResize",
    "words": [
     "can",
@@ -17768,7 +17743,7 @@
    ]
   },
   {
-   "id": 122,
+   "id": 121,
    "name": "CanUserResize",
    "words": [
     "can",
@@ -17791,7 +17766,7 @@
    ]
   },
   {
-   "id": 123,
+   "id": 122,
    "name": "CanUserResizeColumns",
    "words": [
     "can",
@@ -17815,7 +17790,7 @@
    ]
   },
   {
-   "id": 124,
+   "id": 123,
    "name": "CanVerticallyScroll",
    "words": [
     "can",
@@ -17850,7 +17825,7 @@
    ]
   },
   {
-   "id": 125,
+   "id": 124,
    "name": "CanVerticallySwipe",
    "words": [
     "can",
@@ -17873,7 +17848,7 @@
    ]
   },
   {
-   "id": 126,
+   "id": 125,
    "name": "Canvas.Bottom",
    "words": [
     "canvas",
@@ -17895,7 +17870,7 @@
    ]
   },
   {
-   "id": 127,
+   "id": 126,
    "name": "Canvas.Left",
    "words": [
     "canvas",
@@ -17917,7 +17892,7 @@
    ]
   },
   {
-   "id": 128,
+   "id": 127,
    "name": "Canvas.Right",
    "words": [
     "canvas",
@@ -17939,7 +17914,7 @@
    ]
   },
   {
-   "id": 129,
+   "id": 128,
    "name": "Canvas.Top",
    "words": [
     "canvas",
@@ -17961,7 +17936,7 @@
    ]
   },
   {
-   "id": 130,
+   "id": 129,
    "name": "Caption",
    "words": [
     "caption"
@@ -17982,7 +17957,7 @@
    ]
   },
   {
-   "id": 131,
+   "id": 130,
    "name": "CaretBlinkInterval",
    "words": [
     "caret",
@@ -18029,7 +18004,7 @@
    ]
   },
   {
-   "id": 132,
+   "id": 131,
    "name": "CaretBrush",
    "words": [
     "caret",
@@ -18087,7 +18062,7 @@
    ]
   },
   {
-   "id": 133,
+   "id": 132,
    "name": "CaretIndex",
    "words": [
     "caret",
@@ -18133,7 +18108,7 @@
    ]
   },
   {
-   "id": 134,
+   "id": 133,
    "name": "CellTemplate",
    "words": [
     "cell",
@@ -18155,7 +18130,7 @@
    ]
   },
   {
-   "id": 135,
+   "id": 134,
    "name": "CellTheme",
    "words": [
     "cell",
@@ -18178,7 +18153,7 @@
    ]
   },
   {
-   "id": 136,
+   "id": 135,
    "name": "Center",
    "words": [
     "center"
@@ -18223,7 +18198,7 @@
    ]
   },
   {
-   "id": 137,
+   "id": 136,
    "name": "CenterX",
    "words": [
     "center",
@@ -18257,7 +18232,7 @@
    ]
   },
   {
-   "id": 138,
+   "id": 137,
    "name": "CenterY",
    "words": [
     "center",
@@ -18291,7 +18266,7 @@
    ]
   },
   {
-   "id": 139,
+   "id": 138,
    "name": "CenterZ",
    "words": [
     "center",
@@ -18313,7 +18288,7 @@
    ]
   },
   {
-   "id": 140,
+   "id": 139,
    "name": "CharacterCasing",
    "words": [
     "character",
@@ -18336,7 +18311,7 @@
    ]
   },
   {
-   "id": 141,
+   "id": 140,
    "name": "Child",
    "words": [
     "child"
@@ -18423,7 +18398,7 @@
    ]
   },
   {
-   "id": 142,
+   "id": 141,
    "name": "Children",
    "words": [
     "children"
@@ -18468,7 +18443,7 @@
    ]
   },
   {
-   "id": 143,
+   "id": 142,
    "name": "ClearSelectionOnLostFocus",
    "words": [
     "clear",
@@ -18505,7 +18480,7 @@
    ]
   },
   {
-   "id": 144,
+   "id": 143,
    "name": "ClickMode",
    "words": [
     "click",
@@ -18528,7 +18503,7 @@
    ]
   },
   {
-   "id": 145,
+   "id": 144,
    "name": "ClientSize",
    "words": [
     "client",
@@ -18550,7 +18525,7 @@
    ]
   },
   {
-   "id": 146,
+   "id": 145,
    "name": "Clip",
    "words": [
     "clip"
@@ -18572,7 +18547,7 @@
    ]
   },
   {
-   "id": 147,
+   "id": 146,
    "name": "ClipGeometry",
    "words": [
     "clip",
@@ -18595,7 +18570,7 @@
    ]
   },
   {
-   "id": 148,
+   "id": 147,
    "name": "ClipToBounds",
    "words": [
     "clip",
@@ -18618,7 +18593,7 @@
    ]
   },
   {
-   "id": 149,
+   "id": 148,
    "name": "ClipValueToMinMax",
    "words": [
     "clip",
@@ -18643,7 +18618,7 @@
    ]
   },
   {
-   "id": 150,
+   "id": 149,
    "name": "ClipboardCopyFormat",
    "words": [
     "clipboard",
@@ -18667,7 +18642,7 @@
    ]
   },
   {
-   "id": 151,
+   "id": 150,
    "name": "Clock",
    "words": [
     "clock"
@@ -18688,7 +18663,7 @@
    ]
   },
   {
-   "id": 152,
+   "id": 151,
    "name": "ClockIdentifier",
    "words": [
     "clock",
@@ -18722,7 +18697,7 @@
    ]
   },
   {
-   "id": 153,
+   "id": 152,
    "name": "CloseButtonCommand",
    "words": [
     "close",
@@ -18757,7 +18732,7 @@
    ]
   },
   {
-   "id": 154,
+   "id": 153,
    "name": "CloseButtonCommandParameter",
    "words": [
     "close",
@@ -18793,7 +18768,7 @@
    ]
   },
   {
-   "id": 155,
+   "id": 154,
    "name": "CloseButtonOverlayMode",
    "words": [
     "close",
@@ -18818,7 +18793,7 @@
    ]
   },
   {
-   "id": 156,
+   "id": 155,
    "name": "CloseButtonStyle",
    "words": [
     "close",
@@ -18842,7 +18817,7 @@
    ]
   },
   {
-   "id": 157,
+   "id": 156,
    "name": "CloseButtonText",
    "words": [
     "close",
@@ -18865,7 +18840,7 @@
    ]
   },
   {
-   "id": 158,
+   "id": 157,
    "name": "ClosedPaneHeight",
    "words": [
     "closed",
@@ -18888,7 +18863,7 @@
    ]
   },
   {
-   "id": 159,
+   "id": 158,
    "name": "ClosedPaneWidth",
    "words": [
     "closed",
@@ -18911,7 +18886,7 @@
    ]
   },
   {
-   "id": 160,
+   "id": 159,
    "name": "ClosingBehavior",
    "words": [
     "closing",
@@ -18934,7 +18909,7 @@
    ]
   },
   {
-   "id": 161,
+   "id": 160,
    "name": "Color",
    "words": [
     "color"
@@ -19003,7 +18978,7 @@
    ]
   },
   {
-   "id": 162,
+   "id": 161,
    "name": "Column",
    "words": [
     "column"
@@ -19038,7 +19013,7 @@
    ]
   },
   {
-   "id": 163,
+   "id": 162,
    "name": "ColumnSpacing",
    "words": [
     "column",
@@ -19096,7 +19071,7 @@
    ]
   },
   {
-   "id": 164,
+   "id": 163,
    "name": "Columns",
    "words": [
     "columns"
@@ -19129,7 +19104,7 @@
    ]
   },
   {
-   "id": 165,
+   "id": 164,
    "name": "Command",
    "words": [
     "command"
@@ -19222,7 +19197,7 @@
    ]
   },
   {
-   "id": 166,
+   "id": 165,
    "name": "CommandParameter",
    "words": [
     "command",
@@ -19316,7 +19291,7 @@
    ]
   },
   {
-   "id": 167,
+   "id": 166,
    "name": "CompactDrawerLength",
    "words": [
     "compact",
@@ -19339,7 +19314,7 @@
    ]
   },
   {
-   "id": 168,
+   "id": 167,
    "name": "CompactModeThresholdWidth",
    "words": [
     "compact",
@@ -19363,7 +19338,7 @@
    ]
   },
   {
-   "id": 169,
+   "id": 168,
    "name": "CompactPaneLength",
    "words": [
     "compact",
@@ -19410,7 +19385,7 @@
    ]
   },
   {
-   "id": 170,
+   "id": 169,
    "name": "ComputedHorizontalScrollBarVisibility",
    "words": [
     "computed",
@@ -19435,7 +19410,7 @@
    ]
   },
   {
-   "id": 171,
+   "id": 170,
    "name": "ComputedHorizontalScrollMode",
    "words": [
     "computed",
@@ -19473,7 +19448,7 @@
    ]
   },
   {
-   "id": 172,
+   "id": 171,
    "name": "ComputedVerticalScrollBarVisibility",
    "words": [
     "computed",
@@ -19498,7 +19473,7 @@
    ]
   },
   {
-   "id": 173,
+   "id": 172,
    "name": "ComputedVerticalScrollMode",
    "words": [
     "computed",
@@ -19536,7 +19511,7 @@
    ]
   },
   {
-   "id": 174,
+   "id": 173,
    "name": "Contact",
    "words": [
     "contact"
@@ -19558,7 +19533,7 @@
    ]
   },
   {
-   "id": 175,
+   "id": 174,
    "name": "Container.Name",
    "words": [
     "container",
@@ -19580,7 +19555,7 @@
    ]
   },
   {
-   "id": 176,
+   "id": 175,
    "name": "Container.Sizing",
    "words": [
     "container",
@@ -19603,7 +19578,7 @@
    ]
   },
   {
-   "id": 177,
+   "id": 176,
    "name": "Container2AnimationEndPosition",
    "words": [
     "container2",
@@ -19627,7 +19602,7 @@
    ]
   },
   {
-   "id": 178,
+   "id": 177,
    "name": "Container2AnimationStartPosition",
    "words": [
     "container2",
@@ -19651,7 +19626,7 @@
    ]
   },
   {
-   "id": 179,
+   "id": 178,
    "name": "Container2Width",
    "words": [
     "container2",
@@ -19673,7 +19648,7 @@
    ]
   },
   {
-   "id": 180,
+   "id": 179,
    "name": "ContainerAnimationEndPosition",
    "words": [
     "container",
@@ -19697,7 +19672,7 @@
    ]
   },
   {
-   "id": 181,
+   "id": 180,
    "name": "ContainerAnimationStartPosition",
    "words": [
     "container",
@@ -19721,7 +19696,7 @@
    ]
   },
   {
-   "id": 182,
+   "id": 181,
    "name": "ContainerWidth",
    "words": [
     "container",
@@ -19743,7 +19718,7 @@
    ]
   },
   {
-   "id": 183,
+   "id": 182,
    "name": "Content",
    "words": [
     "content"
@@ -19875,7 +19850,7 @@
    ]
   },
   {
-   "id": 184,
+   "id": 183,
    "name": "ContentOrientation",
    "words": [
     "content",
@@ -19911,7 +19886,7 @@
    ]
   },
   {
-   "id": 185,
+   "id": 184,
    "name": "ContentOverlay",
    "words": [
     "content",
@@ -19934,7 +19909,7 @@
    ]
   },
   {
-   "id": 186,
+   "id": 185,
    "name": "ContentSource",
    "words": [
     "content",
@@ -19957,7 +19932,7 @@
    ]
   },
   {
-   "id": 187,
+   "id": 186,
    "name": "ContentTemplate",
    "words": [
     "content",
@@ -20039,7 +20014,7 @@
    ]
   },
   {
-   "id": 188,
+   "id": 187,
    "name": "ContentTemplateSelector",
    "words": [
     "content",
@@ -20074,7 +20049,7 @@
    ]
   },
   {
-   "id": 189,
+   "id": 188,
    "name": "ContentTransition",
    "words": [
     "content",
@@ -20096,7 +20071,7 @@
    ]
   },
   {
-   "id": 190,
+   "id": 189,
    "name": "ContextFlyout",
    "words": [
     "context",
@@ -20119,7 +20094,7 @@
    ]
   },
   {
-   "id": 191,
+   "id": 190,
    "name": "ContextMenu",
    "words": [
     "context",
@@ -20142,7 +20117,7 @@
    ]
   },
   {
-   "id": 192,
+   "id": 191,
    "name": "CornerRadius",
    "words": [
     "corner",
@@ -20212,7 +20187,7 @@
    ]
   },
   {
-   "id": 193,
+   "id": 192,
    "name": "Culture",
    "words": [
     "culture"
@@ -20233,7 +20208,7 @@
    ]
   },
   {
-   "id": 194,
+   "id": 193,
    "name": "CurrentPage",
    "words": [
     "current",
@@ -20256,7 +20231,7 @@
    ]
   },
   {
-   "id": 195,
+   "id": 194,
    "name": "CurrentSourcePageType",
    "words": [
     "current",
@@ -20280,7 +20255,7 @@
    ]
   },
   {
-   "id": 196,
+   "id": 195,
    "name": "Cursor",
    "words": [
     "cursor"
@@ -20301,7 +20276,7 @@
    ]
   },
   {
-   "id": 197,
+   "id": 196,
    "name": "CustomDateFormatString",
    "words": [
     "custom",
@@ -20325,7 +20300,7 @@
    ]
   },
   {
-   "id": 198,
+   "id": 197,
    "name": "CustomPopupPlacementCallback",
    "words": [
     "custom",
@@ -20373,7 +20348,7 @@
    ]
   },
   {
-   "id": 199,
+   "id": 198,
    "name": "DashStyle",
    "words": [
     "dash",
@@ -20395,7 +20370,7 @@
    ]
   },
   {
-   "id": 200,
+   "id": 199,
    "name": "Dashes",
    "words": [
     "dashes"
@@ -20416,7 +20391,7 @@
    ]
   },
   {
-   "id": 201,
+   "id": 200,
    "name": "Data",
    "words": [
     "data"
@@ -20464,7 +20439,7 @@
    ]
   },
   {
-   "id": 202,
+   "id": 201,
    "name": "DataContext",
    "words": [
     "data",
@@ -20498,7 +20473,7 @@
    ]
   },
   {
-   "id": 203,
+   "id": 202,
    "name": "DataFetchSize",
    "words": [
     "data",
@@ -20521,7 +20496,7 @@
    ]
   },
   {
-   "id": 204,
+   "id": 203,
    "name": "DataValidationErrors.ErrorConverter",
    "words": [
     "data",
@@ -20546,7 +20521,7 @@
    ]
   },
   {
-   "id": 205,
+   "id": 204,
    "name": "DataValidationErrors.Errors",
    "words": [
     "data",
@@ -20570,7 +20545,7 @@
    ]
   },
   {
-   "id": 206,
+   "id": 205,
    "name": "DataValidationErrors.HasErrors",
    "words": [
     "data",
@@ -20595,7 +20570,7 @@
    ]
   },
   {
-   "id": 207,
+   "id": 206,
    "name": "Date",
    "words": [
     "date"
@@ -20616,7 +20591,7 @@
    ]
   },
   {
-   "id": 208,
+   "id": 207,
    "name": "DayFormat",
    "words": [
     "day",
@@ -20650,7 +20625,7 @@
    ]
   },
   {
-   "id": 209,
+   "id": 208,
    "name": "DayTitleTemplate",
    "words": [
     "day",
@@ -20673,7 +20648,7 @@
    ]
   },
   {
-   "id": 210,
+   "id": 209,
    "name": "DayVisible",
    "words": [
     "day",
@@ -20707,7 +20682,7 @@
    ]
   },
   {
-   "id": 211,
+   "id": 210,
    "name": "DecreaseButton",
    "words": [
     "decrease",
@@ -20730,7 +20705,7 @@
    ]
   },
   {
-   "id": 212,
+   "id": 211,
    "name": "DefaultButton",
    "words": [
     "default",
@@ -20753,7 +20728,7 @@
    ]
   },
   {
-   "id": 213,
+   "id": 212,
    "name": "DefaultFocusAdorner",
    "words": [
     "default",
@@ -20776,7 +20751,7 @@
    ]
   },
   {
-   "id": 214,
+   "id": 213,
    "name": "DefaultFrameThickness",
    "words": [
     "default",
@@ -20799,7 +20774,7 @@
    ]
   },
   {
-   "id": 215,
+   "id": 214,
    "name": "DefaultLabelPosition",
    "words": [
     "default",
@@ -20823,7 +20798,7 @@
    ]
   },
   {
-   "id": 216,
+   "id": 215,
    "name": "DefaultShadowThickness",
    "words": [
     "default",
@@ -20846,7 +20821,7 @@
    ]
   },
   {
-   "id": 217,
+   "id": 216,
    "name": "DefaultTabStop",
    "words": [
     "default",
@@ -20869,7 +20844,7 @@
    ]
   },
   {
-   "id": 218,
+   "id": 217,
    "name": "DefaultTitleBarHeight",
    "words": [
     "default",
@@ -20893,7 +20868,7 @@
    ]
   },
   {
-   "id": 219,
+   "id": 218,
    "name": "DeferThumbDrag",
    "words": [
     "defer",
@@ -20916,7 +20891,7 @@
    ]
   },
   {
-   "id": 220,
+   "id": 219,
    "name": "DefinitionBase.SharedSizeGroup",
    "words": [
     "definition",
@@ -20941,7 +20916,7 @@
    ]
   },
   {
-   "id": 221,
+   "id": 220,
    "name": "Delay",
    "words": [
     "delay"
@@ -20974,7 +20949,7 @@
    ]
   },
   {
-   "id": 222,
+   "id": 221,
    "name": "Depth",
    "words": [
     "depth"
@@ -20995,7 +20970,7 @@
    ]
   },
   {
-   "id": 223,
+   "id": 222,
    "name": "Description",
    "words": [
     "description"
@@ -21040,7 +21015,7 @@
    ]
   },
   {
-   "id": 224,
+   "id": 223,
    "name": "Design.DataContext",
    "words": [
     "design",
@@ -21063,7 +21038,7 @@
    ]
   },
   {
-   "id": 225,
+   "id": 224,
    "name": "Design.DesignStyle",
    "words": [
     "design",
@@ -21086,7 +21061,7 @@
    ]
   },
   {
-   "id": 226,
+   "id": 225,
    "name": "Design.Height",
    "words": [
     "design",
@@ -21108,7 +21083,7 @@
    ]
   },
   {
-   "id": 227,
+   "id": 226,
    "name": "Design.PreviewWith",
    "words": [
     "design",
@@ -21132,7 +21107,7 @@
    ]
   },
   {
-   "id": 228,
+   "id": 227,
    "name": "Design.Width",
    "words": [
     "design",
@@ -21154,7 +21129,7 @@
    ]
   },
   {
-   "id": 229,
+   "id": 228,
    "name": "DesiredSize",
    "words": [
     "desired",
@@ -21176,7 +21151,7 @@
    ]
   },
   {
-   "id": 230,
+   "id": 229,
    "name": "DestinationRect",
    "words": [
     "destination",
@@ -21198,7 +21173,7 @@
    ]
   },
   {
-   "id": 231,
+   "id": 230,
    "name": "DetailLabelTemplate",
    "words": [
     "detail",
@@ -21221,7 +21196,7 @@
    ]
   },
   {
-   "id": 232,
+   "id": 231,
    "name": "Direct",
    "words": [
     "direct"
@@ -21242,7 +21217,7 @@
    ]
   },
   {
-   "id": 233,
+   "id": 232,
    "name": "Direction",
    "words": [
     "direction"
@@ -21276,7 +21251,7 @@
    ]
   },
   {
-   "id": 234,
+   "id": 233,
    "name": "DisabledFormattingAccelerators",
    "words": [
     "disabled",
@@ -21299,7 +21274,7 @@
    ]
   },
   {
-   "id": 235,
+   "id": 234,
    "name": "DisabledGlyph",
    "words": [
     "disabled",
@@ -21321,7 +21296,7 @@
    ]
   },
   {
-   "id": 236,
+   "id": 235,
    "name": "DisabledImage",
    "words": [
     "disabled",
@@ -21343,7 +21318,7 @@
    ]
   },
   {
-   "id": 237,
+   "id": 236,
    "name": "DisplayDate",
    "words": [
     "display",
@@ -21377,7 +21352,7 @@
    ]
   },
   {
-   "id": 238,
+   "id": 237,
    "name": "DisplayDateEnd",
    "words": [
     "display",
@@ -21412,7 +21387,7 @@
    ]
   },
   {
-   "id": 239,
+   "id": 238,
    "name": "DisplayDateStart",
    "words": [
     "display",
@@ -21447,7 +21422,7 @@
    ]
   },
   {
-   "id": 240,
+   "id": 239,
    "name": "DisplayMemberBinding",
    "words": [
     "display",
@@ -21470,7 +21445,7 @@
    ]
   },
   {
-   "id": 241,
+   "id": 240,
    "name": "DisplayMode",
    "words": [
     "display",
@@ -21545,7 +21520,7 @@
    ]
   },
   {
-   "id": 242,
+   "id": 241,
    "name": "DisplayName",
    "words": [
     "display",
@@ -21567,7 +21542,7 @@
    ]
   },
   {
-   "id": 243,
+   "id": 242,
    "name": "DisplayNameOverride",
    "words": [
     "display",
@@ -21590,7 +21565,7 @@
    ]
   },
   {
-   "id": 244,
+   "id": 243,
    "name": "DockPanel.Dock",
    "words": [
     "dock",
@@ -21614,7 +21589,7 @@
    ]
   },
   {
-   "id": 245,
+   "id": 244,
    "name": "Double",
    "words": [
     "double"
@@ -21635,7 +21610,7 @@
    ]
   },
   {
-   "id": 246,
+   "id": 245,
    "name": "DragDrop.AllowDrop",
    "words": [
     "drag",
@@ -21659,7 +21634,7 @@
    ]
   },
   {
-   "id": 247,
+   "id": 246,
    "name": "DragIncrement",
    "words": [
     "drag",
@@ -21681,7 +21656,7 @@
    ]
   },
   {
-   "id": 248,
+   "id": 247,
    "name": "DragStartPolicy",
    "words": [
     "drag",
@@ -21705,7 +21680,7 @@
    ]
   },
   {
-   "id": 249,
+   "id": 248,
    "name": "Drawer",
    "words": [
     "drawer"
@@ -21726,7 +21701,7 @@
    ]
   },
   {
-   "id": 250,
+   "id": 249,
    "name": "DrawerBackground",
    "words": [
     "drawer",
@@ -21748,7 +21723,7 @@
    ]
   },
   {
-   "id": 251,
+   "id": 250,
    "name": "DrawerBehavior",
    "words": [
     "drawer",
@@ -21771,7 +21746,7 @@
    ]
   },
   {
-   "id": 252,
+   "id": 251,
    "name": "DrawerBreakpointLength",
    "words": [
     "drawer",
@@ -21794,7 +21769,7 @@
    ]
   },
   {
-   "id": 253,
+   "id": 252,
    "name": "DrawerFooter",
    "words": [
     "drawer",
@@ -21816,7 +21791,7 @@
    ]
   },
   {
-   "id": 254,
+   "id": 253,
    "name": "DrawerFooterBackground",
    "words": [
     "drawer",
@@ -21839,7 +21814,7 @@
    ]
   },
   {
-   "id": 255,
+   "id": 254,
    "name": "DrawerFooterForeground",
    "words": [
     "drawer",
@@ -21862,7 +21837,7 @@
    ]
   },
   {
-   "id": 256,
+   "id": 255,
    "name": "DrawerFooterTemplate",
    "words": [
     "drawer",
@@ -21885,7 +21860,7 @@
    ]
   },
   {
-   "id": 257,
+   "id": 256,
    "name": "DrawerHeader",
    "words": [
     "drawer",
@@ -21907,7 +21882,7 @@
    ]
   },
   {
-   "id": 258,
+   "id": 257,
    "name": "DrawerHeaderBackground",
    "words": [
     "drawer",
@@ -21930,7 +21905,7 @@
    ]
   },
   {
-   "id": 259,
+   "id": 258,
    "name": "DrawerHeaderForeground",
    "words": [
     "drawer",
@@ -21953,7 +21928,7 @@
    ]
   },
   {
-   "id": 260,
+   "id": 259,
    "name": "DrawerHeaderTemplate",
    "words": [
     "drawer",
@@ -21976,7 +21951,7 @@
    ]
   },
   {
-   "id": 261,
+   "id": 260,
    "name": "DrawerIcon",
    "words": [
     "drawer",
@@ -21998,7 +21973,7 @@
    ]
   },
   {
-   "id": 262,
+   "id": 261,
    "name": "DrawerIconTemplate",
    "words": [
     "drawer",
@@ -22021,7 +21996,7 @@
    ]
   },
   {
-   "id": 263,
+   "id": 262,
    "name": "DrawerLayoutBehavior",
    "words": [
     "drawer",
@@ -22045,7 +22020,7 @@
    ]
   },
   {
-   "id": 264,
+   "id": 263,
    "name": "DrawerLength",
    "words": [
     "drawer",
@@ -22067,7 +22042,7 @@
    ]
   },
   {
-   "id": 265,
+   "id": 264,
    "name": "DrawerPlacement",
    "words": [
     "drawer",
@@ -22090,7 +22065,7 @@
    ]
   },
   {
-   "id": 266,
+   "id": 265,
    "name": "DrawerTemplate",
    "words": [
     "drawer",
@@ -22112,7 +22087,7 @@
    ]
   },
   {
-   "id": 267,
+   "id": 266,
    "name": "Drawing",
    "words": [
     "drawing"
@@ -22147,7 +22122,7 @@
    ]
   },
   {
-   "id": 268,
+   "id": 267,
    "name": "Duration",
    "words": [
     "duration"
@@ -22180,7 +22155,7 @@
    ]
   },
   {
-   "id": 269,
+   "id": 268,
    "name": "DynamicOverflowOrder",
    "words": [
     "dynamic",
@@ -22215,7 +22190,7 @@
    ]
   },
   {
-   "id": 270,
+   "id": 269,
    "name": "Easing",
    "words": [
     "easing"
@@ -22248,7 +22223,7 @@
    ]
   },
   {
-   "id": 271,
+   "id": 270,
    "name": "EasingFunction",
    "words": [
     "easing",
@@ -22336,7 +22311,7 @@
    ]
   },
   {
-   "id": 272,
+   "id": 271,
    "name": "EasingMode",
    "words": [
     "easing",
@@ -22359,7 +22334,7 @@
    ]
   },
   {
-   "id": 273,
+   "id": 272,
    "name": "Effect",
    "words": [
     "effect"
@@ -22392,7 +22367,7 @@
    ]
   },
   {
-   "id": 274,
+   "id": 273,
    "name": "EffectiveBarHeight",
    "words": [
     "effective",
@@ -22415,7 +22390,7 @@
    ]
   },
   {
-   "id": 275,
+   "id": 274,
    "name": "EllipseDiameter",
    "words": [
     "ellipse",
@@ -22437,7 +22412,7 @@
    ]
   },
   {
-   "id": 276,
+   "id": 275,
    "name": "EllipseOffset",
    "words": [
     "ellipse",
@@ -22459,7 +22434,7 @@
    ]
   },
   {
-   "id": 277,
+   "id": 276,
    "name": "EnableClearType",
    "words": [
     "enable",
@@ -22482,7 +22457,7 @@
    ]
   },
   {
-   "id": 278,
+   "id": 277,
    "name": "EnableDependentAnimation",
    "words": [
     "enable",
@@ -22565,7 +22540,7 @@
    ]
   },
   {
-   "id": 279,
+   "id": 278,
    "name": "EndPoint",
    "words": [
     "end",
@@ -22611,7 +22586,7 @@
    ]
   },
   {
-   "id": 280,
+   "id": 279,
    "name": "ErrorTemplate",
    "words": [
     "error",
@@ -22633,7 +22608,7 @@
    ]
   },
   {
-   "id": 281,
+   "id": 280,
    "name": "ExecutionRatio",
    "words": [
     "execution",
@@ -22655,7 +22630,7 @@
    ]
   },
   {
-   "id": 282,
+   "id": 281,
    "name": "ExpandDirection",
    "words": [
     "expand",
@@ -22678,7 +22653,7 @@
    ]
   },
   {
-   "id": 283,
+   "id": 282,
    "name": "ExpandedModeThresholdWidth",
    "words": [
     "expanded",
@@ -22702,7 +22677,7 @@
    ]
   },
   {
-   "id": 284,
+   "id": 283,
    "name": "Exponent",
    "words": [
     "exponent"
@@ -22723,7 +22698,7 @@
    ]
   },
   {
-   "id": 285,
+   "id": 284,
    "name": "ExtendClientAreaTitleBarHeightHint",
    "words": [
     "extend",
@@ -22750,7 +22725,7 @@
    ]
   },
   {
-   "id": 286,
+   "id": 285,
    "name": "ExtendClientAreaToDecorationsHint",
    "words": [
     "extend",
@@ -22776,7 +22751,7 @@
    ]
   },
   {
-   "id": 287,
+   "id": 286,
    "name": "Extent",
    "words": [
     "extent"
@@ -22821,7 +22796,7 @@
    ]
   },
   {
-   "id": 288,
+   "id": 287,
    "name": "FallbackColor",
    "words": [
     "fallback",
@@ -22855,7 +22830,7 @@
    ]
   },
   {
-   "id": 289,
+   "id": 288,
    "name": "Figures",
    "words": [
     "figures"
@@ -22876,7 +22851,7 @@
    ]
   },
   {
-   "id": 290,
+   "id": 289,
    "name": "Fill",
    "words": [
     "fill"
@@ -22909,7 +22884,7 @@
    ]
   },
   {
-   "id": 291,
+   "id": 290,
    "name": "FillBehavior",
    "words": [
     "fill",
@@ -22932,7 +22907,7 @@
    ]
   },
   {
-   "id": 292,
+   "id": 291,
    "name": "FillRule",
    "words": [
     "fill",
@@ -22994,7 +22969,7 @@
    ]
   },
   {
-   "id": 293,
+   "id": 292,
    "name": "FilterMode",
    "words": [
     "filter",
@@ -23017,7 +22992,7 @@
    ]
   },
   {
-   "id": 294,
+   "id": 293,
    "name": "FirstButtonCommand",
    "words": [
     "first",
@@ -23040,7 +23015,7 @@
    ]
   },
   {
-   "id": 295,
+   "id": 294,
    "name": "FirstButtonStyle",
    "words": [
     "first",
@@ -23064,7 +23039,7 @@
    ]
   },
   {
-   "id": 296,
+   "id": 295,
    "name": "FirstButtonVisibility",
    "words": [
     "first",
@@ -23088,7 +23063,7 @@
    ]
   },
   {
-   "id": 297,
+   "id": 296,
    "name": "FirstColumn",
    "words": [
     "first",
@@ -23110,7 +23085,7 @@
    ]
   },
   {
-   "id": 298,
+   "id": 297,
    "name": "FirstDayOfWeek",
    "words": [
     "first",
@@ -23148,7 +23123,7 @@
    ]
   },
   {
-   "id": 299,
+   "id": 298,
    "name": "FirstName",
    "words": [
     "first",
@@ -23170,7 +23145,7 @@
    ]
   },
   {
-   "id": 300,
+   "id": 299,
    "name": "Flex.AlignSelf",
    "words": [
     "flex",
@@ -23194,7 +23169,7 @@
    ]
   },
   {
-   "id": 301,
+   "id": 300,
    "name": "Flex.Basis",
    "words": [
     "flex",
@@ -23216,7 +23191,7 @@
    ]
   },
   {
-   "id": 302,
+   "id": 301,
    "name": "Flex.Grow",
    "words": [
     "flex",
@@ -23238,7 +23213,7 @@
    ]
   },
   {
-   "id": 303,
+   "id": 302,
    "name": "Flex.Order",
    "words": [
     "flex",
@@ -23260,7 +23235,7 @@
    ]
   },
   {
-   "id": 304,
+   "id": 303,
    "name": "Flex.Shrink",
    "words": [
     "flex",
@@ -23282,7 +23257,7 @@
    ]
   },
   {
-   "id": 305,
+   "id": 304,
    "name": "FlowDirection",
    "words": [
     "flow",
@@ -23305,7 +23280,7 @@
    ]
   },
   {
-   "id": 306,
+   "id": 305,
    "name": "Flyout",
    "words": [
     "flyout"
@@ -23340,7 +23315,7 @@
    ]
   },
   {
-   "id": 307,
+   "id": 306,
    "name": "FlyoutBase.AttachedFlyout",
    "words": [
     "flyout",
@@ -23365,7 +23340,7 @@
    ]
   },
   {
-   "id": 308,
+   "id": 307,
    "name": "FlyoutPresenterTheme",
    "words": [
     "flyout",
@@ -23402,7 +23377,7 @@
    ]
   },
   {
-   "id": 309,
+   "id": 308,
    "name": "FocusAdorner",
    "words": [
     "focus",
@@ -23424,7 +23399,7 @@
    ]
   },
   {
-   "id": 310,
+   "id": 309,
    "name": "Focusable",
    "words": [
     "focusable"
@@ -23445,7 +23420,7 @@
    ]
   },
   {
-   "id": 311,
+   "id": 310,
    "name": "FontFamily",
    "words": [
     "font",
@@ -23515,7 +23490,7 @@
    ]
   },
   {
-   "id": 312,
+   "id": 311,
    "name": "FontFeatures",
    "words": [
     "font",
@@ -23561,7 +23536,7 @@
    ]
   },
   {
-   "id": 313,
+   "id": 312,
    "name": "FontSize",
    "words": [
     "font",
@@ -23631,7 +23606,7 @@
    ]
   },
   {
-   "id": 314,
+   "id": 313,
    "name": "FontStretch",
    "words": [
     "font",
@@ -23693,7 +23668,7 @@
    ]
   },
   {
-   "id": 315,
+   "id": 314,
    "name": "FontStyle",
    "words": [
     "font",
@@ -23768,7 +23743,7 @@
    ]
   },
   {
-   "id": 316,
+   "id": 315,
    "name": "FontWeight",
    "words": [
     "font",
@@ -23838,7 +23813,7 @@
    ]
   },
   {
-   "id": 317,
+   "id": 316,
    "name": "Foo",
    "words": [
     "foo"
@@ -23871,7 +23846,7 @@
    ]
   },
   {
-   "id": 318,
+   "id": 317,
    "name": "Footer",
    "words": [
     "footer"
@@ -23892,7 +23867,7 @@
    ]
   },
   {
-   "id": 319,
+   "id": 318,
    "name": "FooterMenuItems",
    "words": [
     "footer",
@@ -23915,7 +23890,7 @@
    ]
   },
   {
-   "id": 320,
+   "id": 319,
    "name": "FooterMenuItemsSource",
    "words": [
     "footer",
@@ -23939,7 +23914,7 @@
    ]
   },
   {
-   "id": 321,
+   "id": 320,
    "name": "FooterTemplate",
    "words": [
     "footer",
@@ -23961,7 +23936,7 @@
    ]
   },
   {
-   "id": 322,
+   "id": 321,
    "name": "Foreground",
    "words": [
     "foreground"
@@ -24066,7 +24041,7 @@
    ]
   },
   {
-   "id": 323,
+   "id": 322,
    "name": "FormatString",
    "words": [
     "format",
@@ -24088,7 +24063,7 @@
    ]
   },
   {
-   "id": 324,
+   "id": 323,
    "name": "Frame",
    "words": [
     "frame"
@@ -24110,7 +24085,7 @@
    ]
   },
   {
-   "id": 325,
+   "id": 324,
    "name": "FrameSize",
    "words": [
     "frame",
@@ -24132,7 +24107,7 @@
    ]
   },
   {
-   "id": 326,
+   "id": 325,
    "name": "FrameThickness",
    "words": [
     "frame",
@@ -24154,7 +24129,7 @@
    ]
   },
   {
-   "id": 327,
+   "id": 326,
    "name": "From",
    "words": [
     "from"
@@ -24199,7 +24174,7 @@
    ]
   },
   {
-   "id": 328,
+   "id": 327,
    "name": "FullSizeDesired",
    "words": [
     "full",
@@ -24222,7 +24197,7 @@
    ]
   },
   {
-   "id": 329,
+   "id": 328,
    "name": "Geometry",
    "words": [
     "geometry"
@@ -24244,7 +24219,7 @@
    ]
   },
   {
-   "id": 330,
+   "id": 329,
    "name": "Geometry1",
    "words": [
     "geometry1"
@@ -24266,7 +24241,7 @@
    ]
   },
   {
-   "id": 331,
+   "id": 330,
    "name": "Geometry2",
    "words": [
     "geometry2"
@@ -24288,7 +24263,7 @@
    ]
   },
   {
-   "id": 332,
+   "id": 331,
    "name": "GeometryCombineMode",
    "words": [
     "geometry",
@@ -24312,7 +24287,7 @@
    ]
   },
   {
-   "id": 333,
+   "id": 332,
    "name": "Gesture",
    "words": [
     "gesture"
@@ -24345,7 +24320,7 @@
    ]
   },
   {
-   "id": 334,
+   "id": 333,
    "name": "Glyph",
    "words": [
     "glyph"
@@ -24390,7 +24365,7 @@
    ]
   },
   {
-   "id": 335,
+   "id": 334,
    "name": "GlyphRun",
    "words": [
     "glyph",
@@ -24412,7 +24387,7 @@
    ]
   },
   {
-   "id": 336,
+   "id": 335,
    "name": "GradientOrigin",
    "words": [
     "gradient",
@@ -24434,7 +24409,7 @@
    ]
   },
   {
-   "id": 337,
+   "id": 336,
    "name": "GradientStops",
    "words": [
     "gradient",
@@ -24456,7 +24431,7 @@
    ]
   },
   {
-   "id": 338,
+   "id": 337,
    "name": "Grid.Column",
    "words": [
     "grid",
@@ -24478,7 +24453,7 @@
    ]
   },
   {
-   "id": 339,
+   "id": 338,
    "name": "Grid.ColumnSpan",
    "words": [
     "grid",
@@ -24501,7 +24476,7 @@
    ]
   },
   {
-   "id": 340,
+   "id": 339,
    "name": "Grid.IsSharedSizeScope",
    "words": [
     "grid",
@@ -24526,7 +24501,7 @@
    ]
   },
   {
-   "id": 341,
+   "id": 340,
    "name": "Grid.Row",
    "words": [
     "grid",
@@ -24548,7 +24523,7 @@
    ]
   },
   {
-   "id": 342,
+   "id": 341,
    "name": "Grid.RowSpan",
    "words": [
     "grid",
@@ -24571,7 +24546,7 @@
    ]
   },
   {
-   "id": 343,
+   "id": 342,
    "name": "GroupHeaderPlacement",
    "words": [
     "group",
@@ -24608,7 +24583,7 @@
    ]
   },
   {
-   "id": 344,
+   "id": 343,
    "name": "GroupName",
    "words": [
     "group",
@@ -24642,7 +24617,7 @@
    ]
   },
   {
-   "id": 345,
+   "id": 344,
    "name": "GroupPadding",
    "words": [
     "group",
@@ -24676,7 +24651,7 @@
    ]
   },
   {
-   "id": 346,
+   "id": 345,
    "name": "HasBorder",
    "words": [
     "has",
@@ -24698,7 +24673,7 @@
    ]
   },
   {
-   "id": 347,
+   "id": 346,
    "name": "HasMirrorTransform",
    "words": [
     "has",
@@ -24721,7 +24696,7 @@
    ]
   },
   {
-   "id": 348,
+   "id": 347,
    "name": "HasOverflowContent",
    "words": [
     "has",
@@ -24744,7 +24719,7 @@
    ]
   },
   {
-   "id": 349,
+   "id": 348,
    "name": "HasSecondaryCommands",
    "words": [
     "has",
@@ -24767,7 +24742,7 @@
    ]
   },
   {
-   "id": 350,
+   "id": 349,
    "name": "HasShadow",
    "words": [
     "has",
@@ -24801,7 +24776,7 @@
    ]
   },
   {
-   "id": 351,
+   "id": 350,
    "name": "HasTitleBar",
    "words": [
     "has",
@@ -24824,7 +24799,7 @@
    ]
   },
   {
-   "id": 352,
+   "id": 351,
    "name": "HasUnrealizedChildren",
    "words": [
     "has",
@@ -24847,7 +24822,7 @@
    ]
   },
   {
-   "id": 353,
+   "id": 352,
    "name": "Header",
    "words": [
     "header"
@@ -25000,7 +24975,7 @@
    ]
   },
   {
-   "id": 354,
+   "id": 353,
    "name": "HeaderBackground",
    "words": [
     "header",
@@ -25034,7 +25009,7 @@
    ]
   },
   {
-   "id": 355,
+   "id": 354,
    "name": "HeaderContainerStyle",
    "words": [
     "header",
@@ -25058,7 +25033,7 @@
    ]
   },
   {
-   "id": 356,
+   "id": 355,
    "name": "HeaderFocusVisualPlacement",
    "words": [
     "header",
@@ -25083,7 +25058,7 @@
    ]
   },
   {
-   "id": 357,
+   "id": 356,
    "name": "HeaderTemplate",
    "words": [
     "header",
@@ -25237,7 +25212,7 @@
    ]
   },
   {
-   "id": 358,
+   "id": 357,
    "name": "HeaderTheme",
    "words": [
     "header",
@@ -25260,7 +25235,7 @@
    ]
   },
   {
-   "id": 359,
+   "id": 358,
    "name": "Height",
    "words": [
     "height"
@@ -25293,7 +25268,7 @@
    ]
   },
   {
-   "id": 360,
+   "id": 359,
    "name": "HideDelay",
    "words": [
     "hide",
@@ -25315,7 +25290,7 @@
    ]
   },
   {
-   "id": 361,
+   "id": 360,
    "name": "HidePromptOnLeave",
    "words": [
     "hide",
@@ -25339,7 +25314,7 @@
    ]
   },
   {
-   "id": 362,
+   "id": 361,
    "name": "HidesIfEmpty",
    "words": [
     "hides",
@@ -25362,7 +25337,7 @@
    ]
   },
   {
-   "id": 363,
+   "id": 362,
    "name": "HorizontalAlignment",
    "words": [
     "horizontal",
@@ -25385,7 +25360,7 @@
    ]
   },
   {
-   "id": 364,
+   "id": 363,
    "name": "HorizontalAnchorRatio",
    "words": [
     "horizontal",
@@ -25420,7 +25395,7 @@
    ]
   },
   {
-   "id": 365,
+   "id": 364,
    "name": "HorizontalContentAlignment",
    "words": [
     "horizontal",
@@ -25561,7 +25536,7 @@
    ]
   },
   {
-   "id": 366,
+   "id": 365,
    "name": "HorizontalOffset",
    "words": [
     "horizontal",
@@ -25607,7 +25582,7 @@
    ]
   },
   {
-   "id": 367,
+   "id": 366,
    "name": "HorizontalOrientationPadding",
    "words": [
     "horizontal",
@@ -25630,7 +25605,7 @@
    ]
   },
   {
-   "id": 368,
+   "id": 367,
    "name": "HorizontalScrollBarVisibility",
    "words": [
     "horizontal",
@@ -25655,7 +25630,7 @@
    ]
   },
   {
-   "id": 369,
+   "id": 368,
    "name": "HorizontalScrollChainMode",
    "words": [
     "horizontal",
@@ -25693,7 +25668,7 @@
    ]
   },
   {
-   "id": 370,
+   "id": 369,
    "name": "HorizontalScrollMode",
    "words": [
     "horizontal",
@@ -25730,7 +25705,7 @@
    ]
   },
   {
-   "id": 371,
+   "id": 370,
    "name": "HorizontalScrollRailMode",
    "words": [
     "horizontal",
@@ -25768,7 +25743,7 @@
    ]
   },
   {
-   "id": 372,
+   "id": 371,
    "name": "HorizontalSpacing",
    "words": [
     "horizontal",
@@ -25790,7 +25765,7 @@
    ]
   },
   {
-   "id": 373,
+   "id": 372,
    "name": "HotKey",
    "words": [
     "hot",
@@ -25836,7 +25811,7 @@
    ]
   },
   {
-   "id": 374,
+   "id": 373,
    "name": "HotKeyManager.HotKey",
    "words": [
     "hot",
@@ -25861,7 +25836,7 @@
    ]
   },
   {
-   "id": 375,
+   "id": 374,
    "name": "Icon",
    "words": [
     "icon"
@@ -25992,7 +25967,7 @@
    ]
   },
   {
-   "id": 376,
+   "id": 375,
    "name": "IconElement",
    "words": [
     "icon",
@@ -26054,7 +26029,7 @@
    ]
   },
   {
-   "id": 377,
+   "id": 376,
    "name": "IconSource",
    "words": [
     "icon",
@@ -26129,7 +26104,7 @@
    ]
   },
   {
-   "id": 378,
+   "id": 377,
    "name": "IconTemplate",
    "words": [
     "icon",
@@ -26163,7 +26138,7 @@
    ]
   },
   {
-   "id": 379,
+   "id": 378,
    "name": "Id",
    "words": [
     "id"
@@ -26184,7 +26159,7 @@
    ]
   },
   {
-   "id": 380,
+   "id": 379,
    "name": "IgnoreThumbDrag",
    "words": [
     "ignore",
@@ -26207,7 +26182,7 @@
    ]
   },
   {
-   "id": 381,
+   "id": 380,
    "name": "IgnoredInputKinds",
    "words": [
     "ignored",
@@ -26242,7 +26217,7 @@
    ]
   },
   {
-   "id": 382,
+   "id": 381,
    "name": "Image",
    "words": [
     "image"
@@ -26263,7 +26238,7 @@
    ]
   },
   {
-   "id": 383,
+   "id": 382,
    "name": "ImageSource",
    "words": [
     "image",
@@ -26285,7 +26260,7 @@
    ]
   },
   {
-   "id": 384,
+   "id": 383,
    "name": "IncreaseButton",
    "words": [
     "increase",
@@ -26308,7 +26283,7 @@
    ]
   },
   {
-   "id": 385,
+   "id": 384,
    "name": "Increment",
    "words": [
     "increment"
@@ -26329,7 +26304,7 @@
    ]
   },
   {
-   "id": 386,
+   "id": 385,
    "name": "IncrementalLoadingThreshold",
    "words": [
     "incremental",
@@ -26352,7 +26327,7 @@
    ]
   },
   {
-   "id": 387,
+   "id": 386,
    "name": "IncrementalLoadingTrigger",
    "words": [
     "incremental",
@@ -26376,7 +26351,7 @@
    ]
   },
   {
-   "id": 388,
+   "id": 387,
    "name": "IndeterminateEndingOffset",
    "words": [
     "indeterminate",
@@ -26399,7 +26374,7 @@
    ]
   },
   {
-   "id": 389,
+   "id": 388,
    "name": "IndeterminateStartingOffset",
    "words": [
     "indeterminate",
@@ -26422,7 +26397,7 @@
    ]
   },
   {
-   "id": 390,
+   "id": 389,
    "name": "IndicatorTemplate",
    "words": [
     "indicator",
@@ -26468,7 +26443,7 @@
    ]
   },
   {
-   "id": 391,
+   "id": 390,
    "name": "InfoBadge",
    "words": [
     "info",
@@ -26491,7 +26466,7 @@
    ]
   },
   {
-   "id": 392,
+   "id": 391,
    "name": "InfoBadgeCornerRadius",
    "words": [
     "info",
@@ -26515,7 +26490,7 @@
    ]
   },
   {
-   "id": 393,
+   "id": 392,
    "name": "InfoBarPanel.HorizontalOrientationMargin",
    "words": [
     "info",
@@ -26541,7 +26516,7 @@
    ]
   },
   {
-   "id": 394,
+   "id": 393,
    "name": "InfoBarPanel.VerticalOrientationMargin",
    "words": [
     "info",
@@ -26567,7 +26542,7 @@
    ]
   },
   {
-   "id": 395,
+   "id": 394,
    "name": "InheritsTransform",
    "words": [
     "inherits",
@@ -26589,7 +26564,7 @@
    ]
   },
   {
-   "id": 396,
+   "id": 395,
    "name": "InitialSetValue",
    "words": [
     "initial",
@@ -26612,7 +26587,7 @@
    ]
   },
   {
-   "id": 397,
+   "id": 396,
    "name": "Initials",
    "words": [
     "initials"
@@ -26633,7 +26608,7 @@
    ]
   },
   {
-   "id": 398,
+   "id": 397,
    "name": "Inline.TextDecorations",
    "words": [
     "inline",
@@ -26656,7 +26631,7 @@
    ]
   },
   {
-   "id": 399,
+   "id": 398,
    "name": "Inlines",
    "words": [
     "inlines"
@@ -26689,7 +26664,7 @@
    ]
   },
   {
-   "id": 400,
+   "id": 399,
    "name": "InnerLeftContent",
    "words": [
     "inner",
@@ -26736,7 +26711,7 @@
    ]
   },
   {
-   "id": 401,
+   "id": 400,
    "name": "InnerRightContent",
    "words": [
     "inner",
@@ -26783,7 +26758,7 @@
    ]
   },
   {
-   "id": 402,
+   "id": 401,
    "name": "InputGesture",
    "words": [
     "input",
@@ -26805,7 +26780,7 @@
    ]
   },
   {
-   "id": 403,
+   "id": 402,
    "name": "InputMethod.IsInputMethodEnabled",
    "words": [
     "input",
@@ -26831,7 +26806,7 @@
    ]
   },
   {
-   "id": 404,
+   "id": 403,
    "name": "InputScope",
    "words": [
     "input",
@@ -26854,7 +26829,7 @@
    ]
   },
   {
-   "id": 405,
+   "id": 404,
    "name": "InteractionRatio",
    "words": [
     "interaction",
@@ -26876,7 +26851,7 @@
    ]
   },
   {
-   "id": 406,
+   "id": 405,
    "name": "Interval",
    "words": [
     "interval"
@@ -26897,7 +26872,7 @@
    ]
   },
   {
-   "id": 407,
+   "id": 406,
    "name": "IsActive",
    "words": [
     "is",
@@ -26943,7 +26918,7 @@
    ]
   },
   {
-   "id": 408,
+   "id": 407,
    "name": "IsAddTabButtonVisible",
    "words": [
     "is",
@@ -26968,7 +26943,7 @@
    ]
   },
   {
-   "id": 409,
+   "id": 408,
    "name": "IsBackButtonEffectivelyVisible",
    "words": [
     "is",
@@ -26993,7 +26968,7 @@
    ]
   },
   {
-   "id": 410,
+   "id": 409,
    "name": "IsBackButtonEnabled",
    "words": [
     "is",
@@ -27017,7 +26992,7 @@
    ]
   },
   {
-   "id": 411,
+   "id": 410,
    "name": "IsBackButtonVisible",
    "words": [
     "is",
@@ -27066,7 +27041,7 @@
    ]
   },
   {
-   "id": 412,
+   "id": 411,
    "name": "IsBackEnabled",
    "words": [
     "is",
@@ -27089,7 +27064,7 @@
    ]
   },
   {
-   "id": 413,
+   "id": 412,
    "name": "IsBold",
    "words": [
     "is",
@@ -27111,7 +27086,7 @@
    ]
   },
   {
-   "id": 414,
+   "id": 413,
    "name": "IsCancel",
    "words": [
     "is",
@@ -27133,7 +27108,7 @@
    ]
   },
   {
-   "id": 415,
+   "id": 414,
    "name": "IsChecked",
    "words": [
     "is",
@@ -27191,7 +27166,7 @@
    ]
   },
   {
-   "id": 416,
+   "id": 415,
    "name": "IsChildSelected",
    "words": [
     "is",
@@ -27214,7 +27189,7 @@
    ]
   },
   {
-   "id": 417,
+   "id": 416,
    "name": "IsClearEnabled",
    "words": [
     "is",
@@ -27237,7 +27212,7 @@
    ]
   },
   {
-   "id": 418,
+   "id": 417,
    "name": "IsClosable",
    "words": [
     "is",
@@ -27271,7 +27246,7 @@
    ]
   },
   {
-   "id": 419,
+   "id": 418,
    "name": "IsClosed",
    "words": [
     "is",
@@ -27305,7 +27280,7 @@
    ]
   },
   {
-   "id": 420,
+   "id": 419,
    "name": "IsClosing",
    "words": [
     "is",
@@ -27327,7 +27302,7 @@
    ]
   },
   {
-   "id": 421,
+   "id": 420,
    "name": "IsCompact",
    "words": [
     "is",
@@ -27373,7 +27348,7 @@
    ]
   },
   {
-   "id": 422,
+   "id": 421,
    "name": "IsDefault",
    "words": [
     "is",
@@ -27395,7 +27370,7 @@
    ]
   },
   {
-   "id": 423,
+   "id": 422,
    "name": "IsDirectionReversed",
    "words": [
     "is",
@@ -27442,7 +27417,7 @@
    ]
   },
   {
-   "id": 424,
+   "id": 423,
    "name": "IsDropDownOpen",
    "words": [
     "is",
@@ -27490,7 +27465,7 @@
    ]
   },
   {
-   "id": 425,
+   "id": 424,
    "name": "IsDynamicOverflowEnabled",
    "words": [
     "is",
@@ -27514,7 +27489,7 @@
    ]
   },
   {
-   "id": 426,
+   "id": 425,
    "name": "IsEditable",
    "words": [
     "is",
@@ -27536,7 +27511,7 @@
    ]
   },
   {
-   "id": 427,
+   "id": 426,
    "name": "IsEffectivelyEnabled",
    "words": [
     "is",
@@ -27559,7 +27534,7 @@
    ]
   },
   {
-   "id": 428,
+   "id": 427,
    "name": "IsEnabled",
    "words": [
     "is",
@@ -27617,7 +27592,7 @@
    ]
   },
   {
-   "id": 429,
+   "id": 428,
    "name": "IsExpanded",
    "words": [
     "is",
@@ -27687,7 +27662,7 @@
    ]
   },
   {
-   "id": 430,
+   "id": 429,
    "name": "IsExtendedIntoWindowDecorations",
    "words": [
     "is",
@@ -27712,7 +27687,7 @@
    ]
   },
   {
-   "id": 431,
+   "id": 430,
    "name": "IsFilled",
    "words": [
     "is",
@@ -27746,7 +27721,7 @@
    ]
   },
   {
-   "id": 432,
+   "id": 431,
    "name": "IsFocused",
    "words": [
     "is",
@@ -27768,7 +27743,7 @@
    ]
   },
   {
-   "id": 433,
+   "id": 432,
    "name": "IsGestureEnabled",
    "words": [
     "is",
@@ -27827,7 +27802,7 @@
    ]
   },
   {
-   "id": 434,
+   "id": 433,
    "name": "IsGroup",
    "words": [
     "is",
@@ -27845,6 +27820,30 @@
      "default": "false",
      "read_only": false,
      "doc": "Defines the `IsGroup` property: whether the picture stands for a group."
+    }
+   ]
+  },
+  {
+   "id": 434,
+   "name": "IsGroupLabelVisible",
+   "words": [
+    "is",
+    "group",
+    "label",
+    "visible"
+   ],
+   "declarations": [
+    {
+     "owner": "Calendar",
+     "kind": "styled",
+     "value": {
+      "rust": "bool",
+      "nullable": false,
+      "kind": "bool"
+     },
+     "default": "false",
+     "read_only": false,
+     "doc": "Defines the `IsGroupLabelVisible` property: whether the first day of each month in the month view shows the abbreviated name of its month above the day (WinUI's `CalendarView.IsGroupLabelVisible`). The default is false."
     }
    ]
   },
@@ -28464,6 +28463,31 @@
   },
   {
    "id": 456,
+   "name": "IsOutOfScopeEnabled",
+   "words": [
+    "is",
+    "out",
+    "of",
+    "scope",
+    "enabled"
+   ],
+   "declarations": [
+    {
+     "owner": "Calendar",
+     "kind": "styled",
+     "value": {
+      "rust": "bool",
+      "nullable": false,
+      "kind": "bool"
+     },
+     "default": "true",
+     "read_only": false,
+     "doc": "Defines the `IsOutOfScopeEnabled` property: whether the days of the month view that are not in the displayed month are drawn as inactive (WinUI's `CalendarView.IsOutOfScopeEnabled`). The default is true."
+    }
+   ]
+  },
+  {
+   "id": 457,
    "name": "IsOverflowButtonVisible",
    "words": [
     "is",
@@ -28487,7 +28511,7 @@
    ]
   },
   {
-   "id": 457,
+   "id": 458,
    "name": "IsPaneOpen",
    "words": [
     "is",
@@ -28522,7 +28546,7 @@
    ]
   },
   {
-   "id": 458,
+   "id": 459,
    "name": "IsPaneToggleButtonVisible",
    "words": [
     "is",
@@ -28559,7 +28583,7 @@
    ]
   },
   {
-   "id": 459,
+   "id": 460,
    "name": "IsPaneVisible",
    "words": [
     "is",
@@ -28582,7 +28606,7 @@
    ]
   },
   {
-   "id": 460,
+   "id": 461,
    "name": "IsPointerOver",
    "words": [
     "is",
@@ -28605,7 +28629,7 @@
    ]
   },
   {
-   "id": 461,
+   "id": 462,
    "name": "IsPressed",
    "words": [
     "is",
@@ -28627,7 +28651,7 @@
    ]
   },
   {
-   "id": 462,
+   "id": 463,
    "name": "IsPreviousButtonVisible",
    "words": [
     "is",
@@ -28651,7 +28675,7 @@
    ]
   },
   {
-   "id": 463,
+   "id": 464,
    "name": "IsPrimaryButtonEnabled",
    "words": [
     "is",
@@ -28675,7 +28699,7 @@
    ]
   },
   {
-   "id": 464,
+   "id": 465,
    "name": "IsReadOnly",
    "words": [
     "is",
@@ -28734,7 +28758,7 @@
    ]
   },
   {
-   "id": 465,
+   "id": 466,
    "name": "IsScrollInertiaEnabled",
    "words": [
     "is",
@@ -28758,7 +28782,7 @@
    ]
   },
   {
-   "id": 466,
+   "id": 467,
    "name": "IsSecondaryButtonEnabled",
    "words": [
     "is",
@@ -28782,7 +28806,7 @@
    ]
   },
   {
-   "id": 467,
+   "id": 468,
    "name": "IsSelected",
    "words": [
     "is",
@@ -28840,7 +28864,7 @@
    ]
   },
   {
-   "id": 468,
+   "id": 469,
    "name": "IsSettingsVisible",
    "words": [
     "is",
@@ -28863,7 +28887,7 @@
    ]
   },
   {
-   "id": 469,
+   "id": 470,
    "name": "IsSnapToTickEnabled",
    "words": [
     "is",
@@ -28888,7 +28912,7 @@
    ]
   },
   {
-   "id": 470,
+   "id": 471,
    "name": "IsSourceGrouped",
    "words": [
     "is",
@@ -28911,7 +28935,7 @@
    ]
   },
   {
-   "id": 471,
+   "id": 472,
    "name": "IsSticky",
    "words": [
     "is",
@@ -28933,7 +28957,7 @@
    ]
   },
   {
-   "id": 472,
+   "id": 473,
    "name": "IsStroked",
    "words": [
     "is",
@@ -28955,7 +28979,7 @@
    ]
   },
   {
-   "id": 473,
+   "id": 474,
    "name": "IsSubMenuOpen",
    "words": [
     "is",
@@ -28979,7 +29003,7 @@
    ]
   },
   {
-   "id": 474,
+   "id": 475,
    "name": "IsSuggestionListOpen",
    "words": [
     "is",
@@ -29003,7 +29027,7 @@
    ]
   },
   {
-   "id": 475,
+   "id": 476,
    "name": "IsSwipeEnabled",
    "words": [
     "is",
@@ -29038,7 +29062,7 @@
    ]
   },
   {
-   "id": 476,
+   "id": 477,
    "name": "IsSwiping",
    "words": [
     "is",
@@ -29060,7 +29084,7 @@
    ]
   },
   {
-   "id": 477,
+   "id": 478,
    "name": "IsTabStop",
    "words": [
     "is",
@@ -29095,7 +29119,7 @@
    ]
   },
   {
-   "id": 478,
+   "id": 479,
    "name": "IsTextCompletionEnabled",
    "words": [
     "is",
@@ -29119,7 +29143,7 @@
    ]
   },
   {
-   "id": 479,
+   "id": 480,
    "name": "IsTextPredictionEnabled",
    "words": [
     "is",
@@ -29143,7 +29167,7 @@
    ]
   },
   {
-   "id": 480,
+   "id": 481,
    "name": "IsTextSearchEnabled",
    "words": [
     "is",
@@ -29167,7 +29191,7 @@
    ]
   },
   {
-   "id": 481,
+   "id": 482,
    "name": "IsTextSelectionEnabled",
    "words": [
     "is",
@@ -29215,7 +29239,7 @@
    ]
   },
   {
-   "id": 482,
+   "id": 483,
    "name": "IsTextTrimmed",
    "words": [
     "is",
@@ -29250,7 +29274,7 @@
    ]
   },
   {
-   "id": 483,
+   "id": 484,
    "name": "IsThreeState",
    "words": [
     "is",
@@ -29273,7 +29297,7 @@
    ]
   },
   {
-   "id": 484,
+   "id": 485,
    "name": "IsTodayHighlighted",
    "words": [
     "is",
@@ -29308,7 +29332,7 @@
    ]
   },
   {
-   "id": 485,
+   "id": 486,
    "name": "IsTransitionReversed",
    "words": [
     "is",
@@ -29331,7 +29355,7 @@
    ]
   },
   {
-   "id": 486,
+   "id": 487,
    "name": "IsUnderlined",
    "words": [
     "is",
@@ -29353,7 +29377,7 @@
    ]
   },
   {
-   "id": 487,
+   "id": 488,
    "name": "IsUndoEnabled",
    "words": [
     "is",
@@ -29388,7 +29412,7 @@
    ]
   },
   {
-   "id": 488,
+   "id": 489,
    "name": "IsUsingOverlayLayer",
    "words": [
     "is",
@@ -29412,7 +29436,7 @@
    ]
   },
   {
-   "id": 489,
+   "id": 490,
    "name": "IsVisible",
    "words": [
     "is",
@@ -29470,7 +29494,7 @@
    ]
   },
   {
-   "id": 490,
+   "id": 491,
    "name": "IsVisited",
    "words": [
     "is",
@@ -29504,7 +29528,7 @@
    ]
   },
   {
-   "id": 491,
+   "id": 492,
    "name": "IsWeekNumberVisible",
    "words": [
     "is",
@@ -29540,7 +29564,7 @@
    ]
   },
   {
-   "id": 492,
+   "id": 493,
    "name": "IsWrapEnabled",
    "words": [
     "is",
@@ -29575,7 +29599,7 @@
    ]
   },
   {
-   "id": 493,
+   "id": 494,
    "name": "IsZoomOutButtonEnabled",
    "words": [
     "is",
@@ -29600,7 +29624,7 @@
    ]
   },
   {
-   "id": 494,
+   "id": 495,
    "name": "IsZoomedInViewActive",
    "words": [
     "is",
@@ -29625,7 +29649,7 @@
    ]
   },
   {
-   "id": 495,
+   "id": 496,
    "name": "ItalicState",
    "words": [
     "italic",
@@ -29647,7 +29671,7 @@
    ]
   },
   {
-   "id": 496,
+   "id": 497,
    "name": "ItemContainerTheme",
    "words": [
     "item",
@@ -29684,7 +29708,7 @@
    ]
   },
   {
-   "id": 497,
+   "id": 498,
    "name": "ItemCount",
    "words": [
     "item",
@@ -29706,7 +29730,7 @@
    ]
   },
   {
-   "id": 498,
+   "id": 499,
    "name": "ItemFilter",
    "words": [
     "item",
@@ -29728,7 +29752,7 @@
    ]
   },
   {
-   "id": 499,
+   "id": 500,
    "name": "ItemFormat",
    "words": [
     "item",
@@ -29750,7 +29774,7 @@
    ]
   },
   {
-   "id": 500,
+   "id": 501,
    "name": "ItemHeight",
    "words": [
     "item",
@@ -29784,7 +29808,7 @@
    ]
   },
   {
-   "id": 501,
+   "id": 502,
    "name": "ItemInfo",
    "words": [
     "item",
@@ -29807,7 +29831,7 @@
    ]
   },
   {
-   "id": 502,
+   "id": 503,
    "name": "ItemSelector",
    "words": [
     "item",
@@ -29829,7 +29853,7 @@
    ]
   },
   {
-   "id": 503,
+   "id": 504,
    "name": "ItemSpacing",
    "words": [
     "item",
@@ -29851,7 +29875,7 @@
    ]
   },
   {
-   "id": 504,
+   "id": 505,
    "name": "ItemTemplate",
    "words": [
     "item",
@@ -29909,7 +29933,7 @@
    ]
   },
   {
-   "id": 505,
+   "id": 506,
    "name": "ItemTemplateSelector",
    "words": [
     "item",
@@ -29932,7 +29956,7 @@
    ]
   },
   {
-   "id": 506,
+   "id": 507,
    "name": "ItemWidth",
    "words": [
     "item",
@@ -29954,7 +29978,7 @@
    ]
   },
   {
-   "id": 507,
+   "id": 508,
    "name": "ItemWidthBottom",
    "words": [
     "item",
@@ -29977,7 +30001,7 @@
    ]
   },
   {
-   "id": 508,
+   "id": 509,
    "name": "ItemWidthCollapsed",
    "words": [
     "item",
@@ -30000,7 +30024,7 @@
    ]
   },
   {
-   "id": 509,
+   "id": 510,
    "name": "ItemWidthRight",
    "words": [
     "item",
@@ -30023,7 +30047,7 @@
    ]
   },
   {
-   "id": 510,
+   "id": 511,
    "name": "ItemsAlignment",
    "words": [
     "items",
@@ -30046,7 +30070,7 @@
    ]
   },
   {
-   "id": 511,
+   "id": 512,
    "name": "ItemsPanel",
    "words": [
     "items",
@@ -30092,7 +30116,7 @@
    ]
   },
   {
-   "id": 512,
+   "id": 513,
    "name": "ItemsPath",
    "words": [
     "items",
@@ -30114,7 +30138,7 @@
    ]
   },
   {
-   "id": 513,
+   "id": 514,
    "name": "ItemsSource",
    "words": [
     "items",
@@ -30184,7 +30208,7 @@
    ]
   },
   {
-   "id": 514,
+   "id": 515,
    "name": "ItemsStretch",
    "words": [
     "items",
@@ -30207,7 +30231,7 @@
    ]
   },
   {
-   "id": 515,
+   "id": 516,
    "name": "ItemsUpdatingScrollMode",
    "words": [
     "items",
@@ -30232,7 +30256,7 @@
    ]
   },
   {
-   "id": 516,
+   "id": 517,
    "name": "JustifyContent",
    "words": [
     "justify",
@@ -30255,7 +30279,7 @@
    ]
   },
   {
-   "id": 517,
+   "id": 518,
    "name": "KeySpline",
    "words": [
     "key",
@@ -30304,7 +30328,7 @@
    ]
   },
   {
-   "id": 518,
+   "id": 519,
    "name": "KeyTime",
    "words": [
     "key",
@@ -30362,7 +30386,7 @@
    ]
   },
   {
-   "id": 519,
+   "id": 520,
    "name": "KeyboardIncrement",
    "words": [
     "keyboard",
@@ -30384,7 +30408,7 @@
    ]
   },
   {
-   "id": 520,
+   "id": 521,
    "name": "KeyboardNavigation.IsTabStop",
    "words": [
     "keyboard",
@@ -30409,7 +30433,7 @@
    ]
   },
   {
-   "id": 521,
+   "id": 522,
    "name": "KeyboardNavigation.TabIndex",
    "words": [
     "keyboard",
@@ -30433,7 +30457,7 @@
    ]
   },
   {
-   "id": 522,
+   "id": 523,
    "name": "KeyboardNavigation.TabNavigation",
    "words": [
     "keyboard",
@@ -30458,7 +30482,7 @@
    ]
   },
   {
-   "id": 523,
+   "id": 524,
    "name": "KeyboardNavigation.TabOnceActiveElement",
    "words": [
     "keyboard",
@@ -30485,7 +30509,7 @@
    ]
   },
   {
-   "id": 524,
+   "id": 525,
    "name": "Kind",
    "words": [
     "kind"
@@ -30507,7 +30531,7 @@
    ]
   },
   {
-   "id": 525,
+   "id": 526,
    "name": "KnobTransitions",
    "words": [
     "knob",
@@ -30529,7 +30553,7 @@
    ]
   },
   {
-   "id": 526,
+   "id": 527,
    "name": "Label",
    "words": [
     "label"
@@ -30562,7 +30586,7 @@
    ]
   },
   {
-   "id": 527,
+   "id": 528,
    "name": "LabelPosition",
    "words": [
     "label",
@@ -30598,7 +30622,7 @@
    ]
   },
   {
-   "id": 528,
+   "id": 529,
    "name": "LabelTemplate",
    "words": [
     "label",
@@ -30620,7 +30644,7 @@
    ]
   },
   {
-   "id": 529,
+   "id": 530,
    "name": "Labels",
    "words": [
     "labels"
@@ -30641,12 +30665,24 @@
    ]
   },
   {
-   "id": 530,
+   "id": 531,
    "name": "Language",
    "words": [
     "language"
    ],
    "declarations": [
+    {
+     "owner": "Calendar",
+     "kind": "styled",
+     "value": {
+      "rust": "Locale",
+      "nullable": false,
+      "kind": "parsed"
+     },
+     "default": null,
+     "read_only": false,
+     "doc": "Defines the `Language` property: the inherited language of the text ([`TextElement::language_property`]). Set on the calendar, it is also the language of the names of its months, days and years (WinUI's `FrameworkElement.Language`)."
+    },
     {
      "owner": "RichEditBox",
      "kind": "styled",
@@ -30674,7 +30710,7 @@
    ]
   },
   {
-   "id": 531,
+   "id": 532,
    "name": "LargeChange",
    "words": [
     "large",
@@ -30732,7 +30768,7 @@
    ]
   },
   {
-   "id": 532,
+   "id": 533,
    "name": "LargeDisplayPicture",
    "words": [
     "large",
@@ -30755,7 +30791,7 @@
    ]
   },
   {
-   "id": 533,
+   "id": 534,
    "name": "LastButtonCommand",
    "words": [
     "last",
@@ -30778,7 +30814,7 @@
    ]
   },
   {
-   "id": 534,
+   "id": 535,
    "name": "LastButtonStyle",
    "words": [
     "last",
@@ -30802,7 +30838,7 @@
    ]
   },
   {
-   "id": 535,
+   "id": 536,
    "name": "LastButtonVisibility",
    "words": [
     "last",
@@ -30826,7 +30862,7 @@
    ]
   },
   {
-   "id": 536,
+   "id": 537,
    "name": "LastChildFill",
    "words": [
     "last",
@@ -30849,7 +30885,7 @@
    ]
   },
   {
-   "id": 537,
+   "id": 538,
    "name": "LastName",
    "words": [
     "last",
@@ -30871,7 +30907,7 @@
    ]
   },
   {
-   "id": 538,
+   "id": 539,
    "name": "LayoutTransform",
    "words": [
     "layout",
@@ -30893,7 +30929,7 @@
    ]
   },
   {
-   "id": 539,
+   "id": 540,
    "name": "LeftHeader",
    "words": [
     "left",
@@ -30928,7 +30964,7 @@
    ]
   },
   {
-   "id": 540,
+   "id": 541,
    "name": "LeftHeaderTemplate",
    "words": [
     "left",
@@ -30951,7 +30987,7 @@
    ]
   },
   {
-   "id": 541,
+   "id": 542,
    "name": "LeftIndent",
    "words": [
     "left",
@@ -30973,7 +31009,7 @@
    ]
   },
   {
-   "id": 542,
+   "id": 543,
    "name": "LeftItems",
    "words": [
     "left",
@@ -30996,7 +31032,7 @@
    ]
   },
   {
-   "id": 543,
+   "id": 544,
    "name": "LeftPaneVisibility",
    "words": [
     "left",
@@ -31019,7 +31055,7 @@
    ]
   },
   {
-   "id": 544,
+   "id": 545,
    "name": "LetterSpacing",
    "words": [
     "letter",
@@ -31089,7 +31125,7 @@
    ]
   },
   {
-   "id": 545,
+   "id": 546,
    "name": "Level",
    "words": [
     "level"
@@ -31110,7 +31146,7 @@
    ]
   },
   {
-   "id": 546,
+   "id": 547,
    "name": "LineCap",
    "words": [
     "line",
@@ -31133,7 +31169,7 @@
    ]
   },
   {
-   "id": 547,
+   "id": 548,
    "name": "LineHeight",
    "words": [
     "line",
@@ -31191,7 +31227,7 @@
    ]
   },
   {
-   "id": 548,
+   "id": 549,
    "name": "LineJoin",
    "words": [
     "line",
@@ -31214,7 +31250,7 @@
    ]
   },
   {
-   "id": 549,
+   "id": 550,
    "name": "LineSpacing",
    "words": [
     "line",
@@ -31248,7 +31284,7 @@
    ]
   },
   {
-   "id": 550,
+   "id": 551,
    "name": "LineSpacingRule",
    "words": [
     "line",
@@ -31272,7 +31308,7 @@
    ]
   },
   {
-   "id": 551,
+   "id": 552,
    "name": "LineStackingStrategy",
    "words": [
     "line",
@@ -31322,7 +31358,7 @@
    ]
   },
   {
-   "id": 552,
+   "id": 553,
    "name": "ListAlignment",
    "words": [
     "list",
@@ -31345,7 +31381,7 @@
    ]
   },
   {
-   "id": 553,
+   "id": 554,
    "name": "ListLevelIndex",
    "words": [
     "list",
@@ -31368,7 +31404,7 @@
    ]
   },
   {
-   "id": 554,
+   "id": 555,
    "name": "ListStart",
    "words": [
     "list",
@@ -31390,7 +31426,7 @@
    ]
   },
   {
-   "id": 555,
+   "id": 556,
    "name": "ListStyle",
    "words": [
     "list",
@@ -31413,7 +31449,7 @@
    ]
   },
   {
-   "id": 556,
+   "id": 557,
    "name": "ListTab",
    "words": [
     "list",
@@ -31435,7 +31471,7 @@
    ]
   },
   {
-   "id": 557,
+   "id": 558,
    "name": "ListType",
    "words": [
     "list",
@@ -31458,7 +31494,7 @@
    ]
   },
   {
-   "id": 558,
+   "id": 559,
    "name": "Location",
    "words": [
     "location"
@@ -31480,7 +31516,7 @@
    ]
   },
   {
-   "id": 559,
+   "id": 560,
    "name": "MacOSProperties.IsTemplateIcon",
    "words": [
     "mac",
@@ -31506,7 +31542,7 @@
    ]
   },
   {
-   "id": 560,
+   "id": 561,
    "name": "Margin",
    "words": [
     "margin"
@@ -31539,7 +31575,7 @@
    ]
   },
   {
-   "id": 561,
+   "id": 562,
    "name": "Mask",
    "words": [
     "mask"
@@ -31560,7 +31596,7 @@
    ]
   },
   {
-   "id": 562,
+   "id": 563,
    "name": "MaskCompleted",
    "words": [
     "mask",
@@ -31582,7 +31618,7 @@
    ]
   },
   {
-   "id": 563,
+   "id": 564,
    "name": "MaskFull",
    "words": [
     "mask",
@@ -31604,7 +31640,7 @@
    ]
   },
   {
-   "id": 564,
+   "id": 565,
    "name": "Material",
    "words": [
     "material"
@@ -31626,7 +31662,7 @@
    ]
   },
   {
-   "id": 565,
+   "id": 566,
    "name": "MaterialOpacity",
    "words": [
     "material",
@@ -31648,7 +31684,7 @@
    ]
   },
   {
-   "id": 566,
+   "id": 567,
    "name": "Matrix",
    "words": [
     "matrix"
@@ -31669,7 +31705,7 @@
    ]
   },
   {
-   "id": 567,
+   "id": 568,
    "name": "MaxColumns",
    "words": [
     "max",
@@ -31691,7 +31727,7 @@
    ]
   },
   {
-   "id": 568,
+   "id": 569,
    "name": "MaxDropDownHeight",
    "words": [
     "max",
@@ -31727,7 +31763,7 @@
    ]
   },
   {
-   "id": 569,
+   "id": 570,
    "name": "MaxHeight",
    "words": [
     "max",
@@ -31761,7 +31797,7 @@
    ]
   },
   {
-   "id": 570,
+   "id": 571,
    "name": "MaxItems",
    "words": [
     "max",
@@ -31783,7 +31819,7 @@
    ]
   },
   {
-   "id": 571,
+   "id": 572,
    "name": "MaxLength",
    "words": [
     "max",
@@ -31829,7 +31865,7 @@
    ]
   },
   {
-   "id": 572,
+   "id": 573,
    "name": "MaxLines",
    "words": [
     "max",
@@ -31875,7 +31911,7 @@
    ]
   },
   {
-   "id": 573,
+   "id": 574,
    "name": "MaxRating",
    "words": [
     "max",
@@ -31897,7 +31933,7 @@
    ]
   },
   {
-   "id": 574,
+   "id": 575,
    "name": "MaxSideLength",
    "words": [
     "max",
@@ -31920,7 +31956,7 @@
    ]
   },
   {
-   "id": 575,
+   "id": 576,
    "name": "MaxSuggestionListHeight",
    "words": [
     "max",
@@ -31944,7 +31980,7 @@
    ]
   },
   {
-   "id": 576,
+   "id": 577,
    "name": "MaxVisiblePips",
    "words": [
     "max",
@@ -31967,7 +32003,7 @@
    ]
   },
   {
-   "id": 577,
+   "id": 578,
    "name": "MaxWidth",
    "words": [
     "max",
@@ -32001,7 +32037,7 @@
    ]
   },
   {
-   "id": 578,
+   "id": 579,
    "name": "MaxYear",
    "words": [
     "max",
@@ -32035,7 +32071,7 @@
    ]
   },
   {
-   "id": 579,
+   "id": 580,
    "name": "MaxZoomFactor",
    "words": [
     "max",
@@ -32082,7 +32118,7 @@
    ]
   },
   {
-   "id": 580,
+   "id": 581,
    "name": "Maximum",
    "words": [
     "maximum"
@@ -32163,7 +32199,7 @@
    ]
   },
   {
-   "id": 581,
+   "id": 582,
    "name": "MaximumRowsOrColumns",
    "words": [
     "maximum",
@@ -32187,7 +32223,7 @@
    ]
   },
   {
-   "id": 582,
+   "id": 583,
    "name": "Menu",
    "words": [
     "menu"
@@ -32222,7 +32258,7 @@
    ]
   },
   {
-   "id": 583,
+   "id": 584,
    "name": "MenuItemContainerStyle",
    "words": [
     "menu",
@@ -32247,7 +32283,7 @@
    ]
   },
   {
-   "id": 584,
+   "id": 585,
    "name": "MenuItemTemplate",
    "words": [
     "menu",
@@ -32270,7 +32306,7 @@
    ]
   },
   {
-   "id": 585,
+   "id": 586,
    "name": "MenuItemTemplateSelector",
    "words": [
     "menu",
@@ -32294,7 +32330,7 @@
    ]
   },
   {
-   "id": 586,
+   "id": 587,
    "name": "MenuItems",
    "words": [
     "menu",
@@ -32328,7 +32364,7 @@
    ]
   },
   {
-   "id": 587,
+   "id": 588,
    "name": "MenuItemsSource",
    "words": [
     "menu",
@@ -32363,7 +32399,7 @@
    ]
   },
   {
-   "id": 588,
+   "id": 589,
    "name": "Message",
    "words": [
     "message"
@@ -32384,7 +32420,7 @@
    ]
   },
   {
-   "id": 589,
+   "id": 590,
    "name": "MinHeight",
    "words": [
     "min",
@@ -32418,7 +32454,7 @@
    ]
   },
   {
-   "id": 590,
+   "id": 591,
    "name": "MinLines",
    "words": [
     "min",
@@ -32440,7 +32476,7 @@
    ]
   },
   {
-   "id": 591,
+   "id": 592,
    "name": "MinWidth",
    "words": [
     "min",
@@ -32474,7 +32510,7 @@
    ]
   },
   {
-   "id": 592,
+   "id": 593,
    "name": "MinWindowHeight",
    "words": [
     "min",
@@ -32497,7 +32533,7 @@
    ]
   },
   {
-   "id": 593,
+   "id": 594,
    "name": "MinWindowWidth",
    "words": [
     "min",
@@ -32520,7 +32556,7 @@
    ]
   },
   {
-   "id": 594,
+   "id": 595,
    "name": "MinYear",
    "words": [
     "min",
@@ -32554,7 +32590,7 @@
    ]
   },
   {
-   "id": 595,
+   "id": 596,
    "name": "MinZoomFactor",
    "words": [
     "min",
@@ -32601,7 +32637,7 @@
    ]
   },
   {
-   "id": 596,
+   "id": 597,
    "name": "Minimum",
    "words": [
     "minimum"
@@ -32682,7 +32718,7 @@
    ]
   },
   {
-   "id": 597,
+   "id": 598,
    "name": "MinimumPopulateDelay",
    "words": [
     "minimum",
@@ -32705,7 +32741,7 @@
    ]
   },
   {
-   "id": 598,
+   "id": 599,
    "name": "MinimumPrefixLength",
    "words": [
     "minimum",
@@ -32728,7 +32764,7 @@
    ]
   },
   {
-   "id": 599,
+   "id": 600,
    "name": "MinuteIncrement",
    "words": [
     "minute",
@@ -32762,7 +32798,7 @@
    ]
   },
   {
-   "id": 600,
+   "id": 601,
    "name": "MirroredWhenRightToLeft",
    "words": [
     "mirrored",
@@ -32799,7 +32835,7 @@
    ]
   },
   {
-   "id": 601,
+   "id": 602,
    "name": "MiterLimit",
    "words": [
     "miter",
@@ -32821,7 +32857,7 @@
    ]
   },
   {
-   "id": 602,
+   "id": 603,
    "name": "ModalTransition",
    "words": [
     "modal",
@@ -32843,7 +32879,7 @@
    ]
   },
   {
-   "id": 603,
+   "id": 604,
    "name": "Mode",
    "words": [
     "mode"
@@ -32865,7 +32901,7 @@
    ]
   },
   {
-   "id": 604,
+   "id": 605,
    "name": "MonthFormat",
    "words": [
     "month",
@@ -32899,7 +32935,7 @@
    ]
   },
   {
-   "id": 605,
+   "id": 606,
    "name": "MonthVisible",
    "words": [
     "month",
@@ -32933,7 +32969,7 @@
    ]
   },
   {
-   "id": 606,
+   "id": 607,
    "name": "Name",
    "words": [
     "name"
@@ -32966,7 +33002,7 @@
    ]
   },
   {
-   "id": 607,
+   "id": 608,
    "name": "NameScope.NameScope",
    "words": [
     "name",
@@ -32990,7 +33026,7 @@
    ]
   },
   {
-   "id": 608,
+   "id": 609,
    "name": "NameValue",
    "words": [
     "name",
@@ -33013,7 +33049,7 @@
    ]
   },
   {
-   "id": 609,
+   "id": 610,
    "name": "NativeDock.Menu",
    "words": [
     "native",
@@ -33037,7 +33073,7 @@
    ]
   },
   {
-   "id": 610,
+   "id": 611,
    "name": "NativeMenuInfo.IsNativeMenuExported",
    "words": [
     "native",
@@ -33064,7 +33100,7 @@
    ]
   },
   {
-   "id": 611,
+   "id": 612,
    "name": "NativeMenuInfo.Menu",
    "words": [
     "native",
@@ -33089,7 +33125,7 @@
    ]
   },
   {
-   "id": 612,
+   "id": 613,
    "name": "NavigateUri",
    "words": [
     "navigate",
@@ -33123,7 +33159,7 @@
    ]
   },
   {
-   "id": 613,
+   "id": 614,
    "name": "Navigation",
    "words": [
     "navigation"
@@ -33144,7 +33180,7 @@
    ]
   },
   {
-   "id": 614,
+   "id": 615,
    "name": "NavigationCacheMode",
    "words": [
     "navigation",
@@ -33168,7 +33204,7 @@
    ]
   },
   {
-   "id": 615,
+   "id": 616,
    "name": "NavigationPage.BackButtonContent",
    "words": [
     "navigation",
@@ -33193,7 +33229,7 @@
    ]
   },
   {
-   "id": 616,
+   "id": 617,
    "name": "NavigationPage.BarHeightOverride",
    "words": [
     "navigation",
@@ -33218,7 +33254,7 @@
    ]
   },
   {
-   "id": 617,
+   "id": 618,
    "name": "NavigationPage.BarLayoutBehavior",
    "words": [
     "navigation",
@@ -33244,7 +33280,7 @@
    ]
   },
   {
-   "id": 618,
+   "id": 619,
    "name": "NavigationPage.BottomCommandBar",
    "words": [
     "navigation",
@@ -33270,7 +33306,7 @@
    ]
   },
   {
-   "id": 619,
+   "id": 620,
    "name": "NavigationPage.HasBackButton",
    "words": [
     "navigation",
@@ -33295,7 +33331,7 @@
    ]
   },
   {
-   "id": 620,
+   "id": 621,
    "name": "NavigationPage.HasNavigationBar",
    "words": [
     "navigation",
@@ -33320,7 +33356,7 @@
    ]
   },
   {
-   "id": 621,
+   "id": 622,
    "name": "NavigationPage.IsBackButtonEnabled",
    "words": [
     "navigation",
@@ -33346,7 +33382,7 @@
    ]
   },
   {
-   "id": 622,
+   "id": 623,
    "name": "NavigationPage.TopCommandBar",
    "words": [
     "navigation",
@@ -33372,7 +33408,7 @@
    ]
   },
   {
-   "id": 623,
+   "id": 624,
    "name": "NewLine",
    "words": [
     "new",
@@ -33394,7 +33430,7 @@
    ]
   },
   {
-   "id": 624,
+   "id": 625,
    "name": "NextButtonCommand",
    "words": [
     "next",
@@ -33417,7 +33453,7 @@
    ]
   },
   {
-   "id": 625,
+   "id": 626,
    "name": "NextButtonStyle",
    "words": [
     "next",
@@ -33441,7 +33477,7 @@
    ]
   },
   {
-   "id": 626,
+   "id": 627,
    "name": "NextButtonTheme",
    "words": [
     "next",
@@ -33465,7 +33501,7 @@
    ]
   },
   {
-   "id": 627,
+   "id": 628,
    "name": "NextButtonVisibility",
    "words": [
     "next",
@@ -33502,7 +33538,7 @@
    ]
   },
   {
-   "id": 628,
+   "id": 629,
    "name": "NotificationCard.CloseOnClick",
    "words": [
     "notification",
@@ -33527,7 +33563,7 @@
    ]
   },
   {
-   "id": 629,
+   "id": 630,
    "name": "NotificationType",
    "words": [
     "notification",
@@ -33550,7 +33586,7 @@
    ]
   },
   {
-   "id": 630,
+   "id": 631,
    "name": "NumberFormat",
    "words": [
     "number",
@@ -33572,7 +33608,7 @@
    ]
   },
   {
-   "id": 631,
+   "id": 632,
    "name": "NumberFormatter",
    "words": [
     "number",
@@ -33594,7 +33630,7 @@
    ]
   },
   {
-   "id": 632,
+   "id": 633,
    "name": "NumberOfPages",
    "words": [
     "number",
@@ -33629,7 +33665,7 @@
    ]
   },
   {
-   "id": 633,
+   "id": 634,
    "name": "NumberPanelItems",
    "words": [
     "number",
@@ -33652,7 +33688,7 @@
    ]
   },
   {
-   "id": 634,
+   "id": 635,
    "name": "NumericUpDown.TextAlignment",
    "words": [
     "numeric",
@@ -33678,7 +33714,7 @@
    ]
   },
   {
-   "id": 635,
+   "id": 636,
    "name": "Off",
    "words": [
     "off"
@@ -33699,7 +33735,7 @@
    ]
   },
   {
-   "id": 636,
+   "id": 637,
    "name": "OffContentTemplate",
    "words": [
     "off",
@@ -33722,7 +33758,7 @@
    ]
   },
   {
-   "id": 637,
+   "id": 638,
    "name": "OffScreenMargin",
    "words": [
     "off",
@@ -33745,7 +33781,7 @@
    ]
   },
   {
-   "id": 638,
+   "id": 639,
    "name": "Offset",
    "words": [
     "offset"
@@ -33814,7 +33850,7 @@
    ]
   },
   {
-   "id": 639,
+   "id": 640,
    "name": "OffsetX",
    "words": [
     "offset",
@@ -33836,7 +33872,7 @@
    ]
   },
   {
-   "id": 640,
+   "id": 641,
    "name": "OffsetY",
    "words": [
     "offset",
@@ -33858,7 +33894,7 @@
    ]
   },
   {
-   "id": 641,
+   "id": 642,
    "name": "On",
    "words": [
     "on"
@@ -33879,7 +33915,7 @@
    ]
   },
   {
-   "id": 642,
+   "id": 643,
    "name": "OnContentTemplate",
    "words": [
     "on",
@@ -33902,7 +33938,7 @@
    ]
   },
   {
-   "id": 643,
+   "id": 644,
    "name": "Opacity",
    "words": [
     "opacity"
@@ -33959,7 +33995,7 @@
    ]
   },
   {
-   "id": 644,
+   "id": 645,
    "name": "OpacityMask",
    "words": [
     "opacity",
@@ -33993,7 +34029,7 @@
    ]
   },
   {
-   "id": 645,
+   "id": 646,
    "name": "OpenPaneLength",
    "words": [
     "open",
@@ -34040,7 +34076,7 @@
    ]
   },
   {
-   "id": 646,
+   "id": 647,
    "name": "Orientation",
    "words": [
     "orientation"
@@ -34179,7 +34215,7 @@
    ]
   },
   {
-   "id": 647,
+   "id": 648,
    "name": "Oscillations",
    "words": [
     "oscillations"
@@ -34200,7 +34236,7 @@
    ]
   },
   {
-   "id": 648,
+   "id": 649,
    "name": "OverflowButtonVisibility",
    "words": [
     "overflow",
@@ -34236,7 +34272,7 @@
    ]
   },
   {
-   "id": 649,
+   "id": 650,
    "name": "OverflowContentTarget",
    "words": [
     "overflow",
@@ -34260,7 +34296,7 @@
    ]
   },
   {
-   "id": 650,
+   "id": 651,
    "name": "OverlayDismissEventPassThrough",
    "words": [
     "overlay",
@@ -34297,7 +34333,7 @@
    ]
   },
   {
-   "id": 651,
+   "id": 652,
    "name": "OverlayInputPassThroughElement",
    "words": [
     "overlay",
@@ -34335,7 +34371,7 @@
    ]
   },
   {
-   "id": 652,
+   "id": 653,
    "name": "Owner",
    "words": [
     "owner"
@@ -34370,7 +34406,7 @@
    ]
   },
   {
-   "id": 653,
+   "id": 654,
    "name": "Padding",
    "words": [
     "padding"
@@ -34451,7 +34487,7 @@
    ]
   },
   {
-   "id": 654,
+   "id": 655,
    "name": "Page",
    "words": [
     "page"
@@ -34473,7 +34509,7 @@
    ]
   },
   {
-   "id": 655,
+   "id": 656,
    "name": "PageTemplate",
    "words": [
     "page",
@@ -34495,7 +34531,7 @@
    ]
   },
   {
-   "id": 656,
+   "id": 657,
    "name": "PageTransition",
    "words": [
     "page",
@@ -34577,7 +34613,7 @@
    ]
   },
   {
-   "id": 657,
+   "id": 658,
    "name": "PagerInputCommand",
    "words": [
     "pager",
@@ -34600,7 +34636,7 @@
    ]
   },
   {
-   "id": 658,
+   "id": 659,
    "name": "Pages",
    "words": [
     "pages"
@@ -34633,7 +34669,7 @@
    ]
   },
   {
-   "id": 659,
+   "id": 660,
    "name": "Pane",
    "words": [
     "pane"
@@ -34654,7 +34690,7 @@
    ]
   },
   {
-   "id": 660,
+   "id": 661,
    "name": "PaneBackground",
    "words": [
     "pane",
@@ -34676,7 +34712,7 @@
    ]
   },
   {
-   "id": 661,
+   "id": 662,
    "name": "PaneColumnGridLength",
    "words": [
     "pane",
@@ -34700,7 +34736,7 @@
    ]
   },
   {
-   "id": 662,
+   "id": 663,
    "name": "PaneCustomContent",
    "words": [
     "pane",
@@ -34724,7 +34760,7 @@
    ]
   },
   {
-   "id": 663,
+   "id": 664,
    "name": "PaneDisplayMode",
    "words": [
     "pane",
@@ -34748,7 +34784,7 @@
    ]
   },
   {
-   "id": 664,
+   "id": 665,
    "name": "PaneFooter",
    "words": [
     "pane",
@@ -34771,7 +34807,7 @@
    ]
   },
   {
-   "id": 665,
+   "id": 666,
    "name": "PaneHeader",
    "words": [
     "pane",
@@ -34794,7 +34830,7 @@
    ]
   },
   {
-   "id": 666,
+   "id": 667,
    "name": "PanePlacement",
    "words": [
     "pane",
@@ -34817,7 +34853,7 @@
    ]
   },
   {
-   "id": 667,
+   "id": 668,
    "name": "PaneRowGridLength",
    "words": [
     "pane",
@@ -34841,7 +34877,7 @@
    ]
   },
   {
-   "id": 668,
+   "id": 669,
    "name": "PaneTemplate",
    "words": [
     "pane",
@@ -34863,7 +34899,7 @@
    ]
   },
   {
-   "id": 669,
+   "id": 670,
    "name": "PaneTitle",
    "words": [
     "pane",
@@ -34885,7 +34921,7 @@
    ]
   },
   {
-   "id": 670,
+   "id": 671,
    "name": "PaneToggleButtonStyle",
    "words": [
     "pane",
@@ -34910,7 +34946,7 @@
    ]
   },
   {
-   "id": 671,
+   "id": 672,
    "name": "PaneToggleButtonVisibility",
    "words": [
     "pane",
@@ -34934,7 +34970,7 @@
    ]
   },
   {
-   "id": 672,
+   "id": 673,
    "name": "PaneToggleButtonWidth",
    "words": [
     "pane",
@@ -34958,7 +34994,7 @@
    ]
   },
   {
-   "id": 673,
+   "id": 674,
    "name": "PanelType",
    "words": [
     "panel",
@@ -34981,7 +35017,7 @@
    ]
   },
   {
-   "id": 674,
+   "id": 675,
    "name": "Parent",
    "words": [
     "parent"
@@ -35029,7 +35065,7 @@
    ]
   },
   {
-   "id": 675,
+   "id": 676,
    "name": "ParsingNumberStyle",
    "words": [
     "parsing",
@@ -35052,7 +35088,7 @@
    ]
   },
   {
-   "id": 676,
+   "id": 677,
    "name": "PasswordChar",
    "words": [
     "password",
@@ -35086,7 +35122,7 @@
    ]
   },
   {
-   "id": 677,
+   "id": 678,
    "name": "Pen",
    "words": [
     "pen"
@@ -35107,7 +35143,7 @@
    ]
   },
   {
-   "id": 678,
+   "id": 679,
    "name": "Percentage",
    "words": [
     "percentage"
@@ -35128,7 +35164,7 @@
    ]
   },
   {
-   "id": 679,
+   "id": 680,
    "name": "Pips",
    "words": [
     "pips"
@@ -35149,7 +35185,7 @@
    ]
   },
   {
-   "id": 680,
+   "id": 681,
    "name": "Pivot.SlideInAnimationGroup",
    "words": [
     "pivot",
@@ -35175,7 +35211,7 @@
    ]
   },
   {
-   "id": 681,
+   "id": 682,
    "name": "PlaceholderForeground",
    "words": [
     "placeholder",
@@ -35257,7 +35293,7 @@
    ]
   },
   {
-   "id": 682,
+   "id": 683,
    "name": "PlaceholderGlyph",
    "words": [
     "placeholder",
@@ -35279,7 +35315,7 @@
    ]
   },
   {
-   "id": 683,
+   "id": 684,
    "name": "PlaceholderImage",
    "words": [
     "placeholder",
@@ -35301,7 +35337,7 @@
    ]
   },
   {
-   "id": 684,
+   "id": 685,
    "name": "PlaceholderText",
    "words": [
     "placeholder",
@@ -35407,7 +35443,7 @@
    ]
   },
   {
-   "id": 685,
+   "id": 686,
    "name": "PlaceholderValue",
    "words": [
     "placeholder",
@@ -35429,7 +35465,7 @@
    ]
   },
   {
-   "id": 686,
+   "id": 687,
    "name": "Placement",
    "words": [
     "placement"
@@ -35490,7 +35526,7 @@
    ]
   },
   {
-   "id": 687,
+   "id": 688,
    "name": "PlacementAnchor",
    "words": [
     "placement",
@@ -35536,7 +35572,7 @@
    ]
   },
   {
-   "id": 688,
+   "id": 689,
    "name": "PlacementConstraintAdjustment",
    "words": [
     "placement",
@@ -35583,7 +35619,7 @@
    ]
   },
   {
-   "id": 689,
+   "id": 690,
    "name": "PlacementGravity",
    "words": [
     "placement",
@@ -35629,7 +35665,7 @@
    ]
   },
   {
-   "id": 690,
+   "id": 691,
    "name": "PlacementRect",
    "words": [
     "placement",
@@ -35663,7 +35699,7 @@
    ]
   },
   {
-   "id": 691,
+   "id": 692,
    "name": "PlacementTarget",
    "words": [
     "placement",
@@ -35699,7 +35735,7 @@
    ]
   },
   {
-   "id": 692,
+   "id": 693,
    "name": "PlatformFeedback.FeedbackType",
    "words": [
     "platform",
@@ -35724,7 +35760,7 @@
    ]
   },
   {
-   "id": 693,
+   "id": 694,
    "name": "PlatformTransparencyCompensationLevel",
    "words": [
     "platform",
@@ -35748,7 +35784,7 @@
    ]
   },
   {
-   "id": 694,
+   "id": 695,
    "name": "Point",
    "words": [
     "point"
@@ -35781,7 +35817,7 @@
    ]
   },
   {
-   "id": 695,
+   "id": 696,
    "name": "Point1",
    "words": [
     "point1"
@@ -35814,7 +35850,7 @@
    ]
   },
   {
-   "id": 696,
+   "id": 697,
    "name": "Point2",
    "words": [
     "point2"
@@ -35847,7 +35883,7 @@
    ]
   },
   {
-   "id": 697,
+   "id": 698,
    "name": "Point3",
    "words": [
     "point3"
@@ -35868,7 +35904,7 @@
    ]
   },
   {
-   "id": 698,
+   "id": 699,
    "name": "PointerOverGlyph",
    "words": [
     "pointer",
@@ -35891,7 +35927,7 @@
    ]
   },
   {
-   "id": 699,
+   "id": 700,
    "name": "PointerOverImage",
    "words": [
     "pointer",
@@ -35914,7 +35950,7 @@
    ]
   },
   {
-   "id": 700,
+   "id": 701,
    "name": "PointerOverPlaceholderGlyph",
    "words": [
     "pointer",
@@ -35938,7 +35974,7 @@
    ]
   },
   {
-   "id": 701,
+   "id": 702,
    "name": "PointerOverPlaceholderImage",
    "words": [
     "pointer",
@@ -35962,7 +35998,7 @@
    ]
   },
   {
-   "id": 702,
+   "id": 703,
    "name": "Points",
    "words": [
     "points"
@@ -36031,7 +36067,7 @@
    ]
   },
   {
-   "id": 703,
+   "id": 704,
    "name": "Popup.TakesFocusFromNativeControl",
    "words": [
     "popup",
@@ -36057,7 +36093,7 @@
    ]
   },
   {
-   "id": 704,
+   "id": 705,
    "name": "Position",
    "words": [
     "position"
@@ -36079,7 +36115,7 @@
    ]
   },
   {
-   "id": 705,
+   "id": 706,
    "name": "Power",
    "words": [
     "power"
@@ -36100,7 +36136,7 @@
    ]
   },
   {
-   "id": 706,
+   "id": 707,
    "name": "PreeditText",
    "words": [
     "preedit",
@@ -36122,7 +36158,7 @@
    ]
   },
   {
-   "id": 707,
+   "id": 708,
    "name": "PreeditTextCursorPosition",
    "words": [
     "preedit",
@@ -36146,7 +36182,7 @@
    ]
   },
   {
-   "id": 708,
+   "id": 709,
    "name": "PreferSmallImage",
    "words": [
     "prefer",
@@ -36169,7 +36205,7 @@
    ]
   },
   {
-   "id": 709,
+   "id": 710,
    "name": "PrefixText",
    "words": [
     "prefix",
@@ -36191,7 +36227,7 @@
    ]
   },
   {
-   "id": 710,
+   "id": 711,
    "name": "PreviewContent",
    "words": [
     "preview",
@@ -36213,7 +36249,7 @@
    ]
   },
   {
-   "id": 711,
+   "id": 712,
    "name": "PreviousButtonCommand",
    "words": [
     "previous",
@@ -36236,7 +36272,7 @@
    ]
   },
   {
-   "id": 712,
+   "id": 713,
    "name": "PreviousButtonStyle",
    "words": [
     "previous",
@@ -36260,7 +36296,7 @@
    ]
   },
   {
-   "id": 713,
+   "id": 714,
    "name": "PreviousButtonTheme",
    "words": [
     "previous",
@@ -36284,7 +36320,7 @@
    ]
   },
   {
-   "id": 714,
+   "id": 715,
    "name": "PreviousButtonVisibility",
    "words": [
     "previous",
@@ -36321,7 +36357,7 @@
    ]
   },
   {
-   "id": 715,
+   "id": 716,
    "name": "PrimaryButtonCommand",
    "words": [
     "primary",
@@ -36344,7 +36380,7 @@
    ]
   },
   {
-   "id": 716,
+   "id": 717,
    "name": "PrimaryButtonCommandParameter",
    "words": [
     "primary",
@@ -36368,7 +36404,7 @@
    ]
   },
   {
-   "id": 717,
+   "id": 718,
    "name": "PrimaryButtonText",
    "words": [
     "primary",
@@ -36391,7 +36427,7 @@
    ]
   },
   {
-   "id": 718,
+   "id": 719,
    "name": "PrimaryCommands",
    "words": [
     "primary",
@@ -36413,7 +36449,7 @@
    ]
   },
   {
-   "id": 719,
+   "id": 720,
    "name": "ProfilePicture",
    "words": [
     "profile",
@@ -36435,7 +36471,7 @@
    ]
   },
   {
-   "id": 720,
+   "id": 721,
    "name": "Progress",
    "words": [
     "progress"
@@ -36456,7 +36492,7 @@
    ]
   },
   {
-   "id": 721,
+   "id": 722,
    "name": "ProgressTextFormat",
    "words": [
     "progress",
@@ -36479,7 +36515,7 @@
    ]
   },
   {
-   "id": 722,
+   "id": 723,
    "name": "PromptChar",
    "words": [
     "prompt",
@@ -36501,7 +36537,7 @@
    ]
   },
   {
-   "id": 723,
+   "id": 724,
    "name": "Property",
    "words": [
     "property"
@@ -36522,7 +36558,7 @@
    ]
   },
   {
-   "id": 724,
+   "id": 725,
    "name": "PullDirection",
    "words": [
     "pull",
@@ -36584,7 +36620,7 @@
    ]
   },
   {
-   "id": 725,
+   "id": 726,
    "name": "QueryIcon",
    "words": [
     "query",
@@ -36607,7 +36643,7 @@
    ]
   },
   {
-   "id": 726,
+   "id": 727,
    "name": "Radius",
    "words": [
     "radius"
@@ -36628,7 +36664,7 @@
    ]
   },
   {
-   "id": 727,
+   "id": 728,
    "name": "RadiusX",
    "words": [
     "radius",
@@ -36686,7 +36722,7 @@
    ]
   },
   {
-   "id": 728,
+   "id": 729,
    "name": "RadiusY",
    "words": [
     "radius",
@@ -36744,7 +36780,7 @@
    ]
   },
   {
-   "id": 729,
+   "id": 730,
    "name": "RecognizesAccessKey",
    "words": [
     "recognizes",
@@ -36767,7 +36803,7 @@
    ]
   },
   {
-   "id": 730,
+   "id": 731,
    "name": "Rect",
    "words": [
     "rect"
@@ -36812,7 +36848,7 @@
    ]
   },
   {
-   "id": 731,
+   "id": 732,
    "name": "RefreshVisualizerSize",
    "words": [
     "refresh",
@@ -36835,7 +36871,7 @@
    ]
   },
   {
-   "id": 732,
+   "id": 733,
    "name": "RefreshVisualizerState",
    "words": [
     "refresh",
@@ -36859,7 +36895,7 @@
    ]
   },
   {
-   "id": 733,
+   "id": 734,
    "name": "RelativePanel.Above",
    "words": [
     "relative",
@@ -36882,7 +36918,7 @@
    ]
   },
   {
-   "id": 734,
+   "id": 735,
    "name": "RelativePanel.AlignBottomWith",
    "words": [
     "relative",
@@ -36907,7 +36943,7 @@
    ]
   },
   {
-   "id": 735,
+   "id": 736,
    "name": "RelativePanel.AlignBottomWithPanel",
    "words": [
     "relative",
@@ -36933,7 +36969,7 @@
    ]
   },
   {
-   "id": 736,
+   "id": 737,
    "name": "RelativePanel.AlignHorizontalCenterWith",
    "words": [
     "relative",
@@ -36959,7 +36995,7 @@
    ]
   },
   {
-   "id": 737,
+   "id": 738,
    "name": "RelativePanel.AlignHorizontalCenterWithPanel",
    "words": [
     "relative",
@@ -36986,7 +37022,7 @@
    ]
   },
   {
-   "id": 738,
+   "id": 739,
    "name": "RelativePanel.AlignLeftWith",
    "words": [
     "relative",
@@ -37011,7 +37047,7 @@
    ]
   },
   {
-   "id": 739,
+   "id": 740,
    "name": "RelativePanel.AlignLeftWithPanel",
    "words": [
     "relative",
@@ -37037,7 +37073,7 @@
    ]
   },
   {
-   "id": 740,
+   "id": 741,
    "name": "RelativePanel.AlignRightWith",
    "words": [
     "relative",
@@ -37062,7 +37098,7 @@
    ]
   },
   {
-   "id": 741,
+   "id": 742,
    "name": "RelativePanel.AlignRightWithPanel",
    "words": [
     "relative",
@@ -37088,7 +37124,7 @@
    ]
   },
   {
-   "id": 742,
+   "id": 743,
    "name": "RelativePanel.AlignTopWith",
    "words": [
     "relative",
@@ -37113,7 +37149,7 @@
    ]
   },
   {
-   "id": 743,
+   "id": 744,
    "name": "RelativePanel.AlignTopWithPanel",
    "words": [
     "relative",
@@ -37139,7 +37175,7 @@
    ]
   },
   {
-   "id": 744,
+   "id": 745,
    "name": "RelativePanel.AlignVerticalCenterWith",
    "words": [
     "relative",
@@ -37165,7 +37201,7 @@
    ]
   },
   {
-   "id": 745,
+   "id": 746,
    "name": "RelativePanel.AlignVerticalCenterWithPanel",
    "words": [
     "relative",
@@ -37192,7 +37228,7 @@
    ]
   },
   {
-   "id": 746,
+   "id": 747,
    "name": "RelativePanel.Below",
    "words": [
     "relative",
@@ -37215,7 +37251,7 @@
    ]
   },
   {
-   "id": 747,
+   "id": 748,
    "name": "RelativePanel.LeftOf",
    "words": [
     "relative",
@@ -37239,7 +37275,7 @@
    ]
   },
   {
-   "id": 748,
+   "id": 749,
    "name": "RelativePanel.RightOf",
    "words": [
     "relative",
@@ -37263,7 +37299,7 @@
    ]
   },
   {
-   "id": 749,
+   "id": 750,
    "name": "RelativeTransform",
    "words": [
     "relative",
@@ -37285,7 +37321,7 @@
    ]
   },
   {
-   "id": 750,
+   "id": 751,
    "name": "RenderAtScale",
    "words": [
     "render",
@@ -37308,7 +37344,7 @@
    ]
   },
   {
-   "id": 751,
+   "id": 752,
    "name": "RenderTransform",
    "words": [
     "render",
@@ -37330,7 +37366,7 @@
    ]
   },
   {
-   "id": 752,
+   "id": 753,
    "name": "RenderTransformOrigin",
    "words": [
     "render",
@@ -37353,7 +37389,7 @@
    ]
   },
   {
-   "id": 753,
+   "id": 754,
    "name": "ReorderMode",
    "words": [
     "reorder",
@@ -37376,7 +37412,7 @@
    ]
   },
   {
-   "id": 754,
+   "id": 755,
    "name": "RepeatBehavior",
    "words": [
     "repeat",
@@ -37398,7 +37434,7 @@
    ]
   },
   {
-   "id": 755,
+   "id": 756,
    "name": "RequestedThemeVariant",
    "words": [
     "requested",
@@ -37433,7 +37469,7 @@
    ]
   },
   {
-   "id": 756,
+   "id": 757,
    "name": "ReservedSpace",
    "words": [
     "reserved",
@@ -37455,7 +37491,7 @@
    ]
   },
   {
-   "id": 757,
+   "id": 758,
    "name": "ResetOnPrompt",
    "words": [
     "reset",
@@ -37478,7 +37514,7 @@
    ]
   },
   {
-   "id": 758,
+   "id": 759,
    "name": "ResetOnSpace",
    "words": [
     "reset",
@@ -37501,7 +37537,7 @@
    ]
   },
   {
-   "id": 759,
+   "id": 760,
    "name": "ResizeBehavior",
    "words": [
     "resize",
@@ -37524,7 +37560,7 @@
    ]
   },
   {
-   "id": 760,
+   "id": 761,
    "name": "ResizeDirection",
    "words": [
     "resize",
@@ -37547,7 +37583,7 @@
    ]
   },
   {
-   "id": 761,
+   "id": 762,
    "name": "RevealBrush.IsContainer",
    "words": [
     "reveal",
@@ -37571,7 +37607,7 @@
    ]
   },
   {
-   "id": 762,
+   "id": 763,
    "name": "RevealBrush.State",
    "words": [
     "reveal",
@@ -37595,7 +37631,7 @@
    ]
   },
   {
-   "id": 763,
+   "id": 764,
    "name": "RevealPassword",
    "words": [
     "reveal",
@@ -37629,7 +37665,7 @@
    ]
   },
   {
-   "id": 764,
+   "id": 765,
    "name": "ReverseOrder",
    "words": [
     "reverse",
@@ -37651,7 +37687,7 @@
    ]
   },
   {
-   "id": 765,
+   "id": 766,
    "name": "RichDocument",
    "words": [
     "rich",
@@ -37685,7 +37721,7 @@
    ]
   },
   {
-   "id": 766,
+   "id": 767,
    "name": "RightHeader",
    "words": [
     "right",
@@ -37720,7 +37756,7 @@
    ]
   },
   {
-   "id": 767,
+   "id": 768,
    "name": "RightHeaderTemplate",
    "words": [
     "right",
@@ -37743,7 +37779,7 @@
    ]
   },
   {
-   "id": 768,
+   "id": 769,
    "name": "RightIndent",
    "words": [
     "right",
@@ -37765,7 +37801,7 @@
    ]
   },
   {
-   "id": 769,
+   "id": 770,
    "name": "RightItems",
    "words": [
     "right",
@@ -37788,7 +37824,7 @@
    ]
   },
   {
-   "id": 770,
+   "id": 771,
    "name": "RotationAngle",
    "words": [
     "rotation",
@@ -37810,7 +37846,7 @@
    ]
   },
   {
-   "id": 771,
+   "id": 772,
    "name": "RowSpacing",
    "words": [
     "row",
@@ -37868,7 +37904,7 @@
    ]
   },
   {
-   "id": 772,
+   "id": 773,
    "name": "Rows",
    "words": [
     "rows"
@@ -37889,7 +37925,7 @@
    ]
   },
   {
-   "id": 773,
+   "id": 774,
    "name": "SafeAreaPadding",
    "words": [
     "safe",
@@ -37912,7 +37948,7 @@
    ]
   },
   {
-   "id": 774,
+   "id": 775,
    "name": "ScaleX",
    "words": [
     "scale",
@@ -37934,7 +37970,7 @@
    ]
   },
   {
-   "id": 775,
+   "id": 776,
    "name": "ScaleY",
    "words": [
     "scale",
@@ -37956,7 +37992,7 @@
    ]
   },
   {
-   "id": 776,
+   "id": 777,
    "name": "Scroll",
    "words": [
     "scroll"
@@ -37978,7 +38014,7 @@
    ]
   },
   {
-   "id": 777,
+   "id": 778,
    "name": "ScrollBarMaximum",
    "words": [
     "scroll",
@@ -38001,7 +38037,7 @@
    ]
   },
   {
-   "id": 778,
+   "id": 779,
    "name": "ScrollContentPresenter.HorizontalSnapPointsAlignment",
    "words": [
     "scroll",
@@ -38029,7 +38065,7 @@
    ]
   },
   {
-   "id": 779,
+   "id": 780,
    "name": "ScrollContentPresenter.HorizontalSnapPointsType",
    "words": [
     "scroll",
@@ -38057,7 +38093,7 @@
    ]
   },
   {
-   "id": 780,
+   "id": 781,
    "name": "ScrollContentPresenter.IsScrollChainingEnabled",
    "words": [
     "scroll",
@@ -38084,7 +38120,7 @@
    ]
   },
   {
-   "id": 781,
+   "id": 782,
    "name": "ScrollContentPresenter.VerticalSnapPointsAlignment",
    "words": [
     "scroll",
@@ -38112,7 +38148,7 @@
    ]
   },
   {
-   "id": 782,
+   "id": 783,
    "name": "ScrollContentPresenter.VerticalSnapPointsType",
    "words": [
     "scroll",
@@ -38140,7 +38176,7 @@
    ]
   },
   {
-   "id": 783,
+   "id": 784,
    "name": "ScrollStartDistance",
    "words": [
     "scroll",
@@ -38163,7 +38199,7 @@
    ]
   },
   {
-   "id": 784,
+   "id": 785,
    "name": "ScrollViewer.AllowAutoHide",
    "words": [
     "scroll",
@@ -38188,7 +38224,7 @@
    ]
   },
   {
-   "id": 785,
+   "id": 786,
    "name": "ScrollViewer.BringIntoViewOnFocusChange",
    "words": [
     "scroll",
@@ -38216,7 +38252,7 @@
    ]
   },
   {
-   "id": 786,
+   "id": 787,
    "name": "ScrollViewer.HorizontalScrollBarVisibility",
    "words": [
     "scroll",
@@ -38243,7 +38279,7 @@
    ]
   },
   {
-   "id": 787,
+   "id": 788,
    "name": "ScrollViewer.HorizontalSnapPointsAlignment",
    "words": [
     "scroll",
@@ -38270,7 +38306,7 @@
    ]
   },
   {
-   "id": 788,
+   "id": 789,
    "name": "ScrollViewer.HorizontalSnapPointsType",
    "words": [
     "scroll",
@@ -38297,7 +38333,7 @@
    ]
   },
   {
-   "id": 789,
+   "id": 790,
    "name": "ScrollViewer.IsDeferredScrollingEnabled",
    "words": [
     "scroll",
@@ -38323,7 +38359,7 @@
    ]
   },
   {
-   "id": 790,
+   "id": 791,
    "name": "ScrollViewer.IsScrollChainingEnabled",
    "words": [
     "scroll",
@@ -38349,7 +38385,7 @@
    ]
   },
   {
-   "id": 791,
+   "id": 792,
    "name": "ScrollViewer.IsScrollInertiaEnabled",
    "words": [
     "scroll",
@@ -38375,7 +38411,7 @@
    ]
   },
   {
-   "id": 792,
+   "id": 793,
    "name": "ScrollViewer.VerticalScrollBarVisibility",
    "words": [
     "scroll",
@@ -38402,7 +38438,7 @@
    ]
   },
   {
-   "id": 793,
+   "id": 794,
    "name": "ScrollViewer.VerticalSnapPointsAlignment",
    "words": [
     "scroll",
@@ -38429,7 +38465,7 @@
    ]
   },
   {
-   "id": 794,
+   "id": 795,
    "name": "ScrollViewer.VerticalSnapPointsType",
    "words": [
     "scroll",
@@ -38456,7 +38492,7 @@
    ]
   },
   {
-   "id": 795,
+   "id": 796,
    "name": "SearchText",
    "words": [
     "search",
@@ -38478,7 +38514,7 @@
    ]
   },
   {
-   "id": 796,
+   "id": 797,
    "name": "SecondIncrement",
    "words": [
     "second",
@@ -38512,7 +38548,7 @@
    ]
   },
   {
-   "id": 797,
+   "id": 798,
    "name": "SecondaryButtonCommand",
    "words": [
     "secondary",
@@ -38535,7 +38571,7 @@
    ]
   },
   {
-   "id": 798,
+   "id": 799,
    "name": "SecondaryButtonCommandParameter",
    "words": [
     "secondary",
@@ -38559,7 +38595,7 @@
    ]
   },
   {
-   "id": 799,
+   "id": 800,
    "name": "SecondaryButtonText",
    "words": [
     "secondary",
@@ -38582,7 +38618,7 @@
    ]
   },
   {
-   "id": 800,
+   "id": 801,
    "name": "SecondaryCommands",
    "words": [
     "secondary",
@@ -38604,7 +38640,7 @@
    ]
   },
   {
-   "id": 801,
+   "id": 802,
    "name": "Segments",
    "words": [
     "segments"
@@ -38625,7 +38661,7 @@
    ]
   },
   {
-   "id": 802,
+   "id": 803,
    "name": "SelectedContent",
    "words": [
     "selected",
@@ -38647,7 +38683,7 @@
    ]
   },
   {
-   "id": 803,
+   "id": 804,
    "name": "SelectedContentTemplate",
    "words": [
     "selected",
@@ -38670,7 +38706,7 @@
    ]
   },
   {
-   "id": 804,
+   "id": 805,
    "name": "SelectedDate",
    "words": [
     "selected",
@@ -38716,7 +38752,7 @@
    ]
   },
   {
-   "id": 805,
+   "id": 806,
    "name": "SelectedDateFormat",
    "words": [
     "selected",
@@ -38740,7 +38776,7 @@
    ]
   },
   {
-   "id": 806,
+   "id": 807,
    "name": "SelectedIndex",
    "words": [
     "selected",
@@ -38786,7 +38822,7 @@
    ]
   },
   {
-   "id": 807,
+   "id": 808,
    "name": "SelectedItem",
    "words": [
     "selected",
@@ -38856,7 +38892,7 @@
    ]
   },
   {
-   "id": 808,
+   "id": 809,
    "name": "SelectedItems",
    "words": [
     "selected",
@@ -38890,7 +38926,7 @@
    ]
   },
   {
-   "id": 809,
+   "id": 810,
    "name": "SelectedPage",
    "words": [
     "selected",
@@ -38913,7 +38949,7 @@
    ]
   },
   {
-   "id": 810,
+   "id": 811,
    "name": "SelectedPageIndex",
    "words": [
     "selected",
@@ -38948,7 +38984,7 @@
    ]
   },
   {
-   "id": 811,
+   "id": 812,
    "name": "SelectedText",
    "words": [
     "selected",
@@ -38994,7 +39030,7 @@
    ]
   },
   {
-   "id": 812,
+   "id": 813,
    "name": "SelectedTime",
    "words": [
     "selected",
@@ -39016,7 +39052,7 @@
    ]
   },
   {
-   "id": 813,
+   "id": 814,
    "name": "SelectedValue",
    "words": [
     "selected",
@@ -39038,7 +39074,7 @@
    ]
   },
   {
-   "id": 814,
+   "id": 815,
    "name": "SelectedValueBinding",
    "words": [
     "selected",
@@ -39061,7 +39097,7 @@
    ]
   },
   {
-   "id": 815,
+   "id": 816,
    "name": "SelectingItemsControl.IsSelected",
    "words": [
     "selecting",
@@ -39086,7 +39122,7 @@
    ]
   },
   {
-   "id": 816,
+   "id": 817,
    "name": "Selection",
    "words": [
     "selection"
@@ -39107,7 +39143,7 @@
    ]
   },
   {
-   "id": 817,
+   "id": 818,
    "name": "SelectionBoxItem",
    "words": [
     "selection",
@@ -39130,7 +39166,7 @@
    ]
   },
   {
-   "id": 818,
+   "id": 819,
    "name": "SelectionBoxItemTemplate",
    "words": [
     "selection",
@@ -39154,7 +39190,7 @@
    ]
   },
   {
-   "id": 819,
+   "id": 820,
    "name": "SelectionBrush",
    "words": [
     "selection",
@@ -39200,7 +39236,7 @@
    ]
   },
   {
-   "id": 820,
+   "id": 821,
    "name": "SelectionEnd",
    "words": [
     "selection",
@@ -39270,7 +39306,7 @@
    ]
   },
   {
-   "id": 821,
+   "id": 822,
    "name": "SelectionFollowsFocus",
    "words": [
     "selection",
@@ -39294,7 +39330,7 @@
    ]
   },
   {
-   "id": 822,
+   "id": 823,
    "name": "SelectionForegroundBrush",
    "words": [
     "selection",
@@ -39365,7 +39401,7 @@
    ]
   },
   {
-   "id": 823,
+   "id": 824,
    "name": "SelectionHighlightColor",
    "words": [
     "selection",
@@ -39400,7 +39436,7 @@
    ]
   },
   {
-   "id": 824,
+   "id": 825,
    "name": "SelectionHighlightColorWhenNotFocused",
    "words": [
     "selection",
@@ -39426,7 +39462,7 @@
    ]
   },
   {
-   "id": 825,
+   "id": 826,
    "name": "SelectionMode",
    "words": [
     "selection",
@@ -39486,7 +39522,7 @@
    ]
   },
   {
-   "id": 826,
+   "id": 827,
    "name": "SelectionStart",
    "words": [
     "selection",
@@ -39556,7 +39592,7 @@
    ]
   },
   {
-   "id": 827,
+   "id": 828,
    "name": "SelectsOnInvoked",
    "words": [
     "selects",
@@ -39579,7 +39615,7 @@
    ]
   },
   {
-   "id": 828,
+   "id": 829,
    "name": "SettingsItem",
    "words": [
     "settings",
@@ -39601,7 +39637,7 @@
    ]
   },
   {
-   "id": 829,
+   "id": 830,
    "name": "Severity",
    "words": [
     "severity"
@@ -39623,7 +39659,7 @@
    ]
   },
   {
-   "id": 830,
+   "id": 831,
    "name": "Shadow",
    "words": [
     "shadow"
@@ -39644,7 +39680,7 @@
    ]
   },
   {
-   "id": 831,
+   "id": 832,
    "name": "ShadowDepth",
    "words": [
     "shadow",
@@ -39666,7 +39702,7 @@
    ]
   },
   {
-   "id": 832,
+   "id": 833,
    "name": "ShadowThickness",
    "words": [
     "shadow",
@@ -39688,7 +39724,7 @@
    ]
   },
   {
-   "id": 833,
+   "id": 834,
    "name": "ShouldLoop",
    "words": [
     "should",
@@ -39710,7 +39746,7 @@
    ]
   },
   {
-   "id": 834,
+   "id": 835,
    "name": "ShouldUseOverlayLayer",
    "words": [
     "should",
@@ -39734,7 +39770,7 @@
    ]
   },
   {
-   "id": 835,
+   "id": 836,
    "name": "ShowActivated",
    "words": [
     "show",
@@ -39756,7 +39792,7 @@
    ]
   },
   {
-   "id": 836,
+   "id": 837,
    "name": "ShowButtonSpinner",
    "words": [
     "show",
@@ -39791,7 +39827,7 @@
    ]
   },
   {
-   "id": 837,
+   "id": 838,
    "name": "ShowDelay",
    "words": [
     "show",
@@ -39813,7 +39849,7 @@
    ]
   },
   {
-   "id": 838,
+   "id": 839,
    "name": "ShowError",
    "words": [
     "show",
@@ -39835,7 +39871,7 @@
    ]
   },
   {
-   "id": 839,
+   "id": 840,
    "name": "ShowGridLines",
    "words": [
     "show",
@@ -39858,7 +39894,7 @@
    ]
   },
   {
-   "id": 840,
+   "id": 841,
    "name": "ShowInTaskbar",
    "words": [
     "show",
@@ -39881,7 +39917,7 @@
    ]
   },
   {
-   "id": 841,
+   "id": 842,
    "name": "ShowMode",
    "words": [
     "show",
@@ -39904,7 +39940,7 @@
    ]
   },
   {
-   "id": 842,
+   "id": 843,
    "name": "ShowPaused",
    "words": [
     "show",
@@ -39926,7 +39962,7 @@
    ]
   },
   {
-   "id": 843,
+   "id": 844,
    "name": "ShowProgressText",
    "words": [
     "show",
@@ -39949,7 +39985,7 @@
    ]
   },
   {
-   "id": 844,
+   "id": 845,
    "name": "ShowSelectionHighlight",
    "words": [
     "show",
@@ -39972,7 +40008,7 @@
    ]
   },
   {
-   "id": 845,
+   "id": 846,
    "name": "ShowsPreview",
    "words": [
     "shows",
@@ -39994,7 +40030,7 @@
    ]
   },
   {
-   "id": 846,
+   "id": 847,
    "name": "ShowsScrollingPlaceholders",
    "words": [
     "shows",
@@ -40017,7 +40053,7 @@
    ]
   },
   {
-   "id": 847,
+   "id": 848,
    "name": "SingleSelectionFollowsFocus",
    "words": [
     "single",
@@ -40053,7 +40089,7 @@
    ]
   },
   {
-   "id": 848,
+   "id": 849,
    "name": "Size",
    "words": [
     "size"
@@ -40074,7 +40110,7 @@
    ]
   },
   {
-   "id": 849,
+   "id": 850,
    "name": "SizeToContent",
    "words": [
     "size",
@@ -40097,7 +40133,7 @@
    ]
   },
   {
-   "id": 850,
+   "id": 851,
    "name": "SmallChange",
    "words": [
     "small",
@@ -40155,7 +40191,7 @@
    ]
   },
   {
-   "id": 851,
+   "id": 852,
    "name": "SmallDisplayPicture",
    "words": [
     "small",
@@ -40178,7 +40214,7 @@
    ]
   },
   {
-   "id": 852,
+   "id": 853,
    "name": "SmallerPaneToggleButtonWidth",
    "words": [
     "smaller",
@@ -40203,7 +40239,7 @@
    ]
   },
   {
-   "id": 853,
+   "id": 854,
    "name": "SnapsTo",
    "words": [
     "snaps",
@@ -40226,7 +40262,7 @@
    ]
   },
   {
-   "id": 854,
+   "id": 855,
    "name": "SnapsToDevicePixels",
    "words": [
     "snaps",
@@ -40250,7 +40286,7 @@
    ]
   },
   {
-   "id": 855,
+   "id": 856,
    "name": "Source",
    "words": [
     "source"
@@ -40307,7 +40343,7 @@
    ]
   },
   {
-   "id": 856,
+   "id": 857,
    "name": "SourceDisplayPicture",
    "words": [
     "source",
@@ -40330,7 +40366,7 @@
    ]
   },
   {
-   "id": 857,
+   "id": 858,
    "name": "SourcePageType",
    "words": [
     "source",
@@ -40353,7 +40389,7 @@
    ]
   },
   {
-   "id": 858,
+   "id": 859,
    "name": "SourceRect",
    "words": [
     "source",
@@ -40387,7 +40423,7 @@
    ]
   },
   {
-   "id": 859,
+   "id": 860,
    "name": "Spacing",
    "words": [
     "spacing"
@@ -40408,7 +40444,7 @@
    ]
   },
   {
-   "id": 860,
+   "id": 861,
    "name": "SpeedRatio",
    "words": [
     "speed",
@@ -40442,7 +40478,7 @@
    ]
   },
   {
-   "id": 861,
+   "id": 862,
    "name": "SpinButtonPlacementMode",
    "words": [
     "spin",
@@ -40467,7 +40503,7 @@
    ]
   },
   {
-   "id": 862,
+   "id": 863,
    "name": "SpreadMethod",
    "words": [
     "spread",
@@ -40490,7 +40526,7 @@
    ]
   },
   {
-   "id": 863,
+   "id": 864,
    "name": "Springiness",
    "words": [
     "springiness"
@@ -40511,7 +40547,7 @@
    ]
   },
   {
-   "id": 864,
+   "id": 865,
    "name": "StartAngle",
    "words": [
     "start",
@@ -40545,7 +40581,7 @@
    ]
   },
   {
-   "id": 865,
+   "id": 866,
    "name": "StartPoint",
    "words": [
     "start",
@@ -40599,28 +40635,6 @@
      "default": "Point::default()",
      "read_only": false,
      "doc": ""
-    }
-   ]
-  },
-  {
-   "id": 866,
-   "name": "State",
-   "words": [
-    "state"
-   ],
-   "declarations": [
-    {
-     "owner": "RefreshVisualizer",
-     "kind": "direct",
-     "value": {
-      "rust": "RefreshVisualizerState",
-      "nullable": false,
-      "kind": "enum",
-      "enum": "RefreshVisualizerState"
-     },
-     "default": "|s| s.state()",
-     "read_only": true,
-     "doc": "Defines the `State` property (WinUI's name of the state; the same value as `RefreshVisualizerState`)."
     }
    ]
   },
@@ -49598,29 +49612,6 @@
   },
   {
    "id": 68,
-   "name": "RefreshStateChanged",
-   "words": [
-    "refresh",
-    "state",
-    "changed"
-   ],
-   "declarations": [
-    {
-     "owner": "RefreshVisualizer",
-     "args": "RefreshStateChangedEventArgs",
-     "raisable": false,
-     "doc": "Defines the `RefreshStateChanged` event (WinUI): raised on the visualizer after its state changed and its content was updated for the new state."
-    }
-   ],
-   "value_property": null,
-   "dispatch": [
-    "token",
-    "user_data",
-    "frame_tag"
-   ]
-  },
-  {
-   "id": 69,
    "name": "RequestBringIntoView",
    "words": [
     "request",
@@ -49644,7 +49635,7 @@
    ]
   },
   {
-   "id": 70,
+   "id": 69,
    "name": "RightTapped",
    "words": [
     "right",
@@ -49666,7 +49657,7 @@
    ]
   },
   {
-   "id": 71,
+   "id": 70,
    "name": "ScrollChanged",
    "words": [
     "scroll",
@@ -49688,7 +49679,7 @@
    ]
   },
   {
-   "id": 72,
+   "id": 71,
    "name": "ScrollGesture",
    "words": [
     "scroll",
@@ -49710,7 +49701,7 @@
    ]
   },
   {
-   "id": 73,
+   "id": 72,
    "name": "ScrollGestureEnded",
    "words": [
     "scroll",
@@ -49733,7 +49724,7 @@
    ]
   },
   {
-   "id": 74,
+   "id": 73,
    "name": "ScrollGestureInertiaStarting",
    "words": [
     "scroll",
@@ -49757,7 +49748,7 @@
    ]
   },
   {
-   "id": 75,
+   "id": 74,
    "name": "SelectedIndexChanged",
    "words": [
     "selected",
@@ -49780,7 +49771,7 @@
    ]
   },
   {
-   "id": 76,
+   "id": 75,
    "name": "SelectionChanged",
    "words": [
     "selection",
@@ -49826,7 +49817,7 @@
    ]
   },
   {
-   "id": 77,
+   "id": 76,
    "name": "SelectionChanging",
    "words": [
     "selection",
@@ -49848,7 +49839,7 @@
    ]
   },
   {
-   "id": 78,
+   "id": 77,
    "name": "SizeChanged",
    "words": [
     "size",
@@ -49870,7 +49861,7 @@
    ]
   },
   {
-   "id": 79,
+   "id": 78,
    "name": "Spin",
    "words": [
     "spin"
@@ -49891,7 +49882,7 @@
    ]
   },
   {
-   "id": 80,
+   "id": 79,
    "name": "SubmenuOpened",
    "words": [
     "submenu",
@@ -49913,7 +49904,7 @@
    ]
   },
   {
-   "id": 81,
+   "id": 80,
    "name": "SwipeGesture",
    "words": [
     "swipe",
@@ -49935,7 +49926,7 @@
    ]
   },
   {
-   "id": 82,
+   "id": 81,
    "name": "SwipeGestureEnded",
    "words": [
     "swipe",
@@ -49958,7 +49949,7 @@
    ]
   },
   {
-   "id": 83,
+   "id": 82,
    "name": "Tapped",
    "words": [
     "tapped"
@@ -49979,7 +49970,7 @@
    ]
   },
   {
-   "id": 84,
+   "id": 83,
    "name": "TemplateApplied",
    "words": [
     "template",
@@ -50001,7 +49992,7 @@
    ]
   },
   {
-   "id": 85,
+   "id": 84,
    "name": "TextChanged",
    "words": [
     "text",
@@ -50035,7 +50026,7 @@
    ]
   },
   {
-   "id": 86,
+   "id": 85,
    "name": "TextChanging",
    "words": [
     "text",
@@ -50063,7 +50054,7 @@
    ]
   },
   {
-   "id": 87,
+   "id": 86,
    "name": "TextCompositionChanged",
    "words": [
     "text",
@@ -50086,7 +50077,7 @@
    ]
   },
   {
-   "id": 88,
+   "id": 87,
    "name": "TextCompositionEnded",
    "words": [
     "text",
@@ -50109,7 +50100,7 @@
    ]
   },
   {
-   "id": 89,
+   "id": 88,
    "name": "TextCompositionStarted",
    "words": [
     "text",
@@ -50132,7 +50123,7 @@
    ]
   },
   {
-   "id": 90,
+   "id": 89,
    "name": "TextInput",
    "words": [
     "text",
@@ -50154,7 +50145,7 @@
    ]
   },
   {
-   "id": 91,
+   "id": 90,
    "name": "TextInputMethodClientRequested",
    "words": [
     "text",
@@ -50179,7 +50170,7 @@
    ]
   },
   {
-   "id": 92,
+   "id": 91,
    "name": "ToolTipClosing",
    "words": [
     "tool",
@@ -50202,7 +50193,7 @@
    ]
   },
   {
-   "id": 93,
+   "id": 92,
    "name": "ToolTipOpening",
    "words": [
     "tool",
@@ -50225,7 +50216,7 @@
    ]
   },
   {
-   "id": 94,
+   "id": 93,
    "name": "TransitionCompleted",
    "words": [
     "transition",
@@ -50247,7 +50238,7 @@
    ]
   },
   {
-   "id": 95,
+   "id": 94,
    "name": "Unloaded",
    "words": [
     "unloaded"
@@ -50268,7 +50259,7 @@
    ]
   },
   {
-   "id": 96,
+   "id": 95,
    "name": "ValueChanged",
    "words": [
     "value",
@@ -50296,7 +50287,7 @@
    ]
   },
   {
-   "id": 97,
+   "id": 96,
    "name": "VerticalSnapPointsChanged",
    "words": [
     "vertical",
@@ -50332,7 +50323,7 @@
    ]
   },
   {
-   "id": 98,
+   "id": 97,
    "name": "WindowClosed",
    "words": [
     "window",
@@ -50354,7 +50345,7 @@
    ]
   },
   {
-   "id": 99,
+   "id": 98,
    "name": "WindowOpened",
    "words": [
     "window",
@@ -51172,14 +51163,6 @@
      ],
      "value": 7,
      "doc": ""
-    },
-    {
-     "name": "Custom",
-     "words": [
-      "custom"
-     ],
-     "value": 8,
-     "doc": "A landmark that none of the other types describes; the application names it with `AutomationProperties.LocalizedLandmarkType` (WinUI's `AutomationLandmarkType.Custom`)."
     }
    ],
    "doc": "The landmark type an automation peer reports for its element."
