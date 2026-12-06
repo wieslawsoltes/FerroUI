@@ -5,10 +5,10 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = -167794980442728579;
+pub(crate) const API_FINGERPRINT: i64 = 5586566678970675260;
 
 /// The classes, by type ID.
-pub(crate) static TYPE_NAMES: [&str; 533] = [
+pub(crate) static TYPE_NAMES: [&str; 532] = [
     "AccessText",
     "AcrylicBrush",
     "AdaptiveTrigger",
@@ -517,7 +517,6 @@ pub(crate) static TYPE_NAMES: [&str; 533] = [
     "UnrealizedSelectionPeer",
     "UserControl",
     "UserControlAutomationPeer",
-    "VariableSizedWrapGrid",
     "Viewbox",
     "ViewboxContainer",
     "VirtualizingCarouselPanel",
@@ -545,7 +544,7 @@ pub(crate) static TYPE_NAMES: [&str; 533] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1123] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -645,6 +644,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1123] = [
     "CacheLength",
     "CacheMode",
     "CacheSize",
+    "CalendarIdentifier",
     "CanChangeViews",
     "CanCopy",
     "CanCut",
@@ -908,7 +908,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1123] = [
     "HidesIfEmpty",
     "HorizontalAlignment",
     "HorizontalAnchorRatio",
-    "HorizontalChildrenAlignment",
     "HorizontalContentAlignment",
     "HorizontalOffset",
     "HorizontalOrientationPadding",
@@ -979,6 +978,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1123] = [
     "IsFocused",
     "IsGestureEnabled",
     "IsGroup",
+    "IsGroupLabelVisible",
     "IsHeaderItemsCarouselEnabled",
     "IsHitTestVisible",
     "IsIconVisible",
@@ -1000,6 +1000,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1123] = [
     "IsNavigationStackEnabled",
     "IsNextButtonVisible",
     "IsOpen",
+    "IsOutOfScopeEnabled",
     "IsOverflowButtonVisible",
     "IsPaneOpen",
     "IsPaneToggleButtonVisible",
@@ -1614,11 +1615,8 @@ pub(crate) static PROPERTY_NAMES: [&str; 1123] = [
     "ValidationMode",
     "Value",
     "ValueMemberBinding",
-    "VariableSizedWrapGrid.ColumnSpan",
-    "VariableSizedWrapGrid.RowSpan",
     "VerticalAlignment",
     "VerticalAnchorRatio",
-    "VerticalChildrenAlignment",
     "VerticalContentAlignment",
     "VerticalOffset",
     "VerticalOrientationPadding",
