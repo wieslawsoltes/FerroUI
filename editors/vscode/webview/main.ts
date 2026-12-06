@@ -8,6 +8,7 @@ import { ResizeSnapHints } from './resizeSnapHints';
 import { CanvasInput } from './canvasInput';
 import { CanvasGuides } from './canvasGuides';
 import { CanvasMarquee } from './canvasMarquee';
+import { CanvasText } from './canvasText';
 import { CanvasViewport } from './canvasViewport';
 import { Counterpart } from './counterpart';
 import { anchorPopover, element } from './dom';
@@ -67,6 +68,10 @@ const viewport = new CanvasViewport((fit, scale, hasImage) => {
 const input = new CanvasInput(viewport, reveal, stepSelection);
 const artboard: Artboard = new Artboard(viewport, () => !input.panning && interaction.mode === 'select', select);
 const marquee = new CanvasMarquee(artboard, () => input.panning, vscode.postMessage);
+const canvasText = new CanvasText(artboard, () => input.panning, vscode.postMessage, error => {
+    editError = error;
+    showCurrentStatus();
+});
 const interaction = new PreviewInteraction(artboard, () => input.panning, action => {
     if (!current || applying) return;
     vscode.postMessage({ type: 'interaction', token, action });
@@ -263,6 +268,10 @@ function updateSelection(): void {
     spacing.update(Boolean(snapshot?.spacingAvailable), selecting && tab === 'preview', layoutContext);
     gridTracks.update(selecting && tab === 'preview', layoutContext);
     marquee.update(selecting && tab === 'preview' ? layoutContext : undefined);
+    const textBounds = node?.bounds;
+    canvasText.update(selecting && tab === 'preview' && layoutContext && selection.length === 1
+        && node && node.selectable !== false && textBounds && textBounds.width > 0 && textBounds.height > 0
+        ? { ...layoutContext, node: node.id, bounds: textBounds } : undefined);
     viewport.element.dataset.mode = interaction.mode;
     const canInteract = enabled && artboard.isCurrent && Boolean(snapshot?.interactive);
     const keyboardOffer = snapshot?.keyboardScope;
@@ -442,6 +451,7 @@ function receive(message: ToDesigner): void {
             gridTracks.receive(message);
             if (message.catalog) updateSelection();
             return;
+        case 'canvasTextResult': canvasText.receive(message); return;
         case 'focusOrder':
             if (message.overlay) focusOverlay.show(message.token, message.overlay);
             else if (message.token === token && message.error) showStatus('notice', message.error);

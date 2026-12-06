@@ -1,5 +1,6 @@
 import type { LayerChange, LayerViewState, LayerViewsState } from './layerViews';
 import type { CanvasGuidesState, CanvasSnapInput, GuideEdit, SnapLine } from './canvasGuidesProtocol';
+import type { CanvasTextRequest, CanvasTextResponse } from './canvasTextProtocol';
 import type { SpacingRequest, SpacingResponse } from './spacingProtocol';
 import type { GridTracksRequest, GridTracksResponse } from './gridTracksProtocol';
 import type { MarqueeRequest } from './marqueeProtocol';
@@ -111,6 +112,7 @@ export interface PropertyField {
     canEditBrush?: boolean;
     canRecord?: boolean;
     canTrace?: boolean;
+    canvasText?: string;
     mixed?: boolean;
     components?: PropertyComponents;
 }
@@ -387,7 +389,7 @@ export interface CanvasState {
 }
 export type CanvasKeyboardRequest = import('./previewKeyboardProtocol').PreviewKeyboardRequest & { token: number };
 
-export type FromDesigner = DragMessage | SpacingRequest | GridTracksRequest | MarqueeRequest | CanvasKeyboardRequest
+export type FromDesigner = DragMessage | SpacingRequest | GridTracksRequest | MarqueeRequest | CanvasTextRequest | CanvasKeyboardRequest
     | { type: 'ready' | 'refresh' }
     | { type: 'dock'; view: Exclude<DesignerView, 'canvas'> }
     | { type: 'previewDrop'; id: string; frame: FrameTarget; target: DropTarget; sequence: number }
@@ -404,7 +406,7 @@ export type FromDesigner = DragMessage | SpacingRequest | GridTracksRequest | Ma
     | ({ type: 'previewResize'; frame: FrameTarget; request: number } & ResizeGesture)
     | { type: 'apply'; token: number; source: string };
 
-export type ToDesigner = DragUpdate | PlacementResult | SpacingResponse | GridTracksResponse | import('./previewKeyboardProtocol').PreviewKeyboardResult
+export type ToDesigner = DragUpdate | PlacementResult | SpacingResponse | GridTracksResponse | CanvasTextResponse | import('./previewKeyboardProtocol').PreviewKeyboardResult
     | { type: 'viewState'; state: DesignerViewState }
     | { type: 'recording'; time?: number }
     | { type: 'canvasAction'; request: number; action: CanvasAction }

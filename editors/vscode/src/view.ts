@@ -36,6 +36,7 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
         </div>
         ${tool('pan', 'move', 'Pan canvas (Space and drag)', 'aria-pressed="false"')}
         ${tool('marquee-button', 'screen-normal', 'Marquee Select', 'aria-pressed="false" disabled')}
+        ${tool('canvas-text-button', 'edit', 'Edit Text (F2)', 'aria-controls="canvas-text-editor" disabled')}
         ${tool('guides-button', 'symbol-ruler', 'Canvas Guides', 'popovertarget="guides-menu" aria-haspopup="dialog" disabled')}
         ${tool('snapping-button', 'magnet', 'Snapping', 'popovertarget="snapping-menu" aria-haspopup="dialog" hidden disabled')}
         ${tool('spacing-button', 'arrow-swap', 'Show Spacing Handles', 'aria-pressed="false" aria-controls="spacing-overlay" hidden disabled')}
@@ -54,7 +55,7 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
 <div class="designer-content">
 <div id="status" class="status" role="status" hidden></div>
 <main id="preview" aria-label="Design" aria-busy="true">
-    <div id="canvas" class="canvas preview-surface" tabindex="0" role="region" aria-label="Preview canvas" aria-keyshortcuts="0 1 + - Space Enter ArrowUp ArrowDown Shift+R Shift+G">
+    <div id="canvas" class="canvas preview-surface" tabindex="0" role="region" aria-label="Preview canvas" aria-keyshortcuts="0 1 + - Space Enter ArrowUp ArrowDown Shift+R Shift+G F2">
         <div id="stage" class="stage">
             <div id="placeholder" class="placeholder">${icon('preview')}<span id="empty-state">Rendering preview…</span></div>
             <div id="artboard" class="artboard" hidden>
@@ -89,6 +90,14 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
     </div>
     <button id="selection-label" class="selection-label" title="Reveal selection in source" hidden>${icon('go-to-file')}<span id="selected-control" aria-live="polite"></span></button>
     <output id="drop-hint" class="drop-hint" aria-live="polite" hidden></output>
+    <form id="canvas-text-editor" aria-label="Edit control text" hidden>
+        <label id="canvas-text-label" for="canvas-text-value"></label>
+        <textarea id="canvas-text-value" rows="2" spellcheck="false"></textarea>
+        <div class="canvas-text-actions">
+            ${tool('canvas-text-cancel', 'close', 'Cancel text edit (Escape)', 'aria-keyshortcuts="Escape"')}
+            <button type="submit" class="tool" id="canvas-text-apply" aria-label="Apply text edit" title="Apply text edit (Ctrl/Cmd+Enter)" aria-keyshortcuts="Control+Enter Meta+Enter">${icon('check')}</button>
+        </div>
+    </form>
     <form id="canvas-preview-input" aria-label="Send input to the focused preview control" hidden>
         <select id="canvas-input-kind" aria-label="Input kind">
             <option value="text">Text</option><option value="key">Key gesture</option>

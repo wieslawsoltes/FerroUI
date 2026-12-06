@@ -4,6 +4,7 @@ import { recordedGeometry, recordedMove } from './animationGeometry';
 import type { BuiltProject, BuiltProjects } from './builtProjects';
 import type { GuideCatalog, GuideEdit } from './canvasGuidesProtocol';
 import { CanvasRequests } from './canvasRequests';
+import type { CanvasTextOperation, CanvasTextResponse } from './canvasTextProtocol';
 import { rustModuleProject, type RustModuleProject } from './cargoTarget';
 import { DesignerDependencies, dirtyPreviewSources } from './designerDependencies';
 import type { HandoffFile, HandoffQuery } from './designHandoffProtocol';
@@ -1026,6 +1027,43 @@ export class DesignerPanel implements vscode.Disposable {
         return { nodes };
     }
 
+    async canvasText(frame: FrameTarget, node: number, operation: CanvasTextOperation,
+        signal = AbortSignal.timeout(15_000)): Promise<Pick<CanvasTextResponse, 'field' | 'committed'>> {
+        const sourceFrame = this.frame;
+        const accepted = this.selection;
+        if (!this.canUse(frame) || !sourceFrame?.snapshot.image || this.runtime || accepted.length !== 1 || accepted[0] !== node
+            || !sourceFrame.snapshot.nodes.some(item => item.id === node && item.bounds && item.selectable)) {
+            throw new Error('Select one rendered authored control in the current Design preview.');
+        }
+        const validate = () => {
+            signal.throwIfAborted();
+            if (this.currentToken !== frame.token || this.frame !== sourceFrame || this.selection !== accepted || this.runtime) {
+                throw new Error('The preview or selection changed. Open text editing on the current design.');
+            }
+        };
+        validate();
+        const { properties } = await this.inspect(frame, { type: 'source', node });
+        validate();
+        if (this.editing) throw new Error('A designer edit is already in progress.');
+        const field = properties.find(item => item.editable && typeof item.canvasText === 'string');
+        if (operation.kind === 'read') {
+            return field?.canvasText === undefined ? {} : { field: { property: field.name, text: field.canvasText } };
+        }
+        if (operation.kind !== 'commit' || field?.canvasText === undefined || field.name !== operation.property) {
+            throw new Error('The selected control does not have that editable text literal.');
+        }
+        const { text } = operation;
+        if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ud800-\udfff\ufffe\uffff]/u.test(text)) {
+            throw new Error('Remove characters that XAML cannot represent before applying the text.');
+        }
+        if (text !== field.canvasText) {
+            // The checked editor accepts markup literal syntax for XAML and projected RSX values.
+            const value = text.startsWith('{') || text.startsWith('\\{') ? '{}' + text : text;
+            await this.edit(sourceFrame, { type: 'setProperty', node, name: field.name, value }, signal, validate);
+        }
+        return { committed: true };
+    }
+
     private setSelection(id: number | undefined, selection = id === undefined ? [] : [id]): void {
         if (id === this.selected && !this.runtime && selection.length === this.selection.length
             && selection.every((node, i) => this.selection[i] === node)) return;
@@ -1254,6 +1292,16 @@ export class DesignerPanel implements vscode.Disposable {
             } catch (error) {
                 this.post({ type: 'edit', error: errorMessage(error) });
             }
+            return;
+        }
+        if (message.type === 'canvasText') {
+            const response: CanvasTextResponse = { type: 'canvasTextResult', request: message.request };
+            try {
+                Object.assign(response, await this.canvasText(message.frame, message.node, message.operation));
+            } catch (error) {
+                response.error = errorMessage(error);
+            }
+            this.post(response);
             return;
         }
         if (message.type === 'guideEdit') {

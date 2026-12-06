@@ -146,6 +146,14 @@ With the canvas focused, press Enter to start a keyboard rectangle. Use the arro
 
 The marquee uses the same measured bounds and layer rules as Designer Studio. It selects authored XAML or mapped RSX controls in the current scope and skips hidden or locked layers. Canvas, Outline, and Properties share the resulting selection. The rectangle is discarded if the accepted frame or selection changes before you finish, and selecting controls leaves the source untouched. [MCP workflow](reference.md#select-controls-with-mcp-marquee)
 
+### Edit text directly on the canvas
+
+1. In **Select** mode, select one visible authored control. Focus the canvas and press F2, or choose **Edit Text** in the toolbar.
+2. Change the text in the editor beside the control. FerroUI reads the authored literal from the current source, including text that contains quotes, braces, or line breaks.
+3. Choose **Apply text edit**, or press Ctrl+Enter or Command+Enter. Escape cancels the draft. One Undo restores the previous value, including any XAML or Rust literal escaping.
+
+This works with explicit string values in **Text**, **Content**, **Header**, and **Title** where FerroUI maps the property to the selected control. Bindings, computed Rust expressions, property elements, and values inherited from styles stay with their source owner. Changing the selected control or accepted preview frame closes the draft. [MCP workflow](reference.md#edit-canvas-text-with-mcp)
+
 ### Place or move controls without dragging
 
 1. In **Toolbox**, activate **Choose control placement** and select a control. To move an authored selection, use **Move selection to a destination** in **Source** Outline. To insert a raster image, select it in **Assets** and choose **Choose image placement**.

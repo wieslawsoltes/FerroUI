@@ -1,7 +1,9 @@
 use crate::document::DesignDocument;
 use crate::edits::editable_attribute;
-use ferroui_designer_core::{Node, NodeKind, SourceSpan};
+use ferroui_base::data::core::ValueTypes;
+use ferroui_designer_core::{Attribute, MarkupValue, Node, NodeKind, SourceSpan};
 use ferroui_designer_language::{PropertyInfo, Range};
+use ferroui_designer_rsx::RsxNode;
 use ferroui_designer_tools::{PropertyComponentType, PropertyComponents, PropertyDescriptor, PropertyKind, PropertyRegistry};
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -15,6 +17,8 @@ pub(crate) struct PropertyField {
     kind: &'static str,
     options: Vec<String>,
     authored: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    canvas_text: Option<String>,
     effective: Option<String>,
     origin: Option<String>,
     range: Option<Range>,
@@ -38,6 +42,7 @@ impl PropertyField {
             kind: "text",
             options: Vec::new(),
             authored: None,
+            canvas_text: None,
             effective: Some(effective),
             origin: Some(origin.into()),
             range: None,
@@ -68,6 +73,7 @@ pub(crate) fn intersect(properties: &mut Vec<PropertyField>, other: Vec<Property
         field.can_record &= other.can_record;
         field.can_trace = false;
         field.range = None;
+        field.canvas_text = None;
         match (&mut field.components, &other.components) {
             (Some(left), Some(right)) if left.shape == right.shape && left.labels == right.labels => {
                 if field.mixed {
@@ -179,6 +185,9 @@ pub(crate) fn property_fields(
             let authored = expression
                 .and_then(|span| design.source.get(span.range()).map(str::to_owned))
                 .or_else(|| attribute.map(|attr| attr.value.clone()));
+            let canvas_text = (editable && literal && kind == "text")
+                .then(|| canvas_text(design, &info, attribute?, rsx, runtime))
+                .flatten();
             let effective = runtime.and_then(|info| ferroui_inspect::display_property_value(&info.value));
             let components = editable.then(|| {
                 PropertyComponentType::for_type(&info.type_name)?
@@ -190,6 +199,7 @@ pub(crate) fn property_fields(
                 kind,
                 options,
                 authored,
+                canvas_text,
                 effective,
                 range: span.and_then(|span| design.range(span).ok()),
                 origin,
@@ -205,6 +215,48 @@ pub(crate) fn property_fields(
             })
         })
         .collect()
+}
+
+fn canvas_text(
+    design: &DesignDocument<'_>,
+    info: &PropertyInfo,
+    attribute: &Attribute,
+    rsx: Option<&RsxNode>,
+    runtime: Option<&ferroui_inspect::PropertyInfo>,
+) -> Option<String> {
+    let name = attribute.name.as_str();
+    let text_property = matches!(
+        (name, info.type_name.as_str()),
+        ("Text" | "Content" | "Header" | "Title", "String" | "Option<String>")
+            | ("Content" | "Header", "Option<BoxedValue>")
+    );
+    if !text_property || info.attached || info.read_only || attribute.value.starts_with("\\{") {
+        return None;
+    }
+    if runtime.is_some_and(|property| {
+        property.has_binding
+            || property.read_only
+            || ValueTypes::normalize(property.value.clone())
+                .is_some_and(|value| !value.is::<String>())
+    }) {
+        return None;
+    }
+    if design.rsx.is_some() {
+        let span = rsx?.properties.get(name)?;
+        // The RSX parser already mapped an individual literal operand. Check its
+        // token kind so a numeric or boolean codec cannot be edited as text.
+        let token = design.source.get(span.range())?;
+        let string = token.starts_with('"')
+            || token.strip_prefix('r')
+                .is_some_and(|raw| raw.trim_start_matches('#').starts_with('"'));
+        if !string {
+            return None;
+        }
+    }
+    match attribute.markup().ok()? {
+        MarkupValue::Literal(text) => Some(text),
+        MarkupValue::Extension(_) => None,
+    }
 }
 
 pub(crate) fn can_add_property(design: &DesignDocument<'_>, node: &Node, name: &str) -> bool {
@@ -377,3 +429,7 @@ fn common_readable(name: &str, info: &PropertyInfo) -> bool {
                 | "Spacing"
         )
 }
+
+#[cfg(test)]
+#[path = "property_fields_tests.rs"]
+mod tests;

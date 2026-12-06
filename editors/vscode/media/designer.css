@@ -97,6 +97,34 @@ body {
     background: color-mix(in srgb, var(--vscode-focusBorder) 12%, transparent);
 }
 #marquee-outline[data-crossing] { border-style: dashed; }
+#canvas-text-editor {
+    position: absolute;
+    z-index: 4;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 4px 6px;
+    padding: 6px;
+    color: var(--vscode-editorWidget-foreground, var(--vscode-foreground));
+    background: var(--vscode-editorWidget-background, var(--vscode-editor-background));
+    border: 1px solid var(--vscode-editorWidget-border, var(--focus));
+    border-radius: 4px;
+    box-shadow: 0 4px 12px var(--vscode-widget-shadow, #0005);
+}
+#canvas-text-label { grid-column: 1 / -1; color: var(--muted); }
+#canvas-text-value {
+    width: 100%;
+    min-width: 0;
+    min-height: 34px;
+    max-height: 40vh;
+    resize: vertical;
+    color: var(--vscode-input-foreground);
+    background: var(--vscode-input-background);
+    border: 1px solid var(--vscode-input-border, var(--line));
+    padding: 4px 6px;
+    font: inherit;
+}
+.canvas-text-actions { display: flex; align-items: center; gap: 2px; }
 .canvas[data-mode=interact]:not([data-pan=ready], [data-pan=dragging]) #frame { cursor: default; }
 .artboard.placing #frame { cursor: grabbing; }
 .artboard.invalid-placement #frame { cursor: no-drop !important; }

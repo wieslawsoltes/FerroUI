@@ -170,7 +170,7 @@ pub(crate) fn edit_native_list(shape: ValueShape, original: &str, value: &str) -
 }
 
 pub(crate) fn text_value(text: &str) -> String {
-    if text.starts_with('{') {
+    if text.starts_with('{') || text.starts_with("\\{") {
         format!("{{}}{text}")
     } else {
         text.into()

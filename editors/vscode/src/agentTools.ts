@@ -122,6 +122,7 @@ interface Arguments extends CanvasAction, CargoSelection {
     file_name?: string;
     review?: string;
     value?: string;
+    text: string;
     resource: number;
     dynamic?: boolean;
     anchor?: number;
@@ -588,6 +589,12 @@ export class AgentTools {
                 const { start, end, mode = 'replace' } = input as { start: Point; end: Point; mode?: MarqueeMode };
                 const frame = { session: panel.session, token: args.expected_revision };
                 return panel.selectMarquee(frame, { start, end, mode }, undefined, signal);
+            }
+            case 'designer_canvas_text':
+            case 'designer_canvas_text_edit': {
+                const frame = { session: panel.session, token: args.expected_revision };
+                return panel.canvasText(frame, args.node!, tool === 'designer_canvas_text' ? { kind: 'read' }
+                    : { kind: 'commit', property: args.property, text: args.text }, signal);
             }
             case 'designer_select': {
                 const frame = { session: panel.session, token: args.expected_revision };
