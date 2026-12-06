@@ -201,8 +201,11 @@ impl ReviewCard {
     fn show(&self, result: Result<ArrangementPlan, String>) {
         match result {
             Ok(plan) => {
-                if plan.operation == Operation::Gap
-                    && let (Some(field), Some(value)) = (self.gap.upgrade(), plan.gap)
+                if let Some((field, value)) = self
+                    .gap
+                    .upgrade()
+                    .zip(plan.gap)
+                    .filter(|_| plan.operation == Operation::Gap)
                 {
                     field.set_text(Some(&value.to_string()));
                 }

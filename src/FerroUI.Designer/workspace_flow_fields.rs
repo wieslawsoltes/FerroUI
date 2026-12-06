@@ -115,8 +115,9 @@ fn choice(field: &FlowLayoutField, commit: Commit) -> (Ref<Control>, Option<Ref<
     }
     let weak = combo.downgrade();
     let apply = apply_button(field.label, move || {
-        if let Some(combo) = weak.upgrade()
-            && let Some(value) = values.get(combo.selected_index() as usize)
+        if let Some(value) = weak
+            .upgrade()
+            .and_then(|combo| values.get(combo.selected_index() as usize))
         {
             commit(value);
         }
@@ -132,7 +133,7 @@ fn number(field: &FlowLayoutField, commit: Commit) -> (Ref<Control>, Option<Ref<
     text.set_padding(Thickness::symmetric(4.0, 2.0));
     let allow_auto = field.allow_auto.unwrap_or_default();
     if allow_auto {
-        text.set_watermark(Some("Auto"));
+        text.set_placeholder_text(Some("Auto"));
         AutomationProperties::set_help_text(
             &text,
             Some("Enter a size in pixels, or enter Auto to use the content size."),

@@ -192,10 +192,10 @@ fn limit_row(axis: &SizingAxisModel, writable: bool, submit: Submit) -> Ref<Grid
         let dimension = axis.axis;
         let submit = submit.clone();
         field.add_handler(InputElement::key_down_event(), move |_, event| {
-            if event.key == Key::Enter
-                && allowed
-                && let Some(field) = target.upgrade()
-            {
+            if event.key != Key::Enter || !allowed {
+                return;
+            }
+            if let Some(field) = target.upgrade() {
                 event.set_handled(true);
                 submit(
                     dimension,
@@ -228,7 +228,7 @@ fn number_field(title: &str, value: Option<f64>) -> Ref<TextBox> {
     field.set_min_width(0.0);
     field.set_font_size(11.0);
     field.set_padding(Thickness::symmetric(4.0, 2.0));
-    field.set_watermark(Some("Auto"));
+    field.set_placeholder_text(Some("Auto"));
     field.set_text(value.map(|value| value.to_string()).as_deref());
     AutomationProperties::set_name(&field, Some(title));
     field
