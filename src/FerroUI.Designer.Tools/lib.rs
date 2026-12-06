@@ -8,11 +8,13 @@ mod geometry;
 mod grid_tracks;
 pub mod scenario;
 mod layout;
+mod layout_ancestor_bindings;
 mod layout_attributes;
 mod table_columns;
 mod layout_helpers;
 mod layout_wrap;
 mod layout_unwrap_source;
+mod layout_panel_conversion;
 mod properties;
 mod selection;
 pub mod theme_variants;
@@ -55,6 +57,9 @@ pub use layout::{
     LayoutContext, LayoutRegistry, RelativeRelation, ResolvedLayout, plan_canvas_axis_translation,
 };
 pub use layout_attributes::{authored_layout_property_span, plan_layout_attributes};
+pub use layout_panel_conversion::{
+    PanelConversion, panel_conversion_property, plan_panel_conversion, supports_panel_conversion,
+};
 pub use table_columns::{AuthoredColumn, ColumnChange, ColumnChoice, ColumnField, ColumnFieldKind, ColumnKind, TableColumns, TableKind, nearest_table, plan_column_change, table_columns};
 pub use layout_wrap::{SelectionWrap, WrapKind, plan_selection_wrap};
 pub use layout_unwrap_source::{

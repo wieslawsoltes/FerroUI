@@ -1,5 +1,6 @@
 //! Remove a plain native wrapper while leaving authored child source in place.
 use crate::layout::single_content;
+use crate::layout_ancestor_bindings::check_promoted_bindings;
 use crate::layout_attributes::framework_namespace;
 use crate::{LayoutContext, Result, ToolError, error, require};
 use ferroui_designer_core::{Ast, Document, Node, NodeId, NodeKind, SourceSpan, TextPatch};
@@ -8,8 +9,6 @@ use std::collections::BTreeMap;
 
 #[path = "layout_unwrap_properties.rs"]
 mod properties;
-#[path = "layout_unwrap_bindings.rs"]
-mod bindings;
 pub use properties::{is_unwrap_layout_property, supports_layout_unwrap_wrapper};
 
 /// The lexical children that replace a wrapper in one authored content slot.
@@ -110,7 +109,7 @@ pub fn plan_selection_unwrap(document: &Document, wrapper: NodeId) -> Result<Sel
         !single_content(parent.local_name()) || (siblings.len() == 1 && children.len() == 1),
         "The parent accepts only one child",
     )?;
-    bindings::check_promoted_bindings(ast, &children)?;
+    check_promoted_bindings(ast, &children)?;
     let mut patches = Vec::new();
     remove_tags(document, wrapper, &mut patches)?;
     if content.id != wrapper.id {

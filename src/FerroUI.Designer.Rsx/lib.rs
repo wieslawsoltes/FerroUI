@@ -16,6 +16,7 @@ mod literal;
 mod local_rust;
 mod markup;
 mod names;
+mod panel_conversion;
 mod placement;
 mod programs;
 mod project;
