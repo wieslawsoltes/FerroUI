@@ -1,34 +1,75 @@
-import { spawnSync } from 'node:child_process';
-import { chmod, copyFile, mkdir, mkdtemp, rename, rm, stat } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { chmod, copyFile, mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { packageVsix, runNode } from './package-vsix.mjs';
+import { verifyNativeExecutable } from './verify-native-executable.mjs';
 
 const [directory, output] = process.argv.slice(2);
 const { platform, arch } = process;
 if (!directory || !['darwin', 'linux', 'win32'].includes(platform) || !['x64', 'arm64'].includes(arch)) {
     throw new Error('Pass the directory containing both native binaries for this macOS, Linux or Windows machine.');
 }
-const names = ['ferroui-xaml-lsp', 'ferroui-designer-preview'].map(name => name + (platform === 'win32' ? '.exe' : ''));
-for (const name of names) {
-    const info = await stat(join(directory, name));
-    if (!info.isFile()) throw new Error(`Expected a native executable at ${join(directory, name)}`);
-}
-await mkdir('bin', { recursive: true });
-const staging = await mkdtemp(join('bin', '.package-'));
+
+const extension = fileURLToPath(new URL('./', import.meta.url));
+const manifest = JSON.parse(await readFile(join(extension, 'package.json'), 'utf8'));
+const target = `${platform}-${arch}`;
+const defaultName = `${manifest.name}-${target}-${manifest.version}.vsix`;
+let destination = output ? resolve(output) : join(extension, defaultName);
+if (output && (await existingInfo(destination))?.isDirectory()) destination = join(destination, defaultName);
+await mkdir(dirname(destination), { recursive: true });
+
+const controller = new AbortController();
+const interrupt = () => controller.abort(new Error('VSIX packaging was interrupted.'));
+const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+for (const name of signals) process.on(name, interrupt);
+let staging;
 try {
-    // Give each executable a new inode so running development hosts keep their old signed file.
-    for (const name of names) {
-        const file = join(staging, name);
-        await copyFile(join(directory, name), file);
-        if (platform !== 'win32') await chmod(file, 0o755);
+    // Keep staging and the final artifact on one volume so publication is a rename.
+    staging = await mkdtemp(join(dirname(destination), '.ferroui-vsix-'));
+    const cwd = join(staging, 'extension');
+    const bin = join(cwd, 'bin');
+    await mkdir(bin, { recursive: true });
+    for (const helper of ['ferroui-xaml-lsp', 'ferroui-designer-preview']) {
+        const name = helper + (platform === 'win32' ? '.exe' : '');
+        const source = resolve(directory, name);
+        if (!(await existingInfo(source))?.isFile()) throw new Error(`Expected a native executable at ${source}.`);
+        const staged = join(bin, name);
+        await copyFile(source, staged);
+        await verifyNativeExecutable(staged, platform, arch, source);
+        if (platform !== 'win32') await chmod(staged, 0o755);
     }
-    for (const name of names) await rename(join(staging, name), join('bin', name));
+    await stageAssets(cwd);
+    delete manifest.scripts['vscode:prepublish'];
+    await writeFile(join(cwd, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+    const built = await runNode(extension, [join(extension, 'build.mjs'), '--package', join(cwd, 'dist')], controller.signal);
+    if (built !== 0) throw new Error(`Extension bundle build exited with code ${built}.`);
+    const artifact = join(staging, 'extension.vsix');
+    const packed = await packageVsix(cwd, ['--target', target, '--out', artifact], controller.signal);
+    if (packed !== 0) throw new Error(`VSIX packaging exited with code ${packed}.`);
+    controller.signal.throwIfAborted();
+    await rename(artifact, destination);
+    console.log(`Published ${destination}`);
 } finally {
-    await rm(staging, { recursive: true, force: true });
+    try { if (staging) await rm(staging, { recursive: true, force: true, maxRetries: 3 }); }
+    finally { for (const name of signals) process.off(name, interrupt); }
 }
-const packager = fileURLToPath(new URL('package-vsix.mjs', import.meta.url));
-const args = [packager, '--target', `${platform}-${arch}`];
-if (output) args.push('--out', resolve(output));
-const result = spawnSync(process.execPath, args, { stdio: 'inherit' });
-if (result.error) throw result.error;
-process.exitCode = result.status ?? 1;
+
+async function stageAssets(cwd) {
+    const assets = ['.vscodeignore', 'README.md', 'LICENSE', 'language-configuration.json',
+        'syntaxes/ferroui-xaml.tmLanguage.json', 'schemas/design-handoff.schema.json'];
+    const media = await readdir(join(extension, 'media'), { withFileTypes: true });
+    assets.push(...media.filter(file => file.isFile() && file.name.endsWith('.css')).map(file => join('media', file.name)));
+    for (const asset of assets) {
+        const target = join(cwd, asset);
+        await mkdir(dirname(target), { recursive: true });
+        await copyFile(join(extension, asset), target);
+    }
+}
+
+async function existingInfo(path) {
+    try { return await stat(path); }
+    catch (error) {
+        if (error.code === 'ENOENT') return undefined;
+        throw error;
+    }
+}
