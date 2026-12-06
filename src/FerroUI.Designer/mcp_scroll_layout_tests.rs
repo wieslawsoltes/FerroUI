@@ -1,14 +1,18 @@
 use super::*;
 use crate::mcp::DesignerMcp;
 use ferroui_base::Vector;
-use ferroui_controls::testing::{TestServices, UnitTestApplication};
+use ferroui_controls::testing::{
+    TestServices, UnitTestApplication, create_split_view_list_box_theme,
+};
 use ferroui_controls::{ContentControl, Control, ScrollViewer, StackPanel, Window};
 use ferroui_mcp::{Permissions, UiToolProvider};
 use std::{cell::RefCell, rc::Rc};
 
 #[test]
 fn scroll_layout_reports_the_nearest_measured_owner_without_editing() {
-    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let _app = UnitTestApplication::start(
+        TestServices::styled_window().with_theme(create_split_view_list_box_theme),
+    );
     let source = r#"<StackPanel xmlns="https://github.com/ferroui">
   <Border Name="Outside" Height="12" />
   <ScrollViewer Name="Outer" Width="260" Height="155"
