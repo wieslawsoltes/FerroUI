@@ -1227,21 +1227,26 @@ impl TextFormatterImpl {
         const WINDOW: usize = 32;
         let is_low_surrogate = |unit: u16| (0xDC00..=0xDFFF).contains(&unit);
 
+        // The window keeps a surrogate pair whole on both sides. The lookups cannot fail: the
+        // bounds are read with `get` so that no index check has a panic path of its own.
         let mut start = before.len().saturating_sub(WINDOW);
-        if start > 0 && is_low_surrogate(before[start]) {
+        if start > 0 && before.get(start).copied().is_some_and(is_low_surrogate) {
             start -= 1;
         }
         let mut end = after.len().min(WINDOW);
-        if end < after.len() && is_low_surrogate(after[end]) {
+        if after.get(end).copied().is_some_and(is_low_surrogate) {
             end += 1;
         }
+        let (Some(before), Some(after)) = (before.get(start..), after.get(..end)) else { return false };
 
-        let boundary = before.len() - start;
+        let boundary = before.len();
         let mut window = [0u16; 2 * WINDOW + 2];
-        window[..boundary].copy_from_slice(&before[start..]);
-        window[boundary..boundary + end].copy_from_slice(&after[..end]);
+        let Some(text) = window.get_mut(..boundary + after.len()) else { return false };
+        let (head, tail) = text.split_at_mut(boundary);
+        head.copy_from_slice(before);
+        tail.copy_from_slice(after);
 
-        let mut enumerator = LineBreakEnumerator::new(&window[..boundary + end]);
+        let mut enumerator = LineBreakEnumerator::new(text);
         while let Some(line_break) = enumerator.move_next() {
             match line_break.position_wrap().cmp(&boundary) {
                 std::cmp::Ordering::Less => {}
