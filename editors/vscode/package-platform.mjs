@@ -6,9 +6,11 @@ import { verifyNativeExecutable } from './verify-native-executable.mjs';
 
 const [directory, output] = process.argv.slice(2);
 const { platform, arch } = process;
+const sourceRevision = process.env.FERROUI_VSIX_SOURCE_REVISION;
 if (!directory || !['darwin', 'linux', 'win32'].includes(platform) || !['x64', 'arm64'].includes(arch)) {
     throw new Error('Pass the directory containing both native binaries for this macOS, Linux or Windows machine.');
 }
+if (sourceRevision && !/^[0-9a-f]{40}$/.test(sourceRevision)) throw new Error('The VSIX documentation revision must be a full Git commit.');
 
 const extension = fileURLToPath(new URL('./', import.meta.url));
 const manifest = JSON.parse(await readFile(join(extension, 'package.json'), 'utf8'));
@@ -44,7 +46,8 @@ try {
     const built = await runNode(extension, [join(extension, 'build.mjs'), '--package', join(cwd, 'dist')], controller.signal);
     if (built !== 0) throw new Error(`Extension bundle build exited with code ${built}.`);
     const artifact = join(staging, 'extension.vsix');
-    const packed = await packageVsix(cwd, ['--target', target, '--out', artifact], controller.signal);
+    const docs = sourceRevision ? ['--githubBranch', sourceRevision] : [];
+    const packed = await packageVsix(cwd, ['--target', target, '--out', artifact, ...docs], controller.signal);
     if (packed !== 0) throw new Error(`VSIX packaging exited with code ${packed}.`);
     controller.signal.throwIfAborted();
     await rename(artifact, destination);

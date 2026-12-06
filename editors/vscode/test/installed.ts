@@ -37,6 +37,9 @@ export async function run(): Promise<void> {
     const guideUrl = new URL(userGuide);
     assert.equal(guideUrl.origin, 'https://github.com');
     assert.match(guideUrl.pathname, /^\/wieslawsoltes\/FerroUI\/blob\/[^/]+\/docs\/designer\/vscode\/README\.md$/);
+    if (process.env.FERROUI_VSIX_SOURCE_REVISION) {
+        assert.equal(guideUrl.pathname.split('/')[4], process.env.FERROUI_VSIX_SOURCE_REVISION);
+    }
     const suffix = process.platform === 'win32' ? '.exe' : '';
     assert.equal(vscode.workspace.getConfiguration('ferroui.languageServer').get('path'), '');
     assert.equal(vscode.workspace.getConfiguration('ferroui.preview').get('path'), '');

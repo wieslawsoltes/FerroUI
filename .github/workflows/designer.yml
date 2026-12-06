@@ -247,6 +247,7 @@ jobs:
       FERROUI_TEST_INSTALLED_GESTURES: '1'
       FERROUI_TEST_INSTALLED_WINDOWS_POINTER: ${{ matrix.os == 'windows-latest' && inputs.installed-vsix-windows-pointer && '1' || '0' }}
       FERROUI_TEST_HOSTED_APP: ${{ github.workspace }}/target/debug/${{ matrix.os == 'windows-latest' && 'todo-workbench.exe' || 'todo-workbench' }}
+      FERROUI_VSIX_SOURCE_REVISION: ${{ inputs.release-vsix-version && github.sha || '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

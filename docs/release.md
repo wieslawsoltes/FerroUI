@@ -349,7 +349,7 @@ FerroUI Designer has its own version in `editors/vscode/package.json` and `packa
 
 1. Builds the workspace-host helpers and packages a VSIX on macOS ARM64, Linux x64 and ARM64, and Windows x64.
 2. Installs and smoke-tests each VSIX in the minimum supported and current stable versions of VS Code. Find the results in the corresponding host job.
-3. Keeps each passed package, checksum, and source record as a workflow artifact. The record includes the toolkit version, extension version, target, commit, and checksum. The package is named `ferroui-designer-<version>-<target>.vsix`, where `<version>` is the FerroUI release version and `<target>` identifies the VS Code workspace host.
+3. Checks the extension identity, version, and target in the installed archive before recording it. Its user guide opens at the same commit as the package. The workflow retains each passed package, checksum, and source record, which includes the toolkit version, extension version, target, commit, and checksum. The package is named `ferroui-designer-<version>-<target>.vsix`, where `<version>` is the FerroUI release version and `<target>` identifies the VS Code workspace host.
 
 **`publish`** runs on Linux in the `crates-io` environment after the checks for a real release pass.
 
