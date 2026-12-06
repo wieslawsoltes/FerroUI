@@ -1,6 +1,7 @@
 use super::{AutomationControlType, AutomationLandmarkType, AutomationPeer, AutomationPeerImpl};
 use crate::automation::{
-    AccessibilityView, AutomationElementIdentifiers, AutomationLiveSetting, AutomationProperties, IsOffscreenBehavior,
+    AccessibilityView, AutomationElementIdentifiers, AutomationLiveSetting, AutomationProperties, AutomationProperty,
+    IsOffscreenBehavior,
 };
 use crate::{Control, DataValidationErrors};
 use ferroui_base::data::core::ValueTypes;
@@ -463,70 +464,69 @@ impl ControlAutomationPeer {
     fn owner_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
         let property = e.property();
 
-        if property == Visual::is_visible_property().as_property() {
-            let parent = self.get_visual_parent();
-            if let Some(c) = parent.and_then(|parent| parent.cast::<Control>()) {
-                if let Some(peer) = self.get_or_create(&c).cast::<ControlAutomationPeer>() {
-                    peer.invalidate_children();
+        // The branches that report a change share one raise call.
+        type Change = (&'static AutomationProperty, Option<BoxedValue>, Option<BoxedValue>);
+        let (identifier, old_value, new_value): Change =
+            if property == Visual::is_visible_property().as_property() {
+                let parent = self.get_visual_parent();
+                if let Some(c) = parent.and_then(|parent| parent.cast::<Control>()) {
+                    if let Some(peer) = self.get_or_create(&c).cast::<ControlAutomationPeer>() {
+                        peer.invalidate_children();
+                    }
                 }
-            }
-        } else if property == Visual::bounds_property().as_property()
-            || property == Visual::render_transform_property().as_property()
-            || property == Visual::render_transform_origin_property().as_property()
-        {
-            let Some(owner) = self.try_owner() else { return };
-            self.raise_property_changed_event(
-                AutomationElementIdentifiers::bounding_rectangle_property(),
-                None,
-                Some(Rc::new(Self::get_bounds(&owner)) as BoxedValue),
-            );
-        } else if property == Visual::visual_parent_property().as_property() {
-            self.invalidate_parent();
-        } else if property == AutomationProperties::name_property().as_property() {
-            // Platforms cache the peer's attributes. Report the effective virtual value so
-            // removing an explicit name also restores a derived peer's content fallback.
-            self.raise_property_changed_event(
-                AutomationElementIdentifiers::name_property(),
-                None,
-                Some(Rc::new(self.get_name()) as BoxedValue),
-            );
-        } else if property == AutomationProperties::help_text_property().as_property()
-            || crate::tool_tip::is_tip_property(property)
-        {
-            // HelpText can come from validation, a tooltip, or a placeholder. The old
-            // attached value is not necessarily the old effective help text.
-            self.raise_property_changed_event(
-                AutomationElementIdentifiers::help_text_property(),
-                None,
-                Some(Rc::new(self.get_help_text()) as BoxedValue),
-            );
-        } else if property == AutomationProperties::item_status_property().as_property() {
-            let (old_value, new_value) = e.get_old_and_new_value::<Option<String>>();
-            self.raise_property_changed_event(
-                AutomationElementIdentifiers::item_status_property(),
-                old_value.map(|v| Rc::new(v) as BoxedValue),
-                new_value.map(|v| Rc::new(v) as BoxedValue),
-            );
-        } else if property == InputElement::is_effectively_enabled_property().as_property() {
-            // Platforms cache the enabled state of a node (aria-disabled, UIA IsEnabled). The
-            // effective value changes with the control's own IsEnabled and with an ancestor's,
-            // so the direct property of the owner is followed rather than IsEnabled itself.
-            // The values are read untyped: a bool change has the negated new value as its old one.
-            let Some(&new_value) = e.new_value().downcast_ref::<bool>() else { return };
-            if e.old_value().and_then(|v| v.downcast_ref::<bool>()) == Some(&!new_value) {
-                self.raise_property_changed_event(
+                return;
+            } else if property == Visual::bounds_property().as_property()
+                || property == Visual::render_transform_property().as_property()
+                || property == Visual::render_transform_origin_property().as_property()
+            {
+                let Some(owner) = self.try_owner() else { return };
+                (
+                    AutomationElementIdentifiers::bounding_rectangle_property(),
+                    None,
+                    Some(Rc::new(Self::get_bounds(&owner)) as BoxedValue),
+                )
+            } else if property == Visual::visual_parent_property().as_property() {
+                self.invalidate_parent();
+                return;
+            } else if property == AutomationProperties::name_property().as_property() {
+                // Platforms cache the peer's attributes. Report the effective virtual value so
+                // removing an explicit name also restores a derived peer's content fallback.
+                (AutomationElementIdentifiers::name_property(), None, Some(Rc::new(self.get_name()) as BoxedValue))
+            } else if property == AutomationProperties::help_text_property().as_property()
+                || crate::tool_tip::is_tip_property(property)
+            {
+                // HelpText can come from validation, a tooltip, or a placeholder. The old
+                // attached value is not necessarily the old effective help text.
+                let help_text = Some(Rc::new(self.get_help_text()) as BoxedValue);
+                (AutomationElementIdentifiers::help_text_property(), None, help_text)
+            } else if property == AutomationProperties::item_status_property().as_property() {
+                let (old_value, new_value) = e.get_old_and_new_value::<Option<String>>();
+                (
+                    AutomationElementIdentifiers::item_status_property(),
+                    old_value.map(|v| Rc::new(v) as BoxedValue),
+                    new_value.map(|v| Rc::new(v) as BoxedValue),
+                )
+            } else if property == InputElement::is_effectively_enabled_property().as_property() {
+                // Platforms cache the enabled state of a node (aria-disabled, UIA IsEnabled). The
+                // effective value changes with the control's own IsEnabled and with an ancestor's,
+                // so the direct property of the owner is followed rather than IsEnabled itself.
+                // Its setter raises only a change of the value, so the old value is the negated new one.
+                let Some(&new_value) = e.new_value().downcast_ref::<bool>() else { return };
+                (
                     AutomationElementIdentifiers::is_enabled_property(),
                     Some(Rc::new(!new_value) as BoxedValue),
                     Some(Rc::new(new_value) as BoxedValue),
-                );
-            }
-        } else if property == AutomationProperties::automation_id_property().as_property() {
-            self.raise_property_changed_event(
-                AutomationElementIdentifiers::automation_id_property(),
-                None,
-                self.get_automation_id().map(|v| Rc::new(v) as BoxedValue),
-            );
-        }
+                )
+            } else if property == AutomationProperties::automation_id_property().as_property() {
+                (
+                    AutomationElementIdentifiers::automation_id_property(),
+                    None,
+                    self.get_automation_id().map(|v| Rc::new(v) as BoxedValue),
+                )
+            } else {
+                return;
+            };
+        self.raise_property_changed_event(identifier, old_value, new_value);
     }
 
     fn ensure_connected(&self) {
