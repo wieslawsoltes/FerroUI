@@ -614,3 +614,242 @@ fn perspective_transforms_project_clip_and_restore_correctly() {
         }
     }
 }
+
+#[test]
+fn conic_gradient_matches_css_angle_convention() {
+    use ferroui_base::media::immutable::{ImmutableConicGradientBrush, ImmutableGradientStop};
+    use ferroui_base::media::GradientSpreadMethod;
+    use ferroui_base::{RelativePoint, RelativeUnit, RoundedRect};
+
+    let stops = [
+        ImmutableGradientStop::new(0.0, Color::from_rgb(255, 0, 0)),
+        ImmutableGradientStop::new(1.0, Color::from_rgb(0, 0, 255)),
+    ];
+    let brush = ImmutableConicGradientBrush::new(
+        &stops,
+        1.0,
+        None,
+        None,
+        GradientSpreadMethod::Pad,
+        Some(RelativePoint::new(0.5, 0.5, RelativeUnit::Relative)),
+        90.0,
+        None,
+    );
+    let Some(surface) = frame(|ctx| {
+        ctx.draw_rectangle(Some(&brush), None, RoundedRect::from_rect(Rect::new(0.0, 0.0, 96.0, 96.0)), &BoxShadows::default());
+    }) else {
+        return;
+    };
+    let right = surface.rgba(80, 48);
+    let bottom = surface.rgba(48, 80);
+    let left = surface.rgba(16, 48);
+    assert!(right[0] > 250 && right[2] < 5 && right[3] == 255, "90 deg start faces right: {right:?}");
+    assert!((i32::from(bottom[0]) - 191).abs() < 4 && (i32::from(bottom[2]) - 64).abs() < 4 && bottom[3] == 255, "quarter-turn below center: {bottom:?}");
+    assert!((i32::from(left[0]) - i32::from(left[2])).abs() < 4 && left[3] == 255, "half-turn left of center: {left:?}");
+}
+
+#[test]
+fn masked_source_bitmap_blend_preserves_unclipped_corners() {
+    use crate::bitmap::ProGpuBitmap;
+    use crate::geometry::{PathData, ProGpuGeometry};
+    use ferroui_base::media::imaging::BitmapBlendingMode;
+    use ferroui_base::media::RenderOptions;
+    use ferroui_base::platform::{AlphaFormat, PixelFormat};
+    use ferroui_base::{PixelSize, Vector};
+
+    let black_pixels = vec![0u8, 0, 0, 255].repeat(96 * 96);
+    let black = ProGpuBitmap::from_pixels(
+        PixelFormat::RGBA8888,
+        AlphaFormat::Premul,
+        &black_pixels,
+        PixelSize::new(96, 96),
+        Vector::new(96.0, 96.0),
+        96 * 4,
+    )
+    .expect("black bitmap");
+    let clip_geom = ProGpuGeometry::new(PathData::ellipse(Rect::new(16.0, 16.0, 64.0, 64.0)));
+
+    let Some(surface) = frame(|ctx| {
+        fill(ctx, &solid(255, 255, 255), Rect::new(0.0, 0.0, 96.0, 96.0));
+        ctx.push_geometry_clip(clip_geom.as_ref());
+        ctx.push_render_options(RenderOptions {
+            bitmap_blending_mode: BitmapBlendingMode::Source,
+            ..RenderOptions::default()
+        });
+        ctx.draw_bitmap(&black, 1.0, Rect::new(0.0, 0.0, 96.0, 96.0), Rect::new(0.0, 0.0, 96.0, 96.0));
+        ctx.pop_render_options();
+        ctx.pop_clip();
+    }) else {
+        return;
+    };
+
+    assert_eq!(surface.rgba(48, 48), [0, 0, 0, 255], "interior is replaced with black");
+    assert_eq!(surface.rgba(17, 17), [255, 255, 255, 255], "corner outside geometry clip preserves white backdrop");
+}
+
+#[test]
+fn render_interface_advertises_compositing_layers() {
+    use ferroui_base::platform::IPlatformRenderInterface;
+    let interface = crate::ProGpuPlatformRenderInterface::new();
+    assert!(interface.supports_compositing_layers());
+}
+
+#[test]
+fn colr_v1_color_glyph_renders_colored_pixels() {
+    use crate::font::FontFace;
+    use crate::typeface::ProGpuTypeface;
+    use ferroui_base::media::text_formatting::GlyphInfo;
+    use ferroui_base::media::{FontSimulations, GlyphTypeface};
+    use ferroui_base::platform::IPlatformRenderInterface;
+    use ferroui_base::Point;
+
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../samples/ControlCatalog/Assets/FallbackFonts/NotoColorEmoji-Catalog.ttf");
+    let Ok(bytes) = std::fs::read(&path) else {
+        return;
+    };
+    let face = FontFace::from_bytes(&bytes, 0).expect("load NotoColorEmoji-Catalog.ttf");
+    assert!(face.has_colr(), "catalog emoji font should expose COLR table");
+    let typeface = ProGpuTypeface::new(face.clone(), None, None, FontSimulations::None);
+    let glyph_typeface = GlyphTypeface::new(typeface, FontSimulations::None).expect("emoji glyph typeface");
+    let gid = glyph_typeface.character_to_glyph_map().get_glyph('😀' as i32);
+    assert_ne!(gid, 0, "smile glyph should exist in catalog emoji font");
+    let draws = face.colr_v1_draws(gid).expect("COLR v1 draws for smile glyph");
+    assert!(!draws.is_empty(), "COLR v1 glyph should decode paint draws");
+
+    let interface = crate::ProGpuPlatformRenderInterface::new();
+    let run = interface.create_glyph_run(&glyph_typeface, 64.0, &[GlyphInfo::new(gid, 0, 64.0)], Point::new(16.0, 74.0));
+    let Some(surface) = frame(|ctx| {
+        fill(ctx, &solid(255, 255, 255), Rect::new(0.0, 0.0, 96.0, 96.0));
+        ctx.draw_glyph_run(Some(&solid(0, 0, 0)), run.as_ref());
+    }) else {
+        return;
+    };
+
+    let mut chromatic = 0usize;
+    for y in 0..96 {
+        for x in 0..96 {
+            let px = surface.rgba(x, y);
+            let max_c = px[0].max(px[1]).max(px[2]);
+            let min_c = px[0].min(px[1]).min(px[2]);
+            if px[3] > 200 && max_c.saturating_sub(min_c) > 40 {
+                chromatic += 1;
+            }
+        }
+    }
+    assert!(chromatic > 200, "COLR v1 glyph should render chromatic color pixels even with a black foreground brush (found {chromatic})");
+}
+
+#[test]
+fn conic_gradient_stroke_geometry_covers_exterior_pixels() {
+    use crate::geometry::{PathData, ProGpuGeometry};
+    use ferroui_base::media::immutable::{ImmutableConicGradientBrush, ImmutableGradientStop, ImmutablePen};
+    use ferroui_base::media::{GradientSpreadMethod, PenLineCap, PenLineJoin};
+    use ferroui_base::{Point, RelativePoint, RelativeUnit};
+
+    let stops = [
+        ImmutableGradientStop::new(0.0, Color::from_rgb(255, 0, 0)),
+        ImmutableGradientStop::new(1.0, Color::from_rgb(0, 0, 255)),
+    ];
+    let brush = std::rc::Rc::new(ImmutableConicGradientBrush::new(
+        &stops,
+        1.0,
+        None,
+        None,
+        GradientSpreadMethod::Pad,
+        Some(RelativePoint::new(0.25, 0.75, RelativeUnit::Relative)),
+        0.0,
+        None,
+    ));
+    let pen = ImmutablePen::new(Some(brush), 20.0, None, PenLineCap::Flat, PenLineJoin::Miter, 10.0);
+    let geom = ProGpuGeometry::new(PathData::rectangle(Rect::new(20.0, 20.0, 56.0, 56.0)));
+    let line = ProGpuGeometry::new(PathData::line(Point::new(20.0, 48.0), Point::new(76.0, 48.0)));
+
+    let Some(surface) = frame(|ctx| {
+        ctx.draw_geometry(None, Some(&pen), geom.as_ref());
+        ctx.draw_geometry(None, Some(&pen), line.as_ref());
+    }) else {
+        return;
+    };
+
+    // Inflated bounds for both are x = 10..86 (width 76), so 25% center is at x = 29.
+    let right_of_seam = surface.rgba(33, 42);
+    let left_of_seam = surface.rgba(25, 42);
+    assert_eq!(surface.rgba(48, 14)[3], 255, "exterior half of rectangle conic stroke must be covered");
+    assert!(right_of_seam[0] > 235 && right_of_seam[2] < 20 && right_of_seam[3] == 255, "right of inflated 0-deg seam is red: {right_of_seam:?}");
+    assert!(left_of_seam[2] > 235 && left_of_seam[0] < 20 && left_of_seam[3] == 255, "left of inflated 0-deg seam is blue: {left_of_seam:?}");
+}
+
+#[test]
+fn source_over_compositing_layer_isolates_source_blend_from_backdrop_and_siblings() {
+    use crate::bitmap::ProGpuBitmap;
+    use ferroui_base::media::imaging::BitmapBlendingMode;
+    use ferroui_base::media::RenderOptions;
+    use ferroui_base::platform::{AlphaFormat, PixelFormat};
+    use ferroui_base::{PixelSize, Vector};
+
+    let mut left_pixels = vec![0u8; 96 * 96 * 4];
+    let mut mid_pixels = vec![0u8; 96 * 96 * 4];
+    for y in 0..96 {
+        for x in 0..32 {
+            let i = (y * 96 + x) * 4;
+            left_pixels[i..i + 4].copy_from_slice(&[128, 0, 0, 128]);
+        }
+        for x in 32..64 {
+            let i = (y * 96 + x) * 4;
+            mid_pixels[i..i + 4].copy_from_slice(&[0, 0, 128, 128]);
+        }
+    }
+    let left_bmp = ProGpuBitmap::from_pixels(
+        PixelFormat::RGBA8888,
+        AlphaFormat::Premul,
+        &left_pixels,
+        PixelSize::new(96, 96),
+        Vector::new(96.0, 96.0),
+        96 * 4,
+    )
+    .expect("left bitmap");
+    let mid_bmp = ProGpuBitmap::from_pixels(
+        PixelFormat::RGBA8888,
+        AlphaFormat::Premul,
+        &mid_pixels,
+        PixelSize::new(96, 96),
+        Vector::new(96.0, 96.0),
+        96 * 4,
+    )
+    .expect("mid bitmap");
+    let full = Rect::new(0.0, 0.0, 96.0, 96.0);
+    let source_opts = RenderOptions {
+        bitmap_blending_mode: BitmapBlendingMode::Source,
+        ..RenderOptions::default()
+    };
+
+    let Some(surface) = frame(|ctx| {
+        // White page background must survive child Source-blended groups inside an isolated document layer.
+        fill(ctx, &solid(255, 255, 255), full);
+        assert!(ctx.try_push_compositing_layer(BitmapBlendingMode::SourceOver, 1.0, full));
+        {
+            assert!(ctx.try_push_compositing_layer(BitmapBlendingMode::SourceOver, 1.0, full));
+            ctx.push_render_options(source_opts);
+            ctx.draw_bitmap(&left_bmp, 1.0, full, full);
+            ctx.pop_render_options();
+            ctx.pop_compositing_layer();
+
+            assert!(ctx.try_push_compositing_layer(BitmapBlendingMode::SourceOver, 1.0, full));
+            ctx.push_render_options(source_opts);
+            ctx.draw_bitmap(&mid_bmp, 1.0, full, full);
+            ctx.pop_render_options();
+            ctx.pop_compositing_layer();
+        }
+        ctx.pop_compositing_layer();
+    }) else {
+        return;
+    };
+
+    let left = surface.rgba(16, 48);
+    let mid = surface.rgba(48, 48);
+    let right = surface.rgba(80, 48);
+    assert!(left[0] > 250 && (left[1] as i32 - 127).abs() <= 4 && left[3] == 255, "left sibling must survive and blend over white: {left:?}");
+    assert!(mid[2] > 250 && (mid[0] as i32 - 127).abs() <= 4 && mid[3] == 255, "middle sibling must blend over white: {mid:?}");
+    assert_eq!(right, [255, 255, 255, 255], "uncovered white backdrop must remain opaque white: {right:?}");
+}
