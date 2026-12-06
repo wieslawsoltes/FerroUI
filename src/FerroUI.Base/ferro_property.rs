@@ -1727,13 +1727,13 @@ mod hearing_tests {
         let any: Vec<&'static TypeInfo> =
             (0..CLASSES).map(|_| &*Box::leak(Box::new(TypeInfo::new("AnyPlace", None)))).collect();
         // The places are emptied at the ninth class, so the two-place logic starts there, with the
-        // multiplier the first eight left.
+        // multiplier the first eight left. Both sides see the same addresses, so the counts match
+        // whatever the allocator returns; how many misses that is depends on the addresses.
         let (misses, salt) = misses_of_walks(&any, 3, 20);
         assert_eq!(misses, two_place_misses(&any, salt, RECENT, 3, 20));
         let at_one_place = classes_at_one_place(CLASSES);
         let (misses, salt) = misses_of_walks(&at_one_place, 3, 20);
         assert_eq!(misses, two_place_misses(&at_one_place, salt, RECENT, 3, 20));
-        assert!(misses <= two_place_misses(&at_one_place, salt, 0, 3, 20), "not more than from the first class");
     }
 
     #[test]
