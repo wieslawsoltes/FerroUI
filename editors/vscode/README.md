@@ -1,10 +1,24 @@
 # FerroUI Designer for VS Code
 
-Open a FerroUI `.xaml` file or a Rust file containing `ferroui_view::rsx!`, then choose **FerroUI: Open Designer** from the editor toolbar or Command Palette. The designer opens beside the text editor and renders its unsaved buffer. When VS Code restores a designer tab, it reopens its source, preview dimensions, theme, and selected RSX invocation.
+Edit FerroUI XAML or declarative Rust alongside a native preview of the unsaved buffer. When VS Code restores a design tab, it reopens the source, preview dimensions, theme, and selected `rsx!` invocation.
 
-Follow the [VS Code user guides](../../docs/designer/vscode/README.md) for setup, visual authoring, animation and stages, app preview, hot reload, testing, and MCP.
+## Install and start
 
-Use Styles & Themes to edit XAML and mapped Rust selectors, typed setters, and appearance-specific colors. Open XAML styles and palette colors from included files. Compare Light, Dark, and High contrast color values and reveal the original XAML or Rust declaration. [Styles & Themes guide](../../docs/designer/vscode/styles.md)
+1. In desktop VS Code 1.102 or newer, run **Extensions: Install from VSIX** and choose the FerroUI Designer package for the workspace host. It bundles the native preview and XAML language server. [Get a package and open your first view](../../docs/designer/vscode/README.md#install-and-open-a-view) · [Build a VSIX from source](#install-or-develop-from-the-repository)
+2. Open an XAML file or a Rust file containing `rsx!` in a trusted workspace. Run **FerroUI: Open Designer** from the editor toolbar or Command Palette.
+3. In **Select** mode, choose a control and open **Show Properties** to edit it. Switch to **Interact** to try the view. [Designer and keyboard controls](../../docs/designer/vscode/authoring.md#use-the-native-design-preview)
+
+## User guides
+
+| What you want to do | Guide |
+| --- | --- |
+| Install, open a view, or work over Remote–SSH | [Get started with FerroUI Designer](../../docs/designer/vscode/README.md) |
+| Edit XAML and RSX, use the Toolbox, or arrange controls | [Author views and components](../../docs/designer/vscode/authoring.md) |
+| Edit styles, typed setters, and theme-specific colors | [Styles & Themes](../../docs/designer/vscode/styles.md) |
+| Edit animations, compare stages, or play a prototype | [Animate and preview variations](../../docs/designer/vscode/motion.md) |
+| Run an app, hot reload, or inspect a Live App window | [Run and inspect a view](../../docs/designer/vscode/runtime.md) |
+| Test a view, review baselines, or share XAML with Studio | [Test and review](../../docs/designer/vscode/testing.md) · [Collaborate](../../docs/designer/vscode/collaboration.md) |
+| Set up MCP or look up commands and settings | [Commands, settings, and MCP](../../docs/designer/vscode/reference.md) |
 
 ## Working in the designer
 
@@ -27,7 +41,8 @@ Use Styles & Themes to edit XAML and mapped Rust selectors, typed setters, and a
 - Open **Snapping** from the magnet icon to enable grid, guide, or object targets and choose spacing and screen-pixel tolerance. Placement and resize show the native snap lines. Alt or Option bypasses snapping while dragging. Agents pass the guide epoch and zoom to placement and resize tools. [Snap controls](../../docs/designer/vscode/authoring.md#snap-controls-to-guides-the-grid-or-other-controls)
 - Turn on **Show Spacing Handles** in Select mode. Drag measured gaps, padding, and margins, nudge a focused handle, or press Enter for an exact value. XAML and mapped RSX edits share the native planner with Studio MCP and take one Undo. [Adjust spacing on the canvas](../../docs/designer/vscode/authoring.md#adjust-spacing-on-the-canvas)
 - Use **Wrap Selection** to place consecutive authored children inside a new layout container and select it. **Canvas (keep positions)** preserves the measured positions of Canvas siblings. [Wrap selected controls](../../docs/designer/vscode/authoring.md#wrap-selected-controls)
-- Use **Unwrap Container** to review how a wrapper’s children will adopt the parent’s layout, then apply the change in one Undo step. [Unwrap a container](../../docs/designer/vscode/authoring.md#unwrap-a-container)
+- Use **Panel Flow** to review a Stack or Wrap orientation or a Flex direction before applying it. **Convert Panel Type** previews a compatible replacement among StackPanel, ReversibleStackPanel, WrapPanel, and FlexPanel with measured layout and property changes. [Review flow direction](../../docs/designer/vscode/authoring.md#review-flow-direction) · [Convert a panel type](../../docs/designer/vscode/authoring.md#convert-a-panel-type)
+- Use **Unwrap Container** to lift children into the parent layout. Choose **Keep Canvas Positions** for an eligible native Canvas parent and preview the measured bounds and attached property edits. Apply the review in one Undo step. [Unwrap a container](../../docs/designer/vscode/authoring.md#unwrap-a-container)
 - Use **Marquee Select** to choose several authored controls. Use **Edit Text** or F2 to change the selected control’s authored text. [Marquee selection](../../docs/designer/vscode/authoring.md#select-controls-with-a-marquee) · [Canvas text editing](../../docs/designer/vscode/authoring.md#edit-text-directly-on-the-canvas)
 - Use **Show Grid Tracks** for measured sizing, insertion, removal, batch length edits, and reordering. Studio’s **Grid Tracks** and the **Edit Grid Tracks** command offer exact values and move destinations. Use **Show Grid Cell Range** to move an authored child or change its occupied rows and columns. The native planner checks XAML and mapped RSX edits, including those from MCP. [Grid tracks](../../docs/designer/vscode/authoring.md#edit-grid-tracks-on-the-canvas) · [Grid cell range](../../docs/designer/vscode/authoring.md#move-or-resize-a-grid-cell-range) · [Grid MCP workflow](../../docs/designer/vscode/reference.md#edit-measured-grid-tracks-with-mcp)
 - **Edit Columns** opens the Columns view for a selected XAML `TableView` or `TreeDataGrid`. Add, duplicate, remove, or move columns by dragging or using the row menu. Edit supported widths, bindings, and typed options, or reveal templates in source. The same operations are available in Studio and MCP, with one Undo for each edit. [Table column guide](../../docs/designer/vscode/authoring.md#edit-table-columns)
@@ -265,17 +280,9 @@ runner uses settled frames for focus and baseline comparisons. Play the stage se
 
 ## Hot reload a running application
 
-Use **App Sessions** to run multiple Cargo targets or connect several authenticated local inspectors. Each row opens a pinned Live App editor and offers controls for the individual session. Select a managed app to follow it in the status bar and Diagnostics. Use the row’s **Detach Debugger from This App** command to keep the app and Live App running. Shared project changes can update multiple apps. [Run several app sessions](../../docs/designer/vscode/runtime.md#run-several-app-sessions) · [MCP debugger controls](../../docs/designer/vscode/reference.md#detach-a-debugger-with-mcp)
+Run **FerroUI: Run with Hot Reload** in a trusted Cargo workspace and choose a development binary. Save edits to a registered XAML view or eligible RSX literal to update the app in place. Check **Hot Reload Output** for the result of a save or rebuild. [Hot reload, registered Rust patches, and debugging](../../docs/designer/vscode/runtime.md#hot-reload-and-debug-the-running-application) · [Application prerequisites](../../docs/development/hot-reload.md)
 
-Run **FerroUI: Run with Hot Reload** from a local Cargo workspace and select a development binary. Try `hot-reload-demo` for XAML or `view-gallery` for Rust. The extension uses Cargo metadata and enables a package’s `hot-reload` feature when defined. Save your changes in the editor or save a design edit to update the application. The status bar and **FerroUI: Show Hot Reload Output** report in-place updates, rejected edits, and rebuilds.
-
-- XAML uses the application’s existing `ReloadManifest` and `HotReloadSession` to apply a coherent batch of registered view and resource edits. Application integration calls `ferroui_hot_reload::notify_editor_on_open` after preparing its targets and before showing its main window.
-- Rust uses `ferroui-view` with `hot-reload` in a debug build. `launch` registers the watcher and startup acknowledgement. Eligible literals are patched through mounted reactive views. RSX structure, Rust logic, and literals without a live reactive reader use a Cargo rebuild.
-- The previous app runs while Cargo builds and the candidate opens its window. A failed build or launch leaves that app running. Rebuilds start a new process, so in-memory state is retained by in-place edits and by any persistence the application implements. Use **FerroUI: Rebuild Hot Reload Application** to request a build and **FerroUI: Stop Hot Reload Application** to end the session.
-- Use **Run with Registered Rust Patches** for the owning supervisor workflow. It runs the trusted workspace's `ferroui.hotReload.registeredSupervisor` script through Python, with the patch compiler on PATH or configured in `ferroui.hotReload.patchCompilerPath`. The sample supervisor requires its pinned Rust and `dx` toolchain and uses the configured application's explicit patch slots and compatible state handoff. [Registered Rust patch workflow](../../docs/development/hot-reload.md)
-- Configure a Rust attach request in `launch.json` using `${command:ferroui.hotReload.processId}` for the adapter's process ID field. Choose **Run and Debug with Hot Reload** to build and attach after startup, or **Attach Debugger to Managed App** to debug an existing session. The extension reuses the selected configuration when a replacement process acknowledges startup.
-
-Discovery starts at the active file and uses the nearest Cargo manifest inside the workspace. Configured targets can specify `label`, a workspace-relative `manifestPath`, `package`, `binary`, `features`, and application `args` in `ferroui.hotReload.targets`. Cargo discovery and builds both start in the selected manifest's directory, so they use the same Cargo configuration. The extension uses `ferroui.hotReload.cargoPath` or Cargo from PATH. [FerroUI hot-reload engine](../../docs/development/hot-reload.md)
+Use **App Sessions** to run several Cargo targets, open their Live App tabs, or connect to authenticated inspectors. Cargo discovery uses the active file’s nearest workspace manifest. Configure specific targets and helper paths in VS Code when your project needs them. [Run several app sessions](../../docs/designer/vscode/runtime.md#run-several-app-sessions) · [Workspace settings](../../docs/designer/vscode/reference.md#configure-the-workspace) · [MCP debugger controls](../../docs/designer/vscode/reference.md#detach-a-debugger-with-mcp)
 
 ## Drive the designer with MCP
 

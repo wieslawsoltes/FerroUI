@@ -7,13 +7,16 @@ Use FerroUI Designer to edit a view alongside a native preview of its unsaved so
 
 ## Install and open a view
 
-1. In desktop VS Code 1.102 or later, run **Extensions: Install from VSIX** and choose the FerroUI Designer package for the operating system and architecture of the workspace host. A platform package includes the XAML language server and native preview. Install [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer) for Cargo and Rust language features.
-2. Open a trusted local folder with a FerroUI project. You can also open a loose XAML file for the built-in controls and language features. To try the designer without a project build, open [DesignWorkflows.xaml](../samples/DesignWorkflows.xaml) from the source checkout.
+Use desktop VS Code 1.102 or newer and a FerroUI Designer VSIX for the workspace host’s operating system and architecture. The platform package includes the XAML language server and native preview helper.
+
+- To use a CI build, open the **Visual designer** run for the source you want. Download the matching `ferroui-vsix-<OS>-<architecture>` artifact from **Artifacts** and extract `ferroui-designer.vsix`. The workflow uploads these artifacts when the installed VSIX build is enabled. [Visual designer workflow](https://github.com/wieslawsoltes/FerroUI/actions/workflows/designer.yml)
+- To make a package for your own host, build the helpers and package the extension from the same checkout. [Build a VSIX](../../../editors/vscode/README.md#install-or-develop-from-the-repository)
+
+1. In the VS Code window where you will use FerroUI, run **Extensions: Install from VSIX** and choose the platform package. Install rust-analyzer for Cargo and Rust language features. [rust-analyzer on the Marketplace](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+2. Open a trusted folder with a FerroUI project. To try the built-in controls and language features without building a project, open the designer sample from a trusted source checkout. [DesignWorkflows.xaml](../samples/DesignWorkflows.xaml)
 3. Run **FerroUI: Open Designer** from the editor toolbar or Command Palette. VS Code opens **Design** beside the source. For a file with several `rsx!` invocations, place the caret inside the one you want or choose it from the designer’s RSX picker.
 4. Select a control in the canvas. Open **Show Properties** and edit its width or text. The matching edit appears in the unsaved source. Use VS Code’s Undo to restore it.
 5. Use **Interact** in the designer to try its controls. Build and run the project when the view needs application services, custom controls, or real data.
-
-For a package built from this checkout, see the [extension build and packaging instructions](../../../editors/vscode/README.md#install-or-develop-from-the-repository).
 
 ## Open a remote workspace
 
@@ -33,13 +36,13 @@ Build and run Cargo targets from the connected window. Install your Rust debug a
 | Find a project view, edit source and layout, configure columns and behaviors, or work with bindings and resources | [Author views and components](authoring.md) |
 | Select several controls or move through their hierarchy | [Select controls with a marquee](authoring.md#select-controls-with-a-marquee) · [Navigate related controls](authoring.md#navigate-the-related-controls) |
 | See where a drag or keyboard placement will land | [Review the drop destination](authoring.md#review-the-drop-destination) |
-| Wrap controls or review how they reflow after removing a wrapper | [Wrap selected controls](authoring.md#wrap-selected-controls) · [Unwrap a container](authoring.md#unwrap-a-container) |
-| Preview and change a StackPanel, ReversibleStackPanel, WrapPanel, or FlexPanel | [Convert a panel type](authoring.md#convert-a-panel-type) |
+| Group consecutive controls inside a new container | [Wrap selected controls](authoring.md#wrap-selected-controls) |
+| Review a direction change, switch panel type, or remove a wrapper while preserving measured Canvas positions | [Review flow direction](authoring.md#review-flow-direction) · [Convert a panel type](authoring.md#convert-a-panel-type) · [Unwrap a container](authoring.md#unwrap-a-container) |
 | Preview exact gaps, align or distribute Canvas controls, or match their sizes | [Set equal gaps](authoring.md#space-selected-canvas-controls-evenly) · [Align or distribute controls](authoring.md#align-or-distribute-canvas-controls) · [Match control sizes](authoring.md#match-canvas-control-sizes) |
 | Preview an exact visual gap across a stack | [Set equal gaps in a StackPanel](authoring.md#space-selected-stackpanel-controls-evenly) |
 | Change an authored label without leaving the canvas | [Edit text directly on the canvas](authoring.md#edit-text-directly-on-the-canvas) |
 | Size a control to its content or available space, or set min and max limits | [Set responsive control sizing](authoring.md#set-responsive-control-sizing) |
-| Change stack direction, wrap item sizes, flex wrapping, alignment, or item growth | [Set panel flow and alignment](authoring.md#set-panel-flow-and-alignment) · [Review flow direction](authoring.md#review-flow-direction) |
+| Configure wrap item sizes, flex wrapping, alignment, or item growth | [Set panel flow and alignment](authoring.md#set-panel-flow-and-alignment) |
 | Dock a child or set the DockPanel’s fill and spacing | [Dock a child to an edge](authoring.md#dock-a-child-to-an-edge) |
 | Measure overflow and the visible interval in a scroll view | [Inspect a scroll region](authoring.md#inspect-a-scroll-region) |
 | Resize or reorder Grid tracks, set several lengths, or move a child across cells | [Edit Grid tracks](authoring.md#edit-grid-tracks-on-the-canvas) · [Set several track lengths](authoring.md#set-several-grid-track-lengths-together) · [Reorder Grid tracks](authoring.md#reorder-grid-tracks) · [Edit a Grid cell range](authoring.md#move-or-resize-a-grid-cell-range) |
@@ -64,9 +67,10 @@ When a design changes, the last accepted frame stays visible until the replaceme
 | --- | --- |
 | XAML has no completion or diagnostics | Select **FerroUI XAML** as the file’s language mode. Check that the native language server matches the workspace host, then run **FerroUI: Restart XAML Language Server**. |
 | The renderer fails to start | Check the platform package or set `ferroui.preview.path` to the native executable from the matching checkout. |
+| A layout action or policy is missing | Select an eligible authored control in **Select** mode and wait for the current frame to render. Use the native preview helper bundled with your VSIX, or set `ferroui.preview.path` to a helper built from the same revision. [Layout actions](authoring.md#wrap-selected-controls) |
 | FerroUI completion or hover is missing inside `rsx!` | Check the **FerroUI Designer** output. Once the preview helper is available, invoke completion or hover again in the same Rust buffer. |
 | The canvas shows an earlier image | Correct the source or a referenced file. The designer retains its last accepted frame while the current buffer is invalid. Source-backed actions become available after the current text renders. |
 | A type, relative include, or binding path is unknown | Keep the file in its authored folder and build the owning project’s schema. Use [App Preview](runtime.md#render-with-your-app-in-app-preview) for types and loaders supplied at application startup. |
 | A Rust preview omits part of the view | Open the preview message to find expressions or dynamic children that require compiled Rust. Use the actual view in an [app-hosted fixture](runtime.md#render-with-your-app-in-app-preview). |
 
-See [Designer Studio](../README.md) for the native workbench and the framework’s [Visual designer guide](https://ferroui.github.io/docs/next/tools/designer/) for its standalone workflow.
+See the native workbench guide for Studio’s standalone workflow. [Designer Studio in this checkout](../README.md) · [FerroUI documentation](https://ferroui.com/docs/next/tools/designer/)

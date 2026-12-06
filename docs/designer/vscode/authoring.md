@@ -292,16 +292,19 @@ Wrap Selection is one source edit. Undo restores the original layout and source 
 ### Unwrap a container
 
 1. In the document’s **Design** tab, show all layers, exit isolation, and stop active timeline and interaction previews. Select one authored layout wrapper with children. In **More designer actions**, choose **Unwrap Container…**. You can also open **Arrange selection…** in the Outline or run **FerroUI: Unwrap Container** from the Command Palette.
-2. Compare **Before** and **After** in **Review Unwrap Container**. Expand **Positions and sizes** for the measured changes or **Removed wrapper properties** to review the local values that leave with the wrapper. VS Code can also present a text review when the Design tab is hidden.
-3. Choose **Apply Unwrap** to move the children into the wrapper’s place in the parent and select them. Press Escape or choose the close icon to dismiss the review. The change takes one Undo step.
+2. If the policy picker opens, choose **Adopt parent layout** to let the parent arrange the children in source order. Choose **Keep Canvas Positions** to lift them directly into their Canvas parent at the measured artboard positions. With a single applicable policy, the command opens its review directly.
+3. Compare **Before** and **After** in **Review Unwrap Container**. Expand **Positions and sizes** to read the measured changes. With **Keep Canvas Positions**, expand **Canvas positions and removed properties** to read the `Canvas.Left` and `Canvas.Top` edits and any opposing anchors the edit removes. When the Design tab is hidden, VS Code shows a text summary.
+4. Choose **Apply Unwrap** to move the children into the wrapper’s place in the parent and select them. Press Escape or choose the close icon to dismiss the review. The change takes one Undo step.
 
-The children keep their source order and adopt the parent’s layout. Children lifted from a horizontal stack into a vertical stack follow the parent’s vertical layout. The designer checks the parent’s child capacity, wrapper declarations, and child bindings that look up an ancestor. If the review reports a protected value or unsupported layout, edit the affected declarations in source and check the refreshed preview. [Studio workflow](../native-controls.md#unwrap-a-container) · [MCP workflow](reference.md#unwrap-a-container-with-mcp)
+Children lifted from a horizontal stack into a vertical stack with **Adopt parent layout** follow the parent’s vertical layout. **Keep Canvas Positions** uses the measured viewport and checks that native Canvas layout can reproduce the children’s bounds with supported XAML or mapped Rust anchors. Try wrapping Canvas siblings with **Canvas (keep positions)**, then use **Keep Canvas Positions** to lift them back into the parent. If the children would resize on Canvas, use **Adopt parent layout** to review that layout.
+
+The designer checks the parent’s child capacity, wrapper declarations, and child bindings that look up an ancestor. If the review reports a protected value or unsupported layout, edit the affected declarations in source and check the refreshed preview. [Studio workflow](../native-controls.md#unwrap-a-container) · [MCP workflow](reference.md#unwrap-a-container-with-mcp)
 
 ### Convert a panel type
 
 1. In **Select** mode, select one authored StackPanel, ReversibleStackPanel, WrapPanel, or FlexPanel. Open **More designer actions → Convert Panel Type…**. You can also run **FerroUI: Convert Panel Type** or choose it from **FerroUI: Arrange Selection**.
-2. Choose a compatible target. In **Review Panel Conversion**, compare the native Before and After images. Expand **Property changes** to see how values such as orientation, gaps, or wrapping carry over. Expand **Positions and sizes** for the measured layout. VS Code can show a text review when the Design tab is hidden.
-3. Choose **Apply Conversion** for one undoable source edit, or press Escape to cancel. The selected panel keeps its authored children in source order, and the new type controls their layout. Open a fresh review after a change to the frame or selection.
+2. Choose a compatible target. In **Review Panel Conversion**, compare the native **Before** and **After** images. Expand **Property changes** to see the translated values for orientation, gaps, or wrapping. Expand **Positions and sizes** for the measured layout. When the Design tab is hidden, VS Code shows a text summary.
+3. Choose **Apply Conversion** for one undoable source edit, or press Escape to cancel. The replacement panel is selected and its authored children retain their source order. Open a fresh review after a change to the frame or selection.
 
 The review uses the current viewport and the complete authored child list, including in an open definition preview or an empty panel. A target can be unavailable when conversion would change a typed ancestor binding, discard a bound or computed layout value, change Flex item settings from source or styles, or lose reverse flow. Try selecting **StackLayout** and choosing a compatible target. [Layout sample](../samples/LayoutHelpers.xaml) · [Studio workflow](../native-controls.md#convert-a-panel-type) · [MCP workflow](reference.md#convert-a-panel-type-with-mcp)
 
@@ -415,8 +418,8 @@ Try **WrapLayout** in the layout sample. Set its item width to 120 and watch the
 
 ### Review flow direction
 
-1. In the document’s Design tab, switch to **Select**, show all layers, and exit isolation. Select a StackPanel, ReversibleStackPanel, WrapPanel, FlexPanel, or its authored direct child.
-2. In **Panel Flow**, choose a new **Orientation** or **Direction**. Compare the native Before and After images and expand **Positions and sizes** for measured changes. The same choice in **FerroUI: Arrange Selection → Panel Flow…** opens the review. VS Code can show a text review when the Design tab is hidden.
+1. In the document’s **Design** tab, switch to **Select**, show all layers, and exit isolation. Select a StackPanel, ReversibleStackPanel, WrapPanel, FlexPanel, or its authored direct child.
+2. Open **Panel Flow** beside the selection label. Choose a new **Orientation** for Stack, Reversible Stack, or Wrap, or choose **Direction** for Flex. In **Review Panel Flow**, compare **Before** and **After** and expand **Positions and sizes** for measured changes. To use the keyboard picker, run **FerroUI: Arrange Selection** and select **Panel Flow…**. When the Design tab is hidden, VS Code shows a text summary.
 3. Choose **Apply Flow Change** to update the source in one Undo step, or press Escape to dismiss the review. If the selection or accepted frame changes, open a fresh review.
 
 The review uses the current viewport and the complete authored child list, including in an open definition preview. Stop any active animation or interaction preview before reviewing this change. Try selecting **StackLayout** and choosing **Horizontal** to review how its children will fit. [Layout sample](../samples/LayoutHelpers.xaml) · [MCP workflow](reference.md#review-panel-flow-with-mcp)
