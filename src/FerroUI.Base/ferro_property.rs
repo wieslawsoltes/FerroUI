@@ -475,10 +475,16 @@ impl Hearing {
         }
     }
 
-    fn forget(&self) {
+    /// Empties the places of `recent`.
+    #[inline(never)]
+    fn empty_places(&self) {
         for recent in &self.recent {
             recent.set((std::ptr::null(), Heard::Yes));
         }
+    }
+
+    fn forget(&self) {
+        self.empty_places();
         self.by_class.borrow_mut().clear();
         self.spilled.set(false);
         self.asked.borrow_mut().clear();
@@ -543,9 +549,7 @@ impl Hearing {
         self.by_class.borrow_mut().insert(class, heard);
         if !self.take_place(class, heard) && !self.place_anew(class, heard) {
             self.spilled.set(true);
-            for recent in &self.recent {
-                recent.set((std::ptr::null(), Heard::Yes));
-            }
+            self.empty_places();
             self.recent[recent_place(class, self.salt.get())].set((class, heard));
         }
         heard
@@ -566,15 +570,14 @@ impl Hearing {
     #[cold]
     #[inline(never)]
     fn place_anew(&self, class: &'static TypeInfo, heard: Heard) -> bool {
-        let held: [(*const TypeInfo, Heard); RECENT] = std::array::from_fn(|place| self.recent[place].get());
-        if held.iter().all(|(recent, _)| !recent.is_null()) {
+        // The map holds every class known, `class` included.
+        if self.by_class.borrow().len() > RECENT {
             return false;
         }
+        let held: [(*const TypeInfo, Heard); RECENT] = std::array::from_fn(|place| self.recent[place].get());
         for _ in 0..SALTS_TRIED {
             self.salt.set(self.salt.get().wrapping_add(FIRST_SALT << 1) | 1);
-            for recent in &self.recent {
-                recent.set((std::ptr::null(), Heard::Yes));
-            }
+            self.empty_places();
             let placed = held.iter().all(|(recent, heard)| recent.is_null() || self.take_place(*recent, *heard));
             if placed && self.take_place(class, heard) {
                 return true;
