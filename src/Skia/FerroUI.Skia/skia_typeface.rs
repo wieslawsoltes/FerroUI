@@ -33,28 +33,30 @@ pub struct SkiaTypeface {
 
 impl SkiaTypeface {
     /// Wraps a Skia typeface, applying the given style simulations when
-    /// fonts are created from it. Out of line: the font manager's constructors and the variants
-    /// share it.
-    #[inline(never)]
+    /// fonts are created from it.
+    #[inline]
     pub fn new(typeface: Typeface, font_simulations: FontSimulations) -> Rc<Self> {
-        let font_style = typeface.font_style();
-        let weight = FontWeight(*font_style.weight());
-        let style = slant_to_font_style(font_style.slant());
-        let stretch = FontStretch::from_i32(*font_style.width()).unwrap_or(FontStretch::Normal);
-        Self::with_attributes(typeface, font_simulations, style, weight, stretch)
+        Self::with_attributes(typeface, font_simulations, None)
     }
 
-    /// A typeface over `typeface` that reports `style`, `weight` and `stretch`: the one
-    /// constructor of [`new`](Self::new) and of the simulated variants, out of line so that they
+    /// A typeface over `typeface` that reports `attributes` (style, weight, stretch), or the
+    /// typeface's own when there are none: the one constructor of [`new`](Self::new) and of the
+    /// simulated variants, out of line so that the font manager's constructors and the variants
     /// share it.
     #[inline(never)]
     fn with_attributes(
         typeface: Typeface,
         font_simulations: FontSimulations,
-        style: FontStyle,
-        weight: FontWeight,
-        stretch: FontStretch,
+        attributes: Option<(FontStyle, FontWeight, FontStretch)>,
     ) -> Rc<Self> {
+        let (style, weight, stretch) = attributes.unwrap_or_else(|| {
+            let font_style = typeface.font_style();
+            (
+                slant_to_font_style(font_style.slant()),
+                FontWeight(*font_style.weight()),
+                FontStretch::from_i32(*font_style.width()).unwrap_or(FontStretch::Normal),
+            )
+        });
         Rc::new(Self {
             weight,
             style,
@@ -122,7 +124,7 @@ impl IPlatformTypefaceSimulator for SkiaTypeface {
         // The Skia typeface is shared, not copied. Its index in a font collection is read again
         // when the variant is first asked for one (a variable face only).
         let typeface: Rc<dyn IPlatformTypeface> =
-            Self::with_attributes(self.sk_typeface.clone(), font_simulations, style, weight, stretch);
+            Self::with_attributes(self.sk_typeface.clone(), font_simulations, Some((style, weight, stretch)));
         Some(typeface)
     }
 }
