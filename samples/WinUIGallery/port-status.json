@@ -5165,6 +5165,120 @@
           "notes": "The native control with the source's address. Loading the page in a real engine is not validated yet on every platform (#555)."
         }
       ]
+    },
+    "AnimatedIcon": {
+      "status": "ported",
+      "source_page": {
+        "path": "WinUIGallery/Samples/AnimatedIcon/AnimatedIconPage.xaml",
+        "sha256": "ede5bd470e8b55da20ce664b7ed1570f23613160712340c60187063dd0b7da36"
+      },
+      "source_code_behind": {
+        "path": "WinUIGallery/Samples/AnimatedIcon/AnimatedIconPage.xaml.cs",
+        "sha256": "e245325afece2c6497e394516187887a13d44f81c796c767d17589833e931fe3"
+      },
+      "implementation": [
+        "samples/WinUIGallery/Pages/AnimatedIcon.xaml",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/animated_visual_samples.rs",
+        "src/FerroUI.AnimatedVisuals/animated_icon.rs",
+        "src/FerroUI.AnimatedVisuals/visuals/mod.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/animated_visual_samples_tests.rs",
+          "name": "animated_icon_page_follows_the_kind_option_and_creates_the_settings_icon_in_markup"
+        },
+        {
+          "path": "src/FerroUI.AnimatedVisuals/visual_tests.rs",
+          "name": "every_ported_icon_builds_its_tree_once_on_a_compositor"
+        }
+      ],
+      "notes": "Both source examples use the native AnimatedIcon of ferroui-animated-visuals with the code behind of AnimatedIconPage.xaml.cs in Rust: the icon whose Source follows the Kind option (the seven animated visuals of WinUI, ported from their LottieGen code to composition trees), the pointer handlers setting its State, the SymbolIconSource fallback, and the NavigationViewItem's AnimatedSettingsVisualSource created by name in markup with its FontIconSource fallback. The icon follows the states of the item (FerroUI's themes style pseudo-classes where WinUI's template sets AnimatedIcon.State).",
+      "examples": [
+        {
+          "source": "WinUIGallery/Samples/AnimatedIcon/AddingAnimatediconButton.txt",
+          "source_sha256": "440a4c443d61da2fa85f6904b83d37019d43fa38b701ea0619c21adfbca53511",
+          "status": "ported",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/animated_visual_samples_tests.rs",
+              "name": "animated_icon_page_follows_the_kind_option_and_creates_the_settings_icon_in_markup"
+            }
+          ],
+          "notes": "The button's AnimatedIcon with the source of the Kind option, PointerEntered and PointerExited setting PointerOver and Normal, and the Find symbol fallback."
+        },
+        {
+          "source": "WinUIGallery/Samples/AnimatedIcon/AddingAnimatediconNavigationview.txt",
+          "source_sha256": "4d4afd06f97fa78e0ccd833799a0563139cb9275b5df8872ced70a90a9a3d796",
+          "status": "ported",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/animated_visual_samples_tests.rs",
+              "name": "animated_icon_page_follows_the_kind_option_and_creates_the_settings_icon_in_markup"
+            }
+          ],
+          "notes": "The NavigationViewItem's AnimatedIcon with AnimatedSettingsVisualSource and its FontIconSource fallback; the icon follows the item's pointer and pressed states."
+        }
+      ]
+    },
+    "AnimatedVisualPlayer": {
+      "status": "ported",
+      "source_page": {
+        "path": "WinUIGallery/Samples/AnimatedVisualPlayer/AnimatedVisualPlayerPage.xaml",
+        "sha256": "3965cd23f615cb4ff8e063ab6fea8927e7fe7ae1d6e3c7aa696c13132b7d6519"
+      },
+      "source_code_behind": {
+        "path": "WinUIGallery/Samples/AnimatedVisualPlayer/AnimatedVisualPlayerPage.xaml.cs",
+        "sha256": "15e64aad62ef22d1ab3739e4c335fe929954afeae5669b37aed14ebab084abbb"
+      },
+      "implementation": [
+        "samples/WinUIGallery/Pages/AnimatedVisualPlayer.xaml",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/animated_visual_samples.rs",
+        "samples/WinUIGallery/lottie_logo1.rs",
+        "src/FerroUI.AnimatedVisuals/player.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/animated_visual_samples_tests.rs",
+          "name": "animated_visual_player_page_plays_pauses_stops_and_reverses_the_lottie_logo"
+        }
+      ],
+      "notes": "The source example uses the native AnimatedVisualPlayer with the Gallery's LottieLogo1 (its LottieGen code ported to a composition tree) and the Play, Pause, Stop and Reverse handlers of AnimatedVisualPlayerPage.xaml.cs in Rust; the player animates the visual's progress on the compositor.",
+      "examples": [
+        {
+          "source": "WinUIGallery/Samples/AnimatedVisualPlayer/AnimatedVisualPlayerPlaybackLottieAnimation.txt",
+          "source_sha256": "3ee37bad60f61640be8f537be4fe850983096a9f2742c7d3d4fef287f12bf110",
+          "status": "ported",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/animated_visual_samples_tests.rs",
+              "name": "animated_visual_player_page_plays_pauses_stops_and_reverses_the_lottie_logo"
+            }
+          ],
+          "notes": "LottieLogo1 in the player with AutoPlay off, the play rate 1 and -1 live in a play, pause and resume that keep the play, and stop that completes it and unchecks the pause button."
+        }
+      ]
     }
   }
 }

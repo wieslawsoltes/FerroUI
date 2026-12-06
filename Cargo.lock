@@ -485,6 +485,7 @@ dependencies = [
  "ferroboard-controls",
  "ferroboard-core",
  "ferroboard-core-ferro",
+ "ferroui-animated-visuals",
  "ferroui-base",
  "ferroui-build",
  "ferroui-controls",
@@ -1618,6 +1619,16 @@ dependencies = [
  "libc",
  "skia-safe",
  "url",
+]
+
+[[package]]
+name = "ferroui-animated-visuals"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build-scan",
+ "ferroui-controls",
+ "serde_json",
 ]
 
 [[package]]
@@ -8645,6 +8656,7 @@ dependencies = [
 name = "winui-gallery"
 version = "0.7.0-preview.1"
 dependencies = [
+ "ferroui-animated-visuals",
  "ferroui-base",
  "ferroui-controls",
  "ferroui-controls-charts",

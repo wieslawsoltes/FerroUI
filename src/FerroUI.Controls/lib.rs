@@ -330,7 +330,7 @@ pub use info_bar::{
     InfoBar, InfoBarCloseReason, InfoBarClosedEventArgs, InfoBarClosingEventArgs, InfoBarOpenedEventArgs,
     InfoBarSeverity,
 };
-pub use progress_ring::ProgressRing;
+pub use progress_ring::{IProgressRingVisualHost, ProgressRing};
 #[cfg(test)]
 mod info_badge_tests;
 #[cfg(test)]
