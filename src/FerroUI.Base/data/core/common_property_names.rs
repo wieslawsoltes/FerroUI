@@ -20,10 +20,7 @@ pub(crate) fn is_indexer_change(property_name: &str) -> bool {
 pub(crate) fn is_indexer_update(source: Option<&dyn crate::AnyValue>, property_name: &str) -> bool {
     property_name == INDEXER_NAME
         || (is_indexer_change(property_name)
-            && !source.is_some_and(|source| {
-                crate::data::model::ModelTypes::find(source)
-                    .is_some_and(|model| model.as_notify_collection_changed(source).is_some())
-            }))
+            && !source.is_some_and(|source| crate::data::model::ModelTypes::find_notify_collection_changed(source).is_some()))
 }
 
 #[cfg(test)]

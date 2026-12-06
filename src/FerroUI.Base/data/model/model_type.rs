@@ -352,6 +352,13 @@ impl ModelTypes {
         // registry is gone: nothing is registered any more then.
         MODELS.try_with(|m| m.borrow().get(&id).cloned()).ok().flatten()
     }
+
+    /// The collection change notifications of `value`, if its type was registered and declared
+    /// them or is a notifying list.
+    #[inline(never)]
+    pub fn find_notify_collection_changed(value: &dyn AnyValue) -> Option<&dyn INotifyCollectionChanged> {
+        Self::find(value)?.as_notify_collection_changed(value)
+    }
 }
 
 /// Declares a model type: gives it identity equality (so shared instances can
