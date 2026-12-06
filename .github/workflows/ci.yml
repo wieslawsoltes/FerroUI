@@ -842,7 +842,7 @@ jobs:
           FERROUI_SMOKE_EXIT_MS: 120000
           RUST_BACKTRACE: 1
         run: |
-          cargo build --locked -p control-catalog-desktop
+          cargo build --locked -p control-catalog-desktop --no-default-features --features skia
           result=0
           for mode in software angle; do
             echo "::group::The catalog with the rendering mode $mode"
@@ -913,7 +913,7 @@ jobs:
           FERROUI_SMOKE_RENDERING: software
           RUST_BACKTRACE: 1
         run: |
-          cargo build --locked -p control-catalog-desktop
+          cargo build --locked -p control-catalog-desktop --no-default-features --features skia
           timeout 600 ./target/debug/control-catalog-desktop.exe
           wc -l "$FERROUI_SMOKE_A11Y_TREE"
           tail -n 1 "$FERROUI_SMOKE_A11Y_TREE"
