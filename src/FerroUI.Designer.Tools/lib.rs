@@ -45,6 +45,7 @@ pub use geometry::{
 };
 pub use grid_tracks::{
     GridTrackChange, GridTrackLengthEdit, GridTrackPlacement, MAX_GRID_TRACK_LENGTH_EDITS,
+    MAX_GRID_TRACK_MOVE_LENGTH,
     grid_track_values, plan_grid_track_change, plan_grid_track_change_with_placements,
     plan_grid_track_lengths,
 };

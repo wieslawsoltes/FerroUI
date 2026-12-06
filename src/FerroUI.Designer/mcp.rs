@@ -33,6 +33,7 @@ mod style_composition;
 mod events;
 #[path = "mcp_grid.rs"]
 mod grid;
+pub use grid::{GRID_TRACK_EDIT, grid_track_source_action};
 #[path = "mcp_grid_cell.rs"]
 mod grid_cell;
 pub use grid_cell::{GRID_CELL, GRID_CELL_EDIT};

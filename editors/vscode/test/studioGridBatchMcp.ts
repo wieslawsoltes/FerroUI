@@ -36,11 +36,14 @@ export async function verifyGridBatchMcp({ invoke, content }: McpFixture): Promi
         const tracks: TrackLength[] = [{ axis: 'rows', index: 0, length: '28' }, { axis: 'columns', index: 1, length: '2*' },
             { axis: 'rows', index: 1, length: '3*' }, { axis: 'columns', index: 0, length: '100' }];
         const noChange: TrackLength[] = [{ axis: 'rows', index: 0, length: 'Auto' }, { axis: 'columns', index: 1, length: '*' }];
-        content(await edit(await read(), noChange));
+        const accepted = await read();
+        content(await edit(accepted, noChange));
         assert.equal(document.version, initialVersion, `${path} accepts a batch of unchanged lengths without editing`);
+        assert.equal((await read()).revision, accepted.revision, `${path} keeps the frame for unchanged lengths`);
         assert.ok((await edit(await read(), [...tracks, tracks[0]])).isError, `${path} rejects duplicate tracks`);
         assert.ok((await edit(await read(), [...tracks, { axis: 'columns', index: 2, length: 'Auto' }])).isError,
             `${path} rejects a batch containing an out-of-range track`);
+        assert.equal((await read()).revision, accepted.revision, `${path} keeps the frame after a rejected batch`);
         await lock(true);
         const locked = await read();
         assert.equal(locked.catalog.writable, false);

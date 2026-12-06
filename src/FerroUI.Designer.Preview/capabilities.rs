@@ -34,6 +34,7 @@ pub(crate) fn initialize() -> Value {
         "canvasFocusOrder",
         "spacingHelpers",
         "gridCellAuthoring",
+        "gridTrackSourcePlans",
         "selectionWrapping",
         "columnAuthoring",
         "behaviorAuthoring",

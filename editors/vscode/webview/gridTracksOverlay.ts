@@ -2,6 +2,7 @@ import type { GridTrackHandle, GridTracksCatalog, GridTracksRequest, GridTracksR
 import type { FrameTarget, Point } from '../src/protocol';
 import type { Artboard } from './artboard';
 import { create, element } from './dom';
+import { trackMoveGesture, type TrackMoveDraft } from './gridTrackMove';
 import { GridTrackSelection } from './gridTrackSelection';
 import { startLayoutHandleDrag } from './layoutHandleDrag';
 
@@ -65,15 +66,7 @@ export class GridTracksOverlay {
         this.catalog = catalog;
         this.lines.width = context.width;
         this.lines.height = context.height;
-        const draw = this.lines.getContext('2d')!;
-        draw.strokeStyle = getComputedStyle(this.overlay).getPropertyValue('--grid-track-color');
-        draw.globalAlpha = 0.8;
-        draw.beginPath();
-        for (const { start, end } of geometry.lines) {
-            draw.moveTo(start.x, start.y);
-            draw.lineTo(end.x, end.y);
-        }
-        draw.stroke();
+        this.drawRails();
         const labels = geometry.labels.map(label => {
             const element = create('span', label.text);
             element.className = 'grid-track-label';
@@ -116,6 +109,13 @@ export class GridTracksOverlay {
         };
         button.ondblclick = event => event.stopPropagation();
         button.onkeydown = event => {
+            const range = event.altKey && event.key === 'Enter' && this.trackSelection.reorderRange(handle);
+            if (range && !event.isComposing && !this.cancelDrag) {
+                event.preventDefault();
+                event.stopPropagation();
+                if (!event.repeat) this.trackSelection.pickDestination(range);
+                return;
+            }
             if (this.trackSelection.keyboard(event, handle)) return;
             const direction = arrowDirection(event.key);
             if (!direction || !writable || disabledReason || this.cancelDrag || this.trackSelection.active
@@ -131,7 +131,38 @@ export class GridTracksOverlay {
         button.onpointerdown = event => {
             event.stopPropagation();
             suppressClick = false;
-            if (!writable || disabledReason || !magnitude || this.pending || this.cancelDrag || this.trackSelection.suppressResize(event)) return;
+            if (!writable || this.pending || this.cancelDrag) return;
+            if ((event.altKey || this.trackSelection.active) && !event.ctrlKey && !event.metaKey && !event.shiftKey && this.catalog) {
+                const range = this.trackSelection.reorderRange(handle);
+                const draft = range && trackMoveGesture(this.catalog, handle, range);
+                if (range && draft) {
+                    this.cancelDrag = startLayoutHandleDrag(this.artboard, button, event, delta => {
+                        suppressClick = true;
+                        const move = draft(delta);
+                        if (!move || move.destination === range.start) {
+                            this.drawRails();
+                            this.value.hidden = true;
+                            return;
+                        }
+                        this.drawRails(move.guide);
+                        place(this.value, { x: position.x + delta.x, y: position.y + delta.y }, context);
+                        this.value.textContent = `${axis === 'rows' ? 'Row' : 'Column'} ${move.destination + 1}`;
+                        this.value.hidden = false;
+                    }, delta => {
+                        suppressClick = true;
+                        const move = draft(delta);
+                        if (move && move.destination !== range.start) {
+                            this.send({ kind: 'reorder', panel, ...range, destination: move.destination });
+                        }
+                    }, () => {
+                        this.cancelDrag = undefined;
+                        this.value.hidden = true;
+                        this.drawRails();
+                    });
+                    return;
+                }
+            }
+            if (event.altKey || disabledReason || !magnitude || this.trackSelection.suppressResize(event)) return;
             this.cancelDrag = startLayoutHandleDrag(this.artboard, button, event, delta => {
                 const change = project(delta);
                 const point = { x: position.x + vector.x * change, y: position.y + vector.y * change };
@@ -151,6 +182,31 @@ export class GridTracksOverlay {
             });
         };
         return button;
+    }
+
+    private drawRails(insertion?: TrackMoveDraft['guide']): void {
+        const geometry = this.catalog?.geometry;
+        if (!geometry) return;
+        const draw = this.lines.getContext('2d')!;
+        draw.clearRect(0, 0, this.lines.width, this.lines.height);
+        const colors = getComputedStyle(this.overlay);
+        draw.strokeStyle = colors.getPropertyValue('--grid-track-color');
+        draw.globalAlpha = 0.8;
+        draw.lineWidth = 1;
+        draw.beginPath();
+        for (const { start, end } of geometry.lines) {
+            draw.moveTo(start.x, start.y);
+            draw.lineTo(end.x, end.y);
+        }
+        draw.stroke();
+        if (!insertion) return;
+        draw.strokeStyle = colors.getPropertyValue('--grid-track-insert-color');
+        draw.globalAlpha = 1;
+        draw.lineWidth = 3;
+        draw.beginPath();
+        draw.moveTo(insertion.start.x, insertion.start.y);
+        draw.lineTo(insertion.end.x, insertion.end.y);
+        draw.stroke();
     }
 
     private send(operation: GridTracksRequest['operation']): void {

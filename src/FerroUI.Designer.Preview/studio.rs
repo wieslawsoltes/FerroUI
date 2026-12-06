@@ -4,8 +4,9 @@ use crate::protocol::{EditResult, Source};
 use crate::renderer::{Presentation, Renderer, Stage};
 use crate::rsx_animation;
 use ferroui_designer::mcp::{
-    DesignerMcp, BEHAVIORS, BEHAVIOR_EDIT, GRID_CELL, GRID_CELL_EDIT, LIBRARY_SCOPES, PROPERTY_TRANSITION_EDIT, PROPERTY_TRANSITIONS,
-    RSX_COMMAND_EDIT, RSX_COMMANDS, RSX_STYLES, RSX_STYLE_EDIT,
+    DesignerMcp, BEHAVIORS, BEHAVIOR_EDIT, GRID_CELL, GRID_CELL_EDIT, GRID_TRACK_EDIT, LIBRARY_SCOPES,
+    PROPERTY_TRANSITION_EDIT, PROPERTY_TRANSITIONS, RSX_COMMAND_EDIT, RSX_COMMANDS, RSX_STYLES,
+    RSX_STYLE_EDIT, grid_track_source_action,
 };
 use ferroui_designer_core::{NodeId, TextPatch};
 use ferroui_mcp::{Permissions, UiToolProvider};
@@ -277,6 +278,7 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
     let spacing = query.name == "designer_spacing_edit";
     let wrapping = query.name == "designer_wrap_selection_edit";
     let grid_cell = query.name == GRID_CELL_EDIT;
+    let grid_tracks = query.name == GRID_TRACK_EDIT && grid_track_source_action(action);
     if design.rsx.is_some()
         && !rust_keyframe
         && !rust_program
@@ -292,7 +294,7 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
         && !spacing
         && !wrapping
         && !grid_cell
-        && (!matches!(query.name.as_str(), "designer_selection_layout_edit" | "designer_grid_track_edit")
+        && (!matches!(query.name.as_str(), "designer_selection_layout_edit" | GRID_TRACK_EDIT)
             || !design.editable_structure())
     {
         return Err("This Studio operation requires XAML or a fully mapped RSX layout.".into());
@@ -321,8 +323,14 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
         );
     }
     stage.studio.validate(&query.name, &arguments)?;
-    if grid_cell {
-        return stage.sources.run(|| grid_cell_edit(stage, &design, &arguments));
+    if grid_cell || grid_tracks {
+        let selection = if grid_cell {
+            vec![arguments["node"].as_u64().ok_or("Choose an authored Grid child")?]
+        } else {
+            query.selection.unwrap_or_else(|| stage.session.borrow().selection().to_vec())
+        };
+        validate_selection(&stage.session.borrow(), &selection)?;
+        return stage.sources.run(|| grid_edit(stage, &design, &arguments, &selection, grid_cell));
     }
     if let Some(selection) = &query.selection {
         select(stage, selection)?;
@@ -502,6 +510,14 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
 
 fn select(stage: &Stage, selection: &[NodeId]) -> Result<(), String> {
     let mut session = stage.session.borrow_mut();
+    validate_selection(&session, selection)?;
+    if session.selection() != selection {
+        session.select(selection.iter().copied());
+    }
+    Ok(())
+}
+
+fn validate_selection(session: &ferroui_designer::DesignerSession, selection: &[NodeId]) -> Result<(), String> {
     let mut distinct = BTreeSet::new();
     if selection.len() > 128
         || selection.iter().any(|&id| {
@@ -515,29 +531,45 @@ fn select(stage: &Stage, selection: &[NodeId]) -> Result<(), String> {
     {
         return Err("Select up to 128 distinct authored nodes from the current frame".into());
     }
-    if session.selection() != selection {
-        session.select(selection.iter().copied());
-    }
     Ok(())
 }
 
-fn grid_cell_edit(stage: &Stage, design: &DesignDocument<'_>, args: &Value) -> Result<EditResult, String> {
-    let node = args["node"].as_u64().ok_or("Choose an authored Grid child")?;
+fn grid_edit(
+    stage: &Stage,
+    design: &DesignDocument<'_>,
+    args: &Value,
+    selection: &[NodeId],
+    cell: bool,
+) -> Result<EditResult, String> {
     if let Some(projection) = &design.rsx {
-        let Some(plan) = stage.studio.grid_cell_rust_plan(args, projection)? else {
+        let plan = if cell {
+            stage.studio.grid_cell_rust_plan(args, projection)?
+        } else {
+            stage.studio.grid_track_rust_plan(args, projection)?
+        };
+        let Some(plan) = plan else {
             return editor_edits(design, Vec::new());
         };
-        let selection = crate::edit_selection::rsx_control_ranges(design, &plan.patches, &[node])?;
+        let retained = crate::edit_selection::rsx_control_ranges(design, &plan.patches, selection)?;
         let mut result = crate::layer_edits::rust(design, plan)?;
-        result.retained_selection = selection;
+        result.retained_selection = retained;
         return Ok(result);
     }
-    let edits = stage.studio.grid_cell_source_plan(args)?;
+    let (label, edits) = if cell {
+        ("Set Grid cell range", stage.studio.grid_cell_source_plan(args)?)
+    } else {
+        stage.studio.grid_track_source_plan(args)?
+    };
+    if edits.is_empty() {
+        return editor_edits(design, Vec::new());
+    }
     let mut draft = stage.session.borrow().document().snapshot_without_history();
-    let change = draft.apply("Set Grid cell range", edits).map_err(|error| error.to_string())?;
-    let selection = crate::edit_selection::authored_range(design, &draft, &change.patches, node);
+    let change = draft.apply(label, edits).map_err(|error| error.to_string())?;
+    let retained = selection.iter().filter_map(|&node| {
+        crate::edit_selection::authored_range(design, &draft, &change.patches, node)
+    }).collect();
     let mut result = crate::layer_edits::xaml(design, &draft, change.patches)?;
-    result.retained_selection = selection.into_iter().collect();
+    result.retained_selection = retained;
     Ok(result)
 }
 
@@ -572,7 +604,7 @@ fn source_action(tool: &str, action: Option<&str>) -> bool {
         | "designer_record_property"
         | "designer_record_geometry"
         | "designer_binding_edit"
-        | "designer_grid_track_edit"
+        | GRID_TRACK_EDIT
         | GRID_CELL_EDIT
         | "designer_columns_edit"
         | "designer_spacing_edit"

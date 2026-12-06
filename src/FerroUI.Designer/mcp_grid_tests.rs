@@ -113,6 +113,49 @@ fn grid_canvas_track_resizes_in_artboard_units_and_honors_lock_and_revision() {
         )
         .unwrap();
     assert_eq!(session.borrow().document().source(), source);
+    let cell = session.borrow().document().ast().find_name("Cell").unwrap();
+    let current = session.borrow().document().revision();
+    let reorder = json!({"action":"reorder","panel":panel,"axis":"rows","start":0,"count":1,"destination":1,"expected_revision":current});
+    let report = studio
+        .call("designer_grid_tracks", &query, Permissions::default())
+        .unwrap();
+    assert_eq!(report["reorderEditable"], true);
+    session
+        .borrow_mut()
+        .set_layers_locked(&[cell], true)
+        .unwrap();
+    assert!(
+        studio
+            .call("designer_grid_track_edit", &reorder, write)
+            .is_err()
+    );
+    session
+        .borrow_mut()
+        .set_layers_locked(&[cell], false)
+        .unwrap();
+    studio
+        .call("designer_grid_track_edit", &reorder, write)
+        .unwrap();
+    assert_eq!(
+        session.borrow().authored_source(),
+        source
+            .replace("26,70", "70,26")
+            .replace("Grid.Row=\"1\"", "Grid.Row=\"0\"")
+    );
+    assert!(
+        studio
+            .call("designer_grid_track_edit", &reorder, write)
+            .is_err()
+    );
+    let current = session.borrow().document().revision();
+    studio
+        .call(
+            "designer_undo",
+            &json!({"expected_revision":current}),
+            write,
+        )
+        .unwrap();
+    assert_eq!(session.borrow().authored_source(), source);
     window.close();
 }
 

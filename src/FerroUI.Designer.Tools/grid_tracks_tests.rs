@@ -269,6 +269,69 @@ fn batch_lengths_edit_both_axes_without_rewriting_unselected_definitions() {
 }
 
 #[test]
+fn reorder_moves_compact_track_groups_and_preserves_contiguous_effective_spans() {
+    let source = r#"<Grid ColumnDefinitions=' 10, 20 ,30, 40 '>
+  <Border Name="Span" Grid.Column="1" Grid.ColumnSpan="2" />
+  <Border Name="Clipped" Grid.Column="3" Grid.ColumnSpan="8" />
+  <Border Name="Unaffected" />
+</Grid>"#;
+    let mut document = Document::new(source).unwrap();
+    let change = |start, count, destination| GridTrackChange::Reorder { start, count, destination };
+    let root = document.ast().root();
+    for rejected in [change(1, 1, 3), change(0, 0, 0), change(1, 2, 3), change(0, 129, 0)] {
+        assert!(plan_grid_track_change(&document, root, Axis::Horizontal, rejected).is_err());
+    }
+    assert!(plan_grid_track_change(&document, root, Axis::Horizontal, change(1, 2, 1)).unwrap().is_empty());
+    assert!(!document.can_undo());
+    apply(&mut document, Axis::Horizontal, change(1, 2, 2));
+    assert!(document.source().contains("ColumnDefinitions=' 10, 40 ,20, 30 '"));
+    assert_eq!(value(&document, "Span", "Grid.Column"), Some("2"));
+    assert_eq!(value(&document, "Span", "Grid.ColumnSpan"), Some("2"));
+    assert_eq!(value(&document, "Clipped", "Grid.Column"), Some("1"));
+    assert_eq!(value(&document, "Clipped", "Grid.ColumnSpan"), Some("1"));
+    assert_eq!(value(&document, "Unaffected", "Grid.Column"), None);
+    document.undo().unwrap();
+    assert_eq!(document.source(), source);
+    assert!(!document.can_undo());
+}
+
+#[test]
+fn reorder_keeps_expanded_definition_identity_bindings_and_comments() {
+    let source = r#"<p:Grid xmlns:p="https://github.com/ferroui">
+  <p:Grid.RowDefinitions>
+    <p:RowDefinition Height="10" />
+    <!-- Preserve collection trivia. -->
+    <p:RowDefinition Height="{Binding TrackHeight}" MinHeight="12"><!-- Preserve track trivia. --></p:RowDefinition>
+    <p:RowDefinition Height="30" MaxHeight="60" SharedSizeGroup="Group" />
+    <p:RowDefinition Height="40" />
+  </p:Grid.RowDefinitions>
+  <p:Border Name="Anchor" p:Grid.Row="0" />
+  <p:Border Name="Span" p:Grid.Row="1" p:Grid.RowSpan="2" />
+</p:Grid>"#;
+    let mut document = Document::new(source).unwrap();
+    let collection = document.ast().elements().find(|node| node.local_name() == "RowDefinition").unwrap().parent.unwrap();
+    let before = document.ast().element_children(collection);
+    apply(&mut document, Axis::Vertical, GridTrackChange::Reorder { start: 1, count: 2, destination: 0 });
+    assert_eq!(document.ast().element_children(collection), [before[1], before[2], before[0], before[3]]);
+    for text in ["<!-- Preserve collection trivia. -->", "Height=\"{Binding TrackHeight}\" MinHeight=\"12\"><!-- Preserve track trivia. -->", "Height=\"30\" MaxHeight=\"60\" SharedSizeGroup=\"Group\""] {
+        assert!(document.source().contains(text));
+    }
+    assert_eq!(value(&document, "Span", "p:Grid.Row"), Some("0"));
+    assert_eq!(value(&document, "Anchor", "p:Grid.Row"), Some("2"));
+    document.undo().unwrap();
+    assert_eq!(document.source(), source);
+}
+
+#[test]
+fn reorder_rejects_bound_or_incomplete_child_placements() {
+    let document = Document::new(r#"<Grid RowDefinitions="10,20"><Border Grid.Row="{Binding Row}" /></Grid>"#).unwrap();
+    let change = GridTrackChange::Reorder { start: 0, count: 1, destination: 1 };
+    assert!(plan_grid_track_change(&document, document.ast().root(), Axis::Vertical, change.clone()).is_err());
+    let document = Document::new(r#"<Grid RowDefinitions="10,20"><Border /></Grid>"#).unwrap();
+    assert!(plan_grid_track_change_with_placements(&document, document.ast().root(), Axis::Vertical, change, &BTreeMap::new()).is_err());
+}
+
+#[test]
 fn new_attached_properties_resolve_in_each_childs_lexical_framework_scope() {
     let source = r#"<f:Grid xmlns:f="https://github.com/ferroui" xmlns="urn:project" RowDefinitions="*,*"><f:Button Name="A" Grid.Row="17" /><f:Button xmlns:f="urn:shadow" xmlns:n="https://github.com/ferroui" Name="Unused" /></f:Grid>"#;
     // A non-framework attached property is independent of the framework cell position.

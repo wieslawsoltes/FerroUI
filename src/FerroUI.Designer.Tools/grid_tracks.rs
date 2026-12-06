@@ -4,12 +4,29 @@ use crate::{Axis, GridLength, Result, ToolError, error, require};
 use ferroui_designer_core::{Attribute, Document, Edit, Node, NodeId, NodeKind};
 use std::collections::BTreeMap;
 
+#[path = "grid_track_reorder.rs"]
+mod reorder;
+
 /// Indices refer to the current axis. Insertion is before `index`, including `len()` to append.
 #[derive(Clone, Debug, PartialEq)]
 pub enum GridTrackChange {
-    Set { index: usize, length: GridLength },
-    Insert { index: usize, length: GridLength },
-    Remove { index: usize },
+    Set {
+        index: usize,
+        length: GridLength,
+    },
+    Insert {
+        index: usize,
+        length: GridLength,
+    },
+    Remove {
+        index: usize,
+    },
+    /// Move `count` consecutive tracks so their final first index is `destination`.
+    Reorder {
+        start: usize,
+        count: usize,
+        destination: usize,
+    },
 }
 
 /// A literal length assignment at an index in the current Grid axis.
@@ -21,6 +38,7 @@ pub struct GridTrackLengthEdit {
 }
 
 pub const MAX_GRID_TRACK_LENGTH_EDITS: usize = 128;
+pub const MAX_GRID_TRACK_MOVE_LENGTH: usize = 128;
 
 /// Effective placement along one axis, supplied by a native host after resolving styles.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -285,9 +303,7 @@ fn plan_axis_lengths(
     let mut result = Vec::with_capacity(compact.len());
     for (index, part) in compact.into_iter().enumerate() {
         if let Some(length) = changed.get(&index) {
-            let leading = part.len() - part.trim_start().len();
-            let trailing = part.trim_end().len().max(leading);
-            result.push(format!("{}{length}{}", &part[..leading], &part[trailing..]));
+            result.push(with_track_token(part, length));
         } else {
             GridLength::parse(part)?;
             result.push(part.to_owned());
@@ -301,6 +317,12 @@ fn plan_axis_lengths(
             .to_owned(),
         value: result.join(","),
     }])
+}
+
+fn with_track_token(slot: &str, value: &str) -> String {
+    let leading = slot.len() - slot.trim_start().len();
+    let trailing = slot.trim_end().len().max(leading);
+    format!("{}{value}{}", &slot[..leading], &slot[trailing..])
 }
 
 /// Plans one atomic definition/cell edit. Inserts expand a child spanning the new track;
@@ -348,6 +370,20 @@ fn plan_change(
         }
         GridTrackChange::Insert { index, length } => (index, Some(length)),
         GridTrackChange::Remove { index } => (index, None),
+        GridTrackChange::Reorder {
+            start,
+            count,
+            destination,
+        } => {
+            return reorder::plan(
+                document,
+                panel,
+                axis,
+                start..start.saturating_add(count),
+                destination,
+                placements,
+            );
+        }
     };
     let info = AxisInfo::new(axis);
     let definitions = definitions(document, panel, &info)?;

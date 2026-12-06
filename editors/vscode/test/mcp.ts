@@ -30,6 +30,7 @@ import { verifyBindingMcp } from './studioBindingMcp';
 import { verifyGridBatchMcp } from './studioGridBatchMcp';
 import { verifyGridCellMcp } from './studioGridCellMcp';
 import { verifyGridMcp } from './studioGridMcp';
+import { verifyGridReorderMcp } from './studioGridReorderMcp';
 import { verifyColumnsMcp } from './studioColumnsMcp';
 import { verifyRsxColumns } from './rsxColumnsMcp';
 import { verifyRsxModuleColumns } from './rsxModuleColumnsMcp';
@@ -370,6 +371,7 @@ export async function verifyMcp(document: vscode.TextDocument): Promise<void> {
         await verifyBindingMcp({ invoke, content });
         await verifyGridMcp({ invoke, content });
         await verifyGridBatchMcp({ invoke, content });
+        await verifyGridReorderMcp({ invoke, content });
         await verifyGridCellMcp({ invoke, content });
         await verifyResourcePromotion({ invoke, content });
         await verifyPreviewChecks({ invoke, content });

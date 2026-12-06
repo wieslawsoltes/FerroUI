@@ -285,6 +285,7 @@ impl DesignerWorkspace {
                                 GridTrackChange::Set { index, .. }
                                 | GridTrackChange::Insert { index, .. } => *index,
                                 GridTrackChange::Remove { index } => index.saturating_sub(1),
+                                GridTrackChange::Reorder { destination, .. } => *destination,
                             };
                             this.session.borrow_mut().edit_grid_tracks(
                                 captured.panel,

@@ -33,7 +33,7 @@ Build and run Cargo targets from the connected window. Install your Rust debug a
 | Find a project view, edit source and layout, configure columns and behaviors, or work with bindings and resources | [Author views and components](authoring.md) |
 | Select several controls with a pointer or keyboard | [Select controls with a marquee](authoring.md#select-controls-with-a-marquee) |
 | Change an authored label without leaving the canvas | [Edit text directly on the canvas](authoring.md#edit-text-directly-on-the-canvas) |
-| Resize Grid tracks, set several lengths, or move a child across cells | [Edit Grid tracks](authoring.md#edit-grid-tracks-on-the-canvas) · [Set several track lengths](authoring.md#set-several-grid-track-lengths-together) · [Edit a Grid cell range](authoring.md#move-or-resize-a-grid-cell-range) |
+| Resize or reorder Grid tracks, set several lengths, or move a child across cells | [Edit Grid tracks](authoring.md#edit-grid-tracks-on-the-canvas) · [Set several track lengths](authoring.md#set-several-grid-track-lengths-together) · [Reorder Grid tracks](authoring.md#reorder-grid-tracks) · [Edit a Grid cell range](authoring.md#move-or-resize-a-grid-cell-range) |
 | Map external components, exchange assets, and convert design tokens | [Review design handoff](authoring.md#review-design-handoff) |
 | Compose XAML styles and compare Light, Dark, and High contrast colors | [Edit styles, control themes, and palettes](styles.md) |
 | Edit a clip or state transition, compare variants, or play a prototype | [Animate and preview variations](motion.md) |

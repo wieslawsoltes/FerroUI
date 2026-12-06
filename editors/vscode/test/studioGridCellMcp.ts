@@ -43,6 +43,7 @@ export async function verifyGridCellMcp({ invoke, content }: McpFixture): Promis
         assert.ok((await edit(base, outOfBounds)).isError, `${path} rejects a range outside the Grid`);
         assert.equal(document.version, initialVersion);
         assert.equal(document.getText(), original);
+        assert.equal((await read()).revision, base.revision, `${path} keeps the frame for a rejected cell range`);
 
         const frame = await read();
         const range = { row: 0, column: 0, rowSpan: 2, columnSpan: 2 };

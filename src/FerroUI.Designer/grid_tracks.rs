@@ -2,11 +2,15 @@ use crate::{DesignerSession, NodeId};
 use ferroui_base::data::BindingOperations;
 use ferroui_base::{FerroObject, FerroProperty, Ref};
 use ferroui_controls::{ColumnDefinition, Grid, RowDefinition};
+use ferroui_designer_core::Edit;
 use ferroui_designer_tools::{
-    Axis, GridTrackChange, GridTrackLengthEdit, GridTrackPlacement,
+    Axis, GridTrackChange, GridTrackLengthEdit, GridTrackPlacement, grid_track_values,
     plan_grid_track_change_with_placements, plan_grid_track_lengths,
 };
 use std::collections::BTreeMap;
+
+pub(crate) const GRID_LENGTH_LABEL: &str = "Edit Grid track lengths";
+pub(crate) const GRID_REORDER_LABEL: &str = "Reorder Grid tracks";
 
 impl DesignerSession {
     /// Edit definitions and affected child cells in a single ordinary source transaction.
@@ -16,8 +20,30 @@ impl DesignerSession {
         axis: Axis,
         change: GridTrackChange,
     ) -> Result<(), String> {
+        let label = match change {
+            GridTrackChange::Set { .. } => Some(GRID_LENGTH_LABEL),
+            GridTrackChange::Reorder { .. } => Some(GRID_REORDER_LABEL),
+            _ => None,
+        };
+        let edits = self.plan_grid_track_edit(panel, axis, change)?;
+        if let Some(label) = label {
+            return self.apply_grid_source(label, edits);
+        }
+        if !edits.is_empty() {
+            self.apply("Edit Grid tracks", edits)
+                .map_err(|error| error.to_string())?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn plan_grid_track_edit(
+        &self,
+        panel: NodeId,
+        axis: Axis,
+        change: GridTrackChange,
+    ) -> Result<Vec<Edit>, String> {
         if let GridTrackChange::Set { index, length } = change {
-            return self.edit_grid_track_lengths(
+            return self.plan_grid_track_lengths(
                 panel,
                 &[GridTrackLengthEdit {
                     axis,
@@ -28,6 +54,10 @@ impl DesignerSession {
         }
         let grid = self.grid_track_owner(panel)?;
         self.ensure_authored_grid_axis(panel, &grid, axis)?;
+        let reorder = matches!(change, GridTrackChange::Reorder { .. });
+        if reorder {
+            self.ensure_track_reorder_layout(panel, &grid, axis)?;
+        }
         let (position, span) = match axis {
             Axis::Vertical => (
                 Grid::row_property().as_property(),
@@ -54,13 +84,18 @@ impl DesignerSession {
                 Axis::Vertical => (Grid::get_row(child), Grid::get_row_span(child)),
                 Axis::Horizontal => (Grid::get_column(child), Grid::get_column_span(child)),
             };
-            placements.insert(
+            let previous = placements.insert(
                 id,
                 GridTrackPlacement {
                     index: index.max(0) as usize,
                     span: span.max(1) as usize,
                 },
             );
+            if reorder && previous.is_some() {
+                return Err(
+                    "The Grid contains more than one live child for an authored control".into(),
+                );
+            }
         }
         let edits = plan_grid_track_change_with_placements(
             self.document(),
@@ -70,9 +105,44 @@ impl DesignerSession {
             &placements,
         )
         .map_err(|error| error.to_string())?;
-        if !edits.is_empty() {
-            self.apply("Edit Grid tracks", edits)
-                .map_err(|error| error.to_string())?;
+        if reorder {
+            for edit in &edits {
+                match edit {
+                    Edit::MoveNode { node, .. } | Edit::SetAttribute { node, .. }
+                        if *node != panel =>
+                    {
+                        self.ensure_layer_manipulable(*node)?;
+                    }
+                    _ => {}
+                }
+            }
+        }
+        Ok(edits)
+    }
+
+    fn ensure_track_reorder_layout(
+        &self,
+        panel: NodeId,
+        grid: &Grid,
+        axis: Axis,
+    ) -> Result<(), String> {
+        if let Some(rust) = &self.rust {
+            let projection = rust.projection()?;
+            if projection.omitted_count != 0 {
+                return Err("Grid track reorder requires mapped definitions and children in the current RSX view".into());
+            }
+        }
+        let authored =
+            grid_track_values(self.document(), panel, axis).map_err(|error| error.to_string())?;
+        let measured = match axis {
+            Axis::Vertical => grid.row_definitions().count(),
+            Axis::Horizontal => grid.column_definitions().count(),
+        }
+        .max(1);
+        if measured != authored.len() {
+            return Err(
+                "The measured Grid track count differs from the authored definitions".into(),
+            );
         }
         Ok(())
     }
@@ -83,6 +153,15 @@ impl DesignerSession {
         panel: NodeId,
         tracks: &[GridTrackLengthEdit],
     ) -> Result<(), String> {
+        let edits = self.plan_grid_track_lengths(panel, tracks)?;
+        self.apply_grid_source(GRID_LENGTH_LABEL, edits)
+    }
+
+    pub(crate) fn plan_grid_track_lengths(
+        &self,
+        panel: NodeId,
+        tracks: &[GridTrackLengthEdit],
+    ) -> Result<Vec<Edit>, String> {
         let grid = self.grid_track_owner(panel)?;
         let edits = plan_grid_track_lengths(self.document(), panel, tracks)
             .map_err(|error| error.to_string())?;
@@ -96,7 +175,7 @@ impl DesignerSession {
                 return Err("A selected Grid track length is bound; edit its source".into());
             }
         }
-        self.apply_grid_source("Edit Grid track lengths", edits)
+        Ok(edits)
     }
 
     pub(crate) fn grid_track_owner(&self, panel: NodeId) -> Result<Ref<Grid>, String> {

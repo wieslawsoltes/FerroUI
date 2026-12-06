@@ -292,12 +292,20 @@ Try [GridWorkbench.xaml](../../../editors/vscode/test/fixtures/GridWorkbench.xam
 ### Set several Grid track lengths together
 
 1. With **Show Grid Tracks** active, choose **Select Grid tracks** in the canvas action strip. Click or tap a rail grip to toggle it, or focus the grip and press Enter or Space. You can also toggle a grip with Ctrl+click or Ctrl+Space, or use Command on macOS, without turning on selection mode.
-2. Use Shift+click or Shift+Enter on a grip to extend from the previous anchor on that axis. A range skips protected tracks. You can select rows and columns in the same batch.
+2. Use Shift+click or Shift+Enter on a grip to extend from the previous anchor on that axis. You can select rows and columns in the same batch. A track with a protected length can be available for reorder, and every selected length must be editable to change them together.
 3. Choose **Set selected track lengths**, or press Ctrl+Enter or Command+Enter while a grip has focus. Enter one shared length, such as `Auto`, `120`, or `2*`. The batch applies in one source edit and takes one Undo.
 
 Choose **Clear track selection** or press Escape to clear the batch. Press Escape again to leave selection mode. An accepted preview change clears the track selection.
 
 You can also open **Set Multiple Track Lengths** from **FerroUI: Edit Grid Tracks** or **Grid Tracks** in the **Studio** dock. In that picker, use Space to choose tracks, then Enter to confirm and set their shared length. [MCP workflow](reference.md#edit-measured-grid-tracks-with-mcp)
+
+### Reorder Grid tracks
+
+1. With **Show Grid Tracks** active and measured handles available for every track on the axis, hold Alt (Option on macOS) and drag a grip along that axis. In **Select Grid tracks** mode, drag a grip to move it. To move a group, select consecutive tracks on one axis and drag a selected grip. A blue insertion line shows the destination. Release to apply or press Escape to cancel.
+2. To choose a destination by index, select **Move selected Grid tracks** or press Alt+Enter or Option+Enter while a grip has focus. For one track, you can also open its exact picker and choose **Move Track…**. That option is available through **FerroUI: Edit Grid Tracks** and the **Studio** dock.
+3. Choose **Before Row N**, **Before Column N**, or **At the end**. The picker uses the same one-based numbers as the canvas rails. An accepted move changes definition order and remaps affected child cells together. One Undo restores the layout and source.
+
+Expanded XAML track definitions keep their properties, including bound lengths. A move requires an authored axis and a writable Grid. FerroUI rejects affected protected cell positions or spans and moves that would split an occupied span into separate ranges. [MCP workflow](reference.md#edit-measured-grid-tracks-with-mcp)
 
 ### Move or resize a Grid cell range
 

@@ -99,6 +99,7 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
         ${tool('grid-track-select', 'selection', 'Select Grid tracks', 'aria-pressed="false"')}
         <output id="grid-track-selection-count" aria-live="polite" hidden></output>
         ${tool('grid-track-edit-selection', 'edit', 'Set selected track lengths', 'hidden')}
+        ${tool('grid-track-move-selection', 'move', 'Move selected Grid tracks', 'hidden')}
         ${tool('grid-track-clear-selection', 'close', 'Clear track selection (Escape)', 'hidden')}
     </div>
     <output id="drop-hint" class="drop-hint" aria-live="polite" hidden></output>

@@ -1,17 +1,28 @@
 //! Grid definitions and child cell edits share the native Studio transaction.
-use super::{integer, node_id, number, schema as s, state, text};
-use crate::grid_tracks::grid_track_length_bound;
+use super::{DesignerMcp, ensure_revision, integer, node_id, number, schema as s, state, text};
+use crate::grid_source::plan_rust_grid_edit;
+use crate::grid_tracks::{GRID_LENGTH_LABEL, GRID_REORDER_LABEL, grid_track_length_bound};
 use crate::{DesignerSession, LayoutHelperSnapshot, NodeId};
 use ferroui_base::Point;
 use ferroui_controls::Grid;
+use ferroui_designer_core::Edit;
+use ferroui_designer_rsx::{RsxChildEdit, RsxProjection};
 use ferroui_designer_tools::{
     Axis, GridLength, GridTrackChange, GridTrackLengthEdit, LayoutGuideGeometry, LayoutGuideRole,
-    LayoutHandleAction, MAX_GRID_TRACK_LENGTH_EDITS, Point as LayoutPoint, grid_track_values,
+    LayoutHandleAction, MAX_GRID_TRACK_LENGTH_EDITS, MAX_GRID_TRACK_MOVE_LENGTH, Point as LayoutPoint,
+    grid_track_values,
 };
 use serde_json::{Value, json};
+use ferroui_mcp::UiToolProvider;
+
+pub const GRID_TRACK_EDIT: &str = "designer_grid_track_edit";
+
+pub fn grid_track_source_action(action: Option<&str>) -> bool {
+    matches!(action, Some("set" | "set_batch" | "reorder"))
+}
 
 pub(super) fn handles(name: &str) -> bool {
-    matches!(name, "designer_grid_tracks" | "designer_grid_track_edit")
+    matches!(name, "designer_grid_tracks" | GRID_TRACK_EDIT)
 }
 
 pub(super) fn tools() -> Vec<Value> {
@@ -28,8 +39,8 @@ pub(super) fn tools() -> Vec<Value> {
             false,
         ),
         s::actions(
-            "designer_grid_track_edit",
-            "Set the lengths of distinct Grid tracks in one transaction, insert or remove a track by zero-based index, or resize a measured track with an artboard drag delta. A bound cell or span rejects structural edits.",
+            GRID_TRACK_EDIT,
+            "Set Grid lengths, insert or remove a track, resize a measured track, or move consecutive tracks without splitting a child span. A bound cell or span rejects structural edits.",
             vec![
                 s::action(
                     "set",
@@ -50,6 +61,10 @@ pub(super) fn tools() -> Vec<Value> {
                     &["panel", "axis", "index"],
                     true,
                 ),
+                s::action("reorder", json!({"panel":schema["panel"],"axis":schema["axis"],"start":schema["index"],
+                    "count":{"type":"integer","minimum":1,"maximum":MAX_GRID_TRACK_MOVE_LENGTH},
+                    "destination":{"type":"integer","minimum":0,"description":"Final zero-based first index after removing the selected tracks."}}),
+                    &["panel", "axis", "start", "count", "destination"], true),
                 s::action(
                     "resize",
                     json!({"panel":schema["panel"],"axis":schema["axis"],"index":schema["index"],
@@ -74,6 +89,7 @@ pub(super) fn call(
             "panel":panel,
             "writable":panel.is_some_and(|panel| session.grid_track_owner(panel).is_ok()),
             "batchEditable":true,
+            "reorderEditable":true,
             "axes":panel.map(|panel| vec![
                 axis_model(session, panel, Axis::Vertical, "rows"),
                 axis_model(session, panel, Axis::Horizontal, "columns"),
@@ -87,22 +103,14 @@ pub(super) fn call(
         }
         return Ok(model);
     }
-    let panel = node_id(args, "panel")?;
-    if args["action"] == "set_batch" {
-        let tracks = args["tracks"].as_array().ok_or("Select Grid tracks to edit")?;
-        let tracks = tracks.iter().map(|track| {
-            let (axis, index) = track_address(track)?;
-            Ok(GridTrackLengthEdit { axis, index, length: track_length(track)? })
-        }).collect::<Result<Vec<_>, String>>()?;
-        session.edit_grid_track_lengths(panel, &tracks)?;
+    if grid_track_source_action(args["action"].as_str()) {
+        let (label, edits) = plan_grid_track_source(session, args)?;
+        session.apply_grid_source(label, edits)?;
         return Ok(state(session));
     }
+    let panel = node_id(args, "panel")?;
     let (axis, index) = track_address(args)?;
     let change = match args["action"].as_str() {
-        Some("set") => GridTrackChange::Set {
-            index,
-            length: track_length(args)?,
-        },
         Some("insert") => GridTrackChange::Insert {
             index,
             length: track_length(args)?,
@@ -125,14 +133,68 @@ pub(super) fn call(
     Ok(state(session))
 }
 
-fn track_address(args: &Value) -> Result<(Axis, usize), String> {
-    let axis = match args["axis"].as_str() {
-        Some("rows") => Axis::Vertical,
-        Some("columns") => Axis::Horizontal,
-        _ => return Err("Choose Grid rows or columns".into()),
+fn plan_grid_track_source(session: &DesignerSession, args: &Value) -> Result<(&'static str, Vec<Edit>), String> {
+    ensure_revision(session, args)?;
+    let panel = node_id(args, "panel")?;
+    let (label, edits) = match args["action"].as_str() {
+        Some("set") => {
+            let (axis, index) = track_address(args)?;
+            let edits = session.plan_grid_track_lengths(panel, &[GridTrackLengthEdit { axis, index, length: track_length(args)? }])?;
+            (GRID_LENGTH_LABEL, edits)
+        }
+        Some("set_batch") => {
+            let tracks = args["tracks"].as_array().ok_or("Select Grid tracks to edit")?;
+            let tracks = tracks.iter().map(|track| {
+                let (axis, index) = track_address(track)?;
+                Ok(GridTrackLengthEdit { axis, index, length: track_length(track)? })
+            }).collect::<Result<Vec<_>, String>>()?;
+            (GRID_LENGTH_LABEL, session.plan_grid_track_lengths(panel, &tracks)?)
+        }
+        Some("reorder") => {
+            let edits = session.plan_grid_track_edit(panel, track_axis(args)?, GridTrackChange::Reorder {
+                start: track_index(args, "start")?, count: track_index(args, "count")?,
+                destination: track_index(args, "destination")?,
+            })?;
+            (GRID_REORDER_LABEL, edits)
+        }
+        _ => return Err("Choose an exact length edit or Grid track reorder".into()),
     };
-    let index = usize::try_from(integer(args, "index")?).map_err(|_| "Invalid Grid track index")?;
-    Ok((axis, index))
+    Ok((label, edits))
+}
+
+impl DesignerMcp {
+    /// Plan exact track edits for an editor that owns the XAML source and undo history.
+    pub fn grid_track_source_plan(&self, args: &Value) -> Result<(&'static str, Vec<Edit>), String> {
+        self.validate(GRID_TRACK_EDIT, args)?;
+        let owner = self.session()?;
+        let session = owner.try_borrow().map_err(|_| "Designer is already processing a transaction")?;
+        plan_grid_track_source(&session, args)
+    }
+
+    /// Translate the checked track plan into a single editor-owned Rust transaction.
+    pub fn grid_track_rust_plan(&self, args: &Value, projection: &RsxProjection<'_>) -> Result<Option<RsxChildEdit>, String> {
+        self.validate(GRID_TRACK_EDIT, args)?;
+        let owner = self.session()?;
+        let session = owner.try_borrow().map_err(|_| "Designer is already processing a transaction")?;
+        let (label, edits) = plan_grid_track_source(&session, args)?;
+        Ok(plan_rust_grid_edit(session.document(), projection, label, edits)?.map(|(plan, _)| plan))
+    }
+}
+
+fn track_address(args: &Value) -> Result<(Axis, usize), String> {
+    Ok((track_axis(args)?, track_index(args, "index")?))
+}
+
+fn track_axis(args: &Value) -> Result<Axis, String> {
+    match args["axis"].as_str() {
+        Some("rows") => Ok(Axis::Vertical),
+        Some("columns") => Ok(Axis::Horizontal),
+        _ => Err("Choose Grid rows or columns".into()),
+    }
+}
+
+fn track_index(args: &Value, key: &str) -> Result<usize, String> {
+    usize::try_from(integer(args, key)?).map_err(|_| format!("Invalid Grid track {key}"))
 }
 
 fn track_length(args: &Value) -> Result<GridLength, String> {

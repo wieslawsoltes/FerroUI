@@ -1,5 +1,6 @@
 .grid-tracks-overlay {
     --grid-track-color: var(--vscode-charts-blue, #4c92d5);
+    --grid-track-insert-color: var(--vscode-focusBorder, var(--grid-track-color));
     position: absolute;
     inset: 0;
     pointer-events: none;

@@ -25,6 +25,7 @@ import type { TimelinePreviewPose, TimelineTargetOverrides } from './timelinePro
 import type { SpacingCatalog, SpacingDraft, SpacingRequest, SpacingResponse } from './spacingProtocol';
 import { StudioContext } from './studioContext';
 import { editGridTrack, editGridTracks, readGridTracks } from './studioGrid';
+import { reorderGridTracks } from './studioGridReorder';
 import { gridCellAction } from './studioGridCells';
 import { designerHtml, webviewOptions } from './view';
 import type { EditResult, Inspection, InspectionTarget, PublishedAsset, PublishedAssetInput, Range, ResourceRow, RuntimeRow, RuntimeTreeMode } from './protocol';
@@ -44,6 +45,7 @@ interface Frame {
     canvas: CanvasSnapshot;
     guideCatalog?: GuideCatalog;
     guideAnchor?: GuideAnchor;
+    gridTrackSourcePlans: boolean;
     columnAuthoring: boolean;
     behaviorAuthoring: boolean;
     rsxBehaviorAuthoring: boolean;
@@ -735,10 +737,14 @@ export class DesignerPanel implements vscode.Disposable {
         const frame = this.frame;
         if (!frame || this.currentToken !== token) throw new Error('Read the current designer revision before editing.');
         const targets = this.studioSelection(selection);
+        const gridSourcePlan = frame.gridTrackSourcePlans && name === 'designer_grid_track_edit'
+            && (action === 'set' || action === 'set_batch' || action === 'reorder');
+        const preservesFrame = gridSourcePlan || name === 'designer_grid_cell_edit' || name === 'designer_spacing_edit'
+            || name === 'designer_wrap_selection_edit';
         try {
             return await this.commitEdit(frame, client => client.studioEdit(frame.source, token, name, args, targets), signal, validate);
         } finally {
-            if (name !== 'designer_spacing_edit' && name !== 'designer_wrap_selection_edit' && this.currentToken === token) this.schedule(0);
+            if (!preservesFrame && this.currentToken === token) this.schedule(0);
         }
     }
 
@@ -804,6 +810,10 @@ export class DesignerPanel implements vscode.Disposable {
             await editGridTracks(context, catalog, operation.tracks);
             return;
         }
+        if (operation.kind === 'moveTracks' || operation.kind === 'reorder') {
+            await reorderGridTracks(context, catalog, operation, operation.kind === 'moveTracks' ? 'choose' : operation.destination);
+            return;
+        }
         const { axis, index } = operation;
         if (operation.kind === 'resize') {
             const handle = catalog.geometry?.handles.find(handle => handle.axis === axis && handle.index === index);
@@ -812,9 +822,7 @@ export class DesignerPanel implements vscode.Disposable {
             if (!Number.isFinite(delta.x) || !Number.isFinite(delta.y)) throw new Error('Enter a finite Grid resize delta.');
             await context.edit('designer_grid_track_edit', { panel, axis, index, action: 'resize', delta });
         } else {
-            const tracks = catalog.axes.find(item => item.axis === axis)?.tracks;
-            if (!tracks?.[index]) throw new Error('Choose a track from the current Grid.');
-            await editGridTrack(context, panel, axis, tracks, index);
+            await editGridTrack(context, catalog, axis, index);
         }
     }
 
@@ -1202,6 +1210,7 @@ export class DesignerPanel implements vscode.Disposable {
             if (snapshot.image) this.timelinePose = snapshot.timelinePose;
             this.frame = { token, version, viewport, source: input, snapshot, timelineRecording: Boolean(client.capabilities.timelineRecording),
                 guideCatalog: client.canvasGuides, guideAnchor: this.guideAnchor(snapshot, snapshot.definitionScope),
+                gridTrackSourcePlans: Boolean(client.capabilities.gridTrackSourcePlans),
                 columnAuthoring: Boolean(this.language === 'rust' ? client.capabilities.rsxColumnAuthoring : client.capabilities.columnAuthoring),
                 behaviorAuthoring: Boolean(client.capabilities.behaviorAuthoring),
                 rsxBehaviorAuthoring: Boolean(client.capabilities.rsxBehaviorAuthoring),

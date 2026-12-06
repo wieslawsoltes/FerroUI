@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { action, choose, editText, type StudioContext, type StudioItem } from './studioContext';
-import type { GridTrackAddress, GridTrackAxis, GridTrackDefinition, GridTracksCatalog } from './gridTracksProtocol';
+import type { GridTrackAddress, GridTrackAxis, GridTracksCatalog } from './gridTracksProtocol';
+import { reorderGridTracks } from './studioGridReorder';
 
 const axisLabels: Record<GridTrackAxis, string> = { rows: 'Rows', columns: 'Columns' };
 const trackLabels: Record<GridTrackAxis, string> = { rows: 'Row', columns: 'Column' };
@@ -29,8 +30,8 @@ export async function gridItems(context: StudioContext): Promise<StudioItem[]> {
             children: async () => axis.tracks
                 ? axis.tracks.map((track, index) => ({
                     id: `grid:${axis.axis}:${index}`,
-                    label: `${trackLabels[axis.axis]} ${index}`, description: track.length,
-                    run: grid.writable ? () => editGridTrack(context, panel, axis.axis, axis.tracks!, index) : undefined,
+                    label: `${trackLabels[axis.axis]} ${index + 1}`, description: track.length,
+                    run: grid.writable ? () => editGridTrack(context, grid, axis.axis, index) : undefined,
                 }))
                 : [{ id: `grid:${axis.axis}:error`, label: axis.error ?? 'Grid definitions unavailable', icon: 'info' }],
         })),
@@ -47,27 +48,37 @@ export async function chooseGridTrack(context: StudioContext): Promise<void> {
     const choice = await choose<(typeof choices)[number] | typeof batch>('Edit Grid tracks',
         canPickBatch(grid) ? [batch, ...choices] : choices);
     if (!choice) return;
-    if ('axis' in choice) await editGridTrack(context, grid.panel, choice.axis, choice.tracks, choice.index);
+    if ('axis' in choice) await editGridTrack(context, grid, choice.axis, choice.index);
     else await chooseGridTracks(context, grid);
 }
 
-export async function editGridTrack(context: StudioContext, panel: number, axis: GridTrackAxis,
-    tracks: GridTrackDefinition[], index: number): Promise<void> {
+export async function editGridTrack(context: StudioContext, grid: GridTracksCatalog, axis: GridTrackAxis, index: number): Promise<void> {
     context.ensure();
-    const kinds: { label: string; action: 'set' | 'insert' | 'remove'; index: number }[] = [];
-    if (tracks[index].editable) kinds.push({ label: 'Set track length…', action: 'set', index });
+    const { panel } = grid;
+    const tracks = grid.axes.find(item => item.axis === axis)?.tracks;
+    const track = tracks?.[index];
+    if (panel == null || !grid.writable || !tracks || !track) throw new Error('Choose a track from the current editable Grid.');
+    const kinds: { label: string; action: 'set' | 'insert' | 'remove' | 'move'; index: number }[] = [];
+    if (track.editable) kinds.push({ label: 'Set track length…', action: 'set', index });
     kinds.push({ label: 'Insert track before…', action: 'insert', index },
         { label: 'Insert track after…', action: 'insert', index: index + 1 });
-    if (tracks.length > 1) kinds.push({ label: 'Remove track', action: 'remove', index });
-    const selected = await choose(`Grid · ${trackLabels[axis]} ${index}`, kinds);
+    if (tracks.length > 1) {
+        if (grid.reorderEditable) kinds.push({ label: 'Move Track…', action: 'move', index });
+        kinds.push({ label: 'Remove track', action: 'remove', index });
+    }
+    const selected = await choose(`Grid · ${trackLabels[axis]} ${index + 1}`, kinds);
     if (!selected) return;
     context.ensure();
+    if (selected.action === 'move') {
+        await reorderGridTracks(context, grid, { axis, start: index, count: 1 }, 'choose');
+        return;
+    }
     const args = { panel, axis, action: selected.action, index: selected.index };
     if (selected.action === 'remove') {
         await context.edit('designer_grid_track_edit', args);
         return;
     }
-    const length = await editGridLength(selected.action === 'set' ? tracks[index].length : '*');
+    const length = await editGridLength(selected.action === 'set' ? track.length : '*');
     if (length) await context.edit('designer_grid_track_edit', { ...args, length });
 }
 
@@ -96,7 +107,7 @@ export async function editGridTracks(context: StudioContext, grid: GridTracksCat
 
 function trackChoices(grid: GridTracksCatalog) {
     return grid.axes.flatMap(({ axis, tracks = [] }) => tracks.map(({ length, editable }, index) => ({
-        label: `${trackLabels[axis]} ${index}`, description: length, axis, tracks, index, editable,
+        label: `${trackLabels[axis]} ${index + 1}`, description: length, axis, index, editable,
     })));
 }
 
