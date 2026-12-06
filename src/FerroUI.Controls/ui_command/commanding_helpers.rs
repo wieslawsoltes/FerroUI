@@ -9,17 +9,19 @@
 //! first `XamlUICommand` is created ([`install`]), so an application without one links none of
 //! this module.
 
-use super::XamlUICommand;
+use super::{KeyboardAccelerator, XamlUICommand};
 use crate::automation::AutomationProperties;
 use crate::command_bar::{CommandBarButton, CommandBarToggleButton};
 use crate::primitives::HeaderedSelectingItemsControl;
 use crate::swipe_control::SwipeItem;
 use crate::{Button, ContentControl, Control, MenuItem, ToolTip};
+use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::BindingPriority;
 use ferroui_base::input::{ICommand, KeyGesture};
 use ferroui_base::reactive::{Disposable, IDisposable, IObservable};
+use ferroui_base::collections::FerroList;
 use ferroui_base::{
-    BoxedValue, FerroObject, FerroObjectExtensions, StyledElement, StyledProperty, StyledValue, WeakRef,
+    BoxedValue, FerroObject, FerroObjectExtensions, Ref, StyledElement, StyledProperty, StyledValue, WeakRef,
 };
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -63,7 +65,17 @@ pub(crate) fn command_changed(source: &FerroObject, kind: UICommandSource, comma
 pub(super) fn install() {
     if HOOK.get().is_none() {
         HOOK.set(Some(apply));
+        // The keyboard accelerators of a command are a list of a type of `ferroui-base`, whose
+        // registration the orphan rule leaves to this crate: registered with the first command,
+        // so that an application without commands does not link it.
+        ValueTypes::register_global(register_accelerator_list);
     }
+}
+
+/// Registers the nullable form of the keyboard accelerators of a command
+/// (`XamlUICommand.KeyboardAccelerators`) with the untyped value conversions.
+pub(crate) fn register_accelerator_list() {
+    ValueTypes::register_nullable::<FerroList<Ref<KeyboardAccelerator>>>();
 }
 
 fn apply(source: &FerroObject, kind: UICommandSource, command: Option<&Rc<dyn ICommand>>) {
