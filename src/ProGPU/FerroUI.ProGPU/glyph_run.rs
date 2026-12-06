@@ -456,6 +456,18 @@ impl ProGpuGlyphRun {
         Some(builder.finish())
     }
 
+    /// Builds the outline of `glyph_id` in raw font design units (Y up), transformed by `matrix`.
+    pub(crate) fn single_glyph_design_path(&self, glyph_id: u16, matrix: ferroui_base::Matrix) -> Option<PathData> {
+        let font = self.font.as_ref()?;
+        let outline = font.face.cached_outline(glyph_id, &font.coordinates, 0, false)?;
+        if !outline.drawable() {
+            return None;
+        }
+        let mut builder = PathBuilder::default();
+        add_outline_matrix(&mut builder, &outline.segments, matrix);
+        Some(builder.finish())
+    }
+
     /// The font of the run, when its typeface is one of this backend.
     pub(crate) fn font(&self) -> Option<&RunFont> {
         self.font.as_ref()
@@ -470,10 +482,22 @@ impl ProGpuGlyphRun {
 /// Adds the outline of a glyph (design units, Y up) to a path: scaled, sheared for a simulated
 /// oblique and moved to the place of the glyph.
 pub(crate) fn add_outline(builder: &mut PathBuilder, segments: &[progpu_native_path_segment], scale: f64, skew: f64, x: f64, y: f64) {
-    let place = |point: progpu_native_sys::progpu::progpu_native_point| {
+    add_outline_with(builder, segments, |point| {
         let (px, py) = (f64::from(point.x) * scale, -f64::from(point.y) * scale);
         Point::new(x + px - py * skew, y + py)
-    };
+    });
+}
+
+/// Adds the outline of a glyph (design units, Y up) to a path transformed by `matrix`.
+pub(crate) fn add_outline_matrix(builder: &mut PathBuilder, segments: &[progpu_native_path_segment], matrix: ferroui_base::Matrix) {
+    add_outline_with(builder, segments, |point| matrix.transform(Point::new(f64::from(point.x), f64::from(point.y))));
+}
+
+fn add_outline_with(
+    builder: &mut PathBuilder,
+    segments: &[progpu_native_path_segment],
+    place: impl Fn(progpu_native_sys::progpu::progpu_native_point) -> Point,
+) {
     let mut end: Option<(f32, f32)> = None;
     for segment in segments {
         if end != Some((segment.p0.x, segment.p0.y)) {

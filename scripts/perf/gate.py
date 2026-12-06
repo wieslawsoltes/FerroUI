@@ -611,7 +611,7 @@ def use_profile(profile: str) -> None:
 # `progpu` and runs them with `FERROUI_RENDERER=progpu`, so that one checkout measures Skia against
 # ProGPU (#1544: `--base HEAD --base-backend skia --backend progpu`). The other suites do not render
 # through a backend of their choice and are the same on both.
-BACKENDS = ("skia", "progpu")
+BACKENDS = ("skia", "progpu", "progpu-rust")
 
 
 def backend_args(side: Side, args: list[str]) -> list[str]:
@@ -1863,7 +1863,7 @@ def gate(options: argparse.Namespace) -> int:
         return 1 if failures else 0
 
     if options.dry_run:
-        if "progpu" in (base_backend, options.backend):
+        if any(b in ("progpu", "progpu-rust") for b in (base_backend, options.backend)):
             def described(backend: str) -> str:
                 return "skia" if backend == "skia" else f"{backend} (--features {backend}, FERROUI_RENDERER={backend})"
             print(f"backends of the frames, gauntlet and window suites: base {described(base_backend)}, candidate {described(options.backend)}")

@@ -229,6 +229,10 @@ impl IPlatformRenderInterface for ProGpuPlatformRenderInterface {
         true
     }
 
+    fn supports_compositing_layers(&self) -> bool {
+        true
+    }
+
     fn create_region(&self) -> Rc<dyn IPlatformRenderInterfaceRegion> {
         Rc::new(ProGpuRegion::default())
     }

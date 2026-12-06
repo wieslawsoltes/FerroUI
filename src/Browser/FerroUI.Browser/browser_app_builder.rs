@@ -6,6 +6,7 @@ use crate::windowing_platform::BrowserWindowingPlatform;
 use ferroui_base::{FerroLocator, LocatorExtensions};
 use ferroui_controls::application_lifetimes::IApplicationLifetime;
 use ferroui_controls::AppBuilder;
+#[cfg(feature = "harfbuzz")]
 use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
 #[cfg(feature = "skia")]
 use ferroui_skia::SkiaApplicationExtensions;
@@ -372,8 +373,9 @@ impl BrowserAppBuilder for AppBuilder {
 
     fn use_browser(&self) -> AppBuilder {
         let builder = BrowserRuntimePlatformServices::use_browser_runtime_platform_subsystem(self)
-            .use_windowing_subsystem(BrowserWindowingPlatform::register, "")
-            .use_harfbuzz();
+            .use_windowing_subsystem(BrowserWindowingPlatform::register, "");
+        #[cfg(feature = "harfbuzz")]
+        let builder = builder.use_harfbuzz();
         match BrowserRenderer::default() {
             BrowserRenderer::Skia => use_skia_renderer(&builder),
             BrowserRenderer::Vello => use_vello_renderer(&builder),
@@ -432,6 +434,17 @@ mod tests {
         assert_eq!(BrowserRenderer::Vello, BrowserPlatformOptions::default().renderer);
         assert!(BrowserRenderer::Vello.is_available());
         assert!(!BrowserRenderer::Skia.is_available());
+    }
+
+    #[test]
+    #[cfg(all(feature = "progpu", not(feature = "skia"), not(feature = "vello")))]
+    fn a_progpu_only_module_defaults_to_progpu() {
+        let options = BrowserPlatformOptions::default();
+        assert_eq!(BrowserRenderer::ProGpu, options.renderer);
+        assert_eq!(vec![BrowserRenderingMode::WebGPU], options.rendering_mode);
+        assert!(BrowserRenderer::ProGpu.is_available());
+        assert!(!BrowserRenderer::Skia.is_available());
+        assert!(!BrowserRenderer::Vello.is_available());
     }
 
     #[test]

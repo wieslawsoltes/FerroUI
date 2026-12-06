@@ -193,7 +193,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           sudo apt-get install -y --no-install-recommends grim
-          cargo build --locked -p control-catalog-desktop
+          cargo build --locked -p control-catalog-desktop --no-default-features --features skia
       - name: The popups of the ControlCatalog are at their controls
         if: ${{ !cancelled() }}
         run: |
