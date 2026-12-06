@@ -32,7 +32,7 @@ export async function compareStageLayout(panel: DesignerPanel, stages: StagesPan
 export async function compareHostedLayout(panel: DesignerPanel, hosted: HostedDesign, token: number, node: number,
     generation: number, frame: HostedAnimationFrame, signal: AbortSignal): Promise<LayoutSampleComparison> {
     const design = await panel.layoutSample(token, node, signal);
-    const { sample, fixture } = await hosted.layoutSample(panel.document.uri, generation, frame, design.anchor, signal);
+    const { sample, fixture } = await hosted.layoutSample(panel.document.uri, generation, frame, design, signal);
     if (sample.revision !== frame.revision || sample.sequence !== frame.sequence) throw new Error('The application preview changed. Compare the current frames.');
     checkLayoutSource(panel, token, node, design, sample, signal);
     return {
@@ -76,7 +76,7 @@ export async function chooseLayoutReference(panel: DesignerPanel, stages: Stages
     const app = hosted.layoutTarget(panel.document.uri);
     if (app) choices.push({ label: '$(preview) App Preview', description: app.fixture ?? undefined,
         reference: { kind: 'hosted', generation: app.generation, frame: { revision: app.revision, sequence: app.sequence } } });
-    if (!choices.length) throw new Error('Render a stage or open a supported XAML App Preview for this source first.');
+    if (!choices.length) throw new Error('Render a stage or open a supported App Preview for this source first.');
     const choice = await vscode.window.showQuickPick(choices, { title: 'Compare Layout', placeHolder: 'Choose a native preview to compare' });
     const reference = choice?.reference;
     if (reference?.kind !== 'hosted') return reference;

@@ -241,7 +241,7 @@ export const agentCatalog = {
         { ...frame, expected_generation: integer(1), expected_sequence: integer(1), work_area: timelineWorkAreaSchema },
         ['session', 'expected_generation', 'expected_revision', 'expected_sequence', 'work_area'], true, false),
     designer_hosted_image: tool('Capture the current App Preview frame as PNG with its app generation, source revision, frame sequence, and keyboard availability.', session, ['session']),
-    designer_hosted_compare_layout: tool('Compare one current Design control with its authored XAML visual in App Preview. Use the Design revision and node from designer_outline, and app generation, source revision and sequence from designer_hosted_image.',
+    designer_hosted_compare_layout: tool('Compare one current Design control with its source-backed XAML or compiled RSX visual in App Preview. Use the Design revision and node from designer_outline, and app generation, source revision and sequence from designer_hosted_image.',
         { ...frame, node, expected_design_revision: integer(0), expected_generation: integer(1), expected_sequence: integer(1) },
         ['session', 'node', 'expected_design_revision', 'expected_generation', 'expected_revision', 'expected_sequence']),
     designer_hosted_input: tool('Interact with the current App Preview. Click or scroll at normalized x and y, or send text to the focused native control. Pass the current app generation, revision, and frame sequence.',

@@ -38,12 +38,14 @@ Use **App Preview Property Transitions** to edit a source-backed XAML or mapped 
 
 ### Compare layout across previews
 
-1. In **Design**, switch to **Select** and choose one authored control. For Rust, choose the same `rsx!` invocation in Design and Stages.
-2. Render a card in **Stages** or open the same XAML file in **App Preview**. A supported App Preview uses the current source, either with **Source preview** or a registered XAML data fixture. Pause animation playback to compare its settled layout.
+1. In **Design**, switch to **Select** and choose one authored control. For Rust, choose the same `rsx!` invocation in both previews.
+2. Render a card in **Stages** or open the same source file in **App Preview**. For XAML, use **Source preview** or a registered data fixture. For compiled Rust, choose a registered Rust view fixture built from the current file. Pause animation playback to compare its settled layout.
 3. Choose **Compare Layout** from the Design toolbar’s **More Actions** menu or the Command Palette, then choose the stage or App Preview.
 4. Read the border, padding, content, and margin boxes in logical units relative to each preview’s viewport. The difference is the selected preview’s measurement minus Design. The report shows the effective visibility, the registered layout values, and the active origins such as styles, bindings, or type defaults.
 
 The report is a read-only measurement. App Preview samples the currently settled layout of the accepted source in the app process. Keep the viewport, fixture, and state aligned when you want to isolate a size or property difference. Run the comparison again after changing the preview. If a render or source changes during inspection, wait for the accepted frame and retry. A declaration with multiple native realizations requires a more specific authored selection, such as a template definition in Stages.
+
+Try the **Review queue** fixture in Todo Workbench. Select the `Queue` list in Design, then compare it with App Preview. The compiled view populates the list from its customer data. The comparison verifies the recorded Rust file fingerprint, invocation, and control declaration before reporting its layout. After changing that Rust file, save it, close App Preview, and run **FerroUI: Open App-Hosted Design** again to build a matching preview. The running fixture can continue to display its last build while the source no longer qualifies for comparison. [Review queue source](../../../samples/TodoWorkbench/app_preview/template_review.rs)
 
 ![The XAML and selected invoice panel beside the compact layout report, which shows the viewport differences and the local Padding value.](../images/vscode-layout-comparison.jpg)
 

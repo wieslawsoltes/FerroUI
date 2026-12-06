@@ -29,7 +29,7 @@ import { editHostedStateRoute } from './hostedStateRoutes';
 import type { TransitionEdit, TransitionOwner } from './propertyTransitionProtocol';
 import type { StateGroupEdit } from './stateGroupProtocol';
 import { NativePreview } from './nativePreview';
-import type { SourceAnchor } from './stagesProtocol';
+import type { DesignLayoutSample } from './layoutSampleProtocol';
 import { keyboardInputSchema, type KeyboardInput, type PreviewKeyboardRequest } from './previewKeyboardProtocol';
 import { errorMessage, type Language, type Range } from './protocol';
 import { buildCargo, launchArtifact, type ProjectMetadata, type ReloadProcess } from './reloadProcess';
@@ -124,10 +124,11 @@ export class HostedDesign implements vscode.Disposable {
         };
     }
 
-    layoutSample(uri: vscode.Uri, generation: number, frame: HostedAnimationFrame, anchor: SourceAnchor, signal: AbortSignal) {
+    layoutSample(uri: vscode.Uri, generation: number, frame: HostedAnimationFrame,
+        design: Pick<DesignLayoutSample, 'anchor' | 'active_block'>, signal: AbortSignal) {
         const session = this.session(uri);
         if (session.generation !== generation) throw new Error('Read the current application preview generation.');
-        return session.layoutSample(frame, anchor, signal);
+        return session.layoutSample(frame, design, signal);
     }
 
     refresh(uri: vscode.Uri, generation: number, revision: number): HostedFixtureCatalog {
@@ -641,11 +642,11 @@ class HostedSession {
         if (this.client && this.frame?.revision === this.revision) return this.frame;
     }
 
-    layoutSample(frame: HostedAnimationFrame, anchor: SourceAnchor, signal: AbortSignal) {
+    layoutSample(frame: HostedAnimationFrame, design: Pick<DesignLayoutSample, 'anchor' | 'active_block'>, signal: AbortSignal) {
         return this.withAcceptedFrame(frame, signal, async (client, ensure) => {
-            if (!this.currentFrame?.layoutSampleAvailable) throw new Error('Wait for a source-backed XAML App Preview with layout sampling support.');
+            if (!this.currentFrame?.layoutSampleAvailable) throw new Error('Wait for an App Preview with source-backed layout sampling support.');
             const fixture = this.currentFrame.fixture;
-            const sample = await client.hostedLayoutSample(frame, anchor);
+            const sample = await client.hostedLayoutSample(frame, design.anchor, design.active_block ?? undefined);
             ensure();
             return { sample, fixture };
         });

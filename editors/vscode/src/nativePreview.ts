@@ -10,7 +10,7 @@ import type { DesignLayoutSample, HostedLayoutSample, StageLayoutSample } from '
 import type { CurvePoint, TimelinePreviewPose, TimelineTargetOverrides } from './timelineProtocol';
 import type { NativeProjectInventory } from './projectInventory';
 import type { CreatedProject, ProjectTemplateCatalog, ProjectTemplatePlan, ProjectTemplateRequest, ProjectToolchainReport, ProjectToolchainRequest } from './projectSetupProtocol';
-import type { Asset, CanvasInteraction, CanvasPresentation, DesignDataPresentation, DropHint, EditResult, Inspection, InspectionTarget, Operation, Placement, PreviewSourceBuffer, PublishedAsset, PublishedAssetInput, ResourceRow, Snapshot, Source, Viewport } from './protocol';
+import type { Asset, CanvasInteraction, CanvasPresentation, DesignDataPresentation, DropHint, EditResult, Inspection, InspectionTarget, Operation, Placement, PreviewSourceBuffer, PublishedAsset, PublishedAssetInput, Range, ResourceRow, Snapshot, Source, Viewport } from './protocol';
 import type { RsxLanguageDocument } from './rsxLanguageTypes';
 import type { HostedAnimationFrame, HostedAnimationRequest, HostedClipDraft, HostedClipEdit, HostedClipPlan, HostedCurveQuery, HostedKeyframeDraft, HostedKeyframeGroupDraft, HostedKeyframeGroupPlan, HostedKeyframePlan, HostedSourcePatch, HostedSourcePlan, HostedStateDraft } from './hostedAnimationProtocol';
 import type { HostedAnimationSample, HostedFrame, HostedInput, HostedSource, HostedWorkspaceFrame, HostedWorkspaceSources } from './hostedProtocol';
@@ -315,9 +315,9 @@ export class NativePreview implements vscode.Disposable {
         return this.send('stageLayoutSample', { ...target, anchor });
     }
 
-    hostedLayoutSample(frame: HostedAnimationFrame, anchor: SourceAnchor): Promise<HostedLayoutSample> {
+    hostedLayoutSample(frame: HostedAnimationFrame, anchor: SourceAnchor, activeBlock?: Range): Promise<HostedLayoutSample> {
         this.requireLayoutSamples();
-        return this.send('hostedLayoutSample', { ...frame, anchor });
+        return this.send('hostedLayoutSample', { ...frame, anchor, active_block: activeBlock });
     }
 
     private requireLayoutSamples(): void {
