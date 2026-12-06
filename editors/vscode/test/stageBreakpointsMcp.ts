@@ -8,7 +8,7 @@ import { until } from './wait';
 const xaml = [
     '<Grid xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"',
     '      xmlns:d="http://schemas.microsoft.com/expression/blend/2008" x:Name="Surface"',
-    '      d:Fixtures=\'{"default":"Content","fixtures":[{"name":"Content","data":{"Title":"🍃 A long localized label"}},{"name":"Empty","data":{"Title":""}}]}\'>',
+    '      d:Fixtures=\'{"default":"Content","fixtures":[{"name":"Content","data":{"Title":"🍃 A long localized label","BaseOpacity":0.85}},{"name":"Empty","data":{"Title":"","BaseOpacity":0.4}}]}\'>',
     '  <VisualStateManager.VisualStateGroups>',
     '    <VisualStateGroup x:Name="Width">',
     '      <VisualState x:Name="Compact">',
@@ -26,7 +26,7 @@ const xaml = [
     '      </VisualState>',
     '    </VisualStateGroup>',
     '  </VisualStateManager.VisualStateGroups>',
-    '  <TextBlock x:Name="Headline" Opacity="0.85" Text="{ReflectionBinding Title}"/>',
+    '  <TextBlock x:Name="Headline" Opacity="{ReflectionBinding BaseOpacity}" Text="{ReflectionBinding Title}"/>',
     '</Grid>', '',
 ].join('\r\n');
 
@@ -93,7 +93,11 @@ export async function verifyStageBreakpoints(fixture: McpFixture): Promise<void>
             }));
             const empty = await inspect(switched.stages.at(-1)!);
             assert.equal(empty.fixture, 'Empty');
-            assert.equal(empty.rules.find(row => row.id === rule.id)?.status, 'winning');
+            const emptyRule = empty.rules.find(row => row.id === rule.id);
+            assert.equal(emptyRule?.status, 'winning');
+            const emptyOpacity = emptyRule.overrides?.find(item => item.label === 'Headline.Opacity');
+            assert.equal(Number(emptyOpacity?.effective), 1);
+            assert.equal(Number(emptyOpacity?.base), 0.4);
             assert.equal((await inspect(switched.stages[0])).fixture, 'Content');
         }
         assert.equal(document.getText(), original);
