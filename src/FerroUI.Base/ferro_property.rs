@@ -397,13 +397,16 @@ struct Hearing {
     /// every class), and the question it asks an object before it runs, where it has one.
     targets: RefCell<Vec<(u64, Option<&'static TypeIdentity>, Option<Question>)>>,
     /// The answers for the classes asked last: a walk over a tree asks for a handful of classes
-    /// in turn. A class sits at the place made of a few bits of its address or at the next one,
-    /// which are compared inline. Where the link puts more classes at one place, the others sit
-    /// at the next empty places, which the cold path looks through: up to `RECENT` classes never
-    /// reach `by_class` again, whatever their addresses, so the cost of a walk does not depend on
-    /// the link (#1059). The class after those empties the places once, and from then on every
-    /// class sits at one of its own two, on the path it had before.
+    /// in turn. A class sits at the place made of a few bits of its address times `salt`, or at
+    /// the next one, which are compared inline. When a class finds both of its places taken by
+    /// others, another multiplier is chosen that gives every class known a place of its own two
+    /// (#1736), so which classes share a place does not depend on where the link puts their type
+    /// information, and up to `RECENT` classes never reach `by_class` again (#1059). The class
+    /// after those empties the places once, and from then on every class sits at one of its own
+    /// two, on the path it had before.
     recent: [Cell<(*const TypeInfo, Heard)>; RECENT],
+    /// The multiplier of the addresses of the classes that makes their places.
+    salt: Cell<u64>,
     by_class: RefCell<HashMap<*const TypeInfo, Heard, BuildHasherDefault<ClassHasher>>>,
     /// More classes are known than there are places: each class sits at one of its own two.
     spilled: Cell<bool>,
@@ -417,11 +420,18 @@ struct Hearing {
 /// The places of `Hearing::recent`.
 const RECENT: usize = 8;
 
-/// The first place of a class in `Hearing::recent`.
+/// The multiplier a `Hearing` starts with (the golden ratio, odd).
+const FIRST_SALT: u64 = 0x9E37_79B9_7F4A_7C15;
+
+/// How many other multipliers are tried for a class whose two places are taken. With `RECENT`
+/// classes, about one multiplier in twenty places each at one of its own two in turn; with
+/// fewer, most do.
+const SALTS_TRIED: u64 = 1024;
+
+/// The first place of a class in `Hearing::recent`: the top bits of its address times `salt`.
 #[inline]
-fn recent_place(class: *const TypeInfo) -> usize {
-    let address = class as usize;
-    ((address >> 4) ^ (address >> 8) ^ (address >> 12)) & (RECENT - 1)
+fn recent_place(class: *const TypeInfo, salt: u64) -> usize {
+    ((class as usize as u64).wrapping_mul(salt) >> (u64::BITS - RECENT.trailing_zeros())) as usize
 }
 
 /// The second place of a class whose first place is `place`.
@@ -456,6 +466,7 @@ impl Hearing {
         Self {
             targets: RefCell::new(Vec::new()),
             recent: std::array::from_fn(|_| Cell::new((std::ptr::null(), Heard::Yes))),
+            salt: Cell::new(FIRST_SALT),
             by_class: RefCell::new(HashMap::default()),
             spilled: Cell::new(false),
             asked: RefCell::new(Vec::new()),
@@ -464,10 +475,19 @@ impl Hearing {
         }
     }
 
-    fn forget(&self) {
+    /// Empties the places of `recent`.
+    #[inline(never)]
+    fn empty_places(&self) {
         for recent in &self.recent {
             recent.set((std::ptr::null(), Heard::Yes));
         }
+    }
+
+    /// Forgets every class: called where the handlers of the property change. One copy, out of
+    /// line: its callers are not on a path that runs often.
+    #[inline(never)]
+    fn forget(&self) {
+        self.empty_places();
         self.by_class.borrow_mut().clear();
         self.spilled.set(false);
         self.asked.borrow_mut().clear();
@@ -488,7 +508,7 @@ impl Hearing {
     /// a place finds one of them at its second place at every step.
     #[inline]
     fn of_class(&self, class: &'static TypeInfo, property: &'static FerroProperty) -> Heard {
-        let place = recent_place(class);
+        let place = recent_place(class, self.salt.get());
         let (recent, heard) = self.recent[place].get();
         if std::ptr::eq(recent, class) {
             return heard;
@@ -504,7 +524,7 @@ impl Hearing {
     #[inline(never)]
     fn past_recent(&self, place: usize, class: &'static TypeInfo, property: &'static FerroProperty) -> Heard {
         if !self.spilled.get() {
-            return self.among_the_places(place, class, property);
+            return self.among_the_places(class, property);
         }
         #[cfg(test)]
         self.past_recent.set(self.past_recent.get() + 1);
@@ -518,39 +538,63 @@ impl Hearing {
         heard
     }
 
-    /// The answer for a class while every class known has a place: at the first empty place
-    /// from its own, and places are only emptied all at once, so an empty place ends the search
-    /// and is where a class asked for the first time goes. The class after `RECENT` empties the
-    /// places, and from then on [`past_recent`](Self::past_recent) answers from the map.
+    /// The answer for a class asked for the first time while every class known has a place:
+    /// each sits at one of its own two, so a class at neither is new. It goes to an empty one of
+    /// its places; where both are taken, another multiplier gives every class a place of its own
+    /// two ([`place_anew`](Self::place_anew)). Past `RECENT` classes, or where no multiplier
+    /// tried does, the places are emptied once, and from then on [`past_recent`](Self::past_recent)
+    /// answers from the map.
     #[inline(never)]
-    fn among_the_places(&self, place: usize, class: &'static TypeInfo, property: &'static FerroProperty) -> Heard {
-        let mut empty = None;
-        for step in 0..RECENT {
-            let candidate = &self.recent[(place + step) & (RECENT - 1)];
-            let (recent, heard) = candidate.get();
-            if recent.is_null() {
-                empty = Some(candidate);
-                break;
-            }
-            if std::ptr::eq(recent, class) {
-                return heard;
-            }
-        }
+    fn among_the_places(&self, class: &'static TypeInfo, property: &'static FerroProperty) -> Heard {
         #[cfg(test)]
         self.past_recent.set(self.past_recent.get() + 1);
         let heard = self.find(class, property);
         self.by_class.borrow_mut().insert(class, heard);
-        match empty {
-            Some(candidate) => candidate.set((class, heard)),
-            None => {
-                self.spilled.set(true);
-                for recent in &self.recent {
-                    recent.set((std::ptr::null(), Heard::Yes));
-                }
-                self.recent[place].set((class, heard));
-            }
+        if !self.take_place(class, heard) && !self.place_anew() {
+            self.spilled.set(true);
+            self.empty_places();
+            // At its first place: every place is empty.
+            self.take_place(class, heard);
         }
         heard
+    }
+
+    /// Puts a class at an empty one of its two places for the multiplier of the table; `false`
+    /// where both are taken.
+    #[inline(never)]
+    fn take_place(&self, class: *const TypeInfo, heard: Heard) -> bool {
+        let first = recent_place(class, self.salt.get());
+        let second = second_recent_place(first);
+        let place = if self.recent[first].get().0.is_null() {
+            first
+        } else if self.recent[second].get().0.is_null() {
+            second
+        } else {
+            return false;
+        };
+        self.recent[place].set((class, heard));
+        true
+    }
+
+    /// Looks for a multiplier that gives every class known a place of its own two, taken in turn
+    /// (its first where that is free, else its second), and places them so. The map holds every
+    /// class known, the one that found both of its places taken included. `false` where there are
+    /// more classes than places or none of the multipliers tried does.
+    #[cold]
+    #[inline(never)]
+    fn place_anew(&self) -> bool {
+        let by_class = self.by_class.borrow();
+        if by_class.len() > RECENT {
+            return false;
+        }
+        for _ in 0..SALTS_TRIED {
+            self.salt.set(self.salt.get().wrapping_add(FIRST_SALT << 1) | 1);
+            self.empty_places();
+            if by_class.iter().all(|(class, heard)| self.take_place(*class, *heard)) {
+                return true;
+            }
+        }
+        false
     }
 
     /// Keeps the answer for a class at an empty one of its two places, else at the first. What
@@ -565,7 +609,7 @@ impl Hearing {
         } else if second.get().0.is_null() {
             second.set((class, heard));
         } else {
-            if recent_place(held.0) == place {
+            if recent_place(held.0, self.salt.get()) == place {
                 second.set(held);
             }
             first.set((class, heard));
@@ -1495,7 +1539,7 @@ mod hearing_tests {
         let mut seen: [Vec<&'static TypeInfo>; RECENT] = std::array::from_fn(|_| Vec::new());
         loop {
             let class: &'static TypeInfo = Box::leak(Box::new(TypeInfo::new("AtOnePlace", None)));
-            let place = recent_place(class);
+            let place = recent_place(class, FIRST_SALT);
             seen[place].push(class);
             if seen[place].len() == count {
                 return std::mem::take(&mut seen[place]);
@@ -1507,7 +1551,7 @@ mod hearing_tests {
     fn two_classes_at_one_place_stay_known_across_alternating_questions() {
         let property: &'static FerroProperty = StyledElement::data_context_property();
         let (one, other) = two_classes_at_one_place();
-        assert_eq!(recent_place(one), recent_place(other));
+        assert_eq!(recent_place(one, FIRST_SALT), recent_place(other, FIRST_SALT));
         let hearing = Hearing::new();
         hearing.of_class(one, property);
         hearing.of_class(other, property);
@@ -1526,7 +1570,7 @@ mod hearing_tests {
         let hearing = Hearing::new();
         // Past eight classes: each class sits at one of its own two places.
         hearing.spilled.set(true);
-        let place = recent_place(one);
+        let place = recent_place(one, FIRST_SALT);
         let stranger: &'static TypeInfo = Box::leak(Box::new(TypeInfo::new("Stranger", None)));
         for step in 1..RECENT {
             hearing.recent[(place + step) & (RECENT - 1)].set((stranger, Heard::No));
@@ -1601,16 +1645,44 @@ mod hearing_tests {
         assert_eq!(hearing.past_recent.get(), reached, "the class asked last is at its first place");
     }
 
+    /// #1736: eight classes at one place for the first multiplier, as a link can put them, each
+    /// get a place of their own two from another multiplier, so every walk finds them inline.
+    #[test]
+    fn classes_at_one_place_get_places_of_their_own_two_from_another_multiplier() {
+        let property: &'static FerroProperty = StyledElement::data_context_property();
+        for count in [3, 5, RECENT] {
+            let classes = classes_at_one_place(count);
+            let hearing = Hearing::new();
+            for class in &classes {
+                hearing.of_class(class, property);
+            }
+            assert_ne!(hearing.salt.get(), FIRST_SALT, "{count}: another multiplier");
+            let salt = hearing.salt.get();
+            for class in &classes {
+                let place = recent_place(*class, salt);
+                let at = |place: usize| std::ptr::eq(hearing.recent[place].get().0, *class);
+                assert!(at(place) || at(second_recent_place(place)), "{count}: a place of its own two");
+            }
+            let misses = hearing.past_recent.get();
+            for _ in 0..100 {
+                for class in &classes {
+                    hearing.of_class(class, property);
+                }
+            }
+            assert_eq!(hearing.past_recent.get(), misses, "{count}: no class reaches the map again");
+        }
+    }
+
     /// The misses of the two-place logic on a walk over `classes`, from empty places at the class
     /// `start`: `warm` walks are not counted, the `walks` after them are.
-    fn two_place_misses(classes: &[&'static TypeInfo], start: usize, warm: usize, walks: usize) -> u32 {
+    fn two_place_misses(classes: &[&'static TypeInfo], salt: u64, start: usize, warm: usize, walks: usize) -> u32 {
         let mut places: [*const TypeInfo; RECENT] = [std::ptr::null(); RECENT];
         let mut misses = 0;
         for walk in 0..warm + walks {
             let from = if walk == 0 { start } else { 0 };
             for class in &classes[from..] {
                 let class = std::ptr::from_ref(*class);
-                let place = recent_place(class);
+                let place = recent_place(class, salt);
                 let second = second_recent_place(place);
                 if std::ptr::eq(places[place], class) || std::ptr::eq(places[second], class) {
                     continue;
@@ -1623,7 +1695,7 @@ mod hearing_tests {
                 } else if places[second].is_null() {
                     places[second] = class;
                 } else {
-                    if recent_place(places[place]) == place {
+                    if recent_place(places[place], salt) == place {
                         places[second] = places[place];
                     }
                     places[place] = class;
@@ -1633,8 +1705,8 @@ mod hearing_tests {
         misses
     }
 
-    /// What a walk over `classes` costs a `Hearing` once it is warm.
-    fn misses_of_walks(classes: &[&'static TypeInfo], warm: usize, walks: usize) -> u32 {
+    /// What a walk over `classes` costs a `Hearing` once it is warm, and its multiplier.
+    fn misses_of_walks(classes: &[&'static TypeInfo], warm: usize, walks: usize) -> (u32, u64) {
         let property: &'static FerroProperty = StyledElement::data_context_property();
         let hearing = Hearing::new();
         for _ in 0..warm {
@@ -1648,7 +1720,7 @@ mod hearing_tests {
                 hearing.of_class(class, property);
             }
         }
-        hearing.past_recent.get() - before
+        (hearing.past_recent.get() - before, hearing.salt.get())
     }
 
     #[test]
@@ -1656,12 +1728,14 @@ mod hearing_tests {
         const CLASSES: usize = RECENT + 4;
         let any: Vec<&'static TypeInfo> =
             (0..CLASSES).map(|_| &*Box::leak(Box::new(TypeInfo::new("AnyPlace", None)))).collect();
-        // The places are emptied at the ninth class, so the two-place logic starts there.
-        assert_eq!(misses_of_walks(&any, 3, 20), two_place_misses(&any, RECENT, 3, 20));
+        // The places are emptied at the ninth class, so the two-place logic starts there, with the
+        // multiplier the first eight left.
+        let (misses, salt) = misses_of_walks(&any, 3, 20);
+        assert_eq!(misses, two_place_misses(&any, salt, RECENT, 3, 20));
         let at_one_place = classes_at_one_place(CLASSES);
-        let misses = misses_of_walks(&at_one_place, 3, 20);
-        assert_eq!(misses, two_place_misses(&at_one_place, RECENT, 3, 20));
-        assert!(misses <= two_place_misses(&at_one_place, 0, 3, 20), "not more than from the first class");
+        let (misses, salt) = misses_of_walks(&at_one_place, 3, 20);
+        assert_eq!(misses, two_place_misses(&at_one_place, salt, RECENT, 3, 20));
+        assert!(misses <= two_place_misses(&at_one_place, salt, 0, 3, 20), "not more than from the first class");
     }
 
     #[test]
@@ -1673,7 +1747,7 @@ mod hearing_tests {
             hearing.of_class(class, property);
         }
         let last = classes[RECENT];
-        let place = recent_place(last);
+        let place = recent_place(last, hearing.salt.get());
         for (index, recent) in hearing.recent.iter().enumerate() {
             let held = recent.get().0;
             if index == place {
