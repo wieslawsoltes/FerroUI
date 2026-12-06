@@ -1,7 +1,8 @@
 //! The bindings of the Fluent dock theme follow the models without the tables of types
 //! (`ferroui-base/type-tables` off, which these tests are built without; #1549, item 2): the
 //! active tool of a tool dock (`ToolControl.xaml`, the tab strip's
-//! `SelectedItem="{Binding ActiveDockable, Mode=TwoWay}"`) and the pinned dock of a root dock
+//! `SelectedItem="{Binding ActiveDockable, Mode=TwoWay}"` and the content's
+//! `DataContext="{Binding ActiveDockable}"`) and the pinned dock of a root dock
 //! (`PinnedDockControl.xaml`, `Content="{Binding PinnedDock}"`).
 use crate::DockFluentTheme;
 use ferrodock_ferro::controls::{DockableControl, PinnedDockControl, ToolControl, ToolTabStrip};
@@ -116,11 +117,16 @@ fn the_active_tool_follows_the_tool_dock() {
         let control = ToolControl::new();
         control.set_data_context(Some(to_dockable_value(tool_dock.clone())));
         let _window = show(control.clone().upcast());
-        // The dockable control of the content (in `PART_Border`), not those of the tab items.
+        // The dockable control of the content (in the tool control's `PART_Border`), not those of
+        // the tab items: the template of a tab item has a `PART_Border` with a dockable control of
+        // its own, whose data context is its tool, and comes first among the descendants.
         let Some(border) = control
             .get_visual_descendants()
             .filter_map(|v| v.cast::<Border>())
-            .find(|b| b.name().as_deref() == Some("PART_Border"))
+            .find(|b| {
+                b.name().as_deref() == Some("PART_Border")
+                    && b.templated_parent().is_some_and(|parent| parent.ptr_eq(&control))
+            })
         else {
             return Err(format!("no PART_Border in the template (template: {})", control.template().is_some()));
         };
@@ -156,6 +162,11 @@ fn the_active_tool_follows_the_tool_dock() {
         };
         if dockable_of(strip.selected_item()).map(|d| d.id()).as_deref() != Some("second") {
             return Err(format!("the tab switch did not reach the tab strip: {}", state()));
+        }
+        // The content follows too (`DataContext="{Binding ActiveDockable}"` of the dockable
+        // control in `PART_Border`, #1568).
+        if dockable_of(dockable.data_context()).map(|d| d.id()).as_deref() != Some("second") {
+            return Err(format!("the tab switch did not reach the content: {}", state()));
         }
         Ok(())
     });
