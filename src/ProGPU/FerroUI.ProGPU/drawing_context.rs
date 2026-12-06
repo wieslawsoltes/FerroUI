@@ -106,9 +106,9 @@ fn rects_intersect(a: Rect, b: Rect) -> bool {
 /// actually crosses the clip boundary (i.e. `!analytic_clips_strictly_contain(bounds)`).
 const PENDING_ANALYTIC_MASK: u32 = NO_INDEX - 1;
 
-/// The coverage sampling of path fills and clips: a 4x4 grid per pixel (the engine accepts 1, 4
-/// or 8).
-const PATH_SAMPLE_GRID: u32 = 4;
+/// The coverage sampling of path fills and clips: an 8x8 grid per pixel (the engine accepts 1, 4
+/// or 8), giving 64 coverage levels for smooth vector silhouettes.
+const PATH_SAMPLE_GRID: u32 = 8;
 
 /// The coverage transfers of greyscale text (`progpu_native_scene_text_style::coverage_transfer`)
 /// by the lightness of its colour, darkest first: alpha = 1 - (1 - coverage)^e with e = 0.5 +
@@ -1452,6 +1452,15 @@ impl ProGpuDrawingContext {
         let mut fallback_outline_indices: Vec<usize> = Vec::new();
         for (idx, glyph) in run.glyphs().iter().enumerate() {
             if font.face.has_colr() {
+                if let Some(draws) = font.face.colr_v1_draws(glyph.glyph) {
+                    drew_any_color = true;
+                    let scale = em_size / f64::from(font.face.units_per_em().max(1));
+                    let bx = origin.x + f64::from(glyph.x);
+                    let by = origin.y + f64::from(glyph.y);
+                    let to_canvas = Matrix::new(scale, 0.0, 0.0, -scale, bx, by);
+                    self.draw_colr_v1_glyph(run, &draws, to_canvas, fg_color, fg_opacity);
+                    continue;
+                }
                 if let Some(layers) = font.face.colr_layers(glyph.glyph) {
                     drew_any_color = true;
                     for layer in layers {
@@ -1504,6 +1513,109 @@ impl ProGpuDrawingContext {
             }
         }
         true
+    }
+
+    fn draw_colr_v1_glyph(
+        &mut self,
+        run: &ProGpuGlyphRun,
+        draws: &[crate::color_glyph::ColrV1Draw],
+        to_canvas: Matrix,
+        fg_color: Color,
+        fg_opacity: f64,
+    ) {
+        use crate::color_glyph::{ColrV1Fill, ColrV1Stop};
+        use ferroui_base::media::immutable::{
+            ImmutableConicGradientBrush, ImmutableGradientStop, ImmutableLinearGradientBrush,
+            ImmutableRadialGradientBrush, ImmutableTransform,
+        };
+        use ferroui_base::{RelativePoint, RelativeScalar, RelativeUnit};
+
+        let spread_of = |code: u8| match code {
+            1 => GradientSpreadMethod::Repeat,
+            2 => GradientSpreadMethod::Reflect,
+            _ => GradientSpreadMethod::Pad,
+        };
+        let resolve_stops = |stops: &[ColrV1Stop]| -> Vec<ImmutableGradientStop> {
+            stops
+                .iter()
+                .map(|s| {
+                    let base = s.color.unwrap_or(fg_color);
+                    let a = (f64::from(base.a) * s.alpha).round().clamp(0.0, 255.0) as u8;
+                    ImmutableGradientStop::new(s.offset, Color::from_argb(a, base.r, base.g, base.b))
+                })
+                .collect()
+        };
+        let saved = self.current.transform;
+        self.set_transform(to_canvas * saved);
+        for draw in draws {
+            let Some(path) = run.single_glyph_design_path(draw.glyph, draw.glyph_transform) else {
+                continue;
+            };
+            let paint_xform = (!draw.paint_transform.is_identity())
+                .then(|| Rc::new(ImmutableTransform::new(draw.paint_transform)));
+            match &draw.fill {
+                ColrV1Fill::Solid { color, alpha } => {
+                    let base = color.unwrap_or(fg_color);
+                    let a = (f64::from(base.a) * alpha * fg_opacity).round().clamp(0.0, 255.0) as u8;
+                    if a > 0 {
+                        let brush = ImmutableSolidColorBrush::new(Color::from_argb(a, base.r, base.g, base.b));
+                        self.fill_path(&path, &brush);
+                    }
+                }
+                ColrV1Fill::Linear { p0, p1, spread, stops } => {
+                    let grad_stops = resolve_stops(stops);
+                    let brush = ImmutableLinearGradientBrush::new(
+                        &grad_stops,
+                        fg_opacity,
+                        paint_xform,
+                        Some(RelativePoint::new(0.0, 0.0, RelativeUnit::Absolute)),
+                        spread_of(*spread),
+                        Some(RelativePoint::new(p0.0, p0.1, RelativeUnit::Absolute)),
+                        Some(RelativePoint::new(p1.0, p1.1, RelativeUnit::Absolute)),
+                        None,
+                    );
+                    self.fill_path(&path, &brush);
+                }
+                ColrV1Fill::Radial { c0, r0, c1, r1, spread, stops } => {
+                    let mut grad_stops = resolve_stops(stops);
+                    let r = r1.max(*r0).max(1e-3);
+                    if *r0 > 0.0 && *r1 > *r0 {
+                        let frac = *r0 / *r1;
+                        for stop in &mut grad_stops {
+                            *stop = ImmutableGradientStop::new(frac + stop.offset() * (1.0 - frac), stop.color());
+                        }
+                    }
+                    let brush = ImmutableRadialGradientBrush::new(
+                        &grad_stops,
+                        fg_opacity,
+                        paint_xform,
+                        Some(RelativePoint::new(0.0, 0.0, RelativeUnit::Absolute)),
+                        spread_of(*spread),
+                        Some(RelativePoint::new(c1.0, c1.1, RelativeUnit::Absolute)),
+                        Some(RelativePoint::new(c0.0, c0.1, RelativeUnit::Absolute)),
+                        Some(RelativeScalar::new(r, RelativeUnit::Absolute)),
+                        Some(RelativeScalar::new(r, RelativeUnit::Absolute)),
+                        None,
+                    );
+                    self.fill_path(&path, &brush);
+                }
+                ColrV1Fill::Sweep { center, start_angle, spread, stops } => {
+                    let grad_stops = resolve_stops(stops);
+                    let brush = ImmutableConicGradientBrush::new(
+                        &grad_stops,
+                        fg_opacity,
+                        paint_xform,
+                        Some(RelativePoint::new(0.0, 0.0, RelativeUnit::Absolute)),
+                        spread_of(*spread),
+                        Some(RelativePoint::new(center.0, center.1, RelativeUnit::Absolute)),
+                        start_angle + 90.0,
+                        None,
+                    );
+                    self.fill_path(&path, &brush);
+                }
+            }
+        }
+        self.set_transform(saved);
     }
 
     /// Draws a run in one colour from the glyph atlas of the engine.
@@ -2029,6 +2141,9 @@ impl ProGpuDrawingContext {
     /// segments, no coverage pass): false, with nothing recorded, where the figures are not
     /// polylines and flattened curves (`PathData::stroke_polylines`), which are widened then.
     fn stroke_path(&mut self, data: &PathData, pen: &dyn IPen, brush: &dyn IBrush) -> bool {
+        if is_tile_brush(brush) {
+            return false;
+        }
         let transform = self.current.transform;
         let (native, dashes) = crate::geometry::stroke_pen(pen);
         let half = f64::from(native.thickness) * if native.line_join == PROGPU_NATIVE_STROKE_JOIN_ROUND as u32 { 0.5 } else { f64::from(native.miter_limit).max(1.0) * 0.5 };
@@ -2408,6 +2523,26 @@ impl ProGpuDrawingContext {
             let (index, resource_id, generation) = self.record(result)?;
             let image = SceneImage { index, width, height, row_bytes: width * 4, premultiplied: true, opaque: false };
             self.textures.push((SampledTexture { texture: texture.clone(), resource_id, generation }, image));
+            return Some(image);
+        }
+        if let Some(frame) = any.downcast_ref::<crate::shared_frame::ProGpuSharedFrameBitmap>() {
+            let gpu = self.gpu.as_ref()?;
+            let texture = frame.texture(gpu)?;
+            if let Some((_, image)) = self.textures.iter().find(|(own, _)| Rc::ptr_eq(&own.texture, &texture)) {
+                return Some(*image);
+            }
+            let (width, height) = (texture.width(), texture.height());
+            let result = self.scene_raw().add_external_image(width, height);
+            let (index, resource_id, generation) = self.record(result)?;
+            let image = SceneImage {
+                index,
+                width,
+                height,
+                row_bytes: width * 4,
+                premultiplied: true,
+                opaque: frame.is_opaque(),
+            };
+            self.textures.push((SampledTexture { texture, resource_id, generation }, image));
             return Some(image);
         }
         if let Some(bitmap) = any.downcast_ref::<ProGpuBitmap>() {
@@ -2943,8 +3078,20 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             .last()
             .map(|options| options.bitmap_blending_mode)
             .unwrap_or(BitmapBlendingMode::Unspecified);
+        let masked_source =
+            blend == BitmapBlendingMode::Source && (self.current.mask != NO_INDEX || self.clip_region.is_some());
         let blend_layer = !matches!(blend, BitmapBlendingMode::Unspecified | BitmapBlendingMode::SourceOver);
-        if blend_layer {
+        if masked_source {
+            // `PROGPU_NATIVE_BLEND_SRC` on a rectangular layer replaces every pixel in the layer
+            // bounds (including transparent pixels outside a vector clip mask). Emulate exact
+            // clip-bounded replacement (`dst * (1 - mask) + src * mask`) via `DST_OUT` + `PLUS`.
+            self.push_scene_layer(Some(dest_rect), 1.0, PROGPU_NATIVE_BLEND_DST_OUT as u32);
+            let white = ImmutableSolidColorBrush::new(ferroui_base::media::Colors::WHITE);
+            self.draw_rectangle(Some(&white), None, RoundedRect::from_rect(dest_rect), &BoxShadows::default());
+            self.flush_analytic();
+            self.pop_scene_layer();
+            self.push_scene_layer(Some(dest_rect), 1.0, PROGPU_NATIVE_BLEND_PLUS as u32);
+        } else if blend_layer {
             self.push_scene_layer(Some(dest_rect), 1.0, native_blend(blend));
         }
         let region_clip = if self.clip_region.is_some() {
@@ -2995,7 +3142,11 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         let line = PathData::line(p1, p2);
         if !self.stroke_path(&line, pen, brush.as_ref()) {
             let outline = line.widen(pen);
-            self.fill_path(&outline, brush.as_ref());
+            if is_tile_brush(brush.as_ref()) {
+                self.fill_with_tile_brush(&outline, brush.as_ref(), line.bounds().inflate(pen.thickness() / 2.0));
+            } else {
+                self.fill_path(&outline, brush.as_ref());
+            }
         }
     }
 
@@ -3008,7 +3159,11 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             if let Some(stroke_brush) = pen.brush() {
                 if !self.stroke_path(&data, pen, stroke_brush.as_ref()) {
                     let outline = data.widen(pen);
-                    self.fill_path(&outline, stroke_brush.as_ref());
+                    if is_tile_brush(stroke_brush.as_ref()) {
+                        self.fill_with_tile_brush(&outline, stroke_brush.as_ref(), data.bounds().inflate(pen.thickness() / 2.0));
+                    } else {
+                        self.fill_path(&outline, stroke_brush.as_ref());
+                    }
                 }
             }
         }
@@ -3036,7 +3191,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 if let Some(stroke_brush) = pen.brush() {
                     if is_tile_brush(stroke_brush.as_ref()) {
                         let outline = Self::rounded_rect_path(&rect).widen(pen);
-                        self.fill_with_tile_brush(&outline, stroke_brush.as_ref(), local);
+                        self.fill_with_tile_brush(&outline, stroke_brush.as_ref(), local.inflate(pen.thickness() / 2.0));
                     } else if let Some(index) = self.brush(stroke_brush.as_ref(), local) {
                         let half = pen.thickness() / 2.0;
                         let outer = transform_bounds(Rect::new(local.x - half, local.y - half, local.width + pen.thickness(), local.height + pen.thickness()), &self.current.transform);
@@ -3055,7 +3210,11 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 let path = Self::rounded_rect_path(&rect);
                 if !self.stroke_path(&path, pen, stroke_brush.as_ref()) {
                     let outline = path.widen(pen);
-                    self.fill_path(&outline, stroke_brush.as_ref());
+                    if is_tile_brush(stroke_brush.as_ref()) {
+                        self.fill_with_tile_brush(&outline, stroke_brush.as_ref(), local.inflate(pen.thickness() / 2.0));
+                    } else {
+                        self.fill_path(&outline, stroke_brush.as_ref());
+                    }
                 }
             }
         }
