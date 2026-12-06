@@ -102,9 +102,20 @@ impl UntypedBindingExpressionBase {
         result
     }
 
-    /// The value of the expression, without the check that it runs.
-    pub(crate) fn current_value(&self) -> Option<BoxedValue> {
+    fn current_value(&self) -> Option<BoxedValue> {
         self.value.get()
+    }
+
+    /// Whether the value of the expression is `value` (the same, or equal), without the check
+    /// that it runs and without a copy of it.
+    #[inline(never)]
+    pub(crate) fn has_value(&self, value: Option<&BoxedValue>) -> bool {
+        self.value.with(|current| ValueTypes::identity_equals(value, current))
+    }
+
+    /// Whether the value of the expression is the unset marker, without the check that it runs.
+    pub(crate) fn has_unset_value(&self) -> bool {
+        self.value.with(|current| current.is_some_and(|value| value.is::<crate::UnsetValueType>()))
     }
 
     fn set_value(&self, value: Option<BoxedValue>) {
@@ -417,7 +428,7 @@ impl UntypedBindingExpressionBase {
         let has_value_changed = match &value {
             Publish::Unchanged => force_update,
             Publish::Value(v) => {
-                force_update || !self.value.with(|current| ValueTypes::identity_equals(v.as_ref(), current))
+                force_update || !self.has_value(v.as_ref())
             }
         };
         let has_error_changed = error.is_some() || self.has_error();

@@ -4,6 +4,7 @@ pub const INDEXER_NAME: &str = "Item";
 
 /// Whether a property change notification names the indexer: `Item`, `Item[]` (what an observable
 /// collection raises) or `Item[key]` (what a dictionary raises).
+#[inline(never)]
 pub(crate) fn is_indexer_change(property_name: &str) -> bool {
     match property_name.strip_prefix(INDEXER_NAME) {
         Some("") => true,

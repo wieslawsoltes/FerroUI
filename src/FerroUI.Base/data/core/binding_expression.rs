@@ -524,9 +524,7 @@ impl BindingExpression {
         if !self.base.is_running() {
             return false;
         }
-        let value = self.base.current_value();
-        is_unset(&value)
-            || self.target_value().is_some_and(|current| ValueTypes::identity_equals(current.as_ref(), value.as_ref()))
+        self.base.has_unset_value() || self.target_value().is_some_and(|current| self.base.has_value(current.as_ref()))
     }
 
     /// The value of the target property, as the source is written with it; `None` without a
