@@ -369,6 +369,33 @@ fn a_popup_holds_its_child_element_and_a_context_menu_is_an_element() {
     owner.dispose();
 }
 
+#[test]
+fn a_viewbox_holds_its_child_element() {
+    let owner = Owner::new_root();
+    let scaled = crate::reactive::signal(true);
+    let viewbox = owner.with(|| {
+        viewbox()
+            .child(rerender(move || {
+                if scaled.get() {
+                    text_block().text("scaled").into_element()
+                } else {
+                    button().content("other").into_element()
+                }
+            }))
+            .into_element()
+            .mount()
+    });
+    let viewbox = viewbox.cast::<ferroui_controls::Viewbox>().expect("a viewbox");
+    let child = viewbox.child().expect("the child of the viewbox");
+    assert_eq!(child.cast::<TextBlock>().and_then(|text| text.text()).as_deref(), Some("scaled"));
+
+    // A child of another class replaces it.
+    scaled.set(false);
+    let child = viewbox.child().expect("the new child of the viewbox");
+    assert!(child.cast::<Button>().is_some());
+    owner.dispose();
+}
+
 #[cfg(feature = "treedatagrid")]
 #[test]
 fn the_builders_of_other_crates_make_their_controls() {
