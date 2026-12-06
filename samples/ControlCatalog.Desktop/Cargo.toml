@@ -33,6 +33,8 @@ ferroui-diagnostics = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true, features = ["hybrid", "gpu"] }
 # The ProGPU render backend (the features `progpu` and `progpu-only`).
 ferroui-progpu = { workspace = true, optional = true }
+# The pure-Rust ProGPU render backend running in parallel with C++ `progpu`.
+ferroui-progpu-rust = { workspace = true, optional = true }
 # Named only to turn on its 3D scenes (`media3d`) for the pages of the section "3D" of the catalog;
 # the backend itself comes with `ferroui-desktop/skia`.
 ferroui-skia = { workspace = true, optional = true }
@@ -74,7 +76,7 @@ ferroui-linuxframebuffer = { workspace = true }
 # Native startup/animation measurements; no instrumentation in default builds.
 animation-probe = []
 startup-probe-allocations = ["animation-probe"]
-default = ["skia"]
+default = ["progpu"]
 # With the 3D scenes of the pages of the section "3D" (`media3d`: the CPU reference of the scene
 # drawn as an image until the GPU executors of the Skia backend, docs/porting/media3d.md).
 skia = ["dep:ferroui-desktop", "ferroui-desktop/skia", "ferroui-headless-vnc/harfbuzz", "dep:ferroui-skia", "ferroui-skia/media3d"]
@@ -109,6 +111,10 @@ progpu = ["dep:ferroui-progpu"]
 # ProGPU alone, without Skia or Vello: `--no-default-features --features progpu-only`. The catalog
 # then starts directly on ProGPU without `--progpu` or `FERROUI_RENDERER`.
 progpu-only = ["progpu"]
+# Pure-Rust ProGPU backend beside C++ `progpu` / Skia: `--progpu-rust`, `--renderer progpu-rust`,
+# or `FERROUI_RENDERER=progpu-rust`.
+progpu-rust = ["dep:ferroui-progpu-rust"]
+progpu-rust-only = ["progpu-rust"]
 # Vello alone, without Skia: `--no-default-features --features vello-gpu` (or `vello-only`, the CPU
 # mode, and `vello-hybrid`). The platform then starts on Vello without `FERROUI_RENDERER`.
 vello-only = ["vello", "dep:ferroui-desktop", "ferroui-desktop/vello"]

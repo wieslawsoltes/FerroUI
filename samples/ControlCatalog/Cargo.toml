@@ -98,6 +98,9 @@ ferroui-controls-motion = { workspace = true }
 ferroui-controls-inking = { workspace = true }
 # The Markdown control and its control themes (the page MarkdownTextBlock, not in the original).
 ferroui-controls-markdown = { workspace = true }
+# AnimatedIcon, AnimatedVisualPlayer and the animated visuals of WinUI (the pages AnimatedIcon and
+# AnimatedVisualPlayer, not in the original).
+ferroui-animated-visuals = { workspace = true }
 # The Cartesian, pie, polar, Sankey and treemap charts and the geographic map of the LiveCharts2
 # port (the pages CartesianChart, PieChart, PolarChart, SankeyChart, TreemapChart and GeoMap, not
 # in the original).
