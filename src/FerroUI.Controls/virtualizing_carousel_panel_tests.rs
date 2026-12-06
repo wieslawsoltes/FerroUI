@@ -862,6 +862,46 @@ mod wrap_selection_tests {
 mod gestures {
     use super::*;
 
+    #[test]
+    fn public_cancellation_retires_held_and_completing_swipes_without_replacing_settings() {
+        for fraction in [1.0, 0.8] {
+            let (_app, clock) = start_with_clock();
+            let t = create_target_with(
+                strs(&["foo", "bar"]),
+                Options {
+                    viewport_fraction: fraction,
+                    ..Default::default()
+                },
+            );
+            let (panel, carousel) = (&t.panel, &t.carousel);
+            carousel.set_is_swipe_enabled(true);
+            let transition = carousel.page_transition();
+            for (id, released) in [(101, false), (102, true)] {
+                panel.raise_event(&swipe(id, panel.bounds().width * 0.75, 0.0));
+                assert!(carousel.is_swiping());
+                if released {
+                    panel.raise_event(&SwipeGestureEndedEventArgs::new(
+                        id,
+                        Vector::new(1000.0, 0.0),
+                    ));
+                }
+                assert!(carousel.cancel_swipe());
+                clock.pulse(SignedDuration::from_seconds(id as f64));
+                clock.pulse(SignedDuration::from_seconds(id as f64 + 1.0));
+                run_jobs();
+                assert_eq!(carousel.selected_index(), 0);
+                assert!(!carousel.is_swiping());
+                assert!(carousel.is_swipe_enabled());
+                assert_eq!(panel.gesture_recognizers().count(), 1);
+                match (&transition, carousel.page_transition()) {
+                    (Some(expected), Some(actual)) => assert!(Rc::ptr_eq(expected, &actual)),
+                    (None, None) => {}
+                    _ => panic!("cancellation changed the caller's transition"),
+                }
+            }
+        }
+    }
+
     fn reset(visual: &Ref<Visual>) {
         visual.set_render_transform(None);
         visual.set_opacity(1.0);

@@ -738,3 +738,19 @@ fn the_authentication_broker_ends_at_the_callback_without_loading_it() {
         WebAuthenticationStatus::UserCancel
     );
 }
+
+/// The airspace modes the engine of this platform reports before one is made (docs/webview.md,
+/// #1756): Windows composes the page in a DirectComposition visual (`GpuSurface`); every other
+/// platform shows the engine's native view (`Embedded`) until it has a GPU frame path (#1750).
+#[test]
+fn the_engine_of_the_platform_reports_its_airspace_modes() {
+    let Some(factory) = crate::engines::default_factory() else {
+        return;
+    };
+    let modes = factory.capabilities().airspace_modes;
+    if cfg!(windows) {
+        assert_eq!(modes, vec![WebViewAirspaceMode::Embedded, WebViewAirspaceMode::GpuSurface]);
+    } else {
+        assert_eq!(modes, vec![WebViewAirspaceMode::Embedded]);
+    }
+}

@@ -169,6 +169,89 @@ mod browser_webgpu {
         PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM, PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM,
     };
     use progpu_native_sys::webgpu::WGPUTextureView;
+    use wasm_bindgen::prelude::wasm_bindgen;
+
+    #[wasm_bindgen(inline_js = "
+export function progpuSubmitPacket(targetId, data, length) {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.submitPacket === 'function' && bridge.submitPacket(targetId >>> 0, data >>> 0, length >>> 0)) ? 1 : 0;
+}
+export function progpuJsIsReady() {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.isReady === 'function' && bridge.isReady()) ? 1 : 0;
+}
+export function progpuJsPreferredFormat() {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.preferredFormat === 'function') ? (bridge.preferredFormat() >>> 0) : 2;
+}
+export function progpuJsMaxTextureDim2d() {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.maxTextureDimension2D === 'function') ? (bridge.maxTextureDimension2D() >>> 0) : 8192;
+}
+export function progpuJsMaxBufferMb() {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.maxBufferSizeMB === 'function') ? (bridge.maxBufferSizeMB() >>> 0) : 256;
+}
+export function progpuJsMaxStorageMb() {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.maxStorageBindingMB === 'function') ? (bridge.maxStorageBindingMB() >>> 0) : 128;
+}
+export function progpuJsMaxBindGroups() {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.maxBindGroups === 'function') ? (bridge.maxBindGroups() >>> 0) : 4;
+}
+")]
+    extern "C" {
+        #[wasm_bindgen(js_name = progpuSubmitPacket)]
+        fn js_submit_packet(target_id: u32, data: u32, length: u32) -> i32;
+        #[wasm_bindgen(js_name = progpuJsIsReady)]
+        fn js_is_ready() -> i32;
+        #[wasm_bindgen(js_name = progpuJsPreferredFormat)]
+        fn js_preferred_format() -> u32;
+        #[wasm_bindgen(js_name = progpuJsMaxTextureDim2d)]
+        fn js_max_texture_dim_2d() -> u32;
+        #[wasm_bindgen(js_name = progpuJsMaxBufferMb)]
+        fn js_max_buffer_mb() -> u32;
+        #[wasm_bindgen(js_name = progpuJsMaxStorageMb)]
+        fn js_max_storage_mb() -> u32;
+        #[wasm_bindgen(js_name = progpuJsMaxBindGroups)]
+        fn js_max_bind_groups() -> u32;
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn progpu_browser_submit_packet(target_id: u32, data: *const u8, length: usize) -> i32 {
+        js_submit_packet(target_id, data as u32, length as u32)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn progpu_browser_js_is_ready() -> i32 {
+        js_is_ready()
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn progpu_browser_js_preferred_format() -> u32 {
+        js_preferred_format()
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn progpu_browser_js_max_texture_dim_2d() -> u32 {
+        js_max_texture_dim_2d()
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn progpu_browser_js_max_buffer_mb() -> u32 {
+        js_max_buffer_mb()
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn progpu_browser_js_max_storage_mb() -> u32 {
+        js_max_storage_mb()
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn progpu_browser_js_max_bind_groups() -> u32 {
+        js_max_bind_groups()
+    }
 
     pub(crate) struct BrowserWebGpuRenderTarget {
         gpu: Rc<Gpu>,
