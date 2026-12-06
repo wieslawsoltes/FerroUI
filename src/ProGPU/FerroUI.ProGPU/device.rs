@@ -911,9 +911,16 @@ impl ProGpuDevice {
 
     /// Reads a texture of `RGBA8Unorm` back: `width * height * 4` bytes, row by row.
     #[cfg(target_os = "emscripten")]
-    pub fn read_rgba8(&self, _texture: WGPUTexture, width: u32, height: u32) -> Vec<u8> {
-        // Browser WebGPU does not allow synchronous GPU readback on the UI thread.
-        vec![0u8; (width as usize).saturating_mul(height as usize).saturating_mul(4)]
+    pub fn read_rgba8(&self, texture: WGPUTexture, width: u32, height: u32) -> Vec<u8> {
+        let mut pixels = vec![0u8; (width as usize).saturating_mul(height as usize).saturating_mul(4)];
+        if !texture.is_null() && width > 0 && height > 0 {
+            // Flush any buffered bridge commands (e.g. `wgpuQueueWriteTexture`) before reading.
+            unsafe {
+                wgpuQueueSubmit(self.queue, 0, std::ptr::null());
+            }
+            let _ = crate::targets::browser_read_texture_rgba8(texture as usize as u32, width, height, &mut pixels);
+        }
+        pixels
     }
 
     /// Reads a texture of `RGBA8Unorm` back: `width * height * 4` bytes, row by row.
