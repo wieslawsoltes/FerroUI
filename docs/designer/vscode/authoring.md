@@ -124,7 +124,7 @@ The planner follows name selectors in inline `ferroui_view::style` declarations,
 1. In **Select** mode, click a control and use the resize handles or drag the control. Hold Ctrl or Command to add other controls. **Arrange Selection** offers native alignment, distribution, size matching, and reset for supported layouts. Size matching uses the first selected control as its reference.
 2. Open **Toolbox** and search by name, category, or description. Switch between list and tile views. Drag a control to a canvas landing hint or a **Source** Outline row. The top and bottom of the row insert before and after it. The middle nests the control in an eligible container. Use the same placements to move existing controls or an ordered multi-selection.
 3. For keyboard placement, focus a Toolbox item and press Enter. Shift+Enter offers the valid positions for the selection. In Source Outline, use Alt+Up or Alt+Down to reorder. In the canvas, Up and Down move among authored controls, Alt+click cycles overlapping controls, and Enter reveals the selected declaration. Focus a resize handle and use the arrow keys for keyboard resizing.
-4. Run **Edit Grid Tracks** for the nearest Grid. Adjust Auto, pixel, or star sizes or insert or remove a row or column. Supported changes update child cell and span attributes in the same edit. Use the [Grid fixture](../../../editors/vscode/test/fixtures/GridWorkbench.xaml) to see the result in source.
+4. Run **Edit Grid Tracks** for the nearest Grid or use the measured track handles on the canvas. Adjust Auto, pixel, or star sizes or insert or remove a row or column. Supported changes update child cell and span attributes in the same edit. [Grid canvas controls](#edit-grid-tracks-on-the-canvas)
 
 Keep the mouse button held as you move between Toolbox, Outline, and the canvas. Hold near the top or bottom of a scrollable Outline to bring more rows into view. The landing hint follows the row under the pointer. Release at the landing hint to apply one source edit. Press Escape while dragging to cancel placement, including when keyboard focus is in the landing view or source editor, then release the mouse button. You can start another drag as soon as you release.
 
@@ -261,6 +261,16 @@ Drag a Toolbox entry or an authored control onto a **Canvas**, or drag an active
 ![XAML source and preview after moving the Exploration card and snapping the Prototype card’s right edge](../images/vscode-canvas-snapped-layout.jpg)
 
 **Tolerance** is in screen pixels. Increase it to catch more nearby targets, or reduce it for precise placement. Changing zoom preserves the same screen distance. Edits use logical positions and the preview follows the app’s layout rounding. Arrow keys on resize handles use their existing exact steps. The tab retains snapping settings with the current guide set. Moving, inserting, or resizing a control commits one authored edit, including when the Timeline records a supported geometry gesture. [Layout sample](../samples/SelectionWorkflows.xaml)
+
+## Edit Grid tracks on the canvas
+
+1. In **Design**, switch to **Select** and select one Grid or a control inside it. Choose **Show Grid Tracks** in the toolbar. The overlay marks the nearest Grid’s measured row and column boundaries and labels the authored track sizes.
+2. Drag a grip to resize its track. The label shows the proposed size in logical pixels. Release to apply one source edit or press Escape to cancel. With a grip focused, press an arrow along its resize direction for a one-pixel step or hold Shift for ten pixels.
+3. Click a grip or press Enter to open its track editor. Set an exact value such as `Auto`, `120`, or `2*`, insert a track before or after it, or remove a track when the axis can retain at least one. Supported structural edits update affected cells and spans in the same transaction.
+
+A drag on an Auto track gives it a pixel length. A star track stays star-sized and changes its weight in proportion to the proposed size. Bound or runtime-supplied tracks may show a measured boundary with a disabled resize grip. Use the source editor for protected values. The overlay follows the current accepted frame in XAML and supported RSX. Use Undo to restore the previous source.
+
+Try [GridWorkbench.xaml](../../../editors/vscode/test/fixtures/GridWorkbench.xaml) or [grid_workbench.rs](../../../editors/vscode/test/fixtures/grid_workbench.rs). [MCP workflow](reference.md#edit-measured-grid-tracks-with-mcp)
 
 ## Adjust spacing on the canvas
 

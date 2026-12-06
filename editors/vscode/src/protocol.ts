@@ -1,6 +1,7 @@
 import type { LayerChange, LayerViewState, LayerViewsState } from './layerViews';
 import type { CanvasGuidesState, CanvasSnapInput, GuideEdit, SnapLine } from './canvasGuidesProtocol';
 import type { SpacingRequest, SpacingResponse } from './spacingProtocol';
+import type { GridTracksRequest, GridTracksResponse } from './gridTracksProtocol';
 import type { GuideViewsState } from './guideViews';
 import type { KeyframeLocation, TimelinePreviewPose, TimelinePreviewRange, TimelineTargetOverrides } from './timelineProtocol';
 import type { NativeTransitionPosition } from './stateTransitionProtocol';
@@ -367,6 +368,7 @@ export interface CanvasAction {
     pan_tool?: boolean;
     focus_order?: boolean;
     spacing_helpers?: boolean;
+    grid_tracks?: boolean;
 }
 export interface CanvasState {
     tab: 'preview' | 'counterpart';
@@ -378,10 +380,11 @@ export interface CanvasState {
     panTool: boolean;
     focusOrder: boolean;
     spacingHelpers: boolean;
+    gridTracks?: boolean;
 }
 export type CanvasKeyboardRequest = import('./previewKeyboardProtocol').PreviewKeyboardRequest & { token: number };
 
-export type FromDesigner = DragMessage | SpacingRequest | CanvasKeyboardRequest
+export type FromDesigner = DragMessage | SpacingRequest | GridTracksRequest | CanvasKeyboardRequest
     | { type: 'ready' | 'refresh' }
     | { type: 'dock'; view: Exclude<DesignerView, 'canvas'> }
     | { type: 'previewDrop'; id: string; frame: FrameTarget; target: DropTarget; sequence: number }
@@ -398,7 +401,7 @@ export type FromDesigner = DragMessage | SpacingRequest | CanvasKeyboardRequest
     | ({ type: 'previewResize'; frame: FrameTarget; request: number } & ResizeGesture)
     | { type: 'apply'; token: number; source: string };
 
-export type ToDesigner = DragUpdate | PlacementResult | SpacingResponse | import('./previewKeyboardProtocol').PreviewKeyboardResult
+export type ToDesigner = DragUpdate | PlacementResult | SpacingResponse | GridTracksResponse | import('./previewKeyboardProtocol').PreviewKeyboardResult
     | { type: 'viewState'; state: DesignerViewState }
     | { type: 'recording'; time?: number }
     | { type: 'canvasAction'; request: number; action: CanvasAction }

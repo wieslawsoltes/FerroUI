@@ -8,6 +8,7 @@ import { rustModuleProject, type RustModuleProject } from './cargoTarget';
 import { DesignerDependencies, dirtyPreviewSources } from './designerDependencies';
 import type { HandoffFile, HandoffQuery } from './designHandoffProtocol';
 import { DesignerSnapping, snappedPlacement, snappedResize } from './designerSnapping';
+import type { GridTracksCatalog, GridTracksRequest, GridTracksResponse } from './gridTracksProtocol';
 import { GuideViews, type GuideAnchor } from './guideViews';
 import { previewSourceUri } from './includedSource';
 import { LayerViews } from './layerViews';
@@ -19,6 +20,8 @@ import { DEFAULT_VIEWPORT, errorMessage, isViewport, withViewportTheme, type Ass
 import { applyTextEdits, asPosition, asRange, exactRange, offsetAfterChanges, sourceOf } from './textDocument';
 import type { TimelinePreviewPose, TimelineTargetOverrides } from './timelineProtocol';
 import type { SpacingCatalog, SpacingDraft, SpacingRequest, SpacingResponse } from './spacingProtocol';
+import { StudioContext } from './studioContext';
+import { editGridTrack, readGridTracks } from './studioGrid';
 import { designerHtml, webviewOptions } from './view';
 import type { EditResult, Inspection, InspectionTarget, PublishedAsset, PublishedAssetInput, Range, ResourceRow, RuntimeRow, RuntimeTreeMode } from './protocol';
 import type { CanvasAction, CanvasFocusOrder, CanvasInteraction, CanvasKeyboardRequest, CanvasPresentation, DefinitionNavigation, DesignDataPresentation, DesignerViewState, ResizeGesture, RustTemplateNavigation, StudioPresentation } from './protocol';
@@ -427,6 +430,9 @@ export class DesignerPanel implements vscode.Disposable {
             await this.waitForSnapshot(signal);
             if (!this.frame?.canvas.spacingAvailable) throw new Error('Open a native preview with spacing helpers.');
         }
+        if (action.grid_tracks === true && !(await this.waitForSnapshot(signal)).image) {
+            throw new Error('Render an artboard before showing Grid tracks.');
+        }
         if (action.mode === 'interact') {
             await this.waitForSnapshot(signal);
             if (!this.frame?.canvas.interactive) throw new Error('Open an interactive native preview first.');
@@ -768,6 +774,32 @@ export class DesignerPanel implements vscode.Disposable {
         }
         await this.studioEdit(frame.token, 'designer_spacing_edit', { model, handle, adjustment }, accepted, AbortSignal.timeout(15_000), validate);
         return {};
+    }
+
+    private async gridTracks({ frame, selection, operation }: GridTracksRequest): Promise<GridTracksCatalog | undefined> {
+        if (!this.canUse(frame) || !this.frame?.snapshot.image || !selection.length) {
+            throw new Error('Select an authored Grid or one of its children in the current preview.');
+        }
+        const accepted = this.selection;
+        const context = new StudioContext(this, frame.token, () => !this.runtime && this.selection === accepted
+            && accepted.length === selection.length && accepted.every((id, index) => id === selection[index]));
+        const catalog = await readGridTracks(context);
+        if (operation.kind === 'measure') return catalog;
+        const { panel, axis, index } = operation;
+        if (!catalog?.writable || catalog.panel !== panel) {
+            throw new Error('Track editing requires the current Grid with an editable source mapping.');
+        }
+        if (operation.kind === 'resize') {
+            const handle = catalog.geometry?.handles.find(handle => handle.axis === axis && handle.index === index);
+            if (!handle || handle.disabledReason) throw new Error(handle?.disabledReason ?? 'Choose a current Grid resize handle.');
+            const { delta } = operation;
+            if (!Number.isFinite(delta.x) || !Number.isFinite(delta.y)) throw new Error('Enter a finite Grid resize delta.');
+            await context.edit('designer_grid_track_edit', { panel, axis, index, action: 'resize', delta });
+        } else {
+            const tracks = catalog.axes.find(item => item.axis === axis)?.tracks;
+            if (!tracks?.[index]) throw new Error('Choose a track from the current Grid.');
+            await editGridTrack(context, panel, axis, tracks, index);
+        }
     }
 
     async studioPresent(token: number, name: string, args: object, selection: number[] | undefined, signal: AbortSignal): Promise<StudioPresentation | undefined> {
@@ -1173,6 +1205,16 @@ export class DesignerPanel implements vscode.Disposable {
             const response: SpacingResponse = { type: 'spacingResult', request: message.request };
             try {
                 Object.assign(response, await this.spacing(message));
+            } catch (error) {
+                response.error = errorMessage(error);
+            }
+            this.post(response);
+            return;
+        }
+        if (message.type === 'gridTracks') {
+            const response: GridTracksResponse = { type: 'gridTracksResult', request: message.request };
+            try {
+                response.catalog = await this.gridTracks(message);
             } catch (error) {
                 response.error = errorMessage(error);
             }

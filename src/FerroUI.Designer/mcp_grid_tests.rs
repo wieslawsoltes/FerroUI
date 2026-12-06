@@ -1,0 +1,105 @@
+use super::*;
+use crate::mcp::DesignerMcp;
+use ferroui_controls::testing::{TestServices, UnitTestApplication};
+use ferroui_controls::{ContentControl, Control, Window};
+use ferroui_mcp::{Permissions, UiToolProvider};
+use std::{cell::RefCell, rc::Rc};
+
+#[test]
+fn grid_canvas_track_resizes_in_artboard_units_and_honors_lock_and_revision() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let source = r#"<Canvas xmlns="https://github.com/ferroui" Width="540" Height="360" UseLayoutRounding="False">
+  <Grid Name="Tracks" Canvas.Left="20" Canvas.Top="30" Width="140" Height="96" RowDefinitions="26,70" ColumnDefinitions="40,100" RenderTransform="scale(2)">
+    <Border Name="Cell" Grid.Row="1" />
+  </Grid>
+</Canvas>"#;
+    let host = ContentControl::new();
+    let session = Rc::new(RefCell::new(
+        DesignerSession::new(source, host.clone()).unwrap(),
+    ));
+    let window = Window::new();
+    window.set_width(600.0);
+    window.set_height(420.0);
+    window.set_content(Some(Control::boxed(host)));
+    window.show();
+    window.update_layout();
+    session.borrow_mut().refresh_runtime_mapping();
+    let studio = DesignerMcp::new(&session);
+    let query = {
+        let session = session.borrow();
+        json!({"node":session.document().ast().find_name("Cell").unwrap()})
+    };
+    let model = studio
+        .call("designer_grid_tracks", &query, Permissions::default())
+        .unwrap();
+    let geometry = &model["geometry"];
+    assert_eq!(geometry["lines"].as_array().unwrap().len(), 4);
+    assert_eq!(geometry["labels"].as_array().unwrap().len(), 4);
+    let row_handle = |model: &Value| {
+        model["geometry"]["handles"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|handle| handle["axis"] == "rows" && handle["index"] == 0)
+            .unwrap()
+            .clone()
+    };
+    let row = row_handle(&model);
+    assert_eq!(row["value"].as_f64(), Some(26.0));
+    assert_eq!(row["vector"]["x"].as_f64(), Some(0.0));
+    assert_eq!(row["vector"]["y"].as_f64(), Some(2.0));
+    assert!(row["disabledReason"].is_null());
+    let panel = model["panel"].as_u64().unwrap();
+    let revision = session.borrow().document().revision();
+    let resize = json!({"action":"resize","panel":panel,"axis":"rows","index":0,
+        "delta":{"x":0,"y":20},"expected_revision":revision});
+    let write = Permissions {
+        allow_property_writes: true,
+        ..Permissions::default()
+    };
+    assert!(
+        studio
+            .call("designer_grid_track_edit", &resize, Permissions::default())
+            .is_err()
+    );
+    session
+        .borrow_mut()
+        .set_layers_locked(&[panel], true)
+        .unwrap();
+    let locked = studio
+        .call("designer_grid_tracks", &query, Permissions::default())
+        .unwrap();
+    assert!(row_handle(&locked)["disabledReason"].is_string());
+    assert!(
+        studio
+            .call("designer_grid_track_edit", &resize, write)
+            .is_err()
+    );
+    assert_eq!(session.borrow().document().source(), source);
+    session
+        .borrow_mut()
+        .set_layers_locked(&[panel], false)
+        .unwrap();
+    studio
+        .call("designer_grid_track_edit", &resize, write)
+        .unwrap();
+    assert_eq!(
+        session.borrow().document().source(),
+        source.replace("26,70", "36,70")
+    );
+    assert!(
+        studio
+            .call("designer_grid_track_edit", &resize, write)
+            .is_err()
+    );
+    let current = session.borrow().document().revision();
+    studio
+        .call(
+            "designer_undo",
+            &json!({"expected_revision":current}),
+            write,
+        )
+        .unwrap();
+    assert_eq!(session.borrow().document().source(), source);
+    window.close();
+}

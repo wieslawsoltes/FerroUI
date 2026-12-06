@@ -2,7 +2,7 @@ import type { FrameTarget, FromDesigner, Point } from '../src/protocol';
 import type { SpacingCatalog, SpacingHandle, SpacingRequest, SpacingResponse } from '../src/spacingProtocol';
 import type { Artboard } from './artboard';
 import { create, element } from './dom';
-import { startSpacingDrag } from './spacingDrag';
+import { startLayoutHandleDrag } from './layoutHandleDrag';
 
 interface Context { frame: FrameTarget; selection: number[]; width: number; height: number }
 interface Draft {
@@ -172,7 +172,7 @@ export class SpacingOverlay {
                 return;
             }
             this.drag?.cancel();
-            const cancel = startSpacingDrag(this.artboard, button, event, delta => {
+            const cancel = startLayoutHandleDrag(this.artboard, button, event, delta => {
                 if (this.drag) this.drag.latest = delta;
                 this.sendDraft();
             }, delta => {

@@ -1,7 +1,7 @@
 import type { Point } from '../src/protocol';
 import type { Artboard } from './artboard';
 
-export function startSpacingDrag(artboard: Artboard, button: HTMLButtonElement, press: PointerEvent,
+export function startLayoutHandleDrag(artboard: Artboard, button: HTMLButtonElement, press: PointerEvent,
     preview: (delta: Point) => void, commit: (delta: Point) => void, clear: () => void): (() => void) | undefined {
     if (press.button !== 0 || !press.isPrimary) return;
     const origin = artboard.point(press, true);
