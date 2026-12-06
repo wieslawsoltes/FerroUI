@@ -29,6 +29,7 @@ import { editHostedStateRoute } from './hostedStateRoutes';
 import type { TransitionEdit, TransitionOwner } from './propertyTransitionProtocol';
 import type { StateGroupEdit } from './stateGroupProtocol';
 import { NativePreview } from './nativePreview';
+import type { SourceAnchor } from './stagesProtocol';
 import { keyboardInputSchema, type KeyboardInput, type PreviewKeyboardRequest } from './previewKeyboardProtocol';
 import { errorMessage, type Language, type Range } from './protocol';
 import { buildCargo, launchArtifact, type ProjectMetadata, type ReloadProcess } from './reloadProcess';
@@ -114,6 +115,21 @@ export class HostedDesign implements vscode.Disposable {
         return this.session(uri).fixtures();
     }
 
+    layoutTarget(uri: vscode.Uri) {
+        const session = this.sessions.get(uri.toString());
+        const frame = session?.currentFrame;
+        if (session && frame?.layoutSampleAvailable) return {
+            generation: session.generation, revision: frame.revision, sequence: frame.sequence,
+            fixture: frame.fixture,
+        };
+    }
+
+    layoutSample(uri: vscode.Uri, generation: number, frame: HostedAnimationFrame, anchor: SourceAnchor, signal: AbortSignal) {
+        const session = this.session(uri);
+        if (session.generation !== generation) throw new Error('Read the current application preview generation.');
+        return session.layoutSample(frame, anchor, signal);
+    }
+
     refresh(uri: vscode.Uri, generation: number, revision: number): HostedFixtureCatalog {
         const session = this.session(uri);
         const current = session.fixtures();
@@ -169,7 +185,7 @@ export class HostedDesign implements vscode.Disposable {
         if (!frame) throw new Error('Wait for the current application preview.');
         const { image: { png, width, height }, revision, sequence } = frame;
         return { mimeType: 'image/png', data: png, width, height, revision, sequence, generation: session.generation,
-            keyboardAvailable: frame.keyboardAvailable === true, uri: uri.toString() };
+            keyboardAvailable: frame.keyboardAvailable === true, layoutSampleAvailable: frame.layoutSampleAvailable === true, uri: uri.toString() };
     }
 
     input(uri: vscode.Uri, generation: number, frame: HostedAnimationFrame, gesture: HostedGesture, signal: AbortSignal) {
@@ -623,6 +639,16 @@ class HostedSession {
 
     get currentFrame(): HostedFrame | undefined {
         if (this.client && this.frame?.revision === this.revision) return this.frame;
+    }
+
+    layoutSample(frame: HostedAnimationFrame, anchor: SourceAnchor, signal: AbortSignal) {
+        return this.withAcceptedFrame(frame, signal, async (client, ensure) => {
+            if (!this.currentFrame?.layoutSampleAvailable) throw new Error('Wait for a source-backed XAML App Preview with layout sampling support.');
+            const fixture = this.currentFrame.fixture;
+            const sample = await client.hostedLayoutSample(frame, anchor);
+            ensure();
+            return { sample, fixture };
+        });
     }
 
     async input(frame: HostedAnimationFrame, gesture: HostedGesture, signal: AbortSignal) {

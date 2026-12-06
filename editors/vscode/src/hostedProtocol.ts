@@ -31,6 +31,7 @@ export interface HostedFrame {
     stylesAvailable?: boolean;
     templatesAvailable?: boolean;
     keyboardAvailable?: boolean;
+    layoutSampleAvailable?: boolean;
     rustScope?: { active: Range; blocks: Range[] };
     animations?: HostedAnimationCatalog;
     animationPresentation?: HostedAnimationPresentation;

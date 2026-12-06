@@ -242,6 +242,7 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
     <button type="button" id="menu-wrap-selection" hidden>Wrap Selection…</button>
     <button type="button" id="menu-unwrap-selection" hidden>Unwrap Container…</button>
     <button type="button" id="menu-convert-panel" hidden>Convert Panel Type…</button>
+    <button type="button" id="menu-layout-comparison" hidden>Compare Layout…</button>
     <button type="button" id="menu-focus-order" aria-pressed="false" disabled>Focus Order Overlay</button>
     <button type="button" class="compact-action" id="menu-refresh">Refresh preview</button>
 </div>
@@ -429,6 +430,7 @@ export function runtimeHtml(webview: vscode.Webview, root: vscode.Uri): string {
             <div class="runtime-inspect-toolbar">
                 <select id="runtime-detail" aria-label="Inspection category"><option value="properties">Properties</option><option value="styles">Styles</option><option value="resources">Resources</option><option value="diagnostics">Diagnostics</option></select>
                 ${tool('runtime-reveal', 'go-to-file', 'Reveal Source', 'hidden')}
+                ${tool('runtime-layout-comparison', 'diff', 'Compare Layout with Design', 'hidden')}
                 ${tool('runtime-templates', 'symbol-snippet', 'Live App Templates', 'aria-haspopup="listbox" hidden')}
             </div>
             <input id="runtime-property-filter" type="search" placeholder="Filter properties" aria-label="Filter runtime properties" hidden>

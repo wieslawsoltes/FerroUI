@@ -24,6 +24,7 @@ import type { ResourceRename } from './resourceRename';
 import type { ResourceMove, ResourceMoveInput } from './resourceMove';
 import type { SourceRenameAgentRequest } from './reviewedSources';
 import type { HotReload } from './hotReload';
+import { compareHostedLayout, compareStageLayout } from './layoutSampleComparison';
 import type { IosSimulatorRun } from './iosSimulatorTargets';
 import type { IosAppRun } from './iosAppProfiles';
 import type { IosDeviceAttachRequest } from './iosDeviceAttachment';
@@ -66,6 +67,7 @@ import { bufferDiagnostics, WorkspaceTools } from './workspaceTools';
 interface Arguments extends CanvasAction, CargoSelection {
     session: number;
     expected_revision: number;
+    expected_design_revision: number;
     expected_version: number;
     expected_uri: string;
     graph_mode: AnimationGraphMode;
@@ -317,6 +319,9 @@ export class AgentTools {
         if (tool === 'ferroui_runtime_detach') { this.appSessions.detach(args.runtime as AppRuntime); return { detached: true }; }
         if (tool === 'ferroui_runtime_open') { this.appSessions.open(args.runtime as AppRuntime); return { runtime: args.runtime }; }
         if (tool === 'ferroui_live_app_view') return this.appSessions.view(args.runtime as AppRuntime);
+        if (tool === 'ferroui_live_app_compare_layout') {
+            return this.appSessions.compareLayout(args.runtime as AppRuntime, args.expected_generation, args.expected_revision, signal);
+        }
         if (tool === 'ferroui_live_app_control') {
             const { change } = input as { change: RuntimeViewChange };
             return this.appSessions.controlView(args.runtime as AppRuntime, args.expected_generation, args.expected_revision, change, signal);
@@ -392,6 +397,9 @@ export class AgentTools {
                 return this.hosted.curve(document.uri, args.expected_generation, { revision: args.expected_revision, sequence: args.expected_sequence },
                     args.arguments as HostedCurveQuery, signal);
             case 'designer_hosted_image': return this.hosted.image(document.uri);
+            case 'designer_hosted_compare_layout':
+                return compareHostedLayout(panel, this.hosted, args.expected_design_revision, args.node!, args.expected_generation,
+                    { revision: args.expected_revision, sequence: args.expected_sequence }, signal);
             case 'designer_hosted_input':
                 return this.hosted.input(document.uri, args.expected_generation,
                     { revision: args.expected_revision, sequence: args.expected_sequence }, args.input as HostedGesture, signal);
@@ -772,6 +780,8 @@ export class AgentTools {
             }
             case 'designer_stage_hotspots': return this.stages.board(document.uri).hotspots(args.stage!, args.expected_epoch!, signal);
             case 'designer_stage_checks': return this.stages.board(document.uri).checks(args.stage!, args.expected_epoch!, signal);
+            case 'designer_stage_compare_layout': return compareStageLayout(panel, this.stages, args.expected_revision, args.node!,
+                { id: args.stage!, epoch: args.expected_epoch! }, signal);
             case 'designer_stage_breakpoints': return this.stages.board(document.uri).breakpoints({ id: args.stage!, epoch: args.expected_epoch! }, signal);
             case 'designer_stage_breakpoint_edit': return this.stages.board(document.uri).editBreakpoint({
                 id: args.stage!, epoch: args.expected_epoch!, rule: args.rule!, field: args.field!,

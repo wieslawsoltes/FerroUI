@@ -2,11 +2,14 @@ import * as vscode from 'vscode';
 import { validate } from './agentSchema';
 import { continueAppMessage } from './debuggerPause';
 import type { HotReload } from './hotReload';
+import type { LayoutSampleComparison } from './layoutSampleProtocol';
+import { showLayoutComparison } from './layoutSampleView';
 import { keyboardInputSchema, type KeyboardFocus, type PreviewKeyboardRequest } from './previewKeyboardProtocol';
 import { errorMessage } from './protocol';
 import type { RuntimeClient } from './runtimeClient';
 import type { RuntimeConnections } from './runtimeConnections';
 import { readRuntimeInspection, showLivePropertyTrace, showLiveTemplates, type RuntimeInspectionRead } from './runtimeInspection';
+import { readRuntimeLayoutSample, runtimeLayoutAvailable } from './runtimeLayoutSample';
 import { runtimeViewChangeSchema } from './runtimeMcpCatalog';
 import type { FromRuntime, RuntimeFrame, RuntimeNode, RuntimePresentation, RuntimeProperty,
     RuntimeSelection, RuntimeViewChange, RuntimeViewSnapshot, ToRuntime } from './runtimeProtocol';
@@ -25,7 +28,7 @@ export class RuntimePanel implements vscode.Disposable {
     private target?: AppRuntime;
     private generation?: number;
     private presentation: RuntimePresentation = { hierarchy: 'visual', inspection: 'properties', mode: 'inspect', treeFilter: '', propertyFilter: '', disclosure: openRuntimeTree };
-    private inspection?: RuntimeInspectionRead & { revision: number };
+    private inspection?: RuntimeInspectionRead & { revision: number; canCompareLayout: boolean };
     private inspectionRequest = 0;
     private inspectionRevision = 0;
     private windows: RuntimeNode[] = [];
@@ -108,6 +111,40 @@ export class RuntimePanel implements vscode.Disposable {
         signal.throwIfAborted();
         if (generation !== this.generation) throw new Error('The application connection changed. Read ferroui_live_app_view again.');
         return this.view();
+    }
+
+    compareLayout(generation: number, revision: number, signal: AbortSignal) {
+        if (generation !== this.generation || revision !== this.revision) {
+            throw new Error('The Live App editor changed. Read ferroui_live_app_view again.');
+        }
+        return this.sampleSelectedLayout(signal);
+    }
+
+    private async sampleSelectedLayout(signal: AbortSignal): Promise<LayoutSampleComparison> {
+        if (!vscode.workspace.isTrusted) throw new Error('Trust this workspace to compare Live App layout.');
+        if (this.debuggerPaused) throw new Error(continueAppMessage);
+        const { target, generation, epoch, inspectionRequest, inspection, client, frame } = this;
+        const node = frame && inspection && findNode(frame, inspection.node);
+        if (!this.panel || !target || generation === undefined || !client || !frame || !node || frame.root.node_id !== this.windowId) {
+            throw new Error('Select a control in the current Live App window.');
+        }
+        const window = frame.root;
+        const ensureCurrent = () => {
+            signal.throwIfAborted();
+            if (!this.panel || this.debuggerPaused || this.target !== target || this.client !== client
+                || this.generation !== generation || this.connections.revision(target) !== generation
+                || this.epoch !== epoch || this.inspectionRequest !== inspectionRequest
+                || this.inspection !== inspection || this.windowId !== window.node_id
+                || !this.frame || !findNode(this.frame, node.node_id)) {
+                throw new Error('The Live App connection, window or selection changed. Compare the current control again.');
+            }
+        };
+        const sample = await readRuntimeLayoutSample(client, node, window, signal, ensureCurrent);
+        const design = await this.authoredSource.compareLayout(sample, signal, ensureCurrent);
+        ensureCurrent();
+        const detail = [...new Set([this.connections.describe(target)?.label ?? target, window.name, 'Live measurement'].filter(Boolean))].join(' · ');
+        return { label: node.name || node.type, design,
+            reference: { kind: 'runtime', label: 'Live App', detail, sample: sample.sample } };
     }
 
     private reset(reconnect = false, preferred = this.target): void {
@@ -357,6 +394,12 @@ export class RuntimePanel implements vscode.Disposable {
                 await vscode.window.showTextDocument(document, { selection: new vscode.Range(position, position), viewColumn: vscode.ViewColumn.Beside });
                 return;
             }
+            if (message.type === 'compareLayout') {
+                if (this.inspection?.node !== message.node || this.inspection.revision !== message.inspection) return;
+                const report = await this.sampleSelectedLayout(AbortSignal.timeout(15_000));
+                showLayoutComparison(this.context.extensionUri, report);
+                return;
+            }
             const node = findNode(frame, message.node);
             if (!node) return;
             const node_id = message.node;
@@ -423,14 +466,17 @@ export class RuntimePanel implements vscode.Disposable {
         const epoch = this.epoch;
         const request = ++this.inspectionRequest;
         this.touch();
-        const inspection = await readRuntimeInspection(client, this.authoredSource, this.target, selection, signal);
+        const [inspection, canCompareLayout] = await Promise.all([
+            readRuntimeInspection(client, this.authoredSource, this.target, selection, signal),
+            runtimeLayoutAvailable(client, signal),
+        ]);
         signal?.throwIfAborted();
         const frame = this.frame;
         if (!frame || this.debuggerPaused || epoch !== this.epoch || request !== this.inspectionRequest
             || frame.token !== token && !findNode(frame, selection.node)) return false;
         const source = inspection.source;
         const currentSource = source && !source.document.isClosed && source.document.version === source.version ? source : undefined;
-        this.inspection = { ...inspection, source: currentSource, revision: ++this.inspectionRevision,
+        this.inspection = { ...inspection, source: currentSource, revision: ++this.inspectionRevision, canCompareLayout,
             canReveal: Boolean(currentSource), canApply: Boolean(currentSource) && inspection.canApply };
         const disclosure = revealRuntimeBranch(this.presentation.disclosure, this.presentation.treeFilter, frame.tree, inspection.node);
         this.present({ inspection: inspection.view, ...(disclosure !== this.presentation.disclosure ? { disclosure } : {}) });

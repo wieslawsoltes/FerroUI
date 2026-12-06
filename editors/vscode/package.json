@@ -846,6 +846,12 @@
         "icon": "$(replace)"
       },
       {
+        "command": "ferroui.compareLayout",
+        "title": "Compare Layout",
+        "category": "FerroUI",
+        "icon": "$(diff)"
+      },
+      {
         "command": "ferroui.studio.authoredLayers",
         "title": "Edit Authored Layers",
         "category": "FerroUI",

@@ -366,7 +366,7 @@ export type DefinitionNavigation = NonNullable<CanvasPresentation['openDefinitio
 export type StudioPresentation = Omit<CanvasPresentation, 'image' | 'nodes' | 'notices' | 'selection' | 'layerView'>;
 export type CanvasSnapshot = Omit<Snapshot, 'nodes'> & { nodes: CanvasNode[]; interactive?: boolean;
     keyboardScope?: number; focusOrderAvailable?: boolean; spacingAvailable?: boolean; gridCellsAvailable?: boolean;
-    definitionStageCapture?: boolean;
+    definitionStageCapture?: boolean; layoutSamplesAvailable?: boolean;
     wrapAvailable?: boolean; unwrapAvailable?: boolean; keepCanvasUnwrapAvailable?: boolean; panelConversionAvailable?: boolean;
     highContrastTheme?: boolean; layerNavigationAvailable?: boolean; authoredLayerEditsAvailable?: boolean; sizingAvailable?: boolean;
     flowLayoutAvailable?: boolean; flowLayoutReviewAvailable?: boolean; scrollLayoutAvailable?: boolean; arrangementAvailable?: boolean;
@@ -421,6 +421,7 @@ export type FromDesigner = DragMessage | SpacingRequest | GridTracksRequest | Gr
     | { type: 'focusOrder'; token: number }
     | { type: 'wrapSelection'; token: number }
     | { type: 'unwrapSelection'; token: number }
+    | { type: 'compareLayout'; token: number }
     | { type: 'convertPanel'; token: number }
     | { type: 'authoredLayers'; token: number; selection: number[] }
     | { type: 'leaveDefinition'; token: number }

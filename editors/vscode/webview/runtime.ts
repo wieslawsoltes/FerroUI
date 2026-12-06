@@ -30,6 +30,7 @@ const selectMode = element('runtime-inspect');
 const interactMode = element('runtime-interact');
 const reveal = element('runtime-reveal');
 const templates = element('runtime-templates');
+const layoutComparison = element<HTMLButtonElement>('runtime-layout-comparison');
 let frame: RuntimeFrame | undefined;
 let pending = 0;
 let decoding: number | undefined;
@@ -137,7 +138,7 @@ function clearSelection(): void {
     pendingInspection = undefined;
     inspectionRevision = 0;
     inspector.replaceChildren();
-    reveal.hidden = templates.hidden = propertyFilter.hidden = true;
+    reveal.hidden = templates.hidden = layoutComparison.hidden = propertyFilter.hidden = true;
     updateSelection();
 }
 
@@ -156,11 +157,12 @@ function invalidateFrame(): void {
 function showInspection(message: Inspection): void {
     if (inspectionRevision === message.revision) return;
     inspectionRevision = message.revision;
-    const { node, view, data, canReveal, canApply, canTrace, canInspectTemplates } = message.inspection;
+    const { node, view, data, canReveal, canApply, canTrace, canInspectTemplates, canCompareLayout } = message.inspection;
     selected = node;
     detail.value = view;
     reveal.hidden = !canReveal;
     templates.hidden = !canInspectTemplates;
+    layoutComparison.hidden = !canCompareLayout;
     propertyFilter.hidden = view !== 'properties';
     updateSelection();
     if (view === 'properties') showProperties(data as RuntimeProperty[], canApply, canTrace);
@@ -184,6 +186,7 @@ window.addEventListener('message', async (event: MessageEvent<ToRuntime>) => {
         windowChoice.value = String(message.root ?? '');
         if (debuggerPaused && !message.debuggerPaused && problem.textContent === continueAppMessage) problem.hidden = true;
         debuggerPaused = message.debuggerPaused;
+        layoutComparison.disabled = debuggerPaused;
         surface.toggleAttribute('data-paused', debuggerPaused);
         windowChoice.disabled = debuggerPaused || windows.length < 2;
         refresh.disabled = hierarchy.disabled = debuggerPaused;
@@ -254,6 +257,9 @@ element('runtime-attach').onclick = () => send({ type: 'attach' });
 refresh.onclick = () => changeView({ action: 'refresh' });
 reveal.onclick = () => { if (frame && selected !== undefined) send({ type: 'reveal', token: frame.token, node: selected }); };
 templates.onclick = () => { if (frame && selected !== undefined) send({ type: 'templates', token: frame.token, node: selected }); };
+layoutComparison.onclick = () => {
+    if (frame && selected !== undefined) send({ type: 'compareLayout', token: frame.token, node: selected, inspection: inspectionRevision });
+};
 target.onchange = () => send({ type: 'target', target: target.value as AppRuntime });
 windowChoice.onchange = () => changeView({ action: 'window', window: Number(windowChoice.value) });
 hierarchy.onchange = () => changeView({ action: 'hierarchy', hierarchy: hierarchy.value as RuntimeHierarchy });

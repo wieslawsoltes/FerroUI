@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import type { HostedAnimationAction, HostedAnimationState } from '../src/hostedAnimationProtocol';
 import type { HostedGesture } from '../src/hostedProtocol';
+import type { LayoutSampleComparison } from '../src/layoutSampleProtocol';
 import type { KeyboardFocus, KeyboardInput } from '../src/previewKeyboardProtocol';
 import type { McpFixture } from './mcp';
 import { verifyTimelineGraphMcp, verifyTimelineLayoutMcp } from './timelineGraphMcp';
@@ -64,6 +65,7 @@ interface Capture {
     revision: number;
     sequence: number;
     keyboardAvailable: boolean;
+    layoutSampleAvailable: boolean;
     pixels: string;
 }
 
@@ -175,7 +177,30 @@ export async function verifyHostedInputMcp({ invoke, content }: McpFixture, sibl
             content(await invoke('designer_history', { session, expected_version: document.version, action }));
         content(await invoke('designer_source', { session, expected_version: document.version, source: motion }));
         try {
-            await image(refreshed);
+            const motionFrame = await image(refreshed);
+            assert.equal(motionFrame.layoutSampleAvailable, true);
+            const { revision, nodes } = content<{ revision: number; nodes: { id: number; name?: string }[] }>(
+                await invoke('designer_outline', { session }));
+            const ticket = nodes.find(node => node.name === 'Ticket');
+            assert.ok(ticket);
+            const layout = { session, node: ticket.id, expected_design_revision: revision,
+                expected_generation: generation, expected_revision: motionFrame.revision };
+            let measured: LayoutSampleComparison | undefined;
+            let sequence = motionFrame.sequence;
+            await until(async () => {
+                const frame = await image();
+                assert.equal(frame.revision, motionFrame.revision);
+                sequence = frame.sequence;
+                const result = await invoke('designer_hosted_compare_layout', { ...layout, expected_sequence: sequence });
+                if (result.isError && /frame changed|wait for the current application preview/i.test(result.content[0]?.text ?? '')) return false;
+                measured = content<LayoutSampleComparison>(result);
+                return true;
+            });
+            assert.ok(measured);
+            assert.equal(measured.reference.kind, 'hosted');
+            assert.ok(measured.reference.sample.border.width > 0);
+            assert.ok(measured.reference.sample.properties.some(property => property.name === 'Padding' && property.origin?.kind === 'local'));
+            assert.ok((await invoke('designer_hosted_compare_layout', { ...layout, expected_sequence: sequence + 10_000 })).isError);
             await verifyTimelineGraphMcp({ invoke, content }, session, document, generation);
             await verifyTimelineLayoutMcp({ invoke, content }, session, document, generation);
             await verifyHostedTrackMcp({ invoke, content }, session, document);

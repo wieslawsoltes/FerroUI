@@ -241,6 +241,9 @@ export const agentCatalog = {
         { ...frame, expected_generation: integer(1), expected_sequence: integer(1), work_area: timelineWorkAreaSchema },
         ['session', 'expected_generation', 'expected_revision', 'expected_sequence', 'work_area'], true, false),
     designer_hosted_image: tool('Capture the current App Preview frame as PNG with its app generation, source revision, frame sequence, and keyboard availability.', session, ['session']),
+    designer_hosted_compare_layout: tool('Compare one current Design control with its authored XAML visual in App Preview. Use the Design revision and node from designer_outline, and app generation, source revision and sequence from designer_hosted_image.',
+        { ...frame, node, expected_design_revision: integer(0), expected_generation: integer(1), expected_sequence: integer(1) },
+        ['session', 'node', 'expected_design_revision', 'expected_generation', 'expected_revision', 'expected_sequence']),
     designer_hosted_input: tool('Interact with the current App Preview. Click or scroll at normalized x and y, or send text to the focused native control. Pass the current app generation, revision, and frame sequence.',
         { ...frame, expected_generation: integer(1), expected_sequence: integer(1), input: hostedGesture },
         ['session', 'expected_generation', 'expected_revision', 'expected_sequence', 'input'], true, false),
@@ -416,6 +419,8 @@ export const agentCatalog = {
         { ...session, stage: node, expected_epoch: integer(0) }, ['session', 'stage', 'expected_epoch']),
     designer_stage_checks: tool('Read source-linked layout, contrast and accessibility findings, the native accessibility tree, and Tab order from the current stage.',
         { ...session, stage: node, expected_epoch: integer(0) }, ['session', 'stage', 'expected_epoch']),
+    designer_stage_compare_layout: tool('Compare one authored control in the exact current Design and stage frames. Returns logical layout boxes, effective visibility and property origins. Source, RSX invocation, node, and stage epoch must match.',
+        { ...frame, node, stage: node, expected_epoch: integer(0) }, ['session', 'expected_revision', 'node', 'stage', 'expected_epoch']),
     designer_stage_breakpoints: tool('Read authored breakpoint rules, native outcomes, XAML state overrides with effective and base value origins, and available boundary probes from an accepted stage.',
         { ...session, stage: node, expected_epoch: integer(0) }, ['session', 'stage', 'expected_epoch']),
     designer_stage_breakpoint_edit: tool('Apply a reviewed breakpoint field or editable XAML state setter to its owning buffer in one Undo step. Pass the rule, field or override ID, and exact model from designer_stage_breakpoints.', {

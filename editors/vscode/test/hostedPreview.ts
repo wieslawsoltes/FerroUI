@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import * as vscode from 'vscode';
 import type { NativePreview } from '../src/nativePreview';
 import type { HostedSource } from '../src/hostedProtocol';
+import type { HostedLayoutSample } from '../src/layoutSampleProtocol';
 import { verifyHostedAnimation, verifyHostedScalarCurve } from './hostedAnimation';
 import { verifyHostedCodec } from './hostedCodec';
 import { verifyHostedClips } from './hostedClips';
@@ -60,19 +61,46 @@ export async function verifyHostedPreview(preview: NativePreview, uri: string): 
         document: { uri, source, language: 'xaml', caret: { line: 0, character: 0 } } });
     const valid = (value: string) =>
         `<Window xmlns="https://github.com/ferroui" xmlns:app="using:TodoWorkbench.Design" Width="380" Height="220">
-          <StackPanel Margin="20">
+          <StackPanel Name="PreviewPanel" Margin="20">
             <TextBlock Name="Message" IsVisible="False" Text="${value}"/>
             <app:PreviewBadge Text="{Binding #Message.Text}"/>
           </StackPanel>
         </Window>`;
     try {
-        const first = await preview.renderHosted(update(1, valid('First version')));
+        const firstRender = await preview.renderHostedWorkspace(update(1, valid('First version')),
+            { root: vscode.workspace.workspaceFolders![0].uri.fsPath, localSources: [] });
+        assert.equal(firstRender.error, null);
+        const first = firstRender.frame;
+        assert.ok(first);
         assert.equal(first.revision, 1);
         assert.equal(Buffer.from(first.image.png, 'base64').subarray(1, 4).toString(), 'PNG');
+        const segment = (type_name: string, name: string | null = null) =>
+            ({ namespace: 'https://github.com/ferroui', type_name, name, key: null });
+        const panel = { path: [segment('Window'), segment('StackPanel', 'PreviewPanel')] };
+        assert.equal(first.layoutSampleAvailable, true);
+        let current = first;
+        let layout: HostedLayoutSample | undefined;
+        await until(async () => {
+            current = await preview.hostedFrame() ?? current;
+            assert.equal(current.revision, first.revision);
+            try {
+                layout = await preview.hostedLayoutSample(current, panel);
+                return true;
+            } catch (error) {
+                if (/frame changed/i.test(String(error))) return false;
+                throw error;
+            }
+        });
+        assert.ok(layout);
+        assert.equal(layout.sequence, current.sequence);
+        assert.ok(layout.sample.border.width > 0);
+        assert.ok(layout.sample.properties.some(property => property.name === 'Margin' && property.origin?.kind === 'local'));
+        console.log('App Preview measured the settled native layout for the exact accepted XAML declaration');
         await assert.rejects(preview.renderHosted(update(2, valid('Broken').replace('PreviewBadge', 'NonexistentControl'))));
         const third = await preview.renderHosted(update(3, valid('Updated in the editor')));
         assert.equal(third.revision, 3);
         assert.notEqual(third.image.png, first.image.png);
+        await assert.rejects(preview.hostedLayoutSample(first, panel), /frame changed/i);
         await assert.rejects(preview.hostedInput({ type: 'click', x: .5, y: .5, revision: first.revision, sequence: first.sequence }), /frame changed/i);
         await preview.hostedInput({ type: 'click', x: .5, y: .5, revision: third.revision, sequence: third.sequence });
         const bound = '<Window xmlns="https://github.com/ferroui" Width="380" Height="220"><TextBlock Text="{ReflectionBinding .}"/></Window>';

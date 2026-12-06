@@ -107,7 +107,7 @@ export type ToRuntime =
     | { type: 'presentation'; presentation: Partial<RuntimePresentation> }
     | { type: 'invalidateFrame' | 'clearSelection' | 'releaseKeyboard' }
     | { type: 'frame'; frame: RuntimeFrame }
-    | { type: 'inspection'; token: number; revision: number; inspection: RuntimeInspectionResult }
+    | { type: 'inspection'; token: number; revision: number; inspection: RuntimeInspectionResult & { canCompareLayout: boolean } }
     | PreviewKeyboardResult
     | { type: 'problem'; message: string };
 
@@ -115,6 +115,7 @@ type RuntimeFrameAction =
     | { type: 'pointer'; x: number; y: number; interact: boolean; overlap?: boolean }
     | { type: 'reveal'; node: number }
     | { type: 'templates'; node: number }
+    | { type: 'compareLayout'; node: number; inspection: number }
     | { type: 'trace'; node: number; property: string }
     | { type: 'text'; node: number; text: string }
     | { type: 'key'; node: number; key: string }

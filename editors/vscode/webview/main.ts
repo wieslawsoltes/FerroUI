@@ -48,6 +48,7 @@ const authoredLayers = element<HTMLButtonElement>('canvas-authored-layers');
 const actionsMenu = element('actions-menu');
 const wrapSelection = element<HTMLButtonElement>('menu-wrap-selection');
 const unwrapSelection = element<HTMLButtonElement>('menu-unwrap-selection');
+const compareLayout = element<HTMLButtonElement>('menu-layout-comparison');
 const convertPanel = element<HTMLButtonElement>('menu-convert-panel');
 const selectedControl = element('selected-control');
 const recording = element('canvas-recording');
@@ -150,6 +151,10 @@ wrapSelection.addEventListener('click', () => {
 unwrapSelection.addEventListener('click', () => {
     actionsMenu.hidePopover();
     vscode.postMessage({ type: 'unwrapSelection', token });
+});
+compareLayout.addEventListener('click', () => {
+    actionsMenu.hidePopover();
+    vscode.postMessage({ type: 'compareLayout', token });
 });
 convertPanel.addEventListener('click', () => {
     actionsMenu.hidePopover();
@@ -286,6 +291,8 @@ function updateSelection(): void {
     unwrapSelection.hidden = !snapshot?.unwrapAvailable || !node?.unwrapCandidate || selection.length !== 1
         || snapshot.definitionScope !== undefined || Boolean(snapshot.rustTemplate);
     unwrapSelection.disabled = !enabled || !image || !selecting || Boolean(runtime);
+    compareLayout.hidden = !snapshot?.layoutSamplesAvailable || selection.length !== 1;
+    compareLayout.disabled = !enabled || !image || !selecting || Boolean(runtime);
     convertPanel.hidden = !snapshot?.panelConversionAvailable || selection.length !== 1 || !isPanelConversionCandidate(node);
     convertPanel.disabled = !enabled || !image || !selecting || Boolean(runtime);
     layoutReview.update(enabled && image && !runtime && selecting && tab === 'preview' ? token : undefined, selection);

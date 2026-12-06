@@ -9,7 +9,7 @@ import { DesignerDependencies, dirtyPreviewSources, xamlPath } from './designerD
 import { NativePreview } from './nativePreview';
 import { errorMessage, type Range, type Source } from './protocol';
 import { fitStageCamera, type FromStages, type NativeStageChange, type PrototypeCommand, type PrototypeEdit, type PrototypeInput, type PrototypeScene, type StageCamera, type StageChange, type StageComparisonRequest, type StageDocument, type StageInfo, type StageKeyboard, type StageManifest, type StageModel, type StagePointerInput, type StageTarget, type StagesRequest, type ToStages } from './stagesProtocol';
-import type { DefinitionStageAddition } from './stagesProtocol';
+import type { DefinitionStageAddition, SourceAnchor } from './stagesProtocol';
 import { pickStageCheck } from './stageChecksPicker';
 import { chooseStageBreakpoint } from './stageBreakpointPicker';
 import type { StageBreakpointEdit, StageBreakpointEditResult } from './stageBreakpointProtocol';
@@ -97,6 +97,12 @@ export class StagesPanel implements vscode.Disposable {
         const board = this.find(uri);
         if (!board) throw new Error('Open Stages for this design first.');
         return board;
+    }
+
+    async layoutTargets(uri: vscode.Uri, signal: AbortSignal): Promise<StageInfo[]> {
+        const model = await this.find(uri)?.inspect(signal);
+        return model?.stages.filter(card => card.status.state === 'ready'
+            && sameStageSource(uri, vscode.Uri.parse(card.configuration.source_uri, true))) ?? [];
     }
 
     private attach(panel: vscode.WebviewPanel, document: vscode.TextDocument, caret: vscode.Position, empty = false): StageSession {
@@ -252,6 +258,10 @@ class StageSession {
 
     planComparison(request: StageComparisonRequest, signal: AbortSignal) {
         return this.readStage(request.base, signal, client => client.planStageComparison(request));
+    }
+
+    layoutSample(target: StageTarget, anchor: SourceAnchor, signal: AbortSignal) {
+        return this.readStage(target, signal, client => client.stageLayoutSample(target, anchor));
     }
 
     async compareSource(target: StageTarget, reference: string, open: boolean, signal: AbortSignal) {

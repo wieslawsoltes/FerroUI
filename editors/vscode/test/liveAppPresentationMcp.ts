@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert';
+import type { LayoutSampleComparison } from '../src/layoutSampleProtocol';
 import * as vscode from 'vscode';
 import type { RuntimeNode, RuntimeViewChange, RuntimeViewSnapshot } from '../src/runtimeProtocol';
 import type { AppRuntime } from '../src/runtimeTargets';
@@ -74,7 +75,14 @@ export async function verifyLiveAppPresentation(mcp: McpFixture, left: AppRuntim
     const selected = await changeCurrentFrame(currentHeading, frame => ({ action: 'select', node: heading, frame, view: 'properties' }));
     assert.deepEqual(selected.selection, { node: heading, view: 'properties' });
     assert.deepEqual(selected.disclosure, { collapsed: [branch], search: { query: 'heading', collapsed: [] } });
-    const cleared = await change(selected, { ...filter, query: '' });
+    const layout = { runtime: left, expected_generation: selected.generation, expected_revision: selected.revision };
+    const comparison = content<LayoutSampleComparison>(await invoke('ferroui_live_app_compare_layout', layout));
+    assert.equal(comparison.label, 'Heading');
+    assert.equal(comparison.reference.kind, 'runtime');
+    assert.ok(comparison.reference.sample.border.width > 0);
+    assert.ok((await invoke('ferroui_live_app_compare_layout', { ...layout, expected_generation: selected.generation + 10_000 })).isError);
+    content(await invoke('ferroui_runtime_open', { runtime: left }));
+    const cleared = await change(await read(), { ...filter, query: '' });
     assert.deepEqual(cleared.disclosure.collapsed, [branch]);
     const inspecting = await change(cleared, { action: 'filter', field: 'propertyFilter', query: 'Text' });
     assert.equal(inspecting.propertyFilter, 'Text');

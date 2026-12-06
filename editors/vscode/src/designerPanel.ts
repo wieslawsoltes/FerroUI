@@ -766,6 +766,22 @@ export class DesignerPanel implements vscode.Disposable {
 
     get snapshot(): Snapshot | undefined { return this.currentToken === undefined ? undefined : this.frame?.snapshot; }
 
+    async layoutSample(token: number, node: number, signal: AbortSignal) {
+        const check = () => {
+            signal.throwIfAborted();
+            if (this.currentToken !== token || !this.frame?.snapshot.image || this.runtime) {
+                throw new Error('Wait for the current Design frame before sampling layout.');
+            }
+            if (!this.frame.snapshot.nodes.some(item => item.id === node)) throw new Error('Choose an authored control from the current Design outline.');
+        };
+        check();
+        const client = await this.getClient();
+        check();
+        const sample = await client.designLayoutSample(token, node);
+        check();
+        return sample;
+    }
+
     async waitForSnapshot(signal: AbortSignal): Promise<Snapshot> {
         signal.throwIfAborted();
         if (this.snapshot) return this.snapshot;
@@ -1487,6 +1503,7 @@ export class DesignerPanel implements vscode.Disposable {
                     gridCellsAvailable: Boolean(client.capabilities.gridCellAuthoring && snapshot.image),
                     wrapAvailable: Boolean(client.capabilities.selectionWrapping && snapshot.image),
                     unwrapAvailable: Boolean(client.capabilities.layoutUnwrap && snapshot.image),
+                    layoutSamplesAvailable: Boolean(client.capabilities.layoutSamples && snapshot.image),
                     keepCanvasUnwrapAvailable: Boolean(client.capabilities.keepCanvasUnwrap && snapshot.image),
                     panelConversionAvailable: Boolean(client.capabilities.panelConversion && snapshot.image) } };
             this.runtime = undefined;
@@ -1711,6 +1728,8 @@ export class DesignerPanel implements vscode.Disposable {
                 await vscode.commands.executeCommand('ferroui.studio.wrapSelection', this.session, frame.token);
             } else if (message.type === 'unwrapSelection') {
                 await vscode.commands.executeCommand('ferroui.studio.unwrapSelection', this.session, frame.token);
+            } else if (message.type === 'compareLayout') {
+                await vscode.commands.executeCommand('ferroui.compareLayout', this.session, frame.token);
             } else if (message.type === 'convertPanel') {
                 await vscode.commands.executeCommand('ferroui.studio.convertPanel', this.session, frame.token);
             } else if (message.type === 'authoredLayers') {

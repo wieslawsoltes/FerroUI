@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import * as vscode from 'vscode';
 import type { StageComparison, StageComparisonPlan, StageModel, StageStateOptions } from '../src/stagesProtocol';
+import type { LayoutSampleComparison } from '../src/layoutSampleProtocol';
 import type { McpFixture } from './mcpFixture';
 import { verifyDefinitionStages } from './stageDefinitionMcp';
 
@@ -14,6 +15,12 @@ export async function verifyStageComparisons(fixture: McpFixture): Promise<void>
     <Button Content="Save review"/>
 </StackPanel>`],
         ['compare_stages.rs', `fn review() {
+    let _ = rsx! { StackPanel {
+        TextBlock { name: "Title", text: "Review" }
+        Button { "Save review" }
+    } };
+}
+fn second_review() {
     let _ = rsx! { StackPanel {
         TextBlock { name: "Title", text: "Review" }
         Button { "Save review" }
@@ -49,6 +56,21 @@ export async function verifyStageComparisons(fixture: McpFixture): Promise<void>
         } }));
         const base = updated.stages[0];
         const target = { session, stage: base.id, expected_epoch: base.epoch };
+        const { revision, nodes } = content<{ revision: number; nodes: { id: number; name?: string }[] }>(
+            await invoke('designer_outline', { session }));
+        const title = nodes.find(node => node.name === 'Title');
+        assert.ok(title);
+        const layout = { ...target, node: title.id, expected_revision: revision };
+        const measured = content<LayoutSampleComparison>(await invoke('designer_stage_compare_layout', layout));
+        assert.equal(measured.label, 'Title');
+        assert.equal(measured.reference.kind, 'stage');
+        assert.equal(measured.design.node, title.id);
+        assert.equal(Boolean(measured.design.active_block), !xaml);
+        assert.equal(measured.reference.sample.viewport.width, 260);
+        assert.ok(measured.reference.sample.border.width > 0);
+        assert.ok(measured.reference.sample.properties.some(property => property.name === 'IsVisible' && property.origin));
+        assert.ok((await invoke('designer_stage_compare_layout', { ...layout, expected_epoch: base.epoch + 1 })).isError);
+        assert.ok((await invoke('designer_stage_compare_layout', { ...layout, expected_revision: revision + 1 })).isError);
         const plan = async (comparison: StageComparison) =>
             content<StageComparisonPlan>(await invoke('designer_stage_comparison', { ...target, comparison }));
         const sizes = await plan({ kind: 'preset', preset: 'sizes' });
@@ -85,6 +107,18 @@ export async function verifyStageComparisons(fixture: McpFixture): Promise<void>
         await vscode.window.tabGroups.close(tabs.filter(tab => tab.label === `Stages · ${path}`));
         const reopened = content<StageModel>(await invoke('designer_stages_open', { session }));
         assert.deepEqual(reopened.manifest, accepted.manifest);
+        if (!xaml) {
+            const line = source.slice(0, source.lastIndexOf('rsx!')).split('\n').length - 1;
+            content(await invoke('designer_open', { path, line, character: 15 }));
+            const second = content<{ revision: number; nodes: { id: number; name?: string }[] }>(
+                await invoke('designer_outline', { session }));
+            assert.notEqual(second.revision, revision);
+            assert.ok(second.nodes.some(candidate => candidate.name === 'Title'));
+            const [stage] = reopened.stages;
+            const mismatch = await invoke('designer_stage_compare_layout', { ...layout, expected_revision: second.revision,
+                stage: stage.id, expected_epoch: stage.epoch, node: second.nodes.find(candidate => candidate.name === 'Title')!.id });
+            assert.match(mismatch.content[0]?.text ?? '', /same RSX invocation/);
+        }
         await vscode.window.tabGroups.close(vscode.window.tabGroups.all.flatMap(group => group.tabs)
             .filter(tab => tab.label === path || tab.label === `Design · ${path}` || tab.label === `Stages · ${path}`));
     }

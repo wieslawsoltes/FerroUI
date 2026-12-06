@@ -6,6 +6,7 @@ import type { CanvasSnapAdjustment, CanvasSnapGesture, GuideCatalog, GuideEdit, 
 import type { TokenPlan, TokenRequest } from './designTokenProtocol';
 import type { HandoffInput, HandoffQuery } from './designHandoffProtocol';
 import type { LayerViewInput } from './layerViews';
+import type { DesignLayoutSample, HostedLayoutSample, StageLayoutSample } from './layoutSampleProtocol';
 import type { CurvePoint, TimelinePreviewPose, TimelineTargetOverrides } from './timelineProtocol';
 import type { NativeProjectInventory } from './projectInventory';
 import type { CreatedProject, ProjectTemplateCatalog, ProjectTemplatePlan, ProjectTemplateRequest, ProjectToolchainReport, ProjectToolchainRequest } from './projectSetupProtocol';
@@ -19,7 +20,7 @@ import type { KeyboardFocus, KeyboardInput } from './previewKeyboardProtocol';
 import type { TransitionEdit, TransitionList, TransitionOwner } from './propertyTransitionProtocol';
 import type { NativeTemplateRequest } from './hostedTemplates';
 import type { StateGroupEdit } from './stateGroupProtocol';
-import type { StageConfiguration, StageSourceComparison, StageSourceComparisonRequest } from './stagesProtocol';
+import type { SourceAnchor, StageConfiguration, StageSourceComparison, StageSourceComparisonRequest } from './stagesProtocol';
 import type { StageBreakpointEdit, StageBreakpointEditPlan, StageBreakpointModel } from './stageBreakpointProtocol';
 import type { NativeStageChange, PrototypeCommand, PrototypeHotspot, PrototypeImage, PrototypeInput, PrototypeInputResult, PrototypeScene, StageChecks, StageComparisonPlan, StageComparisonRequest, StageDocument, StageFocus, StageImage, StageKeyboard, StageManifest, StageModel, StagePick, StagePointer, StagePointerInput, StageStateOptions, StageTarget } from './stagesProtocol';
 import { commandFor } from './tools';
@@ -54,6 +55,7 @@ export class NativePreview implements vscode.Disposable {
         stages?: boolean; stageKeyboard?: boolean; stagePointerInput?: boolean; prototypeEditing?: boolean; prototypeNativePlayer?: boolean; prototypeTransitions?: boolean; stageIncludes?: boolean; stageSourceMoves?: boolean; projectCatalog?: boolean; publishedAssets?: boolean;
         stageComparisons?: boolean; stageArrangement?: boolean; stageSourceComparison?: boolean; stageBreakpoints?: boolean;
         definitionStageCapture?: boolean;
+        layoutSamples?: boolean;
         canvasInteraction?: boolean; canvasKeyboard?: boolean; canvasFocusOrder?: boolean; canvasHighContrast?: boolean;
         layerNavigation?: boolean; authoredLayerEdits?: boolean; responsiveSizing?: boolean; flowLayout?: boolean; flowLayoutReview?: boolean;
         scrollLayout?: boolean; smartArrangement?: boolean;
@@ -303,6 +305,25 @@ export class NativePreview implements vscode.Disposable {
         return this.send('stageDefinitionCapture', { frame });
     }
     stageImage(target: StageTarget): Promise<StageImage> { return this.send('stagesImage', target); }
+    designLayoutSample(frame: number, node: number): Promise<DesignLayoutSample> {
+        this.requireLayoutSamples();
+        return this.send('layoutSample', { frame, node });
+    }
+
+    stageLayoutSample(target: StageTarget, anchor: SourceAnchor): Promise<StageLayoutSample> {
+        this.requireLayoutSamples();
+        return this.send('stageLayoutSample', { ...target, anchor });
+    }
+
+    hostedLayoutSample(frame: HostedAnimationFrame, anchor: SourceAnchor): Promise<HostedLayoutSample> {
+        this.requireLayoutSamples();
+        return this.send('hostedLayoutSample', { ...frame, anchor });
+    }
+
+    private requireLayoutSamples(): void {
+        if (!this.capabilities.layoutSamples) throw new Error('Update the FerroUI preview helper to compare native layout.');
+    }
+
     stageChecks(target: StageTarget): Promise<StageChecks> { return this.send('stagesChecks', target); }
     stageBreakpoints(target: StageTarget): Promise<StageBreakpointModel> {
         if (!this.capabilities.stageBreakpoints) throw new Error('Update the FerroUI preview helper to inspect responsive breakpoints.');

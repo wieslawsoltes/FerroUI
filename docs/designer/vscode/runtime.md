@@ -36,6 +36,19 @@ Open **Visual state actions** to edit groups, setters, and transitions in XAML o
 
 Use **App Preview Property Transitions** to edit a source-backed XAML or mapped Rust collection with properties and transition classes from the running app. Click inside the accepted native frame to trigger changes on its controls. [Edit and test a transition](motion.md#edit-property-transitions-in-app-preview)
 
+### Compare layout across previews
+
+1. In **Design**, switch to **Select** and choose one authored control. For Rust, choose the same `rsx!` invocation in Design and Stages.
+2. Render a card in **Stages** or open the same XAML file in **App Preview**. A supported App Preview uses the current source, either with **Source preview** or a registered XAML data fixture. Pause animation playback to compare its settled layout.
+3. Choose **Compare Layout** from the Design toolbar’s **More Actions** menu or the Command Palette, then choose the stage or App Preview.
+4. Read the border, padding, content, and margin boxes in logical units relative to each preview’s viewport. The difference is the selected preview’s measurement minus Design. The report shows the effective visibility, the registered layout values, and the active origins such as styles, bindings, or type defaults.
+
+The report is a read-only measurement. App Preview samples the currently settled layout of the accepted source in the app process. Keep the viewport, fixture, and state aligned when you want to isolate a size or property difference. Run the comparison again after changing the preview. If a render or source changes during inspection, wait for the accepted frame and retry. A declaration with multiple native realizations requires a more specific authored selection, such as a template definition in Stages.
+
+![The XAML and selected invoice panel beside the compact layout report, which shows the viewport differences and the local Padding value.](../images/vscode-layout-comparison.jpg)
+
+[Compare responsive stages](motion.md#inspect-and-compare-responsive-breakpoints) · [Compare layout with MCP](reference.md#compare-layout-measurements-with-mcp)
+
 ### Use the keyboard in App Preview
 
 1. Open an XAML view or a registered Rust fixture in App Preview. With a current preview helper and app built with keyboard support, choose the keyboard icon labeled **Keyboard input for App Preview**.
@@ -615,6 +628,8 @@ Open Live App from a row in **App Sessions** to pin it to that session. An agent
 Managed debug builds record compiled RSX locations. Set `FERROUI_EDITOR_SOURCE=1` for an externally launched debug build that needs RSX source reveal. XAML source application requires compiled or runtime-loaded source information. If a change is stale or its target is untracked, reload the running app’s compatible revision or edit its authored source directly. [Runtime inspector and permissions](../../mcp.md)
 
 Choose the layers icon beside a property to trace why that value is effective in the running app. The trace shows active and inactive contributors, a current value override, and the base value under an animation when available. Use a source arrow to open a matching location in the workspace. The layers icon appears when the app’s MCP server supports `get_property_trace`. [MCP value trace](reference.md#trace-property-values-with-mcp)
+
+Choose the diff icon **Compare Layout with Design** in the selected element’s toolbar to compare a live layout sample to its authored XAML or Rust control. The app supplies native geometry directly from the selected window and the editor opens the corresponding Design scope. The action requires an app with `get_layout_sample` support and an exact source match. After changing source, reload or rebuild the app so the mapping reflects the current workspace. [Compare layout across previews](#compare-layout-across-previews)
 
 ### Browse the inspection tree with the keyboard
 

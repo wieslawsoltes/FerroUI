@@ -1,5 +1,6 @@
 import { strict as assert } from 'node:assert';
 import * as vscode from 'vscode';
+import type { RuntimeLayoutSample } from '../src/layoutSampleProtocol';
 import { revision } from '../src/reloadProcess';
 import type { RuntimeNode, RuntimeProperty, RuntimeSource } from '../src/runtimeProtocol';
 import type { NativeProfileReport } from '../src/runtimeProfiles';
@@ -30,6 +31,12 @@ export async function verifyLiveXaml(root: vscode.Uri, editor: RuntimeSourceEdit
 
             const [search] = await client.call<RuntimeNode[]>('find_elements', { name: 'Search' });
             const [window] = await client.call<RuntimeNode[]>('list_windows');
+            const layout = await client.call<RuntimeLayoutSample>('get_layout_sample', { window_id: window.node_id, node_id: heading.node_id });
+            assert.deepEqual(layout.source, source);
+            assert.ok(layout.sample.border.width > 0);
+            const compared = await editor.compareLayout(layout, AbortSignal.timeout(15_000), () => {});
+            assert.equal(compared.active_block, null);
+            assert.ok(compared.sample.border.width > 0);
             const profile = await client.call<NativeProfileReport>('start_ui_profile', { window_id: window.node_id, duration_ms: 20_000 });
             await client.call('type_text', { node_id: search.node_id, text: 'Łódź' });
             assert.ok((await client.call<{ matched: boolean }>('wait_for', { name: 'Result', text: 'Łódź' })).matched);
@@ -55,6 +62,7 @@ export async function verifyLiveXaml(root: vscode.Uri, editor: RuntimeSourceEdit
             );
             await editor.apply(client, heading, 'Text', replacement, signal, 'attached', () => true, initialVersion);
             assert.equal(document.getText(), original.replace('Open customer records', replacement));
+            await assert.rejects(editor.compareLayout(layout, signal, () => {}), /recorded source does not match/i);
             await assert.rejects(editor.revealTemplate(client, queue.node_id, template.id, signal, () => true), /current workspace or revision/);
             assert.deepEqual(await vscode.workspace.fs.readFile(file), withBom);
             const [property] = await client.call<RuntimeProperty[]>('get_properties', { node_id: heading.node_id, properties: ['Text'] });

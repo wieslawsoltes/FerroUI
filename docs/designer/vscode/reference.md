@@ -146,6 +146,14 @@ The read is available without write permission. Editing source or adding compari
 
 An `overrides` entry reports an existing XAML setter. `authored` preserves the XAML literal or expression, `value` is the editable literal text when available, and `effective` and `base` report the value on the card and the value beneath animation priority. Their origin fields describe where those values came from. A `reason` protects the setter from edits. Pass plain literal text in writes. The planner preserves surrounding XAML and escapes markup syntax as needed.
 
+### Compare layout measurements with MCP
+
+- For Stages, call `designer_stage_compare_layout` with `session`, the Design `expected_revision` and `node` from `designer_outline`, and the ready card’s `stage` and `expected_epoch` from `designer_stages`.
+- For source-backed XAML App Preview, call `designer_hosted_compare_layout` with `session`, `node`, and `expected_design_revision` from the Design outline. Get the app’s `expected_generation`, `expected_revision`, and `expected_sequence` from `designer_hosted_image`. The image metadata reports `layoutSampleAvailable` when the app can sample the accepted source.
+- For a pinned Live App editor, select a visual, then call `ferroui_live_app_compare_layout` with the `runtime`, `expected_generation`, and `expected_revision` from `ferroui_live_app_view`. This opens the matched Design scope using the editor-control permission `ferroui.mcp.allowWrites`. The app must report the recorded source of that realized control. To read measurements directly without opening Design, use `ferroui_runtime_query` with the native `get_layout_sample` tool and its `node_id` and `window_id`.
+
+The comparison reports each native viewport, four logical boxes, visibility, and effective layout property origins. After changing a source, selection, or preview, read its identities again before retrying. [Compare layout in VS Code](runtime.md#compare-layout-across-previews)
+
 ### Compare a stage's source with Git
 
 1. Read `designer_stages` for the stage ID and epoch. A current helper reports `sourceComparison`. Use the retained card's ID and epoch while a draft is incomplete.

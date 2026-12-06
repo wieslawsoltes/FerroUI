@@ -92,6 +92,10 @@ export class AppSessions implements vscode.Disposable {
     detach(runtime: AppRuntime): void { this.connections.detach(runtime); }
     open(runtime: AppRuntime): void { this.panels.open(runtime); }
     view(runtime: AppRuntime) { return this.panels.view(runtime); }
+    compareLayout(runtime: AppRuntime, generation: number, revision: number, signal: AbortSignal) {
+        return this.panels.compareLayout(runtime, generation, revision, signal);
+    }
+
     controlView(runtime: AppRuntime, generation: number, revision: number, change: RuntimeViewChange, signal: AbortSignal) {
         return this.panels.control(runtime, generation, revision, change, signal);
     }

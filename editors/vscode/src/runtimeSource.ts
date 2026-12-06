@@ -1,6 +1,9 @@
+import { createHash } from 'node:crypto';
 import * as vscode from 'vscode';
 import type { DesignerWorkbench } from './designerWorkbench';
 import type { HotReload } from './hotReload';
+import type { RuntimeLayoutSample } from './layoutSampleProtocol';
+import type { Snapshot } from './protocol';
 import { revision } from './reloadProcess';
 import type { RuntimeClient } from './runtimeClient';
 import type { RuntimeTarget } from './runtimeConnections';
@@ -8,7 +11,8 @@ import { runtimeKind } from './runtimeTargets';
 import type { RuntimeNode, RuntimeProperty, RuntimeSource } from './runtimeProtocol';
 import { runtimeSourceUri } from './runtimeSourcePaths';
 import { readRuntimeTemplates } from './runtimeTemplates';
-import { asRange } from './textDocument';
+import { sameStageSource } from './stageSourceMoves';
+import { asRange, languageOf } from './textDocument';
 
 interface AuthoredSource {
     anchor: RuntimeSource;
@@ -31,7 +35,7 @@ export class RuntimeSourceEditor {
         const uri = await runtimeSourceUri(anchor);
         if (!uri) return;
         const document = await vscode.workspace.openTextDocument(uri);
-        if ((anchor.language === 'rust' || anchor.revision !== undefined) && !matchesRevision(document, anchor.revision)) return;
+        if ((anchor.language === 'rust' || anchor.revision !== undefined) && !matchesRecordedRevision(document, anchor)) return;
         const position = sourcePosition(document, anchor);
         return position && { anchor, document, position, version: document.version };
     }
@@ -66,7 +70,43 @@ export class RuntimeSourceEditor {
         const accepted = runtimeKind(target) === 'managed'
             ? this.reload.xamlRevision(document.uri.fsPath, target === 'managed' ? undefined : target.slice('managed:'.length)) : undefined;
         if (anchor.revision === undefined) return matchesRevision(document, accepted);
-        return (!accepted || accepted === anchor.revision) && matchesRevision(document, anchor.revision);
+        return (!accepted || accepted === anchor.revision) && matchesRecordedRevision(document, anchor);
+    }
+
+    async compareLayout(runtime: RuntimeLayoutSample, signal: AbortSignal, ensureCurrent: () => void) {
+        const anchor = runtime.source;
+        if (!anchor?.revision) throw new Error('The live control has no recorded source fingerprint.');
+        if (anchor.language === 'rust' && anchor.columnEncoding !== 'unicodeScalar') {
+            throw new Error('The running Rust control has no verified source coordinates.');
+        }
+        const source = await this.resolve(anchor);
+        ensureCurrent();
+        if (!source || languageOf(source.document) !== (anchor.language ?? 'xaml')) {
+            throw new Error('The live control’s recorded source does not match the current workspace. Save the source and let the app reload it.');
+        }
+        const { document, version } = source;
+        const check = () => {
+            signal.throwIfAborted();
+            ensureCurrent();
+            if (document.isClosed || document.version !== version) {
+                throw new Error('The source changed during layout comparison. Compare the current control again.');
+            }
+        };
+        const { design, target, frame, snapshot } = await this.designNode(source, runtime.type, signal);
+        check();
+        if (anchor.language === 'rust' && !matchesInvocation(source, snapshot)) {
+            throw new Error('The running Rust control does not match the current Design RSX invocation.');
+        }
+        if (!snapshot.image) throw new Error('Design could not render this source. The live measurement is available from the app inspector.');
+        const result = await design.layoutSample(frame, target.id, signal);
+        check();
+        const expectedSource = createHash('sha256').update(document.getText(), 'utf8').digest('base64');
+        const sameBlock = snapshot.activeBlock ? result.active_block && asRange(snapshot.activeBlock).isEqual(asRange(result.active_block)) : !result.active_block;
+        if (design.currentToken !== frame || result.frame !== frame || result.node !== target.id || !sameBlock
+            || result.source_revision !== expectedSource || !sameStageSource(document.uri, vscode.Uri.parse(result.source_uri, true))) {
+            throw new Error('The rendered Design source changed. Compare the current control again.');
+        }
+        return result;
     }
 
     async apply(client: RuntimeClient, node: RuntimeNode, name: string, value: string, signal: AbortSignal,
@@ -75,7 +115,7 @@ export class RuntimeSourceEditor {
         if (!source || !this.canApply(source, runtimeTarget) || (expectedVersion !== undefined && source.document.version !== expectedVersion)) {
             throw new Error('Save the source and wait for the running app to accept that revision before applying a value.');
         }
-        const { anchor, document, position } = source;
+        const { anchor, document } = source;
         const version = document.version;
         const guard = () => {
             if (!isCurrent() || document.version !== version || !this.canApply(source, runtimeTarget)) {
@@ -87,26 +127,48 @@ export class RuntimeSourceEditor {
             throw new Error('Choose an editable literal value for this authored control.');
         }
         guard();
-        const design = await this.designer.openDocument(document.uri, position);
-        const snapshot = await design.waitForSnapshot(signal);
-        const type = node.type.split(/[.:]/).at(-1);
-        const matching = snapshot.nodes.filter(candidate => candidate.label.split(':').at(-1) === type
-            && (anchor.language === 'rust' ? asRange(candidate.nameRange).start.isEqual(position)
-                : asRange(candidate.range).start.isEqual(position) || asRange(candidate.nameRange).contains(position)));
-        const target = matching.length === 1 ? matching[0] : undefined;
-        const frame = design.currentToken;
-        if (!target || frame === undefined) throw new Error('The running element has no matching control in the current designer scope.');
+        const { design, target, frame } = await this.designNode(source, node.type, signal);
         const authored = target.properties.find(property => property.name === name);
         if ((anchor.language === 'rust' && !authored?.editable) || authored?.value.trimStart().startsWith('{')) {
             throw new Error('Choose a mapped authored literal in the designer.');
         }
         await design.agentEdit(frame, { type: 'setProperty', node: target.id, name, value }, signal, guard);
     }
+
+    private async designNode({ anchor, document, position }: AuthoredSource, nativeType: string, signal: AbortSignal) {
+        const design = await this.designer.openDocument(document.uri, position);
+        const snapshot = await design.waitForSnapshot(signal);
+        const type = nativeType.split(/[.:]/).at(-1);
+        const matching = snapshot.nodes.filter(candidate => candidate.label.split(':').at(-1) === type
+            && (anchor.language === 'rust' ? asRange(candidate.nameRange).start.isEqual(position)
+                : asRange(candidate.range).start.isEqual(position) || asRange(candidate.nameRange).contains(position)));
+        const target = matching.length === 1 ? matching[0] : undefined;
+        const frame = design.currentToken;
+        if (!target || frame === undefined) throw new Error('The running element has no matching control in the current designer scope.');
+        return { design, target, frame, snapshot };
+    }
 }
 
-function matchesRevision(document: vscode.TextDocument, expected: string | undefined): boolean {
-    return typeof expected === 'string' && /^[0-9a-f]{16}$/.test(expected)
-        && revision(Buffer.from(document.getText())) === expected;
+function matchesInvocation({ anchor, document, position }: AuthoredSource, snapshot: Snapshot): boolean {
+    const active = snapshot.activeBlock && asRange(snapshot.activeBlock);
+    const invocation = anchor.invocation;
+    if (!active?.contains(position) || !invocation || !Number.isSafeInteger(invocation.index) || invocation.index < 0) return false;
+    const start = sourcePosition(document, { ...invocation, columnEncoding: 'unicodeScalar' });
+    if (!start) return false;
+    // The compiler points at the full macro path. Design blocks start on the rsx identifier.
+    const block = snapshot.blocks.map(asRange).find(range => !range.start.isBefore(start));
+    return block?.isEqual(active) === true;
+}
+
+function matchesRecordedRevision(document: vscode.TextDocument, anchor: RuntimeSource): boolean {
+    return matchesRevision(document, anchor.revision, anchor.language !== 'rust');
+}
+
+function matchesRevision(document: vscode.TextDocument, expected: string | undefined, stripBom = false): boolean {
+    if (typeof expected !== 'string' || !/^[0-9a-f]{16}$/.test(expected)) return false;
+    const text = document.getText();
+    return revision(Buffer.from(text)) === expected
+        || (stripBom && text.startsWith('\uFEFF') && revision(Buffer.from(text.slice(1))) === expected);
 }
 
 export function sourcePosition(document: vscode.TextDocument, source: Omit<RuntimeSource, 'uri'>): vscode.Position | undefined {

@@ -29,6 +29,7 @@ To try the same authoring workflow in Rust, open the RSX sample from the FerroUI
 | Compare sizes, themes, breakpoints, visual states, or fixtures side by side | [**Open Preview Stages**](motion.md#compare-design-data-and-environments) |
 | Mount a view using your app’s registered types, services, and fixture data | [**Open App-Hosted Design**](runtime.md#render-with-your-app-in-app-preview) |
 | Inspect or interact with windows in a managed or attached app session | [**Open Live App**](runtime.md#inspect-the-actual-window-in-live-app) |
+| Compare measured layout and effective property origins for one authored control | [**Compare Layout**](runtime.md#compare-layout-across-previews) |
 
 Use **Run with Hot Reload** to launch a managed Cargo app and see eligible XAML and Rust changes apply as you save. [Hot reload and debug](runtime.md#hot-reload-and-debug-the-running-application)
 

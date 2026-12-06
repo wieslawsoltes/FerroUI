@@ -29,6 +29,10 @@ export class RuntimePanels implements vscode.Disposable {
         return this.pinned(runtime).control(generation, revision, change, signal);
     }
 
+    compareLayout(runtime: AppRuntime, generation: number, revision: number, signal: AbortSignal) {
+        return this.pinned(runtime).compareLayout(generation, revision, signal);
+    }
+
     private pinned(runtime: AppRuntime): RuntimePanel {
         const panel = this.panels.get(runtime);
         if (!panel) throw new Error('Open a pinned Live App editor with ferroui_runtime_open first.');

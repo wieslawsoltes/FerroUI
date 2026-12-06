@@ -21,6 +21,8 @@ import { HotReload } from './hotReload';
 import { HostedDesign } from './hostedDesign';
 import { IosSimulatorSessions } from './iosSimulatorSessions';
 import { IosDeviceSessions } from './iosDeviceSessions';
+import { chooseLayoutReference, compareHostedLayout, compareStageLayout } from './layoutSampleComparison';
+import { showLayoutComparison } from './layoutSampleView';
 import { FerroMcpProvider } from './mcpProvider';
 import { ProjectAssets } from './projectAssets';
 import { ProjectInventory } from './projectInventory';
@@ -112,6 +114,26 @@ export function activate(context: vscode.ExtensionContext) {
         watchEditorHistoryFocus(),
         projectView, diagnostics, runtimeProfiles, projects, schemaBuild, inventory, designTokens, scaffolds, projectSetup, assets, assetMoves, server, rsx, scenarioTesting, scenarioReviews, scenarios, designer, collaboration, extraction, fileMoves, propertyRename, typeRename, resourceRename, resourceMove, hosted, stages, liveApp, appSessions, reload, runtimes, mcp, languageOutput, previewOutput,
         simulatorSessions, iosDeviceSessions, androidSessions, browserSessions, reload.onDidBuild(publish),
+        vscode.commands.registerCommand('ferroui.compareLayout', async (session?: number, frame?: number) => {
+            try {
+                const panel = session === undefined ? designer.activeDesign : designer.designs().find(item => item.session === session);
+                const token = frame ?? panel?.currentToken;
+                const [node] = panel?.selectedIds ?? [];
+                if (!panel || token === undefined || node === undefined || panel.selectedIds.length !== 1) {
+                    throw new Error('Select one authored control on the current Design canvas.');
+                }
+                const reference = await chooseLayoutReference(panel, stages, hosted, AbortSignal.timeout(15_000));
+                if (!reference) return;
+                const signal = AbortSignal.timeout(15_000);
+                const report = reference.kind === 'stage'
+                    ? await compareStageLayout(panel, stages, token, node, reference.target, signal)
+                    : await compareHostedLayout(panel, hosted, token, node, reference.generation, reference.frame, signal);
+                if (panel.selectedIds.length !== 1 || panel.selectedIds[0] !== node) throw new Error('The selected control changed.');
+                showLayoutComparison(context.extensionUri, report);
+            } catch (error) {
+                void vscode.window.showErrorMessage(errorMessage(error));
+            }
+        }),
         vscode.workspace.onDidOpenTextDocument(startForXaml),
         vscode.workspace.onDidChangeConfiguration(event => {
             if ((event.affectsConfiguration('ferroui.languageServer.path') || event.affectsConfiguration('ferroui.types'))
