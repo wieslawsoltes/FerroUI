@@ -9,8 +9,13 @@ name: Visual designer
 # Vello, MCP, hot reload) does not: the Linux job of ci.yml tests the designer crates with every
 # change of them, and the nightly run of main runs this workflow.
 on:
-  # Called by stack-top.yml for the top part of a stack (docs/ci.md).
+  # Called by stack-top.yml for stack CI, and by release.yml for installed VSIXs.
   workflow_call:
+    inputs:
+      release-vsix-version:
+        description: Toolkit version for tested VSIXs uploaded by the Release workflow
+        type: string
+        default: ''
   pull_request:
     # Based on main only: a part of a stack runs these jobs through stack-top.yml.
     branches: [main]
@@ -79,9 +84,10 @@ on:
 
 concurrency:
   group: >-
-    designer-${{ github.ref }}${{ inputs.installed-vsix-artifact-run && format('-replay-{0}', inputs.installed-vsix-os)
+    designer-${{ github.ref }}${{ inputs.release-vsix-version && '-release-vsix'
+    || inputs.installed-vsix-artifact-run && format('-replay-{0}', inputs.installed-vsix-os)
     || inputs.installed-vsix && format('-vsix-{0}', inputs.installed-vsix-os) || '' }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ !inputs.release-vsix-version }}
 
 permissions:
   contents: read
@@ -99,7 +105,7 @@ jobs:
   # stack-top.yml); every other event runs the jobs below.
   gate:
     name: Pull request gate
-    if: ${{ !github.event.pull_request.draft }}
+    if: ${{ !inputs.release-vsix-version && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -227,13 +233,15 @@ jobs:
 
   packaged-vscode:
     name: Installed VS Code package (${{ matrix.os }})
-    if: github.event_name == 'workflow_dispatch' && inputs.installed-vsix && !inputs.installed-vsix-artifact-run
+    if: inputs.release-vsix-version || (github.event_name == 'workflow_dispatch' && inputs.installed-vsix && !inputs.installed-vsix-artifact-run)
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.installed-vsix-os == 'all' && '["macos-15","ubuntu-24.04","windows-latest"]' || format('["{0}"]', inputs.installed-vsix-os)) }}
+        os: ${{ fromJSON(inputs.release-vsix-version && '["macos-15","ubuntu-24.04","ubuntu-24.04-arm","windows-latest"]'
+          || inputs.installed-vsix-os == 'all' && '["macos-15","ubuntu-24.04","windows-latest"]'
+          || format('["{0}"]', inputs.installed-vsix-os)) }}
     env:
       FERROUI_TEST_INSTALLED_RUNTIME: '1'
       FERROUI_TEST_INSTALLED_GESTURES: '1'
@@ -308,12 +316,48 @@ jobs:
         working-directory: editors/vscode
         run: xvfb-run -a npm run test:vsix -- ferroui-designer.vsix
       - name: Package evidence
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !inputs.release-vsix-version }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ferroui-vsix-${{ runner.os }}-${{ runner.arch }}
           path: editors/vscode/ferroui-designer.vsix
           if-no-files-found: warn
+      - name: Record the tested VSIX and its source revision
+        if: inputs.release-vsix-version
+        working-directory: editors/vscode
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ inputs.release-vsix-version }}
+        run: |
+          node --input-type=module <<'JS'
+          import { strict as assert } from 'node:assert';
+          import { execFileSync } from 'node:child_process';
+          import { createHash } from 'node:crypto';
+          import { createReadStream } from 'node:fs';
+          import { mkdir, rename, writeFile } from 'node:fs/promises';
+          const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+          const revision = git('rev-parse', 'HEAD');
+          assert.equal(revision, git('rev-parse', `${process.env.GITHUB_SHA}^{commit}`));
+          const version = process.env.RELEASE_VERSION;
+          assert.match(version, /^\d+\.\d+\.\d+(?:[-+][\w.-]+)*$/);
+          const target = `${process.platform}-${process.arch}`;
+          const name = `ferroui-designer-${version}-${target}.vsix`;
+          await mkdir('release-vsix');
+          await rename('ferroui-designer.vsix', `release-vsix/${name}`);
+          const hash = createHash('sha256');
+          for await (const chunk of createReadStream(`release-vsix/${name}`)) hash.update(chunk);
+          const sha256 = hash.digest('hex');
+          await writeFile(`release-vsix/${name}.sha256`, `${sha256}  ${name}\n`);
+          await writeFile(`release-vsix/${name}.json`, JSON.stringify({ revision, version, target, sha256 }));
+          JS
+      - name: Upload the tested release package
+        if: inputs.release-vsix-version
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ferroui-release-vsix-${{ runner.os }}-${{ runner.arch }}
+          path: editors/vscode/release-vsix
+          if-no-files-found: error
+          overwrite: true
 
   replay-vsix:
     name: Replay installed VS Code package (${{ matrix.os }})

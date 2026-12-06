@@ -294,11 +294,25 @@ jobs:
           if [ -z "$last" ]; then echo "no earlier release has the header"; exit 0; fi
           python3 scripts/release/capi_abi_check.py --git "$last"
 
+  # The same install and smoke tests as the manual designer workflow. The local
+  # reusable workflow checks out this release commit and publishes tested packages
+  # as run artifacts, including for a dry run.
+  vscode-packages:
+    name: VS Code release packages
+    needs: verify
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    uses: ./.github/workflows/designer.yml
+    with:
+      release-vsix-version: ${{ needs.verify.outputs.version }}
+
   # The upload. On Linux: nothing is built here (the job above built every package), and the wait
   # crates.io imposes between new crates is hours for a first release (docs/release.md, "Rate limits").
   publish:
     name: Publish to crates.io
-    needs: [verify, capi-test, capi-abi]
+    needs: [verify, capi-test, capi-abi, vscode-packages]
     if: needs.verify.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -310,6 +324,50 @@ jobs:
         with:
           submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: ferroui-release-vsix-*
+          path: release-vsix
+          merge-multiple: true
+      - name: Verify the tested VSIXs belong to this release
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          revision=$(git rev-parse HEAD)
+          test "$revision" = "$(git rev-parse "$GITHUB_SHA^{commit}")"
+          tag="refs/tags/v$VERSION"
+          if refs=$(git ls-remote --exit-code --tags origin "$tag" "$tag^{}"); then
+            target=$(awk '$2 ~ /\^\{\}$/ { peeled=$1; next } { object=$1 } END { print (peeled ? peeled : object) }' <<< "$refs")
+            if [ "$target" != "$revision" ]; then
+              echo "::error::Existing release tag v$VERSION identifies $target, expected $revision"
+              exit 1
+            fi
+          elif [ "$?" -ne 2 ]; then
+            exit 1
+          fi
+          REVISION="$revision" python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          version = os.environ["VERSION"]
+          revision = os.environ["REVISION"]
+          directory = Path("release-vsix")
+          targets = ("darwin-arm64", "linux-x64", "linux-arm64", "win32-x64")
+          files = {f"ferroui-designer-{version}-{target}.vsix": target for target in targets}
+          expected = {name + suffix for name in files for suffix in ("", ".sha256", ".json")}
+          if {file.name for file in directory.iterdir()} != expected:
+              raise SystemExit("Expected one package, checksum and source record for every VS Code release target")
+          for name, target in files.items():
+              with (directory / name).open("rb") as package:
+                  digest = hashlib.file_digest(package, "sha256").hexdigest()
+              provenance = json.loads((directory / f"{name}.json").read_text())
+              if provenance != {"revision": revision, "version": version, "target": target, "sha256": digest}:
+                  raise SystemExit(f"{name} does not match the tested release package and source revision")
+              if (directory / f"{name}.sha256").read_text() != f"{digest}  {name}\n":
+                  raise SystemExit(f"{name} has a different release checksum")
+          PY
       # In dependency order, a version that is on crates.io already skipped, so a run that stopped
       # is run again. Not built again here: `verify` built every crate from the same packages.
       - name: Publish
@@ -349,3 +407,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.verify.outputs.version }}
         run: gh release upload "v$VERSION" capi/* --repo "$GITHUB_REPOSITORY" --clobber
+      - name: The tested VS Code packages as files of the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: gh release upload "v$VERSION" release-vsix/*.vsix release-vsix/*.vsix.sha256 --repo "$GITHUB_REPOSITORY" --clobber
