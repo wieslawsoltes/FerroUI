@@ -18,7 +18,7 @@ pub(super) fn tools() -> [Value; 2] {
     [
         s::tool(
             FLOW_LAYOUT,
-            "Inspect Stack, Flex, or Wrap layout for an authored panel or its direct child, including applicable direction, spacing, alignment, and item properties.",
+            "Inspect Stack, Flex, Wrap, or Dock layout for an authored panel or its direct child, including applicable placement, spacing, and item properties.",
             s::object(json!({"node":s::id()}), &["node"]),
             false,
         ),
@@ -136,3 +136,7 @@ impl DesignerMcp {
 #[cfg(test)]
 #[path = "mcp_flow_layout_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "mcp_flow_layout_dock_tests.rs"]
+mod dock_tests;

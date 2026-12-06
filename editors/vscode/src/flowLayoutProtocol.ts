@@ -20,7 +20,7 @@ export interface FlowLayoutModel {
     type: string;
     name?: string;
     child?: number;
-    mainAxis: 'horizontal' | 'vertical';
+    mainAxis?: 'horizontal' | 'vertical';
     fields: FlowLayoutField[];
 }
 

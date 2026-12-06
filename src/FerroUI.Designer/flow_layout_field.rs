@@ -14,7 +14,7 @@ pub(super) mod options {
         };
     }
     choices!(ORIENTATION, "Horizontal" => "Horizontal", "Vertical" => "Vertical");
-    choices!(REVERSE, "False" => "Off", "True" => "On");
+    choices!(TOGGLE, "False" => "Off", "True" => "On");
     choices!(DIRECTION, "Row" => "Row", "RowReverse" => "Row reverse",
         "Column" => "Column", "ColumnReverse" => "Column reverse");
     choices!(WRAP, "NoWrap" => "No wrap", "Wrap" => "Wrap", "WrapReverse" => "Wrap reverse");
@@ -31,6 +31,7 @@ pub(super) mod options {
     choices!(WRAP_ALIGNMENT, "Start" => "Start", "Center" => "Center", "End" => "End",
         "Justify" => "Justify", "Stretch" => "Stretch", "StretchAll" => "Stretch all lines");
     choices!(WRAP_STRETCH, "None" => "None", "Last" => "Fill final item");
+    choices!(DOCK_EDGE, "Left" => "Left", "Top" => "Top", "Right" => "Right", "Bottom" => "Bottom");
 }
 
 pub(super) struct Field<'a, 'b> {

@@ -5,12 +5,13 @@ import { create, iconButton } from './dom';
 const directionIcons: Record<string, string> = {
     Horizontal: 'arrow-right', Vertical: 'arrow-down',
     Row: 'arrow-right', Column: 'arrow-down', RowReverse: 'arrow-left', ColumnReverse: 'arrow-up',
+    Left: 'arrow-left', Top: 'arrow-up', Right: 'arrow-right', Bottom: 'arrow-down',
 };
 type Apply = (edit: FlowLayoutEdit) => void;
 
 export function canvasFlowLayout(post: (message: FlowLayoutRequest) => void): CanvasPropertyEditor<FlowLayoutModel, FlowLayoutEdit> {
     return new CanvasPropertyEditor('canvas-flow-layout', {
-        empty: 'Select an authored StackPanel, WrapPanel, FlexPanel, or a direct child.',
+        empty: 'Select an authored StackPanel, WrapPanel, FlexPanel, DockPanel, or a direct child.',
         matches: (model, selected) => (model.child ?? model.panel) === selected,
         send: request => post({ type: 'flowLayout', ...request }),
         render: (model, selected, apply) => ({
@@ -22,11 +23,12 @@ export function canvasFlowLayout(post: (message: FlowLayoutRequest) => void): Ca
 }
 
 function flowGroups(model: FlowLayoutModel, node: number, apply: Apply): HTMLElement[] {
-    const horizontal = model.mainAxis === 'horizontal';
+    const main = model.mainAxis === 'horizontal' ? 'Horizontal' : 'Vertical';
+    const cross = model.mainAxis === 'horizontal' ? 'Vertical' : 'Horizontal';
     const groups = {
-        flow: 'Flow',
-        main: `Main axis · ${horizontal ? 'Horizontal' : 'Vertical'}`,
-        cross: `Cross axis · ${horizontal ? 'Vertical' : 'Horizontal'}`,
+        flow: model.mainAxis ? 'Flow' : 'Panel',
+        main: model.mainAxis ? `Main axis · ${main}` : 'Main axis',
+        cross: model.mainAxis ? `Cross axis · ${cross}` : 'Cross axis',
         child: 'Selected child',
     };
     return (Object.keys(groups) as (keyof typeof groups)[]).flatMap(group => {
@@ -44,7 +46,7 @@ function flowGroups(model: FlowLayoutModel, node: number, apply: Apply): HTMLEle
 function flowField(field: FlowLayoutField, apply: (value: string) => void): HTMLElement {
     const title = field.disabledReason ?? (field.authored === undefined ? 'Effective value' : `Authored: ${field.authored}`);
     const focus = `${field.group}-${field.key}`;
-    if (field.kind === 'choice' && ['Direction', 'Orientation'].includes(field.key)
+    if (field.kind === 'choice' && ['Direction', 'Orientation', 'DockPanel.Dock'].includes(field.key)
         && field.choices?.length && field.choices.every(choice => directionIcons[choice.value])) {
         return directionField(field, focus, title, apply);
     }
@@ -111,6 +113,11 @@ function directionField(field: FlowLayoutField, focus: string, title: string, ap
         directions.append(button);
     }
     row.append(create('span', field.label), directions);
+    if (field.key === 'DockPanel.Dock' && field.disabledReason) {
+        const note = create('small', field.disabledReason);
+        note.className = 'flow-layout-note';
+        row.append(note);
+    }
     return row;
 }
 

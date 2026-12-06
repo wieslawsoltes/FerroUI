@@ -22,11 +22,17 @@ pub(super) fn card(model: &FlowLayoutModel, writable: bool, submit: Submit) -> R
     let panel = StackPanel::new();
     panel.set_spacing(4.0);
     let (main, cross) = match model.main_axis {
-        FlowAxis::Horizontal => ("Main axis · Horizontal", "Cross axis · Vertical"),
-        FlowAxis::Vertical => ("Main axis · Vertical", "Cross axis · Horizontal"),
+        Some(FlowAxis::Horizontal) => ("Main axis · Horizontal", "Cross axis · Vertical"),
+        Some(FlowAxis::Vertical) => ("Main axis · Vertical", "Cross axis · Horizontal"),
+        None => ("Main axis", "Cross axis"),
+    };
+    let panel_title = if model.main_axis.is_some() {
+        "Flow"
+    } else {
+        "Panel"
     };
     for (group, title) in [
-        (FlowLayoutGroup::Flow, "Flow"),
+        (FlowLayoutGroup::Flow, panel_title),
         (FlowLayoutGroup::Main, main),
         (FlowLayoutGroup::Cross, cross),
         (FlowLayoutGroup::Child, "Selected child"),

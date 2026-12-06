@@ -4,17 +4,20 @@ use super::{Context, FlowAxis, FlowLayoutGroup as Group};
 use crate::layout_property::LayoutTarget;
 use ferroui_base::layout::Layoutable;
 use ferroui_controls::{
-    Flex, FlexDirection, FlexPanel, ReversibleStackPanel, StackPanel, WrapPanel,
+    DockPanel, Flex, FlexDirection, FlexPanel, ReversibleStackPanel, StackPanel, WrapPanel,
 };
 
 pub(super) struct Fields<'a, 'b> {
-    pub(super) axis: FlowAxis,
+    pub(super) axis: Option<FlowAxis>,
     pub(super) items: Vec<Field<'a, 'b>>,
 }
 
 impl<'a, 'b> Fields<'a, 'b> {
     pub(super) fn of(context: &'a Context<'b>) -> Self {
         let panel = &context.panel;
+        if let Some(dock) = panel.layout.downcast_ref::<DockPanel>() {
+            return super::dock::fields(panel, dock, context.child.as_ref());
+        }
         if let Some(wrap) = panel.layout.downcast_ref::<WrapPanel>() {
             return super::wrap::fields(panel, wrap);
         }
@@ -24,10 +27,10 @@ impl<'a, 'b> Fields<'a, 'b> {
                 FlexDirection::Column | FlexDirection::ColumnReverse => FlowAxis::Vertical,
             };
             let mut fields = Self {
-                axis,
+                axis: Some(axis),
                 items: Vec::new(),
             };
-            fields.flex(panel, flex, context.child.as_ref());
+            fields.flex(panel, flex, context.child.as_ref(), axis);
             return fields;
         }
         let stack = panel
@@ -36,10 +39,10 @@ impl<'a, 'b> Fields<'a, 'b> {
             .expect("flow context has a native Flow panel");
         let axis = FlowAxis::from(stack.orientation());
         let mut fields = Self {
-            axis,
+            axis: Some(axis),
             items: Vec::new(),
         };
-        fields.stack(panel, stack, context.child.as_ref());
+        fields.stack(panel, stack, context.child.as_ref(), axis);
         fields
     }
 
@@ -48,6 +51,7 @@ impl<'a, 'b> Fields<'a, 'b> {
         panel: &'a LayoutTarget<'b>,
         stack: &StackPanel,
         child: Option<&'a LayoutTarget<'b>>,
+        axis: FlowAxis,
     ) {
         use options::*;
         self.items.push(Field::choice(
@@ -67,7 +71,7 @@ impl<'a, 'b> Fields<'a, 'b> {
                     "Reverse order",
                     Group::Flow,
                     reversed,
-                    REVERSE,
+                    TOGGLE,
                 )
                 .as_toggle(reversed),
             );
@@ -83,7 +87,7 @@ impl<'a, 'b> Fields<'a, 'b> {
             .signed(),
         );
         if let Some(child) = child {
-            let mut alignment = match self.axis {
+            let mut alignment = match axis {
                 FlowAxis::Horizontal => Field::choice(
                     child,
                     Layoutable::vertical_alignment_property().as_property(),
@@ -118,6 +122,7 @@ impl<'a, 'b> Fields<'a, 'b> {
         panel: &'a LayoutTarget<'b>,
         flex: &FlexPanel,
         child: Option<&'a LayoutTarget<'b>>,
+        axis: FlowAxis,
     ) {
         use options::*;
         self.items.extend([
@@ -162,7 +167,7 @@ impl<'a, 'b> Fields<'a, 'b> {
                 ALIGN_CONTENT,
             ),
         ]);
-        let (row_group, column_group) = match self.axis {
+        let (row_group, column_group) = match axis {
             FlowAxis::Horizontal => (Group::Cross, Group::Main),
             FlowAxis::Vertical => (Group::Main, Group::Cross),
         };

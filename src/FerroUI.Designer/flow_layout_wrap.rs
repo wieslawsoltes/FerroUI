@@ -15,7 +15,7 @@ pub(super) fn fields<'a, 'b>(panel: &'a LayoutTarget<'b>, wrap: &WrapPanel) -> F
     let width = wrap.item_width();
     let height = wrap.item_height();
     Fields {
-        axis,
+        axis: Some(axis),
         items: vec![
             Field::choice(
                 panel,

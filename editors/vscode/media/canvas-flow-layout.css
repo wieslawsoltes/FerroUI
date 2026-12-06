@@ -18,3 +18,4 @@
 .flow-layout-field :is(select, input[type=number]) { inline-size: 100%; min-inline-size: 0; }
 .flow-layout-field input[type=checkbox] { justify-self: start; margin-inline-start: 0; }
 .flow-layout-directions { grid-column: span 2; justify-self: start; }
+.flow-layout-note { grid-column: 1 / -1; color: var(--muted); line-height: 1.3; }
