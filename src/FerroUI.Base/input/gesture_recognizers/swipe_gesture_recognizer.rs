@@ -6,7 +6,7 @@ use crate::input::{
 use crate::platform::IPlatformSettings;
 use crate::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, FerroLocator, FerroObjectImpl, FerroProperty,
-    LocatorExtensions, Point, Ref, StyledElementImpl, StyledProperty, Vector,
+    LocatorExtensions, Matrix, Point, Ref, StyledElementImpl, StyledProperty, Vector,
 };
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -20,6 +20,9 @@ pub struct SwipeGestureRecognizer {
     base: GestureRecognizer,
     swiping: Cell<bool>,
     tracked_root_point: Cell<Point>,
+    /// Freeze the gesture target's axes at press time. The target may move as
+    /// the swipe updates its content; that movement must not feed back into input.
+    root_to_target: Cell<Matrix>,
     tracking: RefCell<Option<Rc<dyn IPointer>>>,
     id: Cell<i32>,
     velocity: Cell<Vector>,
@@ -45,9 +48,14 @@ impl GestureRecognizerImpl for SwipeGestureRecognizer {
             && point.properties.is_left_button_pressed
         {
             this.end_gesture();
+            let root_to_target = this
+                .target()
+                .and_then(|target| target.get_visual_root().and_then(|root| root.transform_to_visual(&target)))
+                .unwrap_or(Matrix::IDENTITY);
+            this.root_to_target.set(root_to_target);
             drop(this.tracking.replace(Some(e.pointer().clone())));
             this.id.set(SwipeGestureEventArgs::get_next_free_id());
-            this.tracked_root_point.set(point.position);
+            this.tracked_root_point.set(point.position.transform(root_to_target));
             this.velocity.set(Vector::default());
             this.last_timestamp.set(0);
         }
@@ -58,7 +66,7 @@ impl GestureRecognizerImpl for SwipeGestureRecognizer {
             return;
         }
 
-        let root_point = e.get_position(None);
+        let root_point = e.get_position(None).transform(this.root_to_target.get());
         let threshold = this.get_effective_threshold();
         let tracked = this.tracked_root_point.get();
 
@@ -99,11 +107,14 @@ impl GestureRecognizerImpl for SwipeGestureRecognizer {
             }
             this.last_timestamp.set(now);
 
+            let id = this.id.get();
             if let Some(target) = this.target() {
-                target.raise_event(&SwipeGestureEventArgs::new(this.id.get(), delta, this.velocity.get()));
+                target.raise_event(&SwipeGestureEventArgs::new(id, delta, this.velocity.get()));
             }
-            this.tracked_root_point.set(root_point);
             e.set_handled(true);
+            if this.id.get() == id && this.swiping.get() && this.is_tracking(e.pointer()) {
+                this.tracked_root_point.set(root_point);
+            }
         }
     }
 
@@ -164,6 +175,7 @@ impl SwipeGestureRecognizer {
             base: GestureRecognizer::construct(),
             swiping: Cell::new(false),
             tracked_root_point: Cell::new(Point::default()),
+            root_to_target: Cell::new(Matrix::IDENTITY),
             tracking: RefCell::new(None),
             id: Cell::new(0),
             velocity: Cell::new(Vector::default()),
