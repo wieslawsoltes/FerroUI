@@ -60,7 +60,7 @@ impl dyn TextCollapsingProperties {
         }
 
         let (mut pre_split_runs, post_split_runs) =
-            TextFormatterImpl::split_text_runs(&text_runs, collapsed_length, object_pool).deconstruct();
+            TextFormatterImpl::split_line_text_runs(&text_runs, collapsed_length, object_pool).deconstruct();
 
         let mut collapsed_runs = Vec::with_capacity(pre_split_runs.as_ref().map_or(0, |runs| runs.len()) + 1);
 

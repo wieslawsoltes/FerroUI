@@ -131,7 +131,17 @@ impl TextFormatterImpl {
         length: i32,
         object_pool: &FormattingObjectPool,
     ) -> SplitResult<RentedList<Rc<dyn TextRun>>> {
-        Self::split_text_runs_with_length(text_runs, length, object_pool).0
+        Self::split_runs(text_runs, length, object_pool, true).0
+    }
+
+    /// Splits runs that a text line owns, for a collapser: the line keeps its reference to a run
+    /// that is split, as it still disposes it.
+    pub(crate) fn split_line_text_runs(
+        text_runs: &[Rc<dyn TextRun>],
+        length: i32,
+        object_pool: &FormattingObjectPool,
+    ) -> SplitResult<RentedList<Rc<dyn TextRun>>> {
+        Self::split_runs(text_runs, length, object_pool, false).0
     }
 
     /// Split a sequence of runs into two segments at specified length. The actual
@@ -144,6 +154,18 @@ impl TextFormatterImpl {
         text_runs: &[Rc<dyn TextRun>],
         length: i32,
         object_pool: &FormattingObjectPool,
+    ) -> (SplitResult<RentedList<Rc<dyn TextRun>>>, i32) {
+        Self::split_runs(text_runs, length, object_pool, true)
+    }
+
+    /// [`split_text_runs_with_length`](Self::split_text_runs_with_length); with
+    /// `release_split_run`, the reference of the caller to a run that is split in two is released.
+    #[inline(never)]
+    fn split_runs(
+        text_runs: &[Rc<dyn TextRun>],
+        length: i32,
+        object_pool: &FormattingObjectPool,
+        release_split_run: bool,
     ) -> (SplitResult<RentedList<Rc<dyn TextRun>>>, i32) {
         if length == 0 {
             let mut second = object_pool.text_run_lists.rent();
@@ -213,7 +235,9 @@ impl TextFormatterImpl {
 
                     // The split produced fresh ShapedTextRuns for each half, so the
                     // caller's reference to the original is no longer needed — release it.
-                    shaped_text_characters.dispose();
+                    if release_split_run {
+                        shaped_text_characters.dispose();
+                    }
 
                     // current_run is consumed by the split; the trailing loop adds the
                     // runs *after* it.
@@ -1185,6 +1209,7 @@ impl TextFormatterImpl {
 
     /// Whether the end of the run at `index` is a break opportunity: a shaped run with text
     /// follows it and the line break rules allow a break between the two.
+    #[inline(never)]
     fn is_break_after(text_runs: &[Rc<dyn TextRun>], index: usize) -> bool {
         text_runs.get(index + 1).is_some_and(|next| {
             next.is::<ShapedTextRun>()

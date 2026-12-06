@@ -1368,37 +1368,21 @@ impl TextLine for TextLineImpl {
             return self;
         };
 
-        // Both lines dispose their runs, and a collapser may split a run of this line, which
-        // releases one reference to it. So the collapsed line gets its own reference to each run
-        // it reuses, and a run that was split stays valid in this line. A collapser reads the runs
-        // of the line and does not replace them: `counts` holds the count of each run before it.
-        let counts: Vec<i32> = self
-            .text_runs
-            .borrow()
-            .iter()
-            .map(|run| match run.downcast_ref::<ShapedTextRun>() {
-                Some(shaped) => {
-                    shaped.add_reference();
-                    shaped.reference_count() - 1
-                }
-                None => 0,
-            })
-            .collect();
-
-        let collapsed_runs = collapsing_properties.collapse(&*self);
-
-        for (run, &count) in self.text_runs.borrow().iter().zip(&counts) {
-            let Some(shaped) = run.downcast_ref::<ShapedTextRun>() else { continue };
-            if shaped.reference_count() > count
-                && !collapsed_runs.as_ref().is_some_and(|runs| runs.iter().any(|other| same_run(other, run)))
-            {
-                shaped.dispose();
-            }
-        }
-
-        let Some(collapsed_runs) = collapsed_runs else {
+        let Some(collapsed_runs) = collapsing_properties.collapse(&*self) else {
             return self;
         };
+
+        // Both lines dispose their runs, so the collapsed line gets its own reference to each run
+        // of this line it reuses. A collapser splits runs of the line without releasing them.
+        let text_runs = self.text_runs.borrow();
+        for run in &collapsed_runs {
+            if let Some(shaped) = run.downcast_ref::<ShapedTextRun>() {
+                if text_runs.iter().any(|own| same_run(own, run)) {
+                    shaped.add_reference();
+                }
+            }
+        }
+        drop(text_runs);
 
         let has_runs = !collapsed_runs.is_empty();
 

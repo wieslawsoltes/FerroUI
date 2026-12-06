@@ -137,7 +137,7 @@ impl TextLeadingPrefixCharacterEllipsis {
 
         let effective_post_split_runs: Option<&[Rc<dyn TextRun>]> = if prefix_cutoff > 0 {
             let (pre_split_runs, post_split_runs) =
-                TextFormatterImpl::split_text_runs(logical_runs, prefix_cutoff, object_pool).deconstruct();
+                TextFormatterImpl::split_line_text_runs(logical_runs, prefix_cutoff, object_pool).deconstruct();
 
             *rented_pre_split_runs = pre_split_runs;
             *rented_post_split_runs = post_split_runs;
