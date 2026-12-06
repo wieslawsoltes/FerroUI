@@ -36,6 +36,7 @@ import { gridCellAction } from './studioGridCells';
 import { editFlowLayout, readFlowLayout } from './studioFlowLayout';
 import { editSizing, readSizing } from './studioSizing';
 import type { LayoutReviewPresentation } from './layoutReviewProtocol';
+import { isPanelConversionCandidate } from './panelConversionProtocol';
 import { designerHtml, webviewOptions } from './view';
 import type { EditResult, Inspection, InspectionTarget, PublishedAsset, PublishedAssetInput, Range, ResourceRow, RuntimeRow, RuntimeTreeMode } from './protocol';
 import type { CanvasAction, CanvasFocusOrder, CanvasInteraction, CanvasKeyboardRequest, CanvasNode, CanvasPresentation, DefinitionNavigation, DesignDataPresentation, DesignerViewState, ResizeGesture, RustTemplateNavigation, StudioPresentation } from './protocol';
@@ -389,6 +390,12 @@ export class DesignerPanel implements vscode.Disposable {
     get supportsTimelineRecording(): boolean { return Boolean(this.language === 'xaml' && this.frame?.timelineRecording); }
     get supportsSelectionWrapping(): boolean { return Boolean(this.frame?.canvas.wrapAvailable); }
     get supportsLayoutUnwrap(): boolean { return Boolean(this.frame?.canvas.unwrapAvailable); }
+    get supportsPanelConversion(): boolean { return Boolean(this.frame?.canvas.panelConversionAvailable); }
+    get panelConversionSelectionAvailable(): boolean {
+        return this.currentToken !== undefined && this.supportsPanelConversion && this.selectedIds.length === 1
+            && isPanelConversionCandidate(this.selectedNode);
+    }
+
     get unwrapSelectionAvailable(): boolean {
         return this.currentToken !== undefined && this.supportsLayoutUnwrap && !this.runtime
             && this.frame?.canvas.definitionScope === undefined && !this.frame?.canvas.rustTemplate
@@ -761,8 +768,12 @@ export class DesignerPanel implements vscode.Disposable {
     async studioTools() {
         const client = await this.getClient();
         const { tools, xamlEdits, rsxEdits, presentations } = await client.studioTools();
-        const filteredEdits = xamlEdits.filter(tool => (tool as { name: string }).name !== 'designer_unwrap_selection_edit'
-            || client.capabilities.layoutUnwrap);
+        const filteredEdits = xamlEdits.filter(tool => {
+            const { name } = tool as { name: string };
+            if (name === 'designer_unwrap_selection_edit') return Boolean(client.capabilities.layoutUnwrap);
+            if (name === 'designer_panel_conversion_edit') return Boolean(client.capabilities.panelConversion);
+            return true;
+        });
         const edits = this.language === 'xaml' ? filteredEdits : [
             ...filteredEdits.filter(tool => this.mappedStudioEdit((tool as { name: string }).name)),
             ...(rsxEdits ?? []).filter(tool => {
@@ -780,6 +791,7 @@ export class DesignerPanel implements vscode.Disposable {
         const queries = tools.filter(tool => {
             const { name } = tool as { name: string };
             if (name === 'designer_unwrap_selection') return Boolean(client.capabilities.layoutUnwrap);
+            if (name === 'designer_panel_conversion') return Boolean(client.capabilities.panelConversion);
             if (name === 'designer_flow_layout_review') return Boolean(client.capabilities.flowLayoutReview);
             if (name === 'designer_rsx_styles') return this.language === 'rust' && this.supportsRustStyles;
             if (name === 'designer_rsx_commands') return this.language === 'rust';
@@ -796,7 +808,8 @@ export class DesignerPanel implements vscode.Disposable {
             || name === 'designer_rsx_command_edit' || (name === 'designer_sizing_edit' && this.supportsResponsiveSizing)
             || (name === 'designer_flow_layout_edit' && this.supportsFlowLayout)
             || (name === 'designer_arrangement_edit' && this.supportsSmartArrangement)
-            || (name === 'designer_unwrap_selection_edit' && this.supportsLayoutUnwrap);
+            || (name === 'designer_unwrap_selection_edit' && this.supportsLayoutUnwrap)
+            || (name === 'designer_panel_conversion_edit' && this.supportsPanelConversion);
     }
 
     async studioQuery(name: string, args: object, selection: number[] | undefined, signal: AbortSignal): Promise<unknown> {
@@ -838,6 +851,7 @@ export class DesignerPanel implements vscode.Disposable {
             && (action === 'set' || action === 'set_batch' || action === 'reorder');
         const preservesFrame = gridSourcePlan || name === 'designer_grid_cell_edit' || name === 'designer_spacing_edit'
             || name === 'designer_wrap_selection_edit' || (name === 'designer_unwrap_selection_edit' && this.supportsLayoutUnwrap)
+            || (name === 'designer_panel_conversion_edit' && this.supportsPanelConversion)
             || (name === 'designer_sizing_edit' && this.supportsResponsiveSizing)
             || (name === 'designer_flow_layout_edit' && this.supportsFlowLayout)
             || (name === 'designer_arrangement_edit' && this.supportsSmartArrangement);
@@ -1434,7 +1448,8 @@ export class DesignerPanel implements vscode.Disposable {
                     spacingAvailable: Boolean(client.capabilities.spacingHelpers && snapshot.image),
                     gridCellsAvailable: Boolean(client.capabilities.gridCellAuthoring && snapshot.image),
                     wrapAvailable: Boolean(client.capabilities.selectionWrapping && snapshot.image),
-                    unwrapAvailable: Boolean(client.capabilities.layoutUnwrap && snapshot.image) } };
+                    unwrapAvailable: Boolean(client.capabilities.layoutUnwrap && snapshot.image),
+                    panelConversionAvailable: Boolean(client.capabilities.panelConversion && snapshot.image) } };
             this.runtime = undefined;
             const retained = this.retainedSelection?.version === version && snapshot.image
                 ? ('ranges' in this.retainedSelection
@@ -1646,6 +1661,8 @@ export class DesignerPanel implements vscode.Disposable {
                 await vscode.commands.executeCommand('ferroui.studio.wrapSelection', this.session, frame.token);
             } else if (message.type === 'unwrapSelection') {
                 await vscode.commands.executeCommand('ferroui.studio.unwrapSelection', this.session, frame.token);
+            } else if (message.type === 'convertPanel') {
+                await vscode.commands.executeCommand('ferroui.studio.convertPanel', this.session, frame.token);
             } else if (message.type === 'focusOrder') {
                 if (!frame.canvas.focusOrderAvailable) return;
                 const client = await this.getClient();

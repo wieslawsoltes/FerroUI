@@ -36,6 +36,7 @@ import type { StateTransitionControl } from './stateTransitionProtocol';
 import { chooseLayout } from './studioLayout';
 import { chooseWrapper } from './studioWrap';
 import { reviewUnwrap } from './studioUnwrap';
+import { reviewPanelConversion } from './studioPanelConversion';
 import { promoteResource } from './studioResourcePromotion';
 import { editBrush } from './studioBrush';
 import { editItemTemplates } from './studioItemTemplates';
@@ -269,6 +270,13 @@ export class DesignerWorkbench implements vscode.Disposable {
                     const panel = session !== undefined && token !== undefined ? this.panelFor({ session, token }) : this.active;
                     if (!panel) throw new Error('Open a FerroUI designer to unwrap a container.');
                     await reviewUnwrap(panel, () => this.active === panel);
+                } catch (error) { void vscode.window.showErrorMessage(errorMessage(error)); }
+            }),
+            vscode.commands.registerCommand('ferroui.studio.convertPanel', async (session?: number, token?: number) => {
+                try {
+                    const panel = session !== undefined && token !== undefined ? this.panelFor({ session, token }) : this.active;
+                    if (!panel) throw new Error('Open a FerroUI designer to convert a panel.');
+                    await reviewPanelConversion(panel, () => this.active === panel);
                 } catch (error) { void vscode.window.showErrorMessage(errorMessage(error)); }
             }),
             vscode.commands.registerCommand('ferroui.revealDesignerSource', () => {

@@ -187,6 +187,7 @@ fn model_report(session: &DesignerSession, operation: &str, mut report: Value, t
     operation.hash(&mut hash);
     session.instance_id.hash(&mut hash);
     session.document_uri().hash(&mut hash);
+    session.preview_host_options_epoch().hash(&mut hash);
     if track_selection {
         session.generation().hash(&mut hash);
         report["selection"] = json!(session.selection());

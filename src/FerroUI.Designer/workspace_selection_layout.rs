@@ -72,6 +72,7 @@ impl DesignerWorkspace {
                 }
             }, DispatcherPriority::NORMAL);
         });
+        self.connect_panel_conversion();
     }
 
     pub(super) fn refresh_selection_layout(&self) {
@@ -118,6 +119,7 @@ impl DesignerWorkspace {
                     && ferroui_designer_tools::supports_layout_unwrap_wrapper(node.local_name())
             });
         self.root.get_control::<MenuItem>("UnwrapContainer").set_is_enabled(can_unwrap);
+        self.refresh_panel_conversion(&session, enabled);
     }
 }
 

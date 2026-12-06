@@ -983,6 +983,8 @@ mod selection_tools;
 mod selection_layout;
 #[path = "workspace_unwrap.rs"]
 mod unwrap;
+#[path = "workspace_panel_conversion.rs"]
+mod panel_conversion;
 #[path = "workspace_layout_review.rs"]
 mod layout_review;
 #[path = "workspace_property_transfer.rs"]

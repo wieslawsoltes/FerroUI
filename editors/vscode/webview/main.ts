@@ -1,5 +1,6 @@
 import type { CanvasAction, CanvasSnapshot, DesignerViewState, FrameTarget, FromDesigner, RuntimeRow, ToDesigner } from '../src/protocol';
 import { arrangementTarget } from '../src/arrangementProtocol';
+import { isPanelConversionCandidate } from '../src/panelConversionProtocol';
 import type { PreviewKeyboardResult } from '../src/previewKeyboardProtocol';
 import { templateLabels } from '../src/itemTemplateLabels';
 import { Artboard } from './artboard';
@@ -45,6 +46,7 @@ const selectionActions = element('selection-actions');
 const actionsMenu = element('actions-menu');
 const wrapSelection = element<HTMLButtonElement>('menu-wrap-selection');
 const unwrapSelection = element<HTMLButtonElement>('menu-unwrap-selection');
+const convertPanel = element<HTMLButtonElement>('menu-convert-panel');
 const returnDocument = element<HTMLButtonElement>('return-document');
 const selectedControl = element('selected-control');
 const recording = element('canvas-recording');
@@ -145,6 +147,10 @@ wrapSelection.addEventListener('click', () => {
 unwrapSelection.addEventListener('click', () => {
     actionsMenu.hidePopover();
     vscode.postMessage({ type: 'unwrapSelection', token });
+});
+convertPanel.addEventListener('click', () => {
+    actionsMenu.hidePopover();
+    vscode.postMessage({ type: 'convertPanel', token });
 });
 returnDocument.addEventListener('click', () => {
     if (current && (snapshot?.definitionScope !== undefined || snapshot?.rustTemplate)) vscode.postMessage({ type: 'leaveDefinition', token });
@@ -279,6 +285,8 @@ function updateSelection(): void {
     unwrapSelection.hidden = !snapshot?.unwrapAvailable || !node?.unwrapCandidate || selection.length !== 1
         || snapshot.definitionScope !== undefined || Boolean(snapshot.rustTemplate);
     unwrapSelection.disabled = !enabled || !image || !selecting || Boolean(runtime);
+    convertPanel.hidden = !snapshot?.panelConversionAvailable || selection.length !== 1 || !isPanelConversionCandidate(node);
+    convertPanel.disabled = !enabled || !image || !selecting || Boolean(runtime);
     layoutReview.update(enabled && image && !runtime && selecting && tab === 'preview' ? token : undefined, selection);
     returnDocument.hidden = snapshot?.definitionScope === undefined && !snapshot?.rustTemplate;
     returnDocument.disabled = !enabled;

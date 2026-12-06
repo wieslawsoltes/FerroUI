@@ -256,6 +256,12 @@
                     <MenuItem Name="WrapBorder" Header="Border" />
                   </MenuItem>
                   <MenuItem Name="UnwrapContainer" Header="Unwrap container…" />
+                  <MenuItem Name="ConvertPanelType" Header="Convert panel type">
+                    <MenuItem Name="ConvertToStackPanel" Header="StackPanel" />
+                    <MenuItem Name="ConvertToReversibleStackPanel" Header="ReversibleStackPanel" />
+                    <MenuItem Name="ConvertToWrapPanel" Header="WrapPanel" />
+                    <MenuItem Name="ConvertToFlexPanel" Header="FlexPanel" />
+                  </MenuItem>
                   <MenuItem Name="LayoutResetMenu" Header="Reset size and alignment">
                     <MenuItem Name="LayoutResetMargin" Header="Margin" />
                     <MenuItem Name="LayoutResetAlignment" Header="Alignment" />

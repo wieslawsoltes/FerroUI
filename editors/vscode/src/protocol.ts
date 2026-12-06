@@ -361,7 +361,8 @@ export type DefinitionNavigation = NonNullable<CanvasPresentation['openDefinitio
 export type StudioPresentation = Omit<CanvasPresentation, 'image' | 'nodes' | 'notices' | 'selection' | 'layerView'>;
 export type CanvasSnapshot = Omit<Snapshot, 'nodes'> & { nodes: CanvasNode[]; interactive?: boolean;
     keyboardScope?: number; focusOrderAvailable?: boolean; spacingAvailable?: boolean; gridCellsAvailable?: boolean;
-    wrapAvailable?: boolean; unwrapAvailable?: boolean; highContrastTheme?: boolean; layerNavigationAvailable?: boolean; sizingAvailable?: boolean;
+    wrapAvailable?: boolean; unwrapAvailable?: boolean; panelConversionAvailable?: boolean;
+    highContrastTheme?: boolean; layerNavigationAvailable?: boolean; sizingAvailable?: boolean;
     flowLayoutAvailable?: boolean; flowLayoutReviewAvailable?: boolean; scrollLayoutAvailable?: boolean; arrangementAvailable?: boolean;
     arrangementOperationsAvailable?: boolean; arrangementStackAvailable?: boolean };
 export interface CanvasFocusOrder {
@@ -414,6 +415,7 @@ export type FromDesigner = DragMessage | SpacingRequest | GridTracksRequest | Gr
     | { type: 'focusOrder'; token: number }
     | { type: 'wrapSelection'; token: number }
     | { type: 'unwrapSelection'; token: number }
+    | { type: 'convertPanel'; token: number }
     | { type: 'leaveDefinition'; token: number }
     | { type: 'guideEdit'; frame: FrameTarget; epoch: number; edit: GuideEdit; request: number }
     | { type: 'block'; token: number; index: number }

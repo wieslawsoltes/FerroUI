@@ -45,6 +45,9 @@ mod flow_layout;
 pub use flow_layout::{FLOW_LAYOUT, FLOW_LAYOUT_EDIT, FLOW_LAYOUT_REVIEW};
 #[path = "mcp_layout_comparison.rs"]
 mod layout_comparison;
+#[path = "mcp_panel_conversion.rs"]
+mod panel_conversion;
+pub use panel_conversion::{PANEL_CONVERSION, PANEL_CONVERSION_EDIT};
 #[path = "mcp_scroll_layout.rs"]
 mod scroll_layout;
 pub use scroll_layout::SCROLL_LAYOUT;
@@ -364,6 +367,7 @@ impl UiToolProvider for DesignerMcp {
         tools.extend(grid_cell::tools());
         tools.extend(sizing::tools());
         tools.extend(flow_layout::tools());
+        tools.extend(panel_conversion::tools());
         tools.push(scroll_layout::tool());
         tools.extend(arrangement::tools());
         tools.push(marquee::tool());
@@ -410,6 +414,7 @@ impl UiToolProvider for DesignerMcp {
             || grid_cell::handles(name)
             || sizing::handles(name)
             || flow_layout::handles(name)
+            || panel_conversion::handles(name)
             || name == SCROLL_LAYOUT
             || matches!(name, ARRANGEMENT | ARRANGEMENT_EDIT)
             || name == marquee::NAME
@@ -646,6 +651,7 @@ impl UiToolProvider for DesignerMcp {
             || spacing::handles(name)
             || wrap::handles(name)
             || unwrap::handles(name)
+            || panel_conversion::handles(name)
             || (name == "designer_layer" && args["action"] == "select_matching_type")
         {
             if let Some(workspace) = &self.workspace {
@@ -751,6 +757,9 @@ impl UiToolProvider for DesignerMcp {
         }
         if flow_layout::handles(name) {
             return flow_layout::call(&mut session, name, args);
+        }
+        if panel_conversion::handles(name) {
+            return panel_conversion::call(&mut session, name, args);
         }
         if name == ARRANGEMENT_EDIT {
             return arrangement::apply(&mut session, args);

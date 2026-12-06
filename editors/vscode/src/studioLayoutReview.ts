@@ -12,10 +12,14 @@ export async function confirmLayoutReview(context: StudioContext, presentation: 
         if (accepted !== undefined) return accepted;
     }
     context.ensure();
+    const details = presentation.details?.items ?? [];
+    const propertyChanges = details.slice(0, 3);
+    if (details.length > propertyChanges.length) propertyChanges.push(`${details.length - propertyChanges.length} more changes`);
+    const fallback = [...propertyChanges, boundsSummary(presentation.items)].filter(Boolean).join(' · ');
     return Boolean(await choose(presentation.title, [{
         label: presentation.applyLabel,
         description: presentation.summary,
-        detail: textDetails ?? boundsSummary(presentation.items),
+        detail: textDetails ?? fallback,
     }]));
 }
 

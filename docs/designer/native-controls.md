@@ -365,6 +365,12 @@ On the document artboard, switch to **Select**, show all layers, and exit isolat
 
 Expand **Child positions and sizes** for measured changes. Choose **Apply unwrap** to lift the children into the wrapper’s place and select them. They keep their source order and adopt the parent’s layout. One Undo restores the wrapper. The planner checks the parent’s child capacity, wrapper declarations, and child bindings that look up an ancestor. [VS Code workflow](vscode/authoring.md#unwrap-a-container) · [MCP workflow](vscode/reference.md#unwrap-a-container-with-mcp)
 
+### Convert a panel type
+
+Select one authored StackPanel, ReversibleStackPanel, WrapPanel, or FlexPanel. Open **Arrange → Convert panel type** and choose a compatible target. Compare Before and After in **Review panel conversion** and review the property changes and measured positions at the current viewport.
+
+Choose **Apply panel conversion** for one Undo step. The new panel keeps the authored child order and uses its own layout rules. The planner translates supported direction, gap, and line settings and protects bindings, computed layout values, and incompatible Flex item or reverse-flow settings. [VS Code workflow](vscode/authoring.md#convert-a-panel-type) · [MCP workflow](vscode/reference.md#convert-a-panel-type-with-mcp)
+
 ## Hierarchy and artboard
 
 Layer rows use a single virtualized template column with semantic icons and name/key/type

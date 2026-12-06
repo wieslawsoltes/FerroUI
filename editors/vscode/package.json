@@ -828,6 +828,12 @@
         "icon": "$(ungroup-by-ref-type)"
       },
       {
+        "command": "ferroui.studio.convertPanel",
+        "title": "Convert Panel Type",
+        "category": "FerroUI",
+        "icon": "$(replace)"
+      },
+      {
         "command": "ferroui.studio.gridTracks",
         "title": "Edit Grid Tracks",
         "category": "FerroUI"

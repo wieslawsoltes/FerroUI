@@ -1,17 +1,17 @@
 //! Reviewed orientation and direction edits against the accepted native artboard.
 
 use crate::layout_property::RustSource;
+use crate::layout_review_origin::AcceptedLayout;
 use crate::{
-    layout_candidate, DesignerSession, PreviewStageImage, PreviewStatus, WrapSourceChange,
+    layout_candidate, DesignerSession, PreviewStageImage, WrapSourceChange,
 };
 use ferroui_base::Size;
-use ferroui_designer_core::{Ast, Document, Edit, NodeId, TextPatch};
+use ferroui_designer_core::{Document, Edit, NodeId, TextPatch};
 use ferroui_designer_tools::Rect;
 use serde::Serialize;
-use std::sync::Arc;
 
 #[path = "flow_layout_review_geometry.rs"]
-mod geometry;
+pub(crate) mod geometry;
 use geometry::{label, native_layout};
 
 const LABEL: &str = "Change panel direction";
@@ -235,67 +235,4 @@ fn plan_source(
         .map_err(|error| error.to_string())?;
     let source = (!change.is_empty()).then_some(WrapSourceChange::Xaml(change.patches));
     Ok((draft, source))
-}
-
-#[derive(PartialEq)]
-struct AcceptedLayout {
-    instance: u64,
-    revision: u64,
-    generation: u64,
-    scope_epoch: u64,
-    layer_epoch: u64,
-    host_epoch: u64,
-    viewport: Size,
-    scale: f64,
-    // Keep the accepted snapshot alive so its address remains an unambiguous identity.
-    syntax: SnapshotIdentity,
-}
-
-struct SnapshotIdentity(Arc<Ast>);
-
-impl PartialEq for SnapshotIdentity {
-    fn eq(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.0, &other.0)
-    }
-}
-
-impl AcceptedLayout {
-    fn capture(session: &DesignerSession) -> Result<Self, String> {
-        if !session.authored_is_valid()
-            || !matches!(session.preview_status(), PreviewStatus::Ready { revision } if *revision == session.document().revision())
-        {
-            return Err("Open the current design artboard before reviewing direction".into());
-        }
-        if !session.layer_isolation().is_empty()
-            || session
-                .document()
-                .ast()
-                .elements()
-                .any(|node| session.layer_state(node.id).hidden)
-        {
-            return Err("Show all layers and exit isolation before reviewing direction".into());
-        }
-        if session.is_playing()
-            || session.time() != 0.0
-            || session.recording()
-            || !session.animation.target_elapsed.is_empty()
-            || session.has_interaction_preview()
-        {
-            return Err(
-                "Stop the timeline and clear interaction previews before reviewing direction"
-                    .into(),
-            );
-        }
-        Ok(Self {
-            instance: session.instance_id,
-            revision: session.document().revision(),
-            generation: session.generation(),
-            scope_epoch: session.definition_scope_epoch(),
-            layer_epoch: session.layer_view_epoch(),
-            host_epoch: session.preview_host_options_epoch(),
-            viewport: layout_candidate::accepted_size(session)?,
-            scale: ferroui_base::layout::LayoutHelper::get_layout_scale(&session.preview.host),
-            syntax: SnapshotIdentity(session.document().ast_snapshot()),
-        })
-    }
 }

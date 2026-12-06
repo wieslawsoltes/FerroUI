@@ -297,6 +297,14 @@ Wrap Selection is one source edit. Undo restores the original layout and source 
 
 The children keep their source order and adopt the parent’s layout. Children lifted from a horizontal stack into a vertical stack follow the parent’s vertical layout. The designer checks the parent’s child capacity, wrapper declarations, and child bindings that look up an ancestor. If the review reports a protected value or unsupported layout, edit the affected declarations in source and check the refreshed preview. [Studio workflow](../native-controls.md#unwrap-a-container) · [MCP workflow](reference.md#unwrap-a-container-with-mcp)
 
+### Convert a panel type
+
+1. In **Select** mode, select one authored StackPanel, ReversibleStackPanel, WrapPanel, or FlexPanel. Open **More designer actions → Convert Panel Type…**. You can also run **FerroUI: Convert Panel Type** or choose it from **FerroUI: Arrange Selection**.
+2. Choose a compatible target. In **Review Panel Conversion**, compare the native Before and After images. Expand **Property changes** to see how values such as orientation, gaps, or wrapping carry over. Expand **Positions and sizes** for the measured layout. VS Code can show a text review when the Design tab is hidden.
+3. Choose **Apply Conversion** for one undoable source edit, or press Escape to cancel. The selected panel keeps its authored children in source order, and the new type controls their layout. Open a fresh review after a change to the frame or selection.
+
+The review uses the current viewport and the complete authored child list, including in an open definition preview or an empty panel. A target can be unavailable when conversion would change a typed ancestor binding, discard a bound or computed layout value, change Flex item settings from source or styles, or lose reverse flow. Try selecting **StackLayout** and choosing a compatible target. [Layout sample](../samples/LayoutHelpers.xaml) · [Studio workflow](../native-controls.md#convert-a-panel-type) · [MCP workflow](reference.md#convert-a-panel-type-with-mcp)
+
 ## Measure and mark the canvas
 
 In the **Design** tab, open the ruler icon for **Canvas Guides**, enable **Rulers**, and choose **Apply**. You can also focus the preview canvas in **Select** mode and press Shift+R. The ruler reads logical pixels from the top-left of the rendered view as you zoom or pan.

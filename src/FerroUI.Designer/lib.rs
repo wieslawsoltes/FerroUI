@@ -42,6 +42,9 @@ mod focus_order;
 mod focus_order_editor;
 mod flow_layout;
 mod flow_layout_review;
+mod layout_review_origin;
+mod panel_conversion;
+mod panel_conversion_recipe;
 mod grid_cell;
 mod grid_track_editor;
 mod grid_tracks;
@@ -175,6 +178,7 @@ pub use focus_order::{
 };
 pub use focus_order_editor::FocusOrderEditor;
 pub use flow_layout_review::{FlowLayoutReviewItem, PreparedFlowLayoutReview};
+pub use panel_conversion::PreparedPanelConversion;
 pub use grid_track_editor::GridTrackEditor;
 pub use layer_state::{LayerCommand, LayerEditSnapshot, LayerState, LayerViewSnapshot, LayerViewState};
 pub use selection_wrap::{PreparedWrap, WrapSourceChange};
