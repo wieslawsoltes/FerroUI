@@ -706,16 +706,9 @@ impl Window {
             }
         }).detach();
 
-        self.bind_impl(Self::title_property(), |_, platform_impl, title| match title.as_deref() {
-            // A native title ends at an embedded NUL.
-            Some(title) if title.contains('\0') => {
-                let mut text = String::with_capacity(title.len());
-                for part in title.split('\0') {
-                    text.push_str(part);
-                }
-                platform_impl.set_title(Some(&text))
-            }
-            title => platform_impl.set_title(title),
+        // A native title ends at an embedded NUL: the NULs are removed.
+        self.bind_impl(Self::title_property(), |_, platform_impl, title| {
+            platform_impl.set_title(title.as_deref().map(|title| title.replace('\0', "")).as_deref())
         });
         self.bind_impl(Self::icon_property(), |this, _, icon| this.set_effective_icon(icon));
         self.bind_impl(Self::can_resize_property(), |_, platform_impl, can_resize| platform_impl.can_resize(can_resize));
