@@ -368,6 +368,72 @@ mod automation_id_notifications {
     }
 }
 
+mod enabled_notifications {
+    use super::*;
+
+    fn bool_value(value: Option<&BoxedValue>) -> Option<bool> {
+        let value: &dyn AnyValue = &**value?;
+        value.downcast_ref::<bool>().copied()
+    }
+
+    fn enabled_changes(raised: &[AutomationPropertyChangedEventArgs]) -> Vec<(Option<bool>, Option<bool>)> {
+        raised
+            .iter()
+            .filter(|e| std::ptr::eq(AutomationElementIdentifiers::is_enabled_property(), e.property()))
+            .map(|e| (bool_value(e.old_value()), bool_value(e.new_value())))
+            .collect()
+    }
+
+    #[test]
+    fn an_existing_peer_reports_its_control_being_disabled_and_enabled() {
+        let _scope = test_scope();
+        let button = Button::new();
+        let peer = create_peer(&button);
+        let raised = record(&peer);
+
+        button.set_is_enabled(false);
+        assert!(!peer.is_enabled());
+        button.set_is_enabled(true);
+        assert!(peer.is_enabled());
+
+        assert_eq!(vec![(None, Some(false)), (None, Some(true))], enabled_changes(&raised.borrow()));
+    }
+
+    #[test]
+    fn a_disabled_ancestor_is_reported_by_the_peers_below_it() {
+        let _scope = test_scope();
+        let decorator = Decorator::new();
+        let button = Button::new();
+        decorator.set_child(button.clone());
+        let peer = create_peer(&button);
+        let raised = record(&peer);
+
+        decorator.set_is_enabled(false);
+        assert!(!peer.is_enabled());
+        decorator.set_is_enabled(true);
+        assert!(peer.is_enabled());
+
+        assert_eq!(vec![(None, Some(false)), (None, Some(true))], enabled_changes(&raised.borrow()));
+    }
+
+    #[test]
+    fn an_unchanged_effective_state_raises_nothing() {
+        let _scope = test_scope();
+        let decorator = Decorator::new();
+        let button = Button::new();
+        decorator.set_child(button.clone());
+        button.set_is_enabled(false);
+        let peer = create_peer(&button);
+        let raised = record(&peer);
+
+        // The button stays disabled by its own IsEnabled.
+        decorator.set_is_enabled(false);
+        decorator.set_is_enabled(true);
+
+        assert!(enabled_changes(&raised.borrow()).is_empty());
+    }
+}
+
 mod to_screen {
     use super::*;
 
