@@ -7,6 +7,8 @@ mod edits;
 pub use edits::ControlTemplatePart;
 #[path = "item_template_copy.rs"]
 mod included_copy;
+#[path = "item_template_extract.rs"]
+mod extraction;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ItemTemplateMember {
