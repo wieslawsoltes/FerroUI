@@ -76,7 +76,7 @@ ferroui-linuxframebuffer = { workspace = true }
 # Native startup/animation measurements; no instrumentation in default builds.
 animation-probe = []
 startup-probe-allocations = ["animation-probe"]
-default = ["skia"]
+default = ["progpu"]
 # With the 3D scenes of the pages of the section "3D" (`media3d`: the CPU reference of the scene
 # drawn as an image until the GPU executors of the Skia backend, docs/porting/media3d.md).
 skia = ["dep:ferroui-desktop", "ferroui-desktop/skia", "ferroui-headless-vnc/harfbuzz", "dep:ferroui-skia", "ferroui-skia/media3d"]

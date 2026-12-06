@@ -236,6 +236,17 @@ impl Carousel {
         self.is_swiping.get()
     }
 
+    /// Cancels a held swipe or its pending completion without changing the
+    /// selected page, input settings, page transition or their bindings.
+    pub fn cancel_swipe(&self) -> bool {
+        let active = self.is_swiping();
+        if let Some(panel) = self.carousel_panel() {
+            panel.refresh_gesture_recognizer();
+            self.sync_scroll_offset();
+        }
+        active
+    }
+
     pub(crate) fn set_is_swiping(&self, value: bool) {
         self.set_and_raise_cell(Self::is_swiping_property(), &self.is_swiping, value);
     }
