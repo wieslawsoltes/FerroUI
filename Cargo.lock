@@ -2050,6 +2050,8 @@ dependencies = [
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
  "ferroui-mcp",
+ "ferroui-motion",
+ "ferroui-motion-editor",
  "ferroui-themes-winui",
  "ferroui-treedatagrid-core",
  "ferroui-vello",
@@ -3030,6 +3032,28 @@ name = "ferroui-microcom"
 version = "0.7.0-preview.1"
 dependencies = [
  "uuid",
+]
+
+[[package]]
+name = "ferroui-motion"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "ferroui-motion-editor"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-harfbuzz",
+ "ferroui-motion",
+ "ferroui-themes-winui",
+ "ferroui-vello",
+ "png",
 ]
 
 [[package]]

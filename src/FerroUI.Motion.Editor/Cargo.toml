@@ -1,0 +1,32 @@
+[package]
+name = "ferroui-motion-editor"
+description = "Reusable native FerroUI visual motion editor with timeline, curve/spring/stagger/random/scroll editors and transform gizmo"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme = "README.md"
+keywords.workspace = true
+categories.workspace = true
+
+[features]
+default = []
+render-smoke = ["dep:ferroui-vello", "dep:ferroui-harfbuzz", "dep:ferroui-themes-winui", "dep:png"]
+
+[dependencies]
+ferroui-base = { workspace = true, features = ["full-themes"] }
+ferroui-controls.workspace = true
+ferroui-motion.workspace = true
+ferroui-vello = { workspace = true, optional = true }
+ferroui-harfbuzz = { workspace = true, optional = true }
+ferroui-themes-winui = { workspace = true, optional = true }
+png = { version = "0.18", optional = true }
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["testing"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+
+[package.metadata.release]
+group = "tools"
