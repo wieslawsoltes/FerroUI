@@ -14,19 +14,19 @@ import ferroui::*
 
 // stackPanel(attrs: List<Attr<M>>, children: List<Element<M>>) -> Element<M>: an element of
 // the class StackPanel. A panel which lays out its children horizontally or vertically.
-fn stackPanel(attrs, children) = Element { elementType: 406, elementAttrs: attrs, elementChildren: children }
+fn stackPanel(attrs, children) = Element { elementType: 405, elementAttrs: attrs, elementChildren: children }
 // textBlock(attrs: List<Attr<M>>) -> Element<M>: an element of the class TextBlock. A control
 // that displays a block of text.
-fn textBlock(attrs) = Element { elementType: 456, elementAttrs: attrs, elementChildren: [] }
+fn textBlock(attrs) = Element { elementType: 454, elementAttrs: attrs, elementChildren: [] }
 // textBox(attrs: List<Attr<M>>) -> Element<M>: an element of the class TextBox. Represents a
 // control that can be used to display or edit unformatted text. Template parts:
 // `PART_TextPresenter` (a [`TextPresenter`], required) and `PART_ScrollViewer` (a
 // [`ScrollViewer`]). Pseudo-classes: `:empty`, `:touch-mode`. Every text position
 // (`CaretIndex`, `SelectionStart`, `SelectionEnd`, `MaxLength`) is a UTF-16 code unit index.
-fn textBox(attrs) = Element { elementType: 458, elementAttrs: attrs, elementChildren: [] }
+fn textBox(attrs) = Element { elementType: 456, elementAttrs: attrs, elementChildren: [] }
 // window(attrs: List<Attr<M>>, children: List<Element<M>>) -> Element<M>: an element of the
 // class Window. A top-level window.
-fn window(attrs, children) = Element { elementType: 524, elementAttrs: attrs, elementChildren: children }
+fn window(attrs, children) = Element { elementType: 522, elementAttrs: attrs, elementChildren: children }
 
 // ---- attributes of properties ----------------------------------------------------------------
 
@@ -36,29 +36,29 @@ fn acceptsReturn(value) = AttrBool { attrBoolProperty: 2, attrBoolValue: value }
 fn acceptsTab(value) = AttrBool { attrBoolProperty: 3, attrBoolValue: value }
 // actualThemeVariant(value: string) -> Attr<M>: sets ActualThemeVariant (Application,
 // StyledElement).
-fn actualThemeVariant(value) = AttrText { attrTextProperty: 10, attrTextValue: value }
+fn actualThemeVariant(value) = AttrText { attrTextProperty: 9, attrTextValue: value }
 // allowFocusOnInteraction(value: bool) -> Attr<M>: sets AllowFocusOnInteraction
 // (InputElement).
-fn allowFocusOnInteraction(value) = AttrBool { attrBoolProperty: 24, attrBoolValue: value }
+fn allowFocusOnInteraction(value) = AttrBool { attrBoolProperty: 23, attrBoolValue: value }
 // areHorizontalSnapPointsRegular(value: bool) -> Attr<M>: sets AreHorizontalSnapPointsRegular
 // (StackPanel, VirtualizingStackPanel).
-fn areHorizontalSnapPointsRegular(value) = AttrBool { attrBoolProperty: 34, attrBoolValue: value }
+fn areHorizontalSnapPointsRegular(value) = AttrBool { attrBoolProperty: 33, attrBoolValue: value }
 // areVerticalSnapPointsRegular(value: bool) -> Attr<M>: sets AreVerticalSnapPointsRegular
 // (StackPanel, VirtualizingStackPanel).
-fn areVerticalSnapPointsRegular(value) = AttrBool { attrBoolProperty: 36, attrBoolValue: value }
+fn areVerticalSnapPointsRegular(value) = AttrBool { attrBoolProperty: 35, attrBoolValue: value }
 // background(value: string) -> Attr<M>: sets Background (Border, ContentPresenter, Panel,
 // RichTextBlock, ScrollPresenter, SwipeItem, TemplatedControl, TextBlock, TextElement,
 // TextHighlighter, TextPresenter).
-fn background(value) = AttrText { attrTextProperty: 69, attrTextValue: value }
+fn background(value) = AttrText { attrTextProperty: 68, attrTextValue: value }
 // backgroundSizing(value: BackgroundSizing) -> Attr<M>: sets BackgroundSizing (Border,
 // ContentPresenter, TemplatedControl).
-fn backgroundSizing(value) = AttrText { attrTextProperty: 70, attrTextValue: backgroundSizingName(value: value) }
+fn backgroundSizing(value) = AttrText { attrTextProperty: 69, attrTextValue: backgroundSizingName(value: value) }
 // borderBrush(value: string) -> Attr<M>: sets BorderBrush (Border, ContentPresenter,
 // TemplatedControl).
-fn borderBrush(value) = AttrText { attrTextProperty: 86, attrTextValue: value }
+fn borderBrush(value) = AttrText { attrTextProperty: 85, attrTextValue: value }
 // borderThickness(value: string) -> Attr<M>: sets BorderThickness (Border, ContentPresenter,
 // TemplatedControl).
-fn borderThickness(value) = AttrText { attrTextProperty: 87, attrTextValue: value }
+fn borderThickness(value) = AttrText { attrTextProperty: 86, attrTextValue: value }
 // canCopy(value: bool) -> Attr<M>: sets CanCopy (RichEditBox, SelectableTextBlock, TextBox).
 fn canCopy(value) = AttrBool { attrBoolProperty: 102, attrBoolValue: value }
 // canMaximize(value: bool) -> Attr<M>: sets CanMaximize (Window).
@@ -148,43 +148,43 @@ fn innerLeftContent(value) = AttrText { attrTextProperty: 399, attrTextValue: va
 fn innerRightContent(value) = AttrText { attrTextProperty: 400, attrTextValue: value }
 // isActive(value: bool) -> Attr<M>: sets IsActive (ProgressRing, StateTrigger, WindowBase).
 fn isActive(value) = AttrBool { attrBoolProperty: 406, attrBoolValue: value }
-// isEnabled(value: bool) -> Attr<M>: sets IsEnabled (Hyperlink, InputElement,
-// KeyboardAccelerator, NativeMenuItem, SwipeGestureRecognizer).
+// isEnabled(value: bool) -> Attr<M>: sets IsEnabled (Hyperlink, InputElement, NativeMenuItem,
+// SwipeGestureRecognizer).
 fn isEnabled(value) = AttrBool { attrBoolProperty: 427, attrBoolValue: value }
 // isHitTestVisible(value: bool) -> Attr<M>: sets IsHitTestVisible (InputElement).
-fn isHitTestVisible(value) = AttrBool { attrBoolProperty: 435, attrBoolValue: value }
+fn isHitTestVisible(value) = AttrBool { attrBoolProperty: 436, attrBoolValue: value }
 // isInactiveSelectionHighlightEnabled(value: bool) -> Attr<M>: sets
 // IsInactiveSelectionHighlightEnabled (TextBox).
-fn isInactiveSelectionHighlightEnabled(value) = AttrBool { attrBoolProperty: 439, attrBoolValue: value }
+fn isInactiveSelectionHighlightEnabled(value) = AttrBool { attrBoolProperty: 440, attrBoolValue: value }
 // isReadOnly(value: bool) -> Attr<M>: sets IsReadOnly (NumericUpDown, RatingControl,
 // RichEditBox, TextBox).
-fn isReadOnly(value) = AttrBool { attrBoolProperty: 463, attrBoolValue: value }
+fn isReadOnly(value) = AttrBool { attrBoolProperty: 465, attrBoolValue: value }
 // isTabStop(value: bool) -> Attr<M>: sets IsTabStop (Hyperlink, InputElement).
-fn isTabStop(value) = AttrBool { attrBoolProperty: 476, attrBoolValue: value }
+fn isTabStop(value) = AttrBool { attrBoolProperty: 478, attrBoolValue: value }
 // isUndoEnabled(value: bool) -> Attr<M>: sets IsUndoEnabled (RichEditBox, TextBox).
-fn isUndoEnabled(value) = AttrBool { attrBoolProperty: 486, attrBoolValue: value }
+fn isUndoEnabled(value) = AttrBool { attrBoolProperty: 488, attrBoolValue: value }
 // isVisible(value: bool) -> Attr<M>: sets IsVisible (NativeMenuItem, TableViewColumn,
 // TrayIcon, Visual).
-fn isVisible(value) = AttrBool { attrBoolProperty: 488, attrBoolValue: value }
+fn isVisible(value) = AttrBool { attrBoolProperty: 490, attrBoolValue: value }
 // letterSpacing(value: float) -> Attr<M>: sets LetterSpacing (ContentPresenter, RichEditBox,
 // RichTextBlock, TemplatedControl, TextBlock).
-fn letterSpacing(value) = AttrNumber { attrNumberProperty: 544, attrNumberValue: value }
+fn letterSpacing(value) = AttrNumber { attrNumberProperty: 545, attrNumberValue: value }
 // margin(value: string) -> Attr<M>: sets Margin (Block, Layoutable).
-fn margin(value) = AttrText { attrTextProperty: 560, attrTextValue: value }
+fn margin(value) = AttrText { attrTextProperty: 561, attrTextValue: value }
 // maxHeight(value: float) -> Attr<M>: sets MaxHeight (Layoutable, RowDefinition).
-fn maxHeight(value) = AttrNumber { attrNumberProperty: 569, attrNumberValue: value }
+fn maxHeight(value) = AttrNumber { attrNumberProperty: 570, attrNumberValue: value }
 // maxLength(value: int) -> Attr<M>: sets MaxLength (AutoCompleteBox, RichEditBox, TextBox).
-fn maxLength(value) = AttrInteger { attrIntegerProperty: 571, attrIntegerValue: value }
+fn maxLength(value) = AttrInteger { attrIntegerProperty: 572, attrIntegerValue: value }
 // maxLines(value: int) -> Attr<M>: sets MaxLines (ContentPresenter, RichTextBlock, TextBox).
-fn maxLines(value) = AttrInteger { attrIntegerProperty: 572, attrIntegerValue: value }
+fn maxLines(value) = AttrInteger { attrIntegerProperty: 573, attrIntegerValue: value }
 // maxWidth(value: float) -> Attr<M>: sets MaxWidth (ColumnDefinition, Layoutable).
-fn maxWidth(value) = AttrNumber { attrNumberProperty: 577, attrNumberValue: value }
+fn maxWidth(value) = AttrNumber { attrNumberProperty: 578, attrNumberValue: value }
 // minHeight(value: float) -> Attr<M>: sets MinHeight (Layoutable, RowDefinition).
-fn minHeight(value) = AttrNumber { attrNumberProperty: 589, attrNumberValue: value }
+fn minHeight(value) = AttrNumber { attrNumberProperty: 590, attrNumberValue: value }
 // minLines(value: int) -> Attr<M>: sets MinLines (TextBox).
-fn minLines(value) = AttrInteger { attrIntegerProperty: 590, attrIntegerValue: value }
+fn minLines(value) = AttrInteger { attrIntegerProperty: 591, attrIntegerValue: value }
 // minWidth(value: float) -> Attr<M>: sets MinWidth (ColumnDefinition, Layoutable).
-fn minWidth(value) = AttrNumber { attrNumberProperty: 591, attrNumberValue: value }
+fn minWidth(value) = AttrNumber { attrNumberProperty: 592, attrNumberValue: value }
 // name(value: string) -> Attr<M>: sets Name (Application, StyledElement).
 fn name(value) = AttrText { attrTextProperty: 607, attrTextValue: value }
 // newLine(value: string) -> Attr<M>: sets NewLine (TextBox).

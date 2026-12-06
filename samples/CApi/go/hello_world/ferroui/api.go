@@ -2,8 +2,8 @@
 
 package ferroui
 
-const apiFingerprint int64 = 2613637320630009749
-const selectionFingerprint int64 = 2044372508401380746
+const apiFingerprint int64 = 5586566678970675260
+const selectionFingerprint int64 = -499238697368128477
 
 // BackgroundSizing: Defines how a background is drawn relative to its border.
 type BackgroundSizing int64
@@ -183,16 +183,16 @@ type StyledElement struct{ Animatable }
 
 // NewStyledElement creates a StyledElement, with one reference counted.
 func NewStyledElement() (StyledElement, error) {
-	object, err := create(415)
+	object, err := create(413)
 	return As[StyledElement](object), err
 }
 
 // ActualThemeVariant reads ActualThemeVariant. Defines the ActualThemeVariant property: the
 // theme variant in effect for an element, inherited down the tree. It is `None` until a root
 // or an element with a requested variant sets it.
-func (o StyledElement) ActualThemeVariant() string { return getString(o.h, 10) }
+func (o StyledElement) ActualThemeVariant() string { return getString(o.h, 9) }
 // SetActualThemeVariant writes ActualThemeVariant.
-func (o StyledElement) SetActualThemeVariant(value string) error { return setString(o.h, 10, value) }
+func (o StyledElement) SetActualThemeVariant(value string) error { return setString(o.h, 9, value) }
 
 // DataContext reads DataContext. Defines the `DataContext` property.
 func (o StyledElement) DataContext() string { return getString(o.h, 201) }
@@ -236,18 +236,18 @@ type Visual struct{ StyledElement }
 
 // NewVisual creates a Visual, with one reference counted.
 func NewVisual() (Visual, error) {
-	object, err := create(517)
+	object, err := create(515)
 	return As[Visual](object), err
 }
 
 // Bounds reads Bounds. Defines the `Bounds` property.
-func (o Visual) Bounds() string { return getString(o.h, 92) }
+func (o Visual) Bounds() string { return getString(o.h, 91) }
 
 // CacheMode reads CacheMode. Defines the `CacheMode` property.
 // CacheMode is the object the property holds, with one reference counted: release it.
-func (o Visual) CacheMode() Object { return getObject(o.h, 99) }
+func (o Visual) CacheMode() Object { return getObject(o.h, 98) }
 // SetCacheMode writes CacheMode to an object; nil is null.
-func (o Visual) SetCacheMode(value Wrapper) error { return setObject(o.h, 99, value) }
+func (o Visual) SetCacheMode(value Wrapper) error { return setObject(o.h, 98, value) }
 
 // Clip reads Clip. Defines the `Clip` property.
 // Clip is the object the property holds, with one reference counted: release it.
@@ -269,9 +269,9 @@ func (o Visual) SetEffect(value string) error { return setString(o.h, 272, value
 func (o Visual) HasMirrorTransform() bool { return getBool(o.h, 346) }
 
 // IsVisible reads IsVisible. Defines the `IsVisible` property.
-func (o Visual) IsVisible() bool { return getBool(o.h, 488) }
+func (o Visual) IsVisible() bool { return getBool(o.h, 490) }
 // SetIsVisible writes IsVisible.
-func (o Visual) SetIsVisible(value bool) error { return setBool(o.h, 488, value) }
+func (o Visual) SetIsVisible(value bool) error { return setBool(o.h, 490, value) }
 
 // Opacity reads Opacity. Defines the `Opacity` property.
 func (o Visual) Opacity() float64 { return getF64(o.h, 644) }
@@ -314,7 +314,7 @@ type Layoutable struct{ Visual }
 
 // NewLayoutable creates a Layoutable, with one reference counted.
 func NewLayoutable() (Layoutable, error) {
-	object, err := create(200)
+	object, err := create(199)
 	return As[Layoutable](object), err
 }
 
@@ -332,29 +332,29 @@ func (o Layoutable) HorizontalAlignment() HorizontalAlignment { return Horizonta
 func (o Layoutable) SetHorizontalAlignment(value HorizontalAlignment) error { return setI64(o.h, 362, int64(value)) }
 
 // Margin reads Margin. Defines the `Margin` property.
-func (o Layoutable) Margin() string { return getString(o.h, 560) }
+func (o Layoutable) Margin() string { return getString(o.h, 561) }
 // SetMargin writes Margin.
-func (o Layoutable) SetMargin(value string) error { return setString(o.h, 560, value) }
+func (o Layoutable) SetMargin(value string) error { return setString(o.h, 561, value) }
 
 // MaxHeight reads MaxHeight. Defines the `MaxHeight` property.
-func (o Layoutable) MaxHeight() float64 { return getF64(o.h, 569) }
+func (o Layoutable) MaxHeight() float64 { return getF64(o.h, 570) }
 // SetMaxHeight writes MaxHeight.
-func (o Layoutable) SetMaxHeight(value float64) error { return setF64(o.h, 569, value) }
+func (o Layoutable) SetMaxHeight(value float64) error { return setF64(o.h, 570, value) }
 
 // MaxWidth reads MaxWidth. Defines the `MaxWidth` property.
-func (o Layoutable) MaxWidth() float64 { return getF64(o.h, 577) }
+func (o Layoutable) MaxWidth() float64 { return getF64(o.h, 578) }
 // SetMaxWidth writes MaxWidth.
-func (o Layoutable) SetMaxWidth(value float64) error { return setF64(o.h, 577, value) }
+func (o Layoutable) SetMaxWidth(value float64) error { return setF64(o.h, 578, value) }
 
 // MinHeight reads MinHeight. Defines the `MinHeight` property.
-func (o Layoutable) MinHeight() float64 { return getF64(o.h, 589) }
+func (o Layoutable) MinHeight() float64 { return getF64(o.h, 590) }
 // SetMinHeight writes MinHeight.
-func (o Layoutable) SetMinHeight(value float64) error { return setF64(o.h, 589, value) }
+func (o Layoutable) SetMinHeight(value float64) error { return setF64(o.h, 590, value) }
 
 // MinWidth reads MinWidth. Defines the `MinWidth` property.
-func (o Layoutable) MinWidth() float64 { return getF64(o.h, 591) }
+func (o Layoutable) MinWidth() float64 { return getF64(o.h, 592) }
 // SetMinWidth writes MinWidth.
-func (o Layoutable) SetMinWidth(value float64) error { return setF64(o.h, 591, value) }
+func (o Layoutable) SetMinWidth(value float64) error { return setF64(o.h, 592, value) }
 
 // UseLayoutRounding reads UseLayoutRounding. Defines the `UseLayoutRounding` property.
 func (o Layoutable) UseLayoutRounding() bool { return getBool(o.h, 1062) }
@@ -401,9 +401,9 @@ func NewInputElement() (InputElement, error) {
 // AllowFocusOnInteraction reads AllowFocusOnInteraction. Whether pointer-origin focus changes
 // may focus this element. Inherited; programmatic, tab and directional focus remain controlled
 // by Focusable/IsTabStop as before.
-func (o InputElement) AllowFocusOnInteraction() bool { return getBool(o.h, 24) }
+func (o InputElement) AllowFocusOnInteraction() bool { return getBool(o.h, 23) }
 // SetAllowFocusOnInteraction writes AllowFocusOnInteraction.
-func (o InputElement) SetAllowFocusOnInteraction(value bool) error { return setBool(o.h, 24, value) }
+func (o InputElement) SetAllowFocusOnInteraction(value bool) error { return setBool(o.h, 23, value) }
 
 // Focusable reads Focusable. Defines the `Focusable` property.
 func (o InputElement) Focusable() bool { return getBool(o.h, 309) }
@@ -423,21 +423,21 @@ func (o InputElement) SetIsEnabled(value bool) error { return setBool(o.h, 427, 
 func (o InputElement) IsFocused() bool { return getBool(o.h, 431) }
 
 // IsHitTestVisible reads IsHitTestVisible. Defines the `IsHitTestVisible` property.
-func (o InputElement) IsHitTestVisible() bool { return getBool(o.h, 435) }
+func (o InputElement) IsHitTestVisible() bool { return getBool(o.h, 436) }
 // SetIsHitTestVisible writes IsHitTestVisible.
-func (o InputElement) SetIsHitTestVisible(value bool) error { return setBool(o.h, 435, value) }
+func (o InputElement) SetIsHitTestVisible(value bool) error { return setBool(o.h, 436, value) }
 
 // IsKeyboardFocusWithin reads IsKeyboardFocusWithin. Defines the `IsKeyboardFocusWithin`
 // property.
-func (o InputElement) IsKeyboardFocusWithin() bool { return getBool(o.h, 444) }
+func (o InputElement) IsKeyboardFocusWithin() bool { return getBool(o.h, 445) }
 
 // IsPointerOver reads IsPointerOver. Defines the `IsPointerOver` property.
-func (o InputElement) IsPointerOver() bool { return getBool(o.h, 459) }
+func (o InputElement) IsPointerOver() bool { return getBool(o.h, 461) }
 
 // IsTabStop reads IsTabStop. Defines the `IsTabStop` property.
-func (o InputElement) IsTabStop() bool { return getBool(o.h, 476) }
+func (o InputElement) IsTabStop() bool { return getBool(o.h, 478) }
 // SetIsTabStop writes IsTabStop.
-func (o InputElement) SetIsTabStop(value bool) error { return setBool(o.h, 476, value) }
+func (o InputElement) SetIsTabStop(value bool) error { return setBool(o.h, 478, value) }
 
 // TabIndex reads TabIndex. Defines the `TabIndex` property.
 func (o InputElement) TabIndex() int64 { return getI64(o.h, 890) }
@@ -705,29 +705,29 @@ type TemplatedControl struct{ Control }
 
 // NewTemplatedControl creates a TemplatedControl, with one reference counted.
 func NewTemplatedControl() (TemplatedControl, error) {
-	object, err := create(445)
+	object, err := create(443)
 	return As[TemplatedControl](object), err
 }
 
 // Background reads Background. Defines the `Background` property.
-func (o TemplatedControl) Background() string { return getString(o.h, 69) }
+func (o TemplatedControl) Background() string { return getString(o.h, 68) }
 // SetBackground writes Background.
-func (o TemplatedControl) SetBackground(value string) error { return setString(o.h, 69, value) }
+func (o TemplatedControl) SetBackground(value string) error { return setString(o.h, 68, value) }
 
 // BackgroundSizing reads BackgroundSizing. Defines the `BackgroundSizing` property.
-func (o TemplatedControl) BackgroundSizing() BackgroundSizing { return BackgroundSizing(getI64(o.h, 70)) }
+func (o TemplatedControl) BackgroundSizing() BackgroundSizing { return BackgroundSizing(getI64(o.h, 69)) }
 // SetBackgroundSizing writes BackgroundSizing.
-func (o TemplatedControl) SetBackgroundSizing(value BackgroundSizing) error { return setI64(o.h, 70, int64(value)) }
+func (o TemplatedControl) SetBackgroundSizing(value BackgroundSizing) error { return setI64(o.h, 69, int64(value)) }
 
 // BorderBrush reads BorderBrush. Defines the `BorderBrush` property.
-func (o TemplatedControl) BorderBrush() string { return getString(o.h, 86) }
+func (o TemplatedControl) BorderBrush() string { return getString(o.h, 85) }
 // SetBorderBrush writes BorderBrush.
-func (o TemplatedControl) SetBorderBrush(value string) error { return setString(o.h, 86, value) }
+func (o TemplatedControl) SetBorderBrush(value string) error { return setString(o.h, 85, value) }
 
 // BorderThickness reads BorderThickness. Defines the `BorderThickness` property.
-func (o TemplatedControl) BorderThickness() string { return getString(o.h, 87) }
+func (o TemplatedControl) BorderThickness() string { return getString(o.h, 86) }
 // SetBorderThickness writes BorderThickness.
-func (o TemplatedControl) SetBorderThickness(value string) error { return setString(o.h, 87, value) }
+func (o TemplatedControl) SetBorderThickness(value string) error { return setString(o.h, 86, value) }
 
 // CornerRadius reads CornerRadius. Defines the `CornerRadius` property.
 func (o TemplatedControl) CornerRadius() string { return getString(o.h, 191) }
@@ -770,9 +770,9 @@ func (o TemplatedControl) Foreground() string { return getString(o.h, 321) }
 func (o TemplatedControl) SetForeground(value string) error { return setString(o.h, 321, value) }
 
 // LetterSpacing reads LetterSpacing. Defines the `LetterSpacing` property.
-func (o TemplatedControl) LetterSpacing() float64 { return getF64(o.h, 544) }
+func (o TemplatedControl) LetterSpacing() float64 { return getF64(o.h, 545) }
 // SetLetterSpacing writes LetterSpacing.
-func (o TemplatedControl) SetLetterSpacing(value float64) error { return setF64(o.h, 544, value) }
+func (o TemplatedControl) SetLetterSpacing(value float64) error { return setF64(o.h, 545, value) }
 
 // Padding reads Padding. Defines the `Padding` property.
 func (o TemplatedControl) Padding() string { return getString(o.h, 654) }
@@ -867,7 +867,7 @@ func (o Button) IsDefault() bool { return getBool(o.h, 421) }
 func (o Button) SetIsDefault(value bool) error { return setBool(o.h, 421, value) }
 
 // IsPressed reads IsPressed. Defines the `IsPressed` property.
-func (o Button) IsPressed() bool { return getBool(o.h, 460) }
+func (o Button) IsPressed() bool { return getBool(o.h, 462) }
 
 // OnClick subscribes to Click; the sender is valid for the call. Defines the `Click` event.
 func (o Button) OnClick(handler func(Button)) (Subscription, error) {
@@ -881,35 +881,35 @@ type Panel struct{ Control }
 
 // NewPanel creates a Panel, with one reference counted.
 func NewPanel() (Panel, error) {
-	object, err := create(274)
+	object, err := create(273)
 	return As[Panel](object), err
 }
 
 // Background reads Background. Defines the `Background` property.
-func (o Panel) Background() string { return getString(o.h, 69) }
+func (o Panel) Background() string { return getString(o.h, 68) }
 // SetBackground writes Background.
-func (o Panel) SetBackground(value string) error { return setString(o.h, 69, value) }
+func (o Panel) SetBackground(value string) error { return setString(o.h, 68, value) }
 
 // StackPanel: A panel which lays out its children horizontally or vertically.
 type StackPanel struct{ Panel }
 
 // NewStackPanel creates a StackPanel, with one reference counted.
 func NewStackPanel() (StackPanel, error) {
-	object, err := create(406)
+	object, err := create(405)
 	return As[StackPanel](object), err
 }
 
 // AreHorizontalSnapPointsRegular reads AreHorizontalSnapPointsRegular. Defines the
 // `AreHorizontalSnapPointsRegular` property.
-func (o StackPanel) AreHorizontalSnapPointsRegular() bool { return getBool(o.h, 34) }
+func (o StackPanel) AreHorizontalSnapPointsRegular() bool { return getBool(o.h, 33) }
 // SetAreHorizontalSnapPointsRegular writes AreHorizontalSnapPointsRegular.
-func (o StackPanel) SetAreHorizontalSnapPointsRegular(value bool) error { return setBool(o.h, 34, value) }
+func (o StackPanel) SetAreHorizontalSnapPointsRegular(value bool) error { return setBool(o.h, 33, value) }
 
 // AreVerticalSnapPointsRegular reads AreVerticalSnapPointsRegular. Defines the
 // `AreVerticalSnapPointsRegular` property.
-func (o StackPanel) AreVerticalSnapPointsRegular() bool { return getBool(o.h, 36) }
+func (o StackPanel) AreVerticalSnapPointsRegular() bool { return getBool(o.h, 35) }
 // SetAreVerticalSnapPointsRegular writes AreVerticalSnapPointsRegular.
-func (o StackPanel) SetAreVerticalSnapPointsRegular(value bool) error { return setBool(o.h, 36, value) }
+func (o StackPanel) SetAreVerticalSnapPointsRegular(value bool) error { return setBool(o.h, 35, value) }
 
 // Orientation reads Orientation. Defines the `Orientation` property.
 func (o StackPanel) Orientation() Orientation { return Orientation(getI64(o.h, 647)) }
@@ -938,14 +938,14 @@ type TextBlock struct{ Control }
 
 // NewTextBlock creates a TextBlock, with one reference counted.
 func NewTextBlock() (TextBlock, error) {
-	object, err := create(456)
+	object, err := create(454)
 	return As[TextBlock](object), err
 }
 
 // Background reads Background. Defines the `Background` property.
-func (o TextBlock) Background() string { return getString(o.h, 69) }
+func (o TextBlock) Background() string { return getString(o.h, 68) }
 // SetBackground writes Background.
-func (o TextBlock) SetBackground(value string) error { return setString(o.h, 69, value) }
+func (o TextBlock) SetBackground(value string) error { return setString(o.h, 68, value) }
 
 // FontFamily reads FontFamily. Defines the `FontFamily` property.
 func (o TextBlock) FontFamily() string { return getString(o.h, 310) }
@@ -989,12 +989,12 @@ func (o TextBlock) SetInlines(value string) error { return setString(o.h, 398, v
 
 // IsTextTrimmed reads IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout
 // trimmed the text, read only.
-func (o TextBlock) IsTextTrimmed() bool { return getBool(o.h, 481) }
+func (o TextBlock) IsTextTrimmed() bool { return getBool(o.h, 483) }
 
 // LetterSpacing reads LetterSpacing. Defines the `LetterSpacing` property.
-func (o TextBlock) LetterSpacing() float64 { return getF64(o.h, 544) }
+func (o TextBlock) LetterSpacing() float64 { return getF64(o.h, 545) }
 // SetLetterSpacing writes LetterSpacing.
-func (o TextBlock) SetLetterSpacing(value float64) error { return setF64(o.h, 544, value) }
+func (o TextBlock) SetLetterSpacing(value float64) error { return setF64(o.h, 545, value) }
 
 // Padding reads Padding. Defines the `Padding` property.
 func (o TextBlock) Padding() string { return getString(o.h, 654) }
@@ -1078,7 +1078,7 @@ type TopLevel struct{ ContentControl }
 
 // ActualTransparencyLevel reads ActualTransparencyLevel. Defines the `ActualTransparencyLevel`
 // property.
-func (o TopLevel) ActualTransparencyLevel() string { return getString(o.h, 11) }
+func (o TopLevel) ActualTransparencyLevel() string { return getString(o.h, 10) }
 
 // ClientSize reads ClientSize. Defines the `ClientSize` property.
 func (o TopLevel) ClientSize() string { return getString(o.h, 144) }
@@ -1138,7 +1138,7 @@ type Window struct{ WindowBase }
 
 // NewWindow creates a Window, with one reference counted.
 func NewWindow() (Window, error) {
-	object, err := create(524)
+	object, err := create(522)
 	return As[Window](object), err
 }
 

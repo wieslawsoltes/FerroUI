@@ -332,8 +332,8 @@ def run_app(start):
 
 _ABI_VERSION = 1
 _BUFFER_TOO_SMALL = -14
-_API_FINGERPRINT = 2613637320630009749
-_SELECTION_FINGERPRINT = 2044372508401380746
+_API_FINGERPRINT = 5586566678970675260
+_SELECTION_FINGERPRINT = -499238697368128477
 
 
 def _register_types():
@@ -489,7 +489,7 @@ class StyledElement(Animatable):
     Implements styling: tracks the frames applied by styles and themes.
     """
     __slots__ = ()
-    TYPE_ID = 415
+    TYPE_ID = 413
     CREATABLE = True
 
     @property
@@ -498,11 +498,11 @@ class StyledElement(Animatable):
         for an element, inherited down the tree. It is `None` until a root or an element with a
         requested variant sets it.
         """
-        return _get_str(self.handle, 10)
+        return _get_str(self.handle, 9)
 
     @actual_theme_variant.setter
     def actual_theme_variant(self, value: str) -> None:
-        _set_str(self.handle, 10, value)
+        _set_str(self.handle, 9, value)
 
     @property
     def data_context(self) -> str:
@@ -568,22 +568,22 @@ class Visual(StyledElement):
     the methods in the `visual_tree` module.
     """
     __slots__ = ()
-    TYPE_ID = 517
+    TYPE_ID = 515
     CREATABLE = True
 
     @property
     def bounds(self) -> str:
         """Bounds. Defines the `Bounds` property."""
-        return _get_str(self.handle, 92)
+        return _get_str(self.handle, 91)
 
     @property
     def cache_mode(self) -> "FerroObject | None":
         """CacheMode. Defines the `CacheMode` property."""
-        return _get_object(self.handle, 99)
+        return _get_object(self.handle, 98)
 
     @cache_mode.setter
     def cache_mode(self, value: "FerroObject | None") -> None:
-        _set_object(self.handle, 99, value)
+        _set_object(self.handle, 98, value)
 
     @property
     def clip(self) -> "FerroObject | None":
@@ -620,11 +620,11 @@ class Visual(StyledElement):
     @property
     def is_visible(self) -> bool:
         """IsVisible. Defines the `IsVisible` property."""
-        return _get_bool(self.handle, 488)
+        return _get_bool(self.handle, 490)
 
     @is_visible.setter
     def is_visible(self, value: bool) -> None:
-        _set_bool(self.handle, 488, value)
+        _set_bool(self.handle, 490, value)
 
     @property
     def opacity(self) -> float:
@@ -689,7 +689,7 @@ class Visual(StyledElement):
 class Layoutable(Visual):
     """Implements layout-related functionality for a control."""
     __slots__ = ()
-    TYPE_ID = 200
+    TYPE_ID = 199
     CREATABLE = True
 
     @property
@@ -718,47 +718,47 @@ class Layoutable(Visual):
     @property
     def margin(self) -> str:
         """Margin. Defines the `Margin` property."""
-        return _get_str(self.handle, 560)
+        return _get_str(self.handle, 561)
 
     @margin.setter
     def margin(self, value: str) -> None:
-        _set_str(self.handle, 560, value)
+        _set_str(self.handle, 561, value)
 
     @property
     def max_height(self) -> float:
         """MaxHeight. Defines the `MaxHeight` property."""
-        return _get_f64(self.handle, 569)
+        return _get_f64(self.handle, 570)
 
     @max_height.setter
     def max_height(self, value: float) -> None:
-        _set_f64(self.handle, 569, value)
+        _set_f64(self.handle, 570, value)
 
     @property
     def max_width(self) -> float:
         """MaxWidth. Defines the `MaxWidth` property."""
-        return _get_f64(self.handle, 577)
+        return _get_f64(self.handle, 578)
 
     @max_width.setter
     def max_width(self, value: float) -> None:
-        _set_f64(self.handle, 577, value)
+        _set_f64(self.handle, 578, value)
 
     @property
     def min_height(self) -> float:
         """MinHeight. Defines the `MinHeight` property."""
-        return _get_f64(self.handle, 589)
+        return _get_f64(self.handle, 590)
 
     @min_height.setter
     def min_height(self, value: float) -> None:
-        _set_f64(self.handle, 589, value)
+        _set_f64(self.handle, 590, value)
 
     @property
     def min_width(self) -> float:
         """MinWidth. Defines the `MinWidth` property."""
-        return _get_f64(self.handle, 591)
+        return _get_f64(self.handle, 592)
 
     @min_width.setter
     def min_width(self, value: float) -> None:
-        _set_f64(self.handle, 591, value)
+        _set_f64(self.handle, 592, value)
 
     @property
     def use_layout_rounding(self) -> bool:
@@ -822,11 +822,11 @@ class InputElement(Interactive):
         Inherited; programmatic, tab and directional focus remain controlled by
         Focusable/IsTabStop as before.
         """
-        return _get_bool(self.handle, 24)
+        return _get_bool(self.handle, 23)
 
     @allow_focus_on_interaction.setter
     def allow_focus_on_interaction(self, value: bool) -> None:
-        _set_bool(self.handle, 24, value)
+        _set_bool(self.handle, 23, value)
 
     @property
     def focusable(self) -> bool:
@@ -859,30 +859,30 @@ class InputElement(Interactive):
     @property
     def is_hit_test_visible(self) -> bool:
         """IsHitTestVisible. Defines the `IsHitTestVisible` property."""
-        return _get_bool(self.handle, 435)
+        return _get_bool(self.handle, 436)
 
     @is_hit_test_visible.setter
     def is_hit_test_visible(self, value: bool) -> None:
-        _set_bool(self.handle, 435, value)
+        _set_bool(self.handle, 436, value)
 
     @property
     def is_keyboard_focus_within(self) -> bool:
         """IsKeyboardFocusWithin. Defines the `IsKeyboardFocusWithin` property."""
-        return _get_bool(self.handle, 444)
+        return _get_bool(self.handle, 445)
 
     @property
     def is_pointer_over(self) -> bool:
         """IsPointerOver. Defines the `IsPointerOver` property."""
-        return _get_bool(self.handle, 459)
+        return _get_bool(self.handle, 461)
 
     @property
     def is_tab_stop(self) -> bool:
         """IsTabStop. Defines the `IsTabStop` property."""
-        return _get_bool(self.handle, 476)
+        return _get_bool(self.handle, 478)
 
     @is_tab_stop.setter
     def is_tab_stop(self, value: bool) -> None:
-        _set_bool(self.handle, 476, value)
+        _set_bool(self.handle, 478, value)
 
     @property
     def tab_index(self) -> int:
@@ -1157,44 +1157,44 @@ class Control(InputElement):
 class TemplatedControl(Control):
     """A lookless control whose visual appearance is defined by its `Template`."""
     __slots__ = ()
-    TYPE_ID = 445
+    TYPE_ID = 443
     CREATABLE = True
 
     @property
     def background(self) -> str:
         """Background. Defines the `Background` property."""
-        return _get_str(self.handle, 69)
+        return _get_str(self.handle, 68)
 
     @background.setter
     def background(self, value: str) -> None:
-        _set_str(self.handle, 69, value)
+        _set_str(self.handle, 68, value)
 
     @property
     def background_sizing(self) -> "BackgroundSizing":
         """BackgroundSizing. Defines the `BackgroundSizing` property."""
-        return _enum_value(BackgroundSizing, _get_i64(self.handle, 70))
+        return _enum_value(BackgroundSizing, _get_i64(self.handle, 69))
 
     @background_sizing.setter
     def background_sizing(self, value: "BackgroundSizing") -> None:
-        _set_i64(self.handle, 70, value)
+        _set_i64(self.handle, 69, value)
 
     @property
     def border_brush(self) -> str:
         """BorderBrush. Defines the `BorderBrush` property."""
-        return _get_str(self.handle, 86)
+        return _get_str(self.handle, 85)
 
     @border_brush.setter
     def border_brush(self, value: str) -> None:
-        _set_str(self.handle, 86, value)
+        _set_str(self.handle, 85, value)
 
     @property
     def border_thickness(self) -> str:
         """BorderThickness. Defines the `BorderThickness` property."""
-        return _get_str(self.handle, 87)
+        return _get_str(self.handle, 86)
 
     @border_thickness.setter
     def border_thickness(self, value: str) -> None:
-        _set_str(self.handle, 87, value)
+        _set_str(self.handle, 86, value)
 
     @property
     def corner_radius(self) -> str:
@@ -1271,11 +1271,11 @@ class TemplatedControl(Control):
     @property
     def letter_spacing(self) -> float:
         """LetterSpacing. Defines the `LetterSpacing` property."""
-        return _get_f64(self.handle, 544)
+        return _get_f64(self.handle, 545)
 
     @letter_spacing.setter
     def letter_spacing(self, value: float) -> None:
-        _set_f64(self.handle, 544, value)
+        _set_f64(self.handle, 545, value)
 
     @property
     def padding(self) -> str:
@@ -1417,7 +1417,7 @@ class Button(ContentControl):
     @property
     def is_pressed(self) -> bool:
         """IsPressed. Defines the `IsPressed` property."""
-        return _get_bool(self.handle, 460)
+        return _get_bool(self.handle, 462)
 
     def on_click(self, handler) -> Subscription:
         """Click: `handler(sender)`, the sender valid for the call. Defines the `Click` event."""
@@ -1429,42 +1429,42 @@ class Panel(Control):
     by adding them to its `children` collection. All children are layed out to fill the panel.
     """
     __slots__ = ()
-    TYPE_ID = 274
+    TYPE_ID = 273
     CREATABLE = True
 
     @property
     def background(self) -> str:
         """Background. Defines the `Background` property."""
-        return _get_str(self.handle, 69)
+        return _get_str(self.handle, 68)
 
     @background.setter
     def background(self, value: str) -> None:
-        _set_str(self.handle, 69, value)
+        _set_str(self.handle, 68, value)
 
 
 class StackPanel(Panel):
     """A panel which lays out its children horizontally or vertically."""
     __slots__ = ()
-    TYPE_ID = 406
+    TYPE_ID = 405
     CREATABLE = True
 
     @property
     def are_horizontal_snap_points_regular(self) -> bool:
         """AreHorizontalSnapPointsRegular. Defines the `AreHorizontalSnapPointsRegular` property."""
-        return _get_bool(self.handle, 34)
+        return _get_bool(self.handle, 33)
 
     @are_horizontal_snap_points_regular.setter
     def are_horizontal_snap_points_regular(self, value: bool) -> None:
-        _set_bool(self.handle, 34, value)
+        _set_bool(self.handle, 33, value)
 
     @property
     def are_vertical_snap_points_regular(self) -> bool:
         """AreVerticalSnapPointsRegular. Defines the `AreVerticalSnapPointsRegular` property."""
-        return _get_bool(self.handle, 36)
+        return _get_bool(self.handle, 35)
 
     @are_vertical_snap_points_regular.setter
     def are_vertical_snap_points_regular(self, value: bool) -> None:
-        _set_bool(self.handle, 36, value)
+        _set_bool(self.handle, 35, value)
 
     @property
     def orientation(self) -> "Orientation":
@@ -1500,17 +1500,17 @@ class StackPanel(Panel):
 class TextBlock(Control):
     """A control that displays a block of text."""
     __slots__ = ()
-    TYPE_ID = 456
+    TYPE_ID = 454
     CREATABLE = True
 
     @property
     def background(self) -> str:
         """Background. Defines the `Background` property."""
-        return _get_str(self.handle, 69)
+        return _get_str(self.handle, 68)
 
     @background.setter
     def background(self, value: str) -> None:
-        _set_str(self.handle, 69, value)
+        _set_str(self.handle, 68, value)
 
     @property
     def font_family(self) -> str:
@@ -1589,16 +1589,16 @@ class TextBlock(Control):
         """IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the
         text, read only.
         """
-        return _get_bool(self.handle, 481)
+        return _get_bool(self.handle, 483)
 
     @property
     def letter_spacing(self) -> float:
         """LetterSpacing. Defines the `LetterSpacing` property."""
-        return _get_f64(self.handle, 544)
+        return _get_f64(self.handle, 545)
 
     @letter_spacing.setter
     def letter_spacing(self, value: float) -> None:
-        _set_f64(self.handle, 544, value)
+        _set_f64(self.handle, 545, value)
 
     @property
     def padding(self) -> str:
@@ -1720,13 +1720,13 @@ class TopLevel(ContentControl):
     [`client_size`](TopLevel::client_size).
     """
     __slots__ = ()
-    TYPE_ID = 489
+    TYPE_ID = 487
     CREATABLE = False
 
     @property
     def actual_transparency_level(self) -> str:
         """ActualTransparencyLevel. Defines the `ActualTransparencyLevel` property."""
-        return _get_str(self.handle, 11)
+        return _get_str(self.handle, 10)
 
     @property
     def client_size(self) -> str:
@@ -1789,7 +1789,7 @@ class WindowBase(TopLevel):
     tracking the window client size and window activation.
     """
     __slots__ = ()
-    TYPE_ID = 526
+    TYPE_ID = 524
     CREATABLE = False
 
     @property
@@ -1815,7 +1815,7 @@ class WindowBase(TopLevel):
 class Window(WindowBase):
     """A top-level window."""
     __slots__ = ()
-    TYPE_ID = 524
+    TYPE_ID = 522
     CREATABLE = True
 
     @property

@@ -5,10 +5,10 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = 2613637320630009749;
+pub(crate) const API_FINGERPRINT: i64 = 5586566678970675260;
 
 /// The classes, by type ID.
-pub(crate) static TYPE_NAMES: [&str; 535] = [
+pub(crate) static TYPE_NAMES: [&str; 532] = [
     "AccessText",
     "AcrylicBrush",
     "AdaptiveTrigger",
@@ -201,7 +201,6 @@ pub(crate) static TYPE_NAMES: [&str; 535] = [
     "KeyBinding",
     "KeyFrame",
     "KeySpline",
-    "KeyboardAccelerator",
     "Label",
     "LabelAutomationPeer",
     "LayerWrapper",
@@ -415,7 +414,6 @@ pub(crate) static TYPE_NAMES: [&str; 535] = [
     "SplitView",
     "SplitViewTemplateSettings",
     "StackPanel",
-    "StandardUICommand",
     "StateTrigger",
     "StateTriggerBase",
     "Storyboard",
@@ -543,7 +541,6 @@ pub(crate) static TYPE_NAMES: [&str; 535] = [
     "XamlAmbientLight",
     "XamlCompositionBrushBase",
     "XamlLight",
-    "XamlUICommand",
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
@@ -551,7 +548,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
-    "AccessKey",
     "AccessKeyHandler.ShowAccessKey",
     "AccessText.ShowAccessKey",
     "ActionButton",
@@ -648,6 +644,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "CacheLength",
     "CacheMode",
     "CacheSize",
+    "CalendarIdentifier",
     "CanChangeViews",
     "CanCopy",
     "CanCut",
@@ -981,6 +978,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "IsFocused",
     "IsGestureEnabled",
     "IsGroup",
+    "IsGroupLabelVisible",
     "IsHeaderItemsCarouselEnabled",
     "IsHitTestVisible",
     "IsIconVisible",
@@ -1002,6 +1000,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "IsNavigationStackEnabled",
     "IsNextButtonVisible",
     "IsOpen",
+    "IsOutOfScopeEnabled",
     "IsOverflowButtonVisible",
     "IsPaneOpen",
     "IsPaneToggleButtonVisible",
@@ -1063,7 +1062,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "ItemsStretch",
     "ItemsUpdatingScrollMode",
     "JustifyContent",
-    "Key",
     "KeySpline",
     "KeyTime",
     "KeyboardIncrement",
@@ -1151,7 +1149,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "MiterLimit",
     "ModalTransition",
     "Mode",
-    "Modifiers",
     "MonthFormat",
     "MonthVisible",
     "Name",

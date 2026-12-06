@@ -224,7 +224,7 @@ protected:
     Self& self() noexcept { return static_cast<Self&>(*this); }
 };
 
-inline constexpr std::int64_t api_fingerprint = 2613637320630009749;
+inline constexpr std::int64_t api_fingerprint = 5586566678970675260;
 inline constexpr std::int64_t selection_fingerprint = 0;
 
 /// Background sources for acrylic.
@@ -688,204 +688,6 @@ enum class ItemsUpdatingScrollMode : std::int64_t {
     KeepLastItemInView = 2,
 };
 
-/// Defines the keys available on a keyboard.
-enum class Key : std::int64_t {
-    None = 0,
-    Cancel = 1,
-    Back = 2,
-    Tab = 3,
-    LineFeed = 4,
-    Clear = 5,
-    Return = 6,
-    Pause = 7,
-    CapsLock = 8,
-    HangulMode = 9,
-    JunjaMode = 10,
-    FinalMode = 11,
-    KanjiMode = 12,
-    Escape = 13,
-    ImeConvert = 14,
-    ImeNonConvert = 15,
-    ImeAccept = 16,
-    ImeModeChange = 17,
-    Space = 18,
-    PageUp = 19,
-    PageDown = 20,
-    End = 21,
-    Home = 22,
-    Left = 23,
-    Up = 24,
-    Right = 25,
-    Down = 26,
-    Select = 27,
-    Print = 28,
-    Execute = 29,
-    Snapshot = 30,
-    Insert = 31,
-    Delete = 32,
-    Help = 33,
-    D0 = 34,
-    D1 = 35,
-    D2 = 36,
-    D3 = 37,
-    D4 = 38,
-    D5 = 39,
-    D6 = 40,
-    D7 = 41,
-    D8 = 42,
-    D9 = 43,
-    A = 44,
-    B = 45,
-    C = 46,
-    D = 47,
-    E = 48,
-    F = 49,
-    G = 50,
-    H = 51,
-    I = 52,
-    J = 53,
-    K = 54,
-    L = 55,
-    M = 56,
-    N = 57,
-    O = 58,
-    P = 59,
-    Q = 60,
-    R = 61,
-    S = 62,
-    T = 63,
-    U = 64,
-    V = 65,
-    W = 66,
-    X = 67,
-    Y = 68,
-    Z = 69,
-    LWin = 70,
-    RWin = 71,
-    Apps = 72,
-    Sleep = 73,
-    NumPad0 = 74,
-    NumPad1 = 75,
-    NumPad2 = 76,
-    NumPad3 = 77,
-    NumPad4 = 78,
-    NumPad5 = 79,
-    NumPad6 = 80,
-    NumPad7 = 81,
-    NumPad8 = 82,
-    NumPad9 = 83,
-    Multiply = 84,
-    Add = 85,
-    Separator = 86,
-    Subtract = 87,
-    Decimal = 88,
-    Divide = 89,
-    F1 = 90,
-    F2 = 91,
-    F3 = 92,
-    F4 = 93,
-    F5 = 94,
-    F6 = 95,
-    F7 = 96,
-    F8 = 97,
-    F9 = 98,
-    F10 = 99,
-    F11 = 100,
-    F12 = 101,
-    F13 = 102,
-    F14 = 103,
-    F15 = 104,
-    F16 = 105,
-    F17 = 106,
-    F18 = 107,
-    F19 = 108,
-    F20 = 109,
-    F21 = 110,
-    F22 = 111,
-    F23 = 112,
-    F24 = 113,
-    NumLock = 114,
-    Scroll = 115,
-    LeftShift = 116,
-    RightShift = 117,
-    LeftCtrl = 118,
-    RightCtrl = 119,
-    LeftAlt = 120,
-    RightAlt = 121,
-    BrowserBack = 122,
-    BrowserForward = 123,
-    BrowserRefresh = 124,
-    BrowserStop = 125,
-    BrowserSearch = 126,
-    BrowserFavorites = 127,
-    BrowserHome = 128,
-    VolumeMute = 129,
-    VolumeDown = 130,
-    VolumeUp = 131,
-    MediaNextTrack = 132,
-    MediaPreviousTrack = 133,
-    MediaStop = 134,
-    MediaPlayPause = 135,
-    LaunchMail = 136,
-    SelectMedia = 137,
-    LaunchApplication1 = 138,
-    LaunchApplication2 = 139,
-    OemSemicolon = 140,
-    OemPlus = 141,
-    OemComma = 142,
-    OemMinus = 143,
-    OemPeriod = 144,
-    OemQuestion = 145,
-    OemTilde = 146,
-    AbntC1 = 147,
-    AbntC2 = 148,
-    OemOpenBrackets = 149,
-    OemPipe = 150,
-    OemCloseBrackets = 151,
-    OemQuotes = 152,
-    Oem8 = 153,
-    OemBackslash = 154,
-    ImeProcessed = 155,
-    System = 156,
-    OemAttn = 157,
-    OemFinish = 158,
-    DbeHiragana = 159,
-    DbeSbcsChar = 160,
-    DbeDbcsChar = 161,
-    OemBackTab = 162,
-    DbeNoRoman = 163,
-    CrSel = 164,
-    ExSel = 165,
-    EraseEof = 166,
-    Play = 167,
-    DbeNoCodeInput = 168,
-    NoName = 169,
-    DbeEnterDialogConversionMode = 170,
-    OemClear = 171,
-    DeadCharProcessed = 172,
-    FnLeftArrow = 10001,
-    FnRightArrow = 10002,
-    FnUpArrow = 10003,
-    FnDownArrow = 10004,
-    MediaHome = 100000,
-    MediaChannelList = 100001,
-    MediaChannelRaise = 100002,
-    MediaChannelLower = 100003,
-    MediaRecord = 100005,
-    MediaRed = 100010,
-    MediaGreen = 100011,
-    MediaYellow = 100012,
-    MediaBlue = 100013,
-    MediaMenu = 100020,
-    MediaMore = 100021,
-    MediaOption = 100022,
-    MediaInfo = 100023,
-    MediaSearch = 100024,
-    MediaSubtitle = 100025,
-    MediaTvGuide = 100026,
-    MediaPreviousChannel = 100027,
-};
-
 /// Whether the tooltip of an element shows its keyboard accelerator (WinUI's
 /// `KeyboardAcceleratorPlacementMode`); see
 /// [`ToolTip::keyboard_accelerator_placement_mode_property`].
@@ -1291,27 +1093,6 @@ enum class SplitViewPanePlacement : std::int64_t {
     Right = 1,
     Top = 2,
     Bottom = 3,
-};
-
-/// The platform commands a [`StandardUICommand`] describes (WinUI's `StandardUICommandKind`).
-enum class StandardUICommandKind : std::int64_t {
-    None = 0,
-    Cut = 1,
-    Copy = 2,
-    Paste = 3,
-    SelectAll = 4,
-    Delete = 5,
-    Share = 6,
-    Save = 7,
-    Open = 8,
-    Close = 9,
-    Pause = 10,
-    Play = 11,
-    Stop = 12,
-    Forward = 13,
-    Backward = 14,
-    Undo = 15,
-    Redo = 16,
 };
 
 /// Describes how content is resized to fill its allocated space.
@@ -1748,8 +1529,8 @@ public:
     /// ActualThemeVariant. Defines the ActualThemeVariant property: the theme variant in effect for
     /// an element, inherited down the tree. It is `None` until a root or an element with a
     /// requested variant sets it.
-    std::string actual_theme_variant() const { return detail::get_string(this->handle(), 10); }
-    Self& actual_theme_variant(std::string_view value_) { detail::set_string(this->handle(), 10, value_); return this->self(); }
+    std::string actual_theme_variant() const { return detail::get_string(this->handle(), 9); }
+    Self& actual_theme_variant(std::string_view value_) { detail::set_string(this->handle(), 9, value_); return this->self(); }
     Self& actual_theme_variant(const char* value_) { return actual_theme_variant(std::string_view(value_)); }
     /// DataContext. Defines the `DataContext` property.
     std::string data_context() const { return detail::get_string(this->handle(), 201); }
@@ -1778,7 +1559,7 @@ public:
 class StyledElement final : public StyledElementApi<StyledElement> {
 public:
     using StyledElementApi<StyledElement>::StyledElementApi;
-    static constexpr std::int64_t type_id = 415;
+    static constexpr std::int64_t type_id = 413;
     static StyledElement create() { return StyledElement(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -1791,10 +1572,10 @@ class VisualApi : public StyledElementApi<Self> {
 public:
     using StyledElementApi<Self>::StyledElementApi;
     /// Bounds. Defines the `Bounds` property.
-    std::string bounds() const { return detail::get_string(this->handle(), 92); }
+    std::string bounds() const { return detail::get_string(this->handle(), 91); }
     /// CacheMode. Defines the `CacheMode` property.
-    Object cache_mode() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 99, &result)); return Object(detail::Adopt{}, result); }
-    Self& cache_mode(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 99, value_.handle())); return this->self(); }
+    Object cache_mode() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 98, &result)); return Object(detail::Adopt{}, result); }
+    Self& cache_mode(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 98, value_.handle())); return this->self(); }
     /// Clip. Defines the `Clip` property.
     Object clip() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 145, &result)); return Object(detail::Adopt{}, result); }
     Self& clip(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 145, value_.handle())); return this->self(); }
@@ -1808,8 +1589,8 @@ public:
     /// HasMirrorTransform. Defines the `HasMirrorTransform` property.
     bool has_mirror_transform() const { return detail::get_bool(this->handle(), 346); }
     /// IsVisible. Defines the `IsVisible` property.
-    bool is_visible() const { return detail::get_bool(this->handle(), 488); }
-    Self& is_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 488, value_)); return this->self(); }
+    bool is_visible() const { return detail::get_bool(this->handle(), 490); }
+    Self& is_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 490, value_)); return this->self(); }
     /// Opacity. Defines the `Opacity` property.
     double opacity() const { return detail::get_f64(this->handle(), 644); }
     Self& opacity(double value_) { detail::check(ferro_set_f64(this->handle(), 644, value_)); return this->self(); }
@@ -1838,7 +1619,7 @@ public:
 class Visual final : public VisualApi<Visual> {
 public:
     using VisualApi<Visual>::VisualApi;
-    static constexpr std::int64_t type_id = 517;
+    static constexpr std::int64_t type_id = 515;
     static Visual create() { return Visual(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -1856,21 +1637,21 @@ public:
     HorizontalAlignment horizontal_alignment() const { return static_cast<HorizontalAlignment>(detail::get_i64(this->handle(), 362)); }
     Self& horizontal_alignment(HorizontalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 362, static_cast<std::int64_t>(value_))); return this->self(); }
     /// Margin. Defines the `Margin` property.
-    std::string margin() const { return detail::get_string(this->handle(), 560); }
-    Self& margin(std::string_view value_) { detail::set_string(this->handle(), 560, value_); return this->self(); }
+    std::string margin() const { return detail::get_string(this->handle(), 561); }
+    Self& margin(std::string_view value_) { detail::set_string(this->handle(), 561, value_); return this->self(); }
     Self& margin(const char* value_) { return margin(std::string_view(value_)); }
     /// MaxHeight. Defines the `MaxHeight` property.
-    double max_height() const { return detail::get_f64(this->handle(), 569); }
-    Self& max_height(double value_) { detail::check(ferro_set_f64(this->handle(), 569, value_)); return this->self(); }
+    double max_height() const { return detail::get_f64(this->handle(), 570); }
+    Self& max_height(double value_) { detail::check(ferro_set_f64(this->handle(), 570, value_)); return this->self(); }
     /// MaxWidth. Defines the `MaxWidth` property.
-    double max_width() const { return detail::get_f64(this->handle(), 577); }
-    Self& max_width(double value_) { detail::check(ferro_set_f64(this->handle(), 577, value_)); return this->self(); }
+    double max_width() const { return detail::get_f64(this->handle(), 578); }
+    Self& max_width(double value_) { detail::check(ferro_set_f64(this->handle(), 578, value_)); return this->self(); }
     /// MinHeight. Defines the `MinHeight` property.
-    double min_height() const { return detail::get_f64(this->handle(), 589); }
-    Self& min_height(double value_) { detail::check(ferro_set_f64(this->handle(), 589, value_)); return this->self(); }
+    double min_height() const { return detail::get_f64(this->handle(), 590); }
+    Self& min_height(double value_) { detail::check(ferro_set_f64(this->handle(), 590, value_)); return this->self(); }
     /// MinWidth. Defines the `MinWidth` property.
-    double min_width() const { return detail::get_f64(this->handle(), 591); }
-    Self& min_width(double value_) { detail::check(ferro_set_f64(this->handle(), 591, value_)); return this->self(); }
+    double min_width() const { return detail::get_f64(this->handle(), 592); }
+    Self& min_width(double value_) { detail::check(ferro_set_f64(this->handle(), 592, value_)); return this->self(); }
     /// UseLayoutRounding. Defines the `UseLayoutRounding` property.
     bool use_layout_rounding() const { return detail::get_bool(this->handle(), 1062); }
     Self& use_layout_rounding(bool value_) { detail::check(ferro_set_bool(this->handle(), 1062, value_)); return this->self(); }
@@ -1890,7 +1671,7 @@ public:
 class Layoutable final : public LayoutableApi<Layoutable> {
 public:
     using LayoutableApi<Layoutable>::LayoutableApi;
-    static constexpr std::int64_t type_id = 200;
+    static constexpr std::int64_t type_id = 199;
     static Layoutable create() { return Layoutable(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -1917,8 +1698,8 @@ public:
     /// AllowFocusOnInteraction. Whether pointer-origin focus changes may focus this element.
     /// Inherited; programmatic, tab and directional focus remain controlled by Focusable/IsTabStop
     /// as before.
-    bool allow_focus_on_interaction() const { return detail::get_bool(this->handle(), 24); }
-    Self& allow_focus_on_interaction(bool value_) { detail::check(ferro_set_bool(this->handle(), 24, value_)); return this->self(); }
+    bool allow_focus_on_interaction() const { return detail::get_bool(this->handle(), 23); }
+    Self& allow_focus_on_interaction(bool value_) { detail::check(ferro_set_bool(this->handle(), 23, value_)); return this->self(); }
     /// Focusable. Defines the `Focusable` property.
     bool focusable() const { return detail::get_bool(this->handle(), 309); }
     Self& focusable(bool value_) { detail::check(ferro_set_bool(this->handle(), 309, value_)); return this->self(); }
@@ -1930,15 +1711,15 @@ public:
     /// IsFocused. Defines the `IsFocused` property.
     bool is_focused() const { return detail::get_bool(this->handle(), 431); }
     /// IsHitTestVisible. Defines the `IsHitTestVisible` property.
-    bool is_hit_test_visible() const { return detail::get_bool(this->handle(), 435); }
-    Self& is_hit_test_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 435, value_)); return this->self(); }
+    bool is_hit_test_visible() const { return detail::get_bool(this->handle(), 436); }
+    Self& is_hit_test_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 436, value_)); return this->self(); }
     /// IsKeyboardFocusWithin. Defines the `IsKeyboardFocusWithin` property.
-    bool is_keyboard_focus_within() const { return detail::get_bool(this->handle(), 444); }
+    bool is_keyboard_focus_within() const { return detail::get_bool(this->handle(), 445); }
     /// IsPointerOver. Defines the `IsPointerOver` property.
-    bool is_pointer_over() const { return detail::get_bool(this->handle(), 459); }
+    bool is_pointer_over() const { return detail::get_bool(this->handle(), 461); }
     /// IsTabStop. Defines the `IsTabStop` property.
-    bool is_tab_stop() const { return detail::get_bool(this->handle(), 476); }
-    Self& is_tab_stop(bool value_) { detail::check(ferro_set_bool(this->handle(), 476, value_)); return this->self(); }
+    bool is_tab_stop() const { return detail::get_bool(this->handle(), 478); }
+    Self& is_tab_stop(bool value_) { detail::check(ferro_set_bool(this->handle(), 478, value_)); return this->self(); }
     /// TabIndex. Defines the `TabIndex` property.
     std::int64_t tab_index() const { return detail::get_i64(this->handle(), 890); }
     Self& tab_index(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 890, value_)); return this->self(); }
@@ -2212,8 +1993,8 @@ class TextBlockApi : public ControlApi<Self> {
 public:
     using ControlApi<Self>::ControlApi;
     /// Background. Defines the `Background` property.
-    std::string background() const { return detail::get_string(this->handle(), 69); }
-    Self& background(std::string_view value_) { detail::set_string(this->handle(), 69, value_); return this->self(); }
+    std::string background() const { return detail::get_string(this->handle(), 68); }
+    Self& background(std::string_view value_) { detail::set_string(this->handle(), 68, value_); return this->self(); }
     Self& background(const char* value_) { return background(std::string_view(value_)); }
     /// FontFamily. Defines the `FontFamily` property.
     std::string font_family() const { return detail::get_string(this->handle(), 310); }
@@ -2246,10 +2027,10 @@ public:
     Self& inlines(const char* value_) { return inlines(std::string_view(value_)); }
     /// IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the text,
     /// read only.
-    bool is_text_trimmed() const { return detail::get_bool(this->handle(), 481); }
+    bool is_text_trimmed() const { return detail::get_bool(this->handle(), 483); }
     /// LetterSpacing. Defines the `LetterSpacing` property.
-    double letter_spacing() const { return detail::get_f64(this->handle(), 544); }
-    Self& letter_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 544, value_)); return this->self(); }
+    double letter_spacing() const { return detail::get_f64(this->handle(), 545); }
+    Self& letter_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 545, value_)); return this->self(); }
     /// Padding. Defines the `Padding` property.
     std::string padding() const { return detail::get_string(this->handle(), 654); }
     Self& padding(std::string_view value_) { detail::set_string(this->handle(), 654, value_); return this->self(); }
@@ -2303,7 +2084,7 @@ public:
 class TextBlock final : public TextBlockApi<TextBlock> {
 public:
     using TextBlockApi<TextBlock>::TextBlockApi;
-    static constexpr std::int64_t type_id = 456;
+    static constexpr std::int64_t type_id = 454;
     static TextBlock create() { return TextBlock(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -2313,8 +2094,8 @@ class AccessTextApi : public TextBlockApi<Self> {
 public:
     using TextBlockApi<Self>::TextBlockApi;
     /// AccessText.ShowAccessKey (attached). Defines the `ShowAccessKey` attached property.
-    static bool get_show_access_key(const Object& target) { return detail::get_bool(target.handle(), 6); }
-    static void set_show_access_key(const Object& target, bool value_) { detail::check(ferro_set_bool(target.handle(), 6, value_)); }
+    static bool get_show_access_key(const Object& target) { return detail::get_bool(target.handle(), 5); }
+    static void set_show_access_key(const Object& target, bool value_) { detail::check(ferro_set_bool(target.handle(), 5, value_)); }
 };
 
 class AccessText final : public AccessTextApi<AccessText> {
@@ -2374,7 +2155,7 @@ public:
 class XamlCompositionBrushBase final : public XamlCompositionBrushBaseApi<XamlCompositionBrushBase> {
 public:
     using XamlCompositionBrushBaseApi<XamlCompositionBrushBase>::XamlCompositionBrushBaseApi;
-    static constexpr std::int64_t type_id = 533;
+    static constexpr std::int64_t type_id = 531;
 };
 
 /// A brush that paints the acrylic material of WinUI (WinUI
@@ -2394,11 +2175,11 @@ class AcrylicBrushApi : public XamlCompositionBrushBaseApi<Self> {
 public:
     using XamlCompositionBrushBaseApi<Self>::XamlCompositionBrushBaseApi;
     /// AlwaysUseFallback. `AlwaysUseFallback` (default `false`).
-    bool always_use_fallback() const { return detail::get_bool(this->handle(), 28); }
-    Self& always_use_fallback(bool value_) { detail::check(ferro_set_bool(this->handle(), 28, value_)); return this->self(); }
+    bool always_use_fallback() const { return detail::get_bool(this->handle(), 27); }
+    Self& always_use_fallback(bool value_) { detail::check(ferro_set_bool(this->handle(), 27, value_)); return this->self(); }
     /// BackgroundSource. `BackgroundSource` (WinUI 2; default `Backdrop`): what the brush blurs.
-    AcrylicBrushBackgroundSource background_source() const { return static_cast<AcrylicBrushBackgroundSource>(detail::get_i64(this->handle(), 71)); }
-    Self& background_source(AcrylicBrushBackgroundSource value_) { detail::check(ferro_set_i64(this->handle(), 71, static_cast<std::int64_t>(value_))); return this->self(); }
+    AcrylicBrushBackgroundSource background_source() const { return static_cast<AcrylicBrushBackgroundSource>(detail::get_i64(this->handle(), 70)); }
+    Self& background_source(AcrylicBrushBackgroundSource value_) { detail::check(ferro_set_i64(this->handle(), 70, static_cast<std::int64_t>(value_))); return this->self(); }
     /// TintColor. `TintColor` (default `#CCFFFFFF`).
     std::string tint_color() const { return detail::get_string(this->handle(), 973); }
     Self& tint_color(std::string_view value_) { detail::set_string(this->handle(), 973, value_); return this->self(); }
@@ -2444,7 +2225,7 @@ public:
 class StateTriggerBase final : public StateTriggerBaseApi<StateTriggerBase> {
 public:
     using StateTriggerBaseApi<StateTriggerBase>::StateTriggerBaseApi;
-    static constexpr std::int64_t type_id = 409;
+    static constexpr std::int64_t type_id = 407;
 };
 
 /// A trigger that is active while the window is at least `MinWindowWidth` wide and
@@ -2458,12 +2239,12 @@ public:
     using StateTriggerBaseApi<Self>::StateTriggerBaseApi;
     /// MinWindowHeight. Defines the `MinWindowHeight` property: the smallest window height at which
     /// the trigger applies. Default -1 (no condition on the height).
-    double min_window_height() const { return detail::get_f64(this->handle(), 592); }
-    Self& min_window_height(double value_) { detail::check(ferro_set_f64(this->handle(), 592, value_)); return this->self(); }
+    double min_window_height() const { return detail::get_f64(this->handle(), 593); }
+    Self& min_window_height(double value_) { detail::check(ferro_set_f64(this->handle(), 593, value_)); return this->self(); }
     /// MinWindowWidth. Defines the `MinWindowWidth` property: the smallest window width at which
     /// the trigger applies. Default -1 (no condition on the width).
-    double min_window_width() const { return detail::get_f64(this->handle(), 593); }
-    Self& min_window_width(double value_) { detail::check(ferro_set_f64(this->handle(), 593, value_)); return this->self(); }
+    double min_window_width() const { return detail::get_f64(this->handle(), 594); }
+    Self& min_window_width(double value_) { detail::check(ferro_set_f64(this->handle(), 594, value_)); return this->self(); }
 };
 
 class AdaptiveTrigger final : public AdaptiveTriggerApi<AdaptiveTrigger> {
@@ -2480,15 +2261,15 @@ class PanelApi : public ControlApi<Self> {
 public:
     using ControlApi<Self>::ControlApi;
     /// Background. Defines the `Background` property.
-    std::string background() const { return detail::get_string(this->handle(), 69); }
-    Self& background(std::string_view value_) { detail::set_string(this->handle(), 69, value_); return this->self(); }
+    std::string background() const { return detail::get_string(this->handle(), 68); }
+    Self& background(std::string_view value_) { detail::set_string(this->handle(), 68, value_); return this->self(); }
     Self& background(const char* value_) { return background(std::string_view(value_)); }
 };
 
 class Panel final : public PanelApi<Panel> {
 public:
     using PanelApi<Panel>::PanelApi;
-    static constexpr std::int64_t type_id = 274;
+    static constexpr std::int64_t type_id = 273;
     static Panel create() { return Panel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -2529,14 +2310,14 @@ public:
     using CanvasApi<Self>::CanvasApi;
     /// AdornerLayer.AdornedElement (attached). Allows for getting and setting of the adorned
     /// element.
-    static Object get_adorned_element(const Object& target) { FerroHandle result = 0; detail::check(ferro_get_handle(target.handle(), 15, &result)); return Object(detail::Adopt{}, result); }
-    static void set_adorned_element(const Object& target, const Object& value_) { detail::check(ferro_set_handle(target.handle(), 15, value_.handle())); }
+    static Object get_adorned_element(const Object& target) { FerroHandle result = 0; detail::check(ferro_get_handle(target.handle(), 14, &result)); return Object(detail::Adopt{}, result); }
+    static void set_adorned_element(const Object& target, const Object& value_) { detail::check(ferro_set_handle(target.handle(), 14, value_.handle())); }
     /// AdornerLayer.Adorner (attached). Allows for getting and setting of the adorner for control.
-    static Object get_adorner(const Object& target) { FerroHandle result = 0; detail::check(ferro_get_handle(target.handle(), 16, &result)); return Object(detail::Adopt{}, result); }
-    static void set_adorner(const Object& target, const Object& value_) { detail::check(ferro_set_handle(target.handle(), 16, value_.handle())); }
+    static Object get_adorner(const Object& target) { FerroHandle result = 0; detail::check(ferro_get_handle(target.handle(), 15, &result)); return Object(detail::Adopt{}, result); }
+    static void set_adorner(const Object& target, const Object& value_) { detail::check(ferro_set_handle(target.handle(), 15, value_.handle())); }
     /// AdornerLayer.IsClipEnabled (attached). Allows for controlling clipping of the adorner.
-    static bool get_is_clip_enabled(const Object& target) { return detail::get_bool(target.handle(), 17); }
-    static void set_is_clip_enabled(const Object& target, bool value_) { detail::check(ferro_set_bool(target.handle(), 17, value_)); }
+    static bool get_is_clip_enabled(const Object& target) { return detail::get_bool(target.handle(), 16); }
+    static void set_is_clip_enabled(const Object& target, bool value_) { detail::check(ferro_set_bool(target.handle(), 16, value_)); }
 };
 
 class AdornerLayer final : public AdornerLayerApi<AdornerLayer> {
@@ -2551,19 +2332,19 @@ class TemplatedControlApi : public ControlApi<Self> {
 public:
     using ControlApi<Self>::ControlApi;
     /// Background. Defines the `Background` property.
-    std::string background() const { return detail::get_string(this->handle(), 69); }
-    Self& background(std::string_view value_) { detail::set_string(this->handle(), 69, value_); return this->self(); }
+    std::string background() const { return detail::get_string(this->handle(), 68); }
+    Self& background(std::string_view value_) { detail::set_string(this->handle(), 68, value_); return this->self(); }
     Self& background(const char* value_) { return background(std::string_view(value_)); }
     /// BackgroundSizing. Defines the `BackgroundSizing` property.
-    BackgroundSizing background_sizing() const { return static_cast<BackgroundSizing>(detail::get_i64(this->handle(), 70)); }
-    Self& background_sizing(BackgroundSizing value_) { detail::check(ferro_set_i64(this->handle(), 70, static_cast<std::int64_t>(value_))); return this->self(); }
+    BackgroundSizing background_sizing() const { return static_cast<BackgroundSizing>(detail::get_i64(this->handle(), 69)); }
+    Self& background_sizing(BackgroundSizing value_) { detail::check(ferro_set_i64(this->handle(), 69, static_cast<std::int64_t>(value_))); return this->self(); }
     /// BorderBrush. Defines the `BorderBrush` property.
-    std::string border_brush() const { return detail::get_string(this->handle(), 86); }
-    Self& border_brush(std::string_view value_) { detail::set_string(this->handle(), 86, value_); return this->self(); }
+    std::string border_brush() const { return detail::get_string(this->handle(), 85); }
+    Self& border_brush(std::string_view value_) { detail::set_string(this->handle(), 85, value_); return this->self(); }
     Self& border_brush(const char* value_) { return border_brush(std::string_view(value_)); }
     /// BorderThickness. Defines the `BorderThickness` property.
-    std::string border_thickness() const { return detail::get_string(this->handle(), 87); }
-    Self& border_thickness(std::string_view value_) { detail::set_string(this->handle(), 87, value_); return this->self(); }
+    std::string border_thickness() const { return detail::get_string(this->handle(), 86); }
+    Self& border_thickness(std::string_view value_) { detail::set_string(this->handle(), 86, value_); return this->self(); }
     Self& border_thickness(const char* value_) { return border_thickness(std::string_view(value_)); }
     /// CornerRadius. Defines the `CornerRadius` property.
     std::string corner_radius() const { return detail::get_string(this->handle(), 191); }
@@ -2595,8 +2376,8 @@ public:
     Self& foreground(std::string_view value_) { detail::set_string(this->handle(), 321, value_); return this->self(); }
     Self& foreground(const char* value_) { return foreground(std::string_view(value_)); }
     /// LetterSpacing. Defines the `LetterSpacing` property.
-    double letter_spacing() const { return detail::get_f64(this->handle(), 544); }
-    Self& letter_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 544, value_)); return this->self(); }
+    double letter_spacing() const { return detail::get_f64(this->handle(), 545); }
+    Self& letter_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 545, value_)); return this->self(); }
     /// Padding. Defines the `Padding` property.
     std::string padding() const { return detail::get_string(this->handle(), 654); }
     Self& padding(std::string_view value_) { detail::set_string(this->handle(), 654, value_); return this->self(); }
@@ -2616,7 +2397,7 @@ public:
 class TemplatedControl final : public TemplatedControlApi<TemplatedControl> {
 public:
     using TemplatedControlApi<TemplatedControl>::TemplatedControlApi;
-    static constexpr std::int64_t type_id = 445;
+    static constexpr std::int64_t type_id = 443;
     static TemplatedControl create() { return TemplatedControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -2630,13 +2411,13 @@ public:
     Self& display_member_binding(std::string_view value_) { detail::set_string(this->handle(), 239, value_); return this->self(); }
     Self& display_member_binding(const char* value_) { return display_member_binding(std::string_view(value_)); }
     /// ItemContainerTheme. Defines the `ItemContainerTheme` property.
-    Object item_container_theme() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 495, &result)); return Object(detail::Adopt{}, result); }
-    Self& item_container_theme(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 495, value_.handle())); return this->self(); }
+    Object item_container_theme() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 497, &result)); return Object(detail::Adopt{}, result); }
+    Self& item_container_theme(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 497, value_.handle())); return this->self(); }
     /// ItemCount. Defines the `ItemCount` property.
-    std::int64_t item_count() const { return detail::get_i64(this->handle(), 496); }
+    std::int64_t item_count() const { return detail::get_i64(this->handle(), 498); }
     /// ItemsSource. Defines the `ItemsSource` property.
-    std::string items_source() const { return detail::get_string(this->handle(), 512); }
-    Self& items_source(std::string_view value_) { detail::set_string(this->handle(), 512, value_); return this->self(); }
+    std::string items_source() const { return detail::get_string(this->handle(), 514); }
+    Self& items_source(std::string_view value_) { detail::set_string(this->handle(), 514, value_); return this->self(); }
     Self& items_source(const char* value_) { return items_source(std::string_view(value_)); }
 };
 
@@ -2660,11 +2441,11 @@ class SelectingItemsControlApi : public ItemsControlApi<Self> {
 public:
     using ItemsControlApi<Self>::ItemsControlApi;
     /// AutoScrollToSelectedItem. Defines the `AutoScrollToSelectedItem` property.
-    bool auto_scroll_to_selected_item() const { return detail::get_bool(this->handle(), 41); }
-    Self& auto_scroll_to_selected_item(bool value_) { detail::check(ferro_set_bool(this->handle(), 41, value_)); return this->self(); }
+    bool auto_scroll_to_selected_item() const { return detail::get_bool(this->handle(), 40); }
+    Self& auto_scroll_to_selected_item(bool value_) { detail::check(ferro_set_bool(this->handle(), 40, value_)); return this->self(); }
     /// IsTextSearchEnabled. Defines the `IsTextSearchEnabled` property.
-    bool is_text_search_enabled() const { return detail::get_bool(this->handle(), 479); }
-    Self& is_text_search_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 479, value_)); return this->self(); }
+    bool is_text_search_enabled() const { return detail::get_bool(this->handle(), 481); }
+    Self& is_text_search_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 481, value_)); return this->self(); }
     /// SelectedIndex. Defines the `SelectedIndex` property.
     std::int64_t selected_index() const { return detail::get_i64(this->handle(), 807); }
     Self& selected_index(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 807, value_)); return this->self(); }
@@ -2717,7 +2498,7 @@ public:
 class SelectingItemsControl final : public SelectingItemsControlApi<SelectingItemsControl> {
 public:
     using SelectingItemsControlApi<SelectingItemsControl>::SelectingItemsControlApi;
-    static constexpr std::int64_t type_id = 381;
+    static constexpr std::int64_t type_id = 380;
     static SelectingItemsControl create() { return SelectingItemsControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -2829,8 +2610,8 @@ public:
     using ObjectApi<Self>::ObjectApi;
     /// ActualThemeVariant. Defines the `ActualThemeVariant` property: the UI theme variant that is
     /// currently used by the application.
-    std::string actual_theme_variant() const { return detail::get_string(this->handle(), 10); }
-    Self& actual_theme_variant(std::string_view value_) { detail::set_string(this->handle(), 10, value_); return this->self(); }
+    std::string actual_theme_variant() const { return detail::get_string(this->handle(), 9); }
+    Self& actual_theme_variant(std::string_view value_) { detail::set_string(this->handle(), 9, value_); return this->self(); }
     Self& actual_theme_variant(const char* value_) { return actual_theme_variant(std::string_view(value_)); }
     /// DataContext. Defines the `DataContext` property.
     std::string data_context() const { return detail::get_string(this->handle(), 201); }
@@ -2892,7 +2673,7 @@ public:
 class Shape final : public ShapeApi<Shape> {
 public:
     using ShapeApi<Shape>::ShapeApi;
-    static constexpr std::int64_t type_id = 391;
+    static constexpr std::int64_t type_id = 390;
 };
 
 /// Represents a circular or elliptical arc (a segment of a curve).
@@ -2921,14 +2702,14 @@ class PathSegmentApi : public ObjectApi<Self> {
 public:
     using ObjectApi<Self>::ObjectApi;
     /// IsStroked.
-    bool is_stroked() const { return detail::get_bool(this->handle(), 471); }
-    Self& is_stroked(bool value_) { detail::check(ferro_set_bool(this->handle(), 471, value_)); return this->self(); }
+    bool is_stroked() const { return detail::get_bool(this->handle(), 473); }
+    Self& is_stroked(bool value_) { detail::check(ferro_set_bool(this->handle(), 473, value_)); return this->self(); }
 };
 
 class PathSegment final : public PathSegmentApi<PathSegment> {
 public:
     using PathSegmentApi<PathSegment>::PathSegmentApi;
-    static constexpr std::int64_t type_id = 281;
+    static constexpr std::int64_t type_id = 280;
 };
 
 /// An elliptical arc segment of a path figure.
@@ -2937,8 +2718,8 @@ class ArcSegmentApi : public PathSegmentApi<Self> {
 public:
     using PathSegmentApi<Self>::PathSegmentApi;
     /// IsLargeArc.
-    bool is_large_arc() const { return detail::get_bool(this->handle(), 446); }
-    Self& is_large_arc(bool value_) { detail::check(ferro_set_bool(this->handle(), 446, value_)); return this->self(); }
+    bool is_large_arc() const { return detail::get_bool(this->handle(), 447); }
+    Self& is_large_arc(bool value_) { detail::check(ferro_set_bool(this->handle(), 447, value_)); return this->self(); }
     /// Point.
     std::string point() const { return detail::get_string(this->handle(), 695); }
     Self& point(std::string_view value_) { detail::set_string(this->handle(), 695, value_); return this->self(); }
@@ -2969,8 +2750,8 @@ class AutoCompleteBoxApi : public TemplatedControlApi<Self> {
 public:
     using TemplatedControlApi<Self>::TemplatedControlApi;
     /// AsyncPopulator. Identifies the `AsyncPopulator` property.
-    std::string async_populator() const { return detail::get_string(this->handle(), 38); }
-    Self& async_populator(std::string_view value_) { detail::set_string(this->handle(), 38, value_); return this->self(); }
+    std::string async_populator() const { return detail::get_string(this->handle(), 37); }
+    Self& async_populator(std::string_view value_) { detail::set_string(this->handle(), 37, value_); return this->self(); }
     Self& async_populator(const char* value_) { return async_populator(std::string_view(value_)); }
     /// CaretIndex. Defines the `CaretIndex` property.
     std::int64_t caret_index() const { return detail::get_i64(this->handle(), 132); }
@@ -2997,27 +2778,27 @@ public:
     bool is_drop_down_open() const { return detail::get_bool(this->handle(), 423); }
     Self& is_drop_down_open(bool value_) { detail::check(ferro_set_bool(this->handle(), 423, value_)); return this->self(); }
     /// IsTextCompletionEnabled. Identifies the `IsTextCompletionEnabled` property.
-    bool is_text_completion_enabled() const { return detail::get_bool(this->handle(), 477); }
-    Self& is_text_completion_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 477, value_)); return this->self(); }
+    bool is_text_completion_enabled() const { return detail::get_bool(this->handle(), 479); }
+    Self& is_text_completion_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 479, value_)); return this->self(); }
     /// ItemsSource. Identifies the `ItemsSource` property.
-    std::string items_source() const { return detail::get_string(this->handle(), 512); }
-    Self& items_source(std::string_view value_) { detail::set_string(this->handle(), 512, value_); return this->self(); }
+    std::string items_source() const { return detail::get_string(this->handle(), 514); }
+    Self& items_source(std::string_view value_) { detail::set_string(this->handle(), 514, value_); return this->self(); }
     Self& items_source(const char* value_) { return items_source(std::string_view(value_)); }
     /// MaxDropDownHeight. Identifies the `MaxDropDownHeight` property.
-    double max_drop_down_height() const { return detail::get_f64(this->handle(), 568); }
-    Self& max_drop_down_height(double value_) { detail::check(ferro_set_f64(this->handle(), 568, value_)); return this->self(); }
+    double max_drop_down_height() const { return detail::get_f64(this->handle(), 569); }
+    Self& max_drop_down_height(double value_) { detail::check(ferro_set_f64(this->handle(), 569, value_)); return this->self(); }
     /// MaxLength. Defines the `MaxLength` property.
-    std::int64_t max_length() const { return detail::get_i64(this->handle(), 571); }
-    Self& max_length(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 571, value_)); return this->self(); }
+    std::int64_t max_length() const { return detail::get_i64(this->handle(), 572); }
+    Self& max_length(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 572, value_)); return this->self(); }
     /// MinimumPopulateDelay. Identifies the `MinimumPopulateDelay` property. A `Duration`: a
     /// negative delay, which the reference refuses in its validation
     /// (`IsValidMinimumPopulateDelay`), is not a value of the type.
-    std::string minimum_populate_delay() const { return detail::get_string(this->handle(), 597); }
-    Self& minimum_populate_delay(std::string_view value_) { detail::set_string(this->handle(), 597, value_); return this->self(); }
+    std::string minimum_populate_delay() const { return detail::get_string(this->handle(), 598); }
+    Self& minimum_populate_delay(std::string_view value_) { detail::set_string(this->handle(), 598, value_); return this->self(); }
     Self& minimum_populate_delay(const char* value_) { return minimum_populate_delay(std::string_view(value_)); }
     /// MinimumPrefixLength. Identifies the `MinimumPrefixLength` property.
-    std::int64_t minimum_prefix_length() const { return detail::get_i64(this->handle(), 598); }
-    Self& minimum_prefix_length(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 598, value_)); return this->self(); }
+    std::int64_t minimum_prefix_length() const { return detail::get_i64(this->handle(), 599); }
+    Self& minimum_prefix_length(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 599, value_)); return this->self(); }
     /// PlaceholderForeground. Defines the `PlaceholderForeground` property.
     std::string placeholder_foreground() const { return detail::get_string(this->handle(), 682); }
     Self& placeholder_foreground(std::string_view value_) { detail::set_string(this->handle(), 682, value_); return this->self(); }
@@ -3159,12 +2940,12 @@ public:
     Self& description(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 222, value_.handle())); return this->self(); }
     /// IsSuggestionListOpen. Defines the `IsSuggestionListOpen` property: whether the popup of the
     /// suggestions is open.
-    bool is_suggestion_list_open() const { return detail::get_bool(this->handle(), 473); }
-    Self& is_suggestion_list_open(bool value_) { detail::check(ferro_set_bool(this->handle(), 473, value_)); return this->self(); }
+    bool is_suggestion_list_open() const { return detail::get_bool(this->handle(), 475); }
+    Self& is_suggestion_list_open(bool value_) { detail::check(ferro_set_bool(this->handle(), 475, value_)); return this->self(); }
     /// MaxSuggestionListHeight. Defines the `MaxSuggestionListHeight` property: the largest height
     /// of the list of the suggestions; infinite by default, and a negative value is infinite too.
-    double max_suggestion_list_height() const { return detail::get_f64(this->handle(), 575); }
-    Self& max_suggestion_list_height(double value_) { detail::check(ferro_set_f64(this->handle(), 575, value_)); return this->self(); }
+    double max_suggestion_list_height() const { return detail::get_f64(this->handle(), 576); }
+    Self& max_suggestion_list_height(double value_) { detail::check(ferro_set_f64(this->handle(), 576, value_)); return this->self(); }
     /// PlaceholderText. Defines the `PlaceholderText` property: the text shown while the box is
     /// empty.
     std::string placeholder_text() const { return detail::get_string(this->handle(), 685); }
@@ -3235,8 +3016,8 @@ class BackEaseApi : public EasingFunctionBaseApi<Self> {
 public:
     using EasingFunctionBaseApi<Self>::EasingFunctionBaseApi;
     /// Amplitude. Defines the `Amplitude` property: how far it pulls back. Default 1.
-    double amplitude() const { return detail::get_f64(this->handle(), 29); }
-    Self& amplitude(double value_) { detail::check(ferro_set_f64(this->handle(), 29, value_)); return this->self(); }
+    double amplitude() const { return detail::get_f64(this->handle(), 28); }
+    Self& amplitude(double value_) { detail::check(ferro_set_f64(this->handle(), 28, value_)); return this->self(); }
 };
 
 class BackEase final : public BackEaseApi<BackEase> {
@@ -3338,8 +3119,8 @@ class TextElementApi : public StyledElementApi<Self> {
 public:
     using StyledElementApi<Self>::StyledElementApi;
     /// Background. Defines the `Background` property.
-    std::string background() const { return detail::get_string(this->handle(), 69); }
-    Self& background(std::string_view value_) { detail::set_string(this->handle(), 69, value_); return this->self(); }
+    std::string background() const { return detail::get_string(this->handle(), 68); }
+    Self& background(std::string_view value_) { detail::set_string(this->handle(), 68, value_); return this->self(); }
     Self& background(const char* value_) { return background(std::string_view(value_)); }
     /// TextElement.FontFamily (attached). Defines the `FontFamily` property.
     static std::string get_font_family(const Object& target) { return detail::get_string(target.handle(), 929); }
@@ -3381,7 +3162,7 @@ public:
 class TextElement final : public TextElementApi<TextElement> {
 public:
     using TextElementApi<TextElement>::TextElementApi;
-    static constexpr std::int64_t type_id = 461;
+    static constexpr std::int64_t type_id = 459;
 };
 
 /// Base class for block-level text content. A block owns paragraph formatting; character formatting
@@ -3394,14 +3175,14 @@ public:
     FlowDirection flow_direction() const { return static_cast<FlowDirection>(detail::get_i64(this->handle(), 304)); }
     Self& flow_direction(FlowDirection value_) { detail::check(ferro_set_i64(this->handle(), 304, static_cast<std::int64_t>(value_))); return this->self(); }
     /// LineHeight.
-    double line_height() const { return detail::get_f64(this->handle(), 547); }
-    Self& line_height(double value_) { detail::check(ferro_set_f64(this->handle(), 547, value_)); return this->self(); }
+    double line_height() const { return detail::get_f64(this->handle(), 548); }
+    Self& line_height(double value_) { detail::check(ferro_set_f64(this->handle(), 548, value_)); return this->self(); }
     /// LineStackingStrategy.
-    LineStackingStrategy line_stacking_strategy() const { return static_cast<LineStackingStrategy>(detail::get_i64(this->handle(), 551)); }
-    Self& line_stacking_strategy(LineStackingStrategy value_) { detail::check(ferro_set_i64(this->handle(), 551, static_cast<std::int64_t>(value_))); return this->self(); }
+    LineStackingStrategy line_stacking_strategy() const { return static_cast<LineStackingStrategy>(detail::get_i64(this->handle(), 552)); }
+    Self& line_stacking_strategy(LineStackingStrategy value_) { detail::check(ferro_set_i64(this->handle(), 552, static_cast<std::int64_t>(value_))); return this->self(); }
     /// Margin.
-    std::string margin() const { return detail::get_string(this->handle(), 560); }
-    Self& margin(std::string_view value_) { detail::set_string(this->handle(), 560, value_); return this->self(); }
+    std::string margin() const { return detail::get_string(this->handle(), 561); }
+    Self& margin(std::string_view value_) { detail::set_string(this->handle(), 561, value_); return this->self(); }
     Self& margin(const char* value_) { return margin(std::string_view(value_)); }
     /// TextAlignment.
     TextAlignment text_alignment() const { return static_cast<TextAlignment>(detail::get_i64(this->handle(), 914)); }
@@ -3450,8 +3231,8 @@ class InlineApi : public TextElementApi<Self> {
 public:
     using TextElementApi<Self>::TextElementApi;
     /// BaselineAlignment. `StyledProperty` for the `BaselineAlignment` property.
-    BaselineAlignment baseline_alignment() const { return static_cast<BaselineAlignment>(detail::get_i64(this->handle(), 77)); }
-    Self& baseline_alignment(BaselineAlignment value_) { detail::check(ferro_set_i64(this->handle(), 77, static_cast<std::int64_t>(value_))); return this->self(); }
+    BaselineAlignment baseline_alignment() const { return static_cast<BaselineAlignment>(detail::get_i64(this->handle(), 76)); }
+    Self& baseline_alignment(BaselineAlignment value_) { detail::check(ferro_set_i64(this->handle(), 76, static_cast<std::int64_t>(value_))); return this->self(); }
     /// Inline.TextDecorations (attached). `AttachedProperty` for the `TextDecorations` property.
     static std::string get_text_decorations(const Object& target) { return detail::get_string(target.handle(), 397); }
     static void set_text_decorations(const Object& target, std::string_view value_) { detail::set_string(target.handle(), 397, value_); }
@@ -3478,7 +3259,7 @@ public:
 class Span final : public SpanApi<Span> {
 public:
     using SpanApi<Span>::SpanApi;
-    static constexpr std::int64_t type_id = 397;
+    static constexpr std::int64_t type_id = 396;
     static Span create() { return Span(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -3524,23 +3305,23 @@ class BorderApi : public DecoratorApi<Self> {
 public:
     using DecoratorApi<Self>::DecoratorApi;
     /// Background. Defines the `Background` property.
-    std::string background() const { return detail::get_string(this->handle(), 69); }
-    Self& background(std::string_view value_) { detail::set_string(this->handle(), 69, value_); return this->self(); }
+    std::string background() const { return detail::get_string(this->handle(), 68); }
+    Self& background(std::string_view value_) { detail::set_string(this->handle(), 68, value_); return this->self(); }
     Self& background(const char* value_) { return background(std::string_view(value_)); }
     /// BackgroundSizing. Defines the `BackgroundSizing` property.
-    BackgroundSizing background_sizing() const { return static_cast<BackgroundSizing>(detail::get_i64(this->handle(), 70)); }
-    Self& background_sizing(BackgroundSizing value_) { detail::check(ferro_set_i64(this->handle(), 70, static_cast<std::int64_t>(value_))); return this->self(); }
+    BackgroundSizing background_sizing() const { return static_cast<BackgroundSizing>(detail::get_i64(this->handle(), 69)); }
+    Self& background_sizing(BackgroundSizing value_) { detail::check(ferro_set_i64(this->handle(), 69, static_cast<std::int64_t>(value_))); return this->self(); }
     /// BorderBrush. Defines the `BorderBrush` property.
-    std::string border_brush() const { return detail::get_string(this->handle(), 86); }
-    Self& border_brush(std::string_view value_) { detail::set_string(this->handle(), 86, value_); return this->self(); }
+    std::string border_brush() const { return detail::get_string(this->handle(), 85); }
+    Self& border_brush(std::string_view value_) { detail::set_string(this->handle(), 85, value_); return this->self(); }
     Self& border_brush(const char* value_) { return border_brush(std::string_view(value_)); }
     /// BorderThickness. Defines the `BorderThickness` property.
-    std::string border_thickness() const { return detail::get_string(this->handle(), 87); }
-    Self& border_thickness(std::string_view value_) { detail::set_string(this->handle(), 87, value_); return this->self(); }
+    std::string border_thickness() const { return detail::get_string(this->handle(), 86); }
+    Self& border_thickness(std::string_view value_) { detail::set_string(this->handle(), 86, value_); return this->self(); }
     Self& border_thickness(const char* value_) { return border_thickness(std::string_view(value_)); }
     /// BoxShadow. Defines the `BoxShadow` property.
-    std::string box_shadow() const { return detail::get_string(this->handle(), 93); }
-    Self& box_shadow(std::string_view value_) { detail::set_string(this->handle(), 93, value_); return this->self(); }
+    std::string box_shadow() const { return detail::get_string(this->handle(), 92); }
+    Self& box_shadow(std::string_view value_) { detail::set_string(this->handle(), 92, value_); return this->self(); }
     Self& box_shadow(const char* value_) { return box_shadow(std::string_view(value_)); }
     /// CornerRadius. Defines the `CornerRadius` property.
     std::string corner_radius() const { return detail::get_string(this->handle(), 191); }
@@ -3561,12 +3342,12 @@ class BounceEaseApi : public EasingFunctionBaseApi<Self> {
 public:
     using EasingFunctionBaseApi<Self>::EasingFunctionBaseApi;
     /// Bounces. Defines the `Bounces` property: the number of bounces. Default 3.
-    std::int64_t bounces() const { return detail::get_i64(this->handle(), 90); }
-    Self& bounces(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 90, value_)); return this->self(); }
+    std::int64_t bounces() const { return detail::get_i64(this->handle(), 89); }
+    Self& bounces(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 89, value_)); return this->self(); }
     /// Bounciness. Defines the `Bounciness` property: how much each bounce shrinks (values up to 1
     /// are 1.01). Default 2.
-    double bounciness() const { return detail::get_f64(this->handle(), 91); }
-    Self& bounciness(double value_) { detail::check(ferro_set_f64(this->handle(), 91, value_)); return this->self(); }
+    double bounciness() const { return detail::get_f64(this->handle(), 90); }
+    Self& bounciness(double value_) { detail::check(ferro_set_f64(this->handle(), 90, value_)); return this->self(); }
 };
 
 class BounceEase final : public BounceEaseApi<BounceEase> {
@@ -3602,8 +3383,8 @@ public:
     using TemplatedControlApi<Self>::TemplatedControlApi;
     /// ItemsSource. Defines the `ItemsSource` property: the items of the path, from the root to the
     /// current location.
-    std::string items_source() const { return detail::get_string(this->handle(), 512); }
-    Self& items_source(std::string_view value_) { detail::set_string(this->handle(), 512, value_); return this->self(); }
+    std::string items_source() const { return detail::get_string(this->handle(), 514); }
+    Self& items_source(std::string_view value_) { detail::set_string(this->handle(), 514, value_); return this->self(); }
     Self& items_source(const char* value_) { return items_source(std::string_view(value_)); }
 };
 
@@ -3729,7 +3510,7 @@ public:
     bool is_default() const { return detail::get_bool(this->handle(), 421); }
     Self& is_default(bool value_) { detail::check(ferro_set_bool(this->handle(), 421, value_)); return this->self(); }
     /// IsPressed. Defines the `IsPressed` property.
-    bool is_pressed() const { return detail::get_bool(this->handle(), 460); }
+    bool is_pressed() const { return detail::get_bool(this->handle(), 462); }
     /// Click: the handler takes the object, and may return `true` for handled. Defines the `Click`
     /// event.
     template <class Handler>
@@ -3792,7 +3573,7 @@ public:
 class Spinner final : public SpinnerApi<Spinner> {
 public:
     using SpinnerApi<Spinner>::SpinnerApi;
-    static constexpr std::int64_t type_id = 398;
+    static constexpr std::int64_t type_id = 397;
 };
 
 /// Represents a spinner control that includes two buttons.
@@ -3801,11 +3582,11 @@ class ButtonSpinnerApi : public SpinnerApi<Self> {
 public:
     using SpinnerApi<Self>::SpinnerApi;
     /// AllowSpin. Defines the `AllowSpin` property.
-    bool allow_spin() const { return detail::get_bool(this->handle(), 25); }
-    Self& allow_spin(bool value_) { detail::check(ferro_set_bool(this->handle(), 25, value_)); return this->self(); }
+    bool allow_spin() const { return detail::get_bool(this->handle(), 24); }
+    Self& allow_spin(bool value_) { detail::check(ferro_set_bool(this->handle(), 24, value_)); return this->self(); }
     /// ButtonSpinnerLocation. Defines the `ButtonSpinnerLocation` property.
-    Location button_spinner_location() const { return static_cast<Location>(detail::get_i64(this->handle(), 96)); }
-    Self& button_spinner_location(Location value_) { detail::check(ferro_set_i64(this->handle(), 96, static_cast<std::int64_t>(value_))); return this->self(); }
+    Location button_spinner_location() const { return static_cast<Location>(detail::get_i64(this->handle(), 95)); }
+    Self& button_spinner_location(Location value_) { detail::check(ferro_set_i64(this->handle(), 95, static_cast<std::int64_t>(value_))); return this->self(); }
     /// ShowButtonSpinner. Defines the `ShowButtonSpinner` property.
     bool show_button_spinner() const { return detail::get_bool(this->handle(), 837); }
     Self& show_button_spinner(bool value_) { detail::check(ferro_set_bool(this->handle(), 837, value_)); return this->self(); }
@@ -3841,8 +3622,13 @@ class CalendarApi : public TemplatedControlApi<Self> {
 public:
     using TemplatedControlApi<Self>::TemplatedControlApi;
     /// AllowTapRangeSelection. Defines the `AllowTapRangeSelection` property.
-    bool allow_tap_range_selection() const { return detail::get_bool(this->handle(), 26); }
-    Self& allow_tap_range_selection(bool value_) { detail::check(ferro_set_bool(this->handle(), 26, value_)); return this->self(); }
+    bool allow_tap_range_selection() const { return detail::get_bool(this->handle(), 25); }
+    Self& allow_tap_range_selection(bool value_) { detail::check(ferro_set_bool(this->handle(), 25, value_)); return this->self(); }
+    /// CalendarIdentifier. Defines the `CalendarIdentifier` property: the calendar system of the
+    /// views, one of [`CalendarIdentifiers`] (WinUI's `CalendarView.CalendarIdentifier`).
+    std::string calendar_identifier() const { return detail::get_string(this->handle(), 100); }
+    Self& calendar_identifier(std::string_view value_) { detail::set_string(this->handle(), 100, value_); return this->self(); }
+    Self& calendar_identifier(const char* value_) { return calendar_identifier(std::string_view(value_)); }
     /// DisplayDate. Defines the `DisplayDate` property.
     std::string display_date() const { return detail::get_string(this->handle(), 236); }
     Self& display_date(std::string_view value_) { detail::set_string(this->handle(), 236, value_); return this->self(); }
@@ -3865,12 +3651,28 @@ public:
     std::string header_background() const { return detail::get_string(this->handle(), 353); }
     Self& header_background(std::string_view value_) { detail::set_string(this->handle(), 353, value_); return this->self(); }
     Self& header_background(const char* value_) { return header_background(std::string_view(value_)); }
+    /// IsGroupLabelVisible. Defines the `IsGroupLabelVisible` property: whether the first day of
+    /// each month in the month view shows the abbreviated name of its month above the day (WinUI's
+    /// `CalendarView.IsGroupLabelVisible`). The default is false.
+    bool is_group_label_visible() const { return detail::get_bool(this->handle(), 434); }
+    Self& is_group_label_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 434, value_)); return this->self(); }
+    /// IsOutOfScopeEnabled. Defines the `IsOutOfScopeEnabled` property: whether the days of the
+    /// month view that are not in the displayed month are drawn as inactive (WinUI's
+    /// `CalendarView.IsOutOfScopeEnabled`). The default is true.
+    bool is_out_of_scope_enabled() const { return detail::get_bool(this->handle(), 456); }
+    Self& is_out_of_scope_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 456, value_)); return this->self(); }
     /// IsTodayHighlighted. Defines the `IsTodayHighlighted` property.
-    bool is_today_highlighted() const { return detail::get_bool(this->handle(), 483); }
-    Self& is_today_highlighted(bool value_) { detail::check(ferro_set_bool(this->handle(), 483, value_)); return this->self(); }
+    bool is_today_highlighted() const { return detail::get_bool(this->handle(), 485); }
+    Self& is_today_highlighted(bool value_) { detail::check(ferro_set_bool(this->handle(), 485, value_)); return this->self(); }
     /// IsWeekNumberVisible. Defines the `IsWeekNumberVisible` property.
-    bool is_week_number_visible() const { return detail::get_bool(this->handle(), 490); }
-    Self& is_week_number_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 490, value_)); return this->self(); }
+    bool is_week_number_visible() const { return detail::get_bool(this->handle(), 492); }
+    Self& is_week_number_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 492, value_)); return this->self(); }
+    /// Language. Defines the `Language` property: the inherited language of the text
+    /// ([`TextElement::language_property`]). Set on the calendar, it is also the language of the
+    /// names of its months, days and years (WinUI's `FrameworkElement.Language`).
+    std::string language() const { return detail::get_string(this->handle(), 531); }
+    Self& language(std::string_view value_) { detail::set_string(this->handle(), 531, value_); return this->self(); }
+    Self& language(const char* value_) { return language(std::string_view(value_)); }
     /// SelectedDate. Defines the `SelectedDate` property.
     std::string selected_date() const { return detail::get_string(this->handle(), 805); }
     Self& selected_date(std::string_view value_) { detail::set_string(this->handle(), 805, value_); return this->self(); }
@@ -3948,11 +3750,11 @@ public:
     bool is_drop_down_open() const { return detail::get_bool(this->handle(), 423); }
     Self& is_drop_down_open(bool value_) { detail::check(ferro_set_bool(this->handle(), 423, value_)); return this->self(); }
     /// IsTodayHighlighted. Defines the `IsTodayHighlighted` property.
-    bool is_today_highlighted() const { return detail::get_bool(this->handle(), 483); }
-    Self& is_today_highlighted(bool value_) { detail::check(ferro_set_bool(this->handle(), 483, value_)); return this->self(); }
+    bool is_today_highlighted() const { return detail::get_bool(this->handle(), 485); }
+    Self& is_today_highlighted(bool value_) { detail::check(ferro_set_bool(this->handle(), 485, value_)); return this->self(); }
     /// IsWeekNumberVisible. Defines the `IsWeekNumberVisible` property.
-    bool is_week_number_visible() const { return detail::get_bool(this->handle(), 490); }
-    Self& is_week_number_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 490, value_)); return this->self(); }
+    bool is_week_number_visible() const { return detail::get_bool(this->handle(), 492); }
+    Self& is_week_number_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 492, value_)); return this->self(); }
     /// PlaceholderForeground. Defines the `PlaceholderForeground` property.
     std::string placeholder_foreground() const { return detail::get_string(this->handle(), 682); }
     Self& placeholder_foreground(std::string_view value_) { detail::set_string(this->handle(), 682, value_); return this->self(); }
@@ -4055,10 +3857,10 @@ class CarouselApi : public SelectingItemsControlApi<Self> {
 public:
     using SelectingItemsControlApi<Self>::SelectingItemsControlApi;
     /// IsSwipeEnabled. Defines the `IsSwipeEnabled` property.
-    bool is_swipe_enabled() const { return detail::get_bool(this->handle(), 474); }
-    Self& is_swipe_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 474, value_)); return this->self(); }
+    bool is_swipe_enabled() const { return detail::get_bool(this->handle(), 476); }
+    Self& is_swipe_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 476, value_)); return this->self(); }
     /// IsSwiping. Defines the `IsSwiping` property.
-    bool is_swiping() const { return detail::get_bool(this->handle(), 475); }
+    bool is_swiping() const { return detail::get_bool(this->handle(), 477); }
     /// ViewportFraction. Defines the `ViewportFraction` property.
     double viewport_fraction() const { return detail::get_f64(this->handle(), 1083); }
     Self& viewport_fraction(double value_) { detail::check(ferro_set_f64(this->handle(), 1083, value_)); return this->self(); }
@@ -4092,8 +3894,8 @@ public:
     Self& icon(const char* value_) { return icon(std::string_view(value_)); }
     Self& icon(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 374, value_.handle())); return this->self(); }
     /// IsInNavigationPage. Defines the `IsInNavigationPage` property.
-    bool is_in_navigation_page() const { return detail::get_bool(this->handle(), 437); }
-    Self& is_in_navigation_page(bool value_) { detail::check(ferro_set_bool(this->handle(), 437, value_)); return this->self(); }
+    bool is_in_navigation_page() const { return detail::get_bool(this->handle(), 438); }
+    Self& is_in_navigation_page(bool value_) { detail::check(ferro_set_bool(this->handle(), 438, value_)); return this->self(); }
     /// SafeAreaPadding. Defines the `SafeAreaPadding` property.
     std::string safe_area_padding() const { return detail::get_string(this->handle(), 774); }
     Self& safe_area_padding(std::string_view value_) { detail::set_string(this->handle(), 774, value_); return this->self(); }
@@ -4109,7 +3911,7 @@ public:
 class Page final : public PageApi<Page> {
 public:
     using PageApi<Page>::PageApi;
-    static constexpr std::int64_t type_id = 267;
+    static constexpr std::int64_t type_id = 266;
 };
 
 /// Abstract base class for pages that host a collection of child pages.
@@ -4118,8 +3920,8 @@ class MultiPageApi : public PageApi<Self> {
 public:
     using PageApi<Self>::PageApi;
     /// ItemsSource. Defines the `ItemsSource` property.
-    std::string items_source() const { return detail::get_string(this->handle(), 512); }
-    Self& items_source(std::string_view value_) { detail::set_string(this->handle(), 512, value_); return this->self(); }
+    std::string items_source() const { return detail::get_string(this->handle(), 514); }
+    Self& items_source(std::string_view value_) { detail::set_string(this->handle(), 514, value_); return this->self(); }
     Self& items_source(const char* value_) { return items_source(std::string_view(value_)); }
     /// Pages. Defines the `Pages` property.
     std::string pages() const { return detail::get_string(this->handle(), 659); }
@@ -4130,7 +3932,7 @@ public:
 class MultiPage final : public MultiPageApi<MultiPage> {
 public:
     using MultiPageApi<MultiPage>::MultiPageApi;
-    static constexpr std::int64_t type_id = 235;
+    static constexpr std::int64_t type_id = 234;
 };
 
 /// Base class for multi-page controls with index-based selection. This class is abstract: its
@@ -4155,7 +3957,7 @@ public:
 class SelectingMultiPage final : public SelectingMultiPageApi<SelectingMultiPage> {
 public:
     using SelectingMultiPageApi<SelectingMultiPage>::SelectingMultiPageApi;
-    static constexpr std::int64_t type_id = 383;
+    static constexpr std::int64_t type_id = 382;
 };
 
 /// A page that displays its child pages in a horizontally scrollable carousel, with optional
@@ -4168,8 +3970,8 @@ public:
     bool is_gesture_enabled() const { return detail::get_bool(this->handle(), 432); }
     Self& is_gesture_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 432, value_)); return this->self(); }
     /// IsKeyboardNavigationEnabled. Defines the `IsKeyboardNavigationEnabled` property.
-    bool is_keyboard_navigation_enabled() const { return detail::get_bool(this->handle(), 445); }
-    Self& is_keyboard_navigation_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 445, value_)); return this->self(); }
+    bool is_keyboard_navigation_enabled() const { return detail::get_bool(this->handle(), 446); }
+    Self& is_keyboard_navigation_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 446, value_)); return this->self(); }
 };
 
 class CarouselPage final : public CarouselPageApi<CarouselPage> {
@@ -4202,8 +4004,8 @@ public:
     bool is_checked() const { return detail::get_bool(this->handle(), 414); }
     Self& is_checked(bool value_) { detail::check(ferro_set_bool(this->handle(), 414, value_)); return this->self(); }
     /// IsThreeState. Defines the `IsThreeState` property.
-    bool is_three_state() const { return detail::get_bool(this->handle(), 482); }
-    Self& is_three_state(bool value_) { detail::check(ferro_set_bool(this->handle(), 482, value_)); return this->self(); }
+    bool is_three_state() const { return detail::get_bool(this->handle(), 484); }
+    Self& is_three_state(bool value_) { detail::check(ferro_set_bool(this->handle(), 484, value_)); return this->self(); }
     /// IsCheckedChanged: the handler takes the object, and may return `true` for handled. Defines
     /// the `IsCheckedChanged` event.
     template <class Handler>
@@ -4215,7 +4017,7 @@ public:
 class ToggleButton final : public ToggleButtonApi<ToggleButton> {
 public:
     using ToggleButtonApi<ToggleButton>::ToggleButtonApi;
-    static constexpr std::int64_t type_id = 482;
+    static constexpr std::int64_t type_id = 480;
     static ToggleButton create() { return ToggleButton(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4308,13 +4110,13 @@ class CollectionViewSourceApi : public ObjectApi<Self> {
 public:
     using ObjectApi<Self>::ObjectApi;
     /// IsSourceGrouped. Defines the `IsSourceGrouped` property.
-    bool is_source_grouped() const { return detail::get_bool(this->handle(), 469); }
-    Self& is_source_grouped(bool value_) { detail::check(ferro_set_bool(this->handle(), 469, value_)); return this->self(); }
+    bool is_source_grouped() const { return detail::get_bool(this->handle(), 471); }
+    Self& is_source_grouped(bool value_) { detail::check(ferro_set_bool(this->handle(), 471, value_)); return this->self(); }
     /// ItemsPath. Defines the `ItemsPath` property: the property path of the items of each group of
     /// a grouped source (WinUI's `PropertyPath`, as a path string); empty, each group is its own
     /// list of items.
-    std::string items_path() const { return detail::get_string(this->handle(), 511); }
-    Self& items_path(std::string_view value_) { detail::set_string(this->handle(), 511, value_); return this->self(); }
+    std::string items_path() const { return detail::get_string(this->handle(), 513); }
+    Self& items_path(std::string_view value_) { detail::set_string(this->handle(), 513, value_); return this->self(); }
     Self& items_path(const char* value_) { return items_path(std::string_view(value_)); }
     /// Source. Defines the `Source` property.
     std::string source() const { return detail::get_string(this->handle(), 856); }
@@ -4339,12 +4141,12 @@ public:
     using ObjectApi<Self>::ObjectApi;
     /// AutoReverse. Defines the `AutoReverse` property: whether each iteration runs back after it
     /// runs forward. Default `false`.
-    bool auto_reverse() const { return detail::get_bool(this->handle(), 40); }
-    Self& auto_reverse(bool value_) { detail::check(ferro_set_bool(this->handle(), 40, value_)); return this->self(); }
+    bool auto_reverse() const { return detail::get_bool(this->handle(), 39); }
+    Self& auto_reverse(bool value_) { detail::check(ferro_set_bool(this->handle(), 39, value_)); return this->self(); }
     /// BeginTime. Defines the `BeginTime` property: when the timeline starts, relative to the start
     /// of its parent. Default zero; `None` never starts.
-    std::string begin_time() const { return detail::get_string(this->handle(), 79); }
-    Self& begin_time(std::string_view value_) { detail::set_string(this->handle(), 79, value_); return this->self(); }
+    std::string begin_time() const { return detail::get_string(this->handle(), 78); }
+    Self& begin_time(std::string_view value_) { detail::set_string(this->handle(), 78, value_); return this->self(); }
     Self& begin_time(const char* value_) { return begin_time(std::string_view(value_)); }
     /// Duration. Defines the `Duration` property: the length of one iteration. Default
     /// [`TimelineDuration::Automatic`] (one second for an animation from, to or by a value, the
@@ -4369,7 +4171,7 @@ public:
 class Timeline final : public TimelineApi<Timeline> {
 public:
     using TimelineApi<Timeline>::TimelineApi;
-    static constexpr std::int64_t type_id = 478;
+    static constexpr std::int64_t type_id = 476;
 };
 
 /// Animates a [`Color`] property (WinUI's `ColorAnimation`), channel by channel. It animates from
@@ -4383,8 +4185,8 @@ public:
     using TimelineApi<Self>::TimelineApi;
     /// By. Defines the `By` property: the change from the start value, when `To` is not set.
     /// Default `None`.
-    std::string by() const { return detail::get_string(this->handle(), 97); }
-    Self& by(std::string_view value_) { detail::set_string(this->handle(), 97, value_); return this->self(); }
+    std::string by() const { return detail::get_string(this->handle(), 96); }
+    Self& by(std::string_view value_) { detail::set_string(this->handle(), 96, value_); return this->self(); }
     Self& by(const char* value_) { return by(std::string_view(value_)); }
     /// EasingFunction. Defines the `EasingFunction` property. Default `None` (linear).
     Object easing_function() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 270, &result)); return Object(detail::Adopt{}, result); }
@@ -4439,8 +4241,8 @@ public:
     using ObjectApi<Self>::ObjectApi;
     /// KeyTime. Defines the `KeyTime` property: when the value is reached, from the start of the
     /// animation. Default zero.
-    std::string key_time() const { return detail::get_string(this->handle(), 518); }
-    Self& key_time(std::string_view value_) { detail::set_string(this->handle(), 518, value_); return this->self(); }
+    std::string key_time() const { return detail::get_string(this->handle(), 519); }
+    Self& key_time(std::string_view value_) { detail::set_string(this->handle(), 519, value_); return this->self(); }
     Self& key_time(const char* value_) { return key_time(std::string_view(value_)); }
     /// Value. Defines the `Value` property: the value of the key frame.
     std::string value() const { return detail::get_string(this->handle(), 1069); }
@@ -4482,11 +4284,11 @@ class ColumnDefinitionApi : public DefinitionBaseApi<Self> {
 public:
     using DefinitionBaseApi<Self>::DefinitionBaseApi;
     /// MaxWidth. Defines the `MaxWidth` property.
-    double max_width() const { return detail::get_f64(this->handle(), 577); }
-    Self& max_width(double value_) { detail::check(ferro_set_f64(this->handle(), 577, value_)); return this->self(); }
+    double max_width() const { return detail::get_f64(this->handle(), 578); }
+    Self& max_width(double value_) { detail::check(ferro_set_f64(this->handle(), 578, value_)); return this->self(); }
     /// MinWidth. Defines the `MinWidth` property.
-    double min_width() const { return detail::get_f64(this->handle(), 591); }
-    Self& min_width(double value_) { detail::check(ferro_set_f64(this->handle(), 591, value_)); return this->self(); }
+    double min_width() const { return detail::get_f64(this->handle(), 592); }
+    Self& min_width(double value_) { detail::check(ferro_set_f64(this->handle(), 592, value_)); return this->self(); }
     /// Width. Defines the `Width` property.
     std::string width() const { return detail::get_string(this->handle(), 1094); }
     Self& width(std::string_view value_) { detail::set_string(this->handle(), 1094, value_); return this->self(); }
@@ -4554,8 +4356,8 @@ public:
     bool is_editable() const { return detail::get_bool(this->handle(), 425); }
     Self& is_editable(bool value_) { detail::check(ferro_set_bool(this->handle(), 425, value_)); return this->self(); }
     /// MaxDropDownHeight. Defines the `MaxDropDownHeight` property.
-    double max_drop_down_height() const { return detail::get_f64(this->handle(), 568); }
-    Self& max_drop_down_height(double value_) { detail::check(ferro_set_f64(this->handle(), 568, value_)); return this->self(); }
+    double max_drop_down_height() const { return detail::get_f64(this->handle(), 569); }
+    Self& max_drop_down_height(double value_) { detail::check(ferro_set_f64(this->handle(), 569, value_)); return this->self(); }
     /// PlaceholderForeground. Defines the `PlaceholderForeground` property.
     std::string placeholder_foreground() const { return detail::get_string(this->handle(), 682); }
     Self& placeholder_foreground(std::string_view value_) { detail::set_string(this->handle(), 682, value_); return this->self(); }
@@ -4606,7 +4408,7 @@ public:
 class SelectingItemsControlAutomationPeer final : public SelectingItemsControlAutomationPeerApi<SelectingItemsControlAutomationPeer> {
 public:
     using SelectingItemsControlAutomationPeerApi<SelectingItemsControlAutomationPeer>::SelectingItemsControlAutomationPeerApi;
-    static constexpr std::int64_t type_id = 382;
+    static constexpr std::int64_t type_id = 381;
 };
 
 /// An automation peer which represents a [`ComboBox`].
@@ -4628,14 +4430,14 @@ class ListBoxItemApi : public ContentControlApi<Self> {
 public:
     using ContentControlApi<Self>::ContentControlApi;
     /// IsSelected. Defines the `IsSelected` property.
-    bool is_selected() const { return detail::get_bool(this->handle(), 466); }
-    Self& is_selected(bool value_) { detail::check(ferro_set_bool(this->handle(), 466, value_)); return this->self(); }
+    bool is_selected() const { return detail::get_bool(this->handle(), 468); }
+    Self& is_selected(bool value_) { detail::check(ferro_set_bool(this->handle(), 468, value_)); return this->self(); }
 };
 
 class ListBoxItem final : public ListBoxItemApi<ListBoxItem> {
 public:
     using ListBoxItemApi<ListBoxItem>::ListBoxItemApi;
-    static constexpr std::int64_t type_id = 212;
+    static constexpr std::int64_t type_id = 211;
     static ListBoxItem create() { return ListBoxItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4674,22 +4476,22 @@ public:
     bool is_dynamic_overflow_enabled() const { return detail::get_bool(this->handle(), 424); }
     Self& is_dynamic_overflow_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 424, value_)); return this->self(); }
     /// IsOpen. Defines the `IsOpen` property.
-    bool is_open() const { return detail::get_bool(this->handle(), 454); }
-    Self& is_open(bool value_) { detail::check(ferro_set_bool(this->handle(), 454, value_)); return this->self(); }
+    bool is_open() const { return detail::get_bool(this->handle(), 455); }
+    Self& is_open(bool value_) { detail::check(ferro_set_bool(this->handle(), 455, value_)); return this->self(); }
     /// IsOverflowButtonVisible. Defines the `IsOverflowButtonVisible` property.
-    bool is_overflow_button_visible() const { return detail::get_bool(this->handle(), 455); }
+    bool is_overflow_button_visible() const { return detail::get_bool(this->handle(), 457); }
     /// IsSticky. Defines the `IsSticky` property.
-    bool is_sticky() const { return detail::get_bool(this->handle(), 470); }
-    Self& is_sticky(bool value_) { detail::check(ferro_set_bool(this->handle(), 470, value_)); return this->self(); }
+    bool is_sticky() const { return detail::get_bool(this->handle(), 472); }
+    Self& is_sticky(bool value_) { detail::check(ferro_set_bool(this->handle(), 472, value_)); return this->self(); }
     /// ItemWidthBottom. Defines the `ItemWidthBottom` property.
-    double item_width_bottom() const { return detail::get_f64(this->handle(), 506); }
-    Self& item_width_bottom(double value_) { detail::check(ferro_set_f64(this->handle(), 506, value_)); return this->self(); }
+    double item_width_bottom() const { return detail::get_f64(this->handle(), 508); }
+    Self& item_width_bottom(double value_) { detail::check(ferro_set_f64(this->handle(), 508, value_)); return this->self(); }
     /// ItemWidthCollapsed. Defines the `ItemWidthCollapsed` property.
-    double item_width_collapsed() const { return detail::get_f64(this->handle(), 507); }
-    Self& item_width_collapsed(double value_) { detail::check(ferro_set_f64(this->handle(), 507, value_)); return this->self(); }
+    double item_width_collapsed() const { return detail::get_f64(this->handle(), 509); }
+    Self& item_width_collapsed(double value_) { detail::check(ferro_set_f64(this->handle(), 509, value_)); return this->self(); }
     /// ItemWidthRight. Defines the `ItemWidthRight` property.
-    double item_width_right() const { return detail::get_f64(this->handle(), 508); }
-    Self& item_width_right(double value_) { detail::check(ferro_set_f64(this->handle(), 508, value_)); return this->self(); }
+    double item_width_right() const { return detail::get_f64(this->handle(), 510); }
+    Self& item_width_right(double value_) { detail::check(ferro_set_f64(this->handle(), 510, value_)); return this->self(); }
     /// OverflowButtonVisibility. Defines the `OverflowButtonVisibility` property.
     CommandBarOverflowButtonVisibility overflow_button_visibility() const { return static_cast<CommandBarOverflowButtonVisibility>(detail::get_i64(this->handle(), 649)); }
     Self& overflow_button_visibility(CommandBarOverflowButtonVisibility value_) { detail::check(ferro_set_i64(this->handle(), 649, static_cast<std::int64_t>(value_))); return this->self(); }
@@ -4752,15 +4554,15 @@ public:
     bool is_compact() const { return detail::get_bool(this->handle(), 420); }
     Self& is_compact(bool value_) { detail::check(ferro_set_bool(this->handle(), 420, value_)); return this->self(); }
     /// IsInOverflow. Defines the `IsInOverflow` property.
-    bool is_in_overflow() const { return detail::get_bool(this->handle(), 438); }
-    Self& is_in_overflow(bool value_) { detail::check(ferro_set_bool(this->handle(), 438, value_)); return this->self(); }
+    bool is_in_overflow() const { return detail::get_bool(this->handle(), 439); }
+    Self& is_in_overflow(bool value_) { detail::check(ferro_set_bool(this->handle(), 439, value_)); return this->self(); }
     /// Label. Defines the `Label` property.
-    std::string label() const { return detail::get_string(this->handle(), 526); }
-    Self& label(std::string_view value_) { detail::set_string(this->handle(), 526, value_); return this->self(); }
+    std::string label() const { return detail::get_string(this->handle(), 527); }
+    Self& label(std::string_view value_) { detail::set_string(this->handle(), 527, value_); return this->self(); }
     Self& label(const char* value_) { return label(std::string_view(value_)); }
     /// LabelPosition. Defines the `LabelPosition` property.
-    CommandBarDefaultLabelPosition label_position() const { return static_cast<CommandBarDefaultLabelPosition>(detail::get_i64(this->handle(), 527)); }
-    Self& label_position(CommandBarDefaultLabelPosition value_) { detail::check(ferro_set_i64(this->handle(), 527, static_cast<std::int64_t>(value_))); return this->self(); }
+    CommandBarDefaultLabelPosition label_position() const { return static_cast<CommandBarDefaultLabelPosition>(detail::get_i64(this->handle(), 528)); }
+    Self& label_position(CommandBarDefaultLabelPosition value_) { detail::check(ferro_set_i64(this->handle(), 528, static_cast<std::int64_t>(value_))); return this->self(); }
 };
 
 class CommandBarButton final : public CommandBarButtonApi<CommandBarButton> {
@@ -4780,7 +4582,7 @@ public:
 class Separator final : public SeparatorApi<Separator> {
 public:
     using SeparatorApi<Separator>::SeparatorApi;
-    static constexpr std::int64_t type_id = 389;
+    static constexpr std::int64_t type_id = 388;
     static Separator create() { return Separator(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -4793,8 +4595,8 @@ public:
     bool is_compact() const { return detail::get_bool(this->handle(), 420); }
     Self& is_compact(bool value_) { detail::check(ferro_set_bool(this->handle(), 420, value_)); return this->self(); }
     /// IsInOverflow. Defines the `IsInOverflow` property.
-    bool is_in_overflow() const { return detail::get_bool(this->handle(), 438); }
-    Self& is_in_overflow(bool value_) { detail::check(ferro_set_bool(this->handle(), 438, value_)); return this->self(); }
+    bool is_in_overflow() const { return detail::get_bool(this->handle(), 439); }
+    Self& is_in_overflow(bool value_) { detail::check(ferro_set_bool(this->handle(), 439, value_)); return this->self(); }
 };
 
 class CommandBarSeparator final : public CommandBarSeparatorApi<CommandBarSeparator> {
@@ -4822,15 +4624,15 @@ public:
     bool is_compact() const { return detail::get_bool(this->handle(), 420); }
     Self& is_compact(bool value_) { detail::check(ferro_set_bool(this->handle(), 420, value_)); return this->self(); }
     /// IsInOverflow. Defines the `IsInOverflow` property.
-    bool is_in_overflow() const { return detail::get_bool(this->handle(), 438); }
-    Self& is_in_overflow(bool value_) { detail::check(ferro_set_bool(this->handle(), 438, value_)); return this->self(); }
+    bool is_in_overflow() const { return detail::get_bool(this->handle(), 439); }
+    Self& is_in_overflow(bool value_) { detail::check(ferro_set_bool(this->handle(), 439, value_)); return this->self(); }
     /// Label. Defines the `Label` property.
-    std::string label() const { return detail::get_string(this->handle(), 526); }
-    Self& label(std::string_view value_) { detail::set_string(this->handle(), 526, value_); return this->self(); }
+    std::string label() const { return detail::get_string(this->handle(), 527); }
+    Self& label(std::string_view value_) { detail::set_string(this->handle(), 527, value_); return this->self(); }
     Self& label(const char* value_) { return label(std::string_view(value_)); }
     /// LabelPosition. Defines the `LabelPosition` property.
-    CommandBarDefaultLabelPosition label_position() const { return static_cast<CommandBarDefaultLabelPosition>(detail::get_i64(this->handle(), 527)); }
-    Self& label_position(CommandBarDefaultLabelPosition value_) { detail::check(ferro_set_i64(this->handle(), 527, static_cast<std::int64_t>(value_))); return this->self(); }
+    CommandBarDefaultLabelPosition label_position() const { return static_cast<CommandBarDefaultLabelPosition>(detail::get_i64(this->handle(), 528)); }
+    Self& label_position(CommandBarDefaultLabelPosition value_) { detail::check(ferro_set_i64(this->handle(), 528, static_cast<std::int64_t>(value_))); return this->self(); }
 };
 
 class CommandBarToggleButton final : public CommandBarToggleButtonApi<CommandBarToggleButton> {
@@ -4866,8 +4668,8 @@ class ConicGradientBrushApi : public GradientBrushApi<Self> {
 public:
     using GradientBrushApi<Self>::GradientBrushApi;
     /// Angle.
-    double angle() const { return detail::get_f64(this->handle(), 30); }
-    Self& angle(double value_) { detail::check(ferro_set_f64(this->handle(), 30, value_)); return this->self(); }
+    double angle() const { return detail::get_f64(this->handle(), 29); }
+    Self& angle(double value_) { detail::check(ferro_set_f64(this->handle(), 29, value_)); return this->self(); }
     /// Center.
     std::string center() const { return detail::get_string(this->handle(), 135); }
     Self& center(std::string_view value_) { detail::set_string(this->handle(), 135, value_); return this->self(); }
@@ -4938,8 +4740,8 @@ public:
     Self& id(std::string_view value_) { detail::set_string(this->handle(), 378, value_); return this->self(); }
     Self& id(const char* value_) { return id(std::string_view(value_)); }
     /// LastName. Defines the `LastName` property.
-    std::string last_name() const { return detail::get_string(this->handle(), 537); }
-    Self& last_name(std::string_view value_) { detail::set_string(this->handle(), 537, value_); return this->self(); }
+    std::string last_name() const { return detail::get_string(this->handle(), 538); }
+    Self& last_name(std::string_view value_) { detail::set_string(this->handle(), 538, value_); return this->self(); }
     Self& last_name(const char* value_) { return last_name(std::string_view(value_)); }
 };
 
@@ -4961,7 +4763,7 @@ public:
 class StyleBase final : public StyleBaseApi<StyleBase> {
 public:
     using StyleBaseApi<StyleBase>::StyleBaseApi;
-    static constexpr std::int64_t type_id = 413;
+    static constexpr std::int64_t type_id = 411;
 };
 
 /// Defines a container: a set of styles that apply while a query on an ancestor container of the
@@ -5001,11 +4803,11 @@ public:
     bool full_size_desired() const { return detail::get_bool(this->handle(), 327); }
     Self& full_size_desired(bool value_) { detail::check(ferro_set_bool(this->handle(), 327, value_)); return this->self(); }
     /// IsPrimaryButtonEnabled. Defines the `IsPrimaryButtonEnabled` property.
-    bool is_primary_button_enabled() const { return detail::get_bool(this->handle(), 462); }
-    Self& is_primary_button_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 462, value_)); return this->self(); }
+    bool is_primary_button_enabled() const { return detail::get_bool(this->handle(), 464); }
+    Self& is_primary_button_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 464, value_)); return this->self(); }
     /// IsSecondaryButtonEnabled. Defines the `IsSecondaryButtonEnabled` property.
-    bool is_secondary_button_enabled() const { return detail::get_bool(this->handle(), 465); }
-    Self& is_secondary_button_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 465, value_)); return this->self(); }
+    bool is_secondary_button_enabled() const { return detail::get_bool(this->handle(), 467); }
+    Self& is_secondary_button_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 467, value_)); return this->self(); }
     /// PrimaryButtonCommandParameter. Defines the `PrimaryButtonCommandParameter` property.
     std::string primary_button_command_parameter() const { return detail::get_string(this->handle(), 717); }
     Object primary_button_command_parameter_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 717, &result)); return Object(detail::Adopt{}, result); }
@@ -5047,14 +4849,14 @@ class ContentPageApi : public PageApi<Self> {
 public:
     using PageApi<Self>::PageApi;
     /// AutomaticallyApplySafeAreaPadding. Defines the `AutomaticallyApplySafeAreaPadding` property.
-    bool automatically_apply_safe_area_padding() const { return detail::get_bool(this->handle(), 43); }
-    Self& automatically_apply_safe_area_padding(bool value_) { detail::check(ferro_set_bool(this->handle(), 43, value_)); return this->self(); }
+    bool automatically_apply_safe_area_padding() const { return detail::get_bool(this->handle(), 42); }
+    Self& automatically_apply_safe_area_padding(bool value_) { detail::check(ferro_set_bool(this->handle(), 42, value_)); return this->self(); }
     /// BottomCommandBar. Defines the `BottomCommandBar` property.
-    std::string bottom_command_bar() const { return detail::get_string(this->handle(), 88); }
-    Object bottom_command_bar_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 88, &result)); return Object(detail::Adopt{}, result); }
-    Self& bottom_command_bar(std::string_view value_) { detail::set_string(this->handle(), 88, value_); return this->self(); }
+    std::string bottom_command_bar() const { return detail::get_string(this->handle(), 87); }
+    Object bottom_command_bar_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 87, &result)); return Object(detail::Adopt{}, result); }
+    Self& bottom_command_bar(std::string_view value_) { detail::set_string(this->handle(), 87, value_); return this->self(); }
     Self& bottom_command_bar(const char* value_) { return bottom_command_bar(std::string_view(value_)); }
-    Self& bottom_command_bar(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 88, value_.handle())); return this->self(); }
+    Self& bottom_command_bar(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 87, value_.handle())); return this->self(); }
     /// Content. Defines the `Content` property.
     std::string content() const { return detail::get_string(this->handle(), 182); }
     Object content_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 182, &result)); return Object(detail::Adopt{}, result); }
@@ -5101,23 +4903,23 @@ class ContentPresenterApi : public ControlApi<Self> {
 public:
     using ControlApi<Self>::ControlApi;
     /// Background. Defines the `Background` property.
-    std::string background() const { return detail::get_string(this->handle(), 69); }
-    Self& background(std::string_view value_) { detail::set_string(this->handle(), 69, value_); return this->self(); }
+    std::string background() const { return detail::get_string(this->handle(), 68); }
+    Self& background(std::string_view value_) { detail::set_string(this->handle(), 68, value_); return this->self(); }
     Self& background(const char* value_) { return background(std::string_view(value_)); }
     /// BackgroundSizing. Defines the `BackgroundSizing` property.
-    BackgroundSizing background_sizing() const { return static_cast<BackgroundSizing>(detail::get_i64(this->handle(), 70)); }
-    Self& background_sizing(BackgroundSizing value_) { detail::check(ferro_set_i64(this->handle(), 70, static_cast<std::int64_t>(value_))); return this->self(); }
+    BackgroundSizing background_sizing() const { return static_cast<BackgroundSizing>(detail::get_i64(this->handle(), 69)); }
+    Self& background_sizing(BackgroundSizing value_) { detail::check(ferro_set_i64(this->handle(), 69, static_cast<std::int64_t>(value_))); return this->self(); }
     /// BorderBrush. Defines the `BorderBrush` property.
-    std::string border_brush() const { return detail::get_string(this->handle(), 86); }
-    Self& border_brush(std::string_view value_) { detail::set_string(this->handle(), 86, value_); return this->self(); }
+    std::string border_brush() const { return detail::get_string(this->handle(), 85); }
+    Self& border_brush(std::string_view value_) { detail::set_string(this->handle(), 85, value_); return this->self(); }
     Self& border_brush(const char* value_) { return border_brush(std::string_view(value_)); }
     /// BorderThickness. Defines the `BorderThickness` property.
-    std::string border_thickness() const { return detail::get_string(this->handle(), 87); }
-    Self& border_thickness(std::string_view value_) { detail::set_string(this->handle(), 87, value_); return this->self(); }
+    std::string border_thickness() const { return detail::get_string(this->handle(), 86); }
+    Self& border_thickness(std::string_view value_) { detail::set_string(this->handle(), 86, value_); return this->self(); }
     Self& border_thickness(const char* value_) { return border_thickness(std::string_view(value_)); }
     /// BoxShadow. Defines the `BoxShadow` property.
-    std::string box_shadow() const { return detail::get_string(this->handle(), 93); }
-    Self& box_shadow(std::string_view value_) { detail::set_string(this->handle(), 93, value_); return this->self(); }
+    std::string box_shadow() const { return detail::get_string(this->handle(), 92); }
+    Self& box_shadow(std::string_view value_) { detail::set_string(this->handle(), 92, value_); return this->self(); }
     Self& box_shadow(const char* value_) { return box_shadow(std::string_view(value_)); }
     /// Child. Defines the `Child` property.
     Object child() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 140, &result)); return Object(detail::Adopt{}, result); }
@@ -5156,14 +4958,14 @@ public:
     HorizontalAlignment horizontal_content_alignment() const { return static_cast<HorizontalAlignment>(detail::get_i64(this->handle(), 364)); }
     Self& horizontal_content_alignment(HorizontalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 364, static_cast<std::int64_t>(value_))); return this->self(); }
     /// LetterSpacing. Defines the `LetterSpacing` property.
-    double letter_spacing() const { return detail::get_f64(this->handle(), 544); }
-    Self& letter_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 544, value_)); return this->self(); }
+    double letter_spacing() const { return detail::get_f64(this->handle(), 545); }
+    Self& letter_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 545, value_)); return this->self(); }
     /// LineHeight. Defines the `LineHeight` property.
-    double line_height() const { return detail::get_f64(this->handle(), 547); }
-    Self& line_height(double value_) { detail::check(ferro_set_f64(this->handle(), 547, value_)); return this->self(); }
+    double line_height() const { return detail::get_f64(this->handle(), 548); }
+    Self& line_height(double value_) { detail::check(ferro_set_f64(this->handle(), 548, value_)); return this->self(); }
     /// MaxLines. Defines the `MaxLines` property.
-    std::int64_t max_lines() const { return detail::get_i64(this->handle(), 572); }
-    Self& max_lines(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 572, value_)); return this->self(); }
+    std::int64_t max_lines() const { return detail::get_i64(this->handle(), 573); }
+    Self& max_lines(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 573, value_)); return this->self(); }
     /// Padding. Defines the `Padding` property.
     std::string padding() const { return detail::get_string(this->handle(), 654); }
     Self& padding(std::string_view value_) { detail::set_string(this->handle(), 654, value_); return this->self(); }
@@ -5195,7 +4997,7 @@ class MenuBaseApi : public SelectingItemsControlApi<Self> {
 public:
     using SelectingItemsControlApi<Self>::SelectingItemsControlApi;
     /// IsOpen. Defines the `IsOpen` property.
-    bool is_open() const { return detail::get_bool(this->handle(), 454); }
+    bool is_open() const { return detail::get_bool(this->handle(), 455); }
     /// Closed: the handler takes the object, and may return `true` for handled. Defines the
     /// `Closed` event.
     template <class Handler>
@@ -5213,7 +5015,7 @@ public:
 class MenuBase final : public MenuBaseApi<MenuBase> {
 public:
     using MenuBaseApi<MenuBase>::MenuBaseApi;
-    static constexpr std::int64_t type_id = 227;
+    static constexpr std::int64_t type_id = 226;
 };
 
 /// A control context menu.
@@ -5396,12 +5198,12 @@ public:
     bool day_visible() const { return detail::get_bool(this->handle(), 209); }
     Self& day_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 209, value_)); return this->self(); }
     /// MaxYear. Defines the `MaxYear` property.
-    std::string max_year() const { return detail::get_string(this->handle(), 578); }
-    Self& max_year(std::string_view value_) { detail::set_string(this->handle(), 578, value_); return this->self(); }
+    std::string max_year() const { return detail::get_string(this->handle(), 579); }
+    Self& max_year(std::string_view value_) { detail::set_string(this->handle(), 579, value_); return this->self(); }
     Self& max_year(const char* value_) { return max_year(std::string_view(value_)); }
     /// MinYear. Defines the `MinYear` property.
-    std::string min_year() const { return detail::get_string(this->handle(), 594); }
-    Self& min_year(std::string_view value_) { detail::set_string(this->handle(), 594, value_); return this->self(); }
+    std::string min_year() const { return detail::get_string(this->handle(), 595); }
+    Self& min_year(std::string_view value_) { detail::set_string(this->handle(), 595, value_); return this->self(); }
     Self& min_year(const char* value_) { return min_year(std::string_view(value_)); }
     /// MonthFormat. Defines the `MonthFormat` property.
     std::string month_format() const { return detail::get_string(this->handle(), 605); }
@@ -5456,7 +5258,7 @@ public:
 class PickerPresenterBase final : public PickerPresenterBaseApi<PickerPresenterBase> {
 public:
     using PickerPresenterBaseApi<PickerPresenterBase>::PickerPresenterBaseApi;
-    static constexpr std::int64_t type_id = 286;
+    static constexpr std::int64_t type_id = 285;
 };
 
 /// Defines the presenter used for selecting a date for a [`DatePicker`].
@@ -5476,12 +5278,12 @@ public:
     bool day_visible() const { return detail::get_bool(this->handle(), 209); }
     Self& day_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 209, value_)); return this->self(); }
     /// MaxYear. Defines the `MaxYear` property.
-    std::string max_year() const { return detail::get_string(this->handle(), 578); }
-    Self& max_year(std::string_view value_) { detail::set_string(this->handle(), 578, value_); return this->self(); }
+    std::string max_year() const { return detail::get_string(this->handle(), 579); }
+    Self& max_year(std::string_view value_) { detail::set_string(this->handle(), 579, value_); return this->self(); }
     Self& max_year(const char* value_) { return max_year(std::string_view(value_)); }
     /// MinYear. Defines the `MinYear` property.
-    std::string min_year() const { return detail::get_string(this->handle(), 594); }
-    Self& min_year(std::string_view value_) { detail::set_string(this->handle(), 594, value_); return this->self(); }
+    std::string min_year() const { return detail::get_string(this->handle(), 595); }
+    Self& min_year(std::string_view value_) { detail::set_string(this->handle(), 595, value_); return this->self(); }
     Self& min_year(const char* value_) { return min_year(std::string_view(value_)); }
     /// MonthFormat. Defines the `MonthFormat` property.
     std::string month_format() const { return detail::get_string(this->handle(), 605); }
@@ -5512,12 +5314,12 @@ class DateTimePickerPanelApi : public PanelApi<Self> {
 public:
     using PanelApi<Self>::PanelApi;
     /// ItemFormat. Defines the `ItemFormat` property.
-    std::string item_format() const { return detail::get_string(this->handle(), 498); }
-    Self& item_format(std::string_view value_) { detail::set_string(this->handle(), 498, value_); return this->self(); }
+    std::string item_format() const { return detail::get_string(this->handle(), 500); }
+    Self& item_format(std::string_view value_) { detail::set_string(this->handle(), 500, value_); return this->self(); }
     Self& item_format(const char* value_) { return item_format(std::string_view(value_)); }
     /// ItemHeight. Defines the `ItemHeight` property.
-    double item_height() const { return detail::get_f64(this->handle(), 499); }
-    Self& item_height(double value_) { detail::check(ferro_set_f64(this->handle(), 499, value_)); return this->self(); }
+    double item_height() const { return detail::get_f64(this->handle(), 501); }
+    Self& item_height(double value_) { detail::check(ferro_set_f64(this->handle(), 501, value_)); return this->self(); }
     /// PanelType. Defines the `PanelType` property.
     DateTimePickerPanelType panel_type() const { return static_cast<DateTimePickerPanelType>(detail::get_i64(this->handle(), 674)); }
     Self& panel_type(DateTimePickerPanelType value_) { detail::check(ferro_set_i64(this->handle(), 674, static_cast<std::int64_t>(value_))); return this->self(); }
@@ -5560,7 +5362,7 @@ public:
 class SystemBackdrop final : public SystemBackdropApi<SystemBackdrop> {
 public:
     using SystemBackdropApi<SystemBackdrop>::SystemBackdropApi;
-    static constexpr std::int64_t type_id = 423;
+    static constexpr std::int64_t type_id = 421;
 };
 
 /// The desktop acrylic backdrop of a window (WinUI
@@ -5601,8 +5403,8 @@ public:
     using ObjectApi<Self>::ObjectApi;
     /// KeyTime. Defines the `KeyTime` property: when the value is reached, from the start of the
     /// animation. Default zero.
-    std::string key_time() const { return detail::get_string(this->handle(), 518); }
-    Self& key_time(std::string_view value_) { detail::set_string(this->handle(), 518, value_); return this->self(); }
+    std::string key_time() const { return detail::get_string(this->handle(), 519); }
+    Self& key_time(std::string_view value_) { detail::set_string(this->handle(), 519, value_); return this->self(); }
     Self& key_time(const char* value_) { return key_time(std::string_view(value_)); }
     /// Value. Defines the `Value` property: the value of the key frame.
     double value() const { return detail::get_f64(this->handle(), 1069); }
@@ -5638,8 +5440,8 @@ public:
     using ObjectApi<Self>::ObjectApi;
     /// KeyTime. Defines the `KeyTime` property: when the value is set, from the start of the
     /// animation. Default zero.
-    std::string key_time() const { return detail::get_string(this->handle(), 518); }
-    Self& key_time(std::string_view value_) { detail::set_string(this->handle(), 518, value_); return this->self(); }
+    std::string key_time() const { return detail::get_string(this->handle(), 519); }
+    Self& key_time(std::string_view value_) { detail::set_string(this->handle(), 519, value_); return this->self(); }
     Self& key_time(const char* value_) { return key_time(std::string_view(value_)); }
     /// Value. Defines the `Value` property. Default `None` (null).
     std::string value() const { return detail::get_string(this->handle(), 1069); }
@@ -5652,7 +5454,7 @@ public:
 class ObjectKeyFrame final : public ObjectKeyFrameApi<ObjectKeyFrame> {
 public:
     using ObjectKeyFrameApi<ObjectKeyFrame>::ObjectKeyFrameApi;
-    static constexpr std::int64_t type_id = 263;
+    static constexpr std::int64_t type_id = 262;
 };
 
 /// Sets its value at its key time (WinUI's `DiscreteObjectKeyFrame`).
@@ -5677,8 +5479,8 @@ public:
     using ObjectApi<Self>::ObjectApi;
     /// KeyTime. Defines the `KeyTime` property: when the value is reached, from the start of the
     /// animation. Default zero.
-    std::string key_time() const { return detail::get_string(this->handle(), 518); }
-    Self& key_time(std::string_view value_) { detail::set_string(this->handle(), 518, value_); return this->self(); }
+    std::string key_time() const { return detail::get_string(this->handle(), 519); }
+    Self& key_time(std::string_view value_) { detail::set_string(this->handle(), 519, value_); return this->self(); }
     Self& key_time(const char* value_) { return key_time(std::string_view(value_)); }
     /// Value. Defines the `Value` property: the value of the key frame.
     std::string value() const { return detail::get_string(this->handle(), 1069); }
@@ -5689,7 +5491,7 @@ public:
 class PointKeyFrame final : public PointKeyFrameApi<PointKeyFrame> {
 public:
     using PointKeyFrameApi<PointKeyFrame>::PointKeyFrameApi;
-    static constexpr std::int64_t type_id = 301;
+    static constexpr std::int64_t type_id = 300;
 };
 
 /// Holds the value before it until its key time, then jumps.
@@ -5718,8 +5520,8 @@ public:
     double horizontal_spacing() const { return detail::get_f64(this->handle(), 371); }
     Self& horizontal_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 371, value_)); return this->self(); }
     /// LastChildFill. Defines the `LastChildFill` property.
-    bool last_child_fill() const { return detail::get_bool(this->handle(), 536); }
-    Self& last_child_fill(bool value_) { detail::check(ferro_set_bool(this->handle(), 536, value_)); return this->self(); }
+    bool last_child_fill() const { return detail::get_bool(this->handle(), 537); }
+    Self& last_child_fill(bool value_) { detail::check(ferro_set_bool(this->handle(), 537, value_)); return this->self(); }
     /// VerticalSpacing. Defines the `VerticalSpacing` property.
     double vertical_spacing() const { return detail::get_f64(this->handle(), 1080); }
     Self& vertical_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 1080, value_)); return this->self(); }
@@ -5743,8 +5545,8 @@ public:
     using TimelineApi<Self>::TimelineApi;
     /// By. Defines the `By` property: the change from the start value, when `To` is not set.
     /// Default `None`.
-    double by() const { return detail::get_f64(this->handle(), 97); }
-    Self& by(double value_) { detail::check(ferro_set_f64(this->handle(), 97, value_)); return this->self(); }
+    double by() const { return detail::get_f64(this->handle(), 96); }
+    Self& by(double value_) { detail::check(ferro_set_f64(this->handle(), 96, value_)); return this->self(); }
     /// EasingFunction. Defines the `EasingFunction` property. Default `None` (linear).
     Object easing_function() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 270, &result)); return Object(detail::Adopt{}, result); }
     Self& easing_function(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 270, value_.handle())); return this->self(); }
@@ -5794,8 +5596,8 @@ class DrawerPageApi : public PageApi<Self> {
 public:
     using PageApi<Self>::PageApi;
     /// BackdropBrush. Defines the `BackdropBrush` property.
-    std::string backdrop_brush() const { return detail::get_string(this->handle(), 68); }
-    Self& backdrop_brush(std::string_view value_) { detail::set_string(this->handle(), 68, value_); return this->self(); }
+    std::string backdrop_brush() const { return detail::get_string(this->handle(), 67); }
+    Self& backdrop_brush(std::string_view value_) { detail::set_string(this->handle(), 67, value_); return this->self(); }
     Self& backdrop_brush(const char* value_) { return backdrop_brush(std::string_view(value_)); }
     /// CompactDrawerLength. Defines the `CompactDrawerLength` property.
     double compact_drawer_length() const { return detail::get_f64(this->handle(), 166); }
@@ -5875,8 +5677,8 @@ public:
     bool is_gesture_enabled() const { return detail::get_bool(this->handle(), 432); }
     Self& is_gesture_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 432, value_)); return this->self(); }
     /// IsOpen. Defines the `IsOpen` property.
-    bool is_open() const { return detail::get_bool(this->handle(), 454); }
-    Self& is_open(bool value_) { detail::check(ferro_set_bool(this->handle(), 454, value_)); return this->self(); }
+    bool is_open() const { return detail::get_bool(this->handle(), 455); }
+    Self& is_open(bool value_) { detail::check(ferro_set_bool(this->handle(), 455, value_)); return this->self(); }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
     VerticalAlignment vertical_content_alignment() const { return static_cast<VerticalAlignment>(detail::get_i64(this->handle(), 1073)); }
     Self& vertical_content_alignment(VerticalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 1073, static_cast<std::int64_t>(value_))); return this->self(); }
@@ -5939,11 +5741,11 @@ class TileBrushApi : public BrushApi<Self> {
 public:
     using BrushApi<Self>::BrushApi;
     /// AlignmentX.
-    AlignmentX alignment_x() const { return static_cast<AlignmentX>(detail::get_i64(this->handle(), 20)); }
-    Self& alignment_x(AlignmentX value_) { detail::check(ferro_set_i64(this->handle(), 20, static_cast<std::int64_t>(value_))); return this->self(); }
+    AlignmentX alignment_x() const { return static_cast<AlignmentX>(detail::get_i64(this->handle(), 19)); }
+    Self& alignment_x(AlignmentX value_) { detail::check(ferro_set_i64(this->handle(), 19, static_cast<std::int64_t>(value_))); return this->self(); }
     /// AlignmentY.
-    AlignmentY alignment_y() const { return static_cast<AlignmentY>(detail::get_i64(this->handle(), 21)); }
-    Self& alignment_y(AlignmentY value_) { detail::check(ferro_set_i64(this->handle(), 21, static_cast<std::int64_t>(value_))); return this->self(); }
+    AlignmentY alignment_y() const { return static_cast<AlignmentY>(detail::get_i64(this->handle(), 20)); }
+    Self& alignment_y(AlignmentY value_) { detail::check(ferro_set_i64(this->handle(), 20, static_cast<std::int64_t>(value_))); return this->self(); }
     /// DestinationRect.
     std::string destination_rect() const { return detail::get_string(this->handle(), 229); }
     Self& destination_rect(std::string_view value_) { detail::set_string(this->handle(), 229, value_); return this->self(); }
@@ -5963,7 +5765,7 @@ public:
 class TileBrush final : public TileBrushApi<TileBrush> {
 public:
     using TileBrushApi<TileBrush>::TileBrushApi;
-    static constexpr std::int64_t type_id = 474;
+    static constexpr std::int64_t type_id = 472;
 };
 
 /// Paints an area with a [`Drawing`].
@@ -6060,8 +5862,8 @@ class DropShadowEffectBaseApi : public EffectApi<Self> {
 public:
     using EffectApi<Self>::EffectApi;
     /// BlurRadius.
-    double blur_radius() const { return detail::get_f64(this->handle(), 84); }
-    Self& blur_radius(double value_) { detail::check(ferro_set_f64(this->handle(), 84, value_)); return this->self(); }
+    double blur_radius() const { return detail::get_f64(this->handle(), 83); }
+    Self& blur_radius(double value_) { detail::check(ferro_set_f64(this->handle(), 83, value_)); return this->self(); }
     /// Color.
     std::string color() const { return detail::get_string(this->handle(), 160); }
     Self& color(std::string_view value_) { detail::set_string(this->handle(), 160, value_); return this->self(); }
@@ -6238,7 +6040,7 @@ class TopLevelApi : public ContentControlApi<Self> {
 public:
     using ContentControlApi<Self>::ContentControlApi;
     /// ActualTransparencyLevel. Defines the `ActualTransparencyLevel` property.
-    std::string actual_transparency_level() const { return detail::get_string(this->handle(), 11); }
+    std::string actual_transparency_level() const { return detail::get_string(this->handle(), 10); }
     /// ClientSize. Defines the `ClientSize` property.
     std::string client_size() const { return detail::get_string(this->handle(), 144); }
     /// FrameSize. Defines the `FrameSize` property.
@@ -6268,7 +6070,7 @@ public:
 class TopLevel final : public TopLevelApi<TopLevel> {
 public:
     using TopLevelApi<TopLevel>::TopLevelApi;
-    static constexpr std::int64_t type_id = 489;
+    static constexpr std::int64_t type_id = 487;
 };
 
 /// A top-level that hosts a control tree inside a surface provided by someone else: a native
@@ -6389,8 +6191,8 @@ public:
     Self& corner_radius(std::string_view value_) { detail::set_string(this->handle(), 191, value_); return this->self(); }
     Self& corner_radius(const char* value_) { return corner_radius(std::string_view(value_)); }
     /// Material. Defines the `Material` property.
-    Object material() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 564, &result)); return Object(detail::Adopt{}, result); }
-    Self& material(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 564, value_.handle())); return this->self(); }
+    Object material() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 565, &result)); return Object(detail::Adopt{}, result); }
+    Self& material(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 565, value_.handle())); return this->self(); }
 };
 
 class ExperimentalAcrylicBorder final : public ExperimentalAcrylicBorderApi<ExperimentalAcrylicBorder> {
@@ -6406,15 +6208,15 @@ class ExperimentalAcrylicMaterialApi : public ObjectApi<Self> {
 public:
     using ObjectApi<Self>::ObjectApi;
     /// BackgroundSource. Defines the `BackgroundSource` property.
-    AcrylicBackgroundSource background_source() const { return static_cast<AcrylicBackgroundSource>(detail::get_i64(this->handle(), 71)); }
-    Self& background_source(AcrylicBackgroundSource value_) { detail::check(ferro_set_i64(this->handle(), 71, static_cast<std::int64_t>(value_))); return this->self(); }
+    AcrylicBackgroundSource background_source() const { return static_cast<AcrylicBackgroundSource>(detail::get_i64(this->handle(), 70)); }
+    Self& background_source(AcrylicBackgroundSource value_) { detail::check(ferro_set_i64(this->handle(), 70, static_cast<std::int64_t>(value_))); return this->self(); }
     /// FallbackColor. Defines the `FallbackColor` property.
     std::string fallback_color() const { return detail::get_string(this->handle(), 287); }
     Self& fallback_color(std::string_view value_) { detail::set_string(this->handle(), 287, value_); return this->self(); }
     Self& fallback_color(const char* value_) { return fallback_color(std::string_view(value_)); }
     /// MaterialOpacity. Defines the `MaterialOpacity` property.
-    double material_opacity() const { return detail::get_f64(this->handle(), 565); }
-    Self& material_opacity(double value_) { detail::check(ferro_set_f64(this->handle(), 565, value_)); return this->self(); }
+    double material_opacity() const { return detail::get_f64(this->handle(), 566); }
+    Self& material_opacity(double value_) { detail::check(ferro_set_f64(this->handle(), 566, value_)); return this->self(); }
     /// PlatformTransparencyCompensationLevel. Defines the `PlatformTransparencyCompensationLevel`
     /// property.
     double platform_transparency_compensation_level() const { return detail::get_f64(this->handle(), 694); }
@@ -6461,11 +6263,11 @@ class FlexPanelApi : public PanelApi<Self> {
 public:
     using PanelApi<Self>::PanelApi;
     /// AlignContent. Defines the `AlignContent` property.
-    FlexAlignContent align_content() const { return static_cast<FlexAlignContent>(detail::get_i64(this->handle(), 18)); }
-    Self& align_content(FlexAlignContent value_) { detail::check(ferro_set_i64(this->handle(), 18, static_cast<std::int64_t>(value_))); return this->self(); }
+    FlexAlignContent align_content() const { return static_cast<FlexAlignContent>(detail::get_i64(this->handle(), 17)); }
+    Self& align_content(FlexAlignContent value_) { detail::check(ferro_set_i64(this->handle(), 17, static_cast<std::int64_t>(value_))); return this->self(); }
     /// AlignItems. Defines the `AlignItems` property.
-    FlexAlignItems align_items() const { return static_cast<FlexAlignItems>(detail::get_i64(this->handle(), 19)); }
-    Self& align_items(FlexAlignItems value_) { detail::check(ferro_set_i64(this->handle(), 19, static_cast<std::int64_t>(value_))); return this->self(); }
+    FlexAlignItems align_items() const { return static_cast<FlexAlignItems>(detail::get_i64(this->handle(), 18)); }
+    Self& align_items(FlexAlignItems value_) { detail::check(ferro_set_i64(this->handle(), 18, static_cast<std::int64_t>(value_))); return this->self(); }
     /// ColumnSpacing. Defines the `ColumnSpacing` property.
     double column_spacing() const { return detail::get_f64(this->handle(), 162); }
     Self& column_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 162, value_)); return this->self(); }
@@ -6473,8 +6275,8 @@ public:
     FlexDirection direction() const { return static_cast<FlexDirection>(detail::get_i64(this->handle(), 232)); }
     Self& direction(FlexDirection value_) { detail::check(ferro_set_i64(this->handle(), 232, static_cast<std::int64_t>(value_))); return this->self(); }
     /// JustifyContent. Defines the `JustifyContent` property.
-    FlexJustifyContent justify_content() const { return static_cast<FlexJustifyContent>(detail::get_i64(this->handle(), 515)); }
-    Self& justify_content(FlexJustifyContent value_) { detail::check(ferro_set_i64(this->handle(), 515, static_cast<std::int64_t>(value_))); return this->self(); }
+    FlexJustifyContent justify_content() const { return static_cast<FlexJustifyContent>(detail::get_i64(this->handle(), 517)); }
+    Self& justify_content(FlexJustifyContent value_) { detail::check(ferro_set_i64(this->handle(), 517, static_cast<std::int64_t>(value_))); return this->self(); }
     /// RowSpacing. Defines the `RowSpacing` property.
     double row_spacing() const { return detail::get_f64(this->handle(), 772); }
     Self& row_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 772, value_)); return this->self(); }
@@ -6499,8 +6301,8 @@ public:
     static Object get_attached_flyout(const Object& target) { FerroHandle result = 0; detail::check(ferro_get_handle(target.handle(), 306, &result)); return Object(detail::Adopt{}, result); }
     static void set_attached_flyout(const Object& target, const Object& value_) { detail::check(ferro_set_handle(target.handle(), 306, value_.handle())); }
     /// IsOpen. Defines the `IsOpen` property.
-    bool is_open() const { return detail::get_bool(this->handle(), 454); }
-    Self& is_open(bool value_) { detail::check(ferro_set_bool(this->handle(), 454, value_)); return this->self(); }
+    bool is_open() const { return detail::get_bool(this->handle(), 455); }
+    Self& is_open(bool value_) { detail::check(ferro_set_bool(this->handle(), 455, value_)); return this->self(); }
     /// Target. Defines the `Target` property.
     Object target() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 906, &result)); return Object(detail::Adopt{}, result); }
 };
@@ -6553,7 +6355,7 @@ public:
 class PopupFlyoutBase final : public PopupFlyoutBaseApi<PopupFlyoutBase> {
 public:
     using PopupFlyoutBaseApi<PopupFlyoutBase>::PopupFlyoutBaseApi;
-    static constexpr std::int64_t type_id = 309;
+    static constexpr std::int64_t type_id = 308;
 };
 
 /// A flyout that displays arbitrary content.
@@ -6625,8 +6427,8 @@ public:
     Self& glyph(const char* value_) { return glyph(std::string_view(value_)); }
     /// MirroredWhenRightToLeft. Defines the `MirroredWhenRightToLeft` property: whether the glyph
     /// is mirrored when the flow direction is right to left. `false` by default.
-    bool mirrored_when_right_to_left() const { return detail::get_bool(this->handle(), 600); }
-    Self& mirrored_when_right_to_left(bool value_) { detail::check(ferro_set_bool(this->handle(), 600, value_)); return this->self(); }
+    bool mirrored_when_right_to_left() const { return detail::get_bool(this->handle(), 601); }
+    Self& mirrored_when_right_to_left(bool value_) { detail::check(ferro_set_bool(this->handle(), 601, value_)); return this->self(); }
 };
 
 class FontIcon final : public FontIconApi<FontIcon> {
@@ -6686,8 +6488,8 @@ public:
     Self& glyph(std::string_view value_) { detail::set_string(this->handle(), 333, value_); return this->self(); }
     Self& glyph(const char* value_) { return glyph(std::string_view(value_)); }
     /// MirroredWhenRightToLeft. Defines the `MirroredWhenRightToLeft` property.
-    bool mirrored_when_right_to_left() const { return detail::get_bool(this->handle(), 600); }
-    Self& mirrored_when_right_to_left(bool value_) { detail::check(ferro_set_bool(this->handle(), 600, value_)); return this->self(); }
+    bool mirrored_when_right_to_left() const { return detail::get_bool(this->handle(), 601); }
+    Self& mirrored_when_right_to_left(bool value_) { detail::check(ferro_set_bool(this->handle(), 601, value_)); return this->self(); }
 };
 
 class FontIconSource final : public FontIconSourceApi<FontIconSource> {
@@ -6718,11 +6520,11 @@ public:
     using ContentControlApi<Self>::ContentControlApi;
     /// BackStackDepth. Defines the `BackStackDepth` property: the number of entries of the back
     /// stack (read-only).
-    std::int64_t back_stack_depth() const { return detail::get_i64(this->handle(), 67); }
+    std::int64_t back_stack_depth() const { return detail::get_i64(this->handle(), 66); }
     /// CacheSize. Defines the `CacheSize` property: the number of pages of the cache mode `Enabled`
     /// the frame keeps, 10 by default. A negative value is coerced to 0 and logged.
-    std::int64_t cache_size() const { return detail::get_i64(this->handle(), 100); }
-    Self& cache_size(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 100, value_)); return this->self(); }
+    std::int64_t cache_size() const { return detail::get_i64(this->handle(), 99); }
+    Self& cache_size(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 99, value_)); return this->self(); }
     /// CanGoBack. Defines the `CanGoBack` property: whether the back stack has an entry
     /// (read-only).
     bool can_go_back() const { return detail::get_bool(this->handle(), 107); }
@@ -6734,8 +6536,8 @@ public:
     std::string current_source_page_type() const { return detail::get_string(this->handle(), 194); }
     /// IsNavigationStackEnabled. Defines the `IsNavigationStackEnabled` property: whether
     /// navigations are recorded in the journal. `true` by default.
-    bool is_navigation_stack_enabled() const { return detail::get_bool(this->handle(), 452); }
-    Self& is_navigation_stack_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 452, value_)); return this->self(); }
+    bool is_navigation_stack_enabled() const { return detail::get_bool(this->handle(), 453); }
+    Self& is_navigation_stack_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 453, value_)); return this->self(); }
     /// SourcePageType. Defines the `SourcePageType` property: the type of the page of the last
     /// navigation; setting it navigates to a page of the type. An invalid value is logged and
     /// ignored (WinUI's setter fails with the error of `Navigate`).
@@ -6762,7 +6564,7 @@ public:
 class UserControl final : public UserControlApi<UserControl> {
 public:
     using UserControlApi<UserControl>::UserControlApi;
-    static constexpr std::int64_t type_id = 509;
+    static constexpr std::int64_t type_id = 507;
     static UserControl create() { return UserControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -6799,8 +6601,8 @@ class GeometryDrawingApi : public DrawingApi<Self> {
 public:
     using DrawingApi<Self>::DrawingApi;
     /// Brush. Defines the `Brush` property.
-    std::string brush() const { return detail::get_string(this->handle(), 94); }
-    Self& brush(std::string_view value_) { detail::set_string(this->handle(), 94, value_); return this->self(); }
+    std::string brush() const { return detail::get_string(this->handle(), 93); }
+    Self& brush(std::string_view value_) { detail::set_string(this->handle(), 93, value_); return this->self(); }
     Self& brush(const char* value_) { return brush(std::string_view(value_)); }
     /// Geometry. Defines the `Geometry` property.
     Object geometry() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 328, &result)); return Object(detail::Adopt{}, result); }
@@ -6988,7 +6790,7 @@ public:
 class Thumb final : public ThumbApi<Thumb> {
 public:
     using ThumbApi<Thumb>::ThumbApi;
-    static constexpr std::int64_t type_id = 471;
+    static constexpr std::int64_t type_id = 469;
     static Thumb create() { return Thumb(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7001,8 +6803,8 @@ public:
     double drag_increment() const { return detail::get_f64(this->handle(), 246); }
     Self& drag_increment(double value_) { detail::check(ferro_set_f64(this->handle(), 246, value_)); return this->self(); }
     /// KeyboardIncrement. Defines the `KeyboardIncrement` property.
-    double keyboard_increment() const { return detail::get_f64(this->handle(), 519); }
-    Self& keyboard_increment(double value_) { detail::check(ferro_set_f64(this->handle(), 519, value_)); return this->self(); }
+    double keyboard_increment() const { return detail::get_f64(this->handle(), 520); }
+    Self& keyboard_increment(double value_) { detail::check(ferro_set_f64(this->handle(), 520, value_)); return this->self(); }
     /// ResizeBehavior. Defines the `ResizeBehavior` property.
     GridResizeBehavior resize_behavior() const { return static_cast<GridResizeBehavior>(detail::get_i64(this->handle(), 760)); }
     Self& resize_behavior(GridResizeBehavior value_) { detail::check(ferro_set_i64(this->handle(), 760, static_cast<std::int64_t>(value_))); return this->self(); }
@@ -7063,16 +6865,16 @@ public:
     Self& incremental_loading_trigger(IncrementalLoadingTrigger value_) { detail::check(ferro_set_i64(this->handle(), 386, static_cast<std::int64_t>(value_))); return this->self(); }
     /// IsItemClickEnabled. Defines the `IsItemClickEnabled` property: whether a tap or Enter raises
     /// `ItemClick`.
-    bool is_item_click_enabled() const { return detail::get_bool(this->handle(), 443); }
-    Self& is_item_click_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 443, value_)); return this->self(); }
+    bool is_item_click_enabled() const { return detail::get_bool(this->handle(), 444); }
+    Self& is_item_click_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 444, value_)); return this->self(); }
     /// IsMultiSelectCheckBoxEnabled. Defines the `IsMultiSelectCheckBoxEnabled` property: whether
     /// the items show check boxes with [`ListViewSelectionMode::Multiple`] (the `:multiselect`
     /// pseudo-class of the items).
-    bool is_multi_select_check_box_enabled() const { return detail::get_bool(this->handle(), 450); }
-    Self& is_multi_select_check_box_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 450, value_)); return this->self(); }
+    bool is_multi_select_check_box_enabled() const { return detail::get_bool(this->handle(), 451); }
+    Self& is_multi_select_check_box_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 451, value_)); return this->self(); }
     /// IsSwipeEnabled. Defines the `IsSwipeEnabled` property. A no-op, as in WinUI 3.
-    bool is_swipe_enabled() const { return detail::get_bool(this->handle(), 474); }
-    Self& is_swipe_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 474, value_)); return this->self(); }
+    bool is_swipe_enabled() const { return detail::get_bool(this->handle(), 476); }
+    Self& is_swipe_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 476, value_)); return this->self(); }
     /// ReorderMode. Defines the `ReorderMode` property. Accepted; reordering is not ported.
     ListViewReorderMode reorder_mode() const { return static_cast<ListViewReorderMode>(detail::get_i64(this->handle(), 754)); }
     Self& reorder_mode(ListViewReorderMode value_) { detail::check(ferro_set_i64(this->handle(), 754, static_cast<std::int64_t>(value_))); return this->self(); }
@@ -7092,7 +6894,7 @@ public:
 class ListViewBase final : public ListViewBaseApi<ListViewBase> {
 public:
     using ListViewBaseApi<ListViewBase>::ListViewBaseApi;
-    static constexpr std::int64_t type_id = 216;
+    static constexpr std::int64_t type_id = 215;
 };
 
 /// A grid of items (WinUI's `GridView`): a [`ListViewBase`] whose items panel is an
@@ -7120,7 +6922,7 @@ public:
 class ListViewBaseAutomationPeer final : public ListViewBaseAutomationPeerApi<ListViewBaseAutomationPeer> {
 public:
     using ListViewBaseAutomationPeerApi<ListViewBaseAutomationPeer>::ListViewBaseAutomationPeerApi;
-    static constexpr std::int64_t type_id = 217;
+    static constexpr std::int64_t type_id = 216;
 };
 
 /// The automation peer of a [`GridView`](crate::GridView) (WinUI's `GridViewAutomationPeer`): a
@@ -7147,7 +6949,7 @@ public:
 class ListViewBaseHeaderItem final : public ListViewBaseHeaderItemApi<ListViewBaseHeaderItem> {
 public:
     using ListViewBaseHeaderItemApi<ListViewBaseHeaderItem>::ListViewBaseHeaderItemApi;
-    static constexpr std::int64_t type_id = 218;
+    static constexpr std::int64_t type_id = 217;
 };
 
 /// The header of a group of a [`GridView`] (WinUI's `GridViewHeaderItem`), which the
@@ -7178,7 +6980,7 @@ public:
 class ListViewBaseItem final : public ListViewBaseItemApi<ListViewBaseItem> {
 public:
     using ListViewBaseItemApi<ListViewBaseItem>::ListViewBaseItemApi;
-    static constexpr std::int64_t type_id = 219;
+    static constexpr std::int64_t type_id = 218;
 };
 
 /// An item of a [`GridView`] (WinUI's `GridViewItem`).
@@ -7205,7 +7007,7 @@ public:
 class ListItemAutomationPeer final : public ListItemAutomationPeerApi<ListItemAutomationPeer> {
 public:
     using ListItemAutomationPeerApi<ListItemAutomationPeer>::ListItemAutomationPeerApi;
-    static constexpr std::int64_t type_id = 213;
+    static constexpr std::int64_t type_id = 212;
 };
 
 /// The automation peer of a [`ListViewBaseItem`]: a ListItem with SelectionItem, and Invoke while
@@ -7219,7 +7021,7 @@ public:
 class ListViewBaseItemAutomationPeer final : public ListViewBaseItemAutomationPeerApi<ListViewBaseItemAutomationPeer> {
 public:
     using ListViewBaseItemAutomationPeerApi<ListViewBaseItemAutomationPeer>::ListViewBaseItemAutomationPeerApi;
-    static constexpr std::int64_t type_id = 220;
+    static constexpr std::int64_t type_id = 219;
 };
 
 /// The automation peer of a [`GridViewItem`](crate::GridViewItem) (WinUI's
@@ -7301,11 +7103,11 @@ public:
     bool is_enabled() const { return detail::get_bool(this->handle(), 427); }
     Self& is_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 427, value_)); return this->self(); }
     /// IsTabStop.
-    bool is_tab_stop() const { return detail::get_bool(this->handle(), 476); }
-    Self& is_tab_stop(bool value_) { detail::check(ferro_set_bool(this->handle(), 476, value_)); return this->self(); }
+    bool is_tab_stop() const { return detail::get_bool(this->handle(), 478); }
+    Self& is_tab_stop(bool value_) { detail::check(ferro_set_bool(this->handle(), 478, value_)); return this->self(); }
     /// IsVisited.
-    bool is_visited() const { return detail::get_bool(this->handle(), 489); }
-    Self& is_visited(bool value_) { detail::check(ferro_set_bool(this->handle(), 489, value_)); return this->self(); }
+    bool is_visited() const { return detail::get_bool(this->handle(), 491); }
+    Self& is_visited(bool value_) { detail::check(ferro_set_bool(this->handle(), 491, value_)); return this->self(); }
     /// NavigateUri.
     std::string navigate_uri() const { return detail::get_string(this->handle(), 613); }
     Self& navigate_uri(std::string_view value_) { detail::set_string(this->handle(), 613, value_); return this->self(); }
@@ -7350,8 +7152,8 @@ class HyperlinkButtonApi : public ButtonApi<Self> {
 public:
     using ButtonApi<Self>::ButtonApi;
     /// IsVisited. Defines the `IsVisited` property.
-    bool is_visited() const { return detail::get_bool(this->handle(), 489); }
-    Self& is_visited(bool value_) { detail::check(ferro_set_bool(this->handle(), 489, value_)); return this->self(); }
+    bool is_visited() const { return detail::get_bool(this->handle(), 491); }
+    Self& is_visited(bool value_) { detail::check(ferro_set_bool(this->handle(), 491, value_)); return this->self(); }
     /// NavigateUri. Defines the `NavigateUri` property.
     std::string navigate_uri() const { return detail::get_string(this->handle(), 613); }
     Self& navigate_uri(std::string_view value_) { detail::set_string(this->handle(), 613, value_); return this->self(); }
@@ -7371,8 +7173,8 @@ class ImageApi : public ControlApi<Self> {
 public:
     using ControlApi<Self>::ControlApi;
     /// BlendMode. Defines the `BlendMode` property.
-    BitmapBlendingMode blend_mode() const { return static_cast<BitmapBlendingMode>(detail::get_i64(this->handle(), 83)); }
-    Self& blend_mode(BitmapBlendingMode value_) { detail::check(ferro_set_i64(this->handle(), 83, static_cast<std::int64_t>(value_))); return this->self(); }
+    BitmapBlendingMode blend_mode() const { return static_cast<BitmapBlendingMode>(detail::get_i64(this->handle(), 82)); }
+    Self& blend_mode(BitmapBlendingMode value_) { detail::check(ferro_set_i64(this->handle(), 82, static_cast<std::int64_t>(value_))); return this->self(); }
     /// Source. Defines the `Source` property.
     std::string source() const { return detail::get_string(this->handle(), 856); }
     Self& source(std::string_view value_) { detail::set_string(this->handle(), 856, value_); return this->self(); }
@@ -7548,8 +7350,8 @@ class InfoBarApi : public ContentControlApi<Self> {
 public:
     using ContentControlApi<Self>::ContentControlApi;
     /// ActionButton. Defines the `ActionButton` property: a button shown after the message.
-    Object action_button() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 7, &result)); return Object(detail::Adopt{}, result); }
-    Self& action_button(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 7, value_.handle())); return this->self(); }
+    Object action_button() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 6, &result)); return Object(detail::Adopt{}, result); }
+    Self& action_button(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 6, value_.handle())); return this->self(); }
     /// CloseButtonCommandParameter. Defines the `CloseButtonCommandParameter` property: the
     /// parameter of the command of the close button.
     std::string close_button_command_parameter() const { return detail::get_string(this->handle(), 153); }
@@ -7571,14 +7373,14 @@ public:
     Self& is_closable(bool value_) { detail::check(ferro_set_bool(this->handle(), 417, value_)); return this->self(); }
     /// IsIconVisible. Defines the `IsIconVisible` property: whether an icon is shown. `true` by
     /// default.
-    bool is_icon_visible() const { return detail::get_bool(this->handle(), 436); }
-    Self& is_icon_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 436, value_)); return this->self(); }
+    bool is_icon_visible() const { return detail::get_bool(this->handle(), 437); }
+    Self& is_icon_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 437, value_)); return this->self(); }
     /// IsOpen. Defines the `IsOpen` property: whether the bar is shown. `false` by default.
-    bool is_open() const { return detail::get_bool(this->handle(), 454); }
-    Self& is_open(bool value_) { detail::check(ferro_set_bool(this->handle(), 454, value_)); return this->self(); }
+    bool is_open() const { return detail::get_bool(this->handle(), 455); }
+    Self& is_open(bool value_) { detail::check(ferro_set_bool(this->handle(), 455, value_)); return this->self(); }
     /// Message. Defines the `Message` property: the text of the message.
-    std::string message() const { return detail::get_string(this->handle(), 588); }
-    Self& message(std::string_view value_) { detail::set_string(this->handle(), 588, value_); return this->self(); }
+    std::string message() const { return detail::get_string(this->handle(), 589); }
+    Self& message(std::string_view value_) { detail::set_string(this->handle(), 589, value_); return this->self(); }
     Self& message(const char* value_) { return message(std::string_view(value_)); }
     /// Severity. Defines the `Severity` property: the kind of the message, which selects its icon
     /// and colours. `Informational` by default.
@@ -7704,8 +7506,8 @@ class InputPaneAwareDecoratorApi : public DecoratorApi<Self> {
 public:
     using DecoratorApi<Self>::DecoratorApi;
     /// Behavior. Defines the `Behavior` property.
-    InputPaneAwareBehavior behavior() const { return static_cast<InputPaneAwareBehavior>(detail::get_i64(this->handle(), 80)); }
-    Self& behavior(InputPaneAwareBehavior value_) { detail::check(ferro_set_i64(this->handle(), 80, static_cast<std::int64_t>(value_))); return this->self(); }
+    InputPaneAwareBehavior behavior() const { return static_cast<InputPaneAwareBehavior>(detail::get_i64(this->handle(), 79)); }
+    Self& behavior(InputPaneAwareBehavior value_) { detail::check(ferro_set_i64(this->handle(), 79, static_cast<std::int64_t>(value_))); return this->self(); }
 };
 
 class InputPaneAwareDecorator final : public InputPaneAwareDecoratorApi<InputPaneAwareDecorator> {
@@ -7877,7 +7679,7 @@ public:
 class VirtualizingPanel final : public VirtualizingPanelApi<VirtualizingPanel> {
 public:
     using VirtualizingPanelApi<VirtualizingPanel>::VirtualizingPanelApi;
-    static constexpr std::int64_t type_id = 514;
+    static constexpr std::int64_t type_id = 512;
 };
 
 /// Arranges and virtualizes content on a single line that is oriented either horizontally or
@@ -7887,14 +7689,14 @@ class VirtualizingStackPanelApi : public VirtualizingPanelApi<Self> {
 public:
     using VirtualizingPanelApi<Self>::VirtualizingPanelApi;
     /// AreHorizontalSnapPointsRegular. Defines the `AreHorizontalSnapPointsRegular` property.
-    bool are_horizontal_snap_points_regular() const { return detail::get_bool(this->handle(), 34); }
-    Self& are_horizontal_snap_points_regular(bool value_) { detail::check(ferro_set_bool(this->handle(), 34, value_)); return this->self(); }
+    bool are_horizontal_snap_points_regular() const { return detail::get_bool(this->handle(), 33); }
+    Self& are_horizontal_snap_points_regular(bool value_) { detail::check(ferro_set_bool(this->handle(), 33, value_)); return this->self(); }
     /// AreVerticalSnapPointsRegular. Defines the `AreVerticalSnapPointsRegular` property.
-    bool are_vertical_snap_points_regular() const { return detail::get_bool(this->handle(), 36); }
-    Self& are_vertical_snap_points_regular(bool value_) { detail::check(ferro_set_bool(this->handle(), 36, value_)); return this->self(); }
+    bool are_vertical_snap_points_regular() const { return detail::get_bool(this->handle(), 35); }
+    Self& are_vertical_snap_points_regular(bool value_) { detail::check(ferro_set_bool(this->handle(), 35, value_)); return this->self(); }
     /// CacheLength. Defines the `CacheLength` property.
-    double cache_length() const { return detail::get_f64(this->handle(), 98); }
-    Self& cache_length(double value_) { detail::check(ferro_set_f64(this->handle(), 98, value_)); return this->self(); }
+    double cache_length() const { return detail::get_f64(this->handle(), 97); }
+    Self& cache_length(double value_) { detail::check(ferro_set_f64(this->handle(), 97, value_)); return this->self(); }
     /// Orientation. Defines the `Orientation` property.
     Orientation orientation() const { return static_cast<Orientation>(detail::get_i64(this->handle(), 647)); }
     Self& orientation(Orientation value_) { detail::check(ferro_set_i64(this->handle(), 647, static_cast<std::int64_t>(value_))); return this->self(); }
@@ -7915,7 +7717,7 @@ public:
 class VirtualizingStackPanel final : public VirtualizingStackPanelApi<VirtualizingStackPanel> {
 public:
     using VirtualizingStackPanelApi<VirtualizingStackPanel>::VirtualizingStackPanelApi;
-    static constexpr std::int64_t type_id = 515;
+    static constexpr std::int64_t type_id = 513;
     static VirtualizingStackPanel create() { return VirtualizingStackPanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -7931,8 +7733,8 @@ public:
     using VirtualizingStackPanelApi<Self>::VirtualizingStackPanelApi;
     /// AreStickyGroupHeadersEnabled. Defines the `AreStickyGroupHeadersEnabled` property: the
     /// header of the group at the start of the viewport stays there.
-    bool are_sticky_group_headers_enabled() const { return detail::get_bool(this->handle(), 35); }
-    Self& are_sticky_group_headers_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 35, value_)); return this->self(); }
+    bool are_sticky_group_headers_enabled() const { return detail::get_bool(this->handle(), 34); }
+    Self& are_sticky_group_headers_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 34, value_)); return this->self(); }
     /// GroupHeaderPlacement. Defines the `GroupHeaderPlacement` property.
     GroupHeaderPlacement group_header_placement() const { return static_cast<GroupHeaderPlacement>(detail::get_i64(this->handle(), 342)); }
     Self& group_header_placement(GroupHeaderPlacement value_) { detail::check(ferro_set_i64(this->handle(), 342, static_cast<std::int64_t>(value_))); return this->self(); }
@@ -7941,8 +7743,8 @@ public:
     Self& group_padding(std::string_view value_) { detail::set_string(this->handle(), 344, value_); return this->self(); }
     Self& group_padding(const char* value_) { return group_padding(std::string_view(value_)); }
     /// ItemsUpdatingScrollMode. Defines the `ItemsUpdatingScrollMode` property.
-    ItemsUpdatingScrollMode items_updating_scroll_mode() const { return static_cast<ItemsUpdatingScrollMode>(detail::get_i64(this->handle(), 514)); }
-    Self& items_updating_scroll_mode(ItemsUpdatingScrollMode value_) { detail::check(ferro_set_i64(this->handle(), 514, static_cast<std::int64_t>(value_))); return this->self(); }
+    ItemsUpdatingScrollMode items_updating_scroll_mode() const { return static_cast<ItemsUpdatingScrollMode>(detail::get_i64(this->handle(), 516)); }
+    Self& items_updating_scroll_mode(ItemsUpdatingScrollMode value_) { detail::check(ferro_set_i64(this->handle(), 516, static_cast<std::int64_t>(value_))); return this->self(); }
 };
 
 class ItemsStackPanel final : public ItemsStackPanelApi<ItemsStackPanel> {
@@ -7960,23 +7762,23 @@ class WrapPanelApi : public PanelApi<Self> {
 public:
     using PanelApi<Self>::PanelApi;
     /// ItemHeight. Defines the `ItemHeight` property.
-    double item_height() const { return detail::get_f64(this->handle(), 499); }
-    Self& item_height(double value_) { detail::check(ferro_set_f64(this->handle(), 499, value_)); return this->self(); }
+    double item_height() const { return detail::get_f64(this->handle(), 501); }
+    Self& item_height(double value_) { detail::check(ferro_set_f64(this->handle(), 501, value_)); return this->self(); }
     /// ItemSpacing. Defines the `ItemSpacing` property.
-    double item_spacing() const { return detail::get_f64(this->handle(), 502); }
-    Self& item_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 502, value_)); return this->self(); }
+    double item_spacing() const { return detail::get_f64(this->handle(), 504); }
+    Self& item_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 504, value_)); return this->self(); }
     /// ItemWidth. Defines the `ItemWidth` property.
-    double item_width() const { return detail::get_f64(this->handle(), 505); }
-    Self& item_width(double value_) { detail::check(ferro_set_f64(this->handle(), 505, value_)); return this->self(); }
+    double item_width() const { return detail::get_f64(this->handle(), 507); }
+    Self& item_width(double value_) { detail::check(ferro_set_f64(this->handle(), 507, value_)); return this->self(); }
     /// ItemsAlignment. Defines the `ItemsAlignment` property.
-    WrapPanelItemsAlignment items_alignment() const { return static_cast<WrapPanelItemsAlignment>(detail::get_i64(this->handle(), 509)); }
-    Self& items_alignment(WrapPanelItemsAlignment value_) { detail::check(ferro_set_i64(this->handle(), 509, static_cast<std::int64_t>(value_))); return this->self(); }
+    WrapPanelItemsAlignment items_alignment() const { return static_cast<WrapPanelItemsAlignment>(detail::get_i64(this->handle(), 511)); }
+    Self& items_alignment(WrapPanelItemsAlignment value_) { detail::check(ferro_set_i64(this->handle(), 511, static_cast<std::int64_t>(value_))); return this->self(); }
     /// ItemsStretch. Defines the `ItemsStretch` property.
-    WrapPanelItemsStretch items_stretch() const { return static_cast<WrapPanelItemsStretch>(detail::get_i64(this->handle(), 513)); }
-    Self& items_stretch(WrapPanelItemsStretch value_) { detail::check(ferro_set_i64(this->handle(), 513, static_cast<std::int64_t>(value_))); return this->self(); }
+    WrapPanelItemsStretch items_stretch() const { return static_cast<WrapPanelItemsStretch>(detail::get_i64(this->handle(), 515)); }
+    Self& items_stretch(WrapPanelItemsStretch value_) { detail::check(ferro_set_i64(this->handle(), 515, static_cast<std::int64_t>(value_))); return this->self(); }
     /// LineSpacing. Defines the `LineSpacing` property.
-    double line_spacing() const { return detail::get_f64(this->handle(), 549); }
-    Self& line_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 549, value_)); return this->self(); }
+    double line_spacing() const { return detail::get_f64(this->handle(), 550); }
+    Self& line_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 550, value_)); return this->self(); }
     /// Orientation. Defines the `Orientation` property.
     Orientation orientation() const { return static_cast<Orientation>(detail::get_i64(this->handle(), 647)); }
     Self& orientation(Orientation value_) { detail::check(ferro_set_i64(this->handle(), 647, static_cast<std::int64_t>(value_))); return this->self(); }
@@ -7985,7 +7787,7 @@ public:
 class WrapPanel final : public WrapPanelApi<WrapPanel> {
 public:
     using WrapPanelApi<WrapPanel>::WrapPanelApi;
-    static constexpr std::int64_t type_id = 531;
+    static constexpr std::int64_t type_id = 529;
     static WrapPanel create() { return WrapPanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8015,8 +7817,8 @@ public:
     Self& group_padding(const char* value_) { return group_padding(std::string_view(value_)); }
     /// MaximumRowsOrColumns. Defines the `MaximumRowsOrColumns` property: the items of a row (or a
     /// column) at most; -1 (WinUI's default) wraps at the edge only.
-    std::int64_t maximum_rows_or_columns() const { return detail::get_i64(this->handle(), 581); }
-    Self& maximum_rows_or_columns(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 581, value_)); return this->self(); }
+    std::int64_t maximum_rows_or_columns() const { return detail::get_i64(this->handle(), 582); }
+    Self& maximum_rows_or_columns(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 582, value_)); return this->self(); }
 };
 
 class ItemsWrapGrid final : public ItemsWrapGridApi<ItemsWrapGrid> {
@@ -8079,35 +7881,6 @@ public:
     static KeySpline create() { return KeySpline(detail::Adopt{}, detail::create(type_id)); }
 };
 
-/// A key combination of a command (WinUI's `KeyboardAccelerator`): its [`key`](Self::key) with its
-/// [`modifiers`](Self::modifiers). FerroUI's controls are invoked by their `HotKey`: an
-/// [`XamlUICommand`](super::XamlUICommand) gives the gesture of its first enabled accelerator to
-/// the sources it is set on. An accelerator is not set on an element directly (WinUI's
-/// `UIElement.KeyboardAccelerators` is the element's `HotKey`, docs/porting/winui-controls.md,
-/// section 10.16).
-template <class Self>
-class KeyboardAcceleratorApi : public ObjectApi<Self> {
-public:
-    using ObjectApi<Self>::ObjectApi;
-    /// IsEnabled. Defines the `IsEnabled` property. Default `true`.
-    bool is_enabled() const { return detail::get_bool(this->handle(), 427); }
-    Self& is_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 427, value_)); return this->self(); }
-    /// Key. Defines the `Key` property. Default [`Key::None`].
-    Key key() const { return static_cast<Key>(detail::get_i64(this->handle(), 516)); }
-    Self& key(Key value_) { detail::check(ferro_set_i64(this->handle(), 516, static_cast<std::int64_t>(value_))); return this->self(); }
-    /// Modifiers. Defines the `Modifiers` property. Default none.
-    std::string modifiers() const { return detail::get_string(this->handle(), 604); }
-    Self& modifiers(std::string_view value_) { detail::set_string(this->handle(), 604, value_); return this->self(); }
-    Self& modifiers(const char* value_) { return modifiers(std::string_view(value_)); }
-};
-
-class KeyboardAccelerator final : public KeyboardAcceleratorApi<KeyboardAccelerator> {
-public:
-    using KeyboardAcceleratorApi<KeyboardAccelerator>::KeyboardAcceleratorApi;
-    static constexpr std::int64_t type_id = 193;
-    static KeyboardAccelerator create() { return KeyboardAccelerator(detail::Adopt{}, detail::create(type_id)); }
-};
-
 /// Label control. Focuses its `Target` when the label is activated: when it is clicked, or when its
 /// access key is pressed.
 template <class Self>
@@ -8119,7 +7892,7 @@ public:
 class Label final : public LabelApi<Label> {
 public:
     using LabelApi<Label>::LabelApi;
-    static constexpr std::int64_t type_id = 194;
+    static constexpr std::int64_t type_id = 193;
     static Label create() { return Label(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8133,7 +7906,7 @@ public:
 class LabelAutomationPeer final : public LabelAutomationPeerApi<LabelAutomationPeer> {
 public:
     using LabelAutomationPeerApi<LabelAutomationPeer>::LabelAutomationPeerApi;
-    static constexpr std::int64_t type_id = 195;
+    static constexpr std::int64_t type_id = 194;
 };
 
 template <class Self>
@@ -8145,7 +7918,7 @@ public:
 class LayerWrapper final : public LayerWrapperApi<LayerWrapper> {
 public:
     using LayerWrapperApi<LayerWrapper>::LayerWrapperApi;
-    static constexpr std::int64_t type_id = 196;
+    static constexpr std::int64_t type_id = 195;
 };
 
 /// A decorator that records whether it has been measured and arranged, and whose measure and
@@ -8159,7 +7932,7 @@ public:
 class LayoutTestControl final : public LayoutTestControlApi<LayoutTestControl> {
 public:
     using LayoutTestControlApi<LayoutTestControl>::LayoutTestControlApi;
-    static constexpr std::int64_t type_id = 197;
+    static constexpr std::int64_t type_id = 196;
 };
 
 /// A logical root.
@@ -8172,7 +7945,7 @@ public:
 class TestRoot final : public TestRootApi<TestRoot> {
 public:
     using TestRootApi<TestRoot>::TestRootApi;
-    static constexpr std::int64_t type_id = 452;
+    static constexpr std::int64_t type_id = 450;
 };
 
 /// A test root that records whether it has been measured and arranged, and whose measure and
@@ -8186,7 +7959,7 @@ public:
 class LayoutTestRoot final : public LayoutTestRootApi<LayoutTestRoot> {
 public:
     using LayoutTestRootApi<LayoutTestRoot>::LayoutTestRootApi;
-    static constexpr std::int64_t type_id = 198;
+    static constexpr std::int64_t type_id = 197;
 };
 
 /// Control that implements support for transformations as if applied by a layout transform.
@@ -8195,8 +7968,8 @@ class LayoutTransformControlApi : public DecoratorApi<Self> {
 public:
     using DecoratorApi<Self>::DecoratorApi;
     /// LayoutTransform. Defines the `LayoutTransform` property.
-    std::string layout_transform() const { return detail::get_string(this->handle(), 538); }
-    Self& layout_transform(std::string_view value_) { detail::set_string(this->handle(), 538, value_); return this->self(); }
+    std::string layout_transform() const { return detail::get_string(this->handle(), 539); }
+    Self& layout_transform(std::string_view value_) { detail::set_string(this->handle(), 539, value_); return this->self(); }
     Self& layout_transform(const char* value_) { return layout_transform(std::string_view(value_)); }
     /// UseRenderTransform. Defines the `UseRenderTransform` property.
     bool use_render_transform() const { return detail::get_bool(this->handle(), 1064); }
@@ -8206,7 +7979,7 @@ public:
 class LayoutTransformControl final : public LayoutTransformControlApi<LayoutTransformControl> {
 public:
     using LayoutTransformControlApi<LayoutTransformControl>::LayoutTransformControlApi;
-    static constexpr std::int64_t type_id = 199;
+    static constexpr std::int64_t type_id = 198;
     static LayoutTransformControl create() { return LayoutTransformControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8220,7 +7993,7 @@ public:
 class LightDismissOverlayLayer final : public LightDismissOverlayLayerApi<LightDismissOverlayLayer> {
 public:
     using LightDismissOverlayLayerApi<LightDismissOverlayLayer>::LightDismissOverlayLayerApi;
-    static constexpr std::int64_t type_id = 201;
+    static constexpr std::int64_t type_id = 200;
     static LightDismissOverlayLayer create() { return LightDismissOverlayLayer(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8242,7 +8015,7 @@ public:
 class Line final : public LineApi<Line> {
 public:
     using LineApi<Line>::LineApi;
-    static constexpr std::int64_t type_id = 202;
+    static constexpr std::int64_t type_id = 201;
     static Line create() { return Line(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8256,7 +8029,7 @@ public:
 class LineBreak final : public LineBreakApi<LineBreak> {
 public:
     using LineBreakApi<LineBreak>::LineBreakApi;
-    static constexpr std::int64_t type_id = 203;
+    static constexpr std::int64_t type_id = 202;
     static LineBreak create() { return LineBreak(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8278,7 +8051,7 @@ public:
 class LineGeometry final : public LineGeometryApi<LineGeometry> {
 public:
     using LineGeometryApi<LineGeometry>::LineGeometryApi;
-    static constexpr std::int64_t type_id = 204;
+    static constexpr std::int64_t type_id = 203;
     static LineGeometry create() { return LineGeometry(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8296,7 +8069,7 @@ public:
 class LineSegment final : public LineSegmentApi<LineSegment> {
 public:
     using LineSegmentApi<LineSegment>::LineSegmentApi;
-    static constexpr std::int64_t type_id = 205;
+    static constexpr std::int64_t type_id = 204;
     static LineSegment create() { return LineSegment(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8310,7 +8083,7 @@ public:
 class LinearColorKeyFrame final : public LinearColorKeyFrameApi<LinearColorKeyFrame> {
 public:
     using LinearColorKeyFrameApi<LinearColorKeyFrame>::LinearColorKeyFrameApi;
-    static constexpr std::int64_t type_id = 206;
+    static constexpr std::int64_t type_id = 205;
     static LinearColorKeyFrame create() { return LinearColorKeyFrame(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8324,7 +8097,7 @@ public:
 class LinearDoubleKeyFrame final : public LinearDoubleKeyFrameApi<LinearDoubleKeyFrame> {
 public:
     using LinearDoubleKeyFrameApi<LinearDoubleKeyFrame>::LinearDoubleKeyFrameApi;
-    static constexpr std::int64_t type_id = 207;
+    static constexpr std::int64_t type_id = 206;
     static LinearDoubleKeyFrame create() { return LinearDoubleKeyFrame(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8346,7 +8119,7 @@ public:
 class LinearGradientBrush final : public LinearGradientBrushApi<LinearGradientBrush> {
 public:
     using LinearGradientBrushApi<LinearGradientBrush>::LinearGradientBrushApi;
-    static constexpr std::int64_t type_id = 208;
+    static constexpr std::int64_t type_id = 207;
     static LinearGradientBrush create() { return LinearGradientBrush(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8360,7 +8133,7 @@ public:
 class LinearPointKeyFrame final : public LinearPointKeyFrameApi<LinearPointKeyFrame> {
 public:
     using LinearPointKeyFrameApi<LinearPointKeyFrame>::LinearPointKeyFrameApi;
-    static constexpr std::int64_t type_id = 209;
+    static constexpr std::int64_t type_id = 208;
     static LinearPointKeyFrame create() { return LinearPointKeyFrame(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8376,7 +8149,7 @@ public:
 class ListBox final : public ListBoxApi<ListBox> {
 public:
     using ListBoxApi<ListBox>::ListBoxApi;
-    static constexpr std::int64_t type_id = 210;
+    static constexpr std::int64_t type_id = 209;
     static ListBox create() { return ListBox(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8390,7 +8163,7 @@ public:
 class ListBoxAutomationPeer final : public ListBoxAutomationPeerApi<ListBoxAutomationPeer> {
 public:
     using ListBoxAutomationPeerApi<ListBoxAutomationPeer>::ListBoxAutomationPeerApi;
-    static constexpr std::int64_t type_id = 211;
+    static constexpr std::int64_t type_id = 210;
 };
 
 /// A vertical list of items (WinUI's `ListView`): a [`ListViewBase`] whose items panel is an
@@ -8404,7 +8177,7 @@ public:
 class ListView final : public ListViewApi<ListView> {
 public:
     using ListViewApi<ListView>::ListViewApi;
-    static constexpr std::int64_t type_id = 214;
+    static constexpr std::int64_t type_id = 213;
     static ListView create() { return ListView(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8418,7 +8191,7 @@ public:
 class ListViewAutomationPeer final : public ListViewAutomationPeerApi<ListViewAutomationPeer> {
 public:
     using ListViewAutomationPeerApi<ListViewAutomationPeer>::ListViewAutomationPeerApi;
-    static constexpr std::int64_t type_id = 215;
+    static constexpr std::int64_t type_id = 214;
 };
 
 /// The header of a group of a [`ListView`] (WinUI's `ListViewHeaderItem`). It is not an item: it
@@ -8432,7 +8205,7 @@ public:
 class ListViewHeaderItem final : public ListViewHeaderItemApi<ListViewHeaderItem> {
 public:
     using ListViewHeaderItemApi<ListViewHeaderItem>::ListViewHeaderItemApi;
-    static constexpr std::int64_t type_id = 221;
+    static constexpr std::int64_t type_id = 220;
     static ListViewHeaderItem create() { return ListViewHeaderItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8446,7 +8219,7 @@ public:
 class ListViewItem final : public ListViewItemApi<ListViewItem> {
 public:
     using ListViewItemApi<ListViewItem>::ListViewItemApi;
-    static constexpr std::int64_t type_id = 222;
+    static constexpr std::int64_t type_id = 221;
     static ListViewItem create() { return ListViewItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8460,7 +8233,7 @@ public:
 class ListViewItemAutomationPeer final : public ListViewItemAutomationPeerApi<ListViewItemAutomationPeer> {
 public:
     using ListViewItemAutomationPeerApi<ListViewItemAutomationPeer>::ListViewItemAutomationPeerApi;
-    static constexpr std::int64_t type_id = 223;
+    static constexpr std::int64_t type_id = 222;
 };
 
 /// Represents a control that can be used to display or edit unformatted text. Template parts:
@@ -8518,23 +8291,23 @@ public:
     Self& inner_right_content(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 400, value_.handle())); return this->self(); }
     /// IsInactiveSelectionHighlightEnabled. Defines the `IsInactiveSelectionHighlightEnabled`
     /// property.
-    bool is_inactive_selection_highlight_enabled() const { return detail::get_bool(this->handle(), 439); }
-    Self& is_inactive_selection_highlight_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 439, value_)); return this->self(); }
+    bool is_inactive_selection_highlight_enabled() const { return detail::get_bool(this->handle(), 440); }
+    Self& is_inactive_selection_highlight_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 440, value_)); return this->self(); }
     /// IsReadOnly. Defines the `IsReadOnly` property.
-    bool is_read_only() const { return detail::get_bool(this->handle(), 463); }
-    Self& is_read_only(bool value_) { detail::check(ferro_set_bool(this->handle(), 463, value_)); return this->self(); }
+    bool is_read_only() const { return detail::get_bool(this->handle(), 465); }
+    Self& is_read_only(bool value_) { detail::check(ferro_set_bool(this->handle(), 465, value_)); return this->self(); }
     /// IsUndoEnabled. Defines the `IsUndoEnabled` property.
-    bool is_undo_enabled() const { return detail::get_bool(this->handle(), 486); }
-    Self& is_undo_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 486, value_)); return this->self(); }
+    bool is_undo_enabled() const { return detail::get_bool(this->handle(), 488); }
+    Self& is_undo_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 488, value_)); return this->self(); }
     /// MaxLength. Defines the `MaxLength` property.
-    std::int64_t max_length() const { return detail::get_i64(this->handle(), 571); }
-    Self& max_length(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 571, value_)); return this->self(); }
+    std::int64_t max_length() const { return detail::get_i64(this->handle(), 572); }
+    Self& max_length(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 572, value_)); return this->self(); }
     /// MaxLines. Defines the `MaxLines` property.
-    std::int64_t max_lines() const { return detail::get_i64(this->handle(), 572); }
-    Self& max_lines(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 572, value_)); return this->self(); }
+    std::int64_t max_lines() const { return detail::get_i64(this->handle(), 573); }
+    Self& max_lines(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 573, value_)); return this->self(); }
     /// MinLines. Defines the `MinLines` property.
-    std::int64_t min_lines() const { return detail::get_i64(this->handle(), 590); }
-    Self& min_lines(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 590, value_)); return this->self(); }
+    std::int64_t min_lines() const { return detail::get_i64(this->handle(), 591); }
+    Self& min_lines(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 591, value_)); return this->self(); }
     /// NewLine. Defines the `NewLine` property.
     std::string new_line() const { return detail::get_string(this->handle(), 624); }
     Self& new_line(std::string_view value_) { detail::set_string(this->handle(), 624, value_); return this->self(); }
@@ -8632,7 +8405,7 @@ public:
 class TextBox final : public TextBoxApi<TextBox> {
 public:
     using TextBoxApi<TextBox>::TextBoxApi;
-    static constexpr std::int64_t type_id = 458;
+    static constexpr std::int64_t type_id = 456;
     static TextBox create() { return TextBox(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8642,8 +8415,8 @@ class MaskedTextBoxApi : public TextBoxApi<Self> {
 public:
     using TextBoxApi<Self>::TextBoxApi;
     /// AsciiOnly. Defines the `AsciiOnly` property.
-    bool ascii_only() const { return detail::get_bool(this->handle(), 37); }
-    Self& ascii_only(bool value_) { detail::check(ferro_set_bool(this->handle(), 37, value_)); return this->self(); }
+    bool ascii_only() const { return detail::get_bool(this->handle(), 36); }
+    Self& ascii_only(bool value_) { detail::check(ferro_set_bool(this->handle(), 36, value_)); return this->self(); }
     /// Culture. Defines the `Culture` property.
     std::string culture() const { return detail::get_string(this->handle(), 192); }
     Self& culture(std::string_view value_) { detail::set_string(this->handle(), 192, value_); return this->self(); }
@@ -8652,13 +8425,13 @@ public:
     bool hide_prompt_on_leave() const { return detail::get_bool(this->handle(), 360); }
     Self& hide_prompt_on_leave(bool value_) { detail::check(ferro_set_bool(this->handle(), 360, value_)); return this->self(); }
     /// Mask. Defines the `Mask` property.
-    std::string mask() const { return detail::get_string(this->handle(), 561); }
-    Self& mask(std::string_view value_) { detail::set_string(this->handle(), 561, value_); return this->self(); }
+    std::string mask() const { return detail::get_string(this->handle(), 562); }
+    Self& mask(std::string_view value_) { detail::set_string(this->handle(), 562, value_); return this->self(); }
     Self& mask(const char* value_) { return mask(std::string_view(value_)); }
     /// MaskCompleted. Defines the `MaskCompleted` property.
-    bool mask_completed() const { return detail::get_bool(this->handle(), 562); }
+    bool mask_completed() const { return detail::get_bool(this->handle(), 563); }
     /// MaskFull. Defines the `MaskFull` property.
-    bool mask_full() const { return detail::get_bool(this->handle(), 563); }
+    bool mask_full() const { return detail::get_bool(this->handle(), 564); }
     /// ResetOnPrompt. Defines the `ResetOnPrompt` property.
     bool reset_on_prompt() const { return detail::get_bool(this->handle(), 758); }
     Self& reset_on_prompt(bool value_) { detail::check(ferro_set_bool(this->handle(), 758, value_)); return this->self(); }
@@ -8670,7 +8443,7 @@ public:
 class MaskedTextBox final : public MaskedTextBoxApi<MaskedTextBox> {
 public:
     using MaskedTextBoxApi<MaskedTextBox>::MaskedTextBoxApi;
-    static constexpr std::int64_t type_id = 224;
+    static constexpr std::int64_t type_id = 223;
     static MaskedTextBox create() { return MaskedTextBox(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8684,7 +8457,7 @@ public:
 class Transform final : public TransformApi<Transform> {
 public:
     using TransformApi<Transform>::TransformApi;
-    static constexpr std::int64_t type_id = 494;
+    static constexpr std::int64_t type_id = 492;
 };
 
 /// Transforms a visual according to a [`Matrix`].
@@ -8693,15 +8466,15 @@ class MatrixTransformApi : public TransformApi<Self> {
 public:
     using TransformApi<Self>::TransformApi;
     /// Matrix.
-    std::string matrix() const { return detail::get_string(this->handle(), 566); }
-    Self& matrix(std::string_view value_) { detail::set_string(this->handle(), 566, value_); return this->self(); }
+    std::string matrix() const { return detail::get_string(this->handle(), 567); }
+    Self& matrix(std::string_view value_) { detail::set_string(this->handle(), 567, value_); return this->self(); }
     Self& matrix(const char* value_) { return matrix(std::string_view(value_)); }
 };
 
 class MatrixTransform final : public MatrixTransformApi<MatrixTransform> {
 public:
     using MatrixTransformApi<MatrixTransform>::MatrixTransformApi;
-    static constexpr std::int64_t type_id = 225;
+    static constexpr std::int64_t type_id = 224;
     static MatrixTransform create() { return MatrixTransform(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8715,7 +8488,7 @@ public:
 class Menu final : public MenuApi<Menu> {
 public:
     using MenuApi<Menu>::MenuApi;
-    static constexpr std::int64_t type_id = 226;
+    static constexpr std::int64_t type_id = 225;
     static Menu create() { return Menu(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8728,18 +8501,18 @@ public:
     Object flyout_presenter_theme() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 307, &result)); return Object(detail::Adopt{}, result); }
     Self& flyout_presenter_theme(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 307, value_.handle())); return this->self(); }
     /// ItemContainerTheme. Defines the `ItemContainerTheme` property.
-    Object item_container_theme() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 495, &result)); return Object(detail::Adopt{}, result); }
-    Self& item_container_theme(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 495, value_.handle())); return this->self(); }
+    Object item_container_theme() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 497, &result)); return Object(detail::Adopt{}, result); }
+    Self& item_container_theme(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 497, value_.handle())); return this->self(); }
     /// ItemsSource. Defines the `ItemsSource` property.
-    std::string items_source() const { return detail::get_string(this->handle(), 512); }
-    Self& items_source(std::string_view value_) { detail::set_string(this->handle(), 512, value_); return this->self(); }
+    std::string items_source() const { return detail::get_string(this->handle(), 514); }
+    Self& items_source(std::string_view value_) { detail::set_string(this->handle(), 514, value_); return this->self(); }
     Self& items_source(const char* value_) { return items_source(std::string_view(value_)); }
 };
 
 class MenuFlyout final : public MenuFlyoutApi<MenuFlyout> {
 public:
     using MenuFlyoutApi<MenuFlyout>::MenuFlyoutApi;
-    static constexpr std::int64_t type_id = 228;
+    static constexpr std::int64_t type_id = 227;
     static MenuFlyout create() { return MenuFlyout(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8753,7 +8526,7 @@ public:
 class MenuFlyoutPresenter final : public MenuFlyoutPresenterApi<MenuFlyoutPresenter> {
 public:
     using MenuFlyoutPresenterApi<MenuFlyoutPresenter>::MenuFlyoutPresenterApi;
-    static constexpr std::int64_t type_id = 229;
+    static constexpr std::int64_t type_id = 228;
     static MenuFlyoutPresenter create() { return MenuFlyoutPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8790,8 +8563,8 @@ public:
     bool is_checked() const { return detail::get_bool(this->handle(), 414); }
     Self& is_checked(bool value_) { detail::check(ferro_set_bool(this->handle(), 414, value_)); return this->self(); }
     /// IsSubMenuOpen. Defines the `IsSubMenuOpen` property.
-    bool is_sub_menu_open() const { return detail::get_bool(this->handle(), 472); }
-    Self& is_sub_menu_open(bool value_) { detail::check(ferro_set_bool(this->handle(), 472, value_)); return this->self(); }
+    bool is_sub_menu_open() const { return detail::get_bool(this->handle(), 474); }
+    Self& is_sub_menu_open(bool value_) { detail::check(ferro_set_bool(this->handle(), 474, value_)); return this->self(); }
     /// StaysOpenOnClick. Defines the `StaysOpenOnClick` property.
     bool stays_open_on_click() const { return detail::get_bool(this->handle(), 867); }
     Self& stays_open_on_click(bool value_) { detail::check(ferro_set_bool(this->handle(), 867, value_)); return this->self(); }
@@ -8827,7 +8600,7 @@ public:
 class MenuItem final : public MenuItemApi<MenuItem> {
 public:
     using MenuItemApi<MenuItem>::MenuItemApi;
-    static constexpr std::int64_t type_id = 230;
+    static constexpr std::int64_t type_id = 229;
     static MenuItem create() { return MenuItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8841,7 +8614,7 @@ public:
 class MenuItemAutomationPeer final : public MenuItemAutomationPeerApi<MenuItemAutomationPeer> {
 public:
     using MenuItemAutomationPeerApi<MenuItemAutomationPeer>::MenuItemAutomationPeerApi;
-    static constexpr std::int64_t type_id = 231;
+    static constexpr std::int64_t type_id = 230;
 };
 
 /// The Mica backdrop of a window (WinUI `Microsoft.UI.Xaml.Media.MicaBackdrop`): a
@@ -8851,14 +8624,14 @@ class MicaBackdropApi : public SystemBackdropApi<Self> {
 public:
     using SystemBackdropApi<Self>::SystemBackdropApi;
     /// Kind. `Kind` (default `Base`).
-    MicaKind kind() const { return static_cast<MicaKind>(detail::get_i64(this->handle(), 524)); }
-    Self& kind(MicaKind value_) { detail::check(ferro_set_i64(this->handle(), 524, static_cast<std::int64_t>(value_))); return this->self(); }
+    MicaKind kind() const { return static_cast<MicaKind>(detail::get_i64(this->handle(), 525)); }
+    Self& kind(MicaKind value_) { detail::check(ferro_set_i64(this->handle(), 525, static_cast<std::int64_t>(value_))); return this->self(); }
 };
 
 class MicaBackdrop final : public MicaBackdropApi<MicaBackdrop> {
 public:
     using MicaBackdropApi<MicaBackdrop>::MicaBackdropApi;
-    static constexpr std::int64_t type_id = 232;
+    static constexpr std::int64_t type_id = 231;
     static MicaBackdrop create() { return MicaBackdrop(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8871,7 +8644,7 @@ public:
 class MockHostParent final : public MockHostParentApi<MockHostParent> {
 public:
     using MockHostParentApi<MockHostParent>::MockHostParentApi;
-    static constexpr std::int64_t type_id = 233;
+    static constexpr std::int64_t type_id = 232;
 };
 
 template <class Self>
@@ -8883,7 +8656,7 @@ public:
 class MockParent final : public MockParentApi<MockParent> {
 public:
     using MockParentApi<MockParent>::MockParentApi;
-    static constexpr std::int64_t type_id = 234;
+    static constexpr std::int64_t type_id = 233;
 };
 
 /// Hosts a native control of the platform inside the visual tree: the native control is created for
@@ -8897,7 +8670,7 @@ public:
 class NativeControlHost final : public NativeControlHostApi<NativeControlHost> {
 public:
     using NativeControlHostApi<NativeControlHost>::NativeControlHostApi;
-    static constexpr std::int64_t type_id = 236;
+    static constexpr std::int64_t type_id = 235;
     static NativeControlHost create() { return NativeControlHost(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8911,7 +8684,7 @@ public:
 class NativeControlHostPeer final : public NativeControlHostPeerApi<NativeControlHostPeer> {
 public:
     using NativeControlHostPeerApi<NativeControlHostPeer>::NativeControlHostPeerApi;
-    static constexpr std::int64_t type_id = 237;
+    static constexpr std::int64_t type_id = 236;
 };
 
 /// A menu that is shown by the platform: the menu of a window or of the application, the menu of a
@@ -8927,7 +8700,7 @@ public:
 class NativeMenu final : public NativeMenuApi<NativeMenu> {
 public:
     using NativeMenuApi<NativeMenu>::NativeMenuApi;
-    static constexpr std::int64_t type_id = 238;
+    static constexpr std::int64_t type_id = 237;
     static NativeMenu create() { return NativeMenu(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8941,7 +8714,7 @@ public:
 class NativeMenuBar final : public NativeMenuBarApi<NativeMenuBar> {
 public:
     using NativeMenuBarApi<NativeMenuBar>::NativeMenuBarApi;
-    static constexpr std::int64_t type_id = 239;
+    static constexpr std::int64_t type_id = 238;
     static NativeMenuBar create() { return NativeMenuBar(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8955,7 +8728,7 @@ public:
 class NativeMenuBarAutomationPeer final : public NativeMenuBarAutomationPeerApi<NativeMenuBarAutomationPeer> {
 public:
     using NativeMenuBarAutomationPeerApi<NativeMenuBarAutomationPeer>::NativeMenuBarAutomationPeerApi;
-    static constexpr std::int64_t type_id = 240;
+    static constexpr std::int64_t type_id = 239;
 };
 
 template <class Self>
@@ -8967,7 +8740,7 @@ public:
 class NativeMenuBarPresenter final : public NativeMenuBarPresenterApi<NativeMenuBarPresenter> {
 public:
     using NativeMenuBarPresenterApi<NativeMenuBarPresenter>::NativeMenuBarPresenterApi;
-    static constexpr std::int64_t type_id = 241;
+    static constexpr std::int64_t type_id = 240;
     static NativeMenuBarPresenter create() { return NativeMenuBarPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -8983,7 +8756,7 @@ public:
 class NativeMenuItemBase final : public NativeMenuItemBaseApi<NativeMenuItemBase> {
 public:
     using NativeMenuItemBaseApi<NativeMenuItemBase>::NativeMenuItemBaseApi;
-    static constexpr std::int64_t type_id = 243;
+    static constexpr std::int64_t type_id = 242;
 };
 
 /// An item of a [`NativeMenu`].
@@ -9016,11 +8789,11 @@ public:
     bool is_enabled() const { return detail::get_bool(this->handle(), 427); }
     Self& is_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 427, value_)); return this->self(); }
     /// IsVisible. Defines the `IsVisible` property.
-    bool is_visible() const { return detail::get_bool(this->handle(), 488); }
-    Self& is_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 488, value_)); return this->self(); }
+    bool is_visible() const { return detail::get_bool(this->handle(), 490); }
+    Self& is_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 490, value_)); return this->self(); }
     /// Menu. Defines the `Menu` property.
-    Object menu() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 582, &result)); return Object(detail::Adopt{}, result); }
-    Self& menu(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 582, value_.handle())); return this->self(); }
+    Object menu() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 583, &result)); return Object(detail::Adopt{}, result); }
+    Self& menu(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 583, value_.handle())); return this->self(); }
     /// ToggleType. Defines the `ToggleType` property.
     MenuItemToggleType toggle_type() const { return static_cast<MenuItemToggleType>(detail::get_i64(this->handle(), 982)); }
     Self& toggle_type(MenuItemToggleType value_) { detail::check(ferro_set_i64(this->handle(), 982, static_cast<std::int64_t>(value_))); return this->self(); }
@@ -9033,7 +8806,7 @@ public:
 class NativeMenuItem final : public NativeMenuItemApi<NativeMenuItem> {
 public:
     using NativeMenuItemApi<NativeMenuItem>::NativeMenuItemApi;
-    static constexpr std::int64_t type_id = 242;
+    static constexpr std::int64_t type_id = 241;
     static NativeMenuItem create() { return NativeMenuItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9046,7 +8819,7 @@ public:
 class NativeMenuItemPresenter final : public NativeMenuItemPresenterApi<NativeMenuItemPresenter> {
 public:
     using NativeMenuItemPresenterApi<NativeMenuItemPresenter>::NativeMenuItemPresenterApi;
-    static constexpr std::int64_t type_id = 244;
+    static constexpr std::int64_t type_id = 243;
     static NativeMenuItemPresenter create() { return NativeMenuItemPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9060,7 +8833,7 @@ public:
 class NativeMenuItemSeparator final : public NativeMenuItemSeparatorApi<NativeMenuItemSeparator> {
 public:
     using NativeMenuItemSeparatorApi<NativeMenuItemSeparator>::NativeMenuItemSeparatorApi;
-    static constexpr std::int64_t type_id = 245;
+    static constexpr std::int64_t type_id = 244;
     static NativeMenuItemSeparator create() { return NativeMenuItemSeparator(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9070,8 +8843,8 @@ class NavigationPageApi : public MultiPageApi<Self> {
 public:
     using MultiPageApi<Self>::MultiPageApi;
     /// BarHeight. Defines the `BarHeight` property.
-    double bar_height() const { return detail::get_f64(this->handle(), 76); }
-    Self& bar_height(double value_) { detail::check(ferro_set_f64(this->handle(), 76, value_)); return this->self(); }
+    double bar_height() const { return detail::get_f64(this->handle(), 75); }
+    Self& bar_height(double value_) { detail::check(ferro_set_f64(this->handle(), 75, value_)); return this->self(); }
     /// CanGoBack. Defines the `CanGoBack` property.
     bool can_go_back() const { return detail::get_bool(this->handle(), 107); }
     /// Content. Defines the `Content` property.
@@ -9094,7 +8867,7 @@ public:
     bool is_gesture_enabled() const { return detail::get_bool(this->handle(), 432); }
     Self& is_gesture_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 432, value_)); return this->self(); }
     /// IsNavigating. Defines the `IsNavigating` property.
-    bool is_navigating() const { return detail::get_bool(this->handle(), 451); }
+    bool is_navigating() const { return detail::get_bool(this->handle(), 452); }
     /// NavigationPage.BackButtonContent (attached). Defines the `BackButtonContent` attached
     /// property.
     static std::string get_back_button_content(const Object& target) { return detail::get_string(target.handle(), 616); }
@@ -9132,7 +8905,7 @@ public:
 class NavigationPage final : public NavigationPageApi<NavigationPage> {
 public:
     using NavigationPageApi<NavigationPage>::NavigationPageApi;
-    static constexpr std::int64_t type_id = 246;
+    static constexpr std::int64_t type_id = 245;
     static NavigationPage create() { return NavigationPage(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9146,7 +8919,7 @@ public:
 class NavigationPageAutomationPeer final : public NavigationPageAutomationPeerApi<NavigationPageAutomationPeer> {
 public:
     using NavigationPageAutomationPeerApi<NavigationPageAutomationPeer>::NavigationPageAutomationPeerApi;
-    static constexpr std::int64_t type_id = 247;
+    static constexpr std::int64_t type_id = 246;
 };
 
 /// A navigation pane with menu items and a content area (WinUI's `NavigationView`). The pane is at
@@ -9177,11 +8950,11 @@ class NavigationViewApi : public ContentControlApi<Self> {
 public:
     using ContentControlApi<Self>::ContentControlApi;
     /// AlwaysShowHeader. Defines the `AlwaysShowHeader` property. `true` by default.
-    bool always_show_header() const { return detail::get_bool(this->handle(), 27); }
-    Self& always_show_header(bool value_) { detail::check(ferro_set_bool(this->handle(), 27, value_)); return this->self(); }
+    bool always_show_header() const { return detail::get_bool(this->handle(), 26); }
+    Self& always_show_header(bool value_) { detail::check(ferro_set_bool(this->handle(), 26, value_)); return this->self(); }
     /// AutoSuggestBox. Defines the `AutoSuggestBox` property: the search box of the pane.
-    Object auto_suggest_box() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 42, &result)); return Object(detail::Adopt{}, result); }
-    Self& auto_suggest_box(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 42, value_.handle())); return this->self(); }
+    Object auto_suggest_box() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 41, &result)); return Object(detail::Adopt{}, result); }
+    Self& auto_suggest_box(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 41, value_.handle())); return this->self(); }
     /// CompactModeThresholdWidth. Defines the `CompactModeThresholdWidth` property: the width from
     /// which the display mode of `Auto` is `Compact`. 641 by default.
     double compact_mode_threshold_width() const { return detail::get_f64(this->handle(), 167); }
@@ -9219,29 +8992,29 @@ public:
     bool is_back_enabled() const { return detail::get_bool(this->handle(), 411); }
     Self& is_back_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 411, value_)); return this->self(); }
     /// IsPaneOpen. Defines the `IsPaneOpen` property: whether the pane is open. `true` by default.
-    bool is_pane_open() const { return detail::get_bool(this->handle(), 456); }
-    Self& is_pane_open(bool value_) { detail::check(ferro_set_bool(this->handle(), 456, value_)); return this->self(); }
+    bool is_pane_open() const { return detail::get_bool(this->handle(), 458); }
+    Self& is_pane_open(bool value_) { detail::check(ferro_set_bool(this->handle(), 458, value_)); return this->self(); }
     /// IsPaneToggleButtonVisible. Defines the `IsPaneToggleButtonVisible` property. `true` by
     /// default.
-    bool is_pane_toggle_button_visible() const { return detail::get_bool(this->handle(), 457); }
-    Self& is_pane_toggle_button_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 457, value_)); return this->self(); }
+    bool is_pane_toggle_button_visible() const { return detail::get_bool(this->handle(), 459); }
+    Self& is_pane_toggle_button_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 459, value_)); return this->self(); }
     /// IsPaneVisible. Defines the `IsPaneVisible` property: whether the pane is shown at all.
     /// `true` by default.
-    bool is_pane_visible() const { return detail::get_bool(this->handle(), 458); }
-    Self& is_pane_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 458, value_)); return this->self(); }
+    bool is_pane_visible() const { return detail::get_bool(this->handle(), 460); }
+    Self& is_pane_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 460, value_)); return this->self(); }
     /// IsSettingsVisible. Defines the `IsSettingsVisible` property: whether the settings item is
     /// shown. `true` by default.
-    bool is_settings_visible() const { return detail::get_bool(this->handle(), 467); }
-    Self& is_settings_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 467, value_)); return this->self(); }
+    bool is_settings_visible() const { return detail::get_bool(this->handle(), 469); }
+    Self& is_settings_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 469, value_)); return this->self(); }
     /// MenuItemContainerStyle. Defines the `MenuItemContainerStyle` property: the control theme of
     /// the containers.
-    Object menu_item_container_style() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 583, &result)); return Object(detail::Adopt{}, result); }
-    Self& menu_item_container_style(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 583, value_.handle())); return this->self(); }
+    Object menu_item_container_style() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 584, &result)); return Object(detail::Adopt{}, result); }
+    Self& menu_item_container_style(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 584, value_.handle())); return this->self(); }
     /// MenuItems. Defines the `MenuItems` property (read-only; the collection is writable).
-    std::string menu_items() const { return detail::get_string(this->handle(), 586); }
+    std::string menu_items() const { return detail::get_string(this->handle(), 587); }
     /// MenuItemsSource. Defines the `MenuItemsSource` property.
-    std::string menu_items_source() const { return detail::get_string(this->handle(), 587); }
-    Self& menu_items_source(std::string_view value_) { detail::set_string(this->handle(), 587, value_); return this->self(); }
+    std::string menu_items_source() const { return detail::get_string(this->handle(), 588); }
+    Self& menu_items_source(std::string_view value_) { detail::set_string(this->handle(), 588, value_); return this->self(); }
     Self& menu_items_source(const char* value_) { return menu_items_source(std::string_view(value_)); }
     /// OpenPaneLength. Defines the `OpenPaneLength` property: the width of the open pane. 320 by
     /// default.
@@ -9288,7 +9061,7 @@ public:
 class NavigationView final : public NavigationViewApi<NavigationView> {
 public:
     using NavigationViewApi<NavigationView>::NavigationViewApi;
-    static constexpr std::int64_t type_id = 248;
+    static constexpr std::int64_t type_id = 247;
     static NavigationView create() { return NavigationView(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9303,7 +9076,7 @@ public:
 class NavigationViewAutomationPeer final : public NavigationViewAutomationPeerApi<NavigationViewAutomationPeer> {
 public:
     using NavigationViewAutomationPeerApi<NavigationViewAutomationPeer>::NavigationViewAutomationPeerApi;
-    static constexpr std::int64_t type_id = 249;
+    static constexpr std::int64_t type_id = 248;
 };
 
 /// The base of the items of a [`NavigationView`](crate::NavigationView): their content and
@@ -9314,14 +9087,14 @@ public:
     using ContentControlApi<Self>::ContentControlApi;
     /// IsSelected. Defines the `IsSelected` property: whether the item is the selected item of its
     /// navigation view. `false` by default.
-    bool is_selected() const { return detail::get_bool(this->handle(), 466); }
-    Self& is_selected(bool value_) { detail::check(ferro_set_bool(this->handle(), 466, value_)); return this->self(); }
+    bool is_selected() const { return detail::get_bool(this->handle(), 468); }
+    Self& is_selected(bool value_) { detail::check(ferro_set_bool(this->handle(), 468, value_)); return this->self(); }
 };
 
 class NavigationViewItemBase final : public NavigationViewItemBaseApi<NavigationViewItemBase> {
 public:
     using NavigationViewItemBaseApi<NavigationViewItemBase>::NavigationViewItemBaseApi;
-    static constexpr std::int64_t type_id = 252;
+    static constexpr std::int64_t type_id = 251;
 };
 
 /// A selectable item of a [`NavigationView`](crate::NavigationView), with an icon, an info badge
@@ -9362,11 +9135,11 @@ public:
     Self& is_expanded(bool value_) { detail::check(ferro_set_bool(this->handle(), 428, value_)); return this->self(); }
     /// MenuItems. Defines the `MenuItems` property: the child items (read-only; the collection is
     /// writable).
-    std::string menu_items() const { return detail::get_string(this->handle(), 586); }
+    std::string menu_items() const { return detail::get_string(this->handle(), 587); }
     /// MenuItemsSource. Defines the `MenuItemsSource` property: the source of the child items,
     /// which takes precedence over `MenuItems` while it is set.
-    std::string menu_items_source() const { return detail::get_string(this->handle(), 587); }
-    Self& menu_items_source(std::string_view value_) { detail::set_string(this->handle(), 587, value_); return this->self(); }
+    std::string menu_items_source() const { return detail::get_string(this->handle(), 588); }
+    Self& menu_items_source(std::string_view value_) { detail::set_string(this->handle(), 588, value_); return this->self(); }
     Self& menu_items_source(const char* value_) { return menu_items_source(std::string_view(value_)); }
     /// SelectsOnInvoked. Defines the `SelectsOnInvoked` property: whether invoking the item selects
     /// it. `true` by default.
@@ -9377,7 +9150,7 @@ public:
 class NavigationViewItem final : public NavigationViewItemApi<NavigationViewItem> {
 public:
     using NavigationViewItemApi<NavigationViewItem>::NavigationViewItemApi;
-    static constexpr std::int64_t type_id = 250;
+    static constexpr std::int64_t type_id = 249;
     static NavigationViewItem create() { return NavigationViewItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9393,7 +9166,7 @@ public:
 class NavigationViewItemAutomationPeer final : public NavigationViewItemAutomationPeerApi<NavigationViewItemAutomationPeer> {
 public:
     using NavigationViewItemAutomationPeerApi<NavigationViewItemAutomationPeer>::NavigationViewItemAutomationPeerApi;
-    static constexpr std::int64_t type_id = 251;
+    static constexpr std::int64_t type_id = 250;
 };
 
 /// A heading of a group of items of a [`NavigationView`](crate::NavigationView) (WinUI's
@@ -9411,7 +9184,7 @@ public:
 class NavigationViewItemHeader final : public NavigationViewItemHeaderApi<NavigationViewItemHeader> {
 public:
     using NavigationViewItemHeaderApi<NavigationViewItemHeader>::NavigationViewItemHeaderApi;
-    static constexpr std::int64_t type_id = 253;
+    static constexpr std::int64_t type_id = 252;
     static NavigationViewItemHeader create() { return NavigationViewItemHeader(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9429,7 +9202,7 @@ public:
 class NavigationViewItemSeparator final : public NavigationViewItemSeparatorApi<NavigationViewItemSeparator> {
 public:
     using NavigationViewItemSeparatorApi<NavigationViewItemSeparator>::NavigationViewItemSeparatorApi;
-    static constexpr std::int64_t type_id = 254;
+    static constexpr std::int64_t type_id = 253;
     static NavigationViewItemSeparator create() { return NavigationViewItemSeparator(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9443,12 +9216,12 @@ public:
     using ObjectApi<Self>::ObjectApi;
     /// BackButtonVisibility. Defines the `BackButtonVisibility` property: whether the back button
     /// is shown.
-    bool back_button_visibility() const { return detail::get_bool(this->handle(), 66); }
-    Self& back_button_visibility(bool value_) { detail::check(ferro_set_bool(this->handle(), 66, value_)); return this->self(); }
+    bool back_button_visibility() const { return detail::get_bool(this->handle(), 65); }
+    Self& back_button_visibility(bool value_) { detail::check(ferro_set_bool(this->handle(), 65, value_)); return this->self(); }
     /// LeftPaneVisibility. Defines the `LeftPaneVisibility` property: whether the left pane is
     /// shown.
-    bool left_pane_visibility() const { return detail::get_bool(this->handle(), 543); }
-    Self& left_pane_visibility(bool value_) { detail::check(ferro_set_bool(this->handle(), 543, value_)); return this->self(); }
+    bool left_pane_visibility() const { return detail::get_bool(this->handle(), 544); }
+    Self& left_pane_visibility(bool value_) { detail::check(ferro_set_bool(this->handle(), 544, value_)); return this->self(); }
     /// OpenPaneLength. Defines the `OpenPaneLength` property: the open pane length, at most the
     /// width of the navigation view.
     double open_pane_length() const { return detail::get_f64(this->handle(), 646); }
@@ -9487,7 +9260,7 @@ public:
 class NavigationViewTemplateSettings final : public NavigationViewTemplateSettingsApi<NavigationViewTemplateSettings> {
 public:
     using NavigationViewTemplateSettingsApi<NavigationViewTemplateSettings>::NavigationViewTemplateSettingsApi;
-    static constexpr std::int64_t type_id = 255;
+    static constexpr std::int64_t type_id = 254;
     static NavigationViewTemplateSettings create() { return NavigationViewTemplateSettings(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9502,7 +9275,7 @@ public:
 class NoneAutomationPeer final : public NoneAutomationPeerApi<NoneAutomationPeer> {
 public:
     using NoneAutomationPeerApi<NoneAutomationPeer>::NoneAutomationPeerApi;
-    static constexpr std::int64_t type_id = 256;
+    static constexpr std::int64_t type_id = 255;
 };
 
 /// Control that represents and displays a notification.
@@ -9532,7 +9305,7 @@ public:
 class NotificationCard final : public NotificationCardApi<NotificationCard> {
 public:
     using NotificationCardApi<NotificationCard>::NotificationCardApi;
-    static constexpr std::int64_t type_id = 257;
+    static constexpr std::int64_t type_id = 256;
     static NotificationCard create() { return NotificationCard(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9574,19 +9347,19 @@ public:
     Self& header(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 352, value_.handle())); return this->self(); }
     /// IsWrapEnabled. Defines the `IsWrapEnabled` property: whether a step past one end of the
     /// range goes to the other end. `false` by default.
-    bool is_wrap_enabled() const { return detail::get_bool(this->handle(), 491); }
-    Self& is_wrap_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 491, value_)); return this->self(); }
+    bool is_wrap_enabled() const { return detail::get_bool(this->handle(), 493); }
+    Self& is_wrap_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 493, value_)); return this->self(); }
     /// LargeChange. Defines the `LargeChange` property: the step of PageUp and PageDown. 10 by
     /// default.
-    double large_change() const { return detail::get_f64(this->handle(), 531); }
-    Self& large_change(double value_) { detail::check(ferro_set_f64(this->handle(), 531, value_)); return this->self(); }
+    double large_change() const { return detail::get_f64(this->handle(), 532); }
+    Self& large_change(double value_) { detail::check(ferro_set_f64(this->handle(), 532, value_)); return this->self(); }
     /// Maximum. Defines the `Maximum` property: the largest value. The largest `f64` by default.
-    double maximum() const { return detail::get_f64(this->handle(), 580); }
-    Self& maximum(double value_) { detail::check(ferro_set_f64(this->handle(), 580, value_)); return this->self(); }
+    double maximum() const { return detail::get_f64(this->handle(), 581); }
+    Self& maximum(double value_) { detail::check(ferro_set_f64(this->handle(), 581, value_)); return this->self(); }
     /// Minimum. Defines the `Minimum` property: the smallest value. The largest negative `f64` by
     /// default.
-    double minimum() const { return detail::get_f64(this->handle(), 596); }
-    Self& minimum(double value_) { detail::check(ferro_set_f64(this->handle(), 596, value_)); return this->self(); }
+    double minimum() const { return detail::get_f64(this->handle(), 597); }
+    Self& minimum(double value_) { detail::check(ferro_set_f64(this->handle(), 597, value_)); return this->self(); }
     /// PlaceholderText. Defines the `PlaceholderText` property: the text shown while the box is
     /// empty.
     std::string placeholder_text() const { return detail::get_string(this->handle(), 685); }
@@ -9619,7 +9392,7 @@ public:
 class NumberBox final : public NumberBoxApi<NumberBox> {
 public:
     using NumberBoxApi<NumberBox>::NumberBoxApi;
-    static constexpr std::int64_t type_id = 258;
+    static constexpr std::int64_t type_id = 257;
     static NumberBox create() { return NumberBox(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9637,7 +9410,7 @@ public:
 class NumberBoxAutomationPeer final : public NumberBoxAutomationPeerApi<NumberBoxAutomationPeer> {
 public:
     using NumberBoxAutomationPeerApi<NumberBoxAutomationPeer>::NumberBoxAutomationPeerApi;
-    static constexpr std::int64_t type_id = 259;
+    static constexpr std::int64_t type_id = 258;
 };
 
 /// Control that represents a text box with button spinners that allow incrementing and decrementing
@@ -9653,11 +9426,11 @@ public:
     bool accepts_expression() const { return detail::get_bool(this->handle(), 1); }
     Self& accepts_expression(bool value_) { detail::check(ferro_set_bool(this->handle(), 1, value_)); return this->self(); }
     /// AllowSpin. Defines the `AllowSpin` property.
-    bool allow_spin() const { return detail::get_bool(this->handle(), 25); }
-    Self& allow_spin(bool value_) { detail::check(ferro_set_bool(this->handle(), 25, value_)); return this->self(); }
+    bool allow_spin() const { return detail::get_bool(this->handle(), 24); }
+    Self& allow_spin(bool value_) { detail::check(ferro_set_bool(this->handle(), 24, value_)); return this->self(); }
     /// ButtonSpinnerLocation. Defines the `ButtonSpinnerLocation` property.
-    Location button_spinner_location() const { return static_cast<Location>(detail::get_i64(this->handle(), 96)); }
-    Self& button_spinner_location(Location value_) { detail::check(ferro_set_i64(this->handle(), 96, static_cast<std::int64_t>(value_))); return this->self(); }
+    Location button_spinner_location() const { return static_cast<Location>(detail::get_i64(this->handle(), 95)); }
+    Self& button_spinner_location(Location value_) { detail::check(ferro_set_i64(this->handle(), 95, static_cast<std::int64_t>(value_))); return this->self(); }
     /// ClipValueToMinMax. Defines the `ClipValueToMinMax` property.
     bool clip_value_to_min_max() const { return detail::get_bool(this->handle(), 148); }
     Self& clip_value_to_min_max(bool value_) { detail::check(ferro_set_bool(this->handle(), 148, value_)); return this->self(); }
@@ -9685,26 +9458,26 @@ public:
     Self& inner_right_content(const char* value_) { return inner_right_content(std::string_view(value_)); }
     Self& inner_right_content(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 400, value_.handle())); return this->self(); }
     /// IsReadOnly. Defines the `IsReadOnly` property.
-    bool is_read_only() const { return detail::get_bool(this->handle(), 463); }
-    Self& is_read_only(bool value_) { detail::check(ferro_set_bool(this->handle(), 463, value_)); return this->self(); }
+    bool is_read_only() const { return detail::get_bool(this->handle(), 465); }
+    Self& is_read_only(bool value_) { detail::check(ferro_set_bool(this->handle(), 465, value_)); return this->self(); }
     /// IsWrapEnabled. Defines the `IsWrapEnabled` property: a FerroUI addition after WinUI's
     /// `NumberBox.IsWrapEnabled`. With it, a step past `Maximum` goes to `Minimum` and a step below
     /// `Minimum` to `Maximum`. `false` by default: a step stops at the bounds, as upstream.
-    bool is_wrap_enabled() const { return detail::get_bool(this->handle(), 491); }
-    Self& is_wrap_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 491, value_)); return this->self(); }
+    bool is_wrap_enabled() const { return detail::get_bool(this->handle(), 493); }
+    Self& is_wrap_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 493, value_)); return this->self(); }
     /// LargeChange. Defines the `LargeChange` property: a FerroUI addition after WinUI's
     /// `NumberBox.LargeChange`, the step of PageUp and PageDown. `None` by default: the keys are
     /// not handled and bubble (to a scroll viewer), as upstream.
-    std::string large_change() const { return detail::get_string(this->handle(), 531); }
-    Self& large_change(std::string_view value_) { detail::set_string(this->handle(), 531, value_); return this->self(); }
+    std::string large_change() const { return detail::get_string(this->handle(), 532); }
+    Self& large_change(std::string_view value_) { detail::set_string(this->handle(), 532, value_); return this->self(); }
     Self& large_change(const char* value_) { return large_change(std::string_view(value_)); }
     /// Maximum. Defines the `Maximum` property.
-    std::string maximum() const { return detail::get_string(this->handle(), 580); }
-    Self& maximum(std::string_view value_) { detail::set_string(this->handle(), 580, value_); return this->self(); }
+    std::string maximum() const { return detail::get_string(this->handle(), 581); }
+    Self& maximum(std::string_view value_) { detail::set_string(this->handle(), 581, value_); return this->self(); }
     Self& maximum(const char* value_) { return maximum(std::string_view(value_)); }
     /// Minimum. Defines the `Minimum` property.
-    std::string minimum() const { return detail::get_string(this->handle(), 596); }
-    Self& minimum(std::string_view value_) { detail::set_string(this->handle(), 596, value_); return this->self(); }
+    std::string minimum() const { return detail::get_string(this->handle(), 597); }
+    Self& minimum(std::string_view value_) { detail::set_string(this->handle(), 597, value_); return this->self(); }
     Self& minimum(const char* value_) { return minimum(std::string_view(value_)); }
     /// NumericUpDown.TextAlignment (attached). Defines the `TextAlignment` property.
     static TextAlignment get_text_alignment(const Object& target) { return static_cast<TextAlignment>(detail::get_i64(target.handle(), 635)); }
@@ -9746,7 +9519,7 @@ public:
 class NumericUpDown final : public NumericUpDownApi<NumericUpDown> {
 public:
     using NumericUpDownApi<NumericUpDown>::NumericUpDownApi;
-    static constexpr std::int64_t type_id = 260;
+    static constexpr std::int64_t type_id = 259;
     static NumericUpDown create() { return NumericUpDown(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9760,7 +9533,7 @@ public:
 class NumericUpDownAutomationPeer final : public NumericUpDownAutomationPeerApi<NumericUpDownAutomationPeer> {
 public:
     using NumericUpDownAutomationPeerApi<NumericUpDownAutomationPeer>::NumericUpDownAutomationPeerApi;
-    static constexpr std::int64_t type_id = 261;
+    static constexpr std::int64_t type_id = 260;
 };
 
 /// Sets a property of any type to the values of its `KeyFrames` (WinUI's
@@ -9774,7 +9547,7 @@ public:
 class ObjectAnimationUsingKeyFrames final : public ObjectAnimationUsingKeyFramesApi<ObjectAnimationUsingKeyFrames> {
 public:
     using ObjectAnimationUsingKeyFramesApi<ObjectAnimationUsingKeyFrames>::ObjectAnimationUsingKeyFramesApi;
-    static constexpr std::int64_t type_id = 262;
+    static constexpr std::int64_t type_id = 261;
     static ObjectAnimationUsingKeyFrames create() { return ObjectAnimationUsingKeyFrames(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9789,7 +9562,7 @@ public:
 class OffscreenTopLevel final : public OffscreenTopLevelApi<OffscreenTopLevel> {
 public:
     using OffscreenTopLevelApi<OffscreenTopLevel>::OffscreenTopLevelApi;
-    static constexpr std::int64_t type_id = 264;
+    static constexpr std::int64_t type_id = 263;
 };
 
 /// Represents a surface for showing overlays. Overlays are displayed on top of other elements, but
@@ -9803,7 +9576,7 @@ public:
 class OverlayLayer final : public OverlayLayerApi<OverlayLayer> {
 public:
     using OverlayLayerApi<OverlayLayer>::OverlayLayerApi;
-    static constexpr std::int64_t type_id = 265;
+    static constexpr std::int64_t type_id = 264;
 };
 
 /// The popup host that shows a popup inside its top-level, on the popup overlay layer.
@@ -9819,7 +9592,7 @@ public:
 class OverlayPopupHost final : public OverlayPopupHostApi<OverlayPopupHost> {
 public:
     using OverlayPopupHostApi<OverlayPopupHost>::OverlayPopupHostApi;
-    static constexpr std::int64_t type_id = 266;
+    static constexpr std::int64_t type_id = 265;
 };
 
 /// Hosts a page as the root of a top-level: forwards the safe-area padding and the system back
@@ -9836,7 +9609,7 @@ public:
 class PageNavigationHost final : public PageNavigationHostApi<PageNavigationHost> {
 public:
     using PageNavigationHostApi<PageNavigationHost>::PageNavigationHostApi;
-    static constexpr std::int64_t type_id = 268;
+    static constexpr std::int64_t type_id = 267;
     static PageNavigationHost create() { return PageNavigationHost(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9851,7 +9624,7 @@ public:
 class PageStackEntry final : public PageStackEntryApi<PageStackEntry> {
 public:
     using PageStackEntryApi<PageStackEntry>::PageStackEntryApi;
-    static constexpr std::int64_t type_id = 269;
+    static constexpr std::int64_t type_id = 268;
 };
 
 /// A control to move through the pages of a paged content (WinUI's `PagerControl`): buttons to the
@@ -9877,8 +9650,8 @@ public:
     /// ButtonPanelAlwaysShowFirstLastPageIndex. Defines the
     /// `ButtonPanelAlwaysShowFirstLastPageIndex` property: whether the button panel always shows
     /// the buttons of the first and the last page. `true` by default.
-    bool button_panel_always_show_first_last_page_index() const { return detail::get_bool(this->handle(), 95); }
-    Self& button_panel_always_show_first_last_page_index(bool value_) { detail::check(ferro_set_bool(this->handle(), 95, value_)); return this->self(); }
+    bool button_panel_always_show_first_last_page_index() const { return detail::get_bool(this->handle(), 94); }
+    Self& button_panel_always_show_first_last_page_index(bool value_) { detail::check(ferro_set_bool(this->handle(), 94, value_)); return this->self(); }
     /// DisplayMode. Defines the `DisplayMode` property: how the pages are shown. `Auto` by default.
     PagerControlDisplayMode display_mode() const { return static_cast<PagerControlDisplayMode>(detail::get_i64(this->handle(), 240)); }
     Self& display_mode(PagerControlDisplayMode value_) { detail::check(ferro_set_i64(this->handle(), 240, static_cast<std::int64_t>(value_))); return this->self(); }
@@ -9892,12 +9665,12 @@ public:
     Self& first_button_visibility(PagerControlButtonVisibility value_) { detail::check(ferro_set_i64(this->handle(), 295, static_cast<std::int64_t>(value_))); return this->self(); }
     /// LastButtonStyle. Defines the `LastButtonStyle` property: the control theme of the button to
     /// the last page.
-    Object last_button_style() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 534, &result)); return Object(detail::Adopt{}, result); }
-    Self& last_button_style(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 534, value_.handle())); return this->self(); }
+    Object last_button_style() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 535, &result)); return Object(detail::Adopt{}, result); }
+    Self& last_button_style(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 535, value_.handle())); return this->self(); }
     /// LastButtonVisibility. Defines the `LastButtonVisibility` property: when the button to the
     /// last page is shown.
-    PagerControlButtonVisibility last_button_visibility() const { return static_cast<PagerControlButtonVisibility>(detail::get_i64(this->handle(), 535)); }
-    Self& last_button_visibility(PagerControlButtonVisibility value_) { detail::check(ferro_set_i64(this->handle(), 535, static_cast<std::int64_t>(value_))); return this->self(); }
+    PagerControlButtonVisibility last_button_visibility() const { return static_cast<PagerControlButtonVisibility>(detail::get_i64(this->handle(), 536)); }
+    Self& last_button_visibility(PagerControlButtonVisibility value_) { detail::check(ferro_set_i64(this->handle(), 536, static_cast<std::int64_t>(value_))); return this->self(); }
     /// NextButtonStyle. Defines the `NextButtonStyle` property: the control theme of the button to
     /// the next page.
     Object next_button_style() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 626, &result)); return Object(detail::Adopt{}, result); }
@@ -9941,7 +9714,7 @@ public:
 class PagerControl final : public PagerControlApi<PagerControl> {
 public:
     using PagerControlApi<PagerControl>::PagerControlApi;
-    static constexpr std::int64_t type_id = 270;
+    static constexpr std::int64_t type_id = 269;
     static PagerControl create() { return PagerControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9959,7 +9732,7 @@ public:
 class PagerControlAutomationPeer final : public PagerControlAutomationPeerApi<PagerControlAutomationPeer> {
 public:
     using PagerControlAutomationPeerApi<PagerControlAutomationPeer>::PagerControlAutomationPeerApi;
-    static constexpr std::int64_t type_id = 271;
+    static constexpr std::int64_t type_id = 270;
 };
 
 /// The values the template of a [`PagerControl`](crate::PagerControl) binds to: the page numbers of
@@ -9974,7 +9747,7 @@ public:
 class PagerControlTemplateSettings final : public PagerControlTemplateSettingsApi<PagerControlTemplateSettings> {
 public:
     using PagerControlTemplateSettingsApi<PagerControlTemplateSettings>::PagerControlTemplateSettingsApi;
-    static constexpr std::int64_t type_id = 272;
+    static constexpr std::int64_t type_id = 271;
     static PagerControlTemplateSettings create() { return PagerControlTemplateSettings(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -9987,7 +9760,7 @@ public:
 class Painted final : public PaintedApi<Painted> {
 public:
     using PaintedApi<Painted>::PaintedApi;
-    static constexpr std::int64_t type_id = 273;
+    static constexpr std::int64_t type_id = 272;
 };
 
 /// A paragraph of structured inline content, including styled spans and embedded controls.
@@ -9999,32 +9772,32 @@ public:
     double default_tab_stop() const { return detail::get_f64(this->handle(), 216); }
     Self& default_tab_stop(double value_) { detail::check(ferro_set_f64(this->handle(), 216, value_)); return this->self(); }
     /// LeftIndent.
-    double left_indent() const { return detail::get_f64(this->handle(), 541); }
-    Self& left_indent(double value_) { detail::check(ferro_set_f64(this->handle(), 541, value_)); return this->self(); }
+    double left_indent() const { return detail::get_f64(this->handle(), 542); }
+    Self& left_indent(double value_) { detail::check(ferro_set_f64(this->handle(), 542, value_)); return this->self(); }
     /// LineSpacing.
-    double line_spacing() const { return detail::get_f64(this->handle(), 549); }
-    Self& line_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 549, value_)); return this->self(); }
+    double line_spacing() const { return detail::get_f64(this->handle(), 550); }
+    Self& line_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 550, value_)); return this->self(); }
     /// LineSpacingRule.
-    LineSpacingRule line_spacing_rule() const { return static_cast<LineSpacingRule>(detail::get_i64(this->handle(), 550)); }
-    Self& line_spacing_rule(LineSpacingRule value_) { detail::check(ferro_set_i64(this->handle(), 550, static_cast<std::int64_t>(value_))); return this->self(); }
+    LineSpacingRule line_spacing_rule() const { return static_cast<LineSpacingRule>(detail::get_i64(this->handle(), 551)); }
+    Self& line_spacing_rule(LineSpacingRule value_) { detail::check(ferro_set_i64(this->handle(), 551, static_cast<std::int64_t>(value_))); return this->self(); }
     /// ListAlignment.
-    MarkerAlignment list_alignment() const { return static_cast<MarkerAlignment>(detail::get_i64(this->handle(), 552)); }
-    Self& list_alignment(MarkerAlignment value_) { detail::check(ferro_set_i64(this->handle(), 552, static_cast<std::int64_t>(value_))); return this->self(); }
+    MarkerAlignment list_alignment() const { return static_cast<MarkerAlignment>(detail::get_i64(this->handle(), 553)); }
+    Self& list_alignment(MarkerAlignment value_) { detail::check(ferro_set_i64(this->handle(), 553, static_cast<std::int64_t>(value_))); return this->self(); }
     /// ListLevelIndex.
-    std::int64_t list_level_index() const { return detail::get_i64(this->handle(), 553); }
-    Self& list_level_index(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 553, value_)); return this->self(); }
+    std::int64_t list_level_index() const { return detail::get_i64(this->handle(), 554); }
+    Self& list_level_index(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 554, value_)); return this->self(); }
     /// ListStart.
-    std::int64_t list_start() const { return detail::get_i64(this->handle(), 554); }
-    Self& list_start(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 554, value_)); return this->self(); }
+    std::int64_t list_start() const { return detail::get_i64(this->handle(), 555); }
+    Self& list_start(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 555, value_)); return this->self(); }
     /// ListStyle.
-    MarkerStyle list_style() const { return static_cast<MarkerStyle>(detail::get_i64(this->handle(), 555)); }
-    Self& list_style(MarkerStyle value_) { detail::check(ferro_set_i64(this->handle(), 555, static_cast<std::int64_t>(value_))); return this->self(); }
+    MarkerStyle list_style() const { return static_cast<MarkerStyle>(detail::get_i64(this->handle(), 556)); }
+    Self& list_style(MarkerStyle value_) { detail::check(ferro_set_i64(this->handle(), 556, static_cast<std::int64_t>(value_))); return this->self(); }
     /// ListTab.
-    double list_tab() const { return detail::get_f64(this->handle(), 556); }
-    Self& list_tab(double value_) { detail::check(ferro_set_f64(this->handle(), 556, value_)); return this->self(); }
+    double list_tab() const { return detail::get_f64(this->handle(), 557); }
+    Self& list_tab(double value_) { detail::check(ferro_set_f64(this->handle(), 557, value_)); return this->self(); }
     /// ListType.
-    MarkerType list_type() const { return static_cast<MarkerType>(detail::get_i64(this->handle(), 557)); }
-    Self& list_type(MarkerType value_) { detail::check(ferro_set_i64(this->handle(), 557, static_cast<std::int64_t>(value_))); return this->self(); }
+    MarkerType list_type() const { return static_cast<MarkerType>(detail::get_i64(this->handle(), 558)); }
+    Self& list_type(MarkerType value_) { detail::check(ferro_set_i64(this->handle(), 558, static_cast<std::int64_t>(value_))); return this->self(); }
     /// RightIndent.
     double right_indent() const { return detail::get_f64(this->handle(), 769); }
     Self& right_indent(double value_) { detail::check(ferro_set_f64(this->handle(), 769, value_)); return this->self(); }
@@ -10040,7 +9813,7 @@ public:
 class Paragraph final : public ParagraphApi<Paragraph> {
 public:
     using ParagraphApi<Paragraph>::ParagraphApi;
-    static constexpr std::int64_t type_id = 275;
+    static constexpr std::int64_t type_id = 274;
     static Paragraph create() { return Paragraph(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10057,7 +9830,7 @@ public:
 class Path final : public PathApi<Path> {
 public:
     using PathApi<Path>::PathApi;
-    static constexpr std::int64_t type_id = 276;
+    static constexpr std::int64_t type_id = 275;
     static Path create() { return Path(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10085,7 +9858,7 @@ public:
 class PathFigure final : public PathFigureApi<PathFigure> {
 public:
     using PathFigureApi<PathFigure>::PathFigureApi;
-    static constexpr std::int64_t type_id = 277;
+    static constexpr std::int64_t type_id = 276;
     static PathFigure create() { return PathFigure(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10099,7 +9872,7 @@ public:
 class StreamGeometry final : public StreamGeometryApi<StreamGeometry> {
 public:
     using StreamGeometryApi<StreamGeometry>::StreamGeometryApi;
-    static constexpr std::int64_t type_id = 411;
+    static constexpr std::int64_t type_id = 409;
     static StreamGeometry create() { return StreamGeometry(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10121,7 +9894,7 @@ public:
 class PathGeometry final : public PathGeometryApi<PathGeometry> {
 public:
     using PathGeometryApi<PathGeometry>::PathGeometryApi;
-    static constexpr std::int64_t type_id = 278;
+    static constexpr std::int64_t type_id = 277;
     static PathGeometry create() { return PathGeometry(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10138,7 +9911,7 @@ public:
 class PathIcon final : public PathIconApi<PathIcon> {
 public:
     using PathIconApi<PathIcon>::PathIconApi;
-    static constexpr std::int64_t type_id = 279;
+    static constexpr std::int64_t type_id = 278;
     static PathIcon create() { return PathIcon(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10156,7 +9929,7 @@ public:
 class PathIconSource final : public PathIconSourceApi<PathIconSource> {
 public:
     using PathIconSourceApi<PathIconSource>::PathIconSourceApi;
-    static constexpr std::int64_t type_id = 280;
+    static constexpr std::int64_t type_id = 279;
     static PathIconSource create() { return PathIconSource(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10166,18 +9939,18 @@ class PenApi : public ObjectApi<Self> {
 public:
     using ObjectApi<Self>::ObjectApi;
     /// Brush.
-    std::string brush() const { return detail::get_string(this->handle(), 94); }
-    Self& brush(std::string_view value_) { detail::set_string(this->handle(), 94, value_); return this->self(); }
+    std::string brush() const { return detail::get_string(this->handle(), 93); }
+    Self& brush(std::string_view value_) { detail::set_string(this->handle(), 93, value_); return this->self(); }
     Self& brush(const char* value_) { return brush(std::string_view(value_)); }
     /// LineCap.
-    PenLineCap line_cap() const { return static_cast<PenLineCap>(detail::get_i64(this->handle(), 546)); }
-    Self& line_cap(PenLineCap value_) { detail::check(ferro_set_i64(this->handle(), 546, static_cast<std::int64_t>(value_))); return this->self(); }
+    PenLineCap line_cap() const { return static_cast<PenLineCap>(detail::get_i64(this->handle(), 547)); }
+    Self& line_cap(PenLineCap value_) { detail::check(ferro_set_i64(this->handle(), 547, static_cast<std::int64_t>(value_))); return this->self(); }
     /// LineJoin.
-    PenLineJoin line_join() const { return static_cast<PenLineJoin>(detail::get_i64(this->handle(), 548)); }
-    Self& line_join(PenLineJoin value_) { detail::check(ferro_set_i64(this->handle(), 548, static_cast<std::int64_t>(value_))); return this->self(); }
+    PenLineJoin line_join() const { return static_cast<PenLineJoin>(detail::get_i64(this->handle(), 549)); }
+    Self& line_join(PenLineJoin value_) { detail::check(ferro_set_i64(this->handle(), 549, static_cast<std::int64_t>(value_))); return this->self(); }
     /// MiterLimit.
-    double miter_limit() const { return detail::get_f64(this->handle(), 601); }
-    Self& miter_limit(double value_) { detail::check(ferro_set_f64(this->handle(), 601, value_)); return this->self(); }
+    double miter_limit() const { return detail::get_f64(this->handle(), 602); }
+    Self& miter_limit(double value_) { detail::check(ferro_set_f64(this->handle(), 602, value_)); return this->self(); }
     /// Thickness.
     double thickness() const { return detail::get_f64(this->handle(), 964); }
     Self& thickness(double value_) { detail::check(ferro_set_f64(this->handle(), 964, value_)); return this->self(); }
@@ -10186,7 +9959,7 @@ public:
 class Pen final : public PenApi<Pen> {
 public:
     using PenApi<Pen>::PenApi;
-    static constexpr std::int64_t type_id = 282;
+    static constexpr std::int64_t type_id = 281;
     static Pen create() { return Pen(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10209,17 +9982,17 @@ class PersonPictureApi : public TemplatedControlApi<Self> {
 public:
     using TemplatedControlApi<Self>::TemplatedControlApi;
     /// BadgeGlyph. Defines the `BadgeGlyph` property: a glyph of the symbol font for the badge.
-    std::string badge_glyph() const { return detail::get_string(this->handle(), 72); }
-    Self& badge_glyph(std::string_view value_) { detail::set_string(this->handle(), 72, value_); return this->self(); }
+    std::string badge_glyph() const { return detail::get_string(this->handle(), 71); }
+    Self& badge_glyph(std::string_view value_) { detail::set_string(this->handle(), 71, value_); return this->self(); }
     Self& badge_glyph(const char* value_) { return badge_glyph(std::string_view(value_)); }
     /// BadgeNumber. Defines the `BadgeNumber` property: the number of the badge, none at 0 (the
     /// default); more than 99 shows "99+".
-    std::int64_t badge_number() const { return detail::get_i64(this->handle(), 74); }
-    Self& badge_number(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 74, value_)); return this->self(); }
+    std::int64_t badge_number() const { return detail::get_i64(this->handle(), 73); }
+    Self& badge_number(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 73, value_)); return this->self(); }
     /// BadgeText. Defines the `BadgeText` property: what the badge stands for in the automation
     /// name ("5 messages" instead of "5 items").
-    std::string badge_text() const { return detail::get_string(this->handle(), 75); }
-    Self& badge_text(std::string_view value_) { detail::set_string(this->handle(), 75, value_); return this->self(); }
+    std::string badge_text() const { return detail::get_string(this->handle(), 74); }
+    Self& badge_text(std::string_view value_) { detail::set_string(this->handle(), 74, value_); return this->self(); }
     Self& badge_text(const char* value_) { return badge_text(std::string_view(value_)); }
     /// Contact. Defines the `Contact` property: the contact whose picture and initials are shown.
     Object contact() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 173, &result)); return Object(detail::Adopt{}, result); }
@@ -10248,7 +10021,7 @@ public:
 class PersonPicture final : public PersonPictureApi<PersonPicture> {
 public:
     using PersonPictureApi<PersonPicture>::PersonPictureApi;
-    static constexpr std::int64_t type_id = 283;
+    static constexpr std::int64_t type_id = 282;
     static PersonPicture create() { return PersonPicture(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10263,7 +10036,7 @@ public:
 class PersonPictureAutomationPeer final : public PersonPictureAutomationPeerApi<PersonPictureAutomationPeer> {
 public:
     using PersonPictureAutomationPeerApi<PersonPictureAutomationPeer>::PersonPictureAutomationPeerApi;
-    static constexpr std::int64_t type_id = 284;
+    static constexpr std::int64_t type_id = 283;
 };
 
 /// The values the template of a [`PersonPicture`](crate::PersonPicture) binds to: the initials it
@@ -10274,18 +10047,18 @@ public:
     using ObjectApi<Self>::ObjectApi;
     /// ActualImageBrush. Defines the `ActualImageBrush` property: the brush of the picture, `None`
     /// without one.
-    Object actual_image_brush() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 8, &result)); return Object(detail::Adopt{}, result); }
-    Self& actual_image_brush(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 8, value_.handle())); return this->self(); }
+    Object actual_image_brush() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 7, &result)); return Object(detail::Adopt{}, result); }
+    Self& actual_image_brush(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 7, value_.handle())); return this->self(); }
     /// ActualInitials. Defines the `ActualInitials` property: the initials the picture shows.
-    std::string actual_initials() const { return detail::get_string(this->handle(), 9); }
-    Self& actual_initials(std::string_view value_) { detail::set_string(this->handle(), 9, value_); return this->self(); }
+    std::string actual_initials() const { return detail::get_string(this->handle(), 8); }
+    Self& actual_initials(std::string_view value_) { detail::set_string(this->handle(), 8, value_); return this->self(); }
     Self& actual_initials(const char* value_) { return actual_initials(std::string_view(value_)); }
 };
 
 class PersonPictureTemplateSettings final : public PersonPictureTemplateSettingsApi<PersonPictureTemplateSettings> {
 public:
     using PersonPictureTemplateSettingsApi<PersonPictureTemplateSettings>::PersonPictureTemplateSettingsApi;
-    static constexpr std::int64_t type_id = 285;
+    static constexpr std::int64_t type_id = 284;
     static PersonPictureTemplateSettings create() { return PersonPictureTemplateSettings(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10300,7 +10073,7 @@ public:
 class PinchGestureRecognizer final : public PinchGestureRecognizerApi<PinchGestureRecognizer> {
 public:
     using PinchGestureRecognizerApi<PinchGestureRecognizer>::PinchGestureRecognizerApi;
-    static constexpr std::int64_t type_id = 287;
+    static constexpr std::int64_t type_id = 286;
     static PinchGestureRecognizer create() { return PinchGestureRecognizer(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10311,14 +10084,14 @@ class PipsPagerApi : public TemplatedControlApi<Self> {
 public:
     using TemplatedControlApi<Self>::TemplatedControlApi;
     /// IsNextButtonVisible. Defines the `IsNextButtonVisible` property.
-    bool is_next_button_visible() const { return detail::get_bool(this->handle(), 453); }
-    Self& is_next_button_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 453, value_)); return this->self(); }
+    bool is_next_button_visible() const { return detail::get_bool(this->handle(), 454); }
+    Self& is_next_button_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 454, value_)); return this->self(); }
     /// IsPreviousButtonVisible. Defines the `IsPreviousButtonVisible` property.
-    bool is_previous_button_visible() const { return detail::get_bool(this->handle(), 461); }
-    Self& is_previous_button_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 461, value_)); return this->self(); }
+    bool is_previous_button_visible() const { return detail::get_bool(this->handle(), 463); }
+    Self& is_previous_button_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 463, value_)); return this->self(); }
     /// MaxVisiblePips. Defines the `MaxVisiblePips` property.
-    std::int64_t max_visible_pips() const { return detail::get_i64(this->handle(), 576); }
-    Self& max_visible_pips(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 576, value_)); return this->self(); }
+    std::int64_t max_visible_pips() const { return detail::get_i64(this->handle(), 577); }
+    Self& max_visible_pips(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 577, value_)); return this->self(); }
     /// NextButtonTheme. Defines the `NextButtonTheme` property.
     Object next_button_theme() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 627, &result)); return Object(detail::Adopt{}, result); }
     Self& next_button_theme(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 627, value_.handle())); return this->self(); }
@@ -10356,7 +10129,7 @@ public:
 class PipsPager final : public PipsPagerApi<PipsPager> {
 public:
     using PipsPagerApi<PipsPager>::PipsPagerApi;
-    static constexpr std::int64_t type_id = 288;
+    static constexpr std::int64_t type_id = 287;
     static PipsPager create() { return PipsPager(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10370,7 +10143,7 @@ public:
 class PipsPagerAutomationPeer final : public PipsPagerAutomationPeerApi<PipsPagerAutomationPeer> {
 public:
     using PipsPagerAutomationPeerApi<PipsPagerAutomationPeer>::PipsPagerAutomationPeerApi;
-    static constexpr std::int64_t type_id = 289;
+    static constexpr std::int64_t type_id = 288;
 };
 
 /// Provides calculated values for use with the control theme or template of the
@@ -10384,7 +10157,7 @@ public:
 class PipsPagerTemplateSettings final : public PipsPagerTemplateSettingsApi<PipsPagerTemplateSettings> {
 public:
     using PipsPagerTemplateSettingsApi<PipsPagerTemplateSettings>::PipsPagerTemplateSettingsApi;
-    static constexpr std::int64_t type_id = 290;
+    static constexpr std::int64_t type_id = 289;
 };
 
 /// A control that shows one of its items at a time, under a row of headers that the user taps, pans
@@ -10410,18 +10183,18 @@ public:
     Self& header_focus_visual_placement(PivotHeaderFocusVisualPlacement value_) { detail::check(ferro_set_i64(this->handle(), 355, static_cast<std::int64_t>(value_))); return this->self(); }
     /// IsHeaderItemsCarouselEnabled. Defines the `IsHeaderItemsCarouselEnabled` property: whether
     /// the headers and the items wrap around (WinUI's default `true`).
-    bool is_header_items_carousel_enabled() const { return detail::get_bool(this->handle(), 434); }
-    Self& is_header_items_carousel_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 434, value_)); return this->self(); }
+    bool is_header_items_carousel_enabled() const { return detail::get_bool(this->handle(), 435); }
+    Self& is_header_items_carousel_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 435, value_)); return this->self(); }
     /// IsLocked. Defines the `IsLocked` property: whether the selected item is kept (no pan, no
     /// header taps, the other headers hidden).
-    bool is_locked() const { return detail::get_bool(this->handle(), 448); }
-    Self& is_locked(bool value_) { detail::check(ferro_set_bool(this->handle(), 448, value_)); return this->self(); }
+    bool is_locked() const { return detail::get_bool(this->handle(), 449); }
+    Self& is_locked(bool value_) { detail::check(ferro_set_bool(this->handle(), 449, value_)); return this->self(); }
     /// LeftHeader. Defines the `LeftHeader` property: the content left of the headers.
-    std::string left_header() const { return detail::get_string(this->handle(), 539); }
-    Object left_header_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 539, &result)); return Object(detail::Adopt{}, result); }
-    Self& left_header(std::string_view value_) { detail::set_string(this->handle(), 539, value_); return this->self(); }
+    std::string left_header() const { return detail::get_string(this->handle(), 540); }
+    Object left_header_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 540, &result)); return Object(detail::Adopt{}, result); }
+    Self& left_header(std::string_view value_) { detail::set_string(this->handle(), 540, value_); return this->self(); }
     Self& left_header(const char* value_) { return left_header(std::string_view(value_)); }
-    Self& left_header(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 539, value_.handle())); return this->self(); }
+    Self& left_header(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 540, value_.handle())); return this->self(); }
     /// Pivot.SlideInAnimationGroup (attached). Defines the attached `SlideInAnimationGroup`
     /// property of the elements of a pivot item.
     static PivotSlideInAnimationGroup get_slide_in_animation_group(const Object& target) { return static_cast<PivotSlideInAnimationGroup>(detail::get_i64(target.handle(), 681)); }
@@ -10443,7 +10216,7 @@ public:
 class Pivot final : public PivotApi<Pivot> {
 public:
     using PivotApi<Pivot>::PivotApi;
-    static constexpr std::int64_t type_id = 291;
+    static constexpr std::int64_t type_id = 290;
     static Pivot create() { return Pivot(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10457,7 +10230,7 @@ public:
 class PivotAutomationPeer final : public PivotAutomationPeerApi<PivotAutomationPeer> {
 public:
     using PivotAutomationPeerApi<PivotAutomationPeer>::PivotAutomationPeerApi;
-    static constexpr std::int64_t type_id = 292;
+    static constexpr std::int64_t type_id = 291;
 };
 
 /// A header of a [`Pivot`] (WinUI's `PivotHeaderItem`): the pivot makes one per item, its content
@@ -10476,7 +10249,7 @@ public:
 class PivotHeaderItem final : public PivotHeaderItemApi<PivotHeaderItem> {
 public:
     using PivotHeaderItemApi<PivotHeaderItem>::PivotHeaderItemApi;
-    static constexpr std::int64_t type_id = 293;
+    static constexpr std::int64_t type_id = 292;
     static PivotHeaderItem create() { return PivotHeaderItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10493,7 +10266,7 @@ public:
 class PivotHeaderPanel final : public PivotHeaderPanelApi<PivotHeaderPanel> {
 public:
     using PivotHeaderPanelApi<PivotHeaderPanel>::PivotHeaderPanelApi;
-    static constexpr std::int64_t type_id = 294;
+    static constexpr std::int64_t type_id = 293;
     static PivotHeaderPanel create() { return PivotHeaderPanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10516,7 +10289,7 @@ public:
 class PivotItem final : public PivotItemApi<PivotItem> {
 public:
     using PivotItemApi<PivotItem>::PivotItemApi;
-    static constexpr std::int64_t type_id = 295;
+    static constexpr std::int64_t type_id = 294;
     static PivotItem create() { return PivotItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10530,7 +10303,7 @@ public:
 class PivotItemAutomationPeer final : public PivotItemAutomationPeerApi<PivotItemAutomationPeer> {
 public:
     using PivotItemAutomationPeerApi<PivotItemAutomationPeer>::PivotItemAutomationPeerApi;
-    static constexpr std::int64_t type_id = 296;
+    static constexpr std::int64_t type_id = 295;
 };
 
 /// The panel inside the scroll viewer of a [`Pivot`] (WinUI's `PivotPanel`): as wide as
@@ -10562,7 +10335,7 @@ public:
 class PivotPanel final : public PivotPanelApi<PivotPanel> {
 public:
     using PivotPanelApi<PivotPanel>::PivotPanelApi;
-    static constexpr std::int64_t type_id = 297;
+    static constexpr std::int64_t type_id = 296;
     static PivotPanel create() { return PivotPanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10576,7 +10349,7 @@ public:
 class PlatformGeometry final : public PlatformGeometryApi<PlatformGeometry> {
 public:
     using PlatformGeometryApi<PlatformGeometry>::PlatformGeometryApi;
-    static constexpr std::int64_t type_id = 298;
+    static constexpr std::int64_t type_id = 297;
 };
 
 /// Animates a [`Point`] property (WinUI's `PointAnimation`). It animates from `From` (or the value
@@ -10590,8 +10363,8 @@ public:
     using TimelineApi<Self>::TimelineApi;
     /// By. Defines the `By` property: the change from the start value, when `To` is not set.
     /// Default `None`.
-    std::string by() const { return detail::get_string(this->handle(), 97); }
-    Self& by(std::string_view value_) { detail::set_string(this->handle(), 97, value_); return this->self(); }
+    std::string by() const { return detail::get_string(this->handle(), 96); }
+    Self& by(std::string_view value_) { detail::set_string(this->handle(), 96, value_); return this->self(); }
     Self& by(const char* value_) { return by(std::string_view(value_)); }
     /// EasingFunction. Defines the `EasingFunction` property. Default `None` (linear).
     Object easing_function() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 270, &result)); return Object(detail::Adopt{}, result); }
@@ -10613,7 +10386,7 @@ public:
 class PointAnimation final : public PointAnimationApi<PointAnimation> {
 public:
     using PointAnimationApi<PointAnimation>::PointAnimationApi;
-    static constexpr std::int64_t type_id = 299;
+    static constexpr std::int64_t type_id = 298;
     static PointAnimation create() { return PointAnimation(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10634,7 +10407,7 @@ public:
 class PointAnimationUsingKeyFrames final : public PointAnimationUsingKeyFramesApi<PointAnimationUsingKeyFrames> {
 public:
     using PointAnimationUsingKeyFramesApi<PointAnimationUsingKeyFrames>::PointAnimationUsingKeyFramesApi;
-    static constexpr std::int64_t type_id = 300;
+    static constexpr std::int64_t type_id = 299;
     static PointAnimationUsingKeyFrames create() { return PointAnimationUsingKeyFrames(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10653,7 +10426,7 @@ public:
 class PolyBezierSegment final : public PolyBezierSegmentApi<PolyBezierSegment> {
 public:
     using PolyBezierSegmentApi<PolyBezierSegment>::PolyBezierSegmentApi;
-    static constexpr std::int64_t type_id = 302;
+    static constexpr std::int64_t type_id = 301;
     static PolyBezierSegment create() { return PolyBezierSegment(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10672,7 +10445,7 @@ public:
 class PolyLineSegment final : public PolyLineSegmentApi<PolyLineSegment> {
 public:
     using PolyLineSegmentApi<PolyLineSegment>::PolyLineSegmentApi;
-    static constexpr std::int64_t type_id = 303;
+    static constexpr std::int64_t type_id = 302;
     static PolyLineSegment create() { return PolyLineSegment(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10693,7 +10466,7 @@ public:
 class Polygon final : public PolygonApi<Polygon> {
 public:
     using PolygonApi<Polygon>::PolygonApi;
-    static constexpr std::int64_t type_id = 304;
+    static constexpr std::int64_t type_id = 303;
     static Polygon create() { return Polygon(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10714,7 +10487,7 @@ public:
 class Polyline final : public PolylineApi<Polyline> {
 public:
     using PolylineApi<Polyline>::PolylineApi;
-    static constexpr std::int64_t type_id = 305;
+    static constexpr std::int64_t type_id = 304;
     static Polyline create() { return Polyline(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10735,7 +10508,7 @@ public:
 class PolylineGeometry final : public PolylineGeometryApi<PolylineGeometry> {
 public:
     using PolylineGeometryApi<PolylineGeometry>::PolylineGeometryApi;
-    static constexpr std::int64_t type_id = 306;
+    static constexpr std::int64_t type_id = 305;
     static PolylineGeometry create() { return PolylineGeometry(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10758,13 +10531,13 @@ public:
     bool inherits_transform() const { return detail::get_bool(this->handle(), 394); }
     Self& inherits_transform(bool value_) { detail::check(ferro_set_bool(this->handle(), 394, value_)); return this->self(); }
     /// IsLightDismissEnabled. Defines the `IsLightDismissEnabled` property.
-    bool is_light_dismiss_enabled() const { return detail::get_bool(this->handle(), 447); }
-    Self& is_light_dismiss_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 447, value_)); return this->self(); }
+    bool is_light_dismiss_enabled() const { return detail::get_bool(this->handle(), 448); }
+    Self& is_light_dismiss_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 448, value_)); return this->self(); }
     /// IsOpen. Defines the `IsOpen` property.
-    bool is_open() const { return detail::get_bool(this->handle(), 454); }
-    Self& is_open(bool value_) { detail::check(ferro_set_bool(this->handle(), 454, value_)); return this->self(); }
+    bool is_open() const { return detail::get_bool(this->handle(), 455); }
+    Self& is_open(bool value_) { detail::check(ferro_set_bool(this->handle(), 455, value_)); return this->self(); }
     /// IsUsingOverlayLayer. Defines the `IsUsingOverlayLayer` property.
-    bool is_using_overlay_layer() const { return detail::get_bool(this->handle(), 487); }
+    bool is_using_overlay_layer() const { return detail::get_bool(this->handle(), 489); }
     /// OverlayDismissEventPassThrough. Defines the `OverlayDismissEventPassThrough` property.
     bool overlay_dismiss_event_pass_through() const { return detail::get_bool(this->handle(), 651); }
     Self& overlay_dismiss_event_pass_through(bool value_) { detail::check(ferro_set_bool(this->handle(), 651, value_)); return this->self(); }
@@ -10816,7 +10589,7 @@ public:
 class Popup final : public PopupApi<Popup> {
 public:
     using PopupApi<Popup>::PopupApi;
-    static constexpr std::int64_t type_id = 307;
+    static constexpr std::int64_t type_id = 306;
     static Popup create() { return Popup(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10830,7 +10603,7 @@ public:
 class PopupAutomationPeer final : public PopupAutomationPeerApi<PopupAutomationPeer> {
 public:
     using PopupAutomationPeerApi<PopupAutomationPeer>::PopupAutomationPeerApi;
-    static constexpr std::int64_t type_id = 308;
+    static constexpr std::int64_t type_id = 307;
 };
 
 template <class Self>
@@ -10842,7 +10615,7 @@ public:
 class PopupItemsControl final : public PopupItemsControlApi<PopupItemsControl> {
 public:
     using PopupItemsControlApi<PopupItemsControl>::PopupItemsControlApi;
-    static constexpr std::int64_t type_id = 310;
+    static constexpr std::int64_t type_id = 309;
 };
 
 /// The surface that hosts the popups shown inside their top-level (internal upstream).
@@ -10855,7 +10628,7 @@ public:
 class PopupOverlayLayer final : public PopupOverlayLayerApi<PopupOverlayLayer> {
 public:
     using PopupOverlayLayerApi<PopupOverlayLayer>::PopupOverlayLayerApi;
-    static constexpr std::int64_t type_id = 311;
+    static constexpr std::int64_t type_id = 310;
     static PopupOverlayLayer create() { return PopupOverlayLayer(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10878,7 +10651,7 @@ public:
 class WindowBase final : public WindowBaseApi<WindowBase> {
 public:
     using WindowBaseApi<WindowBase>::WindowBaseApi;
-    static constexpr std::int64_t type_id = 526;
+    static constexpr std::int64_t type_id = 524;
 };
 
 /// The root window of a [`Popup`].
@@ -10897,7 +10670,7 @@ public:
 class PopupRoot final : public PopupRootApi<PopupRoot> {
 public:
     using PopupRootApi<PopupRoot>::PopupRootApi;
-    static constexpr std::int64_t type_id = 312;
+    static constexpr std::int64_t type_id = 311;
 };
 
 /// An automation peer which represents a [`WindowBase`]: the root of an automation tree.
@@ -10910,7 +10683,7 @@ public:
 class WindowBaseAutomationPeer final : public WindowBaseAutomationPeerApi<WindowBaseAutomationPeer> {
 public:
     using WindowBaseAutomationPeerApi<WindowBaseAutomationPeer>::WindowBaseAutomationPeerApi;
-    static constexpr std::int64_t type_id = 527;
+    static constexpr std::int64_t type_id = 525;
 };
 
 /// An automation peer which represents a [`PopupRoot`].
@@ -10923,7 +10696,7 @@ public:
 class PopupRootAutomationPeer final : public PopupRootAutomationPeerApi<PopupRootAutomationPeer> {
 public:
     using PopupRootAutomationPeerApi<PopupRootAutomationPeer>::PopupRootAutomationPeerApi;
-    static constexpr std::int64_t type_id = 313;
+    static constexpr std::int64_t type_id = 312;
 };
 
 /// The curve `t^Power` (WinUI's `PowerEase`).
@@ -10939,7 +10712,7 @@ public:
 class PowerEase final : public PowerEaseApi<PowerEase> {
 public:
     using PowerEaseApi<PowerEase>::PowerEaseApi;
-    static constexpr std::int64_t type_id = 314;
+    static constexpr std::int64_t type_id = 313;
     static PowerEase create() { return PowerEase(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -10952,7 +10725,7 @@ public:
 class PreviewAdorner final : public PreviewAdornerApi<PreviewAdorner> {
 public:
     using PreviewAdornerApi<PreviewAdorner>::PreviewAdornerApi;
-    static constexpr std::int64_t type_id = 315;
+    static constexpr std::int64_t type_id = 314;
 };
 
 /// Base class for controls that display a value within a range. This class is abstract: only its
@@ -10962,14 +10735,14 @@ class RangeBaseApi : public TemplatedControlApi<Self> {
 public:
     using TemplatedControlApi<Self>::TemplatedControlApi;
     /// LargeChange. Defines the `LargeChange` property.
-    double large_change() const { return detail::get_f64(this->handle(), 531); }
-    Self& large_change(double value_) { detail::check(ferro_set_f64(this->handle(), 531, value_)); return this->self(); }
+    double large_change() const { return detail::get_f64(this->handle(), 532); }
+    Self& large_change(double value_) { detail::check(ferro_set_f64(this->handle(), 532, value_)); return this->self(); }
     /// Maximum. Defines the `Maximum` property.
-    double maximum() const { return detail::get_f64(this->handle(), 580); }
-    Self& maximum(double value_) { detail::check(ferro_set_f64(this->handle(), 580, value_)); return this->self(); }
+    double maximum() const { return detail::get_f64(this->handle(), 581); }
+    Self& maximum(double value_) { detail::check(ferro_set_f64(this->handle(), 581, value_)); return this->self(); }
     /// Minimum. Defines the `Minimum` property.
-    double minimum() const { return detail::get_f64(this->handle(), 596); }
-    Self& minimum(double value_) { detail::check(ferro_set_f64(this->handle(), 596, value_)); return this->self(); }
+    double minimum() const { return detail::get_f64(this->handle(), 597); }
+    Self& minimum(double value_) { detail::check(ferro_set_f64(this->handle(), 597, value_)); return this->self(); }
     /// SmallChange. Defines the `SmallChange` property.
     double small_change() const { return detail::get_f64(this->handle(), 851); }
     Self& small_change(double value_) { detail::check(ferro_set_f64(this->handle(), 851, value_)); return this->self(); }
@@ -10987,7 +10760,7 @@ public:
 class RangeBase final : public RangeBaseApi<RangeBase> {
 public:
     using RangeBaseApi<RangeBase>::RangeBaseApi;
-    static constexpr std::int64_t type_id = 333;
+    static constexpr std::int64_t type_id = 332;
 };
 
 /// A control used to indicate the progress of an operation.
@@ -10996,8 +10769,8 @@ class ProgressBarApi : public RangeBaseApi<Self> {
 public:
     using RangeBaseApi<Self>::RangeBaseApi;
     /// IsIndeterminate. Defines the `IsIndeterminate` property.
-    bool is_indeterminate() const { return detail::get_bool(this->handle(), 440); }
-    Self& is_indeterminate(bool value_) { detail::check(ferro_set_bool(this->handle(), 440, value_)); return this->self(); }
+    bool is_indeterminate() const { return detail::get_bool(this->handle(), 441); }
+    Self& is_indeterminate(bool value_) { detail::check(ferro_set_bool(this->handle(), 441, value_)); return this->self(); }
     /// Orientation. Defines the `Orientation` property.
     Orientation orientation() const { return static_cast<Orientation>(detail::get_i64(this->handle(), 647)); }
     Self& orientation(Orientation value_) { detail::check(ferro_set_i64(this->handle(), 647, static_cast<std::int64_t>(value_))); return this->self(); }
@@ -11021,7 +10794,7 @@ public:
 class ProgressBar final : public ProgressBarApi<ProgressBar> {
 public:
     using ProgressBarApi<ProgressBar>::ProgressBarApi;
-    static constexpr std::int64_t type_id = 316;
+    static constexpr std::int64_t type_id = 315;
     static ProgressBar create() { return ProgressBar(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11035,7 +10808,7 @@ public:
 class RangeBaseAutomationPeer final : public RangeBaseAutomationPeerApi<RangeBaseAutomationPeer> {
 public:
     using RangeBaseAutomationPeerApi<RangeBaseAutomationPeer>::RangeBaseAutomationPeerApi;
-    static constexpr std::int64_t type_id = 334;
+    static constexpr std::int64_t type_id = 333;
 };
 
 /// An automation peer which represents a progress bar.
@@ -11048,7 +10821,7 @@ public:
 class ProgressBarAutomationPeer final : public ProgressBarAutomationPeerApi<ProgressBarAutomationPeer> {
 public:
     using ProgressBarAutomationPeerApi<ProgressBarAutomationPeer>::ProgressBarAutomationPeerApi;
-    static constexpr std::int64_t type_id = 317;
+    static constexpr std::int64_t type_id = 316;
 };
 
 /// Provides calculated values for use with the [`ProgressBar`]'s control theme or template. This
@@ -11086,7 +10859,7 @@ public:
 class ProgressBarTemplateSettings final : public ProgressBarTemplateSettingsApi<ProgressBarTemplateSettings> {
 public:
     using ProgressBarTemplateSettingsApi<ProgressBarTemplateSettings>::ProgressBarTemplateSettingsApi;
-    static constexpr std::int64_t type_id = 318;
+    static constexpr std::int64_t type_id = 317;
     static ProgressBarTemplateSettings create() { return ProgressBarTemplateSettings(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11100,14 +10873,18 @@ public:
 /// (`src/FerroUI.Themes.WinUI/Controls/ProgressRing.xaml`) styles: `:active` (Active),
 /// `:determinate-active` (DeterminateActive) and `:inactive` (Inactive). WinUI draws the ring with
 /// an `AnimatedVisualPlayer` and the Lottie compositions of its animated visuals, which the code
-/// plays. FerroUI has no player: the template draws the ring with `Arc` shapes, and the control
-/// moves the arc of the template part `PART_Indicator` as the code of WinUI plays the compositions:
-/// the indeterminate composition loops over two seconds (the arc grows to half the ring and shrinks
-/// while it turns 900 degrees), and a determinate change plays the determinate composition from the
-/// old to the new value (two seconds for the whole ring), a decrease at once. The clock is the
-/// ring's `Clock`, or the global clock; the motion stops while the ring is inactive, hidden or out
-/// of the visual tree. `DeterminateSource` and `IndeterminateSource` (preview members of WinUI) are
-/// not ported. The Fluent and Simple themes have no template for it
+/// plays. An application that links the animated-visual runtime (`ferroui-animated-visuals`, whose
+/// `register_types` installs it as the [`IProgressRingVisualHost`]) gets that: the ring shows the
+/// composition trees of WinUI's `ProgressRingIndeterminate` and `ProgressRingDeterminate`, coloured
+/// with its foreground and background, and the compositor plays them. Without it (an application
+/// that does not link the runtime does not grow), the template draws the ring with `Arc` shapes,
+/// and the control moves the arc of the template part `PART_Indicator` as the code of WinUI plays
+/// the compositions: the indeterminate composition loops over two seconds (the arc grows to half
+/// the ring and shrinks while it turns 900 degrees), and a determinate change plays the determinate
+/// composition from the old to the new value (two seconds for the whole ring), a decrease at once.
+/// The clock is the ring's `Clock`, or the global clock; the motion stops while the ring is
+/// inactive, hidden or out of the visual tree. `DeterminateSource` and `IndeterminateSource`
+/// (preview members of WinUI) are not ported. The Fluent and Simple themes have no template for it
 /// (docs/porting/winui-controls.md, section 5.1).
 template <class Self>
 class ProgressRingApi : public TemplatedControlApi<Self> {
@@ -11119,14 +10896,14 @@ public:
     Self& is_active(bool value_) { detail::check(ferro_set_bool(this->handle(), 406, value_)); return this->self(); }
     /// IsIndeterminate. Defines the `IsIndeterminate` property: whether the ring spins (`true`, the
     /// default) or shows its value.
-    bool is_indeterminate() const { return detail::get_bool(this->handle(), 440); }
-    Self& is_indeterminate(bool value_) { detail::check(ferro_set_bool(this->handle(), 440, value_)); return this->self(); }
+    bool is_indeterminate() const { return detail::get_bool(this->handle(), 441); }
+    Self& is_indeterminate(bool value_) { detail::check(ferro_set_bool(this->handle(), 441, value_)); return this->self(); }
     /// Maximum. Defines the `Maximum` property. 100 by default.
-    double maximum() const { return detail::get_f64(this->handle(), 580); }
-    Self& maximum(double value_) { detail::check(ferro_set_f64(this->handle(), 580, value_)); return this->self(); }
+    double maximum() const { return detail::get_f64(this->handle(), 581); }
+    Self& maximum(double value_) { detail::check(ferro_set_f64(this->handle(), 581, value_)); return this->self(); }
     /// Minimum. Defines the `Minimum` property. 0 by default.
-    double minimum() const { return detail::get_f64(this->handle(), 596); }
-    Self& minimum(double value_) { detail::check(ferro_set_f64(this->handle(), 596, value_)); return this->self(); }
+    double minimum() const { return detail::get_f64(this->handle(), 597); }
+    Self& minimum(double value_) { detail::check(ferro_set_f64(this->handle(), 597, value_)); return this->self(); }
     /// TemplateSettings. Defines the `TemplateSettings` property: the values the template binds to
     /// (read-only).
     Object template_settings() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 910, &result)); return Object(detail::Adopt{}, result); }
@@ -11139,7 +10916,7 @@ public:
 class ProgressRing final : public ProgressRingApi<ProgressRing> {
 public:
     using ProgressRingApi<ProgressRing>::ProgressRingApi;
-    static constexpr std::int64_t type_id = 319;
+    static constexpr std::int64_t type_id = 318;
     static ProgressRing create() { return ProgressRing(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11154,7 +10931,7 @@ public:
 class ProgressRingAutomationPeer final : public ProgressRingAutomationPeerApi<ProgressRingAutomationPeer> {
 public:
     using ProgressRingAutomationPeerApi<ProgressRingAutomationPeer>::ProgressRingAutomationPeerApi;
-    static constexpr std::int64_t type_id = 320;
+    static constexpr std::int64_t type_id = 319;
 };
 
 /// The values of the template of a [`ProgressRing`](crate::ProgressRing) that WinUI keeps for the
@@ -11169,13 +10946,13 @@ public:
     /// EllipseOffset. Defines the `EllipseOffset` property (read-only).
     std::string ellipse_offset() const { return detail::get_string(this->handle(), 275); }
     /// MaxSideLength. Defines the `MaxSideLength` property (read-only).
-    double max_side_length() const { return detail::get_f64(this->handle(), 574); }
+    double max_side_length() const { return detail::get_f64(this->handle(), 575); }
 };
 
 class ProgressRingTemplateSettings final : public ProgressRingTemplateSettingsApi<ProgressRingTemplateSettings> {
 public:
     using ProgressRingTemplateSettingsApi<ProgressRingTemplateSettings>::ProgressRingTemplateSettingsApi;
-    static constexpr std::int64_t type_id = 321;
+    static constexpr std::int64_t type_id = 320;
     static ProgressRingTemplateSettings create() { return ProgressRingTemplateSettings(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11192,7 +10969,7 @@ public:
 class PullGestureRecognizer final : public PullGestureRecognizerApi<PullGestureRecognizer> {
 public:
     using PullGestureRecognizerApi<PullGestureRecognizer>::PullGestureRecognizerApi;
-    static constexpr std::int64_t type_id = 322;
+    static constexpr std::int64_t type_id = 321;
     static PullGestureRecognizer create() { return PullGestureRecognizer(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11214,7 +10991,7 @@ public:
 class QuadraticBezierSegment final : public QuadraticBezierSegmentApi<QuadraticBezierSegment> {
 public:
     using QuadraticBezierSegmentApi<QuadraticBezierSegment>::QuadraticBezierSegmentApi;
-    static constexpr std::int64_t type_id = 323;
+    static constexpr std::int64_t type_id = 322;
     static QuadraticBezierSegment create() { return QuadraticBezierSegment(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11228,7 +11005,7 @@ public:
 class QuadraticEase final : public QuadraticEaseApi<QuadraticEase> {
 public:
     using QuadraticEaseApi<QuadraticEase>::QuadraticEaseApi;
-    static constexpr std::int64_t type_id = 324;
+    static constexpr std::int64_t type_id = 323;
     static QuadraticEase create() { return QuadraticEase(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11242,7 +11019,7 @@ public:
 class QuarticEase final : public QuarticEaseApi<QuarticEase> {
 public:
     using QuarticEaseApi<QuarticEase>::QuarticEaseApi;
-    static constexpr std::int64_t type_id = 325;
+    static constexpr std::int64_t type_id = 324;
     static QuarticEase create() { return QuarticEase(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11256,7 +11033,7 @@ public:
 class QuinticEase final : public QuinticEaseApi<QuinticEase> {
 public:
     using QuinticEaseApi<QuinticEase>::QuinticEaseApi;
-    static constexpr std::int64_t type_id = 326;
+    static constexpr std::int64_t type_id = 325;
     static QuinticEase create() { return QuinticEase(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11286,7 +11063,7 @@ public:
 class RadialGradientBrush final : public RadialGradientBrushApi<RadialGradientBrush> {
 public:
     using RadialGradientBrushApi<RadialGradientBrush>::RadialGradientBrushApi;
-    static constexpr std::int64_t type_id = 327;
+    static constexpr std::int64_t type_id = 326;
     static RadialGradientBrush create() { return RadialGradientBrush(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11304,7 +11081,7 @@ public:
 class RadioButton final : public RadioButtonApi<RadioButton> {
 public:
     using RadioButtonApi<RadioButton>::RadioButtonApi;
-    static constexpr std::int64_t type_id = 328;
+    static constexpr std::int64_t type_id = 327;
     static RadioButton create() { return RadioButton(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11318,7 +11095,7 @@ public:
 class ToggleButtonAutomationPeer final : public ToggleButtonAutomationPeerApi<ToggleButtonAutomationPeer> {
 public:
     using ToggleButtonAutomationPeerApi<ToggleButtonAutomationPeer>::ToggleButtonAutomationPeerApi;
-    static constexpr std::int64_t type_id = 483;
+    static constexpr std::int64_t type_id = 481;
 };
 
 /// An automation peer which represents a [`RadioButton`].
@@ -11331,7 +11108,7 @@ public:
 class RadioButtonAutomationPeer final : public RadioButtonAutomationPeerApi<RadioButtonAutomationPeer> {
 public:
     using RadioButtonAutomationPeerApi<RadioButtonAutomationPeer>::RadioButtonAutomationPeerApi;
-    static constexpr std::int64_t type_id = 329;
+    static constexpr std::int64_t type_id = 328;
 };
 
 /// A group of radio buttons with one selection (WinUI's `RadioButtons`). The items are shown as
@@ -11358,14 +11135,14 @@ public:
     using HeaderedSelectingItemsControlApi<Self>::HeaderedSelectingItemsControlApi;
     /// MaxColumns. Defines the `MaxColumns` property: the largest number of columns. 1 by default;
     /// a value less than 1 is 1 (WinUI rejects it with an exception).
-    std::int64_t max_columns() const { return detail::get_i64(this->handle(), 567); }
-    Self& max_columns(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 567, value_)); return this->self(); }
+    std::int64_t max_columns() const { return detail::get_i64(this->handle(), 568); }
+    Self& max_columns(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 568, value_)); return this->self(); }
 };
 
 class RadioButtons final : public RadioButtonsApi<RadioButtons> {
 public:
     using RadioButtonsApi<RadioButtons>::RadioButtonsApi;
-    static constexpr std::int64_t type_id = 330;
+    static constexpr std::int64_t type_id = 329;
     static RadioButtons create() { return RadioButtons(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11381,7 +11158,7 @@ public:
 class RadioButtonsAutomationPeer final : public RadioButtonsAutomationPeerApi<RadioButtonsAutomationPeer> {
 public:
     using RadioButtonsAutomationPeerApi<RadioButtonsAutomationPeer>::RadioButtonsAutomationPeerApi;
-    static constexpr std::int64_t type_id = 331;
+    static constexpr std::int64_t type_id = 330;
 };
 
 /// Lays out the radio buttons of a [`RadioButtons`] in columns of equal cells as large as the
@@ -11410,7 +11187,7 @@ public:
 class RadioButtonsPanel final : public RadioButtonsPanelApi<RadioButtonsPanel> {
 public:
     using RadioButtonsPanelApi<RadioButtonsPanel>::RadioButtonsPanelApi;
-    static constexpr std::int64_t type_id = 332;
+    static constexpr std::int64_t type_id = 331;
     static RadioButtonsPanel create() { return RadioButtonsPanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11449,15 +11226,15 @@ public:
     bool is_clear_enabled() const { return detail::get_bool(this->handle(), 416); }
     Self& is_clear_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 416, value_)); return this->self(); }
     /// IsReadOnly. Defines the `IsReadOnly` property: whether the user cannot change the rating.
-    bool is_read_only() const { return detail::get_bool(this->handle(), 463); }
-    Self& is_read_only(bool value_) { detail::check(ferro_set_bool(this->handle(), 463, value_)); return this->self(); }
+    bool is_read_only() const { return detail::get_bool(this->handle(), 465); }
+    Self& is_read_only(bool value_) { detail::check(ferro_set_bool(this->handle(), 465, value_)); return this->self(); }
     /// ItemInfo. Defines the `ItemInfo` property: the glyphs or the images of the items.
-    Object item_info() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 500, &result)); return Object(detail::Adopt{}, result); }
-    Self& item_info(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 500, value_.handle())); return this->self(); }
+    Object item_info() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 502, &result)); return Object(detail::Adopt{}, result); }
+    Self& item_info(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 502, value_.handle())); return this->self(); }
     /// MaxRating. Defines the `MaxRating` property: the number of items. 5 by default; a value less
     /// than 1 is 1.
-    std::int64_t max_rating() const { return detail::get_i64(this->handle(), 573); }
-    Self& max_rating(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 573, value_)); return this->self(); }
+    std::int64_t max_rating() const { return detail::get_i64(this->handle(), 574); }
+    Self& max_rating(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 574, value_)); return this->self(); }
     /// PlaceholderValue. Defines the `PlaceholderValue` property: the rating shown while the rating
     /// is not set (a community rating), -1 for none (the default). From 0 to `MaxRating`.
     double placeholder_value() const { return detail::get_f64(this->handle(), 686); }
@@ -11471,7 +11248,7 @@ public:
 class RatingControl final : public RatingControlApi<RatingControl> {
 public:
     using RatingControlApi<RatingControl>::RatingControlApi;
-    static constexpr std::int64_t type_id = 335;
+    static constexpr std::int64_t type_id = 334;
     static RatingControl create() { return RatingControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11487,7 +11264,7 @@ public:
 class RatingControlAutomationPeer final : public RatingControlAutomationPeerApi<RatingControlAutomationPeer> {
 public:
     using RatingControlAutomationPeerApi<RatingControlAutomationPeer>::RatingControlAutomationPeerApi;
-    static constexpr std::int64_t type_id = 336;
+    static constexpr std::int64_t type_id = 335;
 };
 
 /// What the items of a [`RatingControl`](crate::RatingControl) show: glyphs of a font
@@ -11501,7 +11278,7 @@ public:
 class RatingItemInfo final : public RatingItemInfoApi<RatingItemInfo> {
 public:
     using RatingItemInfoApi<RatingItemInfo>::RatingItemInfoApi;
-    static constexpr std::int64_t type_id = 339;
+    static constexpr std::int64_t type_id = 338;
     static RatingItemInfo create() { return RatingItemInfo(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11541,7 +11318,7 @@ public:
 class RatingItemFontInfo final : public RatingItemFontInfoApi<RatingItemFontInfo> {
 public:
     using RatingItemFontInfoApi<RatingItemFontInfo>::RatingItemFontInfoApi;
-    static constexpr std::int64_t type_id = 337;
+    static constexpr std::int64_t type_id = 336;
     static RatingItemFontInfo create() { return RatingItemFontInfo(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11580,7 +11357,7 @@ public:
 class RatingItemImageInfo final : public RatingItemImageInfoApi<RatingItemImageInfo> {
 public:
     using RatingItemImageInfoApi<RatingItemImageInfo>::RatingItemImageInfoApi;
-    static constexpr std::int64_t type_id = 338;
+    static constexpr std::int64_t type_id = 337;
     static RatingItemImageInfo create() { return RatingItemImageInfo(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11600,7 +11377,7 @@ public:
 class Rectangle final : public RectangleApi<Rectangle> {
 public:
     using RectangleApi<Rectangle>::RectangleApi;
-    static constexpr std::int64_t type_id = 340;
+    static constexpr std::int64_t type_id = 339;
     static Rectangle create() { return Rectangle(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11624,7 +11401,7 @@ public:
 class RectangleGeometry final : public RectangleGeometryApi<RectangleGeometry> {
 public:
     using RectangleGeometryApi<RectangleGeometry>::RectangleGeometryApi;
-    static constexpr std::int64_t type_id = 341;
+    static constexpr std::int64_t type_id = 340;
     static RectangleGeometry create() { return RectangleGeometry(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11636,8 +11413,8 @@ public:
     using ContentControlApi<Self>::ContentControlApi;
     /// IsMouseEnabled. Defines the `IsMouseEnabled` property. Allows to enable the pull to refresh
     /// gesture for devices using a mouse. Disabled by default.
-    bool is_mouse_enabled() const { return detail::get_bool(this->handle(), 449); }
-    Self& is_mouse_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 449, value_)); return this->self(); }
+    bool is_mouse_enabled() const { return detail::get_bool(this->handle(), 450); }
+    Self& is_mouse_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 450, value_)); return this->self(); }
     /// PullDirection. Defines the `PullDirection` property.
     PullDirection pull_direction() const { return static_cast<PullDirection>(detail::get_i64(this->handle(), 725)); }
     Self& pull_direction(PullDirection value_) { detail::check(ferro_set_i64(this->handle(), 725, static_cast<std::int64_t>(value_))); return this->self(); }
@@ -11655,7 +11432,7 @@ public:
 class RefreshContainer final : public RefreshContainerApi<RefreshContainer> {
 public:
     using RefreshContainerApi<RefreshContainer>::RefreshContainerApi;
-    static constexpr std::int64_t type_id = 342;
+    static constexpr std::int64_t type_id = 341;
     static RefreshContainer create() { return RefreshContainer(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11671,8 +11448,8 @@ public:
     double interaction_ratio() const { return detail::get_f64(this->handle(), 404); }
     Self& interaction_ratio(double value_) { detail::check(ferro_set_f64(this->handle(), 404, value_)); return this->self(); }
     /// IsInteractingForRefresh.
-    bool is_interacting_for_refresh() const { return detail::get_bool(this->handle(), 441); }
-    Self& is_interacting_for_refresh(bool value_) { detail::check(ferro_set_bool(this->handle(), 441, value_)); return this->self(); }
+    bool is_interacting_for_refresh() const { return detail::get_bool(this->handle(), 442); }
+    Self& is_interacting_for_refresh(bool value_) { detail::check(ferro_set_bool(this->handle(), 442, value_)); return this->self(); }
     /// PullDirection.
     PullDirection pull_direction() const { return static_cast<PullDirection>(detail::get_i64(this->handle(), 725)); }
     Self& pull_direction(PullDirection value_) { detail::check(ferro_set_i64(this->handle(), 725, static_cast<std::int64_t>(value_))); return this->self(); }
@@ -11697,7 +11474,7 @@ public:
 class RefreshInfoProvider final : public RefreshInfoProviderApi<RefreshInfoProvider> {
 public:
     using RefreshInfoProviderApi<RefreshInfoProvider>::RefreshInfoProviderApi;
-    static constexpr std::int64_t type_id = 343;
+    static constexpr std::int64_t type_id = 342;
 };
 
 /// Shows the progress of a pull-to-refresh interaction and of the refresh it starts.
@@ -11721,7 +11498,7 @@ public:
 class RefreshVisualizer final : public RefreshVisualizerApi<RefreshVisualizer> {
 public:
     using RefreshVisualizerApi<RefreshVisualizer>::RefreshVisualizerApi;
-    static constexpr std::int64_t type_id = 344;
+    static constexpr std::int64_t type_id = 343;
     static RefreshVisualizer create() { return RefreshVisualizer(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11811,7 +11588,7 @@ public:
 class RelativePanel final : public RelativePanelApi<RelativePanel> {
 public:
     using RelativePanelApi<RelativePanel>::RelativePanelApi;
-    static constexpr std::int64_t type_id = 345;
+    static constexpr std::int64_t type_id = 344;
     static RelativePanel create() { return RelativePanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11826,7 +11603,7 @@ public:
 class RemoteWidget final : public RemoteWidgetApi<RemoteWidget> {
 public:
     using RemoteWidgetApi<RemoteWidget>::RemoteWidgetApi;
-    static constexpr std::int64_t type_id = 346;
+    static constexpr std::int64_t type_id = 345;
 };
 
 /// Represents a control that raises its `Click` event repeatedly when it is pressed and held.
@@ -11845,7 +11622,7 @@ public:
 class RepeatButton final : public RepeatButtonApi<RepeatButton> {
 public:
     using RepeatButtonApi<RepeatButton>::RepeatButtonApi;
-    static constexpr std::int64_t type_id = 347;
+    static constexpr std::int64_t type_id = 346;
     static RepeatButton create() { return RepeatButton(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11858,7 +11635,7 @@ public:
 class ResizeGripLayer final : public ResizeGripLayerApi<ResizeGripLayer> {
 public:
     using ResizeGripLayerApi<ResizeGripLayer>::ResizeGripLayerApi;
-    static constexpr std::int64_t type_id = 348;
+    static constexpr std::int64_t type_id = 347;
 };
 
 /// Base implementation for resource providers.
@@ -11871,7 +11648,7 @@ public:
 class ResourceProvider final : public ResourceProviderApi<ResourceProvider> {
 public:
     using ResourceProviderApi<ResourceProvider>::ResourceProviderApi;
-    static constexpr std::int64_t type_id = 350;
+    static constexpr std::int64_t type_id = 349;
 };
 
 /// An indexed dictionary of resources.
@@ -11884,7 +11661,7 @@ public:
 class ResourceDictionary final : public ResourceDictionaryApi<ResourceDictionary> {
 public:
     using ResourceDictionaryApi<ResourceDictionary>::ResourceDictionaryApi;
-    static constexpr std::int64_t type_id = 349;
+    static constexpr std::int64_t type_id = 348;
     static ResourceDictionary create() { return ResourceDictionary(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11899,8 +11676,8 @@ class RevealBrushApi : public XamlCompositionBrushBaseApi<Self> {
 public:
     using XamlCompositionBrushBaseApi<Self>::XamlCompositionBrushBaseApi;
     /// AlwaysUseFallback. `AlwaysUseFallback` (default `false`).
-    bool always_use_fallback() const { return detail::get_bool(this->handle(), 28); }
-    Self& always_use_fallback(bool value_) { detail::check(ferro_set_bool(this->handle(), 28, value_)); return this->self(); }
+    bool always_use_fallback() const { return detail::get_bool(this->handle(), 27); }
+    Self& always_use_fallback(bool value_) { detail::check(ferro_set_bool(this->handle(), 27, value_)); return this->self(); }
     /// Color. `Color` (default transparent white): the base colour the light is mixed with.
     std::string color() const { return detail::get_string(this->handle(), 160); }
     Self& color(std::string_view value_) { detail::set_string(this->handle(), 160, value_); return this->self(); }
@@ -11922,7 +11699,7 @@ public:
 class RevealBrush final : public RevealBrushApi<RevealBrush> {
 public:
     using RevealBrushApi<RevealBrush>::RevealBrushApi;
-    static constexpr std::int64_t type_id = 354;
+    static constexpr std::int64_t type_id = 353;
 };
 
 /// The Reveal brush of backgrounds (WinUI `Microsoft.UI.Xaml.Media.RevealBackgroundBrush`): lit by
@@ -11936,7 +11713,7 @@ public:
 class RevealBackgroundBrush final : public RevealBackgroundBrushApi<RevealBackgroundBrush> {
 public:
     using RevealBackgroundBrushApi<RevealBackgroundBrush>::RevealBackgroundBrushApi;
-    static constexpr std::int64_t type_id = 351;
+    static constexpr std::int64_t type_id = 350;
     static RevealBackgroundBrush create() { return RevealBackgroundBrush(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11951,7 +11728,7 @@ public:
 class RevealBorderBrush final : public RevealBorderBrushApi<RevealBorderBrush> {
 public:
     using RevealBorderBrushApi<RevealBorderBrush>::RevealBorderBrushApi;
-    static constexpr std::int64_t type_id = 352;
+    static constexpr std::int64_t type_id = 351;
     static RevealBorderBrush create() { return RevealBorderBrush(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -11974,7 +11751,7 @@ public:
 class XamlLight final : public XamlLightApi<XamlLight> {
 public:
     using XamlLightApi<XamlLight>::XamlLightApi;
-    static constexpr std::int64_t type_id = 534;
+    static constexpr std::int64_t type_id = 532;
 };
 
 /// A border light of Reveal (WinUI's internal `RevealBorderLight`): a spot light above the pointer
@@ -11991,7 +11768,7 @@ public:
 class RevealBorderLight final : public RevealBorderLightApi<RevealBorderLight> {
 public:
     using RevealBorderLightApi<RevealBorderLight>::RevealBorderLightApi;
-    static constexpr std::int64_t type_id = 353;
+    static constexpr std::int64_t type_id = 352;
     static RevealBorderLight create() { return RevealBorderLight(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12011,7 +11788,7 @@ public:
 class RevealHoverLight final : public RevealHoverLightApi<RevealHoverLight> {
 public:
     using RevealHoverLightApi<RevealHoverLight>::RevealHoverLightApi;
-    static constexpr std::int64_t type_id = 355;
+    static constexpr std::int64_t type_id = 354;
     static RevealHoverLight create() { return RevealHoverLight(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12021,11 +11798,11 @@ class StackPanelApi : public PanelApi<Self> {
 public:
     using PanelApi<Self>::PanelApi;
     /// AreHorizontalSnapPointsRegular. Defines the `AreHorizontalSnapPointsRegular` property.
-    bool are_horizontal_snap_points_regular() const { return detail::get_bool(this->handle(), 34); }
-    Self& are_horizontal_snap_points_regular(bool value_) { detail::check(ferro_set_bool(this->handle(), 34, value_)); return this->self(); }
+    bool are_horizontal_snap_points_regular() const { return detail::get_bool(this->handle(), 33); }
+    Self& are_horizontal_snap_points_regular(bool value_) { detail::check(ferro_set_bool(this->handle(), 33, value_)); return this->self(); }
     /// AreVerticalSnapPointsRegular. Defines the `AreVerticalSnapPointsRegular` property.
-    bool are_vertical_snap_points_regular() const { return detail::get_bool(this->handle(), 36); }
-    Self& are_vertical_snap_points_regular(bool value_) { detail::check(ferro_set_bool(this->handle(), 36, value_)); return this->self(); }
+    bool are_vertical_snap_points_regular() const { return detail::get_bool(this->handle(), 35); }
+    Self& are_vertical_snap_points_regular(bool value_) { detail::check(ferro_set_bool(this->handle(), 35, value_)); return this->self(); }
     /// Orientation. Defines the `Orientation` property.
     Orientation orientation() const { return static_cast<Orientation>(detail::get_i64(this->handle(), 647)); }
     Self& orientation(Orientation value_) { detail::check(ferro_set_i64(this->handle(), 647, static_cast<std::int64_t>(value_))); return this->self(); }
@@ -12049,7 +11826,7 @@ public:
 class StackPanel final : public StackPanelApi<StackPanel> {
 public:
     using StackPanelApi<StackPanel>::StackPanelApi;
-    static constexpr std::int64_t type_id = 406;
+    static constexpr std::int64_t type_id = 405;
     static StackPanel create() { return StackPanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12067,7 +11844,7 @@ public:
 class ReversibleStackPanel final : public ReversibleStackPanelApi<ReversibleStackPanel> {
 public:
     using ReversibleStackPanelApi<ReversibleStackPanel>::ReversibleStackPanelApi;
-    static constexpr std::int64_t type_id = 356;
+    static constexpr std::int64_t type_id = 355;
     static ReversibleStackPanel create() { return ReversibleStackPanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12088,7 +11865,7 @@ public:
     bool accepts_tab() const { return detail::get_bool(this->handle(), 3); }
     Self& accepts_tab(bool value_) { detail::check(ferro_set_bool(this->handle(), 3, value_)); return this->self(); }
     /// BoldState.
-    bool bold_state() const { return detail::get_bool(this->handle(), 85); }
+    bool bold_state() const { return detail::get_bool(this->handle(), 84); }
     /// CanCopy.
     bool can_copy() const { return detail::get_bool(this->handle(), 102); }
     /// CanCut.
@@ -12137,35 +11914,35 @@ public:
     /// IsBold.
     bool is_bold() const { return detail::get_bool(this->handle(), 412); }
     /// IsItalic.
-    bool is_italic() const { return detail::get_bool(this->handle(), 442); }
+    bool is_italic() const { return detail::get_bool(this->handle(), 443); }
     /// IsReadOnly.
-    bool is_read_only() const { return detail::get_bool(this->handle(), 463); }
-    Self& is_read_only(bool value_) { detail::check(ferro_set_bool(this->handle(), 463, value_)); return this->self(); }
+    bool is_read_only() const { return detail::get_bool(this->handle(), 465); }
+    Self& is_read_only(bool value_) { detail::check(ferro_set_bool(this->handle(), 465, value_)); return this->self(); }
     /// IsTextPredictionEnabled.
-    bool is_text_prediction_enabled() const { return detail::get_bool(this->handle(), 478); }
-    Self& is_text_prediction_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 478, value_)); return this->self(); }
+    bool is_text_prediction_enabled() const { return detail::get_bool(this->handle(), 480); }
+    Self& is_text_prediction_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 480, value_)); return this->self(); }
     /// IsTextSelectionEnabled.
-    bool is_text_selection_enabled() const { return detail::get_bool(this->handle(), 480); }
-    Self& is_text_selection_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 480, value_)); return this->self(); }
+    bool is_text_selection_enabled() const { return detail::get_bool(this->handle(), 482); }
+    Self& is_text_selection_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 482, value_)); return this->self(); }
     /// IsUnderlined.
-    bool is_underlined() const { return detail::get_bool(this->handle(), 485); }
+    bool is_underlined() const { return detail::get_bool(this->handle(), 487); }
     /// IsUndoEnabled.
-    bool is_undo_enabled() const { return detail::get_bool(this->handle(), 486); }
-    Self& is_undo_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 486, value_)); return this->self(); }
+    bool is_undo_enabled() const { return detail::get_bool(this->handle(), 488); }
+    Self& is_undo_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 488, value_)); return this->self(); }
     /// ItalicState.
-    bool italic_state() const { return detail::get_bool(this->handle(), 494); }
+    bool italic_state() const { return detail::get_bool(this->handle(), 496); }
     /// LetterSpacing.
-    double letter_spacing() const { return detail::get_f64(this->handle(), 544); }
-    Self& letter_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 544, value_)); return this->self(); }
+    double letter_spacing() const { return detail::get_f64(this->handle(), 545); }
+    Self& letter_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 545, value_)); return this->self(); }
     /// LineHeight.
-    double line_height() const { return detail::get_f64(this->handle(), 547); }
-    Self& line_height(double value_) { detail::check(ferro_set_f64(this->handle(), 547, value_)); return this->self(); }
+    double line_height() const { return detail::get_f64(this->handle(), 548); }
+    Self& line_height(double value_) { detail::check(ferro_set_f64(this->handle(), 548, value_)); return this->self(); }
     /// LineStackingStrategy.
-    LineStackingStrategy line_stacking_strategy() const { return static_cast<LineStackingStrategy>(detail::get_i64(this->handle(), 551)); }
-    Self& line_stacking_strategy(LineStackingStrategy value_) { detail::check(ferro_set_i64(this->handle(), 551, static_cast<std::int64_t>(value_))); return this->self(); }
+    LineStackingStrategy line_stacking_strategy() const { return static_cast<LineStackingStrategy>(detail::get_i64(this->handle(), 552)); }
+    Self& line_stacking_strategy(LineStackingStrategy value_) { detail::check(ferro_set_i64(this->handle(), 552, static_cast<std::int64_t>(value_))); return this->self(); }
     /// MaxLength.
-    std::int64_t max_length() const { return detail::get_i64(this->handle(), 571); }
-    Self& max_length(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 571, value_)); return this->self(); }
+    std::int64_t max_length() const { return detail::get_i64(this->handle(), 572); }
+    Self& max_length(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 572, value_)); return this->self(); }
     /// PlaceholderForeground.
     std::string placeholder_foreground() const { return detail::get_string(this->handle(), 682); }
     Self& placeholder_foreground(std::string_view value_) { detail::set_string(this->handle(), 682, value_); return this->self(); }
@@ -12285,7 +12062,7 @@ public:
 class RichEditBox final : public RichEditBoxApi<RichEditBox> {
 public:
     using RichEditBoxApi<RichEditBox>::RichEditBoxApi;
-    static constexpr std::int64_t type_id = 357;
+    static constexpr std::int64_t type_id = 356;
     static RichEditBox create() { return RichEditBox(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12299,7 +12076,7 @@ public:
 class RichEditBoxAutomationPeer final : public RichEditBoxAutomationPeerApi<RichEditBoxAutomationPeer> {
 public:
     using RichEditBoxAutomationPeerApi<RichEditBoxAutomationPeer>::RichEditBoxAutomationPeerApi;
-    static constexpr std::int64_t type_id = 358;
+    static constexpr std::int64_t type_id = 357;
 };
 
 /// Displays paragraphs, nested spans, hyperlinks and embedded controls. All text indices are UTF-16
@@ -12309,11 +12086,11 @@ class RichTextBlockApi : public ControlApi<Self> {
 public:
     using ControlApi<Self>::ControlApi;
     /// Background.
-    std::string background() const { return detail::get_string(this->handle(), 69); }
-    Self& background(std::string_view value_) { detail::set_string(this->handle(), 69, value_); return this->self(); }
+    std::string background() const { return detail::get_string(this->handle(), 68); }
+    Self& background(std::string_view value_) { detail::set_string(this->handle(), 68, value_); return this->self(); }
     Self& background(const char* value_) { return background(std::string_view(value_)); }
     /// BaselineOffset.
-    double baseline_offset() const { return detail::get_f64(this->handle(), 78); }
+    double baseline_offset() const { return detail::get_f64(this->handle(), 77); }
     /// CaretBrush.
     std::string caret_brush() const { return detail::get_string(this->handle(), 131); }
     Self& caret_brush(std::string_view value_) { detail::set_string(this->handle(), 131, value_); return this->self(); }
@@ -12346,22 +12123,22 @@ public:
     /// HasOverflowContent.
     bool has_overflow_content() const { return detail::get_bool(this->handle(), 347); }
     /// IsTextSelectionEnabled.
-    bool is_text_selection_enabled() const { return detail::get_bool(this->handle(), 480); }
-    Self& is_text_selection_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 480, value_)); return this->self(); }
+    bool is_text_selection_enabled() const { return detail::get_bool(this->handle(), 482); }
+    Self& is_text_selection_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 482, value_)); return this->self(); }
     /// IsTextTrimmed.
-    bool is_text_trimmed() const { return detail::get_bool(this->handle(), 481); }
+    bool is_text_trimmed() const { return detail::get_bool(this->handle(), 483); }
     /// LetterSpacing.
-    double letter_spacing() const { return detail::get_f64(this->handle(), 544); }
-    Self& letter_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 544, value_)); return this->self(); }
+    double letter_spacing() const { return detail::get_f64(this->handle(), 545); }
+    Self& letter_spacing(double value_) { detail::check(ferro_set_f64(this->handle(), 545, value_)); return this->self(); }
     /// LineHeight.
-    double line_height() const { return detail::get_f64(this->handle(), 547); }
-    Self& line_height(double value_) { detail::check(ferro_set_f64(this->handle(), 547, value_)); return this->self(); }
+    double line_height() const { return detail::get_f64(this->handle(), 548); }
+    Self& line_height(double value_) { detail::check(ferro_set_f64(this->handle(), 548, value_)); return this->self(); }
     /// LineStackingStrategy.
-    LineStackingStrategy line_stacking_strategy() const { return static_cast<LineStackingStrategy>(detail::get_i64(this->handle(), 551)); }
-    Self& line_stacking_strategy(LineStackingStrategy value_) { detail::check(ferro_set_i64(this->handle(), 551, static_cast<std::int64_t>(value_))); return this->self(); }
+    LineStackingStrategy line_stacking_strategy() const { return static_cast<LineStackingStrategy>(detail::get_i64(this->handle(), 552)); }
+    Self& line_stacking_strategy(LineStackingStrategy value_) { detail::check(ferro_set_i64(this->handle(), 552, static_cast<std::int64_t>(value_))); return this->self(); }
     /// MaxLines.
-    std::int64_t max_lines() const { return detail::get_i64(this->handle(), 572); }
-    Self& max_lines(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 572, value_)); return this->self(); }
+    std::int64_t max_lines() const { return detail::get_i64(this->handle(), 573); }
+    Self& max_lines(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 573, value_)); return this->self(); }
     /// OverflowContentTarget.
     Object overflow_content_target() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 650, &result)); return Object(detail::Adopt{}, result); }
     Self& overflow_content_target(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 650, value_.handle())); return this->self(); }
@@ -12431,7 +12208,7 @@ public:
 class RichTextBlock final : public RichTextBlockApi<RichTextBlock> {
 public:
     using RichTextBlockApi<RichTextBlock>::RichTextBlockApi;
-    static constexpr std::int64_t type_id = 361;
+    static constexpr std::int64_t type_id = 360;
     static RichTextBlock create() { return RichTextBlock(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12448,7 +12225,7 @@ public:
 class RichEditBoxTextPresenter final : public RichEditBoxTextPresenterApi<RichEditBoxTextPresenter> {
 public:
     using RichEditBoxTextPresenterApi<RichEditBoxTextPresenter>::RichEditBoxTextPresenterApi;
-    static constexpr std::int64_t type_id = 359;
+    static constexpr std::int64_t type_id = 358;
     static RichEditBoxTextPresenter create() { return RichEditBoxTextPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12464,7 +12241,7 @@ public:
 class RichEditBoxTextPresenterAutomationPeer final : public RichEditBoxTextPresenterAutomationPeerApi<RichEditBoxTextPresenterAutomationPeer> {
 public:
     using RichEditBoxTextPresenterAutomationPeerApi<RichEditBoxTextPresenterAutomationPeer>::RichEditBoxTextPresenterAutomationPeerApi;
-    static constexpr std::int64_t type_id = 360;
+    static constexpr std::int64_t type_id = 359;
 };
 
 /// Accessibility projection of the rich view, with live document ranges, selection, effective
@@ -12478,7 +12255,7 @@ public:
 class RichTextBlockAutomationPeer final : public RichTextBlockAutomationPeerApi<RichTextBlockAutomationPeer> {
 public:
     using RichTextBlockAutomationPeerApi<RichTextBlockAutomationPeer>::RichTextBlockAutomationPeerApi;
-    static constexpr std::int64_t type_id = 362;
+    static constexpr std::int64_t type_id = 361;
 };
 
 /// A continuation of another rich-text view, with its own width and height. Link it with
@@ -12495,7 +12272,7 @@ public:
 class RichTextBlockOverflow final : public RichTextBlockOverflowApi<RichTextBlockOverflow> {
 public:
     using RichTextBlockOverflowApi<RichTextBlockOverflow>::RichTextBlockOverflowApi;
-    static constexpr std::int64_t type_id = 363;
+    static constexpr std::int64_t type_id = 362;
     static RichTextBlockOverflow create() { return RichTextBlockOverflow(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12505,14 +12282,14 @@ class Rotate3DTransformApi : public TransformApi<Self> {
 public:
     using TransformApi<Self>::TransformApi;
     /// AngleX.
-    double angle_x() const { return detail::get_f64(this->handle(), 31); }
-    Self& angle_x(double value_) { detail::check(ferro_set_f64(this->handle(), 31, value_)); return this->self(); }
+    double angle_x() const { return detail::get_f64(this->handle(), 30); }
+    Self& angle_x(double value_) { detail::check(ferro_set_f64(this->handle(), 30, value_)); return this->self(); }
     /// AngleY.
-    double angle_y() const { return detail::get_f64(this->handle(), 32); }
-    Self& angle_y(double value_) { detail::check(ferro_set_f64(this->handle(), 32, value_)); return this->self(); }
+    double angle_y() const { return detail::get_f64(this->handle(), 31); }
+    Self& angle_y(double value_) { detail::check(ferro_set_f64(this->handle(), 31, value_)); return this->self(); }
     /// AngleZ.
-    double angle_z() const { return detail::get_f64(this->handle(), 33); }
-    Self& angle_z(double value_) { detail::check(ferro_set_f64(this->handle(), 33, value_)); return this->self(); }
+    double angle_z() const { return detail::get_f64(this->handle(), 32); }
+    Self& angle_z(double value_) { detail::check(ferro_set_f64(this->handle(), 32, value_)); return this->self(); }
     /// CenterX.
     double center_x() const { return detail::get_f64(this->handle(), 136); }
     Self& center_x(double value_) { detail::check(ferro_set_f64(this->handle(), 136, value_)); return this->self(); }
@@ -12530,7 +12307,7 @@ public:
 class Rotate3DTransform final : public Rotate3DTransformApi<Rotate3DTransform> {
 public:
     using Rotate3DTransformApi<Rotate3DTransform>::Rotate3DTransformApi;
-    static constexpr std::int64_t type_id = 364;
+    static constexpr std::int64_t type_id = 363;
     static Rotate3DTransform create() { return Rotate3DTransform(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12540,8 +12317,8 @@ class RotateTransformApi : public TransformApi<Self> {
 public:
     using TransformApi<Self>::TransformApi;
     /// Angle.
-    double angle() const { return detail::get_f64(this->handle(), 30); }
-    Self& angle(double value_) { detail::check(ferro_set_f64(this->handle(), 30, value_)); return this->self(); }
+    double angle() const { return detail::get_f64(this->handle(), 29); }
+    Self& angle(double value_) { detail::check(ferro_set_f64(this->handle(), 29, value_)); return this->self(); }
     /// CenterX.
     double center_x() const { return detail::get_f64(this->handle(), 136); }
     Self& center_x(double value_) { detail::check(ferro_set_f64(this->handle(), 136, value_)); return this->self(); }
@@ -12553,7 +12330,7 @@ public:
 class RotateTransform final : public RotateTransformApi<RotateTransform> {
 public:
     using RotateTransformApi<RotateTransform>::RotateTransformApi;
-    static constexpr std::int64_t type_id = 365;
+    static constexpr std::int64_t type_id = 364;
     static RotateTransform create() { return RotateTransform(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12567,17 +12344,17 @@ public:
     Self& height(std::string_view value_) { detail::set_string(this->handle(), 358, value_); return this->self(); }
     Self& height(const char* value_) { return height(std::string_view(value_)); }
     /// MaxHeight. Defines the `MaxHeight` property.
-    double max_height() const { return detail::get_f64(this->handle(), 569); }
-    Self& max_height(double value_) { detail::check(ferro_set_f64(this->handle(), 569, value_)); return this->self(); }
+    double max_height() const { return detail::get_f64(this->handle(), 570); }
+    Self& max_height(double value_) { detail::check(ferro_set_f64(this->handle(), 570, value_)); return this->self(); }
     /// MinHeight. Defines the `MinHeight` property.
-    double min_height() const { return detail::get_f64(this->handle(), 589); }
-    Self& min_height(double value_) { detail::check(ferro_set_f64(this->handle(), 589, value_)); return this->self(); }
+    double min_height() const { return detail::get_f64(this->handle(), 590); }
+    Self& min_height(double value_) { detail::check(ferro_set_f64(this->handle(), 590, value_)); return this->self(); }
 };
 
 class RowDefinition final : public RowDefinitionApi<RowDefinition> {
 public:
     using RowDefinitionApi<RowDefinition>::RowDefinitionApi;
-    static constexpr std::int64_t type_id = 366;
+    static constexpr std::int64_t type_id = 365;
     static RowDefinition create() { return RowDefinition(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12595,7 +12372,7 @@ public:
 class Run final : public RunApi<Run> {
 public:
     using RunApi<Run>::RunApi;
-    static constexpr std::int64_t type_id = 367;
+    static constexpr std::int64_t type_id = 366;
     static Run create() { return Run(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12608,7 +12385,7 @@ public:
 class SampleApplication final : public SampleApplicationApi<SampleApplication> {
 public:
     using SampleApplicationApi<SampleApplication>::SampleApplicationApi;
-    static constexpr std::int64_t type_id = 368;
+    static constexpr std::int64_t type_id = 367;
 };
 
 /// Scale a visual.
@@ -12627,7 +12404,7 @@ public:
 class ScaleTransform final : public ScaleTransformApi<ScaleTransform> {
 public:
     using ScaleTransformApi<ScaleTransform>::ScaleTransformApi;
-    static constexpr std::int64_t type_id = 369;
+    static constexpr std::int64_t type_id = 368;
     static ScaleTransform create() { return ScaleTransform(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12637,8 +12414,8 @@ class ScrollBarApi : public RangeBaseApi<Self> {
 public:
     using RangeBaseApi<Self>::RangeBaseApi;
     /// AllowAutoHide. Defines the `AllowAutoHide` property.
-    bool allow_auto_hide() const { return detail::get_bool(this->handle(), 22); }
-    Self& allow_auto_hide(bool value_) { detail::check(ferro_set_bool(this->handle(), 22, value_)); return this->self(); }
+    bool allow_auto_hide() const { return detail::get_bool(this->handle(), 21); }
+    Self& allow_auto_hide(bool value_) { detail::check(ferro_set_bool(this->handle(), 21, value_)); return this->self(); }
     /// HideDelay. Defines the `HideDelay` property.
     std::string hide_delay() const { return detail::get_string(this->handle(), 359); }
     Self& hide_delay(std::string_view value_) { detail::set_string(this->handle(), 359, value_); return this->self(); }
@@ -12663,7 +12440,7 @@ public:
 class ScrollBar final : public ScrollBarApi<ScrollBar> {
 public:
     using ScrollBarApi<ScrollBar>::ScrollBarApi;
-    static constexpr std::int64_t type_id = 370;
+    static constexpr std::int64_t type_id = 369;
     static ScrollBar create() { return ScrollBar(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12677,7 +12454,7 @@ public:
 class ScrollBarAutomationPeer final : public ScrollBarAutomationPeerApi<ScrollBarAutomationPeer> {
 public:
     using ScrollBarAutomationPeerApi<ScrollBarAutomationPeer>::ScrollBarAutomationPeerApi;
-    static constexpr std::int64_t type_id = 371;
+    static constexpr std::int64_t type_id = 370;
 };
 
 /// Presents a scrolling view of content inside a [`ScrollViewer`].
@@ -12728,7 +12505,7 @@ public:
 class ScrollContentPresenter final : public ScrollContentPresenterApi<ScrollContentPresenter> {
 public:
     using ScrollContentPresenterApi<ScrollContentPresenter>::ScrollContentPresenterApi;
-    static constexpr std::int64_t type_id = 372;
+    static constexpr std::int64_t type_id = 371;
     static ScrollContentPresenter create() { return ScrollContentPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12748,8 +12525,8 @@ public:
     Self& extent(std::string_view value_) { detail::set_string(this->handle(), 286, value_); return this->self(); }
     Self& extent(const char* value_) { return extent(std::string_view(value_)); }
     /// IsScrollInertiaEnabled. Defines the `IsScrollInertiaEnabled` property.
-    bool is_scroll_inertia_enabled() const { return detail::get_bool(this->handle(), 464); }
-    Self& is_scroll_inertia_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 464, value_)); return this->self(); }
+    bool is_scroll_inertia_enabled() const { return detail::get_bool(this->handle(), 466); }
+    Self& is_scroll_inertia_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 466, value_)); return this->self(); }
     /// Offset. Defines the `Offset` property.
     std::string offset() const { return detail::get_string(this->handle(), 639); }
     Self& offset(std::string_view value_) { detail::set_string(this->handle(), 639, value_); return this->self(); }
@@ -12766,7 +12543,7 @@ public:
 class ScrollGestureRecognizer final : public ScrollGestureRecognizerApi<ScrollGestureRecognizer> {
 public:
     using ScrollGestureRecognizerApi<ScrollGestureRecognizer>::ScrollGestureRecognizerApi;
-    static constexpr std::int64_t type_id = 373;
+    static constexpr std::int64_t type_id = 372;
     static ScrollGestureRecognizer create() { return ScrollGestureRecognizer(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12794,8 +12571,8 @@ class ScrollPresenterApi : public ControlApi<Self> {
 public:
     using ControlApi<Self>::ControlApi;
     /// Background. Defines the `Background` property: the brush behind the content.
-    std::string background() const { return detail::get_string(this->handle(), 69); }
-    Self& background(std::string_view value_) { detail::set_string(this->handle(), 69, value_); return this->self(); }
+    std::string background() const { return detail::get_string(this->handle(), 68); }
+    Self& background(std::string_view value_) { detail::set_string(this->handle(), 68, value_); return this->self(); }
     Self& background(const char* value_) { return background(std::string_view(value_)); }
     /// ComputedHorizontalScrollMode. Defines the read-only `ComputedHorizontalScrollMode` property:
     /// `HorizontalScrollMode` with `Auto` resolved.
@@ -12829,11 +12606,11 @@ public:
     Self& ignored_input_kinds(std::string_view value_) { detail::set_string(this->handle(), 380, value_); return this->self(); }
     Self& ignored_input_kinds(const char* value_) { return ignored_input_kinds(std::string_view(value_)); }
     /// MaxZoomFactor. Defines the `MaxZoomFactor` property (default 10).
-    double max_zoom_factor() const { return detail::get_f64(this->handle(), 579); }
-    Self& max_zoom_factor(double value_) { detail::check(ferro_set_f64(this->handle(), 579, value_)); return this->self(); }
+    double max_zoom_factor() const { return detail::get_f64(this->handle(), 580); }
+    Self& max_zoom_factor(double value_) { detail::check(ferro_set_f64(this->handle(), 580, value_)); return this->self(); }
     /// MinZoomFactor. Defines the `MinZoomFactor` property (default 0.1).
-    double min_zoom_factor() const { return detail::get_f64(this->handle(), 595); }
-    Self& min_zoom_factor(double value_) { detail::check(ferro_set_f64(this->handle(), 595, value_)); return this->self(); }
+    double min_zoom_factor() const { return detail::get_f64(this->handle(), 596); }
+    Self& min_zoom_factor(double value_) { detail::check(ferro_set_f64(this->handle(), 596, value_)); return this->self(); }
     /// VerticalAnchorRatio. Defines the `VerticalAnchorRatio` property (default 0).
     double vertical_anchor_ratio() const { return detail::get_f64(this->handle(), 1072); }
     Self& vertical_anchor_ratio(double value_) { detail::check(ferro_set_f64(this->handle(), 1072, value_)); return this->self(); }
@@ -12857,7 +12634,7 @@ public:
 class ScrollPresenter final : public ScrollPresenterApi<ScrollPresenter> {
 public:
     using ScrollPresenterApi<ScrollPresenter>::ScrollPresenterApi;
-    static constexpr std::int64_t type_id = 374;
+    static constexpr std::int64_t type_id = 373;
     static ScrollPresenter create() { return ScrollPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12925,11 +12702,11 @@ public:
     Self& ignored_input_kinds(std::string_view value_) { detail::set_string(this->handle(), 380, value_); return this->self(); }
     Self& ignored_input_kinds(const char* value_) { return ignored_input_kinds(std::string_view(value_)); }
     /// MaxZoomFactor. Defines the `MaxZoomFactor` property (default 10).
-    double max_zoom_factor() const { return detail::get_f64(this->handle(), 579); }
-    Self& max_zoom_factor(double value_) { detail::check(ferro_set_f64(this->handle(), 579, value_)); return this->self(); }
+    double max_zoom_factor() const { return detail::get_f64(this->handle(), 580); }
+    Self& max_zoom_factor(double value_) { detail::check(ferro_set_f64(this->handle(), 580, value_)); return this->self(); }
     /// MinZoomFactor. Defines the `MinZoomFactor` property (default 0.1).
-    double min_zoom_factor() const { return detail::get_f64(this->handle(), 595); }
-    Self& min_zoom_factor(double value_) { detail::check(ferro_set_f64(this->handle(), 595, value_)); return this->self(); }
+    double min_zoom_factor() const { return detail::get_f64(this->handle(), 596); }
+    Self& min_zoom_factor(double value_) { detail::check(ferro_set_f64(this->handle(), 596, value_)); return this->self(); }
     /// VerticalAnchorRatio. Defines the `VerticalAnchorRatio` property (default 0).
     double vertical_anchor_ratio() const { return detail::get_f64(this->handle(), 1072); }
     Self& vertical_anchor_ratio(double value_) { detail::check(ferro_set_f64(this->handle(), 1072, value_)); return this->self(); }
@@ -12957,7 +12734,7 @@ public:
 class ScrollView final : public ScrollViewApi<ScrollView> {
 public:
     using ScrollViewApi<ScrollView>::ScrollViewApi;
-    static constexpr std::int64_t type_id = 375;
+    static constexpr std::int64_t type_id = 374;
     static ScrollView create() { return ScrollView(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -12972,13 +12749,13 @@ public:
     bool is_expanded() const { return detail::get_bool(this->handle(), 428); }
     Self& is_expanded(bool value_) { detail::check(ferro_set_bool(this->handle(), 428, value_)); return this->self(); }
     /// LargeChange. Defines the `LargeChange` property.
-    std::string large_change() const { return detail::get_string(this->handle(), 531); }
+    std::string large_change() const { return detail::get_string(this->handle(), 532); }
     /// MaxZoomFactor. Defines the `MaxZoomFactor` property (WinUI, not upstream).
-    double max_zoom_factor() const { return detail::get_f64(this->handle(), 579); }
-    Self& max_zoom_factor(double value_) { detail::check(ferro_set_f64(this->handle(), 579, value_)); return this->self(); }
+    double max_zoom_factor() const { return detail::get_f64(this->handle(), 580); }
+    Self& max_zoom_factor(double value_) { detail::check(ferro_set_f64(this->handle(), 580, value_)); return this->self(); }
     /// MinZoomFactor. Defines the `MinZoomFactor` property (WinUI, not upstream).
-    double min_zoom_factor() const { return detail::get_f64(this->handle(), 595); }
-    Self& min_zoom_factor(double value_) { detail::check(ferro_set_f64(this->handle(), 595, value_)); return this->self(); }
+    double min_zoom_factor() const { return detail::get_f64(this->handle(), 596); }
+    Self& min_zoom_factor(double value_) { detail::check(ferro_set_f64(this->handle(), 596, value_)); return this->self(); }
     /// Offset. Defines the `Offset` property.
     std::string offset() const { return detail::get_string(this->handle(), 639); }
     Self& offset(std::string_view value_) { detail::set_string(this->handle(), 639, value_); return this->self(); }
@@ -13050,7 +12827,7 @@ public:
 class ScrollViewer final : public ScrollViewerApi<ScrollViewer> {
 public:
     using ScrollViewerApi<ScrollViewer>::ScrollViewerApi;
-    static constexpr std::int64_t type_id = 376;
+    static constexpr std::int64_t type_id = 375;
     static ScrollViewer create() { return ScrollViewer(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13064,7 +12841,7 @@ public:
 class ScrollViewerAutomationPeer final : public ScrollViewerAutomationPeerApi<ScrollViewerAutomationPeer> {
 public:
     using ScrollViewerAutomationPeerApi<ScrollViewerAutomationPeer>::ScrollViewerAutomationPeerApi;
-    static constexpr std::int64_t type_id = 377;
+    static constexpr std::int64_t type_id = 376;
 };
 
 /// Recognizes a pull on a scrollable target that is scrolled to the edge the pull starts from.
@@ -13080,7 +12857,7 @@ public:
 class ScrollablePullGestureRecognizer final : public ScrollablePullGestureRecognizerApi<ScrollablePullGestureRecognizer> {
 public:
     using ScrollablePullGestureRecognizerApi<ScrollablePullGestureRecognizer>::ScrollablePullGestureRecognizerApi;
-    static constexpr std::int64_t type_id = 378;
+    static constexpr std::int64_t type_id = 377;
     static ScrollablePullGestureRecognizer create() { return ScrollablePullGestureRecognizer(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13100,7 +12877,7 @@ public:
 class Sector final : public SectorApi<Sector> {
 public:
     using SectorApi<Sector>::SectorApi;
-    static constexpr std::int64_t type_id = 379;
+    static constexpr std::int64_t type_id = 378;
     static Sector create() { return Sector(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13114,8 +12891,8 @@ public:
     Self& can_copy(bool value_) { detail::check(ferro_set_bool(this->handle(), 102, value_)); return this->self(); }
     /// IsTextSelectionEnabled. Defines the `IsTextSelectionEnabled` property (WinUI's
     /// `TextBlock.IsTextSelectionEnabled`).
-    bool is_text_selection_enabled() const { return detail::get_bool(this->handle(), 480); }
-    Self& is_text_selection_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 480, value_)); return this->self(); }
+    bool is_text_selection_enabled() const { return detail::get_bool(this->handle(), 482); }
+    Self& is_text_selection_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 482, value_)); return this->self(); }
     /// SelectedText. Defines the `SelectedText` property.
     std::string selected_text() const { return detail::get_string(this->handle(), 812); }
     /// SelectionBrush. Defines the `SelectionBrush` property.
@@ -13143,7 +12920,7 @@ public:
 class SelectableTextBlock final : public SelectableTextBlockApi<SelectableTextBlock> {
 public:
     using SelectableTextBlockApi<SelectableTextBlock>::SelectableTextBlockApi;
-    static constexpr std::int64_t type_id = 380;
+    static constexpr std::int64_t type_id = 379;
     static SelectableTextBlock create() { return SelectableTextBlock(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13158,7 +12935,7 @@ public:
 class SelectionIndicator final : public SelectionIndicatorApi<SelectionIndicator> {
 public:
     using SelectionIndicatorApi<SelectionIndicator>::SelectionIndicatorApi;
-    static constexpr std::int64_t type_id = 384;
+    static constexpr std::int64_t type_id = 383;
     static SelectionIndicator create() { return SelectionIndicator(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13172,7 +12949,7 @@ public:
 class TabStrip final : public TabStripApi<TabStrip> {
 public:
     using TabStripApi<TabStrip>::TabStripApi;
-    static constexpr std::int64_t type_id = 428;
+    static constexpr std::int64_t type_id = 426;
     static TabStrip create() { return TabStrip(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13186,7 +12963,7 @@ public:
 class SelectorBar final : public SelectorBarApi<SelectorBar> {
 public:
     using SelectorBarApi<SelectorBar>::SelectorBarApi;
-    static constexpr std::int64_t type_id = 385;
+    static constexpr std::int64_t type_id = 384;
     static SelectorBar create() { return SelectorBar(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13200,7 +12977,7 @@ public:
 class TabStripItem final : public TabStripItemApi<TabStripItem> {
 public:
     using TabStripItemApi<TabStripItem>::TabStripItemApi;
-    static constexpr std::int64_t type_id = 429;
+    static constexpr std::int64_t type_id = 427;
     static TabStripItem create() { return TabStripItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13221,7 +12998,7 @@ public:
 class SelectorBarItem final : public SelectorBarItemApi<SelectorBarItem> {
 public:
     using SelectorBarItemApi<SelectorBarItem>::SelectorBarItemApi;
-    static constexpr std::int64_t type_id = 386;
+    static constexpr std::int64_t type_id = 385;
     static SelectorBarItem create() { return SelectorBarItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13244,11 +13021,11 @@ public:
     Self& can_change_views(bool value_) { detail::check(ferro_set_bool(this->handle(), 101, value_)); return this->self(); }
     /// IsZoomOutButtonEnabled. Whether the zoom-out button shows for a mouse over the zoomed-in
     /// view (WinUI's `IsZoomOutButtonEnabled`; WinUI's default style sets it to false).
-    bool is_zoom_out_button_enabled() const { return detail::get_bool(this->handle(), 492); }
-    Self& is_zoom_out_button_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 492, value_)); return this->self(); }
+    bool is_zoom_out_button_enabled() const { return detail::get_bool(this->handle(), 494); }
+    Self& is_zoom_out_button_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 494, value_)); return this->self(); }
     /// IsZoomedInViewActive. Whether the zoomed-in view is shown (WinUI's `IsZoomedInViewActive`).
-    bool is_zoomed_in_view_active() const { return detail::get_bool(this->handle(), 493); }
-    Self& is_zoomed_in_view_active(bool value_) { detail::check(ferro_set_bool(this->handle(), 493, value_)); return this->self(); }
+    bool is_zoomed_in_view_active() const { return detail::get_bool(this->handle(), 495); }
+    Self& is_zoomed_in_view_active(bool value_) { detail::check(ferro_set_bool(this->handle(), 495, value_)); return this->self(); }
     /// ZoomedInView. The view of the content (WinUI's `ZoomedInView`).
     Object zoomed_in_view() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 1121, &result)); return Object(detail::Adopt{}, result); }
     Self& zoomed_in_view(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 1121, value_.handle())); return this->self(); }
@@ -13260,7 +13037,7 @@ public:
 class SemanticZoom final : public SemanticZoomApi<SemanticZoom> {
 public:
     using SemanticZoomApi<SemanticZoom>::SemanticZoomApi;
-    static constexpr std::int64_t type_id = 387;
+    static constexpr std::int64_t type_id = 386;
     static SemanticZoom create() { return SemanticZoom(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13277,7 +13054,7 @@ public:
 class SemanticZoomAutomationPeer final : public SemanticZoomAutomationPeerApi<SemanticZoomAutomationPeer> {
 public:
     using SemanticZoomAutomationPeerApi<SemanticZoomAutomationPeer>::SemanticZoomAutomationPeerApi;
-    static constexpr std::int64_t type_id = 388;
+    static constexpr std::int64_t type_id = 387;
 };
 
 /// The base class of the shadows an element can cast (WinUI `Microsoft.UI.Xaml.Media.Shadow`).
@@ -13291,7 +13068,7 @@ public:
 class Shadow final : public ShadowApi<Shadow> {
 public:
     using ShadowApi<Shadow>::ShadowApi;
-    static constexpr std::int64_t type_id = 390;
+    static constexpr std::int64_t type_id = 389;
 };
 
 /// A sine curve (WinUI's `SineEase`).
@@ -13304,7 +13081,7 @@ public:
 class SineEase final : public SineEaseApi<SineEase> {
 public:
     using SineEaseApi<SineEase>::SineEaseApi;
-    static constexpr std::int64_t type_id = 392;
+    static constexpr std::int64_t type_id = 391;
     static SineEase create() { return SineEase(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13314,17 +13091,17 @@ class SkewTransformApi : public TransformApi<Self> {
 public:
     using TransformApi<Self>::TransformApi;
     /// AngleX.
-    double angle_x() const { return detail::get_f64(this->handle(), 31); }
-    Self& angle_x(double value_) { detail::check(ferro_set_f64(this->handle(), 31, value_)); return this->self(); }
+    double angle_x() const { return detail::get_f64(this->handle(), 30); }
+    Self& angle_x(double value_) { detail::check(ferro_set_f64(this->handle(), 30, value_)); return this->self(); }
     /// AngleY.
-    double angle_y() const { return detail::get_f64(this->handle(), 32); }
-    Self& angle_y(double value_) { detail::check(ferro_set_f64(this->handle(), 32, value_)); return this->self(); }
+    double angle_y() const { return detail::get_f64(this->handle(), 31); }
+    Self& angle_y(double value_) { detail::check(ferro_set_f64(this->handle(), 31, value_)); return this->self(); }
 };
 
 class SkewTransform final : public SkewTransformApi<SkewTransform> {
 public:
     using SkewTransformApi<SkewTransform>::SkewTransformApi;
-    static constexpr std::int64_t type_id = 393;
+    static constexpr std::int64_t type_id = 392;
     static SkewTransform create() { return SkewTransform(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13338,8 +13115,8 @@ public:
     bool is_direction_reversed() const { return detail::get_bool(this->handle(), 422); }
     Self& is_direction_reversed(bool value_) { detail::check(ferro_set_bool(this->handle(), 422, value_)); return this->self(); }
     /// IsSnapToTickEnabled. Defines the `IsSnapToTickEnabled` property.
-    bool is_snap_to_tick_enabled() const { return detail::get_bool(this->handle(), 468); }
-    Self& is_snap_to_tick_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 468, value_)); return this->self(); }
+    bool is_snap_to_tick_enabled() const { return detail::get_bool(this->handle(), 470); }
+    Self& is_snap_to_tick_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 470, value_)); return this->self(); }
     /// Orientation. Defines the `Orientation` property.
     Orientation orientation() const { return static_cast<Orientation>(detail::get_i64(this->handle(), 647)); }
     Self& orientation(Orientation value_) { detail::check(ferro_set_i64(this->handle(), 647, static_cast<std::int64_t>(value_))); return this->self(); }
@@ -13364,7 +13141,7 @@ public:
 class Slider final : public SliderApi<Slider> {
 public:
     using SliderApi<Slider>::SliderApi;
-    static constexpr std::int64_t type_id = 394;
+    static constexpr std::int64_t type_id = 393;
     static Slider create() { return Slider(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13378,7 +13155,7 @@ public:
 class SliderAutomationPeer final : public SliderAutomationPeerApi<SliderAutomationPeer> {
 public:
     using SliderAutomationPeerApi<SliderAutomationPeer>::SliderAutomationPeerApi;
-    static constexpr std::int64_t type_id = 395;
+    static constexpr std::int64_t type_id = 394;
 };
 
 /// Fills an area with a solid color.
@@ -13395,7 +13172,7 @@ public:
 class SolidColorBrush final : public SolidColorBrushApi<SolidColorBrush> {
 public:
     using SolidColorBrushApi<SolidColorBrush>::SolidColorBrushApi;
-    static constexpr std::int64_t type_id = 396;
+    static constexpr std::int64_t type_id = 395;
     static SolidColorBrush create() { return SolidColorBrush(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13406,14 +13183,14 @@ public:
     using ColorKeyFrameApi<Self>::ColorKeyFrameApi;
     /// KeySpline. Defines the `KeySpline` property: the Bezier curve of the progress. Default
     /// `None` (linear).
-    Object key_spline() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 517, &result)); return Object(detail::Adopt{}, result); }
-    Self& key_spline(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 517, value_.handle())); return this->self(); }
+    Object key_spline() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 518, &result)); return Object(detail::Adopt{}, result); }
+    Self& key_spline(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 518, value_.handle())); return this->self(); }
 };
 
 class SplineColorKeyFrame final : public SplineColorKeyFrameApi<SplineColorKeyFrame> {
 public:
     using SplineColorKeyFrameApi<SplineColorKeyFrame>::SplineColorKeyFrameApi;
-    static constexpr std::int64_t type_id = 399;
+    static constexpr std::int64_t type_id = 398;
     static SplineColorKeyFrame create() { return SplineColorKeyFrame(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13424,14 +13201,14 @@ public:
     using DoubleKeyFrameApi<Self>::DoubleKeyFrameApi;
     /// KeySpline. Defines the `KeySpline` property: the Bezier curve of the progress. Default
     /// `None` (linear).
-    Object key_spline() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 517, &result)); return Object(detail::Adopt{}, result); }
-    Self& key_spline(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 517, value_.handle())); return this->self(); }
+    Object key_spline() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 518, &result)); return Object(detail::Adopt{}, result); }
+    Self& key_spline(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 518, value_.handle())); return this->self(); }
 };
 
 class SplineDoubleKeyFrame final : public SplineDoubleKeyFrameApi<SplineDoubleKeyFrame> {
 public:
     using SplineDoubleKeyFrameApi<SplineDoubleKeyFrame>::SplineDoubleKeyFrameApi;
-    static constexpr std::int64_t type_id = 400;
+    static constexpr std::int64_t type_id = 399;
     static SplineDoubleKeyFrame create() { return SplineDoubleKeyFrame(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13442,14 +13219,14 @@ public:
     using PointKeyFrameApi<Self>::PointKeyFrameApi;
     /// KeySpline. Defines the `KeySpline` property: the Bezier curve of the progress. Default
     /// `None` (linear).
-    Object key_spline() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 517, &result)); return Object(detail::Adopt{}, result); }
-    Self& key_spline(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 517, value_.handle())); return this->self(); }
+    Object key_spline() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 518, &result)); return Object(detail::Adopt{}, result); }
+    Self& key_spline(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 518, value_.handle())); return this->self(); }
 };
 
 class SplinePointKeyFrame final : public SplinePointKeyFrameApi<SplinePointKeyFrame> {
 public:
     using SplinePointKeyFrameApi<SplinePointKeyFrame>::SplinePointKeyFrameApi;
-    static constexpr std::int64_t type_id = 401;
+    static constexpr std::int64_t type_id = 400;
     static SplinePointKeyFrame create() { return SplinePointKeyFrame(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13483,7 +13260,7 @@ public:
 class SplitButton final : public SplitButtonApi<SplitButton> {
 public:
     using SplitButtonApi<SplitButton>::SplitButtonApi;
-    static constexpr std::int64_t type_id = 402;
+    static constexpr std::int64_t type_id = 401;
     static SplitButton create() { return SplitButton(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13497,7 +13274,7 @@ public:
 class SplitButtonAutomationPeer final : public SplitButtonAutomationPeerApi<SplitButtonAutomationPeer> {
 public:
     using SplitButtonAutomationPeerApi<SplitButtonAutomationPeer>::SplitButtonAutomationPeerApi;
-    static constexpr std::int64_t type_id = 403;
+    static constexpr std::int64_t type_id = 402;
 };
 
 /// A control with two views: a collapsible pane and an area for content.
@@ -13512,8 +13289,8 @@ public:
     SplitViewDisplayMode display_mode() const { return static_cast<SplitViewDisplayMode>(detail::get_i64(this->handle(), 240)); }
     Self& display_mode(SplitViewDisplayMode value_) { detail::check(ferro_set_i64(this->handle(), 240, static_cast<std::int64_t>(value_))); return this->self(); }
     /// IsPaneOpen. Defines the `IsPaneOpen` property.
-    bool is_pane_open() const { return detail::get_bool(this->handle(), 456); }
-    Self& is_pane_open(bool value_) { detail::check(ferro_set_bool(this->handle(), 456, value_)); return this->self(); }
+    bool is_pane_open() const { return detail::get_bool(this->handle(), 458); }
+    Self& is_pane_open(bool value_) { detail::check(ferro_set_bool(this->handle(), 458, value_)); return this->self(); }
     /// OpenPaneLength. Defines the `OpenPaneLength` property.
     double open_pane_length() const { return detail::get_f64(this->handle(), 646); }
     Self& open_pane_length(double value_) { detail::check(ferro_set_f64(this->handle(), 646, value_)); return this->self(); }
@@ -13564,7 +13341,7 @@ public:
 class SplitView final : public SplitViewApi<SplitView> {
 public:
     using SplitViewApi<SplitView>::SplitViewApi;
-    static constexpr std::int64_t type_id = 404;
+    static constexpr std::int64_t type_id = 403;
     static SplitView create() { return SplitView(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13594,77 +13371,7 @@ public:
 class SplitViewTemplateSettings final : public SplitViewTemplateSettingsApi<SplitViewTemplateSettings> {
 public:
     using SplitViewTemplateSettingsApi<SplitViewTemplateSettings>::SplitViewTemplateSettingsApi;
-    static constexpr std::int64_t type_id = 405;
-};
-
-/// A command that carries the user experience of the command with it (WinUI's `XamlUICommand`): a
-/// [`label`](Self::label), an [`icon_source`](Self::icon_source), the
-/// [`keyboard_accelerators`](Self::keyboard_accelerators), an [`access_key`](Self::access_key) and
-/// a [`description`](Self::description), which each command source it is set on takes for the
-/// properties it has not set itself. Running the command raises
-/// [`execute_requested`](Self::execute_requested) and then runs the wrapped
-/// [`command`](Self::command); it can run when no handler of
-/// [`can_execute_requested`](Self::can_execute_requested) says no and the wrapped command can.
-/// [`notify_can_execute_changed`](Self::notify_can_execute_changed) tells the sources to ask again.
-/// A command property holds the command as an `Rc<dyn ICommand>`
-/// ([`as_command`](Self::as_command)); markup converts the command object itself
-/// (`Command="{StaticResource SaveCommand}"`). The sources that take its properties are `Button`
-/// (the label as its content), the command bar buttons (`CommandBarButton` and
-/// `CommandBarToggleButton`, WinUI's `AppBarButton` and `AppBarToggleButton`: the label and the
-/// icon), `MenuItem` (WinUI's `MenuFlyoutItem`: the header and the icon) and `SwipeItem` (the text
-/// and the icon source); the controls also take the first enabled keyboard accelerator as their
-/// `HotKey` (and a menu item as its `InputGesture`), the access key as their
-/// `AutomationProperties.AccessKey` and the description as their `AutomationProperties.HelpText`
-/// and tool tip. None of this code runs in an application that creates no `XamlUICommand`.
-template <class Self>
-class XamlUICommandApi : public ObjectApi<Self> {
-public:
-    using ObjectApi<Self>::ObjectApi;
-    /// AccessKey. Defines the `AccessKey` property: the access key of the command's sources.
-    /// Default empty.
-    std::string access_key() const { return detail::get_string(this->handle(), 4); }
-    Self& access_key(std::string_view value_) { detail::set_string(this->handle(), 4, value_); return this->self(); }
-    Self& access_key(const char* value_) { return access_key(std::string_view(value_)); }
-    /// Description. Defines the `Description` property: the help text and tool tip of the command's
-    /// sources. Default empty.
-    std::string description() const { return detail::get_string(this->handle(), 222); }
-    Self& description(std::string_view value_) { detail::set_string(this->handle(), 222, value_); return this->self(); }
-    Self& description(const char* value_) { return description(std::string_view(value_)); }
-    /// IconSource. Defines the `IconSource` property: the icon of the command's sources. Default
-    /// `None`.
-    Object icon_source() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 376, &result)); return Object(detail::Adopt{}, result); }
-    Self& icon_source(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 376, value_.handle())); return this->self(); }
-    /// Label. Defines the `Label` property: the label of the command's sources. Default empty.
-    std::string label() const { return detail::get_string(this->handle(), 526); }
-    Self& label(std::string_view value_) { detail::set_string(this->handle(), 526, value_); return this->self(); }
-    Self& label(const char* value_) { return label(std::string_view(value_)); }
-};
-
-class XamlUICommand final : public XamlUICommandApi<XamlUICommand> {
-public:
-    using XamlUICommandApi<XamlUICommand>::XamlUICommandApi;
-    static constexpr std::int64_t type_id = 535;
-    static XamlUICommand create() { return XamlUICommand(detail::Adopt{}, detail::create(type_id)); }
-};
-
-/// An [`XamlUICommand`] of a platform command (WinUI's `StandardUICommand`): its
-/// [`kind`](Self::kind) sets the label, the icon (a [`SymbolIconSource`]), the keyboard accelerator
-/// and the description of the command. A property the application sets itself is the application's
-/// from then on: a later change of the kind leaves it as it is.
-template <class Self>
-class StandardUICommandApi : public XamlUICommandApi<Self> {
-public:
-    using XamlUICommandApi<Self>::XamlUICommandApi;
-    /// Kind. Defines the `Kind` property. Default [`StandardUICommandKind::None`].
-    StandardUICommandKind kind() const { return static_cast<StandardUICommandKind>(detail::get_i64(this->handle(), 524)); }
-    Self& kind(StandardUICommandKind value_) { detail::check(ferro_set_i64(this->handle(), 524, static_cast<std::int64_t>(value_))); return this->self(); }
-};
-
-class StandardUICommand final : public StandardUICommandApi<StandardUICommand> {
-public:
-    using StandardUICommandApi<StandardUICommand>::StandardUICommandApi;
-    static constexpr std::int64_t type_id = 407;
-    static StandardUICommand create() { return StandardUICommand(detail::Adopt{}, detail::create(type_id)); }
+    static constexpr std::int64_t type_id = 404;
 };
 
 /// A trigger that is active while its [`is_active`](Self::is_active) is `true` (WinUI's
@@ -13682,7 +13389,7 @@ public:
 class StateTrigger final : public StateTriggerApi<StateTrigger> {
 public:
     using StateTriggerApi<StateTrigger>::StateTriggerApi;
-    static constexpr std::int64_t type_id = 408;
+    static constexpr std::int64_t type_id = 406;
     static StateTrigger create() { return StateTrigger(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13716,7 +13423,7 @@ public:
 class Storyboard final : public StoryboardApi<Storyboard> {
 public:
     using StoryboardApi<Storyboard>::StoryboardApi;
-    static constexpr std::int64_t type_id = 410;
+    static constexpr std::int64_t type_id = 408;
     static Storyboard create() { return Storyboard(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13730,7 +13437,7 @@ public:
 class Style final : public StyleApi<Style> {
 public:
     using StyleApi<Style>::StyleApi;
-    static constexpr std::int64_t type_id = 412;
+    static constexpr std::int64_t type_id = 410;
     static Style create() { return Style(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13744,7 +13451,7 @@ public:
 class StyledAsClass1 final : public StyledAsClass1Api<StyledAsClass1> {
 public:
     using StyledAsClass1Api<StyledAsClass1>::StyledAsClass1Api;
-    static constexpr std::int64_t type_id = 414;
+    static constexpr std::int64_t type_id = 412;
 };
 
 /// A style that consists of a number of child styles.
@@ -13757,7 +13464,7 @@ public:
 class Styles final : public StylesApi<Styles> {
 public:
     using StylesApi<Styles>::StylesApi;
-    static constexpr std::int64_t type_id = 416;
+    static constexpr std::int64_t type_id = 414;
     static Styles create() { return Styles(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13779,11 +13486,11 @@ class SwipeControlApi : public ContentControlApi<Self> {
 public:
     using ContentControlApi<Self>::ContentControlApi;
     /// BottomItems. Defines the `BottomItems` property: the items revealed by swiping up.
-    Object bottom_items() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 89, &result)); return Object(detail::Adopt{}, result); }
-    Self& bottom_items(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 89, value_.handle())); return this->self(); }
+    Object bottom_items() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 88, &result)); return Object(detail::Adopt{}, result); }
+    Self& bottom_items(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 88, value_.handle())); return this->self(); }
     /// LeftItems. Defines the `LeftItems` property: the items revealed by swiping to the right.
-    Object left_items() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 542, &result)); return Object(detail::Adopt{}, result); }
-    Self& left_items(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 542, value_.handle())); return this->self(); }
+    Object left_items() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 543, &result)); return Object(detail::Adopt{}, result); }
+    Self& left_items(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 543, value_.handle())); return this->self(); }
     /// RightItems. Defines the `RightItems` property: the items revealed by swiping to the left.
     Object right_items() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 770, &result)); return Object(detail::Adopt{}, result); }
     Self& right_items(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 770, value_.handle())); return this->self(); }
@@ -13795,7 +13502,7 @@ public:
 class SwipeControl final : public SwipeControlApi<SwipeControl> {
 public:
     using SwipeControlApi<SwipeControl>::SwipeControlApi;
-    static constexpr std::int64_t type_id = 417;
+    static constexpr std::int64_t type_id = 415;
     static SwipeControl create() { return SwipeControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13815,8 +13522,8 @@ public:
     bool is_enabled() const { return detail::get_bool(this->handle(), 427); }
     Self& is_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 427, value_)); return this->self(); }
     /// IsMouseEnabled. Defines the `IsMouseEnabled` property.
-    bool is_mouse_enabled() const { return detail::get_bool(this->handle(), 449); }
-    Self& is_mouse_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 449, value_)); return this->self(); }
+    bool is_mouse_enabled() const { return detail::get_bool(this->handle(), 450); }
+    Self& is_mouse_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 450, value_)); return this->self(); }
     /// Threshold. Defines the `Threshold` property.
     double threshold() const { return detail::get_f64(this->handle(), 965); }
     Self& threshold(double value_) { detail::check(ferro_set_f64(this->handle(), 965, value_)); return this->self(); }
@@ -13825,7 +13532,7 @@ public:
 class SwipeGestureRecognizer final : public SwipeGestureRecognizerApi<SwipeGestureRecognizer> {
 public:
     using SwipeGestureRecognizerApi<SwipeGestureRecognizer>::SwipeGestureRecognizerApi;
-    static constexpr std::int64_t type_id = 418;
+    static constexpr std::int64_t type_id = 416;
     static SwipeGestureRecognizer create() { return SwipeGestureRecognizer(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13840,13 +13547,13 @@ public:
     using ObjectApi<Self>::ObjectApi;
     /// Background. Defines the `Background` property: the background of the item (the theme's
     /// `SwipeItemBackground` when `None`).
-    std::string background() const { return detail::get_string(this->handle(), 69); }
-    Self& background(std::string_view value_) { detail::set_string(this->handle(), 69, value_); return this->self(); }
+    std::string background() const { return detail::get_string(this->handle(), 68); }
+    Self& background(std::string_view value_) { detail::set_string(this->handle(), 68, value_); return this->self(); }
     Self& background(const char* value_) { return background(std::string_view(value_)); }
     /// BehaviorOnInvoked. Defines the `BehaviorOnInvoked` property. Default
     /// [`SwipeBehaviorOnInvoked::Auto`].
-    SwipeBehaviorOnInvoked behavior_on_invoked() const { return static_cast<SwipeBehaviorOnInvoked>(detail::get_i64(this->handle(), 81)); }
-    Self& behavior_on_invoked(SwipeBehaviorOnInvoked value_) { detail::check(ferro_set_i64(this->handle(), 81, static_cast<std::int64_t>(value_))); return this->self(); }
+    SwipeBehaviorOnInvoked behavior_on_invoked() const { return static_cast<SwipeBehaviorOnInvoked>(detail::get_i64(this->handle(), 80)); }
+    Self& behavior_on_invoked(SwipeBehaviorOnInvoked value_) { detail::check(ferro_set_i64(this->handle(), 80, static_cast<std::int64_t>(value_))); return this->self(); }
     /// CommandParameter. Defines the `CommandParameter` property.
     std::string command_parameter() const { return detail::get_string(this->handle(), 165); }
     Object command_parameter_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 165, &result)); return Object(detail::Adopt{}, result); }
@@ -13870,7 +13577,7 @@ public:
 class SwipeItem final : public SwipeItemApi<SwipeItem> {
 public:
     using SwipeItemApi<SwipeItem>::SwipeItemApi;
-    static constexpr std::int64_t type_id = 419;
+    static constexpr std::int64_t type_id = 417;
     static SwipeItem create() { return SwipeItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13884,14 +13591,14 @@ class SwipeItemsApi : public ObjectApi<Self> {
 public:
     using ObjectApi<Self>::ObjectApi;
     /// Mode. Defines the `Mode` property. Default [`SwipeMode::Reveal`].
-    SwipeMode mode() const { return static_cast<SwipeMode>(detail::get_i64(this->handle(), 603)); }
-    Self& mode(SwipeMode value_) { detail::check(ferro_set_i64(this->handle(), 603, static_cast<std::int64_t>(value_))); return this->self(); }
+    SwipeMode mode() const { return static_cast<SwipeMode>(detail::get_i64(this->handle(), 604)); }
+    Self& mode(SwipeMode value_) { detail::check(ferro_set_i64(this->handle(), 604, static_cast<std::int64_t>(value_))); return this->self(); }
 };
 
 class SwipeItems final : public SwipeItemsApi<SwipeItems> {
 public:
     using SwipeItemsApi<SwipeItems>::SwipeItemsApi;
-    static constexpr std::int64_t type_id = 420;
+    static constexpr std::int64_t type_id = 418;
     static SwipeItems create() { return SwipeItems(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13918,7 +13625,7 @@ public:
 class SymbolIcon final : public SymbolIconApi<SymbolIcon> {
 public:
     using SymbolIconApi<SymbolIcon>::SymbolIconApi;
-    static constexpr std::int64_t type_id = 421;
+    static constexpr std::int64_t type_id = 419;
     static SymbolIcon create() { return SymbolIcon(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13935,7 +13642,7 @@ public:
 class SymbolIconSource final : public SymbolIconSourceApi<SymbolIconSource> {
 public:
     using SymbolIconSourceApi<SymbolIconSource>::SymbolIconSourceApi;
-    static constexpr std::int64_t type_id = 422;
+    static constexpr std::int64_t type_id = 420;
     static SymbolIconSource create() { return SymbolIconSource(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13958,7 +13665,7 @@ public:
 class SystemBackdropElement final : public SystemBackdropElementApi<SystemBackdropElement> {
 public:
     using SystemBackdropElementApi<SystemBackdropElement>::SystemBackdropElementApi;
-    static constexpr std::int64_t type_id = 424;
+    static constexpr std::int64_t type_id = 422;
     static SystemBackdropElement create() { return SystemBackdropElement(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -13971,7 +13678,7 @@ public:
 class SystemBackdropHostBrush final : public SystemBackdropHostBrushApi<SystemBackdropHostBrush> {
 public:
     using SystemBackdropHostBrushApi<SystemBackdropHostBrush>::SystemBackdropHostBrushApi;
-    static constexpr std::int64_t type_id = 425;
+    static constexpr std::int64_t type_id = 423;
 };
 
 /// A tab control that displays a tab strip along with the content of the selected tab.
@@ -13996,7 +13703,7 @@ public:
 class TabControl final : public TabControlApi<TabControl> {
 public:
     using TabControlApi<TabControl>::TabControlApi;
-    static constexpr std::int64_t type_id = 426;
+    static constexpr std::int64_t type_id = 424;
     static TabControl create() { return TabControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14012,8 +13719,8 @@ public:
     Self& icon(const char* value_) { return icon(std::string_view(value_)); }
     Self& icon(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 374, value_.handle())); return this->self(); }
     /// IsSelected. Defines the `IsSelected` property.
-    bool is_selected() const { return detail::get_bool(this->handle(), 466); }
-    Self& is_selected(bool value_) { detail::check(ferro_set_bool(this->handle(), 466, value_)); return this->self(); }
+    bool is_selected() const { return detail::get_bool(this->handle(), 468); }
+    Self& is_selected(bool value_) { detail::check(ferro_set_bool(this->handle(), 468, value_)); return this->self(); }
     /// TabStripPlacement. Defines the `TabStripPlacement` property.
     Dock tab_strip_placement() const { return static_cast<Dock>(detail::get_i64(this->handle(), 900)); }
 };
@@ -14021,7 +13728,7 @@ public:
 class TabItem final : public TabItemApi<TabItem> {
 public:
     using TabItemApi<TabItem>::TabItemApi;
-    static constexpr std::int64_t type_id = 427;
+    static constexpr std::int64_t type_id = 425;
     static TabItem create() { return TabItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14046,14 +13753,14 @@ class TabViewApi : public TemplatedControlApi<Self> {
 public:
     using TemplatedControlApi<Self>::TemplatedControlApi;
     /// AddTabButtonCommandParameter. Defines the `AddTabButtonCommandParameter` property.
-    std::string add_tab_button_command_parameter() const { return detail::get_string(this->handle(), 14); }
-    Object add_tab_button_command_parameter_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 14, &result)); return Object(detail::Adopt{}, result); }
-    Self& add_tab_button_command_parameter(std::string_view value_) { detail::set_string(this->handle(), 14, value_); return this->self(); }
+    std::string add_tab_button_command_parameter() const { return detail::get_string(this->handle(), 13); }
+    Object add_tab_button_command_parameter_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 13, &result)); return Object(detail::Adopt{}, result); }
+    Self& add_tab_button_command_parameter(std::string_view value_) { detail::set_string(this->handle(), 13, value_); return this->self(); }
     Self& add_tab_button_command_parameter(const char* value_) { return add_tab_button_command_parameter(std::string_view(value_)); }
-    Self& add_tab_button_command_parameter(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 14, value_.handle())); return this->self(); }
+    Self& add_tab_button_command_parameter(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 13, value_.handle())); return this->self(); }
     /// AllowDropTabs. Defines the `AllowDropTabs` property. Accepted: dropping tabs is not ported.
-    bool allow_drop_tabs() const { return detail::get_bool(this->handle(), 23); }
-    Self& allow_drop_tabs(bool value_) { detail::check(ferro_set_bool(this->handle(), 23, value_)); return this->self(); }
+    bool allow_drop_tabs() const { return detail::get_bool(this->handle(), 22); }
+    Self& allow_drop_tabs(bool value_) { detail::check(ferro_set_bool(this->handle(), 22, value_)); return this->self(); }
     /// CanDragTabs. Defines the `CanDragTabs` property. Accepted: dragging tabs is not ported.
     bool can_drag_tabs() const { return detail::get_bool(this->handle(), 105); }
     Self& can_drag_tabs(bool value_) { detail::check(ferro_set_bool(this->handle(), 105, value_)); return this->self(); }
@@ -14109,7 +13816,7 @@ public:
 class TabView final : public TabViewApi<TabView> {
 public:
     using TabViewApi<TabView>::TabViewApi;
-    static constexpr std::int64_t type_id = 430;
+    static constexpr std::int64_t type_id = 428;
     static TabView create() { return TabView(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14123,7 +13830,7 @@ public:
 class TabViewAutomationPeer final : public TabViewAutomationPeerApi<TabViewAutomationPeer> {
 public:
     using TabViewAutomationPeerApi<TabViewAutomationPeer>::TabViewAutomationPeerApi;
-    static constexpr std::int64_t type_id = 431;
+    static constexpr std::int64_t type_id = 429;
 };
 
 /// One tab of a [`TabView`] (WinUI's `TabViewItem`): a [`ListViewItem`] with a header, an icon and
@@ -14157,7 +13864,7 @@ public:
 class TabViewItem final : public TabViewItemApi<TabViewItem> {
 public:
     using TabViewItemApi<TabViewItem>::TabViewItemApi;
-    static constexpr std::int64_t type_id = 432;
+    static constexpr std::int64_t type_id = 430;
     static TabViewItem create() { return TabViewItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14171,7 +13878,7 @@ public:
 class TabViewItemAutomationPeer final : public TabViewItemAutomationPeerApi<TabViewItemAutomationPeer> {
 public:
     using TabViewItemAutomationPeerApi<TabViewItemAutomationPeer>::TabViewItemAutomationPeerApi;
-    static constexpr std::int64_t type_id = 433;
+    static constexpr std::int64_t type_id = 431;
 };
 
 /// The values the template of a tab binds to (WinUI's `TabViewItemTemplateSettings`): the icon
@@ -14192,7 +13899,7 @@ public:
 class TabViewItemTemplateSettings final : public TabViewItemTemplateSettingsApi<TabViewItemTemplateSettings> {
 public:
     using TabViewItemTemplateSettingsApi<TabViewItemTemplateSettings>::TabViewItemTemplateSettingsApi;
-    static constexpr std::int64_t type_id = 434;
+    static constexpr std::int64_t type_id = 432;
     static TabViewItemTemplateSettings create() { return TabViewItemTemplateSettings(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14210,7 +13917,7 @@ public:
 class TabViewListView final : public TabViewListViewApi<TabViewListView> {
 public:
     using TabViewListViewApi<TabViewListView>::TabViewListViewApi;
-    static constexpr std::int64_t type_id = 435;
+    static constexpr std::int64_t type_id = 433;
     static TabViewListView create() { return TabViewListView(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14223,8 +13930,8 @@ public:
     bool is_gesture_enabled() const { return detail::get_bool(this->handle(), 432); }
     Self& is_gesture_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 432, value_)); return this->self(); }
     /// IsKeyboardNavigationEnabled. Defines the `IsKeyboardNavigationEnabled` property.
-    bool is_keyboard_navigation_enabled() const { return detail::get_bool(this->handle(), 445); }
-    Self& is_keyboard_navigation_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 445, value_)); return this->self(); }
+    bool is_keyboard_navigation_enabled() const { return detail::get_bool(this->handle(), 446); }
+    Self& is_keyboard_navigation_enabled(bool value_) { detail::check(ferro_set_bool(this->handle(), 446, value_)); return this->self(); }
     /// TabPlacement. Defines the `TabPlacement` property.
     TabPlacement tab_placement() const { return static_cast<TabPlacement>(detail::get_i64(this->handle(), 894)); }
     Self& tab_placement(TabPlacement value_) { detail::check(ferro_set_i64(this->handle(), 894, static_cast<std::int64_t>(value_))); return this->self(); }
@@ -14236,7 +13943,7 @@ public:
 class TabbedPage final : public TabbedPageApi<TabbedPage> {
 public:
     using TabbedPageApi<TabbedPage>::TabbedPageApi;
-    static constexpr std::int64_t type_id = 436;
+    static constexpr std::int64_t type_id = 434;
     static TabbedPage create() { return TabbedPage(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14250,7 +13957,7 @@ public:
 class TabbedPageAutomationPeer final : public TabbedPageAutomationPeerApi<TabbedPageAutomationPeer> {
 public:
     using TabbedPageAutomationPeerApi<TabbedPageAutomationPeer>::TabbedPageAutomationPeerApi;
-    static constexpr std::int64_t type_id = 437;
+    static constexpr std::int64_t type_id = 435;
 };
 
 /// A read-only tabular control that presents items in configurable columns.
@@ -14266,7 +13973,7 @@ public:
 class TableView final : public TableViewApi<TableView> {
 public:
     using TableViewApi<TableView>::TableViewApi;
-    static constexpr std::int64_t type_id = 438;
+    static constexpr std::int64_t type_id = 436;
     static TableView create() { return TableView(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14282,7 +13989,7 @@ public:
 class TableViewCell final : public TableViewCellApi<TableViewCell> {
 public:
     using TableViewCellApi<TableViewCell>::TableViewCellApi;
-    static constexpr std::int64_t type_id = 439;
+    static constexpr std::int64_t type_id = 437;
     static TableViewCell create() { return TableViewCell(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14298,7 +14005,7 @@ public:
 class TableViewCellsPresenter final : public TableViewCellsPresenterApi<TableViewCellsPresenter> {
 public:
     using TableViewCellsPresenterApi<TableViewCellsPresenter>::TableViewCellsPresenterApi;
-    static constexpr std::int64_t type_id = 440;
+    static constexpr std::int64_t type_id = 438;
     static TableViewCellsPresenter create() { return TableViewCellsPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14308,10 +14015,10 @@ class TableViewColumnApi : public StyledElementApi<Self> {
 public:
     using StyledElementApi<Self>::StyledElementApi;
     /// ActualWidth. Defines the `ActualWidth` property.
-    double actual_width() const { return detail::get_f64(this->handle(), 12); }
+    double actual_width() const { return detail::get_f64(this->handle(), 11); }
     /// Binding. Defines the `Binding` property.
-    std::string binding() const { return detail::get_string(this->handle(), 82); }
-    Self& binding(std::string_view value_) { detail::set_string(this->handle(), 82, value_); return this->self(); }
+    std::string binding() const { return detail::get_string(this->handle(), 81); }
+    Self& binding(std::string_view value_) { detail::set_string(this->handle(), 81, value_); return this->self(); }
     Self& binding(const char* value_) { return binding(std::string_view(value_)); }
     /// CanUserEffectivelyResize. Defines the `CanUserEffectivelyResize` property.
     bool can_user_effectively_resize() const { return detail::get_bool(this->handle(), 120); }
@@ -14334,8 +14041,8 @@ public:
     HorizontalAlignment horizontal_content_alignment() const { return static_cast<HorizontalAlignment>(detail::get_i64(this->handle(), 364)); }
     Self& horizontal_content_alignment(HorizontalAlignment value_) { detail::check(ferro_set_i64(this->handle(), 364, static_cast<std::int64_t>(value_))); return this->self(); }
     /// IsVisible. Defines the `IsVisible` property.
-    bool is_visible() const { return detail::get_bool(this->handle(), 488); }
-    Self& is_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 488, value_)); return this->self(); }
+    bool is_visible() const { return detail::get_bool(this->handle(), 490); }
+    Self& is_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 490, value_)); return this->self(); }
     /// TableView. Defines the `TableView` property. The column does not own its table view: the
     /// value is held weakly and read as a handle.
     Object table_view() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 904, &result)); return Object(detail::Adopt{}, result); }
@@ -14348,7 +14055,7 @@ public:
 class TableViewColumn final : public TableViewColumnApi<TableViewColumn> {
 public:
     using TableViewColumnApi<TableViewColumn>::TableViewColumnApi;
-    static constexpr std::int64_t type_id = 441;
+    static constexpr std::int64_t type_id = 439;
     static TableViewColumn create() { return TableViewColumn(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14364,7 +14071,7 @@ public:
 class TableViewColumnHeader final : public TableViewColumnHeaderApi<TableViewColumnHeader> {
 public:
     using TableViewColumnHeaderApi<TableViewColumnHeader>::TableViewColumnHeaderApi;
-    static constexpr std::int64_t type_id = 442;
+    static constexpr std::int64_t type_id = 440;
     static TableViewColumnHeader create() { return TableViewColumnHeader(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14380,7 +14087,7 @@ public:
 class TableViewColumnHeadersPresenter final : public TableViewColumnHeadersPresenterApi<TableViewColumnHeadersPresenter> {
 public:
     using TableViewColumnHeadersPresenterApi<TableViewColumnHeadersPresenter>::TableViewColumnHeadersPresenterApi;
-    static constexpr std::int64_t type_id = 443;
+    static constexpr std::int64_t type_id = 441;
     static TableViewColumnHeadersPresenter create() { return TableViewColumnHeadersPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14394,7 +14101,7 @@ public:
 class TableViewRow final : public TableViewRowApi<TableViewRow> {
 public:
     using TableViewRowApi<TableViewRow>::TableViewRowApi;
-    static constexpr std::int64_t type_id = 444;
+    static constexpr std::int64_t type_id = 442;
     static TableViewRow create() { return TableViewRow(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14407,7 +14114,7 @@ public:
 class TestCanvas final : public TestCanvasApi<TestCanvas> {
 public:
     using TestCanvasApi<TestCanvas>::TestCanvasApi;
-    static constexpr std::int64_t type_id = 446;
+    static constexpr std::int64_t type_id = 444;
 };
 
 template <class Self>
@@ -14419,7 +14126,7 @@ public:
 class TestContainer final : public TestContainerApi<TestContainer> {
 public:
     using TestContainerApi<TestContainer>::TestContainerApi;
-    static constexpr std::int64_t type_id = 447;
+    static constexpr std::int64_t type_id = 445;
 };
 
 template <class Self>
@@ -14431,7 +14138,7 @@ public:
 class TestControl final : public TestControlApi<TestControl> {
 public:
     using TestControlApi<TestControl>::TestControlApi;
-    static constexpr std::int64_t type_id = 448;
+    static constexpr std::int64_t type_id = 446;
 };
 
 template <class Self>
@@ -14446,7 +14153,7 @@ public:
 class TestGeometry final : public TestGeometryApi<TestGeometry> {
 public:
     using TestGeometryApi<TestGeometry>::TestGeometryApi;
-    static constexpr std::int64_t type_id = 449;
+    static constexpr std::int64_t type_id = 447;
 };
 
 template <class Self>
@@ -14458,7 +14165,7 @@ public:
 class TestLayoutable final : public TestLayoutableApi<TestLayoutable> {
 public:
     using TestLayoutableApi<TestLayoutable>::TestLayoutableApi;
-    static constexpr std::int64_t type_id = 450;
+    static constexpr std::int64_t type_id = 448;
 };
 
 /// A panel: provides the index of its logical children.
@@ -14471,7 +14178,7 @@ public:
 class TestPanel final : public TestPanelApi<TestPanel> {
 public:
     using TestPanelApi<TestPanel>::TestPanelApi;
-    static constexpr std::int64_t type_id = 451;
+    static constexpr std::int64_t type_id = 449;
 };
 
 /// A control that scrolls logically, with settable scroll state.
@@ -14484,7 +14191,7 @@ public:
 class TestScrollable final : public TestScrollableApi<TestScrollable> {
 public:
     using TestScrollableApi<TestScrollable>::TestScrollableApi;
-    static constexpr std::int64_t type_id = 453;
+    static constexpr std::int64_t type_id = 451;
 };
 
 template <class Self>
@@ -14496,7 +14203,7 @@ public:
 class TestSelector final : public TestSelectorApi<TestSelector> {
 public:
     using TestSelectorApi<TestSelector>::TestSelectorApi;
-    static constexpr std::int64_t type_id = 454;
+    static constexpr std::int64_t type_id = 452;
 };
 
 template <class Self>
@@ -14508,7 +14215,7 @@ public:
 class TestSelectorWithContainers final : public TestSelectorWithContainersApi<TestSelectorWithContainers> {
 public:
     using TestSelectorWithContainersApi<TestSelectorWithContainers>::TestSelectorWithContainersApi;
-    static constexpr std::int64_t type_id = 455;
+    static constexpr std::int64_t type_id = 453;
 };
 
 /// An automation peer which represents a [`TextBlock`].
@@ -14521,7 +14228,7 @@ public:
 class TextBlockAutomationPeer final : public TextBlockAutomationPeerApi<TextBlockAutomationPeer> {
 public:
     using TextBlockAutomationPeerApi<TextBlockAutomationPeer>::TextBlockAutomationPeerApi;
-    static constexpr std::int64_t type_id = 457;
+    static constexpr std::int64_t type_id = 455;
 };
 
 /// An automation peer which represents a [`TextBox`].
@@ -14534,7 +14241,7 @@ public:
 class TextBoxAutomationPeer final : public TextBoxAutomationPeerApi<TextBoxAutomationPeer> {
 public:
     using TextBoxAutomationPeerApi<TextBoxAutomationPeer>::TextBoxAutomationPeerApi;
-    static constexpr std::int64_t type_id = 459;
+    static constexpr std::int64_t type_id = 457;
 };
 
 /// Represents a text decoration, which is a visual ornamentation that is added to text (such as an
@@ -14544,8 +14251,8 @@ class TextDecorationApi : public ObjectApi<Self> {
 public:
     using ObjectApi<Self>::ObjectApi;
     /// Location. Defines the `Location` property.
-    TextDecorationLocation location() const { return static_cast<TextDecorationLocation>(detail::get_i64(this->handle(), 558)); }
-    Self& location(TextDecorationLocation value_) { detail::check(ferro_set_i64(this->handle(), 558, static_cast<std::int64_t>(value_))); return this->self(); }
+    TextDecorationLocation location() const { return static_cast<TextDecorationLocation>(detail::get_i64(this->handle(), 559)); }
+    Self& location(TextDecorationLocation value_) { detail::check(ferro_set_i64(this->handle(), 559, static_cast<std::int64_t>(value_))); return this->self(); }
     /// Stroke. Defines the `Stroke` property.
     std::string stroke() const { return detail::get_string(this->handle(), 873); }
     Self& stroke(std::string_view value_) { detail::set_string(this->handle(), 873, value_); return this->self(); }
@@ -14573,7 +14280,7 @@ public:
 class TextDecoration final : public TextDecorationApi<TextDecoration> {
 public:
     using TextDecorationApi<TextDecoration>::TextDecorationApi;
-    static constexpr std::int64_t type_id = 460;
+    static constexpr std::int64_t type_id = 458;
     static TextDecoration create() { return TextDecoration(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14586,8 +14293,8 @@ class TextHighlighterApi : public ObjectApi<Self> {
 public:
     using ObjectApi<Self>::ObjectApi;
     /// Background.
-    std::string background() const { return detail::get_string(this->handle(), 69); }
-    Self& background(std::string_view value_) { detail::set_string(this->handle(), 69, value_); return this->self(); }
+    std::string background() const { return detail::get_string(this->handle(), 68); }
+    Self& background(std::string_view value_) { detail::set_string(this->handle(), 68, value_); return this->self(); }
     Self& background(const char* value_) { return background(std::string_view(value_)); }
     /// Foreground.
     std::string foreground() const { return detail::get_string(this->handle(), 321); }
@@ -14598,7 +14305,7 @@ public:
 class TextHighlighter final : public TextHighlighterApi<TextHighlighter> {
 public:
     using TextHighlighterApi<TextHighlighter>::TextHighlighterApi;
-    static constexpr std::int64_t type_id = 462;
+    static constexpr std::int64_t type_id = 460;
     static TextHighlighter create() { return TextHighlighter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14610,8 +14317,8 @@ class TextPresenterApi : public ControlApi<Self> {
 public:
     using ControlApi<Self>::ControlApi;
     /// Background. Defines the `Background` property.
-    std::string background() const { return detail::get_string(this->handle(), 69); }
-    Self& background(std::string_view value_) { detail::set_string(this->handle(), 69, value_); return this->self(); }
+    std::string background() const { return detail::get_string(this->handle(), 68); }
+    Self& background(std::string_view value_) { detail::set_string(this->handle(), 68, value_); return this->self(); }
     Self& background(const char* value_) { return background(std::string_view(value_)); }
     /// CaretBlinkInterval. Defines the `CaretBlinkInterval` property.
     std::string caret_blink_interval() const { return detail::get_string(this->handle(), 130); }
@@ -14680,7 +14387,7 @@ public:
 class TextPresenter final : public TextPresenterApi<TextPresenter> {
 public:
     using TextPresenterApi<TextPresenter>::TextPresenterApi;
-    static constexpr std::int64_t type_id = 463;
+    static constexpr std::int64_t type_id = 461;
     static TextPresenter create() { return TextPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14694,7 +14401,7 @@ public:
 class TextSelectionHandle final : public TextSelectionHandleApi<TextSelectionHandle> {
 public:
     using TextSelectionHandleApi<TextSelectionHandle>::TextSelectionHandleApi;
-    static constexpr std::int64_t type_id = 464;
+    static constexpr std::int64_t type_id = 462;
     static TextSelectionHandle create() { return TextSelectionHandle(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14709,7 +14416,7 @@ public:
 class TextSelectionHandleCanvas final : public TextSelectionHandleCanvasApi<TextSelectionHandleCanvas> {
 public:
     using TextSelectionHandleCanvasApi<TextSelectionHandleCanvas>::TextSelectionHandleCanvasApi;
-    static constexpr std::int64_t type_id = 465;
+    static constexpr std::int64_t type_id = 463;
     static TextSelectionHandleCanvas create() { return TextSelectionHandleCanvas(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14723,7 +14430,7 @@ public:
 class TextSelectorLayer final : public TextSelectorLayerApi<TextSelectorLayer> {
 public:
     using TextSelectorLayerApi<TextSelectorLayer>::TextSelectorLayerApi;
-    static constexpr std::int64_t type_id = 466;
+    static constexpr std::int64_t type_id = 464;
     static TextSelectorLayer create() { return TextSelectorLayer(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14746,7 +14453,7 @@ public:
 class ThemeShadow final : public ThemeShadowApi<ThemeShadow> {
 public:
     using ThemeShadowApi<ThemeShadow>::ThemeShadowApi;
-    static constexpr std::int64_t type_id = 467;
+    static constexpr std::int64_t type_id = 465;
     static ThemeShadow create() { return ThemeShadow(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14760,7 +14467,7 @@ public:
 class ThemeVariantScope final : public ThemeVariantScopeApi<ThemeVariantScope> {
 public:
     using ThemeVariantScopeApi<ThemeVariantScope>::ThemeVariantScopeApi;
-    static constexpr std::int64_t type_id = 468;
+    static constexpr std::int64_t type_id = 466;
     static ThemeVariantScope create() { return ThemeVariantScope(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14773,7 +14480,7 @@ public:
 class ThemedControl final : public ThemedControlApi<ThemedControl> {
 public:
     using ThemedControlApi<ThemedControl>::ThemedControlApi;
-    static constexpr std::int64_t type_id = 469;
+    static constexpr std::int64_t type_id = 467;
 };
 
 template <class Self>
@@ -14785,7 +14492,7 @@ public:
 class ThemedControl2 final : public ThemedControl2Api<ThemedControl2> {
 public:
     using ThemedControl2Api<ThemedControl2>::ThemedControl2Api;
-    static constexpr std::int64_t type_id = 470;
+    static constexpr std::int64_t type_id = 468;
 };
 
 /// An automation peer which represents a [`Thumb`].
@@ -14798,7 +14505,7 @@ public:
 class ThumbAutomationPeer final : public ThumbAutomationPeerApi<ThumbAutomationPeer> {
 public:
     using ThumbAutomationPeerApi<ThumbAutomationPeer>::ThumbAutomationPeerApi;
-    static constexpr std::int64_t type_id = 472;
+    static constexpr std::int64_t type_id = 470;
 };
 
 /// An element that is used for drawing the ticks of a [`Slider`](crate::Slider).
@@ -14814,11 +14521,11 @@ public:
     bool is_direction_reversed() const { return detail::get_bool(this->handle(), 422); }
     Self& is_direction_reversed(bool value_) { detail::check(ferro_set_bool(this->handle(), 422, value_)); return this->self(); }
     /// Maximum. Defines the `Maximum` property.
-    double maximum() const { return detail::get_f64(this->handle(), 580); }
-    Self& maximum(double value_) { detail::check(ferro_set_f64(this->handle(), 580, value_)); return this->self(); }
+    double maximum() const { return detail::get_f64(this->handle(), 581); }
+    Self& maximum(double value_) { detail::check(ferro_set_f64(this->handle(), 581, value_)); return this->self(); }
     /// Minimum. Defines the `Minimum` property.
-    double minimum() const { return detail::get_f64(this->handle(), 596); }
-    Self& minimum(double value_) { detail::check(ferro_set_f64(this->handle(), 596, value_)); return this->self(); }
+    double minimum() const { return detail::get_f64(this->handle(), 597); }
+    Self& minimum(double value_) { detail::check(ferro_set_f64(this->handle(), 597, value_)); return this->self(); }
     /// Orientation. Defines the `Orientation` property.
     Orientation orientation() const { return static_cast<Orientation>(detail::get_i64(this->handle(), 647)); }
     Self& orientation(Orientation value_) { detail::check(ferro_set_i64(this->handle(), 647, static_cast<std::int64_t>(value_))); return this->self(); }
@@ -14841,7 +14548,7 @@ public:
 class TickBar final : public TickBarApi<TickBar> {
 public:
     using TickBarApi<TickBar>::TickBarApi;
-    static constexpr std::int64_t type_id = 473;
+    static constexpr std::int64_t type_id = 471;
     static TickBar create() { return TickBar(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14855,8 +14562,8 @@ public:
     Self& clock_identifier(std::string_view value_) { detail::set_string(this->handle(), 151, value_); return this->self(); }
     Self& clock_identifier(const char* value_) { return clock_identifier(std::string_view(value_)); }
     /// MinuteIncrement. Defines the `MinuteIncrement` property.
-    std::int64_t minute_increment() const { return detail::get_i64(this->handle(), 599); }
-    Self& minute_increment(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 599, value_)); return this->self(); }
+    std::int64_t minute_increment() const { return detail::get_i64(this->handle(), 600); }
+    Self& minute_increment(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 600, value_)); return this->self(); }
     /// SecondIncrement. Defines the `SecondIncrement` property.
     std::int64_t second_increment() const { return detail::get_i64(this->handle(), 797); }
     Self& second_increment(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 797, value_)); return this->self(); }
@@ -14875,7 +14582,7 @@ public:
 class TimePicker final : public TimePickerApi<TimePicker> {
 public:
     using TimePickerApi<TimePicker>::TimePickerApi;
-    static constexpr std::int64_t type_id = 475;
+    static constexpr std::int64_t type_id = 473;
     static TimePicker create() { return TimePicker(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14889,7 +14596,7 @@ public:
 class TimePickerAutomationPeer final : public TimePickerAutomationPeerApi<TimePickerAutomationPeer> {
 public:
     using TimePickerAutomationPeerApi<TimePickerAutomationPeer>::TimePickerAutomationPeerApi;
-    static constexpr std::int64_t type_id = 476;
+    static constexpr std::int64_t type_id = 474;
 };
 
 /// Defines the presenter used for selecting a time. Intended for use with [`TimePicker`] but can be
@@ -14903,8 +14610,8 @@ public:
     Self& clock_identifier(std::string_view value_) { detail::set_string(this->handle(), 151, value_); return this->self(); }
     Self& clock_identifier(const char* value_) { return clock_identifier(std::string_view(value_)); }
     /// MinuteIncrement. Defines the `MinuteIncrement` property.
-    std::int64_t minute_increment() const { return detail::get_i64(this->handle(), 599); }
-    Self& minute_increment(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 599, value_)); return this->self(); }
+    std::int64_t minute_increment() const { return detail::get_i64(this->handle(), 600); }
+    Self& minute_increment(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 600, value_)); return this->self(); }
     /// SecondIncrement. Defines the `SecondIncrement` property.
     std::int64_t second_increment() const { return detail::get_i64(this->handle(), 797); }
     Self& second_increment(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 797, value_)); return this->self(); }
@@ -14920,7 +14627,7 @@ public:
 class TimePickerPresenter final : public TimePickerPresenterApi<TimePickerPresenter> {
 public:
     using TimePickerPresenterApi<TimePickerPresenter>::TimePickerPresenterApi;
-    static constexpr std::int64_t type_id = 477;
+    static constexpr std::int64_t type_id = 475;
     static TimePickerPresenter create() { return TimePickerPresenter(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -14953,8 +14660,8 @@ public:
     /// AutoRefreshDragRegions. Defines the `AutoRefreshDragRegions` property: whether the bar finds
     /// the interactive elements of its content again when the content changes its layout (false by
     /// default: once, after the content is first laid out, as in WinUI).
-    bool auto_refresh_drag_regions() const { return detail::get_bool(this->handle(), 39); }
-    Self& auto_refresh_drag_regions(bool value_) { detail::check(ferro_set_bool(this->handle(), 39, value_)); return this->self(); }
+    bool auto_refresh_drag_regions() const { return detail::get_bool(this->handle(), 38); }
+    Self& auto_refresh_drag_regions(bool value_) { detail::check(ferro_set_bool(this->handle(), 38, value_)); return this->self(); }
     /// Content. Defines the `Content` property: the element in the middle of the bar (a search
     /// box).
     Object content() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 182, &result)); return Object(detail::Adopt{}, result); }
@@ -14970,12 +14677,12 @@ public:
     Self& is_back_button_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 410, value_)); return this->self(); }
     /// IsPaneToggleButtonVisible. Defines the `IsPaneToggleButtonVisible` property (false by
     /// default).
-    bool is_pane_toggle_button_visible() const { return detail::get_bool(this->handle(), 457); }
-    Self& is_pane_toggle_button_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 457, value_)); return this->self(); }
+    bool is_pane_toggle_button_visible() const { return detail::get_bool(this->handle(), 459); }
+    Self& is_pane_toggle_button_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 459, value_)); return this->self(); }
     /// LeftHeader. Defines the `LeftHeader` property: an element after the buttons, before the
     /// icon.
-    Object left_header() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 539, &result)); return Object(detail::Adopt{}, result); }
-    Self& left_header(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 539, value_.handle())); return this->self(); }
+    Object left_header() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 540, &result)); return Object(detail::Adopt{}, result); }
+    Self& left_header(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 540, value_.handle())); return this->self(); }
     /// RightHeader. Defines the `RightHeader` property: an element at the right of the bar, before
     /// the caption buttons.
     Object right_header() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 767, &result)); return Object(detail::Adopt{}, result); }
@@ -15003,7 +14710,7 @@ public:
 class TitleBar final : public TitleBarApi<TitleBar> {
 public:
     using TitleBarApi<TitleBar>::TitleBarApi;
-    static constexpr std::int64_t type_id = 479;
+    static constexpr std::int64_t type_id = 477;
     static TitleBar create() { return TitleBar(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15018,7 +14725,7 @@ public:
 class TitleBarAutomationPeer final : public TitleBarAutomationPeerApi<TitleBarAutomationPeer> {
 public:
     using TitleBarAutomationPeerApi<TitleBarAutomationPeer>::TitleBarAutomationPeerApi;
-    static constexpr std::int64_t type_id = 480;
+    static constexpr std::int64_t type_id = 478;
 };
 
 /// The values the template of a [`TitleBar`](crate::TitleBar) binds to: the icon element created
@@ -15036,7 +14743,7 @@ public:
 class TitleBarTemplateSettings final : public TitleBarTemplateSettingsApi<TitleBarTemplateSettings> {
 public:
     using TitleBarTemplateSettingsApi<TitleBarTemplateSettings>::TitleBarTemplateSettingsApi;
-    static constexpr std::int64_t type_id = 481;
+    static constexpr std::int64_t type_id = 479;
     static TitleBarTemplateSettings create() { return TitleBarTemplateSettings(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15060,7 +14767,7 @@ public:
 class ToggleSplitButton final : public ToggleSplitButtonApi<ToggleSplitButton> {
 public:
     using ToggleSplitButtonApi<ToggleSplitButton>::ToggleSplitButtonApi;
-    static constexpr std::int64_t type_id = 484;
+    static constexpr std::int64_t type_id = 482;
     static ToggleSplitButton create() { return ToggleSplitButton(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15074,7 +14781,7 @@ public:
 class ToggleSplitButtonAutomationPeer final : public ToggleSplitButtonAutomationPeerApi<ToggleSplitButtonAutomationPeer> {
 public:
     using ToggleSplitButtonAutomationPeerApi<ToggleSplitButtonAutomationPeer>::ToggleSplitButtonAutomationPeerApi;
-    static constexpr std::int64_t type_id = 485;
+    static constexpr std::int64_t type_id = 483;
 };
 
 /// A toggle switch control.
@@ -15083,8 +14790,8 @@ class ToggleSwitchApi : public ToggleButtonApi<Self> {
 public:
     using ToggleButtonApi<Self>::ToggleButtonApi;
     /// KnobTransitions. Defines the `KnobTransitions` property.
-    std::string knob_transitions() const { return detail::get_string(this->handle(), 525); }
-    Self& knob_transitions(std::string_view value_) { detail::set_string(this->handle(), 525, value_); return this->self(); }
+    std::string knob_transitions() const { return detail::get_string(this->handle(), 526); }
+    Self& knob_transitions(std::string_view value_) { detail::set_string(this->handle(), 526, value_); return this->self(); }
     Self& knob_transitions(const char* value_) { return knob_transitions(std::string_view(value_)); }
     /// Off. Defines the `OffContent` property.
     std::string off() const { return detail::get_string(this->handle(), 636); }
@@ -15103,7 +14810,7 @@ public:
 class ToggleSwitch final : public ToggleSwitchApi<ToggleSwitch> {
 public:
     using ToggleSwitchApi<ToggleSwitch>::ToggleSwitchApi;
-    static constexpr std::int64_t type_id = 486;
+    static constexpr std::int64_t type_id = 484;
     static ToggleSwitch create() { return ToggleSwitch(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15193,7 +14900,7 @@ public:
 class ToolTip final : public ToolTipApi<ToolTip> {
 public:
     using ToolTipApi<ToolTip>::ToolTipApi;
-    static constexpr std::int64_t type_id = 487;
+    static constexpr std::int64_t type_id = 485;
     static ToolTip create() { return ToolTip(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15207,7 +14914,7 @@ public:
 class ToolTipAutomationPeer final : public ToolTipAutomationPeerApi<ToolTipAutomationPeer> {
 public:
     using ToolTipAutomationPeerApi<ToolTipAutomationPeer>::ToolTipAutomationPeerApi;
-    static constexpr std::int64_t type_id = 488;
+    static constexpr std::int64_t type_id = 486;
 };
 
 /// Hosts the top-level and, when enabled, the drawn decoration layers (underlay, overlay,
@@ -15221,7 +14928,7 @@ public:
 class TopLevelHost final : public TopLevelHostApi<TopLevelHost> {
 public:
     using TopLevelHostApi<TopLevelHost>::TopLevelHostApi;
-    static constexpr std::int64_t type_id = 490;
+    static constexpr std::int64_t type_id = 488;
 };
 
 template <class Self>
@@ -15233,7 +14940,7 @@ public:
 class TopLevelHostAutomationPeer final : public TopLevelHostAutomationPeerApi<TopLevelHostAutomationPeer> {
 public:
     using TopLevelHostAutomationPeerApi<TopLevelHostAutomationPeer>::TopLevelHostAutomationPeerApi;
-    static constexpr std::int64_t type_id = 491;
+    static constexpr std::int64_t type_id = 489;
 };
 
 /// A control that positions a [`Thumb`] and the buttons before and after it along a range: the
@@ -15258,11 +14965,11 @@ public:
     bool is_direction_reversed() const { return detail::get_bool(this->handle(), 422); }
     Self& is_direction_reversed(bool value_) { detail::check(ferro_set_bool(this->handle(), 422, value_)); return this->self(); }
     /// Maximum. Defines the `Maximum` property.
-    double maximum() const { return detail::get_f64(this->handle(), 580); }
-    Self& maximum(double value_) { detail::check(ferro_set_f64(this->handle(), 580, value_)); return this->self(); }
+    double maximum() const { return detail::get_f64(this->handle(), 581); }
+    Self& maximum(double value_) { detail::check(ferro_set_f64(this->handle(), 581, value_)); return this->self(); }
     /// Minimum. Defines the `Minimum` property.
-    double minimum() const { return detail::get_f64(this->handle(), 596); }
-    Self& minimum(double value_) { detail::check(ferro_set_f64(this->handle(), 596, value_)); return this->self(); }
+    double minimum() const { return detail::get_f64(this->handle(), 597); }
+    Self& minimum(double value_) { detail::check(ferro_set_f64(this->handle(), 597, value_)); return this->self(); }
     /// Orientation. Defines the `Orientation` property.
     Orientation orientation() const { return static_cast<Orientation>(detail::get_i64(this->handle(), 647)); }
     Self& orientation(Orientation value_) { detail::check(ferro_set_i64(this->handle(), 647, static_cast<std::int64_t>(value_))); return this->self(); }
@@ -15280,7 +14987,7 @@ public:
 class Track final : public TrackApi<Track> {
 public:
     using TrackApi<Track>::TrackApi;
-    static constexpr std::int64_t type_id = 492;
+    static constexpr std::int64_t type_id = 490;
     static Track create() { return Track(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15293,7 +15000,7 @@ public:
 class TrackingPage final : public TrackingPageApi<TrackingPage> {
 public:
     using TrackingPageApi<TrackingPage>::TrackingPageApi;
-    static constexpr std::int64_t type_id = 493;
+    static constexpr std::int64_t type_id = 491;
 };
 
 /// A transform that applies its child transforms in order.
@@ -15310,7 +15017,7 @@ public:
 class TransformGroup final : public TransformGroupApi<TransformGroup> {
 public:
     using TransformGroupApi<TransformGroup>::TransformGroupApi;
-    static constexpr std::int64_t type_id = 495;
+    static constexpr std::int64_t type_id = 493;
     static TransformGroup create() { return TransformGroup(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15336,7 +15043,7 @@ public:
 class TransitionBase final : public TransitionBaseApi<TransitionBase> {
 public:
     using TransitionBaseApi<TransitionBase>::TransitionBaseApi;
-    static constexpr std::int64_t type_id = 496;
+    static constexpr std::int64_t type_id = 494;
 };
 
 /// Displays the content according to a data template, using a page transition to move between the
@@ -15346,8 +15053,8 @@ class TransitioningContentControlApi : public ContentControlApi<Self> {
 public:
     using ContentControlApi<Self>::ContentControlApi;
     /// IsTransitionReversed. Defines the `IsTransitionReversed` property.
-    bool is_transition_reversed() const { return detail::get_bool(this->handle(), 484); }
-    Self& is_transition_reversed(bool value_) { detail::check(ferro_set_bool(this->handle(), 484, value_)); return this->self(); }
+    bool is_transition_reversed() const { return detail::get_bool(this->handle(), 486); }
+    Self& is_transition_reversed(bool value_) { detail::check(ferro_set_bool(this->handle(), 486, value_)); return this->self(); }
     /// TransitionCompleted: the handler takes the object, and may return `true` for handled.
     /// Defines the `TransitionCompleted` routed event.
     template <class Handler>
@@ -15359,7 +15066,7 @@ public:
 class TransitioningContentControl final : public TransitioningContentControlApi<TransitioningContentControl> {
 public:
     using TransitioningContentControlApi<TransitioningContentControl>::TransitioningContentControlApi;
-    static constexpr std::int64_t type_id = 497;
+    static constexpr std::int64_t type_id = 495;
     static TransitioningContentControl create() { return TransitioningContentControl(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15379,7 +15086,7 @@ public:
 class TranslateTransform final : public TranslateTransformApi<TranslateTransform> {
 public:
     using TranslateTransformApi<TranslateTransform>::TranslateTransformApi;
-    static constexpr std::int64_t type_id = 498;
+    static constexpr std::int64_t type_id = 496;
     static TranslateTransform create() { return TranslateTransform(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15395,11 +15102,11 @@ public:
     Self& command_parameter(const char* value_) { return command_parameter(std::string_view(value_)); }
     Self& command_parameter(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 165, value_.handle())); return this->self(); }
     /// IsVisible. Defines the `IsVisible` property.
-    bool is_visible() const { return detail::get_bool(this->handle(), 488); }
-    Self& is_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 488, value_)); return this->self(); }
+    bool is_visible() const { return detail::get_bool(this->handle(), 490); }
+    Self& is_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 490, value_)); return this->self(); }
     /// Menu. Defines the `Menu` property.
-    Object menu() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 582, &result)); return Object(detail::Adopt{}, result); }
-    Self& menu(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 582, value_.handle())); return this->self(); }
+    Object menu() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 583, &result)); return Object(detail::Adopt{}, result); }
+    Self& menu(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 583, value_.handle())); return this->self(); }
     /// ToolTipText. Defines the `ToolTipText` property.
     std::string tool_tip_text() const { return detail::get_string(this->handle(), 997); }
     Self& tool_tip_text(std::string_view value_) { detail::set_string(this->handle(), 997, value_); return this->self(); }
@@ -15409,7 +15116,7 @@ public:
 class TrayIcon final : public TrayIconApi<TrayIcon> {
 public:
     using TrayIconApi<TrayIcon>::TrayIconApi;
-    static constexpr std::int64_t type_id = 499;
+    static constexpr std::int64_t type_id = 497;
     static TrayIcon create() { return TrayIcon(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15419,8 +15126,8 @@ class TreeViewApi : public ItemsControlApi<Self> {
 public:
     using ItemsControlApi<Self>::ItemsControlApi;
     /// AutoScrollToSelectedItem. Defines the `AutoScrollToSelectedItem` property.
-    bool auto_scroll_to_selected_item() const { return detail::get_bool(this->handle(), 41); }
-    Self& auto_scroll_to_selected_item(bool value_) { detail::check(ferro_set_bool(this->handle(), 41, value_)); return this->self(); }
+    bool auto_scroll_to_selected_item() const { return detail::get_bool(this->handle(), 40); }
+    Self& auto_scroll_to_selected_item(bool value_) { detail::check(ferro_set_bool(this->handle(), 40, value_)); return this->self(); }
     /// SelectedItem. Defines the `SelectedItem` property.
     std::string selected_item() const { return detail::get_string(this->handle(), 808); }
     Object selected_item_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 808, &result)); return Object(detail::Adopt{}, result); }
@@ -15440,7 +15147,7 @@ public:
 class TreeView final : public TreeViewApi<TreeView> {
 public:
     using TreeViewApi<TreeView>::TreeViewApi;
-    static constexpr std::int64_t type_id = 500;
+    static constexpr std::int64_t type_id = 498;
     static TreeView create() { return TreeView(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15454,7 +15161,7 @@ public:
 class TreeViewAutomationPeer final : public TreeViewAutomationPeerApi<TreeViewAutomationPeer> {
 public:
     using TreeViewAutomationPeerApi<TreeViewAutomationPeer>::TreeViewAutomationPeerApi;
-    static constexpr std::int64_t type_id = 501;
+    static constexpr std::int64_t type_id = 499;
 };
 
 /// An item in a [`TreeView`].
@@ -15466,10 +15173,10 @@ public:
     bool is_expanded() const { return detail::get_bool(this->handle(), 428); }
     Self& is_expanded(bool value_) { detail::check(ferro_set_bool(this->handle(), 428, value_)); return this->self(); }
     /// IsSelected. Defines the `IsSelected` property.
-    bool is_selected() const { return detail::get_bool(this->handle(), 466); }
-    Self& is_selected(bool value_) { detail::check(ferro_set_bool(this->handle(), 466, value_)); return this->self(); }
+    bool is_selected() const { return detail::get_bool(this->handle(), 468); }
+    Self& is_selected(bool value_) { detail::check(ferro_set_bool(this->handle(), 468, value_)); return this->self(); }
     /// Level. Defines the `Level` property.
-    std::int64_t level() const { return detail::get_i64(this->handle(), 545); }
+    std::int64_t level() const { return detail::get_i64(this->handle(), 546); }
     /// Collapsed: the handler takes the object, and may return `true` for handled. Defines the
     /// `Collapsed` event.
     template <class Handler>
@@ -15487,7 +15194,7 @@ public:
 class TreeViewItem final : public TreeViewItemApi<TreeViewItem> {
 public:
     using TreeViewItemApi<TreeViewItem>::TreeViewItemApi;
-    static constexpr std::int64_t type_id = 502;
+    static constexpr std::int64_t type_id = 500;
     static TreeViewItem create() { return TreeViewItem(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15501,7 +15208,7 @@ public:
 class TreeViewItemAutomationPeer final : public TreeViewItemAutomationPeerApi<TreeViewItemAutomationPeer> {
 public:
     using TreeViewItemAutomationPeerApi<TreeViewItemAutomationPeer>::TreeViewItemAutomationPeerApi;
-    static constexpr std::int64_t type_id = 503;
+    static constexpr std::int64_t type_id = 501;
 };
 
 /// `Underline` element - markup helper for indicating underlined content. Equivalent to a `Span`
@@ -15515,7 +15222,7 @@ public:
 class Underline final : public UnderlineApi<Underline> {
 public:
     using UnderlineApi<Underline>::UnderlineApi;
-    static constexpr std::int64_t type_id = 504;
+    static constexpr std::int64_t type_id = 502;
     static Underline create() { return Underline(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15544,7 +15251,7 @@ public:
 class UniformGrid final : public UniformGridApi<UniformGrid> {
 public:
     using UniformGridApi<UniformGrid>::UniformGridApi;
-    static constexpr std::int64_t type_id = 505;
+    static constexpr std::int64_t type_id = 503;
     static UniformGrid create() { return UniformGrid(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15559,7 +15266,7 @@ public:
 class UnitTestApplication final : public UnitTestApplicationApi<UnitTestApplication> {
 public:
     using UnitTestApplicationApi<UnitTestApplication>::UnitTestApplicationApi;
-    static constexpr std::int64_t type_id = 506;
+    static constexpr std::int64_t type_id = 504;
 };
 
 /// An automation peer which represents an unrealized element.
@@ -15572,7 +15279,7 @@ public:
 class UnrealizedElementAutomationPeer final : public UnrealizedElementAutomationPeerApi<UnrealizedElementAutomationPeer> {
 public:
     using UnrealizedElementAutomationPeerApi<UnrealizedElementAutomationPeer>::UnrealizedElementAutomationPeerApi;
-    static constexpr std::int64_t type_id = 507;
+    static constexpr std::int64_t type_id = 505;
 };
 
 template <class Self>
@@ -15584,7 +15291,7 @@ public:
 class UnrealizedSelectionPeer final : public UnrealizedSelectionPeerApi<UnrealizedSelectionPeer> {
 public:
     using UnrealizedSelectionPeerApi<UnrealizedSelectionPeer>::UnrealizedSelectionPeerApi;
-    static constexpr std::int64_t type_id = 508;
+    static constexpr std::int64_t type_id = 506;
 };
 
 /// An automation peer which represents a [`UserControl`].
@@ -15597,7 +15304,7 @@ public:
 class UserControlAutomationPeer final : public UserControlAutomationPeerApi<UserControlAutomationPeer> {
 public:
     using UserControlAutomationPeerApi<UserControlAutomationPeer>::UserControlAutomationPeerApi;
-    static constexpr std::int64_t type_id = 510;
+    static constexpr std::int64_t type_id = 508;
 };
 
 /// A control used to scale a single child.
@@ -15619,7 +15326,7 @@ public:
 class Viewbox final : public ViewboxApi<Viewbox> {
 public:
     using ViewboxApi<Viewbox>::ViewboxApi;
-    static constexpr std::int64_t type_id = 511;
+    static constexpr std::int64_t type_id = 509;
     static Viewbox create() { return Viewbox(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15632,7 +15339,7 @@ public:
 class ViewboxContainer final : public ViewboxContainerApi<ViewboxContainer> {
 public:
     using ViewboxContainerApi<ViewboxContainer>::ViewboxContainerApi;
-    static constexpr std::int64_t type_id = 512;
+    static constexpr std::int64_t type_id = 510;
 };
 
 /// A panel used by [`Carousel`] to display the current item.
@@ -15645,7 +15352,7 @@ public:
 class VirtualizingCarouselPanel final : public VirtualizingCarouselPanelApi<VirtualizingCarouselPanel> {
 public:
     using VirtualizingCarouselPanelApi<VirtualizingCarouselPanel>::VirtualizingCarouselPanelApi;
-    static constexpr std::int64_t type_id = 513;
+    static constexpr std::int64_t type_id = 511;
     static VirtualizingCarouselPanel create() { return VirtualizingCarouselPanel(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15658,7 +15365,7 @@ public:
 class VisibilityChangingCommandBarButton final : public VisibilityChangingCommandBarButtonApi<VisibilityChangingCommandBarButton> {
 public:
     using VisibilityChangingCommandBarButtonApi<VisibilityChangingCommandBarButton>::VisibilityChangingCommandBarButtonApi;
-    static constexpr std::int64_t type_id = 516;
+    static constexpr std::int64_t type_id = 514;
 };
 
 /// Paints an area with a [`Visual`].
@@ -15674,7 +15381,7 @@ public:
 class VisualBrush final : public VisualBrushApi<VisualBrush> {
 public:
     using VisualBrushApi<VisualBrush>::VisualBrushApi;
-    static constexpr std::int64_t type_id = 518;
+    static constexpr std::int64_t type_id = 516;
     static VisualBrush create() { return VisualBrush(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15688,7 +15395,7 @@ public:
 class VisualLayerManager final : public VisualLayerManagerApi<VisualLayerManager> {
 public:
     using VisualLayerManagerApi<VisualLayerManager>::VisualLayerManagerApi;
-    static constexpr std::int64_t type_id = 519;
+    static constexpr std::int64_t type_id = 517;
     static VisualLayerManager create() { return VisualLayerManager(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15711,7 +15418,7 @@ public:
 class VisualState final : public VisualStateApi<VisualState> {
 public:
     using VisualStateApi<VisualState>::VisualStateApi;
-    static constexpr std::int64_t type_id = 520;
+    static constexpr std::int64_t type_id = 518;
     static VisualState create() { return VisualState(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15730,7 +15437,7 @@ public:
 class VisualStateGroup final : public VisualStateGroupApi<VisualStateGroup> {
 public:
     using VisualStateGroupApi<VisualStateGroup>::VisualStateGroupApi;
-    static constexpr std::int64_t type_id = 521;
+    static constexpr std::int64_t type_id = 519;
     static VisualStateGroup create() { return VisualStateGroup(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15764,7 +15471,7 @@ public:
 class VisualStateManager final : public VisualStateManagerApi<VisualStateManager> {
 public:
     using VisualStateManagerApi<VisualStateManager>::VisualStateManagerApi;
-    static constexpr std::int64_t type_id = 522;
+    static constexpr std::int64_t type_id = 520;
     static VisualStateManager create() { return VisualStateManager(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15785,7 +15492,7 @@ public:
 class VisualTransition final : public VisualTransitionApi<VisualTransition> {
 public:
     using VisualTransitionApi<VisualTransition>::VisualTransitionApi;
-    static constexpr std::int64_t type_id = 523;
+    static constexpr std::int64_t type_id = 521;
     static VisualTransition create() { return VisualTransition(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15862,7 +15569,7 @@ public:
 class Window final : public WindowApi<Window> {
 public:
     using WindowApi<Window>::WindowApi;
-    static constexpr std::int64_t type_id = 524;
+    static constexpr std::int64_t type_id = 522;
     static Window create() { return Window(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15876,7 +15583,7 @@ public:
 class WindowAutomationPeer final : public WindowAutomationPeerApi<WindowAutomationPeer> {
 public:
     using WindowAutomationPeerApi<WindowAutomationPeer>::WindowAutomationPeerApi;
-    static constexpr std::int64_t type_id = 525;
+    static constexpr std::int64_t type_id = 523;
 };
 
 /// Manages client-side window decorations (app-drawn window frame). This is a logical element that
@@ -15926,7 +15633,7 @@ public:
 class WindowDrawnDecorations final : public WindowDrawnDecorationsApi<WindowDrawnDecorations> {
 public:
     using WindowDrawnDecorationsApi<WindowDrawnDecorations>::WindowDrawnDecorationsApi;
-    static constexpr std::int64_t type_id = 528;
+    static constexpr std::int64_t type_id = 526;
     static WindowDrawnDecorations create() { return WindowDrawnDecorations(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15941,7 +15648,7 @@ public:
 class WindowDrawnDecorationsContent final : public WindowDrawnDecorationsContentApi<WindowDrawnDecorationsContent> {
 public:
     using WindowDrawnDecorationsContentApi<WindowDrawnDecorationsContent>::WindowDrawnDecorationsContentApi;
-    static constexpr std::int64_t type_id = 529;
+    static constexpr std::int64_t type_id = 527;
     static WindowDrawnDecorationsContent create() { return WindowDrawnDecorationsContent(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15951,8 +15658,8 @@ class WindowNotificationManagerApi : public TemplatedControlApi<Self> {
 public:
     using TemplatedControlApi<Self>::TemplatedControlApi;
     /// MaxItems. Defines the `MaxItems` property.
-    std::int64_t max_items() const { return detail::get_i64(this->handle(), 570); }
-    Self& max_items(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 570, value_)); return this->self(); }
+    std::int64_t max_items() const { return detail::get_i64(this->handle(), 571); }
+    Self& max_items(std::int64_t value_) { detail::check(ferro_set_i64(this->handle(), 571, value_)); return this->self(); }
     /// Position. Defines the `Position` property.
     NotificationPosition position() const { return static_cast<NotificationPosition>(detail::get_i64(this->handle(), 705)); }
     Self& position(NotificationPosition value_) { detail::check(ferro_set_i64(this->handle(), 705, static_cast<std::int64_t>(value_))); return this->self(); }
@@ -15961,7 +15668,7 @@ public:
 class WindowNotificationManager final : public WindowNotificationManagerApi<WindowNotificationManager> {
 public:
     using WindowNotificationManagerApi<WindowNotificationManager>::WindowNotificationManagerApi;
-    static constexpr std::int64_t type_id = 530;
+    static constexpr std::int64_t type_id = 528;
     static WindowNotificationManager create() { return WindowNotificationManager(detail::Adopt{}, detail::create(type_id)); }
 };
 
@@ -15985,7 +15692,7 @@ public:
 class XamlAmbientLight final : public XamlAmbientLightApi<XamlAmbientLight> {
 public:
     using XamlAmbientLightApi<XamlAmbientLight>::XamlAmbientLightApi;
-    static constexpr std::int64_t type_id = 532;
+    static constexpr std::int64_t type_id = 530;
     static XamlAmbientLight create() { return XamlAmbientLight(detail::Adopt{}, detail::create(type_id)); }
 };
 

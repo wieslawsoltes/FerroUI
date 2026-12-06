@@ -17,15 +17,15 @@ import ferroui::*
 fn button() = ferro_create(typeId: 33)
 // stackPanel() -> int: creates a StackPanel. A panel which lays out its children horizontally
 // or vertically.
-fn stackPanel() = ferro_create(typeId: 406)
+fn stackPanel() = ferro_create(typeId: 405)
 // textBox() -> int: creates a TextBox. Represents a control that can be used to display or
 // edit unformatted text. Template parts: `PART_TextPresenter` (a [`TextPresenter`], required)
 // and `PART_ScrollViewer` (a [`ScrollViewer`]). Pseudo-classes: `:empty`, `:touch-mode`. Every
 // text position (`CaretIndex`, `SelectionStart`, `SelectionEnd`, `MaxLength`) is a UTF-16 code
 // unit index.
-fn textBox() = ferro_create(typeId: 458)
+fn textBox() = ferro_create(typeId: 456)
 // window() -> int: creates a Window. A top-level window.
-fn window() = ferro_create(typeId: 524)
+fn window() = ferro_create(typeId: 522)
 
 // ---- properties ----------------------------------------------------------------------------
 
@@ -51,94 +51,94 @@ fn getAcceptsTab(object) = ferro_get_bool_or(object: object, property: 3, fallba
 // StyledElement). Defines the `ActualThemeVariant` property: the UI theme variant that is
 // currently used by the application.
 fn actualThemeVariant(object, value) = {
-    let _ = ferro_set_str(object: object, property: 10, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 9, text: value, length: -1)
     object
 }
 // getActualThemeVariant(object: int) -> string: reads ActualThemeVariant (Application,
 // StyledElement); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getActualThemeVariant(object) = "${ferro_get_cstr_or(object: object, property: 10, fallback: "")}"
+fn getActualThemeVariant(object) = "${ferro_get_cstr_or(object: object, property: 9, fallback: "")}"
 // getActualTransparencyLevel(object: int) -> string: reads ActualTransparencyLevel (TopLevel);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getActualTransparencyLevel(object) = "${ferro_get_cstr_or(object: object, property: 11, fallback: "")}"
+fn getActualTransparencyLevel(object) = "${ferro_get_cstr_or(object: object, property: 10, fallback: "")}"
 // allowFocusOnInteraction(object: int, value: bool) -> int: sets AllowFocusOnInteraction
 // (InputElement). Whether pointer-origin focus changes may focus this element. Inherited;
 // programmatic, tab and directional focus remain controlled by Focusable/IsTabStop as before.
 fn allowFocusOnInteraction(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 24, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 23, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getAllowFocusOnInteraction(object: int) -> bool: reads AllowFocusOnInteraction
 // (InputElement); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getAllowFocusOnInteraction(object) = ferro_get_bool_or(object: object, property: 24, fallback: toInt8(0)) != toInt8(0)
+fn getAllowFocusOnInteraction(object) = ferro_get_bool_or(object: object, property: 23, fallback: toInt8(0)) != toInt8(0)
 // areHorizontalSnapPointsRegular(object: int, value: bool) -> int: sets
 // AreHorizontalSnapPointsRegular (StackPanel, VirtualizingStackPanel). Defines the
 // `AreHorizontalSnapPointsRegular` property.
 fn areHorizontalSnapPointsRegular(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 34, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 33, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getAreHorizontalSnapPointsRegular(object: int) -> bool: reads AreHorizontalSnapPointsRegular
 // (StackPanel, VirtualizingStackPanel); the fallback of its kind when the read fails
 // (`failure()` tells): a plain value, no Result.
-fn getAreHorizontalSnapPointsRegular(object) = ferro_get_bool_or(object: object, property: 34, fallback: toInt8(0)) != toInt8(0)
+fn getAreHorizontalSnapPointsRegular(object) = ferro_get_bool_or(object: object, property: 33, fallback: toInt8(0)) != toInt8(0)
 // areVerticalSnapPointsRegular(object: int, value: bool) -> int: sets
 // AreVerticalSnapPointsRegular (StackPanel, VirtualizingStackPanel). Defines the
 // `AreVerticalSnapPointsRegular` property.
 fn areVerticalSnapPointsRegular(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 36, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 35, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getAreVerticalSnapPointsRegular(object: int) -> bool: reads AreVerticalSnapPointsRegular
 // (StackPanel, VirtualizingStackPanel); the fallback of its kind when the read fails
 // (`failure()` tells): a plain value, no Result.
-fn getAreVerticalSnapPointsRegular(object) = ferro_get_bool_or(object: object, property: 36, fallback: toInt8(0)) != toInt8(0)
+fn getAreVerticalSnapPointsRegular(object) = ferro_get_bool_or(object: object, property: 35, fallback: toInt8(0)) != toInt8(0)
 // background(object: int, value: string) -> int: sets Background (Border, ContentPresenter,
 // Panel, RichTextBlock, ScrollPresenter, SwipeItem, TemplatedControl, TextBlock, TextElement,
 // TextHighlighter, TextPresenter). Defines the `Background` property.
 fn background(object, value) = {
-    let _ = ferro_set_str(object: object, property: 69, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 68, text: value, length: -1)
     object
 }
 // getBackground(object: int) -> string: reads Background (Border, ContentPresenter, Panel,
 // RichTextBlock, ScrollPresenter, SwipeItem, TemplatedControl, TextBlock, TextElement,
 // TextHighlighter, TextPresenter); the fallback of its kind when the read fails (`failure()`
 // tells): a plain value, no Result.
-fn getBackground(object) = "${ferro_get_cstr_or(object: object, property: 69, fallback: "")}"
+fn getBackground(object) = "${ferro_get_cstr_or(object: object, property: 68, fallback: "")}"
 // backgroundSizing(object: int, value: BackgroundSizing) -> int: sets BackgroundSizing
 // (Border, ContentPresenter, TemplatedControl). Defines the `BackgroundSizing` property.
 fn backgroundSizing(object, value) = {
-    let _ = ferro_set_str(object: object, property: 70, text: backgroundSizingName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 69, text: backgroundSizingName(value: value), length: -1)
     object
 }
 // borderBrush(object: int, value: string) -> int: sets BorderBrush (Border, ContentPresenter,
 // TemplatedControl). Defines the `BorderBrush` property.
 fn borderBrush(object, value) = {
-    let _ = ferro_set_str(object: object, property: 86, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 85, text: value, length: -1)
     object
 }
 // getBorderBrush(object: int) -> string: reads BorderBrush (Border, ContentPresenter,
 // TemplatedControl); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getBorderBrush(object) = "${ferro_get_cstr_or(object: object, property: 86, fallback: "")}"
+fn getBorderBrush(object) = "${ferro_get_cstr_or(object: object, property: 85, fallback: "")}"
 // borderThickness(object: int, value: string) -> int: sets BorderThickness (Border,
 // ContentPresenter, TemplatedControl). Defines the `BorderThickness` property.
 fn borderThickness(object, value) = {
-    let _ = ferro_set_str(object: object, property: 87, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 86, text: value, length: -1)
     object
 }
 // getBorderThickness(object: int) -> string: reads BorderThickness (Border, ContentPresenter,
 // TemplatedControl); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getBorderThickness(object) = "${ferro_get_cstr_or(object: object, property: 87, fallback: "")}"
+fn getBorderThickness(object) = "${ferro_get_cstr_or(object: object, property: 86, fallback: "")}"
 // getBounds(object: int) -> string: reads Bounds (Visual); the fallback of its kind when the
 // read fails (`failure()` tells): a plain value, no Result.
-fn getBounds(object) = "${ferro_get_cstr_or(object: object, property: 92, fallback: "")}"
+fn getBounds(object) = "${ferro_get_cstr_or(object: object, property: 91, fallback: "")}"
 // cacheModeObject(object: int, value: int) -> int: sets CacheMode (Visual) to an object; 0 is
 // null.
 fn cacheModeObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 99, value: value)
+    let _ = ferro_set_handle(object: object, property: 98, value: value)
     object
 }
 // canCopy(object: int, value: bool) -> int: sets CanCopy (RichEditBox, SelectableTextBlock,
@@ -575,15 +575,14 @@ fn getIsDefault(object) = ferro_get_bool_or(object: object, property: 421, fallb
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
 fn getIsEffectivelyEnabled(object) = ferro_get_bool_or(object: object, property: 426, fallback: toInt8(0)) != toInt8(0)
 // isEnabled(object: int, value: bool) -> int: sets IsEnabled (Hyperlink, InputElement,
-// KeyboardAccelerator, NativeMenuItem, SwipeGestureRecognizer). Defines the `IsEnabled`
-// property.
+// NativeMenuItem, SwipeGestureRecognizer). Defines the `IsEnabled` property.
 fn isEnabled(object, value) = {
     let _ = ferro_set_bool(object: object, property: 427, value: value ? toInt8(1) : toInt8(0))
     object
 }
-// getIsEnabled(object: int) -> bool: reads IsEnabled (Hyperlink, InputElement,
-// KeyboardAccelerator, NativeMenuItem, SwipeGestureRecognizer); the fallback of its kind when
-// the read fails (`failure()` tells): a plain value, no Result.
+// getIsEnabled(object: int) -> bool: reads IsEnabled (Hyperlink, InputElement, NativeMenuItem,
+// SwipeGestureRecognizer); the fallback of its kind when the read fails (`failure()` tells): a
+// plain value, no Result.
 fn getIsEnabled(object) = ferro_get_bool_or(object: object, property: 427, fallback: toInt8(0)) != toInt8(0)
 // getIsExtendedIntoWindowDecorations(object: int) -> bool: reads
 // IsExtendedIntoWindowDecorations (Window); the fallback of its kind when the read fails
@@ -595,153 +594,153 @@ fn getIsFocused(object) = ferro_get_bool_or(object: object, property: 431, fallb
 // isHitTestVisible(object: int, value: bool) -> int: sets IsHitTestVisible (InputElement).
 // Defines the `IsHitTestVisible` property.
 fn isHitTestVisible(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 435, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 436, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getIsHitTestVisible(object: int) -> bool: reads IsHitTestVisible (InputElement); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getIsHitTestVisible(object) = ferro_get_bool_or(object: object, property: 435, fallback: toInt8(0)) != toInt8(0)
+fn getIsHitTestVisible(object) = ferro_get_bool_or(object: object, property: 436, fallback: toInt8(0)) != toInt8(0)
 // isInactiveSelectionHighlightEnabled(object: int, value: bool) -> int: sets
 // IsInactiveSelectionHighlightEnabled (TextBox). Defines the
 // `IsInactiveSelectionHighlightEnabled` property.
 fn isInactiveSelectionHighlightEnabled(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 439, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 440, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getIsInactiveSelectionHighlightEnabled(object: int) -> bool: reads
 // IsInactiveSelectionHighlightEnabled (TextBox); the fallback of its kind when the read fails
 // (`failure()` tells): a plain value, no Result.
-fn getIsInactiveSelectionHighlightEnabled(object) = ferro_get_bool_or(object: object, property: 439, fallback: toInt8(0)) != toInt8(0)
+fn getIsInactiveSelectionHighlightEnabled(object) = ferro_get_bool_or(object: object, property: 440, fallback: toInt8(0)) != toInt8(0)
 // getIsKeyboardFocusWithin(object: int) -> bool: reads IsKeyboardFocusWithin (InputElement);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getIsKeyboardFocusWithin(object) = ferro_get_bool_or(object: object, property: 444, fallback: toInt8(0)) != toInt8(0)
+fn getIsKeyboardFocusWithin(object) = ferro_get_bool_or(object: object, property: 445, fallback: toInt8(0)) != toInt8(0)
 // getIsPointerOver(object: int) -> bool: reads IsPointerOver (InputElement); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getIsPointerOver(object) = ferro_get_bool_or(object: object, property: 459, fallback: toInt8(0)) != toInt8(0)
+fn getIsPointerOver(object) = ferro_get_bool_or(object: object, property: 461, fallback: toInt8(0)) != toInt8(0)
 // getIsPressed(object: int) -> bool: reads IsPressed (Button); the fallback of its kind when
 // the read fails (`failure()` tells): a plain value, no Result.
-fn getIsPressed(object) = ferro_get_bool_or(object: object, property: 460, fallback: toInt8(0)) != toInt8(0)
+fn getIsPressed(object) = ferro_get_bool_or(object: object, property: 462, fallback: toInt8(0)) != toInt8(0)
 // isReadOnly(object: int, value: bool) -> int: sets IsReadOnly (NumericUpDown, RatingControl,
 // RichEditBox, TextBox). Defines the `IsReadOnly` property.
 fn isReadOnly(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 463, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 465, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getIsReadOnly(object: int) -> bool: reads IsReadOnly (NumericUpDown, RatingControl,
 // RichEditBox, TextBox); the fallback of its kind when the read fails (`failure()` tells): a
 // plain value, no Result.
-fn getIsReadOnly(object) = ferro_get_bool_or(object: object, property: 463, fallback: toInt8(0)) != toInt8(0)
+fn getIsReadOnly(object) = ferro_get_bool_or(object: object, property: 465, fallback: toInt8(0)) != toInt8(0)
 // isTabStop(object: int, value: bool) -> int: sets IsTabStop (Hyperlink, InputElement).
 // Defines the `IsTabStop` property.
 fn isTabStop(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 476, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 478, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getIsTabStop(object: int) -> bool: reads IsTabStop (Hyperlink, InputElement); the fallback
 // of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getIsTabStop(object) = ferro_get_bool_or(object: object, property: 476, fallback: toInt8(0)) != toInt8(0)
+fn getIsTabStop(object) = ferro_get_bool_or(object: object, property: 478, fallback: toInt8(0)) != toInt8(0)
 // isUndoEnabled(object: int, value: bool) -> int: sets IsUndoEnabled (RichEditBox, TextBox).
 // Defines the `IsUndoEnabled` property.
 fn isUndoEnabled(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 486, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 488, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getIsUndoEnabled(object: int) -> bool: reads IsUndoEnabled (RichEditBox, TextBox); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getIsUndoEnabled(object) = ferro_get_bool_or(object: object, property: 486, fallback: toInt8(0)) != toInt8(0)
+fn getIsUndoEnabled(object) = ferro_get_bool_or(object: object, property: 488, fallback: toInt8(0)) != toInt8(0)
 // isVisible(object: int, value: bool) -> int: sets IsVisible (NativeMenuItem, TableViewColumn,
 // TrayIcon, Visual). Defines the `IsVisible` property.
 fn isVisible(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 488, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 490, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getIsVisible(object: int) -> bool: reads IsVisible (NativeMenuItem, TableViewColumn,
 // TrayIcon, Visual); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getIsVisible(object) = ferro_get_bool_or(object: object, property: 488, fallback: toInt8(0)) != toInt8(0)
+fn getIsVisible(object) = ferro_get_bool_or(object: object, property: 490, fallback: toInt8(0)) != toInt8(0)
 // letterSpacing(object: int, value: float) -> int: sets LetterSpacing (ContentPresenter,
 // RichEditBox, RichTextBlock, TemplatedControl, TextBlock). Defines the `LetterSpacing`
 // property.
 fn letterSpacing(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 544, value: value)
+    let _ = ferro_set_f64(object: object, property: 545, value: value)
     object
 }
 // getLetterSpacing(object: int) -> float: reads LetterSpacing (ContentPresenter, RichEditBox,
 // RichTextBlock, TemplatedControl, TextBlock); the fallback of its kind when the read fails
 // (`failure()` tells): a plain value, no Result.
-fn getLetterSpacing(object) = ferro_get_f64_or(object: object, property: 544, fallback: 0.0)
+fn getLetterSpacing(object) = ferro_get_f64_or(object: object, property: 545, fallback: 0.0)
 // margin(object: int, value: string) -> int: sets Margin (Block, Layoutable). Defines the
 // `Margin` property.
 fn margin(object, value) = {
-    let _ = ferro_set_str(object: object, property: 560, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 561, text: value, length: -1)
     object
 }
 // getMargin(object: int) -> string: reads Margin (Block, Layoutable); the fallback of its kind
 // when the read fails (`failure()` tells): a plain value, no Result.
-fn getMargin(object) = "${ferro_get_cstr_or(object: object, property: 560, fallback: "")}"
+fn getMargin(object) = "${ferro_get_cstr_or(object: object, property: 561, fallback: "")}"
 // maxHeight(object: int, value: float) -> int: sets MaxHeight (Layoutable, RowDefinition).
 // Defines the `MaxHeight` property.
 fn maxHeight(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 569, value: value)
+    let _ = ferro_set_f64(object: object, property: 570, value: value)
     object
 }
 // getMaxHeight(object: int) -> float: reads MaxHeight (Layoutable, RowDefinition); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getMaxHeight(object) = ferro_get_f64_or(object: object, property: 569, fallback: 0.0)
+fn getMaxHeight(object) = ferro_get_f64_or(object: object, property: 570, fallback: 0.0)
 // maxLength(object: int, value: int) -> int: sets MaxLength (AutoCompleteBox, RichEditBox,
 // TextBox). Defines the `MaxLength` property.
 fn maxLength(object, value) = {
-    let _ = ferro_set_i64(object: object, property: 571, value: value)
+    let _ = ferro_set_i64(object: object, property: 572, value: value)
     object
 }
 // getMaxLength(object: int) -> int: reads MaxLength (AutoCompleteBox, RichEditBox, TextBox);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getMaxLength(object) = ferro_get_i64_or(object: object, property: 571, fallback: 0)
+fn getMaxLength(object) = ferro_get_i64_or(object: object, property: 572, fallback: 0)
 // maxLines(object: int, value: int) -> int: sets MaxLines (ContentPresenter, RichTextBlock,
 // TextBox). Defines the `MaxLines` property.
 fn maxLines(object, value) = {
-    let _ = ferro_set_i64(object: object, property: 572, value: value)
+    let _ = ferro_set_i64(object: object, property: 573, value: value)
     object
 }
 // getMaxLines(object: int) -> int: reads MaxLines (ContentPresenter, RichTextBlock, TextBox);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getMaxLines(object) = ferro_get_i64_or(object: object, property: 572, fallback: 0)
+fn getMaxLines(object) = ferro_get_i64_or(object: object, property: 573, fallback: 0)
 // maxWidth(object: int, value: float) -> int: sets MaxWidth (ColumnDefinition, Layoutable).
 // Defines the `MaxWidth` property.
 fn maxWidth(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 577, value: value)
+    let _ = ferro_set_f64(object: object, property: 578, value: value)
     object
 }
 // getMaxWidth(object: int) -> float: reads MaxWidth (ColumnDefinition, Layoutable); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getMaxWidth(object) = ferro_get_f64_or(object: object, property: 577, fallback: 0.0)
+fn getMaxWidth(object) = ferro_get_f64_or(object: object, property: 578, fallback: 0.0)
 // minHeight(object: int, value: float) -> int: sets MinHeight (Layoutable, RowDefinition).
 // Defines the `MinHeight` property.
 fn minHeight(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 589, value: value)
+    let _ = ferro_set_f64(object: object, property: 590, value: value)
     object
 }
 // getMinHeight(object: int) -> float: reads MinHeight (Layoutable, RowDefinition); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getMinHeight(object) = ferro_get_f64_or(object: object, property: 589, fallback: 0.0)
+fn getMinHeight(object) = ferro_get_f64_or(object: object, property: 590, fallback: 0.0)
 // minLines(object: int, value: int) -> int: sets MinLines (TextBox). Defines the `MinLines`
 // property.
 fn minLines(object, value) = {
-    let _ = ferro_set_i64(object: object, property: 590, value: value)
+    let _ = ferro_set_i64(object: object, property: 591, value: value)
     object
 }
 // getMinLines(object: int) -> int: reads MinLines (TextBox); the fallback of its kind when the
 // read fails (`failure()` tells): a plain value, no Result.
-fn getMinLines(object) = ferro_get_i64_or(object: object, property: 590, fallback: 0)
+fn getMinLines(object) = ferro_get_i64_or(object: object, property: 591, fallback: 0)
 // minWidth(object: int, value: float) -> int: sets MinWidth (ColumnDefinition, Layoutable).
 // Defines the `MinWidth` property.
 fn minWidth(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 591, value: value)
+    let _ = ferro_set_f64(object: object, property: 592, value: value)
     object
 }
 // getMinWidth(object: int) -> float: reads MinWidth (ColumnDefinition, Layoutable); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getMinWidth(object) = ferro_get_f64_or(object: object, property: 591, fallback: 0.0)
+fn getMinWidth(object) = ferro_get_f64_or(object: object, property: 592, fallback: 0.0)
 // name(object: int, value: string) -> int: sets Name (Application, StyledElement). Defines the
 // `Name` property.
 fn name(object, value) = {

@@ -281,7 +281,7 @@ namespace FerroUI.Bindings
     {
         internal const int AbiVersion = 1;
         internal const int BufferTooSmall = -14;
-        internal const long ApiFingerprint = 2613637320630009749L;
+        internal const long ApiFingerprint = 5586566678970675260L;
         internal const long SelectionFingerprint = 0L;
 
         internal static void RegisterTypes()
@@ -778,205 +778,6 @@ namespace FerroUI.Bindings
         KeepLastItemInView = 2,
     }
 
-    /// <summary>Defines the keys available on a keyboard.</summary>
-    public enum Key : long
-    {
-        None = 0,
-        Cancel = 1,
-        Back = 2,
-        Tab = 3,
-        LineFeed = 4,
-        ClearValue = 5,
-        Return = 6,
-        Pause = 7,
-        CapsLock = 8,
-        HangulMode = 9,
-        JunjaMode = 10,
-        FinalMode = 11,
-        KanjiMode = 12,
-        Escape = 13,
-        ImeConvert = 14,
-        ImeNonConvert = 15,
-        ImeAccept = 16,
-        ImeModeChange = 17,
-        Space = 18,
-        PageUp = 19,
-        PageDown = 20,
-        End = 21,
-        Home = 22,
-        Left = 23,
-        Up = 24,
-        Right = 25,
-        Down = 26,
-        Select = 27,
-        Print = 28,
-        Execute = 29,
-        Snapshot = 30,
-        Insert = 31,
-        Delete = 32,
-        Help = 33,
-        D0 = 34,
-        D1 = 35,
-        D2 = 36,
-        D3 = 37,
-        D4 = 38,
-        D5 = 39,
-        D6 = 40,
-        D7 = 41,
-        D8 = 42,
-        D9 = 43,
-        A = 44,
-        B = 45,
-        C = 46,
-        D = 47,
-        E = 48,
-        F = 49,
-        G = 50,
-        H = 51,
-        I = 52,
-        J = 53,
-        K = 54,
-        L = 55,
-        M = 56,
-        N = 57,
-        O = 58,
-        P = 59,
-        Q = 60,
-        R = 61,
-        S = 62,
-        T = 63,
-        U = 64,
-        V = 65,
-        W = 66,
-        X = 67,
-        Y = 68,
-        Z = 69,
-        LWin = 70,
-        RWin = 71,
-        Apps = 72,
-        Sleep = 73,
-        NumPad0 = 74,
-        NumPad1 = 75,
-        NumPad2 = 76,
-        NumPad3 = 77,
-        NumPad4 = 78,
-        NumPad5 = 79,
-        NumPad6 = 80,
-        NumPad7 = 81,
-        NumPad8 = 82,
-        NumPad9 = 83,
-        Multiply = 84,
-        Add = 85,
-        Separator = 86,
-        Subtract = 87,
-        Decimal = 88,
-        Divide = 89,
-        F1 = 90,
-        F2 = 91,
-        F3 = 92,
-        F4 = 93,
-        F5 = 94,
-        F6 = 95,
-        F7 = 96,
-        F8 = 97,
-        F9 = 98,
-        F10 = 99,
-        F11 = 100,
-        F12 = 101,
-        F13 = 102,
-        F14 = 103,
-        F15 = 104,
-        F16 = 105,
-        F17 = 106,
-        F18 = 107,
-        F19 = 108,
-        F20 = 109,
-        F21 = 110,
-        F22 = 111,
-        F23 = 112,
-        F24 = 113,
-        NumLock = 114,
-        Scroll = 115,
-        LeftShift = 116,
-        RightShift = 117,
-        LeftCtrl = 118,
-        RightCtrl = 119,
-        LeftAlt = 120,
-        RightAlt = 121,
-        BrowserBack = 122,
-        BrowserForward = 123,
-        BrowserRefresh = 124,
-        BrowserStop = 125,
-        BrowserSearch = 126,
-        BrowserFavorites = 127,
-        BrowserHome = 128,
-        VolumeMute = 129,
-        VolumeDown = 130,
-        VolumeUp = 131,
-        MediaNextTrack = 132,
-        MediaPreviousTrack = 133,
-        MediaStop = 134,
-        MediaPlayPause = 135,
-        LaunchMail = 136,
-        SelectMedia = 137,
-        LaunchApplication1 = 138,
-        LaunchApplication2 = 139,
-        OemSemicolon = 140,
-        OemPlus = 141,
-        OemComma = 142,
-        OemMinus = 143,
-        OemPeriod = 144,
-        OemQuestion = 145,
-        OemTilde = 146,
-        AbntC1 = 147,
-        AbntC2 = 148,
-        OemOpenBrackets = 149,
-        OemPipe = 150,
-        OemCloseBrackets = 151,
-        OemQuotes = 152,
-        Oem8 = 153,
-        OemBackslash = 154,
-        ImeProcessed = 155,
-        System = 156,
-        OemAttn = 157,
-        OemFinish = 158,
-        DbeHiragana = 159,
-        DbeSbcsChar = 160,
-        DbeDbcsChar = 161,
-        OemBackTab = 162,
-        DbeNoRoman = 163,
-        CrSel = 164,
-        ExSel = 165,
-        EraseEof = 166,
-        Play = 167,
-        DbeNoCodeInput = 168,
-        NoName = 169,
-        DbeEnterDialogConversionMode = 170,
-        OemClear = 171,
-        DeadCharProcessed = 172,
-        FnLeftArrow = 10001,
-        FnRightArrow = 10002,
-        FnUpArrow = 10003,
-        FnDownArrow = 10004,
-        MediaHome = 100000,
-        MediaChannelList = 100001,
-        MediaChannelRaise = 100002,
-        MediaChannelLower = 100003,
-        MediaRecord = 100005,
-        MediaRed = 100010,
-        MediaGreen = 100011,
-        MediaYellow = 100012,
-        MediaBlue = 100013,
-        MediaMenu = 100020,
-        MediaMore = 100021,
-        MediaOption = 100022,
-        MediaInfo = 100023,
-        MediaSearch = 100024,
-        MediaSubtitle = 100025,
-        MediaTvGuide = 100026,
-        MediaPreviousChannel = 100027,
-    }
-
     /// <summary>Whether the tooltip of an element shows its keyboard accelerator (WinUI's `KeyboardAcceleratorPlacementMode`); see [`ToolTip::keyboard_accelerator_placement_mode_property`].</summary>
     public enum KeyboardAcceleratorPlacementMode : long
     {
@@ -1405,28 +1206,6 @@ namespace FerroUI.Bindings
         Right = 1,
         Top = 2,
         Bottom = 3,
-    }
-
-    /// <summary>The platform commands a [`StandardUICommand`] describes (WinUI's `StandardUICommandKind`).</summary>
-    public enum StandardUICommandKind : long
-    {
-        None = 0,
-        Cut = 1,
-        Copy = 2,
-        Paste = 3,
-        SelectAll = 4,
-        Delete = 5,
-        Share = 6,
-        Save = 7,
-        Open = 8,
-        CloseValue = 9,
-        Pause = 10,
-        Play = 11,
-        Stop = 12,
-        Forward = 13,
-        Backward = 14,
-        Undo = 15,
-        Redo = 16,
     }
 
     /// <summary>Describes how content is resized to fill its allocated space.</summary>
@@ -1881,7 +1660,7 @@ namespace FerroUI.Bindings
     /// <summary>Extends an [`Animatable`] with the following features: - An inherited `DataContext`. - Implements the logical tree. - A collection of class strings for custom styling. - Implements styling: tracks the frames applied by styles and themes.</summary>
     public readonly struct StyledElement : IStyledElement
     {
-        public const long TypeId = 415;
+        public const long TypeId = 413;
         public StyledElement(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static StyledElement Create() => new StyledElement(Native.Create(TypeId));
@@ -1890,8 +1669,8 @@ namespace FerroUI.Bindings
     public static class StyledElementExtensions
     {
         /// <summary>Reads ActualThemeVariant. Defines the ActualThemeVariant property: the theme variant in effect for an element, inherited down the tree. It is `None` until a root or an element with a requested variant sets it.</summary>
-        public static string ActualThemeVariant<T>(this T self) where T : struct, IStyledElement => Native.GetString(self.Handle, 10);
-        public static T ActualThemeVariant<T>(this T self, string value) where T : struct, IStyledElement { Native.SetString(self.Handle, 10, value); return self; }
+        public static string ActualThemeVariant<T>(this T self) where T : struct, IStyledElement => Native.GetString(self.Handle, 9);
+        public static T ActualThemeVariant<T>(this T self, string value) where T : struct, IStyledElement { Native.SetString(self.Handle, 9, value); return self; }
         /// <summary>Reads DataContext. Defines the `DataContext` property.</summary>
         public static string DataContext<T>(this T self) where T : struct, IStyledElement => Native.GetString(self.Handle, 201);
         public static FerroObject DataContextObject<T>(this T self) where T : struct, IStyledElement => Native.GetObject(self.Handle, 201);
@@ -1915,7 +1694,7 @@ namespace FerroUI.Bindings
     /// <summary>Base class for controls that provides rendering and related visual properties. The visual class represents elements that have a visual on-screen representation and stores all the information needed for a renderer to render the control. To traverse the visual tree, use the methods in the `visual_tree` module.</summary>
     public readonly struct Visual : IVisual
     {
-        public const long TypeId = 517;
+        public const long TypeId = 515;
         public Visual(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Visual Create() => new Visual(Native.Create(TypeId));
@@ -1927,9 +1706,9 @@ namespace FerroUI.Bindings
     public static class VisualExtensions
     {
         /// <summary>Reads Bounds. Defines the `Bounds` property.</summary>
-        public static string Bounds<T>(this T self) where T : struct, IVisual => Native.GetString(self.Handle, 92);
-        public static FerroObject CacheMode<T>(this T self) where T : struct, IVisual => Native.GetObject(self.Handle, 99);
-        public static T CacheMode<T>(this T self, IFerroObject value) where T : struct, IVisual { Native.Check(Native.ferro_set_handle(self.Handle, 99, value?.Handle ?? 0)); return self; }
+        public static string Bounds<T>(this T self) where T : struct, IVisual => Native.GetString(self.Handle, 91);
+        public static FerroObject CacheMode<T>(this T self) where T : struct, IVisual => Native.GetObject(self.Handle, 98);
+        public static T CacheMode<T>(this T self, IFerroObject value) where T : struct, IVisual { Native.Check(Native.ferro_set_handle(self.Handle, 98, value?.Handle ?? 0)); return self; }
         public static FerroObject Clip<T>(this T self) where T : struct, IVisual => Native.GetObject(self.Handle, 145);
         public static T Clip<T>(this T self, IFerroObject value) where T : struct, IVisual { Native.Check(Native.ferro_set_handle(self.Handle, 145, value?.Handle ?? 0)); return self; }
         /// <summary>Reads ClipToBounds. Defines the `ClipToBounds` property.</summary>
@@ -1941,8 +1720,8 @@ namespace FerroUI.Bindings
         /// <summary>Reads HasMirrorTransform. Defines the `HasMirrorTransform` property.</summary>
         public static bool HasMirrorTransform<T>(this T self) where T : struct, IVisual => Native.ferro_get_bool_or(self.Handle, 346, 0) != 0;
         /// <summary>Reads IsVisible. Defines the `IsVisible` property.</summary>
-        public static bool IsVisible<T>(this T self) where T : struct, IVisual => Native.ferro_get_bool_or(self.Handle, 488, 0) != 0;
-        public static T IsVisible<T>(this T self, bool value) where T : struct, IVisual { Native.Check(Native.ferro_set_bool(self.Handle, 488, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsVisible<T>(this T self) where T : struct, IVisual => Native.ferro_get_bool_or(self.Handle, 490, 0) != 0;
+        public static T IsVisible<T>(this T self, bool value) where T : struct, IVisual { Native.Check(Native.ferro_set_bool(self.Handle, 490, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads Opacity. Defines the `Opacity` property.</summary>
         public static double Opacity<T>(this T self) where T : struct, IVisual => Native.ferro_get_f64_or(self.Handle, 644, 0);
         public static T Opacity<T>(this T self, double value) where T : struct, IVisual { Native.Check(Native.ferro_set_f64(self.Handle, 644, value)); return self; }
@@ -1967,7 +1746,7 @@ namespace FerroUI.Bindings
     /// <summary>Implements layout-related functionality for a control.</summary>
     public readonly struct Layoutable : ILayoutable
     {
-        public const long TypeId = 200;
+        public const long TypeId = 199;
         public Layoutable(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Layoutable Create() => new Layoutable(Native.Create(TypeId));
@@ -1984,20 +1763,20 @@ namespace FerroUI.Bindings
         public static global::FerroUI.Bindings.HorizontalAlignment HorizontalAlignment<T>(this T self) where T : struct, ILayoutable => (global::FerroUI.Bindings.HorizontalAlignment)Native.ferro_get_i64_or(self.Handle, 362, 0);
         public static T HorizontalAlignment<T>(this T self, global::FerroUI.Bindings.HorizontalAlignment value) where T : struct, ILayoutable { Native.Check(Native.ferro_set_i64(self.Handle, 362, (long)value)); return self; }
         /// <summary>Reads Margin. Defines the `Margin` property.</summary>
-        public static string Margin<T>(this T self) where T : struct, ILayoutable => Native.GetString(self.Handle, 560);
-        public static T Margin<T>(this T self, string value) where T : struct, ILayoutable { Native.SetString(self.Handle, 560, value); return self; }
+        public static string Margin<T>(this T self) where T : struct, ILayoutable => Native.GetString(self.Handle, 561);
+        public static T Margin<T>(this T self, string value) where T : struct, ILayoutable { Native.SetString(self.Handle, 561, value); return self; }
         /// <summary>Reads MaxHeight. Defines the `MaxHeight` property.</summary>
-        public static double MaxHeight<T>(this T self) where T : struct, ILayoutable => Native.ferro_get_f64_or(self.Handle, 569, 0);
-        public static T MaxHeight<T>(this T self, double value) where T : struct, ILayoutable { Native.Check(Native.ferro_set_f64(self.Handle, 569, value)); return self; }
+        public static double MaxHeight<T>(this T self) where T : struct, ILayoutable => Native.ferro_get_f64_or(self.Handle, 570, 0);
+        public static T MaxHeight<T>(this T self, double value) where T : struct, ILayoutable { Native.Check(Native.ferro_set_f64(self.Handle, 570, value)); return self; }
         /// <summary>Reads MaxWidth. Defines the `MaxWidth` property.</summary>
-        public static double MaxWidth<T>(this T self) where T : struct, ILayoutable => Native.ferro_get_f64_or(self.Handle, 577, 0);
-        public static T MaxWidth<T>(this T self, double value) where T : struct, ILayoutable { Native.Check(Native.ferro_set_f64(self.Handle, 577, value)); return self; }
+        public static double MaxWidth<T>(this T self) where T : struct, ILayoutable => Native.ferro_get_f64_or(self.Handle, 578, 0);
+        public static T MaxWidth<T>(this T self, double value) where T : struct, ILayoutable { Native.Check(Native.ferro_set_f64(self.Handle, 578, value)); return self; }
         /// <summary>Reads MinHeight. Defines the `MinHeight` property.</summary>
-        public static double MinHeight<T>(this T self) where T : struct, ILayoutable => Native.ferro_get_f64_or(self.Handle, 589, 0);
-        public static T MinHeight<T>(this T self, double value) where T : struct, ILayoutable { Native.Check(Native.ferro_set_f64(self.Handle, 589, value)); return self; }
+        public static double MinHeight<T>(this T self) where T : struct, ILayoutable => Native.ferro_get_f64_or(self.Handle, 590, 0);
+        public static T MinHeight<T>(this T self, double value) where T : struct, ILayoutable { Native.Check(Native.ferro_set_f64(self.Handle, 590, value)); return self; }
         /// <summary>Reads MinWidth. Defines the `MinWidth` property.</summary>
-        public static double MinWidth<T>(this T self) where T : struct, ILayoutable => Native.ferro_get_f64_or(self.Handle, 591, 0);
-        public static T MinWidth<T>(this T self, double value) where T : struct, ILayoutable { Native.Check(Native.ferro_set_f64(self.Handle, 591, value)); return self; }
+        public static double MinWidth<T>(this T self) where T : struct, ILayoutable => Native.ferro_get_f64_or(self.Handle, 592, 0);
+        public static T MinWidth<T>(this T self, double value) where T : struct, ILayoutable { Native.Check(Native.ferro_set_f64(self.Handle, 592, value)); return self; }
         /// <summary>Reads UseLayoutRounding. Defines the `UseLayoutRounding` property.</summary>
         public static bool UseLayoutRounding<T>(this T self) where T : struct, ILayoutable => Native.ferro_get_bool_or(self.Handle, 1062, 0) != 0;
         public static T UseLayoutRounding<T>(this T self, bool value) where T : struct, ILayoutable { Native.Check(Native.ferro_set_bool(self.Handle, 1062, value ? (byte)1 : (byte)0)); return self; }
@@ -2039,8 +1818,8 @@ namespace FerroUI.Bindings
     public static class InputElementExtensions
     {
         /// <summary>Reads AllowFocusOnInteraction. Whether pointer-origin focus changes may focus this element. Inherited; programmatic, tab and directional focus remain controlled by Focusable/IsTabStop as before.</summary>
-        public static bool AllowFocusOnInteraction<T>(this T self) where T : struct, IInputElement => Native.ferro_get_bool_or(self.Handle, 24, 0) != 0;
-        public static T AllowFocusOnInteraction<T>(this T self, bool value) where T : struct, IInputElement { Native.Check(Native.ferro_set_bool(self.Handle, 24, value ? (byte)1 : (byte)0)); return self; }
+        public static bool AllowFocusOnInteraction<T>(this T self) where T : struct, IInputElement => Native.ferro_get_bool_or(self.Handle, 23, 0) != 0;
+        public static T AllowFocusOnInteraction<T>(this T self, bool value) where T : struct, IInputElement { Native.Check(Native.ferro_set_bool(self.Handle, 23, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads Focusable. Defines the `Focusable` property.</summary>
         public static bool Focusable<T>(this T self) where T : struct, IInputElement => Native.ferro_get_bool_or(self.Handle, 309, 0) != 0;
         public static T Focusable<T>(this T self, bool value) where T : struct, IInputElement { Native.Check(Native.ferro_set_bool(self.Handle, 309, value ? (byte)1 : (byte)0)); return self; }
@@ -2052,15 +1831,15 @@ namespace FerroUI.Bindings
         /// <summary>Reads IsFocused. Defines the `IsFocused` property.</summary>
         public static bool IsFocused<T>(this T self) where T : struct, IInputElement => Native.ferro_get_bool_or(self.Handle, 431, 0) != 0;
         /// <summary>Reads IsHitTestVisible. Defines the `IsHitTestVisible` property.</summary>
-        public static bool IsHitTestVisible<T>(this T self) where T : struct, IInputElement => Native.ferro_get_bool_or(self.Handle, 435, 0) != 0;
-        public static T IsHitTestVisible<T>(this T self, bool value) where T : struct, IInputElement { Native.Check(Native.ferro_set_bool(self.Handle, 435, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsHitTestVisible<T>(this T self) where T : struct, IInputElement => Native.ferro_get_bool_or(self.Handle, 436, 0) != 0;
+        public static T IsHitTestVisible<T>(this T self, bool value) where T : struct, IInputElement { Native.Check(Native.ferro_set_bool(self.Handle, 436, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsKeyboardFocusWithin. Defines the `IsKeyboardFocusWithin` property.</summary>
-        public static bool IsKeyboardFocusWithin<T>(this T self) where T : struct, IInputElement => Native.ferro_get_bool_or(self.Handle, 444, 0) != 0;
+        public static bool IsKeyboardFocusWithin<T>(this T self) where T : struct, IInputElement => Native.ferro_get_bool_or(self.Handle, 445, 0) != 0;
         /// <summary>Reads IsPointerOver. Defines the `IsPointerOver` property.</summary>
-        public static bool IsPointerOver<T>(this T self) where T : struct, IInputElement => Native.ferro_get_bool_or(self.Handle, 459, 0) != 0;
+        public static bool IsPointerOver<T>(this T self) where T : struct, IInputElement => Native.ferro_get_bool_or(self.Handle, 461, 0) != 0;
         /// <summary>Reads IsTabStop. Defines the `IsTabStop` property.</summary>
-        public static bool IsTabStop<T>(this T self) where T : struct, IInputElement => Native.ferro_get_bool_or(self.Handle, 476, 0) != 0;
-        public static T IsTabStop<T>(this T self, bool value) where T : struct, IInputElement { Native.Check(Native.ferro_set_bool(self.Handle, 476, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsTabStop<T>(this T self) where T : struct, IInputElement => Native.ferro_get_bool_or(self.Handle, 478, 0) != 0;
+        public static T IsTabStop<T>(this T self, bool value) where T : struct, IInputElement { Native.Check(Native.ferro_set_bool(self.Handle, 478, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads TabIndex. Defines the `TabIndex` property.</summary>
         public static long TabIndex<T>(this T self) where T : struct, IInputElement => Native.ferro_get_i64_or(self.Handle, 890, 0);
         public static T TabIndex<T>(this T self, long value) where T : struct, IInputElement { Native.Check(Native.ferro_set_i64(self.Handle, 890, value)); return self; }
@@ -2211,7 +1990,7 @@ namespace FerroUI.Bindings
     /// <summary>A control that displays a block of text.</summary>
     public readonly struct TextBlock : ITextBlock
     {
-        public const long TypeId = 456;
+        public const long TypeId = 454;
         public TextBlock(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TextBlock Create() => new TextBlock(Native.Create(TypeId));
@@ -2244,8 +2023,8 @@ namespace FerroUI.Bindings
     public static class TextBlockExtensions
     {
         /// <summary>Reads Background. Defines the `Background` property.</summary>
-        public static string Background<T>(this T self) where T : struct, ITextBlock => Native.GetString(self.Handle, 69);
-        public static T Background<T>(this T self, string value) where T : struct, ITextBlock { Native.SetString(self.Handle, 69, value); return self; }
+        public static string Background<T>(this T self) where T : struct, ITextBlock => Native.GetString(self.Handle, 68);
+        public static T Background<T>(this T self, string value) where T : struct, ITextBlock { Native.SetString(self.Handle, 68, value); return self; }
         /// <summary>Reads FontFamily. Defines the `FontFamily` property.</summary>
         public static string FontFamily<T>(this T self) where T : struct, ITextBlock => Native.GetString(self.Handle, 310);
         public static T FontFamily<T>(this T self, string value) where T : struct, ITextBlock { Native.SetString(self.Handle, 310, value); return self; }
@@ -2271,10 +2050,10 @@ namespace FerroUI.Bindings
         public static string Inlines<T>(this T self) where T : struct, ITextBlock => Native.GetString(self.Handle, 398);
         public static T Inlines<T>(this T self, string value) where T : struct, ITextBlock { Native.SetString(self.Handle, 398, value); return self; }
         /// <summary>Reads IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the text, read only.</summary>
-        public static bool IsTextTrimmed<T>(this T self) where T : struct, ITextBlock => Native.ferro_get_bool_or(self.Handle, 481, 0) != 0;
+        public static bool IsTextTrimmed<T>(this T self) where T : struct, ITextBlock => Native.ferro_get_bool_or(self.Handle, 483, 0) != 0;
         /// <summary>Reads LetterSpacing. Defines the `LetterSpacing` property.</summary>
-        public static double LetterSpacing<T>(this T self) where T : struct, ITextBlock => Native.ferro_get_f64_or(self.Handle, 544, 0);
-        public static T LetterSpacing<T>(this T self, double value) where T : struct, ITextBlock { Native.Check(Native.ferro_set_f64(self.Handle, 544, value)); return self; }
+        public static double LetterSpacing<T>(this T self) where T : struct, ITextBlock => Native.ferro_get_f64_or(self.Handle, 545, 0);
+        public static T LetterSpacing<T>(this T self, double value) where T : struct, ITextBlock { Native.Check(Native.ferro_set_f64(self.Handle, 545, value)); return self; }
         /// <summary>Reads Padding. Defines the `Padding` property.</summary>
         public static string Padding<T>(this T self) where T : struct, ITextBlock => Native.GetString(self.Handle, 654);
         public static T Padding<T>(this T self, string value) where T : struct, ITextBlock { Native.SetString(self.Handle, 654, value); return self; }
@@ -2300,8 +2079,8 @@ namespace FerroUI.Bindings
         public ulong Handle { get; }
         public static AccessText Create() => new AccessText(Native.Create(TypeId));
         /// <summary>The attached property AccessText.ShowAccessKey. Defines the `ShowAccessKey` attached property.</summary>
-        public static bool GetShowAccessKey(IFerroObject self) => Native.ferro_get_bool_or(self.Handle, 6, 0) != 0;
-        public static void SetShowAccessKey(IFerroObject target, bool value) { Native.Check(Native.ferro_set_bool(target.Handle, 6, value ? (byte)1 : (byte)0)); }
+        public static bool GetShowAccessKey(IFerroObject self) => Native.ferro_get_bool_or(self.Handle, 5, 0) != 0;
+        public static void SetShowAccessKey(IFerroObject target, bool value) { Native.Check(Native.ferro_set_bool(target.Handle, 5, value ? (byte)1 : (byte)0)); }
     }
 
     /// <summary>Describes how an area is painted. Abstract base class of the mutable brushes.</summary>
@@ -2337,7 +2116,7 @@ namespace FerroUI.Bindings
     /// <summary>A brush that paints an area with a composition brush (WinUI `Microsoft.UI.Xaml.Media.XamlCompositionBrushBase`). A subclass creates its [`composition_brush`](Self::composition_brush) when the brush is first used in a window that has a compositor (`OnConnected`) and releases it when no element of such a window uses it any more (`OnDisconnected`). The compositor paints the composition brush inside the shape the brush fills, as the brushes of WinUI's composition are painted; where no composition brush is set, and where the brush is drawn without a compositor (an image of a visual drawn by the immediate renderer), the area is filled with [`fallback_color`](Self::fallback_color).</summary>
     public readonly struct XamlCompositionBrushBase : IXamlCompositionBrushBase
     {
-        public const long TypeId = 533;
+        public const long TypeId = 531;
         public XamlCompositionBrushBase(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -2364,11 +2143,11 @@ namespace FerroUI.Bindings
     public static class AcrylicBrushExtensions
     {
         /// <summary>Reads AlwaysUseFallback. `AlwaysUseFallback` (default `false`).</summary>
-        public static bool AlwaysUseFallback<T>(this T self) where T : struct, IAcrylicBrush => Native.ferro_get_bool_or(self.Handle, 28, 0) != 0;
-        public static T AlwaysUseFallback<T>(this T self, bool value) where T : struct, IAcrylicBrush { Native.Check(Native.ferro_set_bool(self.Handle, 28, value ? (byte)1 : (byte)0)); return self; }
+        public static bool AlwaysUseFallback<T>(this T self) where T : struct, IAcrylicBrush => Native.ferro_get_bool_or(self.Handle, 27, 0) != 0;
+        public static T AlwaysUseFallback<T>(this T self, bool value) where T : struct, IAcrylicBrush { Native.Check(Native.ferro_set_bool(self.Handle, 27, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads BackgroundSource. `BackgroundSource` (WinUI 2; default `Backdrop`): what the brush blurs.</summary>
-        public static global::FerroUI.Bindings.AcrylicBrushBackgroundSource BackgroundSource<T>(this T self) where T : struct, IAcrylicBrush => (global::FerroUI.Bindings.AcrylicBrushBackgroundSource)Native.ferro_get_i64_or(self.Handle, 71, 0);
-        public static T BackgroundSource<T>(this T self, global::FerroUI.Bindings.AcrylicBrushBackgroundSource value) where T : struct, IAcrylicBrush { Native.Check(Native.ferro_set_i64(self.Handle, 71, (long)value)); return self; }
+        public static global::FerroUI.Bindings.AcrylicBrushBackgroundSource BackgroundSource<T>(this T self) where T : struct, IAcrylicBrush => (global::FerroUI.Bindings.AcrylicBrushBackgroundSource)Native.ferro_get_i64_or(self.Handle, 70, 0);
+        public static T BackgroundSource<T>(this T self, global::FerroUI.Bindings.AcrylicBrushBackgroundSource value) where T : struct, IAcrylicBrush { Native.Check(Native.ferro_set_i64(self.Handle, 70, (long)value)); return self; }
         /// <summary>Reads TintColor. `TintColor` (default `#CCFFFFFF`).</summary>
         public static string TintColor<T>(this T self) where T : struct, IAcrylicBrush => Native.GetString(self.Handle, 973);
         public static T TintColor<T>(this T self, string value) where T : struct, IAcrylicBrush { Native.SetString(self.Handle, 973, value); return self; }
@@ -2389,7 +2168,7 @@ namespace FerroUI.Bindings
     /// <summary>The base class of the triggers of a [`VisualState`](super::VisualState): while a trigger of a state is active, the state is a candidate to be the current state of its group (docs/porting/winui-calculator-gaps.md, section 5.7). **The extension point of custom triggers.** A trigger of an application derives from this class and calls [`set_active`](Self::set_active) when its condition changes (WinUI's protected `SetActive`; it is public in Rust, which has no protected members, and is meant for the derived trigger only): ```ignore #[repr(C)] pub struct ControlSizeTrigger { base: StateTriggerBase, /* ... */ } ferro_class!(ControlSizeTrigger: StateTriggerBase); // ... on a size change of the source: trigger.set_active(size.width &gt;= trigger.min_width()); ``` Among the states of a group whose triggers are active, a [`StateTrigger`] or a custom trigger wins over an [`AdaptiveTrigger`]; among adaptive triggers the larger `MinWindowWidth` wins, then the larger `MinWindowHeight`; then the first in the order of the source.</summary>
     public readonly struct StateTriggerBase : IStateTriggerBase
     {
-        public const long TypeId = 409;
+        public const long TypeId = 407;
         public StateTriggerBase(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -2409,11 +2188,11 @@ namespace FerroUI.Bindings
     public static class AdaptiveTriggerExtensions
     {
         /// <summary>Reads MinWindowHeight. Defines the `MinWindowHeight` property: the smallest window height at which the trigger applies. Default -1 (no condition on the height).</summary>
-        public static double MinWindowHeight<T>(this T self) where T : struct, IAdaptiveTrigger => Native.ferro_get_f64_or(self.Handle, 592, 0);
-        public static T MinWindowHeight<T>(this T self, double value) where T : struct, IAdaptiveTrigger { Native.Check(Native.ferro_set_f64(self.Handle, 592, value)); return self; }
+        public static double MinWindowHeight<T>(this T self) where T : struct, IAdaptiveTrigger => Native.ferro_get_f64_or(self.Handle, 593, 0);
+        public static T MinWindowHeight<T>(this T self, double value) where T : struct, IAdaptiveTrigger { Native.Check(Native.ferro_set_f64(self.Handle, 593, value)); return self; }
         /// <summary>Reads MinWindowWidth. Defines the `MinWindowWidth` property: the smallest window width at which the trigger applies. Default -1 (no condition on the width).</summary>
-        public static double MinWindowWidth<T>(this T self) where T : struct, IAdaptiveTrigger => Native.ferro_get_f64_or(self.Handle, 593, 0);
-        public static T MinWindowWidth<T>(this T self, double value) where T : struct, IAdaptiveTrigger { Native.Check(Native.ferro_set_f64(self.Handle, 593, value)); return self; }
+        public static double MinWindowWidth<T>(this T self) where T : struct, IAdaptiveTrigger => Native.ferro_get_f64_or(self.Handle, 594, 0);
+        public static T MinWindowWidth<T>(this T self, double value) where T : struct, IAdaptiveTrigger { Native.Check(Native.ferro_set_f64(self.Handle, 594, value)); return self; }
     }
 
     /// <summary>Base class for controls that can contain multiple children. Controls can be added to a panel by adding them to its `children` collection. All children are layed out to fill the panel.</summary>
@@ -2422,7 +2201,7 @@ namespace FerroUI.Bindings
     /// <summary>Base class for controls that can contain multiple children. Controls can be added to a panel by adding them to its `children` collection. All children are layed out to fill the panel.</summary>
     public readonly struct Panel : IPanel
     {
-        public const long TypeId = 274;
+        public const long TypeId = 273;
         public Panel(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Panel Create() => new Panel(Native.Create(TypeId));
@@ -2431,8 +2210,8 @@ namespace FerroUI.Bindings
     public static class PanelExtensions
     {
         /// <summary>Reads Background. Defines the `Background` property.</summary>
-        public static string Background<T>(this T self) where T : struct, IPanel => Native.GetString(self.Handle, 69);
-        public static T Background<T>(this T self, string value) where T : struct, IPanel { Native.SetString(self.Handle, 69, value); return self; }
+        public static string Background<T>(this T self) where T : struct, IPanel => Native.GetString(self.Handle, 68);
+        public static T Background<T>(this T self, string value) where T : struct, IPanel { Native.SetString(self.Handle, 68, value); return self; }
     }
 
     /// <summary>A panel that displays child controls at arbitrary locations. Unlike other [`Panel`] implementations, the canvas doesn't lay out its children in any particular layout. Instead, the positioning of each child control is defined by the `Canvas.Left`, `Canvas.Top`, `Canvas.Right` and `Canvas.Bottom` attached properties.</summary>
@@ -2469,14 +2248,14 @@ namespace FerroUI.Bindings
         public AdornerLayer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         /// <summary>The attached property AdornerLayer.AdornedElement. Allows for getting and setting of the adorned element.</summary>
-        public static FerroObject GetAdornedElement(IFerroObject self) => Native.GetObject(self.Handle, 15);
-        public static void SetAdornedElement(IFerroObject target, IFerroObject value) { Native.Check(Native.ferro_set_handle(target.Handle, 15, value?.Handle ?? 0)); }
+        public static FerroObject GetAdornedElement(IFerroObject self) => Native.GetObject(self.Handle, 14);
+        public static void SetAdornedElement(IFerroObject target, IFerroObject value) { Native.Check(Native.ferro_set_handle(target.Handle, 14, value?.Handle ?? 0)); }
         /// <summary>The attached property AdornerLayer.Adorner. Allows for getting and setting of the adorner for control.</summary>
-        public static FerroObject GetAdorner(IFerroObject self) => Native.GetObject(self.Handle, 16);
-        public static void SetAdorner(IFerroObject target, IFerroObject value) { Native.Check(Native.ferro_set_handle(target.Handle, 16, value?.Handle ?? 0)); }
+        public static FerroObject GetAdorner(IFerroObject self) => Native.GetObject(self.Handle, 15);
+        public static void SetAdorner(IFerroObject target, IFerroObject value) { Native.Check(Native.ferro_set_handle(target.Handle, 15, value?.Handle ?? 0)); }
         /// <summary>The attached property AdornerLayer.IsClipEnabled. Allows for controlling clipping of the adorner.</summary>
-        public static bool GetIsClipEnabled(IFerroObject self) => Native.ferro_get_bool_or(self.Handle, 17, 0) != 0;
-        public static void SetIsClipEnabled(IFerroObject target, bool value) { Native.Check(Native.ferro_set_bool(target.Handle, 17, value ? (byte)1 : (byte)0)); }
+        public static bool GetIsClipEnabled(IFerroObject self) => Native.ferro_get_bool_or(self.Handle, 16, 0) != 0;
+        public static void SetIsClipEnabled(IFerroObject target, bool value) { Native.Check(Native.ferro_set_bool(target.Handle, 16, value ? (byte)1 : (byte)0)); }
     }
 
     /// <summary>A lookless control whose visual appearance is defined by its `Template`.</summary>
@@ -2485,7 +2264,7 @@ namespace FerroUI.Bindings
     /// <summary>A lookless control whose visual appearance is defined by its `Template`.</summary>
     public readonly struct TemplatedControl : ITemplatedControl
     {
-        public const long TypeId = 445;
+        public const long TypeId = 443;
         public TemplatedControl(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TemplatedControl Create() => new TemplatedControl(Native.Create(TypeId));
@@ -2497,17 +2276,17 @@ namespace FerroUI.Bindings
     public static class TemplatedControlExtensions
     {
         /// <summary>Reads Background. Defines the `Background` property.</summary>
-        public static string Background<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 69);
-        public static T Background<T>(this T self, string value) where T : struct, ITemplatedControl { Native.SetString(self.Handle, 69, value); return self; }
+        public static string Background<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 68);
+        public static T Background<T>(this T self, string value) where T : struct, ITemplatedControl { Native.SetString(self.Handle, 68, value); return self; }
         /// <summary>Reads BackgroundSizing. Defines the `BackgroundSizing` property.</summary>
-        public static global::FerroUI.Bindings.BackgroundSizing BackgroundSizing<T>(this T self) where T : struct, ITemplatedControl => (global::FerroUI.Bindings.BackgroundSizing)Native.ferro_get_i64_or(self.Handle, 70, 0);
-        public static T BackgroundSizing<T>(this T self, global::FerroUI.Bindings.BackgroundSizing value) where T : struct, ITemplatedControl { Native.Check(Native.ferro_set_i64(self.Handle, 70, (long)value)); return self; }
+        public static global::FerroUI.Bindings.BackgroundSizing BackgroundSizing<T>(this T self) where T : struct, ITemplatedControl => (global::FerroUI.Bindings.BackgroundSizing)Native.ferro_get_i64_or(self.Handle, 69, 0);
+        public static T BackgroundSizing<T>(this T self, global::FerroUI.Bindings.BackgroundSizing value) where T : struct, ITemplatedControl { Native.Check(Native.ferro_set_i64(self.Handle, 69, (long)value)); return self; }
         /// <summary>Reads BorderBrush. Defines the `BorderBrush` property.</summary>
-        public static string BorderBrush<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 86);
-        public static T BorderBrush<T>(this T self, string value) where T : struct, ITemplatedControl { Native.SetString(self.Handle, 86, value); return self; }
+        public static string BorderBrush<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 85);
+        public static T BorderBrush<T>(this T self, string value) where T : struct, ITemplatedControl { Native.SetString(self.Handle, 85, value); return self; }
         /// <summary>Reads BorderThickness. Defines the `BorderThickness` property.</summary>
-        public static string BorderThickness<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 87);
-        public static T BorderThickness<T>(this T self, string value) where T : struct, ITemplatedControl { Native.SetString(self.Handle, 87, value); return self; }
+        public static string BorderThickness<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 86);
+        public static T BorderThickness<T>(this T self, string value) where T : struct, ITemplatedControl { Native.SetString(self.Handle, 86, value); return self; }
         /// <summary>Reads CornerRadius. Defines the `CornerRadius` property.</summary>
         public static string CornerRadius<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 191);
         public static T CornerRadius<T>(this T self, string value) where T : struct, ITemplatedControl { Native.SetString(self.Handle, 191, value); return self; }
@@ -2533,8 +2312,8 @@ namespace FerroUI.Bindings
         public static string Foreground<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 321);
         public static T Foreground<T>(this T self, string value) where T : struct, ITemplatedControl { Native.SetString(self.Handle, 321, value); return self; }
         /// <summary>Reads LetterSpacing. Defines the `LetterSpacing` property.</summary>
-        public static double LetterSpacing<T>(this T self) where T : struct, ITemplatedControl => Native.ferro_get_f64_or(self.Handle, 544, 0);
-        public static T LetterSpacing<T>(this T self, double value) where T : struct, ITemplatedControl { Native.Check(Native.ferro_set_f64(self.Handle, 544, value)); return self; }
+        public static double LetterSpacing<T>(this T self) where T : struct, ITemplatedControl => Native.ferro_get_f64_or(self.Handle, 545, 0);
+        public static T LetterSpacing<T>(this T self, double value) where T : struct, ITemplatedControl { Native.Check(Native.ferro_set_f64(self.Handle, 545, value)); return self; }
         /// <summary>Reads Padding. Defines the `Padding` property.</summary>
         public static string Padding<T>(this T self) where T : struct, ITemplatedControl => Native.GetString(self.Handle, 654);
         public static T Padding<T>(this T self, string value) where T : struct, ITemplatedControl { Native.SetString(self.Handle, 654, value); return self; }
@@ -2560,13 +2339,13 @@ namespace FerroUI.Bindings
         /// <summary>Reads DisplayMemberBinding. Defines the `DisplayMemberBinding` property.</summary>
         public static string DisplayMemberBinding<T>(this T self) where T : struct, IItemsControl => Native.GetString(self.Handle, 239);
         public static T DisplayMemberBinding<T>(this T self, string value) where T : struct, IItemsControl { Native.SetString(self.Handle, 239, value); return self; }
-        public static FerroObject ItemContainerTheme<T>(this T self) where T : struct, IItemsControl => Native.GetObject(self.Handle, 495);
-        public static T ItemContainerTheme<T>(this T self, IFerroObject value) where T : struct, IItemsControl { Native.Check(Native.ferro_set_handle(self.Handle, 495, value?.Handle ?? 0)); return self; }
+        public static FerroObject ItemContainerTheme<T>(this T self) where T : struct, IItemsControl => Native.GetObject(self.Handle, 497);
+        public static T ItemContainerTheme<T>(this T self, IFerroObject value) where T : struct, IItemsControl { Native.Check(Native.ferro_set_handle(self.Handle, 497, value?.Handle ?? 0)); return self; }
         /// <summary>Reads ItemCount. Defines the `ItemCount` property.</summary>
-        public static long ItemCount<T>(this T self) where T : struct, IItemsControl => Native.ferro_get_i64_or(self.Handle, 496, 0);
+        public static long ItemCount<T>(this T self) where T : struct, IItemsControl => Native.ferro_get_i64_or(self.Handle, 498, 0);
         /// <summary>Reads ItemsSource. Defines the `ItemsSource` property.</summary>
-        public static string ItemsSource<T>(this T self) where T : struct, IItemsControl => Native.GetString(self.Handle, 512);
-        public static T ItemsSource<T>(this T self, string value) where T : struct, IItemsControl { Native.SetString(self.Handle, 512, value); return self; }
+        public static string ItemsSource<T>(this T self) where T : struct, IItemsControl => Native.GetString(self.Handle, 514);
+        public static T ItemsSource<T>(this T self, string value) where T : struct, IItemsControl { Native.SetString(self.Handle, 514, value); return self; }
     }
 
     /// <summary>An [`ItemsControl`] that maintains a selection. [`SelectingItemsControl`] provides a base class for [`ItemsControl`]s that maintain a selection (single or multiple). By default only its `selected_index` and `selected_item` properties are visible; the current multiple `selection` and `selected_items` together with the `selection_mode` properties are protected, however a derived class can expose these if it wishes to support multiple selection. [`SelectingItemsControl`] maintains a selection respecting the current `selection_mode` but it does not react to user input; this must be handled in a derived class. It does, however, respond to `is_selected_changed_event` events from items and updates the selection accordingly.</summary>
@@ -2575,7 +2354,7 @@ namespace FerroUI.Bindings
     /// <summary>An [`ItemsControl`] that maintains a selection. [`SelectingItemsControl`] provides a base class for [`ItemsControl`]s that maintain a selection (single or multiple). By default only its `selected_index` and `selected_item` properties are visible; the current multiple `selection` and `selected_items` together with the `selection_mode` properties are protected, however a derived class can expose these if it wishes to support multiple selection. [`SelectingItemsControl`] maintains a selection respecting the current `selection_mode` but it does not react to user input; this must be handled in a derived class. It does, however, respond to `is_selected_changed_event` events from items and updates the selection accordingly.</summary>
     public readonly struct SelectingItemsControl : ISelectingItemsControl
     {
-        public const long TypeId = 381;
+        public const long TypeId = 380;
         public SelectingItemsControl(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static SelectingItemsControl Create() => new SelectingItemsControl(Native.Create(TypeId));
@@ -2587,11 +2366,11 @@ namespace FerroUI.Bindings
     public static class SelectingItemsControlExtensions
     {
         /// <summary>Reads AutoScrollToSelectedItem. Defines the `AutoScrollToSelectedItem` property.</summary>
-        public static bool AutoScrollToSelectedItem<T>(this T self) where T : struct, ISelectingItemsControl => Native.ferro_get_bool_or(self.Handle, 41, 0) != 0;
-        public static T AutoScrollToSelectedItem<T>(this T self, bool value) where T : struct, ISelectingItemsControl { Native.Check(Native.ferro_set_bool(self.Handle, 41, value ? (byte)1 : (byte)0)); return self; }
+        public static bool AutoScrollToSelectedItem<T>(this T self) where T : struct, ISelectingItemsControl => Native.ferro_get_bool_or(self.Handle, 40, 0) != 0;
+        public static T AutoScrollToSelectedItem<T>(this T self, bool value) where T : struct, ISelectingItemsControl { Native.Check(Native.ferro_set_bool(self.Handle, 40, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsTextSearchEnabled. Defines the `IsTextSearchEnabled` property.</summary>
-        public static bool IsTextSearchEnabled<T>(this T self) where T : struct, ISelectingItemsControl => Native.ferro_get_bool_or(self.Handle, 479, 0) != 0;
-        public static T IsTextSearchEnabled<T>(this T self, bool value) where T : struct, ISelectingItemsControl { Native.Check(Native.ferro_set_bool(self.Handle, 479, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsTextSearchEnabled<T>(this T self) where T : struct, ISelectingItemsControl => Native.ferro_get_bool_or(self.Handle, 481, 0) != 0;
+        public static T IsTextSearchEnabled<T>(this T self, bool value) where T : struct, ISelectingItemsControl { Native.Check(Native.ferro_set_bool(self.Handle, 481, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads SelectedIndex. Defines the `SelectedIndex` property.</summary>
         public static long SelectedIndex<T>(this T self) where T : struct, ISelectingItemsControl => Native.ferro_get_i64_or(self.Handle, 807, 0);
         public static T SelectedIndex<T>(this T self, long value) where T : struct, ISelectingItemsControl { Native.Check(Native.ferro_set_i64(self.Handle, 807, value)); return self; }
@@ -2719,8 +2498,8 @@ namespace FerroUI.Bindings
     public static class ApplicationExtensions
     {
         /// <summary>Reads ActualThemeVariant. Defines the `ActualThemeVariant` property: the UI theme variant that is currently used by the application.</summary>
-        public static string ActualThemeVariant<T>(this T self) where T : struct, IApplication => Native.GetString(self.Handle, 10);
-        public static T ActualThemeVariant<T>(this T self, string value) where T : struct, IApplication { Native.SetString(self.Handle, 10, value); return self; }
+        public static string ActualThemeVariant<T>(this T self) where T : struct, IApplication => Native.GetString(self.Handle, 9);
+        public static T ActualThemeVariant<T>(this T self, string value) where T : struct, IApplication { Native.SetString(self.Handle, 9, value); return self; }
         /// <summary>Reads DataContext. Defines the `DataContext` property.</summary>
         public static string DataContext<T>(this T self) where T : struct, IApplication => Native.GetString(self.Handle, 201);
         public static FerroObject DataContextObject<T>(this T self) where T : struct, IApplication => Native.GetObject(self.Handle, 201);
@@ -2740,7 +2519,7 @@ namespace FerroUI.Bindings
     /// <summary>Provides a base class for shape elements, such as `Ellipse`, `Polygon` and `Rectangle`.</summary>
     public readonly struct Shape : IShape
     {
-        public const long TypeId = 391;
+        public const long TypeId = 390;
         public Shape(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -2801,7 +2580,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents a segment of a [`PathFigure`](crate::media::PathFigure).</summary>
     public readonly struct PathSegment : IPathSegment
     {
-        public const long TypeId = 281;
+        public const long TypeId = 280;
         public PathSegment(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -2809,8 +2588,8 @@ namespace FerroUI.Bindings
     public static class PathSegmentExtensions
     {
         /// <summary>Reads IsStroked.</summary>
-        public static bool IsStroked<T>(this T self) where T : struct, IPathSegment => Native.ferro_get_bool_or(self.Handle, 471, 0) != 0;
-        public static T IsStroked<T>(this T self, bool value) where T : struct, IPathSegment { Native.Check(Native.ferro_set_bool(self.Handle, 471, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsStroked<T>(this T self) where T : struct, IPathSegment => Native.ferro_get_bool_or(self.Handle, 473, 0) != 0;
+        public static T IsStroked<T>(this T self, bool value) where T : struct, IPathSegment { Native.Check(Native.ferro_set_bool(self.Handle, 473, value ? (byte)1 : (byte)0)); return self; }
     }
 
     /// <summary>An elliptical arc segment of a path figure.</summary>
@@ -2828,8 +2607,8 @@ namespace FerroUI.Bindings
     public static class ArcSegmentExtensions
     {
         /// <summary>Reads IsLargeArc.</summary>
-        public static bool IsLargeArc<T>(this T self) where T : struct, IArcSegment => Native.ferro_get_bool_or(self.Handle, 446, 0) != 0;
-        public static T IsLargeArc<T>(this T self, bool value) where T : struct, IArcSegment { Native.Check(Native.ferro_set_bool(self.Handle, 446, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsLargeArc<T>(this T self) where T : struct, IArcSegment => Native.ferro_get_bool_or(self.Handle, 447, 0) != 0;
+        public static T IsLargeArc<T>(this T self, bool value) where T : struct, IArcSegment { Native.Check(Native.ferro_set_bool(self.Handle, 447, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads Point.</summary>
         public static string Point<T>(this T self) where T : struct, IArcSegment => Native.GetString(self.Handle, 695);
         public static T Point<T>(this T self, string value) where T : struct, IArcSegment { Native.SetString(self.Handle, 695, value); return self; }
@@ -2859,8 +2638,8 @@ namespace FerroUI.Bindings
     public static class AutoCompleteBoxExtensions
     {
         /// <summary>Reads AsyncPopulator. Identifies the `AsyncPopulator` property.</summary>
-        public static string AsyncPopulator<T>(this T self) where T : struct, IAutoCompleteBox => Native.GetString(self.Handle, 38);
-        public static T AsyncPopulator<T>(this T self, string value) where T : struct, IAutoCompleteBox { Native.SetString(self.Handle, 38, value); return self; }
+        public static string AsyncPopulator<T>(this T self) where T : struct, IAutoCompleteBox => Native.GetString(self.Handle, 37);
+        public static T AsyncPopulator<T>(this T self, string value) where T : struct, IAutoCompleteBox { Native.SetString(self.Handle, 37, value); return self; }
         /// <summary>Reads CaretIndex. Defines the `CaretIndex` property.</summary>
         public static long CaretIndex<T>(this T self) where T : struct, IAutoCompleteBox => Native.ferro_get_i64_or(self.Handle, 132, 0);
         public static T CaretIndex<T>(this T self, long value) where T : struct, IAutoCompleteBox { Native.Check(Native.ferro_set_i64(self.Handle, 132, value)); return self; }
@@ -2884,23 +2663,23 @@ namespace FerroUI.Bindings
         public static bool IsDropDownOpen<T>(this T self) where T : struct, IAutoCompleteBox => Native.ferro_get_bool_or(self.Handle, 423, 0) != 0;
         public static T IsDropDownOpen<T>(this T self, bool value) where T : struct, IAutoCompleteBox { Native.Check(Native.ferro_set_bool(self.Handle, 423, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsTextCompletionEnabled. Identifies the `IsTextCompletionEnabled` property.</summary>
-        public static bool IsTextCompletionEnabled<T>(this T self) where T : struct, IAutoCompleteBox => Native.ferro_get_bool_or(self.Handle, 477, 0) != 0;
-        public static T IsTextCompletionEnabled<T>(this T self, bool value) where T : struct, IAutoCompleteBox { Native.Check(Native.ferro_set_bool(self.Handle, 477, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsTextCompletionEnabled<T>(this T self) where T : struct, IAutoCompleteBox => Native.ferro_get_bool_or(self.Handle, 479, 0) != 0;
+        public static T IsTextCompletionEnabled<T>(this T self, bool value) where T : struct, IAutoCompleteBox { Native.Check(Native.ferro_set_bool(self.Handle, 479, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads ItemsSource. Identifies the `ItemsSource` property.</summary>
-        public static string ItemsSource<T>(this T self) where T : struct, IAutoCompleteBox => Native.GetString(self.Handle, 512);
-        public static T ItemsSource<T>(this T self, string value) where T : struct, IAutoCompleteBox { Native.SetString(self.Handle, 512, value); return self; }
+        public static string ItemsSource<T>(this T self) where T : struct, IAutoCompleteBox => Native.GetString(self.Handle, 514);
+        public static T ItemsSource<T>(this T self, string value) where T : struct, IAutoCompleteBox { Native.SetString(self.Handle, 514, value); return self; }
         /// <summary>Reads MaxDropDownHeight. Identifies the `MaxDropDownHeight` property.</summary>
-        public static double MaxDropDownHeight<T>(this T self) where T : struct, IAutoCompleteBox => Native.ferro_get_f64_or(self.Handle, 568, 0);
-        public static T MaxDropDownHeight<T>(this T self, double value) where T : struct, IAutoCompleteBox { Native.Check(Native.ferro_set_f64(self.Handle, 568, value)); return self; }
+        public static double MaxDropDownHeight<T>(this T self) where T : struct, IAutoCompleteBox => Native.ferro_get_f64_or(self.Handle, 569, 0);
+        public static T MaxDropDownHeight<T>(this T self, double value) where T : struct, IAutoCompleteBox { Native.Check(Native.ferro_set_f64(self.Handle, 569, value)); return self; }
         /// <summary>Reads MaxLength. Defines the `MaxLength` property.</summary>
-        public static long MaxLength<T>(this T self) where T : struct, IAutoCompleteBox => Native.ferro_get_i64_or(self.Handle, 571, 0);
-        public static T MaxLength<T>(this T self, long value) where T : struct, IAutoCompleteBox { Native.Check(Native.ferro_set_i64(self.Handle, 571, value)); return self; }
+        public static long MaxLength<T>(this T self) where T : struct, IAutoCompleteBox => Native.ferro_get_i64_or(self.Handle, 572, 0);
+        public static T MaxLength<T>(this T self, long value) where T : struct, IAutoCompleteBox { Native.Check(Native.ferro_set_i64(self.Handle, 572, value)); return self; }
         /// <summary>Reads MinimumPopulateDelay. Identifies the `MinimumPopulateDelay` property. A `Duration`: a negative delay, which the reference refuses in its validation (`IsValidMinimumPopulateDelay`), is not a value of the type.</summary>
-        public static string MinimumPopulateDelay<T>(this T self) where T : struct, IAutoCompleteBox => Native.GetString(self.Handle, 597);
-        public static T MinimumPopulateDelay<T>(this T self, string value) where T : struct, IAutoCompleteBox { Native.SetString(self.Handle, 597, value); return self; }
+        public static string MinimumPopulateDelay<T>(this T self) where T : struct, IAutoCompleteBox => Native.GetString(self.Handle, 598);
+        public static T MinimumPopulateDelay<T>(this T self, string value) where T : struct, IAutoCompleteBox { Native.SetString(self.Handle, 598, value); return self; }
         /// <summary>Reads MinimumPrefixLength. Identifies the `MinimumPrefixLength` property.</summary>
-        public static long MinimumPrefixLength<T>(this T self) where T : struct, IAutoCompleteBox => Native.ferro_get_i64_or(self.Handle, 598, 0);
-        public static T MinimumPrefixLength<T>(this T self, long value) where T : struct, IAutoCompleteBox { Native.Check(Native.ferro_set_i64(self.Handle, 598, value)); return self; }
+        public static long MinimumPrefixLength<T>(this T self) where T : struct, IAutoCompleteBox => Native.ferro_get_i64_or(self.Handle, 599, 0);
+        public static T MinimumPrefixLength<T>(this T self, long value) where T : struct, IAutoCompleteBox { Native.Check(Native.ferro_set_i64(self.Handle, 599, value)); return self; }
         /// <summary>Reads PlaceholderForeground. Defines the `PlaceholderForeground` property.</summary>
         public static string PlaceholderForeground<T>(this T self) where T : struct, IAutoCompleteBox => Native.GetString(self.Handle, 682);
         public static T PlaceholderForeground<T>(this T self, string value) where T : struct, IAutoCompleteBox { Native.SetString(self.Handle, 682, value); return self; }
@@ -3005,11 +2784,11 @@ namespace FerroUI.Bindings
         public static T Description<T>(this T self, string value) where T : struct, IAutoSuggestBox { Native.SetString(self.Handle, 222, value); return self; }
         public static T Description<T>(this T self, IFerroObject value) where T : struct, IAutoSuggestBox { Native.Check(Native.ferro_set_handle(self.Handle, 222, value?.Handle ?? 0)); return self; }
         /// <summary>Reads IsSuggestionListOpen. Defines the `IsSuggestionListOpen` property: whether the popup of the suggestions is open.</summary>
-        public static bool IsSuggestionListOpen<T>(this T self) where T : struct, IAutoSuggestBox => Native.ferro_get_bool_or(self.Handle, 473, 0) != 0;
-        public static T IsSuggestionListOpen<T>(this T self, bool value) where T : struct, IAutoSuggestBox { Native.Check(Native.ferro_set_bool(self.Handle, 473, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsSuggestionListOpen<T>(this T self) where T : struct, IAutoSuggestBox => Native.ferro_get_bool_or(self.Handle, 475, 0) != 0;
+        public static T IsSuggestionListOpen<T>(this T self, bool value) where T : struct, IAutoSuggestBox { Native.Check(Native.ferro_set_bool(self.Handle, 475, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads MaxSuggestionListHeight. Defines the `MaxSuggestionListHeight` property: the largest height of the list of the suggestions; infinite by default, and a negative value is infinite too.</summary>
-        public static double MaxSuggestionListHeight<T>(this T self) where T : struct, IAutoSuggestBox => Native.ferro_get_f64_or(self.Handle, 575, 0);
-        public static T MaxSuggestionListHeight<T>(this T self, double value) where T : struct, IAutoSuggestBox { Native.Check(Native.ferro_set_f64(self.Handle, 575, value)); return self; }
+        public static double MaxSuggestionListHeight<T>(this T self) where T : struct, IAutoSuggestBox => Native.ferro_get_f64_or(self.Handle, 576, 0);
+        public static T MaxSuggestionListHeight<T>(this T self, double value) where T : struct, IAutoSuggestBox { Native.Check(Native.ferro_set_f64(self.Handle, 576, value)); return self; }
         /// <summary>Reads PlaceholderText. Defines the `PlaceholderText` property: the text shown while the box is empty.</summary>
         public static string PlaceholderText<T>(this T self) where T : struct, IAutoSuggestBox => Native.GetString(self.Handle, 685);
         public static T PlaceholderText<T>(this T self, string value) where T : struct, IAutoSuggestBox { Native.SetString(self.Handle, 685, value); return self; }
@@ -3070,8 +2849,8 @@ namespace FerroUI.Bindings
     public static class BackEaseExtensions
     {
         /// <summary>Reads Amplitude. Defines the `Amplitude` property: how far it pulls back. Default 1.</summary>
-        public static double Amplitude<T>(this T self) where T : struct, IBackEase => Native.ferro_get_f64_or(self.Handle, 29, 0);
-        public static T Amplitude<T>(this T self, double value) where T : struct, IBackEase { Native.Check(Native.ferro_set_f64(self.Handle, 29, value)); return self; }
+        public static double Amplitude<T>(this T self) where T : struct, IBackEase => Native.ferro_get_f64_or(self.Handle, 28, 0);
+        public static T Amplitude<T>(this T self, double value) where T : struct, IBackEase { Native.Check(Native.ferro_set_f64(self.Handle, 28, value)); return self; }
     }
 
     /// <summary>A cubic Bezier curve segment of a path figure.</summary>
@@ -3162,7 +2941,7 @@ namespace FerroUI.Bindings
     /// <summary>`TextElement` is the base class for content in text based controls. It also defines the inherited font and foreground attached properties used by every control that displays text. This class is abstract.</summary>
     public readonly struct TextElement : ITextElement
     {
-        public const long TypeId = 461;
+        public const long TypeId = 459;
         public TextElement(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         /// <summary>The attached property TextElement.FontFamily. Defines the `FontFamily` property.</summary>
@@ -3197,8 +2976,8 @@ namespace FerroUI.Bindings
     public static class TextElementExtensions
     {
         /// <summary>Reads Background. Defines the `Background` property.</summary>
-        public static string Background<T>(this T self) where T : struct, ITextElement => Native.GetString(self.Handle, 69);
-        public static T Background<T>(this T self, string value) where T : struct, ITextElement { Native.SetString(self.Handle, 69, value); return self; }
+        public static string Background<T>(this T self) where T : struct, ITextElement => Native.GetString(self.Handle, 68);
+        public static T Background<T>(this T self, string value) where T : struct, ITextElement { Native.SetString(self.Handle, 68, value); return self; }
     }
 
     /// <summary>Base class for block-level text content. A block owns paragraph formatting; character formatting continues to use the inherited [`TextElement`] properties.</summary>
@@ -3218,14 +2997,14 @@ namespace FerroUI.Bindings
         public static global::FerroUI.Bindings.FlowDirection FlowDirection<T>(this T self) where T : struct, IBlock => (global::FerroUI.Bindings.FlowDirection)Native.ferro_get_i64_or(self.Handle, 304, 0);
         public static T FlowDirection<T>(this T self, global::FerroUI.Bindings.FlowDirection value) where T : struct, IBlock { Native.Check(Native.ferro_set_i64(self.Handle, 304, (long)value)); return self; }
         /// <summary>Reads LineHeight.</summary>
-        public static double LineHeight<T>(this T self) where T : struct, IBlock => Native.ferro_get_f64_or(self.Handle, 547, 0);
-        public static T LineHeight<T>(this T self, double value) where T : struct, IBlock { Native.Check(Native.ferro_set_f64(self.Handle, 547, value)); return self; }
+        public static double LineHeight<T>(this T self) where T : struct, IBlock => Native.ferro_get_f64_or(self.Handle, 548, 0);
+        public static T LineHeight<T>(this T self, double value) where T : struct, IBlock { Native.Check(Native.ferro_set_f64(self.Handle, 548, value)); return self; }
         /// <summary>Reads LineStackingStrategy.</summary>
-        public static global::FerroUI.Bindings.LineStackingStrategy LineStackingStrategy<T>(this T self) where T : struct, IBlock => (global::FerroUI.Bindings.LineStackingStrategy)Native.ferro_get_i64_or(self.Handle, 551, 0);
-        public static T LineStackingStrategy<T>(this T self, global::FerroUI.Bindings.LineStackingStrategy value) where T : struct, IBlock { Native.Check(Native.ferro_set_i64(self.Handle, 551, (long)value)); return self; }
+        public static global::FerroUI.Bindings.LineStackingStrategy LineStackingStrategy<T>(this T self) where T : struct, IBlock => (global::FerroUI.Bindings.LineStackingStrategy)Native.ferro_get_i64_or(self.Handle, 552, 0);
+        public static T LineStackingStrategy<T>(this T self, global::FerroUI.Bindings.LineStackingStrategy value) where T : struct, IBlock { Native.Check(Native.ferro_set_i64(self.Handle, 552, (long)value)); return self; }
         /// <summary>Reads Margin.</summary>
-        public static string Margin<T>(this T self) where T : struct, IBlock => Native.GetString(self.Handle, 560);
-        public static T Margin<T>(this T self, string value) where T : struct, IBlock { Native.SetString(self.Handle, 560, value); return self; }
+        public static string Margin<T>(this T self) where T : struct, IBlock => Native.GetString(self.Handle, 561);
+        public static T Margin<T>(this T self, string value) where T : struct, IBlock { Native.SetString(self.Handle, 561, value); return self; }
         /// <summary>Reads TextAlignment.</summary>
         public static global::FerroUI.Bindings.TextAlignment TextAlignment<T>(this T self) where T : struct, IBlock => (global::FerroUI.Bindings.TextAlignment)Native.ferro_get_i64_or(self.Handle, 914, 0);
         public static T TextAlignment<T>(this T self, global::FerroUI.Bindings.TextAlignment value) where T : struct, IBlock { Native.Check(Native.ferro_set_i64(self.Handle, 914, (long)value)); return self; }
@@ -3278,8 +3057,8 @@ namespace FerroUI.Bindings
     public static class InlineExtensions
     {
         /// <summary>Reads BaselineAlignment. `StyledProperty` for the `BaselineAlignment` property.</summary>
-        public static global::FerroUI.Bindings.BaselineAlignment BaselineAlignment<T>(this T self) where T : struct, IInline => (global::FerroUI.Bindings.BaselineAlignment)Native.ferro_get_i64_or(self.Handle, 77, 0);
-        public static T BaselineAlignment<T>(this T self, global::FerroUI.Bindings.BaselineAlignment value) where T : struct, IInline { Native.Check(Native.ferro_set_i64(self.Handle, 77, (long)value)); return self; }
+        public static global::FerroUI.Bindings.BaselineAlignment BaselineAlignment<T>(this T self) where T : struct, IInline => (global::FerroUI.Bindings.BaselineAlignment)Native.ferro_get_i64_or(self.Handle, 76, 0);
+        public static T BaselineAlignment<T>(this T self, global::FerroUI.Bindings.BaselineAlignment value) where T : struct, IInline { Native.Check(Native.ferro_set_i64(self.Handle, 76, (long)value)); return self; }
     }
 
     /// <summary>Span element used for grouping other `Inline` elements.</summary>
@@ -3288,7 +3067,7 @@ namespace FerroUI.Bindings
     /// <summary>Span element used for grouping other `Inline` elements.</summary>
     public readonly struct Span : ISpan
     {
-        public const long TypeId = 397;
+        public const long TypeId = 396;
         public Span(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Span Create() => new Span(Native.Create(TypeId));
@@ -3349,20 +3128,20 @@ namespace FerroUI.Bindings
     public static class BorderExtensions
     {
         /// <summary>Reads Background. Defines the `Background` property.</summary>
-        public static string Background<T>(this T self) where T : struct, IBorder => Native.GetString(self.Handle, 69);
-        public static T Background<T>(this T self, string value) where T : struct, IBorder { Native.SetString(self.Handle, 69, value); return self; }
+        public static string Background<T>(this T self) where T : struct, IBorder => Native.GetString(self.Handle, 68);
+        public static T Background<T>(this T self, string value) where T : struct, IBorder { Native.SetString(self.Handle, 68, value); return self; }
         /// <summary>Reads BackgroundSizing. Defines the `BackgroundSizing` property.</summary>
-        public static global::FerroUI.Bindings.BackgroundSizing BackgroundSizing<T>(this T self) where T : struct, IBorder => (global::FerroUI.Bindings.BackgroundSizing)Native.ferro_get_i64_or(self.Handle, 70, 0);
-        public static T BackgroundSizing<T>(this T self, global::FerroUI.Bindings.BackgroundSizing value) where T : struct, IBorder { Native.Check(Native.ferro_set_i64(self.Handle, 70, (long)value)); return self; }
+        public static global::FerroUI.Bindings.BackgroundSizing BackgroundSizing<T>(this T self) where T : struct, IBorder => (global::FerroUI.Bindings.BackgroundSizing)Native.ferro_get_i64_or(self.Handle, 69, 0);
+        public static T BackgroundSizing<T>(this T self, global::FerroUI.Bindings.BackgroundSizing value) where T : struct, IBorder { Native.Check(Native.ferro_set_i64(self.Handle, 69, (long)value)); return self; }
         /// <summary>Reads BorderBrush. Defines the `BorderBrush` property.</summary>
-        public static string BorderBrush<T>(this T self) where T : struct, IBorder => Native.GetString(self.Handle, 86);
-        public static T BorderBrush<T>(this T self, string value) where T : struct, IBorder { Native.SetString(self.Handle, 86, value); return self; }
+        public static string BorderBrush<T>(this T self) where T : struct, IBorder => Native.GetString(self.Handle, 85);
+        public static T BorderBrush<T>(this T self, string value) where T : struct, IBorder { Native.SetString(self.Handle, 85, value); return self; }
         /// <summary>Reads BorderThickness. Defines the `BorderThickness` property.</summary>
-        public static string BorderThickness<T>(this T self) where T : struct, IBorder => Native.GetString(self.Handle, 87);
-        public static T BorderThickness<T>(this T self, string value) where T : struct, IBorder { Native.SetString(self.Handle, 87, value); return self; }
+        public static string BorderThickness<T>(this T self) where T : struct, IBorder => Native.GetString(self.Handle, 86);
+        public static T BorderThickness<T>(this T self, string value) where T : struct, IBorder { Native.SetString(self.Handle, 86, value); return self; }
         /// <summary>Reads BoxShadow. Defines the `BoxShadow` property.</summary>
-        public static string BoxShadow<T>(this T self) where T : struct, IBorder => Native.GetString(self.Handle, 93);
-        public static T BoxShadow<T>(this T self, string value) where T : struct, IBorder { Native.SetString(self.Handle, 93, value); return self; }
+        public static string BoxShadow<T>(this T self) where T : struct, IBorder => Native.GetString(self.Handle, 92);
+        public static T BoxShadow<T>(this T self, string value) where T : struct, IBorder { Native.SetString(self.Handle, 92, value); return self; }
         /// <summary>Reads CornerRadius. Defines the `CornerRadius` property.</summary>
         public static string CornerRadius<T>(this T self) where T : struct, IBorder => Native.GetString(self.Handle, 191);
         public static T CornerRadius<T>(this T self, string value) where T : struct, IBorder { Native.SetString(self.Handle, 191, value); return self; }
@@ -3383,11 +3162,11 @@ namespace FerroUI.Bindings
     public static class BounceEaseExtensions
     {
         /// <summary>Reads Bounces. Defines the `Bounces` property: the number of bounces. Default 3.</summary>
-        public static long Bounces<T>(this T self) where T : struct, IBounceEase => Native.ferro_get_i64_or(self.Handle, 90, 0);
-        public static T Bounces<T>(this T self, long value) where T : struct, IBounceEase { Native.Check(Native.ferro_set_i64(self.Handle, 90, value)); return self; }
+        public static long Bounces<T>(this T self) where T : struct, IBounceEase => Native.ferro_get_i64_or(self.Handle, 89, 0);
+        public static T Bounces<T>(this T self, long value) where T : struct, IBounceEase { Native.Check(Native.ferro_set_i64(self.Handle, 89, value)); return self; }
         /// <summary>Reads Bounciness. Defines the `Bounciness` property: how much each bounce shrinks (values up to 1 are 1.01). Default 2.</summary>
-        public static double Bounciness<T>(this T self) where T : struct, IBounceEase => Native.ferro_get_f64_or(self.Handle, 91, 0);
-        public static T Bounciness<T>(this T self, double value) where T : struct, IBounceEase { Native.Check(Native.ferro_set_f64(self.Handle, 91, value)); return self; }
+        public static double Bounciness<T>(this T self) where T : struct, IBounceEase => Native.ferro_get_f64_or(self.Handle, 90, 0);
+        public static T Bounciness<T>(this T self, double value) where T : struct, IBounceEase { Native.Check(Native.ferro_set_f64(self.Handle, 90, value)); return self; }
     }
 
     /// <summary>A navigation aid that shows the path to the current location as a row of crumbs (WinUI's `BreadcrumbBar`). `ItemsSource` is the path, from the root to the current location; `ItemTemplate` shows each item. Each item is shown by a [`BreadcrumbBarItem`] followed by a chevron, and the last one, the current location, without a button. When the items do not fit, the first ones are hidden behind an ellipsis item, which lists them in a flyout. Clicking an item, in the bar or in the flyout, raises `ItemClicked` with the item and its index in the items source. Keyboard: Left and Right move the focus between the shown items (mirrored right to left), from the ellipsis item to the first shown item and back; Enter and Space click the focused item. The focus enters the bar at the ellipsis item when it is shown, and at the first item otherwise. Automation: the bar is a navigation landmark (its control theme); each shown item has its position and the number of shown items, and the ellipsis item is in the raw view while it is hidden. The template is the control theme of the WinUI theme (`Controls/BreadcrumbBar.xaml`, from WinUI's `BreadcrumbBar.xaml`) with the part `PART_ItemsRepeater`, a [`BreadcrumbBarPanel`] whose children the bar realizes: the ellipsis item first, then an item for each item of the source. The Fluent and Simple themes have no template for it (docs/porting/winui-controls.md, section 5.1). Differences (docs/porting/winui-controls.md, section 10.11): the items panel is a panel the bar fills, where WinUI has an `ItemsRepeater` with a `BreadcrumbLayout` (`ferroui-controls` cannot depend on the repeater crate); `ItemTemplate` is a data template (WinUI also takes an element factory); access keys are left out.</summary>
@@ -3405,8 +3184,8 @@ namespace FerroUI.Bindings
     public static class BreadcrumbBarExtensions
     {
         /// <summary>Reads ItemsSource. Defines the `ItemsSource` property: the items of the path, from the root to the current location.</summary>
-        public static string ItemsSource<T>(this T self) where T : struct, IBreadcrumbBar => Native.GetString(self.Handle, 512);
-        public static T ItemsSource<T>(this T self, string value) where T : struct, IBreadcrumbBar { Native.SetString(self.Handle, 512, value); return self; }
+        public static string ItemsSource<T>(this T self) where T : struct, IBreadcrumbBar => Native.GetString(self.Handle, 514);
+        public static T ItemsSource<T>(this T self, string value) where T : struct, IBreadcrumbBar { Native.SetString(self.Handle, 514, value); return self; }
     }
 
     /// <summary>Displays content according to an [`IDataTemplate`].</summary>
@@ -3505,7 +3284,7 @@ namespace FerroUI.Bindings
         public static bool IsDefault<T>(this T self) where T : struct, IButton => Native.ferro_get_bool_or(self.Handle, 421, 0) != 0;
         public static T IsDefault<T>(this T self, bool value) where T : struct, IButton { Native.Check(Native.ferro_set_bool(self.Handle, 421, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsPressed. Defines the `IsPressed` property.</summary>
-        public static bool IsPressed<T>(this T self) where T : struct, IButton => Native.ferro_get_bool_or(self.Handle, 460, 0) != 0;
+        public static bool IsPressed<T>(this T self) where T : struct, IButton => Native.ferro_get_bool_or(self.Handle, 462, 0) != 0;
         /// <summary>Click: the sender is valid for the call. Defines the `Click` event.</summary>
         public static Subscription OnClick<T>(this T self, global::System.Action<T> handler) where T : struct, IButton =>
             Native.Subscribe(self.Handle, 4, sender => handler(Native.Wrap<T>(sender)));
@@ -3539,7 +3318,7 @@ namespace FerroUI.Bindings
     /// <summary>Base class for controls that represents controls that can spin. The class is abstract: it has no `new`.</summary>
     public readonly struct Spinner : ISpinner
     {
-        public const long TypeId = 398;
+        public const long TypeId = 397;
         public Spinner(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -3569,11 +3348,11 @@ namespace FerroUI.Bindings
     public static class ButtonSpinnerExtensions
     {
         /// <summary>Reads AllowSpin. Defines the `AllowSpin` property.</summary>
-        public static bool AllowSpin<T>(this T self) where T : struct, IButtonSpinner => Native.ferro_get_bool_or(self.Handle, 25, 0) != 0;
-        public static T AllowSpin<T>(this T self, bool value) where T : struct, IButtonSpinner { Native.Check(Native.ferro_set_bool(self.Handle, 25, value ? (byte)1 : (byte)0)); return self; }
+        public static bool AllowSpin<T>(this T self) where T : struct, IButtonSpinner => Native.ferro_get_bool_or(self.Handle, 24, 0) != 0;
+        public static T AllowSpin<T>(this T self, bool value) where T : struct, IButtonSpinner { Native.Check(Native.ferro_set_bool(self.Handle, 24, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads ButtonSpinnerLocation. Defines the `ButtonSpinnerLocation` property.</summary>
-        public static global::FerroUI.Bindings.Location ButtonSpinnerLocation<T>(this T self) where T : struct, IButtonSpinner => (global::FerroUI.Bindings.Location)Native.ferro_get_i64_or(self.Handle, 96, 0);
-        public static T ButtonSpinnerLocation<T>(this T self, global::FerroUI.Bindings.Location value) where T : struct, IButtonSpinner { Native.Check(Native.ferro_set_i64(self.Handle, 96, (long)value)); return self; }
+        public static global::FerroUI.Bindings.Location ButtonSpinnerLocation<T>(this T self) where T : struct, IButtonSpinner => (global::FerroUI.Bindings.Location)Native.ferro_get_i64_or(self.Handle, 95, 0);
+        public static T ButtonSpinnerLocation<T>(this T self, global::FerroUI.Bindings.Location value) where T : struct, IButtonSpinner { Native.Check(Native.ferro_set_i64(self.Handle, 95, (long)value)); return self; }
         /// <summary>Reads ShowButtonSpinner. Defines the `ShowButtonSpinner` property.</summary>
         public static bool ShowButtonSpinner<T>(this T self) where T : struct, IButtonSpinner => Native.ferro_get_bool_or(self.Handle, 837, 0) != 0;
         public static T ShowButtonSpinner<T>(this T self, bool value) where T : struct, IButtonSpinner { Native.Check(Native.ferro_set_bool(self.Handle, 837, value ? (byte)1 : (byte)0)); return self; }
@@ -3594,8 +3373,11 @@ namespace FerroUI.Bindings
     public static class CalendarExtensions
     {
         /// <summary>Reads AllowTapRangeSelection. Defines the `AllowTapRangeSelection` property.</summary>
-        public static bool AllowTapRangeSelection<T>(this T self) where T : struct, ICalendar => Native.ferro_get_bool_or(self.Handle, 26, 0) != 0;
-        public static T AllowTapRangeSelection<T>(this T self, bool value) where T : struct, ICalendar { Native.Check(Native.ferro_set_bool(self.Handle, 26, value ? (byte)1 : (byte)0)); return self; }
+        public static bool AllowTapRangeSelection<T>(this T self) where T : struct, ICalendar => Native.ferro_get_bool_or(self.Handle, 25, 0) != 0;
+        public static T AllowTapRangeSelection<T>(this T self, bool value) where T : struct, ICalendar { Native.Check(Native.ferro_set_bool(self.Handle, 25, value ? (byte)1 : (byte)0)); return self; }
+        /// <summary>Reads CalendarIdentifier. Defines the `CalendarIdentifier` property: the calendar system of the views, one of [`CalendarIdentifiers`] (WinUI's `CalendarView.CalendarIdentifier`).</summary>
+        public static string CalendarIdentifier<T>(this T self) where T : struct, ICalendar => Native.GetString(self.Handle, 100);
+        public static T CalendarIdentifier<T>(this T self, string value) where T : struct, ICalendar { Native.SetString(self.Handle, 100, value); return self; }
         /// <summary>Reads DisplayDate. Defines the `DisplayDate` property.</summary>
         public static string DisplayDate<T>(this T self) where T : struct, ICalendar => Native.GetString(self.Handle, 236);
         public static T DisplayDate<T>(this T self, string value) where T : struct, ICalendar { Native.SetString(self.Handle, 236, value); return self; }
@@ -3614,12 +3396,21 @@ namespace FerroUI.Bindings
         /// <summary>Reads HeaderBackground. Defines the `HeaderBackground` property.</summary>
         public static string HeaderBackground<T>(this T self) where T : struct, ICalendar => Native.GetString(self.Handle, 353);
         public static T HeaderBackground<T>(this T self, string value) where T : struct, ICalendar { Native.SetString(self.Handle, 353, value); return self; }
+        /// <summary>Reads IsGroupLabelVisible. Defines the `IsGroupLabelVisible` property: whether the first day of each month in the month view shows the abbreviated name of its month above the day (WinUI's `CalendarView.IsGroupLabelVisible`). The default is false.</summary>
+        public static bool IsGroupLabelVisible<T>(this T self) where T : struct, ICalendar => Native.ferro_get_bool_or(self.Handle, 434, 0) != 0;
+        public static T IsGroupLabelVisible<T>(this T self, bool value) where T : struct, ICalendar { Native.Check(Native.ferro_set_bool(self.Handle, 434, value ? (byte)1 : (byte)0)); return self; }
+        /// <summary>Reads IsOutOfScopeEnabled. Defines the `IsOutOfScopeEnabled` property: whether the days of the month view that are not in the displayed month are drawn as inactive (WinUI's `CalendarView.IsOutOfScopeEnabled`). The default is true.</summary>
+        public static bool IsOutOfScopeEnabled<T>(this T self) where T : struct, ICalendar => Native.ferro_get_bool_or(self.Handle, 456, 0) != 0;
+        public static T IsOutOfScopeEnabled<T>(this T self, bool value) where T : struct, ICalendar { Native.Check(Native.ferro_set_bool(self.Handle, 456, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsTodayHighlighted. Defines the `IsTodayHighlighted` property.</summary>
-        public static bool IsTodayHighlighted<T>(this T self) where T : struct, ICalendar => Native.ferro_get_bool_or(self.Handle, 483, 0) != 0;
-        public static T IsTodayHighlighted<T>(this T self, bool value) where T : struct, ICalendar { Native.Check(Native.ferro_set_bool(self.Handle, 483, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsTodayHighlighted<T>(this T self) where T : struct, ICalendar => Native.ferro_get_bool_or(self.Handle, 485, 0) != 0;
+        public static T IsTodayHighlighted<T>(this T self, bool value) where T : struct, ICalendar { Native.Check(Native.ferro_set_bool(self.Handle, 485, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsWeekNumberVisible. Defines the `IsWeekNumberVisible` property.</summary>
-        public static bool IsWeekNumberVisible<T>(this T self) where T : struct, ICalendar => Native.ferro_get_bool_or(self.Handle, 490, 0) != 0;
-        public static T IsWeekNumberVisible<T>(this T self, bool value) where T : struct, ICalendar { Native.Check(Native.ferro_set_bool(self.Handle, 490, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsWeekNumberVisible<T>(this T self) where T : struct, ICalendar => Native.ferro_get_bool_or(self.Handle, 492, 0) != 0;
+        public static T IsWeekNumberVisible<T>(this T self, bool value) where T : struct, ICalendar { Native.Check(Native.ferro_set_bool(self.Handle, 492, value ? (byte)1 : (byte)0)); return self; }
+        /// <summary>Reads Language. Defines the `Language` property: the inherited language of the text ([`TextElement::language_property`]). Set on the calendar, it is also the language of the names of its months, days and years (WinUI's `FrameworkElement.Language`).</summary>
+        public static string Language<T>(this T self) where T : struct, ICalendar => Native.GetString(self.Handle, 531);
+        public static T Language<T>(this T self, string value) where T : struct, ICalendar { Native.SetString(self.Handle, 531, value); return self; }
         /// <summary>Reads SelectedDate. Defines the `SelectedDate` property.</summary>
         public static string SelectedDate<T>(this T self) where T : struct, ICalendar => Native.GetString(self.Handle, 805);
         public static T SelectedDate<T>(this T self, string value) where T : struct, ICalendar { Native.SetString(self.Handle, 805, value); return self; }
@@ -3690,11 +3481,11 @@ namespace FerroUI.Bindings
         public static bool IsDropDownOpen<T>(this T self) where T : struct, ICalendarDatePicker => Native.ferro_get_bool_or(self.Handle, 423, 0) != 0;
         public static T IsDropDownOpen<T>(this T self, bool value) where T : struct, ICalendarDatePicker { Native.Check(Native.ferro_set_bool(self.Handle, 423, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsTodayHighlighted. Defines the `IsTodayHighlighted` property.</summary>
-        public static bool IsTodayHighlighted<T>(this T self) where T : struct, ICalendarDatePicker => Native.ferro_get_bool_or(self.Handle, 483, 0) != 0;
-        public static T IsTodayHighlighted<T>(this T self, bool value) where T : struct, ICalendarDatePicker { Native.Check(Native.ferro_set_bool(self.Handle, 483, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsTodayHighlighted<T>(this T self) where T : struct, ICalendarDatePicker => Native.ferro_get_bool_or(self.Handle, 485, 0) != 0;
+        public static T IsTodayHighlighted<T>(this T self, bool value) where T : struct, ICalendarDatePicker { Native.Check(Native.ferro_set_bool(self.Handle, 485, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsWeekNumberVisible. Defines the `IsWeekNumberVisible` property.</summary>
-        public static bool IsWeekNumberVisible<T>(this T self) where T : struct, ICalendarDatePicker => Native.ferro_get_bool_or(self.Handle, 490, 0) != 0;
-        public static T IsWeekNumberVisible<T>(this T self, bool value) where T : struct, ICalendarDatePicker { Native.Check(Native.ferro_set_bool(self.Handle, 490, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsWeekNumberVisible<T>(this T self) where T : struct, ICalendarDatePicker => Native.ferro_get_bool_or(self.Handle, 492, 0) != 0;
+        public static T IsWeekNumberVisible<T>(this T self, bool value) where T : struct, ICalendarDatePicker { Native.Check(Native.ferro_set_bool(self.Handle, 492, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads PlaceholderForeground. Defines the `PlaceholderForeground` property.</summary>
         public static string PlaceholderForeground<T>(this T self) where T : struct, ICalendarDatePicker => Native.GetString(self.Handle, 682);
         public static T PlaceholderForeground<T>(this T self, string value) where T : struct, ICalendarDatePicker { Native.SetString(self.Handle, 682, value); return self; }
@@ -3789,10 +3580,10 @@ namespace FerroUI.Bindings
     public static class CarouselExtensions
     {
         /// <summary>Reads IsSwipeEnabled. Defines the `IsSwipeEnabled` property.</summary>
-        public static bool IsSwipeEnabled<T>(this T self) where T : struct, ICarousel => Native.ferro_get_bool_or(self.Handle, 474, 0) != 0;
-        public static T IsSwipeEnabled<T>(this T self, bool value) where T : struct, ICarousel { Native.Check(Native.ferro_set_bool(self.Handle, 474, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsSwipeEnabled<T>(this T self) where T : struct, ICarousel => Native.ferro_get_bool_or(self.Handle, 476, 0) != 0;
+        public static T IsSwipeEnabled<T>(this T self, bool value) where T : struct, ICarousel { Native.Check(Native.ferro_set_bool(self.Handle, 476, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsSwiping. Defines the `IsSwiping` property.</summary>
-        public static bool IsSwiping<T>(this T self) where T : struct, ICarousel => Native.ferro_get_bool_or(self.Handle, 475, 0) != 0;
+        public static bool IsSwiping<T>(this T self) where T : struct, ICarousel => Native.ferro_get_bool_or(self.Handle, 477, 0) != 0;
         /// <summary>Reads ViewportFraction. Defines the `ViewportFraction` property.</summary>
         public static double ViewportFraction<T>(this T self) where T : struct, ICarousel => Native.ferro_get_f64_or(self.Handle, 1083, 0);
         public static T ViewportFraction<T>(this T self, double value) where T : struct, ICarousel { Native.Check(Native.ferro_set_f64(self.Handle, 1083, value)); return self; }
@@ -3804,7 +3595,7 @@ namespace FerroUI.Bindings
     /// <summary>Abstract base class for all page types.</summary>
     public readonly struct Page : IPage
     {
-        public const long TypeId = 267;
+        public const long TypeId = 266;
         public Page(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -3824,8 +3615,8 @@ namespace FerroUI.Bindings
         public static T Icon<T>(this T self, string value) where T : struct, IPage { Native.SetString(self.Handle, 374, value); return self; }
         public static T Icon<T>(this T self, IFerroObject value) where T : struct, IPage { Native.Check(Native.ferro_set_handle(self.Handle, 374, value?.Handle ?? 0)); return self; }
         /// <summary>Reads IsInNavigationPage. Defines the `IsInNavigationPage` property.</summary>
-        public static bool IsInNavigationPage<T>(this T self) where T : struct, IPage => Native.ferro_get_bool_or(self.Handle, 437, 0) != 0;
-        public static T IsInNavigationPage<T>(this T self, bool value) where T : struct, IPage { Native.Check(Native.ferro_set_bool(self.Handle, 437, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsInNavigationPage<T>(this T self) where T : struct, IPage => Native.ferro_get_bool_or(self.Handle, 438, 0) != 0;
+        public static T IsInNavigationPage<T>(this T self, bool value) where T : struct, IPage { Native.Check(Native.ferro_set_bool(self.Handle, 438, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads SafeAreaPadding. Defines the `SafeAreaPadding` property.</summary>
         public static string SafeAreaPadding<T>(this T self) where T : struct, IPage => Native.GetString(self.Handle, 774);
         public static T SafeAreaPadding<T>(this T self, string value) where T : struct, IPage { Native.SetString(self.Handle, 774, value); return self; }
@@ -3840,7 +3631,7 @@ namespace FerroUI.Bindings
     /// <summary>Abstract base class for pages that host a collection of child pages.</summary>
     public readonly struct MultiPage : IMultiPage
     {
-        public const long TypeId = 235;
+        public const long TypeId = 234;
         public MultiPage(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -3848,8 +3639,8 @@ namespace FerroUI.Bindings
     public static class MultiPageExtensions
     {
         /// <summary>Reads ItemsSource. Defines the `ItemsSource` property.</summary>
-        public static string ItemsSource<T>(this T self) where T : struct, IMultiPage => Native.GetString(self.Handle, 512);
-        public static T ItemsSource<T>(this T self, string value) where T : struct, IMultiPage { Native.SetString(self.Handle, 512, value); return self; }
+        public static string ItemsSource<T>(this T self) where T : struct, IMultiPage => Native.GetString(self.Handle, 514);
+        public static T ItemsSource<T>(this T self, string value) where T : struct, IMultiPage { Native.SetString(self.Handle, 514, value); return self; }
         /// <summary>Reads Pages. Defines the `Pages` property.</summary>
         public static string Pages<T>(this T self) where T : struct, IMultiPage => Native.GetString(self.Handle, 659);
         public static T Pages<T>(this T self, string value) where T : struct, IMultiPage { Native.SetString(self.Handle, 659, value); return self; }
@@ -3861,7 +3652,7 @@ namespace FerroUI.Bindings
     /// <summary>Base class for multi-page controls with index-based selection. This class is abstract: its abstract member panics unless overridden.</summary>
     public readonly struct SelectingMultiPage : ISelectingMultiPage
     {
-        public const long TypeId = 383;
+        public const long TypeId = 382;
         public SelectingMultiPage(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -3895,8 +3686,8 @@ namespace FerroUI.Bindings
         public static bool IsGestureEnabled<T>(this T self) where T : struct, ICarouselPage => Native.ferro_get_bool_or(self.Handle, 432, 0) != 0;
         public static T IsGestureEnabled<T>(this T self, bool value) where T : struct, ICarouselPage { Native.Check(Native.ferro_set_bool(self.Handle, 432, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsKeyboardNavigationEnabled. Defines the `IsKeyboardNavigationEnabled` property.</summary>
-        public static bool IsKeyboardNavigationEnabled<T>(this T self) where T : struct, ICarouselPage => Native.ferro_get_bool_or(self.Handle, 445, 0) != 0;
-        public static T IsKeyboardNavigationEnabled<T>(this T self, bool value) where T : struct, ICarouselPage { Native.Check(Native.ferro_set_bool(self.Handle, 445, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsKeyboardNavigationEnabled<T>(this T self) where T : struct, ICarouselPage => Native.ferro_get_bool_or(self.Handle, 446, 0) != 0;
+        public static T IsKeyboardNavigationEnabled<T>(this T self, bool value) where T : struct, ICarouselPage { Native.Check(Native.ferro_set_bool(self.Handle, 446, value ? (byte)1 : (byte)0)); return self; }
     }
 
     /// <summary>An automation peer which represents a [`CarouselPage`].</summary>
@@ -3916,7 +3707,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents a control that a user can select (check) or clear (uncheck). Base class for controls that can switch states.</summary>
     public readonly struct ToggleButton : IToggleButton
     {
-        public const long TypeId = 482;
+        public const long TypeId = 480;
         public ToggleButton(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ToggleButton Create() => new ToggleButton(Native.Create(TypeId));
@@ -3928,8 +3719,8 @@ namespace FerroUI.Bindings
         public static bool IsChecked<T>(this T self) where T : struct, IToggleButton => Native.ferro_get_bool_or(self.Handle, 414, 0) != 0;
         public static T IsChecked<T>(this T self, bool value) where T : struct, IToggleButton { Native.Check(Native.ferro_set_bool(self.Handle, 414, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsThreeState. Defines the `IsThreeState` property.</summary>
-        public static bool IsThreeState<T>(this T self) where T : struct, IToggleButton => Native.ferro_get_bool_or(self.Handle, 482, 0) != 0;
-        public static T IsThreeState<T>(this T self, bool value) where T : struct, IToggleButton { Native.Check(Native.ferro_set_bool(self.Handle, 482, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsThreeState<T>(this T self) where T : struct, IToggleButton => Native.ferro_get_bool_or(self.Handle, 484, 0) != 0;
+        public static T IsThreeState<T>(this T self, bool value) where T : struct, IToggleButton { Native.Check(Native.ferro_set_bool(self.Handle, 484, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>IsCheckedChanged: the sender is valid for the call. Defines the `IsCheckedChanged` event.</summary>
         public static Subscription OnIsCheckedChanged<T>(this T self, global::System.Action<T> handler) where T : struct, IToggleButton =>
             Native.Subscribe(self.Handle, 30, sender => handler(Native.Wrap<T>(sender)));
@@ -4022,11 +3813,11 @@ namespace FerroUI.Bindings
     public static class CollectionViewSourceExtensions
     {
         /// <summary>Reads IsSourceGrouped. Defines the `IsSourceGrouped` property.</summary>
-        public static bool IsSourceGrouped<T>(this T self) where T : struct, ICollectionViewSource => Native.ferro_get_bool_or(self.Handle, 469, 0) != 0;
-        public static T IsSourceGrouped<T>(this T self, bool value) where T : struct, ICollectionViewSource { Native.Check(Native.ferro_set_bool(self.Handle, 469, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsSourceGrouped<T>(this T self) where T : struct, ICollectionViewSource => Native.ferro_get_bool_or(self.Handle, 471, 0) != 0;
+        public static T IsSourceGrouped<T>(this T self, bool value) where T : struct, ICollectionViewSource { Native.Check(Native.ferro_set_bool(self.Handle, 471, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads ItemsPath. Defines the `ItemsPath` property: the property path of the items of each group of a grouped source (WinUI's `PropertyPath`, as a path string); empty, each group is its own list of items.</summary>
-        public static string ItemsPath<T>(this T self) where T : struct, ICollectionViewSource => Native.GetString(self.Handle, 511);
-        public static T ItemsPath<T>(this T self, string value) where T : struct, ICollectionViewSource { Native.SetString(self.Handle, 511, value); return self; }
+        public static string ItemsPath<T>(this T self) where T : struct, ICollectionViewSource => Native.GetString(self.Handle, 513);
+        public static T ItemsPath<T>(this T self, string value) where T : struct, ICollectionViewSource { Native.SetString(self.Handle, 513, value); return self; }
         /// <summary>Reads Source. Defines the `Source` property.</summary>
         public static string Source<T>(this T self) where T : struct, ICollectionViewSource => Native.GetString(self.Handle, 856);
         public static T Source<T>(this T self, string value) where T : struct, ICollectionViewSource { Native.SetString(self.Handle, 856, value); return self; }
@@ -4038,7 +3829,7 @@ namespace FerroUI.Bindings
     /// <summary>The base class of the storyboard family: the timing of a [`Storyboard`](super::Storyboard) and of the animations it holds. `BeginTime` (`None`: never starts), `Duration`, `AutoReverse`, `RepeatBehavior`, `SpeedRatio` and `FillBehavior` have WinUI's meaning and defaults; the times of a timeline are relative to its parent storyboard.</summary>
     public readonly struct Timeline : ITimeline
     {
-        public const long TypeId = 478;
+        public const long TypeId = 476;
         public Timeline(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -4046,11 +3837,11 @@ namespace FerroUI.Bindings
     public static class TimelineExtensions
     {
         /// <summary>Reads AutoReverse. Defines the `AutoReverse` property: whether each iteration runs back after it runs forward. Default `false`.</summary>
-        public static bool AutoReverse<T>(this T self) where T : struct, ITimeline => Native.ferro_get_bool_or(self.Handle, 40, 0) != 0;
-        public static T AutoReverse<T>(this T self, bool value) where T : struct, ITimeline { Native.Check(Native.ferro_set_bool(self.Handle, 40, value ? (byte)1 : (byte)0)); return self; }
+        public static bool AutoReverse<T>(this T self) where T : struct, ITimeline => Native.ferro_get_bool_or(self.Handle, 39, 0) != 0;
+        public static T AutoReverse<T>(this T self, bool value) where T : struct, ITimeline { Native.Check(Native.ferro_set_bool(self.Handle, 39, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads BeginTime. Defines the `BeginTime` property: when the timeline starts, relative to the start of its parent. Default zero; `None` never starts.</summary>
-        public static string BeginTime<T>(this T self) where T : struct, ITimeline => Native.GetString(self.Handle, 79);
-        public static T BeginTime<T>(this T self, string value) where T : struct, ITimeline { Native.SetString(self.Handle, 79, value); return self; }
+        public static string BeginTime<T>(this T self) where T : struct, ITimeline => Native.GetString(self.Handle, 78);
+        public static T BeginTime<T>(this T self, string value) where T : struct, ITimeline { Native.SetString(self.Handle, 78, value); return self; }
         /// <summary>Reads Duration. Defines the `Duration` property: the length of one iteration. Default [`TimelineDuration::Automatic`] (one second for an animation from, to or by a value, the last key time for a key frame animation, the end of the last child for a storyboard).</summary>
         public static string Duration<T>(this T self) where T : struct, ITimeline => Native.GetString(self.Handle, 267);
         public static T Duration<T>(this T self, string value) where T : struct, ITimeline { Native.SetString(self.Handle, 267, value); return self; }
@@ -4080,8 +3871,8 @@ namespace FerroUI.Bindings
     public static class ColorAnimationExtensions
     {
         /// <summary>Reads By. Defines the `By` property: the change from the start value, when `To` is not set. Default `None`.</summary>
-        public static string By<T>(this T self) where T : struct, IColorAnimation => Native.GetString(self.Handle, 97);
-        public static T By<T>(this T self, string value) where T : struct, IColorAnimation { Native.SetString(self.Handle, 97, value); return self; }
+        public static string By<T>(this T self) where T : struct, IColorAnimation => Native.GetString(self.Handle, 96);
+        public static T By<T>(this T self, string value) where T : struct, IColorAnimation { Native.SetString(self.Handle, 96, value); return self; }
         public static FerroObject EasingFunction<T>(this T self) where T : struct, IColorAnimation => Native.GetObject(self.Handle, 270);
         public static T EasingFunction<T>(this T self, IFerroObject value) where T : struct, IColorAnimation { Native.Check(Native.ferro_set_handle(self.Handle, 270, value?.Handle ?? 0)); return self; }
         /// <summary>Reads EnableDependentAnimation. Defines the `EnableDependentAnimation` property (no effect). Default `false`.</summary>
@@ -4128,8 +3919,8 @@ namespace FerroUI.Bindings
     public static class ColorKeyFrameExtensions
     {
         /// <summary>Reads KeyTime. Defines the `KeyTime` property: when the value is reached, from the start of the animation. Default zero.</summary>
-        public static string KeyTime<T>(this T self) where T : struct, IColorKeyFrame => Native.GetString(self.Handle, 518);
-        public static T KeyTime<T>(this T self, string value) where T : struct, IColorKeyFrame { Native.SetString(self.Handle, 518, value); return self; }
+        public static string KeyTime<T>(this T self) where T : struct, IColorKeyFrame => Native.GetString(self.Handle, 519);
+        public static T KeyTime<T>(this T self, string value) where T : struct, IColorKeyFrame { Native.SetString(self.Handle, 519, value); return self; }
         /// <summary>Reads Value. Defines the `Value` property: the value of the key frame.</summary>
         public static string Value<T>(this T self) where T : struct, IColorKeyFrame => Native.GetString(self.Handle, 1069);
         public static T Value<T>(this T self, string value) where T : struct, IColorKeyFrame { Native.SetString(self.Handle, 1069, value); return self; }
@@ -4164,11 +3955,11 @@ namespace FerroUI.Bindings
     public static class ColumnDefinitionExtensions
     {
         /// <summary>Reads MaxWidth. Defines the `MaxWidth` property.</summary>
-        public static double MaxWidth<T>(this T self) where T : struct, IColumnDefinition => Native.ferro_get_f64_or(self.Handle, 577, 0);
-        public static T MaxWidth<T>(this T self, double value) where T : struct, IColumnDefinition { Native.Check(Native.ferro_set_f64(self.Handle, 577, value)); return self; }
+        public static double MaxWidth<T>(this T self) where T : struct, IColumnDefinition => Native.ferro_get_f64_or(self.Handle, 578, 0);
+        public static T MaxWidth<T>(this T self, double value) where T : struct, IColumnDefinition { Native.Check(Native.ferro_set_f64(self.Handle, 578, value)); return self; }
         /// <summary>Reads MinWidth. Defines the `MinWidth` property.</summary>
-        public static double MinWidth<T>(this T self) where T : struct, IColumnDefinition => Native.ferro_get_f64_or(self.Handle, 591, 0);
-        public static T MinWidth<T>(this T self, double value) where T : struct, IColumnDefinition { Native.Check(Native.ferro_set_f64(self.Handle, 591, value)); return self; }
+        public static double MinWidth<T>(this T self) where T : struct, IColumnDefinition => Native.ferro_get_f64_or(self.Handle, 592, 0);
+        public static T MinWidth<T>(this T self, double value) where T : struct, IColumnDefinition { Native.Check(Native.ferro_set_f64(self.Handle, 592, value)); return self; }
         /// <summary>Reads Width. Defines the `Width` property.</summary>
         public static string Width<T>(this T self) where T : struct, IColumnDefinition => Native.GetString(self.Handle, 1094);
         public static T Width<T>(this T self, string value) where T : struct, IColumnDefinition { Native.SetString(self.Handle, 1094, value); return self; }
@@ -4238,8 +4029,8 @@ namespace FerroUI.Bindings
         public static bool IsEditable<T>(this T self) where T : struct, IComboBox => Native.ferro_get_bool_or(self.Handle, 425, 0) != 0;
         public static T IsEditable<T>(this T self, bool value) where T : struct, IComboBox { Native.Check(Native.ferro_set_bool(self.Handle, 425, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads MaxDropDownHeight. Defines the `MaxDropDownHeight` property.</summary>
-        public static double MaxDropDownHeight<T>(this T self) where T : struct, IComboBox => Native.ferro_get_f64_or(self.Handle, 568, 0);
-        public static T MaxDropDownHeight<T>(this T self, double value) where T : struct, IComboBox { Native.Check(Native.ferro_set_f64(self.Handle, 568, value)); return self; }
+        public static double MaxDropDownHeight<T>(this T self) where T : struct, IComboBox => Native.ferro_get_f64_or(self.Handle, 569, 0);
+        public static T MaxDropDownHeight<T>(this T self, double value) where T : struct, IComboBox { Native.Check(Native.ferro_set_f64(self.Handle, 569, value)); return self; }
         /// <summary>Reads PlaceholderForeground. Defines the `PlaceholderForeground` property.</summary>
         public static string PlaceholderForeground<T>(this T self) where T : struct, IComboBox => Native.GetString(self.Handle, 682);
         public static T PlaceholderForeground<T>(this T self, string value) where T : struct, IComboBox { Native.SetString(self.Handle, 682, value); return self; }
@@ -4274,7 +4065,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`SelectingItemsControl`].</summary>
     public readonly struct SelectingItemsControlAutomationPeer : ISelectingItemsControlAutomationPeer
     {
-        public const long TypeId = 382;
+        public const long TypeId = 381;
         public SelectingItemsControlAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -4296,7 +4087,7 @@ namespace FerroUI.Bindings
     /// <summary>A selectable item in a `ListBox`.</summary>
     public readonly struct ListBoxItem : IListBoxItem
     {
-        public const long TypeId = 212;
+        public const long TypeId = 211;
         public ListBoxItem(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ListBoxItem Create() => new ListBoxItem(Native.Create(TypeId));
@@ -4305,8 +4096,8 @@ namespace FerroUI.Bindings
     public static class ListBoxItemExtensions
     {
         /// <summary>Reads IsSelected. Defines the `IsSelected` property.</summary>
-        public static bool IsSelected<T>(this T self) where T : struct, IListBoxItem => Native.ferro_get_bool_or(self.Handle, 466, 0) != 0;
-        public static T IsSelected<T>(this T self, bool value) where T : struct, IListBoxItem { Native.Check(Native.ferro_set_bool(self.Handle, 466, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsSelected<T>(this T self) where T : struct, IListBoxItem => Native.ferro_get_bool_or(self.Handle, 468, 0) != 0;
+        public static T IsSelected<T>(this T self, bool value) where T : struct, IListBoxItem { Native.Check(Native.ferro_set_bool(self.Handle, 468, value ? (byte)1 : (byte)0)); return self; }
     }
 
     /// <summary>A selectable item in a [`ComboBox`].</summary>
@@ -4349,22 +4140,22 @@ namespace FerroUI.Bindings
         public static bool IsDynamicOverflowEnabled<T>(this T self) where T : struct, ICommandBar => Native.ferro_get_bool_or(self.Handle, 424, 0) != 0;
         public static T IsDynamicOverflowEnabled<T>(this T self, bool value) where T : struct, ICommandBar { Native.Check(Native.ferro_set_bool(self.Handle, 424, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsOpen. Defines the `IsOpen` property.</summary>
-        public static bool IsOpen<T>(this T self) where T : struct, ICommandBar => Native.ferro_get_bool_or(self.Handle, 454, 0) != 0;
-        public static T IsOpen<T>(this T self, bool value) where T : struct, ICommandBar { Native.Check(Native.ferro_set_bool(self.Handle, 454, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsOpen<T>(this T self) where T : struct, ICommandBar => Native.ferro_get_bool_or(self.Handle, 455, 0) != 0;
+        public static T IsOpen<T>(this T self, bool value) where T : struct, ICommandBar { Native.Check(Native.ferro_set_bool(self.Handle, 455, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsOverflowButtonVisible. Defines the `IsOverflowButtonVisible` property.</summary>
-        public static bool IsOverflowButtonVisible<T>(this T self) where T : struct, ICommandBar => Native.ferro_get_bool_or(self.Handle, 455, 0) != 0;
+        public static bool IsOverflowButtonVisible<T>(this T self) where T : struct, ICommandBar => Native.ferro_get_bool_or(self.Handle, 457, 0) != 0;
         /// <summary>Reads IsSticky. Defines the `IsSticky` property.</summary>
-        public static bool IsSticky<T>(this T self) where T : struct, ICommandBar => Native.ferro_get_bool_or(self.Handle, 470, 0) != 0;
-        public static T IsSticky<T>(this T self, bool value) where T : struct, ICommandBar { Native.Check(Native.ferro_set_bool(self.Handle, 470, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsSticky<T>(this T self) where T : struct, ICommandBar => Native.ferro_get_bool_or(self.Handle, 472, 0) != 0;
+        public static T IsSticky<T>(this T self, bool value) where T : struct, ICommandBar { Native.Check(Native.ferro_set_bool(self.Handle, 472, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads ItemWidthBottom. Defines the `ItemWidthBottom` property.</summary>
-        public static double ItemWidthBottom<T>(this T self) where T : struct, ICommandBar => Native.ferro_get_f64_or(self.Handle, 506, 0);
-        public static T ItemWidthBottom<T>(this T self, double value) where T : struct, ICommandBar { Native.Check(Native.ferro_set_f64(self.Handle, 506, value)); return self; }
+        public static double ItemWidthBottom<T>(this T self) where T : struct, ICommandBar => Native.ferro_get_f64_or(self.Handle, 508, 0);
+        public static T ItemWidthBottom<T>(this T self, double value) where T : struct, ICommandBar { Native.Check(Native.ferro_set_f64(self.Handle, 508, value)); return self; }
         /// <summary>Reads ItemWidthCollapsed. Defines the `ItemWidthCollapsed` property.</summary>
-        public static double ItemWidthCollapsed<T>(this T self) where T : struct, ICommandBar => Native.ferro_get_f64_or(self.Handle, 507, 0);
-        public static T ItemWidthCollapsed<T>(this T self, double value) where T : struct, ICommandBar { Native.Check(Native.ferro_set_f64(self.Handle, 507, value)); return self; }
+        public static double ItemWidthCollapsed<T>(this T self) where T : struct, ICommandBar => Native.ferro_get_f64_or(self.Handle, 509, 0);
+        public static T ItemWidthCollapsed<T>(this T self, double value) where T : struct, ICommandBar { Native.Check(Native.ferro_set_f64(self.Handle, 509, value)); return self; }
         /// <summary>Reads ItemWidthRight. Defines the `ItemWidthRight` property.</summary>
-        public static double ItemWidthRight<T>(this T self) where T : struct, ICommandBar => Native.ferro_get_f64_or(self.Handle, 508, 0);
-        public static T ItemWidthRight<T>(this T self, double value) where T : struct, ICommandBar { Native.Check(Native.ferro_set_f64(self.Handle, 508, value)); return self; }
+        public static double ItemWidthRight<T>(this T self) where T : struct, ICommandBar => Native.ferro_get_f64_or(self.Handle, 510, 0);
+        public static T ItemWidthRight<T>(this T self, double value) where T : struct, ICommandBar { Native.Check(Native.ferro_set_f64(self.Handle, 510, value)); return self; }
         /// <summary>Reads OverflowButtonVisibility. Defines the `OverflowButtonVisibility` property.</summary>
         public static global::FerroUI.Bindings.CommandBarOverflowButtonVisibility OverflowButtonVisibility<T>(this T self) where T : struct, ICommandBar => (global::FerroUI.Bindings.CommandBarOverflowButtonVisibility)Native.ferro_get_i64_or(self.Handle, 649, 0);
         public static T OverflowButtonVisibility<T>(this T self, global::FerroUI.Bindings.CommandBarOverflowButtonVisibility value) where T : struct, ICommandBar { Native.Check(Native.ferro_set_i64(self.Handle, 649, (long)value)); return self; }
@@ -4414,14 +4205,14 @@ namespace FerroUI.Bindings
         public static bool IsCompact<T>(this T self) where T : struct, ICommandBarButton => Native.ferro_get_bool_or(self.Handle, 420, 0) != 0;
         public static T IsCompact<T>(this T self, bool value) where T : struct, ICommandBarButton { Native.Check(Native.ferro_set_bool(self.Handle, 420, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsInOverflow. Defines the `IsInOverflow` property.</summary>
-        public static bool IsInOverflow<T>(this T self) where T : struct, ICommandBarButton => Native.ferro_get_bool_or(self.Handle, 438, 0) != 0;
-        public static T IsInOverflow<T>(this T self, bool value) where T : struct, ICommandBarButton { Native.Check(Native.ferro_set_bool(self.Handle, 438, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsInOverflow<T>(this T self) where T : struct, ICommandBarButton => Native.ferro_get_bool_or(self.Handle, 439, 0) != 0;
+        public static T IsInOverflow<T>(this T self, bool value) where T : struct, ICommandBarButton { Native.Check(Native.ferro_set_bool(self.Handle, 439, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads Label. Defines the `Label` property.</summary>
-        public static string Label<T>(this T self) where T : struct, ICommandBarButton => Native.GetString(self.Handle, 526);
-        public static T Label<T>(this T self, string value) where T : struct, ICommandBarButton { Native.SetString(self.Handle, 526, value); return self; }
+        public static string Label<T>(this T self) where T : struct, ICommandBarButton => Native.GetString(self.Handle, 527);
+        public static T Label<T>(this T self, string value) where T : struct, ICommandBarButton { Native.SetString(self.Handle, 527, value); return self; }
         /// <summary>Reads LabelPosition. Defines the `LabelPosition` property.</summary>
-        public static global::FerroUI.Bindings.CommandBarDefaultLabelPosition LabelPosition<T>(this T self) where T : struct, ICommandBarButton => (global::FerroUI.Bindings.CommandBarDefaultLabelPosition)Native.ferro_get_i64_or(self.Handle, 527, 0);
-        public static T LabelPosition<T>(this T self, global::FerroUI.Bindings.CommandBarDefaultLabelPosition value) where T : struct, ICommandBarButton { Native.Check(Native.ferro_set_i64(self.Handle, 527, (long)value)); return self; }
+        public static global::FerroUI.Bindings.CommandBarDefaultLabelPosition LabelPosition<T>(this T self) where T : struct, ICommandBarButton => (global::FerroUI.Bindings.CommandBarDefaultLabelPosition)Native.ferro_get_i64_or(self.Handle, 528, 0);
+        public static T LabelPosition<T>(this T self, global::FerroUI.Bindings.CommandBarDefaultLabelPosition value) where T : struct, ICommandBarButton { Native.Check(Native.ferro_set_i64(self.Handle, 528, (long)value)); return self; }
     }
 
     /// <summary>A separator control.</summary>
@@ -4430,7 +4221,7 @@ namespace FerroUI.Bindings
     /// <summary>A separator control.</summary>
     public readonly struct Separator : ISeparator
     {
-        public const long TypeId = 389;
+        public const long TypeId = 388;
         public Separator(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Separator Create() => new Separator(Native.Create(TypeId));
@@ -4454,8 +4245,8 @@ namespace FerroUI.Bindings
         public static bool IsCompact<T>(this T self) where T : struct, ICommandBarSeparator => Native.ferro_get_bool_or(self.Handle, 420, 0) != 0;
         public static T IsCompact<T>(this T self, bool value) where T : struct, ICommandBarSeparator { Native.Check(Native.ferro_set_bool(self.Handle, 420, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsInOverflow. Defines the `IsInOverflow` property.</summary>
-        public static bool IsInOverflow<T>(this T self) where T : struct, ICommandBarSeparator => Native.ferro_get_bool_or(self.Handle, 438, 0) != 0;
-        public static T IsInOverflow<T>(this T self, bool value) where T : struct, ICommandBarSeparator { Native.Check(Native.ferro_set_bool(self.Handle, 438, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsInOverflow<T>(this T self) where T : struct, ICommandBarSeparator => Native.ferro_get_bool_or(self.Handle, 439, 0) != 0;
+        public static T IsInOverflow<T>(this T self, bool value) where T : struct, ICommandBarSeparator { Native.Check(Native.ferro_set_bool(self.Handle, 439, value ? (byte)1 : (byte)0)); return self; }
     }
 
     /// <summary>A toggle button for use in a [`CommandBar`](super::CommandBar).</summary>
@@ -4484,14 +4275,14 @@ namespace FerroUI.Bindings
         public static bool IsCompact<T>(this T self) where T : struct, ICommandBarToggleButton => Native.ferro_get_bool_or(self.Handle, 420, 0) != 0;
         public static T IsCompact<T>(this T self, bool value) where T : struct, ICommandBarToggleButton { Native.Check(Native.ferro_set_bool(self.Handle, 420, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsInOverflow. Defines the `IsInOverflow` property.</summary>
-        public static bool IsInOverflow<T>(this T self) where T : struct, ICommandBarToggleButton => Native.ferro_get_bool_or(self.Handle, 438, 0) != 0;
-        public static T IsInOverflow<T>(this T self, bool value) where T : struct, ICommandBarToggleButton { Native.Check(Native.ferro_set_bool(self.Handle, 438, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsInOverflow<T>(this T self) where T : struct, ICommandBarToggleButton => Native.ferro_get_bool_or(self.Handle, 439, 0) != 0;
+        public static T IsInOverflow<T>(this T self, bool value) where T : struct, ICommandBarToggleButton { Native.Check(Native.ferro_set_bool(self.Handle, 439, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads Label. Defines the `Label` property.</summary>
-        public static string Label<T>(this T self) where T : struct, ICommandBarToggleButton => Native.GetString(self.Handle, 526);
-        public static T Label<T>(this T self, string value) where T : struct, ICommandBarToggleButton { Native.SetString(self.Handle, 526, value); return self; }
+        public static string Label<T>(this T self) where T : struct, ICommandBarToggleButton => Native.GetString(self.Handle, 527);
+        public static T Label<T>(this T self, string value) where T : struct, ICommandBarToggleButton { Native.SetString(self.Handle, 527, value); return self; }
         /// <summary>Reads LabelPosition. Defines the `LabelPosition` property.</summary>
-        public static global::FerroUI.Bindings.CommandBarDefaultLabelPosition LabelPosition<T>(this T self) where T : struct, ICommandBarToggleButton => (global::FerroUI.Bindings.CommandBarDefaultLabelPosition)Native.ferro_get_i64_or(self.Handle, 527, 0);
-        public static T LabelPosition<T>(this T self, global::FerroUI.Bindings.CommandBarDefaultLabelPosition value) where T : struct, ICommandBarToggleButton { Native.Check(Native.ferro_set_i64(self.Handle, 527, (long)value)); return self; }
+        public static global::FerroUI.Bindings.CommandBarDefaultLabelPosition LabelPosition<T>(this T self) where T : struct, ICommandBarToggleButton => (global::FerroUI.Bindings.CommandBarDefaultLabelPosition)Native.ferro_get_i64_or(self.Handle, 528, 0);
+        public static T LabelPosition<T>(this T self, global::FerroUI.Bindings.CommandBarDefaultLabelPosition value) where T : struct, ICommandBarToggleButton { Native.Check(Native.ferro_set_i64(self.Handle, 528, (long)value)); return self; }
     }
 
     /// <summary>Base class for brushes that draw with a gradient.</summary>
@@ -4530,8 +4321,8 @@ namespace FerroUI.Bindings
     public static class ConicGradientBrushExtensions
     {
         /// <summary>Reads Angle.</summary>
-        public static double Angle<T>(this T self) where T : struct, IConicGradientBrush => Native.ferro_get_f64_or(self.Handle, 30, 0);
-        public static T Angle<T>(this T self, double value) where T : struct, IConicGradientBrush { Native.Check(Native.ferro_set_f64(self.Handle, 30, value)); return self; }
+        public static double Angle<T>(this T self) where T : struct, IConicGradientBrush => Native.ferro_get_f64_or(self.Handle, 29, 0);
+        public static T Angle<T>(this T self, double value) where T : struct, IConicGradientBrush { Native.Check(Native.ferro_set_f64(self.Handle, 29, value)); return self; }
         /// <summary>Reads Center.</summary>
         public static string Center<T>(this T self) where T : struct, IConicGradientBrush => Native.GetString(self.Handle, 135);
         public static T Center<T>(this T self, string value) where T : struct, IConicGradientBrush { Native.SetString(self.Handle, 135, value); return self; }
@@ -4589,8 +4380,8 @@ namespace FerroUI.Bindings
         public static string Id<T>(this T self) where T : struct, IContact => Native.GetString(self.Handle, 378);
         public static T Id<T>(this T self, string value) where T : struct, IContact { Native.SetString(self.Handle, 378, value); return self; }
         /// <summary>Reads LastName. Defines the `LastName` property.</summary>
-        public static string LastName<T>(this T self) where T : struct, IContact => Native.GetString(self.Handle, 537);
-        public static T LastName<T>(this T self, string value) where T : struct, IContact { Native.SetString(self.Handle, 537, value); return self; }
+        public static string LastName<T>(this T self) where T : struct, IContact => Native.GetString(self.Handle, 538);
+        public static T LastName<T>(this T self, string value) where T : struct, IContact { Native.SetString(self.Handle, 538, value); return self; }
     }
 
     /// <summary>Base class for [`Style`](super::Style), [`ControlTheme`](super::ControlTheme) and [`ContainerQuery`](super::ContainerQuery).</summary>
@@ -4599,7 +4390,7 @@ namespace FerroUI.Bindings
     /// <summary>Base class for [`Style`](super::Style), [`ControlTheme`](super::ControlTheme) and [`ContainerQuery`](super::ContainerQuery).</summary>
     public readonly struct StyleBase : IStyleBase
     {
-        public const long TypeId = 413;
+        public const long TypeId = 411;
         public StyleBase(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -4645,11 +4436,11 @@ namespace FerroUI.Bindings
         public static bool FullSizeDesired<T>(this T self) where T : struct, IContentDialog => Native.ferro_get_bool_or(self.Handle, 327, 0) != 0;
         public static T FullSizeDesired<T>(this T self, bool value) where T : struct, IContentDialog { Native.Check(Native.ferro_set_bool(self.Handle, 327, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsPrimaryButtonEnabled. Defines the `IsPrimaryButtonEnabled` property.</summary>
-        public static bool IsPrimaryButtonEnabled<T>(this T self) where T : struct, IContentDialog => Native.ferro_get_bool_or(self.Handle, 462, 0) != 0;
-        public static T IsPrimaryButtonEnabled<T>(this T self, bool value) where T : struct, IContentDialog { Native.Check(Native.ferro_set_bool(self.Handle, 462, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsPrimaryButtonEnabled<T>(this T self) where T : struct, IContentDialog => Native.ferro_get_bool_or(self.Handle, 464, 0) != 0;
+        public static T IsPrimaryButtonEnabled<T>(this T self, bool value) where T : struct, IContentDialog { Native.Check(Native.ferro_set_bool(self.Handle, 464, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsSecondaryButtonEnabled. Defines the `IsSecondaryButtonEnabled` property.</summary>
-        public static bool IsSecondaryButtonEnabled<T>(this T self) where T : struct, IContentDialog => Native.ferro_get_bool_or(self.Handle, 465, 0) != 0;
-        public static T IsSecondaryButtonEnabled<T>(this T self, bool value) where T : struct, IContentDialog { Native.Check(Native.ferro_set_bool(self.Handle, 465, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsSecondaryButtonEnabled<T>(this T self) where T : struct, IContentDialog => Native.ferro_get_bool_or(self.Handle, 467, 0) != 0;
+        public static T IsSecondaryButtonEnabled<T>(this T self, bool value) where T : struct, IContentDialog { Native.Check(Native.ferro_set_bool(self.Handle, 467, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads PrimaryButtonCommandParameter. Defines the `PrimaryButtonCommandParameter` property.</summary>
         public static string PrimaryButtonCommandParameter<T>(this T self) where T : struct, IContentDialog => Native.GetString(self.Handle, 717);
         public static FerroObject PrimaryButtonCommandParameterObject<T>(this T self) where T : struct, IContentDialog => Native.GetObject(self.Handle, 717);
@@ -4688,13 +4479,13 @@ namespace FerroUI.Bindings
     public static class ContentPageExtensions
     {
         /// <summary>Reads AutomaticallyApplySafeAreaPadding. Defines the `AutomaticallyApplySafeAreaPadding` property.</summary>
-        public static bool AutomaticallyApplySafeAreaPadding<T>(this T self) where T : struct, IContentPage => Native.ferro_get_bool_or(self.Handle, 43, 0) != 0;
-        public static T AutomaticallyApplySafeAreaPadding<T>(this T self, bool value) where T : struct, IContentPage { Native.Check(Native.ferro_set_bool(self.Handle, 43, value ? (byte)1 : (byte)0)); return self; }
+        public static bool AutomaticallyApplySafeAreaPadding<T>(this T self) where T : struct, IContentPage => Native.ferro_get_bool_or(self.Handle, 42, 0) != 0;
+        public static T AutomaticallyApplySafeAreaPadding<T>(this T self, bool value) where T : struct, IContentPage { Native.Check(Native.ferro_set_bool(self.Handle, 42, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads BottomCommandBar. Defines the `BottomCommandBar` property.</summary>
-        public static string BottomCommandBar<T>(this T self) where T : struct, IContentPage => Native.GetString(self.Handle, 88);
-        public static FerroObject BottomCommandBarObject<T>(this T self) where T : struct, IContentPage => Native.GetObject(self.Handle, 88);
-        public static T BottomCommandBar<T>(this T self, string value) where T : struct, IContentPage { Native.SetString(self.Handle, 88, value); return self; }
-        public static T BottomCommandBar<T>(this T self, IFerroObject value) where T : struct, IContentPage { Native.Check(Native.ferro_set_handle(self.Handle, 88, value?.Handle ?? 0)); return self; }
+        public static string BottomCommandBar<T>(this T self) where T : struct, IContentPage => Native.GetString(self.Handle, 87);
+        public static FerroObject BottomCommandBarObject<T>(this T self) where T : struct, IContentPage => Native.GetObject(self.Handle, 87);
+        public static T BottomCommandBar<T>(this T self, string value) where T : struct, IContentPage { Native.SetString(self.Handle, 87, value); return self; }
+        public static T BottomCommandBar<T>(this T self, IFerroObject value) where T : struct, IContentPage { Native.Check(Native.ferro_set_handle(self.Handle, 87, value?.Handle ?? 0)); return self; }
         /// <summary>Reads Content. Defines the `Content` property.</summary>
         public static string Content<T>(this T self) where T : struct, IContentPage => Native.GetString(self.Handle, 182);
         public static FerroObject ContentObject<T>(this T self) where T : struct, IContentPage => Native.GetObject(self.Handle, 182);
@@ -4739,20 +4530,20 @@ namespace FerroUI.Bindings
     public static class ContentPresenterExtensions
     {
         /// <summary>Reads Background. Defines the `Background` property.</summary>
-        public static string Background<T>(this T self) where T : struct, IContentPresenter => Native.GetString(self.Handle, 69);
-        public static T Background<T>(this T self, string value) where T : struct, IContentPresenter { Native.SetString(self.Handle, 69, value); return self; }
+        public static string Background<T>(this T self) where T : struct, IContentPresenter => Native.GetString(self.Handle, 68);
+        public static T Background<T>(this T self, string value) where T : struct, IContentPresenter { Native.SetString(self.Handle, 68, value); return self; }
         /// <summary>Reads BackgroundSizing. Defines the `BackgroundSizing` property.</summary>
-        public static global::FerroUI.Bindings.BackgroundSizing BackgroundSizing<T>(this T self) where T : struct, IContentPresenter => (global::FerroUI.Bindings.BackgroundSizing)Native.ferro_get_i64_or(self.Handle, 70, 0);
-        public static T BackgroundSizing<T>(this T self, global::FerroUI.Bindings.BackgroundSizing value) where T : struct, IContentPresenter { Native.Check(Native.ferro_set_i64(self.Handle, 70, (long)value)); return self; }
+        public static global::FerroUI.Bindings.BackgroundSizing BackgroundSizing<T>(this T self) where T : struct, IContentPresenter => (global::FerroUI.Bindings.BackgroundSizing)Native.ferro_get_i64_or(self.Handle, 69, 0);
+        public static T BackgroundSizing<T>(this T self, global::FerroUI.Bindings.BackgroundSizing value) where T : struct, IContentPresenter { Native.Check(Native.ferro_set_i64(self.Handle, 69, (long)value)); return self; }
         /// <summary>Reads BorderBrush. Defines the `BorderBrush` property.</summary>
-        public static string BorderBrush<T>(this T self) where T : struct, IContentPresenter => Native.GetString(self.Handle, 86);
-        public static T BorderBrush<T>(this T self, string value) where T : struct, IContentPresenter { Native.SetString(self.Handle, 86, value); return self; }
+        public static string BorderBrush<T>(this T self) where T : struct, IContentPresenter => Native.GetString(self.Handle, 85);
+        public static T BorderBrush<T>(this T self, string value) where T : struct, IContentPresenter { Native.SetString(self.Handle, 85, value); return self; }
         /// <summary>Reads BorderThickness. Defines the `BorderThickness` property.</summary>
-        public static string BorderThickness<T>(this T self) where T : struct, IContentPresenter => Native.GetString(self.Handle, 87);
-        public static T BorderThickness<T>(this T self, string value) where T : struct, IContentPresenter { Native.SetString(self.Handle, 87, value); return self; }
+        public static string BorderThickness<T>(this T self) where T : struct, IContentPresenter => Native.GetString(self.Handle, 86);
+        public static T BorderThickness<T>(this T self, string value) where T : struct, IContentPresenter { Native.SetString(self.Handle, 86, value); return self; }
         /// <summary>Reads BoxShadow. Defines the `BoxShadow` property.</summary>
-        public static string BoxShadow<T>(this T self) where T : struct, IContentPresenter => Native.GetString(self.Handle, 93);
-        public static T BoxShadow<T>(this T self, string value) where T : struct, IContentPresenter { Native.SetString(self.Handle, 93, value); return self; }
+        public static string BoxShadow<T>(this T self) where T : struct, IContentPresenter => Native.GetString(self.Handle, 92);
+        public static T BoxShadow<T>(this T self, string value) where T : struct, IContentPresenter { Native.SetString(self.Handle, 92, value); return self; }
         public static FerroObject Child<T>(this T self) where T : struct, IContentPresenter => Native.GetObject(self.Handle, 140);
         /// <summary>Reads Content. Defines the `Content` property.</summary>
         public static string Content<T>(this T self) where T : struct, IContentPresenter => Native.GetString(self.Handle, 182);
@@ -4784,14 +4575,14 @@ namespace FerroUI.Bindings
         public static global::FerroUI.Bindings.HorizontalAlignment HorizontalContentAlignment<T>(this T self) where T : struct, IContentPresenter => (global::FerroUI.Bindings.HorizontalAlignment)Native.ferro_get_i64_or(self.Handle, 364, 0);
         public static T HorizontalContentAlignment<T>(this T self, global::FerroUI.Bindings.HorizontalAlignment value) where T : struct, IContentPresenter { Native.Check(Native.ferro_set_i64(self.Handle, 364, (long)value)); return self; }
         /// <summary>Reads LetterSpacing. Defines the `LetterSpacing` property.</summary>
-        public static double LetterSpacing<T>(this T self) where T : struct, IContentPresenter => Native.ferro_get_f64_or(self.Handle, 544, 0);
-        public static T LetterSpacing<T>(this T self, double value) where T : struct, IContentPresenter { Native.Check(Native.ferro_set_f64(self.Handle, 544, value)); return self; }
+        public static double LetterSpacing<T>(this T self) where T : struct, IContentPresenter => Native.ferro_get_f64_or(self.Handle, 545, 0);
+        public static T LetterSpacing<T>(this T self, double value) where T : struct, IContentPresenter { Native.Check(Native.ferro_set_f64(self.Handle, 545, value)); return self; }
         /// <summary>Reads LineHeight. Defines the `LineHeight` property.</summary>
-        public static double LineHeight<T>(this T self) where T : struct, IContentPresenter => Native.ferro_get_f64_or(self.Handle, 547, 0);
-        public static T LineHeight<T>(this T self, double value) where T : struct, IContentPresenter { Native.Check(Native.ferro_set_f64(self.Handle, 547, value)); return self; }
+        public static double LineHeight<T>(this T self) where T : struct, IContentPresenter => Native.ferro_get_f64_or(self.Handle, 548, 0);
+        public static T LineHeight<T>(this T self, double value) where T : struct, IContentPresenter { Native.Check(Native.ferro_set_f64(self.Handle, 548, value)); return self; }
         /// <summary>Reads MaxLines. Defines the `MaxLines` property.</summary>
-        public static long MaxLines<T>(this T self) where T : struct, IContentPresenter => Native.ferro_get_i64_or(self.Handle, 572, 0);
-        public static T MaxLines<T>(this T self, long value) where T : struct, IContentPresenter { Native.Check(Native.ferro_set_i64(self.Handle, 572, value)); return self; }
+        public static long MaxLines<T>(this T self) where T : struct, IContentPresenter => Native.ferro_get_i64_or(self.Handle, 573, 0);
+        public static T MaxLines<T>(this T self, long value) where T : struct, IContentPresenter { Native.Check(Native.ferro_set_i64(self.Handle, 573, value)); return self; }
         /// <summary>Reads Padding. Defines the `Padding` property.</summary>
         public static string Padding<T>(this T self) where T : struct, IContentPresenter => Native.GetString(self.Handle, 654);
         public static T Padding<T>(this T self, string value) where T : struct, IContentPresenter { Native.SetString(self.Handle, 654, value); return self; }
@@ -4815,7 +4606,7 @@ namespace FerroUI.Bindings
     /// <summary>Base class for menu controls.</summary>
     public readonly struct MenuBase : IMenuBase
     {
-        public const long TypeId = 227;
+        public const long TypeId = 226;
         public MenuBase(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -4823,7 +4614,7 @@ namespace FerroUI.Bindings
     public static class MenuBaseExtensions
     {
         /// <summary>Reads IsOpen. Defines the `IsOpen` property.</summary>
-        public static bool IsOpen<T>(this T self) where T : struct, IMenuBase => Native.ferro_get_bool_or(self.Handle, 454, 0) != 0;
+        public static bool IsOpen<T>(this T self) where T : struct, IMenuBase => Native.ferro_get_bool_or(self.Handle, 455, 0) != 0;
         /// <summary>Closed: the sender is valid for the call. Defines the `Closed` event.</summary>
         public static Subscription OnClosed<T>(this T self, global::System.Action<T> handler) where T : struct, IMenuBase =>
             Native.Subscribe(self.Handle, 5, sender => handler(Native.Wrap<T>(sender)));
@@ -4999,11 +4790,11 @@ namespace FerroUI.Bindings
         public static bool DayVisible<T>(this T self) where T : struct, IDatePicker => Native.ferro_get_bool_or(self.Handle, 209, 0) != 0;
         public static T DayVisible<T>(this T self, bool value) where T : struct, IDatePicker { Native.Check(Native.ferro_set_bool(self.Handle, 209, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads MaxYear. Defines the `MaxYear` property.</summary>
-        public static string MaxYear<T>(this T self) where T : struct, IDatePicker => Native.GetString(self.Handle, 578);
-        public static T MaxYear<T>(this T self, string value) where T : struct, IDatePicker { Native.SetString(self.Handle, 578, value); return self; }
+        public static string MaxYear<T>(this T self) where T : struct, IDatePicker => Native.GetString(self.Handle, 579);
+        public static T MaxYear<T>(this T self, string value) where T : struct, IDatePicker { Native.SetString(self.Handle, 579, value); return self; }
         /// <summary>Reads MinYear. Defines the `MinYear` property.</summary>
-        public static string MinYear<T>(this T self) where T : struct, IDatePicker => Native.GetString(self.Handle, 594);
-        public static T MinYear<T>(this T self, string value) where T : struct, IDatePicker { Native.SetString(self.Handle, 594, value); return self; }
+        public static string MinYear<T>(this T self) where T : struct, IDatePicker => Native.GetString(self.Handle, 595);
+        public static T MinYear<T>(this T self, string value) where T : struct, IDatePicker { Native.SetString(self.Handle, 595, value); return self; }
         /// <summary>Reads MonthFormat. Defines the `MonthFormat` property.</summary>
         public static string MonthFormat<T>(this T self) where T : struct, IDatePicker => Native.GetString(self.Handle, 605);
         public static T MonthFormat<T>(this T self, string value) where T : struct, IDatePicker { Native.SetString(self.Handle, 605, value); return self; }
@@ -5041,7 +4832,7 @@ namespace FerroUI.Bindings
     /// <summary>Defines the base class for the date and time picker presenters.</summary>
     public readonly struct PickerPresenterBase : IPickerPresenterBase
     {
-        public const long TypeId = 286;
+        public const long TypeId = 285;
         public PickerPresenterBase(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -5070,11 +4861,11 @@ namespace FerroUI.Bindings
         public static bool DayVisible<T>(this T self) where T : struct, IDatePickerPresenter => Native.ferro_get_bool_or(self.Handle, 209, 0) != 0;
         public static T DayVisible<T>(this T self, bool value) where T : struct, IDatePickerPresenter { Native.Check(Native.ferro_set_bool(self.Handle, 209, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads MaxYear. Defines the `MaxYear` property.</summary>
-        public static string MaxYear<T>(this T self) where T : struct, IDatePickerPresenter => Native.GetString(self.Handle, 578);
-        public static T MaxYear<T>(this T self, string value) where T : struct, IDatePickerPresenter { Native.SetString(self.Handle, 578, value); return self; }
+        public static string MaxYear<T>(this T self) where T : struct, IDatePickerPresenter => Native.GetString(self.Handle, 579);
+        public static T MaxYear<T>(this T self, string value) where T : struct, IDatePickerPresenter { Native.SetString(self.Handle, 579, value); return self; }
         /// <summary>Reads MinYear. Defines the `MinYear` property.</summary>
-        public static string MinYear<T>(this T self) where T : struct, IDatePickerPresenter => Native.GetString(self.Handle, 594);
-        public static T MinYear<T>(this T self, string value) where T : struct, IDatePickerPresenter { Native.SetString(self.Handle, 594, value); return self; }
+        public static string MinYear<T>(this T self) where T : struct, IDatePickerPresenter => Native.GetString(self.Handle, 595);
+        public static T MinYear<T>(this T self, string value) where T : struct, IDatePickerPresenter { Native.SetString(self.Handle, 595, value); return self; }
         /// <summary>Reads MonthFormat. Defines the `MonthFormat` property.</summary>
         public static string MonthFormat<T>(this T self) where T : struct, IDatePickerPresenter => Native.GetString(self.Handle, 605);
         public static T MonthFormat<T>(this T self, string value) where T : struct, IDatePickerPresenter { Native.SetString(self.Handle, 605, value); return self; }
@@ -5104,11 +4895,11 @@ namespace FerroUI.Bindings
     public static class DateTimePickerPanelExtensions
     {
         /// <summary>Reads ItemFormat. Defines the `ItemFormat` property.</summary>
-        public static string ItemFormat<T>(this T self) where T : struct, IDateTimePickerPanel => Native.GetString(self.Handle, 498);
-        public static T ItemFormat<T>(this T self, string value) where T : struct, IDateTimePickerPanel { Native.SetString(self.Handle, 498, value); return self; }
+        public static string ItemFormat<T>(this T self) where T : struct, IDateTimePickerPanel => Native.GetString(self.Handle, 500);
+        public static T ItemFormat<T>(this T self, string value) where T : struct, IDateTimePickerPanel { Native.SetString(self.Handle, 500, value); return self; }
         /// <summary>Reads ItemHeight. Defines the `ItemHeight` property.</summary>
-        public static double ItemHeight<T>(this T self) where T : struct, IDateTimePickerPanel => Native.ferro_get_f64_or(self.Handle, 499, 0);
-        public static T ItemHeight<T>(this T self, double value) where T : struct, IDateTimePickerPanel { Native.Check(Native.ferro_set_f64(self.Handle, 499, value)); return self; }
+        public static double ItemHeight<T>(this T self) where T : struct, IDateTimePickerPanel => Native.ferro_get_f64_or(self.Handle, 501, 0);
+        public static T ItemHeight<T>(this T self, double value) where T : struct, IDateTimePickerPanel { Native.Check(Native.ferro_set_f64(self.Handle, 501, value)); return self; }
         /// <summary>Reads PanelType. Defines the `PanelType` property.</summary>
         public static global::FerroUI.Bindings.DateTimePickerPanelType PanelType<T>(this T self) where T : struct, IDateTimePickerPanel => (global::FerroUI.Bindings.DateTimePickerPanelType)Native.ferro_get_i64_or(self.Handle, 674, 0);
         public static T PanelType<T>(this T self, global::FerroUI.Bindings.DateTimePickerPanelType value) where T : struct, IDateTimePickerPanel { Native.Check(Native.ferro_set_i64(self.Handle, 674, (long)value)); return self; }
@@ -5132,7 +4923,7 @@ namespace FerroUI.Bindings
     /// <summary>The base of the system backdrops of the object model (WinUI `Microsoft.UI.Xaml.Media.SystemBackdrop`): set on a window ([`TopLevel::system_backdrop`](crate::TopLevel::system_backdrop)), it is connected to the window as its target ([`on_target_connected`](SystemBackdropImpl::on_target_connected)) and keeps a default configuration of the target up to date: the theme of the window, the high contrast setting of the platform and whether the window is active.</summary>
     public readonly struct SystemBackdrop : ISystemBackdrop
     {
-        public const long TypeId = 423;
+        public const long TypeId = 421;
         public SystemBackdrop(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -5175,8 +4966,8 @@ namespace FerroUI.Bindings
     public static class DoubleKeyFrameExtensions
     {
         /// <summary>Reads KeyTime. Defines the `KeyTime` property: when the value is reached, from the start of the animation. Default zero.</summary>
-        public static string KeyTime<T>(this T self) where T : struct, IDoubleKeyFrame => Native.GetString(self.Handle, 518);
-        public static T KeyTime<T>(this T self, string value) where T : struct, IDoubleKeyFrame { Native.SetString(self.Handle, 518, value); return self; }
+        public static string KeyTime<T>(this T self) where T : struct, IDoubleKeyFrame => Native.GetString(self.Handle, 519);
+        public static T KeyTime<T>(this T self, string value) where T : struct, IDoubleKeyFrame { Native.SetString(self.Handle, 519, value); return self; }
         /// <summary>Reads Value. Defines the `Value` property: the value of the key frame.</summary>
         public static double Value<T>(this T self) where T : struct, IDoubleKeyFrame => Native.ferro_get_f64_or(self.Handle, 1069, 0);
         public static T Value<T>(this T self, double value) where T : struct, IDoubleKeyFrame { Native.Check(Native.ferro_set_f64(self.Handle, 1069, value)); return self; }
@@ -5200,7 +4991,7 @@ namespace FerroUI.Bindings
     /// <summary>The base class of the key frames of an object animation (WinUI's `ObjectKeyFrame`): a `Value` of any type, set at a `KeyTime`. A value written as text in markup (`Value="False"`) is converted to the type of the animated property when the animation begins.</summary>
     public readonly struct ObjectKeyFrame : IObjectKeyFrame
     {
-        public const long TypeId = 263;
+        public const long TypeId = 262;
         public ObjectKeyFrame(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -5208,8 +4999,8 @@ namespace FerroUI.Bindings
     public static class ObjectKeyFrameExtensions
     {
         /// <summary>Reads KeyTime. Defines the `KeyTime` property: when the value is set, from the start of the animation. Default zero.</summary>
-        public static string KeyTime<T>(this T self) where T : struct, IObjectKeyFrame => Native.GetString(self.Handle, 518);
-        public static T KeyTime<T>(this T self, string value) where T : struct, IObjectKeyFrame { Native.SetString(self.Handle, 518, value); return self; }
+        public static string KeyTime<T>(this T self) where T : struct, IObjectKeyFrame => Native.GetString(self.Handle, 519);
+        public static T KeyTime<T>(this T self, string value) where T : struct, IObjectKeyFrame { Native.SetString(self.Handle, 519, value); return self; }
         /// <summary>Reads Value. Defines the `Value` property. Default `None` (null).</summary>
         public static string Value<T>(this T self) where T : struct, IObjectKeyFrame => Native.GetString(self.Handle, 1069);
         public static FerroObject ValueObject<T>(this T self) where T : struct, IObjectKeyFrame => Native.GetObject(self.Handle, 1069);
@@ -5235,7 +5026,7 @@ namespace FerroUI.Bindings
     /// <summary>The base class of the key frames of a `Point` property (WinUI's `PointKeyFrame`): a `Value` reached at a `KeyTime`.</summary>
     public readonly struct PointKeyFrame : IPointKeyFrame
     {
-        public const long TypeId = 301;
+        public const long TypeId = 300;
         public PointKeyFrame(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -5243,8 +5034,8 @@ namespace FerroUI.Bindings
     public static class PointKeyFrameExtensions
     {
         /// <summary>Reads KeyTime. Defines the `KeyTime` property: when the value is reached, from the start of the animation. Default zero.</summary>
-        public static string KeyTime<T>(this T self) where T : struct, IPointKeyFrame => Native.GetString(self.Handle, 518);
-        public static T KeyTime<T>(this T self, string value) where T : struct, IPointKeyFrame { Native.SetString(self.Handle, 518, value); return self; }
+        public static string KeyTime<T>(this T self) where T : struct, IPointKeyFrame => Native.GetString(self.Handle, 519);
+        public static T KeyTime<T>(this T self, string value) where T : struct, IPointKeyFrame { Native.SetString(self.Handle, 519, value); return self; }
         /// <summary>Reads Value. Defines the `Value` property: the value of the key frame.</summary>
         public static string Value<T>(this T self) where T : struct, IPointKeyFrame => Native.GetString(self.Handle, 1069);
         public static T Value<T>(this T self, string value) where T : struct, IPointKeyFrame { Native.SetString(self.Handle, 1069, value); return self; }
@@ -5283,8 +5074,8 @@ namespace FerroUI.Bindings
         public static double HorizontalSpacing<T>(this T self) where T : struct, IDockPanel => Native.ferro_get_f64_or(self.Handle, 371, 0);
         public static T HorizontalSpacing<T>(this T self, double value) where T : struct, IDockPanel { Native.Check(Native.ferro_set_f64(self.Handle, 371, value)); return self; }
         /// <summary>Reads LastChildFill. Defines the `LastChildFill` property.</summary>
-        public static bool LastChildFill<T>(this T self) where T : struct, IDockPanel => Native.ferro_get_bool_or(self.Handle, 536, 0) != 0;
-        public static T LastChildFill<T>(this T self, bool value) where T : struct, IDockPanel { Native.Check(Native.ferro_set_bool(self.Handle, 536, value ? (byte)1 : (byte)0)); return self; }
+        public static bool LastChildFill<T>(this T self) where T : struct, IDockPanel => Native.ferro_get_bool_or(self.Handle, 537, 0) != 0;
+        public static T LastChildFill<T>(this T self, bool value) where T : struct, IDockPanel { Native.Check(Native.ferro_set_bool(self.Handle, 537, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads VerticalSpacing. Defines the `VerticalSpacing` property.</summary>
         public static double VerticalSpacing<T>(this T self) where T : struct, IDockPanel => Native.ferro_get_f64_or(self.Handle, 1080, 0);
         public static T VerticalSpacing<T>(this T self, double value) where T : struct, IDockPanel { Native.Check(Native.ferro_set_f64(self.Handle, 1080, value)); return self; }
@@ -5305,8 +5096,8 @@ namespace FerroUI.Bindings
     public static class DoubleAnimationExtensions
     {
         /// <summary>Reads By. Defines the `By` property: the change from the start value, when `To` is not set. Default `None`.</summary>
-        public static double By<T>(this T self) where T : struct, IDoubleAnimation => Native.ferro_get_f64_or(self.Handle, 97, 0);
-        public static T By<T>(this T self, double value) where T : struct, IDoubleAnimation { Native.Check(Native.ferro_set_f64(self.Handle, 97, value)); return self; }
+        public static double By<T>(this T self) where T : struct, IDoubleAnimation => Native.ferro_get_f64_or(self.Handle, 96, 0);
+        public static T By<T>(this T self, double value) where T : struct, IDoubleAnimation { Native.Check(Native.ferro_set_f64(self.Handle, 96, value)); return self; }
         public static FerroObject EasingFunction<T>(this T self) where T : struct, IDoubleAnimation => Native.GetObject(self.Handle, 270);
         public static T EasingFunction<T>(this T self, IFerroObject value) where T : struct, IDoubleAnimation { Native.Check(Native.ferro_set_handle(self.Handle, 270, value?.Handle ?? 0)); return self; }
         /// <summary>Reads EnableDependentAnimation. Defines the `EnableDependentAnimation` property (no effect). Default `false`.</summary>
@@ -5354,8 +5145,8 @@ namespace FerroUI.Bindings
     public static class DrawerPageExtensions
     {
         /// <summary>Reads BackdropBrush. Defines the `BackdropBrush` property.</summary>
-        public static string BackdropBrush<T>(this T self) where T : struct, IDrawerPage => Native.GetString(self.Handle, 68);
-        public static T BackdropBrush<T>(this T self, string value) where T : struct, IDrawerPage { Native.SetString(self.Handle, 68, value); return self; }
+        public static string BackdropBrush<T>(this T self) where T : struct, IDrawerPage => Native.GetString(self.Handle, 67);
+        public static T BackdropBrush<T>(this T self, string value) where T : struct, IDrawerPage { Native.SetString(self.Handle, 67, value); return self; }
         /// <summary>Reads CompactDrawerLength. Defines the `CompactDrawerLength` property.</summary>
         public static double CompactDrawerLength<T>(this T self) where T : struct, IDrawerPage => Native.ferro_get_f64_or(self.Handle, 166, 0);
         public static T CompactDrawerLength<T>(this T self, double value) where T : struct, IDrawerPage { Native.Check(Native.ferro_set_f64(self.Handle, 166, value)); return self; }
@@ -5424,8 +5215,8 @@ namespace FerroUI.Bindings
         public static bool IsGestureEnabled<T>(this T self) where T : struct, IDrawerPage => Native.ferro_get_bool_or(self.Handle, 432, 0) != 0;
         public static T IsGestureEnabled<T>(this T self, bool value) where T : struct, IDrawerPage { Native.Check(Native.ferro_set_bool(self.Handle, 432, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsOpen. Defines the `IsOpen` property.</summary>
-        public static bool IsOpen<T>(this T self) where T : struct, IDrawerPage => Native.ferro_get_bool_or(self.Handle, 454, 0) != 0;
-        public static T IsOpen<T>(this T self, bool value) where T : struct, IDrawerPage { Native.Check(Native.ferro_set_bool(self.Handle, 454, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsOpen<T>(this T self) where T : struct, IDrawerPage => Native.ferro_get_bool_or(self.Handle, 455, 0) != 0;
+        public static T IsOpen<T>(this T self, bool value) where T : struct, IDrawerPage { Native.Check(Native.ferro_set_bool(self.Handle, 455, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads VerticalContentAlignment. Defines the `VerticalContentAlignment` property.</summary>
         public static global::FerroUI.Bindings.VerticalAlignment VerticalContentAlignment<T>(this T self) where T : struct, IDrawerPage => (global::FerroUI.Bindings.VerticalAlignment)Native.ferro_get_i64_or(self.Handle, 1073, 0);
         public static T VerticalContentAlignment<T>(this T self, global::FerroUI.Bindings.VerticalAlignment value) where T : struct, IDrawerPage { Native.Check(Native.ferro_set_i64(self.Handle, 1073, (long)value)); return self; }
@@ -5468,7 +5259,7 @@ namespace FerroUI.Bindings
     /// <summary>Base class for brushes which display repeating images.</summary>
     public readonly struct TileBrush : ITileBrush
     {
-        public const long TypeId = 474;
+        public const long TypeId = 472;
         public TileBrush(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -5476,11 +5267,11 @@ namespace FerroUI.Bindings
     public static class TileBrushExtensions
     {
         /// <summary>Reads AlignmentX.</summary>
-        public static global::FerroUI.Bindings.AlignmentX AlignmentX<T>(this T self) where T : struct, ITileBrush => (global::FerroUI.Bindings.AlignmentX)Native.ferro_get_i64_or(self.Handle, 20, 0);
-        public static T AlignmentX<T>(this T self, global::FerroUI.Bindings.AlignmentX value) where T : struct, ITileBrush { Native.Check(Native.ferro_set_i64(self.Handle, 20, (long)value)); return self; }
+        public static global::FerroUI.Bindings.AlignmentX AlignmentX<T>(this T self) where T : struct, ITileBrush => (global::FerroUI.Bindings.AlignmentX)Native.ferro_get_i64_or(self.Handle, 19, 0);
+        public static T AlignmentX<T>(this T self, global::FerroUI.Bindings.AlignmentX value) where T : struct, ITileBrush { Native.Check(Native.ferro_set_i64(self.Handle, 19, (long)value)); return self; }
         /// <summary>Reads AlignmentY.</summary>
-        public static global::FerroUI.Bindings.AlignmentY AlignmentY<T>(this T self) where T : struct, ITileBrush => (global::FerroUI.Bindings.AlignmentY)Native.ferro_get_i64_or(self.Handle, 21, 0);
-        public static T AlignmentY<T>(this T self, global::FerroUI.Bindings.AlignmentY value) where T : struct, ITileBrush { Native.Check(Native.ferro_set_i64(self.Handle, 21, (long)value)); return self; }
+        public static global::FerroUI.Bindings.AlignmentY AlignmentY<T>(this T self) where T : struct, ITileBrush => (global::FerroUI.Bindings.AlignmentY)Native.ferro_get_i64_or(self.Handle, 20, 0);
+        public static T AlignmentY<T>(this T self, global::FerroUI.Bindings.AlignmentY value) where T : struct, ITileBrush { Native.Check(Native.ferro_set_i64(self.Handle, 20, (long)value)); return self; }
         /// <summary>Reads DestinationRect.</summary>
         public static string DestinationRect<T>(this T self) where T : struct, ITileBrush => Native.GetString(self.Handle, 229);
         public static T DestinationRect<T>(this T self, string value) where T : struct, ITileBrush { Native.SetString(self.Handle, 229, value); return self; }
@@ -5592,8 +5383,8 @@ namespace FerroUI.Bindings
     public static class DropShadowEffectBaseExtensions
     {
         /// <summary>Reads BlurRadius.</summary>
-        public static double BlurRadius<T>(this T self) where T : struct, IDropShadowEffectBase => Native.ferro_get_f64_or(self.Handle, 84, 0);
-        public static T BlurRadius<T>(this T self, double value) where T : struct, IDropShadowEffectBase { Native.Check(Native.ferro_set_f64(self.Handle, 84, value)); return self; }
+        public static double BlurRadius<T>(this T self) where T : struct, IDropShadowEffectBase => Native.ferro_get_f64_or(self.Handle, 83, 0);
+        public static T BlurRadius<T>(this T self, double value) where T : struct, IDropShadowEffectBase { Native.Check(Native.ferro_set_f64(self.Handle, 83, value)); return self; }
         /// <summary>Reads Color.</summary>
         public static string Color<T>(this T self) where T : struct, IDropShadowEffectBase => Native.GetString(self.Handle, 160);
         public static T Color<T>(this T self, string value) where T : struct, IDropShadowEffectBase { Native.SetString(self.Handle, 160, value); return self; }
@@ -5768,7 +5559,7 @@ namespace FerroUI.Bindings
     /// <summary>Base class for top-level widgets. This class acts as a base for top level widget. It handles scheduling layout, styling and rendering as well as tracking the widget's [`client_size`](TopLevel::client_size).</summary>
     public readonly struct TopLevel : ITopLevel
     {
-        public const long TypeId = 489;
+        public const long TypeId = 487;
         public TopLevel(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         /// <summary>The attached property TopLevel.AutoSafeAreaPadding. Defines the AutoSafeAreaPadding attached property.</summary>
@@ -5782,7 +5573,7 @@ namespace FerroUI.Bindings
     public static class TopLevelExtensions
     {
         /// <summary>Reads ActualTransparencyLevel. Defines the `ActualTransparencyLevel` property.</summary>
-        public static string ActualTransparencyLevel<T>(this T self) where T : struct, ITopLevel => Native.GetString(self.Handle, 11);
+        public static string ActualTransparencyLevel<T>(this T self) where T : struct, ITopLevel => Native.GetString(self.Handle, 10);
         /// <summary>Reads ClientSize. Defines the `ClientSize` property.</summary>
         public static string ClientSize<T>(this T self) where T : struct, ITopLevel => Native.GetString(self.Handle, 144);
         /// <summary>Reads FrameSize. Defines the `FrameSize` property.</summary>
@@ -5904,8 +5695,8 @@ namespace FerroUI.Bindings
         /// <summary>Reads CornerRadius. Defines the `CornerRadius` property.</summary>
         public static string CornerRadius<T>(this T self) where T : struct, IExperimentalAcrylicBorder => Native.GetString(self.Handle, 191);
         public static T CornerRadius<T>(this T self, string value) where T : struct, IExperimentalAcrylicBorder { Native.SetString(self.Handle, 191, value); return self; }
-        public static FerroObject Material<T>(this T self) where T : struct, IExperimentalAcrylicBorder => Native.GetObject(self.Handle, 564);
-        public static T Material<T>(this T self, IFerroObject value) where T : struct, IExperimentalAcrylicBorder { Native.Check(Native.ferro_set_handle(self.Handle, 564, value?.Handle ?? 0)); return self; }
+        public static FerroObject Material<T>(this T self) where T : struct, IExperimentalAcrylicBorder => Native.GetObject(self.Handle, 565);
+        public static T Material<T>(this T self, IFerroObject value) where T : struct, IExperimentalAcrylicBorder { Native.Check(Native.ferro_set_handle(self.Handle, 565, value?.Handle ?? 0)); return self; }
     }
 
     /// <summary>An experimental acrylic-like material.</summary>
@@ -5923,14 +5714,14 @@ namespace FerroUI.Bindings
     public static class ExperimentalAcrylicMaterialExtensions
     {
         /// <summary>Reads BackgroundSource. Defines the `BackgroundSource` property.</summary>
-        public static global::FerroUI.Bindings.AcrylicBackgroundSource BackgroundSource<T>(this T self) where T : struct, IExperimentalAcrylicMaterial => (global::FerroUI.Bindings.AcrylicBackgroundSource)Native.ferro_get_i64_or(self.Handle, 71, 0);
-        public static T BackgroundSource<T>(this T self, global::FerroUI.Bindings.AcrylicBackgroundSource value) where T : struct, IExperimentalAcrylicMaterial { Native.Check(Native.ferro_set_i64(self.Handle, 71, (long)value)); return self; }
+        public static global::FerroUI.Bindings.AcrylicBackgroundSource BackgroundSource<T>(this T self) where T : struct, IExperimentalAcrylicMaterial => (global::FerroUI.Bindings.AcrylicBackgroundSource)Native.ferro_get_i64_or(self.Handle, 70, 0);
+        public static T BackgroundSource<T>(this T self, global::FerroUI.Bindings.AcrylicBackgroundSource value) where T : struct, IExperimentalAcrylicMaterial { Native.Check(Native.ferro_set_i64(self.Handle, 70, (long)value)); return self; }
         /// <summary>Reads FallbackColor. Defines the `FallbackColor` property.</summary>
         public static string FallbackColor<T>(this T self) where T : struct, IExperimentalAcrylicMaterial => Native.GetString(self.Handle, 287);
         public static T FallbackColor<T>(this T self, string value) where T : struct, IExperimentalAcrylicMaterial { Native.SetString(self.Handle, 287, value); return self; }
         /// <summary>Reads MaterialOpacity. Defines the `MaterialOpacity` property.</summary>
-        public static double MaterialOpacity<T>(this T self) where T : struct, IExperimentalAcrylicMaterial => Native.ferro_get_f64_or(self.Handle, 565, 0);
-        public static T MaterialOpacity<T>(this T self, double value) where T : struct, IExperimentalAcrylicMaterial { Native.Check(Native.ferro_set_f64(self.Handle, 565, value)); return self; }
+        public static double MaterialOpacity<T>(this T self) where T : struct, IExperimentalAcrylicMaterial => Native.ferro_get_f64_or(self.Handle, 566, 0);
+        public static T MaterialOpacity<T>(this T self, double value) where T : struct, IExperimentalAcrylicMaterial { Native.Check(Native.ferro_set_f64(self.Handle, 566, value)); return self; }
         /// <summary>Reads PlatformTransparencyCompensationLevel. Defines the `PlatformTransparencyCompensationLevel` property.</summary>
         public static double PlatformTransparencyCompensationLevel<T>(this T self) where T : struct, IExperimentalAcrylicMaterial => Native.ferro_get_f64_or(self.Handle, 694, 0);
         public static T PlatformTransparencyCompensationLevel<T>(this T self, double value) where T : struct, IExperimentalAcrylicMaterial { Native.Check(Native.ferro_set_f64(self.Handle, 694, value)); return self; }
@@ -5976,11 +5767,11 @@ namespace FerroUI.Bindings
     public static class FlexPanelExtensions
     {
         /// <summary>Reads AlignContent. Defines the `AlignContent` property.</summary>
-        public static global::FerroUI.Bindings.FlexAlignContent AlignContent<T>(this T self) where T : struct, IFlexPanel => (global::FerroUI.Bindings.FlexAlignContent)Native.ferro_get_i64_or(self.Handle, 18, 0);
-        public static T AlignContent<T>(this T self, global::FerroUI.Bindings.FlexAlignContent value) where T : struct, IFlexPanel { Native.Check(Native.ferro_set_i64(self.Handle, 18, (long)value)); return self; }
+        public static global::FerroUI.Bindings.FlexAlignContent AlignContent<T>(this T self) where T : struct, IFlexPanel => (global::FerroUI.Bindings.FlexAlignContent)Native.ferro_get_i64_or(self.Handle, 17, 0);
+        public static T AlignContent<T>(this T self, global::FerroUI.Bindings.FlexAlignContent value) where T : struct, IFlexPanel { Native.Check(Native.ferro_set_i64(self.Handle, 17, (long)value)); return self; }
         /// <summary>Reads AlignItems. Defines the `AlignItems` property.</summary>
-        public static global::FerroUI.Bindings.FlexAlignItems AlignItems<T>(this T self) where T : struct, IFlexPanel => (global::FerroUI.Bindings.FlexAlignItems)Native.ferro_get_i64_or(self.Handle, 19, 0);
-        public static T AlignItems<T>(this T self, global::FerroUI.Bindings.FlexAlignItems value) where T : struct, IFlexPanel { Native.Check(Native.ferro_set_i64(self.Handle, 19, (long)value)); return self; }
+        public static global::FerroUI.Bindings.FlexAlignItems AlignItems<T>(this T self) where T : struct, IFlexPanel => (global::FerroUI.Bindings.FlexAlignItems)Native.ferro_get_i64_or(self.Handle, 18, 0);
+        public static T AlignItems<T>(this T self, global::FerroUI.Bindings.FlexAlignItems value) where T : struct, IFlexPanel { Native.Check(Native.ferro_set_i64(self.Handle, 18, (long)value)); return self; }
         /// <summary>Reads ColumnSpacing. Defines the `ColumnSpacing` property.</summary>
         public static double ColumnSpacing<T>(this T self) where T : struct, IFlexPanel => Native.ferro_get_f64_or(self.Handle, 162, 0);
         public static T ColumnSpacing<T>(this T self, double value) where T : struct, IFlexPanel { Native.Check(Native.ferro_set_f64(self.Handle, 162, value)); return self; }
@@ -5988,8 +5779,8 @@ namespace FerroUI.Bindings
         public static global::FerroUI.Bindings.FlexDirection Direction<T>(this T self) where T : struct, IFlexPanel => (global::FerroUI.Bindings.FlexDirection)Native.ferro_get_i64_or(self.Handle, 232, 0);
         public static T Direction<T>(this T self, global::FerroUI.Bindings.FlexDirection value) where T : struct, IFlexPanel { Native.Check(Native.ferro_set_i64(self.Handle, 232, (long)value)); return self; }
         /// <summary>Reads JustifyContent. Defines the `JustifyContent` property.</summary>
-        public static global::FerroUI.Bindings.FlexJustifyContent JustifyContent<T>(this T self) where T : struct, IFlexPanel => (global::FerroUI.Bindings.FlexJustifyContent)Native.ferro_get_i64_or(self.Handle, 515, 0);
-        public static T JustifyContent<T>(this T self, global::FerroUI.Bindings.FlexJustifyContent value) where T : struct, IFlexPanel { Native.Check(Native.ferro_set_i64(self.Handle, 515, (long)value)); return self; }
+        public static global::FerroUI.Bindings.FlexJustifyContent JustifyContent<T>(this T self) where T : struct, IFlexPanel => (global::FerroUI.Bindings.FlexJustifyContent)Native.ferro_get_i64_or(self.Handle, 517, 0);
+        public static T JustifyContent<T>(this T self, global::FerroUI.Bindings.FlexJustifyContent value) where T : struct, IFlexPanel { Native.Check(Native.ferro_set_i64(self.Handle, 517, (long)value)); return self; }
         /// <summary>Reads RowSpacing. Defines the `RowSpacing` property.</summary>
         public static double RowSpacing<T>(this T self) where T : struct, IFlexPanel => Native.ferro_get_f64_or(self.Handle, 772, 0);
         public static T RowSpacing<T>(this T self, double value) where T : struct, IFlexPanel { Native.Check(Native.ferro_set_f64(self.Handle, 772, value)); return self; }
@@ -6015,8 +5806,8 @@ namespace FerroUI.Bindings
     public static class FlyoutBaseExtensions
     {
         /// <summary>Reads IsOpen. Defines the `IsOpen` property.</summary>
-        public static bool IsOpen<T>(this T self) where T : struct, IFlyoutBase => Native.ferro_get_bool_or(self.Handle, 454, 0) != 0;
-        public static T IsOpen<T>(this T self, bool value) where T : struct, IFlyoutBase { Native.Check(Native.ferro_set_bool(self.Handle, 454, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsOpen<T>(this T self) where T : struct, IFlyoutBase => Native.ferro_get_bool_or(self.Handle, 455, 0) != 0;
+        public static T IsOpen<T>(this T self, bool value) where T : struct, IFlyoutBase { Native.Check(Native.ferro_set_bool(self.Handle, 455, value ? (byte)1 : (byte)0)); return self; }
         public static FerroObject Target<T>(this T self) where T : struct, IFlyoutBase => Native.GetObject(self.Handle, 906);
     }
 
@@ -6026,7 +5817,7 @@ namespace FerroUI.Bindings
     /// <summary>The base class of flyouts that are shown in a [`Popup`]. This class is abstract: only its subclasses can be created.</summary>
     public readonly struct PopupFlyoutBase : IPopupFlyoutBase
     {
-        public const long TypeId = 309;
+        public const long TypeId = 308;
         public PopupFlyoutBase(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -6126,8 +5917,8 @@ namespace FerroUI.Bindings
         public static string Glyph<T>(this T self) where T : struct, IFontIcon => Native.GetString(self.Handle, 333);
         public static T Glyph<T>(this T self, string value) where T : struct, IFontIcon { Native.SetString(self.Handle, 333, value); return self; }
         /// <summary>Reads MirroredWhenRightToLeft. Defines the `MirroredWhenRightToLeft` property: whether the glyph is mirrored when the flow direction is right to left. `false` by default.</summary>
-        public static bool MirroredWhenRightToLeft<T>(this T self) where T : struct, IFontIcon => Native.ferro_get_bool_or(self.Handle, 600, 0) != 0;
-        public static T MirroredWhenRightToLeft<T>(this T self, bool value) where T : struct, IFontIcon { Native.Check(Native.ferro_set_bool(self.Handle, 600, value ? (byte)1 : (byte)0)); return self; }
+        public static bool MirroredWhenRightToLeft<T>(this T self) where T : struct, IFontIcon => Native.ferro_get_bool_or(self.Handle, 601, 0) != 0;
+        public static T MirroredWhenRightToLeft<T>(this T self, bool value) where T : struct, IFontIcon { Native.Check(Native.ferro_set_bool(self.Handle, 601, value ? (byte)1 : (byte)0)); return self; }
     }
 
     /// <summary>The base class of the descriptions of an icon that can be shared (WinUI's `IconSource`): each [`create_icon_element`](Self::create_icon_element) creates a new icon element, and a later change of a property of the source is set on every element it created that is still alive. The source holds its elements weakly and does not subscribe to them, so neither keeps the other alive. This class is abstract: it creates no element ([`create_icon_element`] is `None`, as WinUI's base returns no element); the derived sources create theirs. [`create_icon_element`]: Self::create_icon_element</summary>
@@ -6178,8 +5969,8 @@ namespace FerroUI.Bindings
         public static string Glyph<T>(this T self) where T : struct, IFontIconSource => Native.GetString(self.Handle, 333);
         public static T Glyph<T>(this T self, string value) where T : struct, IFontIconSource { Native.SetString(self.Handle, 333, value); return self; }
         /// <summary>Reads MirroredWhenRightToLeft. Defines the `MirroredWhenRightToLeft` property.</summary>
-        public static bool MirroredWhenRightToLeft<T>(this T self) where T : struct, IFontIconSource => Native.ferro_get_bool_or(self.Handle, 600, 0) != 0;
-        public static T MirroredWhenRightToLeft<T>(this T self, bool value) where T : struct, IFontIconSource { Native.Check(Native.ferro_set_bool(self.Handle, 600, value ? (byte)1 : (byte)0)); return self; }
+        public static bool MirroredWhenRightToLeft<T>(this T self) where T : struct, IFontIconSource => Native.ferro_get_bool_or(self.Handle, 601, 0) != 0;
+        public static T MirroredWhenRightToLeft<T>(this T self, bool value) where T : struct, IFontIconSource { Native.Check(Native.ferro_set_bool(self.Handle, 601, value ? (byte)1 : (byte)0)); return self; }
     }
 
     /// <summary>A content control that navigates between pages of the WinUI model (WinUI's `Frame`): it shows a [`FramePage`] of the type of a navigation and keeps a journal of the pages it showed (the back and the forward stack) and a cache of pages (`CacheSize`, `FramePage::navigation_cache_mode`). A navigation is synchronous: `navigate`, `go_back` and `go_forward` raise `Navigating`, which can cancel it, call the callbacks of the old and the new page, raise `Navigated`, and return; a navigation requested by one of those handlers while the frame navigates is ignored. The type of a page is a [`PageType`] (`PageType::of::&lt;MyPage&gt;()`, WinUI's `TypeName`); a page is created by the page factory registered for its type (`register_page_factory`) or by the default constructor the page type carries. The upstream pages (`Page`, `NavigationPage`) are another model; docs/porting/winui-controls.md, section 7, compares them. The WinUI theme has the template (WinUI's `Frame` style of `generic.xaml`); the Fluent and Simple themes have none. A navigation plays a [`NavigationTransitionInfo`] when it is asked for ([`navigate_with_transition`](Self::navigate_with_transition)). Missing (docs/porting/winui-controls.md, section 10.4): `ContentTransitions`, `GetNavigationState` and `SetNavigationState`.</summary>
@@ -6197,10 +5988,10 @@ namespace FerroUI.Bindings
     public static class FrameExtensions
     {
         /// <summary>Reads BackStackDepth. Defines the `BackStackDepth` property: the number of entries of the back stack (read-only).</summary>
-        public static long BackStackDepth<T>(this T self) where T : struct, IFrame => Native.ferro_get_i64_or(self.Handle, 67, 0);
+        public static long BackStackDepth<T>(this T self) where T : struct, IFrame => Native.ferro_get_i64_or(self.Handle, 66, 0);
         /// <summary>Reads CacheSize. Defines the `CacheSize` property: the number of pages of the cache mode `Enabled` the frame keeps, 10 by default. A negative value is coerced to 0 and logged.</summary>
-        public static long CacheSize<T>(this T self) where T : struct, IFrame => Native.ferro_get_i64_or(self.Handle, 100, 0);
-        public static T CacheSize<T>(this T self, long value) where T : struct, IFrame { Native.Check(Native.ferro_set_i64(self.Handle, 100, value)); return self; }
+        public static long CacheSize<T>(this T self) where T : struct, IFrame => Native.ferro_get_i64_or(self.Handle, 99, 0);
+        public static T CacheSize<T>(this T self, long value) where T : struct, IFrame { Native.Check(Native.ferro_set_i64(self.Handle, 99, value)); return self; }
         /// <summary>Reads CanGoBack. Defines the `CanGoBack` property: whether the back stack has an entry (read-only).</summary>
         public static bool CanGoBack<T>(this T self) where T : struct, IFrame => Native.ferro_get_bool_or(self.Handle, 107, 0) != 0;
         /// <summary>Reads CanGoForward. Defines the `CanGoForward` property: whether the forward stack has an entry (read-only).</summary>
@@ -6208,8 +5999,8 @@ namespace FerroUI.Bindings
         /// <summary>Reads CurrentSourcePageType. Defines the `CurrentSourcePageType` property: the type of the page the frame shows (read-only).</summary>
         public static string CurrentSourcePageType<T>(this T self) where T : struct, IFrame => Native.GetString(self.Handle, 194);
         /// <summary>Reads IsNavigationStackEnabled. Defines the `IsNavigationStackEnabled` property: whether navigations are recorded in the journal. `true` by default.</summary>
-        public static bool IsNavigationStackEnabled<T>(this T self) where T : struct, IFrame => Native.ferro_get_bool_or(self.Handle, 452, 0) != 0;
-        public static T IsNavigationStackEnabled<T>(this T self, bool value) where T : struct, IFrame { Native.Check(Native.ferro_set_bool(self.Handle, 452, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsNavigationStackEnabled<T>(this T self) where T : struct, IFrame => Native.ferro_get_bool_or(self.Handle, 453, 0) != 0;
+        public static T IsNavigationStackEnabled<T>(this T self, bool value) where T : struct, IFrame { Native.Check(Native.ferro_set_bool(self.Handle, 453, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads SourcePageType. Defines the `SourcePageType` property: the type of the page of the last navigation; setting it navigates to a page of the type. An invalid value is logged and ignored (WinUI's setter fails with the error of `Navigate`).</summary>
         public static string SourcePageType<T>(this T self) where T : struct, IFrame => Native.GetString(self.Handle, 858);
         public static T SourcePageType<T>(this T self, string value) where T : struct, IFrame { Native.SetString(self.Handle, 858, value); return self; }
@@ -6221,7 +6012,7 @@ namespace FerroUI.Bindings
     /// <summary>Provides the base class for defining a new control that encapsulates related existing controls and provides its own logic.</summary>
     public readonly struct UserControl : IUserControl
     {
-        public const long TypeId = 509;
+        public const long TypeId = 507;
         public UserControl(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static UserControl Create() => new UserControl(Native.Create(TypeId));
@@ -6262,8 +6053,8 @@ namespace FerroUI.Bindings
     public static class GeometryDrawingExtensions
     {
         /// <summary>Reads Brush. Defines the `Brush` property.</summary>
-        public static string Brush<T>(this T self) where T : struct, IGeometryDrawing => Native.GetString(self.Handle, 94);
-        public static T Brush<T>(this T self, string value) where T : struct, IGeometryDrawing { Native.SetString(self.Handle, 94, value); return self; }
+        public static string Brush<T>(this T self) where T : struct, IGeometryDrawing => Native.GetString(self.Handle, 93);
+        public static T Brush<T>(this T self, string value) where T : struct, IGeometryDrawing { Native.SetString(self.Handle, 93, value); return self; }
         public static FerroObject Geometry<T>(this T self) where T : struct, IGeometryDrawing => Native.GetObject(self.Handle, 328);
         public static T Geometry<T>(this T self, IFerroObject value) where T : struct, IGeometryDrawing { Native.Check(Native.ferro_set_handle(self.Handle, 328, value?.Handle ?? 0)); return self; }
     }
@@ -6400,7 +6191,7 @@ namespace FerroUI.Bindings
     /// <summary>A control that can be dragged by the user.</summary>
     public readonly struct Thumb : IThumb
     {
-        public const long TypeId = 471;
+        public const long TypeId = 469;
         public Thumb(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Thumb Create() => new Thumb(Native.Create(TypeId));
@@ -6440,8 +6231,8 @@ namespace FerroUI.Bindings
         public static double DragIncrement<T>(this T self) where T : struct, IGridSplitter => Native.ferro_get_f64_or(self.Handle, 246, 0);
         public static T DragIncrement<T>(this T self, double value) where T : struct, IGridSplitter { Native.Check(Native.ferro_set_f64(self.Handle, 246, value)); return self; }
         /// <summary>Reads KeyboardIncrement. Defines the `KeyboardIncrement` property.</summary>
-        public static double KeyboardIncrement<T>(this T self) where T : struct, IGridSplitter => Native.ferro_get_f64_or(self.Handle, 519, 0);
-        public static T KeyboardIncrement<T>(this T self, double value) where T : struct, IGridSplitter { Native.Check(Native.ferro_set_f64(self.Handle, 519, value)); return self; }
+        public static double KeyboardIncrement<T>(this T self) where T : struct, IGridSplitter => Native.ferro_get_f64_or(self.Handle, 520, 0);
+        public static T KeyboardIncrement<T>(this T self, double value) where T : struct, IGridSplitter { Native.Check(Native.ferro_set_f64(self.Handle, 520, value)); return self; }
         /// <summary>Reads ResizeBehavior. Defines the `ResizeBehavior` property.</summary>
         public static global::FerroUI.Bindings.GridResizeBehavior ResizeBehavior<T>(this T self) where T : struct, IGridSplitter => (global::FerroUI.Bindings.GridResizeBehavior)Native.ferro_get_i64_or(self.Handle, 760, 0);
         public static T ResizeBehavior<T>(this T self, global::FerroUI.Bindings.GridResizeBehavior value) where T : struct, IGridSplitter { Native.Check(Native.ferro_set_i64(self.Handle, 760, (long)value)); return self; }
@@ -6459,7 +6250,7 @@ namespace FerroUI.Bindings
     /// <summary>The base of [`ListView`](super::ListView) and `GridView` (WinUI's `ListViewBase`): a selecting items control with WinUI's selection modes, item clicks, header and footer, selected ranges and container events. [`selection_mode`](Self::selection_mode) is WinUI's [`ListViewSelectionMode`], a property of its own that sets the selection flags of the base (`None` keeps the input from selecting). With [`is_item_click_enabled`](Self::is_item_click_enabled) a tap or Enter on an item raises [`item_click`](Self::item_click) (WinUI's `OnItemClick`); with `None` it is the only effect. The template part is `ScrollViewer`.</summary>
     public readonly struct ListViewBase : IListViewBase
     {
-        public const long TypeId = 216;
+        public const long TypeId = 215;
         public ListViewBase(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -6492,14 +6283,14 @@ namespace FerroUI.Bindings
         public static global::FerroUI.Bindings.IncrementalLoadingTrigger IncrementalLoadingTrigger<T>(this T self) where T : struct, IListViewBase => (global::FerroUI.Bindings.IncrementalLoadingTrigger)Native.ferro_get_i64_or(self.Handle, 386, 0);
         public static T IncrementalLoadingTrigger<T>(this T self, global::FerroUI.Bindings.IncrementalLoadingTrigger value) where T : struct, IListViewBase { Native.Check(Native.ferro_set_i64(self.Handle, 386, (long)value)); return self; }
         /// <summary>Reads IsItemClickEnabled. Defines the `IsItemClickEnabled` property: whether a tap or Enter raises `ItemClick`.</summary>
-        public static bool IsItemClickEnabled<T>(this T self) where T : struct, IListViewBase => Native.ferro_get_bool_or(self.Handle, 443, 0) != 0;
-        public static T IsItemClickEnabled<T>(this T self, bool value) where T : struct, IListViewBase { Native.Check(Native.ferro_set_bool(self.Handle, 443, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsItemClickEnabled<T>(this T self) where T : struct, IListViewBase => Native.ferro_get_bool_or(self.Handle, 444, 0) != 0;
+        public static T IsItemClickEnabled<T>(this T self, bool value) where T : struct, IListViewBase { Native.Check(Native.ferro_set_bool(self.Handle, 444, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsMultiSelectCheckBoxEnabled. Defines the `IsMultiSelectCheckBoxEnabled` property: whether the items show check boxes with [`ListViewSelectionMode::Multiple`] (the `:multiselect` pseudo-class of the items).</summary>
-        public static bool IsMultiSelectCheckBoxEnabled<T>(this T self) where T : struct, IListViewBase => Native.ferro_get_bool_or(self.Handle, 450, 0) != 0;
-        public static T IsMultiSelectCheckBoxEnabled<T>(this T self, bool value) where T : struct, IListViewBase { Native.Check(Native.ferro_set_bool(self.Handle, 450, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsMultiSelectCheckBoxEnabled<T>(this T self) where T : struct, IListViewBase => Native.ferro_get_bool_or(self.Handle, 451, 0) != 0;
+        public static T IsMultiSelectCheckBoxEnabled<T>(this T self, bool value) where T : struct, IListViewBase { Native.Check(Native.ferro_set_bool(self.Handle, 451, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsSwipeEnabled. Defines the `IsSwipeEnabled` property. A no-op, as in WinUI 3.</summary>
-        public static bool IsSwipeEnabled<T>(this T self) where T : struct, IListViewBase => Native.ferro_get_bool_or(self.Handle, 474, 0) != 0;
-        public static T IsSwipeEnabled<T>(this T self, bool value) where T : struct, IListViewBase { Native.Check(Native.ferro_set_bool(self.Handle, 474, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsSwipeEnabled<T>(this T self) where T : struct, IListViewBase => Native.ferro_get_bool_or(self.Handle, 476, 0) != 0;
+        public static T IsSwipeEnabled<T>(this T self, bool value) where T : struct, IListViewBase { Native.Check(Native.ferro_set_bool(self.Handle, 476, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads ReorderMode. Defines the `ReorderMode` property. Accepted; reordering is not ported.</summary>
         public static global::FerroUI.Bindings.ListViewReorderMode ReorderMode<T>(this T self) where T : struct, IListViewBase => (global::FerroUI.Bindings.ListViewReorderMode)Native.ferro_get_i64_or(self.Handle, 754, 0);
         public static T ReorderMode<T>(this T self, global::FerroUI.Bindings.ListViewReorderMode value) where T : struct, IListViewBase { Native.Check(Native.ferro_set_i64(self.Handle, 754, (long)value)); return self; }
@@ -6530,7 +6321,7 @@ namespace FerroUI.Bindings
     /// <summary>The automation peer of a [`ListViewBase`]: a List with the Selection pattern.</summary>
     public readonly struct ListViewBaseAutomationPeer : IListViewBaseAutomationPeer
     {
-        public const long TypeId = 217;
+        public const long TypeId = 216;
         public ListViewBaseAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -6552,7 +6343,7 @@ namespace FerroUI.Bindings
     /// <summary>The base of the headers of the groups of a list view (WinUI's `ListViewBaseHeaderItem`).</summary>
     public readonly struct ListViewBaseHeaderItem : IListViewBaseHeaderItem
     {
-        public const long TypeId = 218;
+        public const long TypeId = 217;
         public ListViewBaseHeaderItem(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -6575,7 +6366,7 @@ namespace FerroUI.Bindings
     /// <summary>The base of the items of a list view (WinUI's `ListViewBaseItem : SelectorItem`). FerroUI's `SelectorItem` is [`ListBoxItem`]; deriving from it keeps the keyed list item themes of the WinUI theme applicable and reuses its selection (decision D4).</summary>
     public readonly struct ListViewBaseItem : IListViewBaseItem
     {
-        public const long TypeId = 219;
+        public const long TypeId = 218;
         public ListViewBaseItem(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -6598,7 +6389,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a selectable item of a list (a `ListBoxItem`, a `TabItem`).</summary>
     public readonly struct ListItemAutomationPeer : IListItemAutomationPeer
     {
-        public const long TypeId = 213;
+        public const long TypeId = 212;
         public ListItemAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -6609,7 +6400,7 @@ namespace FerroUI.Bindings
     /// <summary>The automation peer of a [`ListViewBaseItem`]: a ListItem with SelectionItem, and Invoke while its list raises item clicks.</summary>
     public readonly struct ListViewBaseItemAutomationPeer : IListViewBaseItemAutomationPeer
     {
-        public const long TypeId = 220;
+        public const long TypeId = 219;
         public ListViewBaseItemAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -6697,11 +6488,11 @@ namespace FerroUI.Bindings
         public static bool IsEnabled<T>(this T self) where T : struct, IHyperlink => Native.ferro_get_bool_or(self.Handle, 427, 0) != 0;
         public static T IsEnabled<T>(this T self, bool value) where T : struct, IHyperlink { Native.Check(Native.ferro_set_bool(self.Handle, 427, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsTabStop.</summary>
-        public static bool IsTabStop<T>(this T self) where T : struct, IHyperlink => Native.ferro_get_bool_or(self.Handle, 476, 0) != 0;
-        public static T IsTabStop<T>(this T self, bool value) where T : struct, IHyperlink { Native.Check(Native.ferro_set_bool(self.Handle, 476, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsTabStop<T>(this T self) where T : struct, IHyperlink => Native.ferro_get_bool_or(self.Handle, 478, 0) != 0;
+        public static T IsTabStop<T>(this T self, bool value) where T : struct, IHyperlink { Native.Check(Native.ferro_set_bool(self.Handle, 478, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsVisited.</summary>
-        public static bool IsVisited<T>(this T self) where T : struct, IHyperlink => Native.ferro_get_bool_or(self.Handle, 489, 0) != 0;
-        public static T IsVisited<T>(this T self, bool value) where T : struct, IHyperlink { Native.Check(Native.ferro_set_bool(self.Handle, 489, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsVisited<T>(this T self) where T : struct, IHyperlink => Native.ferro_get_bool_or(self.Handle, 491, 0) != 0;
+        public static T IsVisited<T>(this T self, bool value) where T : struct, IHyperlink { Native.Check(Native.ferro_set_bool(self.Handle, 491, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads NavigateUri.</summary>
         public static string NavigateUri<T>(this T self) where T : struct, IHyperlink => Native.GetString(self.Handle, 613);
         public static T NavigateUri<T>(this T self, string value) where T : struct, IHyperlink { Native.SetString(self.Handle, 613, value); return self; }
@@ -6742,8 +6533,8 @@ namespace FerroUI.Bindings
     public static class HyperlinkButtonExtensions
     {
         /// <summary>Reads IsVisited. Defines the `IsVisited` property.</summary>
-        public static bool IsVisited<T>(this T self) where T : struct, IHyperlinkButton => Native.ferro_get_bool_or(self.Handle, 489, 0) != 0;
-        public static T IsVisited<T>(this T self, bool value) where T : struct, IHyperlinkButton { Native.Check(Native.ferro_set_bool(self.Handle, 489, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsVisited<T>(this T self) where T : struct, IHyperlinkButton => Native.ferro_get_bool_or(self.Handle, 491, 0) != 0;
+        public static T IsVisited<T>(this T self, bool value) where T : struct, IHyperlinkButton { Native.Check(Native.ferro_set_bool(self.Handle, 491, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads NavigateUri. Defines the `NavigateUri` property.</summary>
         public static string NavigateUri<T>(this T self) where T : struct, IHyperlinkButton => Native.GetString(self.Handle, 613);
         public static T NavigateUri<T>(this T self, string value) where T : struct, IHyperlinkButton { Native.SetString(self.Handle, 613, value); return self; }
@@ -6764,8 +6555,8 @@ namespace FerroUI.Bindings
     public static class ImageExtensions
     {
         /// <summary>Reads BlendMode. Defines the `BlendMode` property.</summary>
-        public static global::FerroUI.Bindings.BitmapBlendingMode BlendMode<T>(this T self) where T : struct, IImage => (global::FerroUI.Bindings.BitmapBlendingMode)Native.ferro_get_i64_or(self.Handle, 83, 0);
-        public static T BlendMode<T>(this T self, global::FerroUI.Bindings.BitmapBlendingMode value) where T : struct, IImage { Native.Check(Native.ferro_set_i64(self.Handle, 83, (long)value)); return self; }
+        public static global::FerroUI.Bindings.BitmapBlendingMode BlendMode<T>(this T self) where T : struct, IImage => (global::FerroUI.Bindings.BitmapBlendingMode)Native.ferro_get_i64_or(self.Handle, 82, 0);
+        public static T BlendMode<T>(this T self, global::FerroUI.Bindings.BitmapBlendingMode value) where T : struct, IImage { Native.Check(Native.ferro_set_i64(self.Handle, 82, (long)value)); return self; }
         /// <summary>Reads Source. Defines the `Source` property.</summary>
         public static string Source<T>(this T self) where T : struct, IImage => Native.GetString(self.Handle, 856);
         public static T Source<T>(this T self, string value) where T : struct, IImage { Native.SetString(self.Handle, 856, value); return self; }
@@ -6896,8 +6687,8 @@ namespace FerroUI.Bindings
 
     public static class InfoBarExtensions
     {
-        public static FerroObject ActionButton<T>(this T self) where T : struct, IInfoBar => Native.GetObject(self.Handle, 7);
-        public static T ActionButton<T>(this T self, IFerroObject value) where T : struct, IInfoBar { Native.Check(Native.ferro_set_handle(self.Handle, 7, value?.Handle ?? 0)); return self; }
+        public static FerroObject ActionButton<T>(this T self) where T : struct, IInfoBar => Native.GetObject(self.Handle, 6);
+        public static T ActionButton<T>(this T self, IFerroObject value) where T : struct, IInfoBar { Native.Check(Native.ferro_set_handle(self.Handle, 6, value?.Handle ?? 0)); return self; }
         /// <summary>Reads CloseButtonCommandParameter. Defines the `CloseButtonCommandParameter` property: the parameter of the command of the close button.</summary>
         public static string CloseButtonCommandParameter<T>(this T self) where T : struct, IInfoBar => Native.GetString(self.Handle, 153);
         public static FerroObject CloseButtonCommandParameterObject<T>(this T self) where T : struct, IInfoBar => Native.GetObject(self.Handle, 153);
@@ -6911,14 +6702,14 @@ namespace FerroUI.Bindings
         public static bool IsClosable<T>(this T self) where T : struct, IInfoBar => Native.ferro_get_bool_or(self.Handle, 417, 0) != 0;
         public static T IsClosable<T>(this T self, bool value) where T : struct, IInfoBar { Native.Check(Native.ferro_set_bool(self.Handle, 417, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsIconVisible. Defines the `IsIconVisible` property: whether an icon is shown. `true` by default.</summary>
-        public static bool IsIconVisible<T>(this T self) where T : struct, IInfoBar => Native.ferro_get_bool_or(self.Handle, 436, 0) != 0;
-        public static T IsIconVisible<T>(this T self, bool value) where T : struct, IInfoBar { Native.Check(Native.ferro_set_bool(self.Handle, 436, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsIconVisible<T>(this T self) where T : struct, IInfoBar => Native.ferro_get_bool_or(self.Handle, 437, 0) != 0;
+        public static T IsIconVisible<T>(this T self, bool value) where T : struct, IInfoBar { Native.Check(Native.ferro_set_bool(self.Handle, 437, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsOpen. Defines the `IsOpen` property: whether the bar is shown. `false` by default.</summary>
-        public static bool IsOpen<T>(this T self) where T : struct, IInfoBar => Native.ferro_get_bool_or(self.Handle, 454, 0) != 0;
-        public static T IsOpen<T>(this T self, bool value) where T : struct, IInfoBar { Native.Check(Native.ferro_set_bool(self.Handle, 454, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsOpen<T>(this T self) where T : struct, IInfoBar => Native.ferro_get_bool_or(self.Handle, 455, 0) != 0;
+        public static T IsOpen<T>(this T self, bool value) where T : struct, IInfoBar { Native.Check(Native.ferro_set_bool(self.Handle, 455, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads Message. Defines the `Message` property: the text of the message.</summary>
-        public static string Message<T>(this T self) where T : struct, IInfoBar => Native.GetString(self.Handle, 588);
-        public static T Message<T>(this T self, string value) where T : struct, IInfoBar { Native.SetString(self.Handle, 588, value); return self; }
+        public static string Message<T>(this T self) where T : struct, IInfoBar => Native.GetString(self.Handle, 589);
+        public static T Message<T>(this T self, string value) where T : struct, IInfoBar { Native.SetString(self.Handle, 589, value); return self; }
         /// <summary>Reads Severity. Defines the `Severity` property: the kind of the message, which selects its icon and colours. `Informational` by default.</summary>
         public static global::FerroUI.Bindings.InfoBarSeverity Severity<T>(this T self) where T : struct, IInfoBar => (global::FerroUI.Bindings.InfoBarSeverity)Native.ferro_get_i64_or(self.Handle, 830, 0);
         public static T Severity<T>(this T self, global::FerroUI.Bindings.InfoBarSeverity value) where T : struct, IInfoBar { Native.Check(Native.ferro_set_i64(self.Handle, 830, (long)value)); return self; }
@@ -7018,8 +6809,8 @@ namespace FerroUI.Bindings
     public static class InputPaneAwareDecoratorExtensions
     {
         /// <summary>Reads Behavior. Defines the `Behavior` property.</summary>
-        public static global::FerroUI.Bindings.InputPaneAwareBehavior Behavior<T>(this T self) where T : struct, IInputPaneAwareDecorator => (global::FerroUI.Bindings.InputPaneAwareBehavior)Native.ferro_get_i64_or(self.Handle, 80, 0);
-        public static T Behavior<T>(this T self, global::FerroUI.Bindings.InputPaneAwareBehavior value) where T : struct, IInputPaneAwareDecorator { Native.Check(Native.ferro_set_i64(self.Handle, 80, (long)value)); return self; }
+        public static global::FerroUI.Bindings.InputPaneAwareBehavior Behavior<T>(this T self) where T : struct, IInputPaneAwareDecorator => (global::FerroUI.Bindings.InputPaneAwareBehavior)Native.ferro_get_i64_or(self.Handle, 79, 0);
+        public static T Behavior<T>(this T self, global::FerroUI.Bindings.InputPaneAwareBehavior value) where T : struct, IInputPaneAwareDecorator { Native.Check(Native.ferro_set_i64(self.Handle, 79, (long)value)); return self; }
     }
 
     /// <summary>An ordered, shared collection of input-method hints. A newly constructed scope has no names, as in WinUI; that falls back to the host's normal policy.</summary>
@@ -7138,7 +6929,7 @@ namespace FerroUI.Bindings
     /// <summary>Base class for panels that can be used to virtualize items for an [`ItemsControl`]. Panels should implement the abstract members of this class to provide virtualization of items in an [`ItemsControl`]. Derived panels can manage scrolling by implementing the logical scrollable contract or by listening to the effective viewport changed event. The methods on the [`ItemContainerGenerator`] should be used to create, prepare and clear containers for items. This class is abstract: its abstract members panic unless overridden.</summary>
     public readonly struct VirtualizingPanel : IVirtualizingPanel
     {
-        public const long TypeId = 514;
+        public const long TypeId = 512;
         public VirtualizingPanel(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -7149,7 +6940,7 @@ namespace FerroUI.Bindings
     /// <summary>Arranges and virtualizes content on a single line that is oriented either horizontally or vertically.</summary>
     public readonly struct VirtualizingStackPanel : IVirtualizingStackPanel
     {
-        public const long TypeId = 515;
+        public const long TypeId = 513;
         public VirtualizingStackPanel(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static VirtualizingStackPanel Create() => new VirtualizingStackPanel(Native.Create(TypeId));
@@ -7158,14 +6949,14 @@ namespace FerroUI.Bindings
     public static class VirtualizingStackPanelExtensions
     {
         /// <summary>Reads AreHorizontalSnapPointsRegular. Defines the `AreHorizontalSnapPointsRegular` property.</summary>
-        public static bool AreHorizontalSnapPointsRegular<T>(this T self) where T : struct, IVirtualizingStackPanel => Native.ferro_get_bool_or(self.Handle, 34, 0) != 0;
-        public static T AreHorizontalSnapPointsRegular<T>(this T self, bool value) where T : struct, IVirtualizingStackPanel { Native.Check(Native.ferro_set_bool(self.Handle, 34, value ? (byte)1 : (byte)0)); return self; }
+        public static bool AreHorizontalSnapPointsRegular<T>(this T self) where T : struct, IVirtualizingStackPanel => Native.ferro_get_bool_or(self.Handle, 33, 0) != 0;
+        public static T AreHorizontalSnapPointsRegular<T>(this T self, bool value) where T : struct, IVirtualizingStackPanel { Native.Check(Native.ferro_set_bool(self.Handle, 33, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads AreVerticalSnapPointsRegular. Defines the `AreVerticalSnapPointsRegular` property.</summary>
-        public static bool AreVerticalSnapPointsRegular<T>(this T self) where T : struct, IVirtualizingStackPanel => Native.ferro_get_bool_or(self.Handle, 36, 0) != 0;
-        public static T AreVerticalSnapPointsRegular<T>(this T self, bool value) where T : struct, IVirtualizingStackPanel { Native.Check(Native.ferro_set_bool(self.Handle, 36, value ? (byte)1 : (byte)0)); return self; }
+        public static bool AreVerticalSnapPointsRegular<T>(this T self) where T : struct, IVirtualizingStackPanel => Native.ferro_get_bool_or(self.Handle, 35, 0) != 0;
+        public static T AreVerticalSnapPointsRegular<T>(this T self, bool value) where T : struct, IVirtualizingStackPanel { Native.Check(Native.ferro_set_bool(self.Handle, 35, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads CacheLength. Defines the `CacheLength` property.</summary>
-        public static double CacheLength<T>(this T self) where T : struct, IVirtualizingStackPanel => Native.ferro_get_f64_or(self.Handle, 98, 0);
-        public static T CacheLength<T>(this T self, double value) where T : struct, IVirtualizingStackPanel { Native.Check(Native.ferro_set_f64(self.Handle, 98, value)); return self; }
+        public static double CacheLength<T>(this T self) where T : struct, IVirtualizingStackPanel => Native.ferro_get_f64_or(self.Handle, 97, 0);
+        public static T CacheLength<T>(this T self, double value) where T : struct, IVirtualizingStackPanel { Native.Check(Native.ferro_set_f64(self.Handle, 97, value)); return self; }
         /// <summary>Reads Orientation. Defines the `Orientation` property.</summary>
         public static global::FerroUI.Bindings.Orientation Orientation<T>(this T self) where T : struct, IVirtualizingStackPanel => (global::FerroUI.Bindings.Orientation)Native.ferro_get_i64_or(self.Handle, 647, 0);
         public static T Orientation<T>(this T self, global::FerroUI.Bindings.Orientation value) where T : struct, IVirtualizingStackPanel { Native.Check(Native.ferro_set_i64(self.Handle, 647, (long)value)); return self; }
@@ -7192,8 +6983,8 @@ namespace FerroUI.Bindings
     public static class ItemsStackPanelExtensions
     {
         /// <summary>Reads AreStickyGroupHeadersEnabled. Defines the `AreStickyGroupHeadersEnabled` property: the header of the group at the start of the viewport stays there.</summary>
-        public static bool AreStickyGroupHeadersEnabled<T>(this T self) where T : struct, IItemsStackPanel => Native.ferro_get_bool_or(self.Handle, 35, 0) != 0;
-        public static T AreStickyGroupHeadersEnabled<T>(this T self, bool value) where T : struct, IItemsStackPanel { Native.Check(Native.ferro_set_bool(self.Handle, 35, value ? (byte)1 : (byte)0)); return self; }
+        public static bool AreStickyGroupHeadersEnabled<T>(this T self) where T : struct, IItemsStackPanel => Native.ferro_get_bool_or(self.Handle, 34, 0) != 0;
+        public static T AreStickyGroupHeadersEnabled<T>(this T self, bool value) where T : struct, IItemsStackPanel { Native.Check(Native.ferro_set_bool(self.Handle, 34, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads GroupHeaderPlacement. Defines the `GroupHeaderPlacement` property.</summary>
         public static global::FerroUI.Bindings.GroupHeaderPlacement GroupHeaderPlacement<T>(this T self) where T : struct, IItemsStackPanel => (global::FerroUI.Bindings.GroupHeaderPlacement)Native.ferro_get_i64_or(self.Handle, 342, 0);
         public static T GroupHeaderPlacement<T>(this T self, global::FerroUI.Bindings.GroupHeaderPlacement value) where T : struct, IItemsStackPanel { Native.Check(Native.ferro_set_i64(self.Handle, 342, (long)value)); return self; }
@@ -7201,8 +6992,8 @@ namespace FerroUI.Bindings
         public static string GroupPadding<T>(this T self) where T : struct, IItemsStackPanel => Native.GetString(self.Handle, 344);
         public static T GroupPadding<T>(this T self, string value) where T : struct, IItemsStackPanel { Native.SetString(self.Handle, 344, value); return self; }
         /// <summary>Reads ItemsUpdatingScrollMode. Defines the `ItemsUpdatingScrollMode` property.</summary>
-        public static global::FerroUI.Bindings.ItemsUpdatingScrollMode ItemsUpdatingScrollMode<T>(this T self) where T : struct, IItemsStackPanel => (global::FerroUI.Bindings.ItemsUpdatingScrollMode)Native.ferro_get_i64_or(self.Handle, 514, 0);
-        public static T ItemsUpdatingScrollMode<T>(this T self, global::FerroUI.Bindings.ItemsUpdatingScrollMode value) where T : struct, IItemsStackPanel { Native.Check(Native.ferro_set_i64(self.Handle, 514, (long)value)); return self; }
+        public static global::FerroUI.Bindings.ItemsUpdatingScrollMode ItemsUpdatingScrollMode<T>(this T self) where T : struct, IItemsStackPanel => (global::FerroUI.Bindings.ItemsUpdatingScrollMode)Native.ferro_get_i64_or(self.Handle, 516, 0);
+        public static T ItemsUpdatingScrollMode<T>(this T self, global::FerroUI.Bindings.ItemsUpdatingScrollMode value) where T : struct, IItemsStackPanel { Native.Check(Native.ferro_set_i64(self.Handle, 516, (long)value)); return self; }
     }
 
     /// <summary>Positions child elements in sequential position from left to right, breaking content to the next line at the edge of the containing box. Subsequent ordering happens sequentially from top to bottom or from right to left, depending on the value of the `Orientation` property.</summary>
@@ -7211,7 +7002,7 @@ namespace FerroUI.Bindings
     /// <summary>Positions child elements in sequential position from left to right, breaking content to the next line at the edge of the containing box. Subsequent ordering happens sequentially from top to bottom or from right to left, depending on the value of the `Orientation` property.</summary>
     public readonly struct WrapPanel : IWrapPanel
     {
-        public const long TypeId = 531;
+        public const long TypeId = 529;
         public WrapPanel(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static WrapPanel Create() => new WrapPanel(Native.Create(TypeId));
@@ -7220,23 +7011,23 @@ namespace FerroUI.Bindings
     public static class WrapPanelExtensions
     {
         /// <summary>Reads ItemHeight. Defines the `ItemHeight` property.</summary>
-        public static double ItemHeight<T>(this T self) where T : struct, IWrapPanel => Native.ferro_get_f64_or(self.Handle, 499, 0);
-        public static T ItemHeight<T>(this T self, double value) where T : struct, IWrapPanel { Native.Check(Native.ferro_set_f64(self.Handle, 499, value)); return self; }
+        public static double ItemHeight<T>(this T self) where T : struct, IWrapPanel => Native.ferro_get_f64_or(self.Handle, 501, 0);
+        public static T ItemHeight<T>(this T self, double value) where T : struct, IWrapPanel { Native.Check(Native.ferro_set_f64(self.Handle, 501, value)); return self; }
         /// <summary>Reads ItemSpacing. Defines the `ItemSpacing` property.</summary>
-        public static double ItemSpacing<T>(this T self) where T : struct, IWrapPanel => Native.ferro_get_f64_or(self.Handle, 502, 0);
-        public static T ItemSpacing<T>(this T self, double value) where T : struct, IWrapPanel { Native.Check(Native.ferro_set_f64(self.Handle, 502, value)); return self; }
+        public static double ItemSpacing<T>(this T self) where T : struct, IWrapPanel => Native.ferro_get_f64_or(self.Handle, 504, 0);
+        public static T ItemSpacing<T>(this T self, double value) where T : struct, IWrapPanel { Native.Check(Native.ferro_set_f64(self.Handle, 504, value)); return self; }
         /// <summary>Reads ItemWidth. Defines the `ItemWidth` property.</summary>
-        public static double ItemWidth<T>(this T self) where T : struct, IWrapPanel => Native.ferro_get_f64_or(self.Handle, 505, 0);
-        public static T ItemWidth<T>(this T self, double value) where T : struct, IWrapPanel { Native.Check(Native.ferro_set_f64(self.Handle, 505, value)); return self; }
+        public static double ItemWidth<T>(this T self) where T : struct, IWrapPanel => Native.ferro_get_f64_or(self.Handle, 507, 0);
+        public static T ItemWidth<T>(this T self, double value) where T : struct, IWrapPanel { Native.Check(Native.ferro_set_f64(self.Handle, 507, value)); return self; }
         /// <summary>Reads ItemsAlignment. Defines the `ItemsAlignment` property.</summary>
-        public static global::FerroUI.Bindings.WrapPanelItemsAlignment ItemsAlignment<T>(this T self) where T : struct, IWrapPanel => (global::FerroUI.Bindings.WrapPanelItemsAlignment)Native.ferro_get_i64_or(self.Handle, 509, 0);
-        public static T ItemsAlignment<T>(this T self, global::FerroUI.Bindings.WrapPanelItemsAlignment value) where T : struct, IWrapPanel { Native.Check(Native.ferro_set_i64(self.Handle, 509, (long)value)); return self; }
+        public static global::FerroUI.Bindings.WrapPanelItemsAlignment ItemsAlignment<T>(this T self) where T : struct, IWrapPanel => (global::FerroUI.Bindings.WrapPanelItemsAlignment)Native.ferro_get_i64_or(self.Handle, 511, 0);
+        public static T ItemsAlignment<T>(this T self, global::FerroUI.Bindings.WrapPanelItemsAlignment value) where T : struct, IWrapPanel { Native.Check(Native.ferro_set_i64(self.Handle, 511, (long)value)); return self; }
         /// <summary>Reads ItemsStretch. Defines the `ItemsStretch` property.</summary>
-        public static global::FerroUI.Bindings.WrapPanelItemsStretch ItemsStretch<T>(this T self) where T : struct, IWrapPanel => (global::FerroUI.Bindings.WrapPanelItemsStretch)Native.ferro_get_i64_or(self.Handle, 513, 0);
-        public static T ItemsStretch<T>(this T self, global::FerroUI.Bindings.WrapPanelItemsStretch value) where T : struct, IWrapPanel { Native.Check(Native.ferro_set_i64(self.Handle, 513, (long)value)); return self; }
+        public static global::FerroUI.Bindings.WrapPanelItemsStretch ItemsStretch<T>(this T self) where T : struct, IWrapPanel => (global::FerroUI.Bindings.WrapPanelItemsStretch)Native.ferro_get_i64_or(self.Handle, 515, 0);
+        public static T ItemsStretch<T>(this T self, global::FerroUI.Bindings.WrapPanelItemsStretch value) where T : struct, IWrapPanel { Native.Check(Native.ferro_set_i64(self.Handle, 515, (long)value)); return self; }
         /// <summary>Reads LineSpacing. Defines the `LineSpacing` property.</summary>
-        public static double LineSpacing<T>(this T self) where T : struct, IWrapPanel => Native.ferro_get_f64_or(self.Handle, 549, 0);
-        public static T LineSpacing<T>(this T self, double value) where T : struct, IWrapPanel { Native.Check(Native.ferro_set_f64(self.Handle, 549, value)); return self; }
+        public static double LineSpacing<T>(this T self) where T : struct, IWrapPanel => Native.ferro_get_f64_or(self.Handle, 550, 0);
+        public static T LineSpacing<T>(this T self, double value) where T : struct, IWrapPanel { Native.Check(Native.ferro_set_f64(self.Handle, 550, value)); return self; }
         /// <summary>Reads Orientation. Defines the `Orientation` property.</summary>
         public static global::FerroUI.Bindings.Orientation Orientation<T>(this T self) where T : struct, IWrapPanel => (global::FerroUI.Bindings.Orientation)Native.ferro_get_i64_or(self.Handle, 647, 0);
         public static T Orientation<T>(this T self, global::FerroUI.Bindings.Orientation value) where T : struct, IWrapPanel { Native.Check(Native.ferro_set_i64(self.Handle, 647, (long)value)); return self; }
@@ -7263,8 +7054,8 @@ namespace FerroUI.Bindings
         public static string GroupPadding<T>(this T self) where T : struct, IItemsWrapGrid => Native.GetString(self.Handle, 344);
         public static T GroupPadding<T>(this T self, string value) where T : struct, IItemsWrapGrid { Native.SetString(self.Handle, 344, value); return self; }
         /// <summary>Reads MaximumRowsOrColumns. Defines the `MaximumRowsOrColumns` property: the items of a row (or a column) at most; -1 (WinUI's default) wraps at the edge only.</summary>
-        public static long MaximumRowsOrColumns<T>(this T self) where T : struct, IItemsWrapGrid => Native.ferro_get_i64_or(self.Handle, 581, 0);
-        public static T MaximumRowsOrColumns<T>(this T self, long value) where T : struct, IItemsWrapGrid { Native.Check(Native.ferro_set_i64(self.Handle, 581, value)); return self; }
+        public static long MaximumRowsOrColumns<T>(this T self) where T : struct, IItemsWrapGrid => Native.ferro_get_i64_or(self.Handle, 582, 0);
+        public static T MaximumRowsOrColumns<T>(this T self, long value) where T : struct, IItemsWrapGrid { Native.Check(Native.ferro_set_i64(self.Handle, 582, value)); return self; }
     }
 
     /// <summary>Binds a key gesture to a command.</summary>
@@ -7315,38 +7106,13 @@ namespace FerroUI.Bindings
         public static KeySpline Create() => new KeySpline(Native.Create(TypeId));
     }
 
-    /// <summary>A key combination of a command (WinUI's `KeyboardAccelerator`): its [`key`](Self::key) with its [`modifiers`](Self::modifiers). FerroUI's controls are invoked by their `HotKey`: an [`XamlUICommand`](super::XamlUICommand) gives the gesture of its first enabled accelerator to the sources it is set on. An accelerator is not set on an element directly (WinUI's `UIElement.KeyboardAccelerators` is the element's `HotKey`, docs/porting/winui-controls.md, section 10.16).</summary>
-    public interface IKeyboardAccelerator : IFerroObject { }
-
-    /// <summary>A key combination of a command (WinUI's `KeyboardAccelerator`): its [`key`](Self::key) with its [`modifiers`](Self::modifiers). FerroUI's controls are invoked by their `HotKey`: an [`XamlUICommand`](super::XamlUICommand) gives the gesture of its first enabled accelerator to the sources it is set on. An accelerator is not set on an element directly (WinUI's `UIElement.KeyboardAccelerators` is the element's `HotKey`, docs/porting/winui-controls.md, section 10.16).</summary>
-    public readonly struct KeyboardAccelerator : IKeyboardAccelerator
-    {
-        public const long TypeId = 193;
-        public KeyboardAccelerator(ulong handle) { Handle = handle; }
-        public ulong Handle { get; }
-        public static KeyboardAccelerator Create() => new KeyboardAccelerator(Native.Create(TypeId));
-    }
-
-    public static class KeyboardAcceleratorExtensions
-    {
-        /// <summary>Reads IsEnabled. Defines the `IsEnabled` property. Default `true`.</summary>
-        public static bool IsEnabled<T>(this T self) where T : struct, IKeyboardAccelerator => Native.ferro_get_bool_or(self.Handle, 427, 0) != 0;
-        public static T IsEnabled<T>(this T self, bool value) where T : struct, IKeyboardAccelerator { Native.Check(Native.ferro_set_bool(self.Handle, 427, value ? (byte)1 : (byte)0)); return self; }
-        /// <summary>Reads Key. Defines the `Key` property. Default [`Key::None`].</summary>
-        public static global::FerroUI.Bindings.Key Key<T>(this T self) where T : struct, IKeyboardAccelerator => (global::FerroUI.Bindings.Key)Native.ferro_get_i64_or(self.Handle, 516, 0);
-        public static T Key<T>(this T self, global::FerroUI.Bindings.Key value) where T : struct, IKeyboardAccelerator { Native.Check(Native.ferro_set_i64(self.Handle, 516, (long)value)); return self; }
-        /// <summary>Reads Modifiers. Defines the `Modifiers` property. Default none.</summary>
-        public static string Modifiers<T>(this T self) where T : struct, IKeyboardAccelerator => Native.GetString(self.Handle, 604);
-        public static T Modifiers<T>(this T self, string value) where T : struct, IKeyboardAccelerator { Native.SetString(self.Handle, 604, value); return self; }
-    }
-
     /// <summary>Label control. Focuses its `Target` when the label is activated: when it is clicked, or when its access key is pressed.</summary>
     public interface ILabel : IContentControl { }
 
     /// <summary>Label control. Focuses its `Target` when the label is activated: when it is clicked, or when its access key is pressed.</summary>
     public readonly struct Label : ILabel
     {
-        public const long TypeId = 194;
+        public const long TypeId = 193;
         public Label(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Label Create() => new Label(Native.Create(TypeId));
@@ -7358,7 +7124,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`Label`].</summary>
     public readonly struct LabelAutomationPeer : ILabelAutomationPeer
     {
-        public const long TypeId = 195;
+        public const long TypeId = 194;
         public LabelAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -7367,7 +7133,7 @@ namespace FerroUI.Bindings
 
     public readonly struct LayerWrapper : ILayerWrapper
     {
-        public const long TypeId = 196;
+        public const long TypeId = 195;
         public LayerWrapper(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -7378,7 +7144,7 @@ namespace FerroUI.Bindings
     /// <summary>A decorator that records whether it has been measured and arranged, and whose measure and arrange can be replaced.</summary>
     public readonly struct LayoutTestControl : ILayoutTestControl
     {
-        public const long TypeId = 197;
+        public const long TypeId = 196;
         public LayoutTestControl(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -7389,7 +7155,7 @@ namespace FerroUI.Bindings
     /// <summary>A logical root.</summary>
     public readonly struct TestRoot : ITestRoot
     {
-        public const long TypeId = 452;
+        public const long TypeId = 450;
         public TestRoot(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -7400,7 +7166,7 @@ namespace FerroUI.Bindings
     /// <summary>A test root that records whether it has been measured and arranged, and whose measure and arrange can be replaced.</summary>
     public readonly struct LayoutTestRoot : ILayoutTestRoot
     {
-        public const long TypeId = 198;
+        public const long TypeId = 197;
         public LayoutTestRoot(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -7411,7 +7177,7 @@ namespace FerroUI.Bindings
     /// <summary>Control that implements support for transformations as if applied by a layout transform.</summary>
     public readonly struct LayoutTransformControl : ILayoutTransformControl
     {
-        public const long TypeId = 199;
+        public const long TypeId = 198;
         public LayoutTransformControl(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static LayoutTransformControl Create() => new LayoutTransformControl(Native.Create(TypeId));
@@ -7420,8 +7186,8 @@ namespace FerroUI.Bindings
     public static class LayoutTransformControlExtensions
     {
         /// <summary>Reads LayoutTransform. Defines the `LayoutTransform` property.</summary>
-        public static string LayoutTransform<T>(this T self) where T : struct, ILayoutTransformControl => Native.GetString(self.Handle, 538);
-        public static T LayoutTransform<T>(this T self, string value) where T : struct, ILayoutTransformControl { Native.SetString(self.Handle, 538, value); return self; }
+        public static string LayoutTransform<T>(this T self) where T : struct, ILayoutTransformControl => Native.GetString(self.Handle, 539);
+        public static T LayoutTransform<T>(this T self, string value) where T : struct, ILayoutTransformControl { Native.SetString(self.Handle, 539, value); return self; }
         /// <summary>Reads UseRenderTransform. Defines the `UseRenderTransform` property.</summary>
         public static bool UseRenderTransform<T>(this T self) where T : struct, ILayoutTransformControl => Native.ferro_get_bool_or(self.Handle, 1064, 0) != 0;
         public static T UseRenderTransform<T>(this T self, bool value) where T : struct, ILayoutTransformControl { Native.Check(Native.ferro_set_bool(self.Handle, 1064, value ? (byte)1 : (byte)0)); return self; }
@@ -7433,7 +7199,7 @@ namespace FerroUI.Bindings
     /// <summary>A layer that is used to dismiss a popup when the user clicks outside (internal upstream).</summary>
     public readonly struct LightDismissOverlayLayer : ILightDismissOverlayLayer
     {
-        public const long TypeId = 201;
+        public const long TypeId = 200;
         public LightDismissOverlayLayer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static LightDismissOverlayLayer Create() => new LightDismissOverlayLayer(Native.Create(TypeId));
@@ -7445,7 +7211,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents a straight line between two points.</summary>
     public readonly struct Line : ILine
     {
-        public const long TypeId = 202;
+        public const long TypeId = 201;
         public Line(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Line Create() => new Line(Native.Create(TypeId));
@@ -7467,7 +7233,7 @@ namespace FerroUI.Bindings
     /// <summary>Information about a potential line break position</summary>
     public readonly struct LineBreak : ILineBreak
     {
-        public const long TypeId = 203;
+        public const long TypeId = 202;
         public LineBreak(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static LineBreak Create() => new LineBreak(Native.Create(TypeId));
@@ -7479,7 +7245,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents the geometry of a line.</summary>
     public readonly struct LineGeometry : ILineGeometry
     {
-        public const long TypeId = 204;
+        public const long TypeId = 203;
         public LineGeometry(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static LineGeometry Create() => new LineGeometry(Native.Create(TypeId));
@@ -7501,7 +7267,7 @@ namespace FerroUI.Bindings
     /// <summary>A line segment of a path figure.</summary>
     public readonly struct LineSegment : ILineSegment
     {
-        public const long TypeId = 205;
+        public const long TypeId = 204;
         public LineSegment(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static LineSegment Create() => new LineSegment(Native.Create(TypeId));
@@ -7520,7 +7286,7 @@ namespace FerroUI.Bindings
     /// <summary>Interpolates linearly from the value before it.</summary>
     public readonly struct LinearColorKeyFrame : ILinearColorKeyFrame
     {
-        public const long TypeId = 206;
+        public const long TypeId = 205;
         public LinearColorKeyFrame(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static LinearColorKeyFrame Create() => new LinearColorKeyFrame(Native.Create(TypeId));
@@ -7532,7 +7298,7 @@ namespace FerroUI.Bindings
     /// <summary>Interpolates linearly from the value before it.</summary>
     public readonly struct LinearDoubleKeyFrame : ILinearDoubleKeyFrame
     {
-        public const long TypeId = 207;
+        public const long TypeId = 206;
         public LinearDoubleKeyFrame(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static LinearDoubleKeyFrame Create() => new LinearDoubleKeyFrame(Native.Create(TypeId));
@@ -7544,7 +7310,7 @@ namespace FerroUI.Bindings
     /// <summary>A brush that draws with a linear gradient.</summary>
     public readonly struct LinearGradientBrush : ILinearGradientBrush
     {
-        public const long TypeId = 208;
+        public const long TypeId = 207;
         public LinearGradientBrush(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static LinearGradientBrush Create() => new LinearGradientBrush(Native.Create(TypeId));
@@ -7566,7 +7332,7 @@ namespace FerroUI.Bindings
     /// <summary>Interpolates linearly from the value before it.</summary>
     public readonly struct LinearPointKeyFrame : ILinearPointKeyFrame
     {
-        public const long TypeId = 209;
+        public const long TypeId = 208;
         public LinearPointKeyFrame(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static LinearPointKeyFrame Create() => new LinearPointKeyFrame(Native.Create(TypeId));
@@ -7578,7 +7344,7 @@ namespace FerroUI.Bindings
     /// <summary>An [`ItemsControl`] in which individual items can be selected.</summary>
     public readonly struct ListBox : IListBox
     {
-        public const long TypeId = 210;
+        public const long TypeId = 209;
         public ListBox(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ListBox Create() => new ListBox(Native.Create(TypeId));
@@ -7595,7 +7361,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`ListBox`].</summary>
     public readonly struct ListBoxAutomationPeer : IListBoxAutomationPeer
     {
-        public const long TypeId = 211;
+        public const long TypeId = 210;
         public ListBoxAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -7606,7 +7372,7 @@ namespace FerroUI.Bindings
     /// <summary>A vertical list of items (WinUI's `ListView`): a [`ListViewBase`] whose items panel is an [`ItemsStackPanel`] and whose containers are [`ListViewItem`]s.</summary>
     public readonly struct ListView : IListView
     {
-        public const long TypeId = 214;
+        public const long TypeId = 213;
         public ListView(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ListView Create() => new ListView(Native.Create(TypeId));
@@ -7618,7 +7384,7 @@ namespace FerroUI.Bindings
     /// <summary>The automation peer of a [`ListView`].</summary>
     public readonly struct ListViewAutomationPeer : IListViewAutomationPeer
     {
-        public const long TypeId = 215;
+        public const long TypeId = 214;
         public ListViewAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -7629,7 +7395,7 @@ namespace FerroUI.Bindings
     /// <summary>The header of a group of a [`ListView`] (WinUI's `ListViewHeaderItem`). It is not an item: it has no index and cannot be selected.</summary>
     public readonly struct ListViewHeaderItem : IListViewHeaderItem
     {
-        public const long TypeId = 221;
+        public const long TypeId = 220;
         public ListViewHeaderItem(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ListViewHeaderItem Create() => new ListViewHeaderItem(Native.Create(TypeId));
@@ -7641,7 +7407,7 @@ namespace FerroUI.Bindings
     /// <summary>An item of a [`ListView`] (WinUI's `ListViewItem`).</summary>
     public readonly struct ListViewItem : IListViewItem
     {
-        public const long TypeId = 222;
+        public const long TypeId = 221;
         public ListViewItem(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ListViewItem Create() => new ListViewItem(Native.Create(TypeId));
@@ -7653,7 +7419,7 @@ namespace FerroUI.Bindings
     /// <summary>The automation peer of a [`ListViewItem`].</summary>
     public readonly struct ListViewItemAutomationPeer : IListViewItemAutomationPeer
     {
-        public const long TypeId = 223;
+        public const long TypeId = 222;
         public ListViewItemAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -7664,7 +7430,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents a control that can be used to display or edit unformatted text. Template parts: `PART_TextPresenter` (a [`TextPresenter`], required) and `PART_ScrollViewer` (a [`ScrollViewer`]). Pseudo-classes: `:empty`, `:touch-mode`. Every text position (`CaretIndex`, `SelectionStart`, `SelectionEnd`, `MaxLength`) is a UTF-16 code unit index.</summary>
     public readonly struct TextBox : ITextBox
     {
-        public const long TypeId = 458;
+        public const long TypeId = 456;
         public TextBox(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TextBox Create() => new TextBox(Native.Create(TypeId));
@@ -7723,23 +7489,23 @@ namespace FerroUI.Bindings
         public static T InnerRightContent<T>(this T self, string value) where T : struct, ITextBox { Native.SetString(self.Handle, 400, value); return self; }
         public static T InnerRightContent<T>(this T self, IFerroObject value) where T : struct, ITextBox { Native.Check(Native.ferro_set_handle(self.Handle, 400, value?.Handle ?? 0)); return self; }
         /// <summary>Reads IsInactiveSelectionHighlightEnabled. Defines the `IsInactiveSelectionHighlightEnabled` property.</summary>
-        public static bool IsInactiveSelectionHighlightEnabled<T>(this T self) where T : struct, ITextBox => Native.ferro_get_bool_or(self.Handle, 439, 0) != 0;
-        public static T IsInactiveSelectionHighlightEnabled<T>(this T self, bool value) where T : struct, ITextBox { Native.Check(Native.ferro_set_bool(self.Handle, 439, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsInactiveSelectionHighlightEnabled<T>(this T self) where T : struct, ITextBox => Native.ferro_get_bool_or(self.Handle, 440, 0) != 0;
+        public static T IsInactiveSelectionHighlightEnabled<T>(this T self, bool value) where T : struct, ITextBox { Native.Check(Native.ferro_set_bool(self.Handle, 440, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsReadOnly. Defines the `IsReadOnly` property.</summary>
-        public static bool IsReadOnly<T>(this T self) where T : struct, ITextBox => Native.ferro_get_bool_or(self.Handle, 463, 0) != 0;
-        public static T IsReadOnly<T>(this T self, bool value) where T : struct, ITextBox { Native.Check(Native.ferro_set_bool(self.Handle, 463, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsReadOnly<T>(this T self) where T : struct, ITextBox => Native.ferro_get_bool_or(self.Handle, 465, 0) != 0;
+        public static T IsReadOnly<T>(this T self, bool value) where T : struct, ITextBox { Native.Check(Native.ferro_set_bool(self.Handle, 465, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsUndoEnabled. Defines the `IsUndoEnabled` property.</summary>
-        public static bool IsUndoEnabled<T>(this T self) where T : struct, ITextBox => Native.ferro_get_bool_or(self.Handle, 486, 0) != 0;
-        public static T IsUndoEnabled<T>(this T self, bool value) where T : struct, ITextBox { Native.Check(Native.ferro_set_bool(self.Handle, 486, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsUndoEnabled<T>(this T self) where T : struct, ITextBox => Native.ferro_get_bool_or(self.Handle, 488, 0) != 0;
+        public static T IsUndoEnabled<T>(this T self, bool value) where T : struct, ITextBox { Native.Check(Native.ferro_set_bool(self.Handle, 488, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads MaxLength. Defines the `MaxLength` property.</summary>
-        public static long MaxLength<T>(this T self) where T : struct, ITextBox => Native.ferro_get_i64_or(self.Handle, 571, 0);
-        public static T MaxLength<T>(this T self, long value) where T : struct, ITextBox { Native.Check(Native.ferro_set_i64(self.Handle, 571, value)); return self; }
+        public static long MaxLength<T>(this T self) where T : struct, ITextBox => Native.ferro_get_i64_or(self.Handle, 572, 0);
+        public static T MaxLength<T>(this T self, long value) where T : struct, ITextBox { Native.Check(Native.ferro_set_i64(self.Handle, 572, value)); return self; }
         /// <summary>Reads MaxLines. Defines the `MaxLines` property.</summary>
-        public static long MaxLines<T>(this T self) where T : struct, ITextBox => Native.ferro_get_i64_or(self.Handle, 572, 0);
-        public static T MaxLines<T>(this T self, long value) where T : struct, ITextBox { Native.Check(Native.ferro_set_i64(self.Handle, 572, value)); return self; }
+        public static long MaxLines<T>(this T self) where T : struct, ITextBox => Native.ferro_get_i64_or(self.Handle, 573, 0);
+        public static T MaxLines<T>(this T self, long value) where T : struct, ITextBox { Native.Check(Native.ferro_set_i64(self.Handle, 573, value)); return self; }
         /// <summary>Reads MinLines. Defines the `MinLines` property.</summary>
-        public static long MinLines<T>(this T self) where T : struct, ITextBox => Native.ferro_get_i64_or(self.Handle, 590, 0);
-        public static T MinLines<T>(this T self, long value) where T : struct, ITextBox { Native.Check(Native.ferro_set_i64(self.Handle, 590, value)); return self; }
+        public static long MinLines<T>(this T self) where T : struct, ITextBox => Native.ferro_get_i64_or(self.Handle, 591, 0);
+        public static T MinLines<T>(this T self, long value) where T : struct, ITextBox { Native.Check(Native.ferro_set_i64(self.Handle, 591, value)); return self; }
         /// <summary>Reads NewLine. Defines the `NewLine` property.</summary>
         public static string NewLine<T>(this T self) where T : struct, ITextBox => Native.GetString(self.Handle, 624);
         public static T NewLine<T>(this T self, string value) where T : struct, ITextBox { Native.SetString(self.Handle, 624, value); return self; }
@@ -7805,7 +7571,7 @@ namespace FerroUI.Bindings
     /// <summary>A text box that restricts its input with a mask.</summary>
     public readonly struct MaskedTextBox : IMaskedTextBox
     {
-        public const long TypeId = 224;
+        public const long TypeId = 223;
         public MaskedTextBox(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static MaskedTextBox Create() => new MaskedTextBox(Native.Create(TypeId));
@@ -7814,8 +7580,8 @@ namespace FerroUI.Bindings
     public static class MaskedTextBoxExtensions
     {
         /// <summary>Reads AsciiOnly. Defines the `AsciiOnly` property.</summary>
-        public static bool AsciiOnly<T>(this T self) where T : struct, IMaskedTextBox => Native.ferro_get_bool_or(self.Handle, 37, 0) != 0;
-        public static T AsciiOnly<T>(this T self, bool value) where T : struct, IMaskedTextBox { Native.Check(Native.ferro_set_bool(self.Handle, 37, value ? (byte)1 : (byte)0)); return self; }
+        public static bool AsciiOnly<T>(this T self) where T : struct, IMaskedTextBox => Native.ferro_get_bool_or(self.Handle, 36, 0) != 0;
+        public static T AsciiOnly<T>(this T self, bool value) where T : struct, IMaskedTextBox { Native.Check(Native.ferro_set_bool(self.Handle, 36, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads Culture. Defines the `Culture` property.</summary>
         public static string Culture<T>(this T self) where T : struct, IMaskedTextBox => Native.GetString(self.Handle, 192);
         public static T Culture<T>(this T self, string value) where T : struct, IMaskedTextBox { Native.SetString(self.Handle, 192, value); return self; }
@@ -7823,12 +7589,12 @@ namespace FerroUI.Bindings
         public static bool HidePromptOnLeave<T>(this T self) where T : struct, IMaskedTextBox => Native.ferro_get_bool_or(self.Handle, 360, 0) != 0;
         public static T HidePromptOnLeave<T>(this T self, bool value) where T : struct, IMaskedTextBox { Native.Check(Native.ferro_set_bool(self.Handle, 360, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads Mask. Defines the `Mask` property.</summary>
-        public static string Mask<T>(this T self) where T : struct, IMaskedTextBox => Native.GetString(self.Handle, 561);
-        public static T Mask<T>(this T self, string value) where T : struct, IMaskedTextBox { Native.SetString(self.Handle, 561, value); return self; }
+        public static string Mask<T>(this T self) where T : struct, IMaskedTextBox => Native.GetString(self.Handle, 562);
+        public static T Mask<T>(this T self, string value) where T : struct, IMaskedTextBox { Native.SetString(self.Handle, 562, value); return self; }
         /// <summary>Reads MaskCompleted. Defines the `MaskCompleted` property.</summary>
-        public static bool MaskCompleted<T>(this T self) where T : struct, IMaskedTextBox => Native.ferro_get_bool_or(self.Handle, 562, 0) != 0;
+        public static bool MaskCompleted<T>(this T self) where T : struct, IMaskedTextBox => Native.ferro_get_bool_or(self.Handle, 563, 0) != 0;
         /// <summary>Reads MaskFull. Defines the `MaskFull` property.</summary>
-        public static bool MaskFull<T>(this T self) where T : struct, IMaskedTextBox => Native.ferro_get_bool_or(self.Handle, 563, 0) != 0;
+        public static bool MaskFull<T>(this T self) where T : struct, IMaskedTextBox => Native.ferro_get_bool_or(self.Handle, 564, 0) != 0;
         /// <summary>Reads ResetOnPrompt. Defines the `ResetOnPrompt` property.</summary>
         public static bool ResetOnPrompt<T>(this T self) where T : struct, IMaskedTextBox => Native.ferro_get_bool_or(self.Handle, 758, 0) != 0;
         public static T ResetOnPrompt<T>(this T self, bool value) where T : struct, IMaskedTextBox { Native.Check(Native.ferro_set_bool(self.Handle, 758, value ? (byte)1 : (byte)0)); return self; }
@@ -7843,7 +7609,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents a transform on a visual or brush. Abstract base class of the mutable transforms.</summary>
     public readonly struct Transform : ITransform
     {
-        public const long TypeId = 494;
+        public const long TypeId = 492;
         public Transform(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -7854,7 +7620,7 @@ namespace FerroUI.Bindings
     /// <summary>Transforms a visual according to a [`Matrix`].</summary>
     public readonly struct MatrixTransform : IMatrixTransform
     {
-        public const long TypeId = 225;
+        public const long TypeId = 224;
         public MatrixTransform(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static MatrixTransform Create() => new MatrixTransform(Native.Create(TypeId));
@@ -7863,8 +7629,8 @@ namespace FerroUI.Bindings
     public static class MatrixTransformExtensions
     {
         /// <summary>Reads Matrix.</summary>
-        public static string Matrix<T>(this T self) where T : struct, IMatrixTransform => Native.GetString(self.Handle, 566);
-        public static T Matrix<T>(this T self, string value) where T : struct, IMatrixTransform { Native.SetString(self.Handle, 566, value); return self; }
+        public static string Matrix<T>(this T self) where T : struct, IMatrixTransform => Native.GetString(self.Handle, 567);
+        public static T Matrix<T>(this T self, string value) where T : struct, IMatrixTransform { Native.SetString(self.Handle, 567, value); return self; }
     }
 
     /// <summary>A top-level menu control.</summary>
@@ -7873,7 +7639,7 @@ namespace FerroUI.Bindings
     /// <summary>A top-level menu control.</summary>
     public readonly struct Menu : IMenu
     {
-        public const long TypeId = 226;
+        public const long TypeId = 225;
         public Menu(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Menu Create() => new Menu(Native.Create(TypeId));
@@ -7885,7 +7651,7 @@ namespace FerroUI.Bindings
     /// <summary>A flyout that displays a menu.</summary>
     public readonly struct MenuFlyout : IMenuFlyout
     {
-        public const long TypeId = 228;
+        public const long TypeId = 227;
         public MenuFlyout(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static MenuFlyout Create() => new MenuFlyout(Native.Create(TypeId));
@@ -7895,11 +7661,11 @@ namespace FerroUI.Bindings
     {
         public static FerroObject FlyoutPresenterTheme<T>(this T self) where T : struct, IMenuFlyout => Native.GetObject(self.Handle, 307);
         public static T FlyoutPresenterTheme<T>(this T self, IFerroObject value) where T : struct, IMenuFlyout { Native.Check(Native.ferro_set_handle(self.Handle, 307, value?.Handle ?? 0)); return self; }
-        public static FerroObject ItemContainerTheme<T>(this T self) where T : struct, IMenuFlyout => Native.GetObject(self.Handle, 495);
-        public static T ItemContainerTheme<T>(this T self, IFerroObject value) where T : struct, IMenuFlyout { Native.Check(Native.ferro_set_handle(self.Handle, 495, value?.Handle ?? 0)); return self; }
+        public static FerroObject ItemContainerTheme<T>(this T self) where T : struct, IMenuFlyout => Native.GetObject(self.Handle, 497);
+        public static T ItemContainerTheme<T>(this T self, IFerroObject value) where T : struct, IMenuFlyout { Native.Check(Native.ferro_set_handle(self.Handle, 497, value?.Handle ?? 0)); return self; }
         /// <summary>Reads ItemsSource. Defines the `ItemsSource` property.</summary>
-        public static string ItemsSource<T>(this T self) where T : struct, IMenuFlyout => Native.GetString(self.Handle, 512);
-        public static T ItemsSource<T>(this T self, string value) where T : struct, IMenuFlyout { Native.SetString(self.Handle, 512, value); return self; }
+        public static string ItemsSource<T>(this T self) where T : struct, IMenuFlyout => Native.GetString(self.Handle, 514);
+        public static T ItemsSource<T>(this T self, string value) where T : struct, IMenuFlyout { Native.SetString(self.Handle, 514, value); return self; }
     }
 
     /// <summary>The control that hosts the items of a menu flyout.</summary>
@@ -7908,7 +7674,7 @@ namespace FerroUI.Bindings
     /// <summary>The control that hosts the items of a menu flyout.</summary>
     public readonly struct MenuFlyoutPresenter : IMenuFlyoutPresenter
     {
-        public const long TypeId = 229;
+        public const long TypeId = 228;
         public MenuFlyoutPresenter(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static MenuFlyoutPresenter Create() => new MenuFlyoutPresenter(Native.Create(TypeId));
@@ -7920,7 +7686,7 @@ namespace FerroUI.Bindings
     /// <summary>A menu item control.</summary>
     public readonly struct MenuItem : IMenuItem
     {
-        public const long TypeId = 230;
+        public const long TypeId = 229;
         public MenuItem(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static MenuItem Create() => new MenuItem(Native.Create(TypeId));
@@ -7951,8 +7717,8 @@ namespace FerroUI.Bindings
         public static bool IsChecked<T>(this T self) where T : struct, IMenuItem => Native.ferro_get_bool_or(self.Handle, 414, 0) != 0;
         public static T IsChecked<T>(this T self, bool value) where T : struct, IMenuItem { Native.Check(Native.ferro_set_bool(self.Handle, 414, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsSubMenuOpen. Defines the `IsSubMenuOpen` property.</summary>
-        public static bool IsSubMenuOpen<T>(this T self) where T : struct, IMenuItem => Native.ferro_get_bool_or(self.Handle, 472, 0) != 0;
-        public static T IsSubMenuOpen<T>(this T self, bool value) where T : struct, IMenuItem { Native.Check(Native.ferro_set_bool(self.Handle, 472, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsSubMenuOpen<T>(this T self) where T : struct, IMenuItem => Native.ferro_get_bool_or(self.Handle, 474, 0) != 0;
+        public static T IsSubMenuOpen<T>(this T self, bool value) where T : struct, IMenuItem { Native.Check(Native.ferro_set_bool(self.Handle, 474, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads StaysOpenOnClick. Defines the `StaysOpenOnClick` property.</summary>
         public static bool StaysOpenOnClick<T>(this T self) where T : struct, IMenuItem => Native.ferro_get_bool_or(self.Handle, 867, 0) != 0;
         public static T StaysOpenOnClick<T>(this T self, bool value) where T : struct, IMenuItem { Native.Check(Native.ferro_set_bool(self.Handle, 867, value ? (byte)1 : (byte)0)); return self; }
@@ -7979,7 +7745,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`MenuItem`].</summary>
     public readonly struct MenuItemAutomationPeer : IMenuItemAutomationPeer
     {
-        public const long TypeId = 231;
+        public const long TypeId = 230;
         public MenuItemAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -7990,7 +7756,7 @@ namespace FerroUI.Bindings
     /// <summary>The Mica backdrop of a window (WinUI `Microsoft.UI.Xaml.Media.MicaBackdrop`): a [`MicaController`] of its [`kind`](Self::kind) for each target.</summary>
     public readonly struct MicaBackdrop : IMicaBackdrop
     {
-        public const long TypeId = 232;
+        public const long TypeId = 231;
         public MicaBackdrop(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static MicaBackdrop Create() => new MicaBackdrop(Native.Create(TypeId));
@@ -7999,15 +7765,15 @@ namespace FerroUI.Bindings
     public static class MicaBackdropExtensions
     {
         /// <summary>Reads Kind. `Kind` (default `Base`).</summary>
-        public static global::FerroUI.Bindings.MicaKind Kind<T>(this T self) where T : struct, IMicaBackdrop => (global::FerroUI.Bindings.MicaKind)Native.ferro_get_i64_or(self.Handle, 524, 0);
-        public static T Kind<T>(this T self, global::FerroUI.Bindings.MicaKind value) where T : struct, IMicaBackdrop { Native.Check(Native.ferro_set_i64(self.Handle, 524, (long)value)); return self; }
+        public static global::FerroUI.Bindings.MicaKind Kind<T>(this T self) where T : struct, IMicaBackdrop => (global::FerroUI.Bindings.MicaKind)Native.ferro_get_i64_or(self.Handle, 525, 0);
+        public static T Kind<T>(this T self, global::FerroUI.Bindings.MicaKind value) where T : struct, IMicaBackdrop { Native.Check(Native.ferro_set_i64(self.Handle, 525, (long)value)); return self; }
     }
 
     public interface IMockHostParent : IControl { }
 
     public readonly struct MockHostParent : IMockHostParent
     {
-        public const long TypeId = 233;
+        public const long TypeId = 232;
         public MockHostParent(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -8016,7 +7782,7 @@ namespace FerroUI.Bindings
 
     public readonly struct MockParent : IMockParent
     {
-        public const long TypeId = 234;
+        public const long TypeId = 233;
         public MockParent(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -8027,7 +7793,7 @@ namespace FerroUI.Bindings
     /// <summary>Hosts a native control of the platform inside the visual tree: the native control is created for the top-level the host is attached to and follows the bounds and the visibility of the host.</summary>
     public readonly struct NativeControlHost : INativeControlHost
     {
-        public const long TypeId = 236;
+        public const long TypeId = 235;
         public NativeControlHost(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static NativeControlHost Create() => new NativeControlHost(Native.Create(TypeId));
@@ -8039,7 +7805,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`NativeControlHost`] (internal in the reference).</summary>
     public readonly struct NativeControlHostPeer : INativeControlHostPeer
     {
-        public const long TypeId = 237;
+        public const long TypeId = 236;
         public NativeControlHostPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -8050,7 +7816,7 @@ namespace FerroUI.Bindings
     /// <summary>A menu that is shown by the platform: the menu of a window or of the application, the menu of a tray icon or of the dock.</summary>
     public readonly struct NativeMenu : INativeMenu
     {
-        public const long TypeId = 238;
+        public const long TypeId = 237;
         public NativeMenu(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static NativeMenu Create() => new NativeMenu(Native.Create(TypeId));
@@ -8067,7 +7833,7 @@ namespace FerroUI.Bindings
     /// <summary>Shows the native menu of the top-level it is in when the platform does not export the menu.</summary>
     public readonly struct NativeMenuBar : INativeMenuBar
     {
-        public const long TypeId = 239;
+        public const long TypeId = 238;
         public NativeMenuBar(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static NativeMenuBar Create() => new NativeMenuBar(Native.Create(TypeId));
@@ -8079,7 +7845,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`NativeMenuBar`].</summary>
     public readonly struct NativeMenuBarAutomationPeer : INativeMenuBarAutomationPeer
     {
-        public const long TypeId = 240;
+        public const long TypeId = 239;
         public NativeMenuBarAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -8088,7 +7854,7 @@ namespace FerroUI.Bindings
 
     public readonly struct NativeMenuBarPresenter : INativeMenuBarPresenter
     {
-        public const long TypeId = 241;
+        public const long TypeId = 240;
         public NativeMenuBarPresenter(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static NativeMenuBarPresenter Create() => new NativeMenuBarPresenter(Native.Create(TypeId));
@@ -8100,7 +7866,7 @@ namespace FerroUI.Bindings
     /// <summary>The base class of the items of a [`NativeMenu`].</summary>
     public readonly struct NativeMenuItemBase : INativeMenuItemBase
     {
-        public const long TypeId = 243;
+        public const long TypeId = 242;
         public NativeMenuItemBase(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -8116,7 +7882,7 @@ namespace FerroUI.Bindings
     /// <summary>An item of a [`NativeMenu`].</summary>
     public readonly struct NativeMenuItem : INativeMenuItem
     {
-        public const long TypeId = 242;
+        public const long TypeId = 241;
         public NativeMenuItem(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static NativeMenuItem Create() => new NativeMenuItem(Native.Create(TypeId));
@@ -8142,10 +7908,10 @@ namespace FerroUI.Bindings
         public static bool IsEnabled<T>(this T self) where T : struct, INativeMenuItem => Native.ferro_get_bool_or(self.Handle, 427, 0) != 0;
         public static T IsEnabled<T>(this T self, bool value) where T : struct, INativeMenuItem { Native.Check(Native.ferro_set_bool(self.Handle, 427, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsVisible. Defines the `IsVisible` property.</summary>
-        public static bool IsVisible<T>(this T self) where T : struct, INativeMenuItem => Native.ferro_get_bool_or(self.Handle, 488, 0) != 0;
-        public static T IsVisible<T>(this T self, bool value) where T : struct, INativeMenuItem { Native.Check(Native.ferro_set_bool(self.Handle, 488, value ? (byte)1 : (byte)0)); return self; }
-        public static FerroObject Menu<T>(this T self) where T : struct, INativeMenuItem => Native.GetObject(self.Handle, 582);
-        public static T Menu<T>(this T self, IFerroObject value) where T : struct, INativeMenuItem { Native.Check(Native.ferro_set_handle(self.Handle, 582, value?.Handle ?? 0)); return self; }
+        public static bool IsVisible<T>(this T self) where T : struct, INativeMenuItem => Native.ferro_get_bool_or(self.Handle, 490, 0) != 0;
+        public static T IsVisible<T>(this T self, bool value) where T : struct, INativeMenuItem { Native.Check(Native.ferro_set_bool(self.Handle, 490, value ? (byte)1 : (byte)0)); return self; }
+        public static FerroObject Menu<T>(this T self) where T : struct, INativeMenuItem => Native.GetObject(self.Handle, 583);
+        public static T Menu<T>(this T self, IFerroObject value) where T : struct, INativeMenuItem { Native.Check(Native.ferro_set_handle(self.Handle, 583, value?.Handle ?? 0)); return self; }
         /// <summary>Reads ToggleType. Defines the `ToggleType` property.</summary>
         public static global::FerroUI.Bindings.MenuItemToggleType ToggleType<T>(this T self) where T : struct, INativeMenuItem => (global::FerroUI.Bindings.MenuItemToggleType)Native.ferro_get_i64_or(self.Handle, 982, 0);
         public static T ToggleType<T>(this T self, global::FerroUI.Bindings.MenuItemToggleType value) where T : struct, INativeMenuItem { Native.Check(Native.ferro_set_i64(self.Handle, 982, (long)value)); return self; }
@@ -8158,7 +7924,7 @@ namespace FerroUI.Bindings
 
     public readonly struct NativeMenuItemPresenter : INativeMenuItemPresenter
     {
-        public const long TypeId = 244;
+        public const long TypeId = 243;
         public NativeMenuItemPresenter(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static NativeMenuItemPresenter Create() => new NativeMenuItemPresenter(Native.Create(TypeId));
@@ -8170,7 +7936,7 @@ namespace FerroUI.Bindings
     /// <summary>A separator between the items of a native menu.</summary>
     public readonly struct NativeMenuItemSeparator : INativeMenuItemSeparator
     {
-        public const long TypeId = 245;
+        public const long TypeId = 244;
         public NativeMenuItemSeparator(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static NativeMenuItemSeparator Create() => new NativeMenuItemSeparator(Native.Create(TypeId));
@@ -8182,7 +7948,7 @@ namespace FerroUI.Bindings
     /// <summary>A navigation page that supports simple stack-based navigation.</summary>
     public readonly struct NavigationPage : INavigationPage
     {
-        public const long TypeId = 246;
+        public const long TypeId = 245;
         public NavigationPage(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static NavigationPage Create() => new NavigationPage(Native.Create(TypeId));
@@ -8215,8 +7981,8 @@ namespace FerroUI.Bindings
     public static class NavigationPageExtensions
     {
         /// <summary>Reads BarHeight. Defines the `BarHeight` property.</summary>
-        public static double BarHeight<T>(this T self) where T : struct, INavigationPage => Native.ferro_get_f64_or(self.Handle, 76, 0);
-        public static T BarHeight<T>(this T self, double value) where T : struct, INavigationPage { Native.Check(Native.ferro_set_f64(self.Handle, 76, value)); return self; }
+        public static double BarHeight<T>(this T self) where T : struct, INavigationPage => Native.ferro_get_f64_or(self.Handle, 75, 0);
+        public static T BarHeight<T>(this T self, double value) where T : struct, INavigationPage { Native.Check(Native.ferro_set_f64(self.Handle, 75, value)); return self; }
         /// <summary>Reads CanGoBack. Defines the `CanGoBack` property.</summary>
         public static bool CanGoBack<T>(this T self) where T : struct, INavigationPage => Native.ferro_get_bool_or(self.Handle, 107, 0) != 0;
         /// <summary>Reads Content. Defines the `Content` property.</summary>
@@ -8238,7 +8004,7 @@ namespace FerroUI.Bindings
         public static bool IsGestureEnabled<T>(this T self) where T : struct, INavigationPage => Native.ferro_get_bool_or(self.Handle, 432, 0) != 0;
         public static T IsGestureEnabled<T>(this T self, bool value) where T : struct, INavigationPage { Native.Check(Native.ferro_set_bool(self.Handle, 432, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsNavigating. Defines the `IsNavigating` property.</summary>
-        public static bool IsNavigating<T>(this T self) where T : struct, INavigationPage => Native.ferro_get_bool_or(self.Handle, 451, 0) != 0;
+        public static bool IsNavigating<T>(this T self) where T : struct, INavigationPage => Native.ferro_get_bool_or(self.Handle, 452, 0) != 0;
     }
 
     /// <summary>An automation peer which represents a [`NavigationPage`].</summary>
@@ -8247,7 +8013,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`NavigationPage`].</summary>
     public readonly struct NavigationPageAutomationPeer : INavigationPageAutomationPeer
     {
-        public const long TypeId = 247;
+        public const long TypeId = 246;
         public NavigationPageAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -8258,7 +8024,7 @@ namespace FerroUI.Bindings
     /// <summary>A navigation pane with menu items and a content area (WinUI's `NavigationView`). The pane is at the left (`Left`, `LeftCompact`, `LeftMinimal`, or chosen by the width in `Auto`: the display modes `Expanded`, `Compact` and `Minimal`) or at the top (`Top`). The template of the WinUI theme is WinUI's (`NavigationView.xaml`): the control finds WinUI's parts (`RootSplitView`, `TogglePaneButton`, `NavigationViewBackButton`, `NavigationViewCloseButton`, `PaneAutoSuggestButton`, `PaneTitleTextBlock`, `PaneTitleHolder`, `PaneTitlePresenter`, `PaneTitleOnTopPane`, `MenuItemsHost`, `FooterMenuItemsHost`, `TopNavMenuItemsHost`, `TopFooterMenuItemsHost`, the content controls of the pane header, custom content, footer and auto suggest box of the left and the top pane, `ContentLeftPadding`), sets their contents and the values of [`template_settings`](Self::template_settings) as WinUI's code does, and sets WinUI's visual states as pseudo-classes (`:compact`, `:expanded`, `:minimal`, `:top-navigation-minimal`, `:minimal-with-back-button`, `:toggle-pane-button-visible`, `:header-collapsed`, `:auto-suggest-box-collapsed`, `:closed-compact`, `:list-size-compact`, `:pane-not-overlaying`, `:back-button-collapsed`, `:pane-collapsed`, and `:back-button-row-visible` for the row WinUI sizes in code). The Fluent and Simple themes have no template. The top-level items that do not fit in the top pane move to the overflow menu of `TopNavOverflowButton`, the popup `TopNavOverflowFlyout` with the host `TopNavMenuItemsOverflowHost` (`HandleTopNavigationMeasureOverride`): the items keep their order, the selected item stays in the pane, and an item selected in the menu moves into the pane. The menu items are realized in stack panels, not in `ItemsRepeater`s with a hierarchical `SelectionModel` (follow-up F1). Missing (docs/porting/winui-controls.md, section 10.4): the animations of the pane, the shadow of the pane, the padding of the title bar, the shoulder navigation and the selectors of templates and styles.</summary>
     public readonly struct NavigationView : INavigationView
     {
-        public const long TypeId = 248;
+        public const long TypeId = 247;
         public NavigationView(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static NavigationView Create() => new NavigationView(Native.Create(TypeId));
@@ -8267,10 +8033,10 @@ namespace FerroUI.Bindings
     public static class NavigationViewExtensions
     {
         /// <summary>Reads AlwaysShowHeader. Defines the `AlwaysShowHeader` property. `true` by default.</summary>
-        public static bool AlwaysShowHeader<T>(this T self) where T : struct, INavigationView => Native.ferro_get_bool_or(self.Handle, 27, 0) != 0;
-        public static T AlwaysShowHeader<T>(this T self, bool value) where T : struct, INavigationView { Native.Check(Native.ferro_set_bool(self.Handle, 27, value ? (byte)1 : (byte)0)); return self; }
-        public static FerroObject AutoSuggestBox<T>(this T self) where T : struct, INavigationView => Native.GetObject(self.Handle, 42);
-        public static T AutoSuggestBox<T>(this T self, IFerroObject value) where T : struct, INavigationView { Native.Check(Native.ferro_set_handle(self.Handle, 42, value?.Handle ?? 0)); return self; }
+        public static bool AlwaysShowHeader<T>(this T self) where T : struct, INavigationView => Native.ferro_get_bool_or(self.Handle, 26, 0) != 0;
+        public static T AlwaysShowHeader<T>(this T self, bool value) where T : struct, INavigationView { Native.Check(Native.ferro_set_bool(self.Handle, 26, value ? (byte)1 : (byte)0)); return self; }
+        public static FerroObject AutoSuggestBox<T>(this T self) where T : struct, INavigationView => Native.GetObject(self.Handle, 41);
+        public static T AutoSuggestBox<T>(this T self, IFerroObject value) where T : struct, INavigationView { Native.Check(Native.ferro_set_handle(self.Handle, 41, value?.Handle ?? 0)); return self; }
         /// <summary>Reads CompactModeThresholdWidth. Defines the `CompactModeThresholdWidth` property: the width from which the display mode of `Auto` is `Compact`. 641 by default.</summary>
         public static double CompactModeThresholdWidth<T>(this T self) where T : struct, INavigationView => Native.ferro_get_f64_or(self.Handle, 167, 0);
         public static T CompactModeThresholdWidth<T>(this T self, double value) where T : struct, INavigationView { Native.Check(Native.ferro_set_f64(self.Handle, 167, value)); return self; }
@@ -8301,24 +8067,24 @@ namespace FerroUI.Bindings
         public static bool IsBackEnabled<T>(this T self) where T : struct, INavigationView => Native.ferro_get_bool_or(self.Handle, 411, 0) != 0;
         public static T IsBackEnabled<T>(this T self, bool value) where T : struct, INavigationView { Native.Check(Native.ferro_set_bool(self.Handle, 411, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsPaneOpen. Defines the `IsPaneOpen` property: whether the pane is open. `true` by default.</summary>
-        public static bool IsPaneOpen<T>(this T self) where T : struct, INavigationView => Native.ferro_get_bool_or(self.Handle, 456, 0) != 0;
-        public static T IsPaneOpen<T>(this T self, bool value) where T : struct, INavigationView { Native.Check(Native.ferro_set_bool(self.Handle, 456, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsPaneOpen<T>(this T self) where T : struct, INavigationView => Native.ferro_get_bool_or(self.Handle, 458, 0) != 0;
+        public static T IsPaneOpen<T>(this T self, bool value) where T : struct, INavigationView { Native.Check(Native.ferro_set_bool(self.Handle, 458, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsPaneToggleButtonVisible. Defines the `IsPaneToggleButtonVisible` property. `true` by default.</summary>
-        public static bool IsPaneToggleButtonVisible<T>(this T self) where T : struct, INavigationView => Native.ferro_get_bool_or(self.Handle, 457, 0) != 0;
-        public static T IsPaneToggleButtonVisible<T>(this T self, bool value) where T : struct, INavigationView { Native.Check(Native.ferro_set_bool(self.Handle, 457, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsPaneToggleButtonVisible<T>(this T self) where T : struct, INavigationView => Native.ferro_get_bool_or(self.Handle, 459, 0) != 0;
+        public static T IsPaneToggleButtonVisible<T>(this T self, bool value) where T : struct, INavigationView { Native.Check(Native.ferro_set_bool(self.Handle, 459, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsPaneVisible. Defines the `IsPaneVisible` property: whether the pane is shown at all. `true` by default.</summary>
-        public static bool IsPaneVisible<T>(this T self) where T : struct, INavigationView => Native.ferro_get_bool_or(self.Handle, 458, 0) != 0;
-        public static T IsPaneVisible<T>(this T self, bool value) where T : struct, INavigationView { Native.Check(Native.ferro_set_bool(self.Handle, 458, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsPaneVisible<T>(this T self) where T : struct, INavigationView => Native.ferro_get_bool_or(self.Handle, 460, 0) != 0;
+        public static T IsPaneVisible<T>(this T self, bool value) where T : struct, INavigationView { Native.Check(Native.ferro_set_bool(self.Handle, 460, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsSettingsVisible. Defines the `IsSettingsVisible` property: whether the settings item is shown. `true` by default.</summary>
-        public static bool IsSettingsVisible<T>(this T self) where T : struct, INavigationView => Native.ferro_get_bool_or(self.Handle, 467, 0) != 0;
-        public static T IsSettingsVisible<T>(this T self, bool value) where T : struct, INavigationView { Native.Check(Native.ferro_set_bool(self.Handle, 467, value ? (byte)1 : (byte)0)); return self; }
-        public static FerroObject MenuItemContainerStyle<T>(this T self) where T : struct, INavigationView => Native.GetObject(self.Handle, 583);
-        public static T MenuItemContainerStyle<T>(this T self, IFerroObject value) where T : struct, INavigationView { Native.Check(Native.ferro_set_handle(self.Handle, 583, value?.Handle ?? 0)); return self; }
+        public static bool IsSettingsVisible<T>(this T self) where T : struct, INavigationView => Native.ferro_get_bool_or(self.Handle, 469, 0) != 0;
+        public static T IsSettingsVisible<T>(this T self, bool value) where T : struct, INavigationView { Native.Check(Native.ferro_set_bool(self.Handle, 469, value ? (byte)1 : (byte)0)); return self; }
+        public static FerroObject MenuItemContainerStyle<T>(this T self) where T : struct, INavigationView => Native.GetObject(self.Handle, 584);
+        public static T MenuItemContainerStyle<T>(this T self, IFerroObject value) where T : struct, INavigationView { Native.Check(Native.ferro_set_handle(self.Handle, 584, value?.Handle ?? 0)); return self; }
         /// <summary>Reads MenuItems. Defines the `MenuItems` property (read-only; the collection is writable).</summary>
-        public static string MenuItems<T>(this T self) where T : struct, INavigationView => Native.GetString(self.Handle, 586);
+        public static string MenuItems<T>(this T self) where T : struct, INavigationView => Native.GetString(self.Handle, 587);
         /// <summary>Reads MenuItemsSource. Defines the `MenuItemsSource` property.</summary>
-        public static string MenuItemsSource<T>(this T self) where T : struct, INavigationView => Native.GetString(self.Handle, 587);
-        public static T MenuItemsSource<T>(this T self, string value) where T : struct, INavigationView { Native.SetString(self.Handle, 587, value); return self; }
+        public static string MenuItemsSource<T>(this T self) where T : struct, INavigationView => Native.GetString(self.Handle, 588);
+        public static T MenuItemsSource<T>(this T self, string value) where T : struct, INavigationView { Native.SetString(self.Handle, 588, value); return self; }
         /// <summary>Reads OpenPaneLength. Defines the `OpenPaneLength` property: the width of the open pane. 320 by default.</summary>
         public static double OpenPaneLength<T>(this T self) where T : struct, INavigationView => Native.ferro_get_f64_or(self.Handle, 646, 0);
         public static T OpenPaneLength<T>(this T self, double value) where T : struct, INavigationView { Native.Check(Native.ferro_set_f64(self.Handle, 646, value)); return self; }
@@ -8356,7 +8122,7 @@ namespace FerroUI.Bindings
     /// <summary>The automation peer of a [`NavigationView`]: the selection pattern over its realized containers, as WinUI's peer. The peer holds its owner weakly.</summary>
     public readonly struct NavigationViewAutomationPeer : INavigationViewAutomationPeer
     {
-        public const long TypeId = 249;
+        public const long TypeId = 248;
         public NavigationViewAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -8367,7 +8133,7 @@ namespace FerroUI.Bindings
     /// <summary>The base of the items of a [`NavigationView`](crate::NavigationView): their content and selection (WinUI's `NavigationViewItemBase`). As in WinUI, it cannot be created in markup.</summary>
     public readonly struct NavigationViewItemBase : INavigationViewItemBase
     {
-        public const long TypeId = 252;
+        public const long TypeId = 251;
         public NavigationViewItemBase(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -8375,8 +8141,8 @@ namespace FerroUI.Bindings
     public static class NavigationViewItemBaseExtensions
     {
         /// <summary>Reads IsSelected. Defines the `IsSelected` property: whether the item is the selected item of its navigation view. `false` by default.</summary>
-        public static bool IsSelected<T>(this T self) where T : struct, INavigationViewItemBase => Native.ferro_get_bool_or(self.Handle, 466, 0) != 0;
-        public static T IsSelected<T>(this T self, bool value) where T : struct, INavigationViewItemBase { Native.Check(Native.ferro_set_bool(self.Handle, 466, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsSelected<T>(this T self) where T : struct, INavigationViewItemBase => Native.ferro_get_bool_or(self.Handle, 468, 0) != 0;
+        public static T IsSelected<T>(this T self, bool value) where T : struct, INavigationViewItemBase { Native.Check(Native.ferro_set_bool(self.Handle, 468, value ? (byte)1 : (byte)0)); return self; }
     }
 
     /// <summary>A selectable item of a [`NavigationView`](crate::NavigationView), with an icon, an info badge and child items (WinUI's `NavigationViewItem`). The template of the WinUI theme draws the item as WinUI's item presenter does (`NavigationViewItemPresenter` and its styles for the left and the top pane, folded into the template of the item). The item sets the states of WinUI as pseudo-classes: `:selected`, `:pressed`, `:on-top-navigation-primary`, `:icon-collapsed`, `:icon-only`, `:content-only`, `:info-badge-collapsed`, `:chevron-visible-open`, `:chevron-visible-closed` and `:closed-compact-and-top-level-item`. The child items are hosted in the template part `NavigationViewItemMenuItemsHost`, below the item, or in the popup `ChildrenFlyout` when the item is in the top pane or at the top level of a closed compact pane, as WinUI moves its repeater into its flyout. The Fluent and Simple themes have no template. The children are realized in a stack panel, not an `ItemsRepeater` (follow-up F1); the containers of data items are reused across edits of the collections.</summary>
@@ -8385,7 +8151,7 @@ namespace FerroUI.Bindings
     /// <summary>A selectable item of a [`NavigationView`](crate::NavigationView), with an icon, an info badge and child items (WinUI's `NavigationViewItem`). The template of the WinUI theme draws the item as WinUI's item presenter does (`NavigationViewItemPresenter` and its styles for the left and the top pane, folded into the template of the item). The item sets the states of WinUI as pseudo-classes: `:selected`, `:pressed`, `:on-top-navigation-primary`, `:icon-collapsed`, `:icon-only`, `:content-only`, `:info-badge-collapsed`, `:chevron-visible-open`, `:chevron-visible-closed` and `:closed-compact-and-top-level-item`. The child items are hosted in the template part `NavigationViewItemMenuItemsHost`, below the item, or in the popup `ChildrenFlyout` when the item is in the top pane or at the top level of a closed compact pane, as WinUI moves its repeater into its flyout. The Fluent and Simple themes have no template. The children are realized in a stack panel, not an `ItemsRepeater` (follow-up F1); the containers of data items are reused across edits of the collections.</summary>
     public readonly struct NavigationViewItem : INavigationViewItem
     {
-        public const long TypeId = 250;
+        public const long TypeId = 249;
         public NavigationViewItem(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static NavigationViewItem Create() => new NavigationViewItem(Native.Create(TypeId));
@@ -8409,10 +8175,10 @@ namespace FerroUI.Bindings
         public static bool IsExpanded<T>(this T self) where T : struct, INavigationViewItem => Native.ferro_get_bool_or(self.Handle, 428, 0) != 0;
         public static T IsExpanded<T>(this T self, bool value) where T : struct, INavigationViewItem { Native.Check(Native.ferro_set_bool(self.Handle, 428, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads MenuItems. Defines the `MenuItems` property: the child items (read-only; the collection is writable).</summary>
-        public static string MenuItems<T>(this T self) where T : struct, INavigationViewItem => Native.GetString(self.Handle, 586);
+        public static string MenuItems<T>(this T self) where T : struct, INavigationViewItem => Native.GetString(self.Handle, 587);
         /// <summary>Reads MenuItemsSource. Defines the `MenuItemsSource` property: the source of the child items, which takes precedence over `MenuItems` while it is set.</summary>
-        public static string MenuItemsSource<T>(this T self) where T : struct, INavigationViewItem => Native.GetString(self.Handle, 587);
-        public static T MenuItemsSource<T>(this T self, string value) where T : struct, INavigationViewItem { Native.SetString(self.Handle, 587, value); return self; }
+        public static string MenuItemsSource<T>(this T self) where T : struct, INavigationViewItem => Native.GetString(self.Handle, 588);
+        public static T MenuItemsSource<T>(this T self, string value) where T : struct, INavigationViewItem { Native.SetString(self.Handle, 588, value); return self; }
         /// <summary>Reads SelectsOnInvoked. Defines the `SelectsOnInvoked` property: whether invoking the item selects it. `true` by default.</summary>
         public static bool SelectsOnInvoked<T>(this T self) where T : struct, INavigationViewItem => Native.ferro_get_bool_or(self.Handle, 828, 0) != 0;
         public static T SelectsOnInvoked<T>(this T self, bool value) where T : struct, INavigationViewItem { Native.Check(Native.ferro_set_bool(self.Handle, 828, value ? (byte)1 : (byte)0)); return self; }
@@ -8424,7 +8190,7 @@ namespace FerroUI.Bindings
     /// <summary>The automation peer of a [`NavigationViewItem`]: a list item (a tab item in the top pane) with the selection item pattern and, for an item with children, the expand and collapse pattern; like WinUI's peer at the pin it has no invoke pattern.</summary>
     public readonly struct NavigationViewItemAutomationPeer : INavigationViewItemAutomationPeer
     {
-        public const long TypeId = 251;
+        public const long TypeId = 250;
         public NavigationViewItemAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -8435,7 +8201,7 @@ namespace FerroUI.Bindings
     /// <summary>A heading of a group of items of a [`NavigationView`](crate::NavigationView) (WinUI's `NavigationViewItemHeader`). It is not focusable or enabled, as WinUI's style sets. The control sets WinUI's states as pseudo-classes: `:header-text-collapsed` (a top level header of a closed compact pane) and `:top-mode` (the top pane). The template of the WinUI theme presents the content in the text block `HeaderText`; the part `NavigationViewItemHeaderRootGrid` is indented by the depth of the header.</summary>
     public readonly struct NavigationViewItemHeader : INavigationViewItemHeader
     {
-        public const long TypeId = 253;
+        public const long TypeId = 252;
         public NavigationViewItemHeader(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static NavigationViewItemHeader Create() => new NavigationViewItemHeader(Native.Create(TypeId));
@@ -8447,7 +8213,7 @@ namespace FerroUI.Bindings
     /// <summary>A line between items of a [`NavigationView`](crate::NavigationView) (WinUI's `NavigationViewItemSeparator`). It is not focusable or enabled, as WinUI's style sets. The control sets WinUI's states as pseudo-classes: `:horizontal-line-compact` (a closed compact pane) and `:vertical-line` (the top pane); the part `NavigationViewItemSeparatorRootGrid` is indented by the depth of the separator.</summary>
     public readonly struct NavigationViewItemSeparator : INavigationViewItemSeparator
     {
-        public const long TypeId = 254;
+        public const long TypeId = 253;
         public NavigationViewItemSeparator(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static NavigationViewItemSeparator Create() => new NavigationViewItemSeparator(Native.Create(TypeId));
@@ -8459,7 +8225,7 @@ namespace FerroUI.Bindings
     /// <summary>The values the template of a [`NavigationView`](crate::NavigationView) binds to (`TemplateSettings`), which the navigation view sets. Each navigation view has its own. WinUI's `Visibility` values are `bool`s here (`true` is `Visible`), as the `IsVisible` they are bound to.</summary>
     public readonly struct NavigationViewTemplateSettings : INavigationViewTemplateSettings
     {
-        public const long TypeId = 255;
+        public const long TypeId = 254;
         public NavigationViewTemplateSettings(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static NavigationViewTemplateSettings Create() => new NavigationViewTemplateSettings(Native.Create(TypeId));
@@ -8468,11 +8234,11 @@ namespace FerroUI.Bindings
     public static class NavigationViewTemplateSettingsExtensions
     {
         /// <summary>Reads BackButtonVisibility. Defines the `BackButtonVisibility` property: whether the back button is shown.</summary>
-        public static bool BackButtonVisibility<T>(this T self) where T : struct, INavigationViewTemplateSettings => Native.ferro_get_bool_or(self.Handle, 66, 0) != 0;
-        public static T BackButtonVisibility<T>(this T self, bool value) where T : struct, INavigationViewTemplateSettings { Native.Check(Native.ferro_set_bool(self.Handle, 66, value ? (byte)1 : (byte)0)); return self; }
+        public static bool BackButtonVisibility<T>(this T self) where T : struct, INavigationViewTemplateSettings => Native.ferro_get_bool_or(self.Handle, 65, 0) != 0;
+        public static T BackButtonVisibility<T>(this T self, bool value) where T : struct, INavigationViewTemplateSettings { Native.Check(Native.ferro_set_bool(self.Handle, 65, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads LeftPaneVisibility. Defines the `LeftPaneVisibility` property: whether the left pane is shown.</summary>
-        public static bool LeftPaneVisibility<T>(this T self) where T : struct, INavigationViewTemplateSettings => Native.ferro_get_bool_or(self.Handle, 543, 0) != 0;
-        public static T LeftPaneVisibility<T>(this T self, bool value) where T : struct, INavigationViewTemplateSettings { Native.Check(Native.ferro_set_bool(self.Handle, 543, value ? (byte)1 : (byte)0)); return self; }
+        public static bool LeftPaneVisibility<T>(this T self) where T : struct, INavigationViewTemplateSettings => Native.ferro_get_bool_or(self.Handle, 544, 0) != 0;
+        public static T LeftPaneVisibility<T>(this T self, bool value) where T : struct, INavigationViewTemplateSettings { Native.Check(Native.ferro_set_bool(self.Handle, 544, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads OpenPaneLength. Defines the `OpenPaneLength` property: the open pane length, at most the width of the navigation view.</summary>
         public static double OpenPaneLength<T>(this T self) where T : struct, INavigationViewTemplateSettings => Native.ferro_get_f64_or(self.Handle, 646, 0);
         public static T OpenPaneLength<T>(this T self, double value) where T : struct, INavigationViewTemplateSettings { Native.Check(Native.ferro_set_f64(self.Handle, 646, value)); return self; }
@@ -8505,7 +8271,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents an element that is exposed to automation as non- interactive or as not contributing to the logical structure of the application.</summary>
     public readonly struct NoneAutomationPeer : INoneAutomationPeer
     {
-        public const long TypeId = 256;
+        public const long TypeId = 255;
         public NoneAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -8516,7 +8282,7 @@ namespace FerroUI.Bindings
     /// <summary>Control that represents and displays a notification.</summary>
     public readonly struct NotificationCard : INotificationCard
     {
-        public const long TypeId = 257;
+        public const long TypeId = 256;
         public NotificationCard(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static NotificationCard Create() => new NotificationCard(Native.Create(TypeId));
@@ -8546,7 +8312,7 @@ namespace FerroUI.Bindings
     /// <summary>A text box for numbers (WinUI's `NumberBox`): a value of type `f64`, NaN when the box is empty, with a range, steps, wrapping, expressions and spin buttons. The text is committed when the box loses the focus, on Enter and before a step: it is parsed with the [`NumberFormatter`](Self::number_formatter_property), or evaluated as an expression (`utils::number_expression`) when [`AcceptsExpression`](Self::accepts_expression_property) is set. Up and Down (and the spin buttons and the mouse wheel) step by `SmallChange`, PageUp and PageDown by `LargeChange`; Escape restores the text of the value. The template is the control theme of the WinUI theme (`Controls/NumberBox.xaml`, from WinUI's `NumberBox.xaml`), with WinUI's parts: the text box `InputBox`, the spin buttons `UpSpinButton` and `DownSpinButton`, the popup `UpDownPopup` with `PopupUpSpinButton` and `PopupDownSpinButton`, and `HeaderContentPresenter`. The control sets WinUI's visual states as pseudo-classes: `:spinbuttonsvisible` and `:spinbuttonspopup` (SpinButtonStates; neither is SpinButtonsCollapsed), `:upspinbuttondisabled` and `:downspinbuttondisabled`. The Fluent and Simple themes have no template for it (docs/porting/winui-controls.md, section 5.1). Missing (docs/porting/winui-controls.md, Input): `InputScope`, `SelectionFlyout`, `SelectionHighlightColor`, `TextReadingOrder` and `PreventKeyboardDisplayOnProgrammaticFocus`.</summary>
     public readonly struct NumberBox : INumberBox
     {
-        public const long TypeId = 258;
+        public const long TypeId = 257;
         public NumberBox(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static NumberBox Create() => new NumberBox(Native.Create(TypeId));
@@ -8568,17 +8334,17 @@ namespace FerroUI.Bindings
         public static T Header<T>(this T self, string value) where T : struct, INumberBox { Native.SetString(self.Handle, 352, value); return self; }
         public static T Header<T>(this T self, IFerroObject value) where T : struct, INumberBox { Native.Check(Native.ferro_set_handle(self.Handle, 352, value?.Handle ?? 0)); return self; }
         /// <summary>Reads IsWrapEnabled. Defines the `IsWrapEnabled` property: whether a step past one end of the range goes to the other end. `false` by default.</summary>
-        public static bool IsWrapEnabled<T>(this T self) where T : struct, INumberBox => Native.ferro_get_bool_or(self.Handle, 491, 0) != 0;
-        public static T IsWrapEnabled<T>(this T self, bool value) where T : struct, INumberBox { Native.Check(Native.ferro_set_bool(self.Handle, 491, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsWrapEnabled<T>(this T self) where T : struct, INumberBox => Native.ferro_get_bool_or(self.Handle, 493, 0) != 0;
+        public static T IsWrapEnabled<T>(this T self, bool value) where T : struct, INumberBox { Native.Check(Native.ferro_set_bool(self.Handle, 493, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads LargeChange. Defines the `LargeChange` property: the step of PageUp and PageDown. 10 by default.</summary>
-        public static double LargeChange<T>(this T self) where T : struct, INumberBox => Native.ferro_get_f64_or(self.Handle, 531, 0);
-        public static T LargeChange<T>(this T self, double value) where T : struct, INumberBox { Native.Check(Native.ferro_set_f64(self.Handle, 531, value)); return self; }
+        public static double LargeChange<T>(this T self) where T : struct, INumberBox => Native.ferro_get_f64_or(self.Handle, 532, 0);
+        public static T LargeChange<T>(this T self, double value) where T : struct, INumberBox { Native.Check(Native.ferro_set_f64(self.Handle, 532, value)); return self; }
         /// <summary>Reads Maximum. Defines the `Maximum` property: the largest value. The largest `f64` by default.</summary>
-        public static double Maximum<T>(this T self) where T : struct, INumberBox => Native.ferro_get_f64_or(self.Handle, 580, 0);
-        public static T Maximum<T>(this T self, double value) where T : struct, INumberBox { Native.Check(Native.ferro_set_f64(self.Handle, 580, value)); return self; }
+        public static double Maximum<T>(this T self) where T : struct, INumberBox => Native.ferro_get_f64_or(self.Handle, 581, 0);
+        public static T Maximum<T>(this T self, double value) where T : struct, INumberBox { Native.Check(Native.ferro_set_f64(self.Handle, 581, value)); return self; }
         /// <summary>Reads Minimum. Defines the `Minimum` property: the smallest value. The largest negative `f64` by default.</summary>
-        public static double Minimum<T>(this T self) where T : struct, INumberBox => Native.ferro_get_f64_or(self.Handle, 596, 0);
-        public static T Minimum<T>(this T self, double value) where T : struct, INumberBox { Native.Check(Native.ferro_set_f64(self.Handle, 596, value)); return self; }
+        public static double Minimum<T>(this T self) where T : struct, INumberBox => Native.ferro_get_f64_or(self.Handle, 597, 0);
+        public static T Minimum<T>(this T self, double value) where T : struct, INumberBox { Native.Check(Native.ferro_set_f64(self.Handle, 597, value)); return self; }
         /// <summary>Reads PlaceholderText. Defines the `PlaceholderText` property: the text shown while the box is empty.</summary>
         public static string PlaceholderText<T>(this T self) where T : struct, INumberBox => Native.GetString(self.Handle, 685);
         public static T PlaceholderText<T>(this T self, string value) where T : struct, INumberBox { Native.SetString(self.Handle, 685, value); return self; }
@@ -8608,7 +8374,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`NumberBox`]: a spinner with the range value pattern, named by its header when it has no name. Deviation (docs/porting/winui-controls.md, Input): WinUI's peer raises the change of `Value` only; this one also raises the changes of `Minimum`, `Maximum`, `SmallChange` and `LargeChange` (the identifiers of W1), as the range peers of the framework do.</summary>
     public readonly struct NumberBoxAutomationPeer : INumberBoxAutomationPeer
     {
-        public const long TypeId = 259;
+        public const long TypeId = 258;
         public NumberBoxAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -8619,7 +8385,7 @@ namespace FerroUI.Bindings
     /// <summary>Control that represents a text box with button spinners that allow incrementing and decrementing numeric values.</summary>
     public readonly struct NumericUpDown : INumericUpDown
     {
-        public const long TypeId = 260;
+        public const long TypeId = 259;
         public NumericUpDown(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static NumericUpDown Create() => new NumericUpDown(Native.Create(TypeId));
@@ -8634,11 +8400,11 @@ namespace FerroUI.Bindings
         public static bool AcceptsExpression<T>(this T self) where T : struct, INumericUpDown => Native.ferro_get_bool_or(self.Handle, 1, 0) != 0;
         public static T AcceptsExpression<T>(this T self, bool value) where T : struct, INumericUpDown { Native.Check(Native.ferro_set_bool(self.Handle, 1, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads AllowSpin. Defines the `AllowSpin` property.</summary>
-        public static bool AllowSpin<T>(this T self) where T : struct, INumericUpDown => Native.ferro_get_bool_or(self.Handle, 25, 0) != 0;
-        public static T AllowSpin<T>(this T self, bool value) where T : struct, INumericUpDown { Native.Check(Native.ferro_set_bool(self.Handle, 25, value ? (byte)1 : (byte)0)); return self; }
+        public static bool AllowSpin<T>(this T self) where T : struct, INumericUpDown => Native.ferro_get_bool_or(self.Handle, 24, 0) != 0;
+        public static T AllowSpin<T>(this T self, bool value) where T : struct, INumericUpDown { Native.Check(Native.ferro_set_bool(self.Handle, 24, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads ButtonSpinnerLocation. Defines the `ButtonSpinnerLocation` property.</summary>
-        public static global::FerroUI.Bindings.Location ButtonSpinnerLocation<T>(this T self) where T : struct, INumericUpDown => (global::FerroUI.Bindings.Location)Native.ferro_get_i64_or(self.Handle, 96, 0);
-        public static T ButtonSpinnerLocation<T>(this T self, global::FerroUI.Bindings.Location value) where T : struct, INumericUpDown { Native.Check(Native.ferro_set_i64(self.Handle, 96, (long)value)); return self; }
+        public static global::FerroUI.Bindings.Location ButtonSpinnerLocation<T>(this T self) where T : struct, INumericUpDown => (global::FerroUI.Bindings.Location)Native.ferro_get_i64_or(self.Handle, 95, 0);
+        public static T ButtonSpinnerLocation<T>(this T self, global::FerroUI.Bindings.Location value) where T : struct, INumericUpDown { Native.Check(Native.ferro_set_i64(self.Handle, 95, (long)value)); return self; }
         /// <summary>Reads ClipValueToMinMax. Defines the `ClipValueToMinMax` property.</summary>
         public static bool ClipValueToMinMax<T>(this T self) where T : struct, INumericUpDown => Native.ferro_get_bool_or(self.Handle, 148, 0) != 0;
         public static T ClipValueToMinMax<T>(this T self, bool value) where T : struct, INumericUpDown { Native.Check(Native.ferro_set_bool(self.Handle, 148, value ? (byte)1 : (byte)0)); return self; }
@@ -8662,20 +8428,20 @@ namespace FerroUI.Bindings
         public static T InnerRightContent<T>(this T self, string value) where T : struct, INumericUpDown { Native.SetString(self.Handle, 400, value); return self; }
         public static T InnerRightContent<T>(this T self, IFerroObject value) where T : struct, INumericUpDown { Native.Check(Native.ferro_set_handle(self.Handle, 400, value?.Handle ?? 0)); return self; }
         /// <summary>Reads IsReadOnly. Defines the `IsReadOnly` property.</summary>
-        public static bool IsReadOnly<T>(this T self) where T : struct, INumericUpDown => Native.ferro_get_bool_or(self.Handle, 463, 0) != 0;
-        public static T IsReadOnly<T>(this T self, bool value) where T : struct, INumericUpDown { Native.Check(Native.ferro_set_bool(self.Handle, 463, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsReadOnly<T>(this T self) where T : struct, INumericUpDown => Native.ferro_get_bool_or(self.Handle, 465, 0) != 0;
+        public static T IsReadOnly<T>(this T self, bool value) where T : struct, INumericUpDown { Native.Check(Native.ferro_set_bool(self.Handle, 465, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsWrapEnabled. Defines the `IsWrapEnabled` property: a FerroUI addition after WinUI's `NumberBox.IsWrapEnabled`. With it, a step past `Maximum` goes to `Minimum` and a step below `Minimum` to `Maximum`. `false` by default: a step stops at the bounds, as upstream.</summary>
-        public static bool IsWrapEnabled<T>(this T self) where T : struct, INumericUpDown => Native.ferro_get_bool_or(self.Handle, 491, 0) != 0;
-        public static T IsWrapEnabled<T>(this T self, bool value) where T : struct, INumericUpDown { Native.Check(Native.ferro_set_bool(self.Handle, 491, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsWrapEnabled<T>(this T self) where T : struct, INumericUpDown => Native.ferro_get_bool_or(self.Handle, 493, 0) != 0;
+        public static T IsWrapEnabled<T>(this T self, bool value) where T : struct, INumericUpDown { Native.Check(Native.ferro_set_bool(self.Handle, 493, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads LargeChange. Defines the `LargeChange` property: a FerroUI addition after WinUI's `NumberBox.LargeChange`, the step of PageUp and PageDown. `None` by default: the keys are not handled and bubble (to a scroll viewer), as upstream.</summary>
-        public static string LargeChange<T>(this T self) where T : struct, INumericUpDown => Native.GetString(self.Handle, 531);
-        public static T LargeChange<T>(this T self, string value) where T : struct, INumericUpDown { Native.SetString(self.Handle, 531, value); return self; }
+        public static string LargeChange<T>(this T self) where T : struct, INumericUpDown => Native.GetString(self.Handle, 532);
+        public static T LargeChange<T>(this T self, string value) where T : struct, INumericUpDown { Native.SetString(self.Handle, 532, value); return self; }
         /// <summary>Reads Maximum. Defines the `Maximum` property.</summary>
-        public static string Maximum<T>(this T self) where T : struct, INumericUpDown => Native.GetString(self.Handle, 580);
-        public static T Maximum<T>(this T self, string value) where T : struct, INumericUpDown { Native.SetString(self.Handle, 580, value); return self; }
+        public static string Maximum<T>(this T self) where T : struct, INumericUpDown => Native.GetString(self.Handle, 581);
+        public static T Maximum<T>(this T self, string value) where T : struct, INumericUpDown { Native.SetString(self.Handle, 581, value); return self; }
         /// <summary>Reads Minimum. Defines the `Minimum` property.</summary>
-        public static string Minimum<T>(this T self) where T : struct, INumericUpDown => Native.GetString(self.Handle, 596);
-        public static T Minimum<T>(this T self, string value) where T : struct, INumericUpDown { Native.SetString(self.Handle, 596, value); return self; }
+        public static string Minimum<T>(this T self) where T : struct, INumericUpDown => Native.GetString(self.Handle, 597);
+        public static T Minimum<T>(this T self, string value) where T : struct, INumericUpDown { Native.SetString(self.Handle, 597, value); return self; }
         /// <summary>Reads ParsingNumberStyle. Defines the `ParsingNumberStyle` property.</summary>
         public static string ParsingNumberStyle<T>(this T self) where T : struct, INumericUpDown => Native.GetString(self.Handle, 676);
         public static T ParsingNumberStyle<T>(this T self, string value) where T : struct, INumericUpDown { Native.SetString(self.Handle, 676, value); return self; }
@@ -8708,7 +8474,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`NumericUpDown`].</summary>
     public readonly struct NumericUpDownAutomationPeer : INumericUpDownAutomationPeer
     {
-        public const long TypeId = 261;
+        public const long TypeId = 260;
         public NumericUpDownAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -8719,7 +8485,7 @@ namespace FerroUI.Bindings
     /// <summary>Sets a property of any type to the values of its `KeyFrames` (WinUI's `ObjectAnimationUsingKeyFrames`; every key frame is discrete).</summary>
     public readonly struct ObjectAnimationUsingKeyFrames : IObjectAnimationUsingKeyFrames
     {
-        public const long TypeId = 262;
+        public const long TypeId = 261;
         public ObjectAnimationUsingKeyFrames(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ObjectAnimationUsingKeyFrames Create() => new ObjectAnimationUsingKeyFrames(Native.Create(TypeId));
@@ -8731,7 +8497,7 @@ namespace FerroUI.Bindings
     /// <summary>A top-level over an offscreen implementation: laid out and rendered without a window of the platform.</summary>
     public readonly struct OffscreenTopLevel : IOffscreenTopLevel
     {
-        public const long TypeId = 264;
+        public const long TypeId = 263;
         public OffscreenTopLevel(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -8742,7 +8508,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents a surface for showing overlays. Overlays are displayed on top of other elements, but behind popups.</summary>
     public readonly struct OverlayLayer : IOverlayLayer
     {
-        public const long TypeId = 265;
+        public const long TypeId = 264;
         public OverlayLayer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -8753,7 +8519,7 @@ namespace FerroUI.Bindings
     /// <summary>The popup host that shows a popup inside its top-level, on the popup overlay layer.</summary>
     public readonly struct OverlayPopupHost : IOverlayPopupHost
     {
-        public const long TypeId = 266;
+        public const long TypeId = 265;
         public OverlayPopupHost(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -8770,7 +8536,7 @@ namespace FerroUI.Bindings
     /// <summary>Hosts a page as the root of a top-level: forwards the safe-area padding and the system back navigation of the top-level to the page.</summary>
     public readonly struct PageNavigationHost : IPageNavigationHost
     {
-        public const long TypeId = 268;
+        public const long TypeId = 267;
         public PageNavigationHost(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static PageNavigationHost Create() => new PageNavigationHost(Native.Create(TypeId));
@@ -8788,7 +8554,7 @@ namespace FerroUI.Bindings
     /// <summary>An entry of the journal of a [`Frame`]: the type of a page and the parameter of its navigation. The parameter is kept as it is (by identity), as in WinUI.</summary>
     public readonly struct PageStackEntry : IPageStackEntry
     {
-        public const long TypeId = 269;
+        public const long TypeId = 268;
         public PageStackEntry(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -8799,7 +8565,7 @@ namespace FerroUI.Bindings
     /// <summary>A control to move through the pages of a paged content (WinUI's `PagerControl`): buttons to the first, previous, next and last page around a combo box of the page numbers, a number box to type one, or a button for each page (`DisplayMode`). `NumberOfPages` is -1 while the number of pages is not known; `SelectedPageIndex` is the index of the page, from 0, kept in the range of the pages, and its changes raise `SelectedIndexChanged`. The template is the control theme of the WinUI theme (`Controls/PagerControl.xaml`, from WinUI's `PagerControl.xaml`), with WinUI's parts `FirstPageButton`, `PreviousPageButton`, `NextPageButton`, `LastPageButton`, `ComboBoxDisplay`, `NumberBoxDisplay`, `NumberPanelItemsRepeater` and `NumberPanelCurrentPageIndicator`. The control sets WinUI's visual states as pseudo-classes: `:numberbox`, `:combobox` and `:numberpanel` (the display mode), `:infinite` (InfiniteItems), and for each button `:&lt;button&gt;collapsed`, `:&lt;button&gt;hidden` and `:&lt;button&gt;disabled` (`:firstcollapsed`, `:nexthidden`, ...). The Fluent and Simple themes have no template for it (docs/porting/winui-controls.md, section 5.1). Differences (docs/porting/winui-controls.md, G2): the number panel is an items control whose panel is a horizontal stack panel, where WinUI has an `ItemsRepeater` with a `StackLayout` (`ferroui-controls` cannot depend on the repeater crate); the indicator of the current page moves without WinUI's `RepositionThemeTransition`.</summary>
     public readonly struct PagerControl : IPagerControl
     {
-        public const long TypeId = 270;
+        public const long TypeId = 269;
         public PagerControl(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static PagerControl Create() => new PagerControl(Native.Create(TypeId));
@@ -8808,8 +8574,8 @@ namespace FerroUI.Bindings
     public static class PagerControlExtensions
     {
         /// <summary>Reads ButtonPanelAlwaysShowFirstLastPageIndex. Defines the `ButtonPanelAlwaysShowFirstLastPageIndex` property: whether the button panel always shows the buttons of the first and the last page. `true` by default.</summary>
-        public static bool ButtonPanelAlwaysShowFirstLastPageIndex<T>(this T self) where T : struct, IPagerControl => Native.ferro_get_bool_or(self.Handle, 95, 0) != 0;
-        public static T ButtonPanelAlwaysShowFirstLastPageIndex<T>(this T self, bool value) where T : struct, IPagerControl { Native.Check(Native.ferro_set_bool(self.Handle, 95, value ? (byte)1 : (byte)0)); return self; }
+        public static bool ButtonPanelAlwaysShowFirstLastPageIndex<T>(this T self) where T : struct, IPagerControl => Native.ferro_get_bool_or(self.Handle, 94, 0) != 0;
+        public static T ButtonPanelAlwaysShowFirstLastPageIndex<T>(this T self, bool value) where T : struct, IPagerControl { Native.Check(Native.ferro_set_bool(self.Handle, 94, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads DisplayMode. Defines the `DisplayMode` property: how the pages are shown. `Auto` by default.</summary>
         public static global::FerroUI.Bindings.PagerControlDisplayMode DisplayMode<T>(this T self) where T : struct, IPagerControl => (global::FerroUI.Bindings.PagerControlDisplayMode)Native.ferro_get_i64_or(self.Handle, 240, 0);
         public static T DisplayMode<T>(this T self, global::FerroUI.Bindings.PagerControlDisplayMode value) where T : struct, IPagerControl { Native.Check(Native.ferro_set_i64(self.Handle, 240, (long)value)); return self; }
@@ -8818,11 +8584,11 @@ namespace FerroUI.Bindings
         /// <summary>Reads FirstButtonVisibility. Defines the `FirstButtonVisibility` property: when the button to the first page is shown.</summary>
         public static global::FerroUI.Bindings.PagerControlButtonVisibility FirstButtonVisibility<T>(this T self) where T : struct, IPagerControl => (global::FerroUI.Bindings.PagerControlButtonVisibility)Native.ferro_get_i64_or(self.Handle, 295, 0);
         public static T FirstButtonVisibility<T>(this T self, global::FerroUI.Bindings.PagerControlButtonVisibility value) where T : struct, IPagerControl { Native.Check(Native.ferro_set_i64(self.Handle, 295, (long)value)); return self; }
-        public static FerroObject LastButtonStyle<T>(this T self) where T : struct, IPagerControl => Native.GetObject(self.Handle, 534);
-        public static T LastButtonStyle<T>(this T self, IFerroObject value) where T : struct, IPagerControl { Native.Check(Native.ferro_set_handle(self.Handle, 534, value?.Handle ?? 0)); return self; }
+        public static FerroObject LastButtonStyle<T>(this T self) where T : struct, IPagerControl => Native.GetObject(self.Handle, 535);
+        public static T LastButtonStyle<T>(this T self, IFerroObject value) where T : struct, IPagerControl { Native.Check(Native.ferro_set_handle(self.Handle, 535, value?.Handle ?? 0)); return self; }
         /// <summary>Reads LastButtonVisibility. Defines the `LastButtonVisibility` property: when the button to the last page is shown.</summary>
-        public static global::FerroUI.Bindings.PagerControlButtonVisibility LastButtonVisibility<T>(this T self) where T : struct, IPagerControl => (global::FerroUI.Bindings.PagerControlButtonVisibility)Native.ferro_get_i64_or(self.Handle, 535, 0);
-        public static T LastButtonVisibility<T>(this T self, global::FerroUI.Bindings.PagerControlButtonVisibility value) where T : struct, IPagerControl { Native.Check(Native.ferro_set_i64(self.Handle, 535, (long)value)); return self; }
+        public static global::FerroUI.Bindings.PagerControlButtonVisibility LastButtonVisibility<T>(this T self) where T : struct, IPagerControl => (global::FerroUI.Bindings.PagerControlButtonVisibility)Native.ferro_get_i64_or(self.Handle, 536, 0);
+        public static T LastButtonVisibility<T>(this T self, global::FerroUI.Bindings.PagerControlButtonVisibility value) where T : struct, IPagerControl { Native.Check(Native.ferro_set_i64(self.Handle, 536, (long)value)); return self; }
         public static FerroObject NextButtonStyle<T>(this T self) where T : struct, IPagerControl => Native.GetObject(self.Handle, 626);
         public static T NextButtonStyle<T>(this T self, IFerroObject value) where T : struct, IPagerControl { Native.Check(Native.ferro_set_handle(self.Handle, 626, value?.Handle ?? 0)); return self; }
         /// <summary>Reads NextButtonVisibility. Defines the `NextButtonVisibility` property: when the button to the next page is shown.</summary>
@@ -8855,7 +8621,7 @@ namespace FerroUI.Bindings
     /// <summary>The automation peer of a [`PagerControl`]: a menu with the selection pattern, as in WinUI. The selection is empty, as WinUI's `GetSelection` returns it: the number panel mixes buttons and ellipses, so the index of an element is not the index of a page. A change of the selected page invalidates the selection pattern (WinUI's `SelectionPatternOnInvalidated`), which FerroUI's automation reports as a change of its `Selection` property.</summary>
     public readonly struct PagerControlAutomationPeer : IPagerControlAutomationPeer
     {
-        public const long TypeId = 271;
+        public const long TypeId = 270;
         public PagerControlAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -8866,7 +8632,7 @@ namespace FerroUI.Bindings
     /// <summary>The values the template of a [`PagerControl`](crate::PagerControl) binds to: the page numbers of its combo box (`Pages`, 1 to the number of pages) and the buttons and ellipses of its number panel (`NumberPanelItems`). Each pager has its own; the pager fills them.</summary>
     public readonly struct PagerControlTemplateSettings : IPagerControlTemplateSettings
     {
-        public const long TypeId = 272;
+        public const long TypeId = 271;
         public PagerControlTemplateSettings(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static PagerControlTemplateSettings Create() => new PagerControlTemplateSettings(Native.Create(TypeId));
@@ -8876,7 +8642,7 @@ namespace FerroUI.Bindings
 
     public readonly struct Painted : IPainted
     {
-        public const long TypeId = 273;
+        public const long TypeId = 272;
         public Painted(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -8887,7 +8653,7 @@ namespace FerroUI.Bindings
     /// <summary>A paragraph of structured inline content, including styled spans and embedded controls.</summary>
     public readonly struct Paragraph : IParagraph
     {
-        public const long TypeId = 275;
+        public const long TypeId = 274;
         public Paragraph(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Paragraph Create() => new Paragraph(Native.Create(TypeId));
@@ -8899,32 +8665,32 @@ namespace FerroUI.Bindings
         public static double DefaultTabStop<T>(this T self) where T : struct, IParagraph => Native.ferro_get_f64_or(self.Handle, 216, 0);
         public static T DefaultTabStop<T>(this T self, double value) where T : struct, IParagraph { Native.Check(Native.ferro_set_f64(self.Handle, 216, value)); return self; }
         /// <summary>Reads LeftIndent.</summary>
-        public static double LeftIndent<T>(this T self) where T : struct, IParagraph => Native.ferro_get_f64_or(self.Handle, 541, 0);
-        public static T LeftIndent<T>(this T self, double value) where T : struct, IParagraph { Native.Check(Native.ferro_set_f64(self.Handle, 541, value)); return self; }
+        public static double LeftIndent<T>(this T self) where T : struct, IParagraph => Native.ferro_get_f64_or(self.Handle, 542, 0);
+        public static T LeftIndent<T>(this T self, double value) where T : struct, IParagraph { Native.Check(Native.ferro_set_f64(self.Handle, 542, value)); return self; }
         /// <summary>Reads LineSpacing.</summary>
-        public static double LineSpacing<T>(this T self) where T : struct, IParagraph => Native.ferro_get_f64_or(self.Handle, 549, 0);
-        public static T LineSpacing<T>(this T self, double value) where T : struct, IParagraph { Native.Check(Native.ferro_set_f64(self.Handle, 549, value)); return self; }
+        public static double LineSpacing<T>(this T self) where T : struct, IParagraph => Native.ferro_get_f64_or(self.Handle, 550, 0);
+        public static T LineSpacing<T>(this T self, double value) where T : struct, IParagraph { Native.Check(Native.ferro_set_f64(self.Handle, 550, value)); return self; }
         /// <summary>Reads LineSpacingRule.</summary>
-        public static global::FerroUI.Bindings.LineSpacingRule LineSpacingRule<T>(this T self) where T : struct, IParagraph => (global::FerroUI.Bindings.LineSpacingRule)Native.ferro_get_i64_or(self.Handle, 550, 0);
-        public static T LineSpacingRule<T>(this T self, global::FerroUI.Bindings.LineSpacingRule value) where T : struct, IParagraph { Native.Check(Native.ferro_set_i64(self.Handle, 550, (long)value)); return self; }
+        public static global::FerroUI.Bindings.LineSpacingRule LineSpacingRule<T>(this T self) where T : struct, IParagraph => (global::FerroUI.Bindings.LineSpacingRule)Native.ferro_get_i64_or(self.Handle, 551, 0);
+        public static T LineSpacingRule<T>(this T self, global::FerroUI.Bindings.LineSpacingRule value) where T : struct, IParagraph { Native.Check(Native.ferro_set_i64(self.Handle, 551, (long)value)); return self; }
         /// <summary>Reads ListAlignment.</summary>
-        public static global::FerroUI.Bindings.MarkerAlignment ListAlignment<T>(this T self) where T : struct, IParagraph => (global::FerroUI.Bindings.MarkerAlignment)Native.ferro_get_i64_or(self.Handle, 552, 0);
-        public static T ListAlignment<T>(this T self, global::FerroUI.Bindings.MarkerAlignment value) where T : struct, IParagraph { Native.Check(Native.ferro_set_i64(self.Handle, 552, (long)value)); return self; }
+        public static global::FerroUI.Bindings.MarkerAlignment ListAlignment<T>(this T self) where T : struct, IParagraph => (global::FerroUI.Bindings.MarkerAlignment)Native.ferro_get_i64_or(self.Handle, 553, 0);
+        public static T ListAlignment<T>(this T self, global::FerroUI.Bindings.MarkerAlignment value) where T : struct, IParagraph { Native.Check(Native.ferro_set_i64(self.Handle, 553, (long)value)); return self; }
         /// <summary>Reads ListLevelIndex.</summary>
-        public static long ListLevelIndex<T>(this T self) where T : struct, IParagraph => Native.ferro_get_i64_or(self.Handle, 553, 0);
-        public static T ListLevelIndex<T>(this T self, long value) where T : struct, IParagraph { Native.Check(Native.ferro_set_i64(self.Handle, 553, value)); return self; }
+        public static long ListLevelIndex<T>(this T self) where T : struct, IParagraph => Native.ferro_get_i64_or(self.Handle, 554, 0);
+        public static T ListLevelIndex<T>(this T self, long value) where T : struct, IParagraph { Native.Check(Native.ferro_set_i64(self.Handle, 554, value)); return self; }
         /// <summary>Reads ListStart.</summary>
-        public static long ListStart<T>(this T self) where T : struct, IParagraph => Native.ferro_get_i64_or(self.Handle, 554, 0);
-        public static T ListStart<T>(this T self, long value) where T : struct, IParagraph { Native.Check(Native.ferro_set_i64(self.Handle, 554, value)); return self; }
+        public static long ListStart<T>(this T self) where T : struct, IParagraph => Native.ferro_get_i64_or(self.Handle, 555, 0);
+        public static T ListStart<T>(this T self, long value) where T : struct, IParagraph { Native.Check(Native.ferro_set_i64(self.Handle, 555, value)); return self; }
         /// <summary>Reads ListStyle.</summary>
-        public static global::FerroUI.Bindings.MarkerStyle ListStyle<T>(this T self) where T : struct, IParagraph => (global::FerroUI.Bindings.MarkerStyle)Native.ferro_get_i64_or(self.Handle, 555, 0);
-        public static T ListStyle<T>(this T self, global::FerroUI.Bindings.MarkerStyle value) where T : struct, IParagraph { Native.Check(Native.ferro_set_i64(self.Handle, 555, (long)value)); return self; }
+        public static global::FerroUI.Bindings.MarkerStyle ListStyle<T>(this T self) where T : struct, IParagraph => (global::FerroUI.Bindings.MarkerStyle)Native.ferro_get_i64_or(self.Handle, 556, 0);
+        public static T ListStyle<T>(this T self, global::FerroUI.Bindings.MarkerStyle value) where T : struct, IParagraph { Native.Check(Native.ferro_set_i64(self.Handle, 556, (long)value)); return self; }
         /// <summary>Reads ListTab.</summary>
-        public static double ListTab<T>(this T self) where T : struct, IParagraph => Native.ferro_get_f64_or(self.Handle, 556, 0);
-        public static T ListTab<T>(this T self, double value) where T : struct, IParagraph { Native.Check(Native.ferro_set_f64(self.Handle, 556, value)); return self; }
+        public static double ListTab<T>(this T self) where T : struct, IParagraph => Native.ferro_get_f64_or(self.Handle, 557, 0);
+        public static T ListTab<T>(this T self, double value) where T : struct, IParagraph { Native.Check(Native.ferro_set_f64(self.Handle, 557, value)); return self; }
         /// <summary>Reads ListType.</summary>
-        public static global::FerroUI.Bindings.MarkerType ListType<T>(this T self) where T : struct, IParagraph => (global::FerroUI.Bindings.MarkerType)Native.ferro_get_i64_or(self.Handle, 557, 0);
-        public static T ListType<T>(this T self, global::FerroUI.Bindings.MarkerType value) where T : struct, IParagraph { Native.Check(Native.ferro_set_i64(self.Handle, 557, (long)value)); return self; }
+        public static global::FerroUI.Bindings.MarkerType ListType<T>(this T self) where T : struct, IParagraph => (global::FerroUI.Bindings.MarkerType)Native.ferro_get_i64_or(self.Handle, 558, 0);
+        public static T ListType<T>(this T self, global::FerroUI.Bindings.MarkerType value) where T : struct, IParagraph { Native.Check(Native.ferro_set_i64(self.Handle, 558, (long)value)); return self; }
         /// <summary>Reads RightIndent.</summary>
         public static double RightIndent<T>(this T self) where T : struct, IParagraph => Native.ferro_get_f64_or(self.Handle, 769, 0);
         public static T RightIndent<T>(this T self, double value) where T : struct, IParagraph { Native.Check(Native.ferro_set_f64(self.Handle, 769, value)); return self; }
@@ -8942,7 +8708,7 @@ namespace FerroUI.Bindings
     /// <summary>Draws a [`Geometry`].</summary>
     public readonly struct Path : IPath
     {
-        public const long TypeId = 276;
+        public const long TypeId = 275;
         public Path(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Path Create() => new Path(Native.Create(TypeId));
@@ -8960,7 +8726,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents a subsection of a geometry: a single connected series of segments.</summary>
     public readonly struct PathFigure : IPathFigure
     {
-        public const long TypeId = 277;
+        public const long TypeId = 276;
         public PathFigure(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static PathFigure Create() => new PathFigure(Native.Create(TypeId));
@@ -8988,7 +8754,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents the geometry of an arbitrarily complex shape.</summary>
     public readonly struct StreamGeometry : IStreamGeometry
     {
-        public const long TypeId = 411;
+        public const long TypeId = 409;
         public StreamGeometry(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static StreamGeometry Create() => new StreamGeometry(Native.Create(TypeId));
@@ -9000,7 +8766,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents a complex shape that may be composed of arcs, curves, ellipses, lines, and rectangles.</summary>
     public readonly struct PathGeometry : IPathGeometry
     {
-        public const long TypeId = 278;
+        public const long TypeId = 277;
         public PathGeometry(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static PathGeometry Create() => new PathGeometry(Native.Create(TypeId));
@@ -9022,7 +8788,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents an icon that uses a vector path as its content.</summary>
     public readonly struct PathIcon : IPathIcon
     {
-        public const long TypeId = 279;
+        public const long TypeId = 278;
         public PathIcon(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static PathIcon Create() => new PathIcon(Native.Create(TypeId));
@@ -9040,7 +8806,7 @@ namespace FerroUI.Bindings
     /// <summary>The description of a [`PathIcon`] (WinUI's `PathIconSource`): the icons are the path icons of FerroUI.</summary>
     public readonly struct PathIconSource : IPathIconSource
     {
-        public const long TypeId = 280;
+        public const long TypeId = 279;
         public PathIconSource(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static PathIconSource Create() => new PathIconSource(Native.Create(TypeId));
@@ -9058,7 +8824,7 @@ namespace FerroUI.Bindings
     /// <summary>Describes how a stroke is drawn.</summary>
     public readonly struct Pen : IPen
     {
-        public const long TypeId = 282;
+        public const long TypeId = 281;
         public Pen(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Pen Create() => new Pen(Native.Create(TypeId));
@@ -9067,17 +8833,17 @@ namespace FerroUI.Bindings
     public static class PenExtensions
     {
         /// <summary>Reads Brush.</summary>
-        public static string Brush<T>(this T self) where T : struct, IPen => Native.GetString(self.Handle, 94);
-        public static T Brush<T>(this T self, string value) where T : struct, IPen { Native.SetString(self.Handle, 94, value); return self; }
+        public static string Brush<T>(this T self) where T : struct, IPen => Native.GetString(self.Handle, 93);
+        public static T Brush<T>(this T self, string value) where T : struct, IPen { Native.SetString(self.Handle, 93, value); return self; }
         /// <summary>Reads LineCap.</summary>
-        public static global::FerroUI.Bindings.PenLineCap LineCap<T>(this T self) where T : struct, IPen => (global::FerroUI.Bindings.PenLineCap)Native.ferro_get_i64_or(self.Handle, 546, 0);
-        public static T LineCap<T>(this T self, global::FerroUI.Bindings.PenLineCap value) where T : struct, IPen { Native.Check(Native.ferro_set_i64(self.Handle, 546, (long)value)); return self; }
+        public static global::FerroUI.Bindings.PenLineCap LineCap<T>(this T self) where T : struct, IPen => (global::FerroUI.Bindings.PenLineCap)Native.ferro_get_i64_or(self.Handle, 547, 0);
+        public static T LineCap<T>(this T self, global::FerroUI.Bindings.PenLineCap value) where T : struct, IPen { Native.Check(Native.ferro_set_i64(self.Handle, 547, (long)value)); return self; }
         /// <summary>Reads LineJoin.</summary>
-        public static global::FerroUI.Bindings.PenLineJoin LineJoin<T>(this T self) where T : struct, IPen => (global::FerroUI.Bindings.PenLineJoin)Native.ferro_get_i64_or(self.Handle, 548, 0);
-        public static T LineJoin<T>(this T self, global::FerroUI.Bindings.PenLineJoin value) where T : struct, IPen { Native.Check(Native.ferro_set_i64(self.Handle, 548, (long)value)); return self; }
+        public static global::FerroUI.Bindings.PenLineJoin LineJoin<T>(this T self) where T : struct, IPen => (global::FerroUI.Bindings.PenLineJoin)Native.ferro_get_i64_or(self.Handle, 549, 0);
+        public static T LineJoin<T>(this T self, global::FerroUI.Bindings.PenLineJoin value) where T : struct, IPen { Native.Check(Native.ferro_set_i64(self.Handle, 549, (long)value)); return self; }
         /// <summary>Reads MiterLimit.</summary>
-        public static double MiterLimit<T>(this T self) where T : struct, IPen => Native.ferro_get_f64_or(self.Handle, 601, 0);
-        public static T MiterLimit<T>(this T self, double value) where T : struct, IPen { Native.Check(Native.ferro_set_f64(self.Handle, 601, value)); return self; }
+        public static double MiterLimit<T>(this T self) where T : struct, IPen => Native.ferro_get_f64_or(self.Handle, 602, 0);
+        public static T MiterLimit<T>(this T self, double value) where T : struct, IPen { Native.Check(Native.ferro_set_f64(self.Handle, 602, value)); return self; }
         /// <summary>Reads Thickness.</summary>
         public static double Thickness<T>(this T self) where T : struct, IPen => Native.ferro_get_f64_or(self.Handle, 964, 0);
         public static T Thickness<T>(this T self, double value) where T : struct, IPen { Native.Check(Native.ferro_set_f64(self.Handle, 964, value)); return self; }
@@ -9089,7 +8855,7 @@ namespace FerroUI.Bindings
     /// <summary>A picture of a person or a group (WinUI's `PersonPicture`): the profile picture, else the initials of the display name or of the contact, else the glyph of a contact, in a circle, with a badge (a number, a glyph or an image) at its top right. The template is the control theme of the WinUI theme (`Controls/PersonPicture.xaml`, from WinUI's `PersonPicture.xaml`), with WinUI's parts `InitialsTextBlock`, `BadgeNumberTextBlock`, `BadgeGlyphIcon`, `BadgingEllipse` and `BadgingBackgroundEllipse`. The control sets WinUI's visual states as pseudo-classes: `:photo`, `:nophotoorinitials` and `:group` (CommonStates; Initials sets none), `:badge` and `:badgeimage` (BadgeStates). It keeps itself a circle: a change of its size sets its width and height to the smaller of them, as WinUI's does. The Fluent and Simple themes have no template for it (docs/porting/winui-controls.md, section 5.1). Differences (docs/porting/winui-controls.md, section 10.10): the contact is FerroUI's [`Contact`], whose pictures are images, so the picture of a contact is shown at once (WinUI opens and decodes a stream reference asynchronously, at the size of the control); the pictures are image brush sources (a bitmap), the type of the image brush that paints them.</summary>
     public readonly struct PersonPicture : IPersonPicture
     {
-        public const long TypeId = 283;
+        public const long TypeId = 282;
         public PersonPicture(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static PersonPicture Create() => new PersonPicture(Native.Create(TypeId));
@@ -9098,14 +8864,14 @@ namespace FerroUI.Bindings
     public static class PersonPictureExtensions
     {
         /// <summary>Reads BadgeGlyph. Defines the `BadgeGlyph` property: a glyph of the symbol font for the badge.</summary>
-        public static string BadgeGlyph<T>(this T self) where T : struct, IPersonPicture => Native.GetString(self.Handle, 72);
-        public static T BadgeGlyph<T>(this T self, string value) where T : struct, IPersonPicture { Native.SetString(self.Handle, 72, value); return self; }
+        public static string BadgeGlyph<T>(this T self) where T : struct, IPersonPicture => Native.GetString(self.Handle, 71);
+        public static T BadgeGlyph<T>(this T self, string value) where T : struct, IPersonPicture { Native.SetString(self.Handle, 71, value); return self; }
         /// <summary>Reads BadgeNumber. Defines the `BadgeNumber` property: the number of the badge, none at 0 (the default); more than 99 shows "99+".</summary>
-        public static long BadgeNumber<T>(this T self) where T : struct, IPersonPicture => Native.ferro_get_i64_or(self.Handle, 74, 0);
-        public static T BadgeNumber<T>(this T self, long value) where T : struct, IPersonPicture { Native.Check(Native.ferro_set_i64(self.Handle, 74, value)); return self; }
+        public static long BadgeNumber<T>(this T self) where T : struct, IPersonPicture => Native.ferro_get_i64_or(self.Handle, 73, 0);
+        public static T BadgeNumber<T>(this T self, long value) where T : struct, IPersonPicture { Native.Check(Native.ferro_set_i64(self.Handle, 73, value)); return self; }
         /// <summary>Reads BadgeText. Defines the `BadgeText` property: what the badge stands for in the automation name ("5 messages" instead of "5 items").</summary>
-        public static string BadgeText<T>(this T self) where T : struct, IPersonPicture => Native.GetString(self.Handle, 75);
-        public static T BadgeText<T>(this T self, string value) where T : struct, IPersonPicture { Native.SetString(self.Handle, 75, value); return self; }
+        public static string BadgeText<T>(this T self) where T : struct, IPersonPicture => Native.GetString(self.Handle, 74);
+        public static T BadgeText<T>(this T self, string value) where T : struct, IPersonPicture { Native.SetString(self.Handle, 74, value); return self; }
         public static FerroObject Contact<T>(this T self) where T : struct, IPersonPicture => Native.GetObject(self.Handle, 173);
         public static T Contact<T>(this T self, IFerroObject value) where T : struct, IPersonPicture { Native.Check(Native.ferro_set_handle(self.Handle, 173, value?.Handle ?? 0)); return self; }
         /// <summary>Reads DisplayName. Defines the `DisplayName` property: the name the initials are made from.</summary>
@@ -9130,7 +8896,7 @@ namespace FerroUI.Bindings
     /// <summary>The automation peer of a [`PersonPicture`]: text, whose name is the automation name the picture sets (the person and the badge), as in WinUI.</summary>
     public readonly struct PersonPictureAutomationPeer : IPersonPictureAutomationPeer
     {
-        public const long TypeId = 284;
+        public const long TypeId = 283;
         public PersonPictureAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -9141,7 +8907,7 @@ namespace FerroUI.Bindings
     /// <summary>The values the template of a [`PersonPicture`](crate::PersonPicture) binds to: the initials it shows and the brush of its picture. Each picture has its own; the picture sets them.</summary>
     public readonly struct PersonPictureTemplateSettings : IPersonPictureTemplateSettings
     {
-        public const long TypeId = 285;
+        public const long TypeId = 284;
         public PersonPictureTemplateSettings(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static PersonPictureTemplateSettings Create() => new PersonPictureTemplateSettings(Native.Create(TypeId));
@@ -9149,11 +8915,11 @@ namespace FerroUI.Bindings
 
     public static class PersonPictureTemplateSettingsExtensions
     {
-        public static FerroObject ActualImageBrush<T>(this T self) where T : struct, IPersonPictureTemplateSettings => Native.GetObject(self.Handle, 8);
-        public static T ActualImageBrush<T>(this T self, IFerroObject value) where T : struct, IPersonPictureTemplateSettings { Native.Check(Native.ferro_set_handle(self.Handle, 8, value?.Handle ?? 0)); return self; }
+        public static FerroObject ActualImageBrush<T>(this T self) where T : struct, IPersonPictureTemplateSettings => Native.GetObject(self.Handle, 7);
+        public static T ActualImageBrush<T>(this T self, IFerroObject value) where T : struct, IPersonPictureTemplateSettings { Native.Check(Native.ferro_set_handle(self.Handle, 7, value?.Handle ?? 0)); return self; }
         /// <summary>Reads ActualInitials. Defines the `ActualInitials` property: the initials the picture shows.</summary>
-        public static string ActualInitials<T>(this T self) where T : struct, IPersonPictureTemplateSettings => Native.GetString(self.Handle, 9);
-        public static T ActualInitials<T>(this T self, string value) where T : struct, IPersonPictureTemplateSettings { Native.SetString(self.Handle, 9, value); return self; }
+        public static string ActualInitials<T>(this T self) where T : struct, IPersonPictureTemplateSettings => Native.GetString(self.Handle, 8);
+        public static T ActualInitials<T>(this T self, string value) where T : struct, IPersonPictureTemplateSettings { Native.SetString(self.Handle, 8, value); return self; }
     }
 
     /// <summary>Recognizes the pinch gesture: two contacts moving closer together or further apart, and rotating around each other.</summary>
@@ -9162,7 +8928,7 @@ namespace FerroUI.Bindings
     /// <summary>Recognizes the pinch gesture: two contacts moving closer together or further apart, and rotating around each other.</summary>
     public readonly struct PinchGestureRecognizer : IPinchGestureRecognizer
     {
-        public const long TypeId = 287;
+        public const long TypeId = 286;
         public PinchGestureRecognizer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static PinchGestureRecognizer Create() => new PinchGestureRecognizer(Native.Create(TypeId));
@@ -9174,7 +8940,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents a control that lets the user navigate through a paginated collection using a set of pips.</summary>
     public readonly struct PipsPager : IPipsPager
     {
-        public const long TypeId = 288;
+        public const long TypeId = 287;
         public PipsPager(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static PipsPager Create() => new PipsPager(Native.Create(TypeId));
@@ -9183,14 +8949,14 @@ namespace FerroUI.Bindings
     public static class PipsPagerExtensions
     {
         /// <summary>Reads IsNextButtonVisible. Defines the `IsNextButtonVisible` property.</summary>
-        public static bool IsNextButtonVisible<T>(this T self) where T : struct, IPipsPager => Native.ferro_get_bool_or(self.Handle, 453, 0) != 0;
-        public static T IsNextButtonVisible<T>(this T self, bool value) where T : struct, IPipsPager { Native.Check(Native.ferro_set_bool(self.Handle, 453, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsNextButtonVisible<T>(this T self) where T : struct, IPipsPager => Native.ferro_get_bool_or(self.Handle, 454, 0) != 0;
+        public static T IsNextButtonVisible<T>(this T self, bool value) where T : struct, IPipsPager { Native.Check(Native.ferro_set_bool(self.Handle, 454, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsPreviousButtonVisible. Defines the `IsPreviousButtonVisible` property.</summary>
-        public static bool IsPreviousButtonVisible<T>(this T self) where T : struct, IPipsPager => Native.ferro_get_bool_or(self.Handle, 461, 0) != 0;
-        public static T IsPreviousButtonVisible<T>(this T self, bool value) where T : struct, IPipsPager { Native.Check(Native.ferro_set_bool(self.Handle, 461, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsPreviousButtonVisible<T>(this T self) where T : struct, IPipsPager => Native.ferro_get_bool_or(self.Handle, 463, 0) != 0;
+        public static T IsPreviousButtonVisible<T>(this T self, bool value) where T : struct, IPipsPager { Native.Check(Native.ferro_set_bool(self.Handle, 463, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads MaxVisiblePips. Defines the `MaxVisiblePips` property.</summary>
-        public static long MaxVisiblePips<T>(this T self) where T : struct, IPipsPager => Native.ferro_get_i64_or(self.Handle, 576, 0);
-        public static T MaxVisiblePips<T>(this T self, long value) where T : struct, IPipsPager { Native.Check(Native.ferro_set_i64(self.Handle, 576, value)); return self; }
+        public static long MaxVisiblePips<T>(this T self) where T : struct, IPipsPager => Native.ferro_get_i64_or(self.Handle, 577, 0);
+        public static T MaxVisiblePips<T>(this T self, long value) where T : struct, IPipsPager { Native.Check(Native.ferro_set_i64(self.Handle, 577, value)); return self; }
         public static FerroObject NextButtonTheme<T>(this T self) where T : struct, IPipsPager => Native.GetObject(self.Handle, 627);
         public static T NextButtonTheme<T>(this T self, IFerroObject value) where T : struct, IPipsPager { Native.Check(Native.ferro_set_handle(self.Handle, 627, value?.Handle ?? 0)); return self; }
         /// <summary>Reads NextButtonVisibility. Defines the `NextButtonVisibility` property.</summary>
@@ -9225,7 +8991,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer for [`PipsPager`].</summary>
     public readonly struct PipsPagerAutomationPeer : IPipsPagerAutomationPeer
     {
-        public const long TypeId = 289;
+        public const long TypeId = 288;
         public PipsPagerAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -9236,7 +9002,7 @@ namespace FerroUI.Bindings
     /// <summary>Provides calculated values for use with the control theme or template of the [`PipsPager`](crate::PipsPager).</summary>
     public readonly struct PipsPagerTemplateSettings : IPipsPagerTemplateSettings
     {
-        public const long TypeId = 290;
+        public const long TypeId = 289;
         public PipsPagerTemplateSettings(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -9247,7 +9013,7 @@ namespace FerroUI.Bindings
     /// <summary>A control that shows one of its items at a time, under a row of headers that the user taps, pans or flicks through (WinUI's `Pivot`). The items are [`PivotItem`]s (other items get one as their container). The pivot keeps one item selected while it has items ([`SelectionMode::ALWAYS_SELECTED`]); setting [`selected_index`](SelectingItemsControl::selected_index) flies the current item out and the new one in, a pan of the content moves to the neighbour past a quarter of the width. With [`is_header_items_carousel_enabled`](Self::is_header_items_carousel_enabled) (the default) the headers and the items wrap around. [`is_locked`](Self::is_locked) keeps the selected item. The structure is WinUI's (decision D8): the items are in a `ScrollViewer` (template part `ScrollViewer`) whose content is a [`PivotPanel`] (`Panel`) a thousand sections wide, kept near its middle by the pivot's state machine; the panel holds the `PivotLayoutElement` with the headers and the `PivotItemPresenter`. During a pan the layout element stays in the viewport and the items follow the content through expression animations of their `Translation`, on the compositor (WinUI's secondary content relationships).</summary>
     public readonly struct Pivot : IPivot
     {
-        public const long TypeId = 291;
+        public const long TypeId = 290;
         public Pivot(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Pivot Create() => new Pivot(Native.Create(TypeId));
@@ -9262,16 +9028,16 @@ namespace FerroUI.Bindings
         public static global::FerroUI.Bindings.PivotHeaderFocusVisualPlacement HeaderFocusVisualPlacement<T>(this T self) where T : struct, IPivot => (global::FerroUI.Bindings.PivotHeaderFocusVisualPlacement)Native.ferro_get_i64_or(self.Handle, 355, 0);
         public static T HeaderFocusVisualPlacement<T>(this T self, global::FerroUI.Bindings.PivotHeaderFocusVisualPlacement value) where T : struct, IPivot { Native.Check(Native.ferro_set_i64(self.Handle, 355, (long)value)); return self; }
         /// <summary>Reads IsHeaderItemsCarouselEnabled. Defines the `IsHeaderItemsCarouselEnabled` property: whether the headers and the items wrap around (WinUI's default `true`).</summary>
-        public static bool IsHeaderItemsCarouselEnabled<T>(this T self) where T : struct, IPivot => Native.ferro_get_bool_or(self.Handle, 434, 0) != 0;
-        public static T IsHeaderItemsCarouselEnabled<T>(this T self, bool value) where T : struct, IPivot { Native.Check(Native.ferro_set_bool(self.Handle, 434, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsHeaderItemsCarouselEnabled<T>(this T self) where T : struct, IPivot => Native.ferro_get_bool_or(self.Handle, 435, 0) != 0;
+        public static T IsHeaderItemsCarouselEnabled<T>(this T self, bool value) where T : struct, IPivot { Native.Check(Native.ferro_set_bool(self.Handle, 435, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsLocked. Defines the `IsLocked` property: whether the selected item is kept (no pan, no header taps, the other headers hidden).</summary>
-        public static bool IsLocked<T>(this T self) where T : struct, IPivot => Native.ferro_get_bool_or(self.Handle, 448, 0) != 0;
-        public static T IsLocked<T>(this T self, bool value) where T : struct, IPivot { Native.Check(Native.ferro_set_bool(self.Handle, 448, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsLocked<T>(this T self) where T : struct, IPivot => Native.ferro_get_bool_or(self.Handle, 449, 0) != 0;
+        public static T IsLocked<T>(this T self, bool value) where T : struct, IPivot { Native.Check(Native.ferro_set_bool(self.Handle, 449, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads LeftHeader. Defines the `LeftHeader` property: the content left of the headers.</summary>
-        public static string LeftHeader<T>(this T self) where T : struct, IPivot => Native.GetString(self.Handle, 539);
-        public static FerroObject LeftHeaderObject<T>(this T self) where T : struct, IPivot => Native.GetObject(self.Handle, 539);
-        public static T LeftHeader<T>(this T self, string value) where T : struct, IPivot { Native.SetString(self.Handle, 539, value); return self; }
-        public static T LeftHeader<T>(this T self, IFerroObject value) where T : struct, IPivot { Native.Check(Native.ferro_set_handle(self.Handle, 539, value?.Handle ?? 0)); return self; }
+        public static string LeftHeader<T>(this T self) where T : struct, IPivot => Native.GetString(self.Handle, 540);
+        public static FerroObject LeftHeaderObject<T>(this T self) where T : struct, IPivot => Native.GetObject(self.Handle, 540);
+        public static T LeftHeader<T>(this T self, string value) where T : struct, IPivot { Native.SetString(self.Handle, 540, value); return self; }
+        public static T LeftHeader<T>(this T self, IFerroObject value) where T : struct, IPivot { Native.Check(Native.ferro_set_handle(self.Handle, 540, value?.Handle ?? 0)); return self; }
         /// <summary>Reads RightHeader. Defines the `RightHeader` property: the content right of the headers.</summary>
         public static string RightHeader<T>(this T self) where T : struct, IPivot => Native.GetString(self.Handle, 767);
         public static FerroObject RightHeaderObject<T>(this T self) where T : struct, IPivot => Native.GetObject(self.Handle, 767);
@@ -9290,7 +9056,7 @@ namespace FerroUI.Bindings
     /// <summary>The automation peer of a [`Pivot`]: a Tab with the Selection pattern.</summary>
     public readonly struct PivotAutomationPeer : IPivotAutomationPeer
     {
-        public const long TypeId = 292;
+        public const long TypeId = 291;
         public PivotAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -9301,7 +9067,7 @@ namespace FerroUI.Bindings
     /// <summary>A header of a [`Pivot`] (WinUI's `PivotHeaderItem`): the pivot makes one per item, its content bound to the item's header. Its selection state is WinUI's: `Disabled`, `Selected`, `SelectedPointerOver`, `SelectedPressed`, `Unselected`, `UnselectedPointerOver`, `UnselectedPressed` and `UnselectedLocked` (the pivot is locked). The states are shown through the pseudo-classes `:selected`, `:pressed` and `:locked` (with `:pointerover` and `:disabled`), as the other WinUI controls of the theme (decision D2), and a template with visual state groups gets the state by name through the visual state manager.</summary>
     public readonly struct PivotHeaderItem : IPivotHeaderItem
     {
-        public const long TypeId = 293;
+        public const long TypeId = 292;
         public PivotHeaderItem(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static PivotHeaderItem Create() => new PivotHeaderItem(Native.Create(TypeId));
@@ -9313,7 +9079,7 @@ namespace FerroUI.Bindings
     /// <summary>The panel of the headers of a [`Pivot`] (WinUI's `PivotHeaderPanel`, a `Canvas`): the headers side by side, starting at the header of the selected item at the current offset, so that the selected header comes first and the headers before it follow at the end. The pivot moves the panel with the parallax of its scroll viewer.</summary>
     public readonly struct PivotHeaderPanel : IPivotHeaderPanel
     {
-        public const long TypeId = 294;
+        public const long TypeId = 293;
         public PivotHeaderPanel(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static PivotHeaderPanel Create() => new PivotHeaderPanel(Native.Create(TypeId));
@@ -9325,7 +9091,7 @@ namespace FerroUI.Bindings
     /// <summary>An item of a [`Pivot`] (WinUI's `PivotItem`): a content control with the [`header`](Self::header) the pivot shows for it. The pivot shows one item at a time (and its neighbours while it is panned): the others are transparent, not hit testable, and the root of their template is collapsed so that tabbing skips them (WinUI's `SetContentVisibility`).</summary>
     public readonly struct PivotItem : IPivotItem
     {
-        public const long TypeId = 295;
+        public const long TypeId = 294;
         public PivotItem(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static PivotItem Create() => new PivotItem(Native.Create(TypeId));
@@ -9346,7 +9112,7 @@ namespace FerroUI.Bindings
     /// <summary>The automation peer of a [`PivotItem`]: a TabItem with the SelectionItem pattern.</summary>
     public readonly struct PivotItemAutomationPeer : IPivotItemAutomationPeer
     {
-        public const long TypeId = 296;
+        public const long TypeId = 295;
         public PivotItemAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -9357,7 +9123,7 @@ namespace FerroUI.Bindings
     /// <summary>The panel inside the scroll viewer of a [`Pivot`] (WinUI's `PivotPanel`): as wide as [`PIVOT_PANEL_MULTIPLIER`] sections while the headers wrap, with a regular snap point at every section, so that the scroll viewer pans one section at a time. Its child named `PivotLayoutElement` (the headers and the items) is measured and arranged one section wide. WinUI arranges it at the start of the panel and keeps it in the viewport with a secondary content relationship of the scroll viewer; here it is arranged at the section the viewport rests on (the pivot's section offset), and the pivot's composition expression keeps it in place during a pan (a recorded deviation: layout and hit testing stay where the content is shown at rest).</summary>
     public readonly struct PivotPanel : IPivotPanel
     {
-        public const long TypeId = 297;
+        public const long TypeId = 296;
         public PivotPanel(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static PivotPanel Create() => new PivotPanel(Native.Create(TypeId));
@@ -9379,7 +9145,7 @@ namespace FerroUI.Bindings
     /// <summary>A geometry that wraps a platform implementation.</summary>
     public readonly struct PlatformGeometry : IPlatformGeometry
     {
-        public const long TypeId = 298;
+        public const long TypeId = 297;
         public PlatformGeometry(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -9390,7 +9156,7 @@ namespace FerroUI.Bindings
     /// <summary>Animates a [`Point`] property (WinUI's `PointAnimation`). It animates from `From` (or the value the property has when it begins) to `To`, or by `By` from the start; with neither `To` nor `By` it animates back to the value of the property without animations. `EasingFunction` eases the progress. `EnableDependentAnimation` is accepted and has no effect: every property is animated on the UI thread.</summary>
     public readonly struct PointAnimation : IPointAnimation
     {
-        public const long TypeId = 299;
+        public const long TypeId = 298;
         public PointAnimation(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static PointAnimation Create() => new PointAnimation(Native.Create(TypeId));
@@ -9399,8 +9165,8 @@ namespace FerroUI.Bindings
     public static class PointAnimationExtensions
     {
         /// <summary>Reads By. Defines the `By` property: the change from the start value, when `To` is not set. Default `None`.</summary>
-        public static string By<T>(this T self) where T : struct, IPointAnimation => Native.GetString(self.Handle, 97);
-        public static T By<T>(this T self, string value) where T : struct, IPointAnimation { Native.SetString(self.Handle, 97, value); return self; }
+        public static string By<T>(this T self) where T : struct, IPointAnimation => Native.GetString(self.Handle, 96);
+        public static T By<T>(this T self, string value) where T : struct, IPointAnimation { Native.SetString(self.Handle, 96, value); return self; }
         public static FerroObject EasingFunction<T>(this T self) where T : struct, IPointAnimation => Native.GetObject(self.Handle, 270);
         public static T EasingFunction<T>(this T self, IFerroObject value) where T : struct, IPointAnimation { Native.Check(Native.ferro_set_handle(self.Handle, 270, value?.Handle ?? 0)); return self; }
         /// <summary>Reads EnableDependentAnimation. Defines the `EnableDependentAnimation` property (no effect). Default `false`.</summary>
@@ -9420,7 +9186,7 @@ namespace FerroUI.Bindings
     /// <summary>Animates a `Point` property through its `KeyFrames` (WinUI's `PointAnimationUsingKeyFrames`). Before the first key frame the value goes from the value the property has when the animation begins; after the last it holds the last value. With an automatic `Duration` the animation lasts until its last key time. `EnableDependentAnimation` is accepted and has no effect.</summary>
     public readonly struct PointAnimationUsingKeyFrames : IPointAnimationUsingKeyFrames
     {
-        public const long TypeId = 300;
+        public const long TypeId = 299;
         public PointAnimationUsingKeyFrames(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static PointAnimationUsingKeyFrames Create() => new PointAnimationUsingKeyFrames(Native.Create(TypeId));
@@ -9439,7 +9205,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents one or more cubic Bezier curves: every three points define the two control points and the end point of one curve.</summary>
     public readonly struct PolyBezierSegment : IPolyBezierSegment
     {
-        public const long TypeId = 302;
+        public const long TypeId = 301;
         public PolyBezierSegment(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static PolyBezierSegment Create() => new PolyBezierSegment(Native.Create(TypeId));
@@ -9458,7 +9224,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents a set of line segments defined by a points collection with each point specifying the end point of a line segment.</summary>
     public readonly struct PolyLineSegment : IPolyLineSegment
     {
-        public const long TypeId = 303;
+        public const long TypeId = 302;
         public PolyLineSegment(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static PolyLineSegment Create() => new PolyLineSegment(Native.Create(TypeId));
@@ -9477,7 +9243,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents a closed figure made of straight lines between points.</summary>
     public readonly struct Polygon : IPolygon
     {
-        public const long TypeId = 304;
+        public const long TypeId = 303;
         public Polygon(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Polygon Create() => new Polygon(Native.Create(TypeId));
@@ -9499,7 +9265,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents an open figure made of straight lines between points.</summary>
     public readonly struct Polyline : IPolyline
     {
-        public const long TypeId = 305;
+        public const long TypeId = 304;
         public Polyline(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Polyline Create() => new Polyline(Native.Create(TypeId));
@@ -9521,7 +9287,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents the geometry of a polyline or polygon.</summary>
     public readonly struct PolylineGeometry : IPolylineGeometry
     {
-        public const long TypeId = 306;
+        public const long TypeId = 305;
         public PolylineGeometry(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static PolylineGeometry Create() => new PolylineGeometry(Native.Create(TypeId));
@@ -9543,7 +9309,7 @@ namespace FerroUI.Bindings
     /// <summary>Displays a popup window.</summary>
     public readonly struct Popup : IPopup
     {
-        public const long TypeId = 307;
+        public const long TypeId = 306;
         public Popup(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Popup Create() => new Popup(Native.Create(TypeId));
@@ -9566,13 +9332,13 @@ namespace FerroUI.Bindings
         public static bool InheritsTransform<T>(this T self) where T : struct, IPopup => Native.ferro_get_bool_or(self.Handle, 394, 0) != 0;
         public static T InheritsTransform<T>(this T self, bool value) where T : struct, IPopup { Native.Check(Native.ferro_set_bool(self.Handle, 394, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsLightDismissEnabled. Defines the `IsLightDismissEnabled` property.</summary>
-        public static bool IsLightDismissEnabled<T>(this T self) where T : struct, IPopup => Native.ferro_get_bool_or(self.Handle, 447, 0) != 0;
-        public static T IsLightDismissEnabled<T>(this T self, bool value) where T : struct, IPopup { Native.Check(Native.ferro_set_bool(self.Handle, 447, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsLightDismissEnabled<T>(this T self) where T : struct, IPopup => Native.ferro_get_bool_or(self.Handle, 448, 0) != 0;
+        public static T IsLightDismissEnabled<T>(this T self, bool value) where T : struct, IPopup { Native.Check(Native.ferro_set_bool(self.Handle, 448, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsOpen. Defines the `IsOpen` property.</summary>
-        public static bool IsOpen<T>(this T self) where T : struct, IPopup => Native.ferro_get_bool_or(self.Handle, 454, 0) != 0;
-        public static T IsOpen<T>(this T self, bool value) where T : struct, IPopup { Native.Check(Native.ferro_set_bool(self.Handle, 454, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsOpen<T>(this T self) where T : struct, IPopup => Native.ferro_get_bool_or(self.Handle, 455, 0) != 0;
+        public static T IsOpen<T>(this T self, bool value) where T : struct, IPopup { Native.Check(Native.ferro_set_bool(self.Handle, 455, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsUsingOverlayLayer. Defines the `IsUsingOverlayLayer` property.</summary>
-        public static bool IsUsingOverlayLayer<T>(this T self) where T : struct, IPopup => Native.ferro_get_bool_or(self.Handle, 487, 0) != 0;
+        public static bool IsUsingOverlayLayer<T>(this T self) where T : struct, IPopup => Native.ferro_get_bool_or(self.Handle, 489, 0) != 0;
         /// <summary>Reads OverlayDismissEventPassThrough. Defines the `OverlayDismissEventPassThrough` property.</summary>
         public static bool OverlayDismissEventPassThrough<T>(this T self) where T : struct, IPopup => Native.ferro_get_bool_or(self.Handle, 651, 0) != 0;
         public static T OverlayDismissEventPassThrough<T>(this T self, bool value) where T : struct, IPopup { Native.Check(Native.ferro_set_bool(self.Handle, 651, value ? (byte)1 : (byte)0)); return self; }
@@ -9615,7 +9381,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`Popup`].</summary>
     public readonly struct PopupAutomationPeer : IPopupAutomationPeer
     {
-        public const long TypeId = 308;
+        public const long TypeId = 307;
         public PopupAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -9624,7 +9390,7 @@ namespace FerroUI.Bindings
 
     public readonly struct PopupItemsControl : IPopupItemsControl
     {
-        public const long TypeId = 310;
+        public const long TypeId = 309;
         public PopupItemsControl(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -9635,7 +9401,7 @@ namespace FerroUI.Bindings
     /// <summary>The surface that hosts the popups shown inside their top-level (internal upstream).</summary>
     public readonly struct PopupOverlayLayer : IPopupOverlayLayer
     {
-        public const long TypeId = 311;
+        public const long TypeId = 310;
         public PopupOverlayLayer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static PopupOverlayLayer Create() => new PopupOverlayLayer(Native.Create(TypeId));
@@ -9647,7 +9413,7 @@ namespace FerroUI.Bindings
     /// <summary>Base class for top-level windows. This class acts as a base for top level windows such as `Window` and `PopupRoot`. It handles scheduling layout, styling and rendering as well as tracking the window client size and window activation.</summary>
     public readonly struct WindowBase : IWindowBase
     {
-        public const long TypeId = 526;
+        public const long TypeId = 524;
         public WindowBase(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -9668,7 +9434,7 @@ namespace FerroUI.Bindings
     /// <summary>The root window of a [`Popup`].</summary>
     public readonly struct PopupRoot : IPopupRoot
     {
-        public const long TypeId = 312;
+        public const long TypeId = 311;
         public PopupRoot(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -9688,7 +9454,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`WindowBase`]: the root of an automation tree.</summary>
     public readonly struct WindowBaseAutomationPeer : IWindowBaseAutomationPeer
     {
-        public const long TypeId = 527;
+        public const long TypeId = 525;
         public WindowBaseAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -9699,7 +9465,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`PopupRoot`].</summary>
     public readonly struct PopupRootAutomationPeer : IPopupRootAutomationPeer
     {
-        public const long TypeId = 313;
+        public const long TypeId = 312;
         public PopupRootAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -9710,7 +9476,7 @@ namespace FerroUI.Bindings
     /// <summary>The curve `t^Power` (WinUI's `PowerEase`).</summary>
     public readonly struct PowerEase : IPowerEase
     {
-        public const long TypeId = 314;
+        public const long TypeId = 313;
         public PowerEase(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static PowerEase Create() => new PowerEase(Native.Create(TypeId));
@@ -9727,7 +9493,7 @@ namespace FerroUI.Bindings
 
     public readonly struct PreviewAdorner : IPreviewAdorner
     {
-        public const long TypeId = 315;
+        public const long TypeId = 314;
         public PreviewAdorner(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -9738,7 +9504,7 @@ namespace FerroUI.Bindings
     /// <summary>Base class for controls that display a value within a range. This class is abstract: only its subclasses can be created.</summary>
     public readonly struct RangeBase : IRangeBase
     {
-        public const long TypeId = 333;
+        public const long TypeId = 332;
         public RangeBase(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -9746,14 +9512,14 @@ namespace FerroUI.Bindings
     public static class RangeBaseExtensions
     {
         /// <summary>Reads LargeChange. Defines the `LargeChange` property.</summary>
-        public static double LargeChange<T>(this T self) where T : struct, IRangeBase => Native.ferro_get_f64_or(self.Handle, 531, 0);
-        public static T LargeChange<T>(this T self, double value) where T : struct, IRangeBase { Native.Check(Native.ferro_set_f64(self.Handle, 531, value)); return self; }
+        public static double LargeChange<T>(this T self) where T : struct, IRangeBase => Native.ferro_get_f64_or(self.Handle, 532, 0);
+        public static T LargeChange<T>(this T self, double value) where T : struct, IRangeBase { Native.Check(Native.ferro_set_f64(self.Handle, 532, value)); return self; }
         /// <summary>Reads Maximum. Defines the `Maximum` property.</summary>
-        public static double Maximum<T>(this T self) where T : struct, IRangeBase => Native.ferro_get_f64_or(self.Handle, 580, 0);
-        public static T Maximum<T>(this T self, double value) where T : struct, IRangeBase { Native.Check(Native.ferro_set_f64(self.Handle, 580, value)); return self; }
+        public static double Maximum<T>(this T self) where T : struct, IRangeBase => Native.ferro_get_f64_or(self.Handle, 581, 0);
+        public static T Maximum<T>(this T self, double value) where T : struct, IRangeBase { Native.Check(Native.ferro_set_f64(self.Handle, 581, value)); return self; }
         /// <summary>Reads Minimum. Defines the `Minimum` property.</summary>
-        public static double Minimum<T>(this T self) where T : struct, IRangeBase => Native.ferro_get_f64_or(self.Handle, 596, 0);
-        public static T Minimum<T>(this T self, double value) where T : struct, IRangeBase { Native.Check(Native.ferro_set_f64(self.Handle, 596, value)); return self; }
+        public static double Minimum<T>(this T self) where T : struct, IRangeBase => Native.ferro_get_f64_or(self.Handle, 597, 0);
+        public static T Minimum<T>(this T self, double value) where T : struct, IRangeBase { Native.Check(Native.ferro_set_f64(self.Handle, 597, value)); return self; }
         /// <summary>Reads SmallChange. Defines the `SmallChange` property.</summary>
         public static double SmallChange<T>(this T self) where T : struct, IRangeBase => Native.ferro_get_f64_or(self.Handle, 851, 0);
         public static T SmallChange<T>(this T self, double value) where T : struct, IRangeBase { Native.Check(Native.ferro_set_f64(self.Handle, 851, value)); return self; }
@@ -9771,7 +9537,7 @@ namespace FerroUI.Bindings
     /// <summary>A control used to indicate the progress of an operation.</summary>
     public readonly struct ProgressBar : IProgressBar
     {
-        public const long TypeId = 316;
+        public const long TypeId = 315;
         public ProgressBar(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ProgressBar Create() => new ProgressBar(Native.Create(TypeId));
@@ -9780,8 +9546,8 @@ namespace FerroUI.Bindings
     public static class ProgressBarExtensions
     {
         /// <summary>Reads IsIndeterminate. Defines the `IsIndeterminate` property.</summary>
-        public static bool IsIndeterminate<T>(this T self) where T : struct, IProgressBar => Native.ferro_get_bool_or(self.Handle, 440, 0) != 0;
-        public static T IsIndeterminate<T>(this T self, bool value) where T : struct, IProgressBar { Native.Check(Native.ferro_set_bool(self.Handle, 440, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsIndeterminate<T>(this T self) where T : struct, IProgressBar => Native.ferro_get_bool_or(self.Handle, 441, 0) != 0;
+        public static T IsIndeterminate<T>(this T self, bool value) where T : struct, IProgressBar { Native.Check(Native.ferro_set_bool(self.Handle, 441, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads Orientation. Defines the `Orientation` property.</summary>
         public static global::FerroUI.Bindings.Orientation Orientation<T>(this T self) where T : struct, IProgressBar => (global::FerroUI.Bindings.Orientation)Native.ferro_get_i64_or(self.Handle, 647, 0);
         public static T Orientation<T>(this T self, global::FerroUI.Bindings.Orientation value) where T : struct, IProgressBar { Native.Check(Native.ferro_set_i64(self.Handle, 647, (long)value)); return self; }
@@ -9807,7 +9573,7 @@ namespace FerroUI.Bindings
     /// <summary>The base class of the automation peers which represent a [`RangeBase`].</summary>
     public readonly struct RangeBaseAutomationPeer : IRangeBaseAutomationPeer
     {
-        public const long TypeId = 334;
+        public const long TypeId = 333;
         public RangeBaseAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -9818,7 +9584,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a progress bar.</summary>
     public readonly struct ProgressBarAutomationPeer : IProgressBarAutomationPeer
     {
-        public const long TypeId = 317;
+        public const long TypeId = 316;
         public ProgressBarAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -9829,7 +9595,7 @@ namespace FerroUI.Bindings
     /// <summary>Provides calculated values for use with the [`ProgressBar`]'s control theme or template. This class is NOT intended for general use outside of control templates.</summary>
     public readonly struct ProgressBarTemplateSettings : IProgressBarTemplateSettings
     {
-        public const long TypeId = 318;
+        public const long TypeId = 317;
         public ProgressBarTemplateSettings(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ProgressBarTemplateSettings Create() => new ProgressBarTemplateSettings(Native.Create(TypeId));
@@ -9863,13 +9629,13 @@ namespace FerroUI.Bindings
         public static T IndeterminateStartingOffset<T>(this T self, double value) where T : struct, IProgressBarTemplateSettings { Native.Check(Native.ferro_set_f64(self.Handle, 388, value)); return self; }
     }
 
-    /// <summary>A ring that shows that something is in progress (WinUI's `ProgressRing`): a spinning arc while [`is_indeterminate`](Self::is_indeterminate) (the default), the part of a ring of the [`value`](Self::value) between [`minimum`](Self::minimum) and [`maximum`](Self::maximum) otherwise, and nothing while not [`is_active`](Self::is_active). As in WinUI, `Value`, `Minimum` and `Maximum` are properties of the ring (not of `RangeBase`), coerced as `ProgressRing.cpp` coerces them: the bound set last wins, and a value outside the range is moved into it. The control sets the states of WinUI as pseudo-classes, which the control theme of the WinUI theme (`src/FerroUI.Themes.WinUI/Controls/ProgressRing.xaml`) styles: `:active` (Active), `:determinate-active` (DeterminateActive) and `:inactive` (Inactive). WinUI draws the ring with an `AnimatedVisualPlayer` and the Lottie compositions of its animated visuals, which the code plays. FerroUI has no player: the template draws the ring with `Arc` shapes, and the control moves the arc of the template part `PART_Indicator` as the code of WinUI plays the compositions: the indeterminate composition loops over two seconds (the arc grows to half the ring and shrinks while it turns 900 degrees), and a determinate change plays the determinate composition from the old to the new value (two seconds for the whole ring), a decrease at once. The clock is the ring's `Clock`, or the global clock; the motion stops while the ring is inactive, hidden or out of the visual tree. `DeterminateSource` and `IndeterminateSource` (preview members of WinUI) are not ported. The Fluent and Simple themes have no template for it (docs/porting/winui-controls.md, section 5.1).</summary>
+    /// <summary>A ring that shows that something is in progress (WinUI's `ProgressRing`): a spinning arc while [`is_indeterminate`](Self::is_indeterminate) (the default), the part of a ring of the [`value`](Self::value) between [`minimum`](Self::minimum) and [`maximum`](Self::maximum) otherwise, and nothing while not [`is_active`](Self::is_active). As in WinUI, `Value`, `Minimum` and `Maximum` are properties of the ring (not of `RangeBase`), coerced as `ProgressRing.cpp` coerces them: the bound set last wins, and a value outside the range is moved into it. The control sets the states of WinUI as pseudo-classes, which the control theme of the WinUI theme (`src/FerroUI.Themes.WinUI/Controls/ProgressRing.xaml`) styles: `:active` (Active), `:determinate-active` (DeterminateActive) and `:inactive` (Inactive). WinUI draws the ring with an `AnimatedVisualPlayer` and the Lottie compositions of its animated visuals, which the code plays. An application that links the animated-visual runtime (`ferroui-animated-visuals`, whose `register_types` installs it as the [`IProgressRingVisualHost`]) gets that: the ring shows the composition trees of WinUI's `ProgressRingIndeterminate` and `ProgressRingDeterminate`, coloured with its foreground and background, and the compositor plays them. Without it (an application that does not link the runtime does not grow), the template draws the ring with `Arc` shapes, and the control moves the arc of the template part `PART_Indicator` as the code of WinUI plays the compositions: the indeterminate composition loops over two seconds (the arc grows to half the ring and shrinks while it turns 900 degrees), and a determinate change plays the determinate composition from the old to the new value (two seconds for the whole ring), a decrease at once. The clock is the ring's `Clock`, or the global clock; the motion stops while the ring is inactive, hidden or out of the visual tree. `DeterminateSource` and `IndeterminateSource` (preview members of WinUI) are not ported. The Fluent and Simple themes have no template for it (docs/porting/winui-controls.md, section 5.1).</summary>
     public interface IProgressRing : ITemplatedControl { }
 
-    /// <summary>A ring that shows that something is in progress (WinUI's `ProgressRing`): a spinning arc while [`is_indeterminate`](Self::is_indeterminate) (the default), the part of a ring of the [`value`](Self::value) between [`minimum`](Self::minimum) and [`maximum`](Self::maximum) otherwise, and nothing while not [`is_active`](Self::is_active). As in WinUI, `Value`, `Minimum` and `Maximum` are properties of the ring (not of `RangeBase`), coerced as `ProgressRing.cpp` coerces them: the bound set last wins, and a value outside the range is moved into it. The control sets the states of WinUI as pseudo-classes, which the control theme of the WinUI theme (`src/FerroUI.Themes.WinUI/Controls/ProgressRing.xaml`) styles: `:active` (Active), `:determinate-active` (DeterminateActive) and `:inactive` (Inactive). WinUI draws the ring with an `AnimatedVisualPlayer` and the Lottie compositions of its animated visuals, which the code plays. FerroUI has no player: the template draws the ring with `Arc` shapes, and the control moves the arc of the template part `PART_Indicator` as the code of WinUI plays the compositions: the indeterminate composition loops over two seconds (the arc grows to half the ring and shrinks while it turns 900 degrees), and a determinate change plays the determinate composition from the old to the new value (two seconds for the whole ring), a decrease at once. The clock is the ring's `Clock`, or the global clock; the motion stops while the ring is inactive, hidden or out of the visual tree. `DeterminateSource` and `IndeterminateSource` (preview members of WinUI) are not ported. The Fluent and Simple themes have no template for it (docs/porting/winui-controls.md, section 5.1).</summary>
+    /// <summary>A ring that shows that something is in progress (WinUI's `ProgressRing`): a spinning arc while [`is_indeterminate`](Self::is_indeterminate) (the default), the part of a ring of the [`value`](Self::value) between [`minimum`](Self::minimum) and [`maximum`](Self::maximum) otherwise, and nothing while not [`is_active`](Self::is_active). As in WinUI, `Value`, `Minimum` and `Maximum` are properties of the ring (not of `RangeBase`), coerced as `ProgressRing.cpp` coerces them: the bound set last wins, and a value outside the range is moved into it. The control sets the states of WinUI as pseudo-classes, which the control theme of the WinUI theme (`src/FerroUI.Themes.WinUI/Controls/ProgressRing.xaml`) styles: `:active` (Active), `:determinate-active` (DeterminateActive) and `:inactive` (Inactive). WinUI draws the ring with an `AnimatedVisualPlayer` and the Lottie compositions of its animated visuals, which the code plays. An application that links the animated-visual runtime (`ferroui-animated-visuals`, whose `register_types` installs it as the [`IProgressRingVisualHost`]) gets that: the ring shows the composition trees of WinUI's `ProgressRingIndeterminate` and `ProgressRingDeterminate`, coloured with its foreground and background, and the compositor plays them. Without it (an application that does not link the runtime does not grow), the template draws the ring with `Arc` shapes, and the control moves the arc of the template part `PART_Indicator` as the code of WinUI plays the compositions: the indeterminate composition loops over two seconds (the arc grows to half the ring and shrinks while it turns 900 degrees), and a determinate change plays the determinate composition from the old to the new value (two seconds for the whole ring), a decrease at once. The clock is the ring's `Clock`, or the global clock; the motion stops while the ring is inactive, hidden or out of the visual tree. `DeterminateSource` and `IndeterminateSource` (preview members of WinUI) are not ported. The Fluent and Simple themes have no template for it (docs/porting/winui-controls.md, section 5.1).</summary>
     public readonly struct ProgressRing : IProgressRing
     {
-        public const long TypeId = 319;
+        public const long TypeId = 318;
         public ProgressRing(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ProgressRing Create() => new ProgressRing(Native.Create(TypeId));
@@ -9881,14 +9647,14 @@ namespace FerroUI.Bindings
         public static bool IsActive<T>(this T self) where T : struct, IProgressRing => Native.ferro_get_bool_or(self.Handle, 406, 0) != 0;
         public static T IsActive<T>(this T self, bool value) where T : struct, IProgressRing { Native.Check(Native.ferro_set_bool(self.Handle, 406, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsIndeterminate. Defines the `IsIndeterminate` property: whether the ring spins (`true`, the default) or shows its value.</summary>
-        public static bool IsIndeterminate<T>(this T self) where T : struct, IProgressRing => Native.ferro_get_bool_or(self.Handle, 440, 0) != 0;
-        public static T IsIndeterminate<T>(this T self, bool value) where T : struct, IProgressRing { Native.Check(Native.ferro_set_bool(self.Handle, 440, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsIndeterminate<T>(this T self) where T : struct, IProgressRing => Native.ferro_get_bool_or(self.Handle, 441, 0) != 0;
+        public static T IsIndeterminate<T>(this T self, bool value) where T : struct, IProgressRing { Native.Check(Native.ferro_set_bool(self.Handle, 441, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads Maximum. Defines the `Maximum` property. 100 by default.</summary>
-        public static double Maximum<T>(this T self) where T : struct, IProgressRing => Native.ferro_get_f64_or(self.Handle, 580, 0);
-        public static T Maximum<T>(this T self, double value) where T : struct, IProgressRing { Native.Check(Native.ferro_set_f64(self.Handle, 580, value)); return self; }
+        public static double Maximum<T>(this T self) where T : struct, IProgressRing => Native.ferro_get_f64_or(self.Handle, 581, 0);
+        public static T Maximum<T>(this T self, double value) where T : struct, IProgressRing { Native.Check(Native.ferro_set_f64(self.Handle, 581, value)); return self; }
         /// <summary>Reads Minimum. Defines the `Minimum` property. 0 by default.</summary>
-        public static double Minimum<T>(this T self) where T : struct, IProgressRing => Native.ferro_get_f64_or(self.Handle, 596, 0);
-        public static T Minimum<T>(this T self, double value) where T : struct, IProgressRing { Native.Check(Native.ferro_set_f64(self.Handle, 596, value)); return self; }
+        public static double Minimum<T>(this T self) where T : struct, IProgressRing => Native.ferro_get_f64_or(self.Handle, 597, 0);
+        public static T Minimum<T>(this T self, double value) where T : struct, IProgressRing { Native.Check(Native.ferro_set_f64(self.Handle, 597, value)); return self; }
         public static FerroObject TemplateSettings<T>(this T self) where T : struct, IProgressRing => Native.GetObject(self.Handle, 910);
         /// <summary>Reads Value. Defines the `Value` property: the progress between `Minimum` and `Maximum`. 0 by default.</summary>
         public static double Value<T>(this T self) where T : struct, IProgressRing => Native.ferro_get_f64_or(self.Handle, 1069, 0);
@@ -9901,7 +9667,7 @@ namespace FerroUI.Bindings
     /// <summary>The automation peer of a [`ProgressRing`]: a progress bar with the range value pattern while the ring is determinate, as in WinUI. The name of an active indeterminate ring starts with "Busy".</summary>
     public readonly struct ProgressRingAutomationPeer : IProgressRingAutomationPeer
     {
-        public const long TypeId = 320;
+        public const long TypeId = 319;
         public ProgressRingAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -9912,7 +9678,7 @@ namespace FerroUI.Bindings
     /// <summary>The values of the template of a [`ProgressRing`](crate::ProgressRing) that WinUI keeps for the templates of the earlier ProgressRing of Windows (read-only): the diameter and the offset of its ellipses and the side of the ring, from the actual width of the ring.</summary>
     public readonly struct ProgressRingTemplateSettings : IProgressRingTemplateSettings
     {
-        public const long TypeId = 321;
+        public const long TypeId = 320;
         public ProgressRingTemplateSettings(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ProgressRingTemplateSettings Create() => new ProgressRingTemplateSettings(Native.Create(TypeId));
@@ -9925,7 +9691,7 @@ namespace FerroUI.Bindings
         /// <summary>Reads EllipseOffset. Defines the `EllipseOffset` property (read-only).</summary>
         public static string EllipseOffset<T>(this T self) where T : struct, IProgressRingTemplateSettings => Native.GetString(self.Handle, 275);
         /// <summary>Reads MaxSideLength. Defines the `MaxSideLength` property (read-only).</summary>
-        public static double MaxSideLength<T>(this T self) where T : struct, IProgressRingTemplateSettings => Native.ferro_get_f64_or(self.Handle, 574, 0);
+        public static double MaxSideLength<T>(this T self) where T : struct, IProgressRingTemplateSettings => Native.ferro_get_f64_or(self.Handle, 575, 0);
     }
 
     /// <summary>Recognizes the pull gesture: a drag from an edge of the target, as used by pull-to-refresh.</summary>
@@ -9934,7 +9700,7 @@ namespace FerroUI.Bindings
     /// <summary>Recognizes the pull gesture: a drag from an edge of the target, as used by pull-to-refresh.</summary>
     public readonly struct PullGestureRecognizer : IPullGestureRecognizer
     {
-        public const long TypeId = 322;
+        public const long TypeId = 321;
         public PullGestureRecognizer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static PullGestureRecognizer Create() => new PullGestureRecognizer(Native.Create(TypeId));
@@ -9953,7 +9719,7 @@ namespace FerroUI.Bindings
     /// <summary>A quadratic Bezier curve segment of a path figure.</summary>
     public readonly struct QuadraticBezierSegment : IQuadraticBezierSegment
     {
-        public const long TypeId = 323;
+        public const long TypeId = 322;
         public QuadraticBezierSegment(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static QuadraticBezierSegment Create() => new QuadraticBezierSegment(Native.Create(TypeId));
@@ -9975,7 +9741,7 @@ namespace FerroUI.Bindings
     /// <summary>The curve `t^2` (WinUI's `QuadraticEase`).</summary>
     public readonly struct QuadraticEase : IQuadraticEase
     {
-        public const long TypeId = 324;
+        public const long TypeId = 323;
         public QuadraticEase(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static QuadraticEase Create() => new QuadraticEase(Native.Create(TypeId));
@@ -9987,7 +9753,7 @@ namespace FerroUI.Bindings
     /// <summary>The curve `t^4` (WinUI's `QuarticEase`).</summary>
     public readonly struct QuarticEase : IQuarticEase
     {
-        public const long TypeId = 325;
+        public const long TypeId = 324;
         public QuarticEase(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static QuarticEase Create() => new QuarticEase(Native.Create(TypeId));
@@ -9999,7 +9765,7 @@ namespace FerroUI.Bindings
     /// <summary>The curve `t^5` (WinUI's `QuinticEase`).</summary>
     public readonly struct QuinticEase : IQuinticEase
     {
-        public const long TypeId = 326;
+        public const long TypeId = 325;
         public QuinticEase(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static QuinticEase Create() => new QuinticEase(Native.Create(TypeId));
@@ -10011,7 +9777,7 @@ namespace FerroUI.Bindings
     /// <summary>Paints an area with a radial gradient.</summary>
     public readonly struct RadialGradientBrush : IRadialGradientBrush
     {
-        public const long TypeId = 327;
+        public const long TypeId = 326;
         public RadialGradientBrush(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static RadialGradientBrush Create() => new RadialGradientBrush(Native.Create(TypeId));
@@ -10039,7 +9805,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents a button that allows a user to select a single option from a group of options.</summary>
     public readonly struct RadioButton : IRadioButton
     {
-        public const long TypeId = 328;
+        public const long TypeId = 327;
         public RadioButton(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static RadioButton Create() => new RadioButton(Native.Create(TypeId));
@@ -10058,7 +9824,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`ToggleButton`].</summary>
     public readonly struct ToggleButtonAutomationPeer : IToggleButtonAutomationPeer
     {
-        public const long TypeId = 483;
+        public const long TypeId = 481;
         public ToggleButtonAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -10069,7 +9835,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`RadioButton`].</summary>
     public readonly struct RadioButtonAutomationPeer : IRadioButtonAutomationPeer
     {
-        public const long TypeId = 329;
+        public const long TypeId = 328;
         public RadioButtonAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -10080,7 +9846,7 @@ namespace FerroUI.Bindings
     /// <summary>A group of radio buttons with one selection (WinUI's `RadioButtons`). The items are shown as [`RadioButton`]s: an item that is a radio button is its own container, and another item is the content of a radio button. The selection is the selection of the items control (`SelectedIndex`, `SelectedItem`, `SelectionChanged`), kept with the checked state of the containers. The arrow keys move the focus and the selection within the group without wrapping, Tab enters the group at the selected button, and Ctrl with an arrow key moves the focus only. The template is the control theme of the WinUI theme (`Controls/RadioButtons.xaml`, from WinUI's `RadioButtons.xaml`), with the parts `PART_HeaderPresenter` and `PART_ItemsPresenter` (WinUI's `HeaderContentPresenter` and the `ItemsRepeater` `InnerRepeater`); the theme sets the items panel, a [`RadioButtonsPanel`](crate::primitives::RadioButtonsPanel) with the spacing of the resources `RadioButtonsColumnSpacing` and `RadioButtonsRowSpacing`. The Fluent and Simple themes have no template for it (docs/porting/winui-controls.md, section 5.1). The exclusive check is the radio button group manager's: the containers are the logical children of the group and have no group name, so checking one unchecks the others. The group itself only checks the container of a new selection, and unchecks the container of the old one when no container is checked instead (a cleared selection, or one whose container is not realized), which the group manager never does (WinUI's `Select` writes both containers). Missing (docs/porting/winui-controls.md, Input): WinUI's element factories and `DataTemplateSelector` as `ItemTemplate`.</summary>
     public readonly struct RadioButtons : IRadioButtons
     {
-        public const long TypeId = 330;
+        public const long TypeId = 329;
         public RadioButtons(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static RadioButtons Create() => new RadioButtons(Native.Create(TypeId));
@@ -10089,8 +9855,8 @@ namespace FerroUI.Bindings
     public static class RadioButtonsExtensions
     {
         /// <summary>Reads MaxColumns. Defines the `MaxColumns` property: the largest number of columns. 1 by default; a value less than 1 is 1 (WinUI rejects it with an exception).</summary>
-        public static long MaxColumns<T>(this T self) where T : struct, IRadioButtons => Native.ferro_get_i64_or(self.Handle, 567, 0);
-        public static T MaxColumns<T>(this T self, long value) where T : struct, IRadioButtons { Native.Check(Native.ferro_set_i64(self.Handle, 567, value)); return self; }
+        public static long MaxColumns<T>(this T self) where T : struct, IRadioButtons => Native.ferro_get_i64_or(self.Handle, 568, 0);
+        public static T MaxColumns<T>(this T self, long value) where T : struct, IRadioButtons { Native.Check(Native.ferro_set_i64(self.Handle, 568, value)); return self; }
     }
 
     /// <summary>An automation peer which represents a [`RadioButtons`]: a group named by its header when it has no name. Deviation (docs/porting/winui-controls.md, Input): WinUI's peer is a plain group; this one is the peer of a selecting items control, with the selection pattern of the group.</summary>
@@ -10099,7 +9865,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`RadioButtons`]: a group named by its header when it has no name. Deviation (docs/porting/winui-controls.md, Input): WinUI's peer is a plain group; this one is the peer of a selecting items control, with the selection pattern of the group.</summary>
     public readonly struct RadioButtonsAutomationPeer : IRadioButtonsAutomationPeer
     {
-        public const long TypeId = 331;
+        public const long TypeId = 330;
         public RadioButtonsAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -10110,7 +9876,7 @@ namespace FerroUI.Bindings
     /// <summary>Lays out the radio buttons of a [`RadioButtons`] in columns of equal cells as large as the largest one, filling each column from the top, with as many columns as the available width and the `MaxColumns` of the group allow (WinUI's `ColumnMajorUniformToLargestGridLayout`). Deviation (docs/porting/winui-controls.md, Input): WinUI lays the buttons out with a layout of an `ItemsRepeater`; FerroUI's `RadioButtons` is an items control, and this panel is its items panel, set by the control theme of the WinUI theme with the spacing of the resources `RadioButtonsColumnSpacing` and `RadioButtonsRowSpacing`. `MaxColumns` is read from the group the panel is the items panel of (its templated parent); a panel of another control has one column.</summary>
     public readonly struct RadioButtonsPanel : IRadioButtonsPanel
     {
-        public const long TypeId = 332;
+        public const long TypeId = 331;
         public RadioButtonsPanel(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static RadioButtonsPanel Create() => new RadioButtonsPanel(Native.Create(TypeId));
@@ -10132,7 +9898,7 @@ namespace FerroUI.Bindings
     /// <summary>A control to rate with stars (WinUI's `RatingControl`): a value from 1 to `MaxRating`, or -1 while it is not set, a placeholder value (a community rating) shown while it is not set, and a caption. The items are drawn twice, in the background stack panel in the unset state and in the foreground stack panel clipped to the value, from the glyphs of a [`RatingItemFontInfo`] (the stars E735 and E734 of the symbol font by default, in the font of the control) or the images of a [`RatingItemImageInfo`]. A click or a tap sets the rating under the pointer, and clears it when it is the rating (with `IsClearEnabled`); the arrow keys, Home and End change it. Only the changes of the user raise `ValueChanged`. The template is the control theme of the WinUI theme (`Controls/RatingControl.xaml`, from WinUI's `RatingControl.xaml`), with WinUI's parts `RatingBackgroundStackPanel` and `RatingForegroundStackPanel`; the items take their size from the `FontSize` of the stack panels (`RatingControlFontSizeForRendering`) and their brushes from the theme. The control sets WinUI's visual states (CommonStates) as the pseudo-classes `:placeholder`, `:pointeroverplaceholder`, `:pointeroverunselected`, `:set` and `:pointeroverset` (Disabled is `:disabled`). The Fluent and Simple themes have no template for it (docs/porting/winui-controls.md, section 5.1). Missing (docs/porting/winui-controls.md, Input): the composition animations of the scale of the items (the scale is set when the pointer moves), and the focus engagement of the gamepad (`IsFocusEngagementEnabled`, GamepadA and GamepadB).</summary>
     public readonly struct RatingControl : IRatingControl
     {
-        public const long TypeId = 335;
+        public const long TypeId = 334;
         public RatingControl(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static RatingControl Create() => new RatingControl(Native.Create(TypeId));
@@ -10150,13 +9916,13 @@ namespace FerroUI.Bindings
         public static bool IsClearEnabled<T>(this T self) where T : struct, IRatingControl => Native.ferro_get_bool_or(self.Handle, 416, 0) != 0;
         public static T IsClearEnabled<T>(this T self, bool value) where T : struct, IRatingControl { Native.Check(Native.ferro_set_bool(self.Handle, 416, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsReadOnly. Defines the `IsReadOnly` property: whether the user cannot change the rating.</summary>
-        public static bool IsReadOnly<T>(this T self) where T : struct, IRatingControl => Native.ferro_get_bool_or(self.Handle, 463, 0) != 0;
-        public static T IsReadOnly<T>(this T self, bool value) where T : struct, IRatingControl { Native.Check(Native.ferro_set_bool(self.Handle, 463, value ? (byte)1 : (byte)0)); return self; }
-        public static FerroObject ItemInfo<T>(this T self) where T : struct, IRatingControl => Native.GetObject(self.Handle, 500);
-        public static T ItemInfo<T>(this T self, IFerroObject value) where T : struct, IRatingControl { Native.Check(Native.ferro_set_handle(self.Handle, 500, value?.Handle ?? 0)); return self; }
+        public static bool IsReadOnly<T>(this T self) where T : struct, IRatingControl => Native.ferro_get_bool_or(self.Handle, 465, 0) != 0;
+        public static T IsReadOnly<T>(this T self, bool value) where T : struct, IRatingControl { Native.Check(Native.ferro_set_bool(self.Handle, 465, value ? (byte)1 : (byte)0)); return self; }
+        public static FerroObject ItemInfo<T>(this T self) where T : struct, IRatingControl => Native.GetObject(self.Handle, 502);
+        public static T ItemInfo<T>(this T self, IFerroObject value) where T : struct, IRatingControl { Native.Check(Native.ferro_set_handle(self.Handle, 502, value?.Handle ?? 0)); return self; }
         /// <summary>Reads MaxRating. Defines the `MaxRating` property: the number of items. 5 by default; a value less than 1 is 1.</summary>
-        public static long MaxRating<T>(this T self) where T : struct, IRatingControl => Native.ferro_get_i64_or(self.Handle, 573, 0);
-        public static T MaxRating<T>(this T self, long value) where T : struct, IRatingControl { Native.Check(Native.ferro_set_i64(self.Handle, 573, value)); return self; }
+        public static long MaxRating<T>(this T self) where T : struct, IRatingControl => Native.ferro_get_i64_or(self.Handle, 574, 0);
+        public static T MaxRating<T>(this T self, long value) where T : struct, IRatingControl { Native.Check(Native.ferro_set_i64(self.Handle, 574, value)); return self; }
         /// <summary>Reads PlaceholderValue. Defines the `PlaceholderValue` property: the rating shown while the rating is not set (a community rating), -1 for none (the default). From 0 to `MaxRating`.</summary>
         public static double PlaceholderValue<T>(this T self) where T : struct, IRatingControl => Native.ferro_get_f64_or(self.Handle, 686, 0);
         public static T PlaceholderValue<T>(this T self, double value) where T : struct, IRatingControl { Native.Check(Native.ferro_set_f64(self.Handle, 686, value)); return self; }
@@ -10171,7 +9937,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`RatingControl`]: a slider with the value pattern (the text of the rating) and the range value pattern (0 to `MaxRating`; an unset rating is 0), named by the caption when it has no name.</summary>
     public readonly struct RatingControlAutomationPeer : IRatingControlAutomationPeer
     {
-        public const long TypeId = 336;
+        public const long TypeId = 335;
         public RatingControlAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -10182,7 +9948,7 @@ namespace FerroUI.Bindings
     /// <summary>What the items of a [`RatingControl`](crate::RatingControl) show: glyphs of a font ([`RatingItemFontInfo`]) or images ([`RatingItemImageInfo`]) (WinUI's `RatingItemInfo`).</summary>
     public readonly struct RatingItemInfo : IRatingItemInfo
     {
-        public const long TypeId = 339;
+        public const long TypeId = 338;
         public RatingItemInfo(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static RatingItemInfo Create() => new RatingItemInfo(Native.Create(TypeId));
@@ -10194,7 +9960,7 @@ namespace FerroUI.Bindings
     /// <summary>The glyphs of the items of a rating control in each state (WinUI's `RatingItemFontInfo`): an empty glyph of a state is the glyph of the placeholder for the pointer over the placeholder, and `Glyph` otherwise.</summary>
     public readonly struct RatingItemFontInfo : IRatingItemFontInfo
     {
-        public const long TypeId = 337;
+        public const long TypeId = 336;
         public RatingItemFontInfo(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static RatingItemFontInfo Create() => new RatingItemFontInfo(Native.Create(TypeId));
@@ -10228,7 +9994,7 @@ namespace FerroUI.Bindings
     /// <summary>The images of the items of a rating control in each state (WinUI's `RatingItemImageInfo`), with the fallbacks of the glyphs.</summary>
     public readonly struct RatingItemImageInfo : IRatingItemImageInfo
     {
-        public const long TypeId = 338;
+        public const long TypeId = 337;
         public RatingItemImageInfo(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static RatingItemImageInfo Create() => new RatingItemImageInfo(Native.Create(TypeId));
@@ -10262,7 +10028,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents a rectangle with optional rounded corners.</summary>
     public readonly struct Rectangle : IRectangle
     {
-        public const long TypeId = 340;
+        public const long TypeId = 339;
         public Rectangle(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Rectangle Create() => new Rectangle(Native.Create(TypeId));
@@ -10284,7 +10050,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents the geometry of a rectangle.</summary>
     public readonly struct RectangleGeometry : IRectangleGeometry
     {
-        public const long TypeId = 341;
+        public const long TypeId = 340;
         public RectangleGeometry(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static RectangleGeometry Create() => new RectangleGeometry(Native.Create(TypeId));
@@ -10309,7 +10075,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents a container control that provides a [`RefreshVisualizer`] and pull-to-refresh functionality for scrollable content.</summary>
     public readonly struct RefreshContainer : IRefreshContainer
     {
-        public const long TypeId = 342;
+        public const long TypeId = 341;
         public RefreshContainer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static RefreshContainer Create() => new RefreshContainer(Native.Create(TypeId));
@@ -10318,8 +10084,8 @@ namespace FerroUI.Bindings
     public static class RefreshContainerExtensions
     {
         /// <summary>Reads IsMouseEnabled. Defines the `IsMouseEnabled` property. Allows to enable the pull to refresh gesture for devices using a mouse. Disabled by default.</summary>
-        public static bool IsMouseEnabled<T>(this T self) where T : struct, IRefreshContainer => Native.ferro_get_bool_or(self.Handle, 449, 0) != 0;
-        public static T IsMouseEnabled<T>(this T self, bool value) where T : struct, IRefreshContainer { Native.Check(Native.ferro_set_bool(self.Handle, 449, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsMouseEnabled<T>(this T self) where T : struct, IRefreshContainer => Native.ferro_get_bool_or(self.Handle, 450, 0) != 0;
+        public static T IsMouseEnabled<T>(this T self, bool value) where T : struct, IRefreshContainer { Native.Check(Native.ferro_set_bool(self.Handle, 450, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads PullDirection. Defines the `PullDirection` property.</summary>
         public static global::FerroUI.Bindings.PullDirection PullDirection<T>(this T self) where T : struct, IRefreshContainer => (global::FerroUI.Bindings.PullDirection)Native.ferro_get_i64_or(self.Handle, 725, 0);
         public static T PullDirection<T>(this T self, global::FerroUI.Bindings.PullDirection value) where T : struct, IRefreshContainer { Native.Check(Native.ferro_set_i64(self.Handle, 725, (long)value)); return self; }
@@ -10336,7 +10102,7 @@ namespace FerroUI.Bindings
     /// <summary>What a refresh visualizer needs to know about the interaction that drives it: whether the user is pulling, and how far.</summary>
     public readonly struct RefreshInfoProvider : IRefreshInfoProvider
     {
-        public const long TypeId = 343;
+        public const long TypeId = 342;
         public RefreshInfoProvider(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -10349,8 +10115,8 @@ namespace FerroUI.Bindings
         public static double InteractionRatio<T>(this T self) where T : struct, IRefreshInfoProvider => Native.ferro_get_f64_or(self.Handle, 404, 0);
         public static T InteractionRatio<T>(this T self, double value) where T : struct, IRefreshInfoProvider { Native.Check(Native.ferro_set_f64(self.Handle, 404, value)); return self; }
         /// <summary>Reads IsInteractingForRefresh.</summary>
-        public static bool IsInteractingForRefresh<T>(this T self) where T : struct, IRefreshInfoProvider => Native.ferro_get_bool_or(self.Handle, 441, 0) != 0;
-        public static T IsInteractingForRefresh<T>(this T self, bool value) where T : struct, IRefreshInfoProvider { Native.Check(Native.ferro_set_bool(self.Handle, 441, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsInteractingForRefresh<T>(this T self) where T : struct, IRefreshInfoProvider => Native.ferro_get_bool_or(self.Handle, 442, 0) != 0;
+        public static T IsInteractingForRefresh<T>(this T self, bool value) where T : struct, IRefreshInfoProvider { Native.Check(Native.ferro_set_bool(self.Handle, 442, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads PullDirection.</summary>
         public static global::FerroUI.Bindings.PullDirection PullDirection<T>(this T self) where T : struct, IRefreshInfoProvider => (global::FerroUI.Bindings.PullDirection)Native.ferro_get_i64_or(self.Handle, 725, 0);
         public static T PullDirection<T>(this T self, global::FerroUI.Bindings.PullDirection value) where T : struct, IRefreshInfoProvider { Native.Check(Native.ferro_set_i64(self.Handle, 725, (long)value)); return self; }
@@ -10371,7 +10137,7 @@ namespace FerroUI.Bindings
     /// <summary>Shows the progress of a pull-to-refresh interaction and of the refresh it starts.</summary>
     public readonly struct RefreshVisualizer : IRefreshVisualizer
     {
-        public const long TypeId = 344;
+        public const long TypeId = 343;
         public RefreshVisualizer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static RefreshVisualizer Create() => new RefreshVisualizer(Native.Create(TypeId));
@@ -10395,7 +10161,7 @@ namespace FerroUI.Bindings
     /// <summary>A panel that arranges its children relative to each other and to the panel itself.</summary>
     public readonly struct RelativePanel : IRelativePanel
     {
-        public const long TypeId = 345;
+        public const long TypeId = 344;
         public RelativePanel(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static RelativePanel Create() => new RelativePanel(Native.Create(TypeId));
@@ -10455,7 +10221,7 @@ namespace FerroUI.Bindings
     /// <summary>Shows the frames received from a connection of the remote protocol. (Internal upstream; public here for the crates the upstream assembly is visible to.)</summary>
     public readonly struct RemoteWidget : IRemoteWidget
     {
-        public const long TypeId = 346;
+        public const long TypeId = 345;
         public RemoteWidget(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -10466,7 +10232,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents a control that raises its `Click` event repeatedly when it is pressed and held.</summary>
     public readonly struct RepeatButton : IRepeatButton
     {
-        public const long TypeId = 347;
+        public const long TypeId = 346;
         public RepeatButton(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static RepeatButton Create() => new RepeatButton(Native.Create(TypeId));
@@ -10486,7 +10252,7 @@ namespace FerroUI.Bindings
 
     public readonly struct ResizeGripLayer : IResizeGripLayer
     {
-        public const long TypeId = 348;
+        public const long TypeId = 347;
         public ResizeGripLayer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -10497,7 +10263,7 @@ namespace FerroUI.Bindings
     /// <summary>Base implementation for resource providers.</summary>
     public readonly struct ResourceProvider : IResourceProvider
     {
-        public const long TypeId = 350;
+        public const long TypeId = 349;
         public ResourceProvider(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -10508,7 +10274,7 @@ namespace FerroUI.Bindings
     /// <summary>An indexed dictionary of resources.</summary>
     public readonly struct ResourceDictionary : IResourceDictionary
     {
-        public const long TypeId = 349;
+        public const long TypeId = 348;
         public ResourceDictionary(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ResourceDictionary Create() => new ResourceDictionary(Native.Create(TypeId));
@@ -10520,7 +10286,7 @@ namespace FerroUI.Bindings
     /// <summary>The base of the Reveal brushes (WinUI `Microsoft.UI.Xaml.Media.RevealBrush`): a brush lit by the Reveal lights near the pointer. A [`RevealBackgroundBrush`] is lit by the hover and press lights the element whose [`state`](Self::state_property) is set holds; a [`RevealBorderBrush`] by the border lights of the window. In fallback mode ([`always_use_fallback`](Self::always_use_fallback), or when the [`MaterialPolicy`] disables materials) the brush is its [`fallback_color`](XamlCompositionBrushBase::fallback_color).</summary>
     public readonly struct RevealBrush : IRevealBrush
     {
-        public const long TypeId = 354;
+        public const long TypeId = 353;
         public RevealBrush(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         /// <summary>The attached property RevealBrush.IsContainer. `IsContainer` (attached, internal in WinUI): the element holds a hover and a press light.</summary>
@@ -10534,8 +10300,8 @@ namespace FerroUI.Bindings
     public static class RevealBrushExtensions
     {
         /// <summary>Reads AlwaysUseFallback. `AlwaysUseFallback` (default `false`).</summary>
-        public static bool AlwaysUseFallback<T>(this T self) where T : struct, IRevealBrush => Native.ferro_get_bool_or(self.Handle, 28, 0) != 0;
-        public static T AlwaysUseFallback<T>(this T self, bool value) where T : struct, IRevealBrush { Native.Check(Native.ferro_set_bool(self.Handle, 28, value ? (byte)1 : (byte)0)); return self; }
+        public static bool AlwaysUseFallback<T>(this T self) where T : struct, IRevealBrush => Native.ferro_get_bool_or(self.Handle, 27, 0) != 0;
+        public static T AlwaysUseFallback<T>(this T self, bool value) where T : struct, IRevealBrush { Native.Check(Native.ferro_set_bool(self.Handle, 27, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads Color. `Color` (default transparent white): the base colour the light is mixed with.</summary>
         public static string Color<T>(this T self) where T : struct, IRevealBrush => Native.GetString(self.Handle, 160);
         public static T Color<T>(this T self, string value) where T : struct, IRevealBrush { Native.SetString(self.Handle, 160, value); return self; }
@@ -10550,7 +10316,7 @@ namespace FerroUI.Bindings
     /// <summary>The Reveal brush of backgrounds (WinUI `Microsoft.UI.Xaml.Media.RevealBackgroundBrush`): lit by the hover and press lights of the element whose Reveal state is set.</summary>
     public readonly struct RevealBackgroundBrush : IRevealBackgroundBrush
     {
-        public const long TypeId = 351;
+        public const long TypeId = 350;
         public RevealBackgroundBrush(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static RevealBackgroundBrush Create() => new RevealBackgroundBrush(Native.Create(TypeId));
@@ -10562,7 +10328,7 @@ namespace FerroUI.Bindings
     /// <summary>The Reveal brush of borders (WinUI `Microsoft.UI.Xaml.Media.RevealBorderBrush`): lit by the border lights of the window near the pointer.</summary>
     public readonly struct RevealBorderBrush : IRevealBorderBrush
     {
-        public const long TypeId = 352;
+        public const long TypeId = 351;
         public RevealBorderBrush(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static RevealBorderBrush Create() => new RevealBorderBrush(Native.Create(TypeId));
@@ -10574,7 +10340,7 @@ namespace FerroUI.Bindings
     /// <summary>A light of the object model (WinUI `Microsoft.UI.Xaml.Media.XamlLight`). A subclass gives the light an id ([`get_id`](XamlLightImpl::get_id)) and creates its composition light when the light is connected to the element that holds it ([`on_connected`](XamlLightImpl::on_connected)), setting it with [`set_composition_light`](Self::set_composition_light). The light then lights, in the subtree of that element: - the elements that target its id ([`add_target_element`](Self::add_target_element)): their composition visuals are targets of the composition light, which lights their content; - the XAML brushes that target its id ([`add_target_brush`](Self::add_target_brush)): the scene lighting effects of those brushes receive the light. The composition light is in the coordinates of the element that holds it (its `CoordinateSpace` is the composition visual of that element).</summary>
     public readonly struct XamlLight : IXamlLight
     {
-        public const long TypeId = 534;
+        public const long TypeId = 532;
         public XamlLight(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -10585,7 +10351,7 @@ namespace FerroUI.Bindings
     /// <summary>A border light of Reveal (WinUI's internal `RevealBorderLight`): a spot light above the pointer that lights the Reveal border brushes near it; switched on while the pointer is over the window (250 ms). [`RevealBrush`](super::RevealBrush) attaches four of them (normal and wide, for the light and the dark theme) and an ambient light to the root of every window while a Reveal brush is connected.</summary>
     public readonly struct RevealBorderLight : IRevealBorderLight
     {
-        public const long TypeId = 353;
+        public const long TypeId = 352;
         public RevealBorderLight(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static RevealBorderLight Create() => new RevealBorderLight(Native.Create(TypeId));
@@ -10597,7 +10363,7 @@ namespace FerroUI.Bindings
     /// <summary>The hover light of Reveal (WinUI's internal `RevealHoverLight`): a spot light 256 above the element under the pointer, whose cone covers the element (`Clamp(Max(width, height) + 12, 16, 512)`), switched on while the pointer is over the element. As a press light ([`RevealHoverLight::new_press_light`]) it is a narrower light (47.25) that flares when the element is pressed and fades out over 0.2 s (a quick press) or 1 to 1.5 s (a long one). [`RevealBrush::set_state`](super::RevealBrush::set_state) adds a hover and a press light to an element and drives them.</summary>
     public readonly struct RevealHoverLight : IRevealHoverLight
     {
-        public const long TypeId = 355;
+        public const long TypeId = 354;
         public RevealHoverLight(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static RevealHoverLight Create() => new RevealHoverLight(Native.Create(TypeId));
@@ -10609,7 +10375,7 @@ namespace FerroUI.Bindings
     /// <summary>A panel which lays out its children horizontally or vertically.</summary>
     public readonly struct StackPanel : IStackPanel
     {
-        public const long TypeId = 406;
+        public const long TypeId = 405;
         public StackPanel(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static StackPanel Create() => new StackPanel(Native.Create(TypeId));
@@ -10618,11 +10384,11 @@ namespace FerroUI.Bindings
     public static class StackPanelExtensions
     {
         /// <summary>Reads AreHorizontalSnapPointsRegular. Defines the `AreHorizontalSnapPointsRegular` property.</summary>
-        public static bool AreHorizontalSnapPointsRegular<T>(this T self) where T : struct, IStackPanel => Native.ferro_get_bool_or(self.Handle, 34, 0) != 0;
-        public static T AreHorizontalSnapPointsRegular<T>(this T self, bool value) where T : struct, IStackPanel { Native.Check(Native.ferro_set_bool(self.Handle, 34, value ? (byte)1 : (byte)0)); return self; }
+        public static bool AreHorizontalSnapPointsRegular<T>(this T self) where T : struct, IStackPanel => Native.ferro_get_bool_or(self.Handle, 33, 0) != 0;
+        public static T AreHorizontalSnapPointsRegular<T>(this T self, bool value) where T : struct, IStackPanel { Native.Check(Native.ferro_set_bool(self.Handle, 33, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads AreVerticalSnapPointsRegular. Defines the `AreVerticalSnapPointsRegular` property.</summary>
-        public static bool AreVerticalSnapPointsRegular<T>(this T self) where T : struct, IStackPanel => Native.ferro_get_bool_or(self.Handle, 36, 0) != 0;
-        public static T AreVerticalSnapPointsRegular<T>(this T self, bool value) where T : struct, IStackPanel { Native.Check(Native.ferro_set_bool(self.Handle, 36, value ? (byte)1 : (byte)0)); return self; }
+        public static bool AreVerticalSnapPointsRegular<T>(this T self) where T : struct, IStackPanel => Native.ferro_get_bool_or(self.Handle, 35, 0) != 0;
+        public static T AreVerticalSnapPointsRegular<T>(this T self, bool value) where T : struct, IStackPanel { Native.Check(Native.ferro_set_bool(self.Handle, 35, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads Orientation. Defines the `Orientation` property.</summary>
         public static global::FerroUI.Bindings.Orientation Orientation<T>(this T self) where T : struct, IStackPanel => (global::FerroUI.Bindings.Orientation)Native.ferro_get_i64_or(self.Handle, 647, 0);
         public static T Orientation<T>(this T self, global::FerroUI.Bindings.Orientation value) where T : struct, IStackPanel { Native.Check(Native.ferro_set_i64(self.Handle, 647, (long)value)); return self; }
@@ -10643,7 +10409,7 @@ namespace FerroUI.Bindings
     /// <summary>Implements a panel which lays out its children horizontally or vertically and can reverse the order of its children.</summary>
     public readonly struct ReversibleStackPanel : IReversibleStackPanel
     {
-        public const long TypeId = 356;
+        public const long TypeId = 355;
         public ReversibleStackPanel(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ReversibleStackPanel Create() => new ReversibleStackPanel(Native.Create(TypeId));
@@ -10662,7 +10428,7 @@ namespace FerroUI.Bindings
     /// <summary>A structured rich-text editor rendered by FerroUI's text layout, drawing, and input APIs. The `Document` is shared with its persistent presenter and remains editable independently of this control. Read-only and length policies apply to user editing, clipboard, and IME; applications can replace the document directly. Every user operation goes through the same transaction engine, including formatting and accessible value changes.</summary>
     public readonly struct RichEditBox : IRichEditBox
     {
-        public const long TypeId = 357;
+        public const long TypeId = 356;
         public RichEditBox(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static RichEditBox Create() => new RichEditBox(Native.Create(TypeId));
@@ -10677,7 +10443,7 @@ namespace FerroUI.Bindings
         public static bool AcceptsTab<T>(this T self) where T : struct, IRichEditBox => Native.ferro_get_bool_or(self.Handle, 3, 0) != 0;
         public static T AcceptsTab<T>(this T self, bool value) where T : struct, IRichEditBox { Native.Check(Native.ferro_set_bool(self.Handle, 3, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads BoldState.</summary>
-        public static bool BoldState<T>(this T self) where T : struct, IRichEditBox => Native.ferro_get_bool_or(self.Handle, 85, 0) != 0;
+        public static bool BoldState<T>(this T self) where T : struct, IRichEditBox => Native.ferro_get_bool_or(self.Handle, 84, 0) != 0;
         /// <summary>Reads CanCopy.</summary>
         public static bool CanCopy<T>(this T self) where T : struct, IRichEditBox => Native.ferro_get_bool_or(self.Handle, 102, 0) != 0;
         /// <summary>Reads CanCut.</summary>
@@ -10720,32 +10486,32 @@ namespace FerroUI.Bindings
         /// <summary>Reads IsBold.</summary>
         public static bool IsBold<T>(this T self) where T : struct, IRichEditBox => Native.ferro_get_bool_or(self.Handle, 412, 0) != 0;
         /// <summary>Reads IsItalic.</summary>
-        public static bool IsItalic<T>(this T self) where T : struct, IRichEditBox => Native.ferro_get_bool_or(self.Handle, 442, 0) != 0;
+        public static bool IsItalic<T>(this T self) where T : struct, IRichEditBox => Native.ferro_get_bool_or(self.Handle, 443, 0) != 0;
         /// <summary>Reads IsReadOnly.</summary>
-        public static bool IsReadOnly<T>(this T self) where T : struct, IRichEditBox => Native.ferro_get_bool_or(self.Handle, 463, 0) != 0;
-        public static T IsReadOnly<T>(this T self, bool value) where T : struct, IRichEditBox { Native.Check(Native.ferro_set_bool(self.Handle, 463, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsReadOnly<T>(this T self) where T : struct, IRichEditBox => Native.ferro_get_bool_or(self.Handle, 465, 0) != 0;
+        public static T IsReadOnly<T>(this T self, bool value) where T : struct, IRichEditBox { Native.Check(Native.ferro_set_bool(self.Handle, 465, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsTextPredictionEnabled.</summary>
-        public static bool IsTextPredictionEnabled<T>(this T self) where T : struct, IRichEditBox => Native.ferro_get_bool_or(self.Handle, 478, 0) != 0;
-        public static T IsTextPredictionEnabled<T>(this T self, bool value) where T : struct, IRichEditBox { Native.Check(Native.ferro_set_bool(self.Handle, 478, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsTextPredictionEnabled<T>(this T self) where T : struct, IRichEditBox => Native.ferro_get_bool_or(self.Handle, 480, 0) != 0;
+        public static T IsTextPredictionEnabled<T>(this T self, bool value) where T : struct, IRichEditBox { Native.Check(Native.ferro_set_bool(self.Handle, 480, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsTextSelectionEnabled.</summary>
-        public static bool IsTextSelectionEnabled<T>(this T self) where T : struct, IRichEditBox => Native.ferro_get_bool_or(self.Handle, 480, 0) != 0;
-        public static T IsTextSelectionEnabled<T>(this T self, bool value) where T : struct, IRichEditBox { Native.Check(Native.ferro_set_bool(self.Handle, 480, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsTextSelectionEnabled<T>(this T self) where T : struct, IRichEditBox => Native.ferro_get_bool_or(self.Handle, 482, 0) != 0;
+        public static T IsTextSelectionEnabled<T>(this T self, bool value) where T : struct, IRichEditBox { Native.Check(Native.ferro_set_bool(self.Handle, 482, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsUnderlined.</summary>
-        public static bool IsUnderlined<T>(this T self) where T : struct, IRichEditBox => Native.ferro_get_bool_or(self.Handle, 485, 0) != 0;
+        public static bool IsUnderlined<T>(this T self) where T : struct, IRichEditBox => Native.ferro_get_bool_or(self.Handle, 487, 0) != 0;
         /// <summary>Reads IsUndoEnabled.</summary>
-        public static bool IsUndoEnabled<T>(this T self) where T : struct, IRichEditBox => Native.ferro_get_bool_or(self.Handle, 486, 0) != 0;
-        public static T IsUndoEnabled<T>(this T self, bool value) where T : struct, IRichEditBox { Native.Check(Native.ferro_set_bool(self.Handle, 486, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsUndoEnabled<T>(this T self) where T : struct, IRichEditBox => Native.ferro_get_bool_or(self.Handle, 488, 0) != 0;
+        public static T IsUndoEnabled<T>(this T self, bool value) where T : struct, IRichEditBox { Native.Check(Native.ferro_set_bool(self.Handle, 488, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads ItalicState.</summary>
-        public static bool ItalicState<T>(this T self) where T : struct, IRichEditBox => Native.ferro_get_bool_or(self.Handle, 494, 0) != 0;
+        public static bool ItalicState<T>(this T self) where T : struct, IRichEditBox => Native.ferro_get_bool_or(self.Handle, 496, 0) != 0;
         /// <summary>Reads LineHeight.</summary>
-        public static double LineHeight<T>(this T self) where T : struct, IRichEditBox => Native.ferro_get_f64_or(self.Handle, 547, 0);
-        public static T LineHeight<T>(this T self, double value) where T : struct, IRichEditBox { Native.Check(Native.ferro_set_f64(self.Handle, 547, value)); return self; }
+        public static double LineHeight<T>(this T self) where T : struct, IRichEditBox => Native.ferro_get_f64_or(self.Handle, 548, 0);
+        public static T LineHeight<T>(this T self, double value) where T : struct, IRichEditBox { Native.Check(Native.ferro_set_f64(self.Handle, 548, value)); return self; }
         /// <summary>Reads LineStackingStrategy.</summary>
-        public static global::FerroUI.Bindings.LineStackingStrategy LineStackingStrategy<T>(this T self) where T : struct, IRichEditBox => (global::FerroUI.Bindings.LineStackingStrategy)Native.ferro_get_i64_or(self.Handle, 551, 0);
-        public static T LineStackingStrategy<T>(this T self, global::FerroUI.Bindings.LineStackingStrategy value) where T : struct, IRichEditBox { Native.Check(Native.ferro_set_i64(self.Handle, 551, (long)value)); return self; }
+        public static global::FerroUI.Bindings.LineStackingStrategy LineStackingStrategy<T>(this T self) where T : struct, IRichEditBox => (global::FerroUI.Bindings.LineStackingStrategy)Native.ferro_get_i64_or(self.Handle, 552, 0);
+        public static T LineStackingStrategy<T>(this T self, global::FerroUI.Bindings.LineStackingStrategy value) where T : struct, IRichEditBox { Native.Check(Native.ferro_set_i64(self.Handle, 552, (long)value)); return self; }
         /// <summary>Reads MaxLength.</summary>
-        public static long MaxLength<T>(this T self) where T : struct, IRichEditBox => Native.ferro_get_i64_or(self.Handle, 571, 0);
-        public static T MaxLength<T>(this T self, long value) where T : struct, IRichEditBox { Native.Check(Native.ferro_set_i64(self.Handle, 571, value)); return self; }
+        public static long MaxLength<T>(this T self) where T : struct, IRichEditBox => Native.ferro_get_i64_or(self.Handle, 572, 0);
+        public static T MaxLength<T>(this T self, long value) where T : struct, IRichEditBox { Native.Check(Native.ferro_set_i64(self.Handle, 572, value)); return self; }
         /// <summary>Reads PlaceholderForeground.</summary>
         public static string PlaceholderForeground<T>(this T self) where T : struct, IRichEditBox => Native.GetString(self.Handle, 682);
         public static T PlaceholderForeground<T>(this T self, string value) where T : struct, IRichEditBox { Native.SetString(self.Handle, 682, value); return self; }
@@ -10834,7 +10600,7 @@ namespace FerroUI.Bindings
     /// <summary>Accessibility projection of the rich editor using the framework's existing provider ABI.</summary>
     public readonly struct RichEditBoxAutomationPeer : IRichEditBoxAutomationPeer
     {
-        public const long TypeId = 358;
+        public const long TypeId = 357;
         public RichEditBoxAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -10845,7 +10611,7 @@ namespace FerroUI.Bindings
     /// <summary>Displays paragraphs, nested spans, hyperlinks and embedded controls. All text indices are UTF-16 code units, matching the shaping and input-method contracts.</summary>
     public readonly struct RichTextBlock : IRichTextBlock
     {
-        public const long TypeId = 361;
+        public const long TypeId = 360;
         public RichTextBlock(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static RichTextBlock Create() => new RichTextBlock(Native.Create(TypeId));
@@ -10854,10 +10620,10 @@ namespace FerroUI.Bindings
     public static class RichTextBlockExtensions
     {
         /// <summary>Reads Background.</summary>
-        public static string Background<T>(this T self) where T : struct, IRichTextBlock => Native.GetString(self.Handle, 69);
-        public static T Background<T>(this T self, string value) where T : struct, IRichTextBlock { Native.SetString(self.Handle, 69, value); return self; }
+        public static string Background<T>(this T self) where T : struct, IRichTextBlock => Native.GetString(self.Handle, 68);
+        public static T Background<T>(this T self, string value) where T : struct, IRichTextBlock { Native.SetString(self.Handle, 68, value); return self; }
         /// <summary>Reads BaselineOffset.</summary>
-        public static double BaselineOffset<T>(this T self) where T : struct, IRichTextBlock => Native.ferro_get_f64_or(self.Handle, 78, 0);
+        public static double BaselineOffset<T>(this T self) where T : struct, IRichTextBlock => Native.ferro_get_f64_or(self.Handle, 77, 0);
         /// <summary>Reads CaretBrush.</summary>
         public static string CaretBrush<T>(this T self) where T : struct, IRichTextBlock => Native.GetString(self.Handle, 131);
         public static T CaretBrush<T>(this T self, string value) where T : struct, IRichTextBlock { Native.SetString(self.Handle, 131, value); return self; }
@@ -10885,22 +10651,22 @@ namespace FerroUI.Bindings
         /// <summary>Reads HasOverflowContent.</summary>
         public static bool HasOverflowContent<T>(this T self) where T : struct, IRichTextBlock => Native.ferro_get_bool_or(self.Handle, 347, 0) != 0;
         /// <summary>Reads IsTextSelectionEnabled.</summary>
-        public static bool IsTextSelectionEnabled<T>(this T self) where T : struct, IRichTextBlock => Native.ferro_get_bool_or(self.Handle, 480, 0) != 0;
-        public static T IsTextSelectionEnabled<T>(this T self, bool value) where T : struct, IRichTextBlock { Native.Check(Native.ferro_set_bool(self.Handle, 480, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsTextSelectionEnabled<T>(this T self) where T : struct, IRichTextBlock => Native.ferro_get_bool_or(self.Handle, 482, 0) != 0;
+        public static T IsTextSelectionEnabled<T>(this T self, bool value) where T : struct, IRichTextBlock { Native.Check(Native.ferro_set_bool(self.Handle, 482, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsTextTrimmed.</summary>
-        public static bool IsTextTrimmed<T>(this T self) where T : struct, IRichTextBlock => Native.ferro_get_bool_or(self.Handle, 481, 0) != 0;
+        public static bool IsTextTrimmed<T>(this T self) where T : struct, IRichTextBlock => Native.ferro_get_bool_or(self.Handle, 483, 0) != 0;
         /// <summary>Reads LetterSpacing.</summary>
-        public static double LetterSpacing<T>(this T self) where T : struct, IRichTextBlock => Native.ferro_get_f64_or(self.Handle, 544, 0);
-        public static T LetterSpacing<T>(this T self, double value) where T : struct, IRichTextBlock { Native.Check(Native.ferro_set_f64(self.Handle, 544, value)); return self; }
+        public static double LetterSpacing<T>(this T self) where T : struct, IRichTextBlock => Native.ferro_get_f64_or(self.Handle, 545, 0);
+        public static T LetterSpacing<T>(this T self, double value) where T : struct, IRichTextBlock { Native.Check(Native.ferro_set_f64(self.Handle, 545, value)); return self; }
         /// <summary>Reads LineHeight.</summary>
-        public static double LineHeight<T>(this T self) where T : struct, IRichTextBlock => Native.ferro_get_f64_or(self.Handle, 547, 0);
-        public static T LineHeight<T>(this T self, double value) where T : struct, IRichTextBlock { Native.Check(Native.ferro_set_f64(self.Handle, 547, value)); return self; }
+        public static double LineHeight<T>(this T self) where T : struct, IRichTextBlock => Native.ferro_get_f64_or(self.Handle, 548, 0);
+        public static T LineHeight<T>(this T self, double value) where T : struct, IRichTextBlock { Native.Check(Native.ferro_set_f64(self.Handle, 548, value)); return self; }
         /// <summary>Reads LineStackingStrategy.</summary>
-        public static global::FerroUI.Bindings.LineStackingStrategy LineStackingStrategy<T>(this T self) where T : struct, IRichTextBlock => (global::FerroUI.Bindings.LineStackingStrategy)Native.ferro_get_i64_or(self.Handle, 551, 0);
-        public static T LineStackingStrategy<T>(this T self, global::FerroUI.Bindings.LineStackingStrategy value) where T : struct, IRichTextBlock { Native.Check(Native.ferro_set_i64(self.Handle, 551, (long)value)); return self; }
+        public static global::FerroUI.Bindings.LineStackingStrategy LineStackingStrategy<T>(this T self) where T : struct, IRichTextBlock => (global::FerroUI.Bindings.LineStackingStrategy)Native.ferro_get_i64_or(self.Handle, 552, 0);
+        public static T LineStackingStrategy<T>(this T self, global::FerroUI.Bindings.LineStackingStrategy value) where T : struct, IRichTextBlock { Native.Check(Native.ferro_set_i64(self.Handle, 552, (long)value)); return self; }
         /// <summary>Reads MaxLines.</summary>
-        public static long MaxLines<T>(this T self) where T : struct, IRichTextBlock => Native.ferro_get_i64_or(self.Handle, 572, 0);
-        public static T MaxLines<T>(this T self, long value) where T : struct, IRichTextBlock { Native.Check(Native.ferro_set_i64(self.Handle, 572, value)); return self; }
+        public static long MaxLines<T>(this T self) where T : struct, IRichTextBlock => Native.ferro_get_i64_or(self.Handle, 573, 0);
+        public static T MaxLines<T>(this T self, long value) where T : struct, IRichTextBlock { Native.Check(Native.ferro_set_i64(self.Handle, 573, value)); return self; }
         public static FerroObject OverflowContentTarget<T>(this T self) where T : struct, IRichTextBlock => Native.GetObject(self.Handle, 650);
         public static T OverflowContentTarget<T>(this T self, IFerroObject value) where T : struct, IRichTextBlock { Native.Check(Native.ferro_set_handle(self.Handle, 650, value?.Handle ?? 0)); return self; }
         /// <summary>Reads Padding.</summary>
@@ -10955,7 +10721,7 @@ namespace FerroUI.Bindings
     /// <summary>Renders and scrolls the owner's single rich document using FerroUI text layout. The presenter survives template replacement. It formats the entire document at the viewport width, and translates every text geometry operation by the same pixel scroll offset. It has no separate editing buffer or undo history.</summary>
     public readonly struct RichEditBoxTextPresenter : IRichEditBoxTextPresenter
     {
-        public const long TypeId = 359;
+        public const long TypeId = 358;
         public RichEditBoxTextPresenter(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static RichEditBoxTextPresenter Create() => new RichEditBoxTextPresenter(Native.Create(TypeId));
@@ -10967,7 +10733,7 @@ namespace FerroUI.Bindings
     /// <summary>The editor's layout presenter is a raw automation leaf. The owning editor exposes its document, hyperlinks and embedded controls through one Text provider; enumerating those controls here would duplicate them and replace their document parent (including an enclosing hyperlink).</summary>
     public readonly struct RichEditBoxTextPresenterAutomationPeer : IRichEditBoxTextPresenterAutomationPeer
     {
-        public const long TypeId = 360;
+        public const long TypeId = 359;
         public RichEditBoxTextPresenterAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -10978,7 +10744,7 @@ namespace FerroUI.Bindings
     /// <summary>Accessibility projection of the rich view, with live document ranges, selection, effective formatting, embedded children, and shaped geometry.</summary>
     public readonly struct RichTextBlockAutomationPeer : IRichTextBlockAutomationPeer
     {
-        public const long TypeId = 362;
+        public const long TypeId = 361;
         public RichTextBlockAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -10989,7 +10755,7 @@ namespace FerroUI.Bindings
     /// <summary>A continuation of another rich-text view, with its own width and height. Link it with `RichTextBlock::set_overflow_content_target`; the document and its shaped paragraph continuation are shared through weak view references.</summary>
     public readonly struct RichTextBlockOverflow : IRichTextBlockOverflow
     {
-        public const long TypeId = 363;
+        public const long TypeId = 362;
         public RichTextBlockOverflow(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static RichTextBlockOverflow Create() => new RichTextBlockOverflow(Native.Create(TypeId));
@@ -11006,7 +10772,7 @@ namespace FerroUI.Bindings
     /// <summary>Non-affine 3D transformation for rotating a visual around a definable axis.</summary>
     public readonly struct Rotate3DTransform : IRotate3DTransform
     {
-        public const long TypeId = 364;
+        public const long TypeId = 363;
         public Rotate3DTransform(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Rotate3DTransform Create() => new Rotate3DTransform(Native.Create(TypeId));
@@ -11015,14 +10781,14 @@ namespace FerroUI.Bindings
     public static class Rotate3DTransformExtensions
     {
         /// <summary>Reads AngleX.</summary>
-        public static double AngleX<T>(this T self) where T : struct, IRotate3DTransform => Native.ferro_get_f64_or(self.Handle, 31, 0);
-        public static T AngleX<T>(this T self, double value) where T : struct, IRotate3DTransform { Native.Check(Native.ferro_set_f64(self.Handle, 31, value)); return self; }
+        public static double AngleX<T>(this T self) where T : struct, IRotate3DTransform => Native.ferro_get_f64_or(self.Handle, 30, 0);
+        public static T AngleX<T>(this T self, double value) where T : struct, IRotate3DTransform { Native.Check(Native.ferro_set_f64(self.Handle, 30, value)); return self; }
         /// <summary>Reads AngleY.</summary>
-        public static double AngleY<T>(this T self) where T : struct, IRotate3DTransform => Native.ferro_get_f64_or(self.Handle, 32, 0);
-        public static T AngleY<T>(this T self, double value) where T : struct, IRotate3DTransform { Native.Check(Native.ferro_set_f64(self.Handle, 32, value)); return self; }
+        public static double AngleY<T>(this T self) where T : struct, IRotate3DTransform => Native.ferro_get_f64_or(self.Handle, 31, 0);
+        public static T AngleY<T>(this T self, double value) where T : struct, IRotate3DTransform { Native.Check(Native.ferro_set_f64(self.Handle, 31, value)); return self; }
         /// <summary>Reads AngleZ.</summary>
-        public static double AngleZ<T>(this T self) where T : struct, IRotate3DTransform => Native.ferro_get_f64_or(self.Handle, 33, 0);
-        public static T AngleZ<T>(this T self, double value) where T : struct, IRotate3DTransform { Native.Check(Native.ferro_set_f64(self.Handle, 33, value)); return self; }
+        public static double AngleZ<T>(this T self) where T : struct, IRotate3DTransform => Native.ferro_get_f64_or(self.Handle, 32, 0);
+        public static T AngleZ<T>(this T self, double value) where T : struct, IRotate3DTransform { Native.Check(Native.ferro_set_f64(self.Handle, 32, value)); return self; }
         /// <summary>Reads CenterX.</summary>
         public static double CenterX<T>(this T self) where T : struct, IRotate3DTransform => Native.ferro_get_f64_or(self.Handle, 136, 0);
         public static T CenterX<T>(this T self, double value) where T : struct, IRotate3DTransform { Native.Check(Native.ferro_set_f64(self.Handle, 136, value)); return self; }
@@ -11043,7 +10809,7 @@ namespace FerroUI.Bindings
     /// <summary>Rotates a visual.</summary>
     public readonly struct RotateTransform : IRotateTransform
     {
-        public const long TypeId = 365;
+        public const long TypeId = 364;
         public RotateTransform(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static RotateTransform Create() => new RotateTransform(Native.Create(TypeId));
@@ -11052,8 +10818,8 @@ namespace FerroUI.Bindings
     public static class RotateTransformExtensions
     {
         /// <summary>Reads Angle.</summary>
-        public static double Angle<T>(this T self) where T : struct, IRotateTransform => Native.ferro_get_f64_or(self.Handle, 30, 0);
-        public static T Angle<T>(this T self, double value) where T : struct, IRotateTransform { Native.Check(Native.ferro_set_f64(self.Handle, 30, value)); return self; }
+        public static double Angle<T>(this T self) where T : struct, IRotateTransform => Native.ferro_get_f64_or(self.Handle, 29, 0);
+        public static T Angle<T>(this T self, double value) where T : struct, IRotateTransform { Native.Check(Native.ferro_set_f64(self.Handle, 29, value)); return self; }
         /// <summary>Reads CenterX.</summary>
         public static double CenterX<T>(this T self) where T : struct, IRotateTransform => Native.ferro_get_f64_or(self.Handle, 136, 0);
         public static T CenterX<T>(this T self, double value) where T : struct, IRotateTransform { Native.Check(Native.ferro_set_f64(self.Handle, 136, value)); return self; }
@@ -11068,7 +10834,7 @@ namespace FerroUI.Bindings
     /// <summary>Holds a row definition for a `Grid`.</summary>
     public readonly struct RowDefinition : IRowDefinition
     {
-        public const long TypeId = 366;
+        public const long TypeId = 365;
         public RowDefinition(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static RowDefinition Create() => new RowDefinition(Native.Create(TypeId));
@@ -11080,11 +10846,11 @@ namespace FerroUI.Bindings
         public static string Height<T>(this T self) where T : struct, IRowDefinition => Native.GetString(self.Handle, 358);
         public static T Height<T>(this T self, string value) where T : struct, IRowDefinition { Native.SetString(self.Handle, 358, value); return self; }
         /// <summary>Reads MaxHeight. Defines the `MaxHeight` property.</summary>
-        public static double MaxHeight<T>(this T self) where T : struct, IRowDefinition => Native.ferro_get_f64_or(self.Handle, 569, 0);
-        public static T MaxHeight<T>(this T self, double value) where T : struct, IRowDefinition { Native.Check(Native.ferro_set_f64(self.Handle, 569, value)); return self; }
+        public static double MaxHeight<T>(this T self) where T : struct, IRowDefinition => Native.ferro_get_f64_or(self.Handle, 570, 0);
+        public static T MaxHeight<T>(this T self, double value) where T : struct, IRowDefinition { Native.Check(Native.ferro_set_f64(self.Handle, 570, value)); return self; }
         /// <summary>Reads MinHeight. Defines the `MinHeight` property.</summary>
-        public static double MinHeight<T>(this T self) where T : struct, IRowDefinition => Native.ferro_get_f64_or(self.Handle, 589, 0);
-        public static T MinHeight<T>(this T self, double value) where T : struct, IRowDefinition { Native.Check(Native.ferro_set_f64(self.Handle, 589, value)); return self; }
+        public static double MinHeight<T>(this T self) where T : struct, IRowDefinition => Native.ferro_get_f64_or(self.Handle, 590, 0);
+        public static T MinHeight<T>(this T self, double value) where T : struct, IRowDefinition { Native.Check(Native.ferro_set_f64(self.Handle, 590, value)); return self; }
     }
 
     /// <summary>A terminal element in text flow hierarchy - contains a uniformatted run of unicode characters.</summary>
@@ -11093,7 +10859,7 @@ namespace FerroUI.Bindings
     /// <summary>A terminal element in text flow hierarchy - contains a uniformatted run of unicode characters.</summary>
     public readonly struct Run : IRun
     {
-        public const long TypeId = 367;
+        public const long TypeId = 366;
         public Run(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Run Create() => new Run(Native.Create(TypeId));
@@ -11110,7 +10876,7 @@ namespace FerroUI.Bindings
 
     public readonly struct SampleApplication : ISampleApplication
     {
-        public const long TypeId = 368;
+        public const long TypeId = 367;
         public SampleApplication(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -11121,7 +10887,7 @@ namespace FerroUI.Bindings
     /// <summary>Scale a visual.</summary>
     public readonly struct ScaleTransform : IScaleTransform
     {
-        public const long TypeId = 369;
+        public const long TypeId = 368;
         public ScaleTransform(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ScaleTransform Create() => new ScaleTransform(Native.Create(TypeId));
@@ -11143,7 +10909,7 @@ namespace FerroUI.Bindings
     /// <summary>A scrollbar control.</summary>
     public readonly struct ScrollBar : IScrollBar
     {
-        public const long TypeId = 370;
+        public const long TypeId = 369;
         public ScrollBar(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ScrollBar Create() => new ScrollBar(Native.Create(TypeId));
@@ -11152,8 +10918,8 @@ namespace FerroUI.Bindings
     public static class ScrollBarExtensions
     {
         /// <summary>Reads AllowAutoHide. Defines the `AllowAutoHide` property.</summary>
-        public static bool AllowAutoHide<T>(this T self) where T : struct, IScrollBar => Native.ferro_get_bool_or(self.Handle, 22, 0) != 0;
-        public static T AllowAutoHide<T>(this T self, bool value) where T : struct, IScrollBar { Native.Check(Native.ferro_set_bool(self.Handle, 22, value ? (byte)1 : (byte)0)); return self; }
+        public static bool AllowAutoHide<T>(this T self) where T : struct, IScrollBar => Native.ferro_get_bool_or(self.Handle, 21, 0) != 0;
+        public static T AllowAutoHide<T>(this T self, bool value) where T : struct, IScrollBar { Native.Check(Native.ferro_set_bool(self.Handle, 21, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads HideDelay. Defines the `HideDelay` property.</summary>
         public static string HideDelay<T>(this T self) where T : struct, IScrollBar => Native.GetString(self.Handle, 359);
         public static T HideDelay<T>(this T self, string value) where T : struct, IScrollBar { Native.SetString(self.Handle, 359, value); return self; }
@@ -11179,7 +10945,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`ScrollBar`].</summary>
     public readonly struct ScrollBarAutomationPeer : IScrollBarAutomationPeer
     {
-        public const long TypeId = 371;
+        public const long TypeId = 370;
         public ScrollBarAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -11190,7 +10956,7 @@ namespace FerroUI.Bindings
     /// <summary>Presents a scrolling view of content inside a [`ScrollViewer`].</summary>
     public readonly struct ScrollContentPresenter : IScrollContentPresenter
     {
-        public const long TypeId = 372;
+        public const long TypeId = 371;
         public ScrollContentPresenter(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ScrollContentPresenter Create() => new ScrollContentPresenter(Native.Create(TypeId));
@@ -11236,7 +11002,7 @@ namespace FerroUI.Bindings
     /// <summary>Recognizes the scroll gesture: a touch or pen drag, optionally followed by inertia.</summary>
     public readonly struct ScrollGestureRecognizer : IScrollGestureRecognizer
     {
-        public const long TypeId = 373;
+        public const long TypeId = 372;
         public ScrollGestureRecognizer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ScrollGestureRecognizer Create() => new ScrollGestureRecognizer(Native.Create(TypeId));
@@ -11254,8 +11020,8 @@ namespace FerroUI.Bindings
         public static string Extent<T>(this T self) where T : struct, IScrollGestureRecognizer => Native.GetString(self.Handle, 286);
         public static T Extent<T>(this T self, string value) where T : struct, IScrollGestureRecognizer { Native.SetString(self.Handle, 286, value); return self; }
         /// <summary>Reads IsScrollInertiaEnabled. Defines the `IsScrollInertiaEnabled` property.</summary>
-        public static bool IsScrollInertiaEnabled<T>(this T self) where T : struct, IScrollGestureRecognizer => Native.ferro_get_bool_or(self.Handle, 464, 0) != 0;
-        public static T IsScrollInertiaEnabled<T>(this T self, bool value) where T : struct, IScrollGestureRecognizer { Native.Check(Native.ferro_set_bool(self.Handle, 464, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsScrollInertiaEnabled<T>(this T self) where T : struct, IScrollGestureRecognizer => Native.ferro_get_bool_or(self.Handle, 466, 0) != 0;
+        public static T IsScrollInertiaEnabled<T>(this T self, bool value) where T : struct, IScrollGestureRecognizer { Native.Check(Native.ferro_set_bool(self.Handle, 466, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads Offset. Defines the `Offset` property.</summary>
         public static string Offset<T>(this T self) where T : struct, IScrollGestureRecognizer => Native.GetString(self.Handle, 639);
         public static T Offset<T>(this T self, string value) where T : struct, IScrollGestureRecognizer { Native.SetString(self.Handle, 639, value); return self; }
@@ -11273,7 +11039,7 @@ namespace FerroUI.Bindings
     /// <summary>The scroller of a [`ScrollView`](crate::ScrollView) (WinUI's `ScrollPresenter`): it shows its `Content` through a viewport, scrolls and zooms it (with the wheel, Ctrl and the wheel when `ZoomMode` is enabled, touch and the keyboard), changes the view in code (`ScrollTo`, `ScrollBy`, `AddScrollVelocity`, `ZoomTo`, `ZoomBy`, `AddZoomVelocity`, each returning the correlation id of the change) and drives a scroll controller on each axis (`HorizontalScrollController`, `VerticalScrollController`). `ContentOrientation` constrains the content to the viewport on the axes that do not scroll; `HorizontalScrollMode` and `VerticalScrollMode` say whether the user scrolls on each axis (`Auto`: when the content is larger than the viewport, or zooming is enabled). An animated change raises `ScrollAnimationStarting` (or `ZoomAnimationStarting`) with WinUI's default composition animation (one key frame at the end, 5 ms per pixel between 50 ms and 1 s; 250 ms per unit of zoom), which a handler can change or replace; the key frames are then evaluated on each frame and set as the offsets, which the compositor scrolls as for any other scroll. Differences (docs/porting/winui-controls.md, section 10.12): the scrolling is FerroUI's `ScrollViewer` (its presenter and gestures), which the presenter hosts without scroll bars, where WinUI drives an `InteractionTracker`; `ExpressionAnimationSources`, the snap points collections, `BringingIntoView` and `AnchorRequested` are left out; the chain and rail modes are kept (chaining is off only when both axes are `Never`); `IgnoredInputKinds` and a `Disabled` scroll mode stop the mouse wheel; the anchor ratios are kept without effect.</summary>
     public readonly struct ScrollPresenter : IScrollPresenter
     {
-        public const long TypeId = 374;
+        public const long TypeId = 373;
         public ScrollPresenter(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ScrollPresenter Create() => new ScrollPresenter(Native.Create(TypeId));
@@ -11282,8 +11048,8 @@ namespace FerroUI.Bindings
     public static class ScrollPresenterExtensions
     {
         /// <summary>Reads Background. Defines the `Background` property: the brush behind the content.</summary>
-        public static string Background<T>(this T self) where T : struct, IScrollPresenter => Native.GetString(self.Handle, 69);
-        public static T Background<T>(this T self, string value) where T : struct, IScrollPresenter { Native.SetString(self.Handle, 69, value); return self; }
+        public static string Background<T>(this T self) where T : struct, IScrollPresenter => Native.GetString(self.Handle, 68);
+        public static T Background<T>(this T self, string value) where T : struct, IScrollPresenter { Native.SetString(self.Handle, 68, value); return self; }
         /// <summary>Reads ComputedHorizontalScrollMode. Defines the read-only `ComputedHorizontalScrollMode` property: `HorizontalScrollMode` with `Auto` resolved.</summary>
         public static global::FerroUI.Bindings.ScrollingScrollMode ComputedHorizontalScrollMode<T>(this T self) where T : struct, IScrollPresenter => (global::FerroUI.Bindings.ScrollingScrollMode)Native.ferro_get_i64_or(self.Handle, 170, 0);
         public static T ComputedHorizontalScrollMode<T>(this T self, global::FerroUI.Bindings.ScrollingScrollMode value) where T : struct, IScrollPresenter { Native.Check(Native.ferro_set_i64(self.Handle, 170, (long)value)); return self; }
@@ -11311,11 +11077,11 @@ namespace FerroUI.Bindings
         public static string IgnoredInputKinds<T>(this T self) where T : struct, IScrollPresenter => Native.GetString(self.Handle, 380);
         public static T IgnoredInputKinds<T>(this T self, string value) where T : struct, IScrollPresenter { Native.SetString(self.Handle, 380, value); return self; }
         /// <summary>Reads MaxZoomFactor. Defines the `MaxZoomFactor` property (default 10).</summary>
-        public static double MaxZoomFactor<T>(this T self) where T : struct, IScrollPresenter => Native.ferro_get_f64_or(self.Handle, 579, 0);
-        public static T MaxZoomFactor<T>(this T self, double value) where T : struct, IScrollPresenter { Native.Check(Native.ferro_set_f64(self.Handle, 579, value)); return self; }
+        public static double MaxZoomFactor<T>(this T self) where T : struct, IScrollPresenter => Native.ferro_get_f64_or(self.Handle, 580, 0);
+        public static T MaxZoomFactor<T>(this T self, double value) where T : struct, IScrollPresenter { Native.Check(Native.ferro_set_f64(self.Handle, 580, value)); return self; }
         /// <summary>Reads MinZoomFactor. Defines the `MinZoomFactor` property (default 0.1).</summary>
-        public static double MinZoomFactor<T>(this T self) where T : struct, IScrollPresenter => Native.ferro_get_f64_or(self.Handle, 595, 0);
-        public static T MinZoomFactor<T>(this T self, double value) where T : struct, IScrollPresenter { Native.Check(Native.ferro_set_f64(self.Handle, 595, value)); return self; }
+        public static double MinZoomFactor<T>(this T self) where T : struct, IScrollPresenter => Native.ferro_get_f64_or(self.Handle, 596, 0);
+        public static T MinZoomFactor<T>(this T self, double value) where T : struct, IScrollPresenter { Native.Check(Native.ferro_set_f64(self.Handle, 596, value)); return self; }
         /// <summary>Reads VerticalAnchorRatio. Defines the `VerticalAnchorRatio` property (default 0).</summary>
         public static double VerticalAnchorRatio<T>(this T self) where T : struct, IScrollPresenter => Native.ferro_get_f64_or(self.Handle, 1072, 0);
         public static T VerticalAnchorRatio<T>(this T self, double value) where T : struct, IScrollPresenter { Native.Check(Native.ferro_set_f64(self.Handle, 1072, value)); return self; }
@@ -11342,7 +11108,7 @@ namespace FerroUI.Bindings
     /// <summary>A scroller with scroll bars (WinUI's `ScrollView`): it shows its `Content` through a [`ScrollPresenter`] (`PART_ScrollPresenter` of the template, `ScrollPresenter` here), which scrolls and zooms it, and a scroll bar on each axis (`PART_HorizontalScrollBar` and `PART_VerticalScrollBar`), whose scroll controllers drive the presenter. The properties, methods and events are the presenter's: `ScrollTo`, `ScrollBy`, `AddScrollVelocity`, `ZoomTo`, `ZoomBy` and `AddZoomVelocity` change the view, `ViewChanged`, `ExtentChanged`, `StateChanged`, `ScrollAnimationStarting`, `ZoomAnimationStarting`, `ScrollCompleted`, `ZoomCompleted`, `ScrollStarting` and `ZoomStarting` report it. `HorizontalScrollBarVisibility` and `VerticalScrollBarVisibility` decide each bar: `Auto` shows it when its axis can scroll (`ComputedHorizontalScrollBarVisibility` and `ComputedVerticalScrollBarVisibility`, which the template binds); the separator in the corner shows when both bars do. The template is the control theme of the WinUI theme (`Controls/ScrollView.xaml`, from WinUI's `ScrollView.xaml`); the Fluent and Simple themes have none (docs/porting/winui-controls.md, section 5.1). Differences: section 10.12 of that document and [`ScrollPresenter`].</summary>
     public readonly struct ScrollView : IScrollView
     {
-        public const long TypeId = 375;
+        public const long TypeId = 374;
         public ScrollView(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ScrollView Create() => new ScrollView(Native.Create(TypeId));
@@ -11386,11 +11152,11 @@ namespace FerroUI.Bindings
         public static string IgnoredInputKinds<T>(this T self) where T : struct, IScrollView => Native.GetString(self.Handle, 380);
         public static T IgnoredInputKinds<T>(this T self, string value) where T : struct, IScrollView { Native.SetString(self.Handle, 380, value); return self; }
         /// <summary>Reads MaxZoomFactor. Defines the `MaxZoomFactor` property (default 10).</summary>
-        public static double MaxZoomFactor<T>(this T self) where T : struct, IScrollView => Native.ferro_get_f64_or(self.Handle, 579, 0);
-        public static T MaxZoomFactor<T>(this T self, double value) where T : struct, IScrollView { Native.Check(Native.ferro_set_f64(self.Handle, 579, value)); return self; }
+        public static double MaxZoomFactor<T>(this T self) where T : struct, IScrollView => Native.ferro_get_f64_or(self.Handle, 580, 0);
+        public static T MaxZoomFactor<T>(this T self, double value) where T : struct, IScrollView { Native.Check(Native.ferro_set_f64(self.Handle, 580, value)); return self; }
         /// <summary>Reads MinZoomFactor. Defines the `MinZoomFactor` property (default 0.1).</summary>
-        public static double MinZoomFactor<T>(this T self) where T : struct, IScrollView => Native.ferro_get_f64_or(self.Handle, 595, 0);
-        public static T MinZoomFactor<T>(this T self, double value) where T : struct, IScrollView { Native.Check(Native.ferro_set_f64(self.Handle, 595, value)); return self; }
+        public static double MinZoomFactor<T>(this T self) where T : struct, IScrollView => Native.ferro_get_f64_or(self.Handle, 596, 0);
+        public static T MinZoomFactor<T>(this T self, double value) where T : struct, IScrollView { Native.Check(Native.ferro_set_f64(self.Handle, 596, value)); return self; }
         /// <summary>Reads VerticalAnchorRatio. Defines the `VerticalAnchorRatio` property (default 0).</summary>
         public static double VerticalAnchorRatio<T>(this T self) where T : struct, IScrollView => Native.ferro_get_f64_or(self.Handle, 1072, 0);
         public static T VerticalAnchorRatio<T>(this T self, double value) where T : struct, IScrollView { Native.Check(Native.ferro_set_f64(self.Handle, 1072, value)); return self; }
@@ -11420,7 +11186,7 @@ namespace FerroUI.Bindings
     /// <summary>A control which scrolls its content if the content is bigger than the space available.</summary>
     public readonly struct ScrollViewer : IScrollViewer
     {
-        public const long TypeId = 376;
+        public const long TypeId = 375;
         public ScrollViewer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ScrollViewer Create() => new ScrollViewer(Native.Create(TypeId));
@@ -11467,13 +11233,13 @@ namespace FerroUI.Bindings
         public static bool IsExpanded<T>(this T self) where T : struct, IScrollViewer => Native.ferro_get_bool_or(self.Handle, 428, 0) != 0;
         public static T IsExpanded<T>(this T self, bool value) where T : struct, IScrollViewer { Native.Check(Native.ferro_set_bool(self.Handle, 428, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads LargeChange. Defines the `LargeChange` property.</summary>
-        public static string LargeChange<T>(this T self) where T : struct, IScrollViewer => Native.GetString(self.Handle, 531);
+        public static string LargeChange<T>(this T self) where T : struct, IScrollViewer => Native.GetString(self.Handle, 532);
         /// <summary>Reads MaxZoomFactor. Defines the `MaxZoomFactor` property (WinUI, not upstream).</summary>
-        public static double MaxZoomFactor<T>(this T self) where T : struct, IScrollViewer => Native.ferro_get_f64_or(self.Handle, 579, 0);
-        public static T MaxZoomFactor<T>(this T self, double value) where T : struct, IScrollViewer { Native.Check(Native.ferro_set_f64(self.Handle, 579, value)); return self; }
+        public static double MaxZoomFactor<T>(this T self) where T : struct, IScrollViewer => Native.ferro_get_f64_or(self.Handle, 580, 0);
+        public static T MaxZoomFactor<T>(this T self, double value) where T : struct, IScrollViewer { Native.Check(Native.ferro_set_f64(self.Handle, 580, value)); return self; }
         /// <summary>Reads MinZoomFactor. Defines the `MinZoomFactor` property (WinUI, not upstream).</summary>
-        public static double MinZoomFactor<T>(this T self) where T : struct, IScrollViewer => Native.ferro_get_f64_or(self.Handle, 595, 0);
-        public static T MinZoomFactor<T>(this T self, double value) where T : struct, IScrollViewer { Native.Check(Native.ferro_set_f64(self.Handle, 595, value)); return self; }
+        public static double MinZoomFactor<T>(this T self) where T : struct, IScrollViewer => Native.ferro_get_f64_or(self.Handle, 596, 0);
+        public static T MinZoomFactor<T>(this T self, double value) where T : struct, IScrollViewer { Native.Check(Native.ferro_set_f64(self.Handle, 596, value)); return self; }
         /// <summary>Reads Offset. Defines the `Offset` property.</summary>
         public static string Offset<T>(this T self) where T : struct, IScrollViewer => Native.GetString(self.Handle, 639);
         public static T Offset<T>(this T self, string value) where T : struct, IScrollViewer { Native.SetString(self.Handle, 639, value); return self; }
@@ -11499,7 +11265,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`ScrollViewer`].</summary>
     public readonly struct ScrollViewerAutomationPeer : IScrollViewerAutomationPeer
     {
-        public const long TypeId = 377;
+        public const long TypeId = 376;
         public ScrollViewerAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -11510,7 +11276,7 @@ namespace FerroUI.Bindings
     /// <summary>Recognizes a pull on a scrollable target that is scrolled to the edge the pull starts from.</summary>
     public readonly struct ScrollablePullGestureRecognizer : IScrollablePullGestureRecognizer
     {
-        public const long TypeId = 378;
+        public const long TypeId = 377;
         public ScrollablePullGestureRecognizer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ScrollablePullGestureRecognizer Create() => new ScrollablePullGestureRecognizer(Native.Create(TypeId));
@@ -11529,7 +11295,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents a circular or elliptical sector (a pie-shaped closed region of a circle or ellipse).</summary>
     public readonly struct Sector : ISector
     {
-        public const long TypeId = 379;
+        public const long TypeId = 378;
         public Sector(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Sector Create() => new Sector(Native.Create(TypeId));
@@ -11551,7 +11317,7 @@ namespace FerroUI.Bindings
     /// <summary>A control that displays a block of formatted text whose content can be selected and copied.</summary>
     public readonly struct SelectableTextBlock : ISelectableTextBlock
     {
-        public const long TypeId = 380;
+        public const long TypeId = 379;
         public SelectableTextBlock(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static SelectableTextBlock Create() => new SelectableTextBlock(Native.Create(TypeId));
@@ -11563,8 +11329,8 @@ namespace FerroUI.Bindings
         public static bool CanCopy<T>(this T self) where T : struct, ISelectableTextBlock => Native.ferro_get_bool_or(self.Handle, 102, 0) != 0;
         public static T CanCopy<T>(this T self, bool value) where T : struct, ISelectableTextBlock { Native.Check(Native.ferro_set_bool(self.Handle, 102, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsTextSelectionEnabled. Defines the `IsTextSelectionEnabled` property (WinUI's `TextBlock.IsTextSelectionEnabled`).</summary>
-        public static bool IsTextSelectionEnabled<T>(this T self) where T : struct, ISelectableTextBlock => Native.ferro_get_bool_or(self.Handle, 480, 0) != 0;
-        public static T IsTextSelectionEnabled<T>(this T self, bool value) where T : struct, ISelectableTextBlock { Native.Check(Native.ferro_set_bool(self.Handle, 480, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsTextSelectionEnabled<T>(this T self) where T : struct, ISelectableTextBlock => Native.ferro_get_bool_or(self.Handle, 482, 0) != 0;
+        public static T IsTextSelectionEnabled<T>(this T self, bool value) where T : struct, ISelectableTextBlock { Native.Check(Native.ferro_set_bool(self.Handle, 482, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads SelectedText. Defines the `SelectedText` property.</summary>
         public static string SelectedText<T>(this T self) where T : struct, ISelectableTextBlock => Native.GetString(self.Handle, 812);
         /// <summary>Reads SelectionBrush. Defines the `SelectionBrush` property.</summary>
@@ -11590,7 +11356,7 @@ namespace FerroUI.Bindings
     /// <summary>A rectangle whose rounded caps keep their size during composition scale animations. Layout, fill, stroke and styling remain those of a normal Rectangle.</summary>
     public readonly struct SelectionIndicator : ISelectionIndicator
     {
-        public const long TypeId = 384;
+        public const long TypeId = 383;
         public SelectionIndicator(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static SelectionIndicator Create() => new SelectionIndicator(Native.Create(TypeId));
@@ -11602,7 +11368,7 @@ namespace FerroUI.Bindings
     /// <summary>A strip of tabs: a [`SelectingItemsControl`] that always has a selected item.</summary>
     public readonly struct TabStrip : ITabStrip
     {
-        public const long TypeId = 428;
+        public const long TypeId = 426;
         public TabStrip(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TabStrip Create() => new TabStrip(Native.Create(TypeId));
@@ -11614,7 +11380,7 @@ namespace FerroUI.Bindings
     /// <summary>A strip of [`SelectorBarItem`]s of which one can be selected (WinUI's `SelectorBar`).</summary>
     public readonly struct SelectorBar : ISelectorBar
     {
-        public const long TypeId = 385;
+        public const long TypeId = 384;
         public SelectorBar(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static SelectorBar Create() => new SelectorBar(Native.Create(TypeId));
@@ -11626,7 +11392,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents a tab in a `TabStrip`.</summary>
     public readonly struct TabStripItem : ITabStripItem
     {
-        public const long TypeId = 429;
+        public const long TypeId = 427;
         public TabStripItem(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TabStripItem Create() => new TabStripItem(Native.Create(TypeId));
@@ -11638,7 +11404,7 @@ namespace FerroUI.Bindings
     /// <summary>An item of a [`SelectorBar`]: its `Text` beside its optional `Icon`.</summary>
     public readonly struct SelectorBarItem : ISelectorBarItem
     {
-        public const long TypeId = 386;
+        public const long TypeId = 385;
         public SelectorBarItem(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static SelectorBarItem Create() => new SelectorBarItem(Native.Create(TypeId));
@@ -11659,7 +11425,7 @@ namespace FerroUI.Bindings
     /// <summary>A control with two views of the same content, a zoomed-in view and a zoomed-out view to navigate it (WinUI's `SemanticZoom`). [`zoomed_in_view`](Self::zoomed_in_view) and [`zoomed_out_view`](Self::zoomed_out_view) are controls that implement [`ISemanticZoomInformation`] (a `ListView` or a `GridView`, or a class registered with [`register_semantic_zoom_information`]); the template shows them in the presenters `ZoomedInPresenter` and `ZoomedOutPresenter`. Setting [`is_zoomed_in_view_active`](Self::is_zoomed_in_view_active) changes the view: the source view names the item it starts from, the destination view scrolls to the corresponding item, and the two presenters zoom on the compositor. The pseudo-classes are `:zoomed-out` (WinUI's `ZoomOutView` state) and `:zoom-out-button-visible`.</summary>
     public readonly struct SemanticZoom : ISemanticZoom
     {
-        public const long TypeId = 387;
+        public const long TypeId = 386;
         public SemanticZoom(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static SemanticZoom Create() => new SemanticZoom(Native.Create(TypeId));
@@ -11671,11 +11437,11 @@ namespace FerroUI.Bindings
         public static bool CanChangeViews<T>(this T self) where T : struct, ISemanticZoom => Native.ferro_get_bool_or(self.Handle, 101, 0) != 0;
         public static T CanChangeViews<T>(this T self, bool value) where T : struct, ISemanticZoom { Native.Check(Native.ferro_set_bool(self.Handle, 101, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsZoomOutButtonEnabled. Whether the zoom-out button shows for a mouse over the zoomed-in view (WinUI's `IsZoomOutButtonEnabled`; WinUI's default style sets it to false).</summary>
-        public static bool IsZoomOutButtonEnabled<T>(this T self) where T : struct, ISemanticZoom => Native.ferro_get_bool_or(self.Handle, 492, 0) != 0;
-        public static T IsZoomOutButtonEnabled<T>(this T self, bool value) where T : struct, ISemanticZoom { Native.Check(Native.ferro_set_bool(self.Handle, 492, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsZoomOutButtonEnabled<T>(this T self) where T : struct, ISemanticZoom => Native.ferro_get_bool_or(self.Handle, 494, 0) != 0;
+        public static T IsZoomOutButtonEnabled<T>(this T self, bool value) where T : struct, ISemanticZoom { Native.Check(Native.ferro_set_bool(self.Handle, 494, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsZoomedInViewActive. Whether the zoomed-in view is shown (WinUI's `IsZoomedInViewActive`).</summary>
-        public static bool IsZoomedInViewActive<T>(this T self) where T : struct, ISemanticZoom => Native.ferro_get_bool_or(self.Handle, 493, 0) != 0;
-        public static T IsZoomedInViewActive<T>(this T self, bool value) where T : struct, ISemanticZoom { Native.Check(Native.ferro_set_bool(self.Handle, 493, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsZoomedInViewActive<T>(this T self) where T : struct, ISemanticZoom => Native.ferro_get_bool_or(self.Handle, 495, 0) != 0;
+        public static T IsZoomedInViewActive<T>(this T self, bool value) where T : struct, ISemanticZoom { Native.Check(Native.ferro_set_bool(self.Handle, 495, value ? (byte)1 : (byte)0)); return self; }
         public static FerroObject ZoomedInView<T>(this T self) where T : struct, ISemanticZoom => Native.GetObject(self.Handle, 1121);
         public static T ZoomedInView<T>(this T self, IFerroObject value) where T : struct, ISemanticZoom { Native.Check(Native.ferro_set_handle(self.Handle, 1121, value?.Handle ?? 0)); return self; }
         public static FerroObject ZoomedOutView<T>(this T self) where T : struct, ISemanticZoom => Native.GetObject(self.Handle, 1122);
@@ -11688,7 +11454,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`SemanticZoom`]: the toggle pattern changes the view (on while the zoomed-in view is active), and the children are those of the active view. WinUI's control type is `SemanticZoom`, a control type of UI Automation alone; the port reports a group, which every platform's accessibility knows.</summary>
     public readonly struct SemanticZoomAutomationPeer : ISemanticZoomAutomationPeer
     {
-        public const long TypeId = 388;
+        public const long TypeId = 387;
         public SemanticZoomAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -11699,7 +11465,7 @@ namespace FerroUI.Bindings
     /// <summary>The base class of the shadows an element can cast (WinUI `Microsoft.UI.Xaml.Media.Shadow`). [`ThemeShadow`] is the one shadow.</summary>
     public readonly struct Shadow : IShadow
     {
-        public const long TypeId = 390;
+        public const long TypeId = 389;
         public Shadow(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -11710,7 +11476,7 @@ namespace FerroUI.Bindings
     /// <summary>A sine curve (WinUI's `SineEase`).</summary>
     public readonly struct SineEase : ISineEase
     {
-        public const long TypeId = 392;
+        public const long TypeId = 391;
         public SineEase(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static SineEase Create() => new SineEase(Native.Create(TypeId));
@@ -11722,7 +11488,7 @@ namespace FerroUI.Bindings
     /// <summary>Skews a visual.</summary>
     public readonly struct SkewTransform : ISkewTransform
     {
-        public const long TypeId = 393;
+        public const long TypeId = 392;
         public SkewTransform(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static SkewTransform Create() => new SkewTransform(Native.Create(TypeId));
@@ -11731,11 +11497,11 @@ namespace FerroUI.Bindings
     public static class SkewTransformExtensions
     {
         /// <summary>Reads AngleX.</summary>
-        public static double AngleX<T>(this T self) where T : struct, ISkewTransform => Native.ferro_get_f64_or(self.Handle, 31, 0);
-        public static T AngleX<T>(this T self, double value) where T : struct, ISkewTransform { Native.Check(Native.ferro_set_f64(self.Handle, 31, value)); return self; }
+        public static double AngleX<T>(this T self) where T : struct, ISkewTransform => Native.ferro_get_f64_or(self.Handle, 30, 0);
+        public static T AngleX<T>(this T self, double value) where T : struct, ISkewTransform { Native.Check(Native.ferro_set_f64(self.Handle, 30, value)); return self; }
         /// <summary>Reads AngleY.</summary>
-        public static double AngleY<T>(this T self) where T : struct, ISkewTransform => Native.ferro_get_f64_or(self.Handle, 32, 0);
-        public static T AngleY<T>(this T self, double value) where T : struct, ISkewTransform { Native.Check(Native.ferro_set_f64(self.Handle, 32, value)); return self; }
+        public static double AngleY<T>(this T self) where T : struct, ISkewTransform => Native.ferro_get_f64_or(self.Handle, 31, 0);
+        public static T AngleY<T>(this T self, double value) where T : struct, ISkewTransform { Native.Check(Native.ferro_set_f64(self.Handle, 31, value)); return self; }
     }
 
     /// <summary>A control that lets the user select from a range of values by moving a thumb control along a track.</summary>
@@ -11744,7 +11510,7 @@ namespace FerroUI.Bindings
     /// <summary>A control that lets the user select from a range of values by moving a thumb control along a track.</summary>
     public readonly struct Slider : ISlider
     {
-        public const long TypeId = 394;
+        public const long TypeId = 393;
         public Slider(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Slider Create() => new Slider(Native.Create(TypeId));
@@ -11756,8 +11522,8 @@ namespace FerroUI.Bindings
         public static bool IsDirectionReversed<T>(this T self) where T : struct, ISlider => Native.ferro_get_bool_or(self.Handle, 422, 0) != 0;
         public static T IsDirectionReversed<T>(this T self, bool value) where T : struct, ISlider { Native.Check(Native.ferro_set_bool(self.Handle, 422, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsSnapToTickEnabled. Defines the `IsSnapToTickEnabled` property.</summary>
-        public static bool IsSnapToTickEnabled<T>(this T self) where T : struct, ISlider => Native.ferro_get_bool_or(self.Handle, 468, 0) != 0;
-        public static T IsSnapToTickEnabled<T>(this T self, bool value) where T : struct, ISlider { Native.Check(Native.ferro_set_bool(self.Handle, 468, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsSnapToTickEnabled<T>(this T self) where T : struct, ISlider => Native.ferro_get_bool_or(self.Handle, 470, 0) != 0;
+        public static T IsSnapToTickEnabled<T>(this T self, bool value) where T : struct, ISlider { Native.Check(Native.ferro_set_bool(self.Handle, 470, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads Orientation. Defines the `Orientation` property.</summary>
         public static global::FerroUI.Bindings.Orientation Orientation<T>(this T self) where T : struct, ISlider => (global::FerroUI.Bindings.Orientation)Native.ferro_get_i64_or(self.Handle, 647, 0);
         public static T Orientation<T>(this T self, global::FerroUI.Bindings.Orientation value) where T : struct, ISlider { Native.Check(Native.ferro_set_i64(self.Handle, 647, (long)value)); return self; }
@@ -11784,7 +11550,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`Slider`].</summary>
     public readonly struct SliderAutomationPeer : ISliderAutomationPeer
     {
-        public const long TypeId = 395;
+        public const long TypeId = 394;
         public SliderAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -11795,7 +11561,7 @@ namespace FerroUI.Bindings
     /// <summary>Fills an area with a solid color.</summary>
     public readonly struct SolidColorBrush : ISolidColorBrush
     {
-        public const long TypeId = 396;
+        public const long TypeId = 395;
         public SolidColorBrush(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static SolidColorBrush Create() => new SolidColorBrush(Native.Create(TypeId));
@@ -11814,7 +11580,7 @@ namespace FerroUI.Bindings
     /// <summary>Interpolates along a `KeySpline` from the value before it (WinUI's `SplineColorKeyFrame`).</summary>
     public readonly struct SplineColorKeyFrame : ISplineColorKeyFrame
     {
-        public const long TypeId = 399;
+        public const long TypeId = 398;
         public SplineColorKeyFrame(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static SplineColorKeyFrame Create() => new SplineColorKeyFrame(Native.Create(TypeId));
@@ -11822,8 +11588,8 @@ namespace FerroUI.Bindings
 
     public static class SplineColorKeyFrameExtensions
     {
-        public static FerroObject KeySpline<T>(this T self) where T : struct, ISplineColorKeyFrame => Native.GetObject(self.Handle, 517);
-        public static T KeySpline<T>(this T self, IFerroObject value) where T : struct, ISplineColorKeyFrame { Native.Check(Native.ferro_set_handle(self.Handle, 517, value?.Handle ?? 0)); return self; }
+        public static FerroObject KeySpline<T>(this T self) where T : struct, ISplineColorKeyFrame => Native.GetObject(self.Handle, 518);
+        public static T KeySpline<T>(this T self, IFerroObject value) where T : struct, ISplineColorKeyFrame { Native.Check(Native.ferro_set_handle(self.Handle, 518, value?.Handle ?? 0)); return self; }
     }
 
     /// <summary>Interpolates along a `KeySpline` from the value before it (WinUI's `SplineDoubleKeyFrame`).</summary>
@@ -11832,7 +11598,7 @@ namespace FerroUI.Bindings
     /// <summary>Interpolates along a `KeySpline` from the value before it (WinUI's `SplineDoubleKeyFrame`).</summary>
     public readonly struct SplineDoubleKeyFrame : ISplineDoubleKeyFrame
     {
-        public const long TypeId = 400;
+        public const long TypeId = 399;
         public SplineDoubleKeyFrame(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static SplineDoubleKeyFrame Create() => new SplineDoubleKeyFrame(Native.Create(TypeId));
@@ -11840,8 +11606,8 @@ namespace FerroUI.Bindings
 
     public static class SplineDoubleKeyFrameExtensions
     {
-        public static FerroObject KeySpline<T>(this T self) where T : struct, ISplineDoubleKeyFrame => Native.GetObject(self.Handle, 517);
-        public static T KeySpline<T>(this T self, IFerroObject value) where T : struct, ISplineDoubleKeyFrame { Native.Check(Native.ferro_set_handle(self.Handle, 517, value?.Handle ?? 0)); return self; }
+        public static FerroObject KeySpline<T>(this T self) where T : struct, ISplineDoubleKeyFrame => Native.GetObject(self.Handle, 518);
+        public static T KeySpline<T>(this T self, IFerroObject value) where T : struct, ISplineDoubleKeyFrame { Native.Check(Native.ferro_set_handle(self.Handle, 518, value?.Handle ?? 0)); return self; }
     }
 
     /// <summary>Interpolates along a `KeySpline` from the value before it (WinUI's `SplinePointKeyFrame`).</summary>
@@ -11850,7 +11616,7 @@ namespace FerroUI.Bindings
     /// <summary>Interpolates along a `KeySpline` from the value before it (WinUI's `SplinePointKeyFrame`).</summary>
     public readonly struct SplinePointKeyFrame : ISplinePointKeyFrame
     {
-        public const long TypeId = 401;
+        public const long TypeId = 400;
         public SplinePointKeyFrame(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static SplinePointKeyFrame Create() => new SplinePointKeyFrame(Native.Create(TypeId));
@@ -11858,8 +11624,8 @@ namespace FerroUI.Bindings
 
     public static class SplinePointKeyFrameExtensions
     {
-        public static FerroObject KeySpline<T>(this T self) where T : struct, ISplinePointKeyFrame => Native.GetObject(self.Handle, 517);
-        public static T KeySpline<T>(this T self, IFerroObject value) where T : struct, ISplinePointKeyFrame { Native.Check(Native.ferro_set_handle(self.Handle, 517, value?.Handle ?? 0)); return self; }
+        public static FerroObject KeySpline<T>(this T self) where T : struct, ISplinePointKeyFrame => Native.GetObject(self.Handle, 518);
+        public static T KeySpline<T>(this T self, IFerroObject value) where T : struct, ISplinePointKeyFrame { Native.Check(Native.ferro_set_handle(self.Handle, 518, value?.Handle ?? 0)); return self; }
     }
 
     /// <summary>A button with primary and secondary parts that can each be pressed separately. The primary part behaves like a [`Button`] and the secondary part opens a flyout.</summary>
@@ -11868,7 +11634,7 @@ namespace FerroUI.Bindings
     /// <summary>A button with primary and secondary parts that can each be pressed separately. The primary part behaves like a [`Button`] and the secondary part opens a flyout.</summary>
     public readonly struct SplitButton : ISplitButton
     {
-        public const long TypeId = 402;
+        public const long TypeId = 401;
         public SplitButton(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static SplitButton Create() => new SplitButton(Native.Create(TypeId));
@@ -11897,7 +11663,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`SplitButton`].</summary>
     public readonly struct SplitButtonAutomationPeer : ISplitButtonAutomationPeer
     {
-        public const long TypeId = 403;
+        public const long TypeId = 402;
         public SplitButtonAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -11908,7 +11674,7 @@ namespace FerroUI.Bindings
     /// <summary>A control with two views: a collapsible pane and an area for content.</summary>
     public readonly struct SplitView : ISplitView
     {
-        public const long TypeId = 404;
+        public const long TypeId = 403;
         public SplitView(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static SplitView Create() => new SplitView(Native.Create(TypeId));
@@ -11923,8 +11689,8 @@ namespace FerroUI.Bindings
         public static global::FerroUI.Bindings.SplitViewDisplayMode DisplayMode<T>(this T self) where T : struct, ISplitView => (global::FerroUI.Bindings.SplitViewDisplayMode)Native.ferro_get_i64_or(self.Handle, 240, 0);
         public static T DisplayMode<T>(this T self, global::FerroUI.Bindings.SplitViewDisplayMode value) where T : struct, ISplitView { Native.Check(Native.ferro_set_i64(self.Handle, 240, (long)value)); return self; }
         /// <summary>Reads IsPaneOpen. Defines the `IsPaneOpen` property.</summary>
-        public static bool IsPaneOpen<T>(this T self) where T : struct, ISplitView => Native.ferro_get_bool_or(self.Handle, 456, 0) != 0;
-        public static T IsPaneOpen<T>(this T self, bool value) where T : struct, ISplitView { Native.Check(Native.ferro_set_bool(self.Handle, 456, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsPaneOpen<T>(this T self) where T : struct, ISplitView => Native.ferro_get_bool_or(self.Handle, 458, 0) != 0;
+        public static T IsPaneOpen<T>(this T self, bool value) where T : struct, ISplitView { Native.Check(Native.ferro_set_bool(self.Handle, 458, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads OpenPaneLength. Defines the `OpenPaneLength` property.</summary>
         public static double OpenPaneLength<T>(this T self) where T : struct, ISplitView => Native.ferro_get_f64_or(self.Handle, 646, 0);
         public static T OpenPaneLength<T>(this T self, double value) where T : struct, ISplitView { Native.Check(Native.ferro_set_f64(self.Handle, 646, value)); return self; }
@@ -11963,7 +11729,7 @@ namespace FerroUI.Bindings
     /// <summary>Provides calculated values for use with the control theme or template of the [`SplitView`](crate::SplitView). This class is NOT intended for general use outside of control templates.</summary>
     public readonly struct SplitViewTemplateSettings : ISplitViewTemplateSettings
     {
-        public const long TypeId = 405;
+        public const long TypeId = 404;
         public SplitViewTemplateSettings(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -11984,59 +11750,13 @@ namespace FerroUI.Bindings
         public static T PaneRowGridLength<T>(this T self, string value) where T : struct, ISplitViewTemplateSettings { Native.SetString(self.Handle, 668, value); return self; }
     }
 
-    /// <summary>A command that carries the user experience of the command with it (WinUI's `XamlUICommand`): a [`label`](Self::label), an [`icon_source`](Self::icon_source), the [`keyboard_accelerators`](Self::keyboard_accelerators), an [`access_key`](Self::access_key) and a [`description`](Self::description), which each command source it is set on takes for the properties it has not set itself. Running the command raises [`execute_requested`](Self::execute_requested) and then runs the wrapped [`command`](Self::command); it can run when no handler of [`can_execute_requested`](Self::can_execute_requested) says no and the wrapped command can. [`notify_can_execute_changed`](Self::notify_can_execute_changed) tells the sources to ask again. A command property holds the command as an `Rc&lt;dyn ICommand&gt;` ([`as_command`](Self::as_command)); markup converts the command object itself (`Command="{StaticResource SaveCommand}"`). The sources that take its properties are `Button` (the label as its content), the command bar buttons (`CommandBarButton` and `CommandBarToggleButton`, WinUI's `AppBarButton` and `AppBarToggleButton`: the label and the icon), `MenuItem` (WinUI's `MenuFlyoutItem`: the header and the icon) and `SwipeItem` (the text and the icon source); the controls also take the first enabled keyboard accelerator as their `HotKey` (and a menu item as its `InputGesture`), the access key as their `AutomationProperties.AccessKey` and the description as their `AutomationProperties.HelpText` and tool tip. None of this code runs in an application that creates no `XamlUICommand`.</summary>
-    public interface IXamlUICommand : IFerroObject { }
-
-    /// <summary>A command that carries the user experience of the command with it (WinUI's `XamlUICommand`): a [`label`](Self::label), an [`icon_source`](Self::icon_source), the [`keyboard_accelerators`](Self::keyboard_accelerators), an [`access_key`](Self::access_key) and a [`description`](Self::description), which each command source it is set on takes for the properties it has not set itself. Running the command raises [`execute_requested`](Self::execute_requested) and then runs the wrapped [`command`](Self::command); it can run when no handler of [`can_execute_requested`](Self::can_execute_requested) says no and the wrapped command can. [`notify_can_execute_changed`](Self::notify_can_execute_changed) tells the sources to ask again. A command property holds the command as an `Rc&lt;dyn ICommand&gt;` ([`as_command`](Self::as_command)); markup converts the command object itself (`Command="{StaticResource SaveCommand}"`). The sources that take its properties are `Button` (the label as its content), the command bar buttons (`CommandBarButton` and `CommandBarToggleButton`, WinUI's `AppBarButton` and `AppBarToggleButton`: the label and the icon), `MenuItem` (WinUI's `MenuFlyoutItem`: the header and the icon) and `SwipeItem` (the text and the icon source); the controls also take the first enabled keyboard accelerator as their `HotKey` (and a menu item as its `InputGesture`), the access key as their `AutomationProperties.AccessKey` and the description as their `AutomationProperties.HelpText` and tool tip. None of this code runs in an application that creates no `XamlUICommand`.</summary>
-    public readonly struct XamlUICommand : IXamlUICommand
-    {
-        public const long TypeId = 535;
-        public XamlUICommand(ulong handle) { Handle = handle; }
-        public ulong Handle { get; }
-        public static XamlUICommand Create() => new XamlUICommand(Native.Create(TypeId));
-    }
-
-    public static class XamlUICommandExtensions
-    {
-        /// <summary>Reads AccessKey. Defines the `AccessKey` property: the access key of the command's sources. Default empty.</summary>
-        public static string AccessKey<T>(this T self) where T : struct, IXamlUICommand => Native.GetString(self.Handle, 4);
-        public static T AccessKey<T>(this T self, string value) where T : struct, IXamlUICommand { Native.SetString(self.Handle, 4, value); return self; }
-        /// <summary>Reads Description. Defines the `Description` property: the help text and tool tip of the command's sources. Default empty.</summary>
-        public static string Description<T>(this T self) where T : struct, IXamlUICommand => Native.GetString(self.Handle, 222);
-        public static T Description<T>(this T self, string value) where T : struct, IXamlUICommand { Native.SetString(self.Handle, 222, value); return self; }
-        public static FerroObject IconSource<T>(this T self) where T : struct, IXamlUICommand => Native.GetObject(self.Handle, 376);
-        public static T IconSource<T>(this T self, IFerroObject value) where T : struct, IXamlUICommand { Native.Check(Native.ferro_set_handle(self.Handle, 376, value?.Handle ?? 0)); return self; }
-        /// <summary>Reads Label. Defines the `Label` property: the label of the command's sources. Default empty.</summary>
-        public static string Label<T>(this T self) where T : struct, IXamlUICommand => Native.GetString(self.Handle, 526);
-        public static T Label<T>(this T self, string value) where T : struct, IXamlUICommand { Native.SetString(self.Handle, 526, value); return self; }
-    }
-
-    /// <summary>An [`XamlUICommand`] of a platform command (WinUI's `StandardUICommand`): its [`kind`](Self::kind) sets the label, the icon (a [`SymbolIconSource`]), the keyboard accelerator and the description of the command. A property the application sets itself is the application's from then on: a later change of the kind leaves it as it is.</summary>
-    public interface IStandardUICommand : IXamlUICommand { }
-
-    /// <summary>An [`XamlUICommand`] of a platform command (WinUI's `StandardUICommand`): its [`kind`](Self::kind) sets the label, the icon (a [`SymbolIconSource`]), the keyboard accelerator and the description of the command. A property the application sets itself is the application's from then on: a later change of the kind leaves it as it is.</summary>
-    public readonly struct StandardUICommand : IStandardUICommand
-    {
-        public const long TypeId = 407;
-        public StandardUICommand(ulong handle) { Handle = handle; }
-        public ulong Handle { get; }
-        public static StandardUICommand Create() => new StandardUICommand(Native.Create(TypeId));
-    }
-
-    public static class StandardUICommandExtensions
-    {
-        /// <summary>Reads Kind. Defines the `Kind` property. Default [`StandardUICommandKind::None`].</summary>
-        public static global::FerroUI.Bindings.StandardUICommandKind Kind<T>(this T self) where T : struct, IStandardUICommand => (global::FerroUI.Bindings.StandardUICommandKind)Native.ferro_get_i64_or(self.Handle, 524, 0);
-        public static T Kind<T>(this T self, global::FerroUI.Bindings.StandardUICommandKind value) where T : struct, IStandardUICommand { Native.Check(Native.ferro_set_i64(self.Handle, 524, (long)value)); return self; }
-    }
-
     /// <summary>A trigger that is active while its [`is_active`](Self::is_active) is `true` (WinUI's `StateTrigger`): a state bound to a condition of the application (`&lt;StateTrigger IsActive="{Binding IsWide}"/&gt;`).</summary>
     public interface IStateTrigger : IStateTriggerBase { }
 
     /// <summary>A trigger that is active while its [`is_active`](Self::is_active) is `true` (WinUI's `StateTrigger`): a state bound to a condition of the application (`&lt;StateTrigger IsActive="{Binding IsWide}"/&gt;`).</summary>
     public readonly struct StateTrigger : IStateTrigger
     {
-        public const long TypeId = 408;
+        public const long TypeId = 406;
         public StateTrigger(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static StateTrigger Create() => new StateTrigger(Native.Create(TypeId));
@@ -12055,7 +11775,7 @@ namespace FerroUI.Bindings
     /// <summary>A container of timelines that runs them together and gives the animations their targets (WinUI's `Storyboard`). The children are animations and storyboards. Each animation animates the property its `Storyboard.TargetProperty` names on the object its `Storyboard.TargetName` names (both attached properties, inherited from the storyboards around it), or on the object [`set_target`](Self::set_target) gave it. Names are looked up when the storyboard begins: in the elements of the template, or the name scope of the document, of the element given to [`set_target_scope`](Self::set_target_scope); the storyboard of a visual state looks them up where the setters of the state do. [`begin`](Self::begin) starts it on the global clock (without a global clock, its time stays at zero until [`seek`](Self::seek) moves it); [`stop`](Self::stop) removes its values.</summary>
     public readonly struct Storyboard : IStoryboard
     {
-        public const long TypeId = 410;
+        public const long TypeId = 408;
         public Storyboard(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Storyboard Create() => new Storyboard(Native.Create(TypeId));
@@ -12073,7 +11793,7 @@ namespace FerroUI.Bindings
     /// <summary>Defines a style.</summary>
     public readonly struct Style : IStyle
     {
-        public const long TypeId = 412;
+        public const long TypeId = 410;
         public Style(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Style Create() => new Style(Native.Create(TypeId));
@@ -12085,7 +11805,7 @@ namespace FerroUI.Bindings
     /// <summary>A control derived from [`Class1`] that is styled as a [`Class1`].</summary>
     public readonly struct StyledAsClass1 : IStyledAsClass1
     {
-        public const long TypeId = 414;
+        public const long TypeId = 412;
         public StyledAsClass1(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -12096,7 +11816,7 @@ namespace FerroUI.Bindings
     /// <summary>A style that consists of a number of child styles.</summary>
     public readonly struct Styles : IStyles
     {
-        public const long TypeId = 416;
+        public const long TypeId = 414;
         public Styles(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Styles Create() => new Styles(Native.Create(TypeId));
@@ -12108,7 +11828,7 @@ namespace FerroUI.Bindings
     /// <summary>A container that reveals commands when its content is swiped (WinUI's `SwipeControl`). [`left_items`](Self::left_items) and [`right_items`](Self::right_items) open with a horizontal swipe, [`top_items`](Self::top_items) and [`bottom_items`](Self::bottom_items) with a vertical one (a control has items of one direction). [`SwipeMode::Reveal`] items stay open for the user to invoke one; [`SwipeMode::Execute`] items invoke their single item when the swipe passes the threshold. One swipe control is open at a time; [`close`](Self::close) closes it. The interaction is WinUI's: an `InteractionTracker` with a `VisualInteractionSource` (on the nearest `ListBoxItem` within five parents, else the control), redirected for touch and pen (decision D7: no mouse drag), with the resting values of WinUI's `ConfigurePositionInertiaRestingValues`; the content follows the tracker through an expression animation of its `Translation`, on the compositor. The template parts are `RootGrid`, `SwipeContentRoot`, `SwipeContentStackPanel`, `ContentRoot` and `InputEater`; each item is a `CommandBarButton` with the theme's `SwipeItemStyle`.</summary>
     public readonly struct SwipeControl : ISwipeControl
     {
-        public const long TypeId = 417;
+        public const long TypeId = 415;
         public SwipeControl(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static SwipeControl Create() => new SwipeControl(Native.Create(TypeId));
@@ -12116,10 +11836,10 @@ namespace FerroUI.Bindings
 
     public static class SwipeControlExtensions
     {
-        public static FerroObject BottomItems<T>(this T self) where T : struct, ISwipeControl => Native.GetObject(self.Handle, 89);
-        public static T BottomItems<T>(this T self, IFerroObject value) where T : struct, ISwipeControl { Native.Check(Native.ferro_set_handle(self.Handle, 89, value?.Handle ?? 0)); return self; }
-        public static FerroObject LeftItems<T>(this T self) where T : struct, ISwipeControl => Native.GetObject(self.Handle, 542);
-        public static T LeftItems<T>(this T self, IFerroObject value) where T : struct, ISwipeControl { Native.Check(Native.ferro_set_handle(self.Handle, 542, value?.Handle ?? 0)); return self; }
+        public static FerroObject BottomItems<T>(this T self) where T : struct, ISwipeControl => Native.GetObject(self.Handle, 88);
+        public static T BottomItems<T>(this T self, IFerroObject value) where T : struct, ISwipeControl { Native.Check(Native.ferro_set_handle(self.Handle, 88, value?.Handle ?? 0)); return self; }
+        public static FerroObject LeftItems<T>(this T self) where T : struct, ISwipeControl => Native.GetObject(self.Handle, 543);
+        public static T LeftItems<T>(this T self, IFerroObject value) where T : struct, ISwipeControl { Native.Check(Native.ferro_set_handle(self.Handle, 543, value?.Handle ?? 0)); return self; }
         public static FerroObject RightItems<T>(this T self) where T : struct, ISwipeControl => Native.GetObject(self.Handle, 770);
         public static T RightItems<T>(this T self, IFerroObject value) where T : struct, ISwipeControl { Native.Check(Native.ferro_set_handle(self.Handle, 770, value?.Handle ?? 0)); return self; }
         public static FerroObject TopItems<T>(this T self) where T : struct, ISwipeControl => Native.GetObject(self.Handle, 999);
@@ -12132,7 +11852,7 @@ namespace FerroUI.Bindings
     /// <summary>A gesture recognizer that detects swipe gestures and raises the swipe gesture event continuously as the pointer moves.</summary>
     public readonly struct SwipeGestureRecognizer : ISwipeGestureRecognizer
     {
-        public const long TypeId = 418;
+        public const long TypeId = 416;
         public SwipeGestureRecognizer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static SwipeGestureRecognizer Create() => new SwipeGestureRecognizer(Native.Create(TypeId));
@@ -12150,8 +11870,8 @@ namespace FerroUI.Bindings
         public static bool IsEnabled<T>(this T self) where T : struct, ISwipeGestureRecognizer => Native.ferro_get_bool_or(self.Handle, 427, 0) != 0;
         public static T IsEnabled<T>(this T self, bool value) where T : struct, ISwipeGestureRecognizer { Native.Check(Native.ferro_set_bool(self.Handle, 427, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsMouseEnabled. Defines the `IsMouseEnabled` property.</summary>
-        public static bool IsMouseEnabled<T>(this T self) where T : struct, ISwipeGestureRecognizer => Native.ferro_get_bool_or(self.Handle, 449, 0) != 0;
-        public static T IsMouseEnabled<T>(this T self, bool value) where T : struct, ISwipeGestureRecognizer { Native.Check(Native.ferro_set_bool(self.Handle, 449, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsMouseEnabled<T>(this T self) where T : struct, ISwipeGestureRecognizer => Native.ferro_get_bool_or(self.Handle, 450, 0) != 0;
+        public static T IsMouseEnabled<T>(this T self, bool value) where T : struct, ISwipeGestureRecognizer { Native.Check(Native.ferro_set_bool(self.Handle, 450, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads Threshold. Defines the `Threshold` property.</summary>
         public static double Threshold<T>(this T self) where T : struct, ISwipeGestureRecognizer => Native.ferro_get_f64_or(self.Handle, 965, 0);
         public static T Threshold<T>(this T self, double value) where T : struct, ISwipeGestureRecognizer { Native.Check(Native.ferro_set_f64(self.Handle, 965, value)); return self; }
@@ -12163,7 +11883,7 @@ namespace FerroUI.Bindings
     /// <summary>A command of a side of a [`SwipeControl`] (WinUI's `SwipeItem`): drawn as a button with its [`text`](Self::text), [`icon_source`](Self::icon_source), [`background`](Self::background) and [`foreground`](Self::foreground); invoking it raises [`invoked`](Self::invoked), runs its command and closes the control unless [`behavior_on_invoked`](Self::behavior_on_invoked) is [`SwipeBehaviorOnInvoked::RemainOpen`].</summary>
     public readonly struct SwipeItem : ISwipeItem
     {
-        public const long TypeId = 419;
+        public const long TypeId = 417;
         public SwipeItem(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static SwipeItem Create() => new SwipeItem(Native.Create(TypeId));
@@ -12172,11 +11892,11 @@ namespace FerroUI.Bindings
     public static class SwipeItemExtensions
     {
         /// <summary>Reads Background. Defines the `Background` property: the background of the item (the theme's `SwipeItemBackground` when `None`).</summary>
-        public static string Background<T>(this T self) where T : struct, ISwipeItem => Native.GetString(self.Handle, 69);
-        public static T Background<T>(this T self, string value) where T : struct, ISwipeItem { Native.SetString(self.Handle, 69, value); return self; }
+        public static string Background<T>(this T self) where T : struct, ISwipeItem => Native.GetString(self.Handle, 68);
+        public static T Background<T>(this T self, string value) where T : struct, ISwipeItem { Native.SetString(self.Handle, 68, value); return self; }
         /// <summary>Reads BehaviorOnInvoked. Defines the `BehaviorOnInvoked` property. Default [`SwipeBehaviorOnInvoked::Auto`].</summary>
-        public static global::FerroUI.Bindings.SwipeBehaviorOnInvoked BehaviorOnInvoked<T>(this T self) where T : struct, ISwipeItem => (global::FerroUI.Bindings.SwipeBehaviorOnInvoked)Native.ferro_get_i64_or(self.Handle, 81, 0);
-        public static T BehaviorOnInvoked<T>(this T self, global::FerroUI.Bindings.SwipeBehaviorOnInvoked value) where T : struct, ISwipeItem { Native.Check(Native.ferro_set_i64(self.Handle, 81, (long)value)); return self; }
+        public static global::FerroUI.Bindings.SwipeBehaviorOnInvoked BehaviorOnInvoked<T>(this T self) where T : struct, ISwipeItem => (global::FerroUI.Bindings.SwipeBehaviorOnInvoked)Native.ferro_get_i64_or(self.Handle, 80, 0);
+        public static T BehaviorOnInvoked<T>(this T self, global::FerroUI.Bindings.SwipeBehaviorOnInvoked value) where T : struct, ISwipeItem { Native.Check(Native.ferro_set_i64(self.Handle, 80, (long)value)); return self; }
         /// <summary>Reads CommandParameter. Defines the `CommandParameter` property.</summary>
         public static string CommandParameter<T>(this T self) where T : struct, ISwipeItem => Native.GetString(self.Handle, 165);
         public static FerroObject CommandParameterObject<T>(this T self) where T : struct, ISwipeItem => Native.GetObject(self.Handle, 165);
@@ -12198,7 +11918,7 @@ namespace FerroUI.Bindings
     /// <summary>The items of a side of a [`SwipeControl`] with their [`mode`](Self::mode) (WinUI's `SwipeItems`, a vector of [`SwipeItem`]s). Execute items have one item at most: [`try_add`](Self::try_add) and [`try_set_mode`](Self::try_set_mode) refuse a change that breaks it (WinUI throws); [`add`](Self::add) logs and ignores such an item. Items added to [`items`](Self::items) directly (as markup does) are not checked; a swipe control uses the first item of execute items.</summary>
     public readonly struct SwipeItems : ISwipeItems
     {
-        public const long TypeId = 420;
+        public const long TypeId = 418;
         public SwipeItems(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static SwipeItems Create() => new SwipeItems(Native.Create(TypeId));
@@ -12207,8 +11927,8 @@ namespace FerroUI.Bindings
     public static class SwipeItemsExtensions
     {
         /// <summary>Reads Mode. Defines the `Mode` property. Default [`SwipeMode::Reveal`].</summary>
-        public static global::FerroUI.Bindings.SwipeMode Mode<T>(this T self) where T : struct, ISwipeItems => (global::FerroUI.Bindings.SwipeMode)Native.ferro_get_i64_or(self.Handle, 603, 0);
-        public static T Mode<T>(this T self, global::FerroUI.Bindings.SwipeMode value) where T : struct, ISwipeItems { Native.Check(Native.ferro_set_i64(self.Handle, 603, (long)value)); return self; }
+        public static global::FerroUI.Bindings.SwipeMode Mode<T>(this T self) where T : struct, ISwipeItems => (global::FerroUI.Bindings.SwipeMode)Native.ferro_get_i64_or(self.Handle, 604, 0);
+        public static T Mode<T>(this T self, global::FerroUI.Bindings.SwipeMode value) where T : struct, ISwipeItems { Native.Check(Native.ferro_set_i64(self.Handle, 604, (long)value)); return self; }
     }
 
     /// <summary>Represents an icon that uses a glyph of the symbol font of the theme as its content (WinUI's `SymbolIcon`). The template of the theme draws the glyph of [`symbol`](Self::symbol) ([`Symbol::glyph`]) in its text part `PART_Text`, with the font of the theme resource `SymbolThemeFontFamily` (Segoe Fluent Icons in the WinUI theme), 20 pixels, normal style and weight; the foreground is the icon's. The font is not bundled: off Windows an application supplies a symbol font with the same code points and sets `SymbolThemeFontFamily` to it (docs/porting/winui-controls.md, section 5.2). The WinUI theme has the template; the Fluent and Simple themes have none. Deviation (docs/porting/winui-controls.md, SymbolIcon): WinUI builds the text block in code (`CSymbolIcon::ApplyTemplate`) with the font `Segoe Fluent Icons` written in; here the template is the theme's and the font its resource.</summary>
@@ -12217,7 +11937,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents an icon that uses a glyph of the symbol font of the theme as its content (WinUI's `SymbolIcon`). The template of the theme draws the glyph of [`symbol`](Self::symbol) ([`Symbol::glyph`]) in its text part `PART_Text`, with the font of the theme resource `SymbolThemeFontFamily` (Segoe Fluent Icons in the WinUI theme), 20 pixels, normal style and weight; the foreground is the icon's. The font is not bundled: off Windows an application supplies a symbol font with the same code points and sets `SymbolThemeFontFamily` to it (docs/porting/winui-controls.md, section 5.2). The WinUI theme has the template; the Fluent and Simple themes have none. Deviation (docs/porting/winui-controls.md, SymbolIcon): WinUI builds the text block in code (`CSymbolIcon::ApplyTemplate`) with the font `Segoe Fluent Icons` written in; here the template is the theme's and the font its resource.</summary>
     public readonly struct SymbolIcon : ISymbolIcon
     {
-        public const long TypeId = 421;
+        public const long TypeId = 419;
         public SymbolIcon(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static SymbolIcon Create() => new SymbolIcon(Native.Create(TypeId));
@@ -12236,7 +11956,7 @@ namespace FerroUI.Bindings
     /// <summary>The description of a [`SymbolIcon`] (WinUI's `SymbolIconSource`).</summary>
     public readonly struct SymbolIconSource : ISymbolIconSource
     {
-        public const long TypeId = 422;
+        public const long TypeId = 420;
         public SymbolIconSource(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static SymbolIconSource Create() => new SymbolIconSource(Native.Create(TypeId));
@@ -12255,7 +11975,7 @@ namespace FerroUI.Bindings
     /// <summary>An element that hosts a system backdrop (WinUI `Microsoft.UI.Xaml.Controls.SystemBackdropElement`). It has no template. The backdrop is connected while the element is in a window, and the element draws its brush.</summary>
     public readonly struct SystemBackdropElement : ISystemBackdropElement
     {
-        public const long TypeId = 424;
+        public const long TypeId = 422;
         public SystemBackdropElement(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static SystemBackdropElement Create() => new SystemBackdropElement(Native.Create(TypeId));
@@ -12274,7 +11994,7 @@ namespace FerroUI.Bindings
 
     public readonly struct SystemBackdropHostBrush : ISystemBackdropHostBrush
     {
-        public const long TypeId = 425;
+        public const long TypeId = 423;
         public SystemBackdropHostBrush(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -12285,7 +12005,7 @@ namespace FerroUI.Bindings
     /// <summary>A tab control that displays a tab strip along with the content of the selected tab.</summary>
     public readonly struct TabControl : ITabControl
     {
-        public const long TypeId = 426;
+        public const long TypeId = 424;
         public TabControl(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TabControl Create() => new TabControl(Native.Create(TypeId));
@@ -12313,7 +12033,7 @@ namespace FerroUI.Bindings
     /// <summary>An item in a `TabControl`.</summary>
     public readonly struct TabItem : ITabItem
     {
-        public const long TypeId = 427;
+        public const long TypeId = 425;
         public TabItem(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TabItem Create() => new TabItem(Native.Create(TypeId));
@@ -12327,8 +12047,8 @@ namespace FerroUI.Bindings
         public static T Icon<T>(this T self, string value) where T : struct, ITabItem { Native.SetString(self.Handle, 374, value); return self; }
         public static T Icon<T>(this T self, IFerroObject value) where T : struct, ITabItem { Native.Check(Native.ferro_set_handle(self.Handle, 374, value?.Handle ?? 0)); return self; }
         /// <summary>Reads IsSelected. Defines the `IsSelected` property.</summary>
-        public static bool IsSelected<T>(this T self) where T : struct, ITabItem => Native.ferro_get_bool_or(self.Handle, 466, 0) != 0;
-        public static T IsSelected<T>(this T self, bool value) where T : struct, ITabItem { Native.Check(Native.ferro_set_bool(self.Handle, 466, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsSelected<T>(this T self) where T : struct, ITabItem => Native.ferro_get_bool_or(self.Handle, 468, 0) != 0;
+        public static T IsSelected<T>(this T self, bool value) where T : struct, ITabItem { Native.Check(Native.ferro_set_bool(self.Handle, 468, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads TabStripPlacement. Defines the `TabStripPlacement` property.</summary>
         public static global::FerroUI.Bindings.Dock TabStripPlacement<T>(this T self) where T : struct, ITabItem => (global::FerroUI.Bindings.Dock)Native.ferro_get_i64_or(self.Handle, 900, 0);
     }
@@ -12339,7 +12059,7 @@ namespace FerroUI.Bindings
     /// <summary>A row of tabs over the content of the selected one (WinUI's `TabView`): the tabs are a [`TabViewListView`] of [`TabViewItem`]s, from [`tab_items`](Self::tab_items) or [`tab_items_source`](Self::tab_items_source); the selected tab's content is shown by the template part `TabContentPresenter`. The control raises WinUI's events: [`tab_close_requested`](Self::tab_close_requested) when a tab's close button, a middle click or Ctrl+F4 asks to close a tab (the application removes it), [`add_tab_button_click`](Self::add_tab_button_click), [`selection_changed`](Self::selection_changed) and [`tab_items_changed`](Self::tab_items_changed). Ctrl+Tab and Ctrl+Shift+Tab select the next and the previous tab. With [`TabViewWidthMode::Equal`] the tabs share the width of the strip between `TabViewItemMinWidth` and `TabViewItemMaxWidth` (`UpdateTabWidths`), and the strip scrolls with the buttons `ScrollDecreaseButton` and `ScrollIncreaseButton` of its scroll viewer when they do not fit. Differences from WinUI: dragging, reordering, dropping and tearing tabs out of the window (`CanDragTabs`, `CanReorderTabs`, `AllowDropTabs`, `CanTearOutTabs` and their events) are not ported; the keyboard shortcuts are handled in `on_key_down` rather than keyboard accelerators; UI Automation notifications are not raised.</summary>
     public readonly struct TabView : ITabView
     {
-        public const long TypeId = 430;
+        public const long TypeId = 428;
         public TabView(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TabView Create() => new TabView(Native.Create(TypeId));
@@ -12348,13 +12068,13 @@ namespace FerroUI.Bindings
     public static class TabViewExtensions
     {
         /// <summary>Reads AddTabButtonCommandParameter. Defines the `AddTabButtonCommandParameter` property.</summary>
-        public static string AddTabButtonCommandParameter<T>(this T self) where T : struct, ITabView => Native.GetString(self.Handle, 14);
-        public static FerroObject AddTabButtonCommandParameterObject<T>(this T self) where T : struct, ITabView => Native.GetObject(self.Handle, 14);
-        public static T AddTabButtonCommandParameter<T>(this T self, string value) where T : struct, ITabView { Native.SetString(self.Handle, 14, value); return self; }
-        public static T AddTabButtonCommandParameter<T>(this T self, IFerroObject value) where T : struct, ITabView { Native.Check(Native.ferro_set_handle(self.Handle, 14, value?.Handle ?? 0)); return self; }
+        public static string AddTabButtonCommandParameter<T>(this T self) where T : struct, ITabView => Native.GetString(self.Handle, 13);
+        public static FerroObject AddTabButtonCommandParameterObject<T>(this T self) where T : struct, ITabView => Native.GetObject(self.Handle, 13);
+        public static T AddTabButtonCommandParameter<T>(this T self, string value) where T : struct, ITabView { Native.SetString(self.Handle, 13, value); return self; }
+        public static T AddTabButtonCommandParameter<T>(this T self, IFerroObject value) where T : struct, ITabView { Native.Check(Native.ferro_set_handle(self.Handle, 13, value?.Handle ?? 0)); return self; }
         /// <summary>Reads AllowDropTabs. Defines the `AllowDropTabs` property. Accepted: dropping tabs is not ported.</summary>
-        public static bool AllowDropTabs<T>(this T self) where T : struct, ITabView => Native.ferro_get_bool_or(self.Handle, 23, 0) != 0;
-        public static T AllowDropTabs<T>(this T self, bool value) where T : struct, ITabView { Native.Check(Native.ferro_set_bool(self.Handle, 23, value ? (byte)1 : (byte)0)); return self; }
+        public static bool AllowDropTabs<T>(this T self) where T : struct, ITabView => Native.ferro_get_bool_or(self.Handle, 22, 0) != 0;
+        public static T AllowDropTabs<T>(this T self, bool value) where T : struct, ITabView { Native.Check(Native.ferro_set_bool(self.Handle, 22, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads CanDragTabs. Defines the `CanDragTabs` property. Accepted: dragging tabs is not ported.</summary>
         public static bool CanDragTabs<T>(this T self) where T : struct, ITabView => Native.ferro_get_bool_or(self.Handle, 105, 0) != 0;
         public static T CanDragTabs<T>(this T self, bool value) where T : struct, ITabView { Native.Check(Native.ferro_set_bool(self.Handle, 105, value ? (byte)1 : (byte)0)); return self; }
@@ -12404,7 +12124,7 @@ namespace FerroUI.Bindings
     /// <summary>The automation peer of a [`TabView`]: a Tab with the Selection pattern, one tab selected.</summary>
     public readonly struct TabViewAutomationPeer : ITabViewAutomationPeer
     {
-        public const long TypeId = 431;
+        public const long TypeId = 429;
         public TabViewAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -12415,7 +12135,7 @@ namespace FerroUI.Bindings
     /// <summary>One tab of a [`TabView`] (WinUI's `TabViewItem`): a [`ListViewItem`] with a header, an icon and a close button. Its content is shown by the tab view while the tab is selected. The states of WinUI are pseudo-classes for the control theme of the WinUI theme: `:close-button-collapsed` (CloseButtonCollapsed; its absence is CloseButtonVisible), `:compact` (Compact; StandardWidth without it), `:icon` (Icon; NoIcon without it), `:foreground-set` (a local `Foreground`), and the bottom border line of the tab strip: `:no-bottom-border-line`, `:left-of-selected-tab` and `:right-of-selected-tab` (none of them is NormalBottomBorderLine). The parts it looks up are `CloseButton`, `ContentPresenter` (the header), `TabSeparator` and `SelectedBackgroundPath`.</summary>
     public readonly struct TabViewItem : ITabViewItem
     {
-        public const long TypeId = 432;
+        public const long TypeId = 430;
         public TabViewItem(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TabViewItem Create() => new TabViewItem(Native.Create(TypeId));
@@ -12442,7 +12162,7 @@ namespace FerroUI.Bindings
     /// <summary>The automation peer of a [`TabViewItem`]: a TabItem, named by its header when it has no name.</summary>
     public readonly struct TabViewItemAutomationPeer : ITabViewItemAutomationPeer
     {
-        public const long TypeId = 433;
+        public const long TypeId = 431;
         public TabViewItemAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -12453,7 +12173,7 @@ namespace FerroUI.Bindings
     /// <summary>The values the template of a tab binds to (WinUI's `TabViewItemTemplateSettings`): the icon element of [`TabViewItem::icon_source`] and the outline of the selected tab. Each tab has its own.</summary>
     public readonly struct TabViewItemTemplateSettings : ITabViewItemTemplateSettings
     {
-        public const long TypeId = 434;
+        public const long TypeId = 432;
         public TabViewItemTemplateSettings(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TabViewItemTemplateSettings Create() => new TabViewItemTemplateSettings(Native.Create(TypeId));
@@ -12473,7 +12193,7 @@ namespace FerroUI.Bindings
     /// <summary>The list of the tabs of a [`TabView`] (WinUI's `TabViewListView`, a primitive of its template): a [`ListView`] whose containers are [`TabViewItem`]s. It tells its tab view about the changes of its items, and sets `:left-bottom-border-line-short` and `:right-bottom-border-line-short` while the first or the last tab is selected (LeftBottomBorderLineShort and RightBottomBorderLineShort).</summary>
     public readonly struct TabViewListView : ITabViewListView
     {
-        public const long TypeId = 435;
+        public const long TypeId = 433;
         public TabViewListView(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TabViewListView Create() => new TabViewListView(Native.Create(TypeId));
@@ -12485,7 +12205,7 @@ namespace FerroUI.Bindings
     /// <summary>A page that displays its child pages through a tab strip.</summary>
     public readonly struct TabbedPage : ITabbedPage
     {
-        public const long TypeId = 436;
+        public const long TypeId = 434;
         public TabbedPage(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TabbedPage Create() => new TabbedPage(Native.Create(TypeId));
@@ -12500,8 +12220,8 @@ namespace FerroUI.Bindings
         public static bool IsGestureEnabled<T>(this T self) where T : struct, ITabbedPage => Native.ferro_get_bool_or(self.Handle, 432, 0) != 0;
         public static T IsGestureEnabled<T>(this T self, bool value) where T : struct, ITabbedPage { Native.Check(Native.ferro_set_bool(self.Handle, 432, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsKeyboardNavigationEnabled. Defines the `IsKeyboardNavigationEnabled` property.</summary>
-        public static bool IsKeyboardNavigationEnabled<T>(this T self) where T : struct, ITabbedPage => Native.ferro_get_bool_or(self.Handle, 445, 0) != 0;
-        public static T IsKeyboardNavigationEnabled<T>(this T self, bool value) where T : struct, ITabbedPage { Native.Check(Native.ferro_set_bool(self.Handle, 445, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsKeyboardNavigationEnabled<T>(this T self) where T : struct, ITabbedPage => Native.ferro_get_bool_or(self.Handle, 446, 0) != 0;
+        public static T IsKeyboardNavigationEnabled<T>(this T self, bool value) where T : struct, ITabbedPage { Native.Check(Native.ferro_set_bool(self.Handle, 446, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads TabPlacement. Defines the `TabPlacement` property.</summary>
         public static global::FerroUI.Bindings.TabPlacement TabPlacement<T>(this T self) where T : struct, ITabbedPage => (global::FerroUI.Bindings.TabPlacement)Native.ferro_get_i64_or(self.Handle, 894, 0);
         public static T TabPlacement<T>(this T self, global::FerroUI.Bindings.TabPlacement value) where T : struct, ITabbedPage { Native.Check(Native.ferro_set_i64(self.Handle, 894, (long)value)); return self; }
@@ -12513,7 +12233,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`TabbedPage`].</summary>
     public readonly struct TabbedPageAutomationPeer : ITabbedPageAutomationPeer
     {
-        public const long TypeId = 437;
+        public const long TypeId = 435;
         public TabbedPageAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -12524,7 +12244,7 @@ namespace FerroUI.Bindings
     /// <summary>A read-only tabular control that presents items in configurable columns.</summary>
     public readonly struct TableView : ITableView
     {
-        public const long TypeId = 438;
+        public const long TypeId = 436;
         public TableView(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TableView Create() => new TableView(Native.Create(TypeId));
@@ -12543,7 +12263,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents a single cell in a [`TableViewRow`](crate::TableViewRow).</summary>
     public readonly struct TableViewCell : ITableViewCell
     {
-        public const long TypeId = 439;
+        public const long TypeId = 437;
         public TableViewCell(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TableViewCell Create() => new TableViewCell(Native.Create(TypeId));
@@ -12560,7 +12280,7 @@ namespace FerroUI.Bindings
     /// <summary>Lays out the cells of a [`TableViewRow`] according to the column definitions of the parent table view. The cells are recycled alongside their owning row in a virtualizing stack panel, but are not virtualized in a single row (i.e. there is no column virtualization).</summary>
     public readonly struct TableViewCellsPresenter : ITableViewCellsPresenter
     {
-        public const long TypeId = 440;
+        public const long TypeId = 438;
         public TableViewCellsPresenter(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TableViewCellsPresenter Create() => new TableViewCellsPresenter(Native.Create(TypeId));
@@ -12572,7 +12292,7 @@ namespace FerroUI.Bindings
     /// <summary>Defines a column in a [`TableView`].</summary>
     public readonly struct TableViewColumn : ITableViewColumn
     {
-        public const long TypeId = 441;
+        public const long TypeId = 439;
         public TableViewColumn(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TableViewColumn Create() => new TableViewColumn(Native.Create(TypeId));
@@ -12581,10 +12301,10 @@ namespace FerroUI.Bindings
     public static class TableViewColumnExtensions
     {
         /// <summary>Reads ActualWidth. Defines the `ActualWidth` property.</summary>
-        public static double ActualWidth<T>(this T self) where T : struct, ITableViewColumn => Native.ferro_get_f64_or(self.Handle, 12, 0);
+        public static double ActualWidth<T>(this T self) where T : struct, ITableViewColumn => Native.ferro_get_f64_or(self.Handle, 11, 0);
         /// <summary>Reads Binding. Defines the `Binding` property.</summary>
-        public static string Binding<T>(this T self) where T : struct, ITableViewColumn => Native.GetString(self.Handle, 82);
-        public static T Binding<T>(this T self, string value) where T : struct, ITableViewColumn { Native.SetString(self.Handle, 82, value); return self; }
+        public static string Binding<T>(this T self) where T : struct, ITableViewColumn => Native.GetString(self.Handle, 81);
+        public static T Binding<T>(this T self, string value) where T : struct, ITableViewColumn { Native.SetString(self.Handle, 81, value); return self; }
         /// <summary>Reads CanUserEffectivelyResize. Defines the `CanUserEffectivelyResize` property.</summary>
         public static bool CanUserEffectivelyResize<T>(this T self) where T : struct, ITableViewColumn => Native.ferro_get_bool_or(self.Handle, 120, 0) != 0;
         /// <summary>Reads CanUserResize. Defines the `CanUserResize` property.</summary>
@@ -12603,8 +12323,8 @@ namespace FerroUI.Bindings
         public static global::FerroUI.Bindings.HorizontalAlignment HorizontalContentAlignment<T>(this T self) where T : struct, ITableViewColumn => (global::FerroUI.Bindings.HorizontalAlignment)Native.ferro_get_i64_or(self.Handle, 364, 0);
         public static T HorizontalContentAlignment<T>(this T self, global::FerroUI.Bindings.HorizontalAlignment value) where T : struct, ITableViewColumn { Native.Check(Native.ferro_set_i64(self.Handle, 364, (long)value)); return self; }
         /// <summary>Reads IsVisible. Defines the `IsVisible` property.</summary>
-        public static bool IsVisible<T>(this T self) where T : struct, ITableViewColumn => Native.ferro_get_bool_or(self.Handle, 488, 0) != 0;
-        public static T IsVisible<T>(this T self, bool value) where T : struct, ITableViewColumn { Native.Check(Native.ferro_set_bool(self.Handle, 488, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsVisible<T>(this T self) where T : struct, ITableViewColumn => Native.ferro_get_bool_or(self.Handle, 490, 0) != 0;
+        public static T IsVisible<T>(this T self, bool value) where T : struct, ITableViewColumn { Native.Check(Native.ferro_set_bool(self.Handle, 490, value ? (byte)1 : (byte)0)); return self; }
         public static FerroObject TableView<T>(this T self) where T : struct, ITableViewColumn => Native.GetObject(self.Handle, 904);
         /// <summary>Reads Width. Defines the `Width` property.</summary>
         public static string Width<T>(this T self) where T : struct, ITableViewColumn => Native.GetString(self.Handle, 1094);
@@ -12617,7 +12337,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents the header of a [`TableViewColumn`].</summary>
     public readonly struct TableViewColumnHeader : ITableViewColumnHeader
     {
-        public const long TypeId = 442;
+        public const long TypeId = 440;
         public TableViewColumnHeader(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TableViewColumnHeader Create() => new TableViewColumnHeader(Native.Create(TypeId));
@@ -12634,7 +12354,7 @@ namespace FerroUI.Bindings
     /// <summary>Displays the column headers for a [`TableView`]. Computes column widths (pixel and star) and exposes them via the actual width of the columns so that the presenters of the cells can align cells with the headers.</summary>
     public readonly struct TableViewColumnHeadersPresenter : ITableViewColumnHeadersPresenter
     {
-        public const long TypeId = 443;
+        public const long TypeId = 441;
         public TableViewColumnHeadersPresenter(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TableViewColumnHeadersPresenter Create() => new TableViewColumnHeadersPresenter(Native.Create(TypeId));
@@ -12646,7 +12366,7 @@ namespace FerroUI.Bindings
     /// <summary>A row container in a [`TableView`](crate::TableView).</summary>
     public readonly struct TableViewRow : ITableViewRow
     {
-        public const long TypeId = 444;
+        public const long TypeId = 442;
         public TableViewRow(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TableViewRow Create() => new TableViewRow(Native.Create(TypeId));
@@ -12656,7 +12376,7 @@ namespace FerroUI.Bindings
 
     public readonly struct TestCanvas : ITestCanvas
     {
-        public const long TypeId = 446;
+        public const long TypeId = 444;
         public TestCanvas(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -12665,7 +12385,7 @@ namespace FerroUI.Bindings
 
     public readonly struct TestContainer : ITestContainer
     {
-        public const long TypeId = 447;
+        public const long TypeId = 445;
         public TestContainer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -12674,7 +12394,7 @@ namespace FerroUI.Bindings
 
     public readonly struct TestControl : ITestControl
     {
-        public const long TypeId = 448;
+        public const long TypeId = 446;
         public TestControl(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -12683,7 +12403,7 @@ namespace FerroUI.Bindings
 
     public readonly struct TestGeometry : ITestGeometry
     {
-        public const long TypeId = 449;
+        public const long TypeId = 447;
         public TestGeometry(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -12699,7 +12419,7 @@ namespace FerroUI.Bindings
 
     public readonly struct TestLayoutable : ITestLayoutable
     {
-        public const long TypeId = 450;
+        public const long TypeId = 448;
         public TestLayoutable(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -12710,7 +12430,7 @@ namespace FerroUI.Bindings
     /// <summary>A panel: provides the index of its logical children.</summary>
     public readonly struct TestPanel : ITestPanel
     {
-        public const long TypeId = 451;
+        public const long TypeId = 449;
         public TestPanel(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -12721,7 +12441,7 @@ namespace FerroUI.Bindings
     /// <summary>A control that scrolls logically, with settable scroll state.</summary>
     public readonly struct TestScrollable : ITestScrollable
     {
-        public const long TypeId = 453;
+        public const long TypeId = 451;
         public TestScrollable(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -12730,7 +12450,7 @@ namespace FerroUI.Bindings
 
     public readonly struct TestSelector : ITestSelector
     {
-        public const long TypeId = 454;
+        public const long TypeId = 452;
         public TestSelector(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -12739,7 +12459,7 @@ namespace FerroUI.Bindings
 
     public readonly struct TestSelectorWithContainers : ITestSelectorWithContainers
     {
-        public const long TypeId = 455;
+        public const long TypeId = 453;
         public TestSelectorWithContainers(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -12750,7 +12470,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`TextBlock`].</summary>
     public readonly struct TextBlockAutomationPeer : ITextBlockAutomationPeer
     {
-        public const long TypeId = 457;
+        public const long TypeId = 455;
         public TextBlockAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -12761,7 +12481,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`TextBox`].</summary>
     public readonly struct TextBoxAutomationPeer : ITextBoxAutomationPeer
     {
-        public const long TypeId = 459;
+        public const long TypeId = 457;
         public TextBoxAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -12772,7 +12492,7 @@ namespace FerroUI.Bindings
     /// <summary>Represents a text decoration, which is a visual ornamentation that is added to text (such as an underline).</summary>
     public readonly struct TextDecoration : ITextDecoration
     {
-        public const long TypeId = 460;
+        public const long TypeId = 458;
         public TextDecoration(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TextDecoration Create() => new TextDecoration(Native.Create(TypeId));
@@ -12781,8 +12501,8 @@ namespace FerroUI.Bindings
     public static class TextDecorationExtensions
     {
         /// <summary>Reads Location. Defines the `Location` property.</summary>
-        public static global::FerroUI.Bindings.TextDecorationLocation Location<T>(this T self) where T : struct, ITextDecoration => (global::FerroUI.Bindings.TextDecorationLocation)Native.ferro_get_i64_or(self.Handle, 558, 0);
-        public static T Location<T>(this T self, global::FerroUI.Bindings.TextDecorationLocation value) where T : struct, ITextDecoration { Native.Check(Native.ferro_set_i64(self.Handle, 558, (long)value)); return self; }
+        public static global::FerroUI.Bindings.TextDecorationLocation Location<T>(this T self) where T : struct, ITextDecoration => (global::FerroUI.Bindings.TextDecorationLocation)Native.ferro_get_i64_or(self.Handle, 559, 0);
+        public static T Location<T>(this T self, global::FerroUI.Bindings.TextDecorationLocation value) where T : struct, ITextDecoration { Native.Check(Native.ferro_set_i64(self.Handle, 559, (long)value)); return self; }
         /// <summary>Reads Stroke. Defines the `Stroke` property.</summary>
         public static string Stroke<T>(this T self) where T : struct, ITextDecoration => Native.GetString(self.Handle, 873);
         public static T Stroke<T>(this T self, string value) where T : struct, ITextDecoration { Native.SetString(self.Handle, 873, value); return self; }
@@ -12812,7 +12532,7 @@ namespace FerroUI.Bindings
     /// <summary>Paints foreground and background over its ranges without editing text. A null brush uses the view's TextControlHighlighterForeground or TextControlHighlighterBackground theme resource. As in WinUI, only solid color brushes are accepted. Mutable brushes and range changes invalidate all observing collections; observers never retain this object.</summary>
     public readonly struct TextHighlighter : ITextHighlighter
     {
-        public const long TypeId = 462;
+        public const long TypeId = 460;
         public TextHighlighter(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TextHighlighter Create() => new TextHighlighter(Native.Create(TypeId));
@@ -12821,8 +12541,8 @@ namespace FerroUI.Bindings
     public static class TextHighlighterExtensions
     {
         /// <summary>Reads Background.</summary>
-        public static string Background<T>(this T self) where T : struct, ITextHighlighter => Native.GetString(self.Handle, 69);
-        public static T Background<T>(this T self, string value) where T : struct, ITextHighlighter { Native.SetString(self.Handle, 69, value); return self; }
+        public static string Background<T>(this T self) where T : struct, ITextHighlighter => Native.GetString(self.Handle, 68);
+        public static T Background<T>(this T self, string value) where T : struct, ITextHighlighter { Native.SetString(self.Handle, 68, value); return self; }
         /// <summary>Reads Foreground.</summary>
         public static string Foreground<T>(this T self) where T : struct, ITextHighlighter => Native.GetString(self.Handle, 321);
         public static T Foreground<T>(this T self, string value) where T : struct, ITextHighlighter { Native.SetString(self.Handle, 321, value); return self; }
@@ -12834,7 +12554,7 @@ namespace FerroUI.Bindings
     /// <summary>The control that displays the text of a text box: the text, the selection, the pre-edit text of an input method and the caret. Every text position (`CaretIndex`, `SelectionStart`, `SelectionEnd`, the positions of [`CharacterHit`]) is a UTF-16 code unit index.</summary>
     public readonly struct TextPresenter : ITextPresenter
     {
-        public const long TypeId = 463;
+        public const long TypeId = 461;
         public TextPresenter(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TextPresenter Create() => new TextPresenter(Native.Create(TypeId));
@@ -12855,8 +12575,8 @@ namespace FerroUI.Bindings
     public static class TextPresenterExtensions
     {
         /// <summary>Reads Background. Defines the `Background` property.</summary>
-        public static string Background<T>(this T self) where T : struct, ITextPresenter => Native.GetString(self.Handle, 69);
-        public static T Background<T>(this T self, string value) where T : struct, ITextPresenter { Native.SetString(self.Handle, 69, value); return self; }
+        public static string Background<T>(this T self) where T : struct, ITextPresenter => Native.GetString(self.Handle, 68);
+        public static T Background<T>(this T self, string value) where T : struct, ITextPresenter { Native.SetString(self.Handle, 68, value); return self; }
         /// <summary>Reads CaretBlinkInterval. Defines the `CaretBlinkInterval` property.</summary>
         public static string CaretBlinkInterval<T>(this T self) where T : struct, ITextPresenter => Native.GetString(self.Handle, 130);
         public static T CaretBlinkInterval<T>(this T self, string value) where T : struct, ITextPresenter { Native.SetString(self.Handle, 130, value); return self; }
@@ -12907,7 +12627,7 @@ namespace FerroUI.Bindings
     /// <summary>A control that enables easy control over text selection using touch based input.</summary>
     public readonly struct TextSelectionHandle : ITextSelectionHandle
     {
-        public const long TypeId = 464;
+        public const long TypeId = 462;
         public TextSelectionHandle(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TextSelectionHandle Create() => new TextSelectionHandle(Native.Create(TypeId));
@@ -12919,7 +12639,7 @@ namespace FerroUI.Bindings
     /// <summary>The canvas of the touch selection handles of a text presenter. It lives in the text selector layer of the top level.</summary>
     public readonly struct TextSelectionHandleCanvas : ITextSelectionHandleCanvas
     {
-        public const long TypeId = 465;
+        public const long TypeId = 463;
         public TextSelectionHandleCanvas(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TextSelectionHandleCanvas Create() => new TextSelectionHandleCanvas(Native.Create(TypeId));
@@ -12931,7 +12651,7 @@ namespace FerroUI.Bindings
     /// <summary>The surface that hosts the text selection handles.</summary>
     public readonly struct TextSelectorLayer : ITextSelectorLayer
     {
-        public const long TypeId = 466;
+        public const long TypeId = 464;
         public TextSelectorLayer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TextSelectorLayer Create() => new TextSelectorLayer(Native.Create(TypeId));
@@ -12943,7 +12663,7 @@ namespace FerroUI.Bindings
     /// <summary>The shadow of the theme (WinUI `Microsoft.UI.Xaml.Media.ThemeShadow`): set as the `Shadow` of an element, the element casts the shadow of its elevation, the Z of its `Translation`, as the controls of WinUI do under their popups (32 for a flyout, 16 for a tool tip, 128 for a content dialog). WinUI 3 draws every theme shadow as a drop shadow ([`is_drop_shadow_mode`](Self::is_drop_shadow_mode)): an ambient and a directional shadow around the element, the darker in the dark theme, none in a high contrast theme. A `ThemeShadow` can be shared by several elements; it has no appearance of its own. [`receivers`](Self::receivers) are the elements the projected shadows of WinUI (the root and the open popups by default) would fall on. WinUI 3 keeps the collection and its validation but does not draw projected shadows, so the receivers do not change the drawing here either.</summary>
     public readonly struct ThemeShadow : IThemeShadow
     {
-        public const long TypeId = 467;
+        public const long TypeId = 465;
         public ThemeShadow(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ThemeShadow Create() => new ThemeShadow(Native.Create(TypeId));
@@ -12955,7 +12675,7 @@ namespace FerroUI.Bindings
     /// <summary>Decorator control that isolates a subtree of controls with a locally defined [`ThemeVariant`].</summary>
     public readonly struct ThemeVariantScope : IThemeVariantScope
     {
-        public const long TypeId = 468;
+        public const long TypeId = 466;
         public ThemeVariantScope(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ThemeVariantScope Create() => new ThemeVariantScope(Native.Create(TypeId));
@@ -12965,7 +12685,7 @@ namespace FerroUI.Bindings
 
     public readonly struct ThemedControl : IThemedControl
     {
-        public const long TypeId = 469;
+        public const long TypeId = 467;
         public ThemedControl(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -12974,7 +12694,7 @@ namespace FerroUI.Bindings
 
     public readonly struct ThemedControl2 : IThemedControl2
     {
-        public const long TypeId = 470;
+        public const long TypeId = 468;
         public ThemedControl2(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -12985,7 +12705,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`Thumb`].</summary>
     public readonly struct ThumbAutomationPeer : IThumbAutomationPeer
     {
-        public const long TypeId = 472;
+        public const long TypeId = 470;
         public ThumbAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -12996,7 +12716,7 @@ namespace FerroUI.Bindings
     /// <summary>An element that is used for drawing the ticks of a [`Slider`](crate::Slider).</summary>
     public readonly struct TickBar : ITickBar
     {
-        public const long TypeId = 473;
+        public const long TypeId = 471;
         public TickBar(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TickBar Create() => new TickBar(Native.Create(TypeId));
@@ -13011,11 +12731,11 @@ namespace FerroUI.Bindings
         public static bool IsDirectionReversed<T>(this T self) where T : struct, ITickBar => Native.ferro_get_bool_or(self.Handle, 422, 0) != 0;
         public static T IsDirectionReversed<T>(this T self, bool value) where T : struct, ITickBar { Native.Check(Native.ferro_set_bool(self.Handle, 422, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads Maximum. Defines the `Maximum` property.</summary>
-        public static double Maximum<T>(this T self) where T : struct, ITickBar => Native.ferro_get_f64_or(self.Handle, 580, 0);
-        public static T Maximum<T>(this T self, double value) where T : struct, ITickBar { Native.Check(Native.ferro_set_f64(self.Handle, 580, value)); return self; }
+        public static double Maximum<T>(this T self) where T : struct, ITickBar => Native.ferro_get_f64_or(self.Handle, 581, 0);
+        public static T Maximum<T>(this T self, double value) where T : struct, ITickBar { Native.Check(Native.ferro_set_f64(self.Handle, 581, value)); return self; }
         /// <summary>Reads Minimum. Defines the `Minimum` property.</summary>
-        public static double Minimum<T>(this T self) where T : struct, ITickBar => Native.ferro_get_f64_or(self.Handle, 596, 0);
-        public static T Minimum<T>(this T self, double value) where T : struct, ITickBar { Native.Check(Native.ferro_set_f64(self.Handle, 596, value)); return self; }
+        public static double Minimum<T>(this T self) where T : struct, ITickBar => Native.ferro_get_f64_or(self.Handle, 597, 0);
+        public static T Minimum<T>(this T self, double value) where T : struct, ITickBar { Native.Check(Native.ferro_set_f64(self.Handle, 597, value)); return self; }
         /// <summary>Reads Orientation. Defines the `Orientation` property.</summary>
         public static global::FerroUI.Bindings.Orientation Orientation<T>(this T self) where T : struct, ITickBar => (global::FerroUI.Bindings.Orientation)Native.ferro_get_i64_or(self.Handle, 647, 0);
         public static T Orientation<T>(this T self, global::FerroUI.Bindings.Orientation value) where T : struct, ITickBar { Native.Check(Native.ferro_set_i64(self.Handle, 647, (long)value)); return self; }
@@ -13039,7 +12759,7 @@ namespace FerroUI.Bindings
     /// <summary>A control to allow the user to select a time.</summary>
     public readonly struct TimePicker : ITimePicker
     {
-        public const long TypeId = 475;
+        public const long TypeId = 473;
         public TimePicker(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TimePicker Create() => new TimePicker(Native.Create(TypeId));
@@ -13051,8 +12771,8 @@ namespace FerroUI.Bindings
         public static string ClockIdentifier<T>(this T self) where T : struct, ITimePicker => Native.GetString(self.Handle, 151);
         public static T ClockIdentifier<T>(this T self, string value) where T : struct, ITimePicker { Native.SetString(self.Handle, 151, value); return self; }
         /// <summary>Reads MinuteIncrement. Defines the `MinuteIncrement` property.</summary>
-        public static long MinuteIncrement<T>(this T self) where T : struct, ITimePicker => Native.ferro_get_i64_or(self.Handle, 599, 0);
-        public static T MinuteIncrement<T>(this T self, long value) where T : struct, ITimePicker { Native.Check(Native.ferro_set_i64(self.Handle, 599, value)); return self; }
+        public static long MinuteIncrement<T>(this T self) where T : struct, ITimePicker => Native.ferro_get_i64_or(self.Handle, 600, 0);
+        public static T MinuteIncrement<T>(this T self, long value) where T : struct, ITimePicker { Native.Check(Native.ferro_set_i64(self.Handle, 600, value)); return self; }
         /// <summary>Reads SecondIncrement. Defines the `SecondIncrement` property.</summary>
         public static long SecondIncrement<T>(this T self) where T : struct, ITimePicker => Native.ferro_get_i64_or(self.Handle, 797, 0);
         public static T SecondIncrement<T>(this T self, long value) where T : struct, ITimePicker { Native.Check(Native.ferro_set_i64(self.Handle, 797, value)); return self; }
@@ -13073,7 +12793,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`TimePicker`].</summary>
     public readonly struct TimePickerAutomationPeer : ITimePickerAutomationPeer
     {
-        public const long TypeId = 476;
+        public const long TypeId = 474;
         public TimePickerAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -13084,7 +12804,7 @@ namespace FerroUI.Bindings
     /// <summary>Defines the presenter used for selecting a time. Intended for use with [`TimePicker`] but can be used independently.</summary>
     public readonly struct TimePickerPresenter : ITimePickerPresenter
     {
-        public const long TypeId = 477;
+        public const long TypeId = 475;
         public TimePickerPresenter(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TimePickerPresenter Create() => new TimePickerPresenter(Native.Create(TypeId));
@@ -13096,8 +12816,8 @@ namespace FerroUI.Bindings
         public static string ClockIdentifier<T>(this T self) where T : struct, ITimePickerPresenter => Native.GetString(self.Handle, 151);
         public static T ClockIdentifier<T>(this T self, string value) where T : struct, ITimePickerPresenter { Native.SetString(self.Handle, 151, value); return self; }
         /// <summary>Reads MinuteIncrement. Defines the `MinuteIncrement` property.</summary>
-        public static long MinuteIncrement<T>(this T self) where T : struct, ITimePickerPresenter => Native.ferro_get_i64_or(self.Handle, 599, 0);
-        public static T MinuteIncrement<T>(this T self, long value) where T : struct, ITimePickerPresenter { Native.Check(Native.ferro_set_i64(self.Handle, 599, value)); return self; }
+        public static long MinuteIncrement<T>(this T self) where T : struct, ITimePickerPresenter => Native.ferro_get_i64_or(self.Handle, 600, 0);
+        public static T MinuteIncrement<T>(this T self, long value) where T : struct, ITimePickerPresenter { Native.Check(Native.ferro_set_i64(self.Handle, 600, value)); return self; }
         /// <summary>Reads SecondIncrement. Defines the `SecondIncrement` property.</summary>
         public static long SecondIncrement<T>(this T self) where T : struct, ITimePickerPresenter => Native.ferro_get_i64_or(self.Handle, 797, 0);
         public static T SecondIncrement<T>(this T self, long value) where T : struct, ITimePickerPresenter { Native.Check(Native.ferro_set_i64(self.Handle, 797, value)); return self; }
@@ -13115,7 +12835,7 @@ namespace FerroUI.Bindings
     /// <summary>The title bar of a window (WinUI's `TitleBar`): a back button, a pane toggle button, a left header, an icon, a title and a subtitle, content (a search box, in WinUI Gallery) and a right header, drawn in the title bar of the window when the client area extends into it. The control sets the states of WinUI as pseudo-classes, which the control theme of the WinUI theme (`src/FerroUI.Themes.WinUI/Controls/TitleBar.xaml`) styles: `:back-button-visible`, `:pane-toggle-button-visible`, `:left-header-visible`, `:icon-visible`, `:title-text-visible`, `:subtitle-text-visible`, `:content-visible`, `:right-header-visible` (the Visible states of their groups; their absence is Collapsed), `:deactivated` (the Deactivated states: the window is not active), `:expanded-height` (HeightGroup: content or a header), `:compact` (DisplayModeGroup: the content no longer fits beside the title) and `:negative-inset-spacing` (LeftHeaderSpacingGroup). The template parts are WinUI's: `LeftPaddingColumn` and `RightPaddingColumn` (borders in FerroUI, a column definition has no name), `PART_BackButton`, `PART_PaneToggleButton`, `PART_Icon`, `PART_LeftHeaderPresenter`, `PART_ContentPresenterGrid`, `PART_ContentPresenter` and `PART_RightHeaderPresenter`. The Fluent and Simple themes have no template for it (docs/porting/winui-controls.md, section 5.1). The window: WinUI's `AppWindow` gives the insets of the caption buttons, the drag regions and the activation. The port takes the insets from [`Window::caption_button_insets`] (the traffic lights of macOS at the left, the caption buttons the toolkit draws at the right), marks the title bar as the drag region of the window and its back button, pane toggle button, headers and the interactive controls of its content as elements that take the input ([`WindowDecorationProperties`] roles, which take effect while the client area extends into the decorations), and follows [`WindowBase::is_active`]. A title is the title of the window while the bar shows it, as in WinUI.</summary>
     public readonly struct TitleBar : ITitleBar
     {
-        public const long TypeId = 479;
+        public const long TypeId = 477;
         public TitleBar(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TitleBar Create() => new TitleBar(Native.Create(TypeId));
@@ -13127,8 +12847,8 @@ namespace FerroUI.Bindings
     public static class TitleBarExtensions
     {
         /// <summary>Reads AutoRefreshDragRegions. Defines the `AutoRefreshDragRegions` property: whether the bar finds the interactive elements of its content again when the content changes its layout (false by default: once, after the content is first laid out, as in WinUI).</summary>
-        public static bool AutoRefreshDragRegions<T>(this T self) where T : struct, ITitleBar => Native.ferro_get_bool_or(self.Handle, 39, 0) != 0;
-        public static T AutoRefreshDragRegions<T>(this T self, bool value) where T : struct, ITitleBar { Native.Check(Native.ferro_set_bool(self.Handle, 39, value ? (byte)1 : (byte)0)); return self; }
+        public static bool AutoRefreshDragRegions<T>(this T self) where T : struct, ITitleBar => Native.ferro_get_bool_or(self.Handle, 38, 0) != 0;
+        public static T AutoRefreshDragRegions<T>(this T self, bool value) where T : struct, ITitleBar { Native.Check(Native.ferro_set_bool(self.Handle, 38, value ? (byte)1 : (byte)0)); return self; }
         public static FerroObject Content<T>(this T self) where T : struct, ITitleBar => Native.GetObject(self.Handle, 182);
         public static T Content<T>(this T self, IFerroObject value) where T : struct, ITitleBar { Native.Check(Native.ferro_set_handle(self.Handle, 182, value?.Handle ?? 0)); return self; }
         public static FerroObject IconSource<T>(this T self) where T : struct, ITitleBar => Native.GetObject(self.Handle, 376);
@@ -13140,10 +12860,10 @@ namespace FerroUI.Bindings
         public static bool IsBackButtonVisible<T>(this T self) where T : struct, ITitleBar => Native.ferro_get_bool_or(self.Handle, 410, 0) != 0;
         public static T IsBackButtonVisible<T>(this T self, bool value) where T : struct, ITitleBar { Native.Check(Native.ferro_set_bool(self.Handle, 410, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsPaneToggleButtonVisible. Defines the `IsPaneToggleButtonVisible` property (false by default).</summary>
-        public static bool IsPaneToggleButtonVisible<T>(this T self) where T : struct, ITitleBar => Native.ferro_get_bool_or(self.Handle, 457, 0) != 0;
-        public static T IsPaneToggleButtonVisible<T>(this T self, bool value) where T : struct, ITitleBar { Native.Check(Native.ferro_set_bool(self.Handle, 457, value ? (byte)1 : (byte)0)); return self; }
-        public static FerroObject LeftHeader<T>(this T self) where T : struct, ITitleBar => Native.GetObject(self.Handle, 539);
-        public static T LeftHeader<T>(this T self, IFerroObject value) where T : struct, ITitleBar { Native.Check(Native.ferro_set_handle(self.Handle, 539, value?.Handle ?? 0)); return self; }
+        public static bool IsPaneToggleButtonVisible<T>(this T self) where T : struct, ITitleBar => Native.ferro_get_bool_or(self.Handle, 459, 0) != 0;
+        public static T IsPaneToggleButtonVisible<T>(this T self, bool value) where T : struct, ITitleBar { Native.Check(Native.ferro_set_bool(self.Handle, 459, value ? (byte)1 : (byte)0)); return self; }
+        public static FerroObject LeftHeader<T>(this T self) where T : struct, ITitleBar => Native.GetObject(self.Handle, 540);
+        public static T LeftHeader<T>(this T self, IFerroObject value) where T : struct, ITitleBar { Native.Check(Native.ferro_set_handle(self.Handle, 540, value?.Handle ?? 0)); return self; }
         public static FerroObject RightHeader<T>(this T self) where T : struct, ITitleBar => Native.GetObject(self.Handle, 767);
         public static T RightHeader<T>(this T self, IFerroObject value) where T : struct, ITitleBar { Native.Check(Native.ferro_set_handle(self.Handle, 767, value?.Handle ?? 0)); return self; }
         /// <summary>Reads Subtitle. Defines the `Subtitle` property: the text beside the title.</summary>
@@ -13161,7 +12881,7 @@ namespace FerroUI.Bindings
     /// <summary>The automation peer of a [`TitleBar`]: a title bar whose name is its title when the application gives it none, as in WinUI.</summary>
     public readonly struct TitleBarAutomationPeer : ITitleBarAutomationPeer
     {
-        public const long TypeId = 480;
+        public const long TypeId = 478;
         public TitleBarAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -13172,7 +12892,7 @@ namespace FerroUI.Bindings
     /// <summary>The values the template of a [`TitleBar`](crate::TitleBar) binds to: the icon element created from its `IconSource`. Each title bar has its own.</summary>
     public readonly struct TitleBarTemplateSettings : ITitleBarTemplateSettings
     {
-        public const long TypeId = 481;
+        public const long TypeId = 479;
         public TitleBarTemplateSettings(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TitleBarTemplateSettings Create() => new TitleBarTemplateSettings(Native.Create(TypeId));
@@ -13190,7 +12910,7 @@ namespace FerroUI.Bindings
     /// <summary>A button with primary and secondary parts that can each be pressed separately. The primary part behaves like a toggle button with two states and the secondary part opens a flyout.</summary>
     public readonly struct ToggleSplitButton : IToggleSplitButton
     {
-        public const long TypeId = 484;
+        public const long TypeId = 482;
         public ToggleSplitButton(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ToggleSplitButton Create() => new ToggleSplitButton(Native.Create(TypeId));
@@ -13212,7 +12932,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`ToggleSplitButton`].</summary>
     public readonly struct ToggleSplitButtonAutomationPeer : IToggleSplitButtonAutomationPeer
     {
-        public const long TypeId = 485;
+        public const long TypeId = 483;
         public ToggleSplitButtonAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -13223,7 +12943,7 @@ namespace FerroUI.Bindings
     /// <summary>A toggle switch control.</summary>
     public readonly struct ToggleSwitch : IToggleSwitch
     {
-        public const long TypeId = 486;
+        public const long TypeId = 484;
         public ToggleSwitch(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ToggleSwitch Create() => new ToggleSwitch(Native.Create(TypeId));
@@ -13232,8 +12952,8 @@ namespace FerroUI.Bindings
     public static class ToggleSwitchExtensions
     {
         /// <summary>Reads KnobTransitions. Defines the `KnobTransitions` property.</summary>
-        public static string KnobTransitions<T>(this T self) where T : struct, IToggleSwitch => Native.GetString(self.Handle, 525);
-        public static T KnobTransitions<T>(this T self, string value) where T : struct, IToggleSwitch { Native.SetString(self.Handle, 525, value); return self; }
+        public static string KnobTransitions<T>(this T self) where T : struct, IToggleSwitch => Native.GetString(self.Handle, 526);
+        public static T KnobTransitions<T>(this T self, string value) where T : struct, IToggleSwitch { Native.SetString(self.Handle, 526, value); return self; }
         /// <summary>Reads Off. Defines the `OffContent` property.</summary>
         public static string Off<T>(this T self) where T : struct, IToggleSwitch => Native.GetString(self.Handle, 636);
         public static FerroObject OffObject<T>(this T self) where T : struct, IToggleSwitch => Native.GetObject(self.Handle, 636);
@@ -13252,7 +12972,7 @@ namespace FerroUI.Bindings
     /// <summary>A control which pops up a hint when a control is hovered. You will probably not want to create a [`ToolTip`] control directly: if added to the tree it will act as a simple [`ContentControl`] styled to look like a tooltip. To add a tooltip to a control, use the `Tip` attached property ([`ToolTip::tip_property`]), assigning the content that you want displayed.</summary>
     public readonly struct ToolTip : IToolTip
     {
-        public const long TypeId = 487;
+        public const long TypeId = 485;
         public ToolTip(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static ToolTip Create() => new ToolTip(Native.Create(TypeId));
@@ -13313,7 +13033,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`ToolTip`].</summary>
     public readonly struct ToolTipAutomationPeer : IToolTipAutomationPeer
     {
-        public const long TypeId = 488;
+        public const long TypeId = 486;
         public ToolTipAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -13324,7 +13044,7 @@ namespace FerroUI.Bindings
     /// <summary>Hosts the top-level and, when enabled, the drawn decoration layers (underlay, overlay, fullscreen popover). Serves as the visual root of the presentation source.</summary>
     public readonly struct TopLevelHost : ITopLevelHost
     {
-        public const long TypeId = 490;
+        public const long TypeId = 488;
         public TopLevelHost(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -13333,7 +13053,7 @@ namespace FerroUI.Bindings
 
     public readonly struct TopLevelHostAutomationPeer : ITopLevelHostAutomationPeer
     {
-        public const long TypeId = 491;
+        public const long TypeId = 489;
         public TopLevelHostAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -13344,7 +13064,7 @@ namespace FerroUI.Bindings
     /// <summary>A control that positions a [`Thumb`] and the buttons before and after it along a range: the building block of scroll bars and sliders.</summary>
     public readonly struct Track : ITrack
     {
-        public const long TypeId = 492;
+        public const long TypeId = 490;
         public Track(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Track Create() => new Track(Native.Create(TypeId));
@@ -13366,11 +13086,11 @@ namespace FerroUI.Bindings
         public static bool IsDirectionReversed<T>(this T self) where T : struct, ITrack => Native.ferro_get_bool_or(self.Handle, 422, 0) != 0;
         public static T IsDirectionReversed<T>(this T self, bool value) where T : struct, ITrack { Native.Check(Native.ferro_set_bool(self.Handle, 422, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads Maximum. Defines the `Maximum` property.</summary>
-        public static double Maximum<T>(this T self) where T : struct, ITrack => Native.ferro_get_f64_or(self.Handle, 580, 0);
-        public static T Maximum<T>(this T self, double value) where T : struct, ITrack { Native.Check(Native.ferro_set_f64(self.Handle, 580, value)); return self; }
+        public static double Maximum<T>(this T self) where T : struct, ITrack => Native.ferro_get_f64_or(self.Handle, 581, 0);
+        public static T Maximum<T>(this T self, double value) where T : struct, ITrack { Native.Check(Native.ferro_set_f64(self.Handle, 581, value)); return self; }
         /// <summary>Reads Minimum. Defines the `Minimum` property.</summary>
-        public static double Minimum<T>(this T self) where T : struct, ITrack => Native.ferro_get_f64_or(self.Handle, 596, 0);
-        public static T Minimum<T>(this T self, double value) where T : struct, ITrack { Native.Check(Native.ferro_set_f64(self.Handle, 596, value)); return self; }
+        public static double Minimum<T>(this T self) where T : struct, ITrack => Native.ferro_get_f64_or(self.Handle, 597, 0);
+        public static T Minimum<T>(this T self, double value) where T : struct, ITrack { Native.Check(Native.ferro_set_f64(self.Handle, 597, value)); return self; }
         /// <summary>Reads Orientation. Defines the `Orientation` property.</summary>
         public static global::FerroUI.Bindings.Orientation Orientation<T>(this T self) where T : struct, ITrack => (global::FerroUI.Bindings.Orientation)Native.ferro_get_i64_or(self.Handle, 647, 0);
         public static T Orientation<T>(this T self, global::FerroUI.Bindings.Orientation value) where T : struct, ITrack { Native.Check(Native.ferro_set_i64(self.Handle, 647, (long)value)); return self; }
@@ -13388,7 +13108,7 @@ namespace FerroUI.Bindings
 
     public readonly struct TrackingPage : ITrackingPage
     {
-        public const long TypeId = 493;
+        public const long TypeId = 491;
         public TrackingPage(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -13399,7 +13119,7 @@ namespace FerroUI.Bindings
     /// <summary>A transform that applies its child transforms in order.</summary>
     public readonly struct TransformGroup : ITransformGroup
     {
-        public const long TypeId = 495;
+        public const long TypeId = 493;
         public TransformGroup(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TransformGroup Create() => new TransformGroup(Native.Create(TypeId));
@@ -13418,7 +13138,7 @@ namespace FerroUI.Bindings
     /// <summary>Defines how a property should be animated using a transition.</summary>
     public readonly struct TransitionBase : ITransitionBase
     {
-        public const long TypeId = 496;
+        public const long TypeId = 494;
         public TransitionBase(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -13442,7 +13162,7 @@ namespace FerroUI.Bindings
     /// <summary>Displays the content according to a data template, using a page transition to move between the old and new content.</summary>
     public readonly struct TransitioningContentControl : ITransitioningContentControl
     {
-        public const long TypeId = 497;
+        public const long TypeId = 495;
         public TransitioningContentControl(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TransitioningContentControl Create() => new TransitioningContentControl(Native.Create(TypeId));
@@ -13451,8 +13171,8 @@ namespace FerroUI.Bindings
     public static class TransitioningContentControlExtensions
     {
         /// <summary>Reads IsTransitionReversed. Defines the `IsTransitionReversed` property.</summary>
-        public static bool IsTransitionReversed<T>(this T self) where T : struct, ITransitioningContentControl => Native.ferro_get_bool_or(self.Handle, 484, 0) != 0;
-        public static T IsTransitionReversed<T>(this T self, bool value) where T : struct, ITransitioningContentControl { Native.Check(Native.ferro_set_bool(self.Handle, 484, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsTransitionReversed<T>(this T self) where T : struct, ITransitioningContentControl => Native.ferro_get_bool_or(self.Handle, 486, 0) != 0;
+        public static T IsTransitionReversed<T>(this T self, bool value) where T : struct, ITransitioningContentControl { Native.Check(Native.ferro_set_bool(self.Handle, 486, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>TransitionCompleted: the sender is valid for the call. Defines the `TransitionCompleted` routed event.</summary>
         public static Subscription OnTransitionCompleted<T>(this T self, global::System.Action<T> handler) where T : struct, ITransitioningContentControl =>
             Native.Subscribe(self.Handle, 93, sender => handler(Native.Wrap<T>(sender)));
@@ -13464,7 +13184,7 @@ namespace FerroUI.Bindings
     /// <summary>Translates (moves) a visual.</summary>
     public readonly struct TranslateTransform : ITranslateTransform
     {
-        public const long TypeId = 498;
+        public const long TypeId = 496;
         public TranslateTransform(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TranslateTransform Create() => new TranslateTransform(Native.Create(TypeId));
@@ -13486,7 +13206,7 @@ namespace FerroUI.Bindings
     /// <summary>An icon in the notification area of the platform.</summary>
     public readonly struct TrayIcon : ITrayIcon
     {
-        public const long TypeId = 499;
+        public const long TypeId = 497;
         public TrayIcon(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TrayIcon Create() => new TrayIcon(Native.Create(TypeId));
@@ -13500,10 +13220,10 @@ namespace FerroUI.Bindings
         public static T CommandParameter<T>(this T self, string value) where T : struct, ITrayIcon { Native.SetString(self.Handle, 165, value); return self; }
         public static T CommandParameter<T>(this T self, IFerroObject value) where T : struct, ITrayIcon { Native.Check(Native.ferro_set_handle(self.Handle, 165, value?.Handle ?? 0)); return self; }
         /// <summary>Reads IsVisible. Defines the `IsVisible` property.</summary>
-        public static bool IsVisible<T>(this T self) where T : struct, ITrayIcon => Native.ferro_get_bool_or(self.Handle, 488, 0) != 0;
-        public static T IsVisible<T>(this T self, bool value) where T : struct, ITrayIcon { Native.Check(Native.ferro_set_bool(self.Handle, 488, value ? (byte)1 : (byte)0)); return self; }
-        public static FerroObject Menu<T>(this T self) where T : struct, ITrayIcon => Native.GetObject(self.Handle, 582);
-        public static T Menu<T>(this T self, IFerroObject value) where T : struct, ITrayIcon { Native.Check(Native.ferro_set_handle(self.Handle, 582, value?.Handle ?? 0)); return self; }
+        public static bool IsVisible<T>(this T self) where T : struct, ITrayIcon => Native.ferro_get_bool_or(self.Handle, 490, 0) != 0;
+        public static T IsVisible<T>(this T self, bool value) where T : struct, ITrayIcon { Native.Check(Native.ferro_set_bool(self.Handle, 490, value ? (byte)1 : (byte)0)); return self; }
+        public static FerroObject Menu<T>(this T self) where T : struct, ITrayIcon => Native.GetObject(self.Handle, 583);
+        public static T Menu<T>(this T self, IFerroObject value) where T : struct, ITrayIcon { Native.Check(Native.ferro_set_handle(self.Handle, 583, value?.Handle ?? 0)); return self; }
         /// <summary>Reads ToolTipText. Defines the `ToolTipText` property.</summary>
         public static string ToolTipText<T>(this T self) where T : struct, ITrayIcon => Native.GetString(self.Handle, 997);
         public static T ToolTipText<T>(this T self, string value) where T : struct, ITrayIcon { Native.SetString(self.Handle, 997, value); return self; }
@@ -13515,7 +13235,7 @@ namespace FerroUI.Bindings
     /// <summary>Displays a hierarchical tree of data.</summary>
     public readonly struct TreeView : ITreeView
     {
-        public const long TypeId = 500;
+        public const long TypeId = 498;
         public TreeView(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TreeView Create() => new TreeView(Native.Create(TypeId));
@@ -13524,8 +13244,8 @@ namespace FerroUI.Bindings
     public static class TreeViewExtensions
     {
         /// <summary>Reads AutoScrollToSelectedItem. Defines the `AutoScrollToSelectedItem` property.</summary>
-        public static bool AutoScrollToSelectedItem<T>(this T self) where T : struct, ITreeView => Native.ferro_get_bool_or(self.Handle, 41, 0) != 0;
-        public static T AutoScrollToSelectedItem<T>(this T self, bool value) where T : struct, ITreeView { Native.Check(Native.ferro_set_bool(self.Handle, 41, value ? (byte)1 : (byte)0)); return self; }
+        public static bool AutoScrollToSelectedItem<T>(this T self) where T : struct, ITreeView => Native.ferro_get_bool_or(self.Handle, 40, 0) != 0;
+        public static T AutoScrollToSelectedItem<T>(this T self, bool value) where T : struct, ITreeView { Native.Check(Native.ferro_set_bool(self.Handle, 40, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads SelectedItem. Defines the `SelectedItem` property.</summary>
         public static string SelectedItem<T>(this T self) where T : struct, ITreeView => Native.GetString(self.Handle, 808);
         public static FerroObject SelectedItemObject<T>(this T self) where T : struct, ITreeView => Native.GetObject(self.Handle, 808);
@@ -13545,7 +13265,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`TreeView`].</summary>
     public readonly struct TreeViewAutomationPeer : ITreeViewAutomationPeer
     {
-        public const long TypeId = 501;
+        public const long TypeId = 499;
         public TreeViewAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -13556,7 +13276,7 @@ namespace FerroUI.Bindings
     /// <summary>An item in a [`TreeView`].</summary>
     public readonly struct TreeViewItem : ITreeViewItem
     {
-        public const long TypeId = 502;
+        public const long TypeId = 500;
         public TreeViewItem(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static TreeViewItem Create() => new TreeViewItem(Native.Create(TypeId));
@@ -13568,10 +13288,10 @@ namespace FerroUI.Bindings
         public static bool IsExpanded<T>(this T self) where T : struct, ITreeViewItem => Native.ferro_get_bool_or(self.Handle, 428, 0) != 0;
         public static T IsExpanded<T>(this T self, bool value) where T : struct, ITreeViewItem { Native.Check(Native.ferro_set_bool(self.Handle, 428, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads IsSelected. Defines the `IsSelected` property.</summary>
-        public static bool IsSelected<T>(this T self) where T : struct, ITreeViewItem => Native.ferro_get_bool_or(self.Handle, 466, 0) != 0;
-        public static T IsSelected<T>(this T self, bool value) where T : struct, ITreeViewItem { Native.Check(Native.ferro_set_bool(self.Handle, 466, value ? (byte)1 : (byte)0)); return self; }
+        public static bool IsSelected<T>(this T self) where T : struct, ITreeViewItem => Native.ferro_get_bool_or(self.Handle, 468, 0) != 0;
+        public static T IsSelected<T>(this T self, bool value) where T : struct, ITreeViewItem { Native.Check(Native.ferro_set_bool(self.Handle, 468, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads Level. Defines the `Level` property.</summary>
-        public static long Level<T>(this T self) where T : struct, ITreeViewItem => Native.ferro_get_i64_or(self.Handle, 545, 0);
+        public static long Level<T>(this T self) where T : struct, ITreeViewItem => Native.ferro_get_i64_or(self.Handle, 546, 0);
         /// <summary>Collapsed: the sender is valid for the call. Defines the `Collapsed` event.</summary>
         public static Subscription OnCollapsed<T>(this T self, global::System.Action<T> handler) where T : struct, ITreeViewItem =>
             Native.Subscribe(self.Handle, 7, sender => handler(Native.Wrap<T>(sender)));
@@ -13586,7 +13306,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`TreeViewItem`].</summary>
     public readonly struct TreeViewItemAutomationPeer : ITreeViewItemAutomationPeer
     {
-        public const long TypeId = 503;
+        public const long TypeId = 501;
         public TreeViewItemAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -13597,7 +13317,7 @@ namespace FerroUI.Bindings
     /// <summary>`Underline` element - markup helper for indicating underlined content. Equivalent to a `Span` with the `TextDecorations` property set to underline. Can contain other inline elements.</summary>
     public readonly struct Underline : IUnderline
     {
-        public const long TypeId = 504;
+        public const long TypeId = 502;
         public Underline(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Underline Create() => new Underline(Native.Create(TypeId));
@@ -13609,7 +13329,7 @@ namespace FerroUI.Bindings
     /// <summary>A panel which lays out its children in a grid with all cells having the same size.</summary>
     public readonly struct UniformGrid : IUniformGrid
     {
-        public const long TypeId = 505;
+        public const long TypeId = 503;
         public UniformGrid(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static UniformGrid Create() => new UniformGrid(Native.Create(TypeId));
@@ -13640,7 +13360,7 @@ namespace FerroUI.Bindings
     /// <summary>The application of unit tests: it registers the services of a [`TestServices`] instead of those of a real application.</summary>
     public readonly struct UnitTestApplication : IUnitTestApplication
     {
-        public const long TypeId = 506;
+        public const long TypeId = 504;
         public UnitTestApplication(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -13651,7 +13371,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents an unrealized element.</summary>
     public readonly struct UnrealizedElementAutomationPeer : IUnrealizedElementAutomationPeer
     {
-        public const long TypeId = 507;
+        public const long TypeId = 505;
         public UnrealizedElementAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -13660,7 +13380,7 @@ namespace FerroUI.Bindings
 
     public readonly struct UnrealizedSelectionPeer : IUnrealizedSelectionPeer
     {
-        public const long TypeId = 508;
+        public const long TypeId = 506;
         public UnrealizedSelectionPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -13671,7 +13391,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`UserControl`].</summary>
     public readonly struct UserControlAutomationPeer : IUserControlAutomationPeer
     {
-        public const long TypeId = 510;
+        public const long TypeId = 508;
         public UserControlAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -13682,7 +13402,7 @@ namespace FerroUI.Bindings
     /// <summary>A control used to scale a single child.</summary>
     public readonly struct Viewbox : IViewbox
     {
-        public const long TypeId = 511;
+        public const long TypeId = 509;
         public Viewbox(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Viewbox Create() => new Viewbox(Native.Create(TypeId));
@@ -13704,7 +13424,7 @@ namespace FerroUI.Bindings
 
     public readonly struct ViewboxContainer : IViewboxContainer
     {
-        public const long TypeId = 512;
+        public const long TypeId = 510;
         public ViewboxContainer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -13715,7 +13435,7 @@ namespace FerroUI.Bindings
     /// <summary>A panel used by [`Carousel`] to display the current item.</summary>
     public readonly struct VirtualizingCarouselPanel : IVirtualizingCarouselPanel
     {
-        public const long TypeId = 513;
+        public const long TypeId = 511;
         public VirtualizingCarouselPanel(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static VirtualizingCarouselPanel Create() => new VirtualizingCarouselPanel(Native.Create(TypeId));
@@ -13725,7 +13445,7 @@ namespace FerroUI.Bindings
 
     public readonly struct VisibilityChangingCommandBarButton : IVisibilityChangingCommandBarButton
     {
-        public const long TypeId = 516;
+        public const long TypeId = 514;
         public VisibilityChangingCommandBarButton(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -13736,7 +13456,7 @@ namespace FerroUI.Bindings
     /// <summary>Paints an area with a [`Visual`].</summary>
     public readonly struct VisualBrush : IVisualBrush
     {
-        public const long TypeId = 518;
+        public const long TypeId = 516;
         public VisualBrush(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static VisualBrush Create() => new VisualBrush(Native.Create(TypeId));
@@ -13754,7 +13474,7 @@ namespace FerroUI.Bindings
     /// <summary>A control that manages multiple layers such as adorners, overlays, text selectors, and popups.</summary>
     public readonly struct VisualLayerManager : IVisualLayerManager
     {
-        public const long TypeId = 519;
+        public const long TypeId = 517;
         public VisualLayerManager(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static VisualLayerManager Create() => new VisualLayerManager(Native.Create(TypeId));
@@ -13766,7 +13486,7 @@ namespace FerroUI.Bindings
     /// <summary>A visual state: the values its [`setters`](Self::setters) set while it is the current state of its [`VisualStateGroup`](super::VisualStateGroup). The [`storyboard`](Self::storyboard) of the state runs while it is the current state; the storyboard of the state it leaves stops (its values are removed). The setters are setters with a [`target`](ferroui_base::styling::Setter::target): markup writes `&lt;Setter Target="Element.Property" Value="..."/&gt;`. They are applied at animation priority, above local values and styles, and removed when the group leaves the state (docs/porting/winui-calculator-gaps.md, section 5.5). Deviation (docs/porting/winui-controls.md, VisualStateManager): `x:Name` names the state but does not register it in the name scope, so `find_name` does not find it.</summary>
     public readonly struct VisualState : IVisualState
     {
-        public const long TypeId = 520;
+        public const long TypeId = 518;
         public VisualState(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static VisualState Create() => new VisualState(Native.Create(TypeId));
@@ -13778,7 +13498,7 @@ namespace FerroUI.Bindings
     /// <summary>A group of mutually exclusive [`VisualState`]s: at most one of them is the [`current_state`](Self::current_state) of the group, null at first. The groups of an element are the attached [`VisualStateManager::visual_state_groups_property`](super::VisualStateManager::visual_state_groups_property); `VisualStateManager::go_to_state` changes the state of the group that has the state of the name it is given.</summary>
     public readonly struct VisualStateGroup : IVisualStateGroup
     {
-        public const long TypeId = 521;
+        public const long TypeId = 519;
         public VisualStateGroup(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static VisualStateGroup Create() => new VisualStateGroup(Native.Create(TypeId));
@@ -13790,7 +13510,7 @@ namespace FerroUI.Bindings
     /// <summary>Manages the visual states of controls and the transitions between them. The visual states of an element are the [`visual_state_groups_property`](Self::visual_state_groups_property) attached to the root of its visual states: for a templated control the root of its template, for a user control (or any content control, or content page) whose template has none, the control that is its content. [`go_to_state`](Self::go_to_state) makes a state the current state of its group. A custom manager derives from this class, overrides [`go_to_state_core`](VisualStateManagerImpl::go_to_state_core) and is set on the root with [`set_custom_visual_state_manager`](Self::set_custom_visual_state_manager).</summary>
     public readonly struct VisualStateManager : IVisualStateManager
     {
-        public const long TypeId = 522;
+        public const long TypeId = 520;
         public VisualStateManager(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static VisualStateManager Create() => new VisualStateManager(Native.Create(TypeId));
@@ -13808,7 +13528,7 @@ namespace FerroUI.Bindings
     /// <summary>How a [`VisualStateGroup`](super::VisualStateGroup) changes from one state to another when `GoToState` is called with transitions (WinUI's `VisualTransition`). A transition applies from the state named [`from`](Self::from) (empty: any) to the state named [`to`](Self::to) (empty: any). It runs its [`storyboard`](Self::storyboard) and, over [`generated_duration`](Self::generated_duration) eased by [`generated_easing_function`](Self::generated_easing_function), animations it generates from the values of the old state to those of the new one; the setters and the storyboard of the new state apply when they have completed.</summary>
     public readonly struct VisualTransition : IVisualTransition
     {
-        public const long TypeId = 523;
+        public const long TypeId = 521;
         public VisualTransition(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static VisualTransition Create() => new VisualTransition(Native.Create(TypeId));
@@ -13820,7 +13540,7 @@ namespace FerroUI.Bindings
     /// <summary>A top-level window.</summary>
     public readonly struct Window : IWindow
     {
-        public const long TypeId = 524;
+        public const long TypeId = 522;
         public Window(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static Window Create() => new Window(Native.Create(TypeId));
@@ -13889,7 +13609,7 @@ namespace FerroUI.Bindings
     /// <summary>An automation peer which represents a [`Window`].</summary>
     public readonly struct WindowAutomationPeer : IWindowAutomationPeer
     {
-        public const long TypeId = 525;
+        public const long TypeId = 523;
         public WindowAutomationPeer(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
     }
@@ -13900,7 +13620,7 @@ namespace FerroUI.Bindings
     /// <summary>Manages client-side window decorations (app-drawn window frame). This is a logical element that holds the decorations template and properties. The host of the top-level extracts the overlay, underlay and popover visuals from the template content and inserts them into its own visual tree. Pseudo-classes: `:normal`, `:maximized`, `:fullscreen`, `:has-shadow`, `:has-border`, `:has-titlebar`, `:has-maximize`, `:has-fullscreen`, `:has-minimize`, `:has-close`, `:has-title`.</summary>
     public readonly struct WindowDrawnDecorations : IWindowDrawnDecorations
     {
-        public const long TypeId = 528;
+        public const long TypeId = 526;
         public WindowDrawnDecorations(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static WindowDrawnDecorations Create() => new WindowDrawnDecorations(Native.Create(TypeId));
@@ -13943,7 +13663,7 @@ namespace FerroUI.Bindings
     /// <summary>Holds the template content for [`WindowDrawnDecorations`](super::WindowDrawnDecorations). Contains three visual slots: underlay, overlay, and fullscreen popover.</summary>
     public readonly struct WindowDrawnDecorationsContent : IWindowDrawnDecorationsContent
     {
-        public const long TypeId = 529;
+        public const long TypeId = 527;
         public WindowDrawnDecorationsContent(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static WindowDrawnDecorationsContent Create() => new WindowDrawnDecorationsContent(Native.Create(TypeId));
@@ -13955,7 +13675,7 @@ namespace FerroUI.Bindings
     /// <summary>An [`INotificationManager`] that displays notifications in a window.</summary>
     public readonly struct WindowNotificationManager : IWindowNotificationManager
     {
-        public const long TypeId = 530;
+        public const long TypeId = 528;
         public WindowNotificationManager(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static WindowNotificationManager Create() => new WindowNotificationManager(Native.Create(TypeId));
@@ -13964,8 +13684,8 @@ namespace FerroUI.Bindings
     public static class WindowNotificationManagerExtensions
     {
         /// <summary>Reads MaxItems. Defines the `MaxItems` property.</summary>
-        public static long MaxItems<T>(this T self) where T : struct, IWindowNotificationManager => Native.ferro_get_i64_or(self.Handle, 570, 0);
-        public static T MaxItems<T>(this T self, long value) where T : struct, IWindowNotificationManager { Native.Check(Native.ferro_set_i64(self.Handle, 570, value)); return self; }
+        public static long MaxItems<T>(this T self) where T : struct, IWindowNotificationManager => Native.ferro_get_i64_or(self.Handle, 571, 0);
+        public static T MaxItems<T>(this T self, long value) where T : struct, IWindowNotificationManager { Native.Check(Native.ferro_set_i64(self.Handle, 571, value)); return self; }
         /// <summary>Reads Position. Defines the `Position` property.</summary>
         public static global::FerroUI.Bindings.NotificationPosition Position<T>(this T self) where T : struct, IWindowNotificationManager => (global::FerroUI.Bindings.NotificationPosition)Native.ferro_get_i64_or(self.Handle, 705, 0);
         public static T Position<T>(this T self, global::FerroUI.Bindings.NotificationPosition value) where T : struct, IWindowNotificationManager { Native.Check(Native.ferro_set_i64(self.Handle, 705, (long)value)); return self; }
@@ -13977,7 +13697,7 @@ namespace FerroUI.Bindings
     /// <summary>The ambient light of Reveal (WinUI's internal `XamlAmbientLight`), also usable on its own: an ambient composition light of its [`color`](Self::color) that lights the targets of its id; the attached [`is_target`](Self::is_target_property) makes an element or a brush a target.</summary>
     public readonly struct XamlAmbientLight : IXamlAmbientLight
     {
-        public const long TypeId = 532;
+        public const long TypeId = 530;
         public XamlAmbientLight(ulong handle) { Handle = handle; }
         public ulong Handle { get; }
         public static XamlAmbientLight Create() => new XamlAmbientLight(Native.Create(TypeId));

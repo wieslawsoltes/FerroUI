@@ -4,7 +4,7 @@
 /// Specifies the direction in which a grid can be resized.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[repr(i32)]
-pub enum GridResizeDirection {
+pub enum DockGridResizeDirection {
     /// Resize grid columns.
     #[default]
     Columns = 0,
@@ -12,7 +12,7 @@ pub enum GridResizeDirection {
     Rows = 1,
 }
 
-impl TryFrom<i32> for GridResizeDirection {
+impl TryFrom<i32> for DockGridResizeDirection {
     type Error = i32;
 
     fn try_from(value: i32) -> Result<Self, Self::Error> {
@@ -24,10 +24,10 @@ impl TryFrom<i32> for GridResizeDirection {
     }
 }
 
-impl GridResizeDirection {
+impl DockGridResizeDirection {
     /// Original declaration for UI metadata generation without a Domain UI dependency.
     #[doc(hidden)]
-    pub const DECLARATION_SOURCE: &'static str = include_str!("grid_resize_direction.rs");
+    pub const DECLARATION_SOURCE: &'static str = include_str!("dock_grid_resize_direction.rs");
 }
 
 #[cfg(test)]
@@ -36,17 +36,17 @@ mod tests {
 
     #[test]
     fn numeric_values_preserve_the_contract() {
-        assert_eq!(GridResizeDirection::Columns as i32, 0);
+        assert_eq!(DockGridResizeDirection::Columns as i32, 0);
         assert_eq!(
-            GridResizeDirection::try_from(0),
-            Ok(GridResizeDirection::Columns)
+            DockGridResizeDirection::try_from(0),
+            Ok(DockGridResizeDirection::Columns)
         );
-        assert_eq!(GridResizeDirection::Rows as i32, 1);
+        assert_eq!(DockGridResizeDirection::Rows as i32, 1);
         assert_eq!(
-            GridResizeDirection::try_from(1),
-            Ok(GridResizeDirection::Rows)
+            DockGridResizeDirection::try_from(1),
+            Ok(DockGridResizeDirection::Rows)
         );
-        assert_eq!(GridResizeDirection::default() as i32, 0);
-        assert_eq!(GridResizeDirection::try_from(999), Err(999));
+        assert_eq!(DockGridResizeDirection::default() as i32, 0);
+        assert_eq!(DockGridResizeDirection::try_from(999), Err(999));
     }
 }

@@ -2,7 +2,7 @@
 
 package ferroui
 
-const apiFingerprint int64 = 2613637320630009749
+const apiFingerprint int64 = 5586566678970675260
 const selectionFingerprint int64 = 0
 
 // AcrylicBackgroundSource: Background sources for acrylic.
@@ -571,206 +571,6 @@ const (
 	ItemsUpdatingScrollModeKeepLastItemInView ItemsUpdatingScrollMode = 2
 )
 
-// Key: Defines the keys available on a keyboard.
-type Key int64
-
-const (
-	KeyNone Key = 0
-	KeyCancel Key = 1
-	KeyBack Key = 2
-	KeyTab Key = 3
-	KeyLineFeed Key = 4
-	KeyClear Key = 5
-	KeyReturn Key = 6
-	KeyPause Key = 7
-	KeyCapsLock Key = 8
-	KeyHangulMode Key = 9
-	KeyJunjaMode Key = 10
-	KeyFinalMode Key = 11
-	KeyKanjiMode Key = 12
-	KeyEscape Key = 13
-	KeyImeConvert Key = 14
-	KeyImeNonConvert Key = 15
-	KeyImeAccept Key = 16
-	KeyImeModeChange Key = 17
-	KeySpace Key = 18
-	KeyPageUp Key = 19
-	KeyPageDown Key = 20
-	KeyEnd Key = 21
-	KeyHome Key = 22
-	KeyLeft Key = 23
-	KeyUp Key = 24
-	KeyRight Key = 25
-	KeyDown Key = 26
-	KeySelect Key = 27
-	KeyPrint Key = 28
-	KeyExecute Key = 29
-	KeySnapshot Key = 30
-	KeyInsert Key = 31
-	KeyDelete Key = 32
-	KeyHelp Key = 33
-	KeyD0 Key = 34
-	KeyD1 Key = 35
-	KeyD2 Key = 36
-	KeyD3 Key = 37
-	KeyD4 Key = 38
-	KeyD5 Key = 39
-	KeyD6 Key = 40
-	KeyD7 Key = 41
-	KeyD8 Key = 42
-	KeyD9 Key = 43
-	KeyA Key = 44
-	KeyB Key = 45
-	KeyC Key = 46
-	KeyD Key = 47
-	KeyE Key = 48
-	KeyF Key = 49
-	KeyG Key = 50
-	KeyH Key = 51
-	KeyI Key = 52
-	KeyJ Key = 53
-	KeyK Key = 54
-	KeyL Key = 55
-	KeyM Key = 56
-	KeyN Key = 57
-	KeyO Key = 58
-	KeyP Key = 59
-	KeyQ Key = 60
-	KeyR Key = 61
-	KeyS Key = 62
-	KeyT Key = 63
-	KeyU Key = 64
-	KeyV Key = 65
-	KeyW Key = 66
-	KeyX Key = 67
-	KeyY Key = 68
-	KeyZ Key = 69
-	KeyLWin Key = 70
-	KeyRWin Key = 71
-	KeyApps Key = 72
-	KeySleep Key = 73
-	KeyNumPad0 Key = 74
-	KeyNumPad1 Key = 75
-	KeyNumPad2 Key = 76
-	KeyNumPad3 Key = 77
-	KeyNumPad4 Key = 78
-	KeyNumPad5 Key = 79
-	KeyNumPad6 Key = 80
-	KeyNumPad7 Key = 81
-	KeyNumPad8 Key = 82
-	KeyNumPad9 Key = 83
-	KeyMultiply Key = 84
-	KeyAdd Key = 85
-	KeySeparator Key = 86
-	KeySubtract Key = 87
-	KeyDecimal Key = 88
-	KeyDivide Key = 89
-	KeyF1 Key = 90
-	KeyF2 Key = 91
-	KeyF3 Key = 92
-	KeyF4 Key = 93
-	KeyF5 Key = 94
-	KeyF6 Key = 95
-	KeyF7 Key = 96
-	KeyF8 Key = 97
-	KeyF9 Key = 98
-	KeyF10 Key = 99
-	KeyF11 Key = 100
-	KeyF12 Key = 101
-	KeyF13 Key = 102
-	KeyF14 Key = 103
-	KeyF15 Key = 104
-	KeyF16 Key = 105
-	KeyF17 Key = 106
-	KeyF18 Key = 107
-	KeyF19 Key = 108
-	KeyF20 Key = 109
-	KeyF21 Key = 110
-	KeyF22 Key = 111
-	KeyF23 Key = 112
-	KeyF24 Key = 113
-	KeyNumLock Key = 114
-	KeyScroll Key = 115
-	KeyLeftShift Key = 116
-	KeyRightShift Key = 117
-	KeyLeftCtrl Key = 118
-	KeyRightCtrl Key = 119
-	KeyLeftAlt Key = 120
-	KeyRightAlt Key = 121
-	KeyBrowserBack Key = 122
-	KeyBrowserForward Key = 123
-	KeyBrowserRefresh Key = 124
-	KeyBrowserStop Key = 125
-	KeyBrowserSearch Key = 126
-	KeyBrowserFavorites Key = 127
-	KeyBrowserHome Key = 128
-	KeyVolumeMute Key = 129
-	KeyVolumeDown Key = 130
-	KeyVolumeUp Key = 131
-	KeyMediaNextTrack Key = 132
-	KeyMediaPreviousTrack Key = 133
-	KeyMediaStop Key = 134
-	KeyMediaPlayPause Key = 135
-	KeyLaunchMail Key = 136
-	KeySelectMedia Key = 137
-	KeyLaunchApplication1 Key = 138
-	KeyLaunchApplication2 Key = 139
-	KeyOemSemicolon Key = 140
-	KeyOemPlus Key = 141
-	KeyOemComma Key = 142
-	KeyOemMinus Key = 143
-	KeyOemPeriod Key = 144
-	KeyOemQuestion Key = 145
-	KeyOemTilde Key = 146
-	KeyAbntC1 Key = 147
-	KeyAbntC2 Key = 148
-	KeyOemOpenBrackets Key = 149
-	KeyOemPipe Key = 150
-	KeyOemCloseBrackets Key = 151
-	KeyOemQuotes Key = 152
-	KeyOem8 Key = 153
-	KeyOemBackslash Key = 154
-	KeyImeProcessed Key = 155
-	KeySystem Key = 156
-	KeyOemAttn Key = 157
-	KeyOemFinish Key = 158
-	KeyDbeHiragana Key = 159
-	KeyDbeSbcsChar Key = 160
-	KeyDbeDbcsChar Key = 161
-	KeyOemBackTab Key = 162
-	KeyDbeNoRoman Key = 163
-	KeyCrSel Key = 164
-	KeyExSel Key = 165
-	KeyEraseEof Key = 166
-	KeyPlay Key = 167
-	KeyDbeNoCodeInput Key = 168
-	KeyNoName Key = 169
-	KeyDbeEnterDialogConversionMode Key = 170
-	KeyOemClear Key = 171
-	KeyDeadCharProcessed Key = 172
-	KeyFnLeftArrow Key = 10001
-	KeyFnRightArrow Key = 10002
-	KeyFnUpArrow Key = 10003
-	KeyFnDownArrow Key = 10004
-	KeyMediaHome Key = 100000
-	KeyMediaChannelList Key = 100001
-	KeyMediaChannelRaise Key = 100002
-	KeyMediaChannelLower Key = 100003
-	KeyMediaRecord Key = 100005
-	KeyMediaRed Key = 100010
-	KeyMediaGreen Key = 100011
-	KeyMediaYellow Key = 100012
-	KeyMediaBlue Key = 100013
-	KeyMediaMenu Key = 100020
-	KeyMediaMore Key = 100021
-	KeyMediaOption Key = 100022
-	KeyMediaInfo Key = 100023
-	KeyMediaSearch Key = 100024
-	KeyMediaSubtitle Key = 100025
-	KeyMediaTvGuide Key = 100026
-	KeyMediaPreviousChannel Key = 100027
-)
-
 // KeyboardAcceleratorPlacementMode: Whether the tooltip of an element shows its keyboard
 // accelerator (WinUI's `KeyboardAcceleratorPlacementMode`); see
 // [`ToolTip::keyboard_accelerator_placement_mode_property`].
@@ -1288,30 +1088,6 @@ const (
 	SplitViewPanePlacementBottom SplitViewPanePlacement = 3
 )
 
-// StandardUICommandKind: The platform commands a [`StandardUICommand`] describes (WinUI's
-// `StandardUICommandKind`).
-type StandardUICommandKind int64
-
-const (
-	StandardUICommandKindNone StandardUICommandKind = 0
-	StandardUICommandKindCut StandardUICommandKind = 1
-	StandardUICommandKindCopy StandardUICommandKind = 2
-	StandardUICommandKindPaste StandardUICommandKind = 3
-	StandardUICommandKindSelectAll StandardUICommandKind = 4
-	StandardUICommandKindDelete StandardUICommandKind = 5
-	StandardUICommandKindShare StandardUICommandKind = 6
-	StandardUICommandKindSave StandardUICommandKind = 7
-	StandardUICommandKindOpen StandardUICommandKind = 8
-	StandardUICommandKindClose StandardUICommandKind = 9
-	StandardUICommandKindPause StandardUICommandKind = 10
-	StandardUICommandKindPlay StandardUICommandKind = 11
-	StandardUICommandKindStop StandardUICommandKind = 12
-	StandardUICommandKindForward StandardUICommandKind = 13
-	StandardUICommandKindBackward StandardUICommandKind = 14
-	StandardUICommandKindUndo StandardUICommandKind = 15
-	StandardUICommandKindRedo StandardUICommandKind = 16
-)
-
 // Stretch: Describes how content is resized to fill its allocated space.
 type Stretch int64
 
@@ -1802,16 +1578,16 @@ type StyledElement struct{ Animatable }
 
 // NewStyledElement creates a StyledElement, with one reference counted.
 func NewStyledElement() (StyledElement, error) {
-	object, err := create(415)
+	object, err := create(413)
 	return As[StyledElement](object), err
 }
 
 // ActualThemeVariant reads ActualThemeVariant. Defines the ActualThemeVariant property: the
 // theme variant in effect for an element, inherited down the tree. It is `None` until a root
 // or an element with a requested variant sets it.
-func (o StyledElement) ActualThemeVariant() string { return getString(o.h, 10) }
+func (o StyledElement) ActualThemeVariant() string { return getString(o.h, 9) }
 // SetActualThemeVariant writes ActualThemeVariant.
-func (o StyledElement) SetActualThemeVariant(value string) error { return setString(o.h, 10, value) }
+func (o StyledElement) SetActualThemeVariant(value string) error { return setString(o.h, 9, value) }
 
 // DataContext reads DataContext. Defines the `DataContext` property.
 func (o StyledElement) DataContext() string { return getString(o.h, 201) }
@@ -1855,18 +1631,18 @@ type Visual struct{ StyledElement }
 
 // NewVisual creates a Visual, with one reference counted.
 func NewVisual() (Visual, error) {
-	object, err := create(517)
+	object, err := create(515)
 	return As[Visual](object), err
 }
 
 // Bounds reads Bounds. Defines the `Bounds` property.
-func (o Visual) Bounds() string { return getString(o.h, 92) }
+func (o Visual) Bounds() string { return getString(o.h, 91) }
 
 // CacheMode reads CacheMode. Defines the `CacheMode` property.
 // CacheMode is the object the property holds, with one reference counted: release it.
-func (o Visual) CacheMode() Object { return getObject(o.h, 99) }
+func (o Visual) CacheMode() Object { return getObject(o.h, 98) }
 // SetCacheMode writes CacheMode to an object; nil is null.
-func (o Visual) SetCacheMode(value Wrapper) error { return setObject(o.h, 99, value) }
+func (o Visual) SetCacheMode(value Wrapper) error { return setObject(o.h, 98, value) }
 
 // Clip reads Clip. Defines the `Clip` property.
 // Clip is the object the property holds, with one reference counted: release it.
@@ -1888,9 +1664,9 @@ func (o Visual) SetEffect(value string) error { return setString(o.h, 272, value
 func (o Visual) HasMirrorTransform() bool { return getBool(o.h, 346) }
 
 // IsVisible reads IsVisible. Defines the `IsVisible` property.
-func (o Visual) IsVisible() bool { return getBool(o.h, 488) }
+func (o Visual) IsVisible() bool { return getBool(o.h, 490) }
 // SetIsVisible writes IsVisible.
-func (o Visual) SetIsVisible(value bool) error { return setBool(o.h, 488, value) }
+func (o Visual) SetIsVisible(value bool) error { return setBool(o.h, 490, value) }
 
 // Opacity reads Opacity. Defines the `Opacity` property.
 func (o Visual) Opacity() float64 { return getF64(o.h, 644) }
@@ -1933,7 +1709,7 @@ type Layoutable struct{ Visual }
 
 // NewLayoutable creates a Layoutable, with one reference counted.
 func NewLayoutable() (Layoutable, error) {
-	object, err := create(200)
+	object, err := create(199)
 	return As[Layoutable](object), err
 }
 
@@ -1951,29 +1727,29 @@ func (o Layoutable) HorizontalAlignment() HorizontalAlignment { return Horizonta
 func (o Layoutable) SetHorizontalAlignment(value HorizontalAlignment) error { return setI64(o.h, 362, int64(value)) }
 
 // Margin reads Margin. Defines the `Margin` property.
-func (o Layoutable) Margin() string { return getString(o.h, 560) }
+func (o Layoutable) Margin() string { return getString(o.h, 561) }
 // SetMargin writes Margin.
-func (o Layoutable) SetMargin(value string) error { return setString(o.h, 560, value) }
+func (o Layoutable) SetMargin(value string) error { return setString(o.h, 561, value) }
 
 // MaxHeight reads MaxHeight. Defines the `MaxHeight` property.
-func (o Layoutable) MaxHeight() float64 { return getF64(o.h, 569) }
+func (o Layoutable) MaxHeight() float64 { return getF64(o.h, 570) }
 // SetMaxHeight writes MaxHeight.
-func (o Layoutable) SetMaxHeight(value float64) error { return setF64(o.h, 569, value) }
+func (o Layoutable) SetMaxHeight(value float64) error { return setF64(o.h, 570, value) }
 
 // MaxWidth reads MaxWidth. Defines the `MaxWidth` property.
-func (o Layoutable) MaxWidth() float64 { return getF64(o.h, 577) }
+func (o Layoutable) MaxWidth() float64 { return getF64(o.h, 578) }
 // SetMaxWidth writes MaxWidth.
-func (o Layoutable) SetMaxWidth(value float64) error { return setF64(o.h, 577, value) }
+func (o Layoutable) SetMaxWidth(value float64) error { return setF64(o.h, 578, value) }
 
 // MinHeight reads MinHeight. Defines the `MinHeight` property.
-func (o Layoutable) MinHeight() float64 { return getF64(o.h, 589) }
+func (o Layoutable) MinHeight() float64 { return getF64(o.h, 590) }
 // SetMinHeight writes MinHeight.
-func (o Layoutable) SetMinHeight(value float64) error { return setF64(o.h, 589, value) }
+func (o Layoutable) SetMinHeight(value float64) error { return setF64(o.h, 590, value) }
 
 // MinWidth reads MinWidth. Defines the `MinWidth` property.
-func (o Layoutable) MinWidth() float64 { return getF64(o.h, 591) }
+func (o Layoutable) MinWidth() float64 { return getF64(o.h, 592) }
 // SetMinWidth writes MinWidth.
-func (o Layoutable) SetMinWidth(value float64) error { return setF64(o.h, 591, value) }
+func (o Layoutable) SetMinWidth(value float64) error { return setF64(o.h, 592, value) }
 
 // UseLayoutRounding reads UseLayoutRounding. Defines the `UseLayoutRounding` property.
 func (o Layoutable) UseLayoutRounding() bool { return getBool(o.h, 1062) }
@@ -2020,9 +1796,9 @@ func NewInputElement() (InputElement, error) {
 // AllowFocusOnInteraction reads AllowFocusOnInteraction. Whether pointer-origin focus changes
 // may focus this element. Inherited; programmatic, tab and directional focus remain controlled
 // by Focusable/IsTabStop as before.
-func (o InputElement) AllowFocusOnInteraction() bool { return getBool(o.h, 24) }
+func (o InputElement) AllowFocusOnInteraction() bool { return getBool(o.h, 23) }
 // SetAllowFocusOnInteraction writes AllowFocusOnInteraction.
-func (o InputElement) SetAllowFocusOnInteraction(value bool) error { return setBool(o.h, 24, value) }
+func (o InputElement) SetAllowFocusOnInteraction(value bool) error { return setBool(o.h, 23, value) }
 
 // Focusable reads Focusable. Defines the `Focusable` property.
 func (o InputElement) Focusable() bool { return getBool(o.h, 309) }
@@ -2042,21 +1818,21 @@ func (o InputElement) SetIsEnabled(value bool) error { return setBool(o.h, 427, 
 func (o InputElement) IsFocused() bool { return getBool(o.h, 431) }
 
 // IsHitTestVisible reads IsHitTestVisible. Defines the `IsHitTestVisible` property.
-func (o InputElement) IsHitTestVisible() bool { return getBool(o.h, 435) }
+func (o InputElement) IsHitTestVisible() bool { return getBool(o.h, 436) }
 // SetIsHitTestVisible writes IsHitTestVisible.
-func (o InputElement) SetIsHitTestVisible(value bool) error { return setBool(o.h, 435, value) }
+func (o InputElement) SetIsHitTestVisible(value bool) error { return setBool(o.h, 436, value) }
 
 // IsKeyboardFocusWithin reads IsKeyboardFocusWithin. Defines the `IsKeyboardFocusWithin`
 // property.
-func (o InputElement) IsKeyboardFocusWithin() bool { return getBool(o.h, 444) }
+func (o InputElement) IsKeyboardFocusWithin() bool { return getBool(o.h, 445) }
 
 // IsPointerOver reads IsPointerOver. Defines the `IsPointerOver` property.
-func (o InputElement) IsPointerOver() bool { return getBool(o.h, 459) }
+func (o InputElement) IsPointerOver() bool { return getBool(o.h, 461) }
 
 // IsTabStop reads IsTabStop. Defines the `IsTabStop` property.
-func (o InputElement) IsTabStop() bool { return getBool(o.h, 476) }
+func (o InputElement) IsTabStop() bool { return getBool(o.h, 478) }
 // SetIsTabStop writes IsTabStop.
-func (o InputElement) SetIsTabStop(value bool) error { return setBool(o.h, 476, value) }
+func (o InputElement) SetIsTabStop(value bool) error { return setBool(o.h, 478, value) }
 
 // TabIndex reads TabIndex. Defines the `TabIndex` property.
 func (o InputElement) TabIndex() int64 { return getI64(o.h, 890) }
@@ -2324,14 +2100,14 @@ type TextBlock struct{ Control }
 
 // NewTextBlock creates a TextBlock, with one reference counted.
 func NewTextBlock() (TextBlock, error) {
-	object, err := create(456)
+	object, err := create(454)
 	return As[TextBlock](object), err
 }
 
 // Background reads Background. Defines the `Background` property.
-func (o TextBlock) Background() string { return getString(o.h, 69) }
+func (o TextBlock) Background() string { return getString(o.h, 68) }
 // SetBackground writes Background.
-func (o TextBlock) SetBackground(value string) error { return setString(o.h, 69, value) }
+func (o TextBlock) SetBackground(value string) error { return setString(o.h, 68, value) }
 
 // FontFamily reads FontFamily. Defines the `FontFamily` property.
 func (o TextBlock) FontFamily() string { return getString(o.h, 310) }
@@ -2375,12 +2151,12 @@ func (o TextBlock) SetInlines(value string) error { return setString(o.h, 398, v
 
 // IsTextTrimmed reads IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout
 // trimmed the text, read only.
-func (o TextBlock) IsTextTrimmed() bool { return getBool(o.h, 481) }
+func (o TextBlock) IsTextTrimmed() bool { return getBool(o.h, 483) }
 
 // LetterSpacing reads LetterSpacing. Defines the `LetterSpacing` property.
-func (o TextBlock) LetterSpacing() float64 { return getF64(o.h, 544) }
+func (o TextBlock) LetterSpacing() float64 { return getF64(o.h, 545) }
 // SetLetterSpacing writes LetterSpacing.
-func (o TextBlock) SetLetterSpacing(value float64) error { return setF64(o.h, 544, value) }
+func (o TextBlock) SetLetterSpacing(value float64) error { return setF64(o.h, 545, value) }
 
 // Padding reads Padding. Defines the `Padding` property.
 func (o TextBlock) Padding() string { return getString(o.h, 654) }
@@ -2469,9 +2245,9 @@ func NewAccessText() (AccessText, error) {
 
 // AccessTextShowAccessKey reads the attached property AccessText.ShowAccessKey. Defines the
 // `ShowAccessKey` attached property.
-func AccessTextShowAccessKey(target Wrapper) bool { return getBool(target.Handle(), 6) }
+func AccessTextShowAccessKey(target Wrapper) bool { return getBool(target.Handle(), 5) }
 // AccessTextSetShowAccessKey writes the attached property AccessText.ShowAccessKey.
-func AccessTextSetShowAccessKey(target Wrapper, value bool) error { return setBool(target.Handle(), 6, value) }
+func AccessTextSetShowAccessKey(target Wrapper, value bool) error { return setBool(target.Handle(), 5, value) }
 
 // Brush: Describes how an area is painted. Abstract base class of the mutable brushes.
 type Brush struct{ Animatable }
@@ -2534,15 +2310,15 @@ func NewAcrylicBrush() (AcrylicBrush, error) {
 }
 
 // AlwaysUseFallback reads AlwaysUseFallback. `AlwaysUseFallback` (default `false`).
-func (o AcrylicBrush) AlwaysUseFallback() bool { return getBool(o.h, 28) }
+func (o AcrylicBrush) AlwaysUseFallback() bool { return getBool(o.h, 27) }
 // SetAlwaysUseFallback writes AlwaysUseFallback.
-func (o AcrylicBrush) SetAlwaysUseFallback(value bool) error { return setBool(o.h, 28, value) }
+func (o AcrylicBrush) SetAlwaysUseFallback(value bool) error { return setBool(o.h, 27, value) }
 
 // BackgroundSource reads BackgroundSource. `BackgroundSource` (WinUI 2; default `Backdrop`):
 // what the brush blurs.
-func (o AcrylicBrush) BackgroundSource() AcrylicBrushBackgroundSource { return AcrylicBrushBackgroundSource(getI64(o.h, 71)) }
+func (o AcrylicBrush) BackgroundSource() AcrylicBrushBackgroundSource { return AcrylicBrushBackgroundSource(getI64(o.h, 70)) }
 // SetBackgroundSource writes BackgroundSource.
-func (o AcrylicBrush) SetBackgroundSource(value AcrylicBrushBackgroundSource) error { return setI64(o.h, 71, int64(value)) }
+func (o AcrylicBrush) SetBackgroundSource(value AcrylicBrushBackgroundSource) error { return setI64(o.h, 70, int64(value)) }
 
 // TintColor reads TintColor. `TintColor` (default `#CCFFFFFF`).
 func (o AcrylicBrush) TintColor() string { return getString(o.h, 973) }
@@ -2595,15 +2371,15 @@ func NewAdaptiveTrigger() (AdaptiveTrigger, error) {
 
 // MinWindowHeight reads MinWindowHeight. Defines the `MinWindowHeight` property: the smallest
 // window height at which the trigger applies. Default -1 (no condition on the height).
-func (o AdaptiveTrigger) MinWindowHeight() float64 { return getF64(o.h, 592) }
+func (o AdaptiveTrigger) MinWindowHeight() float64 { return getF64(o.h, 593) }
 // SetMinWindowHeight writes MinWindowHeight.
-func (o AdaptiveTrigger) SetMinWindowHeight(value float64) error { return setF64(o.h, 592, value) }
+func (o AdaptiveTrigger) SetMinWindowHeight(value float64) error { return setF64(o.h, 593, value) }
 
 // MinWindowWidth reads MinWindowWidth. Defines the `MinWindowWidth` property: the smallest
 // window width at which the trigger applies. Default -1 (no condition on the width).
-func (o AdaptiveTrigger) MinWindowWidth() float64 { return getF64(o.h, 593) }
+func (o AdaptiveTrigger) MinWindowWidth() float64 { return getF64(o.h, 594) }
 // SetMinWindowWidth writes MinWindowWidth.
-func (o AdaptiveTrigger) SetMinWindowWidth(value float64) error { return setF64(o.h, 593, value) }
+func (o AdaptiveTrigger) SetMinWindowWidth(value float64) error { return setF64(o.h, 594, value) }
 
 // Panel: Base class for controls that can contain multiple children. Controls can be added to
 // a panel by adding them to its `children` collection. All children are layed out to fill the
@@ -2612,14 +2388,14 @@ type Panel struct{ Control }
 
 // NewPanel creates a Panel, with one reference counted.
 func NewPanel() (Panel, error) {
-	object, err := create(274)
+	object, err := create(273)
 	return As[Panel](object), err
 }
 
 // Background reads Background. Defines the `Background` property.
-func (o Panel) Background() string { return getString(o.h, 69) }
+func (o Panel) Background() string { return getString(o.h, 68) }
 // SetBackground writes Background.
-func (o Panel) SetBackground(value string) error { return setString(o.h, 69, value) }
+func (o Panel) SetBackground(value string) error { return setString(o.h, 68, value) }
 
 // Canvas: A panel that displays child controls at arbitrary locations. Unlike other [`Panel`]
 // implementations, the canvas doesn't lay out its children in any particular layout. Instead,
@@ -2660,50 +2436,50 @@ type AdornerLayer struct{ Canvas }
 
 // AdornerLayerAdornedElement reads the attached property AdornerLayer.AdornedElement. Allows
 // for getting and setting of the adorned element.
-func AdornerLayerAdornedElement(target Wrapper) Object { return getObject(target.Handle(), 15) }
+func AdornerLayerAdornedElement(target Wrapper) Object { return getObject(target.Handle(), 14) }
 // AdornerLayerSetAdornedElement writes the attached property AdornerLayer.AdornedElement to an object.
-func AdornerLayerSetAdornedElement(target Wrapper, value Wrapper) error { return setObject(target.Handle(), 15, value) }
+func AdornerLayerSetAdornedElement(target Wrapper, value Wrapper) error { return setObject(target.Handle(), 14, value) }
 
 // AdornerLayerAdorner reads the attached property AdornerLayer.Adorner. Allows for getting and
 // setting of the adorner for control.
-func AdornerLayerAdorner(target Wrapper) Object { return getObject(target.Handle(), 16) }
+func AdornerLayerAdorner(target Wrapper) Object { return getObject(target.Handle(), 15) }
 // AdornerLayerSetAdorner writes the attached property AdornerLayer.Adorner to an object.
-func AdornerLayerSetAdorner(target Wrapper, value Wrapper) error { return setObject(target.Handle(), 16, value) }
+func AdornerLayerSetAdorner(target Wrapper, value Wrapper) error { return setObject(target.Handle(), 15, value) }
 
 // AdornerLayerIsClipEnabled reads the attached property AdornerLayer.IsClipEnabled. Allows for
 // controlling clipping of the adorner.
-func AdornerLayerIsClipEnabled(target Wrapper) bool { return getBool(target.Handle(), 17) }
+func AdornerLayerIsClipEnabled(target Wrapper) bool { return getBool(target.Handle(), 16) }
 // AdornerLayerSetIsClipEnabled writes the attached property AdornerLayer.IsClipEnabled.
-func AdornerLayerSetIsClipEnabled(target Wrapper, value bool) error { return setBool(target.Handle(), 17, value) }
+func AdornerLayerSetIsClipEnabled(target Wrapper, value bool) error { return setBool(target.Handle(), 16, value) }
 
 // TemplatedControl: A lookless control whose visual appearance is defined by its `Template`.
 type TemplatedControl struct{ Control }
 
 // NewTemplatedControl creates a TemplatedControl, with one reference counted.
 func NewTemplatedControl() (TemplatedControl, error) {
-	object, err := create(445)
+	object, err := create(443)
 	return As[TemplatedControl](object), err
 }
 
 // Background reads Background. Defines the `Background` property.
-func (o TemplatedControl) Background() string { return getString(o.h, 69) }
+func (o TemplatedControl) Background() string { return getString(o.h, 68) }
 // SetBackground writes Background.
-func (o TemplatedControl) SetBackground(value string) error { return setString(o.h, 69, value) }
+func (o TemplatedControl) SetBackground(value string) error { return setString(o.h, 68, value) }
 
 // BackgroundSizing reads BackgroundSizing. Defines the `BackgroundSizing` property.
-func (o TemplatedControl) BackgroundSizing() BackgroundSizing { return BackgroundSizing(getI64(o.h, 70)) }
+func (o TemplatedControl) BackgroundSizing() BackgroundSizing { return BackgroundSizing(getI64(o.h, 69)) }
 // SetBackgroundSizing writes BackgroundSizing.
-func (o TemplatedControl) SetBackgroundSizing(value BackgroundSizing) error { return setI64(o.h, 70, int64(value)) }
+func (o TemplatedControl) SetBackgroundSizing(value BackgroundSizing) error { return setI64(o.h, 69, int64(value)) }
 
 // BorderBrush reads BorderBrush. Defines the `BorderBrush` property.
-func (o TemplatedControl) BorderBrush() string { return getString(o.h, 86) }
+func (o TemplatedControl) BorderBrush() string { return getString(o.h, 85) }
 // SetBorderBrush writes BorderBrush.
-func (o TemplatedControl) SetBorderBrush(value string) error { return setString(o.h, 86, value) }
+func (o TemplatedControl) SetBorderBrush(value string) error { return setString(o.h, 85, value) }
 
 // BorderThickness reads BorderThickness. Defines the `BorderThickness` property.
-func (o TemplatedControl) BorderThickness() string { return getString(o.h, 87) }
+func (o TemplatedControl) BorderThickness() string { return getString(o.h, 86) }
 // SetBorderThickness writes BorderThickness.
-func (o TemplatedControl) SetBorderThickness(value string) error { return setString(o.h, 87, value) }
+func (o TemplatedControl) SetBorderThickness(value string) error { return setString(o.h, 86, value) }
 
 // CornerRadius reads CornerRadius. Defines the `CornerRadius` property.
 func (o TemplatedControl) CornerRadius() string { return getString(o.h, 191) }
@@ -2746,9 +2522,9 @@ func (o TemplatedControl) Foreground() string { return getString(o.h, 321) }
 func (o TemplatedControl) SetForeground(value string) error { return setString(o.h, 321, value) }
 
 // LetterSpacing reads LetterSpacing. Defines the `LetterSpacing` property.
-func (o TemplatedControl) LetterSpacing() float64 { return getF64(o.h, 544) }
+func (o TemplatedControl) LetterSpacing() float64 { return getF64(o.h, 545) }
 // SetLetterSpacing writes LetterSpacing.
-func (o TemplatedControl) SetLetterSpacing(value float64) error { return setF64(o.h, 544, value) }
+func (o TemplatedControl) SetLetterSpacing(value float64) error { return setF64(o.h, 545, value) }
 
 // Padding reads Padding. Defines the `Padding` property.
 func (o TemplatedControl) Padding() string { return getString(o.h, 654) }
@@ -2785,17 +2561,17 @@ func (o ItemsControl) SetDisplayMemberBinding(value string) error { return setSt
 
 // ItemContainerTheme reads ItemContainerTheme. Defines the `ItemContainerTheme` property.
 // ItemContainerTheme is the object the property holds, with one reference counted: release it.
-func (o ItemsControl) ItemContainerTheme() Object { return getObject(o.h, 495) }
+func (o ItemsControl) ItemContainerTheme() Object { return getObject(o.h, 497) }
 // SetItemContainerTheme writes ItemContainerTheme to an object; nil is null.
-func (o ItemsControl) SetItemContainerTheme(value Wrapper) error { return setObject(o.h, 495, value) }
+func (o ItemsControl) SetItemContainerTheme(value Wrapper) error { return setObject(o.h, 497, value) }
 
 // ItemCount reads ItemCount. Defines the `ItemCount` property.
-func (o ItemsControl) ItemCount() int64 { return getI64(o.h, 496) }
+func (o ItemsControl) ItemCount() int64 { return getI64(o.h, 498) }
 
 // ItemsSource reads ItemsSource. Defines the `ItemsSource` property.
-func (o ItemsControl) ItemsSource() string { return getString(o.h, 512) }
+func (o ItemsControl) ItemsSource() string { return getString(o.h, 514) }
 // SetItemsSource writes ItemsSource.
-func (o ItemsControl) SetItemsSource(value string) error { return setString(o.h, 512, value) }
+func (o ItemsControl) SetItemsSource(value string) error { return setString(o.h, 514, value) }
 
 // SelectingItemsControl: An [`ItemsControl`] that maintains a selection.
 // [`SelectingItemsControl`] provides a base class for [`ItemsControl`]s that maintain a
@@ -2810,20 +2586,20 @@ type SelectingItemsControl struct{ ItemsControl }
 
 // NewSelectingItemsControl creates a SelectingItemsControl, with one reference counted.
 func NewSelectingItemsControl() (SelectingItemsControl, error) {
-	object, err := create(381)
+	object, err := create(380)
 	return As[SelectingItemsControl](object), err
 }
 
 // AutoScrollToSelectedItem reads AutoScrollToSelectedItem. Defines the
 // `AutoScrollToSelectedItem` property.
-func (o SelectingItemsControl) AutoScrollToSelectedItem() bool { return getBool(o.h, 41) }
+func (o SelectingItemsControl) AutoScrollToSelectedItem() bool { return getBool(o.h, 40) }
 // SetAutoScrollToSelectedItem writes AutoScrollToSelectedItem.
-func (o SelectingItemsControl) SetAutoScrollToSelectedItem(value bool) error { return setBool(o.h, 41, value) }
+func (o SelectingItemsControl) SetAutoScrollToSelectedItem(value bool) error { return setBool(o.h, 40, value) }
 
 // IsTextSearchEnabled reads IsTextSearchEnabled. Defines the `IsTextSearchEnabled` property.
-func (o SelectingItemsControl) IsTextSearchEnabled() bool { return getBool(o.h, 479) }
+func (o SelectingItemsControl) IsTextSearchEnabled() bool { return getBool(o.h, 481) }
 // SetIsTextSearchEnabled writes IsTextSearchEnabled.
-func (o SelectingItemsControl) SetIsTextSearchEnabled(value bool) error { return setBool(o.h, 479, value) }
+func (o SelectingItemsControl) SetIsTextSearchEnabled(value bool) error { return setBool(o.h, 481, value) }
 
 // SelectedIndex reads SelectedIndex. Defines the `SelectedIndex` property.
 func (o SelectingItemsControl) SelectedIndex() int64 { return getI64(o.h, 807) }
@@ -2973,9 +2749,9 @@ func NewApplication() (Application, error) {
 
 // ActualThemeVariant reads ActualThemeVariant. Defines the `ActualThemeVariant` property: the
 // UI theme variant that is currently used by the application.
-func (o Application) ActualThemeVariant() string { return getString(o.h, 10) }
+func (o Application) ActualThemeVariant() string { return getString(o.h, 9) }
 // SetActualThemeVariant writes ActualThemeVariant.
-func (o Application) SetActualThemeVariant(value string) error { return setString(o.h, 10, value) }
+func (o Application) SetActualThemeVariant(value string) error { return setString(o.h, 9, value) }
 
 // DataContext reads DataContext. Defines the `DataContext` property.
 func (o Application) DataContext() string { return getString(o.h, 201) }
@@ -3064,9 +2840,9 @@ func (o Arc) SetSweepAngle(value float64) error { return setF64(o.h, 885, value)
 type PathSegment struct{ Object }
 
 // IsStroked reads IsStroked.
-func (o PathSegment) IsStroked() bool { return getBool(o.h, 471) }
+func (o PathSegment) IsStroked() bool { return getBool(o.h, 473) }
 // SetIsStroked writes IsStroked.
-func (o PathSegment) SetIsStroked(value bool) error { return setBool(o.h, 471, value) }
+func (o PathSegment) SetIsStroked(value bool) error { return setBool(o.h, 473, value) }
 
 // ArcSegment: An elliptical arc segment of a path figure.
 type ArcSegment struct{ PathSegment }
@@ -3078,9 +2854,9 @@ func NewArcSegment() (ArcSegment, error) {
 }
 
 // IsLargeArc reads IsLargeArc.
-func (o ArcSegment) IsLargeArc() bool { return getBool(o.h, 446) }
+func (o ArcSegment) IsLargeArc() bool { return getBool(o.h, 447) }
 // SetIsLargeArc writes IsLargeArc.
-func (o ArcSegment) SetIsLargeArc(value bool) error { return setBool(o.h, 446, value) }
+func (o ArcSegment) SetIsLargeArc(value bool) error { return setBool(o.h, 447, value) }
 
 // Point reads Point.
 func (o ArcSegment) Point() string { return getString(o.h, 695) }
@@ -3113,9 +2889,9 @@ func NewAutoCompleteBox() (AutoCompleteBox, error) {
 }
 
 // AsyncPopulator reads AsyncPopulator. Identifies the `AsyncPopulator` property.
-func (o AutoCompleteBox) AsyncPopulator() string { return getString(o.h, 38) }
+func (o AutoCompleteBox) AsyncPopulator() string { return getString(o.h, 37) }
 // SetAsyncPopulator writes AsyncPopulator.
-func (o AutoCompleteBox) SetAsyncPopulator(value string) error { return setString(o.h, 38, value) }
+func (o AutoCompleteBox) SetAsyncPopulator(value string) error { return setString(o.h, 37, value) }
 
 // CaretIndex reads CaretIndex. Defines the `CaretIndex` property.
 func (o AutoCompleteBox) CaretIndex() int64 { return getI64(o.h, 132) }
@@ -3158,37 +2934,37 @@ func (o AutoCompleteBox) SetIsDropDownOpen(value bool) error { return setBool(o.
 
 // IsTextCompletionEnabled reads IsTextCompletionEnabled. Identifies the
 // `IsTextCompletionEnabled` property.
-func (o AutoCompleteBox) IsTextCompletionEnabled() bool { return getBool(o.h, 477) }
+func (o AutoCompleteBox) IsTextCompletionEnabled() bool { return getBool(o.h, 479) }
 // SetIsTextCompletionEnabled writes IsTextCompletionEnabled.
-func (o AutoCompleteBox) SetIsTextCompletionEnabled(value bool) error { return setBool(o.h, 477, value) }
+func (o AutoCompleteBox) SetIsTextCompletionEnabled(value bool) error { return setBool(o.h, 479, value) }
 
 // ItemsSource reads ItemsSource. Identifies the `ItemsSource` property.
-func (o AutoCompleteBox) ItemsSource() string { return getString(o.h, 512) }
+func (o AutoCompleteBox) ItemsSource() string { return getString(o.h, 514) }
 // SetItemsSource writes ItemsSource.
-func (o AutoCompleteBox) SetItemsSource(value string) error { return setString(o.h, 512, value) }
+func (o AutoCompleteBox) SetItemsSource(value string) error { return setString(o.h, 514, value) }
 
 // MaxDropDownHeight reads MaxDropDownHeight. Identifies the `MaxDropDownHeight` property.
-func (o AutoCompleteBox) MaxDropDownHeight() float64 { return getF64(o.h, 568) }
+func (o AutoCompleteBox) MaxDropDownHeight() float64 { return getF64(o.h, 569) }
 // SetMaxDropDownHeight writes MaxDropDownHeight.
-func (o AutoCompleteBox) SetMaxDropDownHeight(value float64) error { return setF64(o.h, 568, value) }
+func (o AutoCompleteBox) SetMaxDropDownHeight(value float64) error { return setF64(o.h, 569, value) }
 
 // MaxLength reads MaxLength. Defines the `MaxLength` property.
-func (o AutoCompleteBox) MaxLength() int64 { return getI64(o.h, 571) }
+func (o AutoCompleteBox) MaxLength() int64 { return getI64(o.h, 572) }
 // SetMaxLength writes MaxLength.
-func (o AutoCompleteBox) SetMaxLength(value int64) error { return setI64(o.h, 571, value) }
+func (o AutoCompleteBox) SetMaxLength(value int64) error { return setI64(o.h, 572, value) }
 
 // MinimumPopulateDelay reads MinimumPopulateDelay. Identifies the `MinimumPopulateDelay`
 // property. A `Duration`: a negative delay, which the reference refuses in its validation
 // (`IsValidMinimumPopulateDelay`), is not a value of the type.
-func (o AutoCompleteBox) MinimumPopulateDelay() string { return getString(o.h, 597) }
+func (o AutoCompleteBox) MinimumPopulateDelay() string { return getString(o.h, 598) }
 // SetMinimumPopulateDelay writes MinimumPopulateDelay.
-func (o AutoCompleteBox) SetMinimumPopulateDelay(value string) error { return setString(o.h, 597, value) }
+func (o AutoCompleteBox) SetMinimumPopulateDelay(value string) error { return setString(o.h, 598, value) }
 
 // MinimumPrefixLength reads MinimumPrefixLength. Identifies the `MinimumPrefixLength`
 // property.
-func (o AutoCompleteBox) MinimumPrefixLength() int64 { return getI64(o.h, 598) }
+func (o AutoCompleteBox) MinimumPrefixLength() int64 { return getI64(o.h, 599) }
 // SetMinimumPrefixLength writes MinimumPrefixLength.
-func (o AutoCompleteBox) SetMinimumPrefixLength(value int64) error { return setI64(o.h, 598, value) }
+func (o AutoCompleteBox) SetMinimumPrefixLength(value int64) error { return setI64(o.h, 599, value) }
 
 // PlaceholderForeground reads PlaceholderForeground. Defines the `PlaceholderForeground`
 // property.
@@ -3308,16 +3084,16 @@ func (o AutoSuggestBox) SetDescriptionObject(value Wrapper) error { return setOb
 
 // IsSuggestionListOpen reads IsSuggestionListOpen. Defines the `IsSuggestionListOpen`
 // property: whether the popup of the suggestions is open.
-func (o AutoSuggestBox) IsSuggestionListOpen() bool { return getBool(o.h, 473) }
+func (o AutoSuggestBox) IsSuggestionListOpen() bool { return getBool(o.h, 475) }
 // SetIsSuggestionListOpen writes IsSuggestionListOpen.
-func (o AutoSuggestBox) SetIsSuggestionListOpen(value bool) error { return setBool(o.h, 473, value) }
+func (o AutoSuggestBox) SetIsSuggestionListOpen(value bool) error { return setBool(o.h, 475, value) }
 
 // MaxSuggestionListHeight reads MaxSuggestionListHeight. Defines the `MaxSuggestionListHeight`
 // property: the largest height of the list of the suggestions; infinite by default, and a
 // negative value is infinite too.
-func (o AutoSuggestBox) MaxSuggestionListHeight() float64 { return getF64(o.h, 575) }
+func (o AutoSuggestBox) MaxSuggestionListHeight() float64 { return getF64(o.h, 576) }
 // SetMaxSuggestionListHeight writes MaxSuggestionListHeight.
-func (o AutoSuggestBox) SetMaxSuggestionListHeight(value float64) error { return setF64(o.h, 575, value) }
+func (o AutoSuggestBox) SetMaxSuggestionListHeight(value float64) error { return setF64(o.h, 576, value) }
 
 // PlaceholderText reads PlaceholderText. Defines the `PlaceholderText` property: the text
 // shown while the box is empty.
@@ -3376,9 +3152,9 @@ func NewBackEase() (BackEase, error) {
 
 // Amplitude reads Amplitude. Defines the `Amplitude` property: how far it pulls back. Default
 // 1.
-func (o BackEase) Amplitude() float64 { return getF64(o.h, 29) }
+func (o BackEase) Amplitude() float64 { return getF64(o.h, 28) }
 // SetAmplitude writes Amplitude.
-func (o BackEase) SetAmplitude(value float64) error { return setF64(o.h, 29, value) }
+func (o BackEase) SetAmplitude(value float64) error { return setF64(o.h, 28, value) }
 
 // BezierSegment: A cubic Bezier curve segment of a path figure.
 type BezierSegment struct{ PathSegment }
@@ -3457,9 +3233,9 @@ func (o BitmapCache) SetSnapsToDevicePixels(value bool) error { return setBool(o
 type TextElement struct{ StyledElement }
 
 // Background reads Background. Defines the `Background` property.
-func (o TextElement) Background() string { return getString(o.h, 69) }
+func (o TextElement) Background() string { return getString(o.h, 68) }
 // SetBackground writes Background.
-func (o TextElement) SetBackground(value string) error { return setString(o.h, 69, value) }
+func (o TextElement) SetBackground(value string) error { return setString(o.h, 68, value) }
 
 // TextElementFontFamily reads the attached property TextElement.FontFamily. Defines the
 // `FontFamily` property.
@@ -3527,19 +3303,19 @@ func (o Block) FlowDirection() FlowDirection { return FlowDirection(getI64(o.h, 
 func (o Block) SetFlowDirection(value FlowDirection) error { return setI64(o.h, 304, int64(value)) }
 
 // LineHeight reads LineHeight.
-func (o Block) LineHeight() float64 { return getF64(o.h, 547) }
+func (o Block) LineHeight() float64 { return getF64(o.h, 548) }
 // SetLineHeight writes LineHeight.
-func (o Block) SetLineHeight(value float64) error { return setF64(o.h, 547, value) }
+func (o Block) SetLineHeight(value float64) error { return setF64(o.h, 548, value) }
 
 // LineStackingStrategy reads LineStackingStrategy.
-func (o Block) LineStackingStrategy() LineStackingStrategy { return LineStackingStrategy(getI64(o.h, 551)) }
+func (o Block) LineStackingStrategy() LineStackingStrategy { return LineStackingStrategy(getI64(o.h, 552)) }
 // SetLineStackingStrategy writes LineStackingStrategy.
-func (o Block) SetLineStackingStrategy(value LineStackingStrategy) error { return setI64(o.h, 551, int64(value)) }
+func (o Block) SetLineStackingStrategy(value LineStackingStrategy) error { return setI64(o.h, 552, int64(value)) }
 
 // Margin reads Margin.
-func (o Block) Margin() string { return getString(o.h, 560) }
+func (o Block) Margin() string { return getString(o.h, 561) }
 // SetMargin writes Margin.
-func (o Block) SetMargin(value string) error { return setString(o.h, 560, value) }
+func (o Block) SetMargin(value string) error { return setString(o.h, 561, value) }
 
 // TextAlignment reads TextAlignment.
 func (o Block) TextAlignment() TextAlignment { return TextAlignment(getI64(o.h, 914)) }
@@ -3568,9 +3344,9 @@ type Inline struct{ TextElement }
 
 // BaselineAlignment reads BaselineAlignment. `StyledProperty` for the `BaselineAlignment`
 // property.
-func (o Inline) BaselineAlignment() BaselineAlignment { return BaselineAlignment(getI64(o.h, 77)) }
+func (o Inline) BaselineAlignment() BaselineAlignment { return BaselineAlignment(getI64(o.h, 76)) }
 // SetBaselineAlignment writes BaselineAlignment.
-func (o Inline) SetBaselineAlignment(value BaselineAlignment) error { return setI64(o.h, 77, int64(value)) }
+func (o Inline) SetBaselineAlignment(value BaselineAlignment) error { return setI64(o.h, 76, int64(value)) }
 
 // InlineTextDecorations reads the attached property Inline.TextDecorations. `AttachedProperty`
 // for the `TextDecorations` property.
@@ -3583,7 +3359,7 @@ type Span struct{ Inline }
 
 // NewSpan creates a Span, with one reference counted.
 func NewSpan() (Span, error) {
-	object, err := create(397)
+	object, err := create(396)
 	return As[Span](object), err
 }
 
@@ -3632,29 +3408,29 @@ func NewBorder() (Border, error) {
 }
 
 // Background reads Background. Defines the `Background` property.
-func (o Border) Background() string { return getString(o.h, 69) }
+func (o Border) Background() string { return getString(o.h, 68) }
 // SetBackground writes Background.
-func (o Border) SetBackground(value string) error { return setString(o.h, 69, value) }
+func (o Border) SetBackground(value string) error { return setString(o.h, 68, value) }
 
 // BackgroundSizing reads BackgroundSizing. Defines the `BackgroundSizing` property.
-func (o Border) BackgroundSizing() BackgroundSizing { return BackgroundSizing(getI64(o.h, 70)) }
+func (o Border) BackgroundSizing() BackgroundSizing { return BackgroundSizing(getI64(o.h, 69)) }
 // SetBackgroundSizing writes BackgroundSizing.
-func (o Border) SetBackgroundSizing(value BackgroundSizing) error { return setI64(o.h, 70, int64(value)) }
+func (o Border) SetBackgroundSizing(value BackgroundSizing) error { return setI64(o.h, 69, int64(value)) }
 
 // BorderBrush reads BorderBrush. Defines the `BorderBrush` property.
-func (o Border) BorderBrush() string { return getString(o.h, 86) }
+func (o Border) BorderBrush() string { return getString(o.h, 85) }
 // SetBorderBrush writes BorderBrush.
-func (o Border) SetBorderBrush(value string) error { return setString(o.h, 86, value) }
+func (o Border) SetBorderBrush(value string) error { return setString(o.h, 85, value) }
 
 // BorderThickness reads BorderThickness. Defines the `BorderThickness` property.
-func (o Border) BorderThickness() string { return getString(o.h, 87) }
+func (o Border) BorderThickness() string { return getString(o.h, 86) }
 // SetBorderThickness writes BorderThickness.
-func (o Border) SetBorderThickness(value string) error { return setString(o.h, 87, value) }
+func (o Border) SetBorderThickness(value string) error { return setString(o.h, 86, value) }
 
 // BoxShadow reads BoxShadow. Defines the `BoxShadow` property.
-func (o Border) BoxShadow() string { return getString(o.h, 93) }
+func (o Border) BoxShadow() string { return getString(o.h, 92) }
 // SetBoxShadow writes BoxShadow.
-func (o Border) SetBoxShadow(value string) error { return setString(o.h, 93, value) }
+func (o Border) SetBoxShadow(value string) error { return setString(o.h, 92, value) }
 
 // CornerRadius reads CornerRadius. Defines the `CornerRadius` property.
 func (o Border) CornerRadius() string { return getString(o.h, 191) }
@@ -3671,15 +3447,15 @@ func NewBounceEase() (BounceEase, error) {
 }
 
 // Bounces reads Bounces. Defines the `Bounces` property: the number of bounces. Default 3.
-func (o BounceEase) Bounces() int64 { return getI64(o.h, 90) }
+func (o BounceEase) Bounces() int64 { return getI64(o.h, 89) }
 // SetBounces writes Bounces.
-func (o BounceEase) SetBounces(value int64) error { return setI64(o.h, 90, value) }
+func (o BounceEase) SetBounces(value int64) error { return setI64(o.h, 89, value) }
 
 // Bounciness reads Bounciness. Defines the `Bounciness` property: how much each bounce shrinks
 // (values up to 1 are 1.01). Default 2.
-func (o BounceEase) Bounciness() float64 { return getF64(o.h, 91) }
+func (o BounceEase) Bounciness() float64 { return getF64(o.h, 90) }
 // SetBounciness writes Bounciness.
-func (o BounceEase) SetBounciness(value float64) error { return setF64(o.h, 91, value) }
+func (o BounceEase) SetBounciness(value float64) error { return setF64(o.h, 90, value) }
 
 // BreadcrumbBar: A navigation aid that shows the path to the current location as a row of
 // crumbs (WinUI's `BreadcrumbBar`). `ItemsSource` is the path, from the root to the current
@@ -3711,9 +3487,9 @@ func NewBreadcrumbBar() (BreadcrumbBar, error) {
 
 // ItemsSource reads ItemsSource. Defines the `ItemsSource` property: the items of the path,
 // from the root to the current location.
-func (o BreadcrumbBar) ItemsSource() string { return getString(o.h, 512) }
+func (o BreadcrumbBar) ItemsSource() string { return getString(o.h, 514) }
 // SetItemsSource writes ItemsSource.
-func (o BreadcrumbBar) SetItemsSource(value string) error { return setString(o.h, 512, value) }
+func (o BreadcrumbBar) SetItemsSource(value string) error { return setString(o.h, 514, value) }
 
 // ContentControl: Displays content according to an [`IDataTemplate`].
 type ContentControl struct{ TemplatedControl }
@@ -3833,7 +3609,7 @@ func (o Button) IsDefault() bool { return getBool(o.h, 421) }
 func (o Button) SetIsDefault(value bool) error { return setBool(o.h, 421, value) }
 
 // IsPressed reads IsPressed. Defines the `IsPressed` property.
-func (o Button) IsPressed() bool { return getBool(o.h, 460) }
+func (o Button) IsPressed() bool { return getBool(o.h, 462) }
 
 // OnClick subscribes to Click; the sender is valid for the call. Defines the `Click` event.
 func (o Button) OnClick(handler func(Button)) (Subscription, error) {
@@ -3871,15 +3647,15 @@ func NewButtonSpinner() (ButtonSpinner, error) {
 }
 
 // AllowSpin reads AllowSpin. Defines the `AllowSpin` property.
-func (o ButtonSpinner) AllowSpin() bool { return getBool(o.h, 25) }
+func (o ButtonSpinner) AllowSpin() bool { return getBool(o.h, 24) }
 // SetAllowSpin writes AllowSpin.
-func (o ButtonSpinner) SetAllowSpin(value bool) error { return setBool(o.h, 25, value) }
+func (o ButtonSpinner) SetAllowSpin(value bool) error { return setBool(o.h, 24, value) }
 
 // ButtonSpinnerLocation reads ButtonSpinnerLocation. Defines the `ButtonSpinnerLocation`
 // property.
-func (o ButtonSpinner) ButtonSpinnerLocation() Location { return Location(getI64(o.h, 96)) }
+func (o ButtonSpinner) ButtonSpinnerLocation() Location { return Location(getI64(o.h, 95)) }
 // SetButtonSpinnerLocation writes ButtonSpinnerLocation.
-func (o ButtonSpinner) SetButtonSpinnerLocation(value Location) error { return setI64(o.h, 96, int64(value)) }
+func (o ButtonSpinner) SetButtonSpinnerLocation(value Location) error { return setI64(o.h, 95, int64(value)) }
 
 // ShowButtonSpinner reads ShowButtonSpinner. Defines the `ShowButtonSpinner` property.
 func (o ButtonSpinner) ShowButtonSpinner() bool { return getBool(o.h, 837) }
@@ -3915,9 +3691,16 @@ func NewCalendar() (Calendar, error) {
 
 // AllowTapRangeSelection reads AllowTapRangeSelection. Defines the `AllowTapRangeSelection`
 // property.
-func (o Calendar) AllowTapRangeSelection() bool { return getBool(o.h, 26) }
+func (o Calendar) AllowTapRangeSelection() bool { return getBool(o.h, 25) }
 // SetAllowTapRangeSelection writes AllowTapRangeSelection.
-func (o Calendar) SetAllowTapRangeSelection(value bool) error { return setBool(o.h, 26, value) }
+func (o Calendar) SetAllowTapRangeSelection(value bool) error { return setBool(o.h, 25, value) }
+
+// CalendarIdentifier reads CalendarIdentifier. Defines the `CalendarIdentifier` property: the
+// calendar system of the views, one of [`CalendarIdentifiers`] (WinUI's
+// `CalendarView.CalendarIdentifier`).
+func (o Calendar) CalendarIdentifier() string { return getString(o.h, 100) }
+// SetCalendarIdentifier writes CalendarIdentifier.
+func (o Calendar) SetCalendarIdentifier(value string) error { return setString(o.h, 100, value) }
 
 // DisplayDate reads DisplayDate. Defines the `DisplayDate` property.
 func (o Calendar) DisplayDate() string { return getString(o.h, 236) }
@@ -3949,15 +3732,36 @@ func (o Calendar) HeaderBackground() string { return getString(o.h, 353) }
 // SetHeaderBackground writes HeaderBackground.
 func (o Calendar) SetHeaderBackground(value string) error { return setString(o.h, 353, value) }
 
+// IsGroupLabelVisible reads IsGroupLabelVisible. Defines the `IsGroupLabelVisible` property:
+// whether the first day of each month in the month view shows the abbreviated name of its
+// month above the day (WinUI's `CalendarView.IsGroupLabelVisible`). The default is false.
+func (o Calendar) IsGroupLabelVisible() bool { return getBool(o.h, 434) }
+// SetIsGroupLabelVisible writes IsGroupLabelVisible.
+func (o Calendar) SetIsGroupLabelVisible(value bool) error { return setBool(o.h, 434, value) }
+
+// IsOutOfScopeEnabled reads IsOutOfScopeEnabled. Defines the `IsOutOfScopeEnabled` property:
+// whether the days of the month view that are not in the displayed month are drawn as inactive
+// (WinUI's `CalendarView.IsOutOfScopeEnabled`). The default is true.
+func (o Calendar) IsOutOfScopeEnabled() bool { return getBool(o.h, 456) }
+// SetIsOutOfScopeEnabled writes IsOutOfScopeEnabled.
+func (o Calendar) SetIsOutOfScopeEnabled(value bool) error { return setBool(o.h, 456, value) }
+
 // IsTodayHighlighted reads IsTodayHighlighted. Defines the `IsTodayHighlighted` property.
-func (o Calendar) IsTodayHighlighted() bool { return getBool(o.h, 483) }
+func (o Calendar) IsTodayHighlighted() bool { return getBool(o.h, 485) }
 // SetIsTodayHighlighted writes IsTodayHighlighted.
-func (o Calendar) SetIsTodayHighlighted(value bool) error { return setBool(o.h, 483, value) }
+func (o Calendar) SetIsTodayHighlighted(value bool) error { return setBool(o.h, 485, value) }
 
 // IsWeekNumberVisible reads IsWeekNumberVisible. Defines the `IsWeekNumberVisible` property.
-func (o Calendar) IsWeekNumberVisible() bool { return getBool(o.h, 490) }
+func (o Calendar) IsWeekNumberVisible() bool { return getBool(o.h, 492) }
 // SetIsWeekNumberVisible writes IsWeekNumberVisible.
-func (o Calendar) SetIsWeekNumberVisible(value bool) error { return setBool(o.h, 490, value) }
+func (o Calendar) SetIsWeekNumberVisible(value bool) error { return setBool(o.h, 492, value) }
+
+// Language reads Language. Defines the `Language` property: the inherited language of the text
+// ([`TextElement::language_property`]). Set on the calendar, it is also the language of the
+// names of its months, days and years (WinUI's `FrameworkElement.Language`).
+func (o Calendar) Language() string { return getString(o.h, 531) }
+// SetLanguage writes Language.
+func (o Calendar) SetLanguage(value string) error { return setString(o.h, 531, value) }
 
 // SelectedDate reads SelectedDate. Defines the `SelectedDate` property.
 func (o Calendar) SelectedDate() string { return getString(o.h, 805) }
@@ -4033,14 +3837,14 @@ func (o CalendarDatePicker) IsDropDownOpen() bool { return getBool(o.h, 423) }
 func (o CalendarDatePicker) SetIsDropDownOpen(value bool) error { return setBool(o.h, 423, value) }
 
 // IsTodayHighlighted reads IsTodayHighlighted. Defines the `IsTodayHighlighted` property.
-func (o CalendarDatePicker) IsTodayHighlighted() bool { return getBool(o.h, 483) }
+func (o CalendarDatePicker) IsTodayHighlighted() bool { return getBool(o.h, 485) }
 // SetIsTodayHighlighted writes IsTodayHighlighted.
-func (o CalendarDatePicker) SetIsTodayHighlighted(value bool) error { return setBool(o.h, 483, value) }
+func (o CalendarDatePicker) SetIsTodayHighlighted(value bool) error { return setBool(o.h, 485, value) }
 
 // IsWeekNumberVisible reads IsWeekNumberVisible. Defines the `IsWeekNumberVisible` property.
-func (o CalendarDatePicker) IsWeekNumberVisible() bool { return getBool(o.h, 490) }
+func (o CalendarDatePicker) IsWeekNumberVisible() bool { return getBool(o.h, 492) }
 // SetIsWeekNumberVisible writes IsWeekNumberVisible.
-func (o CalendarDatePicker) SetIsWeekNumberVisible(value bool) error { return setBool(o.h, 490, value) }
+func (o CalendarDatePicker) SetIsWeekNumberVisible(value bool) error { return setBool(o.h, 492, value) }
 
 // PlaceholderForeground reads PlaceholderForeground. Defines the `PlaceholderForeground`
 // property.
@@ -4127,12 +3931,12 @@ func NewCarousel() (Carousel, error) {
 }
 
 // IsSwipeEnabled reads IsSwipeEnabled. Defines the `IsSwipeEnabled` property.
-func (o Carousel) IsSwipeEnabled() bool { return getBool(o.h, 474) }
+func (o Carousel) IsSwipeEnabled() bool { return getBool(o.h, 476) }
 // SetIsSwipeEnabled writes IsSwipeEnabled.
-func (o Carousel) SetIsSwipeEnabled(value bool) error { return setBool(o.h, 474, value) }
+func (o Carousel) SetIsSwipeEnabled(value bool) error { return setBool(o.h, 476, value) }
 
 // IsSwiping reads IsSwiping. Defines the `IsSwiping` property.
-func (o Carousel) IsSwiping() bool { return getBool(o.h, 475) }
+func (o Carousel) IsSwiping() bool { return getBool(o.h, 477) }
 
 // ViewportFraction reads ViewportFraction. Defines the `ViewportFraction` property.
 func (o Carousel) ViewportFraction() float64 { return getF64(o.h, 1083) }
@@ -4167,9 +3971,9 @@ func (o Page) SetIcon(value string) error { return setString(o.h, 374, value) }
 func (o Page) SetIconObject(value Wrapper) error { return setObject(o.h, 374, value) }
 
 // IsInNavigationPage reads IsInNavigationPage. Defines the `IsInNavigationPage` property.
-func (o Page) IsInNavigationPage() bool { return getBool(o.h, 437) }
+func (o Page) IsInNavigationPage() bool { return getBool(o.h, 438) }
 // SetIsInNavigationPage writes IsInNavigationPage.
-func (o Page) SetIsInNavigationPage(value bool) error { return setBool(o.h, 437, value) }
+func (o Page) SetIsInNavigationPage(value bool) error { return setBool(o.h, 438, value) }
 
 // SafeAreaPadding reads SafeAreaPadding. Defines the `SafeAreaPadding` property.
 func (o Page) SafeAreaPadding() string { return getString(o.h, 774) }
@@ -4187,9 +3991,9 @@ func (o Page) OnPageNavigationSystemBackButtonPressed(handler func(Page)) (Subsc
 type MultiPage struct{ Page }
 
 // ItemsSource reads ItemsSource. Defines the `ItemsSource` property.
-func (o MultiPage) ItemsSource() string { return getString(o.h, 512) }
+func (o MultiPage) ItemsSource() string { return getString(o.h, 514) }
 // SetItemsSource writes ItemsSource.
-func (o MultiPage) SetItemsSource(value string) error { return setString(o.h, 512, value) }
+func (o MultiPage) SetItemsSource(value string) error { return setString(o.h, 514, value) }
 
 // Pages reads Pages. Defines the `Pages` property.
 func (o MultiPage) Pages() string { return getString(o.h, 659) }
@@ -4232,9 +4036,9 @@ func (o CarouselPage) SetIsGestureEnabled(value bool) error { return setBool(o.h
 
 // IsKeyboardNavigationEnabled reads IsKeyboardNavigationEnabled. Defines the
 // `IsKeyboardNavigationEnabled` property.
-func (o CarouselPage) IsKeyboardNavigationEnabled() bool { return getBool(o.h, 445) }
+func (o CarouselPage) IsKeyboardNavigationEnabled() bool { return getBool(o.h, 446) }
 // SetIsKeyboardNavigationEnabled writes IsKeyboardNavigationEnabled.
-func (o CarouselPage) SetIsKeyboardNavigationEnabled(value bool) error { return setBool(o.h, 445, value) }
+func (o CarouselPage) SetIsKeyboardNavigationEnabled(value bool) error { return setBool(o.h, 446, value) }
 
 // CarouselPageAutomationPeer: An automation peer which represents a [`CarouselPage`].
 type CarouselPageAutomationPeer struct{ ControlAutomationPeer }
@@ -4245,7 +4049,7 @@ type ToggleButton struct{ Button }
 
 // NewToggleButton creates a ToggleButton, with one reference counted.
 func NewToggleButton() (ToggleButton, error) {
-	object, err := create(482)
+	object, err := create(480)
 	return As[ToggleButton](object), err
 }
 
@@ -4255,9 +4059,9 @@ func (o ToggleButton) IsChecked() bool { return getBool(o.h, 414) }
 func (o ToggleButton) SetIsChecked(value bool) error { return setBool(o.h, 414, value) }
 
 // IsThreeState reads IsThreeState. Defines the `IsThreeState` property.
-func (o ToggleButton) IsThreeState() bool { return getBool(o.h, 482) }
+func (o ToggleButton) IsThreeState() bool { return getBool(o.h, 484) }
 // SetIsThreeState writes IsThreeState.
-func (o ToggleButton) SetIsThreeState(value bool) error { return setBool(o.h, 482, value) }
+func (o ToggleButton) SetIsThreeState(value bool) error { return setBool(o.h, 484, value) }
 
 // OnIsCheckedChanged subscribes to IsCheckedChanged; the sender is valid for the call. Defines
 // the `IsCheckedChanged` event.
@@ -4327,16 +4131,16 @@ func NewCollectionViewSource() (CollectionViewSource, error) {
 }
 
 // IsSourceGrouped reads IsSourceGrouped. Defines the `IsSourceGrouped` property.
-func (o CollectionViewSource) IsSourceGrouped() bool { return getBool(o.h, 469) }
+func (o CollectionViewSource) IsSourceGrouped() bool { return getBool(o.h, 471) }
 // SetIsSourceGrouped writes IsSourceGrouped.
-func (o CollectionViewSource) SetIsSourceGrouped(value bool) error { return setBool(o.h, 469, value) }
+func (o CollectionViewSource) SetIsSourceGrouped(value bool) error { return setBool(o.h, 471, value) }
 
 // ItemsPath reads ItemsPath. Defines the `ItemsPath` property: the property path of the items
 // of each group of a grouped source (WinUI's `PropertyPath`, as a path string); empty, each
 // group is its own list of items.
-func (o CollectionViewSource) ItemsPath() string { return getString(o.h, 511) }
+func (o CollectionViewSource) ItemsPath() string { return getString(o.h, 513) }
 // SetItemsPath writes ItemsPath.
-func (o CollectionViewSource) SetItemsPath(value string) error { return setString(o.h, 511, value) }
+func (o CollectionViewSource) SetItemsPath(value string) error { return setString(o.h, 513, value) }
 
 // Source reads Source. Defines the `Source` property.
 func (o CollectionViewSource) Source() string { return getString(o.h, 856) }
@@ -4351,15 +4155,15 @@ type Timeline struct{ Object }
 
 // AutoReverse reads AutoReverse. Defines the `AutoReverse` property: whether each iteration
 // runs back after it runs forward. Default `false`.
-func (o Timeline) AutoReverse() bool { return getBool(o.h, 40) }
+func (o Timeline) AutoReverse() bool { return getBool(o.h, 39) }
 // SetAutoReverse writes AutoReverse.
-func (o Timeline) SetAutoReverse(value bool) error { return setBool(o.h, 40, value) }
+func (o Timeline) SetAutoReverse(value bool) error { return setBool(o.h, 39, value) }
 
 // BeginTime reads BeginTime. Defines the `BeginTime` property: when the timeline starts,
 // relative to the start of its parent. Default zero; `None` never starts.
-func (o Timeline) BeginTime() string { return getString(o.h, 79) }
+func (o Timeline) BeginTime() string { return getString(o.h, 78) }
 // SetBeginTime writes BeginTime.
-func (o Timeline) SetBeginTime(value string) error { return setString(o.h, 79, value) }
+func (o Timeline) SetBeginTime(value string) error { return setString(o.h, 78, value) }
 
 // Duration reads Duration. Defines the `Duration` property: the length of one iteration.
 // Default [`TimelineDuration::Automatic`] (one second for an animation from, to or by a value,
@@ -4401,9 +4205,9 @@ func NewColorAnimation() (ColorAnimation, error) {
 
 // By reads By. Defines the `By` property: the change from the start value, when `To` is not
 // set. Default `None`.
-func (o ColorAnimation) By() string { return getString(o.h, 97) }
+func (o ColorAnimation) By() string { return getString(o.h, 96) }
 // SetBy writes By.
-func (o ColorAnimation) SetBy(value string) error { return setString(o.h, 97, value) }
+func (o ColorAnimation) SetBy(value string) error { return setString(o.h, 96, value) }
 
 // EasingFunction reads EasingFunction. Defines the `EasingFunction` property. Default `None`
 // (linear).
@@ -4454,9 +4258,9 @@ type ColorKeyFrame struct{ Object }
 
 // KeyTime reads KeyTime. Defines the `KeyTime` property: when the value is reached, from the
 // start of the animation. Default zero.
-func (o ColorKeyFrame) KeyTime() string { return getString(o.h, 518) }
+func (o ColorKeyFrame) KeyTime() string { return getString(o.h, 519) }
 // SetKeyTime writes KeyTime.
-func (o ColorKeyFrame) SetKeyTime(value string) error { return setString(o.h, 518, value) }
+func (o ColorKeyFrame) SetKeyTime(value string) error { return setString(o.h, 519, value) }
 
 // Value reads Value. Defines the `Value` property: the value of the key frame.
 func (o ColorKeyFrame) Value() string { return getString(o.h, 1069) }
@@ -4487,14 +4291,14 @@ func NewColumnDefinition() (ColumnDefinition, error) {
 }
 
 // MaxWidth reads MaxWidth. Defines the `MaxWidth` property.
-func (o ColumnDefinition) MaxWidth() float64 { return getF64(o.h, 577) }
+func (o ColumnDefinition) MaxWidth() float64 { return getF64(o.h, 578) }
 // SetMaxWidth writes MaxWidth.
-func (o ColumnDefinition) SetMaxWidth(value float64) error { return setF64(o.h, 577, value) }
+func (o ColumnDefinition) SetMaxWidth(value float64) error { return setF64(o.h, 578, value) }
 
 // MinWidth reads MinWidth. Defines the `MinWidth` property.
-func (o ColumnDefinition) MinWidth() float64 { return getF64(o.h, 591) }
+func (o ColumnDefinition) MinWidth() float64 { return getF64(o.h, 592) }
 // SetMinWidth writes MinWidth.
-func (o ColumnDefinition) SetMinWidth(value float64) error { return setF64(o.h, 591, value) }
+func (o ColumnDefinition) SetMinWidth(value float64) error { return setF64(o.h, 592, value) }
 
 // Width reads Width. Defines the `Width` property.
 func (o ColumnDefinition) Width() string { return getString(o.h, 1094) }
@@ -4563,9 +4367,9 @@ func (o ComboBox) IsEditable() bool { return getBool(o.h, 425) }
 func (o ComboBox) SetIsEditable(value bool) error { return setBool(o.h, 425, value) }
 
 // MaxDropDownHeight reads MaxDropDownHeight. Defines the `MaxDropDownHeight` property.
-func (o ComboBox) MaxDropDownHeight() float64 { return getF64(o.h, 568) }
+func (o ComboBox) MaxDropDownHeight() float64 { return getF64(o.h, 569) }
 // SetMaxDropDownHeight writes MaxDropDownHeight.
-func (o ComboBox) SetMaxDropDownHeight(value float64) error { return setF64(o.h, 568, value) }
+func (o ComboBox) SetMaxDropDownHeight(value float64) error { return setF64(o.h, 569, value) }
 
 // PlaceholderForeground reads PlaceholderForeground. Defines the `PlaceholderForeground`
 // property.
@@ -4609,14 +4413,14 @@ type ListBoxItem struct{ ContentControl }
 
 // NewListBoxItem creates a ListBoxItem, with one reference counted.
 func NewListBoxItem() (ListBoxItem, error) {
-	object, err := create(212)
+	object, err := create(211)
 	return As[ListBoxItem](object), err
 }
 
 // IsSelected reads IsSelected. Defines the `IsSelected` property.
-func (o ListBoxItem) IsSelected() bool { return getBool(o.h, 466) }
+func (o ListBoxItem) IsSelected() bool { return getBool(o.h, 468) }
 // SetIsSelected writes IsSelected.
-func (o ListBoxItem) SetIsSelected(value bool) error { return setBool(o.h, 466, value) }
+func (o ListBoxItem) SetIsSelected(value bool) error { return setBool(o.h, 468, value) }
 
 // ComboBoxItem: A selectable item in a [`ComboBox`].
 type ComboBoxItem struct{ ListBoxItem }
@@ -4663,33 +4467,33 @@ func (o CommandBar) IsDynamicOverflowEnabled() bool { return getBool(o.h, 424) }
 func (o CommandBar) SetIsDynamicOverflowEnabled(value bool) error { return setBool(o.h, 424, value) }
 
 // IsOpen reads IsOpen. Defines the `IsOpen` property.
-func (o CommandBar) IsOpen() bool { return getBool(o.h, 454) }
+func (o CommandBar) IsOpen() bool { return getBool(o.h, 455) }
 // SetIsOpen writes IsOpen.
-func (o CommandBar) SetIsOpen(value bool) error { return setBool(o.h, 454, value) }
+func (o CommandBar) SetIsOpen(value bool) error { return setBool(o.h, 455, value) }
 
 // IsOverflowButtonVisible reads IsOverflowButtonVisible. Defines the `IsOverflowButtonVisible`
 // property.
-func (o CommandBar) IsOverflowButtonVisible() bool { return getBool(o.h, 455) }
+func (o CommandBar) IsOverflowButtonVisible() bool { return getBool(o.h, 457) }
 
 // IsSticky reads IsSticky. Defines the `IsSticky` property.
-func (o CommandBar) IsSticky() bool { return getBool(o.h, 470) }
+func (o CommandBar) IsSticky() bool { return getBool(o.h, 472) }
 // SetIsSticky writes IsSticky.
-func (o CommandBar) SetIsSticky(value bool) error { return setBool(o.h, 470, value) }
+func (o CommandBar) SetIsSticky(value bool) error { return setBool(o.h, 472, value) }
 
 // ItemWidthBottom reads ItemWidthBottom. Defines the `ItemWidthBottom` property.
-func (o CommandBar) ItemWidthBottom() float64 { return getF64(o.h, 506) }
+func (o CommandBar) ItemWidthBottom() float64 { return getF64(o.h, 508) }
 // SetItemWidthBottom writes ItemWidthBottom.
-func (o CommandBar) SetItemWidthBottom(value float64) error { return setF64(o.h, 506, value) }
+func (o CommandBar) SetItemWidthBottom(value float64) error { return setF64(o.h, 508, value) }
 
 // ItemWidthCollapsed reads ItemWidthCollapsed. Defines the `ItemWidthCollapsed` property.
-func (o CommandBar) ItemWidthCollapsed() float64 { return getF64(o.h, 507) }
+func (o CommandBar) ItemWidthCollapsed() float64 { return getF64(o.h, 509) }
 // SetItemWidthCollapsed writes ItemWidthCollapsed.
-func (o CommandBar) SetItemWidthCollapsed(value float64) error { return setF64(o.h, 507, value) }
+func (o CommandBar) SetItemWidthCollapsed(value float64) error { return setF64(o.h, 509, value) }
 
 // ItemWidthRight reads ItemWidthRight. Defines the `ItemWidthRight` property.
-func (o CommandBar) ItemWidthRight() float64 { return getF64(o.h, 508) }
+func (o CommandBar) ItemWidthRight() float64 { return getF64(o.h, 510) }
 // SetItemWidthRight writes ItemWidthRight.
-func (o CommandBar) SetItemWidthRight(value float64) error { return setF64(o.h, 508, value) }
+func (o CommandBar) SetItemWidthRight(value float64) error { return setF64(o.h, 510, value) }
 
 // OverflowButtonVisibility reads OverflowButtonVisibility. Defines the
 // `OverflowButtonVisibility` property.
@@ -4761,26 +4565,26 @@ func (o CommandBarButton) IsCompact() bool { return getBool(o.h, 420) }
 func (o CommandBarButton) SetIsCompact(value bool) error { return setBool(o.h, 420, value) }
 
 // IsInOverflow reads IsInOverflow. Defines the `IsInOverflow` property.
-func (o CommandBarButton) IsInOverflow() bool { return getBool(o.h, 438) }
+func (o CommandBarButton) IsInOverflow() bool { return getBool(o.h, 439) }
 // SetIsInOverflow writes IsInOverflow.
-func (o CommandBarButton) SetIsInOverflow(value bool) error { return setBool(o.h, 438, value) }
+func (o CommandBarButton) SetIsInOverflow(value bool) error { return setBool(o.h, 439, value) }
 
 // Label reads Label. Defines the `Label` property.
-func (o CommandBarButton) Label() string { return getString(o.h, 526) }
+func (o CommandBarButton) Label() string { return getString(o.h, 527) }
 // SetLabel writes Label.
-func (o CommandBarButton) SetLabel(value string) error { return setString(o.h, 526, value) }
+func (o CommandBarButton) SetLabel(value string) error { return setString(o.h, 527, value) }
 
 // LabelPosition reads LabelPosition. Defines the `LabelPosition` property.
-func (o CommandBarButton) LabelPosition() CommandBarDefaultLabelPosition { return CommandBarDefaultLabelPosition(getI64(o.h, 527)) }
+func (o CommandBarButton) LabelPosition() CommandBarDefaultLabelPosition { return CommandBarDefaultLabelPosition(getI64(o.h, 528)) }
 // SetLabelPosition writes LabelPosition.
-func (o CommandBarButton) SetLabelPosition(value CommandBarDefaultLabelPosition) error { return setI64(o.h, 527, int64(value)) }
+func (o CommandBarButton) SetLabelPosition(value CommandBarDefaultLabelPosition) error { return setI64(o.h, 528, int64(value)) }
 
 // Separator: A separator control.
 type Separator struct{ TemplatedControl }
 
 // NewSeparator creates a Separator, with one reference counted.
 func NewSeparator() (Separator, error) {
-	object, err := create(389)
+	object, err := create(388)
 	return As[Separator](object), err
 }
 
@@ -4799,9 +4603,9 @@ func (o CommandBarSeparator) IsCompact() bool { return getBool(o.h, 420) }
 func (o CommandBarSeparator) SetIsCompact(value bool) error { return setBool(o.h, 420, value) }
 
 // IsInOverflow reads IsInOverflow. Defines the `IsInOverflow` property.
-func (o CommandBarSeparator) IsInOverflow() bool { return getBool(o.h, 438) }
+func (o CommandBarSeparator) IsInOverflow() bool { return getBool(o.h, 439) }
 // SetIsInOverflow writes IsInOverflow.
-func (o CommandBarSeparator) SetIsInOverflow(value bool) error { return setBool(o.h, 438, value) }
+func (o CommandBarSeparator) SetIsInOverflow(value bool) error { return setBool(o.h, 439, value) }
 
 // CommandBarToggleButton: A toggle button for use in a [`CommandBar`](super::CommandBar).
 type CommandBarToggleButton struct{ ToggleButton }
@@ -4833,19 +4637,19 @@ func (o CommandBarToggleButton) IsCompact() bool { return getBool(o.h, 420) }
 func (o CommandBarToggleButton) SetIsCompact(value bool) error { return setBool(o.h, 420, value) }
 
 // IsInOverflow reads IsInOverflow. Defines the `IsInOverflow` property.
-func (o CommandBarToggleButton) IsInOverflow() bool { return getBool(o.h, 438) }
+func (o CommandBarToggleButton) IsInOverflow() bool { return getBool(o.h, 439) }
 // SetIsInOverflow writes IsInOverflow.
-func (o CommandBarToggleButton) SetIsInOverflow(value bool) error { return setBool(o.h, 438, value) }
+func (o CommandBarToggleButton) SetIsInOverflow(value bool) error { return setBool(o.h, 439, value) }
 
 // Label reads Label. Defines the `Label` property.
-func (o CommandBarToggleButton) Label() string { return getString(o.h, 526) }
+func (o CommandBarToggleButton) Label() string { return getString(o.h, 527) }
 // SetLabel writes Label.
-func (o CommandBarToggleButton) SetLabel(value string) error { return setString(o.h, 526, value) }
+func (o CommandBarToggleButton) SetLabel(value string) error { return setString(o.h, 527, value) }
 
 // LabelPosition reads LabelPosition. Defines the `LabelPosition` property.
-func (o CommandBarToggleButton) LabelPosition() CommandBarDefaultLabelPosition { return CommandBarDefaultLabelPosition(getI64(o.h, 527)) }
+func (o CommandBarToggleButton) LabelPosition() CommandBarDefaultLabelPosition { return CommandBarDefaultLabelPosition(getI64(o.h, 528)) }
 // SetLabelPosition writes LabelPosition.
-func (o CommandBarToggleButton) SetLabelPosition(value CommandBarDefaultLabelPosition) error { return setI64(o.h, 527, int64(value)) }
+func (o CommandBarToggleButton) SetLabelPosition(value CommandBarDefaultLabelPosition) error { return setI64(o.h, 528, int64(value)) }
 
 // GradientBrush: Base class for brushes that draw with a gradient.
 type GradientBrush struct{ Brush }
@@ -4870,9 +4674,9 @@ func NewConicGradientBrush() (ConicGradientBrush, error) {
 }
 
 // Angle reads Angle.
-func (o ConicGradientBrush) Angle() float64 { return getF64(o.h, 30) }
+func (o ConicGradientBrush) Angle() float64 { return getF64(o.h, 29) }
 // SetAngle writes Angle.
-func (o ConicGradientBrush) SetAngle(value float64) error { return setF64(o.h, 30, value) }
+func (o ConicGradientBrush) SetAngle(value float64) error { return setF64(o.h, 29, value) }
 
 // Center reads Center.
 func (o ConicGradientBrush) Center() string { return getString(o.h, 135) }
@@ -4932,9 +4736,9 @@ func (o Contact) Id() string { return getString(o.h, 378) }
 func (o Contact) SetId(value string) error { return setString(o.h, 378, value) }
 
 // LastName reads LastName. Defines the `LastName` property.
-func (o Contact) LastName() string { return getString(o.h, 537) }
+func (o Contact) LastName() string { return getString(o.h, 538) }
 // SetLastName writes LastName.
-func (o Contact) SetLastName(value string) error { return setString(o.h, 537, value) }
+func (o Contact) SetLastName(value string) error { return setString(o.h, 538, value) }
 
 // StyleBase: Base class for [`Style`](super::Style), [`ControlTheme`](super::ControlTheme) and
 // [`ContainerQuery`](super::ContainerQuery).
@@ -4986,15 +4790,15 @@ func (o ContentDialog) SetFullSizeDesired(value bool) error { return setBool(o.h
 
 // IsPrimaryButtonEnabled reads IsPrimaryButtonEnabled. Defines the `IsPrimaryButtonEnabled`
 // property.
-func (o ContentDialog) IsPrimaryButtonEnabled() bool { return getBool(o.h, 462) }
+func (o ContentDialog) IsPrimaryButtonEnabled() bool { return getBool(o.h, 464) }
 // SetIsPrimaryButtonEnabled writes IsPrimaryButtonEnabled.
-func (o ContentDialog) SetIsPrimaryButtonEnabled(value bool) error { return setBool(o.h, 462, value) }
+func (o ContentDialog) SetIsPrimaryButtonEnabled(value bool) error { return setBool(o.h, 464, value) }
 
 // IsSecondaryButtonEnabled reads IsSecondaryButtonEnabled. Defines the
 // `IsSecondaryButtonEnabled` property.
-func (o ContentDialog) IsSecondaryButtonEnabled() bool { return getBool(o.h, 465) }
+func (o ContentDialog) IsSecondaryButtonEnabled() bool { return getBool(o.h, 467) }
 // SetIsSecondaryButtonEnabled writes IsSecondaryButtonEnabled.
-func (o ContentDialog) SetIsSecondaryButtonEnabled(value bool) error { return setBool(o.h, 465, value) }
+func (o ContentDialog) SetIsSecondaryButtonEnabled(value bool) error { return setBool(o.h, 467, value) }
 
 // PrimaryButtonCommandParameter reads PrimaryButtonCommandParameter. Defines the
 // `PrimaryButtonCommandParameter` property.
@@ -5047,18 +4851,18 @@ func NewContentPage() (ContentPage, error) {
 
 // AutomaticallyApplySafeAreaPadding reads AutomaticallyApplySafeAreaPadding. Defines the
 // `AutomaticallyApplySafeAreaPadding` property.
-func (o ContentPage) AutomaticallyApplySafeAreaPadding() bool { return getBool(o.h, 43) }
+func (o ContentPage) AutomaticallyApplySafeAreaPadding() bool { return getBool(o.h, 42) }
 // SetAutomaticallyApplySafeAreaPadding writes AutomaticallyApplySafeAreaPadding.
-func (o ContentPage) SetAutomaticallyApplySafeAreaPadding(value bool) error { return setBool(o.h, 43, value) }
+func (o ContentPage) SetAutomaticallyApplySafeAreaPadding(value bool) error { return setBool(o.h, 42, value) }
 
 // BottomCommandBar reads BottomCommandBar. Defines the `BottomCommandBar` property.
-func (o ContentPage) BottomCommandBar() string { return getString(o.h, 88) }
+func (o ContentPage) BottomCommandBar() string { return getString(o.h, 87) }
 // BottomCommandBarObject is the object the property holds, with one reference counted: release it.
-func (o ContentPage) BottomCommandBarObject() Object { return getObject(o.h, 88) }
+func (o ContentPage) BottomCommandBarObject() Object { return getObject(o.h, 87) }
 // SetBottomCommandBar writes BottomCommandBar.
-func (o ContentPage) SetBottomCommandBar(value string) error { return setString(o.h, 88, value) }
+func (o ContentPage) SetBottomCommandBar(value string) error { return setString(o.h, 87, value) }
 // SetBottomCommandBarObject writes BottomCommandBar to an object; nil is null.
-func (o ContentPage) SetBottomCommandBarObject(value Wrapper) error { return setObject(o.h, 88, value) }
+func (o ContentPage) SetBottomCommandBarObject(value Wrapper) error { return setObject(o.h, 87, value) }
 
 // Content reads Content. Defines the `Content` property.
 func (o ContentPage) Content() string { return getString(o.h, 182) }
@@ -5103,29 +4907,29 @@ func NewContentPresenter() (ContentPresenter, error) {
 }
 
 // Background reads Background. Defines the `Background` property.
-func (o ContentPresenter) Background() string { return getString(o.h, 69) }
+func (o ContentPresenter) Background() string { return getString(o.h, 68) }
 // SetBackground writes Background.
-func (o ContentPresenter) SetBackground(value string) error { return setString(o.h, 69, value) }
+func (o ContentPresenter) SetBackground(value string) error { return setString(o.h, 68, value) }
 
 // BackgroundSizing reads BackgroundSizing. Defines the `BackgroundSizing` property.
-func (o ContentPresenter) BackgroundSizing() BackgroundSizing { return BackgroundSizing(getI64(o.h, 70)) }
+func (o ContentPresenter) BackgroundSizing() BackgroundSizing { return BackgroundSizing(getI64(o.h, 69)) }
 // SetBackgroundSizing writes BackgroundSizing.
-func (o ContentPresenter) SetBackgroundSizing(value BackgroundSizing) error { return setI64(o.h, 70, int64(value)) }
+func (o ContentPresenter) SetBackgroundSizing(value BackgroundSizing) error { return setI64(o.h, 69, int64(value)) }
 
 // BorderBrush reads BorderBrush. Defines the `BorderBrush` property.
-func (o ContentPresenter) BorderBrush() string { return getString(o.h, 86) }
+func (o ContentPresenter) BorderBrush() string { return getString(o.h, 85) }
 // SetBorderBrush writes BorderBrush.
-func (o ContentPresenter) SetBorderBrush(value string) error { return setString(o.h, 86, value) }
+func (o ContentPresenter) SetBorderBrush(value string) error { return setString(o.h, 85, value) }
 
 // BorderThickness reads BorderThickness. Defines the `BorderThickness` property.
-func (o ContentPresenter) BorderThickness() string { return getString(o.h, 87) }
+func (o ContentPresenter) BorderThickness() string { return getString(o.h, 86) }
 // SetBorderThickness writes BorderThickness.
-func (o ContentPresenter) SetBorderThickness(value string) error { return setString(o.h, 87, value) }
+func (o ContentPresenter) SetBorderThickness(value string) error { return setString(o.h, 86, value) }
 
 // BoxShadow reads BoxShadow. Defines the `BoxShadow` property.
-func (o ContentPresenter) BoxShadow() string { return getString(o.h, 93) }
+func (o ContentPresenter) BoxShadow() string { return getString(o.h, 92) }
 // SetBoxShadow writes BoxShadow.
-func (o ContentPresenter) SetBoxShadow(value string) error { return setString(o.h, 93, value) }
+func (o ContentPresenter) SetBoxShadow(value string) error { return setString(o.h, 92, value) }
 
 // Child reads Child. Defines the `Child` property.
 // Child is the object the property holds, with one reference counted: release it.
@@ -5182,19 +4986,19 @@ func (o ContentPresenter) HorizontalContentAlignment() HorizontalAlignment { ret
 func (o ContentPresenter) SetHorizontalContentAlignment(value HorizontalAlignment) error { return setI64(o.h, 364, int64(value)) }
 
 // LetterSpacing reads LetterSpacing. Defines the `LetterSpacing` property.
-func (o ContentPresenter) LetterSpacing() float64 { return getF64(o.h, 544) }
+func (o ContentPresenter) LetterSpacing() float64 { return getF64(o.h, 545) }
 // SetLetterSpacing writes LetterSpacing.
-func (o ContentPresenter) SetLetterSpacing(value float64) error { return setF64(o.h, 544, value) }
+func (o ContentPresenter) SetLetterSpacing(value float64) error { return setF64(o.h, 545, value) }
 
 // LineHeight reads LineHeight. Defines the `LineHeight` property.
-func (o ContentPresenter) LineHeight() float64 { return getF64(o.h, 547) }
+func (o ContentPresenter) LineHeight() float64 { return getF64(o.h, 548) }
 // SetLineHeight writes LineHeight.
-func (o ContentPresenter) SetLineHeight(value float64) error { return setF64(o.h, 547, value) }
+func (o ContentPresenter) SetLineHeight(value float64) error { return setF64(o.h, 548, value) }
 
 // MaxLines reads MaxLines. Defines the `MaxLines` property.
-func (o ContentPresenter) MaxLines() int64 { return getI64(o.h, 572) }
+func (o ContentPresenter) MaxLines() int64 { return getI64(o.h, 573) }
 // SetMaxLines writes MaxLines.
-func (o ContentPresenter) SetMaxLines(value int64) error { return setI64(o.h, 572, value) }
+func (o ContentPresenter) SetMaxLines(value int64) error { return setI64(o.h, 573, value) }
 
 // Padding reads Padding. Defines the `Padding` property.
 func (o ContentPresenter) Padding() string { return getString(o.h, 654) }
@@ -5226,7 +5030,7 @@ func (o ContentPresenter) SetVerticalContentAlignment(value VerticalAlignment) e
 type MenuBase struct{ SelectingItemsControl }
 
 // IsOpen reads IsOpen. Defines the `IsOpen` property.
-func (o MenuBase) IsOpen() bool { return getBool(o.h, 454) }
+func (o MenuBase) IsOpen() bool { return getBool(o.h, 455) }
 
 // OnClosed subscribes to Closed; the sender is valid for the call. Defines the `Closed` event.
 func (o MenuBase) OnClosed(handler func(MenuBase)) (Subscription, error) {
@@ -5422,14 +5226,14 @@ func (o DatePicker) DayVisible() bool { return getBool(o.h, 209) }
 func (o DatePicker) SetDayVisible(value bool) error { return setBool(o.h, 209, value) }
 
 // MaxYear reads MaxYear. Defines the `MaxYear` property.
-func (o DatePicker) MaxYear() string { return getString(o.h, 578) }
+func (o DatePicker) MaxYear() string { return getString(o.h, 579) }
 // SetMaxYear writes MaxYear.
-func (o DatePicker) SetMaxYear(value string) error { return setString(o.h, 578, value) }
+func (o DatePicker) SetMaxYear(value string) error { return setString(o.h, 579, value) }
 
 // MinYear reads MinYear. Defines the `MinYear` property.
-func (o DatePicker) MinYear() string { return getString(o.h, 594) }
+func (o DatePicker) MinYear() string { return getString(o.h, 595) }
 // SetMinYear writes MinYear.
-func (o DatePicker) SetMinYear(value string) error { return setString(o.h, 594, value) }
+func (o DatePicker) SetMinYear(value string) error { return setString(o.h, 595, value) }
 
 // MonthFormat reads MonthFormat. Defines the `MonthFormat` property.
 func (o DatePicker) MonthFormat() string { return getString(o.h, 605) }
@@ -5493,14 +5297,14 @@ func (o DatePickerPresenter) DayVisible() bool { return getBool(o.h, 209) }
 func (o DatePickerPresenter) SetDayVisible(value bool) error { return setBool(o.h, 209, value) }
 
 // MaxYear reads MaxYear. Defines the `MaxYear` property.
-func (o DatePickerPresenter) MaxYear() string { return getString(o.h, 578) }
+func (o DatePickerPresenter) MaxYear() string { return getString(o.h, 579) }
 // SetMaxYear writes MaxYear.
-func (o DatePickerPresenter) SetMaxYear(value string) error { return setString(o.h, 578, value) }
+func (o DatePickerPresenter) SetMaxYear(value string) error { return setString(o.h, 579, value) }
 
 // MinYear reads MinYear. Defines the `MinYear` property.
-func (o DatePickerPresenter) MinYear() string { return getString(o.h, 594) }
+func (o DatePickerPresenter) MinYear() string { return getString(o.h, 595) }
 // SetMinYear writes MinYear.
-func (o DatePickerPresenter) SetMinYear(value string) error { return setString(o.h, 594, value) }
+func (o DatePickerPresenter) SetMinYear(value string) error { return setString(o.h, 595, value) }
 
 // MonthFormat reads MonthFormat. Defines the `MonthFormat` property.
 func (o DatePickerPresenter) MonthFormat() string { return getString(o.h, 605) }
@@ -5533,14 +5337,14 @@ func NewDateTimePickerPanel() (DateTimePickerPanel, error) {
 }
 
 // ItemFormat reads ItemFormat. Defines the `ItemFormat` property.
-func (o DateTimePickerPanel) ItemFormat() string { return getString(o.h, 498) }
+func (o DateTimePickerPanel) ItemFormat() string { return getString(o.h, 500) }
 // SetItemFormat writes ItemFormat.
-func (o DateTimePickerPanel) SetItemFormat(value string) error { return setString(o.h, 498, value) }
+func (o DateTimePickerPanel) SetItemFormat(value string) error { return setString(o.h, 500, value) }
 
 // ItemHeight reads ItemHeight. Defines the `ItemHeight` property.
-func (o DateTimePickerPanel) ItemHeight() float64 { return getF64(o.h, 499) }
+func (o DateTimePickerPanel) ItemHeight() float64 { return getF64(o.h, 501) }
 // SetItemHeight writes ItemHeight.
-func (o DateTimePickerPanel) SetItemHeight(value float64) error { return setF64(o.h, 499, value) }
+func (o DateTimePickerPanel) SetItemHeight(value float64) error { return setF64(o.h, 501, value) }
 
 // PanelType reads PanelType. Defines the `PanelType` property.
 func (o DateTimePickerPanel) PanelType() DateTimePickerPanelType { return DateTimePickerPanelType(getI64(o.h, 674)) }
@@ -5589,9 +5393,9 @@ type DoubleKeyFrame struct{ Object }
 
 // KeyTime reads KeyTime. Defines the `KeyTime` property: when the value is reached, from the
 // start of the animation. Default zero.
-func (o DoubleKeyFrame) KeyTime() string { return getString(o.h, 518) }
+func (o DoubleKeyFrame) KeyTime() string { return getString(o.h, 519) }
 // SetKeyTime writes KeyTime.
-func (o DoubleKeyFrame) SetKeyTime(value string) error { return setString(o.h, 518, value) }
+func (o DoubleKeyFrame) SetKeyTime(value string) error { return setString(o.h, 519, value) }
 
 // Value reads Value. Defines the `Value` property: the value of the key frame.
 func (o DoubleKeyFrame) Value() float64 { return getF64(o.h, 1069) }
@@ -5615,9 +5419,9 @@ type ObjectKeyFrame struct{ Object }
 
 // KeyTime reads KeyTime. Defines the `KeyTime` property: when the value is set, from the start
 // of the animation. Default zero.
-func (o ObjectKeyFrame) KeyTime() string { return getString(o.h, 518) }
+func (o ObjectKeyFrame) KeyTime() string { return getString(o.h, 519) }
 // SetKeyTime writes KeyTime.
-func (o ObjectKeyFrame) SetKeyTime(value string) error { return setString(o.h, 518, value) }
+func (o ObjectKeyFrame) SetKeyTime(value string) error { return setString(o.h, 519, value) }
 
 // Value reads Value. Defines the `Value` property. Default `None` (null).
 func (o ObjectKeyFrame) Value() string { return getString(o.h, 1069) }
@@ -5643,9 +5447,9 @@ type PointKeyFrame struct{ Object }
 
 // KeyTime reads KeyTime. Defines the `KeyTime` property: when the value is reached, from the
 // start of the animation. Default zero.
-func (o PointKeyFrame) KeyTime() string { return getString(o.h, 518) }
+func (o PointKeyFrame) KeyTime() string { return getString(o.h, 519) }
 // SetKeyTime writes KeyTime.
-func (o PointKeyFrame) SetKeyTime(value string) error { return setString(o.h, 518, value) }
+func (o PointKeyFrame) SetKeyTime(value string) error { return setString(o.h, 519, value) }
 
 // Value reads Value. Defines the `Value` property: the value of the key frame.
 func (o PointKeyFrame) Value() string { return getString(o.h, 1069) }
@@ -5682,9 +5486,9 @@ func (o DockPanel) HorizontalSpacing() float64 { return getF64(o.h, 371) }
 func (o DockPanel) SetHorizontalSpacing(value float64) error { return setF64(o.h, 371, value) }
 
 // LastChildFill reads LastChildFill. Defines the `LastChildFill` property.
-func (o DockPanel) LastChildFill() bool { return getBool(o.h, 536) }
+func (o DockPanel) LastChildFill() bool { return getBool(o.h, 537) }
 // SetLastChildFill writes LastChildFill.
-func (o DockPanel) SetLastChildFill(value bool) error { return setBool(o.h, 536, value) }
+func (o DockPanel) SetLastChildFill(value bool) error { return setBool(o.h, 537, value) }
 
 // VerticalSpacing reads VerticalSpacing. Defines the `VerticalSpacing` property.
 func (o DockPanel) VerticalSpacing() float64 { return getF64(o.h, 1080) }
@@ -5706,9 +5510,9 @@ func NewDoubleAnimation() (DoubleAnimation, error) {
 
 // By reads By. Defines the `By` property: the change from the start value, when `To` is not
 // set. Default `None`.
-func (o DoubleAnimation) By() float64 { return getF64(o.h, 97) }
+func (o DoubleAnimation) By() float64 { return getF64(o.h, 96) }
 // SetBy writes By.
-func (o DoubleAnimation) SetBy(value float64) error { return setF64(o.h, 97, value) }
+func (o DoubleAnimation) SetBy(value float64) error { return setF64(o.h, 96, value) }
 
 // EasingFunction reads EasingFunction. Defines the `EasingFunction` property. Default `None`
 // (linear).
@@ -5763,9 +5567,9 @@ func NewDrawerPage() (DrawerPage, error) {
 }
 
 // BackdropBrush reads BackdropBrush. Defines the `BackdropBrush` property.
-func (o DrawerPage) BackdropBrush() string { return getString(o.h, 68) }
+func (o DrawerPage) BackdropBrush() string { return getString(o.h, 67) }
 // SetBackdropBrush writes BackdropBrush.
-func (o DrawerPage) SetBackdropBrush(value string) error { return setString(o.h, 68, value) }
+func (o DrawerPage) SetBackdropBrush(value string) error { return setString(o.h, 67, value) }
 
 // CompactDrawerLength reads CompactDrawerLength. Defines the `CompactDrawerLength` property.
 func (o DrawerPage) CompactDrawerLength() float64 { return getF64(o.h, 166) }
@@ -5890,9 +5694,9 @@ func (o DrawerPage) IsGestureEnabled() bool { return getBool(o.h, 432) }
 func (o DrawerPage) SetIsGestureEnabled(value bool) error { return setBool(o.h, 432, value) }
 
 // IsOpen reads IsOpen. Defines the `IsOpen` property.
-func (o DrawerPage) IsOpen() bool { return getBool(o.h, 454) }
+func (o DrawerPage) IsOpen() bool { return getBool(o.h, 455) }
 // SetIsOpen writes IsOpen.
-func (o DrawerPage) SetIsOpen(value bool) error { return setBool(o.h, 454, value) }
+func (o DrawerPage) SetIsOpen(value bool) error { return setBool(o.h, 455, value) }
 
 // VerticalContentAlignment reads VerticalContentAlignment. Defines the
 // `VerticalContentAlignment` property.
@@ -5928,14 +5732,14 @@ type Drawing struct{ Object }
 type TileBrush struct{ Brush }
 
 // AlignmentX reads AlignmentX.
-func (o TileBrush) AlignmentX() AlignmentX { return AlignmentX(getI64(o.h, 20)) }
+func (o TileBrush) AlignmentX() AlignmentX { return AlignmentX(getI64(o.h, 19)) }
 // SetAlignmentX writes AlignmentX.
-func (o TileBrush) SetAlignmentX(value AlignmentX) error { return setI64(o.h, 20, int64(value)) }
+func (o TileBrush) SetAlignmentX(value AlignmentX) error { return setI64(o.h, 19, int64(value)) }
 
 // AlignmentY reads AlignmentY.
-func (o TileBrush) AlignmentY() AlignmentY { return AlignmentY(getI64(o.h, 21)) }
+func (o TileBrush) AlignmentY() AlignmentY { return AlignmentY(getI64(o.h, 20)) }
 // SetAlignmentY writes AlignmentY.
-func (o TileBrush) SetAlignmentY(value AlignmentY) error { return setI64(o.h, 21, int64(value)) }
+func (o TileBrush) SetAlignmentY(value AlignmentY) error { return setI64(o.h, 20, int64(value)) }
 
 // DestinationRect reads DestinationRect.
 func (o TileBrush) DestinationRect() string { return getString(o.h, 229) }
@@ -6048,9 +5852,9 @@ func NewDropDownButton() (DropDownButton, error) {
 type DropShadowEffectBase struct{ Effect }
 
 // BlurRadius reads BlurRadius.
-func (o DropShadowEffectBase) BlurRadius() float64 { return getF64(o.h, 84) }
+func (o DropShadowEffectBase) BlurRadius() float64 { return getF64(o.h, 83) }
 // SetBlurRadius writes BlurRadius.
-func (o DropShadowEffectBase) SetBlurRadius(value float64) error { return setF64(o.h, 84, value) }
+func (o DropShadowEffectBase) SetBlurRadius(value float64) error { return setF64(o.h, 83, value) }
 
 // Color reads Color.
 func (o DropShadowEffectBase) Color() string { return getString(o.h, 160) }
@@ -6218,7 +6022,7 @@ type TopLevel struct{ ContentControl }
 
 // ActualTransparencyLevel reads ActualTransparencyLevel. Defines the `ActualTransparencyLevel`
 // property.
-func (o TopLevel) ActualTransparencyLevel() string { return getString(o.h, 11) }
+func (o TopLevel) ActualTransparencyLevel() string { return getString(o.h, 10) }
 
 // ClientSize reads ClientSize. Defines the `ClientSize` property.
 func (o TopLevel) ClientSize() string { return getString(o.h, 144) }
@@ -6355,9 +6159,9 @@ func (o ExperimentalAcrylicBorder) SetCornerRadius(value string) error { return 
 
 // Material reads Material. Defines the `Material` property.
 // Material is the object the property holds, with one reference counted: release it.
-func (o ExperimentalAcrylicBorder) Material() Object { return getObject(o.h, 564) }
+func (o ExperimentalAcrylicBorder) Material() Object { return getObject(o.h, 565) }
 // SetMaterial writes Material to an object; nil is null.
-func (o ExperimentalAcrylicBorder) SetMaterial(value Wrapper) error { return setObject(o.h, 564, value) }
+func (o ExperimentalAcrylicBorder) SetMaterial(value Wrapper) error { return setObject(o.h, 565, value) }
 
 // ExperimentalAcrylicMaterial: An experimental acrylic-like material.
 type ExperimentalAcrylicMaterial struct{ Object }
@@ -6369,9 +6173,9 @@ func NewExperimentalAcrylicMaterial() (ExperimentalAcrylicMaterial, error) {
 }
 
 // BackgroundSource reads BackgroundSource. Defines the `BackgroundSource` property.
-func (o ExperimentalAcrylicMaterial) BackgroundSource() AcrylicBackgroundSource { return AcrylicBackgroundSource(getI64(o.h, 71)) }
+func (o ExperimentalAcrylicMaterial) BackgroundSource() AcrylicBackgroundSource { return AcrylicBackgroundSource(getI64(o.h, 70)) }
 // SetBackgroundSource writes BackgroundSource.
-func (o ExperimentalAcrylicMaterial) SetBackgroundSource(value AcrylicBackgroundSource) error { return setI64(o.h, 71, int64(value)) }
+func (o ExperimentalAcrylicMaterial) SetBackgroundSource(value AcrylicBackgroundSource) error { return setI64(o.h, 70, int64(value)) }
 
 // FallbackColor reads FallbackColor. Defines the `FallbackColor` property.
 func (o ExperimentalAcrylicMaterial) FallbackColor() string { return getString(o.h, 287) }
@@ -6379,9 +6183,9 @@ func (o ExperimentalAcrylicMaterial) FallbackColor() string { return getString(o
 func (o ExperimentalAcrylicMaterial) SetFallbackColor(value string) error { return setString(o.h, 287, value) }
 
 // MaterialOpacity reads MaterialOpacity. Defines the `MaterialOpacity` property.
-func (o ExperimentalAcrylicMaterial) MaterialOpacity() float64 { return getF64(o.h, 565) }
+func (o ExperimentalAcrylicMaterial) MaterialOpacity() float64 { return getF64(o.h, 566) }
 // SetMaterialOpacity writes MaterialOpacity.
-func (o ExperimentalAcrylicMaterial) SetMaterialOpacity(value float64) error { return setF64(o.h, 565, value) }
+func (o ExperimentalAcrylicMaterial) SetMaterialOpacity(value float64) error { return setF64(o.h, 566, value) }
 
 // PlatformTransparencyCompensationLevel reads PlatformTransparencyCompensationLevel. Defines
 // the `PlatformTransparencyCompensationLevel` property.
@@ -6426,14 +6230,14 @@ func NewFlexPanel() (FlexPanel, error) {
 }
 
 // AlignContent reads AlignContent. Defines the `AlignContent` property.
-func (o FlexPanel) AlignContent() FlexAlignContent { return FlexAlignContent(getI64(o.h, 18)) }
+func (o FlexPanel) AlignContent() FlexAlignContent { return FlexAlignContent(getI64(o.h, 17)) }
 // SetAlignContent writes AlignContent.
-func (o FlexPanel) SetAlignContent(value FlexAlignContent) error { return setI64(o.h, 18, int64(value)) }
+func (o FlexPanel) SetAlignContent(value FlexAlignContent) error { return setI64(o.h, 17, int64(value)) }
 
 // AlignItems reads AlignItems. Defines the `AlignItems` property.
-func (o FlexPanel) AlignItems() FlexAlignItems { return FlexAlignItems(getI64(o.h, 19)) }
+func (o FlexPanel) AlignItems() FlexAlignItems { return FlexAlignItems(getI64(o.h, 18)) }
 // SetAlignItems writes AlignItems.
-func (o FlexPanel) SetAlignItems(value FlexAlignItems) error { return setI64(o.h, 19, int64(value)) }
+func (o FlexPanel) SetAlignItems(value FlexAlignItems) error { return setI64(o.h, 18, int64(value)) }
 
 // ColumnSpacing reads ColumnSpacing. Defines the `ColumnSpacing` property.
 func (o FlexPanel) ColumnSpacing() float64 { return getF64(o.h, 162) }
@@ -6446,9 +6250,9 @@ func (o FlexPanel) Direction() FlexDirection { return FlexDirection(getI64(o.h, 
 func (o FlexPanel) SetDirection(value FlexDirection) error { return setI64(o.h, 232, int64(value)) }
 
 // JustifyContent reads JustifyContent. Defines the `JustifyContent` property.
-func (o FlexPanel) JustifyContent() FlexJustifyContent { return FlexJustifyContent(getI64(o.h, 515)) }
+func (o FlexPanel) JustifyContent() FlexJustifyContent { return FlexJustifyContent(getI64(o.h, 517)) }
 // SetJustifyContent writes JustifyContent.
-func (o FlexPanel) SetJustifyContent(value FlexJustifyContent) error { return setI64(o.h, 515, int64(value)) }
+func (o FlexPanel) SetJustifyContent(value FlexJustifyContent) error { return setI64(o.h, 517, int64(value)) }
 
 // RowSpacing reads RowSpacing. Defines the `RowSpacing` property.
 func (o FlexPanel) RowSpacing() float64 { return getF64(o.h, 772) }
@@ -6471,9 +6275,9 @@ func FlyoutBaseAttachedFlyout(target Wrapper) Object { return getObject(target.H
 func FlyoutBaseSetAttachedFlyout(target Wrapper, value Wrapper) error { return setObject(target.Handle(), 306, value) }
 
 // IsOpen reads IsOpen. Defines the `IsOpen` property.
-func (o FlyoutBase) IsOpen() bool { return getBool(o.h, 454) }
+func (o FlyoutBase) IsOpen() bool { return getBool(o.h, 455) }
 // SetIsOpen writes IsOpen.
-func (o FlyoutBase) SetIsOpen(value bool) error { return setBool(o.h, 454, value) }
+func (o FlyoutBase) SetIsOpen(value bool) error { return setBool(o.h, 455, value) }
 
 // Target reads Target. Defines the `Target` property.
 // Target is the object the property holds, with one reference counted: release it.
@@ -6595,9 +6399,9 @@ func (o FontIcon) SetGlyph(value string) error { return setString(o.h, 333, valu
 // MirroredWhenRightToLeft reads MirroredWhenRightToLeft. Defines the `MirroredWhenRightToLeft`
 // property: whether the glyph is mirrored when the flow direction is right to left. `false` by
 // default.
-func (o FontIcon) MirroredWhenRightToLeft() bool { return getBool(o.h, 600) }
+func (o FontIcon) MirroredWhenRightToLeft() bool { return getBool(o.h, 601) }
 // SetMirroredWhenRightToLeft writes MirroredWhenRightToLeft.
-func (o FontIcon) SetMirroredWhenRightToLeft(value bool) error { return setBool(o.h, 600, value) }
+func (o FontIcon) SetMirroredWhenRightToLeft(value bool) error { return setBool(o.h, 601, value) }
 
 // IconSource: The base class of the descriptions of an icon that can be shared (WinUI's
 // `IconSource`): each [`create_icon_element`](Self::create_icon_element) creates a new icon
@@ -6652,9 +6456,9 @@ func (o FontIconSource) SetGlyph(value string) error { return setString(o.h, 333
 
 // MirroredWhenRightToLeft reads MirroredWhenRightToLeft. Defines the `MirroredWhenRightToLeft`
 // property.
-func (o FontIconSource) MirroredWhenRightToLeft() bool { return getBool(o.h, 600) }
+func (o FontIconSource) MirroredWhenRightToLeft() bool { return getBool(o.h, 601) }
 // SetMirroredWhenRightToLeft writes MirroredWhenRightToLeft.
-func (o FontIconSource) SetMirroredWhenRightToLeft(value bool) error { return setBool(o.h, 600, value) }
+func (o FontIconSource) SetMirroredWhenRightToLeft(value bool) error { return setBool(o.h, 601, value) }
 
 // Frame: A content control that navigates between pages of the WinUI model (WinUI's `Frame`):
 // it shows a [`FramePage`] of the type of a navigation and keeps a journal of the pages it
@@ -6682,14 +6486,14 @@ func NewFrame() (Frame, error) {
 
 // BackStackDepth reads BackStackDepth. Defines the `BackStackDepth` property: the number of
 // entries of the back stack (read-only).
-func (o Frame) BackStackDepth() int64 { return getI64(o.h, 67) }
+func (o Frame) BackStackDepth() int64 { return getI64(o.h, 66) }
 
 // CacheSize reads CacheSize. Defines the `CacheSize` property: the number of pages of the
 // cache mode `Enabled` the frame keeps, 10 by default. A negative value is coerced to 0 and
 // logged.
-func (o Frame) CacheSize() int64 { return getI64(o.h, 100) }
+func (o Frame) CacheSize() int64 { return getI64(o.h, 99) }
 // SetCacheSize writes CacheSize.
-func (o Frame) SetCacheSize(value int64) error { return setI64(o.h, 100, value) }
+func (o Frame) SetCacheSize(value int64) error { return setI64(o.h, 99, value) }
 
 // CanGoBack reads CanGoBack. Defines the `CanGoBack` property: whether the back stack has an
 // entry (read-only).
@@ -6706,9 +6510,9 @@ func (o Frame) CurrentSourcePageType() string { return getString(o.h, 194) }
 // IsNavigationStackEnabled reads IsNavigationStackEnabled. Defines the
 // `IsNavigationStackEnabled` property: whether navigations are recorded in the journal. `true`
 // by default.
-func (o Frame) IsNavigationStackEnabled() bool { return getBool(o.h, 452) }
+func (o Frame) IsNavigationStackEnabled() bool { return getBool(o.h, 453) }
 // SetIsNavigationStackEnabled writes IsNavigationStackEnabled.
-func (o Frame) SetIsNavigationStackEnabled(value bool) error { return setBool(o.h, 452, value) }
+func (o Frame) SetIsNavigationStackEnabled(value bool) error { return setBool(o.h, 453, value) }
 
 // SourcePageType reads SourcePageType. Defines the `SourcePageType` property: the type of the
 // page of the last navigation; setting it navigates to a page of the type. An invalid value is
@@ -6723,7 +6527,7 @@ type UserControl struct{ ContentControl }
 
 // NewUserControl creates a UserControl, with one reference counted.
 func NewUserControl() (UserControl, error) {
-	object, err := create(509)
+	object, err := create(507)
 	return As[UserControl](object), err
 }
 
@@ -6763,9 +6567,9 @@ func NewGeometryDrawing() (GeometryDrawing, error) {
 }
 
 // Brush reads Brush. Defines the `Brush` property.
-func (o GeometryDrawing) Brush() string { return getString(o.h, 94) }
+func (o GeometryDrawing) Brush() string { return getString(o.h, 93) }
 // SetBrush writes Brush.
-func (o GeometryDrawing) SetBrush(value string) error { return setString(o.h, 94, value) }
+func (o GeometryDrawing) SetBrush(value string) error { return setString(o.h, 93, value) }
 
 // Geometry reads Geometry. Defines the `Geometry` property.
 // Geometry is the object the property holds, with one reference counted: release it.
@@ -6908,7 +6712,7 @@ type Thumb struct{ TemplatedControl }
 
 // NewThumb creates a Thumb, with one reference counted.
 func NewThumb() (Thumb, error) {
-	object, err := create(471)
+	object, err := create(469)
 	return As[Thumb](object), err
 }
 
@@ -6952,9 +6756,9 @@ func (o GridSplitter) DragIncrement() float64 { return getF64(o.h, 246) }
 func (o GridSplitter) SetDragIncrement(value float64) error { return setF64(o.h, 246, value) }
 
 // KeyboardIncrement reads KeyboardIncrement. Defines the `KeyboardIncrement` property.
-func (o GridSplitter) KeyboardIncrement() float64 { return getF64(o.h, 519) }
+func (o GridSplitter) KeyboardIncrement() float64 { return getF64(o.h, 520) }
 // SetKeyboardIncrement writes KeyboardIncrement.
-func (o GridSplitter) SetKeyboardIncrement(value float64) error { return setF64(o.h, 519, value) }
+func (o GridSplitter) SetKeyboardIncrement(value float64) error { return setF64(o.h, 520, value) }
 
 // ResizeBehavior reads ResizeBehavior. Defines the `ResizeBehavior` property.
 func (o GridSplitter) ResizeBehavior() GridResizeBehavior { return GridResizeBehavior(getI64(o.h, 760)) }
@@ -7030,22 +6834,22 @@ func (o ListViewBase) SetIncrementalLoadingTrigger(value IncrementalLoadingTrigg
 
 // IsItemClickEnabled reads IsItemClickEnabled. Defines the `IsItemClickEnabled` property:
 // whether a tap or Enter raises `ItemClick`.
-func (o ListViewBase) IsItemClickEnabled() bool { return getBool(o.h, 443) }
+func (o ListViewBase) IsItemClickEnabled() bool { return getBool(o.h, 444) }
 // SetIsItemClickEnabled writes IsItemClickEnabled.
-func (o ListViewBase) SetIsItemClickEnabled(value bool) error { return setBool(o.h, 443, value) }
+func (o ListViewBase) SetIsItemClickEnabled(value bool) error { return setBool(o.h, 444, value) }
 
 // IsMultiSelectCheckBoxEnabled reads IsMultiSelectCheckBoxEnabled. Defines the
 // `IsMultiSelectCheckBoxEnabled` property: whether the items show check boxes with
 // [`ListViewSelectionMode::Multiple`] (the `:multiselect` pseudo-class of the items).
-func (o ListViewBase) IsMultiSelectCheckBoxEnabled() bool { return getBool(o.h, 450) }
+func (o ListViewBase) IsMultiSelectCheckBoxEnabled() bool { return getBool(o.h, 451) }
 // SetIsMultiSelectCheckBoxEnabled writes IsMultiSelectCheckBoxEnabled.
-func (o ListViewBase) SetIsMultiSelectCheckBoxEnabled(value bool) error { return setBool(o.h, 450, value) }
+func (o ListViewBase) SetIsMultiSelectCheckBoxEnabled(value bool) error { return setBool(o.h, 451, value) }
 
 // IsSwipeEnabled reads IsSwipeEnabled. Defines the `IsSwipeEnabled` property. A no-op, as in
 // WinUI 3.
-func (o ListViewBase) IsSwipeEnabled() bool { return getBool(o.h, 474) }
+func (o ListViewBase) IsSwipeEnabled() bool { return getBool(o.h, 476) }
 // SetIsSwipeEnabled writes IsSwipeEnabled.
-func (o ListViewBase) SetIsSwipeEnabled(value bool) error { return setBool(o.h, 474, value) }
+func (o ListViewBase) SetIsSwipeEnabled(value bool) error { return setBool(o.h, 476, value) }
 
 // ReorderMode reads ReorderMode. Defines the `ReorderMode` property. Accepted; reordering is
 // not ported.
@@ -7195,14 +6999,14 @@ func (o Hyperlink) IsEnabled() bool { return getBool(o.h, 427) }
 func (o Hyperlink) SetIsEnabled(value bool) error { return setBool(o.h, 427, value) }
 
 // IsTabStop reads IsTabStop.
-func (o Hyperlink) IsTabStop() bool { return getBool(o.h, 476) }
+func (o Hyperlink) IsTabStop() bool { return getBool(o.h, 478) }
 // SetIsTabStop writes IsTabStop.
-func (o Hyperlink) SetIsTabStop(value bool) error { return setBool(o.h, 476, value) }
+func (o Hyperlink) SetIsTabStop(value bool) error { return setBool(o.h, 478, value) }
 
 // IsVisited reads IsVisited.
-func (o Hyperlink) IsVisited() bool { return getBool(o.h, 489) }
+func (o Hyperlink) IsVisited() bool { return getBool(o.h, 491) }
 // SetIsVisited writes IsVisited.
-func (o Hyperlink) SetIsVisited(value bool) error { return setBool(o.h, 489, value) }
+func (o Hyperlink) SetIsVisited(value bool) error { return setBool(o.h, 491, value) }
 
 // NavigateUri reads NavigateUri.
 func (o Hyperlink) NavigateUri() string { return getString(o.h, 613) }
@@ -7239,9 +7043,9 @@ func NewHyperlinkButton() (HyperlinkButton, error) {
 }
 
 // IsVisited reads IsVisited. Defines the `IsVisited` property.
-func (o HyperlinkButton) IsVisited() bool { return getBool(o.h, 489) }
+func (o HyperlinkButton) IsVisited() bool { return getBool(o.h, 491) }
 // SetIsVisited writes IsVisited.
-func (o HyperlinkButton) SetIsVisited(value bool) error { return setBool(o.h, 489, value) }
+func (o HyperlinkButton) SetIsVisited(value bool) error { return setBool(o.h, 491, value) }
 
 // NavigateUri reads NavigateUri. Defines the `NavigateUri` property.
 func (o HyperlinkButton) NavigateUri() string { return getString(o.h, 613) }
@@ -7258,9 +7062,9 @@ func NewImage() (Image, error) {
 }
 
 // BlendMode reads BlendMode. Defines the `BlendMode` property.
-func (o Image) BlendMode() BitmapBlendingMode { return BitmapBlendingMode(getI64(o.h, 83)) }
+func (o Image) BlendMode() BitmapBlendingMode { return BitmapBlendingMode(getI64(o.h, 82)) }
 // SetBlendMode writes BlendMode.
-func (o Image) SetBlendMode(value BitmapBlendingMode) error { return setI64(o.h, 83, int64(value)) }
+func (o Image) SetBlendMode(value BitmapBlendingMode) error { return setI64(o.h, 82, int64(value)) }
 
 // Source reads Source. Defines the `Source` property.
 func (o Image) Source() string { return getString(o.h, 856) }
@@ -7414,9 +7218,9 @@ func NewInfoBar() (InfoBar, error) {
 // ActionButton reads ActionButton. Defines the `ActionButton` property: a button shown after
 // the message.
 // ActionButton is the object the property holds, with one reference counted: release it.
-func (o InfoBar) ActionButton() Object { return getObject(o.h, 7) }
+func (o InfoBar) ActionButton() Object { return getObject(o.h, 6) }
 // SetActionButton writes ActionButton to an object; nil is null.
-func (o InfoBar) SetActionButton(value Wrapper) error { return setObject(o.h, 7, value) }
+func (o InfoBar) SetActionButton(value Wrapper) error { return setObject(o.h, 6, value) }
 
 // CloseButtonCommandParameter reads CloseButtonCommandParameter. Defines the
 // `CloseButtonCommandParameter` property: the parameter of the command of the close button.
@@ -7451,20 +7255,20 @@ func (o InfoBar) SetIsClosable(value bool) error { return setBool(o.h, 417, valu
 
 // IsIconVisible reads IsIconVisible. Defines the `IsIconVisible` property: whether an icon is
 // shown. `true` by default.
-func (o InfoBar) IsIconVisible() bool { return getBool(o.h, 436) }
+func (o InfoBar) IsIconVisible() bool { return getBool(o.h, 437) }
 // SetIsIconVisible writes IsIconVisible.
-func (o InfoBar) SetIsIconVisible(value bool) error { return setBool(o.h, 436, value) }
+func (o InfoBar) SetIsIconVisible(value bool) error { return setBool(o.h, 437, value) }
 
 // IsOpen reads IsOpen. Defines the `IsOpen` property: whether the bar is shown. `false` by
 // default.
-func (o InfoBar) IsOpen() bool { return getBool(o.h, 454) }
+func (o InfoBar) IsOpen() bool { return getBool(o.h, 455) }
 // SetIsOpen writes IsOpen.
-func (o InfoBar) SetIsOpen(value bool) error { return setBool(o.h, 454, value) }
+func (o InfoBar) SetIsOpen(value bool) error { return setBool(o.h, 455, value) }
 
 // Message reads Message. Defines the `Message` property: the text of the message.
-func (o InfoBar) Message() string { return getString(o.h, 588) }
+func (o InfoBar) Message() string { return getString(o.h, 589) }
 // SetMessage writes Message.
-func (o InfoBar) SetMessage(value string) error { return setString(o.h, 588, value) }
+func (o InfoBar) SetMessage(value string) error { return setString(o.h, 589, value) }
 
 // Severity reads Severity. Defines the `Severity` property: the kind of the message, which
 // selects its icon and colours. `Informational` by default.
@@ -7581,9 +7385,9 @@ func NewInputPaneAwareDecorator() (InputPaneAwareDecorator, error) {
 }
 
 // Behavior reads Behavior. Defines the `Behavior` property.
-func (o InputPaneAwareDecorator) Behavior() InputPaneAwareBehavior { return InputPaneAwareBehavior(getI64(o.h, 80)) }
+func (o InputPaneAwareDecorator) Behavior() InputPaneAwareBehavior { return InputPaneAwareBehavior(getI64(o.h, 79)) }
 // SetBehavior writes Behavior.
-func (o InputPaneAwareDecorator) SetBehavior(value InputPaneAwareBehavior) error { return setI64(o.h, 80, int64(value)) }
+func (o InputPaneAwareDecorator) SetBehavior(value InputPaneAwareBehavior) error { return setI64(o.h, 79, int64(value)) }
 
 // InputScope: An ordered, shared collection of input-method hints. A newly constructed scope
 // has no names, as in WinUI; that falls back to the host's normal policy.
@@ -7680,26 +7484,26 @@ type VirtualizingStackPanel struct{ VirtualizingPanel }
 
 // NewVirtualizingStackPanel creates a VirtualizingStackPanel, with one reference counted.
 func NewVirtualizingStackPanel() (VirtualizingStackPanel, error) {
-	object, err := create(515)
+	object, err := create(513)
 	return As[VirtualizingStackPanel](object), err
 }
 
 // AreHorizontalSnapPointsRegular reads AreHorizontalSnapPointsRegular. Defines the
 // `AreHorizontalSnapPointsRegular` property.
-func (o VirtualizingStackPanel) AreHorizontalSnapPointsRegular() bool { return getBool(o.h, 34) }
+func (o VirtualizingStackPanel) AreHorizontalSnapPointsRegular() bool { return getBool(o.h, 33) }
 // SetAreHorizontalSnapPointsRegular writes AreHorizontalSnapPointsRegular.
-func (o VirtualizingStackPanel) SetAreHorizontalSnapPointsRegular(value bool) error { return setBool(o.h, 34, value) }
+func (o VirtualizingStackPanel) SetAreHorizontalSnapPointsRegular(value bool) error { return setBool(o.h, 33, value) }
 
 // AreVerticalSnapPointsRegular reads AreVerticalSnapPointsRegular. Defines the
 // `AreVerticalSnapPointsRegular` property.
-func (o VirtualizingStackPanel) AreVerticalSnapPointsRegular() bool { return getBool(o.h, 36) }
+func (o VirtualizingStackPanel) AreVerticalSnapPointsRegular() bool { return getBool(o.h, 35) }
 // SetAreVerticalSnapPointsRegular writes AreVerticalSnapPointsRegular.
-func (o VirtualizingStackPanel) SetAreVerticalSnapPointsRegular(value bool) error { return setBool(o.h, 36, value) }
+func (o VirtualizingStackPanel) SetAreVerticalSnapPointsRegular(value bool) error { return setBool(o.h, 35, value) }
 
 // CacheLength reads CacheLength. Defines the `CacheLength` property.
-func (o VirtualizingStackPanel) CacheLength() float64 { return getF64(o.h, 98) }
+func (o VirtualizingStackPanel) CacheLength() float64 { return getF64(o.h, 97) }
 // SetCacheLength writes CacheLength.
-func (o VirtualizingStackPanel) SetCacheLength(value float64) error { return setF64(o.h, 98, value) }
+func (o VirtualizingStackPanel) SetCacheLength(value float64) error { return setF64(o.h, 97, value) }
 
 // Orientation reads Orientation. Defines the `Orientation` property.
 func (o VirtualizingStackPanel) Orientation() Orientation { return Orientation(getI64(o.h, 647)) }
@@ -7736,9 +7540,9 @@ func NewItemsStackPanel() (ItemsStackPanel, error) {
 // AreStickyGroupHeadersEnabled reads AreStickyGroupHeadersEnabled. Defines the
 // `AreStickyGroupHeadersEnabled` property: the header of the group at the start of the
 // viewport stays there.
-func (o ItemsStackPanel) AreStickyGroupHeadersEnabled() bool { return getBool(o.h, 35) }
+func (o ItemsStackPanel) AreStickyGroupHeadersEnabled() bool { return getBool(o.h, 34) }
 // SetAreStickyGroupHeadersEnabled writes AreStickyGroupHeadersEnabled.
-func (o ItemsStackPanel) SetAreStickyGroupHeadersEnabled(value bool) error { return setBool(o.h, 35, value) }
+func (o ItemsStackPanel) SetAreStickyGroupHeadersEnabled(value bool) error { return setBool(o.h, 34, value) }
 
 // GroupHeaderPlacement reads GroupHeaderPlacement. Defines the `GroupHeaderPlacement`
 // property.
@@ -7754,9 +7558,9 @@ func (o ItemsStackPanel) SetGroupPadding(value string) error { return setString(
 
 // ItemsUpdatingScrollMode reads ItemsUpdatingScrollMode. Defines the `ItemsUpdatingScrollMode`
 // property.
-func (o ItemsStackPanel) ItemsUpdatingScrollMode() ItemsUpdatingScrollMode { return ItemsUpdatingScrollMode(getI64(o.h, 514)) }
+func (o ItemsStackPanel) ItemsUpdatingScrollMode() ItemsUpdatingScrollMode { return ItemsUpdatingScrollMode(getI64(o.h, 516)) }
 // SetItemsUpdatingScrollMode writes ItemsUpdatingScrollMode.
-func (o ItemsStackPanel) SetItemsUpdatingScrollMode(value ItemsUpdatingScrollMode) error { return setI64(o.h, 514, int64(value)) }
+func (o ItemsStackPanel) SetItemsUpdatingScrollMode(value ItemsUpdatingScrollMode) error { return setI64(o.h, 516, int64(value)) }
 
 // WrapPanel: Positions child elements in sequential position from left to right, breaking
 // content to the next line at the edge of the containing box. Subsequent ordering happens
@@ -7766,39 +7570,39 @@ type WrapPanel struct{ Panel }
 
 // NewWrapPanel creates a WrapPanel, with one reference counted.
 func NewWrapPanel() (WrapPanel, error) {
-	object, err := create(531)
+	object, err := create(529)
 	return As[WrapPanel](object), err
 }
 
 // ItemHeight reads ItemHeight. Defines the `ItemHeight` property.
-func (o WrapPanel) ItemHeight() float64 { return getF64(o.h, 499) }
+func (o WrapPanel) ItemHeight() float64 { return getF64(o.h, 501) }
 // SetItemHeight writes ItemHeight.
-func (o WrapPanel) SetItemHeight(value float64) error { return setF64(o.h, 499, value) }
+func (o WrapPanel) SetItemHeight(value float64) error { return setF64(o.h, 501, value) }
 
 // ItemSpacing reads ItemSpacing. Defines the `ItemSpacing` property.
-func (o WrapPanel) ItemSpacing() float64 { return getF64(o.h, 502) }
+func (o WrapPanel) ItemSpacing() float64 { return getF64(o.h, 504) }
 // SetItemSpacing writes ItemSpacing.
-func (o WrapPanel) SetItemSpacing(value float64) error { return setF64(o.h, 502, value) }
+func (o WrapPanel) SetItemSpacing(value float64) error { return setF64(o.h, 504, value) }
 
 // ItemWidth reads ItemWidth. Defines the `ItemWidth` property.
-func (o WrapPanel) ItemWidth() float64 { return getF64(o.h, 505) }
+func (o WrapPanel) ItemWidth() float64 { return getF64(o.h, 507) }
 // SetItemWidth writes ItemWidth.
-func (o WrapPanel) SetItemWidth(value float64) error { return setF64(o.h, 505, value) }
+func (o WrapPanel) SetItemWidth(value float64) error { return setF64(o.h, 507, value) }
 
 // ItemsAlignment reads ItemsAlignment. Defines the `ItemsAlignment` property.
-func (o WrapPanel) ItemsAlignment() WrapPanelItemsAlignment { return WrapPanelItemsAlignment(getI64(o.h, 509)) }
+func (o WrapPanel) ItemsAlignment() WrapPanelItemsAlignment { return WrapPanelItemsAlignment(getI64(o.h, 511)) }
 // SetItemsAlignment writes ItemsAlignment.
-func (o WrapPanel) SetItemsAlignment(value WrapPanelItemsAlignment) error { return setI64(o.h, 509, int64(value)) }
+func (o WrapPanel) SetItemsAlignment(value WrapPanelItemsAlignment) error { return setI64(o.h, 511, int64(value)) }
 
 // ItemsStretch reads ItemsStretch. Defines the `ItemsStretch` property.
-func (o WrapPanel) ItemsStretch() WrapPanelItemsStretch { return WrapPanelItemsStretch(getI64(o.h, 513)) }
+func (o WrapPanel) ItemsStretch() WrapPanelItemsStretch { return WrapPanelItemsStretch(getI64(o.h, 515)) }
 // SetItemsStretch writes ItemsStretch.
-func (o WrapPanel) SetItemsStretch(value WrapPanelItemsStretch) error { return setI64(o.h, 513, int64(value)) }
+func (o WrapPanel) SetItemsStretch(value WrapPanelItemsStretch) error { return setI64(o.h, 515, int64(value)) }
 
 // LineSpacing reads LineSpacing. Defines the `LineSpacing` property.
-func (o WrapPanel) LineSpacing() float64 { return getF64(o.h, 549) }
+func (o WrapPanel) LineSpacing() float64 { return getF64(o.h, 550) }
 // SetLineSpacing writes LineSpacing.
-func (o WrapPanel) SetLineSpacing(value float64) error { return setF64(o.h, 549, value) }
+func (o WrapPanel) SetLineSpacing(value float64) error { return setF64(o.h, 550, value) }
 
 // Orientation reads Orientation. Defines the `Orientation` property.
 func (o WrapPanel) Orientation() Orientation { return Orientation(getI64(o.h, 647)) }
@@ -7841,9 +7645,9 @@ func (o ItemsWrapGrid) SetGroupPadding(value string) error { return setString(o.
 // MaximumRowsOrColumns reads MaximumRowsOrColumns. Defines the `MaximumRowsOrColumns`
 // property: the items of a row (or a column) at most; -1 (WinUI's default) wraps at the edge
 // only.
-func (o ItemsWrapGrid) MaximumRowsOrColumns() int64 { return getI64(o.h, 581) }
+func (o ItemsWrapGrid) MaximumRowsOrColumns() int64 { return getI64(o.h, 582) }
 // SetMaximumRowsOrColumns writes MaximumRowsOrColumns.
-func (o ItemsWrapGrid) SetMaximumRowsOrColumns(value int64) error { return setI64(o.h, 581, value) }
+func (o ItemsWrapGrid) SetMaximumRowsOrColumns(value int64) error { return setI64(o.h, 582, value) }
 
 // KeyBinding: Binds a key gesture to a command.
 type KeyBinding struct{ Object }
@@ -7887,42 +7691,13 @@ func NewKeySpline() (KeySpline, error) {
 	return As[KeySpline](object), err
 }
 
-// KeyboardAccelerator: A key combination of a command (WinUI's `KeyboardAccelerator`): its
-// [`key`](Self::key) with its [`modifiers`](Self::modifiers). FerroUI's controls are invoked
-// by their `HotKey`: an [`XamlUICommand`](super::XamlUICommand) gives the gesture of its first
-// enabled accelerator to the sources it is set on. An accelerator is not set on an element
-// directly (WinUI's `UIElement.KeyboardAccelerators` is the element's `HotKey`,
-// docs/porting/winui-controls.md, section 10.16).
-type KeyboardAccelerator struct{ Object }
-
-// NewKeyboardAccelerator creates a KeyboardAccelerator, with one reference counted.
-func NewKeyboardAccelerator() (KeyboardAccelerator, error) {
-	object, err := create(193)
-	return As[KeyboardAccelerator](object), err
-}
-
-// IsEnabled reads IsEnabled. Defines the `IsEnabled` property. Default `true`.
-func (o KeyboardAccelerator) IsEnabled() bool { return getBool(o.h, 427) }
-// SetIsEnabled writes IsEnabled.
-func (o KeyboardAccelerator) SetIsEnabled(value bool) error { return setBool(o.h, 427, value) }
-
-// Key reads Key. Defines the `Key` property. Default [`Key::None`].
-func (o KeyboardAccelerator) Key() Key { return Key(getI64(o.h, 516)) }
-// SetKey writes Key.
-func (o KeyboardAccelerator) SetKey(value Key) error { return setI64(o.h, 516, int64(value)) }
-
-// Modifiers reads Modifiers. Defines the `Modifiers` property. Default none.
-func (o KeyboardAccelerator) Modifiers() string { return getString(o.h, 604) }
-// SetModifiers writes Modifiers.
-func (o KeyboardAccelerator) SetModifiers(value string) error { return setString(o.h, 604, value) }
-
 // Label: Label control. Focuses its `Target` when the label is activated: when it is clicked,
 // or when its access key is pressed.
 type Label struct{ ContentControl }
 
 // NewLabel creates a Label, with one reference counted.
 func NewLabel() (Label, error) {
-	object, err := create(194)
+	object, err := create(193)
 	return As[Label](object), err
 }
 
@@ -7949,14 +7724,14 @@ type LayoutTransformControl struct{ Decorator }
 
 // NewLayoutTransformControl creates a LayoutTransformControl, with one reference counted.
 func NewLayoutTransformControl() (LayoutTransformControl, error) {
-	object, err := create(199)
+	object, err := create(198)
 	return As[LayoutTransformControl](object), err
 }
 
 // LayoutTransform reads LayoutTransform. Defines the `LayoutTransform` property.
-func (o LayoutTransformControl) LayoutTransform() string { return getString(o.h, 538) }
+func (o LayoutTransformControl) LayoutTransform() string { return getString(o.h, 539) }
 // SetLayoutTransform writes LayoutTransform.
-func (o LayoutTransformControl) SetLayoutTransform(value string) error { return setString(o.h, 538, value) }
+func (o LayoutTransformControl) SetLayoutTransform(value string) error { return setString(o.h, 539, value) }
 
 // UseRenderTransform reads UseRenderTransform. Defines the `UseRenderTransform` property.
 func (o LayoutTransformControl) UseRenderTransform() bool { return getBool(o.h, 1064) }
@@ -7969,7 +7744,7 @@ type LightDismissOverlayLayer struct{ Border }
 
 // NewLightDismissOverlayLayer creates a LightDismissOverlayLayer, with one reference counted.
 func NewLightDismissOverlayLayer() (LightDismissOverlayLayer, error) {
-	object, err := create(201)
+	object, err := create(200)
 	return As[LightDismissOverlayLayer](object), err
 }
 
@@ -7978,7 +7753,7 @@ type Line struct{ Shape }
 
 // NewLine creates a Line, with one reference counted.
 func NewLine() (Line, error) {
-	object, err := create(202)
+	object, err := create(201)
 	return As[Line](object), err
 }
 
@@ -7997,7 +7772,7 @@ type LineBreak struct{ Inline }
 
 // NewLineBreak creates a LineBreak, with one reference counted.
 func NewLineBreak() (LineBreak, error) {
-	object, err := create(203)
+	object, err := create(202)
 	return As[LineBreak](object), err
 }
 
@@ -8006,7 +7781,7 @@ type LineGeometry struct{ Geometry }
 
 // NewLineGeometry creates a LineGeometry, with one reference counted.
 func NewLineGeometry() (LineGeometry, error) {
-	object, err := create(204)
+	object, err := create(203)
 	return As[LineGeometry](object), err
 }
 
@@ -8025,7 +7800,7 @@ type LineSegment struct{ PathSegment }
 
 // NewLineSegment creates a LineSegment, with one reference counted.
 func NewLineSegment() (LineSegment, error) {
-	object, err := create(205)
+	object, err := create(204)
 	return As[LineSegment](object), err
 }
 
@@ -8039,7 +7814,7 @@ type LinearColorKeyFrame struct{ ColorKeyFrame }
 
 // NewLinearColorKeyFrame creates a LinearColorKeyFrame, with one reference counted.
 func NewLinearColorKeyFrame() (LinearColorKeyFrame, error) {
-	object, err := create(206)
+	object, err := create(205)
 	return As[LinearColorKeyFrame](object), err
 }
 
@@ -8048,7 +7823,7 @@ type LinearDoubleKeyFrame struct{ DoubleKeyFrame }
 
 // NewLinearDoubleKeyFrame creates a LinearDoubleKeyFrame, with one reference counted.
 func NewLinearDoubleKeyFrame() (LinearDoubleKeyFrame, error) {
-	object, err := create(207)
+	object, err := create(206)
 	return As[LinearDoubleKeyFrame](object), err
 }
 
@@ -8057,7 +7832,7 @@ type LinearGradientBrush struct{ GradientBrush }
 
 // NewLinearGradientBrush creates a LinearGradientBrush, with one reference counted.
 func NewLinearGradientBrush() (LinearGradientBrush, error) {
-	object, err := create(208)
+	object, err := create(207)
 	return As[LinearGradientBrush](object), err
 }
 
@@ -8076,7 +7851,7 @@ type LinearPointKeyFrame struct{ PointKeyFrame }
 
 // NewLinearPointKeyFrame creates a LinearPointKeyFrame, with one reference counted.
 func NewLinearPointKeyFrame() (LinearPointKeyFrame, error) {
-	object, err := create(209)
+	object, err := create(208)
 	return As[LinearPointKeyFrame](object), err
 }
 
@@ -8085,7 +7860,7 @@ type ListBox struct{ SelectingItemsControl }
 
 // NewListBox creates a ListBox, with one reference counted.
 func NewListBox() (ListBox, error) {
-	object, err := create(210)
+	object, err := create(209)
 	return As[ListBox](object), err
 }
 
@@ -8102,7 +7877,7 @@ type ListView struct{ ListViewBase }
 
 // NewListView creates a ListView, with one reference counted.
 func NewListView() (ListView, error) {
-	object, err := create(214)
+	object, err := create(213)
 	return As[ListView](object), err
 }
 
@@ -8115,7 +7890,7 @@ type ListViewHeaderItem struct{ ListViewBaseHeaderItem }
 
 // NewListViewHeaderItem creates a ListViewHeaderItem, with one reference counted.
 func NewListViewHeaderItem() (ListViewHeaderItem, error) {
-	object, err := create(221)
+	object, err := create(220)
 	return As[ListViewHeaderItem](object), err
 }
 
@@ -8124,7 +7899,7 @@ type ListViewItem struct{ ListViewBaseItem }
 
 // NewListViewItem creates a ListViewItem, with one reference counted.
 func NewListViewItem() (ListViewItem, error) {
-	object, err := create(222)
+	object, err := create(221)
 	return As[ListViewItem](object), err
 }
 
@@ -8139,7 +7914,7 @@ type TextBox struct{ TemplatedControl }
 
 // NewTextBox creates a TextBox, with one reference counted.
 func NewTextBox() (TextBox, error) {
-	object, err := create(458)
+	object, err := create(456)
 	return As[TextBox](object), err
 }
 
@@ -8215,34 +7990,34 @@ func (o TextBox) SetInnerRightContentObject(value Wrapper) error { return setObj
 
 // IsInactiveSelectionHighlightEnabled reads IsInactiveSelectionHighlightEnabled. Defines the
 // `IsInactiveSelectionHighlightEnabled` property.
-func (o TextBox) IsInactiveSelectionHighlightEnabled() bool { return getBool(o.h, 439) }
+func (o TextBox) IsInactiveSelectionHighlightEnabled() bool { return getBool(o.h, 440) }
 // SetIsInactiveSelectionHighlightEnabled writes IsInactiveSelectionHighlightEnabled.
-func (o TextBox) SetIsInactiveSelectionHighlightEnabled(value bool) error { return setBool(o.h, 439, value) }
+func (o TextBox) SetIsInactiveSelectionHighlightEnabled(value bool) error { return setBool(o.h, 440, value) }
 
 // IsReadOnly reads IsReadOnly. Defines the `IsReadOnly` property.
-func (o TextBox) IsReadOnly() bool { return getBool(o.h, 463) }
+func (o TextBox) IsReadOnly() bool { return getBool(o.h, 465) }
 // SetIsReadOnly writes IsReadOnly.
-func (o TextBox) SetIsReadOnly(value bool) error { return setBool(o.h, 463, value) }
+func (o TextBox) SetIsReadOnly(value bool) error { return setBool(o.h, 465, value) }
 
 // IsUndoEnabled reads IsUndoEnabled. Defines the `IsUndoEnabled` property.
-func (o TextBox) IsUndoEnabled() bool { return getBool(o.h, 486) }
+func (o TextBox) IsUndoEnabled() bool { return getBool(o.h, 488) }
 // SetIsUndoEnabled writes IsUndoEnabled.
-func (o TextBox) SetIsUndoEnabled(value bool) error { return setBool(o.h, 486, value) }
+func (o TextBox) SetIsUndoEnabled(value bool) error { return setBool(o.h, 488, value) }
 
 // MaxLength reads MaxLength. Defines the `MaxLength` property.
-func (o TextBox) MaxLength() int64 { return getI64(o.h, 571) }
+func (o TextBox) MaxLength() int64 { return getI64(o.h, 572) }
 // SetMaxLength writes MaxLength.
-func (o TextBox) SetMaxLength(value int64) error { return setI64(o.h, 571, value) }
+func (o TextBox) SetMaxLength(value int64) error { return setI64(o.h, 572, value) }
 
 // MaxLines reads MaxLines. Defines the `MaxLines` property.
-func (o TextBox) MaxLines() int64 { return getI64(o.h, 572) }
+func (o TextBox) MaxLines() int64 { return getI64(o.h, 573) }
 // SetMaxLines writes MaxLines.
-func (o TextBox) SetMaxLines(value int64) error { return setI64(o.h, 572, value) }
+func (o TextBox) SetMaxLines(value int64) error { return setI64(o.h, 573, value) }
 
 // MinLines reads MinLines. Defines the `MinLines` property.
-func (o TextBox) MinLines() int64 { return getI64(o.h, 590) }
+func (o TextBox) MinLines() int64 { return getI64(o.h, 591) }
 // SetMinLines writes MinLines.
-func (o TextBox) SetMinLines(value int64) error { return setI64(o.h, 590, value) }
+func (o TextBox) SetMinLines(value int64) error { return setI64(o.h, 591, value) }
 
 // NewLine reads NewLine. Defines the `NewLine` property.
 func (o TextBox) NewLine() string { return getString(o.h, 624) }
@@ -8376,14 +8151,14 @@ type MaskedTextBox struct{ TextBox }
 
 // NewMaskedTextBox creates a MaskedTextBox, with one reference counted.
 func NewMaskedTextBox() (MaskedTextBox, error) {
-	object, err := create(224)
+	object, err := create(223)
 	return As[MaskedTextBox](object), err
 }
 
 // AsciiOnly reads AsciiOnly. Defines the `AsciiOnly` property.
-func (o MaskedTextBox) AsciiOnly() bool { return getBool(o.h, 37) }
+func (o MaskedTextBox) AsciiOnly() bool { return getBool(o.h, 36) }
 // SetAsciiOnly writes AsciiOnly.
-func (o MaskedTextBox) SetAsciiOnly(value bool) error { return setBool(o.h, 37, value) }
+func (o MaskedTextBox) SetAsciiOnly(value bool) error { return setBool(o.h, 36, value) }
 
 // Culture reads Culture. Defines the `Culture` property.
 func (o MaskedTextBox) Culture() string { return getString(o.h, 192) }
@@ -8396,15 +8171,15 @@ func (o MaskedTextBox) HidePromptOnLeave() bool { return getBool(o.h, 360) }
 func (o MaskedTextBox) SetHidePromptOnLeave(value bool) error { return setBool(o.h, 360, value) }
 
 // Mask reads Mask. Defines the `Mask` property.
-func (o MaskedTextBox) Mask() string { return getString(o.h, 561) }
+func (o MaskedTextBox) Mask() string { return getString(o.h, 562) }
 // SetMask writes Mask.
-func (o MaskedTextBox) SetMask(value string) error { return setString(o.h, 561, value) }
+func (o MaskedTextBox) SetMask(value string) error { return setString(o.h, 562, value) }
 
 // MaskCompleted reads MaskCompleted. Defines the `MaskCompleted` property.
-func (o MaskedTextBox) MaskCompleted() bool { return getBool(o.h, 562) }
+func (o MaskedTextBox) MaskCompleted() bool { return getBool(o.h, 563) }
 
 // MaskFull reads MaskFull. Defines the `MaskFull` property.
-func (o MaskedTextBox) MaskFull() bool { return getBool(o.h, 563) }
+func (o MaskedTextBox) MaskFull() bool { return getBool(o.h, 564) }
 
 // ResetOnPrompt reads ResetOnPrompt. Defines the `ResetOnPrompt` property.
 func (o MaskedTextBox) ResetOnPrompt() bool { return getBool(o.h, 758) }
@@ -8425,21 +8200,21 @@ type MatrixTransform struct{ Transform }
 
 // NewMatrixTransform creates a MatrixTransform, with one reference counted.
 func NewMatrixTransform() (MatrixTransform, error) {
-	object, err := create(225)
+	object, err := create(224)
 	return As[MatrixTransform](object), err
 }
 
 // Matrix reads Matrix.
-func (o MatrixTransform) Matrix() string { return getString(o.h, 566) }
+func (o MatrixTransform) Matrix() string { return getString(o.h, 567) }
 // SetMatrix writes Matrix.
-func (o MatrixTransform) SetMatrix(value string) error { return setString(o.h, 566, value) }
+func (o MatrixTransform) SetMatrix(value string) error { return setString(o.h, 567, value) }
 
 // Menu: A top-level menu control.
 type Menu struct{ MenuBase }
 
 // NewMenu creates a Menu, with one reference counted.
 func NewMenu() (Menu, error) {
-	object, err := create(226)
+	object, err := create(225)
 	return As[Menu](object), err
 }
 
@@ -8448,7 +8223,7 @@ type MenuFlyout struct{ PopupFlyoutBase }
 
 // NewMenuFlyout creates a MenuFlyout, with one reference counted.
 func NewMenuFlyout() (MenuFlyout, error) {
-	object, err := create(228)
+	object, err := create(227)
 	return As[MenuFlyout](object), err
 }
 
@@ -8461,21 +8236,21 @@ func (o MenuFlyout) SetFlyoutPresenterTheme(value Wrapper) error { return setObj
 
 // ItemContainerTheme reads ItemContainerTheme. Defines the `ItemContainerTheme` property.
 // ItemContainerTheme is the object the property holds, with one reference counted: release it.
-func (o MenuFlyout) ItemContainerTheme() Object { return getObject(o.h, 495) }
+func (o MenuFlyout) ItemContainerTheme() Object { return getObject(o.h, 497) }
 // SetItemContainerTheme writes ItemContainerTheme to an object; nil is null.
-func (o MenuFlyout) SetItemContainerTheme(value Wrapper) error { return setObject(o.h, 495, value) }
+func (o MenuFlyout) SetItemContainerTheme(value Wrapper) error { return setObject(o.h, 497, value) }
 
 // ItemsSource reads ItemsSource. Defines the `ItemsSource` property.
-func (o MenuFlyout) ItemsSource() string { return getString(o.h, 512) }
+func (o MenuFlyout) ItemsSource() string { return getString(o.h, 514) }
 // SetItemsSource writes ItemsSource.
-func (o MenuFlyout) SetItemsSource(value string) error { return setString(o.h, 512, value) }
+func (o MenuFlyout) SetItemsSource(value string) error { return setString(o.h, 514, value) }
 
 // MenuFlyoutPresenter: The control that hosts the items of a menu flyout.
 type MenuFlyoutPresenter struct{ MenuBase }
 
 // NewMenuFlyoutPresenter creates a MenuFlyoutPresenter, with one reference counted.
 func NewMenuFlyoutPresenter() (MenuFlyoutPresenter, error) {
-	object, err := create(229)
+	object, err := create(228)
 	return As[MenuFlyoutPresenter](object), err
 }
 
@@ -8484,7 +8259,7 @@ type MenuItem struct{ HeaderedSelectingItemsControl }
 
 // NewMenuItem creates a MenuItem, with one reference counted.
 func NewMenuItem() (MenuItem, error) {
-	object, err := create(230)
+	object, err := create(229)
 	return As[MenuItem](object), err
 }
 
@@ -8527,9 +8302,9 @@ func (o MenuItem) IsChecked() bool { return getBool(o.h, 414) }
 func (o MenuItem) SetIsChecked(value bool) error { return setBool(o.h, 414, value) }
 
 // IsSubMenuOpen reads IsSubMenuOpen. Defines the `IsSubMenuOpen` property.
-func (o MenuItem) IsSubMenuOpen() bool { return getBool(o.h, 472) }
+func (o MenuItem) IsSubMenuOpen() bool { return getBool(o.h, 474) }
 // SetIsSubMenuOpen writes IsSubMenuOpen.
-func (o MenuItem) SetIsSubMenuOpen(value bool) error { return setBool(o.h, 472, value) }
+func (o MenuItem) SetIsSubMenuOpen(value bool) error { return setBool(o.h, 474, value) }
 
 // StaysOpenOnClick reads StaysOpenOnClick. Defines the `StaysOpenOnClick` property.
 func (o MenuItem) StaysOpenOnClick() bool { return getBool(o.h, 867) }
@@ -8573,14 +8348,14 @@ type MicaBackdrop struct{ SystemBackdrop }
 
 // NewMicaBackdrop creates a MicaBackdrop, with one reference counted.
 func NewMicaBackdrop() (MicaBackdrop, error) {
-	object, err := create(232)
+	object, err := create(231)
 	return As[MicaBackdrop](object), err
 }
 
 // Kind reads Kind. `Kind` (default `Base`).
-func (o MicaBackdrop) Kind() MicaKind { return MicaKind(getI64(o.h, 524)) }
+func (o MicaBackdrop) Kind() MicaKind { return MicaKind(getI64(o.h, 525)) }
 // SetKind writes Kind.
-func (o MicaBackdrop) SetKind(value MicaKind) error { return setI64(o.h, 524, int64(value)) }
+func (o MicaBackdrop) SetKind(value MicaKind) error { return setI64(o.h, 525, int64(value)) }
 
 // MockHostParent:
 type MockHostParent struct{ Control }
@@ -8595,7 +8370,7 @@ type NativeControlHost struct{ Control }
 
 // NewNativeControlHost creates a NativeControlHost, with one reference counted.
 func NewNativeControlHost() (NativeControlHost, error) {
-	object, err := create(236)
+	object, err := create(235)
 	return As[NativeControlHost](object), err
 }
 
@@ -8609,7 +8384,7 @@ type NativeMenu struct{ Object }
 
 // NewNativeMenu creates a NativeMenu, with one reference counted.
 func NewNativeMenu() (NativeMenu, error) {
-	object, err := create(238)
+	object, err := create(237)
 	return As[NativeMenu](object), err
 }
 
@@ -8623,7 +8398,7 @@ type NativeMenuBar struct{ TemplatedControl }
 
 // NewNativeMenuBar creates a NativeMenuBar, with one reference counted.
 func NewNativeMenuBar() (NativeMenuBar, error) {
-	object, err := create(239)
+	object, err := create(238)
 	return As[NativeMenuBar](object), err
 }
 
@@ -8635,7 +8410,7 @@ type NativeMenuBarPresenter struct{ Menu }
 
 // NewNativeMenuBarPresenter creates a NativeMenuBarPresenter, with one reference counted.
 func NewNativeMenuBarPresenter() (NativeMenuBarPresenter, error) {
-	object, err := create(241)
+	object, err := create(240)
 	return As[NativeMenuBarPresenter](object), err
 }
 
@@ -8651,7 +8426,7 @@ type NativeMenuItem struct{ NativeMenuItemBase }
 
 // NewNativeMenuItem creates a NativeMenuItem, with one reference counted.
 func NewNativeMenuItem() (NativeMenuItem, error) {
-	object, err := create(242)
+	object, err := create(241)
 	return As[NativeMenuItem](object), err
 }
 
@@ -8689,15 +8464,15 @@ func (o NativeMenuItem) IsEnabled() bool { return getBool(o.h, 427) }
 func (o NativeMenuItem) SetIsEnabled(value bool) error { return setBool(o.h, 427, value) }
 
 // IsVisible reads IsVisible. Defines the `IsVisible` property.
-func (o NativeMenuItem) IsVisible() bool { return getBool(o.h, 488) }
+func (o NativeMenuItem) IsVisible() bool { return getBool(o.h, 490) }
 // SetIsVisible writes IsVisible.
-func (o NativeMenuItem) SetIsVisible(value bool) error { return setBool(o.h, 488, value) }
+func (o NativeMenuItem) SetIsVisible(value bool) error { return setBool(o.h, 490, value) }
 
 // Menu reads Menu. Defines the `Menu` property.
 // Menu is the object the property holds, with one reference counted: release it.
-func (o NativeMenuItem) Menu() Object { return getObject(o.h, 582) }
+func (o NativeMenuItem) Menu() Object { return getObject(o.h, 583) }
 // SetMenu writes Menu to an object; nil is null.
-func (o NativeMenuItem) SetMenu(value Wrapper) error { return setObject(o.h, 582, value) }
+func (o NativeMenuItem) SetMenu(value Wrapper) error { return setObject(o.h, 583, value) }
 
 // ToggleType reads ToggleType. Defines the `ToggleType` property.
 func (o NativeMenuItem) ToggleType() MenuItemToggleType { return MenuItemToggleType(getI64(o.h, 982)) }
@@ -8714,7 +8489,7 @@ type NativeMenuItemPresenter struct{ MenuItem }
 
 // NewNativeMenuItemPresenter creates a NativeMenuItemPresenter, with one reference counted.
 func NewNativeMenuItemPresenter() (NativeMenuItemPresenter, error) {
-	object, err := create(244)
+	object, err := create(243)
 	return As[NativeMenuItemPresenter](object), err
 }
 
@@ -8723,7 +8498,7 @@ type NativeMenuItemSeparator struct{ NativeMenuItem }
 
 // NewNativeMenuItemSeparator creates a NativeMenuItemSeparator, with one reference counted.
 func NewNativeMenuItemSeparator() (NativeMenuItemSeparator, error) {
-	object, err := create(245)
+	object, err := create(244)
 	return As[NativeMenuItemSeparator](object), err
 }
 
@@ -8732,14 +8507,14 @@ type NavigationPage struct{ MultiPage }
 
 // NewNavigationPage creates a NavigationPage, with one reference counted.
 func NewNavigationPage() (NavigationPage, error) {
-	object, err := create(246)
+	object, err := create(245)
 	return As[NavigationPage](object), err
 }
 
 // BarHeight reads BarHeight. Defines the `BarHeight` property.
-func (o NavigationPage) BarHeight() float64 { return getF64(o.h, 76) }
+func (o NavigationPage) BarHeight() float64 { return getF64(o.h, 75) }
 // SetBarHeight writes BarHeight.
-func (o NavigationPage) SetBarHeight(value float64) error { return setF64(o.h, 76, value) }
+func (o NavigationPage) SetBarHeight(value float64) error { return setF64(o.h, 75, value) }
 
 // CanGoBack reads CanGoBack. Defines the `CanGoBack` property.
 func (o NavigationPage) CanGoBack() bool { return getBool(o.h, 107) }
@@ -8776,7 +8551,7 @@ func (o NavigationPage) IsGestureEnabled() bool { return getBool(o.h, 432) }
 func (o NavigationPage) SetIsGestureEnabled(value bool) error { return setBool(o.h, 432, value) }
 
 // IsNavigating reads IsNavigating. Defines the `IsNavigating` property.
-func (o NavigationPage) IsNavigating() bool { return getBool(o.h, 451) }
+func (o NavigationPage) IsNavigating() bool { return getBool(o.h, 452) }
 
 // NavigationPageBackButtonContent reads the attached property
 // NavigationPage.BackButtonContent. Defines the `BackButtonContent` attached property.
@@ -8857,22 +8632,22 @@ type NavigationView struct{ ContentControl }
 
 // NewNavigationView creates a NavigationView, with one reference counted.
 func NewNavigationView() (NavigationView, error) {
-	object, err := create(248)
+	object, err := create(247)
 	return As[NavigationView](object), err
 }
 
 // AlwaysShowHeader reads AlwaysShowHeader. Defines the `AlwaysShowHeader` property. `true` by
 // default.
-func (o NavigationView) AlwaysShowHeader() bool { return getBool(o.h, 27) }
+func (o NavigationView) AlwaysShowHeader() bool { return getBool(o.h, 26) }
 // SetAlwaysShowHeader writes AlwaysShowHeader.
-func (o NavigationView) SetAlwaysShowHeader(value bool) error { return setBool(o.h, 27, value) }
+func (o NavigationView) SetAlwaysShowHeader(value bool) error { return setBool(o.h, 26, value) }
 
 // AutoSuggestBox reads AutoSuggestBox. Defines the `AutoSuggestBox` property: the search box
 // of the pane.
 // AutoSuggestBox is the object the property holds, with one reference counted: release it.
-func (o NavigationView) AutoSuggestBox() Object { return getObject(o.h, 42) }
+func (o NavigationView) AutoSuggestBox() Object { return getObject(o.h, 41) }
 // SetAutoSuggestBox writes AutoSuggestBox to an object; nil is null.
-func (o NavigationView) SetAutoSuggestBox(value Wrapper) error { return setObject(o.h, 42, value) }
+func (o NavigationView) SetAutoSuggestBox(value Wrapper) error { return setObject(o.h, 41, value) }
 
 // CompactModeThresholdWidth reads CompactModeThresholdWidth. Defines the
 // `CompactModeThresholdWidth` property: the width from which the display mode of `Auto` is
@@ -8939,43 +8714,43 @@ func (o NavigationView) SetIsBackEnabled(value bool) error { return setBool(o.h,
 
 // IsPaneOpen reads IsPaneOpen. Defines the `IsPaneOpen` property: whether the pane is open.
 // `true` by default.
-func (o NavigationView) IsPaneOpen() bool { return getBool(o.h, 456) }
+func (o NavigationView) IsPaneOpen() bool { return getBool(o.h, 458) }
 // SetIsPaneOpen writes IsPaneOpen.
-func (o NavigationView) SetIsPaneOpen(value bool) error { return setBool(o.h, 456, value) }
+func (o NavigationView) SetIsPaneOpen(value bool) error { return setBool(o.h, 458, value) }
 
 // IsPaneToggleButtonVisible reads IsPaneToggleButtonVisible. Defines the
 // `IsPaneToggleButtonVisible` property. `true` by default.
-func (o NavigationView) IsPaneToggleButtonVisible() bool { return getBool(o.h, 457) }
+func (o NavigationView) IsPaneToggleButtonVisible() bool { return getBool(o.h, 459) }
 // SetIsPaneToggleButtonVisible writes IsPaneToggleButtonVisible.
-func (o NavigationView) SetIsPaneToggleButtonVisible(value bool) error { return setBool(o.h, 457, value) }
+func (o NavigationView) SetIsPaneToggleButtonVisible(value bool) error { return setBool(o.h, 459, value) }
 
 // IsPaneVisible reads IsPaneVisible. Defines the `IsPaneVisible` property: whether the pane is
 // shown at all. `true` by default.
-func (o NavigationView) IsPaneVisible() bool { return getBool(o.h, 458) }
+func (o NavigationView) IsPaneVisible() bool { return getBool(o.h, 460) }
 // SetIsPaneVisible writes IsPaneVisible.
-func (o NavigationView) SetIsPaneVisible(value bool) error { return setBool(o.h, 458, value) }
+func (o NavigationView) SetIsPaneVisible(value bool) error { return setBool(o.h, 460, value) }
 
 // IsSettingsVisible reads IsSettingsVisible. Defines the `IsSettingsVisible` property: whether
 // the settings item is shown. `true` by default.
-func (o NavigationView) IsSettingsVisible() bool { return getBool(o.h, 467) }
+func (o NavigationView) IsSettingsVisible() bool { return getBool(o.h, 469) }
 // SetIsSettingsVisible writes IsSettingsVisible.
-func (o NavigationView) SetIsSettingsVisible(value bool) error { return setBool(o.h, 467, value) }
+func (o NavigationView) SetIsSettingsVisible(value bool) error { return setBool(o.h, 469, value) }
 
 // MenuItemContainerStyle reads MenuItemContainerStyle. Defines the `MenuItemContainerStyle`
 // property: the control theme of the containers.
 // MenuItemContainerStyle is the object the property holds, with one reference counted: release it.
-func (o NavigationView) MenuItemContainerStyle() Object { return getObject(o.h, 583) }
+func (o NavigationView) MenuItemContainerStyle() Object { return getObject(o.h, 584) }
 // SetMenuItemContainerStyle writes MenuItemContainerStyle to an object; nil is null.
-func (o NavigationView) SetMenuItemContainerStyle(value Wrapper) error { return setObject(o.h, 583, value) }
+func (o NavigationView) SetMenuItemContainerStyle(value Wrapper) error { return setObject(o.h, 584, value) }
 
 // MenuItems reads MenuItems. Defines the `MenuItems` property (read-only; the collection is
 // writable).
-func (o NavigationView) MenuItems() string { return getString(o.h, 586) }
+func (o NavigationView) MenuItems() string { return getString(o.h, 587) }
 
 // MenuItemsSource reads MenuItemsSource. Defines the `MenuItemsSource` property.
-func (o NavigationView) MenuItemsSource() string { return getString(o.h, 587) }
+func (o NavigationView) MenuItemsSource() string { return getString(o.h, 588) }
 // SetMenuItemsSource writes MenuItemsSource.
-func (o NavigationView) SetMenuItemsSource(value string) error { return setString(o.h, 587, value) }
+func (o NavigationView) SetMenuItemsSource(value string) error { return setString(o.h, 588, value) }
 
 // OpenPaneLength reads OpenPaneLength. Defines the `OpenPaneLength` property: the width of the
 // open pane. 320 by default.
@@ -9058,9 +8833,9 @@ type NavigationViewItemBase struct{ ContentControl }
 
 // IsSelected reads IsSelected. Defines the `IsSelected` property: whether the item is the
 // selected item of its navigation view. `false` by default.
-func (o NavigationViewItemBase) IsSelected() bool { return getBool(o.h, 466) }
+func (o NavigationViewItemBase) IsSelected() bool { return getBool(o.h, 468) }
 // SetIsSelected writes IsSelected.
-func (o NavigationViewItemBase) SetIsSelected(value bool) error { return setBool(o.h, 466, value) }
+func (o NavigationViewItemBase) SetIsSelected(value bool) error { return setBool(o.h, 468, value) }
 
 // NavigationViewItem: A selectable item of a [`NavigationView`](crate::NavigationView), with
 // an icon, an info badge and child items (WinUI's `NavigationViewItem`). The template of the
@@ -9079,7 +8854,7 @@ type NavigationViewItem struct{ NavigationViewItemBase }
 
 // NewNavigationViewItem creates a NavigationViewItem, with one reference counted.
 func NewNavigationViewItem() (NavigationViewItem, error) {
-	object, err := create(250)
+	object, err := create(249)
 	return As[NavigationViewItem](object), err
 }
 
@@ -9120,13 +8895,13 @@ func (o NavigationViewItem) SetIsExpanded(value bool) error { return setBool(o.h
 
 // MenuItems reads MenuItems. Defines the `MenuItems` property: the child items (read-only; the
 // collection is writable).
-func (o NavigationViewItem) MenuItems() string { return getString(o.h, 586) }
+func (o NavigationViewItem) MenuItems() string { return getString(o.h, 587) }
 
 // MenuItemsSource reads MenuItemsSource. Defines the `MenuItemsSource` property: the source of
 // the child items, which takes precedence over `MenuItems` while it is set.
-func (o NavigationViewItem) MenuItemsSource() string { return getString(o.h, 587) }
+func (o NavigationViewItem) MenuItemsSource() string { return getString(o.h, 588) }
 // SetMenuItemsSource writes MenuItemsSource.
-func (o NavigationViewItem) SetMenuItemsSource(value string) error { return setString(o.h, 587, value) }
+func (o NavigationViewItem) SetMenuItemsSource(value string) error { return setString(o.h, 588, value) }
 
 // SelectsOnInvoked reads SelectsOnInvoked. Defines the `SelectsOnInvoked` property: whether
 // invoking the item selects it. `true` by default.
@@ -9151,7 +8926,7 @@ type NavigationViewItemHeader struct{ NavigationViewItemBase }
 
 // NewNavigationViewItemHeader creates a NavigationViewItemHeader, with one reference counted.
 func NewNavigationViewItemHeader() (NavigationViewItemHeader, error) {
-	object, err := create(253)
+	object, err := create(252)
 	return As[NavigationViewItemHeader](object), err
 }
 
@@ -9165,7 +8940,7 @@ type NavigationViewItemSeparator struct{ NavigationViewItemBase }
 
 // NewNavigationViewItemSeparator creates a NavigationViewItemSeparator, with one reference counted.
 func NewNavigationViewItemSeparator() (NavigationViewItemSeparator, error) {
-	object, err := create(254)
+	object, err := create(253)
 	return As[NavigationViewItemSeparator](object), err
 }
 
@@ -9177,21 +8952,21 @@ type NavigationViewTemplateSettings struct{ Object }
 
 // NewNavigationViewTemplateSettings creates a NavigationViewTemplateSettings, with one reference counted.
 func NewNavigationViewTemplateSettings() (NavigationViewTemplateSettings, error) {
-	object, err := create(255)
+	object, err := create(254)
 	return As[NavigationViewTemplateSettings](object), err
 }
 
 // BackButtonVisibility reads BackButtonVisibility. Defines the `BackButtonVisibility`
 // property: whether the back button is shown.
-func (o NavigationViewTemplateSettings) BackButtonVisibility() bool { return getBool(o.h, 66) }
+func (o NavigationViewTemplateSettings) BackButtonVisibility() bool { return getBool(o.h, 65) }
 // SetBackButtonVisibility writes BackButtonVisibility.
-func (o NavigationViewTemplateSettings) SetBackButtonVisibility(value bool) error { return setBool(o.h, 66, value) }
+func (o NavigationViewTemplateSettings) SetBackButtonVisibility(value bool) error { return setBool(o.h, 65, value) }
 
 // LeftPaneVisibility reads LeftPaneVisibility. Defines the `LeftPaneVisibility` property:
 // whether the left pane is shown.
-func (o NavigationViewTemplateSettings) LeftPaneVisibility() bool { return getBool(o.h, 543) }
+func (o NavigationViewTemplateSettings) LeftPaneVisibility() bool { return getBool(o.h, 544) }
 // SetLeftPaneVisibility writes LeftPaneVisibility.
-func (o NavigationViewTemplateSettings) SetLeftPaneVisibility(value bool) error { return setBool(o.h, 543, value) }
+func (o NavigationViewTemplateSettings) SetLeftPaneVisibility(value bool) error { return setBool(o.h, 544, value) }
 
 // OpenPaneLength reads OpenPaneLength. Defines the `OpenPaneLength` property: the open pane
 // length, at most the width of the navigation view.
@@ -9254,7 +9029,7 @@ type NotificationCard struct{ ContentControl }
 
 // NewNotificationCard creates a NotificationCard, with one reference counted.
 func NewNotificationCard() (NotificationCard, error) {
-	object, err := create(257)
+	object, err := create(256)
 	return As[NotificationCard](object), err
 }
 
@@ -9304,7 +9079,7 @@ type NumberBox struct{ TemplatedControl }
 
 // NewNumberBox creates a NumberBox, with one reference counted.
 func NewNumberBox() (NumberBox, error) {
-	object, err := create(258)
+	object, err := create(257)
 	return As[NumberBox](object), err
 }
 
@@ -9335,27 +9110,27 @@ func (o NumberBox) SetHeaderObject(value Wrapper) error { return setObject(o.h, 
 
 // IsWrapEnabled reads IsWrapEnabled. Defines the `IsWrapEnabled` property: whether a step past
 // one end of the range goes to the other end. `false` by default.
-func (o NumberBox) IsWrapEnabled() bool { return getBool(o.h, 491) }
+func (o NumberBox) IsWrapEnabled() bool { return getBool(o.h, 493) }
 // SetIsWrapEnabled writes IsWrapEnabled.
-func (o NumberBox) SetIsWrapEnabled(value bool) error { return setBool(o.h, 491, value) }
+func (o NumberBox) SetIsWrapEnabled(value bool) error { return setBool(o.h, 493, value) }
 
 // LargeChange reads LargeChange. Defines the `LargeChange` property: the step of PageUp and
 // PageDown. 10 by default.
-func (o NumberBox) LargeChange() float64 { return getF64(o.h, 531) }
+func (o NumberBox) LargeChange() float64 { return getF64(o.h, 532) }
 // SetLargeChange writes LargeChange.
-func (o NumberBox) SetLargeChange(value float64) error { return setF64(o.h, 531, value) }
+func (o NumberBox) SetLargeChange(value float64) error { return setF64(o.h, 532, value) }
 
 // Maximum reads Maximum. Defines the `Maximum` property: the largest value. The largest `f64`
 // by default.
-func (o NumberBox) Maximum() float64 { return getF64(o.h, 580) }
+func (o NumberBox) Maximum() float64 { return getF64(o.h, 581) }
 // SetMaximum writes Maximum.
-func (o NumberBox) SetMaximum(value float64) error { return setF64(o.h, 580, value) }
+func (o NumberBox) SetMaximum(value float64) error { return setF64(o.h, 581, value) }
 
 // Minimum reads Minimum. Defines the `Minimum` property: the smallest value. The largest
 // negative `f64` by default.
-func (o NumberBox) Minimum() float64 { return getF64(o.h, 596) }
+func (o NumberBox) Minimum() float64 { return getF64(o.h, 597) }
 // SetMinimum writes Minimum.
-func (o NumberBox) SetMinimum(value float64) error { return setF64(o.h, 596, value) }
+func (o NumberBox) SetMinimum(value float64) error { return setF64(o.h, 597, value) }
 
 // PlaceholderText reads PlaceholderText. Defines the `PlaceholderText` property: the text
 // shown while the box is empty.
@@ -9412,7 +9187,7 @@ type NumericUpDown struct{ TemplatedControl }
 
 // NewNumericUpDown creates a NumericUpDown, with one reference counted.
 func NewNumericUpDown() (NumericUpDown, error) {
-	object, err := create(260)
+	object, err := create(259)
 	return As[NumericUpDown](object), err
 }
 
@@ -9426,15 +9201,15 @@ func (o NumericUpDown) AcceptsExpression() bool { return getBool(o.h, 1) }
 func (o NumericUpDown) SetAcceptsExpression(value bool) error { return setBool(o.h, 1, value) }
 
 // AllowSpin reads AllowSpin. Defines the `AllowSpin` property.
-func (o NumericUpDown) AllowSpin() bool { return getBool(o.h, 25) }
+func (o NumericUpDown) AllowSpin() bool { return getBool(o.h, 24) }
 // SetAllowSpin writes AllowSpin.
-func (o NumericUpDown) SetAllowSpin(value bool) error { return setBool(o.h, 25, value) }
+func (o NumericUpDown) SetAllowSpin(value bool) error { return setBool(o.h, 24, value) }
 
 // ButtonSpinnerLocation reads ButtonSpinnerLocation. Defines the `ButtonSpinnerLocation`
 // property.
-func (o NumericUpDown) ButtonSpinnerLocation() Location { return Location(getI64(o.h, 96)) }
+func (o NumericUpDown) ButtonSpinnerLocation() Location { return Location(getI64(o.h, 95)) }
 // SetButtonSpinnerLocation writes ButtonSpinnerLocation.
-func (o NumericUpDown) SetButtonSpinnerLocation(value Location) error { return setI64(o.h, 96, int64(value)) }
+func (o NumericUpDown) SetButtonSpinnerLocation(value Location) error { return setI64(o.h, 95, int64(value)) }
 
 // ClipValueToMinMax reads ClipValueToMinMax. Defines the `ClipValueToMinMax` property.
 func (o NumericUpDown) ClipValueToMinMax() bool { return getBool(o.h, 148) }
@@ -9476,34 +9251,34 @@ func (o NumericUpDown) SetInnerRightContent(value string) error { return setStri
 func (o NumericUpDown) SetInnerRightContentObject(value Wrapper) error { return setObject(o.h, 400, value) }
 
 // IsReadOnly reads IsReadOnly. Defines the `IsReadOnly` property.
-func (o NumericUpDown) IsReadOnly() bool { return getBool(o.h, 463) }
+func (o NumericUpDown) IsReadOnly() bool { return getBool(o.h, 465) }
 // SetIsReadOnly writes IsReadOnly.
-func (o NumericUpDown) SetIsReadOnly(value bool) error { return setBool(o.h, 463, value) }
+func (o NumericUpDown) SetIsReadOnly(value bool) error { return setBool(o.h, 465, value) }
 
 // IsWrapEnabled reads IsWrapEnabled. Defines the `IsWrapEnabled` property: a FerroUI addition
 // after WinUI's `NumberBox.IsWrapEnabled`. With it, a step past `Maximum` goes to `Minimum`
 // and a step below `Minimum` to `Maximum`. `false` by default: a step stops at the bounds, as
 // upstream.
-func (o NumericUpDown) IsWrapEnabled() bool { return getBool(o.h, 491) }
+func (o NumericUpDown) IsWrapEnabled() bool { return getBool(o.h, 493) }
 // SetIsWrapEnabled writes IsWrapEnabled.
-func (o NumericUpDown) SetIsWrapEnabled(value bool) error { return setBool(o.h, 491, value) }
+func (o NumericUpDown) SetIsWrapEnabled(value bool) error { return setBool(o.h, 493, value) }
 
 // LargeChange reads LargeChange. Defines the `LargeChange` property: a FerroUI addition after
 // WinUI's `NumberBox.LargeChange`, the step of PageUp and PageDown. `None` by default: the
 // keys are not handled and bubble (to a scroll viewer), as upstream.
-func (o NumericUpDown) LargeChange() string { return getString(o.h, 531) }
+func (o NumericUpDown) LargeChange() string { return getString(o.h, 532) }
 // SetLargeChange writes LargeChange.
-func (o NumericUpDown) SetLargeChange(value string) error { return setString(o.h, 531, value) }
+func (o NumericUpDown) SetLargeChange(value string) error { return setString(o.h, 532, value) }
 
 // Maximum reads Maximum. Defines the `Maximum` property.
-func (o NumericUpDown) Maximum() string { return getString(o.h, 580) }
+func (o NumericUpDown) Maximum() string { return getString(o.h, 581) }
 // SetMaximum writes Maximum.
-func (o NumericUpDown) SetMaximum(value string) error { return setString(o.h, 580, value) }
+func (o NumericUpDown) SetMaximum(value string) error { return setString(o.h, 581, value) }
 
 // Minimum reads Minimum. Defines the `Minimum` property.
-func (o NumericUpDown) Minimum() string { return getString(o.h, 596) }
+func (o NumericUpDown) Minimum() string { return getString(o.h, 597) }
 // SetMinimum writes Minimum.
-func (o NumericUpDown) SetMinimum(value string) error { return setString(o.h, 596, value) }
+func (o NumericUpDown) SetMinimum(value string) error { return setString(o.h, 597, value) }
 
 // NumericUpDownTextAlignment reads the attached property NumericUpDown.TextAlignment. Defines
 // the `TextAlignment` property.
@@ -9563,7 +9338,7 @@ type ObjectAnimationUsingKeyFrames struct{ Timeline }
 
 // NewObjectAnimationUsingKeyFrames creates a ObjectAnimationUsingKeyFrames, with one reference counted.
 func NewObjectAnimationUsingKeyFrames() (ObjectAnimationUsingKeyFrames, error) {
-	object, err := create(262)
+	object, err := create(261)
 	return As[ObjectAnimationUsingKeyFrames](object), err
 }
 
@@ -9591,7 +9366,7 @@ type PageNavigationHost struct{ ContentControl }
 
 // NewPageNavigationHost creates a PageNavigationHost, with one reference counted.
 func NewPageNavigationHost() (PageNavigationHost, error) {
-	object, err := create(268)
+	object, err := create(267)
 	return As[PageNavigationHost](object), err
 }
 
@@ -9627,16 +9402,16 @@ type PagerControl struct{ TemplatedControl }
 
 // NewPagerControl creates a PagerControl, with one reference counted.
 func NewPagerControl() (PagerControl, error) {
-	object, err := create(270)
+	object, err := create(269)
 	return As[PagerControl](object), err
 }
 
 // ButtonPanelAlwaysShowFirstLastPageIndex reads ButtonPanelAlwaysShowFirstLastPageIndex.
 // Defines the `ButtonPanelAlwaysShowFirstLastPageIndex` property: whether the button panel
 // always shows the buttons of the first and the last page. `true` by default.
-func (o PagerControl) ButtonPanelAlwaysShowFirstLastPageIndex() bool { return getBool(o.h, 95) }
+func (o PagerControl) ButtonPanelAlwaysShowFirstLastPageIndex() bool { return getBool(o.h, 94) }
 // SetButtonPanelAlwaysShowFirstLastPageIndex writes ButtonPanelAlwaysShowFirstLastPageIndex.
-func (o PagerControl) SetButtonPanelAlwaysShowFirstLastPageIndex(value bool) error { return setBool(o.h, 95, value) }
+func (o PagerControl) SetButtonPanelAlwaysShowFirstLastPageIndex(value bool) error { return setBool(o.h, 94, value) }
 
 // DisplayMode reads DisplayMode. Defines the `DisplayMode` property: how the pages are shown.
 // `Auto` by default.
@@ -9660,15 +9435,15 @@ func (o PagerControl) SetFirstButtonVisibility(value PagerControlButtonVisibilit
 // LastButtonStyle reads LastButtonStyle. Defines the `LastButtonStyle` property: the control
 // theme of the button to the last page.
 // LastButtonStyle is the object the property holds, with one reference counted: release it.
-func (o PagerControl) LastButtonStyle() Object { return getObject(o.h, 534) }
+func (o PagerControl) LastButtonStyle() Object { return getObject(o.h, 535) }
 // SetLastButtonStyle writes LastButtonStyle to an object; nil is null.
-func (o PagerControl) SetLastButtonStyle(value Wrapper) error { return setObject(o.h, 534, value) }
+func (o PagerControl) SetLastButtonStyle(value Wrapper) error { return setObject(o.h, 535, value) }
 
 // LastButtonVisibility reads LastButtonVisibility. Defines the `LastButtonVisibility`
 // property: when the button to the last page is shown.
-func (o PagerControl) LastButtonVisibility() PagerControlButtonVisibility { return PagerControlButtonVisibility(getI64(o.h, 535)) }
+func (o PagerControl) LastButtonVisibility() PagerControlButtonVisibility { return PagerControlButtonVisibility(getI64(o.h, 536)) }
 // SetLastButtonVisibility writes LastButtonVisibility.
-func (o PagerControl) SetLastButtonVisibility(value PagerControlButtonVisibility) error { return setI64(o.h, 535, int64(value)) }
+func (o PagerControl) SetLastButtonVisibility(value PagerControlButtonVisibility) error { return setI64(o.h, 536, int64(value)) }
 
 // NextButtonStyle reads NextButtonStyle. Defines the `NextButtonStyle` property: the control
 // theme of the button to the next page.
@@ -9744,7 +9519,7 @@ type PagerControlTemplateSettings struct{ Object }
 
 // NewPagerControlTemplateSettings creates a PagerControlTemplateSettings, with one reference counted.
 func NewPagerControlTemplateSettings() (PagerControlTemplateSettings, error) {
-	object, err := create(272)
+	object, err := create(271)
 	return As[PagerControlTemplateSettings](object), err
 }
 
@@ -9757,7 +9532,7 @@ type Paragraph struct{ Block }
 
 // NewParagraph creates a Paragraph, with one reference counted.
 func NewParagraph() (Paragraph, error) {
-	object, err := create(275)
+	object, err := create(274)
 	return As[Paragraph](object), err
 }
 
@@ -9767,49 +9542,49 @@ func (o Paragraph) DefaultTabStop() float64 { return getF64(o.h, 216) }
 func (o Paragraph) SetDefaultTabStop(value float64) error { return setF64(o.h, 216, value) }
 
 // LeftIndent reads LeftIndent.
-func (o Paragraph) LeftIndent() float64 { return getF64(o.h, 541) }
+func (o Paragraph) LeftIndent() float64 { return getF64(o.h, 542) }
 // SetLeftIndent writes LeftIndent.
-func (o Paragraph) SetLeftIndent(value float64) error { return setF64(o.h, 541, value) }
+func (o Paragraph) SetLeftIndent(value float64) error { return setF64(o.h, 542, value) }
 
 // LineSpacing reads LineSpacing.
-func (o Paragraph) LineSpacing() float64 { return getF64(o.h, 549) }
+func (o Paragraph) LineSpacing() float64 { return getF64(o.h, 550) }
 // SetLineSpacing writes LineSpacing.
-func (o Paragraph) SetLineSpacing(value float64) error { return setF64(o.h, 549, value) }
+func (o Paragraph) SetLineSpacing(value float64) error { return setF64(o.h, 550, value) }
 
 // LineSpacingRule reads LineSpacingRule.
-func (o Paragraph) LineSpacingRule() LineSpacingRule { return LineSpacingRule(getI64(o.h, 550)) }
+func (o Paragraph) LineSpacingRule() LineSpacingRule { return LineSpacingRule(getI64(o.h, 551)) }
 // SetLineSpacingRule writes LineSpacingRule.
-func (o Paragraph) SetLineSpacingRule(value LineSpacingRule) error { return setI64(o.h, 550, int64(value)) }
+func (o Paragraph) SetLineSpacingRule(value LineSpacingRule) error { return setI64(o.h, 551, int64(value)) }
 
 // ListAlignment reads ListAlignment.
-func (o Paragraph) ListAlignment() MarkerAlignment { return MarkerAlignment(getI64(o.h, 552)) }
+func (o Paragraph) ListAlignment() MarkerAlignment { return MarkerAlignment(getI64(o.h, 553)) }
 // SetListAlignment writes ListAlignment.
-func (o Paragraph) SetListAlignment(value MarkerAlignment) error { return setI64(o.h, 552, int64(value)) }
+func (o Paragraph) SetListAlignment(value MarkerAlignment) error { return setI64(o.h, 553, int64(value)) }
 
 // ListLevelIndex reads ListLevelIndex.
-func (o Paragraph) ListLevelIndex() int64 { return getI64(o.h, 553) }
+func (o Paragraph) ListLevelIndex() int64 { return getI64(o.h, 554) }
 // SetListLevelIndex writes ListLevelIndex.
-func (o Paragraph) SetListLevelIndex(value int64) error { return setI64(o.h, 553, value) }
+func (o Paragraph) SetListLevelIndex(value int64) error { return setI64(o.h, 554, value) }
 
 // ListStart reads ListStart.
-func (o Paragraph) ListStart() int64 { return getI64(o.h, 554) }
+func (o Paragraph) ListStart() int64 { return getI64(o.h, 555) }
 // SetListStart writes ListStart.
-func (o Paragraph) SetListStart(value int64) error { return setI64(o.h, 554, value) }
+func (o Paragraph) SetListStart(value int64) error { return setI64(o.h, 555, value) }
 
 // ListStyle reads ListStyle.
-func (o Paragraph) ListStyle() MarkerStyle { return MarkerStyle(getI64(o.h, 555)) }
+func (o Paragraph) ListStyle() MarkerStyle { return MarkerStyle(getI64(o.h, 556)) }
 // SetListStyle writes ListStyle.
-func (o Paragraph) SetListStyle(value MarkerStyle) error { return setI64(o.h, 555, int64(value)) }
+func (o Paragraph) SetListStyle(value MarkerStyle) error { return setI64(o.h, 556, int64(value)) }
 
 // ListTab reads ListTab.
-func (o Paragraph) ListTab() float64 { return getF64(o.h, 556) }
+func (o Paragraph) ListTab() float64 { return getF64(o.h, 557) }
 // SetListTab writes ListTab.
-func (o Paragraph) SetListTab(value float64) error { return setF64(o.h, 556, value) }
+func (o Paragraph) SetListTab(value float64) error { return setF64(o.h, 557, value) }
 
 // ListType reads ListType.
-func (o Paragraph) ListType() MarkerType { return MarkerType(getI64(o.h, 557)) }
+func (o Paragraph) ListType() MarkerType { return MarkerType(getI64(o.h, 558)) }
 // SetListType writes ListType.
-func (o Paragraph) SetListType(value MarkerType) error { return setI64(o.h, 557, int64(value)) }
+func (o Paragraph) SetListType(value MarkerType) error { return setI64(o.h, 558, int64(value)) }
 
 // RightIndent reads RightIndent.
 func (o Paragraph) RightIndent() float64 { return getF64(o.h, 769) }
@@ -9831,7 +9606,7 @@ type Path struct{ Shape }
 
 // NewPath creates a Path, with one reference counted.
 func NewPath() (Path, error) {
-	object, err := create(276)
+	object, err := create(275)
 	return As[Path](object), err
 }
 
@@ -9846,7 +9621,7 @@ type PathFigure struct{ Object }
 
 // NewPathFigure creates a PathFigure, with one reference counted.
 func NewPathFigure() (PathFigure, error) {
-	object, err := create(277)
+	object, err := create(276)
 	return As[PathFigure](object), err
 }
 
@@ -9875,7 +9650,7 @@ type StreamGeometry struct{ Geometry }
 
 // NewStreamGeometry creates a StreamGeometry, with one reference counted.
 func NewStreamGeometry() (StreamGeometry, error) {
-	object, err := create(411)
+	object, err := create(409)
 	return As[StreamGeometry](object), err
 }
 
@@ -9885,7 +9660,7 @@ type PathGeometry struct{ StreamGeometry }
 
 // NewPathGeometry creates a PathGeometry, with one reference counted.
 func NewPathGeometry() (PathGeometry, error) {
-	object, err := create(278)
+	object, err := create(277)
 	return As[PathGeometry](object), err
 }
 
@@ -9904,7 +9679,7 @@ type PathIcon struct{ IconElement }
 
 // NewPathIcon creates a PathIcon, with one reference counted.
 func NewPathIcon() (PathIcon, error) {
-	object, err := create(279)
+	object, err := create(278)
 	return As[PathIcon](object), err
 }
 
@@ -9920,7 +9695,7 @@ type PathIconSource struct{ IconSource }
 
 // NewPathIconSource creates a PathIconSource, with one reference counted.
 func NewPathIconSource() (PathIconSource, error) {
-	object, err := create(280)
+	object, err := create(279)
 	return As[PathIconSource](object), err
 }
 
@@ -9935,29 +9710,29 @@ type Pen struct{ Object }
 
 // NewPen creates a Pen, with one reference counted.
 func NewPen() (Pen, error) {
-	object, err := create(282)
+	object, err := create(281)
 	return As[Pen](object), err
 }
 
 // Brush reads Brush.
-func (o Pen) Brush() string { return getString(o.h, 94) }
+func (o Pen) Brush() string { return getString(o.h, 93) }
 // SetBrush writes Brush.
-func (o Pen) SetBrush(value string) error { return setString(o.h, 94, value) }
+func (o Pen) SetBrush(value string) error { return setString(o.h, 93, value) }
 
 // LineCap reads LineCap.
-func (o Pen) LineCap() PenLineCap { return PenLineCap(getI64(o.h, 546)) }
+func (o Pen) LineCap() PenLineCap { return PenLineCap(getI64(o.h, 547)) }
 // SetLineCap writes LineCap.
-func (o Pen) SetLineCap(value PenLineCap) error { return setI64(o.h, 546, int64(value)) }
+func (o Pen) SetLineCap(value PenLineCap) error { return setI64(o.h, 547, int64(value)) }
 
 // LineJoin reads LineJoin.
-func (o Pen) LineJoin() PenLineJoin { return PenLineJoin(getI64(o.h, 548)) }
+func (o Pen) LineJoin() PenLineJoin { return PenLineJoin(getI64(o.h, 549)) }
 // SetLineJoin writes LineJoin.
-func (o Pen) SetLineJoin(value PenLineJoin) error { return setI64(o.h, 548, int64(value)) }
+func (o Pen) SetLineJoin(value PenLineJoin) error { return setI64(o.h, 549, int64(value)) }
 
 // MiterLimit reads MiterLimit.
-func (o Pen) MiterLimit() float64 { return getF64(o.h, 601) }
+func (o Pen) MiterLimit() float64 { return getF64(o.h, 602) }
 // SetMiterLimit writes MiterLimit.
-func (o Pen) SetMiterLimit(value float64) error { return setF64(o.h, 601, value) }
+func (o Pen) SetMiterLimit(value float64) error { return setF64(o.h, 602, value) }
 
 // Thickness reads Thickness.
 func (o Pen) Thickness() float64 { return getF64(o.h, 964) }
@@ -9983,27 +9758,27 @@ type PersonPicture struct{ TemplatedControl }
 
 // NewPersonPicture creates a PersonPicture, with one reference counted.
 func NewPersonPicture() (PersonPicture, error) {
-	object, err := create(283)
+	object, err := create(282)
 	return As[PersonPicture](object), err
 }
 
 // BadgeGlyph reads BadgeGlyph. Defines the `BadgeGlyph` property: a glyph of the symbol font
 // for the badge.
-func (o PersonPicture) BadgeGlyph() string { return getString(o.h, 72) }
+func (o PersonPicture) BadgeGlyph() string { return getString(o.h, 71) }
 // SetBadgeGlyph writes BadgeGlyph.
-func (o PersonPicture) SetBadgeGlyph(value string) error { return setString(o.h, 72, value) }
+func (o PersonPicture) SetBadgeGlyph(value string) error { return setString(o.h, 71, value) }
 
 // BadgeNumber reads BadgeNumber. Defines the `BadgeNumber` property: the number of the badge,
 // none at 0 (the default); more than 99 shows "99+".
-func (o PersonPicture) BadgeNumber() int64 { return getI64(o.h, 74) }
+func (o PersonPicture) BadgeNumber() int64 { return getI64(o.h, 73) }
 // SetBadgeNumber writes BadgeNumber.
-func (o PersonPicture) SetBadgeNumber(value int64) error { return setI64(o.h, 74, value) }
+func (o PersonPicture) SetBadgeNumber(value int64) error { return setI64(o.h, 73, value) }
 
 // BadgeText reads BadgeText. Defines the `BadgeText` property: what the badge stands for in
 // the automation name ("5 messages" instead of "5 items").
-func (o PersonPicture) BadgeText() string { return getString(o.h, 75) }
+func (o PersonPicture) BadgeText() string { return getString(o.h, 74) }
 // SetBadgeText writes BadgeText.
-func (o PersonPicture) SetBadgeText(value string) error { return setString(o.h, 75, value) }
+func (o PersonPicture) SetBadgeText(value string) error { return setString(o.h, 74, value) }
 
 // Contact reads Contact. Defines the `Contact` property: the contact whose picture and
 // initials are shown.
@@ -10054,22 +9829,22 @@ type PersonPictureTemplateSettings struct{ Object }
 
 // NewPersonPictureTemplateSettings creates a PersonPictureTemplateSettings, with one reference counted.
 func NewPersonPictureTemplateSettings() (PersonPictureTemplateSettings, error) {
-	object, err := create(285)
+	object, err := create(284)
 	return As[PersonPictureTemplateSettings](object), err
 }
 
 // ActualImageBrush reads ActualImageBrush. Defines the `ActualImageBrush` property: the brush
 // of the picture, `None` without one.
 // ActualImageBrush is the object the property holds, with one reference counted: release it.
-func (o PersonPictureTemplateSettings) ActualImageBrush() Object { return getObject(o.h, 8) }
+func (o PersonPictureTemplateSettings) ActualImageBrush() Object { return getObject(o.h, 7) }
 // SetActualImageBrush writes ActualImageBrush to an object; nil is null.
-func (o PersonPictureTemplateSettings) SetActualImageBrush(value Wrapper) error { return setObject(o.h, 8, value) }
+func (o PersonPictureTemplateSettings) SetActualImageBrush(value Wrapper) error { return setObject(o.h, 7, value) }
 
 // ActualInitials reads ActualInitials. Defines the `ActualInitials` property: the initials the
 // picture shows.
-func (o PersonPictureTemplateSettings) ActualInitials() string { return getString(o.h, 9) }
+func (o PersonPictureTemplateSettings) ActualInitials() string { return getString(o.h, 8) }
 // SetActualInitials writes ActualInitials.
-func (o PersonPictureTemplateSettings) SetActualInitials(value string) error { return setString(o.h, 9, value) }
+func (o PersonPictureTemplateSettings) SetActualInitials(value string) error { return setString(o.h, 8, value) }
 
 // PinchGestureRecognizer: Recognizes the pinch gesture: two contacts moving closer together or
 // further apart, and rotating around each other.
@@ -10077,7 +9852,7 @@ type PinchGestureRecognizer struct{ GestureRecognizer }
 
 // NewPinchGestureRecognizer creates a PinchGestureRecognizer, with one reference counted.
 func NewPinchGestureRecognizer() (PinchGestureRecognizer, error) {
-	object, err := create(287)
+	object, err := create(286)
 	return As[PinchGestureRecognizer](object), err
 }
 
@@ -10087,25 +9862,25 @@ type PipsPager struct{ TemplatedControl }
 
 // NewPipsPager creates a PipsPager, with one reference counted.
 func NewPipsPager() (PipsPager, error) {
-	object, err := create(288)
+	object, err := create(287)
 	return As[PipsPager](object), err
 }
 
 // IsNextButtonVisible reads IsNextButtonVisible. Defines the `IsNextButtonVisible` property.
-func (o PipsPager) IsNextButtonVisible() bool { return getBool(o.h, 453) }
+func (o PipsPager) IsNextButtonVisible() bool { return getBool(o.h, 454) }
 // SetIsNextButtonVisible writes IsNextButtonVisible.
-func (o PipsPager) SetIsNextButtonVisible(value bool) error { return setBool(o.h, 453, value) }
+func (o PipsPager) SetIsNextButtonVisible(value bool) error { return setBool(o.h, 454, value) }
 
 // IsPreviousButtonVisible reads IsPreviousButtonVisible. Defines the `IsPreviousButtonVisible`
 // property.
-func (o PipsPager) IsPreviousButtonVisible() bool { return getBool(o.h, 461) }
+func (o PipsPager) IsPreviousButtonVisible() bool { return getBool(o.h, 463) }
 // SetIsPreviousButtonVisible writes IsPreviousButtonVisible.
-func (o PipsPager) SetIsPreviousButtonVisible(value bool) error { return setBool(o.h, 461, value) }
+func (o PipsPager) SetIsPreviousButtonVisible(value bool) error { return setBool(o.h, 463, value) }
 
 // MaxVisiblePips reads MaxVisiblePips. Defines the `MaxVisiblePips` property.
-func (o PipsPager) MaxVisiblePips() int64 { return getI64(o.h, 576) }
+func (o PipsPager) MaxVisiblePips() int64 { return getI64(o.h, 577) }
 // SetMaxVisiblePips writes MaxVisiblePips.
-func (o PipsPager) SetMaxVisiblePips(value int64) error { return setI64(o.h, 576, value) }
+func (o PipsPager) SetMaxVisiblePips(value int64) error { return setI64(o.h, 577, value) }
 
 // NextButtonTheme reads NextButtonTheme. Defines the `NextButtonTheme` property.
 // NextButtonTheme is the object the property holds, with one reference counted: release it.
@@ -10186,7 +9961,7 @@ type Pivot struct{ SelectingItemsControl }
 
 // NewPivot creates a Pivot, with one reference counted.
 func NewPivot() (Pivot, error) {
-	object, err := create(291)
+	object, err := create(290)
 	return As[Pivot](object), err
 }
 
@@ -10199,25 +9974,25 @@ func (o Pivot) SetHeaderFocusVisualPlacement(value PivotHeaderFocusVisualPlaceme
 // IsHeaderItemsCarouselEnabled reads IsHeaderItemsCarouselEnabled. Defines the
 // `IsHeaderItemsCarouselEnabled` property: whether the headers and the items wrap around
 // (WinUI's default `true`).
-func (o Pivot) IsHeaderItemsCarouselEnabled() bool { return getBool(o.h, 434) }
+func (o Pivot) IsHeaderItemsCarouselEnabled() bool { return getBool(o.h, 435) }
 // SetIsHeaderItemsCarouselEnabled writes IsHeaderItemsCarouselEnabled.
-func (o Pivot) SetIsHeaderItemsCarouselEnabled(value bool) error { return setBool(o.h, 434, value) }
+func (o Pivot) SetIsHeaderItemsCarouselEnabled(value bool) error { return setBool(o.h, 435, value) }
 
 // IsLocked reads IsLocked. Defines the `IsLocked` property: whether the selected item is kept
 // (no pan, no header taps, the other headers hidden).
-func (o Pivot) IsLocked() bool { return getBool(o.h, 448) }
+func (o Pivot) IsLocked() bool { return getBool(o.h, 449) }
 // SetIsLocked writes IsLocked.
-func (o Pivot) SetIsLocked(value bool) error { return setBool(o.h, 448, value) }
+func (o Pivot) SetIsLocked(value bool) error { return setBool(o.h, 449, value) }
 
 // LeftHeader reads LeftHeader. Defines the `LeftHeader` property: the content left of the
 // headers.
-func (o Pivot) LeftHeader() string { return getString(o.h, 539) }
+func (o Pivot) LeftHeader() string { return getString(o.h, 540) }
 // LeftHeaderObject is the object the property holds, with one reference counted: release it.
-func (o Pivot) LeftHeaderObject() Object { return getObject(o.h, 539) }
+func (o Pivot) LeftHeaderObject() Object { return getObject(o.h, 540) }
 // SetLeftHeader writes LeftHeader.
-func (o Pivot) SetLeftHeader(value string) error { return setString(o.h, 539, value) }
+func (o Pivot) SetLeftHeader(value string) error { return setString(o.h, 540, value) }
 // SetLeftHeaderObject writes LeftHeader to an object; nil is null.
-func (o Pivot) SetLeftHeaderObject(value Wrapper) error { return setObject(o.h, 539, value) }
+func (o Pivot) SetLeftHeaderObject(value Wrapper) error { return setObject(o.h, 540, value) }
 
 // PivotSlideInAnimationGroupValue reads the attached property Pivot.SlideInAnimationGroup.
 // Defines the attached `SlideInAnimationGroup` property of the elements of a pivot item.
@@ -10258,7 +10033,7 @@ type PivotHeaderItem struct{ ContentControl }
 
 // NewPivotHeaderItem creates a PivotHeaderItem, with one reference counted.
 func NewPivotHeaderItem() (PivotHeaderItem, error) {
-	object, err := create(293)
+	object, err := create(292)
 	return As[PivotHeaderItem](object), err
 }
 
@@ -10270,7 +10045,7 @@ type PivotHeaderPanel struct{ Canvas }
 
 // NewPivotHeaderPanel creates a PivotHeaderPanel, with one reference counted.
 func NewPivotHeaderPanel() (PivotHeaderPanel, error) {
-	object, err := create(294)
+	object, err := create(293)
 	return As[PivotHeaderPanel](object), err
 }
 
@@ -10282,7 +10057,7 @@ type PivotItem struct{ ContentControl }
 
 // NewPivotItem creates a PivotItem, with one reference counted.
 func NewPivotItem() (PivotItem, error) {
-	object, err := create(295)
+	object, err := create(294)
 	return As[PivotItem](object), err
 }
 
@@ -10312,7 +10087,7 @@ type PivotPanel struct{ Panel }
 
 // NewPivotPanel creates a PivotPanel, with one reference counted.
 func NewPivotPanel() (PivotPanel, error) {
-	object, err := create(297)
+	object, err := create(296)
 	return As[PivotPanel](object), err
 }
 
@@ -10340,15 +10115,15 @@ type PointAnimation struct{ Timeline }
 
 // NewPointAnimation creates a PointAnimation, with one reference counted.
 func NewPointAnimation() (PointAnimation, error) {
-	object, err := create(299)
+	object, err := create(298)
 	return As[PointAnimation](object), err
 }
 
 // By reads By. Defines the `By` property: the change from the start value, when `To` is not
 // set. Default `None`.
-func (o PointAnimation) By() string { return getString(o.h, 97) }
+func (o PointAnimation) By() string { return getString(o.h, 96) }
 // SetBy writes By.
-func (o PointAnimation) SetBy(value string) error { return setString(o.h, 97, value) }
+func (o PointAnimation) SetBy(value string) error { return setString(o.h, 96, value) }
 
 // EasingFunction reads EasingFunction. Defines the `EasingFunction` property. Default `None`
 // (linear).
@@ -10383,7 +10158,7 @@ type PointAnimationUsingKeyFrames struct{ Timeline }
 
 // NewPointAnimationUsingKeyFrames creates a PointAnimationUsingKeyFrames, with one reference counted.
 func NewPointAnimationUsingKeyFrames() (PointAnimationUsingKeyFrames, error) {
-	object, err := create(300)
+	object, err := create(299)
 	return As[PointAnimationUsingKeyFrames](object), err
 }
 
@@ -10399,7 +10174,7 @@ type PolyBezierSegment struct{ PathSegment }
 
 // NewPolyBezierSegment creates a PolyBezierSegment, with one reference counted.
 func NewPolyBezierSegment() (PolyBezierSegment, error) {
-	object, err := create(302)
+	object, err := create(301)
 	return As[PolyBezierSegment](object), err
 }
 
@@ -10414,7 +10189,7 @@ type PolyLineSegment struct{ PathSegment }
 
 // NewPolyLineSegment creates a PolyLineSegment, with one reference counted.
 func NewPolyLineSegment() (PolyLineSegment, error) {
-	object, err := create(303)
+	object, err := create(302)
 	return As[PolyLineSegment](object), err
 }
 
@@ -10428,7 +10203,7 @@ type Polygon struct{ Shape }
 
 // NewPolygon creates a Polygon, with one reference counted.
 func NewPolygon() (Polygon, error) {
-	object, err := create(304)
+	object, err := create(303)
 	return As[Polygon](object), err
 }
 
@@ -10447,7 +10222,7 @@ type Polyline struct{ Shape }
 
 // NewPolyline creates a Polyline, with one reference counted.
 func NewPolyline() (Polyline, error) {
-	object, err := create(305)
+	object, err := create(304)
 	return As[Polyline](object), err
 }
 
@@ -10466,7 +10241,7 @@ type PolylineGeometry struct{ Geometry }
 
 // NewPolylineGeometry creates a PolylineGeometry, with one reference counted.
 func NewPolylineGeometry() (PolylineGeometry, error) {
-	object, err := create(306)
+	object, err := create(305)
 	return As[PolylineGeometry](object), err
 }
 
@@ -10485,7 +10260,7 @@ type Popup struct{ Control }
 
 // NewPopup creates a Popup, with one reference counted.
 func NewPopup() (Popup, error) {
-	object, err := create(307)
+	object, err := create(306)
 	return As[Popup](object), err
 }
 
@@ -10513,17 +10288,17 @@ func (o Popup) SetInheritsTransform(value bool) error { return setBool(o.h, 394,
 
 // IsLightDismissEnabled reads IsLightDismissEnabled. Defines the `IsLightDismissEnabled`
 // property.
-func (o Popup) IsLightDismissEnabled() bool { return getBool(o.h, 447) }
+func (o Popup) IsLightDismissEnabled() bool { return getBool(o.h, 448) }
 // SetIsLightDismissEnabled writes IsLightDismissEnabled.
-func (o Popup) SetIsLightDismissEnabled(value bool) error { return setBool(o.h, 447, value) }
+func (o Popup) SetIsLightDismissEnabled(value bool) error { return setBool(o.h, 448, value) }
 
 // IsOpen reads IsOpen. Defines the `IsOpen` property.
-func (o Popup) IsOpen() bool { return getBool(o.h, 454) }
+func (o Popup) IsOpen() bool { return getBool(o.h, 455) }
 // SetIsOpen writes IsOpen.
-func (o Popup) SetIsOpen(value bool) error { return setBool(o.h, 454, value) }
+func (o Popup) SetIsOpen(value bool) error { return setBool(o.h, 455, value) }
 
 // IsUsingOverlayLayer reads IsUsingOverlayLayer. Defines the `IsUsingOverlayLayer` property.
-func (o Popup) IsUsingOverlayLayer() bool { return getBool(o.h, 487) }
+func (o Popup) IsUsingOverlayLayer() bool { return getBool(o.h, 489) }
 
 // OverlayDismissEventPassThrough reads OverlayDismissEventPassThrough. Defines the
 // `OverlayDismissEventPassThrough` property.
@@ -10612,7 +10387,7 @@ type PopupOverlayLayer struct{ Canvas }
 
 // NewPopupOverlayLayer creates a PopupOverlayLayer, with one reference counted.
 func NewPopupOverlayLayer() (PopupOverlayLayer, error) {
-	object, err := create(311)
+	object, err := create(310)
 	return As[PopupOverlayLayer](object), err
 }
 
@@ -10660,7 +10435,7 @@ type PowerEase struct{ EasingFunctionBase }
 
 // NewPowerEase creates a PowerEase, with one reference counted.
 func NewPowerEase() (PowerEase, error) {
-	object, err := create(314)
+	object, err := create(313)
 	return As[PowerEase](object), err
 }
 
@@ -10677,19 +10452,19 @@ type PreviewAdorner struct{ Decorator }
 type RangeBase struct{ TemplatedControl }
 
 // LargeChange reads LargeChange. Defines the `LargeChange` property.
-func (o RangeBase) LargeChange() float64 { return getF64(o.h, 531) }
+func (o RangeBase) LargeChange() float64 { return getF64(o.h, 532) }
 // SetLargeChange writes LargeChange.
-func (o RangeBase) SetLargeChange(value float64) error { return setF64(o.h, 531, value) }
+func (o RangeBase) SetLargeChange(value float64) error { return setF64(o.h, 532, value) }
 
 // Maximum reads Maximum. Defines the `Maximum` property.
-func (o RangeBase) Maximum() float64 { return getF64(o.h, 580) }
+func (o RangeBase) Maximum() float64 { return getF64(o.h, 581) }
 // SetMaximum writes Maximum.
-func (o RangeBase) SetMaximum(value float64) error { return setF64(o.h, 580, value) }
+func (o RangeBase) SetMaximum(value float64) error { return setF64(o.h, 581, value) }
 
 // Minimum reads Minimum. Defines the `Minimum` property.
-func (o RangeBase) Minimum() float64 { return getF64(o.h, 596) }
+func (o RangeBase) Minimum() float64 { return getF64(o.h, 597) }
 // SetMinimum writes Minimum.
-func (o RangeBase) SetMinimum(value float64) error { return setF64(o.h, 596, value) }
+func (o RangeBase) SetMinimum(value float64) error { return setF64(o.h, 597, value) }
 
 // SmallChange reads SmallChange. Defines the `SmallChange` property.
 func (o RangeBase) SmallChange() float64 { return getF64(o.h, 851) }
@@ -10712,14 +10487,14 @@ type ProgressBar struct{ RangeBase }
 
 // NewProgressBar creates a ProgressBar, with one reference counted.
 func NewProgressBar() (ProgressBar, error) {
-	object, err := create(316)
+	object, err := create(315)
 	return As[ProgressBar](object), err
 }
 
 // IsIndeterminate reads IsIndeterminate. Defines the `IsIndeterminate` property.
-func (o ProgressBar) IsIndeterminate() bool { return getBool(o.h, 440) }
+func (o ProgressBar) IsIndeterminate() bool { return getBool(o.h, 441) }
 // SetIsIndeterminate writes IsIndeterminate.
-func (o ProgressBar) SetIsIndeterminate(value bool) error { return setBool(o.h, 440, value) }
+func (o ProgressBar) SetIsIndeterminate(value bool) error { return setBool(o.h, 441, value) }
 
 // Orientation reads Orientation. Defines the `Orientation` property.
 func (o ProgressBar) Orientation() Orientation { return Orientation(getI64(o.h, 647)) }
@@ -10763,7 +10538,7 @@ type ProgressBarTemplateSettings struct{ Object }
 
 // NewProgressBarTemplateSettings creates a ProgressBarTemplateSettings, with one reference counted.
 func NewProgressBarTemplateSettings() (ProgressBarTemplateSettings, error) {
-	object, err := create(318)
+	object, err := create(317)
 	return As[ProgressBarTemplateSettings](object), err
 }
 
@@ -10824,20 +10599,25 @@ func (o ProgressBarTemplateSettings) SetIndeterminateStartingOffset(value float6
 // (`src/FerroUI.Themes.WinUI/Controls/ProgressRing.xaml`) styles: `:active` (Active),
 // `:determinate-active` (DeterminateActive) and `:inactive` (Inactive). WinUI draws the ring
 // with an `AnimatedVisualPlayer` and the Lottie compositions of its animated visuals, which
-// the code plays. FerroUI has no player: the template draws the ring with `Arc` shapes, and
-// the control moves the arc of the template part `PART_Indicator` as the code of WinUI plays
-// the compositions: the indeterminate composition loops over two seconds (the arc grows to
-// half the ring and shrinks while it turns 900 degrees), and a determinate change plays the
-// determinate composition from the old to the new value (two seconds for the whole ring), a
-// decrease at once. The clock is the ring's `Clock`, or the global clock; the motion stops
-// while the ring is inactive, hidden or out of the visual tree. `DeterminateSource` and
-// `IndeterminateSource` (preview members of WinUI) are not ported. The Fluent and Simple
-// themes have no template for it (docs/porting/winui-controls.md, section 5.1).
+// the code plays. An application that links the animated-visual runtime
+// (`ferroui-animated-visuals`, whose `register_types` installs it as the
+// [`IProgressRingVisualHost`]) gets that: the ring shows the composition trees of WinUI's
+// `ProgressRingIndeterminate` and `ProgressRingDeterminate`, coloured with its foreground and
+// background, and the compositor plays them. Without it (an application that does not link the
+// runtime does not grow), the template draws the ring with `Arc` shapes, and the control moves
+// the arc of the template part `PART_Indicator` as the code of WinUI plays the compositions:
+// the indeterminate composition loops over two seconds (the arc grows to half the ring and
+// shrinks while it turns 900 degrees), and a determinate change plays the determinate
+// composition from the old to the new value (two seconds for the whole ring), a decrease at
+// once. The clock is the ring's `Clock`, or the global clock; the motion stops while the ring
+// is inactive, hidden or out of the visual tree. `DeterminateSource` and `IndeterminateSource`
+// (preview members of WinUI) are not ported. The Fluent and Simple themes have no template for
+// it (docs/porting/winui-controls.md, section 5.1).
 type ProgressRing struct{ TemplatedControl }
 
 // NewProgressRing creates a ProgressRing, with one reference counted.
 func NewProgressRing() (ProgressRing, error) {
-	object, err := create(319)
+	object, err := create(318)
 	return As[ProgressRing](object), err
 }
 
@@ -10849,19 +10629,19 @@ func (o ProgressRing) SetIsActive(value bool) error { return setBool(o.h, 406, v
 
 // IsIndeterminate reads IsIndeterminate. Defines the `IsIndeterminate` property: whether the
 // ring spins (`true`, the default) or shows its value.
-func (o ProgressRing) IsIndeterminate() bool { return getBool(o.h, 440) }
+func (o ProgressRing) IsIndeterminate() bool { return getBool(o.h, 441) }
 // SetIsIndeterminate writes IsIndeterminate.
-func (o ProgressRing) SetIsIndeterminate(value bool) error { return setBool(o.h, 440, value) }
+func (o ProgressRing) SetIsIndeterminate(value bool) error { return setBool(o.h, 441, value) }
 
 // Maximum reads Maximum. Defines the `Maximum` property. 100 by default.
-func (o ProgressRing) Maximum() float64 { return getF64(o.h, 580) }
+func (o ProgressRing) Maximum() float64 { return getF64(o.h, 581) }
 // SetMaximum writes Maximum.
-func (o ProgressRing) SetMaximum(value float64) error { return setF64(o.h, 580, value) }
+func (o ProgressRing) SetMaximum(value float64) error { return setF64(o.h, 581, value) }
 
 // Minimum reads Minimum. Defines the `Minimum` property. 0 by default.
-func (o ProgressRing) Minimum() float64 { return getF64(o.h, 596) }
+func (o ProgressRing) Minimum() float64 { return getF64(o.h, 597) }
 // SetMinimum writes Minimum.
-func (o ProgressRing) SetMinimum(value float64) error { return setF64(o.h, 596, value) }
+func (o ProgressRing) SetMinimum(value float64) error { return setF64(o.h, 597, value) }
 
 // TemplateSettings reads TemplateSettings. Defines the `TemplateSettings` property: the values
 // the template binds to (read-only).
@@ -10887,7 +10667,7 @@ type ProgressRingTemplateSettings struct{ Object }
 
 // NewProgressRingTemplateSettings creates a ProgressRingTemplateSettings, with one reference counted.
 func NewProgressRingTemplateSettings() (ProgressRingTemplateSettings, error) {
-	object, err := create(321)
+	object, err := create(320)
 	return As[ProgressRingTemplateSettings](object), err
 }
 
@@ -10898,7 +10678,7 @@ func (o ProgressRingTemplateSettings) EllipseDiameter() float64 { return getF64(
 func (o ProgressRingTemplateSettings) EllipseOffset() string { return getString(o.h, 275) }
 
 // MaxSideLength reads MaxSideLength. Defines the `MaxSideLength` property (read-only).
-func (o ProgressRingTemplateSettings) MaxSideLength() float64 { return getF64(o.h, 574) }
+func (o ProgressRingTemplateSettings) MaxSideLength() float64 { return getF64(o.h, 575) }
 
 // PullGestureRecognizer: Recognizes the pull gesture: a drag from an edge of the target, as
 // used by pull-to-refresh.
@@ -10906,7 +10686,7 @@ type PullGestureRecognizer struct{ GestureRecognizer }
 
 // NewPullGestureRecognizer creates a PullGestureRecognizer, with one reference counted.
 func NewPullGestureRecognizer() (PullGestureRecognizer, error) {
-	object, err := create(322)
+	object, err := create(321)
 	return As[PullGestureRecognizer](object), err
 }
 
@@ -10920,7 +10700,7 @@ type QuadraticBezierSegment struct{ PathSegment }
 
 // NewQuadraticBezierSegment creates a QuadraticBezierSegment, with one reference counted.
 func NewQuadraticBezierSegment() (QuadraticBezierSegment, error) {
-	object, err := create(323)
+	object, err := create(322)
 	return As[QuadraticBezierSegment](object), err
 }
 
@@ -10939,7 +10719,7 @@ type QuadraticEase struct{ EasingFunctionBase }
 
 // NewQuadraticEase creates a QuadraticEase, with one reference counted.
 func NewQuadraticEase() (QuadraticEase, error) {
-	object, err := create(324)
+	object, err := create(323)
 	return As[QuadraticEase](object), err
 }
 
@@ -10948,7 +10728,7 @@ type QuarticEase struct{ EasingFunctionBase }
 
 // NewQuarticEase creates a QuarticEase, with one reference counted.
 func NewQuarticEase() (QuarticEase, error) {
-	object, err := create(325)
+	object, err := create(324)
 	return As[QuarticEase](object), err
 }
 
@@ -10957,7 +10737,7 @@ type QuinticEase struct{ EasingFunctionBase }
 
 // NewQuinticEase creates a QuinticEase, with one reference counted.
 func NewQuinticEase() (QuinticEase, error) {
-	object, err := create(326)
+	object, err := create(325)
 	return As[QuinticEase](object), err
 }
 
@@ -10966,7 +10746,7 @@ type RadialGradientBrush struct{ GradientBrush }
 
 // NewRadialGradientBrush creates a RadialGradientBrush, with one reference counted.
 func NewRadialGradientBrush() (RadialGradientBrush, error) {
-	object, err := create(327)
+	object, err := create(326)
 	return As[RadialGradientBrush](object), err
 }
 
@@ -10996,7 +10776,7 @@ type RadioButton struct{ ToggleButton }
 
 // NewRadioButton creates a RadioButton, with one reference counted.
 func NewRadioButton() (RadioButton, error) {
-	object, err := create(328)
+	object, err := create(327)
 	return As[RadioButton](object), err
 }
 
@@ -11035,15 +10815,15 @@ type RadioButtons struct{ HeaderedSelectingItemsControl }
 
 // NewRadioButtons creates a RadioButtons, with one reference counted.
 func NewRadioButtons() (RadioButtons, error) {
-	object, err := create(330)
+	object, err := create(329)
 	return As[RadioButtons](object), err
 }
 
 // MaxColumns reads MaxColumns. Defines the `MaxColumns` property: the largest number of
 // columns. 1 by default; a value less than 1 is 1 (WinUI rejects it with an exception).
-func (o RadioButtons) MaxColumns() int64 { return getI64(o.h, 567) }
+func (o RadioButtons) MaxColumns() int64 { return getI64(o.h, 568) }
 // SetMaxColumns writes MaxColumns.
-func (o RadioButtons) SetMaxColumns(value int64) error { return setI64(o.h, 567, value) }
+func (o RadioButtons) SetMaxColumns(value int64) error { return setI64(o.h, 568, value) }
 
 // RadioButtonsAutomationPeer: An automation peer which represents a [`RadioButtons`]: a group
 // named by its header when it has no name. Deviation (docs/porting/winui-controls.md, Input):
@@ -11064,7 +10844,7 @@ type RadioButtonsPanel struct{ Panel }
 
 // NewRadioButtonsPanel creates a RadioButtonsPanel, with one reference counted.
 func NewRadioButtonsPanel() (RadioButtonsPanel, error) {
-	object, err := create(332)
+	object, err := create(331)
 	return As[RadioButtonsPanel](object), err
 }
 
@@ -11103,7 +10883,7 @@ type RatingControl struct{ TemplatedControl }
 
 // NewRatingControl creates a RatingControl, with one reference counted.
 func NewRatingControl() (RatingControl, error) {
-	object, err := create(335)
+	object, err := create(334)
 	return As[RatingControl](object), err
 }
 
@@ -11126,22 +10906,22 @@ func (o RatingControl) SetIsClearEnabled(value bool) error { return setBool(o.h,
 
 // IsReadOnly reads IsReadOnly. Defines the `IsReadOnly` property: whether the user cannot
 // change the rating.
-func (o RatingControl) IsReadOnly() bool { return getBool(o.h, 463) }
+func (o RatingControl) IsReadOnly() bool { return getBool(o.h, 465) }
 // SetIsReadOnly writes IsReadOnly.
-func (o RatingControl) SetIsReadOnly(value bool) error { return setBool(o.h, 463, value) }
+func (o RatingControl) SetIsReadOnly(value bool) error { return setBool(o.h, 465, value) }
 
 // ItemInfo reads ItemInfo. Defines the `ItemInfo` property: the glyphs or the images of the
 // items.
 // ItemInfo is the object the property holds, with one reference counted: release it.
-func (o RatingControl) ItemInfo() Object { return getObject(o.h, 500) }
+func (o RatingControl) ItemInfo() Object { return getObject(o.h, 502) }
 // SetItemInfo writes ItemInfo to an object; nil is null.
-func (o RatingControl) SetItemInfo(value Wrapper) error { return setObject(o.h, 500, value) }
+func (o RatingControl) SetItemInfo(value Wrapper) error { return setObject(o.h, 502, value) }
 
 // MaxRating reads MaxRating. Defines the `MaxRating` property: the number of items. 5 by
 // default; a value less than 1 is 1.
-func (o RatingControl) MaxRating() int64 { return getI64(o.h, 573) }
+func (o RatingControl) MaxRating() int64 { return getI64(o.h, 574) }
 // SetMaxRating writes MaxRating.
-func (o RatingControl) SetMaxRating(value int64) error { return setI64(o.h, 573, value) }
+func (o RatingControl) SetMaxRating(value int64) error { return setI64(o.h, 574, value) }
 
 // PlaceholderValue reads PlaceholderValue. Defines the `PlaceholderValue` property: the rating
 // shown while the rating is not set (a community rating), -1 for none (the default). From 0 to
@@ -11168,7 +10948,7 @@ type RatingItemInfo struct{ Object }
 
 // NewRatingItemInfo creates a RatingItemInfo, with one reference counted.
 func NewRatingItemInfo() (RatingItemInfo, error) {
-	object, err := create(339)
+	object, err := create(338)
 	return As[RatingItemInfo](object), err
 }
 
@@ -11179,7 +10959,7 @@ type RatingItemFontInfo struct{ RatingItemInfo }
 
 // NewRatingItemFontInfo creates a RatingItemFontInfo, with one reference counted.
 func NewRatingItemFontInfo() (RatingItemFontInfo, error) {
-	object, err := create(337)
+	object, err := create(336)
 	return As[RatingItemFontInfo](object), err
 }
 
@@ -11219,7 +10999,7 @@ type RatingItemImageInfo struct{ RatingItemInfo }
 
 // NewRatingItemImageInfo creates a RatingItemImageInfo, with one reference counted.
 func NewRatingItemImageInfo() (RatingItemImageInfo, error) {
-	object, err := create(338)
+	object, err := create(337)
 	return As[RatingItemImageInfo](object), err
 }
 
@@ -11258,7 +11038,7 @@ type Rectangle struct{ Shape }
 
 // NewRectangle creates a Rectangle, with one reference counted.
 func NewRectangle() (Rectangle, error) {
-	object, err := create(340)
+	object, err := create(339)
 	return As[Rectangle](object), err
 }
 
@@ -11277,7 +11057,7 @@ type RectangleGeometry struct{ Geometry }
 
 // NewRectangleGeometry creates a RectangleGeometry, with one reference counted.
 func NewRectangleGeometry() (RectangleGeometry, error) {
-	object, err := create(341)
+	object, err := create(340)
 	return As[RectangleGeometry](object), err
 }
 
@@ -11302,15 +11082,15 @@ type RefreshContainer struct{ ContentControl }
 
 // NewRefreshContainer creates a RefreshContainer, with one reference counted.
 func NewRefreshContainer() (RefreshContainer, error) {
-	object, err := create(342)
+	object, err := create(341)
 	return As[RefreshContainer](object), err
 }
 
 // IsMouseEnabled reads IsMouseEnabled. Defines the `IsMouseEnabled` property. Allows to enable
 // the pull to refresh gesture for devices using a mouse. Disabled by default.
-func (o RefreshContainer) IsMouseEnabled() bool { return getBool(o.h, 449) }
+func (o RefreshContainer) IsMouseEnabled() bool { return getBool(o.h, 450) }
 // SetIsMouseEnabled writes IsMouseEnabled.
-func (o RefreshContainer) SetIsMouseEnabled(value bool) error { return setBool(o.h, 449, value) }
+func (o RefreshContainer) SetIsMouseEnabled(value bool) error { return setBool(o.h, 450, value) }
 
 // PullDirection reads PullDirection. Defines the `PullDirection` property.
 func (o RefreshContainer) PullDirection() PullDirection { return PullDirection(getI64(o.h, 725)) }
@@ -11342,9 +11122,9 @@ func (o RefreshInfoProvider) InteractionRatio() float64 { return getF64(o.h, 404
 func (o RefreshInfoProvider) SetInteractionRatio(value float64) error { return setF64(o.h, 404, value) }
 
 // IsInteractingForRefresh reads IsInteractingForRefresh.
-func (o RefreshInfoProvider) IsInteractingForRefresh() bool { return getBool(o.h, 441) }
+func (o RefreshInfoProvider) IsInteractingForRefresh() bool { return getBool(o.h, 442) }
 // SetIsInteractingForRefresh writes IsInteractingForRefresh.
-func (o RefreshInfoProvider) SetIsInteractingForRefresh(value bool) error { return setBool(o.h, 441, value) }
+func (o RefreshInfoProvider) SetIsInteractingForRefresh(value bool) error { return setBool(o.h, 442, value) }
 
 // PullDirection reads PullDirection.
 func (o RefreshInfoProvider) PullDirection() PullDirection { return PullDirection(getI64(o.h, 725)) }
@@ -11374,7 +11154,7 @@ type RefreshVisualizer struct{ ContentControl }
 
 // NewRefreshVisualizer creates a RefreshVisualizer, with one reference counted.
 func NewRefreshVisualizer() (RefreshVisualizer, error) {
-	object, err := create(344)
+	object, err := create(343)
 	return As[RefreshVisualizer](object), err
 }
 
@@ -11399,7 +11179,7 @@ type RelativePanel struct{ Panel }
 
 // NewRelativePanel creates a RelativePanel, with one reference counted.
 func NewRelativePanel() (RelativePanel, error) {
-	object, err := create(345)
+	object, err := create(344)
 	return As[RelativePanel](object), err
 }
 
@@ -11513,7 +11293,7 @@ type RepeatButton struct{ Button }
 
 // NewRepeatButton creates a RepeatButton, with one reference counted.
 func NewRepeatButton() (RepeatButton, error) {
-	object, err := create(347)
+	object, err := create(346)
 	return As[RepeatButton](object), err
 }
 
@@ -11538,7 +11318,7 @@ type ResourceDictionary struct{ ResourceProvider }
 
 // NewResourceDictionary creates a ResourceDictionary, with one reference counted.
 func NewResourceDictionary() (ResourceDictionary, error) {
-	object, err := create(349)
+	object, err := create(348)
 	return As[ResourceDictionary](object), err
 }
 
@@ -11551,9 +11331,9 @@ func NewResourceDictionary() (ResourceDictionary, error) {
 type RevealBrush struct{ XamlCompositionBrushBase }
 
 // AlwaysUseFallback reads AlwaysUseFallback. `AlwaysUseFallback` (default `false`).
-func (o RevealBrush) AlwaysUseFallback() bool { return getBool(o.h, 28) }
+func (o RevealBrush) AlwaysUseFallback() bool { return getBool(o.h, 27) }
 // SetAlwaysUseFallback writes AlwaysUseFallback.
-func (o RevealBrush) SetAlwaysUseFallback(value bool) error { return setBool(o.h, 28, value) }
+func (o RevealBrush) SetAlwaysUseFallback(value bool) error { return setBool(o.h, 27, value) }
 
 // Color reads Color. `Color` (default transparent white): the base colour the light is mixed
 // with.
@@ -11586,7 +11366,7 @@ type RevealBackgroundBrush struct{ RevealBrush }
 
 // NewRevealBackgroundBrush creates a RevealBackgroundBrush, with one reference counted.
 func NewRevealBackgroundBrush() (RevealBackgroundBrush, error) {
-	object, err := create(351)
+	object, err := create(350)
 	return As[RevealBackgroundBrush](object), err
 }
 
@@ -11597,7 +11377,7 @@ type RevealBorderBrush struct{ RevealBrush }
 
 // NewRevealBorderBrush creates a RevealBorderBrush, with one reference counted.
 func NewRevealBorderBrush() (RevealBorderBrush, error) {
-	object, err := create(352)
+	object, err := create(351)
 	return As[RevealBorderBrush](object), err
 }
 
@@ -11623,7 +11403,7 @@ type RevealBorderLight struct{ XamlLight }
 
 // NewRevealBorderLight creates a RevealBorderLight, with one reference counted.
 func NewRevealBorderLight() (RevealBorderLight, error) {
-	object, err := create(353)
+	object, err := create(352)
 	return As[RevealBorderLight](object), err
 }
 
@@ -11638,7 +11418,7 @@ type RevealHoverLight struct{ XamlLight }
 
 // NewRevealHoverLight creates a RevealHoverLight, with one reference counted.
 func NewRevealHoverLight() (RevealHoverLight, error) {
-	object, err := create(355)
+	object, err := create(354)
 	return As[RevealHoverLight](object), err
 }
 
@@ -11647,21 +11427,21 @@ type StackPanel struct{ Panel }
 
 // NewStackPanel creates a StackPanel, with one reference counted.
 func NewStackPanel() (StackPanel, error) {
-	object, err := create(406)
+	object, err := create(405)
 	return As[StackPanel](object), err
 }
 
 // AreHorizontalSnapPointsRegular reads AreHorizontalSnapPointsRegular. Defines the
 // `AreHorizontalSnapPointsRegular` property.
-func (o StackPanel) AreHorizontalSnapPointsRegular() bool { return getBool(o.h, 34) }
+func (o StackPanel) AreHorizontalSnapPointsRegular() bool { return getBool(o.h, 33) }
 // SetAreHorizontalSnapPointsRegular writes AreHorizontalSnapPointsRegular.
-func (o StackPanel) SetAreHorizontalSnapPointsRegular(value bool) error { return setBool(o.h, 34, value) }
+func (o StackPanel) SetAreHorizontalSnapPointsRegular(value bool) error { return setBool(o.h, 33, value) }
 
 // AreVerticalSnapPointsRegular reads AreVerticalSnapPointsRegular. Defines the
 // `AreVerticalSnapPointsRegular` property.
-func (o StackPanel) AreVerticalSnapPointsRegular() bool { return getBool(o.h, 36) }
+func (o StackPanel) AreVerticalSnapPointsRegular() bool { return getBool(o.h, 35) }
 // SetAreVerticalSnapPointsRegular writes AreVerticalSnapPointsRegular.
-func (o StackPanel) SetAreVerticalSnapPointsRegular(value bool) error { return setBool(o.h, 36, value) }
+func (o StackPanel) SetAreVerticalSnapPointsRegular(value bool) error { return setBool(o.h, 35, value) }
 
 // Orientation reads Orientation. Defines the `Orientation` property.
 func (o StackPanel) Orientation() Orientation { return Orientation(getI64(o.h, 647)) }
@@ -11691,7 +11471,7 @@ type ReversibleStackPanel struct{ StackPanel }
 
 // NewReversibleStackPanel creates a ReversibleStackPanel, with one reference counted.
 func NewReversibleStackPanel() (ReversibleStackPanel, error) {
-	object, err := create(356)
+	object, err := create(355)
 	return As[ReversibleStackPanel](object), err
 }
 
@@ -11709,7 +11489,7 @@ type RichEditBox struct{ TemplatedControl }
 
 // NewRichEditBox creates a RichEditBox, with one reference counted.
 func NewRichEditBox() (RichEditBox, error) {
-	object, err := create(357)
+	object, err := create(356)
 	return As[RichEditBox](object), err
 }
 
@@ -11724,7 +11504,7 @@ func (o RichEditBox) AcceptsTab() bool { return getBool(o.h, 3) }
 func (o RichEditBox) SetAcceptsTab(value bool) error { return setBool(o.h, 3, value) }
 
 // BoldState reads BoldState.
-func (o RichEditBox) BoldState() bool { return getBool(o.h, 85) }
+func (o RichEditBox) BoldState() bool { return getBool(o.h, 84) }
 
 // CanCopy reads CanCopy.
 func (o RichEditBox) CanCopy() bool { return getBool(o.h, 102) }
@@ -11797,53 +11577,53 @@ func (o RichEditBox) SetInputScope(value Wrapper) error { return setObject(o.h, 
 func (o RichEditBox) IsBold() bool { return getBool(o.h, 412) }
 
 // IsItalic reads IsItalic.
-func (o RichEditBox) IsItalic() bool { return getBool(o.h, 442) }
+func (o RichEditBox) IsItalic() bool { return getBool(o.h, 443) }
 
 // IsReadOnly reads IsReadOnly.
-func (o RichEditBox) IsReadOnly() bool { return getBool(o.h, 463) }
+func (o RichEditBox) IsReadOnly() bool { return getBool(o.h, 465) }
 // SetIsReadOnly writes IsReadOnly.
-func (o RichEditBox) SetIsReadOnly(value bool) error { return setBool(o.h, 463, value) }
+func (o RichEditBox) SetIsReadOnly(value bool) error { return setBool(o.h, 465, value) }
 
 // IsTextPredictionEnabled reads IsTextPredictionEnabled.
-func (o RichEditBox) IsTextPredictionEnabled() bool { return getBool(o.h, 478) }
+func (o RichEditBox) IsTextPredictionEnabled() bool { return getBool(o.h, 480) }
 // SetIsTextPredictionEnabled writes IsTextPredictionEnabled.
-func (o RichEditBox) SetIsTextPredictionEnabled(value bool) error { return setBool(o.h, 478, value) }
+func (o RichEditBox) SetIsTextPredictionEnabled(value bool) error { return setBool(o.h, 480, value) }
 
 // IsTextSelectionEnabled reads IsTextSelectionEnabled.
-func (o RichEditBox) IsTextSelectionEnabled() bool { return getBool(o.h, 480) }
+func (o RichEditBox) IsTextSelectionEnabled() bool { return getBool(o.h, 482) }
 // SetIsTextSelectionEnabled writes IsTextSelectionEnabled.
-func (o RichEditBox) SetIsTextSelectionEnabled(value bool) error { return setBool(o.h, 480, value) }
+func (o RichEditBox) SetIsTextSelectionEnabled(value bool) error { return setBool(o.h, 482, value) }
 
 // IsUnderlined reads IsUnderlined.
-func (o RichEditBox) IsUnderlined() bool { return getBool(o.h, 485) }
+func (o RichEditBox) IsUnderlined() bool { return getBool(o.h, 487) }
 
 // IsUndoEnabled reads IsUndoEnabled.
-func (o RichEditBox) IsUndoEnabled() bool { return getBool(o.h, 486) }
+func (o RichEditBox) IsUndoEnabled() bool { return getBool(o.h, 488) }
 // SetIsUndoEnabled writes IsUndoEnabled.
-func (o RichEditBox) SetIsUndoEnabled(value bool) error { return setBool(o.h, 486, value) }
+func (o RichEditBox) SetIsUndoEnabled(value bool) error { return setBool(o.h, 488, value) }
 
 // ItalicState reads ItalicState.
-func (o RichEditBox) ItalicState() bool { return getBool(o.h, 494) }
+func (o RichEditBox) ItalicState() bool { return getBool(o.h, 496) }
 
 // LetterSpacing reads LetterSpacing.
-func (o RichEditBox) LetterSpacing() float64 { return getF64(o.h, 544) }
+func (o RichEditBox) LetterSpacing() float64 { return getF64(o.h, 545) }
 // SetLetterSpacing writes LetterSpacing.
-func (o RichEditBox) SetLetterSpacing(value float64) error { return setF64(o.h, 544, value) }
+func (o RichEditBox) SetLetterSpacing(value float64) error { return setF64(o.h, 545, value) }
 
 // LineHeight reads LineHeight.
-func (o RichEditBox) LineHeight() float64 { return getF64(o.h, 547) }
+func (o RichEditBox) LineHeight() float64 { return getF64(o.h, 548) }
 // SetLineHeight writes LineHeight.
-func (o RichEditBox) SetLineHeight(value float64) error { return setF64(o.h, 547, value) }
+func (o RichEditBox) SetLineHeight(value float64) error { return setF64(o.h, 548, value) }
 
 // LineStackingStrategy reads LineStackingStrategy.
-func (o RichEditBox) LineStackingStrategy() LineStackingStrategy { return LineStackingStrategy(getI64(o.h, 551)) }
+func (o RichEditBox) LineStackingStrategy() LineStackingStrategy { return LineStackingStrategy(getI64(o.h, 552)) }
 // SetLineStackingStrategy writes LineStackingStrategy.
-func (o RichEditBox) SetLineStackingStrategy(value LineStackingStrategy) error { return setI64(o.h, 551, int64(value)) }
+func (o RichEditBox) SetLineStackingStrategy(value LineStackingStrategy) error { return setI64(o.h, 552, int64(value)) }
 
 // MaxLength reads MaxLength.
-func (o RichEditBox) MaxLength() int64 { return getI64(o.h, 571) }
+func (o RichEditBox) MaxLength() int64 { return getI64(o.h, 572) }
 // SetMaxLength writes MaxLength.
-func (o RichEditBox) SetMaxLength(value int64) error { return setI64(o.h, 571, value) }
+func (o RichEditBox) SetMaxLength(value int64) error { return setI64(o.h, 572, value) }
 
 // PlaceholderForeground reads PlaceholderForeground.
 func (o RichEditBox) PlaceholderForeground() string { return getString(o.h, 682) }
@@ -11994,17 +11774,17 @@ type RichTextBlock struct{ Control }
 
 // NewRichTextBlock creates a RichTextBlock, with one reference counted.
 func NewRichTextBlock() (RichTextBlock, error) {
-	object, err := create(361)
+	object, err := create(360)
 	return As[RichTextBlock](object), err
 }
 
 // Background reads Background.
-func (o RichTextBlock) Background() string { return getString(o.h, 69) }
+func (o RichTextBlock) Background() string { return getString(o.h, 68) }
 // SetBackground writes Background.
-func (o RichTextBlock) SetBackground(value string) error { return setString(o.h, 69, value) }
+func (o RichTextBlock) SetBackground(value string) error { return setString(o.h, 68, value) }
 
 // BaselineOffset reads BaselineOffset.
-func (o RichTextBlock) BaselineOffset() float64 { return getF64(o.h, 78) }
+func (o RichTextBlock) BaselineOffset() float64 { return getF64(o.h, 77) }
 
 // CaretBrush reads CaretBrush.
 func (o RichTextBlock) CaretBrush() string { return getString(o.h, 131) }
@@ -12050,32 +11830,32 @@ func (o RichTextBlock) SetForeground(value string) error { return setString(o.h,
 func (o RichTextBlock) HasOverflowContent() bool { return getBool(o.h, 347) }
 
 // IsTextSelectionEnabled reads IsTextSelectionEnabled.
-func (o RichTextBlock) IsTextSelectionEnabled() bool { return getBool(o.h, 480) }
+func (o RichTextBlock) IsTextSelectionEnabled() bool { return getBool(o.h, 482) }
 // SetIsTextSelectionEnabled writes IsTextSelectionEnabled.
-func (o RichTextBlock) SetIsTextSelectionEnabled(value bool) error { return setBool(o.h, 480, value) }
+func (o RichTextBlock) SetIsTextSelectionEnabled(value bool) error { return setBool(o.h, 482, value) }
 
 // IsTextTrimmed reads IsTextTrimmed.
-func (o RichTextBlock) IsTextTrimmed() bool { return getBool(o.h, 481) }
+func (o RichTextBlock) IsTextTrimmed() bool { return getBool(o.h, 483) }
 
 // LetterSpacing reads LetterSpacing.
-func (o RichTextBlock) LetterSpacing() float64 { return getF64(o.h, 544) }
+func (o RichTextBlock) LetterSpacing() float64 { return getF64(o.h, 545) }
 // SetLetterSpacing writes LetterSpacing.
-func (o RichTextBlock) SetLetterSpacing(value float64) error { return setF64(o.h, 544, value) }
+func (o RichTextBlock) SetLetterSpacing(value float64) error { return setF64(o.h, 545, value) }
 
 // LineHeight reads LineHeight.
-func (o RichTextBlock) LineHeight() float64 { return getF64(o.h, 547) }
+func (o RichTextBlock) LineHeight() float64 { return getF64(o.h, 548) }
 // SetLineHeight writes LineHeight.
-func (o RichTextBlock) SetLineHeight(value float64) error { return setF64(o.h, 547, value) }
+func (o RichTextBlock) SetLineHeight(value float64) error { return setF64(o.h, 548, value) }
 
 // LineStackingStrategy reads LineStackingStrategy.
-func (o RichTextBlock) LineStackingStrategy() LineStackingStrategy { return LineStackingStrategy(getI64(o.h, 551)) }
+func (o RichTextBlock) LineStackingStrategy() LineStackingStrategy { return LineStackingStrategy(getI64(o.h, 552)) }
 // SetLineStackingStrategy writes LineStackingStrategy.
-func (o RichTextBlock) SetLineStackingStrategy(value LineStackingStrategy) error { return setI64(o.h, 551, int64(value)) }
+func (o RichTextBlock) SetLineStackingStrategy(value LineStackingStrategy) error { return setI64(o.h, 552, int64(value)) }
 
 // MaxLines reads MaxLines.
-func (o RichTextBlock) MaxLines() int64 { return getI64(o.h, 572) }
+func (o RichTextBlock) MaxLines() int64 { return getI64(o.h, 573) }
 // SetMaxLines writes MaxLines.
-func (o RichTextBlock) SetMaxLines(value int64) error { return setI64(o.h, 572, value) }
+func (o RichTextBlock) SetMaxLines(value int64) error { return setI64(o.h, 573, value) }
 
 // OverflowContentTarget reads OverflowContentTarget.
 // OverflowContentTarget is the object the property holds, with one reference counted: release it.
@@ -12170,7 +11950,7 @@ type RichEditBoxTextPresenter struct{ RichTextBlock }
 
 // NewRichEditBoxTextPresenter creates a RichEditBoxTextPresenter, with one reference counted.
 func NewRichEditBoxTextPresenter() (RichEditBoxTextPresenter, error) {
-	object, err := create(359)
+	object, err := create(358)
 	return As[RichEditBoxTextPresenter](object), err
 }
 
@@ -12191,7 +11971,7 @@ type RichTextBlockOverflow struct{ RichTextBlock }
 
 // NewRichTextBlockOverflow creates a RichTextBlockOverflow, with one reference counted.
 func NewRichTextBlockOverflow() (RichTextBlockOverflow, error) {
-	object, err := create(363)
+	object, err := create(362)
 	return As[RichTextBlockOverflow](object), err
 }
 
@@ -12205,24 +11985,24 @@ type Rotate3DTransform struct{ Transform }
 
 // NewRotate3DTransform creates a Rotate3DTransform, with one reference counted.
 func NewRotate3DTransform() (Rotate3DTransform, error) {
-	object, err := create(364)
+	object, err := create(363)
 	return As[Rotate3DTransform](object), err
 }
 
 // AngleX reads AngleX.
-func (o Rotate3DTransform) AngleX() float64 { return getF64(o.h, 31) }
+func (o Rotate3DTransform) AngleX() float64 { return getF64(o.h, 30) }
 // SetAngleX writes AngleX.
-func (o Rotate3DTransform) SetAngleX(value float64) error { return setF64(o.h, 31, value) }
+func (o Rotate3DTransform) SetAngleX(value float64) error { return setF64(o.h, 30, value) }
 
 // AngleY reads AngleY.
-func (o Rotate3DTransform) AngleY() float64 { return getF64(o.h, 32) }
+func (o Rotate3DTransform) AngleY() float64 { return getF64(o.h, 31) }
 // SetAngleY writes AngleY.
-func (o Rotate3DTransform) SetAngleY(value float64) error { return setF64(o.h, 32, value) }
+func (o Rotate3DTransform) SetAngleY(value float64) error { return setF64(o.h, 31, value) }
 
 // AngleZ reads AngleZ.
-func (o Rotate3DTransform) AngleZ() float64 { return getF64(o.h, 33) }
+func (o Rotate3DTransform) AngleZ() float64 { return getF64(o.h, 32) }
 // SetAngleZ writes AngleZ.
-func (o Rotate3DTransform) SetAngleZ(value float64) error { return setF64(o.h, 33, value) }
+func (o Rotate3DTransform) SetAngleZ(value float64) error { return setF64(o.h, 32, value) }
 
 // CenterX reads CenterX.
 func (o Rotate3DTransform) CenterX() float64 { return getF64(o.h, 136) }
@@ -12249,14 +12029,14 @@ type RotateTransform struct{ Transform }
 
 // NewRotateTransform creates a RotateTransform, with one reference counted.
 func NewRotateTransform() (RotateTransform, error) {
-	object, err := create(365)
+	object, err := create(364)
 	return As[RotateTransform](object), err
 }
 
 // Angle reads Angle.
-func (o RotateTransform) Angle() float64 { return getF64(o.h, 30) }
+func (o RotateTransform) Angle() float64 { return getF64(o.h, 29) }
 // SetAngle writes Angle.
-func (o RotateTransform) SetAngle(value float64) error { return setF64(o.h, 30, value) }
+func (o RotateTransform) SetAngle(value float64) error { return setF64(o.h, 29, value) }
 
 // CenterX reads CenterX.
 func (o RotateTransform) CenterX() float64 { return getF64(o.h, 136) }
@@ -12273,7 +12053,7 @@ type RowDefinition struct{ DefinitionBase }
 
 // NewRowDefinition creates a RowDefinition, with one reference counted.
 func NewRowDefinition() (RowDefinition, error) {
-	object, err := create(366)
+	object, err := create(365)
 	return As[RowDefinition](object), err
 }
 
@@ -12283,14 +12063,14 @@ func (o RowDefinition) Height() string { return getString(o.h, 358) }
 func (o RowDefinition) SetHeight(value string) error { return setString(o.h, 358, value) }
 
 // MaxHeight reads MaxHeight. Defines the `MaxHeight` property.
-func (o RowDefinition) MaxHeight() float64 { return getF64(o.h, 569) }
+func (o RowDefinition) MaxHeight() float64 { return getF64(o.h, 570) }
 // SetMaxHeight writes MaxHeight.
-func (o RowDefinition) SetMaxHeight(value float64) error { return setF64(o.h, 569, value) }
+func (o RowDefinition) SetMaxHeight(value float64) error { return setF64(o.h, 570, value) }
 
 // MinHeight reads MinHeight. Defines the `MinHeight` property.
-func (o RowDefinition) MinHeight() float64 { return getF64(o.h, 589) }
+func (o RowDefinition) MinHeight() float64 { return getF64(o.h, 590) }
 // SetMinHeight writes MinHeight.
-func (o RowDefinition) SetMinHeight(value float64) error { return setF64(o.h, 589, value) }
+func (o RowDefinition) SetMinHeight(value float64) error { return setF64(o.h, 590, value) }
 
 // Run: A terminal element in text flow hierarchy - contains a uniformatted run of unicode
 // characters.
@@ -12298,7 +12078,7 @@ type Run struct{ Inline }
 
 // NewRun creates a Run, with one reference counted.
 func NewRun() (Run, error) {
-	object, err := create(367)
+	object, err := create(366)
 	return As[Run](object), err
 }
 
@@ -12315,7 +12095,7 @@ type ScaleTransform struct{ Transform }
 
 // NewScaleTransform creates a ScaleTransform, with one reference counted.
 func NewScaleTransform() (ScaleTransform, error) {
-	object, err := create(369)
+	object, err := create(368)
 	return As[ScaleTransform](object), err
 }
 
@@ -12334,14 +12114,14 @@ type ScrollBar struct{ RangeBase }
 
 // NewScrollBar creates a ScrollBar, with one reference counted.
 func NewScrollBar() (ScrollBar, error) {
-	object, err := create(370)
+	object, err := create(369)
 	return As[ScrollBar](object), err
 }
 
 // AllowAutoHide reads AllowAutoHide. Defines the `AllowAutoHide` property.
-func (o ScrollBar) AllowAutoHide() bool { return getBool(o.h, 22) }
+func (o ScrollBar) AllowAutoHide() bool { return getBool(o.h, 21) }
 // SetAllowAutoHide writes AllowAutoHide.
-func (o ScrollBar) SetAllowAutoHide(value bool) error { return setBool(o.h, 22, value) }
+func (o ScrollBar) SetAllowAutoHide(value bool) error { return setBool(o.h, 21, value) }
 
 // HideDelay reads HideDelay. Defines the `HideDelay` property.
 func (o ScrollBar) HideDelay() string { return getString(o.h, 359) }
@@ -12379,7 +12159,7 @@ type ScrollContentPresenter struct{ ContentPresenter }
 
 // NewScrollContentPresenter creates a ScrollContentPresenter, with one reference counted.
 func NewScrollContentPresenter() (ScrollContentPresenter, error) {
-	object, err := create(372)
+	object, err := create(371)
 	return As[ScrollContentPresenter](object), err
 }
 
@@ -12450,7 +12230,7 @@ type ScrollGestureRecognizer struct{ GestureRecognizer }
 
 // NewScrollGestureRecognizer creates a ScrollGestureRecognizer, with one reference counted.
 func NewScrollGestureRecognizer() (ScrollGestureRecognizer, error) {
-	object, err := create(373)
+	object, err := create(372)
 	return As[ScrollGestureRecognizer](object), err
 }
 
@@ -12472,9 +12252,9 @@ func (o ScrollGestureRecognizer) SetExtent(value string) error { return setStrin
 
 // IsScrollInertiaEnabled reads IsScrollInertiaEnabled. Defines the `IsScrollInertiaEnabled`
 // property.
-func (o ScrollGestureRecognizer) IsScrollInertiaEnabled() bool { return getBool(o.h, 464) }
+func (o ScrollGestureRecognizer) IsScrollInertiaEnabled() bool { return getBool(o.h, 466) }
 // SetIsScrollInertiaEnabled writes IsScrollInertiaEnabled.
-func (o ScrollGestureRecognizer) SetIsScrollInertiaEnabled(value bool) error { return setBool(o.h, 464, value) }
+func (o ScrollGestureRecognizer) SetIsScrollInertiaEnabled(value bool) error { return setBool(o.h, 466, value) }
 
 // Offset reads Offset. Defines the `Offset` property.
 func (o ScrollGestureRecognizer) Offset() string { return getString(o.h, 639) }
@@ -12515,15 +12295,15 @@ type ScrollPresenter struct{ Control }
 
 // NewScrollPresenter creates a ScrollPresenter, with one reference counted.
 func NewScrollPresenter() (ScrollPresenter, error) {
-	object, err := create(374)
+	object, err := create(373)
 	return As[ScrollPresenter](object), err
 }
 
 // Background reads Background. Defines the `Background` property: the brush behind the
 // content.
-func (o ScrollPresenter) Background() string { return getString(o.h, 69) }
+func (o ScrollPresenter) Background() string { return getString(o.h, 68) }
 // SetBackground writes Background.
-func (o ScrollPresenter) SetBackground(value string) error { return setString(o.h, 69, value) }
+func (o ScrollPresenter) SetBackground(value string) error { return setString(o.h, 68, value) }
 
 // ComputedHorizontalScrollMode reads ComputedHorizontalScrollMode. Defines the read-only
 // `ComputedHorizontalScrollMode` property: `HorizontalScrollMode` with `Auto` resolved.
@@ -12580,14 +12360,14 @@ func (o ScrollPresenter) IgnoredInputKinds() string { return getString(o.h, 380)
 func (o ScrollPresenter) SetIgnoredInputKinds(value string) error { return setString(o.h, 380, value) }
 
 // MaxZoomFactor reads MaxZoomFactor. Defines the `MaxZoomFactor` property (default 10).
-func (o ScrollPresenter) MaxZoomFactor() float64 { return getF64(o.h, 579) }
+func (o ScrollPresenter) MaxZoomFactor() float64 { return getF64(o.h, 580) }
 // SetMaxZoomFactor writes MaxZoomFactor.
-func (o ScrollPresenter) SetMaxZoomFactor(value float64) error { return setF64(o.h, 579, value) }
+func (o ScrollPresenter) SetMaxZoomFactor(value float64) error { return setF64(o.h, 580, value) }
 
 // MinZoomFactor reads MinZoomFactor. Defines the `MinZoomFactor` property (default 0.1).
-func (o ScrollPresenter) MinZoomFactor() float64 { return getF64(o.h, 595) }
+func (o ScrollPresenter) MinZoomFactor() float64 { return getF64(o.h, 596) }
 // SetMinZoomFactor writes MinZoomFactor.
-func (o ScrollPresenter) SetMinZoomFactor(value float64) error { return setF64(o.h, 595, value) }
+func (o ScrollPresenter) SetMinZoomFactor(value float64) error { return setF64(o.h, 596, value) }
 
 // VerticalAnchorRatio reads VerticalAnchorRatio. Defines the `VerticalAnchorRatio` property
 // (default 0).
@@ -12642,7 +12422,7 @@ type ScrollView struct{ TemplatedControl }
 
 // NewScrollView creates a ScrollView, with one reference counted.
 func NewScrollView() (ScrollView, error) {
-	object, err := create(375)
+	object, err := create(374)
 	return As[ScrollView](object), err
 }
 
@@ -12720,14 +12500,14 @@ func (o ScrollView) IgnoredInputKinds() string { return getString(o.h, 380) }
 func (o ScrollView) SetIgnoredInputKinds(value string) error { return setString(o.h, 380, value) }
 
 // MaxZoomFactor reads MaxZoomFactor. Defines the `MaxZoomFactor` property (default 10).
-func (o ScrollView) MaxZoomFactor() float64 { return getF64(o.h, 579) }
+func (o ScrollView) MaxZoomFactor() float64 { return getF64(o.h, 580) }
 // SetMaxZoomFactor writes MaxZoomFactor.
-func (o ScrollView) SetMaxZoomFactor(value float64) error { return setF64(o.h, 579, value) }
+func (o ScrollView) SetMaxZoomFactor(value float64) error { return setF64(o.h, 580, value) }
 
 // MinZoomFactor reads MinZoomFactor. Defines the `MinZoomFactor` property (default 0.1).
-func (o ScrollView) MinZoomFactor() float64 { return getF64(o.h, 595) }
+func (o ScrollView) MinZoomFactor() float64 { return getF64(o.h, 596) }
 // SetMinZoomFactor writes MinZoomFactor.
-func (o ScrollView) SetMinZoomFactor(value float64) error { return setF64(o.h, 595, value) }
+func (o ScrollView) SetMinZoomFactor(value float64) error { return setF64(o.h, 596, value) }
 
 // VerticalAnchorRatio reads VerticalAnchorRatio. Defines the `VerticalAnchorRatio` property
 // (default 0).
@@ -12775,7 +12555,7 @@ type ScrollViewer struct{ ContentControl }
 
 // NewScrollViewer creates a ScrollViewer, with one reference counted.
 func NewScrollViewer() (ScrollViewer, error) {
-	object, err := create(376)
+	object, err := create(375)
 	return As[ScrollViewer](object), err
 }
 
@@ -12788,19 +12568,19 @@ func (o ScrollViewer) IsExpanded() bool { return getBool(o.h, 428) }
 func (o ScrollViewer) SetIsExpanded(value bool) error { return setBool(o.h, 428, value) }
 
 // LargeChange reads LargeChange. Defines the `LargeChange` property.
-func (o ScrollViewer) LargeChange() string { return getString(o.h, 531) }
+func (o ScrollViewer) LargeChange() string { return getString(o.h, 532) }
 
 // MaxZoomFactor reads MaxZoomFactor. Defines the `MaxZoomFactor` property (WinUI, not
 // upstream).
-func (o ScrollViewer) MaxZoomFactor() float64 { return getF64(o.h, 579) }
+func (o ScrollViewer) MaxZoomFactor() float64 { return getF64(o.h, 580) }
 // SetMaxZoomFactor writes MaxZoomFactor.
-func (o ScrollViewer) SetMaxZoomFactor(value float64) error { return setF64(o.h, 579, value) }
+func (o ScrollViewer) SetMaxZoomFactor(value float64) error { return setF64(o.h, 580, value) }
 
 // MinZoomFactor reads MinZoomFactor. Defines the `MinZoomFactor` property (WinUI, not
 // upstream).
-func (o ScrollViewer) MinZoomFactor() float64 { return getF64(o.h, 595) }
+func (o ScrollViewer) MinZoomFactor() float64 { return getF64(o.h, 596) }
 // SetMinZoomFactor writes MinZoomFactor.
-func (o ScrollViewer) SetMinZoomFactor(value float64) error { return setF64(o.h, 595, value) }
+func (o ScrollViewer) SetMinZoomFactor(value float64) error { return setF64(o.h, 596, value) }
 
 // Offset reads Offset. Defines the `Offset` property.
 func (o ScrollViewer) Offset() string { return getString(o.h, 639) }
@@ -12911,7 +12691,7 @@ type ScrollablePullGestureRecognizer struct{ GestureRecognizer }
 
 // NewScrollablePullGestureRecognizer creates a ScrollablePullGestureRecognizer, with one reference counted.
 func NewScrollablePullGestureRecognizer() (ScrollablePullGestureRecognizer, error) {
-	object, err := create(378)
+	object, err := create(377)
 	return As[ScrollablePullGestureRecognizer](object), err
 }
 
@@ -12926,7 +12706,7 @@ type Sector struct{ Shape }
 
 // NewSector creates a Sector, with one reference counted.
 func NewSector() (Sector, error) {
-	object, err := create(379)
+	object, err := create(378)
 	return As[Sector](object), err
 }
 
@@ -12946,7 +12726,7 @@ type SelectableTextBlock struct{ TextBlock }
 
 // NewSelectableTextBlock creates a SelectableTextBlock, with one reference counted.
 func NewSelectableTextBlock() (SelectableTextBlock, error) {
-	object, err := create(380)
+	object, err := create(379)
 	return As[SelectableTextBlock](object), err
 }
 
@@ -12957,9 +12737,9 @@ func (o SelectableTextBlock) SetCanCopy(value bool) error { return setBool(o.h, 
 
 // IsTextSelectionEnabled reads IsTextSelectionEnabled. Defines the `IsTextSelectionEnabled`
 // property (WinUI's `TextBlock.IsTextSelectionEnabled`).
-func (o SelectableTextBlock) IsTextSelectionEnabled() bool { return getBool(o.h, 480) }
+func (o SelectableTextBlock) IsTextSelectionEnabled() bool { return getBool(o.h, 482) }
 // SetIsTextSelectionEnabled writes IsTextSelectionEnabled.
-func (o SelectableTextBlock) SetIsTextSelectionEnabled(value bool) error { return setBool(o.h, 480, value) }
+func (o SelectableTextBlock) SetIsTextSelectionEnabled(value bool) error { return setBool(o.h, 482, value) }
 
 // SelectedText reads SelectedText. Defines the `SelectedText` property.
 func (o SelectableTextBlock) SelectedText() string { return getString(o.h, 812) }
@@ -12997,7 +12777,7 @@ type SelectionIndicator struct{ Rectangle }
 
 // NewSelectionIndicator creates a SelectionIndicator, with one reference counted.
 func NewSelectionIndicator() (SelectionIndicator, error) {
-	object, err := create(384)
+	object, err := create(383)
 	return As[SelectionIndicator](object), err
 }
 
@@ -13006,7 +12786,7 @@ type TabStrip struct{ SelectingItemsControl }
 
 // NewTabStrip creates a TabStrip, with one reference counted.
 func NewTabStrip() (TabStrip, error) {
-	object, err := create(428)
+	object, err := create(426)
 	return As[TabStrip](object), err
 }
 
@@ -13016,7 +12796,7 @@ type SelectorBar struct{ TabStrip }
 
 // NewSelectorBar creates a SelectorBar, with one reference counted.
 func NewSelectorBar() (SelectorBar, error) {
-	object, err := create(385)
+	object, err := create(384)
 	return As[SelectorBar](object), err
 }
 
@@ -13025,7 +12805,7 @@ type TabStripItem struct{ ListBoxItem }
 
 // NewTabStripItem creates a TabStripItem, with one reference counted.
 func NewTabStripItem() (TabStripItem, error) {
-	object, err := create(429)
+	object, err := create(427)
 	return As[TabStripItem](object), err
 }
 
@@ -13034,7 +12814,7 @@ type SelectorBarItem struct{ TabStripItem }
 
 // NewSelectorBarItem creates a SelectorBarItem, with one reference counted.
 func NewSelectorBarItem() (SelectorBarItem, error) {
-	object, err := create(386)
+	object, err := create(385)
 	return As[SelectorBarItem](object), err
 }
 
@@ -13063,7 +12843,7 @@ type SemanticZoom struct{ TemplatedControl }
 
 // NewSemanticZoom creates a SemanticZoom, with one reference counted.
 func NewSemanticZoom() (SemanticZoom, error) {
-	object, err := create(387)
+	object, err := create(386)
 	return As[SemanticZoom](object), err
 }
 
@@ -13076,15 +12856,15 @@ func (o SemanticZoom) SetCanChangeViews(value bool) error { return setBool(o.h, 
 // IsZoomOutButtonEnabled reads IsZoomOutButtonEnabled. Whether the zoom-out button shows for a
 // mouse over the zoomed-in view (WinUI's `IsZoomOutButtonEnabled`; WinUI's default style sets
 // it to false).
-func (o SemanticZoom) IsZoomOutButtonEnabled() bool { return getBool(o.h, 492) }
+func (o SemanticZoom) IsZoomOutButtonEnabled() bool { return getBool(o.h, 494) }
 // SetIsZoomOutButtonEnabled writes IsZoomOutButtonEnabled.
-func (o SemanticZoom) SetIsZoomOutButtonEnabled(value bool) error { return setBool(o.h, 492, value) }
+func (o SemanticZoom) SetIsZoomOutButtonEnabled(value bool) error { return setBool(o.h, 494, value) }
 
 // IsZoomedInViewActive reads IsZoomedInViewActive. Whether the zoomed-in view is shown
 // (WinUI's `IsZoomedInViewActive`).
-func (o SemanticZoom) IsZoomedInViewActive() bool { return getBool(o.h, 493) }
+func (o SemanticZoom) IsZoomedInViewActive() bool { return getBool(o.h, 495) }
 // SetIsZoomedInViewActive writes IsZoomedInViewActive.
-func (o SemanticZoom) SetIsZoomedInViewActive(value bool) error { return setBool(o.h, 493, value) }
+func (o SemanticZoom) SetIsZoomedInViewActive(value bool) error { return setBool(o.h, 495, value) }
 
 // ZoomedInView reads ZoomedInView. The view of the content (WinUI's `ZoomedInView`).
 // ZoomedInView is the object the property holds, with one reference counted: release it.
@@ -13114,7 +12894,7 @@ type SineEase struct{ EasingFunctionBase }
 
 // NewSineEase creates a SineEase, with one reference counted.
 func NewSineEase() (SineEase, error) {
-	object, err := create(392)
+	object, err := create(391)
 	return As[SineEase](object), err
 }
 
@@ -13123,19 +12903,19 @@ type SkewTransform struct{ Transform }
 
 // NewSkewTransform creates a SkewTransform, with one reference counted.
 func NewSkewTransform() (SkewTransform, error) {
-	object, err := create(393)
+	object, err := create(392)
 	return As[SkewTransform](object), err
 }
 
 // AngleX reads AngleX.
-func (o SkewTransform) AngleX() float64 { return getF64(o.h, 31) }
+func (o SkewTransform) AngleX() float64 { return getF64(o.h, 30) }
 // SetAngleX writes AngleX.
-func (o SkewTransform) SetAngleX(value float64) error { return setF64(o.h, 31, value) }
+func (o SkewTransform) SetAngleX(value float64) error { return setF64(o.h, 30, value) }
 
 // AngleY reads AngleY.
-func (o SkewTransform) AngleY() float64 { return getF64(o.h, 32) }
+func (o SkewTransform) AngleY() float64 { return getF64(o.h, 31) }
 // SetAngleY writes AngleY.
-func (o SkewTransform) SetAngleY(value float64) error { return setF64(o.h, 32, value) }
+func (o SkewTransform) SetAngleY(value float64) error { return setF64(o.h, 31, value) }
 
 // Slider: A control that lets the user select from a range of values by moving a thumb control
 // along a track.
@@ -13143,7 +12923,7 @@ type Slider struct{ RangeBase }
 
 // NewSlider creates a Slider, with one reference counted.
 func NewSlider() (Slider, error) {
-	object, err := create(394)
+	object, err := create(393)
 	return As[Slider](object), err
 }
 
@@ -13153,9 +12933,9 @@ func (o Slider) IsDirectionReversed() bool { return getBool(o.h, 422) }
 func (o Slider) SetIsDirectionReversed(value bool) error { return setBool(o.h, 422, value) }
 
 // IsSnapToTickEnabled reads IsSnapToTickEnabled. Defines the `IsSnapToTickEnabled` property.
-func (o Slider) IsSnapToTickEnabled() bool { return getBool(o.h, 468) }
+func (o Slider) IsSnapToTickEnabled() bool { return getBool(o.h, 470) }
 // SetIsSnapToTickEnabled writes IsSnapToTickEnabled.
-func (o Slider) SetIsSnapToTickEnabled(value bool) error { return setBool(o.h, 468, value) }
+func (o Slider) SetIsSnapToTickEnabled(value bool) error { return setBool(o.h, 470, value) }
 
 // Orientation reads Orientation. Defines the `Orientation` property.
 func (o Slider) Orientation() Orientation { return Orientation(getI64(o.h, 647)) }
@@ -13195,7 +12975,7 @@ type SolidColorBrush struct{ Brush }
 
 // NewSolidColorBrush creates a SolidColorBrush, with one reference counted.
 func NewSolidColorBrush() (SolidColorBrush, error) {
-	object, err := create(396)
+	object, err := create(395)
 	return As[SolidColorBrush](object), err
 }
 
@@ -13210,16 +12990,16 @@ type SplineColorKeyFrame struct{ ColorKeyFrame }
 
 // NewSplineColorKeyFrame creates a SplineColorKeyFrame, with one reference counted.
 func NewSplineColorKeyFrame() (SplineColorKeyFrame, error) {
-	object, err := create(399)
+	object, err := create(398)
 	return As[SplineColorKeyFrame](object), err
 }
 
 // KeySpline reads KeySpline. Defines the `KeySpline` property: the Bezier curve of the
 // progress. Default `None` (linear).
 // KeySpline is the object the property holds, with one reference counted: release it.
-func (o SplineColorKeyFrame) KeySpline() Object { return getObject(o.h, 517) }
+func (o SplineColorKeyFrame) KeySpline() Object { return getObject(o.h, 518) }
 // SetKeySpline writes KeySpline to an object; nil is null.
-func (o SplineColorKeyFrame) SetKeySpline(value Wrapper) error { return setObject(o.h, 517, value) }
+func (o SplineColorKeyFrame) SetKeySpline(value Wrapper) error { return setObject(o.h, 518, value) }
 
 // SplineDoubleKeyFrame: Interpolates along a `KeySpline` from the value before it (WinUI's
 // `SplineDoubleKeyFrame`).
@@ -13227,16 +13007,16 @@ type SplineDoubleKeyFrame struct{ DoubleKeyFrame }
 
 // NewSplineDoubleKeyFrame creates a SplineDoubleKeyFrame, with one reference counted.
 func NewSplineDoubleKeyFrame() (SplineDoubleKeyFrame, error) {
-	object, err := create(400)
+	object, err := create(399)
 	return As[SplineDoubleKeyFrame](object), err
 }
 
 // KeySpline reads KeySpline. Defines the `KeySpline` property: the Bezier curve of the
 // progress. Default `None` (linear).
 // KeySpline is the object the property holds, with one reference counted: release it.
-func (o SplineDoubleKeyFrame) KeySpline() Object { return getObject(o.h, 517) }
+func (o SplineDoubleKeyFrame) KeySpline() Object { return getObject(o.h, 518) }
 // SetKeySpline writes KeySpline to an object; nil is null.
-func (o SplineDoubleKeyFrame) SetKeySpline(value Wrapper) error { return setObject(o.h, 517, value) }
+func (o SplineDoubleKeyFrame) SetKeySpline(value Wrapper) error { return setObject(o.h, 518, value) }
 
 // SplinePointKeyFrame: Interpolates along a `KeySpline` from the value before it (WinUI's
 // `SplinePointKeyFrame`).
@@ -13244,16 +13024,16 @@ type SplinePointKeyFrame struct{ PointKeyFrame }
 
 // NewSplinePointKeyFrame creates a SplinePointKeyFrame, with one reference counted.
 func NewSplinePointKeyFrame() (SplinePointKeyFrame, error) {
-	object, err := create(401)
+	object, err := create(400)
 	return As[SplinePointKeyFrame](object), err
 }
 
 // KeySpline reads KeySpline. Defines the `KeySpline` property: the Bezier curve of the
 // progress. Default `None` (linear).
 // KeySpline is the object the property holds, with one reference counted: release it.
-func (o SplinePointKeyFrame) KeySpline() Object { return getObject(o.h, 517) }
+func (o SplinePointKeyFrame) KeySpline() Object { return getObject(o.h, 518) }
 // SetKeySpline writes KeySpline to an object; nil is null.
-func (o SplinePointKeyFrame) SetKeySpline(value Wrapper) error { return setObject(o.h, 517, value) }
+func (o SplinePointKeyFrame) SetKeySpline(value Wrapper) error { return setObject(o.h, 518, value) }
 
 // SplitButton: A button with primary and secondary parts that can each be pressed separately.
 // The primary part behaves like a [`Button`] and the secondary part opens a flyout.
@@ -13261,7 +13041,7 @@ type SplitButton struct{ ContentControl }
 
 // NewSplitButton creates a SplitButton, with one reference counted.
 func NewSplitButton() (SplitButton, error) {
-	object, err := create(402)
+	object, err := create(401)
 	return As[SplitButton](object), err
 }
 
@@ -13298,7 +13078,7 @@ type SplitView struct{ ContentControl }
 
 // NewSplitView creates a SplitView, with one reference counted.
 func NewSplitView() (SplitView, error) {
-	object, err := create(404)
+	object, err := create(403)
 	return As[SplitView](object), err
 }
 
@@ -13313,9 +13093,9 @@ func (o SplitView) DisplayMode() SplitViewDisplayMode { return SplitViewDisplayM
 func (o SplitView) SetDisplayMode(value SplitViewDisplayMode) error { return setI64(o.h, 240, int64(value)) }
 
 // IsPaneOpen reads IsPaneOpen. Defines the `IsPaneOpen` property.
-func (o SplitView) IsPaneOpen() bool { return getBool(o.h, 456) }
+func (o SplitView) IsPaneOpen() bool { return getBool(o.h, 458) }
 // SetIsPaneOpen writes IsPaneOpen.
-func (o SplitView) SetIsPaneOpen(value bool) error { return setBool(o.h, 456, value) }
+func (o SplitView) SetIsPaneOpen(value bool) error { return setBool(o.h, 458, value) }
 
 // OpenPaneLength reads OpenPaneLength. Defines the `OpenPaneLength` property.
 func (o SplitView) OpenPaneLength() float64 { return getF64(o.h, 646) }
@@ -13401,76 +13181,6 @@ func (o SplitViewTemplateSettings) PaneRowGridLength() string { return getString
 // SetPaneRowGridLength writes PaneRowGridLength.
 func (o SplitViewTemplateSettings) SetPaneRowGridLength(value string) error { return setString(o.h, 668, value) }
 
-// XamlUICommand: A command that carries the user experience of the command with it (WinUI's
-// `XamlUICommand`): a [`label`](Self::label), an [`icon_source`](Self::icon_source), the
-// [`keyboard_accelerators`](Self::keyboard_accelerators), an [`access_key`](Self::access_key)
-// and a [`description`](Self::description), which each command source it is set on takes for
-// the properties it has not set itself. Running the command raises
-// [`execute_requested`](Self::execute_requested) and then runs the wrapped
-// [`command`](Self::command); it can run when no handler of
-// [`can_execute_requested`](Self::can_execute_requested) says no and the wrapped command can.
-// [`notify_can_execute_changed`](Self::notify_can_execute_changed) tells the sources to ask
-// again. A command property holds the command as an `Rc<dyn ICommand>`
-// ([`as_command`](Self::as_command)); markup converts the command object itself
-// (`Command="{StaticResource SaveCommand}"`). The sources that take its properties are
-// `Button` (the label as its content), the command bar buttons (`CommandBarButton` and
-// `CommandBarToggleButton`, WinUI's `AppBarButton` and `AppBarToggleButton`: the label and the
-// icon), `MenuItem` (WinUI's `MenuFlyoutItem`: the header and the icon) and `SwipeItem` (the
-// text and the icon source); the controls also take the first enabled keyboard accelerator as
-// their `HotKey` (and a menu item as its `InputGesture`), the access key as their
-// `AutomationProperties.AccessKey` and the description as their
-// `AutomationProperties.HelpText` and tool tip. None of this code runs in an application that
-// creates no `XamlUICommand`.
-type XamlUICommand struct{ Object }
-
-// NewXamlUICommand creates a XamlUICommand, with one reference counted.
-func NewXamlUICommand() (XamlUICommand, error) {
-	object, err := create(535)
-	return As[XamlUICommand](object), err
-}
-
-// AccessKey reads AccessKey. Defines the `AccessKey` property: the access key of the command's
-// sources. Default empty.
-func (o XamlUICommand) AccessKey() string { return getString(o.h, 4) }
-// SetAccessKey writes AccessKey.
-func (o XamlUICommand) SetAccessKey(value string) error { return setString(o.h, 4, value) }
-
-// Description reads Description. Defines the `Description` property: the help text and tool
-// tip of the command's sources. Default empty.
-func (o XamlUICommand) Description() string { return getString(o.h, 222) }
-// SetDescription writes Description.
-func (o XamlUICommand) SetDescription(value string) error { return setString(o.h, 222, value) }
-
-// IconSource reads IconSource. Defines the `IconSource` property: the icon of the command's
-// sources. Default `None`.
-// IconSource is the object the property holds, with one reference counted: release it.
-func (o XamlUICommand) IconSource() Object { return getObject(o.h, 376) }
-// SetIconSource writes IconSource to an object; nil is null.
-func (o XamlUICommand) SetIconSource(value Wrapper) error { return setObject(o.h, 376, value) }
-
-// Label reads Label. Defines the `Label` property: the label of the command's sources. Default
-// empty.
-func (o XamlUICommand) Label() string { return getString(o.h, 526) }
-// SetLabel writes Label.
-func (o XamlUICommand) SetLabel(value string) error { return setString(o.h, 526, value) }
-
-// StandardUICommand: An [`XamlUICommand`] of a platform command (WinUI's `StandardUICommand`):
-// its [`kind`](Self::kind) sets the label, the icon (a [`SymbolIconSource`]), the keyboard
-// accelerator and the description of the command. A property the application sets itself is
-// the application's from then on: a later change of the kind leaves it as it is.
-type StandardUICommand struct{ XamlUICommand }
-
-// NewStandardUICommand creates a StandardUICommand, with one reference counted.
-func NewStandardUICommand() (StandardUICommand, error) {
-	object, err := create(407)
-	return As[StandardUICommand](object), err
-}
-
-// Kind reads Kind. Defines the `Kind` property. Default [`StandardUICommandKind::None`].
-func (o StandardUICommand) Kind() StandardUICommandKind { return StandardUICommandKind(getI64(o.h, 524)) }
-// SetKind writes Kind.
-func (o StandardUICommand) SetKind(value StandardUICommandKind) error { return setI64(o.h, 524, int64(value)) }
-
 // StateTrigger: A trigger that is active while its [`is_active`](Self::is_active) is `true`
 // (WinUI's `StateTrigger`): a state bound to a condition of the application (`<StateTrigger
 // IsActive="{Binding IsWide}"/>`).
@@ -13478,7 +13188,7 @@ type StateTrigger struct{ StateTriggerBase }
 
 // NewStateTrigger creates a StateTrigger, with one reference counted.
 func NewStateTrigger() (StateTrigger, error) {
-	object, err := create(408)
+	object, err := create(406)
 	return As[StateTrigger](object), err
 }
 
@@ -13502,7 +13212,7 @@ type Storyboard struct{ Timeline }
 
 // NewStoryboard creates a Storyboard, with one reference counted.
 func NewStoryboard() (Storyboard, error) {
-	object, err := create(410)
+	object, err := create(408)
 	return As[Storyboard](object), err
 }
 
@@ -13525,7 +13235,7 @@ type Style struct{ StyleBase }
 
 // NewStyle creates a Style, with one reference counted.
 func NewStyle() (Style, error) {
-	object, err := create(412)
+	object, err := create(410)
 	return As[Style](object), err
 }
 
@@ -13537,7 +13247,7 @@ type Styles struct{ Object }
 
 // NewStyles creates a Styles, with one reference counted.
 func NewStyles() (Styles, error) {
-	object, err := create(416)
+	object, err := create(414)
 	return As[Styles](object), err
 }
 
@@ -13559,23 +13269,23 @@ type SwipeControl struct{ ContentControl }
 
 // NewSwipeControl creates a SwipeControl, with one reference counted.
 func NewSwipeControl() (SwipeControl, error) {
-	object, err := create(417)
+	object, err := create(415)
 	return As[SwipeControl](object), err
 }
 
 // BottomItems reads BottomItems. Defines the `BottomItems` property: the items revealed by
 // swiping up.
 // BottomItems is the object the property holds, with one reference counted: release it.
-func (o SwipeControl) BottomItems() Object { return getObject(o.h, 89) }
+func (o SwipeControl) BottomItems() Object { return getObject(o.h, 88) }
 // SetBottomItems writes BottomItems to an object; nil is null.
-func (o SwipeControl) SetBottomItems(value Wrapper) error { return setObject(o.h, 89, value) }
+func (o SwipeControl) SetBottomItems(value Wrapper) error { return setObject(o.h, 88, value) }
 
 // LeftItems reads LeftItems. Defines the `LeftItems` property: the items revealed by swiping
 // to the right.
 // LeftItems is the object the property holds, with one reference counted: release it.
-func (o SwipeControl) LeftItems() Object { return getObject(o.h, 542) }
+func (o SwipeControl) LeftItems() Object { return getObject(o.h, 543) }
 // SetLeftItems writes LeftItems to an object; nil is null.
-func (o SwipeControl) SetLeftItems(value Wrapper) error { return setObject(o.h, 542, value) }
+func (o SwipeControl) SetLeftItems(value Wrapper) error { return setObject(o.h, 543, value) }
 
 // RightItems reads RightItems. Defines the `RightItems` property: the items revealed by
 // swiping to the left.
@@ -13597,7 +13307,7 @@ type SwipeGestureRecognizer struct{ GestureRecognizer }
 
 // NewSwipeGestureRecognizer creates a SwipeGestureRecognizer, with one reference counted.
 func NewSwipeGestureRecognizer() (SwipeGestureRecognizer, error) {
-	object, err := create(418)
+	object, err := create(416)
 	return As[SwipeGestureRecognizer](object), err
 }
 
@@ -13618,9 +13328,9 @@ func (o SwipeGestureRecognizer) IsEnabled() bool { return getBool(o.h, 427) }
 func (o SwipeGestureRecognizer) SetIsEnabled(value bool) error { return setBool(o.h, 427, value) }
 
 // IsMouseEnabled reads IsMouseEnabled. Defines the `IsMouseEnabled` property.
-func (o SwipeGestureRecognizer) IsMouseEnabled() bool { return getBool(o.h, 449) }
+func (o SwipeGestureRecognizer) IsMouseEnabled() bool { return getBool(o.h, 450) }
 // SetIsMouseEnabled writes IsMouseEnabled.
-func (o SwipeGestureRecognizer) SetIsMouseEnabled(value bool) error { return setBool(o.h, 449, value) }
+func (o SwipeGestureRecognizer) SetIsMouseEnabled(value bool) error { return setBool(o.h, 450, value) }
 
 // Threshold reads Threshold. Defines the `Threshold` property.
 func (o SwipeGestureRecognizer) Threshold() float64 { return getF64(o.h, 965) }
@@ -13637,21 +13347,21 @@ type SwipeItem struct{ Object }
 
 // NewSwipeItem creates a SwipeItem, with one reference counted.
 func NewSwipeItem() (SwipeItem, error) {
-	object, err := create(419)
+	object, err := create(417)
 	return As[SwipeItem](object), err
 }
 
 // Background reads Background. Defines the `Background` property: the background of the item
 // (the theme's `SwipeItemBackground` when `None`).
-func (o SwipeItem) Background() string { return getString(o.h, 69) }
+func (o SwipeItem) Background() string { return getString(o.h, 68) }
 // SetBackground writes Background.
-func (o SwipeItem) SetBackground(value string) error { return setString(o.h, 69, value) }
+func (o SwipeItem) SetBackground(value string) error { return setString(o.h, 68, value) }
 
 // BehaviorOnInvoked reads BehaviorOnInvoked. Defines the `BehaviorOnInvoked` property. Default
 // [`SwipeBehaviorOnInvoked::Auto`].
-func (o SwipeItem) BehaviorOnInvoked() SwipeBehaviorOnInvoked { return SwipeBehaviorOnInvoked(getI64(o.h, 81)) }
+func (o SwipeItem) BehaviorOnInvoked() SwipeBehaviorOnInvoked { return SwipeBehaviorOnInvoked(getI64(o.h, 80)) }
 // SetBehaviorOnInvoked writes BehaviorOnInvoked.
-func (o SwipeItem) SetBehaviorOnInvoked(value SwipeBehaviorOnInvoked) error { return setI64(o.h, 81, int64(value)) }
+func (o SwipeItem) SetBehaviorOnInvoked(value SwipeBehaviorOnInvoked) error { return setI64(o.h, 80, int64(value)) }
 
 // CommandParameter reads CommandParameter. Defines the `CommandParameter` property.
 func (o SwipeItem) CommandParameter() string { return getString(o.h, 165) }
@@ -13690,14 +13400,14 @@ type SwipeItems struct{ Object }
 
 // NewSwipeItems creates a SwipeItems, with one reference counted.
 func NewSwipeItems() (SwipeItems, error) {
-	object, err := create(420)
+	object, err := create(418)
 	return As[SwipeItems](object), err
 }
 
 // Mode reads Mode. Defines the `Mode` property. Default [`SwipeMode::Reveal`].
-func (o SwipeItems) Mode() SwipeMode { return SwipeMode(getI64(o.h, 603)) }
+func (o SwipeItems) Mode() SwipeMode { return SwipeMode(getI64(o.h, 604)) }
 // SetMode writes Mode.
-func (o SwipeItems) SetMode(value SwipeMode) error { return setI64(o.h, 603, int64(value)) }
+func (o SwipeItems) SetMode(value SwipeMode) error { return setI64(o.h, 604, int64(value)) }
 
 // SymbolIcon: Represents an icon that uses a glyph of the symbol font of the theme as its
 // content (WinUI's `SymbolIcon`). The template of the theme draws the glyph of
@@ -13714,7 +13424,7 @@ type SymbolIcon struct{ IconElement }
 
 // NewSymbolIcon creates a SymbolIcon, with one reference counted.
 func NewSymbolIcon() (SymbolIcon, error) {
-	object, err := create(421)
+	object, err := create(419)
 	return As[SymbolIcon](object), err
 }
 
@@ -13729,7 +13439,7 @@ type SymbolIconSource struct{ IconSource }
 
 // NewSymbolIconSource creates a SymbolIconSource, with one reference counted.
 func NewSymbolIconSource() (SymbolIconSource, error) {
-	object, err := create(422)
+	object, err := create(420)
 	return As[SymbolIconSource](object), err
 }
 
@@ -13745,7 +13455,7 @@ type SystemBackdropElement struct{ Control }
 
 // NewSystemBackdropElement creates a SystemBackdropElement, with one reference counted.
 func NewSystemBackdropElement() (SystemBackdropElement, error) {
-	object, err := create(424)
+	object, err := create(422)
 	return As[SystemBackdropElement](object), err
 }
 
@@ -13769,7 +13479,7 @@ type TabControl struct{ SelectingItemsControl }
 
 // NewTabControl creates a TabControl, with one reference counted.
 func NewTabControl() (TabControl, error) {
-	object, err := create(426)
+	object, err := create(424)
 	return As[TabControl](object), err
 }
 
@@ -13800,7 +13510,7 @@ type TabItem struct{ HeaderedContentControl }
 
 // NewTabItem creates a TabItem, with one reference counted.
 func NewTabItem() (TabItem, error) {
-	object, err := create(427)
+	object, err := create(425)
 	return As[TabItem](object), err
 }
 
@@ -13814,9 +13524,9 @@ func (o TabItem) SetIcon(value string) error { return setString(o.h, 374, value)
 func (o TabItem) SetIconObject(value Wrapper) error { return setObject(o.h, 374, value) }
 
 // IsSelected reads IsSelected. Defines the `IsSelected` property.
-func (o TabItem) IsSelected() bool { return getBool(o.h, 466) }
+func (o TabItem) IsSelected() bool { return getBool(o.h, 468) }
 // SetIsSelected writes IsSelected.
-func (o TabItem) SetIsSelected(value bool) error { return setBool(o.h, 466, value) }
+func (o TabItem) SetIsSelected(value bool) error { return setBool(o.h, 468, value) }
 
 // TabStripPlacement reads TabStripPlacement. Defines the `TabStripPlacement` property.
 func (o TabItem) TabStripPlacement() Dock { return Dock(getI64(o.h, 900)) }
@@ -13841,25 +13551,25 @@ type TabView struct{ TemplatedControl }
 
 // NewTabView creates a TabView, with one reference counted.
 func NewTabView() (TabView, error) {
-	object, err := create(430)
+	object, err := create(428)
 	return As[TabView](object), err
 }
 
 // AddTabButtonCommandParameter reads AddTabButtonCommandParameter. Defines the
 // `AddTabButtonCommandParameter` property.
-func (o TabView) AddTabButtonCommandParameter() string { return getString(o.h, 14) }
+func (o TabView) AddTabButtonCommandParameter() string { return getString(o.h, 13) }
 // AddTabButtonCommandParameterObject is the object the property holds, with one reference counted: release it.
-func (o TabView) AddTabButtonCommandParameterObject() Object { return getObject(o.h, 14) }
+func (o TabView) AddTabButtonCommandParameterObject() Object { return getObject(o.h, 13) }
 // SetAddTabButtonCommandParameter writes AddTabButtonCommandParameter.
-func (o TabView) SetAddTabButtonCommandParameter(value string) error { return setString(o.h, 14, value) }
+func (o TabView) SetAddTabButtonCommandParameter(value string) error { return setString(o.h, 13, value) }
 // SetAddTabButtonCommandParameterObject writes AddTabButtonCommandParameter to an object; nil is null.
-func (o TabView) SetAddTabButtonCommandParameterObject(value Wrapper) error { return setObject(o.h, 14, value) }
+func (o TabView) SetAddTabButtonCommandParameterObject(value Wrapper) error { return setObject(o.h, 13, value) }
 
 // AllowDropTabs reads AllowDropTabs. Defines the `AllowDropTabs` property. Accepted: dropping
 // tabs is not ported.
-func (o TabView) AllowDropTabs() bool { return getBool(o.h, 23) }
+func (o TabView) AllowDropTabs() bool { return getBool(o.h, 22) }
 // SetAllowDropTabs writes AllowDropTabs.
-func (o TabView) SetAllowDropTabs(value bool) error { return setBool(o.h, 23, value) }
+func (o TabView) SetAllowDropTabs(value bool) error { return setBool(o.h, 22, value) }
 
 // CanDragTabs reads CanDragTabs. Defines the `CanDragTabs` property. Accepted: dragging tabs
 // is not ported.
@@ -13956,7 +13666,7 @@ type TabViewItem struct{ ListViewItem }
 
 // NewTabViewItem creates a TabViewItem, with one reference counted.
 func NewTabViewItem() (TabViewItem, error) {
-	object, err := create(432)
+	object, err := create(430)
 	return As[TabViewItem](object), err
 }
 
@@ -13996,7 +13706,7 @@ type TabViewItemTemplateSettings struct{ Object }
 
 // NewTabViewItemTemplateSettings creates a TabViewItemTemplateSettings, with one reference counted.
 func NewTabViewItemTemplateSettings() (TabViewItemTemplateSettings, error) {
-	object, err := create(434)
+	object, err := create(432)
 	return As[TabViewItemTemplateSettings](object), err
 }
 
@@ -14022,7 +13732,7 @@ type TabViewListView struct{ ListView }
 
 // NewTabViewListView creates a TabViewListView, with one reference counted.
 func NewTabViewListView() (TabViewListView, error) {
-	object, err := create(435)
+	object, err := create(433)
 	return As[TabViewListView](object), err
 }
 
@@ -14031,7 +13741,7 @@ type TabbedPage struct{ SelectingMultiPage }
 
 // NewTabbedPage creates a TabbedPage, with one reference counted.
 func NewTabbedPage() (TabbedPage, error) {
-	object, err := create(436)
+	object, err := create(434)
 	return As[TabbedPage](object), err
 }
 
@@ -14042,9 +13752,9 @@ func (o TabbedPage) SetIsGestureEnabled(value bool) error { return setBool(o.h, 
 
 // IsKeyboardNavigationEnabled reads IsKeyboardNavigationEnabled. Defines the
 // `IsKeyboardNavigationEnabled` property.
-func (o TabbedPage) IsKeyboardNavigationEnabled() bool { return getBool(o.h, 445) }
+func (o TabbedPage) IsKeyboardNavigationEnabled() bool { return getBool(o.h, 446) }
 // SetIsKeyboardNavigationEnabled writes IsKeyboardNavigationEnabled.
-func (o TabbedPage) SetIsKeyboardNavigationEnabled(value bool) error { return setBool(o.h, 445, value) }
+func (o TabbedPage) SetIsKeyboardNavigationEnabled(value bool) error { return setBool(o.h, 446, value) }
 
 // TabPlacement reads TabPlacement. Defines the `TabPlacement` property.
 func (o TabbedPage) TabPlacement() TabPlacement { return TabPlacement(getI64(o.h, 894)) }
@@ -14065,7 +13775,7 @@ type TableView struct{ ListBox }
 
 // NewTableView creates a TableView, with one reference counted.
 func NewTableView() (TableView, error) {
-	object, err := create(438)
+	object, err := create(436)
 	return As[TableView](object), err
 }
 
@@ -14080,7 +13790,7 @@ type TableViewCell struct{ ContentControl }
 
 // NewTableViewCell creates a TableViewCell, with one reference counted.
 func NewTableViewCell() (TableViewCell, error) {
-	object, err := create(439)
+	object, err := create(437)
 	return As[TableViewCell](object), err
 }
 
@@ -14096,7 +13806,7 @@ type TableViewCellsPresenter struct{ Panel }
 
 // NewTableViewCellsPresenter creates a TableViewCellsPresenter, with one reference counted.
 func NewTableViewCellsPresenter() (TableViewCellsPresenter, error) {
-	object, err := create(440)
+	object, err := create(438)
 	return As[TableViewCellsPresenter](object), err
 }
 
@@ -14105,17 +13815,17 @@ type TableViewColumn struct{ StyledElement }
 
 // NewTableViewColumn creates a TableViewColumn, with one reference counted.
 func NewTableViewColumn() (TableViewColumn, error) {
-	object, err := create(441)
+	object, err := create(439)
 	return As[TableViewColumn](object), err
 }
 
 // ActualWidth reads ActualWidth. Defines the `ActualWidth` property.
-func (o TableViewColumn) ActualWidth() float64 { return getF64(o.h, 12) }
+func (o TableViewColumn) ActualWidth() float64 { return getF64(o.h, 11) }
 
 // Binding reads Binding. Defines the `Binding` property.
-func (o TableViewColumn) Binding() string { return getString(o.h, 82) }
+func (o TableViewColumn) Binding() string { return getString(o.h, 81) }
 // SetBinding writes Binding.
-func (o TableViewColumn) SetBinding(value string) error { return setString(o.h, 82, value) }
+func (o TableViewColumn) SetBinding(value string) error { return setString(o.h, 81, value) }
 
 // CanUserEffectivelyResize reads CanUserEffectivelyResize. Defines the
 // `CanUserEffectivelyResize` property.
@@ -14154,9 +13864,9 @@ func (o TableViewColumn) HorizontalContentAlignment() HorizontalAlignment { retu
 func (o TableViewColumn) SetHorizontalContentAlignment(value HorizontalAlignment) error { return setI64(o.h, 364, int64(value)) }
 
 // IsVisible reads IsVisible. Defines the `IsVisible` property.
-func (o TableViewColumn) IsVisible() bool { return getBool(o.h, 488) }
+func (o TableViewColumn) IsVisible() bool { return getBool(o.h, 490) }
 // SetIsVisible writes IsVisible.
-func (o TableViewColumn) SetIsVisible(value bool) error { return setBool(o.h, 488, value) }
+func (o TableViewColumn) SetIsVisible(value bool) error { return setBool(o.h, 490, value) }
 
 // TableView reads TableView. Defines the `TableView` property. The column does not own its
 // table view: the value is held weakly and read as a handle.
@@ -14173,7 +13883,7 @@ type TableViewColumnHeader struct{ ContentControl }
 
 // NewTableViewColumnHeader creates a TableViewColumnHeader, with one reference counted.
 func NewTableViewColumnHeader() (TableViewColumnHeader, error) {
-	object, err := create(442)
+	object, err := create(440)
 	return As[TableViewColumnHeader](object), err
 }
 
@@ -14188,7 +13898,7 @@ type TableViewColumnHeadersPresenter struct{ Panel }
 
 // NewTableViewColumnHeadersPresenter creates a TableViewColumnHeadersPresenter, with one reference counted.
 func NewTableViewColumnHeadersPresenter() (TableViewColumnHeadersPresenter, error) {
-	object, err := create(443)
+	object, err := create(441)
 	return As[TableViewColumnHeadersPresenter](object), err
 }
 
@@ -14197,7 +13907,7 @@ type TableViewRow struct{ ListBoxItem }
 
 // NewTableViewRow creates a TableViewRow, with one reference counted.
 func NewTableViewRow() (TableViewRow, error) {
-	object, err := create(444)
+	object, err := create(442)
 	return As[TableViewRow](object), err
 }
 
@@ -14245,14 +13955,14 @@ type TextDecoration struct{ Object }
 
 // NewTextDecoration creates a TextDecoration, with one reference counted.
 func NewTextDecoration() (TextDecoration, error) {
-	object, err := create(460)
+	object, err := create(458)
 	return As[TextDecoration](object), err
 }
 
 // Location reads Location. Defines the `Location` property.
-func (o TextDecoration) Location() TextDecorationLocation { return TextDecorationLocation(getI64(o.h, 558)) }
+func (o TextDecoration) Location() TextDecorationLocation { return TextDecorationLocation(getI64(o.h, 559)) }
 // SetLocation writes Location.
-func (o TextDecoration) SetLocation(value TextDecorationLocation) error { return setI64(o.h, 558, int64(value)) }
+func (o TextDecoration) SetLocation(value TextDecorationLocation) error { return setI64(o.h, 559, int64(value)) }
 
 // Stroke reads Stroke. Defines the `Stroke` property.
 func (o TextDecoration) Stroke() string { return getString(o.h, 873) }
@@ -14298,14 +14008,14 @@ type TextHighlighter struct{ Object }
 
 // NewTextHighlighter creates a TextHighlighter, with one reference counted.
 func NewTextHighlighter() (TextHighlighter, error) {
-	object, err := create(462)
+	object, err := create(460)
 	return As[TextHighlighter](object), err
 }
 
 // Background reads Background.
-func (o TextHighlighter) Background() string { return getString(o.h, 69) }
+func (o TextHighlighter) Background() string { return getString(o.h, 68) }
 // SetBackground writes Background.
-func (o TextHighlighter) SetBackground(value string) error { return setString(o.h, 69, value) }
+func (o TextHighlighter) SetBackground(value string) error { return setString(o.h, 68, value) }
 
 // Foreground reads Foreground.
 func (o TextHighlighter) Foreground() string { return getString(o.h, 321) }
@@ -14320,14 +14030,14 @@ type TextPresenter struct{ Control }
 
 // NewTextPresenter creates a TextPresenter, with one reference counted.
 func NewTextPresenter() (TextPresenter, error) {
-	object, err := create(463)
+	object, err := create(461)
 	return As[TextPresenter](object), err
 }
 
 // Background reads Background. Defines the `Background` property.
-func (o TextPresenter) Background() string { return getString(o.h, 69) }
+func (o TextPresenter) Background() string { return getString(o.h, 68) }
 // SetBackground writes Background.
-func (o TextPresenter) SetBackground(value string) error { return setString(o.h, 69, value) }
+func (o TextPresenter) SetBackground(value string) error { return setString(o.h, 68, value) }
 
 // CaretBlinkInterval reads CaretBlinkInterval. Defines the `CaretBlinkInterval` property.
 func (o TextPresenter) CaretBlinkInterval() string { return getString(o.h, 130) }
@@ -14432,7 +14142,7 @@ type TextSelectionHandle struct{ Thumb }
 
 // NewTextSelectionHandle creates a TextSelectionHandle, with one reference counted.
 func NewTextSelectionHandle() (TextSelectionHandle, error) {
-	object, err := create(464)
+	object, err := create(462)
 	return As[TextSelectionHandle](object), err
 }
 
@@ -14442,7 +14152,7 @@ type TextSelectionHandleCanvas struct{ Canvas }
 
 // NewTextSelectionHandleCanvas creates a TextSelectionHandleCanvas, with one reference counted.
 func NewTextSelectionHandleCanvas() (TextSelectionHandleCanvas, error) {
-	object, err := create(465)
+	object, err := create(463)
 	return As[TextSelectionHandleCanvas](object), err
 }
 
@@ -14451,7 +14161,7 @@ type TextSelectorLayer struct{ Canvas }
 
 // NewTextSelectorLayer creates a TextSelectorLayer, with one reference counted.
 func NewTextSelectorLayer() (TextSelectorLayer, error) {
-	object, err := create(466)
+	object, err := create(464)
 	return As[TextSelectorLayer](object), err
 }
 
@@ -14469,7 +14179,7 @@ type ThemeShadow struct{ Shadow }
 
 // NewThemeShadow creates a ThemeShadow, with one reference counted.
 func NewThemeShadow() (ThemeShadow, error) {
-	object, err := create(467)
+	object, err := create(465)
 	return As[ThemeShadow](object), err
 }
 
@@ -14479,7 +14189,7 @@ type ThemeVariantScope struct{ Decorator }
 
 // NewThemeVariantScope creates a ThemeVariantScope, with one reference counted.
 func NewThemeVariantScope() (ThemeVariantScope, error) {
-	object, err := create(468)
+	object, err := create(466)
 	return As[ThemeVariantScope](object), err
 }
 
@@ -14497,7 +14207,7 @@ type TickBar struct{ Control }
 
 // NewTickBar creates a TickBar, with one reference counted.
 func NewTickBar() (TickBar, error) {
-	object, err := create(473)
+	object, err := create(471)
 	return As[TickBar](object), err
 }
 
@@ -14512,14 +14222,14 @@ func (o TickBar) IsDirectionReversed() bool { return getBool(o.h, 422) }
 func (o TickBar) SetIsDirectionReversed(value bool) error { return setBool(o.h, 422, value) }
 
 // Maximum reads Maximum. Defines the `Maximum` property.
-func (o TickBar) Maximum() float64 { return getF64(o.h, 580) }
+func (o TickBar) Maximum() float64 { return getF64(o.h, 581) }
 // SetMaximum writes Maximum.
-func (o TickBar) SetMaximum(value float64) error { return setF64(o.h, 580, value) }
+func (o TickBar) SetMaximum(value float64) error { return setF64(o.h, 581, value) }
 
 // Minimum reads Minimum. Defines the `Minimum` property.
-func (o TickBar) Minimum() float64 { return getF64(o.h, 596) }
+func (o TickBar) Minimum() float64 { return getF64(o.h, 597) }
 // SetMinimum writes Minimum.
-func (o TickBar) SetMinimum(value float64) error { return setF64(o.h, 596, value) }
+func (o TickBar) SetMinimum(value float64) error { return setF64(o.h, 597, value) }
 
 // Orientation reads Orientation. Defines the `Orientation` property.
 func (o TickBar) Orientation() Orientation { return Orientation(getI64(o.h, 647)) }
@@ -14551,7 +14261,7 @@ type TimePicker struct{ TemplatedControl }
 
 // NewTimePicker creates a TimePicker, with one reference counted.
 func NewTimePicker() (TimePicker, error) {
-	object, err := create(475)
+	object, err := create(473)
 	return As[TimePicker](object), err
 }
 
@@ -14561,9 +14271,9 @@ func (o TimePicker) ClockIdentifier() string { return getString(o.h, 151) }
 func (o TimePicker) SetClockIdentifier(value string) error { return setString(o.h, 151, value) }
 
 // MinuteIncrement reads MinuteIncrement. Defines the `MinuteIncrement` property.
-func (o TimePicker) MinuteIncrement() int64 { return getI64(o.h, 599) }
+func (o TimePicker) MinuteIncrement() int64 { return getI64(o.h, 600) }
 // SetMinuteIncrement writes MinuteIncrement.
-func (o TimePicker) SetMinuteIncrement(value int64) error { return setI64(o.h, 599, value) }
+func (o TimePicker) SetMinuteIncrement(value int64) error { return setI64(o.h, 600, value) }
 
 // SecondIncrement reads SecondIncrement. Defines the `SecondIncrement` property.
 func (o TimePicker) SecondIncrement() int64 { return getI64(o.h, 797) }
@@ -14595,7 +14305,7 @@ type TimePickerPresenter struct{ PickerPresenterBase }
 
 // NewTimePickerPresenter creates a TimePickerPresenter, with one reference counted.
 func NewTimePickerPresenter() (TimePickerPresenter, error) {
-	object, err := create(477)
+	object, err := create(475)
 	return As[TimePickerPresenter](object), err
 }
 
@@ -14605,9 +14315,9 @@ func (o TimePickerPresenter) ClockIdentifier() string { return getString(o.h, 15
 func (o TimePickerPresenter) SetClockIdentifier(value string) error { return setString(o.h, 151, value) }
 
 // MinuteIncrement reads MinuteIncrement. Defines the `MinuteIncrement` property.
-func (o TimePickerPresenter) MinuteIncrement() int64 { return getI64(o.h, 599) }
+func (o TimePickerPresenter) MinuteIncrement() int64 { return getI64(o.h, 600) }
 // SetMinuteIncrement writes MinuteIncrement.
-func (o TimePickerPresenter) SetMinuteIncrement(value int64) error { return setI64(o.h, 599, value) }
+func (o TimePickerPresenter) SetMinuteIncrement(value int64) error { return setI64(o.h, 600, value) }
 
 // SecondIncrement reads SecondIncrement. Defines the `SecondIncrement` property.
 func (o TimePickerPresenter) SecondIncrement() int64 { return getI64(o.h, 797) }
@@ -14652,7 +14362,7 @@ type TitleBar struct{ TemplatedControl }
 
 // NewTitleBar creates a TitleBar, with one reference counted.
 func NewTitleBar() (TitleBar, error) {
-	object, err := create(479)
+	object, err := create(477)
 	return As[TitleBar](object), err
 }
 
@@ -14660,9 +14370,9 @@ func NewTitleBar() (TitleBar, error) {
 // property: whether the bar finds the interactive elements of its content again when the
 // content changes its layout (false by default: once, after the content is first laid out, as
 // in WinUI).
-func (o TitleBar) AutoRefreshDragRegions() bool { return getBool(o.h, 39) }
+func (o TitleBar) AutoRefreshDragRegions() bool { return getBool(o.h, 38) }
 // SetAutoRefreshDragRegions writes AutoRefreshDragRegions.
-func (o TitleBar) SetAutoRefreshDragRegions(value bool) error { return setBool(o.h, 39, value) }
+func (o TitleBar) SetAutoRefreshDragRegions(value bool) error { return setBool(o.h, 38, value) }
 
 // Content reads Content. Defines the `Content` property: the element in the middle of the bar
 // (a search box).
@@ -14691,16 +14401,16 @@ func (o TitleBar) SetIsBackButtonVisible(value bool) error { return setBool(o.h,
 
 // IsPaneToggleButtonVisible reads IsPaneToggleButtonVisible. Defines the
 // `IsPaneToggleButtonVisible` property (false by default).
-func (o TitleBar) IsPaneToggleButtonVisible() bool { return getBool(o.h, 457) }
+func (o TitleBar) IsPaneToggleButtonVisible() bool { return getBool(o.h, 459) }
 // SetIsPaneToggleButtonVisible writes IsPaneToggleButtonVisible.
-func (o TitleBar) SetIsPaneToggleButtonVisible(value bool) error { return setBool(o.h, 457, value) }
+func (o TitleBar) SetIsPaneToggleButtonVisible(value bool) error { return setBool(o.h, 459, value) }
 
 // LeftHeader reads LeftHeader. Defines the `LeftHeader` property: an element after the
 // buttons, before the icon.
 // LeftHeader is the object the property holds, with one reference counted: release it.
-func (o TitleBar) LeftHeader() Object { return getObject(o.h, 539) }
+func (o TitleBar) LeftHeader() Object { return getObject(o.h, 540) }
 // SetLeftHeader writes LeftHeader to an object; nil is null.
-func (o TitleBar) SetLeftHeader(value Wrapper) error { return setObject(o.h, 539, value) }
+func (o TitleBar) SetLeftHeader(value Wrapper) error { return setObject(o.h, 540, value) }
 
 // RightHeader reads RightHeader. Defines the `RightHeader` property: an element at the right
 // of the bar, before the caption buttons.
@@ -14743,7 +14453,7 @@ type TitleBarTemplateSettings struct{ Object }
 
 // NewTitleBarTemplateSettings creates a TitleBarTemplateSettings, with one reference counted.
 func NewTitleBarTemplateSettings() (TitleBarTemplateSettings, error) {
-	object, err := create(481)
+	object, err := create(479)
 	return As[TitleBarTemplateSettings](object), err
 }
 
@@ -14761,7 +14471,7 @@ type ToggleSplitButton struct{ SplitButton }
 
 // NewToggleSplitButton creates a ToggleSplitButton, with one reference counted.
 func NewToggleSplitButton() (ToggleSplitButton, error) {
-	object, err := create(484)
+	object, err := create(482)
 	return As[ToggleSplitButton](object), err
 }
 
@@ -14785,14 +14495,14 @@ type ToggleSwitch struct{ ToggleButton }
 
 // NewToggleSwitch creates a ToggleSwitch, with one reference counted.
 func NewToggleSwitch() (ToggleSwitch, error) {
-	object, err := create(486)
+	object, err := create(484)
 	return As[ToggleSwitch](object), err
 }
 
 // KnobTransitions reads KnobTransitions. Defines the `KnobTransitions` property.
-func (o ToggleSwitch) KnobTransitions() string { return getString(o.h, 525) }
+func (o ToggleSwitch) KnobTransitions() string { return getString(o.h, 526) }
 // SetKnobTransitions writes KnobTransitions.
-func (o ToggleSwitch) SetKnobTransitions(value string) error { return setString(o.h, 525, value) }
+func (o ToggleSwitch) SetKnobTransitions(value string) error { return setString(o.h, 526, value) }
 
 // Off reads Off. Defines the `OffContent` property.
 func (o ToggleSwitch) Off() string { return getString(o.h, 636) }
@@ -14821,7 +14531,7 @@ type ToolTip struct{ ContentControl }
 
 // NewToolTip creates a ToolTip, with one reference counted.
 func NewToolTip() (ToolTip, error) {
-	object, err := create(487)
+	object, err := create(485)
 	return As[ToolTip](object), err
 }
 
@@ -14948,7 +14658,7 @@ type Track struct{ Control }
 
 // NewTrack creates a Track, with one reference counted.
 func NewTrack() (Track, error) {
-	object, err := create(492)
+	object, err := create(490)
 	return As[Track](object), err
 }
 
@@ -14980,14 +14690,14 @@ func (o Track) IsDirectionReversed() bool { return getBool(o.h, 422) }
 func (o Track) SetIsDirectionReversed(value bool) error { return setBool(o.h, 422, value) }
 
 // Maximum reads Maximum. Defines the `Maximum` property.
-func (o Track) Maximum() float64 { return getF64(o.h, 580) }
+func (o Track) Maximum() float64 { return getF64(o.h, 581) }
 // SetMaximum writes Maximum.
-func (o Track) SetMaximum(value float64) error { return setF64(o.h, 580, value) }
+func (o Track) SetMaximum(value float64) error { return setF64(o.h, 581, value) }
 
 // Minimum reads Minimum. Defines the `Minimum` property.
-func (o Track) Minimum() float64 { return getF64(o.h, 596) }
+func (o Track) Minimum() float64 { return getF64(o.h, 597) }
 // SetMinimum writes Minimum.
-func (o Track) SetMinimum(value float64) error { return setF64(o.h, 596, value) }
+func (o Track) SetMinimum(value float64) error { return setF64(o.h, 597, value) }
 
 // Orientation reads Orientation. Defines the `Orientation` property.
 func (o Track) Orientation() Orientation { return Orientation(getI64(o.h, 647)) }
@@ -15018,7 +14728,7 @@ type TransformGroup struct{ Transform }
 
 // NewTransformGroup creates a TransformGroup, with one reference counted.
 func NewTransformGroup() (TransformGroup, error) {
-	object, err := create(495)
+	object, err := create(493)
 	return As[TransformGroup](object), err
 }
 
@@ -15051,15 +14761,15 @@ type TransitioningContentControl struct{ ContentControl }
 
 // NewTransitioningContentControl creates a TransitioningContentControl, with one reference counted.
 func NewTransitioningContentControl() (TransitioningContentControl, error) {
-	object, err := create(497)
+	object, err := create(495)
 	return As[TransitioningContentControl](object), err
 }
 
 // IsTransitionReversed reads IsTransitionReversed. Defines the `IsTransitionReversed`
 // property.
-func (o TransitioningContentControl) IsTransitionReversed() bool { return getBool(o.h, 484) }
+func (o TransitioningContentControl) IsTransitionReversed() bool { return getBool(o.h, 486) }
 // SetIsTransitionReversed writes IsTransitionReversed.
-func (o TransitioningContentControl) SetIsTransitionReversed(value bool) error { return setBool(o.h, 484, value) }
+func (o TransitioningContentControl) SetIsTransitionReversed(value bool) error { return setBool(o.h, 486, value) }
 
 // OnTransitionCompleted subscribes to TransitionCompleted; the sender is valid for the call.
 // Defines the `TransitionCompleted` routed event.
@@ -15072,7 +14782,7 @@ type TranslateTransform struct{ Transform }
 
 // NewTranslateTransform creates a TranslateTransform, with one reference counted.
 func NewTranslateTransform() (TranslateTransform, error) {
-	object, err := create(498)
+	object, err := create(496)
 	return As[TranslateTransform](object), err
 }
 
@@ -15091,7 +14801,7 @@ type TrayIcon struct{ Object }
 
 // NewTrayIcon creates a TrayIcon, with one reference counted.
 func NewTrayIcon() (TrayIcon, error) {
-	object, err := create(499)
+	object, err := create(497)
 	return As[TrayIcon](object), err
 }
 
@@ -15105,15 +14815,15 @@ func (o TrayIcon) SetCommandParameter(value string) error { return setString(o.h
 func (o TrayIcon) SetCommandParameterObject(value Wrapper) error { return setObject(o.h, 165, value) }
 
 // IsVisible reads IsVisible. Defines the `IsVisible` property.
-func (o TrayIcon) IsVisible() bool { return getBool(o.h, 488) }
+func (o TrayIcon) IsVisible() bool { return getBool(o.h, 490) }
 // SetIsVisible writes IsVisible.
-func (o TrayIcon) SetIsVisible(value bool) error { return setBool(o.h, 488, value) }
+func (o TrayIcon) SetIsVisible(value bool) error { return setBool(o.h, 490, value) }
 
 // Menu reads Menu. Defines the `Menu` property.
 // Menu is the object the property holds, with one reference counted: release it.
-func (o TrayIcon) Menu() Object { return getObject(o.h, 582) }
+func (o TrayIcon) Menu() Object { return getObject(o.h, 583) }
 // SetMenu writes Menu to an object; nil is null.
-func (o TrayIcon) SetMenu(value Wrapper) error { return setObject(o.h, 582, value) }
+func (o TrayIcon) SetMenu(value Wrapper) error { return setObject(o.h, 583, value) }
 
 // ToolTipText reads ToolTipText. Defines the `ToolTipText` property.
 func (o TrayIcon) ToolTipText() string { return getString(o.h, 997) }
@@ -15125,15 +14835,15 @@ type TreeView struct{ ItemsControl }
 
 // NewTreeView creates a TreeView, with one reference counted.
 func NewTreeView() (TreeView, error) {
-	object, err := create(500)
+	object, err := create(498)
 	return As[TreeView](object), err
 }
 
 // AutoScrollToSelectedItem reads AutoScrollToSelectedItem. Defines the
 // `AutoScrollToSelectedItem` property.
-func (o TreeView) AutoScrollToSelectedItem() bool { return getBool(o.h, 41) }
+func (o TreeView) AutoScrollToSelectedItem() bool { return getBool(o.h, 40) }
 // SetAutoScrollToSelectedItem writes AutoScrollToSelectedItem.
-func (o TreeView) SetAutoScrollToSelectedItem(value bool) error { return setBool(o.h, 41, value) }
+func (o TreeView) SetAutoScrollToSelectedItem(value bool) error { return setBool(o.h, 40, value) }
 
 // SelectedItem reads SelectedItem. Defines the `SelectedItem` property.
 func (o TreeView) SelectedItem() string { return getString(o.h, 808) }
@@ -15162,7 +14872,7 @@ type TreeViewItem struct{ HeaderedItemsControl }
 
 // NewTreeViewItem creates a TreeViewItem, with one reference counted.
 func NewTreeViewItem() (TreeViewItem, error) {
-	object, err := create(502)
+	object, err := create(500)
 	return As[TreeViewItem](object), err
 }
 
@@ -15172,12 +14882,12 @@ func (o TreeViewItem) IsExpanded() bool { return getBool(o.h, 428) }
 func (o TreeViewItem) SetIsExpanded(value bool) error { return setBool(o.h, 428, value) }
 
 // IsSelected reads IsSelected. Defines the `IsSelected` property.
-func (o TreeViewItem) IsSelected() bool { return getBool(o.h, 466) }
+func (o TreeViewItem) IsSelected() bool { return getBool(o.h, 468) }
 // SetIsSelected writes IsSelected.
-func (o TreeViewItem) SetIsSelected(value bool) error { return setBool(o.h, 466, value) }
+func (o TreeViewItem) SetIsSelected(value bool) error { return setBool(o.h, 468, value) }
 
 // Level reads Level. Defines the `Level` property.
-func (o TreeViewItem) Level() int64 { return getI64(o.h, 545) }
+func (o TreeViewItem) Level() int64 { return getI64(o.h, 546) }
 
 // OnCollapsed subscribes to Collapsed; the sender is valid for the call. Defines the
 // `Collapsed` event.
@@ -15201,7 +14911,7 @@ type Underline struct{ Span }
 
 // NewUnderline creates a Underline, with one reference counted.
 func NewUnderline() (Underline, error) {
-	object, err := create(504)
+	object, err := create(502)
 	return As[Underline](object), err
 }
 
@@ -15211,7 +14921,7 @@ type UniformGrid struct{ Panel }
 
 // NewUniformGrid creates a UniformGrid, with one reference counted.
 func NewUniformGrid() (UniformGrid, error) {
-	object, err := create(505)
+	object, err := create(503)
 	return As[UniformGrid](object), err
 }
 
@@ -15258,7 +14968,7 @@ type Viewbox struct{ Control }
 
 // NewViewbox creates a Viewbox, with one reference counted.
 func NewViewbox() (Viewbox, error) {
-	object, err := create(511)
+	object, err := create(509)
 	return As[Viewbox](object), err
 }
 
@@ -15286,7 +14996,7 @@ type VirtualizingCarouselPanel struct{ VirtualizingPanel }
 
 // NewVirtualizingCarouselPanel creates a VirtualizingCarouselPanel, with one reference counted.
 func NewVirtualizingCarouselPanel() (VirtualizingCarouselPanel, error) {
-	object, err := create(513)
+	object, err := create(511)
 	return As[VirtualizingCarouselPanel](object), err
 }
 
@@ -15298,7 +15008,7 @@ type VisualBrush struct{ TileBrush }
 
 // NewVisualBrush creates a VisualBrush, with one reference counted.
 func NewVisualBrush() (VisualBrush, error) {
-	object, err := create(518)
+	object, err := create(516)
 	return As[VisualBrush](object), err
 }
 
@@ -15314,7 +15024,7 @@ type VisualLayerManager struct{ Decorator }
 
 // NewVisualLayerManager creates a VisualLayerManager, with one reference counted.
 func NewVisualLayerManager() (VisualLayerManager, error) {
-	object, err := create(519)
+	object, err := create(517)
 	return As[VisualLayerManager](object), err
 }
 
@@ -15332,7 +15042,7 @@ type VisualState struct{ Object }
 
 // NewVisualState creates a VisualState, with one reference counted.
 func NewVisualState() (VisualState, error) {
-	object, err := create(520)
+	object, err := create(518)
 	return As[VisualState](object), err
 }
 
@@ -15346,7 +15056,7 @@ type VisualStateGroup struct{ Object }
 
 // NewVisualStateGroup creates a VisualStateGroup, with one reference counted.
 func NewVisualStateGroup() (VisualStateGroup, error) {
-	object, err := create(521)
+	object, err := create(519)
 	return As[VisualStateGroup](object), err
 }
 
@@ -15363,7 +15073,7 @@ type VisualStateManager struct{ Object }
 
 // NewVisualStateManager creates a VisualStateManager, with one reference counted.
 func NewVisualStateManager() (VisualStateManager, error) {
-	object, err := create(522)
+	object, err := create(520)
 	return As[VisualStateManager](object), err
 }
 
@@ -15396,7 +15106,7 @@ type VisualTransition struct{ Object }
 
 // NewVisualTransition creates a VisualTransition, with one reference counted.
 func NewVisualTransition() (VisualTransition, error) {
-	object, err := create(523)
+	object, err := create(521)
 	return As[VisualTransition](object), err
 }
 
@@ -15405,7 +15115,7 @@ type Window struct{ WindowBase }
 
 // NewWindow creates a Window, with one reference counted.
 func NewWindow() (Window, error) {
-	object, err := create(524)
+	object, err := create(522)
 	return As[Window](object), err
 }
 
@@ -15521,7 +15231,7 @@ type WindowDrawnDecorations struct{ StyledElement }
 
 // NewWindowDrawnDecorations creates a WindowDrawnDecorations, with one reference counted.
 func NewWindowDrawnDecorations() (WindowDrawnDecorations, error) {
-	object, err := create(528)
+	object, err := create(526)
 	return As[WindowDrawnDecorations](object), err
 }
 
@@ -15580,7 +15290,7 @@ type WindowDrawnDecorationsContent struct{ StyledElement }
 
 // NewWindowDrawnDecorationsContent creates a WindowDrawnDecorationsContent, with one reference counted.
 func NewWindowDrawnDecorationsContent() (WindowDrawnDecorationsContent, error) {
-	object, err := create(529)
+	object, err := create(527)
 	return As[WindowDrawnDecorationsContent](object), err
 }
 
@@ -15590,14 +15300,14 @@ type WindowNotificationManager struct{ TemplatedControl }
 
 // NewWindowNotificationManager creates a WindowNotificationManager, with one reference counted.
 func NewWindowNotificationManager() (WindowNotificationManager, error) {
-	object, err := create(530)
+	object, err := create(528)
 	return As[WindowNotificationManager](object), err
 }
 
 // MaxItems reads MaxItems. Defines the `MaxItems` property.
-func (o WindowNotificationManager) MaxItems() int64 { return getI64(o.h, 570) }
+func (o WindowNotificationManager) MaxItems() int64 { return getI64(o.h, 571) }
 // SetMaxItems writes MaxItems.
-func (o WindowNotificationManager) SetMaxItems(value int64) error { return setI64(o.h, 570, value) }
+func (o WindowNotificationManager) SetMaxItems(value int64) error { return setI64(o.h, 571, value) }
 
 // Position reads Position. Defines the `Position` property.
 func (o WindowNotificationManager) Position() NotificationPosition { return NotificationPosition(getI64(o.h, 705)) }
@@ -15612,7 +15322,7 @@ type XamlAmbientLight struct{ XamlLight }
 
 // NewXamlAmbientLight creates a XamlAmbientLight, with one reference counted.
 func NewXamlAmbientLight() (XamlAmbientLight, error) {
-	object, err := create(532)
+	object, err := create(530)
 	return As[XamlAmbientLight](object), err
 }
 
