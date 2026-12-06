@@ -1625,24 +1625,11 @@ impl ValueTypes {
                 };
                 let number = match Self::try_convert(Some(value), ValueType::of::<i32>()) {
                     Some(Some(number)) => i64::from(*number.downcast_ref::<i32>()?),
-                    // Text to an enumeration that states no conversion from text of its own, as
-                    // its default converter does in the managed original (`EnumConverter`): the
-                    // name of a member, ignoring case and the space around it; names of flags
-                    // separated by commas; or the number of a member. An enumeration with its
-                    // own conversion from text converts in `try_parse_text`.
-                    _ if markup.parse.is_none() => {
-                        let text = value.downcast_ref::<String>()?.trim();
-                        match text.parse::<i64>() {
-                            Ok(number) => number,
-                            Err(_) => {
-                                let mut number = 0;
-                                for name in text.split(',') {
-                                    number |= markup.find_enum_member(name.trim(), true)?.value;
-                                }
-                                number
-                            }
-                        }
-                    }
+                    // Text to an enumeration that states no conversion from text of its own: the
+                    // names of its members, as its default converter reads them in the managed
+                    // original (`EnumConverter`). A number converted above; an enumeration with
+                    // its own conversion from text converts in `try_parse_text`.
+                    _ if markup.parse.is_none() => markup.find_enum_value(value.downcast_ref::<String>()?)?,
                     _ => return None,
                 };
                 let member = (markup.enum_from_value?)(number)?;
