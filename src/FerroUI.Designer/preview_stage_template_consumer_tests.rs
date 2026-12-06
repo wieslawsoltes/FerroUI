@@ -148,7 +148,7 @@ fn included_template_stage_updates_its_consumer_draft_and_rejects_reassignment()
             .sync_sources_with_local_includes(
                 &dictionary_uri,
                 vec![
-                    source(&consumer, &uri, pending),
+                    source(consumer, &uri, pending),
                     source(&dictionary, &dictionary_uri, false),
                 ],
                 PreviewHostOptions::default(),

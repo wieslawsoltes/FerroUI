@@ -76,7 +76,7 @@ pub(crate) struct RuntimePreview {
 
 enum SourceMode {
     Authored(WorkspaceSources),
-    Isolated(Option<crate::DefinitionScope>),
+    Isolated(Option<Box<crate::DefinitionScope>>),
 }
 
 #[derive(Clone, Default)]
@@ -125,7 +125,7 @@ impl RuntimePreview {
         host: Ref<ContentControl>, uri: String, document: &Document,
         options: crate::preview_host::PreviewHostOptions, fixture: Option<String>, scope: Option<crate::DefinitionScope>,
     ) -> Result<Self, String> {
-        Self::construct(host, uri, document, options, fixture, SourceMode::Isolated(scope))
+        Self::construct(host, uri, document, options, fixture, SourceMode::Isolated(scope.map(Box::new)))
     }
 
     fn construct(
@@ -138,7 +138,7 @@ impl RuntimePreview {
     ) -> Result<Self, String> {
         let (isolated, scope, workspace) = match mode {
             SourceMode::Authored(workspace) => (false, None, workspace),
-            SourceMode::Isolated(scope) => (true, scope, WorkspaceSources::default()),
+            SourceMode::Isolated(scope) => (true, scope.map(|scope| *scope), WorkspaceSources::default()),
         };
         FerroRuntimeXamlLoader::register();
         ferroui_markup_xaml::register_types();
