@@ -8,7 +8,7 @@ use ::ferroui_markup_xaml::xaml_il::runtime::compiled as rt;
 
 /// The XML namespaces of documents of this file, as the compiler resolved them.
 const XML_NAMESPACES_0: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Simple", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Simple", &[])]),
     ("x", &[]),
 ];
 
@@ -42,7 +42,7 @@ pub fn populate_with_parts(
 
 /// A lexical XML namespace scope used by `SimpleTheme.xaml`.
 const POPULATE_SIMPLETHEME_XAML_XML_NAMESPACES_0: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Simple", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Simple", &[])]),
     ("sys", &[("System", "", &[])]),
     ("x", &[]),
 ];
@@ -576,28 +576,28 @@ fn populate_simpletheme_xaml_deferred_61(
 
 /// A lexical XML namespace scope used by `Controls/SimpleControls.xaml`.
 const BUILD_CONTROLS_SIMPLECONTROLS_XAML_XML_NAMESPACES_0: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Simple", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Simple", &[])]),
     ("sys", &[("System", "", &[])]),
     ("x", &[]),
 ];
 
 /// A lexical XML namespace scope used by `Controls/SimpleControls.xaml`.
 const BUILD_CONTROLS_SIMPLECONTROLS_XAML_XML_NAMESPACES_1: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Simple", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Simple", &[])]),
     ("converters", &[("FerroUI.Controls.Converters", "FerroUI.Controls", &[])]),
     ("x", &[]),
 ];
 
 /// A lexical XML namespace scope used by `Controls/SimpleControls.xaml`.
 const BUILD_CONTROLS_SIMPLECONTROLS_XAML_XML_NAMESPACES_2: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Simple", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Simple", &[])]),
     ("converters", &[("FerroUI.Controls.Converters", "", &[])]),
     ("x", &[]),
 ];
 
 /// A lexical XML namespace scope used by `Controls/SimpleControls.xaml`.
 const BUILD_CONTROLS_SIMPLECONTROLS_XAML_XML_NAMESPACES_3: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Simple", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Simple", &[])]),
     ("conv", &[("FerroUI.Controls.Converters", "", &[])]),
     ("sys", &[("System", "", &[])]),
     ("x", &[]),
@@ -605,7 +605,7 @@ const BUILD_CONTROLS_SIMPLECONTROLS_XAML_XML_NAMESPACES_3: rt::XmlNamespaceTable
 
 /// A lexical XML namespace scope used by `Controls/SimpleControls.xaml`.
 const BUILD_CONTROLS_SIMPLECONTROLS_XAML_XML_NAMESPACES_4: rt::XmlNamespaceTable = &[
-    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Simple", &[])]),
+    ("", &[("https://github.com/ferroui", "FerroUI.Base", &[]), ("https://github.com/ferroui", "FerroUI.Controls", &[]), ("https://github.com/ferroui", "FerroUI.Markup.Xaml", &[]), ("https://github.com/ferroui", "FerroUI.Dialogs", &[]), ("https://github.com/ferroui", "FerroUI.Themes.Simple", &[])]),
     ("converters", &[("FerroUI.Controls.Converters", "FerroUI.Controls", &[])]),
     ("dialogs", &[("FerroUI.Dialogs", "", &[])]),
     ("internal", &[("FerroUI.Dialogs.Internal", "", &[])]),

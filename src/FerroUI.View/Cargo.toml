@@ -88,9 +88,10 @@ syn = { version = "2", optional = true, features = ["full", "parsing"] }
 ferroui-build-scan = { workspace = true }
 
 [dev-dependencies]
+ferroui-base = { workspace = true, features = ["testing"] }
 ferroui-controls = { workspace = true, features = ["testing"] }
 ferroui-markup-xaml = { workspace = true }
-ferroui-markup-xaml-loader = { workspace = true, features = ["runtime"] }
+ferroui-markup-xaml-loader = { workspace = true, features = ["runtime", "testing", "emitter"] }
 
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]

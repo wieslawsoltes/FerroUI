@@ -335,13 +335,19 @@ impl ModelSet {
     /// [`read`](Self::read), with the names of the crates (`crate_name`) of the files of `paths`
     /// themselves (#846): the direct dependencies, which the Rust code of the crate can name.
     pub fn read_with_direct(paths: &[PathBuf]) -> Result<(Vec<AssemblyModel>, Vec<PathBuf>, Vec<String>), String> {
-        let mut models: Vec<AssemblyModel> = Vec::new();
-        let mut files = Vec::new();
-        let mut direct = Vec::new();
-        let mut pending: Vec<PathBuf> = paths.iter().rev().cloned().collect();
-        while let Some(path) = pending.pop() {
+        // Each model comes after the models it depends on, as each crate registers its
+        // dependencies before itself at run time: the two type systems then list the assemblies,
+        // and the namespaces of an XML namespace, in the same order (the compiled markup of the
+        // build is the text the run-time emitter writes).
+        fn visit(
+            path: PathBuf,
+            paths: &[PathBuf],
+            models: &mut Vec<AssemblyModel>,
+            files: &mut Vec<PathBuf>,
+            direct: &mut Vec<String>,
+        ) -> Result<(), String> {
             if files.contains(&path) {
-                continue;
+                return Ok(());
             }
             let text = fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
             let model = AssemblyModel::parse(&text).map_err(|error| format!("{}: {error}", path.display()))?;
@@ -351,12 +357,21 @@ impl ModelSet {
             }
             files.push(path);
             if models.iter().any(|known| known.name == model.name) {
-                continue;
+                return Ok(());
             }
-            for dependency in model.dependencies.iter().rev() {
-                pending.push(directory.join(dependency));
+            for dependency in &model.dependencies {
+                visit(directory.join(dependency), paths, models, files, direct)?;
             }
-            models.push(model);
+            if !models.iter().any(|known| known.name == model.name) {
+                models.push(model);
+            }
+            Ok(())
+        }
+        let mut models: Vec<AssemblyModel> = Vec::new();
+        let mut files = Vec::new();
+        let mut direct = Vec::new();
+        for path in paths {
+            visit(path.clone(), paths, &mut models, &mut files, &mut direct)?;
         }
         Ok((models, files, direct))
     }

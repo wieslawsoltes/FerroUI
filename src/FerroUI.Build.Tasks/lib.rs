@@ -2165,9 +2165,10 @@ mod tests {
         let card = model.find_type("Card").expect("the class of the dependent crate");
         assert_eq!(card.registered[0].name.as_deref(), Some("Background"));
         assert_eq!(card.base.as_ref().map(|base| base.text.as_str()), Some("::fixture::controls::border::Border"));
-        // The models are read back as a set, the dependency through the file that names it.
+        // The models are read back as a set, the dependency through the file that names it, and
+        // before the model that depends on it (the order crates register at run time).
         let (models, files) = ModelSet::read(&[out.join("dependent").join("dependent.xamlmeta")]).expect("the two files");
-        assert_eq!(models.iter().map(|model| model.name.as_str()).collect::<Vec<_>>(), ["dependent", "Fixture"]);
+        assert_eq!(models.iter().map(|model| model.name.as_str()).collect::<Vec<_>>(), ["Fixture", "dependent"]);
         assert_eq!(files.len(), 2);
 
         let missing = Build::new(fixtures.join("dependent"), out.join("missing"), "dependent", Vec::new()).source_root("main.rs").export_metadata().execute();
