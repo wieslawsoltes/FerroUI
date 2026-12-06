@@ -63,9 +63,7 @@ export async function verifyUnwrapping({ invoke, content }: McpFixture): Promise
         assert.ok(plan.comparison?.before.png.startsWith('iVBOR'));
         assert.ok(plan.comparison?.after.png.startsWith('iVBOR'));
         assert.notEqual(plan.comparison?.before.png, plan.comparison?.after.png);
-        assert.deepEqual(plan.items.map(item => item.label), ['Lead', 'Notes']);
-        assert.ok(plan.items[1].before.x > plan.items[1].after.x);
-        assert.ok(plan.items[1].before.y < plan.items[1].after.y);
+        assertAdoptedStack(plan, path);
         assert.equal(document.getText(), source);
         assert.ok((await apply(before.revision, [lead.id], plan.model)).isError);
 
@@ -75,6 +73,7 @@ export async function verifyUnwrapping({ invoke, content }: McpFixture): Promise
         const nextSelection = [nextLeadBefore.parent!];
         const fresh = content<UnwrapPlan>(await read(nextSelection, true));
         assert.equal(fresh.comparison?.after.width, 420);
+        assertAdoptedStack(fresh, path);
         assert.notEqual(fresh.model, plan.model);
         assert.ok((await apply(resized.revision, nextSelection, plan.model)).isError);
         const version = document.version;
@@ -90,4 +89,15 @@ export async function verifyUnwrapping({ invoke, content }: McpFixture): Promise
         await until(() => document.getText() === source);
     }
     console.log('VS Code independently rendered XAML and RSX unwrap proposals, rejected a stale selection, and promoted children in one undoable edit');
+}
+
+function assertAdoptedStack(plan: UnwrapPlan, path: string): void {
+    assert.deepEqual(plan.items.map(item => item.label), ['Lead', 'Notes'], path);
+    const [lead, notes] = plan.items;
+    assert.equal(notes.before.x - (lead.before.x + lead.before.width), 6, `${path}: wrapper row gap`);
+    assert.equal(notes.after.y - (lead.after.y + lead.after.height), 12, `${path}: parent column gap`);
+    // Fixed-width children with default Stretch are centered in the parent's cross-axis slot.
+    const leadCenter = lead.after.x + lead.after.width / 2;
+    const notesCenter = notes.after.x + notes.after.width / 2;
+    assert.equal(notesCenter, leadCenter, `${path}: centered children in the parent column`);
 }
