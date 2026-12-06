@@ -2410,6 +2410,26 @@ impl ProGpuDrawingContext {
             self.textures.push((SampledTexture { texture: texture.clone(), resource_id, generation }, image));
             return Some(image);
         }
+        if let Some(frame) = any.downcast_ref::<crate::shared_frame::ProGpuSharedFrameBitmap>() {
+            let gpu = self.gpu.as_ref()?;
+            let texture = frame.texture(gpu)?;
+            if let Some((_, image)) = self.textures.iter().find(|(own, _)| Rc::ptr_eq(&own.texture, &texture)) {
+                return Some(*image);
+            }
+            let (width, height) = (texture.width(), texture.height());
+            let result = self.scene_raw().add_external_image(width, height);
+            let (index, resource_id, generation) = self.record(result)?;
+            let image = SceneImage {
+                index,
+                width,
+                height,
+                row_bytes: width * 4,
+                premultiplied: true,
+                opaque: frame.is_opaque(),
+            };
+            self.textures.push((SampledTexture { texture, resource_id, generation }, image));
+            return Some(image);
+        }
         if let Some(bitmap) = any.downcast_ref::<ProGpuBitmap>() {
             let key = (bitmap as *const ProGpuBitmap as usize, bitmap.version());
             if let Some(image) = self.bitmaps.get(&key) {

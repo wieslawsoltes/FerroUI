@@ -84,12 +84,9 @@ These need no decision:
   JSON layouts keep their numbers, so stored layouts read as before. The model depends on
   `ferroui-base` and `ferroui-controls` for this. Dock's enumeration converters
   (`OrientationConverter` and the split view ones) now pass the value through.
-- **`DataTemplateSelector` (#1393), proposed, pending the owner.** WinUI's `DataTemplateSelector`
-  (`FerroUI.Controls.Templates`, from #1466) and the selection adapter of the Ribbon
-  (`FerroRibbon.Compatibility`) share the name. As in decision 1, the framework keeps the plain
-  name in the default XML namespace; the Ribbon's adapter is reached with its prefix
-  (`collision DataTemplateSelector`). The alternative is to rename the adapter or move it to an
-  `Internal` namespace (decision 4); the owner decides.
+- **`DataTemplateSelector` (#1393).** WinUI's `DataTemplateSelector` (`FerroUI.Controls.Templates`,
+  from #1466) is the only type of that name: the Ribbon's selection adapter, which shared the name,
+  was removed and the Ribbon uses the framework's selector (PR 1761). No collision is recorded.
 - **`Vector3D` (#1279), proposed, pending the owner.** Once the guard reads every crate that
   declares a markup assembly, the value type of `ferroui-base` (`FerroUI`) and the 3D vector of
   `FerroUI.Media.Media3D` share the name. As in decision 1, the base type keeps the plain name in

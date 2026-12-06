@@ -965,6 +965,28 @@ impl ValueTypes {
         insert_conversion((TypeId::of::<TFrom>(), TypeId::of::<TTo>()), ErasedConversion::Typed(TypedConvert::conversion(convert)));
     }
 
+    /// Registers the conversion of text to the enumeration `T` by the names of its members, as
+    /// the default converter of an enumeration reads them in the managed original
+    /// (`EnumConverter`): a name in any case with space around it, the names of flags separated
+    /// by commas. A number of a member converts without it. A library that edits an enumeration
+    /// with no conversion from text of its own as text registers it (the inspector of the Dock
+    /// edits `Orientation` in a text box). The nullable form of `T` converts from text the same
+    /// way.
+    // Deviation (DEVIATIONS.md, Bindings): the conversion of a value converts text to an
+    // enumeration by its member names only once this is registered for the enumeration.
+    pub fn register_enum_text_conversion<T: crate::metadata::MarkupTyped + PropertyValue + Clone>()
+    where
+        Option<T>: PropertyValue,
+    {
+        fn from_text<T: crate::metadata::MarkupTyped + Clone + 'static>(text: &String) -> Option<T> {
+            let markup = T::MARKUP;
+            let member = (markup.enum_from_value?)(markup.find_enum_value(text)?)?;
+            member.downcast_ref::<T>().cloned()
+        }
+        Self::register_conversion::<String, T>(from_text::<T>);
+        Self::register_conversion::<String, Option<T>>(|text| from_text::<T>(text).map(Some));
+    }
+
     /// Registers a conversion as [`register_conversion`](Self::register_conversion) does, with
     /// a conversion that captures state: a closure stored for the pair of types.
     pub fn register_conversion_with<TFrom: 'static, TTo: PropertyValue>(
@@ -1601,9 +1623,8 @@ impl ValueTypes {
             return Some(Some(v));
         }
         // Text converts to a type that states its conversion from text in
-        // its markup metadata: the type converter of the managed original;
-        // and to an enumeration that states none, as by its default converter.
-        Self::try_parse_text(value, target).or_else(|| Self::try_parse_enumeration_text(value, target)).map(Some)
+        // its markup metadata: the type converter of the managed original.
+        Self::try_parse_text(value, target).map(Some)
     }
 
     /// The conversions between an enumeration and a number
@@ -1614,38 +1635,6 @@ impl ValueTypes {
     /// (`Convert.ChangeType((int)value, to)`). `id` is the type of `value`.
     // Deviation (DEVIATIONS.md, Bindings): a number that is not the value of a member of a
     // plain enumeration does not convert: an enumeration of the port holds its members only.
-    /// Converts text to an enumeration (or its nullable form) that states no conversion from text
-    /// of its own, as the type converter of an enumeration does in the managed original
-    /// (`EnumConverter`, which `TypeUtilities.TryConvert` consults): the name of a member,
-    /// ignoring case and the space around it; names of flags separated by commas; or the number
-    /// of a member. `None` if `value` is not text, `target` is no enumeration or the text names no
-    /// member.
-    fn try_parse_enumeration_text(value: &BoxedValue, target: ValueType) -> Option<BoxedValue> {
-        use crate::metadata::{MarkupType, MarkupTypeKind};
-
-        let text = value.downcast_ref::<String>()?.trim();
-        let enumeration = |markup: Option<&'static MarkupType>| markup.filter(|markup| markup.kind == MarkupTypeKind::Enum);
-        let (markup, is_nullable) = match enumeration(MarkupType::find_by_handle(target.id())) {
-            Some(markup) => (markup, false),
-            None => (enumeration(MarkupType::find_by_nullable_handle(target.id()))?, true),
-        };
-        let number = match text.parse::<i64>() {
-            Ok(number) => number,
-            Err(_) => {
-                let mut number = 0;
-                for name in text.split(',') {
-                    number |= markup.find_enum_member(name.trim(), true)?.value;
-                }
-                number
-            }
-        };
-        let member = (markup.enum_from_value?)(number)?;
-        match is_nullable {
-            true => Self::try_convert_registered(&member, target),
-            false => Some(member),
-        }
-    }
-
     fn try_convert_enumeration(value: &BoxedValue, id: TypeId, target: ValueType) -> Option<BoxedValue> {
         use crate::metadata::{MarkupType, MarkupTypeKind};
 
@@ -2885,13 +2874,19 @@ mod tests {
     }
 
     /// `EnumConverter`: text converts to an enumeration that states no conversion of its own by
-    /// the names of its members (any case, comma-separated flags) or the number of a member.
+    /// the names of its members (any case, comma-separated flags) once that is registered for
+    /// the enumeration, and by the number of a member always.
     #[test]
     fn text_converts_to_an_enumeration_by_its_member_names() {
         register_named();
         MarkupType::register_all(&[<NamedFlags as MarkupTyped>::MARKUP]);
         ValueTypes::register_nullable::<NamedMode>();
         let convert = |text: &str, target: ValueType| ValueTypes::try_convert(Some(&(Rc::new(text.to_owned()) as BoxedValue)), target).flatten();
+
+        assert!(convert("Second", ValueType::of::<NamedMode>()).is_none(), "names convert only once registered");
+        assert!(convert("1", ValueType::of::<NamedMode>()).is_some(), "the number of a member");
+        ValueTypes::register_enum_text_conversion::<NamedMode>();
+        ValueTypes::register_enum_text_conversion::<NamedFlags>();
 
         for text in ["Second", "second", " SECOND ", "1"] {
             let mode = convert(text, ValueType::of::<NamedMode>()).unwrap_or_else(|| panic!("{text:?}"));
