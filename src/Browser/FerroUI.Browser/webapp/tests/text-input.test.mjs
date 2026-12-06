@@ -242,6 +242,27 @@ for (const handled of [false, true]) {
     });
 }
 
+test("a key of a running composition reaches the framework as an input method key", (t) => {
+    const { element, calls } = setup(t, { handled: false });
+    t.after(InputHelper.subscribeKeyEvents(element, 17));
+
+    // The Enter that picks a candidate, reported with its literal key (Chrome on macOS).
+    const down = event("keydown", { code: "Enter", key: "Enter", keyCode: 229, isComposing: true });
+    element.dispatchEvent(down);
+    element.dispatchEvent(event("keyup", { code: "Enter", key: "Enter", keyCode: 229, isComposing: true }));
+    // Its default action belongs to the input method.
+    assert.equal(down.defaultPrevented, false);
+
+    // The same key after the composition is the Enter key again.
+    element.dispatchEvent(event("keydown", { code: "Enter", key: "Enter", keyCode: 13, isComposing: false }));
+
+    assert.deepEqual(calls.filter(([name]) => name === "keydown" || name === "keyup"), [
+        ["keydown", 17, "Enter", "Process", 0],
+        ["keyup", 17, "Enter", "Process", 0],
+        ["keydown", 17, "Enter", "Enter", 0],
+    ]);
+});
+
 test("unsubscribe removes every text event callback and permits a fresh subscription", async (t) => {
     const { element, calls, unsubscribe } = setup(t);
     element.dispatchEvent(event("compositionstart", { data: "" }));

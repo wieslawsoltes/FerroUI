@@ -7,6 +7,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any, indent, @typescript-eslint/indent */
 
+import { FerroExports } from "../ferroExports";
 import { SharedGlFrames } from "./sharedGlFrames";
 
 interface GpuLimitsLike {
@@ -357,6 +358,12 @@ export class ProGpuWebGpuBridge {
     private initPromise: Promise<boolean> | undefined;
     private preferredCanvasFormat = "bgra8unorm";
     private readonly resources = new Map<number, any>();
+    private pendingPackets: Array<{ targetId: number; bytes: Uint8Array }> = [];
+    private readbackPipeline: any | undefined;
+    private readbackGpuCanvas: HTMLCanvasElement | OffscreenCanvas | undefined;
+    private readbackGpuContext: GpuCanvasContextLike | undefined;
+    private readback2dCanvas: HTMLCanvasElement | OffscreenCanvas | undefined;
+    private readback2dContext: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | undefined;
     private readonly canvases = new Map<number, CanvasEntry>();
     private readonly textDecoder = new TextDecoder("utf-8");
 
@@ -390,7 +397,10 @@ export class ProGpuWebGpuBridge {
         this.preferredCanvasFormat = gpu.getPreferredCanvasFormat() === "rgba8unorm" ? "rgba8unorm" : "bgra8unorm";
         this.initPromise = (async () => {
             try {
-                const adapter = await gpu.requestAdapter({ powerPreference: "high-performance" });
+                let adapter = await gpu.requestAdapter({ powerPreference: "high-performance" });
+                if (adapter == null) {
+                    adapter = await gpu.requestAdapter({ forceFallbackAdapter: true });
+                }
                 if (adapter == null) {
                     console.error("[ProGPU.WebGPU] navigator.gpu.requestAdapter returned null");
                     return false;
@@ -414,12 +424,14 @@ export class ProGpuWebGpuBridge {
                         this.device = undefined;
                         this.initPromise = undefined;
                         this.resources.clear();
+                        this.pendingPackets = [];
                     });
                 }
                 // Configure any canvases registered while the device was initializing.
                 for (const entry of this.canvases.values()) {
                     this.configureCanvasEntry(entry, entry.canvas.width, entry.canvas.height);
                 }
+                this.flushPendingPackets();
                 return true;
             } catch (err) {
                 console.error("[ProGPU.WebGPU] initialization failed:", err);
@@ -513,12 +525,42 @@ export class ProGpuWebGpuBridge {
         entry.configuredFormat = this.preferredCanvasFormat;
     }
 
-    public submitPacket(targetId: number, ptr: number, length: number, heapU8: Uint8Array): boolean {
+    private flushPendingPackets(): void {
         const device = this.device;
-        if (device == null || length < 16) {
+        if (device == null || this.pendingPackets.length === 0) {
+            return;
+        }
+        const queued = this.pendingPackets.splice(0, this.pendingPackets.length);
+        for (const packet of queued) {
+            this.executePacket(device, packet.targetId, 0, packet.bytes.byteLength, packet.bytes);
+        }
+    }
+
+    public submitPacket(targetId: number, ptr: number, length: number, heapU8?: Uint8Array): boolean {
+        const heap = heapU8 ?? FerroExports.heapU8();
+        if (length < 16) {
             return false;
         }
-        const view = new DataView(heapU8.buffer, heapU8.byteOffset, heapU8.byteLength);
+        const device = this.device;
+        if (device == null) {
+            const view = new DataView(heap.buffer, heap.byteOffset, heap.byteLength);
+            const magic = view.getUint32(ptr, true);
+            const version = view.getUint16(ptr + 4, true);
+            const totalLen = view.getUint32(ptr + 8, true);
+            if (magic !== PGPU_MAGIC || version !== PGPU_VERSION || totalLen > length) {
+                console.error(`[ProGPU.WebGPU] invalid PGPU packet header magic=0x${magic.toString(16)} ver=${version} len=${totalLen}/${length}`);
+                return false;
+            }
+            this.pendingPackets.push({ targetId, bytes: heap.slice(ptr, ptr + totalLen) });
+            void this.ensureInitialized();
+            return true;
+        }
+        this.flushPendingPackets();
+        return this.executePacket(device, targetId, ptr, length, heap);
+    }
+
+    private executePacket(device: GpuDeviceLike, targetId: number, ptr: number, length: number, heap: Uint8Array): boolean {
+        const view = new DataView(heap.buffer, heap.byteOffset, heap.byteLength);
         const magic = view.getUint32(ptr, true);
         const version = view.getUint16(ptr + 4, true);
         const totalLen = view.getUint32(ptr + 8, true);
@@ -535,7 +577,7 @@ export class ProGpuWebGpuBridge {
                 const opcode = view.getUint16(offset, true);
                 const cmdLen = view.getUint32(offset + 4, true);
                 const payload = offset + 8;
-                this.executeCommand(device, targetId, opcode, payload, view, heapU8);
+                this.executeCommand(device, targetId, opcode, payload, view, heap);
                 offset = align8(offset + cmdLen);
                 this.commandsExecuted++;
             }
@@ -545,6 +587,142 @@ export class ProGpuWebGpuBridge {
         }
         this.packetsSubmitted++;
         return true;
+    }
+
+    /**
+     * Synchronously reads back an offscreen GPU texture into WASM linear memory as premultiplied
+     * RGBA8 pixels (`width * height * 4` bytes) by blitting it into an offscreen WebGPU canvas and
+     * copying that canvas into a 2D canvas (`drawImage` + `getImageData`).
+     */
+    public readTextureRgba8(
+        textureHandle: number,
+        width: number,
+        height: number,
+        dstPtr: number,
+        heapU8?: Uint8Array
+    ): boolean {
+        const device = this.device;
+        this.flushPendingPackets();
+        const srcTex = this.resources.get(textureHandle);
+        const w = width >>> 0;
+        const h = height >>> 0;
+        if (device == null || srcTex == null || w === 0 || h === 0) {
+            return false;
+        }
+        try {
+            if (this.readbackPipeline == null) {
+                const shader = device.createShaderModule({
+                    code: `
+@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> {
+    let x = f32((i << 1u) & 2u) * 2.0 - 1.0;
+    let y = 1.0 - f32(i & 2u) * 2.0;
+    return vec4<f32>(x, y, 0.0, 1.0);
+}
+@group(0) @binding(0) var srcTex: texture_2d<f32>;
+@fragment fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+    return textureLoad(srcTex, vec2<i32>(i32(pos.x), i32(pos.y)), 0);
+}
+`
+                });
+                this.readbackPipeline = device.createRenderPipeline({
+                    layout: "auto",
+                    vertex: { module: shader, entryPoint: "vs" },
+                    fragment: {
+                        module: shader,
+                        entryPoint: "fs",
+                        targets: [{ format: this.preferredCanvasFormat }]
+                    },
+                    primitive: { topology: "triangle-list" }
+                });
+            }
+
+            if (this.readbackGpuCanvas == null) {
+                this.readbackGpuCanvas = typeof OffscreenCanvas !== "undefined"
+                    ? new OffscreenCanvas(w, h)
+                    : document.createElement("canvas");
+                this.readbackGpuContext = this.readbackGpuCanvas.getContext("webgpu") as GpuCanvasContextLike | null ?? undefined;
+            }
+            if (this.readback2dCanvas == null) {
+                if (typeof OffscreenCanvas !== "undefined") {
+                    const offscreen = new OffscreenCanvas(w, h);
+                    this.readback2dCanvas = offscreen;
+                    this.readback2dContext = offscreen.getContext("2d", { willReadFrequently: true }) ?? undefined;
+                } else {
+                    const elem = document.createElement("canvas");
+                    this.readback2dCanvas = elem;
+                    this.readback2dContext = elem.getContext("2d", { willReadFrequently: true }) ?? undefined;
+                }
+            }
+            const gpuCanvas = this.readbackGpuCanvas;
+            const gpuCtx = this.readbackGpuContext;
+            const c2d = this.readback2dCanvas;
+            const ctx2d = this.readback2dContext;
+            if (gpuCanvas == null || gpuCtx == null || c2d == null || ctx2d == null) {
+                return false;
+            }
+            if (gpuCanvas.width !== w || gpuCanvas.height !== h) {
+                gpuCanvas.width = w;
+                gpuCanvas.height = h;
+            }
+            gpuCtx.configure({
+                device,
+                format: this.preferredCanvasFormat,
+                usage: 0x10, // GPUTextureUsage.RENDER_ATTACHMENT
+                alphaMode: "premultiplied"
+            });
+            const bindGroup = device.createBindGroup({
+                layout: this.readbackPipeline.getBindGroupLayout(0),
+                entries: [{ binding: 0, resource: srcTex.createView() }]
+            });
+            const encoder = device.createCommandEncoder();
+            const pass = encoder.beginRenderPass({
+                colorAttachments: [{
+                    view: gpuCtx.getCurrentTexture().createView(),
+                    loadOp: "clear",
+                    storeOp: "store",
+                    clearValue: { r: 0, g: 0, b: 0, a: 0 }
+                }]
+            });
+            pass.setPipeline(this.readbackPipeline);
+            pass.setBindGroup(0, bindGroup);
+            pass.draw(3);
+            pass.end();
+            device.queue.submit([encoder.finish()]);
+
+            if (c2d.width !== w || c2d.height !== h) {
+                c2d.width = w;
+                c2d.height = h;
+            }
+            ctx2d.clearRect(0, 0, w, h);
+            ctx2d.drawImage(gpuCanvas, 0, 0);
+            const src = ctx2d.getImageData(0, 0, w, h).data;
+            const heap = heapU8 ?? FerroExports.heapU8();
+            const byteLen = w * h * 4;
+            const base = dstPtr >>> 0;
+            for (let i = 0; i < byteLen; i += 4) {
+                const a = src[i + 3];
+                if (a === 255) {
+                    heap[base + i] = src[i];
+                    heap[base + i + 1] = src[i + 1];
+                    heap[base + i + 2] = src[i + 2];
+                    heap[base + i + 3] = 255;
+                } else if (a === 0) {
+                    heap[base + i] = 0;
+                    heap[base + i + 1] = 0;
+                    heap[base + i + 2] = 0;
+                    heap[base + i + 3] = 0;
+                } else {
+                    heap[base + i] = ((src[i] * a + 127) / 255) | 0;
+                    heap[base + i + 1] = ((src[i + 1] * a + 127) / 255) | 0;
+                    heap[base + i + 2] = ((src[i + 2] * a + 127) / 255) | 0;
+                    heap[base + i + 3] = a;
+                }
+            }
+            return true;
+        } catch (error) {
+            console.error("[ProGPU.WebGPU] readTextureRgba8 failed", error);
+            return false;
+        }
     }
 
     private executeCommand(
