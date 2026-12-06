@@ -52,7 +52,7 @@ FerroUI's own [Visual Designer workflow](../../../.github/workflows/designer.yml
 
 The extension's `npm test` checks that closing a native helper's stdio pipe during a request reports the failure to the caller. It covers both the message header and body, where a failed write could otherwise trigger an unhandled error in the workbench.
 
-Build the platform VSIX and run `npm run test:vsix -- <package.vsix>` from `editors/vscode` in the FerroUI checkout. It installs the package into temporary VS Code profiles for the minimum supported and current stable versions. The runner tries both versions and reports failures by version, including download, installation, extension tests, and cleanup. Set `FERROUI_TEST_INSTALLED_RUNTIME=1` to compile and run the Release Review fixture through **Run with Hot Reload**. Set `CARGO_TARGET_DIR` to reuse a build cache on the workspace host. [Build a platform package](../../../editors/vscode/README.md#install-or-develop-from-the-repository)
+Build the platform VSIX. From `editors/vscode`, run `npm run build` to generate the local test driver, then run `npm run test:vsix -- <package.vsix>`. The runner installs the package into temporary profiles for the minimum supported and current stable versions of VS Code. It reports download, installation, extension test, and cleanup failures by version. Set `FERROUI_TEST_INSTALLED_RUNTIME=1` to compile and run the Release Review fixture through **Run with Hot Reload**. Set `CARGO_TARGET_DIR` to reuse a build cache on the workspace host. [Build a platform package](../../../editors/vscode/README.md#build-a-platform-vsix)
 
 The fixture opens Live App, types Unicode into a native field, checks Tab and Shift+Tab, and saves XAML and RSX edits in place. A rejected XAML save, a failed Cargo compilation, and a candidate startup failure all leave the current app available. A successful Rust rebuild produces a new process and inspector with the fixture’s persisted review count. Live App keeps its editor during the replacement. The test stops the app and removes the temporary profiles and workspace.
 
@@ -180,9 +180,21 @@ In **Visual designer**, select a full Linux replay and enable **Verify spoken St
 
 ## Verify mobile device workflows
 
+### iOS simulator
+
+From `editors/vscode` on a Mac with Xcode, run `npm test` against a built Contact Review fixture and a booted simulator. Set `FERROUI_TEST_IOS_SIMULATOR` to the simulator’s UDID and `FERROUI_TEST_IOS_SIMULATOR_APP` to the built `.app` path. Use a test simulator because the runner launches and stops the fixture on it. [Build and run the Contact Review fixture](runtime.md#run-an-app-on-an-ios-simulator)
+
+Set `FERROUI_TEST_IOS_DEBUG_EXTENSIONS` to an isolated extensions directory containing `llvm-vs-code-extensions.lldb-dap` to add simulator debugger acceptance. The test uses Xcode’s `lldb-dap`, stops at the Rust contact review callback, and checks that detaching and reattaching preserve the running session. [Debug Rust on an iOS simulator](runtime.md#debug-rust-on-an-ios-simulator)
+
+Add `FERROUI_TEST_IOS_MANAGED=1` to test the source-build workflow with the cached Contact Review bundle. The test packager supplies controlled build and startup failures. Xcode installs and launches the resulting bundles on the selected simulator. The test exercises Rust and XAML saves, fresh frames and generations, rollback, and cancellation. With the debugger extensions configured, it also verifies automatic attach to the replacement and an authored Rust breakpoint. [Build and redeploy simulator apps from source](runtime.md#build-and-redeploy-simulator-apps-from-source)
+
+Use `FERROUI_TEST_IOS_MANAGED=native` with `FERROUI_TEST_IOS_SIMULATOR` and `FERROUI_TEST_IOS_DEBUG_EXTENSIONS` to build Contact Review from source. Install the simulator Rust target for the workspace Mac. This run compiles a temporary Cargo workspace, saves real Rust and XAML changes, and checks the updated frames and Rust breakpoint on each replacement. Set `CARGO_TARGET_DIR` to reuse an external build cache.
+
+### Physical iOS and Android devices
+
 Run these checks from `editors/vscode` on the workspace host with the linked device toolchains. Use a device on which you can install and stop the fixture app. Start with **App Sessions → Open Mobile App → Check iOS Device** or **Check Android Device**. Point `CARGO_TARGET_DIR` at a test build cache on that host and keep the cache outside the checkout.
 
-The iOS check builds and signs Contact Review for the selected iPhone or iPad. Obtain the CoreDevice identifier from `xcrun devicectl list devices`. Use a development identity and a provisioning profile for that identity that includes the device. Point the debugger variable at a VS Code extensions directory containing LLDB DAP. [Build and debug on an iPhone or iPad](runtime.md#build-and-redeploy-from-cargo-on-an-iphone-or-ipad)
+The iOS check builds and signs Contact Review for the selected iPhone or iPad. Obtain the CoreDevice identifier from `xcrun devicectl list devices`. Use a development identity and a provisioning profile for that identity that includes the device. Point the debugger variable at a VS Code extensions directory containing LLDB DAP. For a prebuilt Contact Review check, set `FERROUI_TEST_IOS_DEVICE_APP` to the development-signed `.app` with a dedicated test bundle identifier. Use `FERROUI_TEST_IOS_DEVICE_SOURCE` when the matching source is in another checkout. [Build and debug on an iPhone or iPad](runtime.md#build-and-redeploy-from-cargo-on-an-iphone-or-ipad)
 
 ```sh
 FERROUI_TEST_IOS_DEVICE="<CoreDevice identifier>" \
@@ -209,6 +221,20 @@ npm test
 ```
 
 Both source-build checks wait for the first native frame, resolve the review control to the current Rust file, and hit an authored breakpoint by sending native app input. They save Rust and XAML changes, verify the replacement generations and debugger handoff, and check that a failed build keeps the last accepted process and debugger. For the separate Android attachment and debugger check, replace `FERROUI_TEST_ANDROID_MANAGED=native` with `FERROUI_TEST_ANDROID_APK="/path/to/service-review.apk"` and supply its matching unstripped library with `FERROUI_TEST_ANDROID_DEBUG_SYMBOLS`. The test exercises native frames, input, Rust source mapping, and LLDB in both the managed and independently started sessions. It verifies that disconnect preserves the independent process and its review count, and releases the session’s ADB forward. [Attach to an Android app](runtime.md#run-or-attach-an-android-app)
+
+For the Android breakpoint fixture, build with `scripts/android/apk.sh inspector --debugger`. Set `FERROUI_TEST_ANDROID_DEBUG_EXTENSIONS` to an isolated extensions directory with LLDB DAP and point `FERROUI_TEST_ANDROID_DEBUG_SYMBOLS` to its unstripped `libandroid_inspector.so`. Set `FERROUI_TEST_ANDROID_LLDB_DAP` to select a host adapter executable. [Debug Rust on Android](runtime.md#debug-rust-on-android)
+
+Use `FERROUI_TEST_ANDROID_MANAGED=1 npm test` on macOS or Linux to check Cargo target selection with simulated packaging, ADB, and inspector endpoints. It checks scoped saves, superseded builds, retained sessions on compile failure, recovery after a failed deployment, agent write permissions, and cancellation. The native source-build and installed APK workflows cover device validation. [Build and redeploy Android source in VS Code](runtime.md#build-and-redeploy-android-source-in-vs-code)
+
+## Verify browser workflows
+
+Build and serve the Dispatch Desk debug example. From `editors/vscode`, run `npm test` with `FERROUI_TEST_BROWSER_URL` set to its full loopback URL. The test discovers Chromium or uses `FERROUI_TEST_BROWSER_EXECUTABLE` when provided. It exercises the managed browser and a separate temporary debug profile. [Build and run Dispatch Desk](runtime.md#run-or-attach-a-browser-app)
+
+Run `npm test` with `FERROUI_TEST_BROWSER_BUILD=1` and the browser toolchain active to check managed builds. The test creates an independent Cargo project and saves XAML and Rust from VS Code. It checks compiler and startup failures, superseded pages, state, source reveal, and cleanup in Chromium. Set `CARGO_TARGET_DIR` to reuse a browser build cache. Set `FERROUI_TEST_BROWSER_BUILD_TIMEOUT_MS` if the acceptance run uses a shared build queue or a slower workspace host. [Managed browser workflow](runtime.md#build-and-reload-a-browser-app-in-vs-code)
+
+Set `FERROUI_TEST_BROWSER_DEBUG_SITE` to the compiled Dispatch Desk site to check JavaScript debugging with `npm test`. The test stages the compiled Wasm app with an authored browser script and uses VS Code JavaScript Debug to verify real breakpoints, a failed replacement, debugger handoff, stale-generation rejection, and cleanup. [Debug browser host scripts](runtime.md#debug-browser-host-scripts)
+
+Set `FERROUI_TEST_BROWSER_DWARF_EXTENSIONS` to an isolated VS Code extensions directory containing `ms-vscode.wasm-dwarf-debugging`. Run `npm test` with the browser toolchain active. The test builds the standalone Dispatch Desk app with Rust symbols and clicks its button to stop in `mark_dispatched`. It checks the retained frame, blocks further input during the pause, and verifies that continuing finishes the original click once. It then saves a Rust change and runs the same checks on the accepted replacement. Use `CARGO_TARGET_DIR` and `FERROUI_TEST_BROWSER_BUILD_TIMEOUT_MS` as for the managed build test. [Debug Rust code in a browser app](runtime.md#debug-rust-code-in-a-browser-app)
 
 ## Compare native preview performance
 

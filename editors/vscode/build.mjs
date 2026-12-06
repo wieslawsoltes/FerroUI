@@ -1,16 +1,21 @@
 import { build } from 'esbuild';
 import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 
+const forPackage = process.argv[2] === '--package';
+const hostEntries = forPackage
+    ? { extension: 'src/extension.ts' }
+    : { extension: 'src/extension.ts', test: 'test/suite.ts', 'installed-test': 'test/installed.ts' };
+
 const [host] = await Promise.all([
     build({
-        entryPoints: { extension: 'src/extension.ts', test: 'test/suite.ts', 'installed-test': 'test/installed.ts' },
+        entryPoints: hostEntries,
         outdir: 'dist',
         bundle: true,
         platform: 'node',
         target: 'node20',
         external: ['vscode', 'playwright-core'],
         metafile: true,
-        sourcemap: true,
+        sourcemap: !forPackage,
     }),
     build({
         entryPoints: { designer: 'webview/main.ts', properties: 'webview/properties.ts', outline: 'webview/outline.ts',
@@ -22,7 +27,7 @@ const [host] = await Promise.all([
         bundle: true,
         platform: 'browser',
         target: 'chrome128',
-        sourcemap: true,
+        sourcemap: !forPackage,
     }),
 ]);
 

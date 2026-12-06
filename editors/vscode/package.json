@@ -2256,7 +2256,7 @@
     "build": "node build.mjs",
     "test": "npm run check && node --test test/stdioTransport.test.mjs && npm run build && node test/run.mjs",
     "test:vsix": "node test/installed.mjs",
-    "vscode:prepublish": "npm run build",
+    "vscode:prepublish": "node build.mjs --package",
     "package": "node package-vsix.mjs",
     "package:platform": "node package-platform.mjs"
   },
