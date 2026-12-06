@@ -1,13 +1,10 @@
 use super::*;
-use crate::{
-    compat::{DataTemplateSelector, DataTemplateSelectorExt, DataTemplateSelectorImpl},
-    controls::*,
-};
+use crate::controls::*;
 use ferroribbon_core::{commands::*, model::*};
-use ferroui_base::{BoxedValue, FerroObject, data::core::ValueTypes};
+use ferroui_base::{BoxedValue, FerroObject, Ref, data::core::ValueTypes};
 use ferroui_controls::{
     Control, TextBlock,
-    templates::{FuncDataTemplate, IDataTemplate},
+    templates::{DataTemplateSelector, FuncDataTemplate, IDataTemplate, IDataTemplateSelector},
 };
 use serde_json::json;
 use std::{
@@ -65,11 +62,10 @@ impl Selector {
         })
     }
 }
-impl DataTemplateSelectorImpl for Selector {
-    fn select_template_core(&self, item: Option<BoxedValue>) -> Option<Rc<dyn IDataTemplate>> {
+impl IDataTemplateSelector for Selector {
+    fn select_template(&self, item: Option<&BoxedValue>) -> Option<Rc<dyn IDataTemplate>> {
         self.calls.borrow_mut().push(
-            item.as_ref()
-                .map(|v| ValueTypes::to_display_string(Some(v)))
+            item.map(|v| ValueTypes::to_display_string(Some(v)))
                 .unwrap_or("null".into()),
         );
         let callback = self.callback.borrow().clone();
@@ -77,6 +73,13 @@ impl DataTemplateSelectorImpl for Selector {
             callback();
         }
         Some(self.template.clone())
+    }
+    fn select_template_with_container(
+        &self,
+        _item: Option<&BoxedValue>,
+        _container: Option<&Ref<Control>>,
+    ) -> Option<Rc<dyn IDataTemplate>> {
+        None
     }
 }
 #[test]
@@ -376,7 +379,7 @@ fn generated_backstage_command_receives_core_only_model_parameter() {
 }
 
 #[test]
-fn original_template_selector_default_overloads_dispatch_independently_and_guard_container() {
+fn original_template_selector_default_overloads_dispatch_independently() {
     crate::group_tests::run(|| {
         ValueTypes::register_reference::<Payload>();
         ValueTypes::register_erased_value::<Payload>();
@@ -387,15 +390,19 @@ fn original_template_selector_default_overloads_dispatch_independently_and_guard
             value: Cell::new(7),
         }))
         .unwrap();
-        let failure = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            plain.select_template_with_container(None, None)
-        }));
-        assert!(failure.is_err());
-        let one = derived.select_template(Some(value.clone()));
-        let two = derived.select_template_with_container(Some(value), Some(FerroObject::new()));
-        check(
+        // Deviation: the selector is the framework's DataTemplateSelector (WinUI's), whose
+        // two-argument form returns no template for a missing container instead of raising
+        // ArgumentNullException, because the repeater asks it without a container. The ribbon's
+        // factory calls only the one-argument form. The recorded "error" field is therefore not
+        // compared; the framework behaviour is checked here.
+        assert!(plain.select_template_with_container(None, None).is_none());
+        let one = derived.select_template(Some(&value));
+        let container: Ref<Control> = TextBlock::new().upcast();
+        let two = derived.select_template_with_container(Some(&value), Some(&container));
+        super::element_factory_tests::check_except(
             "selector_dispatch",
-            json!({"plain":plain.select_template(None).is_none(),"error":"container","one":one.is_some_and(|t|Rc::ptr_eq(&t,&derived.template)),"two":two.is_none(),"calls":*derived.calls.borrow()}),
+            json!({"plain":plain.select_template(None).is_none(),"one":one.is_some_and(|t|Rc::ptr_eq(&t,&derived.template)),"two":two.is_none(),"calls":*derived.calls.borrow()}),
+            &["error"],
         );
     });
 }
