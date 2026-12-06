@@ -649,34 +649,44 @@ impl ProGpuDevice {
         height: u32,
         format: WGPUTextureFormat,
     ) -> Option<(WGPUTexture, WGPUTextureView)> {
-        if gl_name == 0 || width == 0 || height == 0 {
+        #[cfg(windows)]
+        {
+            let _ = (gl_name, width, height, format);
+            // `progpu-native-sys` enables wgpu-native's `gles` feature on Linux and Android only
+            // (Windows uses DX12), so `wgpuDeviceCreateTextureFromGlesTexture` is not linked here.
             return None;
         }
-        self.enter();
-        let desc = WGPUTextureDescriptor {
-            nextInChain: ptr::null_mut(),
-            label: no_label(),
-            usage: WGPUTextureUsage_TextureBinding,
-            dimension: WGPUTextureDimension_2D,
-            size: WGPUExtent3D { width, height, depthOrArrayLayers: 1 },
-            format,
-            mipLevelCount: 1,
-            sampleCount: 1,
-            viewFormatCount: 0,
-            viewFormats: ptr::null(),
-        };
-        // SAFETY: caller guarantees `gl_name` and dimensions; descriptor is borrowed for the call.
-        unsafe {
-            let texture = wgpuDeviceCreateTextureFromGlesTexture(self.device, gl_name, &desc);
-            if texture.is_null() {
+        #[cfg(not(windows))]
+        {
+            if gl_name == 0 || width == 0 || height == 0 {
                 return None;
             }
-            let view = wgpuTextureCreateView(texture, ptr::null());
-            if view.is_null() {
-                wgpuTextureRelease(texture);
-                return None;
+            self.enter();
+            let desc = WGPUTextureDescriptor {
+                nextInChain: ptr::null_mut(),
+                label: no_label(),
+                usage: WGPUTextureUsage_TextureBinding,
+                dimension: WGPUTextureDimension_2D,
+                size: WGPUExtent3D { width, height, depthOrArrayLayers: 1 },
+                format,
+                mipLevelCount: 1,
+                sampleCount: 1,
+                viewFormatCount: 0,
+                viewFormats: ptr::null(),
+            };
+            // SAFETY: caller guarantees `gl_name` and dimensions; descriptor is borrowed for the call.
+            unsafe {
+                let texture = wgpuDeviceCreateTextureFromGlesTexture(self.device, gl_name, &desc);
+                if texture.is_null() {
+                    return None;
+                }
+                let view = wgpuTextureCreateView(texture, ptr::null());
+                if view.is_null() {
+                    wgpuTextureRelease(texture);
+                    return None;
+                }
+                Some((texture, view))
             }
-            Some((texture, view))
         }
     }
 
@@ -911,9 +921,16 @@ impl ProGpuDevice {
 
     /// Reads a texture of `RGBA8Unorm` back: `width * height * 4` bytes, row by row.
     #[cfg(target_os = "emscripten")]
-    pub fn read_rgba8(&self, _texture: WGPUTexture, width: u32, height: u32) -> Vec<u8> {
-        // Browser WebGPU does not allow synchronous GPU readback on the UI thread.
-        vec![0u8; (width as usize).saturating_mul(height as usize).saturating_mul(4)]
+    pub fn read_rgba8(&self, texture: WGPUTexture, width: u32, height: u32) -> Vec<u8> {
+        let mut pixels = vec![0u8; (width as usize).saturating_mul(height as usize).saturating_mul(4)];
+        if !texture.is_null() && width > 0 && height > 0 {
+            // Flush any buffered bridge commands (e.g. `wgpuQueueWriteTexture`) before reading.
+            unsafe {
+                wgpuQueueSubmit(self.queue, 0, std::ptr::null());
+            }
+            let _ = crate::targets::browser_read_texture_rgba8(texture as usize as u32, width, height, &mut pixels);
+        }
+        pixels
     }
 
     /// Reads a texture of `RGBA8Unorm` back: `width * height * 4` bytes, row by row.
