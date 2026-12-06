@@ -17,6 +17,8 @@ mod polar_chart_page;
 mod sankey_chart_page;
 mod treemap_chart_page;
 mod geo_map_page;
+mod animated_icon_page;
+mod animated_visual_player_page;
 mod button_spinner_page;
 mod buttons_page;
 mod calendar_date_picker_page;
@@ -132,6 +134,7 @@ mod transitioning_content_control_page;
 mod tree_data_grid_page;
 mod tree_view_page;
 mod viewbox_page;
+mod web_view_page;
 mod window_customizations_page;
 mod wrap_panel_page;
 
@@ -186,6 +189,8 @@ pub use polar_chart_page::PolarChartPage;
 pub use sankey_chart_page::SankeyChartPage;
 pub use treemap_chart_page::TreemapChartPage;
 pub use geo_map_page::GeoMapPage;
+pub use animated_icon_page::AnimatedIconPage;
+pub use animated_visual_player_page::AnimatedVisualPlayerPage;
 pub use button_spinner_page::ButtonSpinnerPage;
 pub use buttons_page::{ButtonsPage, RelayCommand};
 pub use calendar_date_picker_page::CalendarDatePickerPage;
@@ -333,6 +338,7 @@ pub use transitioning_content_control_page::TransitioningContentControlPage;
 pub use tree_data_grid_page::TreeDataGridPage;
 pub use tree_view_page::TreeViewPage;
 pub use viewbox_page::ViewboxPage;
+pub use web_view_page::WebViewPage;
 pub use window_customizations_page::WindowCustomizationsPage;
 pub use wrap_panel_page::WrapPanelPage;
 
@@ -426,6 +432,8 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     SankeyChartPage::TYPE,
     TreemapChartPage::TYPE,
     GeoMapPage::TYPE,
+    AnimatedIconPage::TYPE,
+    AnimatedVisualPlayerPage::TYPE,
     ButtonSpinnerPage::TYPE,
     ButtonsPage::TYPE,
     CanvasPage::TYPE,
@@ -487,6 +495,7 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     TreeDataGridPage::TYPE,
     TreeViewPage::TYPE,
     ViewboxPage::TYPE,
+    WebViewPage::TYPE,
     WindowCustomizationsPage::TYPE,
     WrapPanelPage::TYPE,
 ];
@@ -552,6 +561,8 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &SankeyChartPage::XAML_CLASS,
     &TreemapChartPage::XAML_CLASS,
     &GeoMapPage::XAML_CLASS,
+    &AnimatedIconPage::XAML_CLASS,
+    &AnimatedVisualPlayerPage::XAML_CLASS,
     &ButtonSpinnerPage::XAML_CLASS,
     &ButtonsPage::XAML_CLASS,
     &CanvasPage::XAML_CLASS,
@@ -608,6 +619,7 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &TreeDataGridPage::XAML_CLASS,
     &TreeViewPage::XAML_CLASS,
     &ViewboxPage::XAML_CLASS,
+    &WebViewPage::XAML_CLASS,
     &WindowCustomizationsPage::XAML_CLASS,
     &WrapPanelPage::XAML_CLASS,
 ];
