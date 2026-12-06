@@ -285,8 +285,8 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = -2178359667205296208;
-const selection_fingerprint: i64 = 8615653543521617754;
+const api_fingerprint: i64 = 5586566678970675260;
+const selection_fingerprint: i64 = -499238697368128477;
 
 fn registerTypes() void {
     _ = @extern(*const fn () callconv(.c) i64, .{ .name = "ferro_type_button", .library_name = "ferroui_capi" })();
@@ -447,21 +447,21 @@ pub const props = struct {
     /// as before.
     pub const allow_focus_on_interaction = Property(bool, .boolean, 23, &.{"InputElement"}, false, false);
     /// AreHorizontalSnapPointsRegular. Defines the `AreHorizontalSnapPointsRegular` property.
-    pub const are_horizontal_snap_points_regular = Property(bool, .boolean, 34, &.{"StackPanel"}, false, false);
+    pub const are_horizontal_snap_points_regular = Property(bool, .boolean, 33, &.{"StackPanel"}, false, false);
     /// AreVerticalSnapPointsRegular. Defines the `AreVerticalSnapPointsRegular` property.
-    pub const are_vertical_snap_points_regular = Property(bool, .boolean, 36, &.{"StackPanel"}, false, false);
+    pub const are_vertical_snap_points_regular = Property(bool, .boolean, 35, &.{"StackPanel"}, false, false);
     /// Background. Defines the `Background` property.
-    pub const background = Property([]const u8, .text, 69, &.{"Panel", "TemplatedControl", "TextBlock"}, false, false);
+    pub const background = Property([]const u8, .text, 68, &.{"Panel", "TemplatedControl", "TextBlock"}, false, false);
     /// BackgroundSizing. Defines the `BackgroundSizing` property.
-    pub const background_sizing = Property(BackgroundSizing, .enumeration, 70, &.{"TemplatedControl"}, false, false);
+    pub const background_sizing = Property(BackgroundSizing, .enumeration, 69, &.{"TemplatedControl"}, false, false);
     /// BorderBrush. Defines the `BorderBrush` property.
-    pub const border_brush = Property([]const u8, .text, 86, &.{"TemplatedControl"}, false, false);
+    pub const border_brush = Property([]const u8, .text, 85, &.{"TemplatedControl"}, false, false);
     /// BorderThickness. Defines the `BorderThickness` property.
-    pub const border_thickness = Property([]const u8, .text, 87, &.{"TemplatedControl"}, false, false);
+    pub const border_thickness = Property([]const u8, .text, 86, &.{"TemplatedControl"}, false, false);
     /// Bounds. Defines the `Bounds` property.
-    pub const bounds = Property([]const u8, .text, 92, &.{"Visual"}, false, true);
+    pub const bounds = Property([]const u8, .text, 91, &.{"Visual"}, false, true);
     /// CacheMode. Defines the `CacheMode` property.
-    pub const cache_mode = Property(Object, .object, 99, &.{"Visual"}, false, false);
+    pub const cache_mode = Property(Object, .object, 98, &.{"Visual"}, false, false);
     /// CanMaximize. Defines the `CanMaximize` property.
     pub const can_maximize = Property(bool, .boolean, 111, &.{"Window"}, false, false);
     /// CanMinimize. Defines the `CanMinimize` property.
@@ -469,222 +469,222 @@ pub const props = struct {
     /// CanResize. Defines the `CanResize` property.
     pub const can_resize = Property(bool, .boolean, 117, &.{"Window"}, false, false);
     /// ClickMode. Defines the `ClickMode` property.
-    pub const click_mode = Property(ClickMode, .enumeration, 148, &.{"Button"}, false, false);
+    pub const click_mode = Property(ClickMode, .enumeration, 143, &.{"Button"}, false, false);
     /// ClientSize. Defines the `ClientSize` property.
-    pub const client_size = Property([]const u8, .text, 149, &.{"TopLevel"}, false, true);
+    pub const client_size = Property([]const u8, .text, 144, &.{"TopLevel"}, false, true);
     /// Clip. Defines the `Clip` property.
-    pub const clip = Property(Object, .object, 150, &.{"Visual"}, false, false);
+    pub const clip = Property(Object, .object, 145, &.{"Visual"}, false, false);
     /// ClipToBounds. Defines the `ClipToBounds` property.
-    pub const clip_to_bounds = Property(bool, .boolean, 152, &.{"Visual"}, false, false);
+    pub const clip_to_bounds = Property(bool, .boolean, 147, &.{"Visual"}, false, false);
     /// ClosingBehavior. Defines the `ClosingBehavior` property.
-    pub const closing_behavior = Property(WindowClosingBehavior, .enumeration, 164, &.{"Window"}, false, false);
+    pub const closing_behavior = Property(WindowClosingBehavior, .enumeration, 159, &.{"Window"}, false, false);
     /// CommandParameter. Defines the `CommandParameter` property.
-    pub const command_parameter = Property([]const u8, .text, 170, &.{"Button"}, false, false);
-    pub const command_parameter_object = Property(Object, .object, 170, &.{"Button"}, false, false);
+    pub const command_parameter = Property([]const u8, .text, 165, &.{"Button"}, false, false);
+    pub const command_parameter_object = Property(Object, .object, 165, &.{"Button"}, false, false);
     /// Content. Defines the `Content` property.
-    pub const content = Property([]const u8, .text, 187, &.{"ContentControl"}, false, false);
-    pub const content_object = Property(Object, .object, 187, &.{"ContentControl"}, false, false);
+    pub const content = Property([]const u8, .text, 182, &.{"ContentControl"}, false, false);
+    pub const content_object = Property(Object, .object, 182, &.{"ContentControl"}, false, false);
     /// ContextFlyout. Defines the `ContextFlyout` property.
-    pub const context_flyout = Property(Object, .object, 194, &.{"Control"}, false, false);
+    pub const context_flyout = Property(Object, .object, 189, &.{"Control"}, false, false);
     /// ContextMenu. Defines the `ContextMenu` property.
-    pub const context_menu = Property(Object, .object, 195, &.{"Control"}, false, false);
+    pub const context_menu = Property(Object, .object, 190, &.{"Control"}, false, false);
     /// CornerRadius. Defines the `CornerRadius` property.
-    pub const corner_radius = Property([]const u8, .text, 196, &.{"TemplatedControl"}, false, false);
+    pub const corner_radius = Property([]const u8, .text, 191, &.{"TemplatedControl"}, false, false);
     /// DataContext. Defines the `DataContext` property.
-    pub const data_context = Property([]const u8, .text, 206, &.{"StyledElement"}, false, false);
-    pub const data_context_object = Property(Object, .object, 206, &.{"StyledElement"}, false, false);
+    pub const data_context = Property([]const u8, .text, 201, &.{"StyledElement"}, false, false);
+    pub const data_context_object = Property(Object, .object, 201, &.{"StyledElement"}, false, false);
     /// DesiredSize. Defines the `DesiredSize` property.
-    pub const desired_size = Property([]const u8, .text, 234, &.{"Layoutable"}, false, true);
+    pub const desired_size = Property([]const u8, .text, 228, &.{"Layoutable"}, false, true);
     /// Effect. Defines the `Effect` property.
-    pub const effect = Property([]const u8, .text, 278, &.{"Visual"}, false, false);
+    pub const effect = Property([]const u8, .text, 272, &.{"Visual"}, false, false);
     /// ExtendClientAreaTitleBarHeightHint. Defines the `ExtendClientAreaTitleBarHeightHint`
     /// property.
-    pub const extend_client_area_title_bar_height_hint = Property(f64, .number, 291, &.{"Window"}, false, false);
+    pub const extend_client_area_title_bar_height_hint = Property(f64, .number, 284, &.{"Window"}, false, false);
     /// ExtendClientAreaToDecorationsHint. Defines the `ExtendClientAreaToDecorationsHint` property.
-    pub const extend_client_area_to_decorations_hint = Property(bool, .boolean, 292, &.{"Window"}, false, false);
+    pub const extend_client_area_to_decorations_hint = Property(bool, .boolean, 285, &.{"Window"}, false, false);
     /// Flyout. Defines the `Flyout` property.
-    pub const flyout = Property(Object, .object, 312, &.{"Button"}, false, false);
+    pub const flyout = Property(Object, .object, 305, &.{"Button"}, false, false);
     /// Focusable. Defines the `Focusable` property.
-    pub const focusable = Property(bool, .boolean, 316, &.{"InputElement"}, false, false);
+    pub const focusable = Property(bool, .boolean, 309, &.{"InputElement"}, false, false);
     /// FontFamily. Defines the `FontFamily` property.
-    pub const font_family = Property([]const u8, .text, 317, &.{"TemplatedControl", "TextBlock"}, false, false);
+    pub const font_family = Property([]const u8, .text, 310, &.{"TemplatedControl", "TextBlock"}, false, false);
     /// FontFeatures. Defines the `FontFeatures` property.
-    pub const font_features = Property([]const u8, .text, 318, &.{"TemplatedControl", "TextBlock"}, false, false);
+    pub const font_features = Property([]const u8, .text, 311, &.{"TemplatedControl", "TextBlock"}, false, false);
     /// FontSize. Defines the `FontSize` property.
-    pub const font_size = Property(f64, .number, 319, &.{"TemplatedControl", "TextBlock"}, false, false);
+    pub const font_size = Property(f64, .number, 312, &.{"TemplatedControl", "TextBlock"}, false, false);
     /// FontStretch. Defines the `FontStretch` property.
-    pub const font_stretch = Property(FontStretch, .enumeration, 320, &.{"TemplatedControl", "TextBlock"}, false, false);
+    pub const font_stretch = Property(FontStretch, .enumeration, 313, &.{"TemplatedControl", "TextBlock"}, false, false);
     /// FontStyle. Defines the `FontStyle` property.
-    pub const font_style = Property(FontStyle, .enumeration, 321, &.{"TemplatedControl", "TextBlock"}, false, false);
+    pub const font_style = Property(FontStyle, .enumeration, 314, &.{"TemplatedControl", "TextBlock"}, false, false);
     /// FontWeight. Defines the `FontWeight` property.
-    pub const font_weight = Property([]const u8, .text, 322, &.{"TemplatedControl", "TextBlock"}, false, false);
+    pub const font_weight = Property([]const u8, .text, 315, &.{"TemplatedControl", "TextBlock"}, false, false);
     /// Foreground. Defines the `Foreground` property.
-    pub const foreground = Property([]const u8, .text, 328, &.{"TemplatedControl", "TextBlock"}, false, false);
+    pub const foreground = Property([]const u8, .text, 321, &.{"TemplatedControl", "TextBlock"}, false, false);
     /// FrameSize. Defines the `FrameSize` property.
-    pub const frame_size = Property([]const u8, .text, 331, &.{"TopLevel"}, false, true);
+    pub const frame_size = Property([]const u8, .text, 324, &.{"TopLevel"}, false, true);
     /// HasMirrorTransform. Defines the `HasMirrorTransform` property.
-    pub const has_mirror_transform = Property(bool, .boolean, 356, &.{"Visual"}, false, true);
+    pub const has_mirror_transform = Property(bool, .boolean, 346, &.{"Visual"}, false, true);
     /// Height. Defines the `Height` property.
-    pub const height = Property(f64, .number, 369, &.{"Layoutable"}, false, false);
+    pub const height = Property(f64, .number, 358, &.{"Layoutable"}, false, false);
     /// HorizontalAlignment. Defines the `HorizontalAlignment` property.
-    pub const horizontal_alignment = Property(HorizontalAlignment, .enumeration, 373, &.{"Layoutable"}, false, false);
+    pub const horizontal_alignment = Property(HorizontalAlignment, .enumeration, 362, &.{"Layoutable"}, false, false);
     /// HorizontalContentAlignment. Defines the `HorizontalContentAlignment` property.
-    pub const horizontal_content_alignment = Property(HorizontalAlignment, .enumeration, 375, &.{"ContentControl"}, false, false);
+    pub const horizontal_content_alignment = Property(HorizontalAlignment, .enumeration, 364, &.{"ContentControl"}, false, false);
     /// HotKey. Defines the `HotKey` property.
-    pub const hot_key = Property([]const u8, .text, 383, &.{"Button"}, false, false);
+    pub const hot_key = Property([]const u8, .text, 372, &.{"Button"}, false, false);
     /// Inlines. Defines the `Inlines` property.
-    pub const inlines = Property([]const u8, .text, 409, &.{"TextBlock"}, false, false);
+    pub const inlines = Property([]const u8, .text, 398, &.{"TextBlock"}, false, false);
     /// IsActive. Defines the `IsActive` property.
-    pub const is_active = Property(bool, .boolean, 417, &.{"WindowBase"}, false, true);
+    pub const is_active = Property(bool, .boolean, 406, &.{"WindowBase"}, false, true);
     /// IsCancel. Defines the `IsCancel` property.
-    pub const is_cancel = Property(bool, .boolean, 424, &.{"Button"}, false, false);
+    pub const is_cancel = Property(bool, .boolean, 413, &.{"Button"}, false, false);
     /// IsDefault. Defines the `IsDefault` property.
-    pub const is_default = Property(bool, .boolean, 432, &.{"Button"}, false, false);
+    pub const is_default = Property(bool, .boolean, 421, &.{"Button"}, false, false);
     /// IsEffectivelyEnabled. Defines the `IsEffectivelyEnabled` property.
-    pub const is_effectively_enabled = Property(bool, .boolean, 438, &.{"InputElement"}, false, true);
+    pub const is_effectively_enabled = Property(bool, .boolean, 426, &.{"InputElement"}, false, true);
     /// IsEnabled. Defines the `IsEnabled` property.
-    pub const is_enabled = Property(bool, .boolean, 439, &.{"InputElement"}, false, false);
+    pub const is_enabled = Property(bool, .boolean, 427, &.{"InputElement"}, false, false);
     /// IsExtendedIntoWindowDecorations. Defines the `IsExtendedIntoWindowDecorations` property.
-    pub const is_extended_into_window_decorations = Property(bool, .boolean, 442, &.{"Window"}, false, true);
+    pub const is_extended_into_window_decorations = Property(bool, .boolean, 429, &.{"Window"}, false, true);
     /// IsFocused. Defines the `IsFocused` property.
-    pub const is_focused = Property(bool, .boolean, 444, &.{"InputElement"}, false, true);
+    pub const is_focused = Property(bool, .boolean, 431, &.{"InputElement"}, false, true);
     /// IsHitTestVisible. Defines the `IsHitTestVisible` property.
-    pub const is_hit_test_visible = Property(bool, .boolean, 448, &.{"InputElement"}, false, false);
+    pub const is_hit_test_visible = Property(bool, .boolean, 436, &.{"InputElement"}, false, false);
     /// IsKeyboardFocusWithin. Defines the `IsKeyboardFocusWithin` property.
-    pub const is_keyboard_focus_within = Property(bool, .boolean, 457, &.{"InputElement"}, false, true);
+    pub const is_keyboard_focus_within = Property(bool, .boolean, 445, &.{"InputElement"}, false, true);
     /// IsPointerOver. Defines the `IsPointerOver` property.
-    pub const is_pointer_over = Property(bool, .boolean, 472, &.{"InputElement"}, false, true);
+    pub const is_pointer_over = Property(bool, .boolean, 461, &.{"InputElement"}, false, true);
     /// IsPressed. Defines the `IsPressed` property.
-    pub const is_pressed = Property(bool, .boolean, 473, &.{"Button"}, false, true);
+    pub const is_pressed = Property(bool, .boolean, 462, &.{"Button"}, false, true);
     /// IsTabStop. Defines the `IsTabStop` property.
-    pub const is_tab_stop = Property(bool, .boolean, 489, &.{"InputElement"}, false, false);
+    pub const is_tab_stop = Property(bool, .boolean, 478, &.{"InputElement"}, false, false);
     /// IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the text,
     /// read only.
-    pub const is_text_trimmed = Property(bool, .boolean, 494, &.{"TextBlock"}, false, true);
+    pub const is_text_trimmed = Property(bool, .boolean, 483, &.{"TextBlock"}, false, true);
     /// IsVisible. Defines the `IsVisible` property.
-    pub const is_visible = Property(bool, .boolean, 501, &.{"Visual"}, false, false);
+    pub const is_visible = Property(bool, .boolean, 490, &.{"Visual"}, false, false);
     /// LetterSpacing. Defines the `LetterSpacing` property.
-    pub const letter_spacing = Property(f64, .number, 559, &.{"TemplatedControl", "TextBlock"}, false, false);
+    pub const letter_spacing = Property(f64, .number, 545, &.{"TemplatedControl", "TextBlock"}, false, false);
     /// Margin. Defines the `Margin` property.
-    pub const margin = Property([]const u8, .text, 575, &.{"Layoutable"}, false, false);
+    pub const margin = Property([]const u8, .text, 561, &.{"Layoutable"}, false, false);
     /// MaxHeight. Defines the `MaxHeight` property.
-    pub const max_height = Property(f64, .number, 584, &.{"Layoutable"}, false, false);
+    pub const max_height = Property(f64, .number, 570, &.{"Layoutable"}, false, false);
     /// MaxWidth. Defines the `MaxWidth` property.
-    pub const max_width = Property(f64, .number, 592, &.{"Layoutable"}, false, false);
+    pub const max_width = Property(f64, .number, 578, &.{"Layoutable"}, false, false);
     /// MinHeight. Defines the `MinHeight` property.
-    pub const min_height = Property(f64, .number, 604, &.{"Layoutable"}, false, false);
+    pub const min_height = Property(f64, .number, 590, &.{"Layoutable"}, false, false);
     /// MinWidth. Defines the `MinWidth` property.
-    pub const min_width = Property(f64, .number, 606, &.{"Layoutable"}, false, false);
+    pub const min_width = Property(f64, .number, 592, &.{"Layoutable"}, false, false);
     /// Name. Defines the `Name` property.
-    pub const name = Property([]const u8, .text, 621, &.{"StyledElement"}, false, false);
+    pub const name = Property([]const u8, .text, 607, &.{"StyledElement"}, false, false);
     /// OffScreenMargin. Defines the `OffScreenMargin` property.
-    pub const off_screen_margin = Property([]const u8, .text, 652, &.{"Window"}, false, true);
+    pub const off_screen_margin = Property([]const u8, .text, 638, &.{"Window"}, false, true);
     /// Opacity. Defines the `Opacity` property.
-    pub const opacity = Property(f64, .number, 658, &.{"Visual"}, false, false);
+    pub const opacity = Property(f64, .number, 644, &.{"Visual"}, false, false);
     /// OpacityMask. Defines the `OpacityMask` property.
-    pub const opacity_mask = Property([]const u8, .text, 659, &.{"Visual"}, false, false);
+    pub const opacity_mask = Property([]const u8, .text, 645, &.{"Visual"}, false, false);
     /// Orientation. Defines the `Orientation` property.
-    pub const orientation = Property(Orientation, .enumeration, 661, &.{"StackPanel"}, false, false);
+    pub const orientation = Property(Orientation, .enumeration, 647, &.{"StackPanel"}, false, false);
     /// Owner. Defines the `Owner` property.
-    pub const owner = Property(Object, .object, 667, &.{"WindowBase"}, false, true);
+    pub const owner = Property(Object, .object, 653, &.{"WindowBase"}, false, true);
     /// Padding. Defines the `Padding` property.
-    pub const padding = Property([]const u8, .text, 668, &.{"TemplatedControl", "TextBlock"}, false, false);
+    pub const padding = Property([]const u8, .text, 654, &.{"TemplatedControl", "TextBlock"}, false, false);
     /// Parent. Defines the `Parent` property.
-    pub const parent = Property(Object, .object, 689, &.{"StyledElement"}, false, true);
+    pub const parent = Property(Object, .object, 675, &.{"StyledElement"}, false, true);
     /// RenderTransform. Defines the `RenderTransform` property.
-    pub const render_transform = Property([]const u8, .text, 766, &.{"Visual"}, false, false);
+    pub const render_transform = Property([]const u8, .text, 752, &.{"Visual"}, false, false);
     /// RenderTransformOrigin. Defines the `RenderTransformOrigin` property.
-    pub const render_transform_origin = Property([]const u8, .text, 767, &.{"Visual"}, false, false);
+    pub const render_transform_origin = Property([]const u8, .text, 753, &.{"Visual"}, false, false);
     /// RequestedThemeVariant. Defines the RequestedThemeVariant property: the theme variant
     /// requested for an element and its descendants.
-    pub const requested_theme_variant = Property([]const u8, .text, 770, &.{"StyledElement"}, false, false);
+    pub const requested_theme_variant = Property([]const u8, .text, 756, &.{"StyledElement"}, false, false);
     /// ShowActivated. Defines the `ShowActivated` property.
-    pub const show_activated = Property(bool, .boolean, 851, &.{"Window"}, false, false);
+    pub const show_activated = Property(bool, .boolean, 836, &.{"Window"}, false, false);
     /// ShowInTaskbar. Enables or disables the taskbar icon.
-    pub const show_in_taskbar = Property(bool, .boolean, 856, &.{"Window"}, false, false);
+    pub const show_in_taskbar = Property(bool, .boolean, 841, &.{"Window"}, false, false);
     /// SizeToContent. Defines the `SizeToContent` property.
-    pub const size_to_content = Property([]const u8, .text, 865, &.{"Window"}, false, false);
+    pub const size_to_content = Property([]const u8, .text, 850, &.{"Window"}, false, false);
     /// Spacing. Defines the `Spacing` property.
-    pub const spacing = Property(f64, .number, 878, &.{"StackPanel"}, false, false);
+    pub const spacing = Property(f64, .number, 860, &.{"StackPanel"}, false, false);
     /// TabIndex. Defines the `TabIndex` property.
-    pub const tab_index = Property(i64, .integer, 908, &.{"InputElement"}, false, false);
+    pub const tab_index = Property(i64, .integer, 890, &.{"InputElement"}, false, false);
     /// Tag. Defines the `Tag` property.
-    pub const tag = Property([]const u8, .text, 923, &.{"Control"}, false, false);
-    pub const tag_object = Property(Object, .object, 923, &.{"Control"}, false, false);
+    pub const tag = Property([]const u8, .text, 905, &.{"Control"}, false, false);
+    pub const tag_object = Property(Object, .object, 905, &.{"Control"}, false, false);
     /// TemplatedControl.IsTemplateFocusTarget. Defines the `IsTemplateFocusTarget` attached
     /// property.
-    pub const templated_control_is_template_focus_target = Property(bool, .boolean, 929, &.{"TemplatedControl"}, true, false);
+    pub const templated_control_is_template_focus_target = Property(bool, .boolean, 911, &.{"TemplatedControl"}, true, false);
     /// TemplatedParent. Defines the `TemplatedParent` property.
-    pub const templated_parent = Property(Object, .object, 930, &.{"StyledElement"}, false, true);
+    pub const templated_parent = Property(Object, .object, 912, &.{"StyledElement"}, false, true);
     /// Text. Defines the `Text` property.
-    pub const text = Property([]const u8, .text, 931, &.{"TextBlock"}, false, false);
+    pub const text = Property([]const u8, .text, 913, &.{"TextBlock"}, false, false);
     /// TextBlock.BaselineOffset. Defines the `BaselineOffset` attached property.
-    pub const text_block_baseline_offset = Property(f64, .number, 933, &.{"TextBlock"}, true, false);
+    pub const text_block_baseline_offset = Property(f64, .number, 915, &.{"TextBlock"}, true, false);
     /// TextBlock.LayoutRoundingPlacement. Defines the `LayoutRoundingPlacement` attached property:
     /// where a text block puts the height layout rounding adds to it (a FerroUI addition).
     /// Inherited, so that a theme sets it once on the top-level.
-    pub const text_block_layout_rounding_placement = Property(TextLayoutRoundingPlacement, .enumeration, 934, &.{"TextBlock"}, true, false);
+    pub const text_block_layout_rounding_placement = Property(TextLayoutRoundingPlacement, .enumeration, 916, &.{"TextBlock"}, true, false);
     /// TextBlock.LineHeight. Defines the `LineHeight` property.
-    pub const text_block_line_height = Property(f64, .number, 935, &.{"TextBlock"}, true, false);
+    pub const text_block_line_height = Property(f64, .number, 917, &.{"TextBlock"}, true, false);
     /// TextBlock.LineSpacing. Defines the `LineSpacing` property.
-    pub const text_block_line_spacing = Property(f64, .number, 936, &.{"TextBlock"}, true, false);
+    pub const text_block_line_spacing = Property(f64, .number, 918, &.{"TextBlock"}, true, false);
     /// TextBlock.MaxLines. Defines the `MaxLines` property.
-    pub const text_block_max_lines = Property(i64, .integer, 937, &.{"TextBlock"}, true, false);
+    pub const text_block_max_lines = Property(i64, .integer, 919, &.{"TextBlock"}, true, false);
     /// TextBlock.TextAlignment. Defines the `TextAlignment` property.
-    pub const text_block_text_alignment = Property(TextAlignment, .enumeration, 938, &.{"TextBlock"}, true, false);
+    pub const text_block_text_alignment = Property(TextAlignment, .enumeration, 920, &.{"TextBlock"}, true, false);
     /// TextBlock.TextLineBounds. Defines the `TextLineBounds` attached property: how the box of
     /// each line is bounded above and below (a FerroUI addition after WinUI's
     /// `TextBlock.TextLineBounds`, DEVIATIONS.md, Text block). Inherited, as the other attached
     /// text properties, so that a content presenter sets it for the text of its content.
-    pub const text_block_text_line_bounds = Property(TextLineBounds, .enumeration, 939, &.{"TextBlock"}, true, false);
+    pub const text_block_text_line_bounds = Property(TextLineBounds, .enumeration, 921, &.{"TextBlock"}, true, false);
     /// TextBlock.TextWrapping. Defines the `TextWrapping` property.
-    pub const text_block_text_wrapping = Property(TextWrapping, .enumeration, 941, &.{"TextBlock"}, true, false);
+    pub const text_block_text_wrapping = Property(TextWrapping, .enumeration, 923, &.{"TextBlock"}, true, false);
     /// TextDecorations. Defines the `TextDecorations` property.
-    pub const text_decorations = Property([]const u8, .text, 946, &.{"TextBlock"}, false, false);
+    pub const text_decorations = Property([]const u8, .text, 928, &.{"TextBlock"}, false, false);
     /// Theme. Defines the `Theme` property.
-    pub const theme = Property(Object, .object, 981, &.{"StyledElement"}, false, false);
+    pub const theme = Property(Object, .object, 963, &.{"StyledElement"}, false, false);
     /// Title. Defines the `Title` property.
-    pub const title = Property([]const u8, .text, 995, &.{"Window"}, false, false);
+    pub const title = Property([]const u8, .text, 977, &.{"Window"}, false, false);
     /// TopLevel.AutoSafeAreaPadding. Defines the AutoSafeAreaPadding attached property.
-    pub const top_level_auto_safe_area_padding = Property(bool, .boolean, 1018, &.{"TopLevel"}, true, false);
+    pub const top_level_auto_safe_area_padding = Property(bool, .boolean, 1000, &.{"TopLevel"}, true, false);
     /// TopLevel.SystemBarColor. Defines the SystemBarColor attached property.
-    pub const top_level_system_bar_color = Property(Object, .object, 1019, &.{"TopLevel"}, true, false);
+    pub const top_level_system_bar_color = Property(Object, .object, 1001, &.{"TopLevel"}, true, false);
     /// Topmost. Defines the `Topmost` property.
-    pub const topmost = Property(bool, .boolean, 1022, &.{"WindowBase"}, false, false);
+    pub const topmost = Property(bool, .boolean, 1004, &.{"WindowBase"}, false, false);
     /// Transitions. Defines the `Transitions` property.
-    pub const transitions = Property([]const u8, .text, 1025, &.{"Animatable"}, false, false);
+    pub const transitions = Property([]const u8, .text, 1007, &.{"Animatable"}, false, false);
     /// TransparencyBackgroundFallback. Defines the `TransparencyBackgroundFallback` property.
-    pub const transparency_background_fallback = Property([]const u8, .text, 1027, &.{"TopLevel"}, false, false);
+    pub const transparency_background_fallback = Property([]const u8, .text, 1009, &.{"TopLevel"}, false, false);
     /// TransparencyLevelHint. Defines the `TransparencyLevelHint` property.
-    pub const transparency_level_hint = Property([]const u8, .text, 1028, &.{"TopLevel"}, false, false);
+    pub const transparency_level_hint = Property([]const u8, .text, 1010, &.{"TopLevel"}, false, false);
     /// UseLayoutRounding. Defines the `UseLayoutRounding` property.
-    pub const use_layout_rounding = Property(bool, .boolean, 1080, &.{"Layoutable"}, false, false);
+    pub const use_layout_rounding = Property(bool, .boolean, 1062, &.{"Layoutable"}, false, false);
     /// UseWinUiMeasureRounding. Defines the inherited `UseWinUiMeasureRounding` property. When
     /// layout rounding is enabled, this uses WinUI's physical-pixel rounding for layout sizes,
     /// offsets and border insets.
-    pub const use_win_ui_measure_rounding = Property(bool, .boolean, 1084, &.{"Layoutable"}, false, false);
+    pub const use_win_ui_measure_rounding = Property(bool, .boolean, 1066, &.{"Layoutable"}, false, false);
     /// VerticalAlignment. Defines the `VerticalAlignment` property.
-    pub const vertical_alignment = Property(VerticalAlignment, .enumeration, 1089, &.{"Layoutable"}, false, false);
+    pub const vertical_alignment = Property(VerticalAlignment, .enumeration, 1071, &.{"Layoutable"}, false, false);
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
-    pub const vertical_content_alignment = Property(VerticalAlignment, .enumeration, 1091, &.{"ContentControl"}, false, false);
+    pub const vertical_content_alignment = Property(VerticalAlignment, .enumeration, 1073, &.{"ContentControl"}, false, false);
     /// Visual.FlowDirection. Defines the `FlowDirection` attached property.
-    pub const visual_flow_direction = Property(FlowDirection, .enumeration, 1105, &.{"Visual"}, true, false);
+    pub const visual_flow_direction = Property(FlowDirection, .enumeration, 1087, &.{"Visual"}, true, false);
     /// VisualParent. Defines the `VisualParent` property.
-    pub const visual_parent = Property(Object, .object, 1106, &.{"Visual"}, false, true);
+    pub const visual_parent = Property(Object, .object, 1088, &.{"Visual"}, false, true);
     /// Width. Defines the `Width` property.
-    pub const width = Property(f64, .number, 1112, &.{"Layoutable"}, false, false);
+    pub const width = Property(f64, .number, 1094, &.{"Layoutable"}, false, false);
     /// WindowDecorationMargin. Defines the `WindowDecorationMargin` property.
-    pub const window_decoration_margin = Property([]const u8, .text, 1115, &.{"Window"}, false, true);
+    pub const window_decoration_margin = Property([]const u8, .text, 1097, &.{"Window"}, false, true);
     /// WindowDecorations. Defines the `WindowDecorations` property.
-    pub const window_decorations = Property(WindowDecorations, .enumeration, 1117, &.{"Window"}, false, false);
+    pub const window_decorations = Property(WindowDecorations, .enumeration, 1099, &.{"Window"}, false, false);
     /// WindowDecorationsTheme. Defines the `WindowDecorationsTheme` property.
-    pub const window_decorations_theme = Property(Object, .object, 1118, &.{"Window"}, false, false);
+    pub const window_decorations_theme = Property(Object, .object, 1100, &.{"Window"}, false, false);
     /// WindowStartupLocation. Defines the `WindowStartupLocation` property.
-    pub const window_startup_location = Property(WindowStartupLocation, .enumeration, 1121, &.{"Window"}, false, false);
+    pub const window_startup_location = Property(WindowStartupLocation, .enumeration, 1103, &.{"Window"}, false, false);
     /// WindowState. Represents the currently effective window state (normal, minimized, maximized).
-    pub const window_state = Property(WindowState, .enumeration, 1122, &.{"Window"}, false, false);
+    pub const window_state = Property(WindowState, .enumeration, 1104, &.{"Window"}, false, false);
     /// ZIndex. Defines the `ZIndex` property.
-    pub const z_index = Property(i64, .integer, 1135, &.{"Visual"}, false, false);
+    pub const z_index = Property(i64, .integer, 1117, &.{"Visual"}, false, false);
 };
 
 /// The events of the selection, by name.
@@ -692,95 +692,95 @@ pub const events = struct {
     /// BackRequested. Defines the `BackRequested` event.
     pub const back_requested = Event(3, &.{"TopLevel"});
     /// Click. Defines the `Click` event.
-    pub const click = Event(6, &.{"Button"});
+    pub const click = Event(4, &.{"Button"});
     /// ContextCanceled. Provides event data for the `ContextCanceled` event.
-    pub const context_canceled = Event(11, &.{"InputElement"});
+    pub const context_canceled = Event(9, &.{"InputElement"});
     /// ContextRequested. Provides event data for the `ContextRequested` event.
-    pub const context_requested = Event(13, &.{"InputElement"});
+    pub const context_requested = Event(11, &.{"InputElement"});
     /// DoubleTapped. Defines the `DoubleTapped` event.
-    pub const double_tapped = Event(16, &.{"InputElement"});
+    pub const double_tapped = Event(14, &.{"InputElement"});
     /// GettingFocus. Defines the `GettingFocus` event.
-    pub const getting_focus = Event(26, &.{"InputElement"});
+    pub const getting_focus = Event(24, &.{"InputElement"});
     /// GotFocus. Defines the `GotFocus` event.
-    pub const got_focus = Event(27, &.{"InputElement"});
+    pub const got_focus = Event(25, &.{"InputElement"});
     /// Holding. Defines the `Holding` event.
-    pub const holding = Event(28, &.{"InputElement"});
+    pub const holding = Event(26, &.{"InputElement"});
     /// HorizontalSnapPointsChanged. Defines the `HorizontalSnapPointsChanged` event.
-    pub const horizontal_snap_points_changed = Event(29, &.{"StackPanel"});
+    pub const horizontal_snap_points_changed = Event(27, &.{"StackPanel"});
     /// IsTextTrimmedChanged.
-    pub const is_text_trimmed_changed = Event(34, &.{"TextBlock"});
+    pub const is_text_trimmed_changed = Event(32, &.{"TextBlock"});
     /// KeyDown. Defines the `KeyDown` event.
-    pub const key_down = Event(35, &.{"InputElement"});
+    pub const key_down = Event(33, &.{"InputElement"});
     /// KeyUp. Defines the `KeyUp` event.
-    pub const key_up = Event(36, &.{"InputElement"});
+    pub const key_up = Event(34, &.{"InputElement"});
     /// Loaded. Defines the `Loaded` event.
-    pub const loaded = Event(37, &.{"Control"});
+    pub const loaded = Event(35, &.{"Control"});
     /// LosingFocus. Defines the `LosingFocus` event.
-    pub const losing_focus = Event(38, &.{"InputElement"});
+    pub const losing_focus = Event(36, &.{"InputElement"});
     /// LostFocus. Defines the `LostFocus` event.
-    pub const lost_focus = Event(39, &.{"InputElement"});
+    pub const lost_focus = Event(37, &.{"InputElement"});
     /// Pinch. Defines the `Pinch` event.
-    pub const pinch = Event(49, &.{"InputElement"});
+    pub const pinch = Event(47, &.{"InputElement"});
     /// PinchEnded. Defines the `PinchEnded` event.
-    pub const pinch_ended = Event(50, &.{"InputElement"});
+    pub const pinch_ended = Event(48, &.{"InputElement"});
     /// PointerCaptureChanging. Defines the `PointerCaptureChanging` routed event.
-    pub const pointer_capture_changing = Event(51, &.{"InputElement"});
+    pub const pointer_capture_changing = Event(49, &.{"InputElement"});
     /// PointerCaptureLost. Defines the `PointerCaptureLost` routed event.
-    pub const pointer_capture_lost = Event(52, &.{"InputElement"});
+    pub const pointer_capture_lost = Event(50, &.{"InputElement"});
     /// PointerEntered. Defines the `PointerEntered` event.
-    pub const pointer_entered = Event(53, &.{"InputElement"});
+    pub const pointer_entered = Event(51, &.{"InputElement"});
     /// PointerExited. Defines the `PointerExited` event.
-    pub const pointer_exited = Event(55, &.{"InputElement"});
+    pub const pointer_exited = Event(53, &.{"InputElement"});
     /// PointerMoved. Defines the `PointerMoved` event.
-    pub const pointer_moved = Event(57, &.{"InputElement"});
+    pub const pointer_moved = Event(55, &.{"InputElement"});
     /// PointerPressed. Defines the `PointerPressed` event.
-    pub const pointer_pressed = Event(58, &.{"InputElement"});
+    pub const pointer_pressed = Event(56, &.{"InputElement"});
     /// PointerReleased. Defines the `PointerReleased` event.
-    pub const pointer_released = Event(59, &.{"InputElement"});
+    pub const pointer_released = Event(57, &.{"InputElement"});
     /// PointerTouchPadGestureMagnify. Defines the `PointerTouchPadGestureMagnify` event.
-    pub const pointer_touch_pad_gesture_magnify = Event(60, &.{"InputElement"});
+    pub const pointer_touch_pad_gesture_magnify = Event(58, &.{"InputElement"});
     /// PointerTouchPadGestureRotate. Defines the `PointerTouchPadGestureRotate` event.
-    pub const pointer_touch_pad_gesture_rotate = Event(61, &.{"InputElement"});
+    pub const pointer_touch_pad_gesture_rotate = Event(59, &.{"InputElement"});
     /// PointerTouchPadGestureSwipe. Defines the `PointerTouchPadGestureSwipe` event.
-    pub const pointer_touch_pad_gesture_swipe = Event(62, &.{"InputElement"});
+    pub const pointer_touch_pad_gesture_swipe = Event(60, &.{"InputElement"});
     /// PointerWheelChanged. Defines the `PointerWheelChanged` event.
-    pub const pointer_wheel_changed = Event(63, &.{"InputElement"});
+    pub const pointer_wheel_changed = Event(61, &.{"InputElement"});
     /// PullGesture. Defines the `PullGesture` event.
-    pub const pull_gesture = Event(64, &.{"InputElement"});
+    pub const pull_gesture = Event(62, &.{"InputElement"});
     /// PullGestureEnded. Defines the `PullGestureEnded` event.
-    pub const pull_gesture_ended = Event(65, &.{"InputElement"});
+    pub const pull_gesture_ended = Event(63, &.{"InputElement"});
     /// RequestBringIntoView. Event raised when an element wishes to be scrolled into view.
-    pub const request_bring_into_view = Event(70, &.{"Control"});
+    pub const request_bring_into_view = Event(68, &.{"Control"});
     /// RightTapped. Defines the `RightTapped` event.
-    pub const right_tapped = Event(71, &.{"InputElement"});
+    pub const right_tapped = Event(69, &.{"InputElement"});
     /// ScrollGesture. Defines the `ScrollGesture` event.
-    pub const scroll_gesture = Event(73, &.{"InputElement"});
+    pub const scroll_gesture = Event(71, &.{"InputElement"});
     /// ScrollGestureEnded. Defines the `ScrollGestureEnded` event.
-    pub const scroll_gesture_ended = Event(74, &.{"InputElement"});
+    pub const scroll_gesture_ended = Event(72, &.{"InputElement"});
     /// ScrollGestureInertiaStarting. Defines the `ScrollGestureInertiaStarting` event.
-    pub const scroll_gesture_inertia_starting = Event(75, &.{"InputElement"});
+    pub const scroll_gesture_inertia_starting = Event(73, &.{"InputElement"});
     /// SizeChanged. Defines the `SizeChanged` event.
-    pub const size_changed = Event(79, &.{"Control"});
+    pub const size_changed = Event(77, &.{"Control"});
     /// SwipeGesture. Defines the `SwipeGesture` event.
-    pub const swipe_gesture = Event(83, &.{"InputElement"});
+    pub const swipe_gesture = Event(80, &.{"InputElement"});
     /// SwipeGestureEnded. Defines the `SwipeGestureEnded` event.
-    pub const swipe_gesture_ended = Event(84, &.{"InputElement"});
+    pub const swipe_gesture_ended = Event(81, &.{"InputElement"});
     /// Tapped. Defines the `Tapped` event.
-    pub const tapped = Event(85, &.{"InputElement"});
+    pub const tapped = Event(82, &.{"InputElement"});
     /// TemplateApplied. Defines the `TemplateApplied` routed event.
-    pub const template_applied = Event(86, &.{"TemplatedControl"});
+    pub const template_applied = Event(83, &.{"TemplatedControl"});
     /// TextInput. Defines the `TextInput` event.
-    pub const text_input = Event(92, &.{"InputElement"});
+    pub const text_input = Event(89, &.{"InputElement"});
     /// TextInputMethodClientRequested. Defines the `TextInputMethodClientRequested` event.
-    pub const text_input_method_client_requested = Event(93, &.{"InputElement"});
+    pub const text_input_method_client_requested = Event(90, &.{"InputElement"});
     /// Unloaded. Defines the `Unloaded` event.
-    pub const unloaded = Event(98, &.{"Control"});
+    pub const unloaded = Event(94, &.{"Control"});
     /// VerticalSnapPointsChanged. Defines the `VerticalSnapPointsChanged` event.
-    pub const vertical_snap_points_changed = Event(100, &.{"StackPanel"});
+    pub const vertical_snap_points_changed = Event(96, &.{"StackPanel"});
     /// WindowClosed. Routed event that can be used for global tracking of window destruction.
-    pub const window_closed = Event(101, &.{"Window"});
+    pub const window_closed = Event(97, &.{"Window"});
     /// WindowOpened. Routed event that can be used for global tracking of opening windows.
-    pub const window_opened = Event(102, &.{"Window"});
+    pub const window_opened = Event(98, &.{"Window"});
 };
 
 /// Base class for all animatable objects.
@@ -793,7 +793,7 @@ pub const StyledElement = Class(.{ .name = "StyledElement", .id = 413, .creatabl
 /// represents elements that have a visual on-screen representation and stores all the information
 /// needed for a renderer to render the control. To traverse the visual tree, use the methods in the
 /// `visual_tree` module.
-pub const Visual = Class(.{ .name = "Visual", .id = 520, .creatable = true, .chain = &.{"Visual", "StyledElement", "Animatable"} });
+pub const Visual = Class(.{ .name = "Visual", .id = 515, .creatable = true, .chain = &.{"Visual", "StyledElement", "Animatable"} });
 /// Implements layout-related functionality for a control.
 pub const Layoutable = Class(.{ .name = "Layoutable", .id = 199, .creatable = true, .chain = &.{"Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Base class for objects that raise routed events.
@@ -805,7 +805,7 @@ pub const InputElement = Class(.{ .name = "InputElement", .id = 174, .creatable 
 /// features: - A `Tag` property to allow user-defined data to be attached to the control.
 pub const Control = Class(.{ .name = "Control", .id = 79, .creatable = true, .chain = &.{"Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A lookless control whose visual appearance is defined by its `Template`.
-pub const TemplatedControl = Class(.{ .name = "TemplatedControl", .id = 448, .creatable = true, .chain = &.{"TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TemplatedControl = Class(.{ .name = "TemplatedControl", .id = 443, .creatable = true, .chain = &.{"TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Displays content according to an [`IDataTemplate`].
 pub const ContentControl = Class(.{ .name = "ContentControl", .id = 72, .creatable = true, .chain = &.{"ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A standard button control.
@@ -816,14 +816,14 @@ pub const Panel = Class(.{ .name = "Panel", .id = 273, .creatable = true, .chain
 /// A panel which lays out its children horizontally or vertically.
 pub const StackPanel = Class(.{ .name = "StackPanel", .id = 405, .creatable = true, .chain = &.{"StackPanel", "Panel", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A control that displays a block of text.
-pub const TextBlock = Class(.{ .name = "TextBlock", .id = 459, .creatable = true, .chain = &.{"TextBlock", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TextBlock = Class(.{ .name = "TextBlock", .id = 454, .creatable = true, .chain = &.{"TextBlock", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Base class for top-level widgets. This class acts as a base for top level widget. It handles
 /// scheduling layout, styling and rendering as well as tracking the widget's
 /// [`client_size`](TopLevel::client_size).
-pub const TopLevel = Class(.{ .name = "TopLevel", .id = 492, .creatable = false, .chain = &.{"TopLevel", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const TopLevel = Class(.{ .name = "TopLevel", .id = 487, .creatable = false, .chain = &.{"TopLevel", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// Base class for top-level windows. This class acts as a base for top level windows such as
 /// `Window` and `PopupRoot`. It handles scheduling layout, styling and rendering as well as
 /// tracking the window client size and window activation.
-pub const WindowBase = Class(.{ .name = "WindowBase", .id = 529, .creatable = false, .chain = &.{"WindowBase", "TopLevel", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const WindowBase = Class(.{ .name = "WindowBase", .id = 524, .creatable = false, .chain = &.{"WindowBase", "TopLevel", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
 /// A top-level window.
-pub const Window = Class(.{ .name = "Window", .id = 527, .creatable = true, .chain = &.{"Window", "WindowBase", "TopLevel", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
+pub const Window = Class(.{ .name = "Window", .id = 522, .creatable = true, .chain = &.{"Window", "WindowBase", "TopLevel", "ContentControl", "TemplatedControl", "Control", "InputElement", "Interactive", "Layoutable", "Visual", "StyledElement", "Animatable"} });
