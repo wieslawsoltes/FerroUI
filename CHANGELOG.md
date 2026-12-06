@@ -32,6 +32,7 @@ All notable changes to FerroUI are recorded in this file. The format follows [Ke
 ### Migration
 
 - **Dock's `OverlayLayer` and `DragPreviewWindow` are `DockOverlayLayer` and `DockDragPreviewWindow`** (#1279, `ferrodock-ferro`): the framework has types with those names in the default XML namespace. Rename them in Rust and in markup (`<overlays:OverlayLayer>` becomes `<overlays:DockOverlayLayer>`, `{x:Type d:DragPreviewWindow}` becomes `{x:Type d:DockDragPreviewWindow}`).
+- **`DensityStyle` is one enum in `ferroui-controls`** (#1279): the four themes re-export it, so `ferroui_themes_fluent::DensityStyle` and `DensityStyle="Compact"` keep working. Code that matched the enums of two themes as different types uses the one type, and markup that named it with a prefix for a theme namespace (`{x:Static fluent:DensityStyle.Compact}`) names it without one.
 - **The reactive forms deprecated in 0.5.0 are removed** (#625; `ferroui-reactive`, `ferroui-reactiveui`, `ferroui-reactiveui-controls`, `ferroui-dynamic-data`, `ferroui-reactive-testing`). Replace:
   - `SynchronizationContextScheduler::new(context)` and `with_always_post(context, always)` with `with_schedule(schedule)` and `with_schedule_and_always_post(schedule, always)`; `context()` with `context_schedule()`, which now returns the schedule itself rather than an `Option`.
   - `ContextDisposable::new(context, disposable)` with `with_schedule(schedule, disposable)`; `context()` with `schedule()`, which now returns the schedule itself.
