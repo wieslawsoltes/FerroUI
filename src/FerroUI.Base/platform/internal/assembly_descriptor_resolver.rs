@@ -34,8 +34,7 @@ impl AssemblyDescriptorResolver {
         if !name.chars().flat_map(char::to_uppercase).all(|c| scope.next() == Some(c)) {
             return false;
         }
-        let rest: String = scope.collect();
-        rest.is_empty() || rest == ".DLL" || rest == ".EXE"
+        ["", ".DLL", ".EXE"].iter().any(|rest| scope.clone().eq(rest.chars()))
     }
 }
 

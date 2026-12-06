@@ -1054,11 +1054,7 @@ impl TextFormatterImpl {
                 // Shaping splits runs at every script change, which in Japanese text happens
                 // between nearly every Han and kana character, so the end of a run followed by
                 // another one is an opportunity only if the characters on both sides allow it.
-                let mut end_is_opportunity = text_runs.get(index + 1).is_some_and(|next| {
-                    next.is::<ShapedTextRun>()
-                        && !next.text_span().is_empty()
-                        && Self::is_break_between(current_run.text_span(), next.text_span())
-                });
+                let mut end_is_opportunity = Self::is_break_after(text_runs, index);
 
                 while let Some(mut line_break) = line_breaker.move_next() {
                     // Whitespace at the start of the run continues that of the previous runs.
@@ -1118,11 +1114,7 @@ impl TextFormatterImpl {
 
                                     line_breaker =
                                         Self::run_line_breaks(&**current_run, measured_length - current_length);
-                                    end_is_opportunity = text_runs.get(index + 1).is_some_and(|next| {
-                                        next.is::<ShapedTextRun>()
-                                            && !next.text_span().is_empty()
-                                            && Self::is_break_between(current_run.text_span(), next.text_span())
-                                    });
+                                    end_is_opportunity = Self::is_break_after(text_runs, index);
                                 }
                             } else {
                                 current_position = current_length + line_break.position_wrap() as i32;
@@ -1186,6 +1178,16 @@ impl TextFormatterImpl {
         }
 
         measured_length
+    }
+
+    /// Whether the end of the run at `index` is a break opportunity: a shaped run with text
+    /// follows it and the line break rules allow a break between the two.
+    fn is_break_after(text_runs: &[Rc<dyn TextRun>], index: usize) -> bool {
+        text_runs.get(index + 1).is_some_and(|next| {
+            next.is::<ShapedTextRun>()
+                && !next.text_span().is_empty()
+                && Self::is_break_between(text_runs[index].text_span(), next.text_span())
+        })
     }
 
     /// Whether the line break rules allow a break between the end of `before` and the start of

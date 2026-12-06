@@ -69,7 +69,7 @@ fn first_text(content: &Ref<Control>) -> Option<String> {
         .get_self_and_logical_descendants()
         .into_iter()
         .filter_map(|logical| logical.cast::<TextBlock>())
-        .find_map(|text_block| text_block.text().filter(|text| !text.chars().all(char::is_whitespace)))
+        .find_map(|text_block| text_block.text().filter(|text| !text.trim().is_empty()))
 }
 
 fn is_null_or_white_space(value: &Option<String>) -> bool {

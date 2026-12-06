@@ -1370,28 +1370,33 @@ impl TextLine for TextLineImpl {
         // Both lines dispose their runs, and a collapser may split a run of this line, which
         // releases one reference to it. So the collapsed line gets its own reference to each run
         // it reuses, and a run that was split stays valid in this line.
-        let source_runs: Vec<(Rc<dyn TextRun>, i32)> = self
+        // A collapser reads the runs of the line and does not replace them, so the counts are
+        // those of the shaped runs of the list in order.
+        let counts: Vec<i32> = self
             .text_runs
             .borrow()
             .iter()
-            .filter_map(|run| {
-                let shaped = run.downcast_ref::<ShapedTextRun>()?;
+            .filter_map(|run| run.downcast_ref::<ShapedTextRun>())
+            .map(|shaped| {
                 let count = shaped.reference_count();
                 shaped.add_reference();
-                Some((run.clone(), count))
+                count
             })
             .collect();
 
         let collapsed_runs = collapsing_properties.collapse(&*self);
 
-        for (run, count) in &source_runs {
+        let text_runs = self.text_runs.borrow();
+        let shaped_runs = text_runs.iter().filter(|run| run.is::<ShapedTextRun>());
+        for (run, &count) in shaped_runs.zip(&counts) {
             let is_reused = collapsed_runs.as_ref().is_some_and(|runs| runs.iter().any(|other| same_run(other, run)));
             if let Some(shaped) = run.downcast_ref::<ShapedTextRun>() {
-                if !is_reused && shaped.reference_count() > *count {
+                if !is_reused && shaped.reference_count() > count {
                     shaped.dispose();
                 }
             }
         }
+        drop(text_runs);
 
         let Some(collapsed_runs) = collapsed_runs else {
             return self;

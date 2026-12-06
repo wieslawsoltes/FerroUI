@@ -12,6 +12,20 @@ pub(crate) fn is_indexer_change(property_name: &str) -> bool {
     }
 }
 
+/// Whether a notification named `property_name` from `source` updates a reader of the indexer:
+/// `Item`, or `Item[]` and `Item[key]` from a source that is not a collection (a collection
+/// reports the same change through its collection event, which updates its readers). `None`
+/// for a source that is gone.
+#[inline(never)]
+pub(crate) fn is_indexer_update(source: Option<&dyn crate::AnyValue>, property_name: &str) -> bool {
+    property_name == INDEXER_NAME
+        || (is_indexer_change(property_name)
+            && !source.is_some_and(|source| {
+                crate::data::model::ModelTypes::find(source)
+                    .is_some_and(|model| model.as_notify_collection_changed(source).is_some())
+            }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::is_indexer_change;

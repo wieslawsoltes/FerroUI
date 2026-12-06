@@ -1,5 +1,5 @@
 use super::{markup_members, AccessorListener, IPropertyAccessor, IPropertyAccessorPlugin, PropertyAccessorBase, PropertyError};
-use crate::data::core::{is_indexer_change, IPropertyInfo, ValueType, ValueTypes, WeakValue, INDEXER_NAME};
+use crate::data::core::{is_indexer_update, IPropertyInfo, ValueType, ValueTypes, WeakValue, INDEXER_NAME};
 use crate::data::model::{INotifyPropertyChanged, ModelTypes};
 use crate::data::{BindingError, BindingErrorType, BindingNotification, BindingPriority};
 use crate::reactive::IDisposable;
@@ -181,11 +181,7 @@ impl InpcPropertyAccessor {
     /// Whether `name` is `Item[]` or `Item[key]` and this accessor reads the indexer. A collection
     /// reports the same change through its collection event, which `IndexerAccessor` listens to.
     fn is_indexer_notification(&self, name: &str) -> bool {
-        self.property.name() == INDEXER_NAME
-            && is_indexer_change(name)
-            && !self.reference.upgrade().is_some_and(|o| {
-                ModelTypes::find(&*o).is_some_and(|m| m.as_notify_collection_changed(&*o).is_some())
-            })
+        self.property.name() == INDEXER_NAME && is_indexer_update(self.reference.upgrade().as_deref(), name)
     }
 
     fn remove_handler(&self) {

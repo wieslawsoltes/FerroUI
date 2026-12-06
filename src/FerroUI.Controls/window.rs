@@ -708,7 +708,13 @@ impl Window {
 
         self.bind_impl(Self::title_property(), |_, platform_impl, title| match title.as_deref() {
             // A native title ends at an embedded NUL.
-            Some(title) if title.contains('\0') => platform_impl.set_title(Some(&title.replace('\0', ""))),
+            Some(title) if title.contains('\0') => {
+                let mut text = String::with_capacity(title.len());
+                for part in title.split('\0') {
+                    text.push_str(part);
+                }
+                platform_impl.set_title(Some(&text))
+            }
             title => platform_impl.set_title(title),
         });
         self.bind_impl(Self::icon_property(), |this, _, icon| this.set_effective_icon(icon));
