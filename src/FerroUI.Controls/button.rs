@@ -106,24 +106,23 @@ impl FerroObjectImpl for Button {
 
         let property = change.property();
 
-        // An `XamlUICommand` describes the button (WinUI's ButtonBase::OnCommandChanged); nothing is
-        // read without commands.
         if property == Self::command_property().as_property() {
+            // An `XamlUICommand` describes the button (WinUI's ButtonBase::OnCommandChanged); nothing
+            // is read without commands.
             crate::ui_command::command_property_changed(this, crate::ui_command::UICommandSource::Button, change);
-        }
+            if this.uses_default_command_enablement() {
+                let (old_value, new_value) = change.get_old_and_new_value::<Option<Rc<dyn ICommand>>>();
+                if this.is_subscribed_to_command.get() {
+                    if old_value.is_some() {
+                        this.unsubscribe_can_execute_changed();
+                    }
 
-        if property == Self::command_property().as_property() && this.uses_default_command_enablement() {
-            let (old_value, new_value) = change.get_old_and_new_value::<Option<Rc<dyn ICommand>>>();
-            if this.is_subscribed_to_command.get() {
-                if old_value.is_some() {
-                    this.unsubscribe_can_execute_changed();
+                    if let Some(new_command) = &new_value {
+                        this.subscribe_can_execute_changed(new_command);
+                    }
                 }
-
-                if let Some(new_command) = &new_value {
-                    this.subscribe_can_execute_changed(new_command);
-                }
+                this.can_execute_changed(new_value.as_ref(), this.command_parameter().as_ref());
             }
-            this.can_execute_changed(new_value.as_ref(), this.command_parameter().as_ref());
         } else if property == Self::command_parameter_property().as_property() && this.uses_default_command_enablement() {
             let new_value = change.get_new_value::<Option<BoxedValue>>();
             this.can_execute_changed(this.command().as_ref(), new_value.as_ref());
