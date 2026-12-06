@@ -15,7 +15,8 @@ pub(crate) enum Children {
 
 pub(crate) fn children(class: &str) -> Option<Children> {
     Some(match class {
-        "Canvas" | "DockPanel" | "Grid" | "StackPanel" | "UniformGrid" | "WrapPanel" => {
+        "Canvas" | "DockPanel" | "FlexPanel" | "Grid" | "ReversibleStackPanel"
+        | "StackPanel" | "UniformGrid" | "WrapPanel" => {
             Children::Panel
         }
         "Border" | "Viewbox" => Children::Single,
@@ -84,6 +85,13 @@ pub(crate) fn property_codec(info: &PropertyInfo) -> Option<Literal> {
         "HorizontalAlignment" | "VerticalAlignment" | "Orientation" => {
             Literal::enumeration("ferroui_base::layout", info)
         }
+        "FlexAlignContent" | "FlexAlignItems" | "FlexDirection" | "FlexJustifyContent" | "FlexWrap" => {
+            Literal::enumeration("ferroui_controls", info)
+        }
+        "Option<FlexAlignItems>" if info.attached && info.name == "AlignSelf" => {
+            let alignment = schema().property("FlexPanel", None, "AlignItems")?;
+            Literal::optional_enumeration("ferroui_controls", &alignment)
+        }
         "TextAlignment" | "TextWrapping" | "FlowDirection" | "Stretch" | "StretchDirection" => {
             Literal::enumeration("ferroui_base::media", info)
         }
@@ -116,7 +124,10 @@ pub(crate) fn from_attached_setter(
     if owner.is_some() {
         return None;
     }
-    [("grid_", "Grid"), ("canvas_", "Canvas"), ("dock_panel_", "DockPanel")]
+    [
+        ("grid_", "Grid"), ("canvas_", "Canvas"), ("dock_panel_", "DockPanel"),
+        ("flex_", "Flex"),
+    ]
         .into_iter()
         .find_map(|(prefix, owner)| from_setter(class, Some(owner), setter.strip_prefix(prefix)?))
 }

@@ -5,7 +5,8 @@ use crate::protocol::{EditResult, Source};
 use crate::renderer::{Presentation, Renderer, Stage};
 use crate::rsx_animation;
 use ferroui_designer::mcp::{
-    DesignerMcp, BEHAVIORS, BEHAVIOR_EDIT, GRID_CELL, GRID_CELL_EDIT, GRID_TRACK_EDIT, LIBRARY_SCOPES,
+    DesignerMcp, BEHAVIORS, BEHAVIOR_EDIT, FLOW_LAYOUT, FLOW_LAYOUT_EDIT, GRID_CELL, GRID_CELL_EDIT,
+    GRID_TRACK_EDIT, LIBRARY_SCOPES,
     PROPERTY_TRANSITION_EDIT, PROPERTY_TRANSITIONS, RSX_COMMAND_EDIT, RSX_COMMANDS, RSX_STYLES,
     RSX_STYLE_EDIT, SIZING, SIZING_EDIT, grid_track_source_action,
 };
@@ -157,7 +158,7 @@ pub(crate) fn query(stage: &Stage, query: &Query) -> Result<Value, String> {
         "designer_style_catalog" => query.arguments.get("target").is_none(),
         "designer_style_definition" | "designer_style_source" | "designer_style_resources" | "designer_palette"
         | "designer_item_templates" | "designer_marquee" | "designer_layer_navigation" | GRID_CELL
-        | RSX_STYLES | RSX_COMMANDS | LIBRARY_SCOPES | SIZING => false,
+        | RSX_STYLES | RSX_COMMANDS | LIBRARY_SCOPES | SIZING | FLOW_LAYOUT => false,
         _ => true,
     };
     // Independent queries can run while another view holds a selection-based
@@ -175,6 +176,10 @@ pub(crate) fn query(stage: &Stage, query: &Query) -> Result<Value, String> {
     if let Some(rust) = stage.authored_rsx.as_ref().filter(|_| query.name == SIZING) {
         let projection = rust.projection()?;
         return stage.sources.run(|| stage.studio.sizing_rust_query(&query.arguments, rust.source(), &projection));
+    }
+    if let Some(rust) = stage.authored_rsx.as_ref().filter(|_| query.name == FLOW_LAYOUT) {
+        let projection = rust.projection()?;
+        return stage.sources.run(|| stage.studio.flow_layout_rust_query(&query.arguments, rust.source(), &projection));
     }
     if let Some(rust) = stage.authored_rsx.as_ref().filter(|_| query.name == BEHAVIORS) {
         stage.studio.validate(&query.name, &query.arguments)?;
@@ -286,6 +291,7 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
     let grid_cell = query.name == GRID_CELL_EDIT;
     let grid_tracks = query.name == GRID_TRACK_EDIT && grid_track_source_action(action);
     let sizing = query.name == SIZING_EDIT;
+    let flow = query.name == FLOW_LAYOUT_EDIT;
     if design.rsx.is_some()
         && !rust_keyframe
         && !rust_program
@@ -302,6 +308,7 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
         && !wrapping
         && !grid_cell
         && !sizing
+        && !flow
         && (!matches!(query.name.as_str(), "designer_selection_layout_edit" | GRID_TRACK_EDIT)
             || !design.editable_structure())
     {
@@ -331,7 +338,7 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
         );
     }
     stage.studio.validate(&query.name, &arguments)?;
-    if grid_cell || grid_tracks || sizing {
+    if grid_cell || grid_tracks || sizing || flow {
         let selection = if grid_cell || sizing {
             vec![arguments["node"].as_u64().ok_or("Choose an authored control")?]
         } else {
@@ -340,7 +347,8 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
         validate_selection(&stage.session.borrow(), &selection)?;
         let edit = if grid_cell { LayoutSourceEdit::GridCell }
             else if grid_tracks { LayoutSourceEdit::GridTracks }
-            else { LayoutSourceEdit::Sizing };
+            else if sizing { LayoutSourceEdit::Sizing }
+            else { LayoutSourceEdit::Flow };
         return stage.sources.run(|| edit.prepare(stage, &design, &arguments, &selection));
     }
     if let Some(selection) = &query.selection {
@@ -579,6 +587,7 @@ fn source_action(tool: &str, action: Option<&str>) -> bool {
         | GRID_TRACK_EDIT
         | GRID_CELL_EDIT
         | SIZING_EDIT
+        | FLOW_LAYOUT_EDIT
         | "designer_columns_edit"
         | "designer_spacing_edit"
         | "designer_wrap_selection_edit"

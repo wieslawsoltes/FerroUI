@@ -101,6 +101,7 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
         <button id="selection-label" class="selection-label" title="Reveal selection in source">${icon('go-to-file')}<span id="selected-control" aria-live="polite"></span></button>
         ${tool('selection-navigation', 'list-selection', 'Navigate selection', 'popovertarget="selection-navigation-menu" hidden')}
         ${tool('canvas-sizing', 'symbol-ruler', 'Sizing', 'popovertarget="canvas-sizing-editor" aria-haspopup="dialog" hidden disabled')}
+        ${tool('canvas-flow-layout', 'layout', 'Panel Flow', 'popovertarget="canvas-flow-layout-editor" aria-haspopup="dialog" hidden disabled')}
     </div>
     <div id="selection-navigation-menu" class="popover selection-navigation-menu" popover aria-label="Related controls">
         <button type="button" id="selection-parent" aria-keyshortcuts="Alt+ArrowUp">${icon('arrow-up')} Select parent</button>
@@ -109,14 +110,8 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
         <button type="button" id="selection-next" aria-keyshortcuts="Alt+ArrowRight">${icon('arrow-right')} Select next sibling</button>
         <button type="button" id="selection-peers">${icon('list-selection')} Select siblings</button>
     </div>
-    <div id="canvas-sizing-editor" class="popover sizing-editor" popover role="dialog" aria-labelledby="canvas-sizing-title">
-        <div class="sizing-heading">
-            <strong id="canvas-sizing-title">Sizing</strong>
-            <span id="canvas-sizing-owner"></span>
-        </div>
-        <p id="canvas-sizing-message" role="status" hidden></p>
-        <div id="canvas-sizing-axes"></div>
-    </div>
+    ${canvasPropertyEditor('canvas-sizing', 'Sizing')}
+    ${canvasPropertyEditor('canvas-flow-layout', 'Panel Flow')}
     <div id="grid-track-actions" role="group" aria-label="Grid track selection" hidden>
         ${tool('grid-track-select', 'selection', 'Select Grid tracks', 'aria-pressed="false"')}
         <output id="grid-track-selection-count" aria-live="polite" hidden></output>
@@ -234,7 +229,18 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
     <button type="button" id="menu-wrap-selection" hidden>Wrap Selection…</button>
     <button type="button" id="menu-focus-order" aria-pressed="false" disabled>Focus Order Overlay</button>
     <button type="button" class="compact-action" id="menu-refresh">Refresh preview</button>
-</div>`, ['canvas-guides', 'canvas-snapping', 'canvas-spacing', 'canvas-grid-tracks', 'canvas-grid-cells', 'preview-keyboard', 'drop-feedback', 'canvas-sizing']);
+</div>`, ['canvas-guides', 'canvas-snapping', 'canvas-spacing', 'canvas-grid-tracks', 'canvas-grid-cells', 'preview-keyboard', 'drop-feedback', 'canvas-sizing', 'canvas-flow-layout']);
+}
+
+function canvasPropertyEditor(id: string, title: string): string {
+    return `<div id="${id}-editor" class="popover canvas-property-editor" popover role="dialog" aria-labelledby="${id}-title">
+        <div class="canvas-property-heading">
+            <strong id="${id}-title">${title}</strong>
+            <span id="${id}-owner" class="canvas-property-owner"></span>
+        </div>
+        <p id="${id}-message" class="canvas-property-message" role="status" hidden></p>
+        <div id="${id}-fields" class="canvas-property-fields"></div>
+    </div>`;
 }
 
 export function outlineHtml(webview: vscode.Webview, root: vscode.Uri): string {

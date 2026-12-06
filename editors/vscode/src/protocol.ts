@@ -2,6 +2,7 @@ import type { LayerChange, LayerViewState, LayerViewsState } from './layerViews'
 import type { CanvasGuidesState, CanvasSnapInput, GuideEdit, SnapLine } from './canvasGuidesProtocol';
 import type { CanvasTextRequest, CanvasTextResponse } from './canvasTextProtocol';
 import type { DropLanding } from './dropLandingProtocol';
+import type { FlowLayoutRequest, FlowLayoutResponse } from './flowLayoutProtocol';
 import type { SelectionNavigationRequest } from './selectionNavigationProtocol';
 import type { SizingRequest, SizingResponse } from './sizingProtocol';
 import type { SpacingRequest, SpacingResponse } from './spacingProtocol';
@@ -326,7 +327,7 @@ export type FromToolbox = { type: 'ready' } | DragMessage
     | { type: 'insert'; frame: FrameTarget; control: string; choosePlacement?: true | 'destination' };
 export type ToToolbox = DragUpdate | { type: 'state'; state: ToolboxState } | { type: 'edit'; error?: string };
 
-export type CanvasNode = Pick<OutlineNode, 'id' | 'label' | 'name' | 'bounds' | 'canMove'> & { selectable?: boolean };
+export type CanvasNode = Pick<OutlineNode, 'id' | 'label' | 'name' | 'bounds' | 'canMove'> & { selectable?: boolean; flowLayout?: boolean };
 export interface CanvasPresentation {
     image: NonNullable<Snapshot['image']>;
     nodes: Array<{ id: number; bounds: Bounds | null; canInsert: boolean; canMove: boolean; selectable: boolean }>;
@@ -355,7 +356,8 @@ export type DefinitionNavigation = NonNullable<CanvasPresentation['openDefinitio
 export type StudioPresentation = Omit<CanvasPresentation, 'image' | 'nodes' | 'notices' | 'selection' | 'layerView'>;
 export type CanvasSnapshot = Omit<Snapshot, 'nodes'> & { nodes: CanvasNode[]; interactive?: boolean;
     keyboardScope?: number; focusOrderAvailable?: boolean; spacingAvailable?: boolean; gridCellsAvailable?: boolean;
-    wrapAvailable?: boolean; highContrastTheme?: boolean; layerNavigationAvailable?: boolean; sizingAvailable?: boolean };
+    wrapAvailable?: boolean; highContrastTheme?: boolean; layerNavigationAvailable?: boolean; sizingAvailable?: boolean;
+    flowLayoutAvailable?: boolean };
 export interface CanvasFocusOrder {
     badges: { node: number; group: number; rank: number; label: string; bounds: Bounds; groupEntry: boolean }[];
     links: [number, number][];
@@ -398,7 +400,7 @@ export interface CanvasState {
 export type CanvasKeyboardRequest = import('./previewKeyboardProtocol').PreviewKeyboardRequest & { token: number };
 
 export type FromDesigner = DragMessage | SpacingRequest | GridTracksRequest | GridCellRequest | MarqueeRequest | CanvasTextRequest
-    | SelectionNavigationRequest | CanvasKeyboardRequest | SizingRequest
+    | SelectionNavigationRequest | CanvasKeyboardRequest | SizingRequest | FlowLayoutRequest
     | { type: 'ready' | 'refresh' }
     | { type: 'dock'; view: Exclude<DesignerView, 'canvas'> }
     | { type: 'viewport'; viewport: Viewport }
@@ -415,7 +417,7 @@ export type FromDesigner = DragMessage | SpacingRequest | GridTracksRequest | Gr
     | { type: 'apply'; token: number; source: string };
 
 export type ToDesigner = DragUpdate | PlacementResult | SpacingResponse | GridTracksResponse | GridCellResponse
-    | CanvasTextResponse | SizingResponse | import('./previewKeyboardProtocol').PreviewKeyboardResult
+    | CanvasTextResponse | SizingResponse | FlowLayoutResponse | import('./previewKeyboardProtocol').PreviewKeyboardResult
     | { type: 'viewState'; state: DesignerViewState }
     | { type: 'recording'; time?: number }
     | { type: 'canvasAction'; request: number; action: CanvasAction }

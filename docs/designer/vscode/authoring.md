@@ -343,6 +343,20 @@ The editor explains unavailable actions, including a main axis measured to conte
 
 To try this, open the paired sample and select **Card**. Switch its width to **Fit Content**, then **Fill**. Change the logical preview width to compare the allocated size with the card's maximum. You can compare the same source at two widths with preview stages. [XAML sample](../../../editors/vscode/test/fixtures/ResponsiveSizingWorkbench.xaml) · [Rust sample](../../../editors/vscode/test/fixtures/responsive_sizing_workbench.rs) · [Preview stages](motion.md#compare-design-data-and-environments) · [MCP workflow](reference.md#edit-responsive-sizing-with-mcp)
 
+## Set panel flow and alignment
+
+In **Select** mode, select a StackPanel, ReversibleStackPanel, FlexPanel, or an authored direct child. Open **Panel Flow** beside the selection label. The editor identifies the owning panel and groups its settings by **Flow**, **Main axis**, **Cross axis**, and **Selected child**. The axis labels follow the current orientation or direction.
+
+| Layout | Available settings |
+| --- | --- |
+| StackPanel | Orientation and spacing. Use negative spacing to overlap adjacent items. For a direct child, choose its cross-axis alignment. |
+| ReversibleStackPanel | StackPanel settings plus **Reverse order**. |
+| FlexPanel | Direction, wrapping, item justification, item and line alignment, and row and column spacing. For a direct child, edit item alignment, **Grow**, or **Shrink**. Choose **Use panel** to clear its local alignment override. |
+
+Choose a direction or orientation with the icon buttons. Toggles apply immediately. For other choices, use the check icon or press Space or Enter while it has focus. Enter also applies from an exact numeric field. Use **FerroUI: Arrange Selection** → **Panel Flow…** to edit the same fields from the keyboard picker. The designer applies each change to XAML or mapped Rust in one Undo step. A bound, computed, or otherwise protected value shows why it is unavailable.
+
+Try **StackLayout** and **FlexLayout** in the layout sample. Select a child to see its settings. Keep wrapping enabled on **FlexLayout** and use **Sizing** to change its width from 232 to 150 logical pixels. Watch the items flow onto new lines. [Layout sample](../samples/LayoutHelpers.xaml) · [Designer Studio workflow](../native-controls.md#edit-panel-flow-and-alignment) · [MCP workflow](reference.md#edit-panel-flow-with-mcp)
+
 ## Adjust spacing on the canvas
 
 In **Design**, switch to **Select** and choose **Show Spacing Handles** from the arrow-swap icon in the toolbar. Select a layout container or a child. The overlay marks gaps and margins in blue and padding in purple. Each handle identifies its property, owner, and current value. Values use logical pixels at every zoom.

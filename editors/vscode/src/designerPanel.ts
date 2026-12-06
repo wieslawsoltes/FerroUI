@@ -9,6 +9,7 @@ import { rustModuleProject, type RustModuleProject } from './cargoTarget';
 import { DesignerDependencies, dirtyPreviewSources } from './designerDependencies';
 import type { HandoffFile, HandoffQuery } from './designHandoffProtocol';
 import { DesignerSnapping, snappedPlacement, snappedResize } from './designerSnapping';
+import type { FlowLayoutRequest, FlowLayoutResponse } from './flowLayoutProtocol';
 import type { GridCellRequest, GridCellResponse } from './gridCellsProtocol';
 import type { GridTracksCatalog, GridTracksRequest, GridTracksResponse } from './gridTracksProtocol';
 import { GuideViews, type GuideAnchor } from './guideViews';
@@ -29,10 +30,11 @@ import { StudioContext } from './studioContext';
 import { editGridTrack, editGridTracks, readGridTracks } from './studioGrid';
 import { reorderGridTracks } from './studioGridReorder';
 import { gridCellAction } from './studioGridCells';
+import { editFlowLayout, readFlowLayout } from './studioFlowLayout';
 import { editSizing, readSizing } from './studioSizing';
 import { designerHtml, webviewOptions } from './view';
 import type { EditResult, Inspection, InspectionTarget, PublishedAsset, PublishedAssetInput, Range, ResourceRow, RuntimeRow, RuntimeTreeMode } from './protocol';
-import type { CanvasAction, CanvasFocusOrder, CanvasInteraction, CanvasKeyboardRequest, CanvasPresentation, DefinitionNavigation, DesignDataPresentation, DesignerViewState, ResizeGesture, RustTemplateNavigation, StudioPresentation } from './protocol';
+import type { CanvasAction, CanvasFocusOrder, CanvasInteraction, CanvasKeyboardRequest, CanvasNode, CanvasPresentation, DefinitionNavigation, DesignDataPresentation, DesignerViewState, ResizeGesture, RustTemplateNavigation, StudioPresentation } from './protocol';
 import { isInside } from './workspacePaths';
 
 const mappedStudioEdits = new Set(['designer_selection_layout_edit', 'designer_property', 'designer_grid_track_edit',
@@ -327,6 +329,16 @@ export class DesignerPanel implements vscode.Disposable {
 
     get supportsResponsiveSizing(): boolean {
         return this.currentToken !== undefined && Boolean(this.frame?.canvas.sizingAvailable);
+    }
+
+    get supportsFlowLayout(): boolean {
+        return this.currentToken !== undefined && Boolean(this.frame?.canvas.flowLayoutAvailable);
+    }
+
+    get flowLayoutSelectionAvailable(): boolean {
+        const [id] = this.selectedIds;
+        return this.supportsFlowLayout && this.selectedIds.length === 1
+            && Boolean(this.frame?.canvas.nodes.some(node => node.id === id && node.flowLayout && node.bounds));
     }
 
     get selectedIds(): readonly number[] { return this.runtime ? [] : this.selection; }
@@ -707,7 +719,8 @@ export class DesignerPanel implements vscode.Disposable {
         return mappedStudioEdits.has(name) || (name === 'designer_columns_edit' && this.supportsColumnAuthoring)
             || (name === 'designer_rsx_style_edit' && this.supportsRustStyles)
             || (name === 'designer_property_transition_edit' && this.supportsRustPropertyTransitions)
-            || name === 'designer_rsx_command_edit' || (name === 'designer_sizing_edit' && this.supportsResponsiveSizing);
+            || name === 'designer_rsx_command_edit' || (name === 'designer_sizing_edit' && this.supportsResponsiveSizing)
+            || (name === 'designer_flow_layout_edit' && this.supportsFlowLayout);
     }
 
     async studioQuery(name: string, args: object, selection: number[] | undefined, signal: AbortSignal): Promise<unknown> {
@@ -748,7 +761,8 @@ export class DesignerPanel implements vscode.Disposable {
         const gridSourcePlan = frame.gridTrackSourcePlans && name === 'designer_grid_track_edit'
             && (action === 'set' || action === 'set_batch' || action === 'reorder');
         const preservesFrame = gridSourcePlan || name === 'designer_grid_cell_edit' || name === 'designer_spacing_edit'
-            || name === 'designer_wrap_selection_edit' || (name === 'designer_sizing_edit' && this.supportsResponsiveSizing);
+            || name === 'designer_wrap_selection_edit' || (name === 'designer_sizing_edit' && this.supportsResponsiveSizing)
+            || (name === 'designer_flow_layout_edit' && this.supportsFlowLayout);
         try {
             return await this.commitEdit(frame, client => client.studioEdit(frame.source, token, name, args, targets), signal, validate);
         } finally {
@@ -854,6 +868,20 @@ export class DesignerPanel implements vscode.Disposable {
         if (operation.kind === 'measure') return { model: await readSizing(context, accepted[0]) };
         const version = this.document.version;
         await editSizing(context, operation.edit);
+        return { committed: true, changed: this.document.version !== version };
+    }
+
+    private async flowLayout({ frame, selection, operation }: FlowLayoutRequest):
+        Promise<Pick<FlowLayoutResponse, 'model' | 'committed' | 'changed'>> {
+        const accepted = this.selection;
+        if (!this.canUse(frame) || !this.supportsFlowLayout || this.runtime
+            || accepted.length !== 1 || selection.length !== 1 || selection[0] !== accepted[0]) {
+            throw new Error('Select one authored panel or child in the current Design preview to edit its flow.');
+        }
+        const context = new StudioContext(this, frame.token, () => !this.runtime && this.selection === accepted);
+        if (operation.kind === 'measure') return { model: await readFlowLayout(context, accepted[0]) };
+        const version = this.document.version;
+        await editFlowLayout(context, operation.edit);
         return { committed: true, changed: this.document.version !== version };
     }
 
@@ -1007,10 +1035,9 @@ export class DesignerPanel implements vscode.Disposable {
             const snapshot = { ...frame.snapshot, nodes, image: presentation.image, notices: presentation.notices,
                 timelinePose: this.timelinePose, definitionScope: presentation.definitionScope ?? undefined,
                 definitionSelection: presentation.definitionScope == null ? undefined : presentation.selection };
-            const canvasNodes = nodes.map(({ id, label, name, bounds, canMove, selectable }) => ({ id, label, name, bounds, canMove, selectable }));
             const guideAnchor = this.guideAnchor(snapshot, presentation.definitionScope);
             this.frame = { ...frame, token: next, snapshot, guideAnchor,
-                canvas: { ...frame.canvas, ...snapshot, nodes: canvasNodes,
+                canvas: { ...frame.canvas, ...snapshot, nodes: toCanvasNodes(nodes),
                     keyboardScope: frame.canvas.keyboardScope === undefined ? undefined : keyboardScope ?? next } };
             this.generation = next;
             this.runtime = undefined;
@@ -1249,7 +1276,7 @@ export class DesignerPanel implements vscode.Disposable {
             const sameView = this.frame?.version === version && previousAnchor?.line === anchor?.line
                 && previousAnchor?.character === anchor?.character;
             this.assets = [...client.assets, ...(snapshot.projectAssets ?? [])].filter(asset => this.language === 'xaml' || asset.rust);
-            const nodes = snapshot.nodes.map(({ id, label, name, bounds, canMove, selectable }) => ({ id, label, name, bounds, canMove, selectable }));
+            const nodes = toCanvasNodes(snapshot.nodes);
             if (snapshot.image) this.timelinePose = snapshot.timelinePose;
             this.frame = { token, version, viewport, source: input, snapshot, timelineRecording: Boolean(client.capabilities.timelineRecording),
                 guideCatalog: client.canvasGuides, guideAnchor: this.guideAnchor(snapshot, snapshot.definitionScope),
@@ -1287,6 +1314,7 @@ export class DesignerPanel implements vscode.Disposable {
                     focusOrderAvailable: Boolean(client.capabilities.canvasFocusOrder && snapshot.image),
                     layerNavigationAvailable: Boolean(client.capabilities.layerNavigation && snapshot.image),
                     sizingAvailable: Boolean(client.capabilities.responsiveSizing && snapshot.image),
+                    flowLayoutAvailable: Boolean(client.capabilities.flowLayout && snapshot.image),
                     spacingAvailable: Boolean(client.capabilities.spacingHelpers && snapshot.image),
                     gridCellsAvailable: Boolean(client.capabilities.gridCellAuthoring && snapshot.image),
                     wrapAvailable: Boolean(client.capabilities.selectionWrapping && snapshot.image) } };
@@ -1376,6 +1404,16 @@ export class DesignerPanel implements vscode.Disposable {
             const response: SizingResponse = { type: 'sizingResult', request: message.request };
             try {
                 Object.assign(response, await this.sizing(message));
+            } catch (error) {
+                response.error = errorMessage(error);
+            }
+            this.post(response);
+            return;
+        }
+        if (message.type === 'flowLayout') {
+            const response: FlowLayoutResponse = { type: 'flowLayoutResult', request: message.request };
+            try {
+                Object.assign(response, await this.flowLayout(message));
             } catch (error) {
                 response.error = errorMessage(error);
             }
@@ -1687,6 +1725,18 @@ export class DesignerPanel implements vscode.Disposable {
 }
 
 const emptyNodes: readonly Snapshot['nodes'][number][] = [];
+const flowPanelTypes = new Set(['StackPanel', 'ReversibleStackPanel', 'FlexPanel']);
+
+function toCanvasNodes(nodes: Snapshot['nodes']): CanvasNode[] {
+    const flowPanels = new Set<number>();
+    for (const { id, label } of nodes) {
+        if (flowPanelTypes.has(label.slice(label.lastIndexOf(':') + 1))) flowPanels.add(id);
+    }
+    return nodes.map(({ id, parent, label, name, bounds, canMove, selectable }) => ({
+        id, label, name, bounds, canMove, selectable,
+        flowLayout: flowPanels.has(id) || (parent !== null && flowPanels.has(parent)) || undefined,
+    }));
+}
 
 function selectionAt(snapshot: Snapshot, caret: vscode.Position): number | undefined {
     // The host emits a preorder outline. The last enclosing element is the deepest.

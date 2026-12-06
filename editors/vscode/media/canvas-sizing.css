@@ -1,12 +1,4 @@
-.sizing-editor { --popover-width: 348px; padding: 8px 10px; }
-.sizing-heading, .sizing-summary { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.sizing-heading { margin-block-end: 4px; }
-#canvas-sizing-owner {
-    overflow: hidden;
-    color: var(--muted);
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
+.sizing-summary { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .sizing-axis {
     display: grid;
     gap: 5px;
@@ -26,6 +18,3 @@
 .sizing-limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .sizing-limit { grid-template-columns: auto minmax(0, 1fr) auto; }
 .sizing-limit label { color: var(--muted); }
-#canvas-sizing-message { margin: 4px 0 7px; color: var(--muted); overflow-wrap: anywhere; }
-#canvas-sizing-message[data-error] { color: var(--vscode-errorForeground); }
-.sizing-editor[aria-busy=true] #canvas-sizing-axes { opacity: .7; }

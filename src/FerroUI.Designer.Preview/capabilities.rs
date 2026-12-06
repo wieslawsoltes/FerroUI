@@ -37,6 +37,7 @@ pub(crate) fn initialize() -> Value {
         "gridCellAuthoring",
         "gridTrackSourcePlans",
         "responsiveSizing",
+        "flowLayout",
         "selectionWrapping",
         "columnAuthoring",
         "behaviorAuthoring",

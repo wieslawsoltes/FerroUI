@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import type { DesignerPanel } from './designerPanel';
 import { StudioContext } from './studioContext';
+import { chooseFlowLayout } from './studioFlowLayout';
 import { chooseSizing } from './studioSizing';
 import { chooseWrapper } from './studioWrap';
 
@@ -17,12 +18,14 @@ const commands = [
 
 export async function chooseLayout(panel: DesignerPanel, stillActive: () => boolean): Promise<void> {
     const token = panel.currentToken;
-    const selection = [...panel.selectedIds];
+    const accepted = panel.selectedIds;
+    const selection = [...accepted];
     if (token === undefined || panel.status || !selection.length) throw new Error('Select authored controls in the current preview.');
     const options: { label: string; operation: string }[] = commands.filter(([, , count]) => selection.length >= count)
         .map(([operation, label]) => ({ label, operation }));
     if (panel.supportsSelectionWrapping) options.push({ label: 'Wrap Selection…', operation: 'wrap' });
     if (panel.supportsResponsiveSizing && selection.length === 1) options.unshift({ label: 'Responsive Sizing…', operation: 'sizing' });
+    if (panel.flowLayoutSelectionAvailable) options.unshift({ label: 'Panel Flow…', operation: 'flow' });
     const choice = await vscode.window.showQuickPick(options, {
         title: 'FerroUI Layout',
         placeHolder: selection.length > 1 ? `${selection.length} selected controls` : 'Choose a layout action',
@@ -33,6 +36,9 @@ export async function chooseLayout(panel: DesignerPanel, stillActive: () => bool
     if (!current()) throw new Error('The preview or selection changed. Choose the layout command again.');
     if (choice.operation === 'wrap') return chooseWrapper(panel, current);
     if (choice.operation === 'sizing') return chooseSizing(new StudioContext(panel, token, current), selection[0]);
+    if (choice.operation === 'flow') {
+        return chooseFlowLayout(new StudioContext(panel, token, () => current() && panel.selectedIds === accepted), selection[0]);
+    }
     const signal = AbortSignal.timeout(15_000);
     const args = { operation: choice.operation };
     const plan = await panel.studioQuery('designer_selection_layout', args, selection, signal) as {

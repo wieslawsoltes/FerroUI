@@ -78,6 +78,44 @@ mod tests {
     use ferroui_designer_core::TextPatch;
 
     #[test]
+    fn native_flow_literals_round_trip_with_child_overrides_and_opaque_values() {
+        let source = r#"fn view() -> Element {
+    rsx! { ReversibleStackPanel { reverse_order: true,
+        FlexPanel { direction: FlexDirection::RowReverse, row_spacing: compute_gap(),
+            Border { name: "Card", Flex.align_self: /* keep */ Some(FlexAlignItems::FlexStart), flex_grow: 2.0 }
+        }
+    }}
+}"#;
+        let projection = project_rust(source, source.find("rsx!").unwrap()).unwrap();
+        let markup = projection.xaml();
+        assert!(markup.contains("ReverseOrder=\"true\""));
+        assert!(markup.contains("Direction=\"RowReverse\""));
+        assert!(markup.contains("Flex.AlignSelf=\"FlexStart\""));
+        assert!(markup.contains("Flex.Grow=\"2\""));
+        assert!(projection.nodes[1].expressions.contains_key("RowSpacing"));
+        let current = ferroui_designer_core::Document::new(markup).unwrap();
+        let edit = ferroui_designer_core::Edit::SetAttribute {
+            node: current.ast().find_name("Card").unwrap(),
+            name: "Flex.AlignSelf".into(),
+            value: "Center".into(),
+        };
+        let mut candidate = current.snapshot_without_history();
+        candidate.apply("Align Flex item", vec![edit.clone()]).unwrap();
+        let plan = projection.plan_child_edit(&current, &candidate, &[edit], None).unwrap();
+        let rewritten = plan.authored_source;
+        assert!(rewritten.contains("/* keep */ ::core::option::Option::Some(::ferroui_controls::FlexAlignItems::Center)"));
+        assert!(rewritten.contains("row_spacing: compute_gap()"));
+        let next = project_rust(&rewritten, rewritten.find("rsx!").unwrap()).unwrap();
+        assert!(next.xaml().contains("Flex.AlignSelf=\"Center\""));
+        let reset = next.edit_property(2, "Flex.AlignSelf", None).unwrap();
+        let reset = TextPatch::apply_all(&rewritten, vec![reset]).unwrap();
+        assert!(reset.contains("/* keep */"));
+        assert!(reset.contains("flex_grow: 2.0"));
+        let next = project_rust(&reset, reset.find("rsx!").unwrap()).unwrap();
+        assert!(!next.xaml().contains("Flex.AlignSelf"));
+    }
+
+    #[test]
     fn property_reset_keeps_comments_before_within_and_after_a_builder_call() {
         let source = concat!(
             "rsx! { Button {\r\n",

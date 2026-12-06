@@ -34,7 +34,7 @@ function modeField(axis: SizingAxis, node: number, apply: Apply): HTMLFormElemen
     form.className = 'sizing-mode';
     const mode = create('select');
     mode.setAttribute('aria-label', `${axis.axis} sizing mode`);
-    mode.dataset.sizingFocus = `${axis.axis}-mode`;
+    mode.dataset.propertyFocus = `${axis.axis}-mode`;
     if (axis.mode === 'automatic') mode.add(new Option(modeLabels.automatic, 'automatic'));
     for (const option of editableModes) {
         const choice = new Option(modeLabels[option], option);
@@ -54,7 +54,7 @@ function modeField(axis: SizingAxis, node: number, apply: Apply): HTMLFormElemen
     input.title = axis.authored.size === undefined ? 'Effective value' : `Authored: ${axis.authored.size}`;
     const confirm = iconButton('check', `Apply ${axis.axis} sizing`);
     confirm.type = 'submit';
-    confirm.dataset.sizingFocus = mode.dataset.sizingFocus;
+    confirm.dataset.propertyFocus = mode.dataset.propertyFocus;
     const sync = () => {
         const next = mode.value as SizingMode;
         const fixed = next === 'fixed';
@@ -98,9 +98,9 @@ function limitField(axis: SizingAxis, node: number, limit: SizingLimit, apply: A
     const target = { node, axis: axis.axis, action: 'set_limit' as const, limit };
     const confirm = iconButton('check', `Apply ${name.toLowerCase()}`);
     confirm.type = 'submit';
-    confirm.dataset.sizingFocus = key;
+    confirm.dataset.propertyFocus = key;
     const reset = iconButton('discard', `Reset ${name.toLowerCase()}`, () => apply({ ...target, value: null }));
-    reset.dataset.sizingFocus = key;
+    reset.dataset.propertyFocus = key;
     reset.disabled = !enabled || axis.authored[limit] === undefined;
     const sync = () => {
         confirm.disabled = !enabled || !field.validity.valid || field.valueAsNumber === effective;
@@ -125,7 +125,7 @@ function numericField(label: string, key: string, value?: number): HTMLInputElem
     field.required = true;
     field.value = value === undefined ? '' : String(value);
     field.setAttribute('aria-label', label);
-    field.dataset.sizingFocus = key;
+    field.dataset.propertyFocus = key;
     return field;
 }
 

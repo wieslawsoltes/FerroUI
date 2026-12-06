@@ -311,6 +311,12 @@ Select one authored control and expand the contextual layout card in **Propertie
 
 The card exposes the modes supported by the current layout. A StackPanel’s stacking axis follows its children’s desired sizes, a FlexPanel’s main axis uses its flex rules, and a scrolling axis can have an unbounded extent. Bindings, computed Rust values, and other protected properties keep their existing source. Each applied XAML or mapped Rust change uses one Undo step. [VS Code workflow](vscode/authoring.md#set-responsive-control-sizing) · [MCP workflow](vscode/reference.md#edit-responsive-sizing-with-mcp)
 
+### Edit panel flow and alignment
+
+Select a StackPanel, ReversibleStackPanel, FlexPanel, or a direct child and expand the contextual layout card in **Properties**. **Flow** contains orientation or direction and any available reverse or wrap setting. **Main axis** and **Cross axis** show the current axes and the corresponding spacing and alignment fields. Select a child for **Selected child** settings, including cross-axis alignment in a stack or alignment, Grow, and Shrink in a flex panel.
+
+Use the check icon to apply a choice or numeric value. Enter applies from an exact numeric field, and **Reverse order** applies when toggled. Choose **Use panel** to clear a flex item’s alignment override. Hover over a field label for its value or its disabled reason. Each accepted edit uses one Undo step and updates the same XAML or mapped Rust source that VS Code and MCP use. [VS Code workflow](vscode/authoring.md#set-panel-flow-and-alignment) · [MCP workflow](vscode/reference.md#edit-panel-flow-with-mcp)
+
 ### Wrap selected controls
 
 Select one control or consecutive siblings. Open **Arrange** on the canvas shelf, choose **Wrap selection**, then choose a stack, WrapPanel, Grid, Canvas, or Border. The wrapper occupies the original child slot and becomes the selection. **Canvas (keep positions)** uses the measured slots of existing Canvas children. **Border** wraps one child.

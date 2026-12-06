@@ -1,0 +1,126 @@
+import type { FlowLayoutEdit, FlowLayoutField, FlowLayoutModel, FlowLayoutRequest } from '../src/flowLayoutProtocol';
+import { CanvasPropertyEditor } from './canvasPropertyEditor';
+import { create, iconButton } from './dom';
+
+const directionIcons: Record<string, string> = {
+    Horizontal: 'arrow-right', Vertical: 'arrow-down',
+    Row: 'arrow-right', Column: 'arrow-down', RowReverse: 'arrow-left', ColumnReverse: 'arrow-up',
+};
+type Apply = (edit: FlowLayoutEdit) => void;
+
+export function canvasFlowLayout(post: (message: FlowLayoutRequest) => void): CanvasPropertyEditor<FlowLayoutModel, FlowLayoutEdit> {
+    return new CanvasPropertyEditor('canvas-flow-layout', {
+        empty: 'Select a StackPanel or FlexPanel, or one of its authored children.',
+        matches: (model, selected) => (model.child ?? model.panel) === selected,
+        send: request => post({ type: 'flowLayout', ...request }),
+        render: (model, selected, apply) => ({
+            name: model.name,
+            type: model.type,
+            fields: flowGroups(model, selected, apply),
+        }),
+    });
+}
+
+function flowGroups(model: FlowLayoutModel, node: number, apply: Apply): HTMLElement[] {
+    const horizontal = model.mainAxis === 'horizontal';
+    const groups = {
+        flow: 'Flow',
+        main: `Main axis · ${horizontal ? 'Horizontal' : 'Vertical'}`,
+        cross: `Cross axis · ${horizontal ? 'Vertical' : 'Horizontal'}`,
+        child: 'Selected child',
+    };
+    return (Object.keys(groups) as (keyof typeof groups)[]).flatMap(group => {
+        const fields = model.fields.filter(field => field.group === group);
+        if (!fields.length) return [];
+        const section = create('fieldset');
+        section.className = 'flow-layout-group';
+        section.append(create('legend', groups[group]), ...fields.map(field => flowField(field, value => {
+            if (field.enabled && field.value !== value) apply({ node, field_node: field.node, key: field.key, value });
+        })));
+        return [section];
+    });
+}
+
+function flowField(field: FlowLayoutField, apply: (value: string) => void): HTMLElement {
+    const title = field.disabledReason ?? (field.authored === undefined ? 'Effective value' : `Authored: ${field.authored}`);
+    const focus = `${field.group}-${field.key}`;
+    if (field.kind === 'choice' && ['Direction', 'Orientation'].includes(field.key)
+        && field.choices?.length && field.choices.every(choice => directionIcons[choice.value])) {
+        return directionField(field, focus, title, apply);
+    }
+    const form = create('form');
+    form.className = 'flow-layout-field';
+    form.title = title;
+    const editor = field.kind === 'choice' ? choiceField(field) : valueField(field);
+    editor.id = `flow-layout-${focus}`;
+    editor.dataset.propertyFocus = focus;
+    editor.disabled = !field.enabled;
+    if (field.disabledReason) editor.setAttribute('aria-description', field.disabledReason);
+    const label = create('label', field.label);
+    label.htmlFor = editor.id;
+    form.append(label, editor);
+    if (editor instanceof HTMLInputElement && field.kind === 'toggle') {
+        editor.addEventListener('change', () => {
+            const value = editor.checked ? 'True' : 'False';
+            editor.checked = field.value === 'True';
+            apply(value);
+        });
+        return form;
+    }
+    const submit = iconButton('check', `Apply ${field.label.toLowerCase()}`);
+    submit.type = 'submit';
+    submit.dataset.propertyFocus = focus;
+    const update = () => { submit.disabled = !field.enabled || !editor.validity.valid || editor.value === field.value; };
+    editor.addEventListener('input', update);
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        if (!submit.disabled) apply(editor.value);
+    });
+    form.append(submit);
+    update();
+    return form;
+}
+
+function directionField(field: FlowLayoutField, focus: string, title: string, apply: (value: string) => void): HTMLElement {
+    const row = create('div');
+    row.className = 'flow-layout-field';
+    row.title = title;
+    const directions = create('div');
+    directions.className = 'segments flow-layout-directions';
+    directions.setAttribute('role', 'group');
+    directions.setAttribute('aria-label', field.label);
+    if (field.disabledReason) directions.setAttribute('aria-description', field.disabledReason);
+    for (const choice of field.choices ?? []) {
+        const button = iconButton(directionIcons[choice.value], choice.label, () => apply(choice.value));
+        const current = choice.value === field.value;
+        button.disabled = !field.enabled;
+        button.setAttribute('aria-pressed', String(current));
+        button.dataset.propertyFocus = `${focus}-${choice.value}`;
+        directions.append(button);
+    }
+    row.append(create('span', field.label), directions);
+    return row;
+}
+
+function choiceField(field: FlowLayoutField): HTMLSelectElement {
+    const editor = create('select');
+    for (const choice of field.choices ?? []) editor.add(new Option(choice.label, choice.value));
+    if (![...editor.options].some(choice => choice.value === field.value)) editor.add(new Option(field.value, field.value));
+    editor.value = field.value;
+    return editor;
+}
+
+function valueField(field: FlowLayoutField): HTMLInputElement {
+    const editor = create('input');
+    if (field.kind === 'toggle') {
+        editor.type = 'checkbox';
+        editor.checked = field.value === 'True';
+    } else {
+        editor.type = 'number';
+        if (field.minimum !== undefined) editor.min = String(field.minimum);
+        editor.step = 'any';
+        editor.required = true;
+        editor.value = field.value;
+    }
+    return editor;
+}

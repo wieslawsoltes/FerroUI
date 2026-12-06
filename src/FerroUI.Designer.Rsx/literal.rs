@@ -34,6 +34,7 @@ pub(crate) enum Literal {
         module: &'static str,
         name: String,
         variants: Vec<String>,
+        optional: bool,
     },
 }
 
@@ -51,6 +52,16 @@ impl Literal {
             module,
             name: property.type_name.clone(),
             variants: property.values.clone(),
+            optional: false,
+        }
+    }
+
+    pub(crate) fn optional_enumeration(module: &'static str, property: &PropertyInfo) -> Self {
+        Self::Enum {
+            module,
+            name: property.type_name.clone(),
+            variants: property.values.clone(),
+            optional: true,
         }
     }
 
@@ -91,7 +102,9 @@ impl Literal {
                 module,
                 name,
                 variants,
+                optional,
             } => {
+                let expr = if *optional { some_value(expr)? } else { expr };
                 let Expr::Path(path) = expr else { return None };
                 if path.qself.is_some()
                     || path.path.segments.iter().any(|s| !s.arguments.is_empty())
@@ -153,11 +166,17 @@ impl Literal {
                 module,
                 name,
                 variants,
+                optional,
             } => {
                 let variant = variants
                     .iter()
                     .find(|item| item.eq_ignore_ascii_case(value.trim()))?;
-                format!("::{module}::{name}::{variant}")
+                let value = format!("::{module}::{name}::{variant}");
+                if *optional {
+                    format!("::core::option::Option::Some({value})")
+                } else {
+                    value
+                }
             }
         };
         Some(code)
@@ -165,6 +184,24 @@ impl Literal {
 
     pub(crate) fn normalize(&self, value: &str) -> Option<String> {
         self.read_rust(&syn::parse_str(&self.rust(value)?).ok()?)
+    }
+}
+
+fn some_value(expr: &Expr) -> Option<&Expr> {
+    let Expr::Call(call) = expr else { return None };
+    let Expr::Path(path) = call.func.as_ref() else { return None };
+    if !call.attrs.is_empty() || !path.attrs.is_empty() || path.qself.is_some()
+        || path.path.segments.iter().any(|segment| !segment.arguments.is_empty())
+        || call.args.len() != 1
+    {
+        return None;
+    }
+    let segments: Vec<_> = path.path.segments.iter().map(|segment| segment.ident.to_string()).collect();
+    let name = segments.join("::");
+    if matches!(name.as_str(), "Some" | "core::option::Option::Some" | "std::option::Option::Some") {
+        call.args.first()
+    } else {
+        None
     }
 }
 

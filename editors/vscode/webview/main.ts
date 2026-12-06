@@ -6,9 +6,10 @@ import { CanvasDrag } from './canvasDrag';
 import { ResizeHandles } from './resizeHandles';
 import { ResizeSnapHints } from './resizeSnapHints';
 import { CanvasInput } from './canvasInput';
+import { canvasFlowLayout } from './canvasFlowLayout';
 import { CanvasGuides } from './canvasGuides';
 import { CanvasMarquee } from './canvasMarquee';
-import { CanvasSizing } from './canvasSizing';
+import { canvasSizing } from './canvasSizing';
 import { CanvasText } from './canvasText';
 import { CanvasViewport } from './canvasViewport';
 import { Counterpart } from './counterpart';
@@ -73,7 +74,8 @@ const input = new CanvasInput(viewport, reveal, stepSelection);
 const artboard: Artboard = new Artboard(viewport, () => !input.panning && interaction.mode === 'select', select);
 const marquee = new CanvasMarquee(artboard, () => input.panning, vscode.postMessage);
 const selectionNavigation = new SelectionNavigation(viewport.element, vscode.postMessage);
-const canvasSizing = new CanvasSizing(vscode.postMessage);
+const sizingEditor = canvasSizing(vscode.postMessage);
+const flowEditor = canvasFlowLayout(vscode.postMessage);
 const canvasText = new CanvasText(artboard, () => input.panning, vscode.postMessage, error => {
     editError = error;
     showCurrentStatus();
@@ -282,7 +284,10 @@ function updateSelection(): void {
         && node?.bounds ? layoutContext : undefined);
     const sizingAvailable = Boolean(selecting && tab === 'preview' && snapshot?.sizingAvailable
         && artboard.hasFrame && selection.length === 1 && node?.bounds && !runtime);
-    canvasSizing.update(sizingAvailable, sizingAvailable ? layoutContext : undefined);
+    sizingEditor.update(sizingAvailable, sizingAvailable ? layoutContext : undefined);
+    const flowAvailable = Boolean(selecting && tab === 'preview' && snapshot?.flowLayoutAvailable
+        && artboard.hasFrame && selection.length === 1 && node?.bounds && node.flowLayout && !runtime);
+    flowEditor.update(flowAvailable, flowAvailable ? layoutContext : undefined);
     const textBounds = node?.bounds;
     canvasText.update(selecting && tab === 'preview' && layoutContext && selection.length === 1
         && node && node.selectable !== false && textBounds && textBounds.width > 0 && textBounds.height > 0
@@ -470,7 +475,8 @@ function receive(message: ToDesigner): void {
             gridCells.receive(message);
             if (message.model) updateSelection();
             return;
-        case 'sizingResult': canvasSizing.receive(message); return;
+        case 'sizingResult': sizingEditor.receive(message); return;
+        case 'flowLayoutResult': flowEditor.receive(message); return;
         case 'canvasTextResult': canvasText.receive(message); return;
         case 'focusOrder':
             if (message.overlay) focusOverlay.show(message.token, message.overlay);

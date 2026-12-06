@@ -40,6 +40,9 @@ pub use grid_cell::{GRID_CELL, GRID_CELL_EDIT};
 #[path = "mcp_sizing.rs"]
 mod sizing;
 pub use sizing::{SIZING, SIZING_EDIT};
+#[path = "mcp_flow_layout.rs"]
+mod flow_layout;
+pub use flow_layout::{FLOW_LAYOUT, FLOW_LAYOUT_EDIT};
 #[path = "mcp_marquee.rs"]
 mod marquee;
 #[path = "mcp_columns.rs"]
@@ -349,6 +352,7 @@ impl UiToolProvider for DesignerMcp {
         tools.extend(grid::tools());
         tools.extend(grid_cell::tools());
         tools.extend(sizing::tools());
+        tools.extend(flow_layout::tools());
         tools.push(marquee::tool());
         tools.extend(columns::tools());
         tools.extend(item_templates::tools());
@@ -391,6 +395,7 @@ impl UiToolProvider for DesignerMcp {
             || grid::handles(name)
             || grid_cell::handles(name)
             || sizing::handles(name)
+            || flow_layout::handles(name)
             || name == marquee::NAME
             || columns::handles(name)
             || item_templates::handles(name)
@@ -713,6 +718,9 @@ impl UiToolProvider for DesignerMcp {
         }
         if sizing::handles(name) {
             return sizing::call(&mut session, name, args);
+        }
+        if flow_layout::handles(name) {
+            return flow_layout::call(&mut session, name, args);
         }
         if columns::handles(name) {
             return columns::call(&mut session, name, args);

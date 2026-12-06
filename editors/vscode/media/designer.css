@@ -219,6 +219,17 @@ main:has(.drop-hint:not([hidden])) :is(.selection-actions, #grid-track-actions) 
 #selected-control { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .selection-navigation-menu { --popover-width: 204px; }
 .selection-navigation-menu button { display: flex; align-items: center; gap: 7px; inline-size: 100%; text-align: start; }
+.canvas-property-editor { --popover-width: 348px; padding: 8px 10px; }
+.canvas-property-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-block-end: 4px; }
+.canvas-property-owner {
+    overflow: hidden;
+    color: var(--muted);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.canvas-property-message { margin: 4px 0 7px; color: var(--muted); overflow-wrap: anywhere; }
+.canvas-property-message[data-error] { color: var(--vscode-errorForeground); }
+.canvas-property-editor[aria-busy=true] .canvas-property-fields { opacity: .7; }
 
 .viewport-menu form { display: grid; gap: 7px; }
 .viewport-menu .field { font-weight: 600; }

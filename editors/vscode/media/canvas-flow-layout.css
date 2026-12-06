@@ -1,0 +1,20 @@
+.flow-layout-group {
+    min-inline-size: 0;
+    display: grid;
+    gap: 3px;
+    border: 0;
+    border-block-start: 1px solid var(--line);
+    margin: 7px 0 0;
+    padding: 4px 0 6px;
+}
+.flow-layout-group legend { padding: 0 6px 0 0; color: var(--muted); font-size: .92em; }
+.flow-layout-field {
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1fr) 24px;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+}
+.flow-layout-field :is(select, input[type=number]) { inline-size: 100%; min-inline-size: 0; }
+.flow-layout-field input[type=checkbox] { justify-self: start; margin-inline-start: 0; }
+.flow-layout-directions { grid-column: span 2; justify-self: start; }

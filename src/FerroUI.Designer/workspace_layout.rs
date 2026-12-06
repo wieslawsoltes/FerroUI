@@ -7,6 +7,9 @@ use ferroui_controls::{ColumnDefinitions, Panel, ToolTip};
 use ferroui_designer_tools::{Axis, GridTrackChange, LayoutAction, grid_track_values};
 use std::sync::Arc;
 
+#[path = "workspace_flow_fields.rs"]
+mod flow_ui;
+
 struct LayoutEditorModel(PropertyEditorContext);
 impl PartialEq for LayoutEditorModel {
     fn eq(&self, other: &Self) -> bool {
@@ -103,7 +106,16 @@ impl DesignerWorkspace {
         } else {
             None
         };
-        let Some(panel) = panel_for(&session, first).or_else(|| sizing.as_ref().map(|_| first))
+        let flow = if selected.len() == 1 {
+            session.flow_layout_model(first).ok().flatten()
+        } else {
+            None
+        };
+        let Some(panel) = flow
+            .as_ref()
+            .map(|model| model.panel)
+            .or_else(|| panel_for(&session, first))
+            .or_else(|| sizing.as_ref().map(|_| first))
         else {
             return;
         };
@@ -120,7 +132,7 @@ impl DesignerWorkspace {
         let adapter = session
             .layout_tools()
             .adapter_for(session.document(), node.id);
-        if adapter.is_none() && sizing.is_none() {
+        if adapter.is_none() && sizing.is_none() && flow.is_none() {
             return;
         }
         let name = node.xaml_name().unwrap_or(node.local_name()).to_owned();
@@ -158,7 +170,8 @@ impl DesignerWorkspace {
         root.set_spacing(6.0);
         let header = Grid::new();
         header.set_column_definitions(ColumnDefinitions::parse("*,Auto").unwrap());
-        let has_settings = sizing.is_some() || kind == "Grid" || !properties.is_empty();
+        let has_settings =
+            sizing.is_some() || flow.is_some() || kind == "Grid" || !properties.is_empty();
         let title = if panel == first {
             format!("{kind} layout")
         } else {
@@ -275,7 +288,35 @@ impl DesignerWorkspace {
             body.children()
                 .add(super::sizing_ui::card(&model, enabled, submit).upcast::<Control>());
         }
-        if kind == "Grid" {
+        if let Some(model) = flow {
+            let current = context.clone();
+            let generation = session.generation();
+            let weak = Rc::downgrade(self);
+            let submit: flow_ui::Submit = Rc::new(move |field_node, key, value| {
+                let Some(this) = weak.upgrade() else {
+                    return false;
+                };
+                if this.session.borrow().generation() != generation {
+                    this.rebuild_layout();
+                    this.report(Err("The layout changed; use the current flow fields".into()));
+                    return false;
+                }
+                let result = current.check(&this).and_then(|_| {
+                    let mut session = this.session.borrow_mut();
+                    let revision = session.document().revision();
+                    session.apply_flow_layout(first, field_node, key, value)?;
+                    Ok(session.document().revision() != revision)
+                });
+                if result.as_ref().is_ok_and(|changed| *changed) {
+                    this.refresh(true);
+                }
+                let accepted = result.is_ok();
+                this.report(result.map(|_| ()));
+                accepted
+            });
+            body.children()
+                .add(flow_ui::card(&model, writable, submit).upcast::<Control>());
+        } else if kind == "Grid" {
             for (axis, preferred) in [Axis::Vertical, Axis::Horizontal]
                 .into_iter()
                 .zip(preferred)

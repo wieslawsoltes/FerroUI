@@ -33,6 +33,7 @@ import { verifyGridCellMcp } from './studioGridCellMcp';
 import { verifyGridMcp } from './studioGridMcp';
 import { verifyGridReorderMcp } from './studioGridReorderMcp';
 import { verifySizingMcp } from './studioSizingMcp';
+import { verifyFlowLayoutMcp } from './studioFlowLayoutMcp';
 import { verifyColumnsMcp } from './studioColumnsMcp';
 import { verifyRsxColumns } from './rsxColumnsMcp';
 import { verifyRsxModuleColumns } from './rsxModuleColumnsMcp';
@@ -379,6 +380,7 @@ export async function verifyMcp(document: vscode.TextDocument): Promise<void> {
         await verifyGridReorderMcp({ invoke, content });
         await verifyGridCellMcp({ invoke, content });
         await verifySizingMcp({ invoke, content });
+        await verifyFlowLayoutMcp({ invoke, content });
         await verifyResourcePromotion({ invoke, content });
         await verifyPreviewChecks({ invoke, content });
         await verifyStageStates({ invoke, content });
