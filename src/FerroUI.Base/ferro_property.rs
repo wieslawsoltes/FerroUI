@@ -483,6 +483,9 @@ impl Hearing {
         }
     }
 
+    /// Forgets every class: called where the handlers of the property change. One copy, out of
+    /// line: its callers are not on a path that runs often.
+    #[inline(never)]
     fn forget(&self) {
         self.empty_places();
         self.by_class.borrow_mut().clear();
