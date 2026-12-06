@@ -356,10 +356,11 @@ fn entities_are_properly_serialized_and_deserialized() {
     fixture.server.on_message(message_handler(|_, _| {}));
 
     let entities = entities();
-    // Every class of the table of the library is among them.
-    assert_eq!(entities.len(), ASSEMBLY.exported_types.len());
+    // Cover every exported class. A class can have multiple wire payloads.
+    let classes: std::collections::BTreeSet<_> = entities.iter().map(|entity| entity.get_type().name).collect();
+    assert_eq!(classes.len(), ASSEMBLY.exported_types.len());
     for exported in ASSEMBLY.exported_types {
-        assert!(entities.iter().any(|o| o.get_type().name == exported.class.name), "{}", exported.class.name);
+        assert!(classes.contains(exported.class.name), "{}", exported.class.name);
     }
 
     for o in entities {
