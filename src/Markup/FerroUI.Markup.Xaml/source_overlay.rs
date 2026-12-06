@@ -125,11 +125,17 @@ pub fn with_sources<T>(sources: Rc<Sources>, action: impl FnOnce() -> T) -> T {
 }
 
 #[cfg(all(feature = "hot-reload", debug_assertions))]
-pub use publication::{compiled_source, SourceRegistration};
+pub use publication::{compiled_source, reload_source_file, SourceRegistration};
 
 #[cfg(all(feature = "hot-reload", debug_assertions))]
 mod publication {
     use super::*;
+    use std::{path::PathBuf, rc::Weak};
+
+    struct PublishedSources {
+        sources: Weak<RefCell<Rc<Sources>>>,
+        files: Rc<BTreeMap<String, PathBuf>>,
+    }
 
     /// Owns publication of one session's accepted documents. Scoped candidate sources always win.
     /// A document can belong to only one live session on this UI thread.
@@ -138,12 +144,20 @@ mod publication {
         compiled: Rc<RefCell<Sources>>,
     }
     ferroui_base::ferro_thread_local! {
-        static PUBLISHED: RefCell<BTreeMap<u64, std::rc::Weak<RefCell<Rc<Sources>>>>> = RefCell::new(BTreeMap::new());
+        static PUBLISHED: RefCell<BTreeMap<u64, PublishedSources>> = RefCell::new(BTreeMap::new());
         static COMPILED: RefCell<BTreeMap<u64, std::rc::Weak<RefCell<Sources>>>> = RefCell::new(BTreeMap::new());
         static NEXT_ID: std::cell::Cell<u64> = const { std::cell::Cell::new(1) };
     }
     impl SourceRegistration {
         pub fn new(sources: &Rc<RefCell<Rc<Sources>>>) -> Result<Self, String> {
+            Self::with_files(sources, Rc::default())
+        }
+
+        /// Preserve the source file of each manifest document without changing its loader URI.
+        pub fn with_files(
+            sources: &Rc<RefCell<Rc<Sources>>>,
+            files: Rc<BTreeMap<String, PathBuf>>,
+        ) -> Result<Self, String> {
             let id = NEXT_ID.with(|next| {
                 let id = next.get();
                 next.set(
@@ -160,7 +174,7 @@ mod publication {
                 registration.check_document(uri)?;
             }
             PUBLISHED.with(|published| {
-                published.borrow_mut().insert(id, Rc::downgrade(sources));
+                published.borrow_mut().insert(id, PublishedSources { sources: Rc::downgrade(sources), files });
             });
             COMPILED.with(|compiled| {
                 compiled
@@ -180,10 +194,10 @@ mod publication {
         pub fn check_document(&self, uri: &str) -> Result<(), String> {
             PUBLISHED.with(|published| {
                 let mut published = published.borrow_mut();
-                published.retain(|_, sources| sources.strong_count() != 0);
-                for (id, sources) in published.iter() {
+                published.retain(|_, entry| entry.sources.strong_count() != 0);
+                for (id, entry) in published.iter() {
                     if *id != self.id
-                        && sources
+                        && entry.sources
                             .upgrade()
                             .is_some_and(|sources| sources.borrow().contains_key(uri))
                     {
@@ -212,8 +226,27 @@ mod publication {
             published
                 .borrow()
                 .values()
-                .filter_map(std::rc::Weak::upgrade)
+                .filter_map(|entry| entry.sources.upgrade())
                 .find_map(|sources| sources.borrow().get(uri).cloned())
+        })
+    }
+
+    /// Resolve a manifest file only for text known to its owning reload session.
+    /// Isolated designer sources have their own provenance.
+    pub fn reload_source_file(uri: &str, authored: &str) -> Option<PathBuf> {
+        if capture_snapshot().is_some() {
+            return None;
+        }
+        let matches = |text: &str| text.strip_prefix('\u{feff}').unwrap_or(text) == authored;
+        let candidate_matches = CURRENT.with(|slot| slot.borrow().get(uri).map(|text| matches(text)));
+        PUBLISHED.with(|published| {
+            published.borrow().values().find_map(|entry| {
+                let path = entry.files.get(uri)?;
+                let sources = entry.sources.upgrade()?;
+                let accepted = sources.borrow();
+                let text = accepted.get(uri)?;
+                candidate_matches.unwrap_or_else(|| matches(text)).then(|| path.clone())
+            })
         })
     }
 

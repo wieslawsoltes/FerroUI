@@ -28,6 +28,7 @@ mod root_preview;
 #[cfg(test)]
 mod root_binding_tests;
 mod styles;
+mod source_info;
 pub use panel::PanelReloadTarget;
 pub use resources::ResourceReloadTarget;
 pub use styles::StyleReloadTarget;
@@ -116,7 +117,7 @@ pub trait ReloadTarget {
 /// Session ownership is intentionally `!Send`: callers must pump it on the UI thread.
 #[derive(Default)]
 pub struct HotReloadSession {
-    editor_files: BTreeMap<String, std::path::PathBuf>,
+    source_files: Rc<BTreeMap<String, std::path::PathBuf>>,
     watch_revision: Option<WatchRevision>,
     accepted: Rc<Sources>,
     published: Rc<std::cell::RefCell<Rc<Sources>>>,
@@ -161,8 +162,9 @@ impl HotReloadSession {
         let contract = DocumentContract::parse_with_build(&source, self.build_contracts.as_deref())?;
         if self.source_registration.is_none() {
             self.source_registration = Some(
-                ferroui_markup_xaml::source_overlay::SourceRegistration::new(&self.published)
-                    .map_err(ReloadError::Failed)?,
+                ferroui_markup_xaml::source_overlay::SourceRegistration::with_files(
+                    &self.published, self.source_files.clone(),
+                ).map_err(ReloadError::Failed)?,
             );
         }
         self.source_registration
@@ -348,7 +350,7 @@ impl HotReloadSession {
         let sources = ferroui_reload_protocol::enabled().then(|| self.pending.clone());
         let outcome = self.apply_pending_with(|| Ok(()))?;
         if let Some(sources) = sources {
-            editor::report(&self.editor_files, &sources, &outcome);
+            editor::report(&self.source_files, &sources, &outcome);
         }
         Some(outcome)
     }

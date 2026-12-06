@@ -45,6 +45,12 @@ struct DocumentSource {
     /// The name of the document in diagnostics.
     name: String,
     base_uri: Option<String>,
+    origin: Option<SourceOrigin>,
+}
+
+struct SourceOrigin {
+    file_path: Option<String>,
+    revision: u64,
 }
 
 /// The transformed documents of a group, ready to be built or populated: the counterpart
@@ -105,7 +111,7 @@ ferroui_base::ferro_thread_local! {
 /// Identifies the result of transforming a group: the parts of the configuration the
 /// transform depends on (design mode, the default of compiled bindings, source info, the
 /// local assembly) and, for each document in order, its name, base URI, the type of its
-/// root instance and its text. The documents of a group are linked to each other by the
+/// root instance, source origin and text. The documents of a group are linked to each other by the
 /// group transformers, so the key is the key of the whole group. A changed text is
 /// another key.
 fn group_key(sources: &[DocumentSource], configuration: &RuntimeXamlLoaderConfiguration) -> String {
@@ -130,10 +136,11 @@ fn group_key(sources: &[DocumentSource], configuration: &RuntimeXamlLoaderConfig
         source.xaml.bytes().rev().for_each(|byte| byte.hash(&mut second));
         let _ = write!(
             key,
-            "\n{}|{}|{}|{}|{:016x}{:016x}",
+            "\n{}|{}|{}|{:?}|{}|{:016x}{:016x}",
             source.name,
             source.base_uri.as_deref().unwrap_or(""),
             source.override_type.as_ref().map(|type_| type_.get_full_name()).unwrap_or_default(),
+            source.origin.as_ref().map(|origin| (origin.file_path.as_deref(), origin.revision)),
             source.xaml.len(),
             first.finish(),
             second.finish(),
@@ -198,11 +205,21 @@ impl FerroXamlIlRuntimeCompiler {
             let override_type = document.service_provider.as_ref()
                 .and_then(|provider| ferroui_markup_xaml::reload_events::code_behind(&**provider, &document.root_instance))
                 .map(|root| runtime_type_system.runtime_type_of(&root)).or(override_type);
+            let base_uri = document.base_uri.as_ref().map(|uri| uri.to_string());
+            let origin = configuration.create_source_info().then(|| {
+                let authored = document.authored_source().unwrap_or(&xaml);
+                let authored = authored.strip_prefix('\u{feff}').unwrap_or(authored);
+                SourceOrigin {
+                    file_path: base_uri.as_deref().and_then(|uri| authored_file_path(uri, authored)),
+                    revision: ferroui_reload_protocol::fingerprint(authored.as_bytes()),
+                }
+            });
             sources.push(DocumentSource {
                 xaml,
                 override_type,
                 name: document.document.clone().unwrap_or_else(|| format!("runtimexaml{index}")),
-                base_uri: document.base_uri.as_ref().map(|uri| uri.to_string()),
+                base_uri,
+                origin,
             });
         }
 
@@ -357,8 +374,13 @@ impl FerroXamlIlRuntimeCompiler {
             parse_time += start.elapsed();
             parsed.document = Some(document.name.clone());
             let start = std::time::Instant::now();
-            let file_path = document.base_uri.as_deref().and_then(source_file_path);
-            compiler.transform_source(&mut parsed, source, file_path, document.base_uri.as_deref())?;
+            let origin = document.origin.as_ref();
+            compiler.transform_source(
+                &mut parsed,
+                origin.map(|origin| origin.revision),
+                origin.and_then(|origin| origin.file_path.clone()),
+                document.base_uri.as_deref(),
+            )?;
             transform_time += start.elapsed();
 
             let root = parsed.root()?;
@@ -503,6 +525,16 @@ fn source_file_path(uri: &str) -> Option<String> {
         let _ = uri;
         None
     }
+}
+
+fn authored_file_path(uri: &str, _authored: &str) -> Option<String> {
+    #[cfg(all(feature = "hot-reload", debug_assertions))]
+    if let Some(path) = ferroui_markup_xaml::source_overlay::reload_source_file(uri, _authored)
+        .filter(|path| path.is_absolute())
+    {
+        return path.into_os_string().into_string().ok();
+    }
+    source_file_path(uri)
 }
 
 #[cfg(test)]

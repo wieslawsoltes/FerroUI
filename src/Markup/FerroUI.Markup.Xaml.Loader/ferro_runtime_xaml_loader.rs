@@ -122,19 +122,12 @@ impl FerroRuntimeXamlLoader {
         let mut visited: Vec<String> = uri.iter().map(|uri| uri.as_str().to_string()).collect();
         collect_included_documents(&*asset_loader(), uri.as_ref(), &text, &mut visited, &|_| false, &mut included)?;
 
-        // The text was read: the document is given again, with the same properties.
-        let stream: Box<dyn Read> = Box::new(Cursor::new(text.into_bytes()));
-        let mut root = RuntimeXamlLoaderDocument::from_stream_with_base_uri_and_root_instance(
-            document.base_uri.clone(),
-            document.root_instance.clone(),
-            stream,
-        );
-        root.service_provider = document.service_provider.clone();
-        root.document = document.document.clone();
+        // Rewind the text for compilation while retaining the document and its source metadata.
+        *document.xaml_stream() = Box::new(Cursor::new(text.into_bytes()));
         if included.is_empty() {
-            return FerroXamlIlRuntimeCompiler::load(root, &configuration).map_err(load_exception);
+            return FerroXamlIlRuntimeCompiler::load(document, &configuration).map_err(load_exception);
         }
-        let mut documents = vec![root];
+        let mut documents = vec![document];
         documents.extend(included.into_iter().map(|(uri, text)| included_document(uri, text)));
         let loaded = FerroXamlIlRuntimeCompiler::load_group(documents, &configuration).map_err(load_exception)?;
         match loaded.into_iter().next() {

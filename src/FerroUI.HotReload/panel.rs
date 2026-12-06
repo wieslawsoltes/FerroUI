@@ -368,6 +368,9 @@ impl ReloadTarget for PanelReloadTarget {
             self.properties.iter().filter_map(|property| property.binding_property()),
         );
         let mut document = RuntimeXamlLoaderDocument::with_base_uri(Some(uri), &prepared);
+        if prepared != *source && self.configuration.create_source_info() {
+            document.set_authored_source(source);
+        }
         document.service_provider = Some(crate::root_resources::services(&root.clone().upcast(), self.resources.as_ref(), self.styles.as_ref()));
         // The `{x:Bind}` bindings of the document root read the live root (#525, X7): the
         // candidate is compiled against it as its code-behind.
@@ -426,6 +429,7 @@ impl ReloadTarget for PanelReloadTarget {
         properties.insert(dynamic_index, crate::deferred_context::prepare_dynamic(
             &dynamic, &candidate.clone().upcast(), &root.clone().upcast(),
         ));
+        properties.extend(crate::source_info::prepare_root(root.clone().upcast(), &candidate));
         let handlers = self.handlers.as_ref().zip(code.as_ref()).map(|(owner, code)| owner.prepare(code)).transpose()?;
         let refresh = self
             .refresh

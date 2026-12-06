@@ -384,13 +384,13 @@ impl FerroXamlIlCompiler {
     pub(crate) fn transform_source(
         &self,
         document: &mut XamlDocument,
-        source: &str,
+        revision: Option<u64>,
         file_path: Option<String>,
         base_uri: Option<&str>,
     ) -> XamlResult<()> {
-        let snapshot = self.create_source_info().then(|| {
+        let snapshot = revision.filter(|_| self.create_source_info()).map(|revision| {
             std::sync::Arc::new(XamlSourceStamp {
-                revision: ferroui_reload_protocol::fingerprint(source.as_bytes()),
+                revision,
                 file_path,
                 loader_uri: base_uri
                     .and_then(|uri| ferroui_base::utilities::UriRef::parse_absolute(uri).ok())
