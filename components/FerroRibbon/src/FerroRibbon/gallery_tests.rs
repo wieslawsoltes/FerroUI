@@ -1500,12 +1500,12 @@ impl ferroui_base::utilities::ICompareRules for FixtureRules {
 }
 struct FixtureProvider(bool);
 impl ferroui_base::utilities::ICultureDataProvider for FixtureProvider {
-    fn get_compare_rules(
+    fn get_compare_rules_by_locale(
         &self,
-        culture: &str,
+        locale: &ferroui_base::utilities::Locale,
     ) -> Option<Rc<dyn ferroui_base::utilities::ICompareRules>> {
         self.0.then(|| {
-            Rc::new(FixtureRules(culture.to_owned()))
+            Rc::new(FixtureRules(locale.to_string()))
                 as Rc<dyn ferroui_base::utilities::ICompareRules>
         })
     }
@@ -1582,7 +1582,10 @@ fn filtering_dispatches_application_rules_before_native_matching() {
             }
             struct ApplicationProvider;
             impl ICultureDataProvider for ApplicationProvider {
-                fn get_compare_rules(&self, _: &str) -> Option<Rc<dyn ICompareRules>> {
+                fn get_compare_rules_by_locale(
+                    &self,
+                    _: &ferroui_base::utilities::Locale,
+                ) -> Option<Rc<dyn ICompareRules>> {
                     Some(Rc::new(ApplicationRules))
                 }
             }
