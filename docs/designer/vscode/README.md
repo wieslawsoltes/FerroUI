@@ -37,6 +37,7 @@ Build and run Cargo targets from the connected window. Install your Rust debug a
 | Size a control to its content or available space, or set min and max limits | [Set responsive control sizing](authoring.md#set-responsive-control-sizing) |
 | Change stack direction, wrap item sizes, flex wrapping, alignment, or item growth | [Set panel flow and alignment](authoring.md#set-panel-flow-and-alignment) |
 | Dock a child or set the DockPanel’s fill and spacing | [Dock a child to an edge](authoring.md#dock-a-child-to-an-edge) |
+| Measure overflow and the visible interval in a scroll view | [Inspect a scroll region](authoring.md#inspect-a-scroll-region) |
 | Resize or reorder Grid tracks, set several lengths, or move a child across cells | [Edit Grid tracks](authoring.md#edit-grid-tracks-on-the-canvas) · [Set several track lengths](authoring.md#set-several-grid-track-lengths-together) · [Reorder Grid tracks](authoring.md#reorder-grid-tracks) · [Edit a Grid cell range](authoring.md#move-or-resize-a-grid-cell-range) |
 | Map external components, exchange assets, and convert design tokens | [Review design handoff](authoring.md#review-design-handoff) |
 | Compose XAML styles and compare Light, Dark, and High contrast colors | [Edit styles, control themes, and palettes](styles.md) |

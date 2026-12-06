@@ -4,6 +4,7 @@ import { verifyDictionaryExtraction } from './dictionaryExtractionMcp';
 import { verifyFileMoveMcp } from './fileMoveMcp';
 import * as vscode from 'vscode';
 import { verifyCanvasInteraction, verifyCanvasScroll } from './canvasInteraction';
+import { verifyScrollLayoutMcp } from './scrollLayoutMcp';
 import { verifyCanvasKeyboard } from './canvasKeyboard';
 import { verifyCanvasMarquee } from './canvasMarqueeMcp';
 import { verifyCanvasGuides } from './canvasGuidesMcp';
@@ -437,6 +438,7 @@ export async function verifyMcp(document: vscode.TextDocument): Promise<void> {
             expected_revision: interactRevision, index: 1 }));
         assert.deepEqual(selected.blocks.map(block => block.active), [false, true]);
         await verifyCanvasScroll({ invoke, content });
+        await verifyScrollLayoutMcp({ invoke, content });
         await verifyCanvasKeyboard({ invoke, content });
         await verifyWorkspaceMcp({ invoke, content });
         await verifyProjectMcp({ invoke, content });

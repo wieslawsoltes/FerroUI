@@ -10,6 +10,7 @@ import { DesignerDependencies, dirtyPreviewSources } from './designerDependencie
 import type { HandoffFile, HandoffQuery } from './designHandoffProtocol';
 import { DesignerSnapping, snappedPlacement, snappedResize } from './designerSnapping';
 import type { FlowLayoutRequest, FlowLayoutResponse } from './flowLayoutProtocol';
+import type { ScrollLayoutModel, ScrollLayoutRequest, ScrollLayoutResponse } from './scrollLayoutProtocol';
 import type { GridCellRequest, GridCellResponse } from './gridCellsProtocol';
 import type { GridTracksCatalog, GridTracksRequest, GridTracksResponse } from './gridTracksProtocol';
 import { GuideViews, type GuideAnchor } from './guideViews';
@@ -885,6 +886,16 @@ export class DesignerPanel implements vscode.Disposable {
         return { committed: true, changed: this.document.version !== version };
     }
 
+    private scrollLayout({ frame, selection }: ScrollLayoutRequest): Promise<ScrollLayoutModel | null> {
+        const accepted = this.selection;
+        if (!this.canUse(frame) || !this.frame?.canvas.scrollLayoutAvailable || this.runtime
+            || accepted.length !== 1 || selection.length !== 1 || selection[0] !== accepted[0]) {
+            throw new Error('Select one authored control in the current Design preview to inspect scrolling.');
+        }
+        const context = new StudioContext(this, frame.token, () => !this.runtime && this.selection === accepted);
+        return context.read('designer_scroll_layout', { node: accepted[0] });
+    }
+
     async studioPresent(token: number, name: string, args: object, selection: number[] | undefined, signal: AbortSignal): Promise<StudioPresentation | undefined> {
         const action = args as { action?: string; node?: number };
         const view = this.snapshot;
@@ -1315,6 +1326,7 @@ export class DesignerPanel implements vscode.Disposable {
                     layerNavigationAvailable: Boolean(client.capabilities.layerNavigation && snapshot.image),
                     sizingAvailable: Boolean(client.capabilities.responsiveSizing && snapshot.image),
                     flowLayoutAvailable: Boolean(client.capabilities.flowLayout && snapshot.image),
+                    scrollLayoutAvailable: Boolean(client.capabilities.scrollLayout && snapshot.image),
                     spacingAvailable: Boolean(client.capabilities.spacingHelpers && snapshot.image),
                     gridCellsAvailable: Boolean(client.capabilities.gridCellAuthoring && snapshot.image),
                     wrapAvailable: Boolean(client.capabilities.selectionWrapping && snapshot.image) } };
@@ -1414,6 +1426,16 @@ export class DesignerPanel implements vscode.Disposable {
             const response: FlowLayoutResponse = { type: 'flowLayoutResult', request: message.request };
             try {
                 Object.assign(response, await this.flowLayout(message));
+            } catch (error) {
+                response.error = errorMessage(error);
+            }
+            this.post(response);
+            return;
+        }
+        if (message.type === 'scrollLayout') {
+            const response: ScrollLayoutResponse = { type: 'scrollLayoutResult', request: message.request };
+            try {
+                response.model = await this.scrollLayout(message);
             } catch (error) {
                 response.error = errorMessage(error);
             }
@@ -1729,13 +1751,17 @@ const flowPanelTypes = new Set(['StackPanel', 'ReversibleStackPanel', 'FlexPanel
 
 function toCanvasNodes(nodes: Snapshot['nodes']): CanvasNode[] {
     const flowPanels = new Set<number>();
-    for (const { id, label } of nodes) {
-        if (flowPanelTypes.has(label.slice(label.lastIndexOf(':') + 1))) flowPanels.add(id);
-    }
-    return nodes.map(({ id, parent, label, name, bounds, canMove, selectable }) => ({
-        id, label, name, bounds, canMove, selectable,
-        flowLayout: flowPanels.has(id) || (parent !== null && flowPanels.has(parent)) || undefined,
-    }));
+    const scrollNodes = new Set<number>();
+    return nodes.map(({ id, parent, label, name, bounds, canMove, selectable }) => {
+        const type = label.slice(label.lastIndexOf(':') + 1);
+        const flowPanel = flowPanelTypes.has(type);
+        const scrollLayout = type === 'ScrollViewer' || (parent !== null && scrollNodes.has(parent));
+        if (flowPanel) flowPanels.add(id);
+        if (scrollLayout) scrollNodes.add(id);
+        return { id, label, name, bounds, canMove, selectable,
+            flowLayout: flowPanel || (parent !== null && flowPanels.has(parent)) || undefined,
+            scrollLayout: scrollLayout || undefined };
+    });
 }
 
 function selectionAt(snapshot: Snapshot, caret: vscode.Position): number | undefined {

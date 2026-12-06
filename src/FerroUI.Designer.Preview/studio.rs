@@ -8,7 +8,7 @@ use ferroui_designer::mcp::{
     DesignerMcp, BEHAVIORS, BEHAVIOR_EDIT, FLOW_LAYOUT, FLOW_LAYOUT_EDIT, GRID_CELL, GRID_CELL_EDIT,
     GRID_TRACK_EDIT, LIBRARY_SCOPES,
     PROPERTY_TRANSITION_EDIT, PROPERTY_TRANSITIONS, RSX_COMMAND_EDIT, RSX_COMMANDS, RSX_STYLES,
-    RSX_STYLE_EDIT, SIZING, SIZING_EDIT, grid_track_source_action,
+    RSX_STYLE_EDIT, SCROLL_LAYOUT, SIZING, SIZING_EDIT, grid_track_source_action,
 };
 use ferroui_designer_core::{NodeId, TextPatch};
 use ferroui_mcp::{Permissions, UiToolProvider};
@@ -158,7 +158,7 @@ pub(crate) fn query(stage: &Stage, query: &Query) -> Result<Value, String> {
         "designer_style_catalog" => query.arguments.get("target").is_none(),
         "designer_style_definition" | "designer_style_source" | "designer_style_resources" | "designer_palette"
         | "designer_item_templates" | "designer_marquee" | "designer_layer_navigation" | GRID_CELL
-        | RSX_STYLES | RSX_COMMANDS | LIBRARY_SCOPES | SIZING | FLOW_LAYOUT => false,
+        | RSX_STYLES | RSX_COMMANDS | LIBRARY_SCOPES | SIZING | FLOW_LAYOUT | SCROLL_LAYOUT => false,
         _ => true,
     };
     // Independent queries can run while another view holds a selection-based

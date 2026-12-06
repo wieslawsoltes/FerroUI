@@ -43,6 +43,9 @@ pub use sizing::{SIZING, SIZING_EDIT};
 #[path = "mcp_flow_layout.rs"]
 mod flow_layout;
 pub use flow_layout::{FLOW_LAYOUT, FLOW_LAYOUT_EDIT};
+#[path = "mcp_scroll_layout.rs"]
+mod scroll_layout;
+pub use scroll_layout::SCROLL_LAYOUT;
 #[path = "mcp_marquee.rs"]
 mod marquee;
 #[path = "mcp_columns.rs"]
@@ -353,6 +356,7 @@ impl UiToolProvider for DesignerMcp {
         tools.extend(grid_cell::tools());
         tools.extend(sizing::tools());
         tools.extend(flow_layout::tools());
+        tools.push(scroll_layout::tool());
         tools.push(marquee::tool());
         tools.extend(columns::tools());
         tools.extend(item_templates::tools());
@@ -396,6 +400,7 @@ impl UiToolProvider for DesignerMcp {
             || grid_cell::handles(name)
             || sizing::handles(name)
             || flow_layout::handles(name)
+            || name == SCROLL_LAYOUT
             || name == marquee::NAME
             || columns::handles(name)
             || item_templates::handles(name)
@@ -577,6 +582,12 @@ impl UiToolProvider for DesignerMcp {
             return design_tokens::call(args);
         }
         let owner = self.session()?;
+        if name == SCROLL_LAYOUT {
+            let session = owner
+                .try_borrow()
+                .map_err(|_| "Designer is already processing a transaction")?;
+            return scroll_layout::call(&session, args);
+        }
         if name == marquee::NAME {
             let session = owner
                 .try_borrow()

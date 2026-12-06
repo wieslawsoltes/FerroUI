@@ -17,6 +17,7 @@ export class Artboard {
     private readonly dropOwner = element('drop-owner');
     private readonly dropBefore = element('drop-before');
     private readonly dropAfter = element('drop-after');
+    private readonly scrollViewport = element('scroll-viewport-outline');
     private readonly snapping = new SnapFeedback();
     private snapshot?: CanvasSnapshot;
     private current = false;
@@ -68,6 +69,7 @@ export class Artboard {
         this.current = false;
         this.element.classList.add('stale');
         this.clearHover();
+        this.scrollViewport.hidden = true;
     }
 
     select(node: CanvasNode | undefined, additional: CanvasNode[] = []): void {
@@ -150,6 +152,10 @@ export class Artboard {
 
     showGrid(spacing?: number): void {
         this.snapping.showGrid(spacing);
+    }
+
+    showScrollViewport(bounds?: Bounds): void {
+        this.draw(this.scrollViewport, bounds);
     }
 
     private draw(element: HTMLElement, bounds: Bounds | null | undefined, allowLine = false): void {

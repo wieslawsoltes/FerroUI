@@ -14,6 +14,7 @@ interface Options<Model, Edit> {
     empty: string;
     matches(model: Model, selected: number): boolean;
     send(request: Target & { request: number; operation: Operation<Edit> }): void;
+    invalidate?(): void;
     render(model: Model, selected: number, apply: (edit: Edit) => void): {
         type: string;
         name?: string;
@@ -63,6 +64,7 @@ export class CanvasPropertyEditor<Model, Edit> {
         this.rememberFocus();
         this.target = target;
         this.request = undefined;
+        this.options.invalidate?.();
         if (!this.menu.matches(':popover-open')) return;
         if (target) this.send({ kind: 'measure' });
         else this.status('Updating layout…', true);
@@ -118,6 +120,7 @@ export class CanvasPropertyEditor<Model, Edit> {
     private clearModel(): void {
         this.fields.replaceChildren();
         this.owner.textContent = this.owner.title = '';
+        this.options.invalidate?.();
     }
 
     private send(operation: Operation<Edit>): void {

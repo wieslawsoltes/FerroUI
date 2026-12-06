@@ -367,6 +367,12 @@ Select **DockToolbar** inside **DockLayout** in the layout sample. Open **Panel 
 
 Set nonnegative **Horizontal spacing** and **Vertical spacing** in logical pixels. **Fill last child** gives the last child the remaining area. Its **Dock edge** is unavailable while it fills the panel. Turn off **Fill last child** to choose an edge for that child. Each accepted change is one Undo step in XAML or mapped Rust. [MCP workflow](reference.md#edit-panel-flow-with-mcp)
 
+## Inspect a scroll region
+
+In **Select** mode, select an authored ScrollViewer or a control inside it and open **Scroll Layout** beside the selection label. The editor identifies the enclosing scroll owner. Each axis shows the viewport, full extent, current offset, overflow, and scrollbar policy. The bar marks the visible interval in the full scroll extent. When the measured viewport is available, the canvas outlines it.
+
+To inspect movement, open either sample and select **InboxScroll**. Switch to **Interact**, scroll down, then return to **Select** and open **Scroll Layout** to read the new offset. The inspector follows the accepted native frame. Pixel scrolling uses logical pixels. Logical scrolling is labeled **Logical units**. Measurements with no verified unit classification are labeled **Native units**. Inspection and scrolling preserve source and Undo history. [XAML sample](../../../editors/vscode/test/fixtures/ScrollLayoutWorkbench.xaml) · [Rust sample](../../../editors/vscode/test/fixtures/scroll_layout_workbench.rs) · [Designer Studio workflow](../native-controls.md#inspect-a-scroll-region) · [MCP workflow](reference.md#inspect-scroll-layout-with-mcp)
+
 ## Adjust spacing on the canvas
 
 In **Design**, switch to **Select** and choose **Show Spacing Handles** from the arrow-swap icon in the toolbar. Select a layout container or a child. The overlay marks gaps and margins in blue and padding in purple. Each handle identifies its property, owner, and current value. Values use logical pixels at every zoom.

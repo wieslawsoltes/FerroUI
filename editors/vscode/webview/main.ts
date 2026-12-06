@@ -7,6 +7,7 @@ import { ResizeHandles } from './resizeHandles';
 import { ResizeSnapHints } from './resizeSnapHints';
 import { CanvasInput } from './canvasInput';
 import { canvasFlowLayout } from './canvasFlowLayout';
+import { canvasScrollLayout } from './canvasScrollLayout';
 import { CanvasGuides } from './canvasGuides';
 import { CanvasMarquee } from './canvasMarquee';
 import { canvasSizing } from './canvasSizing';
@@ -76,6 +77,7 @@ const marquee = new CanvasMarquee(artboard, () => input.panning, vscode.postMess
 const selectionNavigation = new SelectionNavigation(viewport.element, vscode.postMessage);
 const sizingEditor = canvasSizing(vscode.postMessage);
 const flowEditor = canvasFlowLayout(vscode.postMessage);
+const scrollEditor = canvasScrollLayout(artboard, vscode.postMessage);
 const canvasText = new CanvasText(artboard, () => input.panning, vscode.postMessage, error => {
     editError = error;
     showCurrentStatus();
@@ -288,6 +290,9 @@ function updateSelection(): void {
     const flowAvailable = Boolean(selecting && tab === 'preview' && snapshot?.flowLayoutAvailable
         && artboard.hasFrame && selection.length === 1 && node?.bounds && node.flowLayout && !runtime);
     flowEditor.update(flowAvailable, flowAvailable ? layoutContext : undefined);
+    const scrollAvailable = Boolean(selecting && tab === 'preview' && snapshot?.scrollLayoutAvailable
+        && artboard.hasFrame && selection.length === 1 && node?.scrollLayout && !runtime);
+    scrollEditor.update(scrollAvailable, scrollAvailable ? layoutContext : undefined);
     const textBounds = node?.bounds;
     canvasText.update(selecting && tab === 'preview' && layoutContext && selection.length === 1
         && node && node.selectable !== false && textBounds && textBounds.width > 0 && textBounds.height > 0
@@ -305,7 +310,7 @@ function updateSelection(): void {
         if (!selecting) artboard.select(undefined);
         else if (runtime) artboard.inspect(runtime.bounds);
         else artboard.select(node, snapshot?.nodes.filter(item => item.id !== selected && selection.includes(item.id)));
-        selectionActions.hidden = !selecting || !node?.bounds || Boolean(runtime);
+        selectionActions.hidden = !selecting || !(node?.bounds || scrollAvailable) || Boolean(runtime);
         if (node) selectedControl.textContent = selection.length > 1 ? `${selection.length} controls selected`
             : node.name ? `${node.label} · ${node.name}` : node.label;
     }
@@ -477,6 +482,7 @@ function receive(message: ToDesigner): void {
             return;
         case 'sizingResult': sizingEditor.receive(message); return;
         case 'flowLayoutResult': flowEditor.receive(message); return;
+        case 'scrollLayoutResult': scrollEditor.receive(message); return;
         case 'canvasTextResult': canvasText.receive(message); return;
         case 'focusOrder':
             if (message.overlay) focusOverlay.show(message.token, message.overlay);

@@ -52,6 +52,7 @@ Use **FerroUI Designer in VS Code** to reach a managed app, attached runtime, mo
 | Move or resize a Grid child’s cell range | Read `designer_grid_cell` through `designer_studio_query` for the node, then use `designer_grid_cell_edit` through `designer_studio_edit` to set the starting cell and spans together. [Grid cell MCP workflow](#edit-a-grid-cell-range-with-mcp) |
 | Set responsive width or height | Read `designer_sizing` through `designer_studio_query` for the authored control. Use `designer_sizing_edit` through `designer_studio_edit` to set a sizing mode or limit. [Sizing MCP workflow](#edit-responsive-sizing-with-mcp) |
 | Edit stack, wrap, flex, or dock layout | Read `designer_flow_layout` for the panel or a direct child. Use the field owner, key, and chosen value with `designer_flow_layout_edit`. [Panel Flow MCP workflow](#edit-panel-flow-with-mcp) |
+| Inspect scroll extent and offset | Read `designer_scroll_layout` for a ScrollViewer or one of its authored descendants. [Scroll layout MCP workflow](#inspect-scroll-layout-with-mcp) |
 | Plan layout and source edits | Use `designer_placement_hint` before `designer_place`, and read the current properties, events, or resources before editing them. `designer_apply_counterpart` applies a supported alternate source. Discover native action schemas with `designer_studio_tools`. Then use `designer_studio_query`, `designer_studio_edit`, or `designer_studio_present` to read, author, or change preview-local state. |
 | Check a nested placement | Read `landing` from `designer_placement_hint` for the authored destination, insertion index, and affected neighbors before placing the controls. [Nested placement](#inspect-a-nested-drop-with-mcp) |
 | Place controls in a partial RSX preview | Use `designer_block` to choose the outer invocation and `designer_outline` for the current node IDs and revision. Pass a `node`, an ordered `selection` with an optional `moving_anchor`, or a compatible Toolbox `asset`. Pass `anchor` and `position` for Outline placement. The `after` position goes before the next authored Rust child, including a loop, conditional, or computed collection member. Use `designer_placement_hint` and `designer_place` with the same `expected_revision`. Studio MCP uses the same placement arguments with the current document revision. [RSX placement](authoring.md#move-and-insert-controls-in-a-partial-rsx-preview) · [Inline collections](authoring.md#arrange-an-inline-rust-child-collection) |
@@ -270,6 +271,14 @@ Studio exposes the same tools directly with its document revision. The source pl
 For DockPanel, edit the panel’s `LastChildFill`, `HorizontalSpacing`, or `VerticalSpacing` fields, or read the direct child’s `DockPanel.Dock` field for its `Left`, `Top`, `Right`, and `Bottom` choices. The model disables that edge field while the child fills the remaining area. [Dock placement workflow](authoring.md#dock-a-child-to-an-edge)
 
 Studio exposes both tools directly. Use Studio’s document revision with the edit. The same checked planner protects unavailable fields and preserves unrelated source in XAML and mapped Rust. [Canvas workflow](authoring.md#set-panel-flow-and-alignment) · [Designer Studio MCP](../README.md#mcp-integration)
+
+### Inspect scroll layout with MCP
+
+1. Use `designer_outline` to find an authored `node`. Call `designer_studio_query` with `tool` set to `designer_scroll_layout` and `arguments` containing the `node`. A `null` result means the control has no measured authored scroll owner in the current preview.
+2. Read `owner`, optional `name`, and the horizontal and vertical `axes`. Each axis reports `viewport`, `extent`, `offset`, `overflow`, and the native scrollbar `policy`. `startFraction` and `visibleFraction` give the position and length of the visible interval as fractions of the extent.
+3. Use `units` to interpret the axis measurements. `pixels` means logical pixels, `logical` means the native logical scroll units, and `native` preserves the units when the content presenter cannot establish a classification. Optional `viewportBounds` uses logical artboard pixels.
+
+Designer Studio exposes `designer_scroll_layout` directly with the same argument. The query preserves source and Undo history. [Canvas workflow](authoring.md#inspect-a-scroll-region) · [Designer Studio MCP](../README.md#mcp-integration)
 
 ### Adjust measured spacing with MCP
 

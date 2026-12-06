@@ -9,6 +9,8 @@ use std::sync::Arc;
 
 #[path = "workspace_flow_fields.rs"]
 mod flow_ui;
+#[path = "workspace_scroll_layout.rs"]
+mod scroll_ui;
 
 struct LayoutEditorModel(PropertyEditorContext);
 impl PartialEq for LayoutEditorModel {
@@ -101,20 +103,20 @@ impl DesignerWorkspace {
         let Some(first) = selected.first().copied() else {
             return;
         };
-        let sizing = if selected.len() == 1 {
-            session.sizing_model(first).ok().flatten()
+        let (sizing, flow, scroll) = if selected.len() == 1 {
+            (
+                session.sizing_model(first).ok().flatten(),
+                session.flow_layout_model(first).ok().flatten(),
+                session.scroll_layout_model(first).ok().flatten(),
+            )
         } else {
-            None
-        };
-        let flow = if selected.len() == 1 {
-            session.flow_layout_model(first).ok().flatten()
-        } else {
-            None
+            (None, None, None)
         };
         let Some(panel) = flow
             .as_ref()
             .map(|model| model.panel)
             .or_else(|| panel_for(&session, first))
+            .or_else(|| scroll.as_ref().map(|model| model.owner))
             .or_else(|| sizing.as_ref().map(|_| first))
         else {
             return;
@@ -132,7 +134,7 @@ impl DesignerWorkspace {
         let adapter = session
             .layout_tools()
             .adapter_for(session.document(), node.id);
-        if adapter.is_none() && sizing.is_none() && flow.is_none() {
+        if adapter.is_none() && sizing.is_none() && flow.is_none() && scroll.is_none() {
             return;
         }
         let name = node.xaml_name().unwrap_or(node.local_name()).to_owned();
@@ -170,8 +172,11 @@ impl DesignerWorkspace {
         root.set_spacing(6.0);
         let header = Grid::new();
         header.set_column_definitions(ColumnDefinitions::parse("*,Auto").unwrap());
-        let has_settings =
-            sizing.is_some() || flow.is_some() || kind == "Grid" || !properties.is_empty();
+        let has_settings = sizing.is_some()
+            || flow.is_some()
+            || scroll.is_some()
+            || kind == "Grid"
+            || !properties.is_empty();
         let title = if panel == first {
             format!("{kind} layout")
         } else {
@@ -528,6 +533,10 @@ impl DesignerWorkspace {
                 row.children().add(editor.upcast::<Control>());
                 body.children().add(row.upcast::<Control>());
             }
+        }
+        if let Some(model) = scroll {
+            body.children()
+                .add(scroll_ui::card(&model).upcast::<Control>());
         }
         drop(session);
         root.children().add(body.upcast::<Control>());

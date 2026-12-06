@@ -311,6 +311,12 @@ Select one authored control and expand the contextual layout card in **Propertie
 
 The card exposes the modes supported by the current layout. A StackPanel’s stacking axis follows its children’s desired sizes, a FlexPanel’s main axis uses its flex rules, and a scrolling axis can have an unbounded extent. Bindings, computed Rust values, and other protected properties keep their existing source. Each applied XAML or mapped Rust change uses one Undo step. [VS Code workflow](vscode/authoring.md#set-responsive-control-sizing) · [MCP workflow](vscode/reference.md#edit-responsive-sizing-with-mcp)
 
+### Inspect a scroll region
+
+Select an authored ScrollViewer or a control inside it and expand the contextual layout card in **Properties**. **Scroll Layout** identifies the scroll owner and reports the horizontal and vertical viewport, extent, offset, overflow, and scrollbar policy. Hover over an axis for the visible interval. Use **Interact** to scroll, then return to **Select** to read the updated measurements.
+
+The readout uses logical pixels for pixel scrolling and labels other native measurements as **Logical units** or **Native units**. Inspection preserves source and Undo history. [VS Code workflow](vscode/authoring.md#inspect-a-scroll-region) · [MCP workflow](vscode/reference.md#inspect-scroll-layout-with-mcp)
+
 ### Edit panel flow and alignment
 
 Select a StackPanel, ReversibleStackPanel, WrapPanel, FlexPanel, DockPanel, or a direct child and expand the contextual layout card in **Properties**. **Flow** contains orientation or direction and any available reverse, wrap, or fill setting. **Main axis** and **Cross axis** show the current axes and the corresponding spacing and alignment fields. Select a child for **Selected child** settings, including cross-axis alignment in a stack or alignment, Grow, and Shrink in a flex panel.

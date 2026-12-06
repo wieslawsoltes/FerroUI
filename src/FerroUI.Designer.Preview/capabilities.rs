@@ -38,6 +38,7 @@ pub(crate) fn initialize() -> Value {
         "gridTrackSourcePlans",
         "responsiveSizing",
         "flowLayout",
+        "scrollLayout",
         "selectionWrapping",
         "columnAuthoring",
         "behaviorAuthoring",
