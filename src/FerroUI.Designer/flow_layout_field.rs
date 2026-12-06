@@ -77,7 +77,7 @@ impl<'a, 'b> Field<'a, 'b> {
         self
     }
 
-    pub(super) fn as_toggle(mut self, value: bool) -> Self {
+    pub(super) fn with_toggle(mut self, value: bool) -> Self {
         self.kind = Kind::Toggle;
         self.with_value(if value { "True" } else { "False" })
     }

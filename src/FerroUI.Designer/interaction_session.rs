@@ -32,6 +32,11 @@ struct TransitionPreview {
     duration: f64,
 }
 impl DesignerSession {
+    pub(crate) fn has_interaction_preview(&self) -> bool {
+        self.interactions.behavior_modified || !self.interactions.active_states.is_empty()
+            || self.interactions.transition.is_some()
+    }
+
     pub fn state_groups(&self) -> Vec<VisualStateGroup> {
         VisualStateGroup::read(&self.document)
     }

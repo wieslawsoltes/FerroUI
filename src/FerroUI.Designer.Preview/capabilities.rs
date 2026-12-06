@@ -42,6 +42,7 @@ pub(crate) fn initialize() -> Value {
         "smartArrangement",
         "smartArrangementOperations",
         "smartArrangementStack",
+        "layoutUnwrap",
         "selectionWrapping",
         "columnAuthoring",
         "behaviorAuthoring",

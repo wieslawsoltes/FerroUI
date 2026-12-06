@@ -14,6 +14,7 @@ import type { MarqueeRequest } from './marqueeProtocol';
 import type { GuideViewsState } from './guideViews';
 import type { KeyframeLocation, TimelinePreviewPose, TimelinePreviewRange, TimelineTargetOverrides } from './timelineProtocol';
 import type { NativeTransitionPosition } from './stateTransitionProtocol';
+import type { UnwrapReview, UnwrapReviewResult } from './unwrapProtocol';
 
 export interface Position { line: number; character: number }
 export interface Range { start: Position; end: Position }
@@ -330,7 +331,8 @@ export type FromToolbox = { type: 'ready' } | DragMessage
 export type ToToolbox = DragUpdate | { type: 'state'; state: ToolboxState } | { type: 'edit'; error?: string };
 
 export type CanvasNode = Pick<OutlineNode, 'id' | 'label' | 'name' | 'bounds' | 'canMove'>
-    & { selectable?: boolean; flowLayout?: boolean; scrollLayout?: boolean; arrangementParent?: number; arrangementLayout?: ArrangementLayout };
+    & { selectable?: boolean; flowLayout?: boolean; scrollLayout?: boolean; arrangementParent?: number;
+        arrangementLayout?: ArrangementLayout; unwrapCandidate?: boolean };
 export interface CanvasPresentation {
     image: NonNullable<Snapshot['image']>;
     nodes: Array<{ id: number; bounds: Bounds | null; canInsert: boolean; canMove: boolean; selectable: boolean }>;
@@ -359,7 +361,7 @@ export type DefinitionNavigation = NonNullable<CanvasPresentation['openDefinitio
 export type StudioPresentation = Omit<CanvasPresentation, 'image' | 'nodes' | 'notices' | 'selection' | 'layerView'>;
 export type CanvasSnapshot = Omit<Snapshot, 'nodes'> & { nodes: CanvasNode[]; interactive?: boolean;
     keyboardScope?: number; focusOrderAvailable?: boolean; spacingAvailable?: boolean; gridCellsAvailable?: boolean;
-    wrapAvailable?: boolean; highContrastTheme?: boolean; layerNavigationAvailable?: boolean; sizingAvailable?: boolean;
+    wrapAvailable?: boolean; unwrapAvailable?: boolean; highContrastTheme?: boolean; layerNavigationAvailable?: boolean; sizingAvailable?: boolean;
     flowLayoutAvailable?: boolean; scrollLayoutAvailable?: boolean; arrangementAvailable?: boolean;
     arrangementOperationsAvailable?: boolean; arrangementStackAvailable?: boolean };
 export interface CanvasFocusOrder {
@@ -404,13 +406,14 @@ export interface CanvasState {
 export type CanvasKeyboardRequest = import('./previewKeyboardProtocol').PreviewKeyboardRequest & { token: number };
 
 export type FromDesigner = DragMessage | SpacingRequest | GridTracksRequest | GridCellRequest | MarqueeRequest | CanvasTextRequest
-    | SelectionNavigationRequest | CanvasKeyboardRequest | SizingRequest | FlowLayoutRequest | ScrollLayoutRequest | ArrangementRequest
+    | SelectionNavigationRequest | CanvasKeyboardRequest | SizingRequest | FlowLayoutRequest | ScrollLayoutRequest | ArrangementRequest | UnwrapReviewResult
     | { type: 'ready' | 'refresh' }
     | { type: 'dock'; view: Exclude<DesignerView, 'canvas'> }
     | { type: 'viewport'; viewport: Viewport }
     | { type: 'canvasResult'; request: number; state?: CanvasState; error?: string }
     | { type: 'focusOrder'; token: number }
     | { type: 'wrapSelection'; token: number }
+    | { type: 'unwrapSelection'; token: number }
     | { type: 'leaveDefinition'; token: number }
     | { type: 'guideEdit'; frame: FrameTarget; epoch: number; edit: GuideEdit; request: number }
     | { type: 'block'; token: number; index: number }
@@ -420,7 +423,7 @@ export type FromDesigner = DragMessage | SpacingRequest | GridTracksRequest | Gr
     | ({ type: 'previewResize'; frame: FrameTarget; request: number } & ResizeGesture)
     | { type: 'apply'; token: number; source: string };
 
-export type ToDesigner = DragUpdate | PlacementResult | SpacingResponse | GridTracksResponse | GridCellResponse
+export type ToDesigner = DragUpdate | PlacementResult | SpacingResponse | GridTracksResponse | GridCellResponse | UnwrapReview
     | CanvasTextResponse | SizingResponse | FlowLayoutResponse | ScrollLayoutResponse | ArrangementResponse
     | import('./previewKeyboardProtocol').PreviewKeyboardResult
     | { type: 'viewState'; state: DesignerViewState }

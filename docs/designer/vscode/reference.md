@@ -44,6 +44,7 @@ Use **FerroUI Designer in VS Code** to reach a managed app, attached runtime, mo
 | Select controls with a rectangle | Use `designer_canvas_marquee` with the current `expected_revision` and logical artboard `start` and `end` points. `designer_canvas` also accepts `marquee: true` to enable the visible tool in Select mode. [Marquee MCP workflow](#select-controls-with-mcp-marquee) |
 | Navigate related controls | Use `designer_select_related` with the current `expected_revision` and `direction`. The tool applies the returned selection in the active authoring scope. [Selection navigation](#navigate-related-controls-with-mcp) |
 | Edit a text literal on the canvas | Read the sole selected control with `designer_canvas_text`, then pass the returned `property` and the new literal `text` to `designer_canvas_text_edit` with the same `expected_revision`. [Canvas text MCP workflow](#edit-canvas-text-with-mcp) |
+| Review and remove a layout wrapper | Call `designer_unwrap_selection` through `designer_studio_query` with the wrapper selected. Review the lifted children and their measured bounds, then pass the model to `designer_unwrap_selection_edit` through `designer_studio_edit`. [Unwrap MCP workflow](#unwrap-a-container-with-mcp) |
 | Preview and apply a measured arrangement | Query `designer_arrangement` through `designer_studio_query` for the ordered selection. Apply the reviewed bounds with `designer_arrangement_edit` through `designer_studio_edit`. [Canvas gaps](#space-canvas-controls-with-mcp) · [Stack gaps](#space-stackpanel-controls-with-mcp) · [Alignment and distribution](#align-or-distribute-canvas-controls-with-mcp) · [Match dimensions](#match-canvas-dimensions-with-mcp) |
 | Filter the source Outline | Call `designer_outline` with `session` and `filter` to match control types or authored names. The results include the matching controls and their ancestor paths in source order. `offset` and `limit` page through the filtered rows. |
 | Inspect and edit layers | Read `designer_layers` with `designer_studio_query`. Use its `layer_epoch` and `scope_epoch` as `expected_layer_epoch` and `expected_scope_epoch` in the `designer_layer` arguments to `designer_studio_present`. Pass the current frame as `expected_revision`. Use `set_hidden`, `set_locked`, `isolate`, `exit_isolation`, or `reset`. A checked `designer_place` keeps the same layer identities on moved and displaced controls. Use `designer_history` with the current source version to undo or redo a move. [Layer workflow](authoring.md#keep-layer-state-during-edits) |
@@ -235,6 +236,14 @@ The edit requires `ferroui.mcp.allowWrites`. A different frame, selection, or in
 4. Call `designer_studio_edit` with `tool: "designer_wrap_selection_edit"`, the same `container`, the model as `expected_model`, and the accepted frame as `expected_revision`. If you supply a selection explicitly, use the same ordered list for the plan and the edit. VS Code selects the wrapper after applying a single source edit.
 
 Studio's MCP server exposes `designer_wrap_selection` and `designer_wrap_selection_edit` directly. Use Studio's document revision for the edit. [Designer Studio MCP](../README.md#mcp-integration)
+
+### Unwrap a container with MCP
+
+1. Wait for the accepted frame with `designer_wait` and select the authored wrapper with `designer_select`.
+2. Call `designer_studio_query` with `tool: "designer_unwrap_selection"` and empty `arguments`. Review the destination in `layout`, ordered children, `removedProperties`, each child’s `before` and `after` bounds, and the proposed source `patches`. Pass `arguments: { include_images: true }` to request the native Before and After PNGs.
+3. Call `designer_studio_edit` with `tool: "designer_unwrap_selection_edit"`, the current frame as `expected_revision`, and the reviewed model as `arguments: { expected_model: model }`. If you supply an explicit selection to the query, use the same selection for Apply.
+
+The edit lifts the children into the parent’s layout, selects them, and enters editor history as one transaction. Read a fresh plan when the frame or selection changes. Studio exposes the same two tools directly and uses its document revision as `expected_revision`. [Canvas workflow](authoring.md#unwrap-a-container) · [Designer Studio MCP](../README.md#mcp-integration)
 
 ### Edit measured Grid tracks with MCP
 
@@ -741,7 +750,7 @@ Commands are under **FerroUI** in the Command Palette. Some actions also appear 
 
 | Task | Commands |
 | --- | --- |
-| Open or position the design | **Open Designer**, **Reveal Selected Control in Source**, **Arrange Selection**, **Wrap Selection**, **Edit Grid Tracks** |
+| Open or position the design | **Open Designer**, **Reveal Selected Control in Source**, **Arrange Selection**, **Wrap Selection**, **Unwrap Container**, **Edit Grid Tracks** |
 | Set up the source project | **New Project**, **Check Project Toolchain**, **Restart XAML Language Server**, **Build Project XAML Schema**, **Refresh Project**, **Find Project View**, **New View**, **New Component**, **Create Rust Event Handler**, **Rename RSX Control** |
 | Open editing views | **Show Toolbox**, **Show Outline**, **Show Properties**, **Edit Columns**, **Edit Item Templates**, **Edit Control Template**, **Show Events**, **Edit Behaviors**, **Edit Command Binding**, **Show Resources**, **Show Styles & Themes**, **Show Assets**, **Show Studio Tools**, **Show Library**, **Find Definition in Designer** |
 | Extract an inline XAML dictionary | **Extract Resource Dictionary…**, **Review New Dictionary**, **Apply Extraction**, **Cancel Extraction** |

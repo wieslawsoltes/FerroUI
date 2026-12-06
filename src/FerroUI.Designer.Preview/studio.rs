@@ -9,7 +9,7 @@ use ferroui_designer::mcp::{
     GRID_CELL, GRID_CELL_EDIT,
     GRID_TRACK_EDIT, LIBRARY_SCOPES,
     PROPERTY_TRANSITION_EDIT, PROPERTY_TRANSITIONS, RSX_COMMAND_EDIT, RSX_COMMANDS, RSX_STYLES,
-    RSX_STYLE_EDIT, SCROLL_LAYOUT, SIZING, SIZING_EDIT, grid_track_source_action,
+    RSX_STYLE_EDIT, SCROLL_LAYOUT, SIZING, SIZING_EDIT, UNWRAP_SELECTION, UNWRAP_SELECTION_EDIT, grid_track_source_action,
 };
 use ferroui_designer_core::{NodeId, TextPatch};
 use ferroui_mcp::{Permissions, UiToolProvider};
@@ -159,7 +159,7 @@ pub(crate) fn query(stage: &Stage, query: &Query) -> Result<Value, String> {
         "designer_style_catalog" => query.arguments.get("target").is_none(),
         "designer_style_definition" | "designer_style_source" | "designer_style_resources" | "designer_palette"
         | "designer_item_templates" | "designer_marquee" | "designer_layer_navigation" | GRID_CELL
-        | RSX_STYLES | RSX_COMMANDS | LIBRARY_SCOPES | SIZING | FLOW_LAYOUT | SCROLL_LAYOUT | ARRANGEMENT => false,
+        | RSX_STYLES | RSX_COMMANDS | LIBRARY_SCOPES | SIZING | FLOW_LAYOUT | SCROLL_LAYOUT | ARRANGEMENT | UNWRAP_SELECTION => false,
         _ => true,
     };
     // Independent queries can run while another view holds a selection-based
@@ -253,6 +253,13 @@ pub(crate) fn query(stage: &Stage, query: &Query) -> Result<Value, String> {
         let rsx = stage.authored_rsx.as_ref().map(crate::rsx_animation::AuthoredRsxFrame::projection).transpose()?;
         return stage.sources.run(|| stage.studio.wrap_query(&query.arguments, rsx));
     }
+    if query.name == UNWRAP_SELECTION {
+        let selection = query.selection.as_deref().ok_or("Select a container from the accepted design frame")?;
+        validate_selection(&stage.session.borrow(), selection)?;
+        let rsx = stage.authored_rsx.as_ref()
+            .map(crate::rsx_animation::AuthoredRsxFrame::projection).transpose()?;
+        return stage.sources.run(|| stage.studio.unwrap_query(&query.arguments, selection, rsx));
+    }
     if let Some(rsx) = stage.authored_rsx.as_ref().filter(|_| query.name == "designer_keyframe_draft") {
         rsx.validate_keyframe_draft(&stage.session.borrow(), &query.arguments)?;
     }
@@ -296,6 +303,7 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
     let rust_property = design.rsx.is_some() && query.name == "designer_property";
     let spacing = query.name == "designer_spacing_edit";
     let wrapping = query.name == "designer_wrap_selection_edit";
+    let unwrapping = query.name == UNWRAP_SELECTION_EDIT;
     let grid_cell = query.name == GRID_CELL_EDIT;
     let grid_tracks = query.name == GRID_TRACK_EDIT && grid_track_source_action(action);
     let sizing = query.name == SIZING_EDIT;
@@ -315,6 +323,7 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
         && !rust_template
         && !spacing
         && !wrapping
+        && !unwrapping
         && !grid_cell
         && !sizing
         && !flow
@@ -363,6 +372,11 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
             else if arrangement { LayoutSourceEdit::Arrangement }
             else { LayoutSourceEdit::Flow };
         return stage.sources.run(|| edit.prepare(stage, &design, &arguments, &selection));
+    }
+    if unwrapping {
+        let selection = query.selection.as_deref().ok_or("Select a container from the accepted design frame")?;
+        validate_selection(&stage.session.borrow(), selection)?;
+        return crate::unwrap::source_edit(stage, &mut design, &arguments, selection);
     }
     if let Some(selection) = &query.selection {
         select(stage, selection)?;
@@ -605,6 +619,7 @@ fn source_action(tool: &str, action: Option<&str>) -> bool {
         | "designer_columns_edit"
         | "designer_spacing_edit"
         | "designer_wrap_selection_edit"
+        | UNWRAP_SELECTION_EDIT
         | "designer_set_event"
         | "designer_focus_edit"
         | "designer_selection_layout_edit"

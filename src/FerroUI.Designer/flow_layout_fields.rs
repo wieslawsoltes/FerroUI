@@ -73,7 +73,7 @@ impl<'a, 'b> Fields<'a, 'b> {
                     reversed,
                     TOGGLE,
                 )
-                .as_toggle(reversed),
+                .with_toggle(reversed),
             );
         }
         self.items.push(

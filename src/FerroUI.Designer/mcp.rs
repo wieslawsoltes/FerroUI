@@ -101,6 +101,9 @@ mod selection_workflows;
 mod spacing;
 #[path = "mcp_wrap.rs"]
 mod wrap;
+#[path = "mcp_unwrap.rs"]
+mod unwrap;
+pub use unwrap::{UNWRAP_SELECTION, UNWRAP_SELECTION_EDIT};
 #[path = "mcp_workspace.rs"]
 mod workspace_tools;
 #[path = "mcp_placement.rs"]
@@ -374,6 +377,7 @@ impl UiToolProvider for DesignerMcp {
         tools.extend(selection_workflows::tools());
         tools.extend(spacing::tools());
         tools.extend(wrap::tools());
+        tools.extend(unwrap::tools());
         tools.extend(placement::tools());
         tools.push(design_tokens::tool());
         if self.workspace.is_some() {
@@ -421,6 +425,7 @@ impl UiToolProvider for DesignerMcp {
             || selection_workflows::handles(name)
             || spacing::handles(name)
             || wrap::handles(name)
+            || unwrap::handles(name)
             || preview_appearance::handles(name)
             || preview_stages::handles(name)
             || placement::handles(name)
@@ -638,6 +643,7 @@ impl UiToolProvider for DesignerMcp {
         if selection_workflows::handles(name)
             || spacing::handles(name)
             || wrap::handles(name)
+            || unwrap::handles(name)
             || (name == "designer_layer" && args["action"] == "select_matching_type")
         {
             if let Some(workspace) = &self.workspace {
@@ -810,6 +816,9 @@ impl UiToolProvider for DesignerMcp {
         }
         if wrap::handles(name) {
             return wrap::call(&mut session, name, args);
+        }
+        if unwrap::handles(name) {
+            return unwrap::call(&mut session, name, args);
         }
         match name {
             "designer_document" => {

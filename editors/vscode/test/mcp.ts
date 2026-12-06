@@ -13,6 +13,7 @@ import { verifyCanvasText } from './canvasTextMcp';
 import { verifyPlacementLanding } from './placementLandingMcp';
 import { verifySpacing } from './spacingMcp';
 import { verifyWrapping } from './wrapMcp';
+import { verifyUnwrapping } from './unwrapMcp';
 import { verifyProjectMcp } from './projectMcp';
 import { verifyScenarioMcp } from './scenarioMcp';
 import { verifyWorkspaceMcp } from './workspaceMcp';
@@ -379,6 +380,7 @@ export async function verifyMcp(document: vscode.TextDocument): Promise<void> {
         await verifyPlacementLanding({ invoke, content });
         await verifySpacing({ invoke, content });
         await verifyWrapping({ invoke, content });
+        await verifyUnwrapping({ invoke, content });
         await verifyBindingMcp({ invoke, content });
         await verifyGridMcp({ invoke, content });
         await verifyGridBatchMcp({ invoke, content });

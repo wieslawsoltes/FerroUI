@@ -35,6 +35,7 @@ import { reorderGridTracks } from './studioGridReorder';
 import { gridCellAction } from './studioGridCells';
 import { editFlowLayout, readFlowLayout } from './studioFlowLayout';
 import { editSizing, readSizing } from './studioSizing';
+import type { UnwrapPlan } from './unwrapProtocol';
 import { designerHtml, webviewOptions } from './view';
 import type { EditResult, Inspection, InspectionTarget, PublishedAsset, PublishedAssetInput, Range, ResourceRow, RuntimeRow, RuntimeTreeMode } from './protocol';
 import type { CanvasAction, CanvasFocusOrder, CanvasInteraction, CanvasKeyboardRequest, CanvasNode, CanvasPresentation, DefinitionNavigation, DesignDataPresentation, DesignerViewState, ResizeGesture, RustTemplateNavigation, StudioPresentation } from './protocol';
@@ -88,6 +89,8 @@ type PropertyEdit = Extract<NodeOperation, { type: 'setProperty' | 'resetPropert
 
 export class DesignerPanel implements vscode.Disposable {
     private readonly canvasRequests = new CanvasRequests();
+    private nextUnwrapReview = 0;
+    private unwrapReview?: { id: number; apply: () => Promise<void> };
     private readonly dependencies: DesignerDependencies;
     private readonly templateScopes = new RustTemplateScopes();
     private layers: LayerViews;
@@ -377,6 +380,29 @@ export class DesignerPanel implements vscode.Disposable {
     get timelineCatalogEpoch(): number { return this.animationCatalogEpoch; }
     get supportsTimelineRecording(): boolean { return Boolean(this.language === 'xaml' && this.frame?.timelineRecording); }
     get supportsSelectionWrapping(): boolean { return Boolean(this.frame?.canvas.wrapAvailable); }
+    get supportsLayoutUnwrap(): boolean { return Boolean(this.frame?.canvas.unwrapAvailable); }
+    get unwrapSelectionAvailable(): boolean {
+        return this.currentToken !== undefined && this.supportsLayoutUnwrap && !this.runtime
+            && this.frame?.canvas.definitionScope === undefined && !this.frame?.canvas.rustTemplate
+            && this.selection.length === 1
+            && Boolean(this.frame?.canvas.nodes.find(node => node.id === this.selection[0])?.unwrapCandidate);
+    }
+
+    async showUnwrapReview(token: number, { layout, wrapperLabel, parentLabel, removedProperties, items, comparison }: UnwrapPlan,
+        apply: () => Promise<void>): Promise<boolean> {
+        if (this.currentToken !== token || !this.panel.visible) return false;
+        const request = { id: ++this.nextUnwrapReview, apply };
+        this.unwrapReview = request;
+        try {
+            const plan = { layout, wrapperLabel, parentLabel, removedProperties, items, comparison };
+            const message: ToDesigner = { type: 'unwrapReview', request: request.id, token, plan };
+            if (await this.panel.webview.postMessage(message)) return true;
+        } catch {
+            // The designer can close while delivery is in progress.
+        }
+        if (this.unwrapReview === request) this.unwrapReview = undefined;
+        return false;
+    }
     get supportsColumnAuthoring(): boolean { return Boolean(this.frame?.columnAuthoring); }
     get supportsItemTemplates(): boolean { return Boolean(this.frame?.itemTemplateAuthoring); }
     get supportsBehaviorAuthoring(): boolean {
@@ -713,8 +739,10 @@ export class DesignerPanel implements vscode.Disposable {
     async studioTools() {
         const client = await this.getClient();
         const { tools, xamlEdits, rsxEdits, presentations } = await client.studioTools();
-        const edits = this.language === 'xaml' ? xamlEdits : [
-            ...xamlEdits.filter(tool => this.mappedStudioEdit((tool as { name: string }).name)),
+        const filteredEdits = xamlEdits.filter(tool => (tool as { name: string }).name !== 'designer_unwrap_selection_edit'
+            || client.capabilities.layoutUnwrap);
+        const edits = this.language === 'xaml' ? filteredEdits : [
+            ...filteredEdits.filter(tool => this.mappedStudioEdit((tool as { name: string }).name)),
             ...(rsxEdits ?? []).filter(tool => {
                 const { name } = tool as { name: string };
                 if (name === 'designer_state') return this.supportsRustStates;
@@ -729,6 +757,7 @@ export class DesignerPanel implements vscode.Disposable {
             (tool as { name: string }).name !== 'designer_behavior' || this.supportsBehaviorAuthoring);
         const queries = tools.filter(tool => {
             const { name } = tool as { name: string };
+            if (name === 'designer_unwrap_selection') return Boolean(client.capabilities.layoutUnwrap);
             if (name === 'designer_rsx_styles') return this.language === 'rust' && this.supportsRustStyles;
             if (name === 'designer_rsx_commands') return this.language === 'rust';
             if (name === 'designer_property_transitions') return this.language === 'xaml' || this.supportsRustPropertyTransitions;
@@ -743,7 +772,8 @@ export class DesignerPanel implements vscode.Disposable {
             || (name === 'designer_property_transition_edit' && this.supportsRustPropertyTransitions)
             || name === 'designer_rsx_command_edit' || (name === 'designer_sizing_edit' && this.supportsResponsiveSizing)
             || (name === 'designer_flow_layout_edit' && this.supportsFlowLayout)
-            || (name === 'designer_arrangement_edit' && this.supportsSmartArrangement);
+            || (name === 'designer_arrangement_edit' && this.supportsSmartArrangement)
+            || (name === 'designer_unwrap_selection_edit' && this.supportsLayoutUnwrap);
     }
 
     async studioQuery(name: string, args: object, selection: number[] | undefined, signal: AbortSignal): Promise<unknown> {
@@ -784,7 +814,8 @@ export class DesignerPanel implements vscode.Disposable {
         const gridSourcePlan = frame.gridTrackSourcePlans && name === 'designer_grid_track_edit'
             && (action === 'set' || action === 'set_batch' || action === 'reorder');
         const preservesFrame = gridSourcePlan || name === 'designer_grid_cell_edit' || name === 'designer_spacing_edit'
-            || name === 'designer_wrap_selection_edit' || (name === 'designer_sizing_edit' && this.supportsResponsiveSizing)
+            || name === 'designer_wrap_selection_edit' || (name === 'designer_unwrap_selection_edit' && this.supportsLayoutUnwrap)
+            || (name === 'designer_sizing_edit' && this.supportsResponsiveSizing)
             || (name === 'designer_flow_layout_edit' && this.supportsFlowLayout)
             || (name === 'designer_arrangement_edit' && this.supportsSmartArrangement);
         try {
@@ -1376,7 +1407,8 @@ export class DesignerPanel implements vscode.Disposable {
                     arrangementStackAvailable: Boolean(client.capabilities.smartArrangementStack && snapshot.image),
                     spacingAvailable: Boolean(client.capabilities.spacingHelpers && snapshot.image),
                     gridCellsAvailable: Boolean(client.capabilities.gridCellAuthoring && snapshot.image),
-                    wrapAvailable: Boolean(client.capabilities.selectionWrapping && snapshot.image) } };
+                    wrapAvailable: Boolean(client.capabilities.selectionWrapping && snapshot.image),
+                    unwrapAvailable: Boolean(client.capabilities.layoutUnwrap && snapshot.image) } };
             this.runtime = undefined;
             const retained = this.retainedSelection?.version === version && snapshot.image
                 ? ('ranges' in this.retainedSelection
@@ -1427,6 +1459,16 @@ export class DesignerPanel implements vscode.Disposable {
         }
         if (message.type === 'canvasResult') {
             this.canvasRequests.receive(message);
+            return;
+        }
+        if (message.type === 'unwrapReviewResult') {
+            const review = this.unwrapReview;
+            if (!review || message.request !== review.id) return;
+            this.unwrapReview = undefined;
+            if (message.apply === true) {
+                try { await review.apply(); }
+                catch (error) { this.post({ type: 'edit', error: errorMessage(error) }); }
+            }
             return;
         }
         if (message.type === 'spacing') {
@@ -1578,6 +1620,8 @@ export class DesignerPanel implements vscode.Disposable {
         try {
             if (message.type === 'wrapSelection') {
                 await vscode.commands.executeCommand('ferroui.studio.wrapSelection', this.session, frame.token);
+            } else if (message.type === 'unwrapSelection') {
+                await vscode.commands.executeCommand('ferroui.studio.unwrapSelection', this.session, frame.token);
             } else if (message.type === 'focusOrder') {
                 if (!frame.canvas.focusOrderAvailable) return;
                 const client = await this.getClient();
@@ -1792,6 +1836,7 @@ export class DesignerPanel implements vscode.Disposable {
     dispose(): void {
         if (this.disposed) return;
         this.disposed = true;
+        this.unwrapReview = undefined;
         this.changed.fire();
         clearTimeout(this.timer);
         clearTimeout(this.sourceCloseTimer);
@@ -1813,7 +1858,11 @@ function toCanvasNodes(nodes: Snapshot['nodes']): CanvasNode[] {
     const flowPanels = new Set<number>();
     const scrollNodes = new Set<number>();
     const arrangementPanels = new Map<number, ArrangementLayout>();
-    return nodes.map(({ id, parent, label, name, bounds, canMove, selectable }) => {
+    const parents = new Set<number>();
+    for (const node of nodes) {
+        if (node.parent !== null && node.bounds) parents.add(node.parent);
+    }
+    return nodes.map(({ id, parent, label, name, bounds, canMove, canRemove, selectable }) => {
         const type = label.slice(label.lastIndexOf(':') + 1);
         const flowPanel = flowPanelTypes.has(type);
         const scrollLayout = type === 'ScrollViewer' || (parent !== null && scrollNodes.has(parent));
@@ -1825,7 +1874,8 @@ function toCanvasNodes(nodes: Snapshot['nodes']): CanvasNode[] {
         return { id, label, name, bounds, canMove, selectable,
             flowLayout: flowPanel || (parent !== null && flowPanels.has(parent)) || undefined,
             scrollLayout: scrollLayout || undefined,
-            arrangementParent: parent !== null && arrangementLayout ? parent : undefined, arrangementLayout };
+            arrangementParent: parent !== null && arrangementLayout ? parent : undefined, arrangementLayout,
+            unwrapCandidate: (parent !== null && canRemove && Boolean(bounds) && selectable !== false && parents.has(id)) || undefined };
     });
 }
 

@@ -289,6 +289,14 @@ The selection must share one authored child slot. In a Grid, select controls wit
 
 Wrap Selection is one source edit. Undo restores the original layout and source order. [Studio authoring](../native-controls.md#wrap-selected-controls) · [MCP workflow](reference.md#wrap-controls-with-mcp)
 
+### Unwrap a container
+
+1. In the document’s **Design** tab, show all layers, exit isolation, and stop active timeline and interaction previews. Select one authored layout wrapper with children. In **More designer actions**, choose **Unwrap Container…**. You can also open **Arrange selection…** in the Outline or run **FerroUI: Unwrap Container** from the Command Palette.
+2. Compare **Before** and **After** in **Review Unwrap Container**. Expand **Child positions and sizes** for the measured changes or **Removed wrapper properties** to review the local values that leave with the wrapper. VS Code can also present a text review when the Design tab is hidden.
+3. Choose **Apply Unwrap** to move the children into the wrapper’s place in the parent and select them. Press Escape or choose the close icon to dismiss the review. The change takes one Undo step.
+
+The children keep their source order and adopt the parent’s layout. Children lifted from a horizontal stack into a vertical stack follow the parent’s vertical layout. The designer checks the parent’s child capacity, wrapper declarations, and child bindings that look up an ancestor. If the review reports a protected value or unsupported layout, edit the affected declarations in source and check the refreshed preview. [Studio workflow](../native-controls.md#unwrap-a-container) · [MCP workflow](reference.md#unwrap-a-container-with-mcp)
+
 ## Measure and mark the canvas
 
 In the **Design** tab, open the ruler icon for **Canvas Guides**, enable **Rulers**, and choose **Apply**. You can also focus the preview canvas in **Select** mode and press Shift+R. The ruler reads logical pixels from the top-left of the rendered view as you zoom or pan.

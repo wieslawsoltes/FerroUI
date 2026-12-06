@@ -122,6 +122,8 @@ mod runtime_include_sources;
 mod runtime_outline;
 mod selection_layout;
 mod selection_wrap;
+mod selection_unwrap;
+mod layout_candidate;
 mod session;
 #[cfg(feature = "collaboration-client")]
 pub mod sharing;
@@ -174,6 +176,7 @@ pub use focus_order_editor::FocusOrderEditor;
 pub use grid_track_editor::GridTrackEditor;
 pub use layer_state::{LayerCommand, LayerEditSnapshot, LayerState, LayerViewSnapshot, LayerViewState};
 pub use selection_wrap::{PreparedWrap, WrapSourceChange};
+pub use selection_unwrap::PreparedUnwrap;
 pub use preview_environment::{
     PREVIEW_SIZE_PRESETS, PreviewEnvironment, PreviewEnvironmentEditor, PreviewFlowDirection,
     PreviewSizePreset,

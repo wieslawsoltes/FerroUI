@@ -24,6 +24,7 @@ import { SpacingOverlay } from './spacingOverlay';
 import { PreviewInteraction } from './previewInteraction';
 import { QueuedPreviewKeyboard } from './queuedPreviewKeyboard';
 import { SelectionNavigation } from './selectionNavigation';
+import { UnwrapReviewDialog } from './unwrapReview';
 import { ViewportMenu } from './viewportMenu';
 
 declare function acquireVsCodeApi(): { postMessage(message: FromDesigner): void; setState(state: DesignerViewState): void };
@@ -43,6 +44,7 @@ const selectionLabel = element<HTMLButtonElement>('selection-label');
 const selectionActions = element('selection-actions');
 const actionsMenu = element('actions-menu');
 const wrapSelection = element<HTMLButtonElement>('menu-wrap-selection');
+const unwrapSelection = element<HTMLButtonElement>('menu-unwrap-selection');
 const returnDocument = element<HTMLButtonElement>('return-document');
 const selectedControl = element('selected-control');
 const recording = element('canvas-recording');
@@ -81,6 +83,7 @@ const sizingEditor = canvasSizing(vscode.postMessage);
 const flowEditor = canvasFlowLayout(vscode.postMessage);
 const scrollEditor = canvasScrollLayout(artboard, vscode.postMessage);
 const arrangementEditor = canvasArrangement(artboard, vscode.postMessage);
+const unwrapReview = new UnwrapReviewDialog(vscode.postMessage);
 const canvasText = new CanvasText(artboard, () => input.panning, vscode.postMessage, error => {
     editError = error;
     showCurrentStatus();
@@ -138,6 +141,10 @@ anchorPopover(element('actions-button'), actionsMenu);
 wrapSelection.addEventListener('click', () => {
     actionsMenu.hidePopover();
     vscode.postMessage({ type: 'wrapSelection', token });
+});
+unwrapSelection.addEventListener('click', () => {
+    actionsMenu.hidePopover();
+    vscode.postMessage({ type: 'unwrapSelection', token });
 });
 returnDocument.addEventListener('click', () => {
     if (current && (snapshot?.definitionScope !== undefined || snapshot?.rustTemplate)) vscode.postMessage({ type: 'leaveDefinition', token });
@@ -269,6 +276,10 @@ function updateSelection(): void {
     const selecting = interaction.mode === 'select';
     const image = artboard.isCurrent ? snapshot?.image : undefined;
     wrapSelection.hidden = !snapshot?.wrapAvailable;
+    unwrapSelection.hidden = !snapshot?.unwrapAvailable || !node?.unwrapCandidate || selection.length !== 1
+        || snapshot.definitionScope !== undefined || Boolean(snapshot.rustTemplate);
+    unwrapSelection.disabled = !enabled || !image || !selecting || Boolean(runtime);
+    unwrapReview.update(enabled && image && !runtime ? token : undefined, selection);
     returnDocument.hidden = snapshot?.definitionScope === undefined && !snapshot?.rustTemplate;
     returnDocument.disabled = !enabled;
     const returnLabel = snapshot?.rustTemplate ? 'Return to the owning Rust view' : 'Return to document preview';
@@ -491,6 +502,12 @@ function receive(message: ToDesigner): void {
         case 'flowLayoutResult': flowEditor.receive(message); return;
         case 'scrollLayoutResult': scrollEditor.receive(message); return;
         case 'arrangementResult': arrangementEditor.receive(message); return;
+        case 'unwrapReview':
+            if (current && !applying && !runtime && artboard.isCurrent
+                && message.token === token && selection.length === 1 && selection[0] === message.plan.layout.wrapper) {
+                unwrapReview.open(message);
+            } else vscode.postMessage({ type: 'unwrapReviewResult', request: message.request, apply: false });
+            return;
         case 'canvasTextResult': canvasText.receive(message); return;
         case 'focusOrder':
             if (message.overlay) focusOverlay.show(message.token, message.overlay);

@@ -45,6 +45,7 @@ mod stages;
 mod stages_prototype;
 mod stages_sources;
 mod studio;
+mod unwrap;
 mod toolbox;
 
 use ferroui_designer_language::lsp::{read_frame, write_frame};

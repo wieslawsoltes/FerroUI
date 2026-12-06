@@ -417,6 +417,14 @@ impl RuntimePreview {
         snapshot.run(|| open(self))
     }
 
+    /// Studio resolves the current workspace buffers. An external host can instead
+    /// supply its accepted snapshot on the enclosing call.
+    pub(crate) fn with_layout_candidate_sources<T>(&self, document: &Document, render: impl FnOnce() -> T) -> T {
+        let Some(local) = self.workspace_sources(document) else { return render() };
+        let snapshot = ferroui_markup_xaml::source_overlay::SourceSnapshot::new(local.accepted, local.unavailable);
+        crate::PreviewAssets::new(local.includes.packaged_assets()).apply(snapshot).run(render)
+    }
+
     pub(crate) fn set_include_documents(&mut self, includes: PreviewIncludes) {
         if matches!(self.status, PreviewStatus::Ready { .. }) {
             self.resource_sources.0 = includes;

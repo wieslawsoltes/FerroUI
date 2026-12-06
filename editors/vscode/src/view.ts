@@ -233,9 +233,30 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
     <button type="button" id="menu-data">Show Design Data</button>
     <button type="button" id="menu-library">Show Library</button>
     <button type="button" id="menu-wrap-selection" hidden>Wrap Selection…</button>
+    <button type="button" id="menu-unwrap-selection" hidden>Unwrap Container…</button>
     <button type="button" id="menu-focus-order" aria-pressed="false" disabled>Focus Order Overlay</button>
     <button type="button" class="compact-action" id="menu-refresh">Refresh preview</button>
-</div>`, ['canvas-guides', 'canvas-snapping', 'canvas-spacing', 'canvas-grid-tracks', 'canvas-grid-cells', 'preview-keyboard', 'drop-feedback', 'canvas-sizing', 'canvas-flow-layout', 'canvas-scroll-layout', 'canvas-arrangement']);
+</div>
+<dialog id="unwrap-review" aria-labelledby="unwrap-title" aria-describedby="unwrap-summary">
+    <header>
+        <h2 id="unwrap-title">Review Unwrap Container</h2>
+        ${tool('unwrap-cancel', 'close', 'Cancel unwrap')}
+    </header>
+    <p id="unwrap-summary"></p>
+    <div class="unwrap-comparison">
+        <figure><figcaption>Before</figcaption><img id="unwrap-before" alt="Current design with the wrapper"></figure>
+        <figure><figcaption>After</figcaption><img id="unwrap-after" alt="Proposed design with the children in the parent layout"></figure>
+    </div>
+    <details id="unwrap-properties" hidden>
+        <summary>Removed wrapper properties</summary>
+        <ul id="unwrap-property-list"></ul>
+    </details>
+    <details id="unwrap-geometry">
+        <summary>Child positions and sizes</summary>
+        <ul id="unwrap-geometry-list"></ul>
+    </details>
+    <footer><button id="unwrap-apply" type="button" class="primary">${icon('check')} Apply Unwrap</button></footer>
+</dialog>`, ['canvas-guides', 'canvas-snapping', 'canvas-spacing', 'canvas-grid-tracks', 'canvas-grid-cells', 'preview-keyboard', 'drop-feedback', 'canvas-sizing', 'canvas-flow-layout', 'canvas-scroll-layout', 'canvas-arrangement', 'unwrap-review']);
 }
 
 function canvasPropertyEditor(id: string, title: string): string {

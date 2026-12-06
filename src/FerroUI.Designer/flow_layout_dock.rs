@@ -20,7 +20,7 @@ pub(super) fn fields<'a, 'b>(
             fill,
             options::TOGGLE,
         )
-        .as_toggle(fill),
+        .with_toggle(fill),
         Field::number(
             panel,
             DockPanel::horizontal_spacing_property().as_property(),

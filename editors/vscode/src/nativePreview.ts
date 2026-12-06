@@ -55,7 +55,8 @@ export class NativePreview implements vscode.Disposable {
         canvasInteraction?: boolean; canvasKeyboard?: boolean; canvasFocusOrder?: boolean; canvasHighContrast?: boolean;
         layerNavigation?: boolean; responsiveSizing?: boolean; flowLayout?: boolean; scrollLayout?: boolean; smartArrangement?: boolean;
         smartArrangementOperations?: boolean; smartArrangementStack?: boolean;
-        spacingHelpers?: boolean; gridCellAuthoring?: boolean; gridTrackSourcePlans?: boolean; selectionWrapping?: boolean;
+        spacingHelpers?: boolean; gridCellAuthoring?: boolean; gridTrackSourcePlans?: boolean;
+        selectionWrapping?: boolean; layoutUnwrap?: boolean;
         columnAuthoring?: boolean; rsxColumnAuthoring?: boolean; itemTemplateAuthoring?: boolean; rsxItemTemplateAuthoring?: boolean;
         behaviorAuthoring?: boolean;
         rsxBehaviorAuthoring?: boolean;
@@ -358,10 +359,16 @@ export class NativePreview implements vscode.Disposable {
     studioTools(): Promise<{ tools: object[]; xamlEdits: object[]; rsxEdits?: object[]; presentations?: object[] }> { return this.send('studioTools'); }
 
     studioQuery(frame: number, name: string, args: object, selection?: number[]): Promise<unknown> {
+        if (name === 'designer_unwrap_selection' && !this.capabilities.layoutUnwrap) {
+            throw new Error('Update the FerroUI preview helper to review container unwrapping.');
+        }
         return this.send('studioQuery', { frame, name, arguments: args, selection });
     }
 
     studioEdit(source: Source, frame: number, name: string, args: object, selection: number[]): Promise<EditResult> {
+        if (name === 'designer_unwrap_selection_edit' && !this.capabilities.layoutUnwrap) {
+            throw new Error('Update the FerroUI preview helper to unwrap containers.');
+        }
         if (name === 'designer_record_property' && !this.capabilities.timelineRecording) {
             throw new Error('Update the FerroUI preview helper to record property edits.');
         }

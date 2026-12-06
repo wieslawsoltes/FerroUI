@@ -357,6 +357,12 @@ Select one control or consecutive siblings. Open **Arrange** on the canvas shelf
 
 Use Undo to restore the original source in one step. Studio applies the same plan to XAML and mapped Rust views, including Rust comments and computed values within the selected controls. [Layout choices in VS Code](vscode/authoring.md#wrap-selected-controls) · [MCP workflow](vscode/reference.md#wrap-controls-with-mcp)
 
+### Unwrap a container
+
+On the document artboard, switch to **Select**, show all layers, and exit isolation. Stop active timeline and interaction previews. Select one authored layout wrapper and choose **Arrange → Unwrap container…**. Compare the native Before and After images and review the wrapper properties that will be removed. The source and Undo history stay in place while you review.
+
+Expand **Child positions and sizes** for measured changes. Choose **Apply unwrap** to lift the children into the wrapper’s place and select them. They keep their source order and adopt the parent’s layout. One Undo restores the wrapper. The planner checks the parent’s child capacity, wrapper declarations, and child bindings that look up an ancestor. [VS Code workflow](vscode/authoring.md#unwrap-a-container) · [MCP workflow](vscode/reference.md#unwrap-a-container-with-mcp)
+
 ## Hierarchy and artboard
 
 Layer rows use a single virtualized template column with semantic icons and name/key/type

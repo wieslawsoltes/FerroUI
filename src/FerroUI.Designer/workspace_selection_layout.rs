@@ -28,7 +28,7 @@ impl DesignerWorkspace {
         Ok(())
     }
 
-    fn ensure_selection_layout_workspace(&self) -> Result<(), String> {
+    pub(super) fn ensure_selection_layout_workspace(&self) -> Result<(), String> {
         if self.pending_source.get() {
             return Err("Apply or cancel the XAML draft before changing layout".into());
         }
@@ -63,6 +63,15 @@ impl DesignerWorkspace {
                 }
             });
         }
+        let weak = Rc::downgrade(self);
+        self.root.get_control::<MenuItem>("UnwrapContainer").click(move |_, _| {
+            let weak = weak.clone();
+            Dispatcher::ui_thread().post_local(move || {
+                if let Some(workspace) = weak.upgrade() {
+                    workspace.report(workspace.show_unwrap_review());
+                }
+            }, DispatcherPriority::NORMAL);
+        });
     }
 
     pub(super) fn refresh_selection_layout(&self) {
@@ -102,6 +111,13 @@ impl DesignerWorkspace {
             self.root.get_control::<MenuItem>(name).set_is_enabled(available);
         }
         self.root.get_control::<MenuItem>("LayoutWrapMenu").set_is_enabled(can_wrap);
+        let ast = session.document().ast();
+        let can_unwrap = enabled && session.selection().len() == 1
+            && ast.node(session.selection()[0]).is_some_and(|node| {
+                node.parent.is_some() && !node.children.is_empty()
+                    && ferroui_designer_tools::supports_layout_unwrap_wrapper(node.local_name())
+            });
+        self.root.get_control::<MenuItem>("UnwrapContainer").set_is_enabled(can_unwrap);
     }
 }
 

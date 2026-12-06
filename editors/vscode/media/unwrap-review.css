@@ -1,0 +1,24 @@
+#unwrap-review {
+    box-sizing: border-box;
+    inline-size: min(840px, calc(100vw - 24px));
+    max-block-size: calc(100vh - 24px);
+    padding: 14px;
+    overflow: auto;
+    background: var(--vscode-editorWidget-background);
+    color: var(--vscode-editorWidget-foreground, var(--vscode-foreground));
+    border: 1px solid var(--vscode-editorWidget-border, var(--vscode-contrastBorder, transparent));
+    border-radius: 6px;
+}
+
+#unwrap-review::backdrop { background: var(--vscode-widget-shadow, #0006); }
+#unwrap-review header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+#unwrap-review h2 { margin: 0; font-size: 1.15em; font-weight: 600; }
+#unwrap-review p { margin: 6px 0 12px; }
+.unwrap-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 8px; }
+.unwrap-comparison figure { margin: 0; min-inline-size: 0; border: 1px solid var(--vscode-panel-border); }
+.unwrap-comparison figcaption { padding: 5px 8px; background: var(--vscode-editor-background); }
+.unwrap-comparison img { display: block; inline-size: 100%; block-size: auto; max-block-size: 42vh; object-fit: contain; }
+#unwrap-review details { padding-block-start: 8px; }
+#unwrap-review summary { cursor: pointer; }
+#unwrap-review ul { margin-block: 4px; padding-inline-start: 20px; overflow-wrap: anywhere; }
+#unwrap-review footer { display: flex; justify-content: flex-end; padding-block-start: 12px; }

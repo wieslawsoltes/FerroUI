@@ -822,6 +822,12 @@
         "icon": "$(group-by-ref-type)"
       },
       {
+        "command": "ferroui.studio.unwrapSelection",
+        "title": "Unwrap Container",
+        "category": "FerroUI",
+        "icon": "$(ungroup-by-ref-type)"
+      },
+      {
         "command": "ferroui.studio.gridTracks",
         "title": "Edit Grid Tracks",
         "category": "FerroUI"

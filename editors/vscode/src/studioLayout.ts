@@ -5,6 +5,7 @@ import { chooseArrangement } from './studioArrangement';
 import { chooseFlowLayout } from './studioFlowLayout';
 import { chooseSizing } from './studioSizing';
 import { chooseWrapper } from './studioWrap';
+import { reviewUnwrap } from './studioUnwrap';
 
 const commands = [
     ['align_left', 'Align left edges', 2], ['align_horizontal_center', 'Align horizontal centers', 2],
@@ -25,6 +26,7 @@ export async function chooseLayout(panel: DesignerPanel, stillActive: () => bool
     const options: { label: string; operation: string }[] = commands.filter(([, , count]) => selection.length >= count)
         .map(([operation, label]) => ({ label, operation }));
     if (panel.supportsSelectionWrapping) options.push({ label: 'Wrap Selection…', operation: 'wrap' });
+    if (panel.unwrapSelectionAvailable) options.push({ label: 'Unwrap Container…', operation: 'unwrap' });
     if (panel.supportsResponsiveSizing && selection.length === 1) options.unshift({ label: 'Responsive Sizing…', operation: 'sizing' });
     if (panel.flowLayoutSelectionAvailable) options.unshift({ label: 'Panel Flow…', operation: 'flow' });
     if (panel.arrangementSelectionAvailable) options.unshift({ label: 'Smart Arrangement…', operation: 'arrangement' });
@@ -37,6 +39,7 @@ export async function chooseLayout(panel: DesignerPanel, stillActive: () => bool
         && selection.every((id, index) => id === panel.selectedIds[index]);
     if (!current()) throw new Error('The preview or selection changed. Choose the layout command again.');
     if (choice.operation === 'wrap') return chooseWrapper(panel, current);
+    if (choice.operation === 'unwrap') return reviewUnwrap(panel, current);
     if (choice.operation === 'sizing') return chooseSizing(new StudioContext(panel, token, current), selection[0]);
     if (choice.operation === 'flow') {
         return chooseFlowLayout(new StudioContext(panel, token, () => current() && panel.selectedIds === accepted), selection[0]);

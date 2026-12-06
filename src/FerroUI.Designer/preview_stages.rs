@@ -1782,7 +1782,7 @@ impl Drop for PreviewStageBoard {
 /// handler, a layout or property changed callback that returns its error, a markup delegate,
 /// an animation an animator rejects) fail the stage the same way, before those of the
 /// document. Without one, the result of `work`.
-fn with_runtime_errors<T>(stage: &str, work: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+pub(crate) fn with_runtime_errors<T>(stage: &str, work: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
     let mut outcome = None;
     let dispatcher = ferroui_base::threading::Dispatcher::current_dispatcher();
     dispatcher
