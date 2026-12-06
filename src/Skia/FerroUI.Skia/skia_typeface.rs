@@ -36,35 +36,30 @@ impl SkiaTypeface {
     /// fonts are created from it.
     pub fn new(typeface: Typeface, font_simulations: FontSimulations) -> Rc<Self> {
         let font_style = typeface.font_style();
-
-        Rc::new(Self {
-            weight: FontWeight(*font_style.weight()),
-            style: slant_to_font_style(font_style.slant()),
-            stretch: FontStretch::from_i32(*font_style.width()).unwrap_or(FontStretch::Normal),
-            sk_typeface: typeface,
-            font_simulations,
-            collection_index: OnceLock::new(),
-            glyph_bounds: GlyphBoundsCache::default(),
-        })
+        let weight = FontWeight(*font_style.weight());
+        let style = slant_to_font_style(font_style.slant());
+        let stretch = FontStretch::from_i32(*font_style.width()).unwrap_or(FontStretch::Normal);
+        Self::with_attributes(typeface, font_simulations, style, weight, stretch)
     }
 
-    /// A typeface over the same Skia typeface with other simulations and the attributes it
-    /// reports: the Skia typeface is shared, not copied.
-    fn simulated(
-        &self,
+    /// A typeface over `typeface` that reports `style`, `weight` and `stretch`: the one
+    /// constructor of [`new`](Self::new) and of the simulated variants, out of line so that they
+    /// share it.
+    #[inline(never)]
+    fn with_attributes(
+        typeface: Typeface,
         font_simulations: FontSimulations,
         style: FontStyle,
         weight: FontWeight,
         stretch: FontStretch,
     ) -> Rc<Self> {
         Rc::new(Self {
-            sk_typeface: self.sk_typeface.clone(),
-            font_simulations,
             weight,
             style,
             stretch,
-            // The same Skia typeface, so the same index in its collection (computed or not).
-            collection_index: self.collection_index.clone(),
+            sk_typeface: typeface,
+            font_simulations,
+            collection_index: OnceLock::new(),
             glyph_bounds: GlyphBoundsCache::default(),
         })
     }
@@ -122,7 +117,10 @@ impl IPlatformTypefaceSimulator for SkiaTypeface {
         weight: FontWeight,
         stretch: FontStretch,
     ) -> Option<Rc<dyn IPlatformTypeface>> {
-        let typeface: Rc<dyn IPlatformTypeface> = self.simulated(font_simulations, style, weight, stretch);
+        // The Skia typeface is shared, not copied. Its index in a font collection is read again
+        // when the variant is first asked for one (a variable face only).
+        let typeface: Rc<dyn IPlatformTypeface> =
+            Self::with_attributes(self.sk_typeface.clone(), font_simulations, style, weight, stretch);
         Some(typeface)
     }
 }
