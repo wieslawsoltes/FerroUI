@@ -511,11 +511,12 @@ impl ControlAutomationPeer {
             // Platforms cache the enabled state of a node (aria-disabled, UIA IsEnabled). The
             // effective value changes with the control's own IsEnabled and with an ancestor's,
             // so the direct property of the owner is followed rather than IsEnabled itself.
-            let (old_value, new_value) = e.get_old_and_new_value::<bool>();
-            if old_value != new_value {
+            // The values are read untyped: a bool change has the negated new value as its old one.
+            let Some(&new_value) = e.new_value().downcast_ref::<bool>() else { return };
+            if e.old_value().and_then(|v| v.downcast_ref::<bool>()) == Some(&!new_value) {
                 self.raise_property_changed_event(
                     AutomationElementIdentifiers::is_enabled_property(),
-                    Some(Rc::new(old_value) as BoxedValue),
+                    Some(Rc::new(!new_value) as BoxedValue),
                     Some(Rc::new(new_value) as BoxedValue),
                 );
             }
