@@ -7,6 +7,8 @@ use ferroui_controls::{ColumnDefinitions, Panel, ToolTip};
 use ferroui_designer_tools::{Axis, GridTrackChange, LayoutAction, grid_track_values};
 use std::sync::Arc;
 
+#[path = "workspace_arrangement.rs"]
+mod arrangement_ui;
 #[path = "workspace_flow_fields.rs"]
 mod flow_ui;
 #[path = "workspace_scroll_layout.rs"]
@@ -112,16 +114,23 @@ impl DesignerWorkspace {
         } else {
             (None, None, None)
         };
-        let Some(panel) = flow
+        let arrangement = if (2..=128).contains(&selected.len()) {
+            session.arrangement_model(None).ok()
+        } else {
+            None
+        };
+        let Some(panel) = arrangement
             .as_ref()
-            .map(|model| model.panel)
+            .map(|plan| plan.parent)
+            .or_else(|| flow.as_ref().map(|model| model.panel))
             .or_else(|| panel_for(&session, first))
             .or_else(|| scroll.as_ref().map(|model| model.owner))
             .or_else(|| sizing.as_ref().map(|_| first))
         else {
             return;
         };
-        if selected.len() > 1
+        if arrangement.is_none()
+            && selected.len() > 1
             && !selected
                 .iter()
                 .all(|node| panel_for(&session, *node) == Some(panel))
@@ -134,7 +143,12 @@ impl DesignerWorkspace {
         let adapter = session
             .layout_tools()
             .adapter_for(session.document(), node.id);
-        if adapter.is_none() && sizing.is_none() && flow.is_none() && scroll.is_none() {
+        if adapter.is_none()
+            && sizing.is_none()
+            && flow.is_none()
+            && scroll.is_none()
+            && arrangement.is_none()
+        {
             return;
         }
         let name = node.xaml_name().unwrap_or(node.local_name()).to_owned();
@@ -175,6 +189,7 @@ impl DesignerWorkspace {
         let has_settings = sizing.is_some()
             || flow.is_some()
             || scroll.is_some()
+            || arrangement.is_some()
             || kind == "Grid"
             || !properties.is_empty();
         let title = if panel == first {
@@ -537,6 +552,39 @@ impl DesignerWorkspace {
         if let Some(model) = scroll {
             body.children()
                 .add(scroll_ui::card(&model).upcast::<Control>());
+        }
+        if let Some(plan) = arrangement {
+            let current = context.clone();
+            let generation = session.generation();
+            let weak = Rc::downgrade(self);
+            let accepted = move || -> Result<Rc<DesignerWorkspace>, String> {
+                let workspace = weak.upgrade().ok_or("The workspace was closed")?;
+                current.check(&workspace)?;
+                if workspace.session.borrow().generation() != generation {
+                    return Err(
+                        "The measured arrangement changed. Select the controls again to review it."
+                            .into(),
+                    );
+                }
+                Ok(workspace)
+            };
+            let review_context = accepted.clone();
+            let review: arrangement_ui::Review = Rc::new(move |gap| {
+                let workspace = review_context()?;
+                let plan = workspace.session.borrow().arrangement_model(Some(gap));
+                plan
+            });
+            let apply: arrangement_ui::Apply = Rc::new(move |gap, model| {
+                let workspace = accepted()?;
+                workspace
+                    .session
+                    .borrow_mut()
+                    .apply_arrangement(Some(gap), model)?;
+                workspace.refresh(true);
+                Ok(())
+            });
+            body.children()
+                .add(arrangement_ui::card(plan, writable, review, apply).upcast::<Control>());
         }
         drop(session);
         root.children().add(body.upcast::<Control>());

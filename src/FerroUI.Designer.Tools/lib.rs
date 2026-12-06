@@ -51,7 +51,7 @@ pub use grid_tracks::{
 };
 pub use layout::{
     DockSide, GridLength, GridLines, LayoutAction, LayoutAdapter, LayoutCapabilities,
-    LayoutContext, LayoutRegistry, RelativeRelation, ResolvedLayout,
+    LayoutContext, LayoutRegistry, RelativeRelation, ResolvedLayout, plan_canvas_axis_translation,
 };
 pub use layout_attributes::{authored_layout_property_span, plan_layout_attributes};
 pub use table_columns::{AuthoredColumn, ColumnChange, ColumnChoice, ColumnField, ColumnFieldKind, ColumnKind, TableColumns, TableKind, nearest_table, plan_column_change, table_columns};

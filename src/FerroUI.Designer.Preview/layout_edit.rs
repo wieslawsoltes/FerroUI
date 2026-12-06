@@ -12,6 +12,7 @@ pub(crate) enum LayoutSourceEdit {
     GridTracks,
     Sizing,
     Flow,
+    Arrangement,
 }
 
 impl LayoutSourceEdit {
@@ -29,9 +30,17 @@ impl LayoutSourceEdit {
                 Self::Sizing => stage
                     .studio
                     .sizing_rust_plan(args, design.source, projection)?,
-                Self::Flow => stage
-                    .studio
-                    .flow_layout_rust_plan(args, design.source, projection)?,
+                Self::Flow => {
+                    stage
+                        .studio
+                        .flow_layout_rust_plan(args, design.source, projection)?
+                }
+                Self::Arrangement => stage.studio.arrangement_rust_plan(
+                    args,
+                    selection,
+                    design.source,
+                    projection,
+                )?,
             };
             let Some(plan) = plan else {
                 return editor_edits(design, Vec::new());
@@ -51,7 +60,14 @@ impl LayoutSourceEdit {
                 "Edit responsive sizing",
                 stage.studio.sizing_source_plan(args)?,
             ),
-            Self::Flow => ("Edit flow layout", stage.studio.flow_layout_source_plan(args)?),
+            Self::Flow => (
+                "Edit flow layout",
+                stage.studio.flow_layout_source_plan(args)?,
+            ),
+            Self::Arrangement => (
+                "Arrange equal gaps",
+                stage.studio.arrangement_source_plan(args, selection)?,
+            ),
         };
         if edits.is_empty() {
             return editor_edits(design, Vec::new());

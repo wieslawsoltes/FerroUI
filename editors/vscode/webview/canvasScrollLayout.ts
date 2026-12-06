@@ -10,7 +10,7 @@ export function canvasScrollLayout(artboard: Artboard,
     post: (message: ScrollLayoutRequest) => void): CanvasPropertyEditor<ScrollLayoutModel, never> {
     return new CanvasPropertyEditor('canvas-scroll-layout', {
         empty: 'Select a measured ScrollViewer or an authored control in its scroll content.',
-        matches: (model, selected) => model.node === selected,
+        matches: (model, [selected]) => model.node === selected,
         send: ({ frame, selection, request }) => post({ type: 'scrollLayout', frame, selection, request }),
         invalidate: () => artboard.showScrollViewport(),
         render: model => {

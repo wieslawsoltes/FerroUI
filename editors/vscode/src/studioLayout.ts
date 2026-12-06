@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import type { DesignerPanel } from './designerPanel';
 import { StudioContext } from './studioContext';
+import { chooseArrangement } from './studioArrangement';
 import { chooseFlowLayout } from './studioFlowLayout';
 import { chooseSizing } from './studioSizing';
 import { chooseWrapper } from './studioWrap';
@@ -26,6 +27,7 @@ export async function chooseLayout(panel: DesignerPanel, stillActive: () => bool
     if (panel.supportsSelectionWrapping) options.push({ label: 'Wrap Selection…', operation: 'wrap' });
     if (panel.supportsResponsiveSizing && selection.length === 1) options.unshift({ label: 'Responsive Sizing…', operation: 'sizing' });
     if (panel.flowLayoutSelectionAvailable) options.unshift({ label: 'Panel Flow…', operation: 'flow' });
+    if (panel.arrangementSelectionAvailable) options.unshift({ label: 'Smart Arrangement…', operation: 'arrangement' });
     const choice = await vscode.window.showQuickPick(options, {
         title: 'FerroUI Layout',
         placeHolder: selection.length > 1 ? `${selection.length} selected controls` : 'Choose a layout action',
@@ -38,6 +40,9 @@ export async function chooseLayout(panel: DesignerPanel, stillActive: () => bool
     if (choice.operation === 'sizing') return chooseSizing(new StudioContext(panel, token, current), selection[0]);
     if (choice.operation === 'flow') {
         return chooseFlowLayout(new StudioContext(panel, token, () => current() && panel.selectedIds === accepted), selection[0]);
+    }
+    if (choice.operation === 'arrangement') {
+        return chooseArrangement(new StudioContext(panel, token, () => current() && panel.selectedIds === accepted));
     }
     const signal = AbortSignal.timeout(15_000);
     const args = { operation: choice.operation };

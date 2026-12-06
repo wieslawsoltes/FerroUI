@@ -4,6 +4,7 @@
 //! visual tools and automation. [`DesignerWorkspace`] is an optional embeddable view
 //! of that session. Neither starts a window, server or background transport.
 mod affine_manipulation;
+mod arrangement;
 mod animation_clips;
 mod animation_geometry;
 mod animation_keyframe_authoring;

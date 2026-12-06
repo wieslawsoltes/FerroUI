@@ -1,0 +1,247 @@
+//! Review and apply equal gaps between measured authored Canvas siblings.
+use crate::DesignerSession;
+use crate::layout_property::{LayoutTarget, RustLayoutMap, RustSource};
+use crate::layout_source::plan_rust_layout_edit;
+use crate::workspace_tools::{measured_artboard_bounds, parent};
+use ferroui_controls::Canvas;
+use ferroui_designer_core::{Edit, NodeId};
+use ferroui_designer_rsx::RsxChildEdit;
+use ferroui_designer_tools::Rect;
+use serde::Serialize;
+use std::collections::{BTreeMap, BTreeSet};
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::sync::Arc;
+
+#[path = "arrangement_geometry.rs"]
+mod geometry;
+#[path = "arrangement_source.rs"]
+mod source;
+
+pub(crate) const ARRANGEMENT_LABEL: &str = "Arrange equal gaps";
+
+#[derive(Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum ArrangementAxis {
+    Horizontal,
+    Vertical,
+}
+
+#[derive(Serialize)]
+pub(crate) struct ArrangementPlan {
+    pub(crate) model: String,
+    pub(crate) edit_count: usize,
+    pub(crate) parent: NodeId,
+    pub(crate) axis: ArrangementAxis,
+    pub(crate) gap: f64,
+    pub(crate) gaps: Vec<f64>,
+    pub(crate) items: Vec<ArrangementItem>,
+}
+
+#[derive(Serialize)]
+pub(crate) struct ArrangementItem {
+    pub(crate) node: NodeId,
+    #[serde(rename = "type")]
+    pub(crate) control_type: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) name: Option<String>,
+    pub(crate) before: Rect,
+    pub(crate) after: Rect,
+}
+
+pub(crate) struct CheckedArrangement {
+    pub(crate) report: ArrangementPlan,
+    pub(crate) edits: Vec<Edit>,
+    pub(crate) rust: Option<(RsxChildEdit, ferroui_designer_core::Document)>,
+}
+
+impl CheckedArrangement {
+    pub(crate) fn require_model(&self, expected: &str) -> Result<(), String> {
+        if self.report.model == expected {
+            Ok(())
+        } else {
+            Err("The accepted arrangement changed; read the current plan before applying it".into())
+        }
+    }
+}
+
+impl DesignerSession {
+    pub(crate) fn arrangement_model(&self, gap: Option<f64>) -> Result<ArrangementPlan, String> {
+        let projection = self
+            .rust
+            .as_ref()
+            .map(|rust| rust.projection())
+            .transpose()?;
+        Ok(self
+            .plan_arrangement(
+                self.selection(),
+                gap,
+                projection
+                    .as_ref()
+                    .map(|projection| (self.authored_source(), projection)),
+            )?
+            .report)
+    }
+
+    pub(crate) fn apply_arrangement(
+        &mut self,
+        gap: Option<f64>,
+        expected_model: &str,
+    ) -> Result<(), String> {
+        self.ensure_writable().map_err(|error| error.to_string())?;
+        let projection = self
+            .rust
+            .as_ref()
+            .map(|rust| rust.projection())
+            .transpose()?;
+        let checked = self.plan_arrangement(
+            self.selection(),
+            gap,
+            projection
+                .as_ref()
+                .map(|projection| (self.authored_source(), projection)),
+        )?;
+        checked.require_model(expected_model)?;
+        if let Some((plan, draft)) = checked.rust {
+            let change = self
+                .commit_rust_child_edit(ARRANGEMENT_LABEL, plan, &draft)
+                .map_err(|error| error.to_string())?;
+            if !change.is_empty() {
+                self.changed(true);
+            }
+        } else if !checked.edits.is_empty() {
+            self.apply(ARRANGEMENT_LABEL, checked.edits)
+                .map_err(|error| error.to_string())?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn plan_arrangement(
+        &self,
+        selection: &[NodeId],
+        gap: Option<f64>,
+        rust: Option<RustSource<'_>>,
+    ) -> Result<CheckedArrangement, String> {
+        if !(2..=128).contains(&selection.len())
+            || selection.iter().copied().collect::<BTreeSet<_>>().len() != selection.len()
+        {
+            return Err("Select two to 128 distinct authored Canvas siblings".into());
+        }
+        let owner = parent(self, selection[0])?;
+        let canvas = self
+            .preview
+            .unique_scenario_visual(owner)
+            .map_err(
+                |_| "Open the definition to arrange a Canvas with multiple rendered instances",
+            )?
+            .and_then(|visual| visual.cast::<Canvas>())
+            .filter(|canvas| {
+                std::ptr::eq(canvas.get_type(), Canvas::TYPE) && !canvas.is_items_host()
+            })
+            .filter(|_| {
+                self.layout_tools()
+                    .is_builtin_adapter_for(self.document(), owner)
+            })
+            .ok_or("Select siblings of the same authored Canvas")?;
+        let map = rust.map(RustLayoutMap::new);
+        let mut targets = BTreeMap::new();
+        for &node in selection {
+            let target = LayoutTarget::find(self, node, map.as_ref())?
+                .ok_or("Select currently measured authored controls")?;
+            self.ensure_layer_manipulable(node)?;
+            if parent(self, node)? != owner
+                || !target
+                    .layout
+                    .visual_parent()
+                    .is_some_and(|parent| parent == canvas)
+            {
+                return Err("Select direct authored siblings of the same native Canvas".into());
+            }
+            if !target.layout.is_effectively_visible() || !target.layout.is_arrange_valid() {
+                return Err("Smart Arrangement needs visible arranged controls".into());
+            }
+            targets.insert(node, target);
+        }
+        let bounds = measured_artboard_bounds(self, selection)?;
+        for (_, rect) in &bounds {
+            rect.validate().map_err(|error| error.to_string())?;
+            if rect.width <= 0.0 || rect.height <= 0.0 {
+                return Err(
+                    "Smart Arrangement needs measured controls with positive bounds".into(),
+                );
+            }
+        }
+        let draft = geometry::draft(&bounds, gap)?;
+        let edits = source::source_plan(self, owner, &targets, &draft)?;
+        let prepared_rust = if let Some((_, projection)) = rust {
+            plan_rust_layout_edit(
+                self.document(),
+                projection,
+                ARRANGEMENT_LABEL,
+                edits.clone(),
+            )?
+        } else {
+            if !edits.is_empty() {
+                self.document()
+                    .snapshot_without_history()
+                    .apply(ARRANGEMENT_LABEL, edits.clone())
+                    .map_err(|error| error.to_string())?;
+            }
+            None
+        };
+        let items = draft
+            .items
+            .into_iter()
+            .map(|item| {
+                let node = self
+                    .document()
+                    .ast()
+                    .node(item.node)
+                    .ok_or("The selected control changed")?;
+                Ok::<_, String>(ArrangementItem {
+                    node: item.node,
+                    control_type: node.local_name().into(),
+                    name: node.xaml_name().map(str::to_owned),
+                    before: item.before,
+                    after: item.after,
+                })
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut report = ArrangementPlan {
+            model: String::new(),
+            edit_count: edits.len(),
+            parent: owner,
+            axis: draft.axis,
+            gap: draft.gap,
+            gaps: draft.gaps,
+            items,
+        };
+        report.model = fingerprint(self, selection, &report, &edits)?;
+        Ok(CheckedArrangement {
+            report,
+            edits,
+            rust: prepared_rust,
+        })
+    }
+}
+
+fn fingerprint(
+    session: &DesignerSession,
+    selection: &[NodeId],
+    report: &ArrangementPlan,
+    edits: &[Edit],
+) -> Result<String, String> {
+    // Fingerprint the actual checked source plan as well as requested order and
+    // measurements so an otherwise equal document cannot reuse an old draft.
+    let mut state = DefaultHasher::new();
+    session.instance_id.hash(&mut state);
+    session.document_uri().hash(&mut state);
+    session.document().revision().hash(&mut state);
+    session.definition_scope_epoch().hash(&mut state);
+    session.layer_view_epoch().hash(&mut state);
+    Arc::as_ptr(&session.document().ast_snapshot()).hash(&mut state);
+    selection.hash(&mut state);
+    serde_json::to_string(&(report, edits))
+        .map_err(|error| error.to_string())?
+        .hash(&mut state);
+    Ok(format!("{:016x}", state.finish()))
+}

@@ -5,7 +5,7 @@ import { sizingAxis } from './sizingFields';
 export function canvasSizing(post: (message: SizingRequest) => void): CanvasPropertyEditor<SizingModel, SizingEdit> {
     return new CanvasPropertyEditor('canvas-sizing', {
         empty: 'Select an authored control with measured layout.',
-        matches: (model, selected) => model.node === selected,
+        matches: (model, [selected]) => model.node === selected,
         send: request => post({ type: 'sizing', ...request }),
         render: (model, _selected, apply) => ({
             name: model.owner?.name,

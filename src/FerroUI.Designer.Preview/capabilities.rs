@@ -39,6 +39,7 @@ pub(crate) fn initialize() -> Value {
         "responsiveSizing",
         "flowLayout",
         "scrollLayout",
+        "smartArrangement",
         "selectionWrapping",
         "columnAuthoring",
         "behaviorAuthoring",

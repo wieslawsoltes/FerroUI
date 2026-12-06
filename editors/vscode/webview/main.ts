@@ -1,7 +1,9 @@
 import type { CanvasAction, CanvasSnapshot, DesignerViewState, FrameTarget, FromDesigner, RuntimeRow, ToDesigner } from '../src/protocol';
+import { arrangementParent } from '../src/arrangementProtocol';
 import type { PreviewKeyboardResult } from '../src/previewKeyboardProtocol';
 import { templateLabels } from '../src/itemTemplateLabels';
 import { Artboard } from './artboard';
+import { canvasArrangement } from './canvasArrangement';
 import { CanvasDrag } from './canvasDrag';
 import { ResizeHandles } from './resizeHandles';
 import { ResizeSnapHints } from './resizeSnapHints';
@@ -78,6 +80,7 @@ const selectionNavigation = new SelectionNavigation(viewport.element, vscode.pos
 const sizingEditor = canvasSizing(vscode.postMessage);
 const flowEditor = canvasFlowLayout(vscode.postMessage);
 const scrollEditor = canvasScrollLayout(artboard, vscode.postMessage);
+const arrangementEditor = canvasArrangement(artboard, vscode.postMessage);
 const canvasText = new CanvasText(artboard, () => input.panning, vscode.postMessage, error => {
     editError = error;
     showCurrentStatus();
@@ -293,6 +296,9 @@ function updateSelection(): void {
     const scrollAvailable = Boolean(selecting && tab === 'preview' && snapshot?.scrollLayoutAvailable
         && artboard.hasFrame && selection.length === 1 && node?.scrollLayout && !runtime);
     scrollEditor.update(scrollAvailable, scrollAvailable ? layoutContext : undefined);
+    const arrangementAvailable = Boolean(selecting && tab === 'preview' && snapshot?.arrangementAvailable
+        && artboard.hasFrame && !runtime && arrangementParent(snapshot.nodes, selection) !== undefined);
+    arrangementEditor.update(arrangementAvailable, arrangementAvailable ? layoutContext : undefined);
     const textBounds = node?.bounds;
     canvasText.update(selecting && tab === 'preview' && layoutContext && selection.length === 1
         && node && node.selectable !== false && textBounds && textBounds.width > 0 && textBounds.height > 0
@@ -483,6 +489,7 @@ function receive(message: ToDesigner): void {
         case 'sizingResult': sizingEditor.receive(message); return;
         case 'flowLayoutResult': flowEditor.receive(message); return;
         case 'scrollLayoutResult': scrollEditor.receive(message); return;
+        case 'arrangementResult': arrangementEditor.receive(message); return;
         case 'canvasTextResult': canvasText.receive(message); return;
         case 'focusOrder':
             if (message.overlay) focusOverlay.show(message.token, message.overlay);

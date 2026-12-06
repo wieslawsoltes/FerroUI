@@ -1075,6 +1075,21 @@ fn margin_edit(node: NodeId, margin: [f64; 4]) -> Result<Edit> {
         format!("{},{},{},{}", margin[0], margin[1], margin[2], margin[3]),
     ))
 }
+/// Plan a measured Canvas translation on only the locally changed axes.
+pub fn plan_canvas_axis_translation(
+    context: &LayoutContext<'_>,
+    node: NodeId,
+    delta: Point,
+) -> Result<Vec<Edit>> {
+    let panel = context.element(context.parent(node)?)?;
+    require(
+        panel.local_name() == "Canvas"
+            && crate::layout_attributes::framework_namespace(panel.namespace_uri.as_deref()),
+        "Axis-specific translation requires a framework Canvas",
+    )?;
+    canvas_position_plan(context, node, delta, delta.x != 0.0, delta.y != 0.0)
+}
+
 fn canvas_position_plan(
     context: &LayoutContext<'_>,
     node: NodeId,

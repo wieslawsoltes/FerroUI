@@ -327,6 +327,12 @@ For a WrapPanel, edit item and line spacing, alignment, stretching, and the shar
 
 For a DockPanel, set **Fill last child** and the horizontal and vertical spacing. Select a direct child, choose its **Dock edge**, then apply with the check icon. The edge field is unavailable for the last child while it fills the remaining area. Turn off **Fill last child** to dock that child to an edge. Try **DockToolbar** inside **DockLayout**. [Layout sample](samples/LayoutHelpers.xaml) · [VS Code workflow](vscode/authoring.md#dock-a-child-to-an-edge)
 
+### Review equal-gap Canvas arrangement
+
+Select two or more authored siblings in a visibly aligned row or column under one Canvas. Expand the contextual layout card in **Properties** and find **Smart Arrangement**. Review the current and proposed X or Y position for each control in logical pixels. The initial gap is the mean of the measured gaps.
+
+Enter an exact nonnegative **Gap (px)** and press Enter or choose **Preview gap** to refresh the review. Choose the **Apply reviewed gap** check icon to write the layout changes in one Undo step. The first position, perpendicular positions, control sizes, and source order stay in place. Start a new review if the frame or selection changes. Try selecting **SourceCard**, **ResearchCard**, and **PrototypeCard**. [Selection sample](samples/SelectionWorkflows.xaml) · [VS Code workflow](vscode/authoring.md#space-selected-canvas-controls-evenly) · [MCP workflow](vscode/reference.md#space-canvas-controls-with-mcp)
+
 ### Wrap selected controls
 
 Select one control or consecutive siblings. Open **Arrange** on the canvas shelf, choose **Wrap selection**, then choose a stack, WrapPanel, Grid, Canvas, or Border. The wrapper occupies the original child slot and becomes the selection. **Canvas (keep positions)** uses the measured slots of existing Canvas children. **Border** wraps one child.

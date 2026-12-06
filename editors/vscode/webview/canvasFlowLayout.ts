@@ -12,9 +12,9 @@ type Apply = (edit: FlowLayoutEdit) => void;
 export function canvasFlowLayout(post: (message: FlowLayoutRequest) => void): CanvasPropertyEditor<FlowLayoutModel, FlowLayoutEdit> {
     return new CanvasPropertyEditor('canvas-flow-layout', {
         empty: 'Select an authored StackPanel, WrapPanel, FlexPanel, DockPanel, or a direct child.',
-        matches: (model, selected) => (model.child ?? model.panel) === selected,
+        matches: (model, [selected]) => (model.child ?? model.panel) === selected,
         send: request => post({ type: 'flowLayout', ...request }),
-        render: (model, selected, apply) => ({
+        render: (model, [selected], apply) => ({
             name: model.name,
             type: model.type,
             fields: flowGroups(model, selected, apply),

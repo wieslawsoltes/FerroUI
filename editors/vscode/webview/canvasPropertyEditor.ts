@@ -2,7 +2,7 @@ import type { FrameTarget } from '../src/protocol';
 import { anchorPopover, element } from './dom';
 
 interface Target { frame: FrameTarget; selection: number[] }
-type Operation<Edit> = { kind: 'measure' } | { kind: 'commit'; edit: Edit };
+type Operation<Edit, Draft> = { kind: 'measure'; draft?: Draft } | { kind: 'commit'; edit: Edit };
 interface Reply<Model> {
     request: number;
     model?: Model | null;
@@ -10,12 +10,12 @@ interface Reply<Model> {
     changed?: boolean;
     error?: string;
 }
-interface Options<Model, Edit> {
+interface Options<Model, Edit, Draft> {
     empty: string;
-    matches(model: Model, selected: number): boolean;
-    send(request: Target & { request: number; operation: Operation<Edit> }): void;
+    matches(model: Model, selection: readonly number[]): boolean;
+    send(request: Target & { request: number; operation: Operation<Edit, Draft> }): void;
     invalidate?(): void;
-    render(model: Model, selected: number, apply: (edit: Edit) => void): {
+    render(model: Model, selection: readonly number[], apply: (edit: Edit) => void, review: (draft: Draft) => void): {
         type: string;
         name?: string;
         fields: HTMLElement[];
@@ -23,18 +23,18 @@ interface Options<Model, Edit> {
 }
 
 /** Scope a property editor to the accepted canvas frame and restore field focus after a commit. */
-export class CanvasPropertyEditor<Model, Edit> {
+export class CanvasPropertyEditor<Model, Edit, Draft = never> {
     private readonly button: HTMLButtonElement;
     private readonly menu: HTMLElement;
     private readonly owner: HTMLElement;
     private readonly message: HTMLElement;
     private readonly fields: HTMLElement;
     private target?: Target;
-    private request?: { id: number; kind: Operation<Edit>['kind'] };
+    private request?: { id: number; refresh: boolean };
     private sequence = 0;
     private focusedField?: string;
 
-    constructor(id: string, private readonly options: Options<Model, Edit>) {
+    constructor(id: string, private readonly options: Options<Model, Edit, Draft>) {
         this.button = element<HTMLButtonElement>(id);
         this.menu = element(`${id}-editor`);
         this.owner = element(`${id}-owner`);
@@ -60,7 +60,8 @@ export class CanvasPropertyEditor<Model, Edit> {
             return;
         }
         if (this.target === target || (this.target && target && this.target.frame.session === target.frame.session
-            && this.target.frame.token === target.frame.token && this.target.selection[0] === target.selection[0])) return;
+            && this.target.frame.token === target.frame.token && this.target.selection.length === target.selection.length
+            && this.target.selection.every((node, index) => node === target.selection[index]))) return;
         this.rememberFocus();
         this.target = target;
         this.request = undefined;
@@ -75,9 +76,9 @@ export class CanvasPropertyEditor<Model, Edit> {
         if (response.request !== request?.id) return;
         this.request = undefined;
         if (response.error) {
-            if (request.kind === 'measure') this.clearModel();
+            if (request.refresh) this.clearModel();
             this.status(response.error, false, true);
-            if (request.kind === 'commit') this.restoreFocus();
+            if (!request.refresh) this.restoreFocus();
             return;
         }
         if (response.committed) {
@@ -85,15 +86,18 @@ export class CanvasPropertyEditor<Model, Edit> {
             else this.send({ kind: 'measure' });
             return;
         }
-        const selected = this.target?.selection[0];
-        if (!response.model || selected === undefined || !this.options.matches(response.model, selected)) {
+        const selection = this.target?.selection;
+        if (!response.model || !selection?.length || !this.options.matches(response.model, selection)) {
             this.clearModel();
             this.status(this.options.empty, false);
             return;
         }
-        const presentation = this.options.render(response.model, selected, edit => {
+        const presentation = this.options.render(response.model, selection, edit => {
             this.rememberFocus();
             this.send({ kind: 'commit', edit });
+        }, draft => {
+            this.rememberFocus();
+            this.send({ kind: 'measure', draft });
         });
         this.owner.textContent = presentation.name ?? presentation.type;
         this.owner.title = presentation.type;
@@ -123,11 +127,11 @@ export class CanvasPropertyEditor<Model, Edit> {
         this.options.invalidate?.();
     }
 
-    private send(operation: Operation<Edit>): void {
+    private send(operation: Operation<Edit, Draft>): void {
         const target = this.target;
         if (!target || this.request !== undefined) return;
         const request = ++this.sequence;
-        this.request = { id: request, kind: operation.kind };
+        this.request = { id: request, refresh: operation.kind === 'measure' && operation.draft === undefined };
         this.status(operation.kind === 'measure' ? 'Measuring layout…' : 'Applying layout…', true);
         this.options.send({ ...target, request, operation });
     }

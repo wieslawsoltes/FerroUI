@@ -145,6 +145,16 @@ While dragging, read the destination path and position in the canvas landing hin
 
 To place controls with the keyboard, open the destination picker and choose a control. The placement options show the native destination path and its nearest authored neighbor when available. Choose an option to place the controls or press Escape to cancel. A group lands in source order. One Undo restores the previous placement. [Keyboard placement](#place-or-move-controls-without-dragging) · [MCP workflow](reference.md#inspect-a-nested-drop-with-mcp)
 
+### Space selected Canvas controls evenly
+
+1. In **Select** mode, select two or more authored controls in a single row or column under the same Canvas. Open **Smart Arrangement** beside the selection chip.
+2. Read the proposed positions and outlines. The initial gap is the mean of the measured gaps. To try another gap, enter a nonnegative number in **Gap (px)** and press Enter or choose **Preview gap**.
+3. Choose **Apply reviewed gap** to write the positions in one Undo step. Press Escape to dismiss the preview. If the selection or accepted frame changes, open a fresh review.
+
+The arrangement preserves the first control’s position in the measured row or column, each control’s size and perpendicular position, and the order in source. Use Source Outline’s reorder action to change source order. Try selecting **SourceCard**, **ResearchCard**, and **PrototypeCard** and previewing a gap of 24 logical pixels. [Selection sample](../samples/SelectionWorkflows.xaml) · [Source placement](#place-or-move-controls-without-dragging)
+
+For keyboard-only review, run **FerroUI: Arrange Selection**, choose **Smart Arrangement…**, and confirm the gap. **Review Smart Arrangement** lists the proposed positions. Choose **Apply Smart Arrangement** to make the edit. The planner requires a measured row or column of visible, movable Canvas siblings with positions it can write in XAML or mapped Rust. [Studio workflow](../native-controls.md#review-equal-gap-canvas-arrangement) · [MCP workflow](reference.md#space-canvas-controls-with-mcp)
+
 ### Select controls with a marquee
 
 In **Select** mode, turn on **Marquee Select** in the canvas toolbar and drag a rectangle. Drag left to right to select controls fully inside the rectangle. Drag right to left to also select controls that intersect it. By default, the rectangle replaces the selection. Hold Shift when you start to add controls, Ctrl or Command to toggle them, or both modifiers to subtract them.

@@ -1017,10 +1017,20 @@ fn artboard_bounds(session: &DesignerSession) -> Result<Vec<(NodeId, Rect)>, Str
             "Alignment requires a successful preview of the current source revision".into(),
         );
     }
+    measured_artboard_bounds(
+        session,
+        &outermost(session.document(), session.selection()),
+    )
+}
+
+pub(crate) fn measured_artboard_bounds(
+    session: &DesignerSession,
+    nodes: &[NodeId],
+) -> Result<Vec<(NodeId, Rect)>, String> {
     let relative = session.preview.host.clone().upcast::<Visual>();
-    outermost(session.document(), session.selection())
-        .into_iter()
-        .map(|node| {
+    nodes
+        .iter()
+        .map(|&node| {
             session.ensure_layer_manipulable(node)?;
             let rect = session
                 .preview

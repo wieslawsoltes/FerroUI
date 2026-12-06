@@ -44,6 +44,7 @@ Use **FerroUI Designer in VS Code** to reach a managed app, attached runtime, mo
 | Select controls with a rectangle | Use `designer_canvas_marquee` with the current `expected_revision` and logical artboard `start` and `end` points. `designer_canvas` also accepts `marquee: true` to enable the visible tool in Select mode. [Marquee MCP workflow](#select-controls-with-mcp-marquee) |
 | Navigate related controls | Use `designer_select_related` with the current `expected_revision` and `direction`. The tool applies the returned selection in the active authoring scope. [Selection navigation](#navigate-related-controls-with-mcp) |
 | Edit a text literal on the canvas | Read the sole selected control with `designer_canvas_text`, then pass the returned `property` and the new literal `text` to `designer_canvas_text_edit` with the same `expected_revision`. [Canvas text MCP workflow](#edit-canvas-text-with-mcp) |
+| Review and apply equal Canvas gaps | Query `designer_arrangement` through `designer_studio_query` for the ordered selection. Apply the reviewed positions with `designer_arrangement_edit` through `designer_studio_edit`. [Smart Arrangement MCP workflow](#space-canvas-controls-with-mcp) |
 | Filter the source Outline | Call `designer_outline` with `session` and `filter` to match control types or authored names. The results include the matching controls and their ancestor paths in source order. `offset` and `limit` page through the filtered rows. |
 | Inspect and edit layers | Read `designer_layers` with `designer_studio_query`. Use its `layer_epoch` and `scope_epoch` as `expected_layer_epoch` and `expected_scope_epoch` in the `designer_layer` arguments to `designer_studio_present`. Pass the current frame as `expected_revision`. Use `set_hidden`, `set_locked`, `isolate`, `exit_isolation`, or `reset`. A checked `designer_place` keeps the same layer identities on moved and displaced controls. Use `designer_history` with the current source version to undo or redo a move. [Layer workflow](authoring.md#keep-layer-state-during-edits) |
 | Measure and mark the canvas | Read the current scope, ruler settings, coordinates, `revision`, and `epoch` with `designer_canvas_guides`. Pass `session`, `expected_revision`, `expected_epoch`, and `edit` to `designer_canvas_guides_edit`. Use `visibility`, `add`, `move`, `duplicate`, `remove`, `clear`, or `apply` as `edit.action`. For an exact batch, `apply` takes `rulers`, `guides`, and `lines` with `axis` (`Horizontal` or `Vertical`), `position`, and an optional existing `id`. [Canvas guide workflow](authoring.md#measure-and-mark-the-canvas) |
@@ -279,6 +280,14 @@ Studio exposes both tools directly. Use Studio’s document revision with the ed
 3. Use `units` to interpret the axis measurements. `pixels` means logical pixels, `logical` means the native logical scroll units, and `native` preserves the units when the content presenter cannot establish a classification. Optional `viewportBounds` uses logical artboard pixels.
 
 Designer Studio exposes `designer_scroll_layout` directly with the same argument. The query preserves source and Undo history. [Canvas workflow](authoring.md#inspect-a-scroll-region) · [Designer Studio MCP](../README.md#mcp-integration)
+
+### Space Canvas controls with MCP
+
+1. Wait for the accepted frame with `designer_wait` and find two or more authored siblings in one Canvas row or column with `designer_outline`. Use `designer_select` to select them.
+2. Call `designer_studio_query` with `tool` set to `designer_arrangement`. Use empty `arguments` for the suggested gap, or pass `gap` as a finite nonnegative number of logical pixels. Read `model`, `axis`, the current `gaps`, the proposed `gap`, and the ordered items’ `before` and `after` bounds.
+3. Call `designer_studio_edit` with `tool` set to `designer_arrangement_edit`, the accepted frame as `expected_revision`, and `arguments` containing the reviewed `gap` and the returned model string as `expected_model`. Supply the same ordered `selection` to both calls if you pass it explicitly.
+
+Apply uses one Undo step when positions change. Read a fresh model after a change to the frame or selection. Studio exposes both tools directly and uses its document revision as `expected_revision` for the edit. [Canvas workflow](authoring.md#space-selected-canvas-controls-evenly) · [Designer Studio MCP](../README.md#mcp-integration)
 
 ### Adjust measured spacing with MCP
 

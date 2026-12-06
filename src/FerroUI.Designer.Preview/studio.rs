@@ -5,7 +5,8 @@ use crate::protocol::{EditResult, Source};
 use crate::renderer::{Presentation, Renderer, Stage};
 use crate::rsx_animation;
 use ferroui_designer::mcp::{
-    DesignerMcp, BEHAVIORS, BEHAVIOR_EDIT, FLOW_LAYOUT, FLOW_LAYOUT_EDIT, GRID_CELL, GRID_CELL_EDIT,
+    ARRANGEMENT, ARRANGEMENT_EDIT, DesignerMcp, BEHAVIORS, BEHAVIOR_EDIT, FLOW_LAYOUT, FLOW_LAYOUT_EDIT,
+    GRID_CELL, GRID_CELL_EDIT,
     GRID_TRACK_EDIT, LIBRARY_SCOPES,
     PROPERTY_TRANSITION_EDIT, PROPERTY_TRANSITIONS, RSX_COMMAND_EDIT, RSX_COMMANDS, RSX_STYLES,
     RSX_STYLE_EDIT, SCROLL_LAYOUT, SIZING, SIZING_EDIT, grid_track_source_action,
@@ -158,7 +159,7 @@ pub(crate) fn query(stage: &Stage, query: &Query) -> Result<Value, String> {
         "designer_style_catalog" => query.arguments.get("target").is_none(),
         "designer_style_definition" | "designer_style_source" | "designer_style_resources" | "designer_palette"
         | "designer_item_templates" | "designer_marquee" | "designer_layer_navigation" | GRID_CELL
-        | RSX_STYLES | RSX_COMMANDS | LIBRARY_SCOPES | SIZING | FLOW_LAYOUT | SCROLL_LAYOUT => false,
+        | RSX_STYLES | RSX_COMMANDS | LIBRARY_SCOPES | SIZING | FLOW_LAYOUT | SCROLL_LAYOUT | ARRANGEMENT => false,
         _ => true,
     };
     // Independent queries can run while another view holds a selection-based
@@ -168,6 +169,13 @@ pub(crate) fn query(stage: &Stage, query: &Query) -> Result<Value, String> {
     }
     if query.name == "designer_preview_checks" {
         return crate::preview_checks::query(stage, &query.arguments);
+    }
+    if query.name == ARRANGEMENT {
+        let selection = query.selection.as_deref().ok_or("Select controls from the accepted Canvas frame")?;
+        validate_selection(&stage.session.borrow(), selection)?;
+        let projection = stage.authored_rsx.as_ref().map(crate::rsx_animation::AuthoredRsxFrame::projection).transpose()?;
+        let rust = stage.authored_rsx.as_ref().zip(projection.as_ref()).map(|(frame, projection)| (frame.source(), projection));
+        return stage.sources.run(|| stage.studio.arrangement_query(&query.arguments, selection, rust));
     }
     if let Some(rust) = stage.authored_rsx.as_ref().filter(|_| query.name == GRID_CELL) {
         let projection = rust.projection()?;
@@ -292,6 +300,7 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
     let grid_tracks = query.name == GRID_TRACK_EDIT && grid_track_source_action(action);
     let sizing = query.name == SIZING_EDIT;
     let flow = query.name == FLOW_LAYOUT_EDIT;
+    let arrangement = query.name == ARRANGEMENT_EDIT;
     if design.rsx.is_some()
         && !rust_keyframe
         && !rust_program
@@ -309,6 +318,7 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
         && !grid_cell
         && !sizing
         && !flow
+        && !arrangement
         && (!matches!(query.name.as_str(), "designer_selection_layout_edit" | GRID_TRACK_EDIT)
             || !design.editable_structure())
     {
@@ -338,9 +348,11 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
         );
     }
     stage.studio.validate(&query.name, &arguments)?;
-    if grid_cell || grid_tracks || sizing || flow {
+    if grid_cell || grid_tracks || sizing || flow || arrangement {
         let selection = if grid_cell || sizing {
             vec![arguments["node"].as_u64().ok_or("Choose an authored control")?]
+        } else if arrangement {
+            query.selection.ok_or("Select controls from the accepted Canvas frame")?
         } else {
             query.selection.unwrap_or_else(|| stage.session.borrow().selection().to_vec())
         };
@@ -348,6 +360,7 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
         let edit = if grid_cell { LayoutSourceEdit::GridCell }
             else if grid_tracks { LayoutSourceEdit::GridTracks }
             else if sizing { LayoutSourceEdit::Sizing }
+            else if arrangement { LayoutSourceEdit::Arrangement }
             else { LayoutSourceEdit::Flow };
         return stage.sources.run(|| edit.prepare(stage, &design, &arguments, &selection));
     }
@@ -588,6 +601,7 @@ fn source_action(tool: &str, action: Option<&str>) -> bool {
         | GRID_CELL_EDIT
         | SIZING_EDIT
         | FLOW_LAYOUT_EDIT
+        | ARRANGEMENT_EDIT
         | "designer_columns_edit"
         | "designer_spacing_edit"
         | "designer_wrap_selection_edit"

@@ -1,6 +1,7 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { recordedGeometry, recordedMove } from './animationGeometry';
+import { arrangementParent, type ArrangementRequest, type ArrangementResponse } from './arrangementProtocol';
 import type { BuiltProject, BuiltProjects } from './builtProjects';
 import type { GuideCatalog, GuideEdit } from './canvasGuidesProtocol';
 import { CanvasRequests } from './canvasRequests';
@@ -28,6 +29,7 @@ import { applyTextEdits, asPosition, asRange, exactRange, offsetAfterChanges, so
 import type { TimelinePreviewPose, TimelineTargetOverrides } from './timelineProtocol';
 import type { SpacingCatalog, SpacingDraft, SpacingRequest, SpacingResponse } from './spacingProtocol';
 import { StudioContext } from './studioContext';
+import { editArrangement, readArrangement } from './studioArrangement';
 import { editGridTrack, editGridTracks, readGridTracks } from './studioGrid';
 import { reorderGridTracks } from './studioGridReorder';
 import { gridCellAction } from './studioGridCells';
@@ -340,6 +342,15 @@ export class DesignerPanel implements vscode.Disposable {
         const [id] = this.selectedIds;
         return this.supportsFlowLayout && this.selectedIds.length === 1
             && Boolean(this.frame?.canvas.nodes.some(node => node.id === id && node.flowLayout && node.bounds));
+    }
+
+    get supportsSmartArrangement(): boolean {
+        return this.currentToken !== undefined && Boolean(this.frame?.canvas.arrangementAvailable);
+    }
+
+    get arrangementSelectionAvailable(): boolean {
+        const frame = this.frame;
+        return Boolean(this.supportsSmartArrangement && frame && arrangementParent(frame.canvas.nodes, this.selectedIds) !== undefined);
     }
 
     get selectedIds(): readonly number[] { return this.runtime ? [] : this.selection; }
@@ -721,7 +732,8 @@ export class DesignerPanel implements vscode.Disposable {
             || (name === 'designer_rsx_style_edit' && this.supportsRustStyles)
             || (name === 'designer_property_transition_edit' && this.supportsRustPropertyTransitions)
             || name === 'designer_rsx_command_edit' || (name === 'designer_sizing_edit' && this.supportsResponsiveSizing)
-            || (name === 'designer_flow_layout_edit' && this.supportsFlowLayout);
+            || (name === 'designer_flow_layout_edit' && this.supportsFlowLayout)
+            || (name === 'designer_arrangement_edit' && this.supportsSmartArrangement);
     }
 
     async studioQuery(name: string, args: object, selection: number[] | undefined, signal: AbortSignal): Promise<unknown> {
@@ -763,7 +775,8 @@ export class DesignerPanel implements vscode.Disposable {
             && (action === 'set' || action === 'set_batch' || action === 'reorder');
         const preservesFrame = gridSourcePlan || name === 'designer_grid_cell_edit' || name === 'designer_spacing_edit'
             || name === 'designer_wrap_selection_edit' || (name === 'designer_sizing_edit' && this.supportsResponsiveSizing)
-            || (name === 'designer_flow_layout_edit' && this.supportsFlowLayout);
+            || (name === 'designer_flow_layout_edit' && this.supportsFlowLayout)
+            || (name === 'designer_arrangement_edit' && this.supportsSmartArrangement);
         try {
             return await this.commitEdit(frame, client => client.studioEdit(frame.source, token, name, args, targets), signal, validate);
         } finally {
@@ -894,6 +907,20 @@ export class DesignerPanel implements vscode.Disposable {
         }
         const context = new StudioContext(this, frame.token, () => !this.runtime && this.selection === accepted);
         return context.read('designer_scroll_layout', { node: accepted[0] });
+    }
+
+    private async arrangement({ frame, selection, operation }: ArrangementRequest):
+        Promise<Pick<ArrangementResponse, 'model' | 'committed' | 'changed'>> {
+        const accepted = this.selection;
+        if (!this.canUse(frame) || !this.arrangementSelectionAvailable || this.runtime
+            || selection.length !== accepted.length || selection.some((id, index) => id !== accepted[index])) {
+            throw new Error('Select measurable siblings on the same Canvas in the current Design preview.');
+        }
+        const context = new StudioContext(this, frame.token, () => !this.runtime && this.selection === accepted);
+        if (operation.kind === 'measure') return { model: await readArrangement(context, operation.gap) };
+        const version = this.document.version;
+        await editArrangement(context, operation.gap, operation.model);
+        return { committed: true, changed: this.document.version !== version };
     }
 
     async studioPresent(token: number, name: string, args: object, selection: number[] | undefined, signal: AbortSignal): Promise<StudioPresentation | undefined> {
@@ -1327,6 +1354,7 @@ export class DesignerPanel implements vscode.Disposable {
                     sizingAvailable: Boolean(client.capabilities.responsiveSizing && snapshot.image),
                     flowLayoutAvailable: Boolean(client.capabilities.flowLayout && snapshot.image),
                     scrollLayoutAvailable: Boolean(client.capabilities.scrollLayout && snapshot.image),
+                    arrangementAvailable: Boolean(client.capabilities.smartArrangement && snapshot.image),
                     spacingAvailable: Boolean(client.capabilities.spacingHelpers && snapshot.image),
                     gridCellsAvailable: Boolean(client.capabilities.gridCellAuthoring && snapshot.image),
                     wrapAvailable: Boolean(client.capabilities.selectionWrapping && snapshot.image) } };
@@ -1436,6 +1464,16 @@ export class DesignerPanel implements vscode.Disposable {
             const response: ScrollLayoutResponse = { type: 'scrollLayoutResult', request: message.request };
             try {
                 response.model = await this.scrollLayout(message);
+            } catch (error) {
+                response.error = errorMessage(error);
+            }
+            this.post(response);
+            return;
+        }
+        if (message.type === 'arrangement') {
+            const response: ArrangementResponse = { type: 'arrangementResult', request: message.request };
+            try {
+                Object.assign(response, await this.arrangement(message));
             } catch (error) {
                 response.error = errorMessage(error);
             }
@@ -1752,15 +1790,18 @@ const flowPanelTypes = new Set(['StackPanel', 'ReversibleStackPanel', 'FlexPanel
 function toCanvasNodes(nodes: Snapshot['nodes']): CanvasNode[] {
     const flowPanels = new Set<number>();
     const scrollNodes = new Set<number>();
+    const canvases = new Set<number>();
     return nodes.map(({ id, parent, label, name, bounds, canMove, selectable }) => {
         const type = label.slice(label.lastIndexOf(':') + 1);
         const flowPanel = flowPanelTypes.has(type);
         const scrollLayout = type === 'ScrollViewer' || (parent !== null && scrollNodes.has(parent));
         if (flowPanel) flowPanels.add(id);
         if (scrollLayout) scrollNodes.add(id);
+        if (type === 'Canvas') canvases.add(id);
         return { id, label, name, bounds, canMove, selectable,
             flowLayout: flowPanel || (parent !== null && flowPanels.has(parent)) || undefined,
-            scrollLayout: scrollLayout || undefined };
+            scrollLayout: scrollLayout || undefined,
+            arrangementParent: parent !== null && canvases.has(parent) ? parent : undefined };
     });
 }
 

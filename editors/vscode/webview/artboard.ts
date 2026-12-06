@@ -18,6 +18,7 @@ export class Artboard {
     private readonly dropBefore = element('drop-before');
     private readonly dropAfter = element('drop-after');
     private readonly scrollViewport = element('scroll-viewport-outline');
+    private readonly arrangement = element('arrangement-draft');
     private readonly snapping = new SnapFeedback();
     private snapshot?: CanvasSnapshot;
     private current = false;
@@ -70,6 +71,7 @@ export class Artboard {
         this.element.classList.add('stale');
         this.clearHover();
         this.scrollViewport.hidden = true;
+        this.arrangement.replaceChildren();
     }
 
     select(node: CanvasNode | undefined, additional: CanvasNode[] = []): void {
@@ -156,6 +158,15 @@ export class Artboard {
 
     showScrollViewport(bounds?: Bounds): void {
         this.draw(this.scrollViewport, bounds);
+    }
+
+    showArrangement(bounds: readonly Bounds[] = []): void {
+        this.arrangement.replaceChildren(...bounds.map(rect => {
+            const outline = document.createElement('div');
+            outline.className = 'control-outline arrangement-outline';
+            this.draw(outline, rect);
+            return outline;
+        }));
     }
 
     private draw(element: HTMLElement, bounds: Bounds | null | undefined, allowLine = false): void {

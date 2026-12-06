@@ -70,6 +70,7 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
                 <div id="drop-after" class="control-outline drop-neighbor" aria-hidden="true" hidden></div>
                 <div id="drop-box" class="control-outline drop-outline" hidden></div>
                 <div id="scroll-viewport-outline" class="control-outline scroll-viewport-outline" aria-hidden="true" hidden></div>
+                <div id="arrangement-draft" aria-hidden="true"></div>
                 <div id="marquee-outline" aria-hidden="true" hidden></div>
                 <div id="canvas-snap-lines" aria-hidden="true"></div>
                 <div id="focus-order" class="focus-overlay" role="group" aria-label="Native keyboard navigation" hidden></div>
@@ -104,6 +105,7 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
         ${tool('canvas-sizing', 'symbol-ruler', 'Sizing', 'popovertarget="canvas-sizing-editor" aria-haspopup="dialog" hidden disabled')}
         ${tool('canvas-flow-layout', 'layout', 'Panel Flow', 'popovertarget="canvas-flow-layout-editor" aria-haspopup="dialog" hidden disabled')}
         ${tool('canvas-scroll-layout', 'map-horizontal', 'Scroll Layout', 'popovertarget="canvas-scroll-layout-editor" aria-haspopup="dialog" hidden disabled')}
+        ${tool('canvas-arrangement', 'split-horizontal', 'Smart Arrangement', 'popovertarget="canvas-arrangement-editor" aria-haspopup="dialog" hidden disabled')}
     </div>
     <div id="selection-navigation-menu" class="popover selection-navigation-menu" popover aria-label="Related controls">
         <button type="button" id="selection-parent" aria-keyshortcuts="Alt+ArrowUp">${icon('arrow-up')} Select parent</button>
@@ -115,6 +117,7 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
     ${canvasPropertyEditor('canvas-sizing', 'Sizing')}
     ${canvasPropertyEditor('canvas-flow-layout', 'Panel Flow')}
     ${canvasPropertyEditor('canvas-scroll-layout', 'Scroll Layout')}
+    ${canvasPropertyEditor('canvas-arrangement', 'Smart Arrangement')}
     <div id="grid-track-actions" role="group" aria-label="Grid track selection" hidden>
         ${tool('grid-track-select', 'selection', 'Select Grid tracks', 'aria-pressed="false"')}
         <output id="grid-track-selection-count" aria-live="polite" hidden></output>
@@ -232,7 +235,7 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
     <button type="button" id="menu-wrap-selection" hidden>Wrap Selection…</button>
     <button type="button" id="menu-focus-order" aria-pressed="false" disabled>Focus Order Overlay</button>
     <button type="button" class="compact-action" id="menu-refresh">Refresh preview</button>
-</div>`, ['canvas-guides', 'canvas-snapping', 'canvas-spacing', 'canvas-grid-tracks', 'canvas-grid-cells', 'preview-keyboard', 'drop-feedback', 'canvas-sizing', 'canvas-flow-layout', 'canvas-scroll-layout']);
+</div>`, ['canvas-guides', 'canvas-snapping', 'canvas-spacing', 'canvas-grid-tracks', 'canvas-grid-cells', 'preview-keyboard', 'drop-feedback', 'canvas-sizing', 'canvas-flow-layout', 'canvas-scroll-layout', 'canvas-arrangement']);
 }
 
 function canvasPropertyEditor(id: string, title: string): string {

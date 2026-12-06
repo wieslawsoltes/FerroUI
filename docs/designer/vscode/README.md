@@ -33,6 +33,7 @@ Build and run Cargo targets from the connected window. Install your Rust debug a
 | Find a project view, edit source and layout, configure columns and behaviors, or work with bindings and resources | [Author views and components](authoring.md) |
 | Select several controls or move through their hierarchy | [Select controls with a marquee](authoring.md#select-controls-with-a-marquee) · [Navigate related controls](authoring.md#navigate-the-related-controls) |
 | See where a drag or keyboard placement will land | [Review the drop destination](authoring.md#review-the-drop-destination) |
+| Review and apply equal spacing across selected Canvas controls | [Space selected Canvas controls evenly](authoring.md#space-selected-canvas-controls-evenly) |
 | Change an authored label without leaving the canvas | [Edit text directly on the canvas](authoring.md#edit-text-directly-on-the-canvas) |
 | Size a control to its content or available space, or set min and max limits | [Set responsive control sizing](authoring.md#set-responsive-control-sizing) |
 | Change stack direction, wrap item sizes, flex wrapping, alignment, or item growth | [Set panel flow and alignment](authoring.md#set-panel-flow-and-alignment) |
