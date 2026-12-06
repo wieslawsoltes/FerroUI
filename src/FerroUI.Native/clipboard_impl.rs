@@ -7,7 +7,7 @@ use ferroui_base::input::platform::{ClipboardError, IClipboardImpl, IOwnedClipbo
 use ferroui_base::input::{IAsyncDataTransfer, LocalBoxFuture};
 use ferroui_base::logging::LogArea;
 use ferroui_base::reactive::IDisposable;
-use ferroui_microcom::ComPtr;
+use ferroui_microcom::{ComPtr, HResult};
 use std::cell::{Cell, RefCell};
 use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::rc::Rc;
@@ -44,6 +44,13 @@ impl ClipboardImpl {
             Some(native) => native,
             None => panic!("Cannot access a disposed object: ClipboardImpl"),
         }
+    }
+
+    /// The change count of the pasteboard: the one native call behind both the owner check and
+    /// the change poll of `ContentChanged`, kept out of line so the two share it.
+    #[inline(never)]
+    fn native_change_count(&self) -> Result<i64, HResult> {
+        self.native().get_change_count()
     }
 
     fn clear_core(&self) -> Result<(), ClipboardError> {
@@ -103,15 +110,14 @@ impl IClipboardImpl for ClipboardImpl {
     // NSPasteboard posts no notification of a change: the clipboard compares its change count
     // while the application listens, and only then.
     fn change_count(&self) -> Option<i64> {
-        self.native.borrow().as_ref()?.get_change_count().ok()
+        self.native_change_count().ok()
     }
 }
 
 impl IOwnedClipboardImpl for ClipboardImpl {
     fn is_current_owner_async(&self) -> LocalBoxFuture<Result<bool, ClipboardError>> {
         let is_current_owner = self
-            .native()
-            .get_change_count()
+            .native_change_count()
             .clipboard_check()
             .map(|change_count| change_count == self.last_clear_change_count.get());
         Box::pin(std::future::ready(is_current_owner))

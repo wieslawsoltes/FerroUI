@@ -6,38 +6,36 @@ use crate::input::{IAsyncDataTransfer, LocalBoxFuture};
 use crate::reactive::{Disposable, Subscription};
 use crate::threading::{DispatcherPriority, DispatcherTimer};
 use crate::utilities::HandlerList;
-use std::any::Any;
-use std::cell::{Cell, OnceCell, RefCell};
-use std::future::Future;
+use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::time::Duration;
-
-/// An operation of the clipboard that changes its content.
-type Operation = LocalBoxFuture<Result<(), ClipboardError>>;
 
 /// Implementation of [`IClipboard`] on top of a platform clipboard.
 pub struct Clipboard {
     this: Weak<Clipboard>,
     clipboard_impl: Rc<dyn IClipboardImpl>,
     last_data_transfer: RefCell<Option<Rc<dyn IAsyncDataTransfer>>>,
-    /// Wraps an operation of this clipboard to report the change it makes, while the application
-    /// listens and the platform reports none.
-    report_own: Cell<Option<fn(&Clipboard, Operation) -> Operation>>,
-    /// The [`ContentChanges`] of `content_changed`, made by the first listener.
-    changes: OnceCell<Rc<dyn Any>>,
 }
 
-// Not upstream: what only an application that listens to `content_changed` runs is reached
-// through `report_own`, a stored function, and `changes`, an erased value, so that an application
-// that does not listen carries none of its code, not even the code that drops it (the clipboard is
-// made at start-up; docs/binary-size.md, section 10, rule 10).
+// Not upstream: the listeners of `content_changed` are kept beside the clipboards, in a table of
+// the thread that only the code of an application that listens reaches, and the platform reports
+// every change, the clipboard's own included (`IClipboardChangeImpl`, `OwnClipboardChanges`), so
+// that the clipboard, made at start-up, has the fields, the operations and the drop it had before:
+// an application that does not listen carries none of this code (docs/binary-size.md, section 10,
+// rule 10).
 
-/// The listeners of `content_changed` and how the changes reach them.
+/// The listeners of `content_changed` of a clipboard and how the changes reach them.
 struct ContentChanges {
+    clipboard: Weak<Clipboard>,
     handlers: HandlerList<dyn Fn()>,
     /// The platform's notifications, or the timer that compares its change count, while there is
     /// a handler.
     platform: RefCell<Option<Subscription>>,
+}
+
+crate::ferro_thread_local! {
+    /// The listeners of the clipboards of this thread that have had one.
+    static CONTENT_CHANGES: RefCell<Vec<Rc<ContentChanges>>> = const { RefCell::new(Vec::new()) };
 }
 
 /// How often a counted change is looked for while the application listens.
@@ -46,35 +44,38 @@ const CHANGE_POLL_INTERVAL: Duration = Duration::from_millis(500);
 impl Clipboard {
     /// Creates the clipboard for a platform implementation.
     pub fn new(clipboard_impl: Rc<dyn IClipboardImpl>) -> Rc<Clipboard> {
-        Rc::new_cyclic(|this| Clipboard {
-            this: this.clone(),
-            clipboard_impl,
-            last_data_transfer: RefCell::new(None),
-            report_own: Cell::new(None),
-            changes: OnceCell::new(),
-        })
+        Rc::new_cyclic(|this| Clipboard { this: this.clone(), clipboard_impl, last_data_transfer: RefCell::new(None) })
     }
 
     fn take_last_data_transfer(&self) -> Option<Rc<dyn IAsyncDataTransfer>> {
         self.last_data_transfer.borrow_mut().take()
     }
 
-    /// `operation`, reporting the change it makes when the application listens and the platform
-    /// does not report it. Out of line: one copy for the operations that change the content.
-    #[inline(never)]
-    fn report_own_change(&self, operation: Operation) -> Operation {
-        match self.report_own.get() {
-            Some(report_own) => report_own(self, operation),
-            None => operation,
-        }
-    }
-
-    /// The listeners of `content_changed`, made with the first.
+    /// The listeners of `content_changed` of this clipboard, made with the first. The entries of
+    /// clipboards that are gone leave the table here.
     fn changes(&self) -> Rc<ContentChanges> {
-        let changes = self.changes.get_or_init(|| {
-            Rc::new(ContentChanges { handlers: HandlerList::new(), platform: RefCell::new(None) }) as Rc<dyn Any>
+        let (changes, gone) = CONTENT_CHANGES.with(|all| {
+            let mut all = all.borrow_mut();
+            let (live, gone): (Vec<_>, Vec<_>) =
+                std::mem::take(&mut *all).into_iter().partition(|changes| changes.clipboard.strong_count() > 0);
+            *all = live;
+            let changes = match all.iter().find(|changes| changes.clipboard.ptr_eq(&self.this)) {
+                Some(changes) => changes.clone(),
+                None => {
+                    let changes = Rc::new(ContentChanges {
+                        clipboard: self.this.clone(),
+                        handlers: HandlerList::new(),
+                        platform: RefCell::new(None),
+                    });
+                    all.push(changes.clone());
+                    changes
+                }
+            };
+            (changes, gone)
         });
-        changes.clone().downcast().unwrap_or_else(|_| unreachable!("the listeners of content_changed"))
+        // Their platform subscriptions end outside the table.
+        drop(gone);
+        changes
     }
 
     fn raise_content_changed(&self) {
@@ -90,7 +91,6 @@ impl Clipboard {
         let token = changes.handlers.add(handler);
         if changes.handlers.len() == 1 {
             let platform = self.observe_platform();
-            self.report_own.set(platform.is_none().then_some(Self::with_change_report as _));
             changes.platform.replace(platform);
         }
         let this = self.this.clone();
@@ -99,7 +99,6 @@ impl Clipboard {
             let changes = this.changes();
             changes.handlers.remove(token);
             if changes.handlers.is_empty() {
-                this.report_own.set(None);
                 // The platform stops observing the clipboard.
                 let platform = changes.platform.take();
                 drop(platform);
@@ -109,7 +108,8 @@ impl Clipboard {
 
     /// What `ClipboardExtensions::is_content_changed_supported` says for this clipboard.
     pub(super) fn reports_content_changes(&self) -> bool {
-        self.clipboard_impl.as_clipboard_change_impl().is_some() || self.clipboard_impl.change_count().is_some()
+        self.clipboard_impl.as_clipboard_change_impl().is_some_and(|platform| platform.reports_other_applications())
+            || self.clipboard_impl.change_count().is_some()
     }
 
     /// Starts observing the changes the platform reports, `None` when it reports none.
@@ -139,11 +139,6 @@ impl Clipboard {
             DispatcherPriority::BACKGROUND,
         ))
     }
-
-    /// `operation`, raising `content_changed` once it succeeded.
-    fn with_change_report(&self, operation: Operation) -> Operation {
-        Box::pin(ReportOwnChange { operation, this: self.this.clone() })
-    }
 }
 
 impl Clipboard {
@@ -157,12 +152,13 @@ impl Clipboard {
         self.clipboard_impl.as_clipboard_history_impl().is_some_and(|history| history.is_roaming_enabled())
     }
 
-    /// What `ClipboardExtensions::set_data_with_options_async` does for this clipboard.
+    /// What `ClipboardExtensions::set_data_with_options_async` does for this clipboard. The
+    /// platform reports the change it makes, as it reports every change.
     pub(super) fn set_data_with_options(
         &self,
         data_transfer: Option<Rc<dyn IAsyncDataTransfer>>,
         options: ClipboardContentOptions,
-    ) -> Operation {
+    ) -> LocalBoxFuture<Result<(), ClipboardError>> {
         let (Some(data_transfer), Some(history)) = (data_transfer.clone(), self.clipboard_impl.as_clipboard_history_impl())
         else {
             return self.set_data_async(data_transfer);
@@ -170,7 +166,7 @@ impl Clipboard {
         if self.clipboard_impl.as_owned_clipboard_impl().is_some() {
             drop(self.last_data_transfer.replace(Some(data_transfer.clone())));
         }
-        self.report_own_change(history.set_data_with_options_async(data_transfer, options))
+        history.set_data_with_options_async(data_transfer, options)
     }
 
     /// What `ClipboardExtensions::get_history_items_async` does for this clipboard.
@@ -187,31 +183,13 @@ pub(super) fn no_history() -> LocalBoxFuture<Result<ClipboardHistoryItemsResult,
     Box::pin(std::future::ready(Ok(ClipboardHistoryItemsResult::empty(ClipboardHistoryItemsResultStatus::NotSupported))))
 }
 
-/// An operation of the clipboard that reports the change it made when it succeeds.
-struct ReportOwnChange {
-    operation: Operation,
-    this: Weak<Clipboard>,
-}
-
-impl Future for ReportOwnChange {
-    type Output = Result<(), ClipboardError>;
-
-    fn poll(mut self: std::pin::Pin<&mut Self>, cx: &mut std::task::Context<'_>) -> std::task::Poll<Self::Output> {
-        let result = std::task::ready!(self.operation.as_mut().poll(cx));
-        if let (true, Some(this)) = (result.is_ok(), self.this.upgrade()) {
-            this.raise_content_changed();
-        }
-        std::task::Poll::Ready(result)
-    }
-}
-
 impl IClipboard for Clipboard {
     fn clear_async(&self) -> LocalBoxFuture<Result<(), ClipboardError>> {
         if let Some(last_data_transfer) = self.take_last_data_transfer() {
             last_data_transfer.dispose();
         }
 
-        self.report_own_change(self.clipboard_impl.clear_async())
+        self.clipboard_impl.clear_async()
     }
 
     fn set_data_async(
@@ -227,7 +205,7 @@ impl IClipboard for Clipboard {
             drop(old);
         }
 
-        self.report_own_change(self.clipboard_impl.set_data_async(data_transfer))
+        self.clipboard_impl.set_data_async(data_transfer)
     }
 
     fn flush_async(&self) -> LocalBoxFuture<Result<(), ClipboardError>> {
