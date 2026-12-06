@@ -1,7 +1,7 @@
 // Copyright (c) Wiesław Šoltés. All rights reserved.
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 use super::DockBaseReference;
-use ferrodock_model::core::Orientation;
+use ferroui_base::layout::Orientation;
 use ferrodock_model::{
     controls::IWrapDock,
     core::{IDock, IDockable},

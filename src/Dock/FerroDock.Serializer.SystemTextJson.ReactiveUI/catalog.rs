@@ -407,8 +407,8 @@ pub(crate) fn compiled_model_metadata(
     types.push(JsonTypeInfo::optional::<GripMode>());
     types.push(closed_enum::<Orientation>(|v| *v as i32));
     types.push(JsonTypeInfo::optional::<Orientation>());
-    types.push(closed_enum::<GridResizeDirection>(|v| *v as i32));
-    types.push(JsonTypeInfo::optional::<GridResizeDirection>());
+    types.push(closed_enum::<DockGridResizeDirection>(|v| *v as i32));
+    types.push(JsonTypeInfo::optional::<DockGridResizeDirection>());
     types.push(closed_enum::<SplitViewDisplayMode>(|v| *v as i32));
     types.push(JsonTypeInfo::optional::<SplitViewDisplayMode>());
     types.push(closed_enum::<SplitViewPanePlacement>(|v| *v as i32));

@@ -1372,18 +1372,6 @@ impl TextLine for TextLineImpl {
             return self;
         };
 
-        // Both lines dispose their runs, so the collapsed line gets its own reference to each run
-        // of this line it reuses. A collapser splits runs of the line without releasing them.
-        let text_runs = self.text_runs.borrow();
-        for run in &collapsed_runs {
-            if let Some(shaped) = run.downcast_ref::<ShapedTextRun>() {
-                if text_runs.iter().any(|own| same_run(own, run)) {
-                    shaped.add_reference();
-                }
-            }
-        }
-        drop(text_runs);
-
         let has_runs = !collapsed_runs.is_empty();
 
         let collapsed_line = TextLineImpl::with_line_indent(
@@ -1829,13 +1817,9 @@ impl TextLine for TextLineImpl {
     }
 
     fn dispose(&self) {
-        // The runs are released: ink that was not asked for is not measured any more.
+        // Ink that was not asked for is not measured any more. The runs are released with the
+        // last handle of the line or of the lines and breaks that share them.
         self.ink_pending.set(false);
-        for text_run in self.text_runs.borrow().iter() {
-            if let Some(shaped_text_run) = text_run.downcast_ref::<ShapedTextRun>() {
-                shaped_text_run.dispose();
-            }
-        }
     }
 
     fn as_any(&self) -> &dyn Any {

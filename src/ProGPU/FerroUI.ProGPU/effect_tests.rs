@@ -450,3 +450,406 @@ fn rgb565_bitmap_draws_accurate_colors() {
     assert!(left[0] > 240 && left[1] < 10 && left[2] < 10, "left pixel should be red: {left:?}");
     assert!(right[2] > 240 && right[0] < 10 && right[1] < 10, "right pixel should be blue: {right:?}");
 }
+
+fn frame_on(
+    context: &std::rc::Rc<dyn ferroui_base::platform::IPlatformRenderInterfaceContext>,
+    width: i32,
+    height: i32,
+    draw: impl FnOnce(&mut dyn IDrawingContextImpl),
+) -> Arc<MemorySurface> {
+    let surface = MemorySurface::new(width, height);
+    let target = context.create_render_target(&[surface.clone() as Arc<dyn IPlatformRenderSurface>]);
+    let info = RenderTargetSceneInfo::new(PixelSize::new(width, height), 1.0, CompositionTransparencyLevel::None);
+    let (mut frame, _) = target.create_drawing_context(&info);
+    frame.clear(Color::from_rgb(255, 255, 255));
+    draw(&mut *frame);
+    frame.dispose();
+    target.dispose();
+    surface
+}
+
+#[test]
+fn perspective_transforms_project_clip_and_restore_correctly() {
+    // Regression suite for #1729 sharing one ProGpuContext to avoid redundant concurrent
+    // software-Vulkan device teardowns on Linux CI while verifying all 5 perspective scenarios.
+    use crate::region::ProGpuRegion;
+    use ferroui_base::media::Rotate3DTransform;
+    use ferroui_base::platform::{IPlatformRenderInterfaceRegion, LtrbPixelRect};
+    use ferroui_base::{Point, Vector};
+
+    let Some(context) = context() else { return };
+
+    // 1. Rotate3DTransform composed with parent translation projects without shear, mirroring, or clip escape.
+    {
+        let (w, h) = (320i32, 240i32);
+        let (card_w, card_h) = (120.0f64, 80.0f64);
+        let parent_origin = (140.0f64, 90.0f64);
+        let parent_clip = Rect::new(parent_origin.0, parent_origin.1, card_w, card_h);
+
+        let rot = Rotate3DTransform::with_values(0.0, -50.0, 0.0, 0.0, 0.0, -card_w * 0.5, card_w);
+        let pivot = Matrix::create_translation(-card_w * 0.5, -card_h * 0.5)
+            * rot.value()
+            * Matrix::create_translation(card_w * 0.5, card_h * 0.5);
+        let parent = Matrix::create_translation(parent_origin.0, parent_origin.1);
+        let combined = pivot * parent;
+        assert!(combined.contains_perspective());
+
+        let surface = frame_on(&context, w, h, |ctx| {
+            ctx.push_clip(parent_clip);
+            ctx.set_transform(combined);
+            assert_eq!(ctx.transform(), combined, "transform() must round-trip exact projective matrix");
+
+            let r = Vector::new(10.0, 10.0);
+            ctx.push_clip_rounded(RoundedRect {
+                rect: Rect::new(0.0, 0.0, card_w, card_h),
+                radii_top_left: r,
+                radii_top_right: r,
+                radii_bottom_right: r,
+                radii_bottom_left: r,
+            });
+            fill(ctx, &solid(220, 30, 30), Rect::new(0.0, 0.0, card_w * 0.5, card_h));
+            fill(ctx, &solid(30, 60, 220), Rect::new(card_w * 0.5, 0.0, card_w * 0.5, card_h));
+
+            let child = Matrix::create_translation(0.0, card_h - 24.0) * combined;
+            ctx.set_transform(child);
+            fill(ctx, &solid(20, 180, 40), Rect::new(0.0, 0.0, card_w, 24.0));
+            ctx.set_transform(combined);
+
+            ctx.pop_clip();
+            ctx.set_transform(parent);
+            ctx.pop_clip();
+        });
+
+        for y in (0..h).step_by(4) {
+            for x in (0..w).step_by(4) {
+                let inside_clip = f64::from(x) >= parent_clip.x - 1.0
+                    && f64::from(x) <= parent_clip.x + parent_clip.width + 1.0
+                    && f64::from(y) >= parent_clip.y - 1.0
+                    && f64::from(y) <= parent_clip.y + parent_clip.height + 1.0;
+                if !inside_clip {
+                    let px = surface.rgba(x, y);
+                    assert_eq!(px, [255, 255, 255, 255], "pixel ({x}, {y}) outside parent clip was overwritten: {px:?}");
+                }
+            }
+        }
+
+        let p_red = combined.transform(Point::new(card_w * 0.25, card_h * 0.35));
+        let p_blue = combined.transform(Point::new(card_w * 0.75, card_h * 0.35));
+        let p_green = combined.transform(Point::new(card_w * 0.50, card_h - 12.0));
+        assert!(p_red.x < p_blue.x, "left half must project left of right half (not mirrored)");
+
+        let px_red = surface.rgba(p_red.x.round() as i32, p_red.y.round() as i32);
+        let px_blue = surface.rgba(p_blue.x.round() as i32, p_blue.y.round() as i32);
+        let px_green = surface.rgba(p_green.x.round() as i32, p_green.y.round() as i32);
+        assert!(px_red[0] > 200 && px_red[2] < 50, "projected red point {p_red:?} should be red: {px_red:?}");
+        assert!(px_blue[2] > 200 && px_blue[0] < 50, "projected blue point {p_blue:?} should be blue: {px_blue:?}");
+        assert!(px_green[1] > 160 && px_green[0] < 40, "projected green child bar {p_green:?} should be green: {px_green:?}");
+    }
+
+    // 2. Edge-on 90-degree rotation draws nothing and cleanly restores subsequent affine draws.
+    {
+        let rot = Rotate3DTransform::with_values(0.0, 90.0, 0.0, 0.0, 0.0, -40.0, 80.0);
+        let pivot = Matrix::create_translation(-40.0, -40.0) * rot.value() * Matrix::create_translation(40.0, 40.0);
+        let surface = frame_on(&context, SIZE, SIZE, |ctx| {
+            ctx.set_transform(pivot);
+            fill(ctx, &solid(255, 0, 0), Rect::new(0.0, 0.0, 80.0, 80.0));
+            ctx.set_transform(Matrix::IDENTITY);
+            fill(ctx, &solid(0, 0, 255), Rect::new(4.0, 4.0, 12.0, 12.0));
+        });
+
+        assert_eq!(surface.rgba(48, 48), [255, 255, 255, 255], "edge-on 90 deg rotation should draw nothing");
+        assert_eq!(surface.rgba(10, 10), [0, 0, 255, 255], "subsequent affine draw after restoring transform");
+    }
+
+    // 3. Scalar-homogeneous m33 != 1 normalizes directly to exact affine.
+    {
+        let scaled = Matrix::new_3x3(2.0, 0.0, 0.0, 0.0, 2.0, 0.0, 40.0, 60.0, 2.0);
+        assert!(scaled.contains_perspective());
+        let surface = frame_on(&context, SIZE, SIZE, |ctx| {
+            ctx.set_transform(scaled);
+            fill(ctx, &solid(0, 160, 0), Rect::new(0.0, 0.0, 20.0, 20.0));
+            ctx.set_transform(Matrix::IDENTITY);
+        });
+
+        assert_eq!(surface.rgba(30, 40), [0, 160, 0, 255], "normalized translation (20, 30) fills (20..40, 30..50)");
+        assert_eq!(surface.rgba(10, 10), [255, 255, 255, 255], "outside normalized rect stays white");
+    }
+
+    // 4. Multi-rect dirty clip_region is strictly respected by perspective layers.
+    {
+        let persp = Matrix::new_3x3(1.0, 0.0, 0.002, 0.0, 1.0, 0.0, 10.0, 10.0, 1.0);
+        let region = ProGpuRegion::default();
+        region.add_rect(LtrbPixelRect::new(10, 10, 35, 86));
+        region.add_rect(LtrbPixelRect::new(55, 10, 85, 86));
+        let surface = frame_on(&context, SIZE, SIZE, |ctx| {
+            ctx.push_clip_region(&region);
+            ctx.set_transform(persp);
+            fill(ctx, &solid(200, 40, 40), Rect::new(0.0, 0.0, 80.0, 80.0));
+            ctx.set_transform(Matrix::IDENTITY);
+            ctx.pop_clip();
+        });
+
+        assert!(surface.rgba(22, 48)[0] > 180 && surface.rgba(22, 48)[2] < 60, "left region rect painted");
+        assert!(surface.rgba(68, 48)[0] > 180 && surface.rgba(68, 48)[2] < 60, "right region rect painted");
+        assert_eq!(surface.rgba(45, 48), [255, 255, 255, 255], "gap between clip_region rects stays white");
+    }
+
+    // 5. Behind-camera geometry (w <= 0) is clipped and never wraps onto the surface.
+    {
+        let behind = Matrix::new_3x3(1.0, 0.0, -0.02, 0.0, 1.0, 0.0, 20.0, 20.0, 1.0);
+        let surface = frame_on(&context, SIZE, SIZE, |ctx| {
+            ctx.set_transform(behind);
+            fill(ctx, &solid(20, 180, 40), Rect::new(0.0, 0.0, 30.0, 40.0));
+            fill(ctx, &solid(220, 20, 20), Rect::new(60.0, 0.0, 20.0, 40.0));
+            ctx.set_transform(Matrix::IDENTITY);
+        });
+
+        let front = surface.rgba(38, 50);
+        assert!(front[1] > 160 && front[0] < 40, "front-of-camera pixel should be green: {front:?}");
+        for y in (0..SIZE).step_by(4) {
+            for x in (0..SIZE).step_by(4) {
+                let px = surface.rgba(x, y);
+                assert!(px[0] < 200 || px[1] > 100, "behind-camera red leaked at ({x}, {y}): {px:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn conic_gradient_matches_css_angle_convention() {
+    use ferroui_base::media::immutable::{ImmutableConicGradientBrush, ImmutableGradientStop};
+    use ferroui_base::media::GradientSpreadMethod;
+    use ferroui_base::{RelativePoint, RelativeUnit, RoundedRect};
+
+    let stops = [
+        ImmutableGradientStop::new(0.0, Color::from_rgb(255, 0, 0)),
+        ImmutableGradientStop::new(1.0, Color::from_rgb(0, 0, 255)),
+    ];
+    let brush = ImmutableConicGradientBrush::new(
+        &stops,
+        1.0,
+        None,
+        None,
+        GradientSpreadMethod::Pad,
+        Some(RelativePoint::new(0.5, 0.5, RelativeUnit::Relative)),
+        90.0,
+        None,
+    );
+    let Some(surface) = frame(|ctx| {
+        ctx.draw_rectangle(Some(&brush), None, RoundedRect::from_rect(Rect::new(0.0, 0.0, 96.0, 96.0)), &BoxShadows::default());
+    }) else {
+        return;
+    };
+    let right = surface.rgba(80, 48);
+    let bottom = surface.rgba(48, 80);
+    let left = surface.rgba(16, 48);
+    assert!(right[0] > 250 && right[2] < 5 && right[3] == 255, "90 deg start faces right: {right:?}");
+    assert!((i32::from(bottom[0]) - 191).abs() < 4 && (i32::from(bottom[2]) - 64).abs() < 4 && bottom[3] == 255, "quarter-turn below center: {bottom:?}");
+    assert!((i32::from(left[0]) - i32::from(left[2])).abs() < 4 && left[3] == 255, "half-turn left of center: {left:?}");
+}
+
+#[test]
+fn masked_source_bitmap_blend_preserves_unclipped_corners() {
+    use crate::bitmap::ProGpuBitmap;
+    use crate::geometry::{PathData, ProGpuGeometry};
+    use ferroui_base::media::imaging::BitmapBlendingMode;
+    use ferroui_base::media::RenderOptions;
+    use ferroui_base::platform::{AlphaFormat, PixelFormat};
+    use ferroui_base::{PixelSize, Vector};
+
+    let black_pixels = vec![0u8, 0, 0, 255].repeat(96 * 96);
+    let black = ProGpuBitmap::from_pixels(
+        PixelFormat::RGBA8888,
+        AlphaFormat::Premul,
+        &black_pixels,
+        PixelSize::new(96, 96),
+        Vector::new(96.0, 96.0),
+        96 * 4,
+    )
+    .expect("black bitmap");
+    let clip_geom = ProGpuGeometry::new(PathData::ellipse(Rect::new(16.0, 16.0, 64.0, 64.0)));
+
+    let Some(surface) = frame(|ctx| {
+        fill(ctx, &solid(255, 255, 255), Rect::new(0.0, 0.0, 96.0, 96.0));
+        ctx.push_geometry_clip(clip_geom.as_ref());
+        ctx.push_render_options(RenderOptions {
+            bitmap_blending_mode: BitmapBlendingMode::Source,
+            ..RenderOptions::default()
+        });
+        ctx.draw_bitmap(&black, 1.0, Rect::new(0.0, 0.0, 96.0, 96.0), Rect::new(0.0, 0.0, 96.0, 96.0));
+        ctx.pop_render_options();
+        ctx.pop_clip();
+    }) else {
+        return;
+    };
+
+    assert_eq!(surface.rgba(48, 48), [0, 0, 0, 255], "interior is replaced with black");
+    assert_eq!(surface.rgba(17, 17), [255, 255, 255, 255], "corner outside geometry clip preserves white backdrop");
+}
+
+#[test]
+fn render_interface_advertises_compositing_layers() {
+    use ferroui_base::platform::IPlatformRenderInterface;
+    let interface = crate::ProGpuPlatformRenderInterface::new();
+    assert!(interface.supports_compositing_layers());
+}
+
+#[test]
+fn colr_v1_color_glyph_renders_colored_pixels() {
+    use crate::font::FontFace;
+    use crate::typeface::ProGpuTypeface;
+    use ferroui_base::media::text_formatting::GlyphInfo;
+    use ferroui_base::media::{FontSimulations, GlyphTypeface};
+    use ferroui_base::platform::IPlatformRenderInterface;
+    use ferroui_base::Point;
+
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../../samples/ControlCatalog/Assets/FallbackFonts/NotoColorEmoji-Catalog.ttf");
+    let Ok(bytes) = std::fs::read(&path) else {
+        return;
+    };
+    let face = FontFace::from_bytes(&bytes, 0).expect("load NotoColorEmoji-Catalog.ttf");
+    assert!(face.has_colr(), "catalog emoji font should expose COLR table");
+    let typeface = ProGpuTypeface::new(face.clone(), None, None, FontSimulations::None);
+    let glyph_typeface = GlyphTypeface::new(typeface, FontSimulations::None).expect("emoji glyph typeface");
+    let gid = glyph_typeface.character_to_glyph_map().get_glyph('😀' as i32);
+    assert_ne!(gid, 0, "smile glyph should exist in catalog emoji font");
+    let draws = face.colr_v1_draws(gid).expect("COLR v1 draws for smile glyph");
+    assert!(!draws.is_empty(), "COLR v1 glyph should decode paint draws");
+
+    let interface = crate::ProGpuPlatformRenderInterface::new();
+    let run = interface.create_glyph_run(&glyph_typeface, 64.0, &[GlyphInfo::new(gid, 0, 64.0)], Point::new(16.0, 74.0));
+    let Some(surface) = frame(|ctx| {
+        fill(ctx, &solid(255, 255, 255), Rect::new(0.0, 0.0, 96.0, 96.0));
+        ctx.draw_glyph_run(Some(&solid(0, 0, 0)), run.as_ref());
+    }) else {
+        return;
+    };
+
+    let mut chromatic = 0usize;
+    for y in 0..96 {
+        for x in 0..96 {
+            let px = surface.rgba(x, y);
+            let max_c = px[0].max(px[1]).max(px[2]);
+            let min_c = px[0].min(px[1]).min(px[2]);
+            if px[3] > 200 && max_c.saturating_sub(min_c) > 40 {
+                chromatic += 1;
+            }
+        }
+    }
+    assert!(chromatic > 200, "COLR v1 glyph should render chromatic color pixels even with a black foreground brush (found {chromatic})");
+}
+
+#[test]
+fn conic_gradient_stroke_geometry_covers_exterior_pixels() {
+    use crate::geometry::{PathData, ProGpuGeometry};
+    use ferroui_base::media::immutable::{ImmutableConicGradientBrush, ImmutableGradientStop, ImmutablePen};
+    use ferroui_base::media::{GradientSpreadMethod, PenLineCap, PenLineJoin};
+    use ferroui_base::{Point, RelativePoint, RelativeUnit};
+
+    let stops = [
+        ImmutableGradientStop::new(0.0, Color::from_rgb(255, 0, 0)),
+        ImmutableGradientStop::new(1.0, Color::from_rgb(0, 0, 255)),
+    ];
+    let brush = std::rc::Rc::new(ImmutableConicGradientBrush::new(
+        &stops,
+        1.0,
+        None,
+        None,
+        GradientSpreadMethod::Pad,
+        Some(RelativePoint::new(0.25, 0.75, RelativeUnit::Relative)),
+        0.0,
+        None,
+    ));
+    let pen = ImmutablePen::new(Some(brush), 20.0, None, PenLineCap::Flat, PenLineJoin::Miter, 10.0);
+    let geom = ProGpuGeometry::new(PathData::rectangle(Rect::new(20.0, 20.0, 56.0, 56.0)));
+    let line = ProGpuGeometry::new(PathData::line(Point::new(20.0, 48.0), Point::new(76.0, 48.0)));
+
+    let Some(surface) = frame(|ctx| {
+        ctx.draw_geometry(None, Some(&pen), geom.as_ref());
+        ctx.draw_geometry(None, Some(&pen), line.as_ref());
+    }) else {
+        return;
+    };
+
+    // Inflated bounds for both are x = 10..86 (width 76), so 25% center is at x = 29.
+    let right_of_seam = surface.rgba(33, 42);
+    let left_of_seam = surface.rgba(25, 42);
+    assert_eq!(surface.rgba(48, 14)[3], 255, "exterior half of rectangle conic stroke must be covered");
+    assert!(right_of_seam[0] > 235 && right_of_seam[2] < 20 && right_of_seam[3] == 255, "right of inflated 0-deg seam is red: {right_of_seam:?}");
+    assert!(left_of_seam[2] > 235 && left_of_seam[0] < 20 && left_of_seam[3] == 255, "left of inflated 0-deg seam is blue: {left_of_seam:?}");
+}
+
+#[test]
+fn source_over_compositing_layer_isolates_source_blend_from_backdrop_and_siblings() {
+    use crate::bitmap::ProGpuBitmap;
+    use ferroui_base::media::imaging::BitmapBlendingMode;
+    use ferroui_base::media::RenderOptions;
+    use ferroui_base::platform::{AlphaFormat, PixelFormat};
+    use ferroui_base::{PixelSize, Vector};
+
+    let mut left_pixels = vec![0u8; 96 * 96 * 4];
+    let mut mid_pixels = vec![0u8; 96 * 96 * 4];
+    for y in 0..96 {
+        for x in 0..32 {
+            let i = (y * 96 + x) * 4;
+            left_pixels[i..i + 4].copy_from_slice(&[128, 0, 0, 128]);
+        }
+        for x in 32..64 {
+            let i = (y * 96 + x) * 4;
+            mid_pixels[i..i + 4].copy_from_slice(&[0, 0, 128, 128]);
+        }
+    }
+    let left_bmp = ProGpuBitmap::from_pixels(
+        PixelFormat::RGBA8888,
+        AlphaFormat::Premul,
+        &left_pixels,
+        PixelSize::new(96, 96),
+        Vector::new(96.0, 96.0),
+        96 * 4,
+    )
+    .expect("left bitmap");
+    let mid_bmp = ProGpuBitmap::from_pixels(
+        PixelFormat::RGBA8888,
+        AlphaFormat::Premul,
+        &mid_pixels,
+        PixelSize::new(96, 96),
+        Vector::new(96.0, 96.0),
+        96 * 4,
+    )
+    .expect("mid bitmap");
+    let full = Rect::new(0.0, 0.0, 96.0, 96.0);
+    let source_opts = RenderOptions {
+        bitmap_blending_mode: BitmapBlendingMode::Source,
+        ..RenderOptions::default()
+    };
+
+    let Some(surface) = frame(|ctx| {
+        // White page background must survive child Source-blended groups inside an isolated document layer.
+        fill(ctx, &solid(255, 255, 255), full);
+        assert!(ctx.try_push_compositing_layer(BitmapBlendingMode::SourceOver, 1.0, full));
+        {
+            assert!(ctx.try_push_compositing_layer(BitmapBlendingMode::SourceOver, 1.0, full));
+            ctx.push_render_options(source_opts);
+            ctx.draw_bitmap(&left_bmp, 1.0, full, full);
+            ctx.pop_render_options();
+            ctx.pop_compositing_layer();
+
+            assert!(ctx.try_push_compositing_layer(BitmapBlendingMode::SourceOver, 1.0, full));
+            ctx.push_render_options(source_opts);
+            ctx.draw_bitmap(&mid_bmp, 1.0, full, full);
+            ctx.pop_render_options();
+            ctx.pop_compositing_layer();
+        }
+        ctx.pop_compositing_layer();
+    }) else {
+        return;
+    };
+
+    let left = surface.rgba(16, 48);
+    let mid = surface.rgba(48, 48);
+    let right = surface.rgba(80, 48);
+    assert!(left[0] > 250 && (left[1] as i32 - 127).abs() <= 4 && left[3] == 255, "left sibling must survive and blend over white: {left:?}");
+    assert!(mid[2] > 250 && (mid[0] as i32 - 127).abs() <= 4 && mid[3] == 255, "middle sibling must blend over white: {mid:?}");
+    assert_eq!(right, [255, 255, 255, 255], "uncovered white backdrop must remain opaque white: {right:?}");
+}

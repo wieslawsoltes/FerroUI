@@ -57,7 +57,6 @@ pub struct ShapedBuffer {
     /// and [`Self::UNSAFE_TO_CONCAT`]. Only the buffer the shaper made has them, not the buffers
     /// split from it.
     concat_flags: RefCell<Option<Rc<[u8]>>>,
-    disposed: Cell<bool>,
 }
 
 /// What the buffers over one glyph storage the shaper filled share.
@@ -280,7 +279,6 @@ impl ShapedBuffer {
             cache: RefCell::new(ClusterCache::default()),
             breaks: RefCell::new(None),
             concat_flags: RefCell::new(None),
-            disposed: Cell::new(false),
         })
     }
 
@@ -342,7 +340,6 @@ impl ShapedBuffer {
             cache: RefCell::new(ClusterCache::default()),
             breaks: RefCell::new(None),
             concat_flags: RefCell::new(None),
-            disposed: Cell::new(false),
         })
     }
 
@@ -366,7 +363,6 @@ impl ShapedBuffer {
             cache: RefCell::new(ClusterCache::default()),
             breaks: RefCell::new(None),
             concat_flags: RefCell::new(None),
-            disposed: Cell::new(false),
         })
     }
 
@@ -408,7 +404,6 @@ impl ShapedBuffer {
             cache: RefCell::new(cache),
             breaks: RefCell::new(source.breaks.borrow().clone()),
             concat_flags: RefCell::new(None),
-            disposed: Cell::new(false),
         })
     }
 
@@ -516,10 +511,6 @@ impl ShapedBuffer {
     }
 
     pub fn length(&self) -> usize {
-        if self.disposed.get() {
-            return 0;
-        }
-
         self.glyph_infos.length()
     }
 
@@ -533,19 +524,14 @@ impl ShapedBuffer {
     /// Borrows the glyphs. Do not hold the borrow across a call to [`ShapedBuffer::set`].
     #[inline]
     pub fn glyph_infos(&self) -> Ref<'_, [GlyphInfo]> {
-        let disposed = self.disposed.get();
-
-        // A disposed buffer has no glyphs (upstream resets its views).
-        Ref::map(self.glyph_infos.span(), |glyph_infos| if disposed { &glyph_infos[..0] } else { glyph_infos })
+        self.glyph_infos.span()
     }
 
     /// The glyph ids of the buffer in glyph order — a contiguous view that
     /// mirrors `glyph_infos()[i].glyph_index`, kept in sync by the setter.
     #[inline]
     pub fn glyph_indices(&self) -> Ref<'_, [u16]> {
-        let disposed = self.disposed.get();
-
-        Ref::map(self.glyph_indices.span(), |glyph_indices| if disposed { &glyph_indices[..0] } else { glyph_indices })
+        self.glyph_indices.span()
     }
 
     /// The buffer's glyph typeface.
@@ -576,17 +562,6 @@ impl ShapedBuffer {
     #[inline]
     pub fn text(&self) -> &ReadOnlyMemory<u16> {
         &self.text
-    }
-
-    /// Releases the buffer. Idempotent. Afterwards the buffer has no glyphs
-    /// (`length()` is zero); the glyph storage itself is freed when the last
-    /// buffer sharing it is dropped.
-    pub fn dispose(&self) {
-        if self.disposed.replace(true) {
-            return;
-        }
-
-        *self.cache.borrow_mut() = ClusterCache::default();
     }
 
     /// Reads the glyph at `index`.

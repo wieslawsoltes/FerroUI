@@ -239,7 +239,7 @@ impl TextPathSegmentEllipsis {
                             (segments[seg_end_index].start + segments[seg_end_index].length) - remove_start;
 
                         let (first, remainder) =
-                            TextFormatterImpl::split_line_text_runs(logical_runs, remove_start, object_pool).deconstruct();
+                            TextFormatterImpl::split_text_runs(logical_runs, remove_start, object_pool).deconstruct();
 
                         let Some(remainder) = remainder else {
                             // We reached the end
@@ -249,7 +249,7 @@ impl TextPathSegmentEllipsis {
                         };
 
                         let (middle, last) =
-                            TextFormatterImpl::split_line_text_runs(&remainder, remove_length, object_pool).deconstruct();
+                            TextFormatterImpl::split_text_runs(&remainder, remove_length, object_pool).deconstruct();
 
                         // Build resulting runs
                         // first + shaped_symbol + last
@@ -295,7 +295,7 @@ impl TextPathSegmentEllipsis {
 
             // Split before current segment
             let (first, second): (Option<Vec<Rc<dyn TextRun>>>, Option<Vec<Rc<dyn TextRun>>>) =
-                TextFormatterImpl::split_line_text_runs(logical_runs, current_length, object_pool).deconstruct();
+                TextFormatterImpl::split_text_runs(logical_runs, current_length, object_pool).deconstruct();
 
             let mut trimmed_run: Option<Rc<dyn TextRun>> = None;
             let mut remaining_run_count = 0;

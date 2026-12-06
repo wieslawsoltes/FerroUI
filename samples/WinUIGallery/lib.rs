@@ -7,8 +7,10 @@
 #![forbid(unsafe_code)]
 
 mod accessibility_samples;
+mod animated_visual_samples;
 mod assets;
 mod assets_data;
+mod lottie_logo1;
 mod binding_samples;
 mod brush_samples;
 mod button_samples;
@@ -46,6 +48,7 @@ mod desktop_media;
 pub mod navigation;
 mod color_samples;
 mod color_sections;
+mod motion_samples;
 mod navigation_view_samples;
 mod platform_samples;
 mod repeater_samples;
@@ -78,6 +81,8 @@ mod tests;
 
 #[cfg(test)]
 mod accessibility_samples_tests;
+#[cfg(test)]
+mod animated_visual_samples_tests;
 
 #[cfg(test)]
 mod custom_controls_tests;
@@ -91,6 +96,8 @@ mod color_samples_tests;
 #[cfg(test)]
 mod tab_view_samples_tests;
 
+#[cfg(test)]
+mod motion_samples_tests;
 #[cfg(test)]
 mod navigation_view_samples_tests;
 
