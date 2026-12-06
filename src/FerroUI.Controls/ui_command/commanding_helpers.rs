@@ -53,8 +53,10 @@ ferroui_base::ferro_thread_local! {
     static BINDINGS: RefCell<Vec<SourceBindings>> = const { RefCell::new(Vec::new()) };
 }
 
-/// Called by a command source when its command changes to `command`.
-#[inline]
+/// Called by a command source when its command changes to `command`. Out of line: one call in each
+/// source's property change, so that the change handlers keep their size (and inlining) without
+/// commands.
+#[inline(never)]
 pub(crate) fn command_changed(source: &FerroObject, kind: UICommandSource, command: Option<&Rc<dyn ICommand>>) {
     if let Some(hook) = HOOK.get() {
         hook(source, kind, command);
