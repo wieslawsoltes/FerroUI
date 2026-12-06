@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { ColumnEditor, columnKinds, type AuthoredColumn, type ColumnField, type TableColumns } from './columnEditor';
+import type { TemplateExtractionReview } from './templateExtractionReview';
 import type { DesignerPanel } from './designerPanel';
 import { templateLabels } from './itemTemplateLabels';
 import { errorMessage } from './protocol';
@@ -37,7 +38,7 @@ export class ColumnsView implements vscode.TreeDataProvider<ColumnRow>, vscode.T
     private pending?: Promise<void>;
     private editor?: ColumnEditor;
 
-    constructor(visibilityChanged: () => void) {
+    constructor(visibilityChanged: () => void, private readonly extraction: TemplateExtractionReview) {
         this.view = vscode.window.createTreeView(COLUMNS_VIEW, { treeDataProvider: this, dragAndDropController: this });
         const run = (name: string, callback: (row: ColumnRow) => Promise<void>) =>
             vscode.commands.registerCommand(command(name), (row: ColumnRow | undefined) => this.run(async () => {
@@ -99,7 +100,7 @@ export class ColumnsView implements vscode.TreeDataProvider<ColumnRow>, vscode.T
         const context = new StudioContext(panel, token, () => this.panel === panel && this.owner === owner);
         this.pending = context.read<TableColumns | { table: null }>('designer_columns', { node: node.id }).then(data => {
             if (this.key !== key) return;
-            this.editor = data.table === null ? undefined : new ColumnEditor(context, data);
+            this.editor = data.table === null ? undefined : new ColumnEditor(context, data, this.extraction);
             if (data.table !== null && data.factory) {
                 this.view.description = `${data.name ?? node.name ?? node.label} · ${data.factory}()`;
             }
@@ -118,7 +119,7 @@ export class ColumnsView implements vscode.TreeDataProvider<ColumnRow>, vscode.T
     getTreeItem(row: ColumnRow): vscode.TreeItem {
         const { id, editor, column, field, index, topLevel } = row;
         const writable = !editor.table.reason;
-        const template = field && editor.rustTemplate(field);
+        const template = field && editor.templateMember(field);
         const label = template ? templateLabels[template] : field?.name ?? column.label;
         const item = new vscode.TreeItem(label, field
             ? vscode.TreeItemCollapsibleState.None : vscode.TreeItemCollapsibleState.Collapsed);
@@ -147,7 +148,7 @@ export class ColumnsView implements vscode.TreeDataProvider<ColumnRow>, vscode.T
     async getChildren(row?: ColumnRow): Promise<ColumnRow[]> {
         if (row) return row.field ? [] : [
             ...rows(row.column.children, row.editor, row.id, row.index),
-            ...row.column.fields.filter(field => field.editable || field.range || row.editor.rustTemplate(field)).map(field => ({
+            ...row.column.fields.filter(field => field.editable || field.range || row.editor.templateMember(field)).map(field => ({
                 ...row, id: `${row.id}/field:${field.name}`, topLevel: false, field,
             })),
         ];

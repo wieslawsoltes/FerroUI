@@ -67,11 +67,13 @@ fn extract_inline_template_preserves_its_wrapper_bindings_resources_and_crlf() {
     let peer = document.ast().find_name("Peer").unwrap();
     let ink = resolve_component_resource(&document, peer, "Ink").unwrap();
     let key = "Launch & review";
-    let edits = template
+    let patches = template
         .plan_resource_extraction(&document, &SOURCES, owner, key)
         .unwrap();
-    assert_eq!(edits.len(), 2);
-    document.apply("Extract template resource", edits).unwrap();
+    assert_eq!(patches.len(), 2);
+    document
+        .apply_text_patches(document.revision(), "Extract template resource", patches)
+        .unwrap();
     assert!(
         matches!(slot(&document).value, ItemTemplateValue::Resource {
         key: actual, dynamic: false, definition: Some(_)
@@ -82,16 +84,12 @@ fn extract_inline_template_preserves_its_wrapper_bindings_resources_and_crlf() {
         Some(ink)
     );
     assert!(document.source().contains("<fu:Button.Template>\r\n      <!-- Keep the launch template explanation here. 🍃 -->\r\n      <fu:StaticResource ResourceKey=\"Launch &amp; review\" />\r\n      <!-- Keep the slot note too. -->\r\n    </fu:Button.Template>"));
-    assert!(
-        document
-            .source()
-            .contains("Text=\"{fu:TemplateBinding Content}\"")
-    );
-    assert!(
-        document
-            .source()
-            .contains("Text=\"{fu:Binding #Title.Text}\"")
-    );
+    assert!(document
+        .source()
+        .contains("Text=\"{fu:TemplateBinding Content}\""));
+    assert!(document
+        .source()
+        .contains("Text=\"{fu:Binding #Title.Text}\""));
     assert!(document.source().contains("Source=\"Assets/Logo.png\""));
     assert!(!document.source().replace("\r\n", "").contains('\n'));
     document.undo().unwrap();
@@ -107,18 +105,14 @@ fn extract_inline_template_rejects_rebinding_existing_uses_or_changing_scope() {
     ))
     .unwrap();
     let template = slot(&document);
-    assert!(
-        template
-            .plan_resource_extraction(&document, &SOURCES, document.ast().root(), "Launch")
-            .unwrap_err()
-            .to_string()
-            .contains("change the resource 'Ink'")
-    );
-    assert!(
-        template
-            .plan_resource_extraction(&document, &SOURCES, template.owner, "Launch")
-            .is_ok()
-    );
+    assert!(template
+        .plan_resource_extraction(&document, &SOURCES, document.ast().root(), "Launch")
+        .unwrap_err()
+        .to_string()
+        .contains("change the resource 'Ink'"));
+    assert!(template
+        .plan_resource_extraction(&document, &SOURCES, template.owner, "Launch")
+        .is_ok());
 
     let document = Document::new(VIEW.replace(
         "{fu:StaticResource Ink}\"/>",
@@ -126,35 +120,29 @@ fn extract_inline_template_rejects_rebinding_existing_uses_or_changing_scope() {
     ))
     .unwrap();
     let template = slot(&document);
-    assert!(
-        template
-            .plan_resource_extraction(&document, &SOURCES, document.ast().root(), "Future")
-            .unwrap_err()
-            .to_string()
-            .contains("unused")
-    );
+    assert!(template
+        .plan_resource_extraction(&document, &SOURCES, document.ast().root(), "Future")
+        .unwrap_err()
+        .to_string()
+        .contains("unused"));
 
     let document = Document::new(VIEW.replace(
         "x:Name=\"Primary\"",
         "x:Name=\"Primary\" xml:base=\"Customer/\"",
     ))
     .unwrap();
-    assert!(
-        slot(&document)
-            .plan_resource_extraction(&document, &SOURCES, document.ast().root(), "Launch")
-            .unwrap_err()
-            .to_string()
-            .contains("relative asset base")
-    );
+    assert!(slot(&document)
+        .plan_resource_extraction(&document, &SOURCES, document.ast().root(), "Launch")
+        .unwrap_err()
+        .to_string()
+        .contains("relative asset base"));
 
     let document = Document::new(VIEW.replace("#Title.Text", "#Peer.Content")).unwrap();
-    assert!(
-        slot(&document)
-            .plan_resource_extraction(&document, &SOURCES, document.ast().root(), "Launch")
-            .unwrap_err()
-            .to_string()
-            .contains("outside its own unambiguous scope")
-    );
+    assert!(slot(&document)
+        .plan_resource_extraction(&document, &SOURCES, document.ast().root(), "Launch")
+        .unwrap_err()
+        .to_string()
+        .contains("outside its own unambiguous scope"));
 }
 
 #[test]
@@ -175,16 +163,16 @@ fn extract_inline_template_creates_a_local_dictionary_for_a_data_template() {
         None,
     )
     .unwrap();
-    let edits = slot
+    let patches = slot
         .plan_resource_extraction(&document, &SOURCES, owner, "{Account Row}")
         .unwrap();
-    document.apply("Extract data template", edits).unwrap();
+    document
+        .apply_text_patches(document.revision(), "Extract data template", patches)
+        .unwrap();
     assert!(document.source().contains("x:Key=\"{}{Account Row}\""));
-    assert!(
-        document
-            .source()
-            .contains("ResourceKey=\"{}{Account Row}\"")
-    );
+    assert!(document
+        .source()
+        .contains("ResourceKey=\"{}{Account Row}\""));
     let first = document.ast().element_children(owner)[0];
     assert_eq!(
         document.ast().node(first).unwrap().local_name(),

@@ -19,7 +19,7 @@ impl ItemTemplateSlot {
         sources: &ResourceCopySources<'_>,
         resource_owner: NodeId,
         key: &str,
-    ) -> Result<Vec<Edit>> {
+    ) -> Result<Vec<TextPatch>> {
         self.ensure_editable()?;
         let current = Self::read(
             document,
@@ -72,16 +72,7 @@ impl ItemTemplateSlot {
             .and_then(|copied| {
                 checks::dependencies(document, template.id, &candidate, copied, sources)
             })?;
-        // Document transactions apply Edit::Text sequentially. Keep each span
-        // valid by applying the later authored range first.
-        patches.sort_by_key(|patch| std::cmp::Reverse(patch.span.start));
-        Ok(patches
-            .into_iter()
-            .map(|patch| Edit::Text {
-                span: patch.span,
-                replacement: patch.replacement,
-            })
-            .collect())
+        Ok(patches)
     }
 
     fn verify_extraction(

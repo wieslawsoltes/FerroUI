@@ -310,6 +310,7 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
         modules.as_deref(),
     )?;
     let action = query.arguments["action"].as_str();
+    let template_extraction = query.name == "designer_item_template" && action == Some("extract_resource");
     let rust_keyframe = design.rsx.is_some() && rsx_animation::keyframe_edit(&query.name, action);
     let rust_program = design.rsx.is_some() && rsx_animation::program_edit(&query.name, action);
     let rust_state = design.rsx.is_some() && rsx_animation::state_edit(&query.name, action);
@@ -379,6 +380,10 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
             "expected_revision".into(),
             json!(session.document().revision()),
         );
+    }
+    if template_extraction {
+        let (basis, patches) = stage.sources.run(|| stage.studio.prepare_template_extraction(&arguments))?;
+        return crate::layer_edits::xaml(&design, &basis, patches);
     }
     stage.studio.validate(&query.name, &arguments)?;
     if grid_cell || grid_tracks || sizing || flow || arrangement || layer_authoring {
@@ -628,7 +633,7 @@ fn source_action(tool: &str, action: Option<&str>) -> bool {
         "designer_design_data_edit" => {
             matches!(action, Some("set_value" | "set_object" | "sample_items"))
         }
-        "designer_item_template" => matches!(action, Some("create_inline" | "copy_inline" | "reset" | "assign_resource" | "assign_included_resource")),
+        "designer_item_template" => matches!(action, Some("create_inline" | "copy_inline" | "reset" | "assign_resource" | "assign_included_resource" | "extract_resource")),
         // All actions for these schemas are source-backed.
         "designer_component"
         | "designer_style_edit"

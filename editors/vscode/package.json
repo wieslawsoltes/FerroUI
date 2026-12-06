@@ -639,6 +639,18 @@
         "icon": "$(close)"
       },
       {
+        "command": "ferroui.templateExtractionReview.apply",
+        "title": "Apply Template Extraction",
+        "category": "FerroUI",
+        "icon": "$(check)"
+      },
+      {
+        "command": "ferroui.templateExtractionReview.cancel",
+        "title": "Cancel Template Extraction",
+        "category": "FerroUI",
+        "icon": "$(close)"
+      },
+      {
         "command": "ferroui.moveXamlFile",
         "title": "Move XAML File…",
         "category": "FerroUI",
@@ -1113,6 +1125,14 @@
           "when": "ferroui.reviewingResourceMove"
         },
         {
+          "command": "ferroui.templateExtractionReview.apply",
+          "when": "ferroui.reviewingTemplateExtraction"
+        },
+        {
+          "command": "ferroui.templateExtractionReview.cancel",
+          "when": "ferroui.reviewingTemplateExtraction"
+        },
+        {
           "command": "ferroui.renameRegisteredProperty",
           "when": "editorLangId == ferroui-xaml && resourceScheme == file && isWorkspaceTrusted"
         },
@@ -1301,6 +1321,16 @@
         {
           "command": "ferroui.resourceMoveReview.cancel",
           "when": "ferroui.reviewingResourceMove && (activeEditor == multiDiffEditor || resourceScheme == ferroui-resource-move-review)",
+          "group": "navigation@2"
+        },
+        {
+          "command": "ferroui.templateExtractionReview.apply",
+          "when": "ferroui.reviewingTemplateExtraction && (activeEditor == multiDiffEditor || resourceScheme == ferroui-template-extraction-review)",
+          "group": "navigation@1"
+        },
+        {
+          "command": "ferroui.templateExtractionReview.cancel",
+          "when": "ferroui.reviewingTemplateExtraction && (activeEditor == multiDiffEditor || resourceScheme == ferroui-template-extraction-review)",
           "group": "navigation@2"
         },
         {

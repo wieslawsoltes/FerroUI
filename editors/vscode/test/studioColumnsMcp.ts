@@ -2,6 +2,7 @@ import { strict as assert } from 'node:assert';
 import * as vscode from 'vscode';
 import type { TableColumns } from '../src/columnEditor';
 import { asRange } from '../src/textDocument';
+import type { TemplateExtractionDraft, TemplateExtractionOwner } from '../src/templateExtractionReview';
 import type { McpFixture } from './mcp';
 
 export async function verifyColumnsMcp({ invoke, content }: McpFixture): Promise<void> {
@@ -70,6 +71,29 @@ export async function verifyColumnsMcp({ invoke, content }: McpFixture): Promise
     assert.equal(expander.children[0].kind, 'text');
     assert.ok((await edit(hierarchy, { action: 'clear', column: expander.node, field: 'ChildrenBinding' })).isError);
     assert.ok((await edit(hierarchy, { action: 'clear', column: expander.children[0].node, field: 'Binding' })).isError);
+    await undo();
+
+    const extraction = await read('Status');
+    const scope = extraction.model.table;
+    const column = extraction.model.columns[1].node;
+    const query = (arguments_: object) => invoke('designer_studio_query', {
+        session, tool: 'designer_item_templates', selection: [scope], arguments: { node: column, ...arguments_ },
+    });
+    const report = content<{ model: string; slots: { property: string; extractionOwners: TemplateExtractionOwner[] }[] }>(await query({}));
+    assert.ok(report.slots.find(slot => slot.property === 'CellTemplate')?.extractionOwners.some(owner => owner.node === scope));
+    const request = { property: 'CellTemplate', resource_owner: scope, key: 'AccountTier' };
+    const draft = content<TemplateExtractionDraft>(await query({
+        ...request, action: 'extract_resource_draft', expected_model: report.model,
+    }));
+    assert.equal(draft.before, original);
+    assert.match(draft.after, /<TreeDataGrid\.Resources>[\s\S]*x:Key="AccountTier"/);
+    assert.match(draft.after, /<TreeDataGridTemplateColumn\.CellTemplate>\s*<StaticResource ResourceKey="AccountTier"/);
+    content(await invoke('designer_studio_edit', {
+        session, expected_revision: extraction.revision, tool: 'designer_item_template', selection: [scope],
+        arguments: { node: column, ...request, action: 'extract_resource', expected_model: draft.model },
+    }));
+    assert.equal(document.getText(), draft.after);
+    await read('Status');
     await undo();
 
     const tabs = vscode.window.tabGroups.all.flatMap(group => group.tabs)

@@ -801,7 +801,7 @@ Use a function with no parameters that returns a static `table_columns` or `tree
 ## Edit item and cell templates
 
 1. Open [ItemTemplatesWorkbench.xaml](../../../editors/vscode/test/fixtures/ItemTemplatesWorkbench.xaml) and choose **FerroUI: Open Designer**. Select **Directory** from **Outline** to work on its shared template, or select **ReviewQueue** to start with the default item presentation.
-2. Choose **Edit item templates** beside the selected control in **Properties**, or run **FerroUI: Edit Item Templates**. When the control has several template slots, choose the one to edit. For a table cell, select the authored column in **Outline**.
+2. Choose **Edit item templates** beside the selected control in **Properties**, or run **FerroUI: Edit Item Templates**. When the control has several template slots, choose the one to edit. For a table cell, select the authored column in **Outline** or open its **Cell template** row in **Columns**.
 3. Use the actions for the selected slot.
 
 | Action | Result |
@@ -810,6 +810,7 @@ Use a function with no parameters that returns a static `table_columns` or `tree
 | **Create Inline Template** | Add a data template with a bound text control to a slot that uses the default. Open it on the canvas to change its contents. |
 | **Assign Template Resource** | Choose a visible `DataTemplate` or `TreeDataTemplate`. Included choices show their dictionary's filename. Assignments use resources that resolve to the same definition across themes. |
 | **Make Inline Copy** | Give this control or column its own copy of an assigned local or included resource template. The shared definition and its other uses stay intact. |
+| **Extract Template to Resource…** | Move an inline XAML template into a named resource on the control or an editable ancestor and link the original slot to it. Review the source diff before applying. |
 | **Reset Template** | Remove the local assignment from an optional slot. A `TreeDataGridTemplateColumn` requires a cell template. |
 | **Reveal Template Source** or **Reveal Template Assignment** | Open the authored definition or its assignment in XAML. |
 
@@ -824,6 +825,16 @@ Try **Make Inline Copy** on **Directory** in [IncludedTemplateCopies.xaml](../..
 The contextual editor covers authored XAML item, selection box, menu item, cell, and cell editing templates on controls that expose those properties. Included templates need a literal, workspace-local dictionary include that the preview can resolve. The action picker explains when an authored resource scope cannot be preserved. For an application-supplied XAML expression, reveal its assignment. [Designer Studio workflow](../native-controls.md#edit-item-and-cell-templates) · [MCP workflow](reference.md#edit-item-templates-with-mcp)
 
 ![The VS Code item-template actions beside the source and the native customer directory](../images/vscode-item-template-actions.jpg)
+
+### Extract an inline template for reuse
+
+1. Select the control or column that owns the inline XAML template. Open **Edit Item Templates** or **Edit Control Template** and choose **Extract Template to Resource…**.
+2. Choose a resource scope that the original slot and the other intended consumers can see. Enter a new key. The **Changes** editor shows the keyed definition and the `StaticResource` assignment together.
+3. Use **Apply Template Extraction** in the editor toolbar, or choose **Cancel Template Extraction**. To reuse the definition on another compatible control, open its template actions and choose **Assign Template Resource…**. Undo in the original XAML editor restores the inline definition in one step.
+
+Extraction supports authored inline XAML templates with a destination in the same document. For a control template, give it an explicit `TargetType` compatible with its owner. The designer checks the key and the resource lookup before moving the template, including references inside the template. If it reports a conflict, choose a nearer scope or a different key and review the new proposal. [Studio workflow](../native-controls.md#extract-an-inline-template-for-reuse) · [MCP workflow](reference.md#extract-a-template-with-mcp)
+
+Try the **Tier** column under **Status** in the columns sample. Open **Cell template** and extract it to a resource on **Status** so another column in the grid can use it. [ColumnsWorkbench.xaml](../../../editors/vscode/test/fixtures/ColumnsWorkbench.xaml)
 
 ### Edit a Rust item or cell template
 
@@ -880,6 +891,8 @@ The designer follows explicit imports and aliases and a function with no argumen
 3. Choose **Assign Template Resource…** to use a visible control template with a compatible `TargetType`. **Make Inline Copy** gives this instance a private copy of the assigned or inherited template and carries across the dependencies its scope needs. **Create Inline Template** uses the selected control's `TargetType` and scaffolds its registered required parts. **Reset Template** removes the local template and lets the style or theme supply it again.
 
 Use Undo in the owning XAML buffer to revert an edit. If the control assigns a template with an authored expression, **Reveal Template Assignment** opens the expression in source. [Designer Studio workflow](../native-controls.md#edit-control-templates) · [MCP workflow](reference.md#edit-item-templates-with-mcp)
+
+Use **Extract Template to Resource…** when an inline template with an explicit `TargetType` is ready to share. [Review the extraction](#extract-an-inline-template-for-reuse)
 
 In the workbench example, **SharedAction** opens a template in its included dictionary. Select **LocalAction** and choose **Make Inline Copy** to duplicate a template from the same document. The copy receives its own brush key because the button already shadows the template’s original brush key. **SecondLocalAction** keeps using the shared template. Use Undo once to remove the private template and its brush together. **PlainAction** can start an inline template. [Control template workbench](../../../editors/vscode/test/fixtures/ControlTemplateWorkbench.xaml)
 

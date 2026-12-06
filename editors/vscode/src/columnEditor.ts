@@ -2,6 +2,7 @@ import type { QuickPickItem } from 'vscode';
 import type { Range } from './protocol';
 import { choose, editText, type StudioContext } from './studioContext';
 import { editItemTemplates } from './studioItemTemplates';
+import type { TemplateExtractionReview } from './templateExtractionReview';
 
 type ColumnKind = 'table' | 'text' | 'checkBox' | 'template' | 'rowHeader' | 'expander';
 type ColumnFieldKind = 'text' | 'length' | 'boolean' | 'choice' | 'binding' | 'object';
@@ -56,7 +57,7 @@ export const columnKinds: Record<ColumnKind, { label: string; icon: string }> = 
 };
 
 export class ColumnEditor {
-    constructor(readonly context: StudioContext, readonly table: TableColumns) {}
+    constructor(readonly context: StudioContext, readonly table: TableColumns, private readonly extraction: TemplateExtractionReview) {}
 
     reveal(range: Range): Promise<void> {
         return this.context.revealRustRange(range, this.table.sourceUri);
@@ -80,9 +81,9 @@ export class ColumnEditor {
 
     async field(column: AuthoredColumn, field: ColumnField): Promise<void> {
         this.context.ensure();
-        const template = this.rustTemplate(field);
+        const template = this.templateMember(field);
         if (template) {
-            await editItemTemplates(this.context, column.node, template);
+            await editItemTemplates(this.context, column.node, template, this.extraction);
             return;
         }
         if (!field.editable || this.table.reason) {
@@ -100,8 +101,8 @@ export class ColumnEditor {
         }
     }
 
-    rustTemplate(field: ColumnField): 'CellTemplate' | 'CellEditingTemplate' | undefined {
-        if (this.context.panel.language === 'rust' && this.context.panel.supportsItemTemplates
+    templateMember(field: ColumnField): 'CellTemplate' | 'CellEditingTemplate' | undefined {
+        if (this.context.panel.supportsItemTemplates
             && (field.name === 'CellTemplate' || field.name === 'CellEditingTemplate')) {
             return field.name;
         }

@@ -16,6 +16,8 @@ use ferroui_designer_tools::{
 };
 use std::rc::{Rc, Weak};
 
+#[path = "workspace_template_extraction.rs"]
+mod extraction;
 #[path = "workspace_rust_templates.rs"]
 mod rust;
 #[cfg(test)]
@@ -320,6 +322,12 @@ fn add_slot(
         let action = actions.clone();
         add_button(&tools, icons::ADD, "Create inline template", move || {
             action.edit(property, ItemTemplateChange::CreateInline)
+        });
+    }
+    if matches!(slot.value, ItemTemplateValue::Inline { .. }) {
+        let action = actions.clone();
+        add_button(&tools, icons::MOVE_UP, "Extract to Template Resource…", move || {
+            extraction::start(&action, property);
         });
     }
     match copy {

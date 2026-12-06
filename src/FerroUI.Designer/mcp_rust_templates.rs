@@ -60,6 +60,9 @@ pub fn rust_template_report(
     projection: &RsxProjection<'_>,
     args: &Value,
 ) -> Result<Value, String> {
+    if args["action"] == super::EXTRACTION_DRAFT {
+        return Err("Template resource extraction requires inline XAML".into());
+    }
     let owner = node_id(args, "node")?;
     let slots = session
         .rust_template_slots(projection, owner)

@@ -3,6 +3,7 @@ import type { Range } from './protocol';
 import type { IncludedTemplateSource } from './includedTemplate';
 import { templateLabels, type TemplateProperty } from './itemTemplateLabels';
 import { choose, editText, type StudioContext } from './studioContext';
+import type { TemplateExtractionOwner, TemplateExtractionReview } from './templateExtractionReview';
 
 type TemplateValue = { kind: 'unset' | 'expression' }
     | { kind: 'inline'; definition: number }
@@ -23,6 +24,7 @@ interface TemplateSlot {
     rustFactory?: string | null;
     localDefinition?: number | null;
     includedDefinition?: IncludedTemplateSource | null;
+    extractionOwners?: TemplateExtractionOwner[];
 }
 
 interface TemplateModel {
@@ -38,7 +40,8 @@ interface TemplateAction extends QuickPickItem {
 
 const tool = 'designer_item_template';
 
-export async function editItemTemplates(context: StudioContext, node: number, member?: TemplateProperty): Promise<void> {
+export async function editItemTemplates(context: StudioContext, node: number, member: TemplateProperty | undefined,
+    extraction: TemplateExtractionReview): Promise<void> {
     if (member === 'Template' ? !context.panel.supportsControlTemplate : !context.panel.supportsItemTemplates) {
         throw new Error('Update the FerroUI preview helper to edit this template.');
     }
@@ -110,6 +113,11 @@ export async function editItemTemplates(context: StudioContext, node: number, me
             });
         }
         if (slot.canCopyInline) available.push({ label: '$(copy) Make Inline Copy', run: () => edit('copy_inline') });
+        const owners = slot.extractionOwners;
+        if (context.writable && slot.value.kind === 'inline' && owners?.length) {
+            available.push({ label: '$(folder-library) Extract Template to Resource…',
+                run: () => extraction.open(context, args, owners) });
+        }
         if (slot.canReset) available.push({ label: '$(discard) Reset Template', run: () => edit('reset') });
     }
     if (!available.length) throw new Error(slot.reason ?? 'The current template has no local definition.');

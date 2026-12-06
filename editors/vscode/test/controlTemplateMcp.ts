@@ -1,22 +1,25 @@
 import { strict as assert } from 'node:assert';
 import * as vscode from 'vscode';
 import type { OutlineNode } from '../src/protocol';
+import type { TemplateExtractionDraft, TemplateExtractionOwner } from '../src/templateExtractionReview';
 import type { McpFixture } from './mcp';
 
 interface Model {
     model: string;
     slots: {
         property: string;
-        value: { kind: string };
+        value: { kind: string; key?: string };
         canCopyInline: boolean;
         localDefinition?: number;
         includedDefinition?: { uri: string; property?: string; key?: string };
+        extractionOwners?: TemplateExtractionOwner[];
     }[];
-    resources: { key: string }[];
+    resources: { key: string; node: number }[];
     includedResources: { key: string }[];
 }
 
-export async function verifyControlTemplate({ invoke, content }: McpFixture): Promise<void> {
+export async function verifyControlTemplate(fixture: McpFixture): Promise<void> {
+    const { invoke, content } = fixture;
     const root = vscode.workspace.workspaceFolders![0].uri;
     const path = 'ControlTemplateWorkbench.xaml';
     const source = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(root, path));
@@ -67,14 +70,7 @@ export async function verifyControlTemplate({ invoke, content }: McpFixture): Pr
     assert.match(source.getText(), /TemplateBinding Content/);
     assert.ok(!source.getText().includes('Template="{StaticResource SharedButton}"'));
     await undo();
-    const nativeImage = async () => {
-        const frame = content<{ status: string }>(await invoke('designer_wait', { session }));
-        assert.equal(frame.status, 'Ready');
-        const image = (await invoke('designer_preview_image', { session })).content
-            .find(item => item.type === 'image')?.data;
-        assert.ok(image);
-        return image;
-    };
+    const nativeImage = () => nativeTemplateFrame(fixture, session);
     const local = await read('LocalAction');
     assert.equal(local.model.slots[0].canCopyInline, true);
     const before = await nativeImage();
@@ -121,5 +117,107 @@ export async function verifyControlTemplate({ invoke, content }: McpFixture): Pr
     assert.match(source.getText(), /<ControlTemplate TargetType="Button"><Border \/><\/ControlTemplate>/);
     assert.ok((await apply(unset, { action: 'reset' })).isError);
     await undo();
+    await verifyInlineExtraction(fixture);
     console.log('Control template authoring opened and copied assigned and inherited templates, preserved native frames, and restored source with Undo');
+}
+
+async function verifyInlineExtraction(fixture: McpFixture): Promise<void> {
+    const { invoke, content } = fixture;
+    const path = 'ControlTemplateExtraction.xaml';
+    const uri = vscode.Uri.joinPath(vscode.workspace.workspaceFolders![0].uri, path);
+    const original = [
+        '<StackPanel Name="ReviewPanel" xmlns="https://github.com/ferroui"',
+        '            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Spacing="8">',
+        '  <StackPanel.Resources>',
+        '    <SolidColorBrush x:Key="ReviewInk" Color="#FF20657B" />',
+        '  </StackPanel.Resources>',
+        '  <Button Name="ReviewAction" Height="48" Content="Review 🍃">',
+        '    <Button.Template>',
+        '      <ControlTemplate TargetType="Button">',
+        '        <!-- Preserve the template comment. -->',
+        '        <Border Background="{StaticResource ReviewInk}" Padding="12,4">',
+        '          <ContentPresenter Content="{TemplateBinding Content}" />',
+        '        </Border>',
+        '      </ControlTemplate>',
+        '    </Button.Template>',
+        '  </Button>',
+        '  <Button Name="Sibling" Height="48" Content="Confirm" />',
+        '</StackPanel>', '',
+    ].join('\r\n');
+    await vscode.workspace.fs.writeFile(uri, Buffer.from(original));
+    const document = await vscode.workspace.openTextDocument(uri);
+    const { session } = content<{ session: number }>(await invoke('designer_open', { path }));
+    const before = await nativeTemplateFrame(fixture, session);
+    const { revision, nodes } = content<{ revision: number; nodes: OutlineNode[] }>(await invoke('designer_outline', { session }));
+    const node = nodes.find(node => node.name === 'ReviewAction')?.id;
+    const resource_owner = nodes.find(node => node.name === 'ReviewPanel')?.id;
+    const sibling = nodes.find(node => node.name === 'Sibling')?.id;
+    assert.ok(node && resource_owner && sibling);
+    const slot = { node, property: 'Template' };
+    const query = (arguments_: object) => invoke('designer_studio_query', {
+        session, tool: 'designer_item_templates', selection: [node], arguments: { ...slot, ...arguments_ },
+    });
+    const report = content<Model>(await query({}));
+    assert.equal(report.slots[0]?.value.kind, 'inline');
+    assert.ok(report.slots[0].extractionOwners?.some(owner => owner.node === resource_owner));
+    const choice = { key: 'SharedReviewTemplate', resource_owner };
+    const draftRequest = { ...choice, action: 'extract_resource_draft', expected_model: report.model };
+    assert.ok((await query({ ...draftRequest, key: 'ReviewInk' })).isError);
+    assert.ok((await query({ ...draftRequest, resource_owner: sibling })).isError);
+    const draft = content<TemplateExtractionDraft>(await query(draftRequest));
+    assert.equal(draft.before, original);
+    assert.equal(draft.resourceOwner, resource_owner);
+    assert.equal(draft.key, choice.key);
+    assert.match(draft.after, /<ControlTemplate\b[^>]*\bx:Key="SharedReviewTemplate"/);
+    assert.match(draft.after, /<Button\.Template>\s*<(?:\w+:)?StaticResource\b[^>]*\bResourceKey="SharedReviewTemplate"/);
+    assert.match(draft.after, /<!-- Preserve the template comment\. -->/);
+    assert.equal(document.getText(), original);
+
+    const apply = (model = draft.model) => invoke('designer_studio_edit', {
+        session, expected_revision: revision, tool: 'designer_item_template', selection: [node],
+        arguments: { ...slot, ...choice, action: 'extract_resource', expected_model: model },
+    });
+    const version = document.version;
+    assert.ok((await apply('stale-extraction')).isError);
+    assert.equal(document.version, version);
+    content(await apply());
+    assert.equal(document.version, version + 1);
+    assert.equal(document.getText(), draft.after);
+    assert.equal(await nativeTemplateFrame(fixture, session), before);
+    const assigned = content<Model>(await query({}));
+    assert.equal(assigned.slots[0]?.value.kind, 'resource');
+    assert.equal(assigned.slots[0].value.key, choice.key);
+    assert.equal(assigned.slots[0].extractionOwners?.length ?? 0, 0);
+    assert.ok((await apply()).isError);
+
+    content(await invoke('designer_wait', { session }));
+    const current = content<{ revision: number; nodes: OutlineNode[] }>(await invoke('designer_outline', { session }));
+    const other = current.nodes.find(node => node.name === 'Sibling')?.id;
+    assert.ok(other);
+    const reusable = content<Model>(await invoke('designer_studio_query', {
+        session, tool: 'designer_item_templates', selection: [other], arguments: { node: other, property: 'Template' },
+    }));
+    const resource = reusable.resources.find(resource => resource.key === choice.key)?.node;
+    assert.ok(resource);
+    content(await invoke('designer_studio_edit', {
+        session, expected_revision: current.revision, tool: 'designer_item_template', selection: [other],
+        arguments: { action: 'assign_resource', node: other, property: 'Template', resource, expected_model: reusable.model },
+    }));
+    assert.match(document.getText(), /Name="Sibling"[^>]*Template="\{StaticResource SharedReviewTemplate\}"/);
+    await nativeTemplateFrame(fixture, session);
+    content(await invoke('designer_history', { session, expected_version: document.version, action: 'undo' }));
+    assert.equal(document.getText(), draft.after);
+    content(await invoke('designer_history', { session, expected_version: document.version, action: 'undo' }));
+    assert.equal(document.getText(), original);
+    assert.equal(await nativeTemplateFrame(fixture, session), before);
+    console.log('Inline template extraction reviewed an eligible scope and preserved the native frame with one Undo');
+}
+
+async function nativeTemplateFrame({ invoke, content }: McpFixture, session: number): Promise<string> {
+    const { status } = content<{ status: string }>(await invoke('designer_wait', { session }));
+    assert.equal(status, 'Ready');
+    const image = (await invoke('designer_preview_image', { session })).content
+        .find(item => item.type === 'image')?.data;
+    assert.ok(image);
+    return image;
 }

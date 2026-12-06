@@ -272,6 +272,12 @@ When the selected Cargo package has a current XAML schema, Studio can trace an i
 
 **Create inline template** starts a template with the control's type and its registered required parts. **Make inline copy** duplicates the assigned or inherited template. A dependency that would be shadowed keeps its value under a private key in a writable resource scope. **Reset template** removes the local assignment and restores the inherited value. Studio records each source change as one Undo step. [VS Code workflow](vscode/authoring.md#edit-a-control-template) · [MCP workflow](vscode/reference.md#edit-item-templates-with-mcp)
 
+## Extract an inline template for reuse
+
+1. Open the actions for an inline XAML item, cell, or control template and choose **Extract to Template Resource…**. A control template needs an explicit `TargetType`.
+2. Choose a resource scope in the current document, enter a resource key, and press Enter or choose **Review template extraction**. Check **Original source** and **Proposed source** to see how the consumer references the new definition.
+3. Choose **Apply template extraction** to make the named template available for other compatible controls. Choose **Cancel template extraction** to close the review. Undo once to restore the inline template. [VS Code workflow](vscode/authoring.md#extract-an-inline-template-for-reuse) · [MCP workflow](vscode/reference.md#extract-a-template-with-mcp)
+
 ## Contextual panel layout
 
 The property dock's Layout section shows the selected panel, or the common parent panel of

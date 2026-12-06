@@ -65,6 +65,7 @@ mod rust_template_authoring;
 mod rust_command_authoring;
 mod control_template_starter;
 mod item_template_copy;
+mod item_template_extraction;
 mod item_template_project;
 mod item_template_samples;
 mod item_template_scope;

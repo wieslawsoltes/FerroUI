@@ -861,6 +861,7 @@ export class DesignerPanel implements vscode.Disposable {
         const gridSourcePlan = frame.gridTrackSourcePlans && name === 'designer_grid_track_edit'
             && (action === 'set' || action === 'set_batch' || action === 'reorder');
         const preservesFrame = gridSourcePlan || name === 'designer_grid_cell_edit' || name === 'designer_spacing_edit'
+            || (name === 'designer_item_template' && action === 'extract_resource')
             || name === 'designer_wrap_selection_edit' || (name === 'designer_unwrap_selection_edit' && this.supportsLayoutUnwrap)
             || (name === 'designer_panel_conversion_edit' && this.supportsPanelConversion)
             || (name === 'designer_layer_authoring_edit' && this.supportsAuthoredLayerEdits)

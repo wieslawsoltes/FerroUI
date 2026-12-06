@@ -249,6 +249,119 @@ fn studio_item_template_button_edits_once_and_retires_the_old_action() {
 }
 
 #[test]
+fn studio_extract_template_reviews_cancel_and_commits_in_one_undo() {
+    use ferroui_controls::TextBox;
+
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let source = r##"<StackPanel xmlns="https://github.com/ferroui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel.Resources>
+        <SolidColorBrush x:Key="Accent" Color="#FF156591"/>
+    </StackPanel.Resources>
+    <Button Name="Action" Content="Open review">
+        <Button.Template>
+            <ControlTemplate TargetType="Button">
+                <Border Background="{StaticResource Accent}"/>
+            </ControlTemplate>
+        </Button.Template>
+    </Button>
+</StackPanel>"##;
+    let workspace = DesignerWorkspace::new(source).unwrap();
+    let window = Window::new();
+    window.set_width(1240.0);
+    window.set_height(840.0);
+    window.set_content(Some(Control::boxed(workspace.control())));
+    window.show();
+    window.update_layout();
+    let session = workspace.session();
+    let owner = session
+        .borrow()
+        .document()
+        .ast()
+        .find_name("Action")
+        .unwrap();
+    session.borrow_mut().select([owner]);
+    workspace.refresh(true);
+    let anchor = workspace
+        .control()
+        .get_control::<Button>("EditItemTemplates");
+    let popup = anchor
+        .flyout()
+        .and_then(|value| value.cast::<Flyout>())
+        .unwrap();
+
+    let find_control = |name: &str| {
+        let body = Ref::<Control>::from_xaml_object(&popup.content().unwrap()).unwrap();
+        body.get_logical_descendants()
+            .find(|control| AutomationProperties::get_name(control).as_deref() == Some(name))
+            .unwrap_or_else(|| panic!("Missing extraction control {name}"))
+    };
+    let click = |name| {
+        find_control(name)
+            .cast::<Button>()
+            .unwrap()
+            .raise_event(&RoutedEventArgs::with_event(Button::click_event()));
+    };
+    let review = || {
+        popup.show_at(&anchor);
+        click("Extract to Template Resource…");
+        find_control("Template resource key")
+            .cast::<TextBox>()
+            .unwrap()
+            .set_text(Some("ActionCard"));
+        click("Review template extraction");
+        window.update_layout();
+        let proposed = find_control("Proposed source").cast::<TextBox>().unwrap();
+        assert!(
+            proposed
+                .text()
+                .unwrap()
+                .contains(r#"<StaticResource ResourceKey="ActionCard" />"#)
+        );
+        assert_eq!(session.borrow().document().source(), source);
+        assert!(!session.borrow().document().can_undo());
+    };
+
+    review();
+    let retired_apply = find_control("Apply template extraction")
+        .cast::<Button>()
+        .unwrap();
+    click("Cancel template extraction");
+    assert!(!popup.is_open());
+    retired_apply.raise_event(&RoutedEventArgs::with_event(Button::click_event()));
+    assert_eq!(session.borrow().document().source(), source);
+    assert!(!session.borrow().document().can_undo());
+
+    review();
+    retired_apply.raise_event(&RoutedEventArgs::with_event(Button::click_event()));
+    assert_eq!(session.borrow().document().source(), source);
+    click("Apply template extraction");
+    let mut session = session.borrow_mut();
+    let slot = session
+        .item_template_slot(owner, ItemTemplateMember::Template)
+        .unwrap();
+    assert!(matches!(slot.value, ItemTemplateValue::Resource { key, .. } if key == "ActionCard"));
+    assert!(
+        session
+            .document()
+            .source()
+            .contains(r#"x:Key="ActionCard""#)
+    );
+    assert!(
+        session
+            .document()
+            .source()
+            .contains("{StaticResource Accent}")
+    );
+    session.undo().unwrap();
+    assert_eq!(session.document().source(), source);
+    assert!(!session.document().can_undo());
+    drop(session);
+    popup.hide();
+    window.close();
+}
+
+#[test]
 fn a_required_tree_grid_cell_template_cannot_be_reset() {
     let _app = UnitTestApplication::start(TestServices::styled_window());
     let source = include_str!("../../editors/vscode/test/fixtures/ColumnsWorkbench.xaml");

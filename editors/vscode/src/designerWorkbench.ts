@@ -41,6 +41,7 @@ import { reviewPanelConversion } from './studioPanelConversion';
 import { promoteResource } from './studioResourcePromotion';
 import { editBrush } from './studioBrush';
 import { editItemTemplates } from './studioItemTemplates';
+import { TemplateExtractionReview } from './templateExtractionReview';
 import type { ComponentLibrary } from './studioLibrary';
 import { StudioView } from './studioView';
 import type { LocatedStyleSource } from './stylesProtocol';
@@ -68,6 +69,7 @@ export class DesignerWorkbench implements vscode.Disposable {
     private readonly outline: OutlineView;
     private readonly toolbox: DockView<ToolboxState, FromToolbox, ToToolbox>;
     private readonly properties: PropertiesView;
+    private readonly templateExtraction = new TemplateExtractionReview();
     private readonly inspection: SelectionInspection;
     private readonly details: DetailsViews;
     private readonly assets: AssetsView;
@@ -118,7 +120,8 @@ export class DesignerWorkbench implements vscode.Disposable {
                 }
                 const context = new StudioContext(panel, target.token, () => this.active === panel);
                 if (authoring.action === 'itemTemplate' || authoring.action === 'controlTemplate') {
-                    await editItemTemplates(context, target.node, authoring.action === 'controlTemplate' ? 'Template' : undefined);
+                    await editItemTemplates(context, target.node, authoring.action === 'controlTemplate' ? 'Template' : undefined,
+                        this.templateExtraction);
                 }
                 else if (authoring.action === 'binding') await editBinding(context, target.node, authoring.property);
                 else if (authoring.action === 'promoteResource') await promoteResource(context, target.node, authoring.property);
@@ -154,7 +157,7 @@ export class DesignerWorkbench implements vscode.Disposable {
         }, projectLibrary, async (entry, destination) => {
             await this.openProjectDefinition(entry, destination, AbortSignal.timeout(15_000));
         });
-        this.columns = new ColumnsView(changed);
+        this.columns = new ColumnsView(changed, this.templateExtraction);
         this.behaviors = new BehaviorsView(changed);
         const snippets = vscode.workspace.createFileSystemWatcher('**/.ferroui/toolbox/*.xaml');
         const xaml = vscode.workspace.createFileSystemWatcher('**/*.[xX][aA][mM][lL]');
@@ -176,10 +179,12 @@ export class DesignerWorkbench implements vscode.Disposable {
                 if (!panel || token === undefined || panel.status || panel.selectedIds.length !== 1) {
                     throw new Error('Select one control or column in the current FerroUI designer.');
                 }
-                await editItemTemplates(new StudioContext(panel, token, () => this.active === panel), panel.selectedIds[0], member);
+                await editItemTemplates(new StudioContext(panel, token, () => this.active === panel), panel.selectedIds[0], member,
+                    this.templateExtraction);
             } catch (error) { void vscode.window.showErrorMessage(errorMessage(error)); }
         };
         this.subscriptions = [
+            this.templateExtraction,
             snippets, snippets.onDidCreate(refreshToolbox), snippets.onDidChange(refreshToolbox), snippets.onDidDelete(refreshToolbox),
             xaml, xaml.onDidCreate(refreshResources), xaml.onDidChange(refreshResources), xaml.onDidDelete(refreshResources),
             rust, rust.onDidCreate(refreshResources), rust.onDidChange(refreshResources), rust.onDidDelete(refreshResources),

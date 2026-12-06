@@ -396,6 +396,12 @@ For RSX, the query returns a `rustBody` range when the template opens on the nat
 
 For `preview`, VS Code reports `opened_template` with the original range. An `opened_session` identifies the owner’s preview when the body is in a companion module. Query that session for its `rust_template` and use it for body edits. Studio selects the same invocation. Use `designer_definition` with `action: "exit"` to return to the consuming view. In VS Code, `returned_session` identifies the consumer after a cross-file return. A reset or inline creation in a companion column module reports `edited_source`. Undo in the respective editor for body and assignment changes. [Inline Rust templates](authoring.md#edit-a-rust-item-or-cell-template) · [Shared Rust templates](authoring.md#edit-a-shared-rust-template)
 
+#### Extract a template with MCP
+
+1. Read the XAML slot with `designer_item_templates`. Choose `resource_owner` from that slot’s `extractionOwners` array and pick a new resource `key`.
+2. Call `designer_item_templates` again with `arguments: { action: "extract_resource_draft", node, property, resource_owner, key, expected_model }`. Use `expected_model` from the slot report. Review `before` and `after` in the reply and keep the draft’s `model`.
+3. Call `designer_item_template` with the same `node`, `property`, `resource_owner`, and `key`, `action: "extract_resource"`, and `expected_model` from the draft. Pass the current editor frame revision through `designer_studio_edit` in VS Code, or the document revision for a direct Studio call. Reopen the review if the accepted source, its resources, or the model changes. The move and the new reference form one Undo step. [Review the extraction in VS Code](authoring.md#extract-an-inline-template-for-reuse)
+
 ### Edit styles and palettes with MCP
 
 Use these tools directly in Designer Studio. In VS Code, pass the tool name and arguments through `designer_studio_query` for reads or `designer_studio_edit` for writes. Pass the current editor revision to VS Code and the current document revision to a direct Studio write.
@@ -794,6 +800,7 @@ Commands are under **FerroUI** in the Command Palette. Some actions also appear 
 | Set up the source project | **New Project**, **Check Project Toolchain**, **Restart XAML Language Server**, **Build Project XAML Schema**, **Refresh Project**, **Find Project View**, **New View**, **New Component**, **Create Rust Event Handler**, **Rename RSX Control** |
 | Open editing views | **Show Toolbox**, **Show Outline**, **Show Properties**, **Edit Columns**, **Edit Item Templates**, **Edit Control Template**, **Show Events**, **Edit Behaviors**, **Edit Command Binding**, **Show Resources**, **Show Styles & Themes**, **Show Assets**, **Show Studio Tools**, **Show Library**, **Find Definition in Designer** |
 | Extract an inline XAML dictionary | **Extract Resource Dictionary…**, **Review New Dictionary**, **Apply Extraction**, **Cancel Extraction** |
+| Review and share an inline XAML template | **Apply Template Extraction**, **Cancel Template Extraction**. Open the review from **Edit Item Templates**, **Edit Control Template**, or a template row in **Columns**. [Extract an inline template](authoring.md#extract-an-inline-template-for-reuse) |
 | Review and move an XAML file | **Move XAML File…**, **Apply File Move**, **Cancel File Move** |
 | Review variations | **Show Animation Timeline**, **Show Design Data**, **Open Preview Stages** |
 | Exchange tokens | **Import Design Tokens**, **Export Design Tokens** |
