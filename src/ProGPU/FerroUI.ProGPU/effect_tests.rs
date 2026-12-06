@@ -739,3 +739,43 @@ fn colr_v1_color_glyph_renders_colored_pixels() {
     }
     assert!(chromatic > 200, "COLR v1 glyph should render chromatic color pixels even with a black foreground brush (found {chromatic})");
 }
+
+#[test]
+fn conic_gradient_stroke_geometry_covers_exterior_pixels() {
+    use crate::geometry::{PathData, ProGpuGeometry};
+    use ferroui_base::media::immutable::{ImmutableConicGradientBrush, ImmutableGradientStop, ImmutablePen};
+    use ferroui_base::media::{GradientSpreadMethod, PenLineCap, PenLineJoin};
+    use ferroui_base::{Point, RelativePoint, RelativeUnit};
+
+    let stops = [
+        ImmutableGradientStop::new(0.0, Color::from_rgb(255, 0, 0)),
+        ImmutableGradientStop::new(1.0, Color::from_rgb(0, 0, 255)),
+    ];
+    let brush = std::rc::Rc::new(ImmutableConicGradientBrush::new(
+        &stops,
+        1.0,
+        None,
+        None,
+        GradientSpreadMethod::Pad,
+        Some(RelativePoint::new(0.25, 0.75, RelativeUnit::Relative)),
+        0.0,
+        None,
+    ));
+    let pen = ImmutablePen::new(Some(brush), 20.0, None, PenLineCap::Flat, PenLineJoin::Miter, 10.0);
+    let geom = ProGpuGeometry::new(PathData::rectangle(Rect::new(20.0, 20.0, 56.0, 56.0)));
+    let line = ProGpuGeometry::new(PathData::line(Point::new(20.0, 48.0), Point::new(76.0, 48.0)));
+
+    let Some(surface) = frame(|ctx| {
+        ctx.draw_geometry(None, Some(&pen), geom.as_ref());
+        ctx.draw_geometry(None, Some(&pen), line.as_ref());
+    }) else {
+        return;
+    };
+
+    // Inflated bounds for both are x = 10..86 (width 76), so 25% center is at x = 29.
+    let right_of_seam = surface.rgba(33, 42);
+    let left_of_seam = surface.rgba(25, 42);
+    assert_eq!(surface.rgba(48, 14)[3], 255, "exterior half of rectangle conic stroke must be covered");
+    assert!(right_of_seam[0] > 235 && right_of_seam[2] < 20 && right_of_seam[3] == 255, "right of inflated 0-deg seam is red: {right_of_seam:?}");
+    assert!(left_of_seam[2] > 235 && left_of_seam[0] < 20 && left_of_seam[3] == 255, "left of inflated 0-deg seam is blue: {left_of_seam:?}");
+}

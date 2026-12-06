@@ -358,6 +358,7 @@ export class ProGpuWebGpuBridge {
     private initPromise: Promise<boolean> | undefined;
     private preferredCanvasFormat = "bgra8unorm";
     private readonly resources = new Map<number, any>();
+    private pendingPackets: Array<{ targetId: number; bytes: Uint8Array }> = [];
     private readbackPipeline: any | undefined;
     private readbackGpuCanvas: HTMLCanvasElement | OffscreenCanvas | undefined;
     private readbackGpuContext: GpuCanvasContextLike | undefined;
@@ -423,12 +424,14 @@ export class ProGpuWebGpuBridge {
                         this.device = undefined;
                         this.initPromise = undefined;
                         this.resources.clear();
+                        this.pendingPackets = [];
                     });
                 }
                 // Configure any canvases registered while the device was initializing.
                 for (const entry of this.canvases.values()) {
                     this.configureCanvasEntry(entry, entry.canvas.width, entry.canvas.height);
                 }
+                this.flushPendingPackets();
                 return true;
             } catch (err) {
                 console.error("[ProGPU.WebGPU] initialization failed:", err);
@@ -522,12 +525,41 @@ export class ProGpuWebGpuBridge {
         entry.configuredFormat = this.preferredCanvasFormat;
     }
 
-    public submitPacket(targetId: number, ptr: number, length: number, heapU8?: Uint8Array): boolean {
+    private flushPendingPackets(): void {
         const device = this.device;
+        if (device == null || this.pendingPackets.length === 0) {
+            return;
+        }
+        const queued = this.pendingPackets.splice(0, this.pendingPackets.length);
+        for (const packet of queued) {
+            this.executePacket(device, packet.targetId, 0, packet.bytes.byteLength, packet.bytes);
+        }
+    }
+
+    public submitPacket(targetId: number, ptr: number, length: number, heapU8?: Uint8Array): boolean {
         const heap = heapU8 ?? FerroExports.heapU8();
-        if (device == null || length < 16) {
+        if (length < 16) {
             return false;
         }
+        const device = this.device;
+        if (device == null) {
+            const view = new DataView(heap.buffer, heap.byteOffset, heap.byteLength);
+            const magic = view.getUint32(ptr, true);
+            const version = view.getUint16(ptr + 4, true);
+            const totalLen = view.getUint32(ptr + 8, true);
+            if (magic !== PGPU_MAGIC || version !== PGPU_VERSION || totalLen > length) {
+                console.error(`[ProGPU.WebGPU] invalid PGPU packet header magic=0x${magic.toString(16)} ver=${version} len=${totalLen}/${length}`);
+                return false;
+            }
+            this.pendingPackets.push({ targetId, bytes: heap.slice(ptr, ptr + totalLen) });
+            void this.ensureInitialized();
+            return true;
+        }
+        this.flushPendingPackets();
+        return this.executePacket(device, targetId, ptr, length, heap);
+    }
+
+    private executePacket(device: GpuDeviceLike, targetId: number, ptr: number, length: number, heap: Uint8Array): boolean {
         const view = new DataView(heap.buffer, heap.byteOffset, heap.byteLength);
         const magic = view.getUint32(ptr, true);
         const version = view.getUint16(ptr + 4, true);
@@ -570,6 +602,7 @@ export class ProGpuWebGpuBridge {
         heapU8?: Uint8Array
     ): boolean {
         const device = this.device;
+        this.flushPendingPackets();
         const srcTex = this.resources.get(textureHandle);
         const w = width >>> 0;
         const h = height >>> 0;
