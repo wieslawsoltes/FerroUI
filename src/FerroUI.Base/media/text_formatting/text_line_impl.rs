@@ -1387,13 +1387,11 @@ impl TextLine for TextLineImpl {
         let collapsed_runs = collapsing_properties.collapse(&*self);
 
         let text_runs = self.text_runs.borrow();
-        let shaped_runs = text_runs.iter().filter(|run| run.is::<ShapedTextRun>());
-        for (run, &count) in shaped_runs.zip(&counts) {
+        let shaped_runs = text_runs.iter().filter_map(|run| Some((run, run.downcast_ref::<ShapedTextRun>()?)));
+        for ((run, shaped), &count) in shaped_runs.zip(&counts) {
             let is_reused = collapsed_runs.as_ref().is_some_and(|runs| runs.iter().any(|other| same_run(other, run)));
-            if let Some(shaped) = run.downcast_ref::<ShapedTextRun>() {
-                if !is_reused && shaped.reference_count() > count {
-                    shaped.dispose();
-                }
+            if !is_reused && shaped.reference_count() > count {
+                shaped.dispose();
             }
         }
         drop(text_runs);
