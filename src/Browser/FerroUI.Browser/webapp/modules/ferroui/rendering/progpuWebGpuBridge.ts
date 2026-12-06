@@ -7,6 +7,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any, indent, @typescript-eslint/indent */
 
+import { FerroExports } from "../ferroExports";
 import { SharedGlFrames } from "./sharedGlFrames";
 
 interface GpuLimitsLike {
@@ -390,7 +391,10 @@ export class ProGpuWebGpuBridge {
         this.preferredCanvasFormat = gpu.getPreferredCanvasFormat() === "rgba8unorm" ? "rgba8unorm" : "bgra8unorm";
         this.initPromise = (async () => {
             try {
-                const adapter = await gpu.requestAdapter({ powerPreference: "high-performance" });
+                let adapter = await gpu.requestAdapter({ powerPreference: "high-performance" });
+                if (adapter == null) {
+                    adapter = await gpu.requestAdapter({ forceFallbackAdapter: true });
+                }
                 if (adapter == null) {
                     console.error("[ProGPU.WebGPU] navigator.gpu.requestAdapter returned null");
                     return false;
@@ -513,12 +517,13 @@ export class ProGpuWebGpuBridge {
         entry.configuredFormat = this.preferredCanvasFormat;
     }
 
-    public submitPacket(targetId: number, ptr: number, length: number, heapU8: Uint8Array): boolean {
+    public submitPacket(targetId: number, ptr: number, length: number, heapU8?: Uint8Array): boolean {
         const device = this.device;
+        const heap = heapU8 ?? FerroExports.heapU8();
         if (device == null || length < 16) {
             return false;
         }
-        const view = new DataView(heapU8.buffer, heapU8.byteOffset, heapU8.byteLength);
+        const view = new DataView(heap.buffer, heap.byteOffset, heap.byteLength);
         const magic = view.getUint32(ptr, true);
         const version = view.getUint16(ptr + 4, true);
         const totalLen = view.getUint32(ptr + 8, true);
@@ -535,7 +540,7 @@ export class ProGpuWebGpuBridge {
                 const opcode = view.getUint16(offset, true);
                 const cmdLen = view.getUint32(offset + 4, true);
                 const payload = offset + 8;
-                this.executeCommand(device, targetId, opcode, payload, view, heapU8);
+                this.executeCommand(device, targetId, opcode, payload, view, heap);
                 offset = align8(offset + cmdLen);
                 this.commandsExecuted++;
             }
