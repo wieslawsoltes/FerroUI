@@ -7,8 +7,10 @@
 #![forbid(unsafe_code)]
 
 mod accessibility_samples;
+mod animated_visual_samples;
 mod assets;
 mod assets_data;
+mod lottie_logo1;
 mod binding_samples;
 mod brush_samples;
 mod button_samples;
@@ -83,6 +85,8 @@ mod tests;
 
 #[cfg(test)]
 mod accessibility_samples_tests;
+#[cfg(test)]
+mod animated_visual_samples_tests;
 
 #[cfg(test)]
 mod custom_controls_tests;
