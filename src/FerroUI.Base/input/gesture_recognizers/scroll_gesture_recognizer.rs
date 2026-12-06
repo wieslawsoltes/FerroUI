@@ -621,24 +621,80 @@ impl ScrollGestureRecognizer {
             return;
         }
 
-        // End the gesture using the inertial scroll speed end only in the
-        // direction of scrolling
+        // Every enabled axis must have slowed down before ending. Testing
+        // enabled axes independently ends a vertical flick immediately when
+        // horizontal scrolling is also enabled (its horizontal speed is zero).
         let (vertical, horizontal) = (self.can_vertically_scroll(), self.can_horizontally_scroll());
-        if vertical
-            && horizontal
-            && speed.x.abs() < Self::INERTIAL_SCROLL_SPEED_END
-            && speed.y.abs() <= Self::INERTIAL_SCROLL_SPEED_END
-        {
-            // NO-OP
-        } else if vertical && speed.y.abs() <= Self::INERTIAL_SCROLL_SPEED_END {
-            self.end_gesture();
-            return;
-        } else if horizontal && speed.x.abs() < Self::INERTIAL_SCROLL_SPEED_END {
+        let horizontal_finished = !horizontal || speed.x.abs() <= Self::INERTIAL_SCROLL_SPEED_END;
+        let vertical_finished = !vertical || speed.y.abs() <= Self::INERTIAL_SCROLL_SPEED_END;
+        if horizontal_finished && vertical_finished {
             self.end_gesture();
             return;
         }
 
         // Reschedule on the next animation frame.
         self.request_animation_frame();
+    }
+}
+
+#[cfg(test)]
+mod inertia_tests {
+    use super::*;
+    use crate::input::InputElement;
+
+    fn running_inertia(horizontal: bool, vertical: bool, velocity: Vector)
+        -> (Ref<ScrollGestureRecognizer>, Ref<InputElement>, Rc<Cell<usize>>)
+    {
+        let recognizer = ScrollGestureRecognizer::new();
+        recognizer.set_can_horizontally_scroll(horizontal);
+        recognizer.set_can_vertically_scroll(vertical);
+        let target = InputElement::new();
+        target.gesture_recognizers().add(&recognizer);
+        target.scroll_gesture(|_, event| event.set_handled(true));
+        let ended = Rc::new(Cell::new(0));
+        let count = ended.clone();
+        target.scroll_gesture_ended(move |_, _| count.set(count.get() + 1));
+        recognizer.scrolling.set(true);
+        recognizer.gesture_id.set(1);
+        recognizer.current_inertia_gesture_id.set(1);
+        recognizer.inertia.set(Some(velocity));
+        recognizer.stop_watch.set(Some(Instant::now() - Duration::from_millis(16)));
+        (recognizer, target, ended)
+    }
+
+    #[test]
+    fn scroll_inertia_two_axis_viewports_coast_along_either_axis() {
+        let _scope = Dispatcher::unit_test_scope();
+        for velocity in [Vector::new(600.0, 0.0), Vector::new(0.0, 600.0), Vector::new(600.0, 600.0)] {
+            let (recognizer, _target, ended) = running_inertia(true, true, velocity);
+            recognizer.inertia_tick();
+            assert_eq!(ended.get(), 0, "A stationary second axis must not cancel {velocity:?}");
+            assert!(recognizer.scrolling.get());
+            assert!(MediaContext::instance().media_context_clock().has_subscriptions());
+            recognizer.end_gesture();
+            Dispatcher::current_dispatcher().run_jobs(None);
+            assert_eq!(ended.get(), 1);
+            assert!(!MediaContext::instance().media_context_clock().has_subscriptions());
+        }
+    }
+
+    #[test]
+    fn scroll_inertia_finishes_without_an_edge_or_unhandled_event() {
+        let _scope = Dispatcher::unit_test_scope();
+        for (horizontal, vertical, velocity) in [
+            (true, true, Vector::new(1.0, 2.0)),
+            (true, false, Vector::new(1.0, 600.0)),
+            (false, true, Vector::new(600.0, 1.0)),
+            (false, false, Vector::new(600.0, 600.0)),
+        ] {
+            let (recognizer, _target, ended) = running_inertia(horizontal, vertical, velocity);
+            recognizer.inertia_tick();
+            assert_eq!(ended.get(), 1, "Inactive or slow axes must release the animation clock");
+            assert!(!recognizer.scrolling.get());
+            assert!(recognizer.stop_watch.get().is_none());
+            assert!(!MediaContext::instance().media_context_clock().has_subscriptions());
+            recognizer.inertia_tick();
+            assert_eq!(ended.get(), 1, "A queued stale tick must not end a gesture twice");
+        }
     }
 }
