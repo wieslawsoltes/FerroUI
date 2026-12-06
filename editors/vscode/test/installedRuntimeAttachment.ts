@@ -114,6 +114,29 @@ export async function openInstalledRuntimeAttachment(profile: string, receipts: 
 
         return {
             close,
+            async verifyReloadedLayout(controls: readonly { name: string; node: number; width: number }[]) {
+                for (const control of controls) {
+                    const current = await show(managed);
+                    const element = current.getByRole('treeitem', { name: `TextBlock · ${control.name}`, exact: true })
+                        .and(current.locator(`[data-node="${control.node}"]`));
+                    await element.locator(':scope > .runtime-tree-row').click({ timeout: 12_000 });
+                    await element.and(current.locator('[aria-selected="true"]')).waitFor({ state: 'visible', timeout: 12_000 });
+                    const compare = current.getByRole('button', { name: 'Compare Layout with Design', exact: true });
+                    const priorTabs = new Set(vscode.window.tabGroups.all.flatMap(group => group.tabs));
+                    try {
+                        await compare.click({ timeout: 12_000 });
+                        await expectComparedWidth(page, control.name, control.width);
+                    } catch (error) {
+                        const problem = await current.locator('#runtime-problem').textContent({ timeout: 250 }).catch(() => undefined);
+                        throw new Error(`The installed Live App did not compare ${control.name}. ${problem ?? ''}`, { cause: error });
+                    } finally {
+                        const report = vscode.window.tabGroups.all.flatMap(group => group.tabs).find(tab =>
+                            !priorTabs.has(tab) && tab.label === `Layout · ${control.name}`);
+                        if (report) await vscode.window.tabGroups.close(report);
+                    }
+                }
+                console.log('Installed Live App compared both reloaded controls with their current authored Design scopes.');
+            },
             async verifyReplacement() {
                 const current = await show(managed);
                 await inspectRsxStatus(current, 'Approved RSX status');
@@ -143,6 +166,16 @@ export async function openInstalledRuntimeAttachment(profile: string, receipts: 
         await close();
         throw error;
     }
+}
+
+async function expectComparedWidth(page: Page, name: string, width: number): Promise<void> {
+    const report = await visibleFrame(page, 'section[aria-label="Effective layout properties"]');
+    await report.getByRole('heading', { name, exact: true }).waitFor({ state: 'visible', timeout: 12_000 });
+    const properties = report.getByRole('region', { name: 'Effective layout properties' });
+    assert.ok(await properties.getByRole('columnheader', { name: 'Live App', exact: true }).isVisible());
+    const row = properties.getByRole('row').filter({ has: report.getByRole('rowheader', { name: 'Width', exact: true }) });
+    const values = await row.getByRole('cell').allTextContents();
+    assert.deepEqual(values.map(value => value.match(/^\d+/)?.[0]), [String(width), String(width)]);
 }
 
 async function attachFromWorkbench(page: Page, endpoint: RuntimeMcpEndpoint): Promise<RuntimeSummary | undefined> {

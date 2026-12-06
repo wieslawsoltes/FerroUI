@@ -1,11 +1,14 @@
 import { strict as assert } from 'node:assert';
-import { readFile } from 'node:fs/promises';
+import { readFile, realpath } from 'node:fs/promises';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import type { RuntimeLayoutSample } from '../src/layoutSampleProtocol';
 import type { KeyboardFocus, KeyboardInput } from '../src/previewKeyboardProtocol';
 import { revision } from '../src/reloadProcess';
 import { RuntimeClient } from '../src/runtimeClient';
+import { readRuntimeLayoutSample } from '../src/runtimeLayoutSample';
 import type { RuntimeNode, RuntimeProperty, RuntimeSource } from '../src/runtimeProtocol';
+import { resolveRuntimeSource } from '../src/runtimeSource';
 import { openInstalledRuntimeAttachment, readInspectorReceipt } from './installedRuntimeAttachment';
 import { installedRuntimeDebug } from './installedRuntimeDebug';
 import { until } from './wait';
@@ -52,6 +55,10 @@ export async function verifyInstalledRuntime(workspace: vscode.WorkspaceFolder):
         const app = await inspector(pid);
         await expectText(app, 'RsxStatus', 'Initial RSX status');
         await expectText(app, 'XamlStatus', 'Initial XAML status');
+        const initialRsx = await expectLayout(app, 'RsxStatus', rust, 144);
+        const initialXaml = await expectLayout(app, 'XamlStatus', xaml, 120);
+        await expectCurrentSource(initialRsx);
+        await expectCurrentSource(initialXaml);
         const initialFrame = await screenshot(app);
         await vscode.commands.executeCommand('ferroui.openLiveApp');
         await until(() => Boolean(liveTab()));
@@ -74,16 +81,35 @@ export async function verifyInstalledRuntime(workspace: vscode.WorkspaceFolder):
         await until(async () => (await readFile(path.join(receipts, `${pid}-xaml.txt`), 'utf8').catch(() => '')) === 'Failed');
         assert.equal(await runningPid(), pid);
         await expectText(app, 'XamlStatus', 'Initial XAML status');
-        await save(xaml, markup.replace('Initial XAML status', 'Review delayed'));
-        await save(xaml, markup.replace('Initial XAML status', 'Approved XAML status'));
+        const retainedXaml = await expectLayout(app, 'XamlStatus', xaml, 120, markup);
+        assert.deepEqual(retainedXaml.source, initialXaml.source);
+        assert.equal(await resolveRuntimeSource(retainedXaml.source), undefined, 'The rejected draft cannot borrow the previous XAML source stamp');
+        await save(xaml, markup.replace('Initial XAML status', 'Review delayed').replace('Width="120"', 'Width="144"'));
+        await save(xaml, markup.replace('Initial XAML status', 'Approved XAML status').replace('Width="120"', 'Width="168"'));
         await expectText(app, 'XamlStatus', 'Approved XAML status');
+        const updatedXaml = await expectLayout(app, 'XamlStatus', xaml, 168);
+        assert.equal(updatedXaml.window_id, initialXaml.window_id);
+        assert.notEqual(updatedXaml.source?.revision, initialXaml.source?.revision);
+        await expectCurrentSource(updatedXaml);
+        assert.equal(await resolveRuntimeSource(initialXaml.source), undefined, 'The superseded XAML stamp cannot resolve against the saved source');
         assert.equal(await runningPid(), pid);
 
-        await save(rust, rust.getText().replace('Initial RSX status', 'Approved RSX status'));
+        await save(rust, rust.getText().replace('text: "Initial RSX status", width: 144.0', 'text: "Approved RSX status", width: 192.0'));
         await expectText(app, 'RsxStatus', 'Approved RSX status');
+        const updatedRsx = await expectLayout(app, 'RsxStatus', rust, 192);
+        assert.equal(updatedRsx.window_id, initialRsx.window_id);
+        assert.notEqual(updatedRsx.source?.revision, initialRsx.source?.revision);
+        await expectCurrentSource(updatedRsx);
+        assert.equal(await resolveRuntimeSource(initialRsx.source), undefined, 'The compiled RSX stamp cannot resolve after its in-place update');
         assert.equal(await runningPid(), pid);
         assert.equal(app.processIdentity?.pid, pid);
         assert.notEqual(await screenshot(app), initialFrame);
+        console.log('Installed Live App measured reloaded XAML and RSX widths and resolved both source revisions on the same authenticated process.');
+        await attachment?.verifyReloadedLayout([
+            { name: 'XamlStatus', node: updatedXaml.node_id, width: 168 },
+            { name: 'RsxStatus', node: updatedRsx.node_id, width: 192 },
+        ]).catch(attachmentFailed);
+        assert.equal(await runningPid(), pid);
 
         const liveRust = rust.getText();
         await save(rust, liveRust + '\ncompile_error!("Rejected installed release build");\n');
@@ -195,6 +221,42 @@ async function expectText(client: RuntimeClient, name: string, text: string): Pr
     }).catch(error => {
         throw new Error(`Expected ${name} to show ${JSON.stringify(text)}. The inspector reported ${JSON.stringify(actual ?? null)}.`, { cause: error });
     });
+}
+
+async function expectLayout(client: RuntimeClient, name: string, document: vscode.TextDocument, width: number,
+    expectedSource = document.getText()): Promise<RuntimeLayoutSample> {
+    const expectedRevision = revision(Buffer.from(expectedSource));
+    const signal = AbortSignal.timeout(20_000);
+    let report: RuntimeLayoutSample | undefined;
+    await until(async () => {
+        const [window] = await client.call<RuntimeNode[]>('list_windows', {}, signal);
+        const [node] = await client.call<RuntimeNode[]>('find_elements', { name }, signal);
+        if (!window || !node) return false;
+        try { report = await readRuntimeLayoutSample(client, node, window, signal, () => signal.throwIfAborted()); }
+        catch (error) {
+            if (error instanceof Error && /current native layout|expired node_id|outside the chosen root/i.test(error.message)) return false;
+            throw error;
+        }
+        return report.source?.revision === expectedRevision && Math.abs(report.sample.border.width - width) < 1;
+    }).catch(error => {
+        throw new Error(`Expected ${name} to measure ${width} from revision ${expectedRevision}. `
+            + `Native width ${report?.sample.border.width ?? 'unavailable'}, revision ${report?.source?.revision ?? 'unavailable'}.`, { cause: error });
+    });
+    assert.ok(report?.source?.uri, `${name} records its authored path as well as native geometry`);
+    const source = vscode.Uri.parse(report.source.uri, true);
+    assert.equal(source.scheme, 'file');
+    assert.equal(await realpath(source.fsPath), await realpath(document.uri.fsPath));
+    assert.deepEqual(await client.call<RuntimeSource>('get_source', { node_id: report.node_id }), report.source);
+    const measuredWidth = report.sample.properties.find(property => property.name === 'Width');
+    assert.equal(measuredWidth?.value, String(width));
+    assert.equal(measuredWidth?.origin?.kind, 'local');
+    return report;
+}
+
+async function expectCurrentSource(report: RuntimeLayoutSample): Promise<void> {
+    const source = await resolveRuntimeSource(report.source);
+    assert.ok(source, 'VS Code can resolve the native layout measurement to the accepted source');
+    assert.match(source.document.lineAt(source.position.line).text.slice(source.position.character), /^TextBlock\b/);
 }
 
 async function detachAndInspect(debug: ReturnType<typeof installedRuntimeDebug>, client: RuntimeClient, pid: number, count: number): Promise<void> {

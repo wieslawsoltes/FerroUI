@@ -21,6 +21,16 @@ interface AuthoredSource {
     version: number;
 }
 
+export async function resolveRuntimeSource(anchor: RuntimeSource | null): Promise<AuthoredSource | undefined> {
+    if (!anchor) return;
+    const uri = await runtimeSourceUri(anchor);
+    if (!uri) return;
+    const document = await vscode.workspace.openTextDocument(uri);
+    if ((anchor.language === 'rust' || anchor.revision !== undefined) && !matchesRecordedRevision(document, anchor)) return;
+    const position = sourcePosition(document, anchor);
+    return position && { anchor, document, position, version: document.version };
+}
+
 export class RuntimeSourceEditor {
     constructor(private readonly designer: DesignerWorkbench, private readonly reload: HotReload) {}
 
@@ -30,14 +40,8 @@ export class RuntimeSourceEditor {
         return this.resolve(anchor);
     }
 
-    async resolve(anchor: RuntimeSource | null): Promise<AuthoredSource | undefined> {
-        if (!anchor) return;
-        const uri = await runtimeSourceUri(anchor);
-        if (!uri) return;
-        const document = await vscode.workspace.openTextDocument(uri);
-        if ((anchor.language === 'rust' || anchor.revision !== undefined) && !matchesRecordedRevision(document, anchor)) return;
-        const position = sourcePosition(document, anchor);
-        return position && { anchor, document, position, version: document.version };
+    resolve(anchor: RuntimeSource | null): Promise<AuthoredSource | undefined> {
+        return resolveRuntimeSource(anchor);
     }
 
     async revealTemplate(client: RuntimeClient, node: number, id: string, signal: AbortSignal, isCurrent: () => boolean) {

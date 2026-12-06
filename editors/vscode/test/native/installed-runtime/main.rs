@@ -85,7 +85,7 @@ fn Review(content: Ref<ContentControl>, state: PathBuf) -> Element {
     });
     rsx! {
         StackPanel { margin: 24.0, spacing: 12.0,
-            TextBlock { name: "RsxStatus", text: "Initial RSX status" }
+            TextBlock { name: "RsxStatus", text: "Initial RSX status", width: 144.0 }
             TextBlock { name: "BuildStatus", text: BUILD_LABEL }
             { Element::Existing(content.clone().upcast()) }
             TextBlock { name: "SavedCount", text: format!("Reviews saved: {}", count.get()) }
