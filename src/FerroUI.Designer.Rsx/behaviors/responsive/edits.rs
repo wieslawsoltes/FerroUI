@@ -1,4 +1,5 @@
 //! Translate a checked responsive XAML field back to the exact Rust operand.
+use crate::animation::syntax::span as source_span;
 use crate::blocks::keep_comments;
 use crate::literal::Literal;
 use crate::RsxBehavior;
@@ -7,6 +8,7 @@ use ferroui_designer_animation::{BehaviorAction, BehaviorModel, BehaviorTrigger}
 use ferroui_designer_core::{Document, Edit, NodeId, SourceSpan, TextPatch};
 use ferroui_designer_tools::breakpoints::{breakpoint, plan_breakpoint_edit, BreakpointFieldKind};
 use std::collections::{BTreeMap, BTreeSet};
+use syn::{Expr, ExprLit, Lit};
 
 pub(in super::super) fn patch_model(
     behavior: &RsxBehavior,
@@ -70,8 +72,8 @@ pub(in super::super) fn patch_model(
             let span = *slots
                 .get(key.as_str())
                 .ok_or("This breakpoint value is not a Rust literal operand")?;
-            let replacement = if key == "TargetControl" {
-                super::render::target(next, key)?
+            let patch = if key == "TargetControl" {
+                with_comments(source, span, super::render::target(next, key)?)?
             } else {
                 let kind = match key.as_str() {
                     "ClassName" => BreakpointFieldKind::Class,
@@ -79,9 +81,9 @@ pub(in super::super) fn patch_model(
                     key if key.ends_with("Operator") => BreakpointFieldKind::Operator,
                     _ => BreakpointFieldKind::Number,
                 };
-                operand(kind, next.get(key).map(String::as_str))?
+                patch_operand(source, span, kind, next.get(key).map(String::as_str))?
             };
-            patches.push(with_comments(source, span, replacement)?);
+            patches.push(patch);
         }
     }
     Ok(patches)
@@ -164,8 +166,7 @@ impl RsxProjection<'_> {
             } else {
                 value.value.as_deref()
             };
-            let replacement = operand(value.kind, canonical)?;
-            patches.push(with_comments(self.source, span, replacement)?);
+            patches.push(patch_operand(self.source, span, value.kind, canonical)?);
             if let Some(value) = canonical {
                 properties.insert(field, value.into());
             } else {
@@ -210,6 +211,42 @@ impl RsxProjection<'_> {
     }
 }
 
+fn patch_operand(
+    source: &str,
+    span: SourceSpan,
+    kind: BreakpointFieldKind,
+    value: Option<&str>,
+) -> Result<TextPatch, String> {
+    if let Some(value) = value.filter(|_| kind == BreakpointFieldKind::Number) {
+        let original = source.get(span.range()).ok_or("The Rust operand changed")?;
+        let expression = syn::parse_str::<Expr>(original)
+            .map_err(|error| format!("The Rust breakpoint operand changed: {error}"))?;
+        if let Some(argument) = super::present_threshold(&expression) {
+            let (literal, suffix) = match argument {
+                Expr::Lit(ExprLit {
+                    lit: Lit::Float(number),
+                    ..
+                }) => (source_span(number), number.suffix()),
+                Expr::Path(path) => (source_span(&path.path), ""),
+                _ => return Err("The Rust breakpoint has no mapped numeric value".into()),
+            };
+            let range = SourceSpan::new(span.start + literal.start, span.start + literal.end);
+            let mut replacement = number_operand(value)?;
+            if value != "Infinity" {
+                let token = original
+                    .get(literal.range())
+                    .ok_or("The Rust breakpoint value changed")?;
+                let magnitude = token
+                    .strip_suffix(suffix)
+                    .ok_or("The Rust breakpoint suffix changed")?;
+                replacement.push_str(&token[magnitude.trim_end_matches('_').len()..]);
+            }
+            return with_comments(source, range, replacement);
+        }
+    }
+    with_comments(source, span, operand(kind, value)?)
+}
+
 fn with_comments(source: &str, span: SourceSpan, replacement: String) -> Result<TextPatch, String> {
     let original = source.get(span.range()).ok_or("The Rust operand changed")?;
     Ok(TextPatch {
@@ -228,16 +265,10 @@ fn behavior_span(sources: &[(usize, SourceSpan)], offset: usize) -> Option<Sourc
 pub(super) fn operand(kind: BreakpointFieldKind, value: Option<&str>) -> Result<String, String> {
     match (kind, value) {
         (BreakpointFieldKind::Number, None) => Ok("::core::option::Option::None".into()),
-        (BreakpointFieldKind::Number, Some(value)) => {
-            let number = if value == "Infinity" {
-                "::core::primitive::f64::INFINITY".into()
-            } else {
-                Literal::Number
-                    .rust(value)
-                    .ok_or("Enter a finite breakpoint value")?
-            };
-            Ok(format!("::core::option::Option::Some({number})"))
-        }
+        (BreakpointFieldKind::Number, Some(value)) => Ok(format!(
+            "::core::option::Option::Some({})",
+            number_operand(value)?,
+        )),
         (BreakpointFieldKind::Toggle, Some(value)) => Literal::Bool
             .rust(value)
             .ok_or_else(|| "Choose True or False".into()),
@@ -249,5 +280,15 @@ pub(super) fn operand(kind: BreakpointFieldKind, value: Option<&str>) -> Result<
             Err("The Rust responsive class builder requires a class token".into())
         }
         _ => Err("This breakpoint has no editable Rust literal".into()),
+    }
+}
+
+fn number_operand(value: &str) -> Result<String, String> {
+    if value == "Infinity" {
+        Ok("::core::primitive::f64::INFINITY".into())
+    } else {
+        Literal::Number
+            .rust(value)
+            .ok_or_else(|| "Enter a finite breakpoint value".into())
     }
 }

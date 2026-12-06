@@ -1,4 +1,5 @@
 use crate::project_rust;
+use ferroui_designer_animation::BehaviorAction;
 use ferroui_designer_core::{Document, Edit, TextPatch};
 use ferroui_designer_tools::breakpoints::{breakpoints, BreakpointKind};
 
@@ -9,7 +10,8 @@ fn view() -> Element {
         Border { name: "Card", behaviors: [
             adaptive(None, None, [
                 adaptive_class("compact", false, None,
-                    breakpoint_range(Some(/* keep 🍃 */ 520.0), Comparison::GreaterThanOrEqual, None, Comparison::LessThan),
+                    breakpoint_range(Option::Some(/* keep 🍃 */
+                        520.0_f64, /* preserve tail */), Comparison::GreaterThanOrEqual, None, Comparison::LessThan),
                     breakpoint_range(None, Comparison::GreaterThanOrEqual, None, Comparison::LessThan)),
             ]),
             aspect_ratio(None, None, [
@@ -39,15 +41,34 @@ fn responsive_rust_rules_map_to_native_xaml_and_patch_exact_operands() {
     let patches = projection
         .plan_breakpoint_edit(&document, adaptive.node, "MinWidth", Some("640"))
         .unwrap();
+    assert_eq!(patches.len(), 1);
+    assert_eq!(&source[patches[0].span.range()], "520.0_f64");
     let edited = TextPatch::apply_all(&source, patches).unwrap();
-    assert!(edited.contains("/* keep 🍃 */"));
-    assert!(edited.contains("Some(640.0)"));
-    assert!(edited.contains("Some(f64::INFINITY)"));
-    assert!(!edited.replace("\r\n", "").contains('\n'));
+    assert_eq!(edited, source.replace("520.0_f64", "640.0_f64"));
+    let behavior = (0..projection.nodes.len())
+        .find_map(|owner| projection.behaviors(owner).first())
+        .unwrap();
+    let mut model = behavior.model().clone();
+    let BehaviorAction::Custom { properties, .. } = &mut model.actions[0] else {
+        panic!("Expected an adaptive class action");
+    };
+    properties.insert("MinWidth".into(), "640".into());
+    let model_patches = behavior.patch_model(&source, &model).unwrap();
+    assert_eq!(
+        TextPatch::apply_all(&source, model_patches).unwrap(),
+        edited
+    );
 
     let next = project_rust(&edited, caret).unwrap();
     let document = Document::new(next.preview_markup().source).unwrap();
     let rules = breakpoints(&document);
+    let patches = next
+        .plan_breakpoint_edit(&document, rules[1].node, "MaxRatio", Some("2"))
+        .unwrap();
+    assert_eq!(
+        TextPatch::apply_all(&edited, patches).unwrap(),
+        edited.replace("Some(f64::INFINITY)", "Some(2.0)")
+    );
     let patches = next
         .plan_breakpoint_edit(&document, rules[1].node, "MaxRatio", None)
         .unwrap();
@@ -69,7 +90,7 @@ fn responsive_rust_rules_map_to_native_xaml_and_patch_exact_operands() {
 
 #[test]
 fn computed_responsive_rule_keeps_the_rest_of_the_preview() {
-    let source = SOURCE.replace("520.0", "read_width()");
+    let source = SOURCE.replace("520.0_f64", "read_width()");
     let projection = project_rust(&source, source.find("rsx!").unwrap()).unwrap();
     let document = Document::new(projection.preview_markup().source).unwrap();
     let rules = breakpoints(&document);
@@ -96,9 +117,9 @@ fn ordinary_layout_edits_keep_responsive_projection() {
         .plan_child_edit(&document, &candidate, &edits, None)
         .unwrap();
     assert!(updated.authored_source.contains("width: 420.0"));
-    assert!(updated
-        .authored_source
-        .contains("Some(/* keep 🍃 */ 520.0)"));
+    assert!(updated.authored_source.contains(
+        "Option::Some(/* keep 🍃 */\n                        520.0_f64, /* preserve tail */)"
+    ));
     assert_eq!(
         breakpoints(&Document::new(updated.projected_source).unwrap()).len(),
         2

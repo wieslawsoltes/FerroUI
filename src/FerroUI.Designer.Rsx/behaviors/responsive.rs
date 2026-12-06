@@ -208,13 +208,7 @@ fn threshold(expression: &Expr, maximum: bool) -> Option<Option<String>> {
     if syntax::is_option(expression, "None") {
         return Some(None);
     }
-    let Expr::Call(call) = expression else {
-        return None;
-    };
-    if !syntax::is_option(&call.func, "Some") || call.args.len() != 1 {
-        return None;
-    }
-    let value = &call.args[0];
+    let value = present_threshold(expression)?;
     if maximum
         && matches!(
             path(value).as_deref(),
@@ -235,6 +229,13 @@ fn threshold(expression: &Expr, maximum: bool) -> Option<Option<String>> {
     }
     let literal = Literal::Number.read_rust(value)?;
     (literal.parse::<f64>().ok()? >= 0.0).then_some(Some(literal))
+}
+
+fn present_threshold(expression: &Expr) -> Option<&Expr> {
+    let Expr::Call(call) = expression else {
+        return None;
+    };
+    (syntax::is_option(&call.func, "Some") && call.args.len() == 1).then(|| &call.args[0])
 }
 
 fn comparison(expression: &Expr, rust: &LocalRust) -> Option<&'static str> {
