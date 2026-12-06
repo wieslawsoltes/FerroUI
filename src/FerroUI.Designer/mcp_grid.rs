@@ -1,6 +1,6 @@
 //! Grid definitions and child cell edits share the native Studio transaction.
 use super::{DesignerMcp, ensure_revision, integer, node_id, number, schema as s, state, text};
-use crate::grid_source::plan_rust_grid_edit;
+use crate::layout_source::plan_rust_layout_edit;
 use crate::grid_tracks::{GRID_LENGTH_LABEL, GRID_REORDER_LABEL, grid_track_length_bound};
 use crate::{DesignerSession, LayoutHelperSnapshot, NodeId};
 use ferroui_base::Point;
@@ -105,7 +105,7 @@ pub(super) fn call(
     }
     if grid_track_source_action(args["action"].as_str()) {
         let (label, edits) = plan_grid_track_source(session, args)?;
-        session.apply_grid_source(label, edits)?;
+        session.apply_layout_source(label, edits)?;
         return Ok(state(session));
     }
     let panel = node_id(args, "panel")?;
@@ -177,7 +177,7 @@ impl DesignerMcp {
         let owner = self.session()?;
         let session = owner.try_borrow().map_err(|_| "Designer is already processing a transaction")?;
         let (label, edits) = plan_grid_track_source(&session, args)?;
-        Ok(plan_rust_grid_edit(session.document(), projection, label, edits)?.map(|(plan, _)| plan))
+        Ok(plan_rust_layout_edit(session.document(), projection, label, edits)?.map(|(plan, _)| plan))
     }
 }
 

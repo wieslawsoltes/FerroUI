@@ -354,7 +354,7 @@ fn source_property(
     }
 }
 
-fn matches_property(
+pub(crate) fn matches_property(
     document: &Document,
     context: NodeId,
     target: &'static TypeInfo,
@@ -400,7 +400,7 @@ fn reset_element(
     edits
 }
 
-fn authored_attribute<'a>(
+pub(crate) fn authored_attribute<'a>(
     document: &Document,
     element: &'a Node,
     type_: &'static TypeInfo,

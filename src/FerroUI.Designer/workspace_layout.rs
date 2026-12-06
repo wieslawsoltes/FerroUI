@@ -98,29 +98,36 @@ impl DesignerWorkspace {
         let Some(first) = selected.first().copied() else {
             return;
         };
-        let Some(panel) = panel_for(&session, first) else {
+        let sizing = if selected.len() == 1 {
+            session.sizing_model(first).ok().flatten()
+        } else {
+            None
+        };
+        let Some(panel) = panel_for(&session, first).or_else(|| sizing.as_ref().map(|_| first))
+        else {
             return;
         };
-        if !selected
-            .iter()
-            .all(|node| panel_for(&session, *node) == Some(panel))
+        if selected.len() > 1
+            && !selected
+                .iter()
+                .all(|node| panel_for(&session, *node) == Some(panel))
         {
             return;
         }
         let Some(node) = session.document().ast().node(panel) else {
             return;
         };
-        let Some(adapter) = session
+        let adapter = session
             .layout_tools()
-            .adapter_for(session.document(), node.id)
-        else {
+            .adapter_for(session.document(), node.id);
+        if adapter.is_none() && sizing.is_none() {
             return;
-        };
+        }
         let name = node.xaml_name().unwrap_or(node.local_name()).to_owned();
         let kind = node.local_name().to_owned();
         let properties = adapter
-            .panel_properties()
-            .iter()
+            .into_iter()
+            .flat_map(|adapter| adapter.panel_properties().iter())
             .map(|name| (*name).to_owned())
             .collect::<Vec<_>>();
         let context = Context {
@@ -151,7 +158,7 @@ impl DesignerWorkspace {
         root.set_spacing(6.0);
         let header = Grid::new();
         header.set_column_definitions(ColumnDefinitions::parse("*,Auto").unwrap());
-        let has_settings = kind == "Grid" || !properties.is_empty();
+        let has_settings = sizing.is_some() || kind == "Grid" || !properties.is_empty();
         let title = if panel == first {
             format!("{kind} layout")
         } else {
@@ -234,6 +241,40 @@ impl DesignerWorkspace {
                 }
             }
         });
+        if let Some(model) = sizing {
+            let current = context.clone();
+            let generation = session.generation();
+            let weak = Rc::downgrade(self);
+            let submit = Rc::new(
+                move |axis, edit: Result<crate::sizing::SizingEdit, String>| {
+                    let Some(this) = weak.upgrade() else {
+                        return;
+                    };
+                    let updated = this.session.borrow().generation() != generation;
+                    if updated {
+                        this.rebuild_layout();
+                        this.report(Err(
+                            "The measured layout changed; use the updated sizing fields".into(),
+                        ));
+                        return;
+                    }
+                    let result = current.check(&this).and_then(|_| {
+                        let mut session = this.session.borrow_mut();
+                        let revision = session.document().revision();
+                        session.apply_sizing(first, axis, edit?)?;
+                        Ok(session.document().revision() != revision)
+                    });
+                    if result.as_ref().is_ok_and(|changed| *changed) {
+                        this.refresh(true);
+                    }
+                    this.report(result.map(|_| ()));
+                },
+            );
+            let enabled =
+                session.can_manipulate() && !session.is_read_only() && !self.pending_source.get();
+            body.children()
+                .add(super::sizing_ui::card(&model, enabled, submit).upcast::<Control>());
+        }
         if kind == "Grid" {
             for (axis, preferred) in [Axis::Vertical, Axis::Horizontal]
                 .into_iter()

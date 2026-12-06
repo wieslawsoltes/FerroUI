@@ -1,7 +1,7 @@
 use super::{DesignerMcp, ensure_revision, node_id, schema as s, state};
 use crate::DesignerSession;
 use crate::grid_cell::{CellRange, GridCell};
-use crate::grid_source::plan_rust_grid_edit;
+use crate::layout_source::plan_rust_layout_edit;
 use ferroui_designer_core::Edit;
 use ferroui_designer_rsx::{RsxChildEdit, RsxProjection};
 use ferroui_mcp::UiToolProvider;
@@ -60,7 +60,7 @@ pub(super) fn call(
         return report(session, args, projection.as_ref());
     }
     let edits = planned_edits(session, args, projection.as_ref())?;
-    session.apply_grid_source(LABEL, edits)?;
+    session.apply_layout_source(LABEL, edits)?;
     Ok(state(session))
 }
 
@@ -131,7 +131,7 @@ impl DesignerMcp {
             .try_borrow()
             .map_err(|_| "Designer is already processing a transaction")?;
         let edits = planned_edits(&session, args, Some(projection))?;
-        Ok(plan_rust_grid_edit(session.document(), projection, LABEL, edits)?.map(|(plan, _)| plan))
+        Ok(plan_rust_layout_edit(session.document(), projection, LABEL, edits)?.map(|(plan, _)| plan))
     }
 }
 

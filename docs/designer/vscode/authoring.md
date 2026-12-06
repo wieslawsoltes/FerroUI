@@ -327,6 +327,22 @@ Expanded XAML track definitions keep their properties, including bound lengths. 
 
 The overlay follows the current XAML or mapped RSX frame. A bound, computed, or otherwise protected range can show its measured outline with a reason when authoring is unavailable. The edit writes the cell properties needed for the new range together and preserves values that already give the requested result. Use Undo to restore the previous range. [MCP workflow](reference.md#edit-a-grid-cell-range-with-mcp)
 
+## Set responsive control sizing
+
+In **Select** mode, select one authored control and open **Sizing** beside the selection label. The editor identifies the layout owner and shows the measured **Width** and **Height**. Read **Desired** for the size requested during measure and **Slot** for the parent’s allocation when available. The measurements use logical pixels.
+
+| Mode | When to use it |
+| --- | --- |
+| **Fixed** | Enter a width or height in logical pixels when the control needs a specific authored size. |
+| **Fit Content** | Use the native content measurement on that axis. The editor sets the dimension to automatic and uses a non-stretch alignment when the layout would otherwise stretch the control. |
+| **Fill** | Stretch into the available allocation on that axis. The parent must supply a finite layout slot that supports stretching. |
+
+Choose a mode and use its check icon to apply. Use the **Min** and **Max** fields in the same section to bound the selected dimension. Apply or reset each limit independently. Reset removes the local value so the current style or default can take effect. Existing limits can constrain all three modes. One Undo restores the previous source for an applied change.
+
+The editor explains unavailable actions, including a main axis measured to content, an unbounded scroll direction, or a size or alignment controlled by a binding or Rust expression. Use **FerroUI: Arrange Selection** → **Responsive Sizing…** for the same actions through the keyboard picker. In a limit prompt, leave the value empty to reset it. [Designer Studio workflow](../native-controls.md#set-a-controls-responsive-size)
+
+To try this, open the paired sample and select **Card**. Switch its width to **Fit Content**, then **Fill**. Change the logical preview width to compare the allocated size with the card's maximum. You can compare the same source at two widths with preview stages. [XAML sample](../../../editors/vscode/test/fixtures/ResponsiveSizingWorkbench.xaml) · [Rust sample](../../../editors/vscode/test/fixtures/responsive_sizing_workbench.rs) · [Preview stages](motion.md#compare-design-data-and-environments) · [MCP workflow](reference.md#edit-responsive-sizing-with-mcp)
+
 ## Adjust spacing on the canvas
 
 In **Design**, switch to **Select** and choose **Show Spacing Handles** from the arrow-swap icon in the toolbar. Select a layout container or a child. The overlay marks gaps and margins in blue and padding in purple. Each handle identifies its property, owner, and current value. Values use logical pixels at every zoom.

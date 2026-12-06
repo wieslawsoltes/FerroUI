@@ -24,6 +24,7 @@ pub(crate) enum Literal {
     Bool,
     Integer,
     Number,
+    Dimension,
     CornerRadius,
     BoxShadows,
     TransformList,
@@ -70,6 +71,8 @@ impl Literal {
             },
             Self::Integer => Some(integer(expr)?.to_string()),
             Self::Number => Some(number(expr)?.to_string()),
+            Self::Dimension if automatic_dimension(expr) => Some("NaN".into()),
+            Self::Dimension => Some(number(expr)?.to_string()),
             Self::CornerRadius => read_radius(expr),
             Self::BoxShadows | Self::TransformList => Some(self.native_list_shape()?.read(expr)?.value.to_xaml()),
             Self::EmbeddedImage => crate::image_source::read(expr),
@@ -125,6 +128,10 @@ impl Literal {
             },
             Self::Integer => value.trim().parse::<i32>().ok()?.to_string(),
             Self::Number => format!("{:?}", parse_number(value.trim())?),
+            Self::Dimension if matches!(value.trim(), "Auto" | "NaN") => {
+                "::core::primitive::f64::NAN".into()
+            }
+            Self::Dimension => format!("{:?}", parse_number(value.trim())?),
             Self::CornerRadius => rust_radius(value)?,
             Self::BoxShadows | Self::TransformList =>
                 rust_literal(&AnimationValue::parse(value, self.native_list_shape()?.kind()).ok()?).ok()?,
@@ -159,6 +166,18 @@ impl Literal {
     pub(crate) fn normalize(&self, value: &str) -> Option<String> {
         self.read_rust(&syn::parse_str(&self.rust(value)?).ok()?)
     }
+}
+
+fn automatic_dimension(expr: &Expr) -> bool {
+    let Expr::Path(path) = expr else { return false };
+    if path.qself.is_some() || path.path.leading_colon.is_none()
+        || path.path.segments.iter().any(|segment| !segment.arguments.is_empty())
+    {
+        return false;
+    }
+    path.path.segments.iter().map(|segment| segment.ident.to_string()).eq(
+        ["core", "primitive", "f64", "NAN"],
+    )
 }
 
 pub(crate) fn edit_native_list(shape: ValueShape, original: &str, value: &str) -> Result<String, String> {

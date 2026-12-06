@@ -1,12 +1,13 @@
 use crate::document::DesignDocument;
 use crate::edits::{editor_edits, module_edits, rust_name_edit};
+use crate::layout_edit::LayoutSourceEdit;
 use crate::protocol::{EditResult, Source};
 use crate::renderer::{Presentation, Renderer, Stage};
 use crate::rsx_animation;
 use ferroui_designer::mcp::{
     DesignerMcp, BEHAVIORS, BEHAVIOR_EDIT, GRID_CELL, GRID_CELL_EDIT, GRID_TRACK_EDIT, LIBRARY_SCOPES,
     PROPERTY_TRANSITION_EDIT, PROPERTY_TRANSITIONS, RSX_COMMAND_EDIT, RSX_COMMANDS, RSX_STYLES,
-    RSX_STYLE_EDIT, grid_track_source_action,
+    RSX_STYLE_EDIT, SIZING, SIZING_EDIT, grid_track_source_action,
 };
 use ferroui_designer_core::{NodeId, TextPatch};
 use ferroui_mcp::{Permissions, UiToolProvider};
@@ -156,7 +157,7 @@ pub(crate) fn query(stage: &Stage, query: &Query) -> Result<Value, String> {
         "designer_style_catalog" => query.arguments.get("target").is_none(),
         "designer_style_definition" | "designer_style_source" | "designer_style_resources" | "designer_palette"
         | "designer_item_templates" | "designer_marquee" | "designer_layer_navigation" | GRID_CELL
-        | RSX_STYLES | RSX_COMMANDS | LIBRARY_SCOPES => false,
+        | RSX_STYLES | RSX_COMMANDS | LIBRARY_SCOPES | SIZING => false,
         _ => true,
     };
     // Independent queries can run while another view holds a selection-based
@@ -170,6 +171,10 @@ pub(crate) fn query(stage: &Stage, query: &Query) -> Result<Value, String> {
     if let Some(rust) = stage.authored_rsx.as_ref().filter(|_| query.name == GRID_CELL) {
         let projection = rust.projection()?;
         return stage.sources.run(|| stage.studio.grid_cell_rust_query(&query.arguments, &projection));
+    }
+    if let Some(rust) = stage.authored_rsx.as_ref().filter(|_| query.name == SIZING) {
+        let projection = rust.projection()?;
+        return stage.sources.run(|| stage.studio.sizing_rust_query(&query.arguments, rust.source(), &projection));
     }
     if let Some(rust) = stage.authored_rsx.as_ref().filter(|_| query.name == BEHAVIORS) {
         stage.studio.validate(&query.name, &query.arguments)?;
@@ -280,6 +285,7 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
     let wrapping = query.name == "designer_wrap_selection_edit";
     let grid_cell = query.name == GRID_CELL_EDIT;
     let grid_tracks = query.name == GRID_TRACK_EDIT && grid_track_source_action(action);
+    let sizing = query.name == SIZING_EDIT;
     if design.rsx.is_some()
         && !rust_keyframe
         && !rust_program
@@ -295,6 +301,7 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
         && !spacing
         && !wrapping
         && !grid_cell
+        && !sizing
         && (!matches!(query.name.as_str(), "designer_selection_layout_edit" | GRID_TRACK_EDIT)
             || !design.editable_structure())
     {
@@ -324,14 +331,17 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
         );
     }
     stage.studio.validate(&query.name, &arguments)?;
-    if grid_cell || grid_tracks {
-        let selection = if grid_cell {
-            vec![arguments["node"].as_u64().ok_or("Choose an authored Grid child")?]
+    if grid_cell || grid_tracks || sizing {
+        let selection = if grid_cell || sizing {
+            vec![arguments["node"].as_u64().ok_or("Choose an authored control")?]
         } else {
             query.selection.unwrap_or_else(|| stage.session.borrow().selection().to_vec())
         };
         validate_selection(&stage.session.borrow(), &selection)?;
-        return stage.sources.run(|| grid_edit(stage, &design, &arguments, &selection, grid_cell));
+        let edit = if grid_cell { LayoutSourceEdit::GridCell }
+            else if grid_tracks { LayoutSourceEdit::GridTracks }
+            else { LayoutSourceEdit::Sizing };
+        return stage.sources.run(|| edit.prepare(stage, &design, &arguments, &selection));
     }
     if let Some(selection) = &query.selection {
         select(stage, selection)?;
@@ -535,45 +545,6 @@ fn validate_selection(session: &ferroui_designer::DesignerSession, selection: &[
     Ok(())
 }
 
-fn grid_edit(
-    stage: &Stage,
-    design: &DesignDocument<'_>,
-    args: &Value,
-    selection: &[NodeId],
-    cell: bool,
-) -> Result<EditResult, String> {
-    if let Some(projection) = &design.rsx {
-        let plan = if cell {
-            stage.studio.grid_cell_rust_plan(args, projection)?
-        } else {
-            stage.studio.grid_track_rust_plan(args, projection)?
-        };
-        let Some(plan) = plan else {
-            return editor_edits(design, Vec::new());
-        };
-        let retained = crate::edit_selection::rsx_control_ranges(design, &plan.patches, selection)?;
-        let mut result = crate::layer_edits::rust(design, plan)?;
-        result.retained_selection = retained;
-        return Ok(result);
-    }
-    let (label, edits) = if cell {
-        ("Set Grid cell range", stage.studio.grid_cell_source_plan(args)?)
-    } else {
-        stage.studio.grid_track_source_plan(args)?
-    };
-    if edits.is_empty() {
-        return editor_edits(design, Vec::new());
-    }
-    let mut draft = stage.session.borrow().document().snapshot_without_history();
-    let change = draft.apply(label, edits).map_err(|error| error.to_string())?;
-    let retained = selection.iter().filter_map(|&node| {
-        crate::edit_selection::authored_range(design, &draft, &change.patches, node)
-    }).collect();
-    let mut result = crate::layer_edits::xaml(design, &draft, change.patches)?;
-    result.retained_selection = retained;
-    Ok(result)
-}
-
 fn rust_template_edit(tool: &str, action: Option<&str>) -> bool {
     tool == "designer_item_template" && matches!(action, Some("create_inline" | "reset"))
 }
@@ -607,6 +578,7 @@ fn source_action(tool: &str, action: Option<&str>) -> bool {
         | "designer_binding_edit"
         | GRID_TRACK_EDIT
         | GRID_CELL_EDIT
+        | SIZING_EDIT
         | "designer_columns_edit"
         | "designer_spacing_edit"
         | "designer_wrap_selection_edit"

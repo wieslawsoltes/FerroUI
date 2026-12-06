@@ -37,6 +37,9 @@ pub use grid::{GRID_TRACK_EDIT, grid_track_source_action};
 #[path = "mcp_grid_cell.rs"]
 mod grid_cell;
 pub use grid_cell::{GRID_CELL, GRID_CELL_EDIT};
+#[path = "mcp_sizing.rs"]
+mod sizing;
+pub use sizing::{SIZING, SIZING_EDIT};
 #[path = "mcp_marquee.rs"]
 mod marquee;
 #[path = "mcp_columns.rs"]
@@ -345,6 +348,7 @@ impl UiToolProvider for DesignerMcp {
         tools.push(brush::tool());
         tools.extend(grid::tools());
         tools.extend(grid_cell::tools());
+        tools.extend(sizing::tools());
         tools.push(marquee::tool());
         tools.extend(columns::tools());
         tools.extend(item_templates::tools());
@@ -386,6 +390,7 @@ impl UiToolProvider for DesignerMcp {
             || name == brush::NAME
             || grid::handles(name)
             || grid_cell::handles(name)
+            || sizing::handles(name)
             || name == marquee::NAME
             || columns::handles(name)
             || item_templates::handles(name)
@@ -705,6 +710,9 @@ impl UiToolProvider for DesignerMcp {
         }
         if grid_cell::handles(name) {
             return grid_cell::call(&mut session, name, args);
+        }
+        if sizing::handles(name) {
+            return sizing::call(&mut session, name, args);
         }
         if columns::handles(name) {
             return columns::call(&mut session, name, args);

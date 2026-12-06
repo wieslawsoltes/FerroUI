@@ -301,6 +301,16 @@ Bound cell coordinates/spans, object-valued positions, and definition collection
 entirely by a style or factory are rejected rather than flattened. Structural Grid edits remain
 ordinary source edits even when animation recording is enabled.
 
+### Set a control’s responsive size
+
+Select one authored control and expand the contextual layout card in **Properties**. The card identifies the selected panel or its layout parent, such as **Parent · Grid**. The **Width** and **Height** rows show the control’s measured size in logical pixels. Hover over a row label to read the native allocation rule, desired size, and layout slot when available.
+
+1. Choose **Fixed**, **Fit Content**, or **Fill** for the axis you want to edit. For **Fixed**, enter the exact size in logical pixels. Choose the check icon to apply the mode. Enter also applies from the fixed-size field.
+2. Use **Fit Content** to use an automatic size and the parent’s content measurement. Studio uses a non-stretch alignment when the layout would otherwise stretch the control. Use **Fill** when the parent supplies a finite stretchable slot. **Parent controlled** describes the current native sizing behavior where applicable.
+3. Enter an exact **Min** or **Max** value and press Enter. Clear the field and press Enter to reset its authored limit. The current style or default then supplies that limit. The minimum and maximum can constrain every mode.
+
+The card exposes the modes supported by the current layout. A StackPanel’s stacking axis follows its children’s desired sizes, a FlexPanel’s main axis uses its flex rules, and a scrolling axis can have an unbounded extent. Bindings, computed Rust values, and other protected properties keep their existing source. Each applied XAML or mapped Rust change uses one Undo step. [VS Code workflow](vscode/authoring.md#set-responsive-control-sizing) · [MCP workflow](vscode/reference.md#edit-responsive-sizing-with-mcp)
+
 ### Wrap selected controls
 
 Select one control or consecutive siblings. Open **Arrange** on the canvas shelf, choose **Wrap selection**, then choose a stack, WrapPanel, Grid, Canvas, or Border. The wrapper occupies the original child slot and becomes the selection. **Canvas (keep positions)** uses the measured slots of existing Canvas children. **Border** wraps one child.

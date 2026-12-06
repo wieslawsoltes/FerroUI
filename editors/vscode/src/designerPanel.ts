@@ -17,6 +17,7 @@ import { LayerViews } from './layerViews';
 import type { LayerTransfer } from './layerHistory';
 import { marqueeModes, type MarqueeArea } from './marqueeProtocol';
 import { selectionDirections, type SelectionDirection } from './selectionNavigationProtocol';
+import type { SizingRequest, SizingResponse } from './sizingProtocol';
 import { NativePreview } from './nativePreview';
 import type { KeyboardInput } from './previewKeyboardProtocol';
 import { RustTemplateScopes } from './rustTemplateScopes';
@@ -28,6 +29,7 @@ import { StudioContext } from './studioContext';
 import { editGridTrack, editGridTracks, readGridTracks } from './studioGrid';
 import { reorderGridTracks } from './studioGridReorder';
 import { gridCellAction } from './studioGridCells';
+import { editSizing, readSizing } from './studioSizing';
 import { designerHtml, webviewOptions } from './view';
 import type { EditResult, Inspection, InspectionTarget, PublishedAsset, PublishedAssetInput, Range, ResourceRow, RuntimeRow, RuntimeTreeMode } from './protocol';
 import type { CanvasAction, CanvasFocusOrder, CanvasInteraction, CanvasKeyboardRequest, CanvasPresentation, DefinitionNavigation, DesignDataPresentation, DesignerViewState, ResizeGesture, RustTemplateNavigation, StudioPresentation } from './protocol';
@@ -321,6 +323,10 @@ export class DesignerPanel implements vscode.Disposable {
 
     get keyboardAvailable(): boolean {
         return this.currentToken !== undefined && this.frame?.canvas.keyboardScope !== undefined;
+    }
+
+    get supportsResponsiveSizing(): boolean {
+        return this.currentToken !== undefined && Boolean(this.frame?.canvas.sizingAvailable);
     }
 
     get selectedIds(): readonly number[] { return this.runtime ? [] : this.selection; }
@@ -701,7 +707,7 @@ export class DesignerPanel implements vscode.Disposable {
         return mappedStudioEdits.has(name) || (name === 'designer_columns_edit' && this.supportsColumnAuthoring)
             || (name === 'designer_rsx_style_edit' && this.supportsRustStyles)
             || (name === 'designer_property_transition_edit' && this.supportsRustPropertyTransitions)
-            || name === 'designer_rsx_command_edit';
+            || name === 'designer_rsx_command_edit' || (name === 'designer_sizing_edit' && this.supportsResponsiveSizing);
     }
 
     async studioQuery(name: string, args: object, selection: number[] | undefined, signal: AbortSignal): Promise<unknown> {
@@ -742,7 +748,7 @@ export class DesignerPanel implements vscode.Disposable {
         const gridSourcePlan = frame.gridTrackSourcePlans && name === 'designer_grid_track_edit'
             && (action === 'set' || action === 'set_batch' || action === 'reorder');
         const preservesFrame = gridSourcePlan || name === 'designer_grid_cell_edit' || name === 'designer_spacing_edit'
-            || name === 'designer_wrap_selection_edit';
+            || name === 'designer_wrap_selection_edit' || (name === 'designer_sizing_edit' && this.supportsResponsiveSizing);
         try {
             return await this.commitEdit(frame, client => client.studioEdit(frame.source, token, name, args, targets), signal, validate);
         } finally {
@@ -836,6 +842,19 @@ export class DesignerPanel implements vscode.Disposable {
         }
         const context = new StudioContext(this, frame.token, () => !this.runtime && this.selection === accepted);
         return gridCellAction(context, accepted[0], operation);
+    }
+
+    private async sizing({ frame, selection, operation }: SizingRequest): Promise<Pick<SizingResponse, 'model' | 'committed' | 'changed'>> {
+        const accepted = this.selection;
+        if (!this.canUse(frame) || !this.supportsResponsiveSizing || this.runtime
+            || accepted.length !== 1 || selection.length !== 1 || selection[0] !== accepted[0]) {
+            throw new Error('Select one authored control in the current Design preview to edit its sizing.');
+        }
+        const context = new StudioContext(this, frame.token, () => !this.runtime && this.selection === accepted);
+        if (operation.kind === 'measure') return { model: await readSizing(context, accepted[0]) };
+        const version = this.document.version;
+        await editSizing(context, operation.edit);
+        return { committed: true, changed: this.document.version !== version };
     }
 
     async studioPresent(token: number, name: string, args: object, selection: number[] | undefined, signal: AbortSignal): Promise<StudioPresentation | undefined> {
@@ -1267,6 +1286,7 @@ export class DesignerPanel implements vscode.Disposable {
                     keyboardScope: client.capabilities.canvasKeyboard && snapshot.image ? token : undefined,
                     focusOrderAvailable: Boolean(client.capabilities.canvasFocusOrder && snapshot.image),
                     layerNavigationAvailable: Boolean(client.capabilities.layerNavigation && snapshot.image),
+                    sizingAvailable: Boolean(client.capabilities.responsiveSizing && snapshot.image),
                     spacingAvailable: Boolean(client.capabilities.spacingHelpers && snapshot.image),
                     gridCellsAvailable: Boolean(client.capabilities.gridCellAuthoring && snapshot.image),
                     wrapAvailable: Boolean(client.capabilities.selectionWrapping && snapshot.image) } };
@@ -1346,6 +1366,16 @@ export class DesignerPanel implements vscode.Disposable {
             const response: GridCellResponse = { type: 'gridCellResult', request: message.request };
             try {
                 Object.assign(response, await this.gridCell(message));
+            } catch (error) {
+                response.error = errorMessage(error);
+            }
+            this.post(response);
+            return;
+        }
+        if (message.type === 'sizing') {
+            const response: SizingResponse = { type: 'sizingResult', request: message.request };
+            try {
+                Object.assign(response, await this.sizing(message));
             } catch (error) {
                 response.error = errorMessage(error);
             }

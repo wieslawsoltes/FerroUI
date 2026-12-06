@@ -1,5 +1,7 @@
 import * as vscode from 'vscode';
 import type { DesignerPanel } from './designerPanel';
+import { StudioContext } from './studioContext';
+import { chooseSizing } from './studioSizing';
 import { chooseWrapper } from './studioWrap';
 
 const commands = [
@@ -20,15 +22,17 @@ export async function chooseLayout(panel: DesignerPanel, stillActive: () => bool
     const options: { label: string; operation: string }[] = commands.filter(([, , count]) => selection.length >= count)
         .map(([operation, label]) => ({ label, operation }));
     if (panel.supportsSelectionWrapping) options.push({ label: 'Wrap Selection…', operation: 'wrap' });
+    if (panel.supportsResponsiveSizing && selection.length === 1) options.unshift({ label: 'Responsive Sizing…', operation: 'sizing' });
     const choice = await vscode.window.showQuickPick(options, {
         title: 'FerroUI Layout',
-        placeHolder: selection.length > 1 ? `${selection.length} selected controls` : 'Reset a local layout value',
+        placeHolder: selection.length > 1 ? `${selection.length} selected controls` : 'Choose a layout action',
     });
     if (!choice) return;
     const current = () => stillActive() && panel.currentToken === token && selection.length === panel.selectedIds.length
         && selection.every((id, index) => id === panel.selectedIds[index]);
     if (!current()) throw new Error('The preview or selection changed. Choose the layout command again.');
     if (choice.operation === 'wrap') return chooseWrapper(panel, current);
+    if (choice.operation === 'sizing') return chooseSizing(new StudioContext(panel, token, current), selection[0]);
     const signal = AbortSignal.timeout(15_000);
     const args = { operation: choice.operation };
     const plan = await panel.studioQuery('designer_selection_layout', args, selection, signal) as {

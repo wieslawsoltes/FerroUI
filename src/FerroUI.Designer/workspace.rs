@@ -983,6 +983,8 @@ mod selection_layout;
 mod property_transfer;
 #[path = "workspace_layout.rs"]
 mod layout;
+#[path = "workspace_sizing.rs"]
+mod sizing_ui;
 #[path = "workspace_navigation.rs"]
 mod navigation;
 #[path = "workspace_guides.rs"]

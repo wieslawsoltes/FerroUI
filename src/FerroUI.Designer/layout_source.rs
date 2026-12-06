@@ -3,8 +3,8 @@ use ferroui_designer_core::{Document, Edit};
 use ferroui_designer_rsx::{RsxChildEdit, RsxProjection};
 
 impl DesignerSession {
-    /// Publish Grid definition or cell edits as one ordinary source transaction.
-    pub(crate) fn apply_grid_source(
+    /// Publish checked layout edits as one ordinary source transaction.
+    pub(crate) fn apply_layout_source(
         &mut self,
         label: &str,
         edits: Vec<Edit>,
@@ -13,7 +13,7 @@ impl DesignerSession {
             return Ok(());
         }
         if let Some(rust) = &self.rust {
-            let plan = plan_rust_grid_edit(self.document(), &rust.projection()?, label, edits)?;
+            let plan = plan_rust_layout_edit(self.document(), &rust.projection()?, label, edits)?;
             if let Some((plan, draft)) = plan {
                 let change = self
                     .commit_rust_child_edit(label, plan, &draft)
@@ -30,7 +30,7 @@ impl DesignerSession {
     }
 }
 
-pub(crate) fn plan_rust_grid_edit(
+pub(crate) fn plan_rust_layout_edit(
     document: &Document,
     projection: &RsxProjection<'_>,
     label: &str,

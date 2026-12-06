@@ -3,6 +3,7 @@ import type { CanvasGuidesState, CanvasSnapInput, GuideEdit, SnapLine } from './
 import type { CanvasTextRequest, CanvasTextResponse } from './canvasTextProtocol';
 import type { DropLanding } from './dropLandingProtocol';
 import type { SelectionNavigationRequest } from './selectionNavigationProtocol';
+import type { SizingRequest, SizingResponse } from './sizingProtocol';
 import type { SpacingRequest, SpacingResponse } from './spacingProtocol';
 import type { GridCellRequest, GridCellResponse } from './gridCellsProtocol';
 import type { GridTracksRequest, GridTracksResponse } from './gridTracksProtocol';
@@ -354,7 +355,7 @@ export type DefinitionNavigation = NonNullable<CanvasPresentation['openDefinitio
 export type StudioPresentation = Omit<CanvasPresentation, 'image' | 'nodes' | 'notices' | 'selection' | 'layerView'>;
 export type CanvasSnapshot = Omit<Snapshot, 'nodes'> & { nodes: CanvasNode[]; interactive?: boolean;
     keyboardScope?: number; focusOrderAvailable?: boolean; spacingAvailable?: boolean; gridCellsAvailable?: boolean;
-    wrapAvailable?: boolean; highContrastTheme?: boolean; layerNavigationAvailable?: boolean };
+    wrapAvailable?: boolean; highContrastTheme?: boolean; layerNavigationAvailable?: boolean; sizingAvailable?: boolean };
 export interface CanvasFocusOrder {
     badges: { node: number; group: number; rank: number; label: string; bounds: Bounds; groupEntry: boolean }[];
     links: [number, number][];
@@ -397,7 +398,7 @@ export interface CanvasState {
 export type CanvasKeyboardRequest = import('./previewKeyboardProtocol').PreviewKeyboardRequest & { token: number };
 
 export type FromDesigner = DragMessage | SpacingRequest | GridTracksRequest | GridCellRequest | MarqueeRequest | CanvasTextRequest
-    | SelectionNavigationRequest | CanvasKeyboardRequest
+    | SelectionNavigationRequest | CanvasKeyboardRequest | SizingRequest
     | { type: 'ready' | 'refresh' }
     | { type: 'dock'; view: Exclude<DesignerView, 'canvas'> }
     | { type: 'viewport'; viewport: Viewport }
@@ -414,7 +415,7 @@ export type FromDesigner = DragMessage | SpacingRequest | GridTracksRequest | Gr
     | { type: 'apply'; token: number; source: string };
 
 export type ToDesigner = DragUpdate | PlacementResult | SpacingResponse | GridTracksResponse | GridCellResponse
-    | CanvasTextResponse | import('./previewKeyboardProtocol').PreviewKeyboardResult
+    | CanvasTextResponse | SizingResponse | import('./previewKeyboardProtocol').PreviewKeyboardResult
     | { type: 'viewState'; state: DesignerViewState }
     | { type: 'recording'; time?: number }
     | { type: 'canvasAction'; request: number; action: CanvasAction }

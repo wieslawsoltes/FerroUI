@@ -27,7 +27,7 @@ impl DesignerSession {
         };
         let edits = self.plan_grid_track_edit(panel, axis, change)?;
         if let Some(label) = label {
-            return self.apply_grid_source(label, edits);
+            return self.apply_layout_source(label, edits);
         }
         if !edits.is_empty() {
             self.apply("Edit Grid tracks", edits)
@@ -154,7 +154,7 @@ impl DesignerSession {
         tracks: &[GridTrackLengthEdit],
     ) -> Result<(), String> {
         let edits = self.plan_grid_track_lengths(panel, tracks)?;
-        self.apply_grid_source(GRID_LENGTH_LABEL, edits)
+        self.apply_layout_source(GRID_LENGTH_LABEL, edits)
     }
 
     pub(crate) fn plan_grid_track_lengths(

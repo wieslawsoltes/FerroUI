@@ -52,6 +52,13 @@ pub(crate) fn property(class: &str, name: &str) -> Option<Literal> {
         return Some(Literal::Text);
     }
     let info = schema().property(class, None, name)?;
+    if matches!(name, "Width" | "Height") && info.type_name == "f64"
+        && !info.read_only && !info.event && !info.attached
+        && schema().type_info(class, None).zip(schema().type_info("Layoutable", None))
+            .is_some_and(|(actual, layoutable)| schema().type_assignable_to(actual, layoutable))
+    {
+        return Some(Literal::Dimension);
+    }
     property_codec(&info)
 }
 

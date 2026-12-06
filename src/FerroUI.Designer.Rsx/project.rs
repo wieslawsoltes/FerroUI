@@ -75,6 +75,11 @@ impl RsxNode {
         self.class.literal(name).is_some()
     }
 
+    /// Width/Height use the framework's explicit automatic dimension sentinel.
+    pub fn supports_automatic_dimension(&self, name: &str) -> bool {
+        self.class.literal(name) == Some(literal::Literal::Dimension)
+    }
+
     pub fn can_set_image_source(&self) -> bool {
         self.class.literal("Source") == Some(literal::Literal::EmbeddedImage)
             && !self.expressions.contains_key("Source")

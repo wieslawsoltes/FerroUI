@@ -100,6 +100,24 @@ mod tests {
     }
 
     #[test]
+    fn only_layout_dimensions_accept_the_explicit_automatic_sentinel() {
+        let source = r#"rsx! { Border { width(/* keep width */ 140.0), height: preferred_height(), opacity: ::core::primitive::f64::NAN } }"#;
+        let projection = project_rust(source, 0).unwrap();
+        assert!(projection.nodes[0].supports_automatic_dimension("Width"));
+        assert!(!projection.nodes[0].supports_automatic_dimension("Opacity"));
+        let patches = projection.edit_properties(&[0], "Width", Some("NaN")).unwrap();
+        let edited = TextPatch::apply_all(source, patches).unwrap();
+        assert_eq!(edited, source.replace("140.0", "::core::primitive::f64::NAN"));
+        let projection = project_rust(&edited, 0).unwrap();
+        assert!(projection.xaml().contains("Width=\"NaN\""));
+        assert!(projection.nodes[0].properties.contains_key("Width"));
+        for property in ["Height", "Opacity"] {
+            assert!(projection.nodes[0].expressions.contains_key(property));
+            assert!(projection.edit_properties(&[0], property, Some("120")).is_err());
+        }
+    }
+
+    #[test]
     fn an_ambiguous_or_nonliteral_builder_call_cannot_be_reset_or_overwritten() {
         for field in [
             "width(ideal_width())",

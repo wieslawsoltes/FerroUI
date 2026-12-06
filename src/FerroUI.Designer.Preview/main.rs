@@ -26,6 +26,7 @@ mod projects;
 mod project_setup;
 mod published_assets;
 mod property_fields;
+mod layout_edit;
 mod protocol;
 mod renderer;
 mod spacing;
