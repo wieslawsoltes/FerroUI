@@ -576,24 +576,33 @@ impl Hearing {
                 count += 1;
             }
         }
-        let known = &known[..count];
         let mut salt = self.salt.get();
-        'salts: for _ in 0..SALTS_TRIED {
+        for _ in 0..SALTS_TRIED {
             salt = salt.wrapping_add(FIRST_SALT << 1) | 1;
-            let mut held = [usize::MAX; RECENT];
-            for (index, (recent, _)) in known.iter().enumerate() {
-                let place = recent_place(*recent, salt);
-                let place = if held[place] == usize::MAX { place } else { second_recent_place(place) };
-                if held[place] != usize::MAX {
-                    continue 'salts;
+            // The places taken so far as bits, and the place of each class in turn.
+            let mut taken = 0u32;
+            let mut places = [0u8; RECENT];
+            let mut index = 0;
+            while index < count {
+                let first = recent_place(known[index].0, salt);
+                let place = if taken & (1 << first) == 0 { first } else { second_recent_place(first) };
+                if taken & (1 << place) != 0 {
+                    break;
                 }
-                held[place] = index;
+                taken |= 1 << place;
+                places[index] = place as u8;
+                index += 1;
             }
-            self.salt.set(salt);
-            for (place, index) in self.recent.iter().zip(held) {
-                place.set(known.get(index).copied().unwrap_or((std::ptr::null(), Heard::Yes)));
+            if index == count {
+                self.salt.set(salt);
+                for recent in &self.recent {
+                    recent.set((std::ptr::null(), Heard::Yes));
+                }
+                for (held, place) in known[..count].iter().zip(places) {
+                    self.recent[usize::from(place)].set(*held);
+                }
+                return true;
             }
-            return true;
         }
         false
     }
