@@ -238,8 +238,11 @@ impl TopLevelImpl for Window {
             );
         }
 
-        if this.can_handle_resized.get()
-            && (this.client_size() != client_size || this.width().is_nan() || this.height().is_nan())
+        // The explicit size, read once for both cases below.
+        let (width, height) = (this.width(), this.height());
+        let can_handle_resized = this.can_handle_resized.get();
+        let (set_width, set_height) = if can_handle_resized
+            && (this.client_size() != client_size || width.is_nan() || height.is_nan())
         {
             let mut size_to_content = this.size_to_content();
 
@@ -260,18 +263,20 @@ impl TopLevelImpl for Window {
                 this.set_size_to_content(size_to_content);
             }
 
-            this.set_width(client_size.width);
-            this.set_height(client_size.height);
-        } else if this.shown.get() && !this.can_handle_resized.get() {
+            (true, true)
+        } else if !can_handle_resized && this.shown.get() {
             // Show is in progress: the platform may have constrained the requested size. An
             // explicit width or height is updated before any layout pass, otherwise the content
             // would be measured with the requested size and arranged with the actual one.
-            if !this.width().is_nan() {
-                this.set_width(client_size.width);
-            }
-            if !this.height().is_nan() {
-                this.set_height(client_size.height);
-            }
+            (!width.is_nan(), !height.is_nan())
+        } else {
+            (false, false)
+        };
+        if set_width {
+            this.set_width(client_size.width);
+        }
+        if set_height {
+            this.set_height(client_size.height);
         }
 
         Self::parent_handle_resized(this, client_size, reason);
