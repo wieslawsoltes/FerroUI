@@ -120,11 +120,15 @@ impl Pixels {
         let rgba = match info.color_type {
             ColorType::Rgba => buffer.to_vec(),
             ColorType::Rgb => buffer
-                .chunks_exact(3)
+                .as_chunks::<3>()
+                .0
+                .iter()
                 .flat_map(|pixel| [pixel[0], pixel[1], pixel[2], 255])
                 .collect(),
             ColorType::GrayscaleAlpha => buffer
-                .chunks_exact(2)
+                .as_chunks::<2>()
+                .0
+                .iter()
                 .flat_map(|pixel| [pixel[0], pixel[0], pixel[0], pixel[1]])
                 .collect(),
             ColorType::Grayscale => buffer
@@ -144,8 +148,10 @@ impl Pixels {
         let mut changed = 0;
         let rgba = self
             .rgba
-            .chunks_exact(4)
-            .zip(expected.rgba.chunks_exact(4))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(expected.rgba.as_chunks::<4>().0)
             .flat_map(|(pixel, baseline)| {
                 if pixel
                     .iter()

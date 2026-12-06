@@ -1,5 +1,5 @@
 use crate::protocol::Image;
-use base64::{Engine, engine::general_purpose::STANDARD};
+use base64::{engine::general_purpose::STANDARD, Engine};
 use ferroui_remote_protocol::viewport::{FrameMessage, PixelFormat};
 use serde::Deserialize;
 
@@ -28,17 +28,20 @@ pub(crate) fn png(frame: &FrameMessage) -> Result<Image, String> {
     let pixels: Vec<u8> = data
         .chunks_exact(stride as usize)
         .flat_map(|row| {
-            row[..width as usize * 4].chunks_exact(4).flat_map(|pixel| {
-                let alpha = u16::from(pixel[3]);
-                let color = |c: u8| {
-                    if alpha == 0 {
-                        0
-                    } else {
-                        ((u16::from(c) * 255 + alpha / 2) / alpha).min(255) as u8
-                    }
-                };
-                [color(pixel[0]), color(pixel[1]), color(pixel[2]), pixel[3]]
-            })
+            row[..width as usize * 4]
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .flat_map(|pixel| {
+                    let alpha = u16::from(pixel[3]);
+                    let color = |c: u8| {
+                        (u16::from(c) * 255 + alpha / 2)
+                            .checked_div(alpha)
+                            .unwrap_or_default()
+                            .min(255) as u8
+                    };
+                    [color(pixel[0]), color(pixel[1]), color(pixel[2]), pixel[3]]
+                })
         })
         .collect();
     let (width, height) = (width as u32, height as u32);

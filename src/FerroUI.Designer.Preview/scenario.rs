@@ -58,7 +58,9 @@ pub(super) fn run(
     )?;
     let (mut surface, notices) = match &scenario.prototype {
         Some(prototype) => (
-            ScenarioSurface::Prototype(PrototypeRun::start(document, prototype, base, workspace)?),
+            ScenarioSurface::Prototype(Box::new(PrototypeRun::start(
+                document, prototype, base, workspace,
+            )?)),
             Vec::new(),
         ),
         None => {
@@ -86,7 +88,7 @@ pub(super) fn run(
             }
             (
                 ScenarioSurface::Design {
-                    renderer,
+                    renderer: Box::new(renderer),
                     frame: input.frame,
                 },
                 preview.notices,
@@ -180,8 +182,8 @@ pub(crate) fn read_source(path: &Path, caret: ScenarioPosition) -> Result<Source
 }
 
 enum ScenarioSurface {
-    Design { renderer: Renderer, frame: u64 },
-    Prototype(PrototypeRun),
+    Design { renderer: Box<Renderer>, frame: u64 },
+    Prototype(Box<PrototypeRun>),
 }
 
 impl ScenarioSurface {
