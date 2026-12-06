@@ -295,7 +295,7 @@ Try [GridWorkbench.xaml](../../../editors/vscode/test/fixtures/GridWorkbench.xam
 2. Drag the center grip to move the range with its current spans. Drag the start or end corner grip to change the spans while keeping the opposite corner in place. The outline follows the available cell boundaries. Release to apply or press Escape to cancel the drag.
 3. Focus a grip and press an arrow key to move that grip by one row or column. Click a grip or press Enter to set exact values in the order `row, column, row span, column span`. Rows and columns start at zero. Spans start at one and must fit within the measured Grid. Escape closes the exact editor.
 
-The overlay follows the current XAML or mapped RSX frame. A bound, computed, or otherwise protected range can show its measured outline with a reason when authoring is unavailable. An accepted edit updates the child’s cell properties together. Use Undo to restore the previous range. [MCP workflow](reference.md#edit-a-grid-cell-range-with-mcp)
+The overlay follows the current XAML or mapped RSX frame. A bound, computed, or otherwise protected range can show its measured outline with a reason when authoring is unavailable. The edit writes the cell properties needed for the new range together and preserves values that already give the requested result. Use Undo to restore the previous range. [MCP workflow](reference.md#edit-a-grid-cell-range-with-mcp)
 
 ## Adjust spacing on the canvas
 
