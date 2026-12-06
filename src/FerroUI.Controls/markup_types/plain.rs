@@ -743,7 +743,6 @@ pub(super) fn register_value_types() {
     ValueTypes::register_nullable::<FerroList<Ref<VisualState>>>();
     ValueTypes::register_nullable::<FerroList<Ref<StateTriggerBase>>>();
     ValueTypes::register_nullable::<FerroList<Ref<SwipeItem>>>();
-    ValueTypes::register_nullable::<FerroList<Ref<KeyboardAccelerator>>>();
     ValueTypes::register_nullable::<FerroList<Ref<VisualTransition>>>();
     ValueTypes::register_nullable::<FerroList<Ref<Timeline>>>();
     ValueTypes::register_nullable::<FerroList<Ref<crate::GroupStyle>>>();
@@ -810,6 +809,8 @@ pub(super) fn register_value_types() {
 /// Registers every type of this file that registers when it is first used: what the
 /// tables of types (`full-reflection`) register at start-up.
 pub(super) fn register_value_type_table() {
+    // Registered with the first command otherwise (`commanding_helpers::install`).
+    ValueTypes::register_global(crate::ui_command::register_accelerator_list);
     ValueTypes::register_used::<dyn crate::ICommandBarElement>();
     ValueTypes::register_used::<Controls>();
     ValueTypes::register_used::<RowDefinitions>();
