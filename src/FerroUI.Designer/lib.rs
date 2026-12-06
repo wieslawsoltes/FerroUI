@@ -23,6 +23,7 @@ mod project_controls;
 mod chrome;
 mod canvas_guide_overlay;
 mod canvas_guides_editor;
+mod canvas_marquee;
 mod collaboration;
 mod component_browser;
 mod component_session;

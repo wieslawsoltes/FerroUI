@@ -138,6 +138,14 @@ Switch Outline to **Visual**, **Logical**, or **Combined** to inspect constructe
 
 Use the size button to change logical width, height, preset, or theme. With the canvas focused, press `0` to fit, `1` for actual size, `+` or `−` to zoom, and hold Space while dragging to pan. The zoom menu includes **Fit selection**.
 
+### Select controls with a marquee
+
+In **Select** mode, turn on **Marquee Select** in the canvas toolbar and drag a rectangle. Drag left to right to select controls fully inside the rectangle. Drag right to left to also select controls that intersect it. By default, the rectangle replaces the selection. Hold Shift when you start to add controls, Ctrl or Command to toggle them, or both modifiers to subtract them.
+
+With the canvas focused, press Enter to start a keyboard rectangle. Use the arrow keys to move its end and Alt+arrow keys to move its start. Hold Shift with an arrow key to move 10 logical pixels at a time. Hold the selection modifiers on the first Enter to set how the rectangle combines with the current selection. Press Enter again to apply or Escape to cancel.
+
+The marquee uses the same measured bounds and layer rules as Designer Studio. It selects authored XAML or mapped RSX controls in the current scope and skips hidden or locked layers. Canvas, Outline, and Properties share the resulting selection. The rectangle is discarded if the accepted frame or selection changes before you finish, and selecting controls leaves the source untouched. [MCP workflow](reference.md#select-controls-with-mcp-marquee)
+
 ### Place or move controls without dragging
 
 1. In **Toolbox**, activate **Choose control placement** and select a control. To move an authored selection, use **Move selection to a destination** in **Source** Outline. To insert a raster image, select it in **Assets** and choose **Choose image placement**.

@@ -33,6 +33,8 @@ mod style_composition;
 mod events;
 #[path = "mcp_grid.rs"]
 mod grid;
+#[path = "mcp_marquee.rs"]
+mod marquee;
 #[path = "mcp_columns.rs"]
 mod columns;
 pub use columns::{columns_report, rust_column_declaration_plan, rust_column_source_plan};
@@ -338,6 +340,7 @@ impl UiToolProvider for DesignerMcp {
         tools.extend(binding::tools());
         tools.push(brush::tool());
         tools.extend(grid::tools());
+        tools.push(marquee::tool());
         tools.extend(columns::tools());
         tools.extend(item_templates::tools());
         tools.extend(components::tools());
@@ -377,6 +380,7 @@ impl UiToolProvider for DesignerMcp {
             || binding::handles(name)
             || name == brush::NAME
             || grid::handles(name)
+            || name == marquee::NAME
             || columns::handles(name)
             || item_templates::handles(name)
             || name == "designer_property_trace"
@@ -557,6 +561,12 @@ impl UiToolProvider for DesignerMcp {
             return design_tokens::call(args);
         }
         let owner = self.session()?;
+        if name == marquee::NAME {
+            let session = owner
+                .try_borrow()
+                .map_err(|_| "Designer is already processing a transaction")?;
+            return marquee::call(&session, args);
+        }
         if placement::handles(name) {
             let workspace = self.workspace.as_ref().and_then(Weak::upgrade);
             let mut session = owner.try_borrow_mut().map_err(|_| "Designer is already processing a transaction")?;

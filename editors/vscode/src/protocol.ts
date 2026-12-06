@@ -2,6 +2,7 @@ import type { LayerChange, LayerViewState, LayerViewsState } from './layerViews'
 import type { CanvasGuidesState, CanvasSnapInput, GuideEdit, SnapLine } from './canvasGuidesProtocol';
 import type { SpacingRequest, SpacingResponse } from './spacingProtocol';
 import type { GridTracksRequest, GridTracksResponse } from './gridTracksProtocol';
+import type { MarqueeRequest } from './marqueeProtocol';
 import type { GuideViewsState } from './guideViews';
 import type { KeyframeLocation, TimelinePreviewPose, TimelinePreviewRange, TimelineTargetOverrides } from './timelineProtocol';
 import type { NativeTransitionPosition } from './stateTransitionProtocol';
@@ -369,6 +370,7 @@ export interface CanvasAction {
     focus_order?: boolean;
     spacing_helpers?: boolean;
     grid_tracks?: boolean;
+    marquee?: boolean;
 }
 export interface CanvasState {
     tab: 'preview' | 'counterpart';
@@ -381,10 +383,11 @@ export interface CanvasState {
     focusOrder: boolean;
     spacingHelpers: boolean;
     gridTracks?: boolean;
+    marquee?: boolean;
 }
 export type CanvasKeyboardRequest = import('./previewKeyboardProtocol').PreviewKeyboardRequest & { token: number };
 
-export type FromDesigner = DragMessage | SpacingRequest | GridTracksRequest | CanvasKeyboardRequest
+export type FromDesigner = DragMessage | SpacingRequest | GridTracksRequest | MarqueeRequest | CanvasKeyboardRequest
     | { type: 'ready' | 'refresh' }
     | { type: 'dock'; view: Exclude<DesignerView, 'canvas'> }
     | { type: 'previewDrop'; id: string; frame: FrameTarget; target: DropTarget; sequence: number }

@@ -35,6 +35,7 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
             ${tool('zoom-in', 'add', 'Zoom in (+)')}
         </div>
         ${tool('pan', 'move', 'Pan canvas (Space and drag)', 'aria-pressed="false"')}
+        ${tool('marquee-button', 'screen-normal', 'Marquee Select', 'aria-pressed="false" disabled')}
         ${tool('guides-button', 'symbol-ruler', 'Canvas Guides', 'popovertarget="guides-menu" aria-haspopup="dialog" disabled')}
         ${tool('snapping-button', 'magnet', 'Snapping', 'popovertarget="snapping-menu" aria-haspopup="dialog" hidden disabled')}
         ${tool('spacing-button', 'arrow-swap', 'Show Spacing Handles', 'aria-pressed="false" aria-controls="spacing-overlay" hidden disabled')}
@@ -63,6 +64,7 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
                 <div id="selection-box" class="control-outline" hidden><div id="resize-handles" role="group" aria-label="Resize handles" hidden></div></div>
                 <div id="selection-group" aria-hidden="true"></div>
                 <div id="drop-box" class="control-outline drop-outline" hidden></div>
+                <div id="marquee-outline" aria-hidden="true" hidden></div>
                 <div id="canvas-snap-lines" aria-hidden="true"></div>
                 <div id="focus-order" class="focus-overlay" role="group" aria-label="Native keyboard navigation" hidden></div>
                 <div id="spacing-overlay" class="spacing-overlay" role="group" aria-label="Measured spacing handles" hidden>

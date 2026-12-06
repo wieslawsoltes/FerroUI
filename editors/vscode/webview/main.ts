@@ -7,6 +7,7 @@ import { ResizeHandles } from './resizeHandles';
 import { ResizeSnapHints } from './resizeSnapHints';
 import { CanvasInput } from './canvasInput';
 import { CanvasGuides } from './canvasGuides';
+import { CanvasMarquee } from './canvasMarquee';
 import { CanvasViewport } from './canvasViewport';
 import { Counterpart } from './counterpart';
 import { anchorPopover, element } from './dom';
@@ -65,6 +66,7 @@ const viewport = new CanvasViewport((fit, scale, hasImage) => {
 });
 const input = new CanvasInput(viewport, reveal, stepSelection);
 const artboard: Artboard = new Artboard(viewport, () => !input.panning && interaction.mode === 'select', select);
+const marquee = new CanvasMarquee(artboard, () => input.panning, vscode.postMessage);
 const interaction = new PreviewInteraction(artboard, () => input.panning, action => {
     if (!current || applying) return;
     vscode.postMessage({ type: 'interaction', token, action });
@@ -133,6 +135,11 @@ gridTracks.toggle.addEventListener('click', () => {
     if (gridTracks.enabled) spacing.setEnabled(false);
     updateSelection();
 });
+marquee.toggle.addEventListener('click', () => {
+    marquee.setEnabled(!marquee.enabled);
+    updateSelection();
+    if (marquee.enabled) viewport.element.focus({ preventScroll: true });
+});
 const actions = [
     ['toolbox', 'toolbox-button', { type: 'dock', view: 'toolbox' }],
     ['outline', 'outline-button', { type: 'dock', view: 'outline' }],
@@ -193,6 +200,7 @@ function controlCanvas(request: number, action: CanvasAction): void {
     if (action.tab !== undefined) showDesign(action.tab === 'preview');
     else if (action.mode === 'interact') showDesign(true);
     if (pan_tool !== undefined) input.setTool(pan_tool);
+    if (action.marquee !== undefined) marquee.setEnabled(action.marquee);
     if (focus_order !== undefined) focusOverlay.setEnabled(focus_order);
     if (spacing_helpers !== undefined) {
         spacing.setEnabled(spacing_helpers);
@@ -204,7 +212,7 @@ function controlCanvas(request: number, action: CanvasAction): void {
     }
     updateSelection();
     vscode.postMessage({ type: 'canvasResult', request, state: { tab, mode: interaction.mode, ...viewport.state, panTool: input.panTool,
-        focusOrder: focusOverlay.enabled, spacingHelpers: spacing.enabled, gridTracks: gridTracks.enabled } });
+        focusOrder: focusOverlay.enabled, spacingHelpers: spacing.enabled, gridTracks: gridTracks.enabled, marquee: marquee.enabled } });
 }
 
 function changesGeometry(action: CanvasAction): boolean {
@@ -254,6 +262,7 @@ function updateSelection(): void {
         ? { frame: acceptedFrame, width: image.width, height: image.height, selection } : undefined;
     spacing.update(Boolean(snapshot?.spacingAvailable), selecting && tab === 'preview', layoutContext);
     gridTracks.update(selecting && tab === 'preview', layoutContext);
+    marquee.update(selecting && tab === 'preview' ? layoutContext : undefined);
     viewport.element.dataset.mode = interaction.mode;
     const canInteract = enabled && artboard.isCurrent && Boolean(snapshot?.interactive);
     const keyboardOffer = snapshot?.keyboardScope;
@@ -261,7 +270,8 @@ function updateSelection(): void {
     keyboard.follow(usingPreview ? keyboardOffer : undefined, 'Design',
         usingPreview && keyboardScope !== undefined && (canInteract || keyboard.capturing));
     interaction.setAvailable(canInteract, keyboardOffer !== undefined);
-    resize.update(enabled && selecting && !runtime && selection.length === 1 && !spacing.hasHandles && !gridTracks.hasHandles ? node : undefined);
+    resize.update(enabled && selecting && !runtime && selection.length === 1
+        && !spacing.hasHandles && !gridTracks.hasHandles && !marquee.enabled ? node : undefined);
     if (artboard.isCurrent) {
         if (!selecting) artboard.select(undefined);
         else if (runtime) artboard.inspect(runtime.bounds);

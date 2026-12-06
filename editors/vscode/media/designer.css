@@ -88,6 +88,15 @@ body {
 }
 .artboard[data-theme=dark] { background: #202020; }
 #frame { display: block; inline-size: 100%; block-size: 100%; cursor: crosshair; }
+.canvas:not([data-pan=ready], [data-pan=dragging]) .artboard[data-marquee]:not(.stale) #frame { touch-action: none; }
+#marquee-outline {
+    position: absolute;
+    z-index: 3;
+    pointer-events: none;
+    border: 1px solid var(--vscode-focusBorder);
+    background: color-mix(in srgb, var(--vscode-focusBorder) 12%, transparent);
+}
+#marquee-outline[data-crossing] { border-style: dashed; }
 .canvas[data-mode=interact]:not([data-pan=ready], [data-pan=dragging]) #frame { cursor: default; }
 .artboard.placing #frame { cursor: grabbing; }
 .artboard.invalid-placement #frame { cursor: no-drop !important; }

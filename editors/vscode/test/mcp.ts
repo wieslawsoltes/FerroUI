@@ -5,6 +5,7 @@ import { verifyFileMoveMcp } from './fileMoveMcp';
 import * as vscode from 'vscode';
 import { verifyCanvasInteraction, verifyCanvasScroll } from './canvasInteraction';
 import { verifyCanvasKeyboard } from './canvasKeyboard';
+import { verifyCanvasMarquee } from './canvasMarqueeMcp';
 import { verifyCanvasGuides } from './canvasGuidesMcp';
 import { verifyCanvasSnapping } from './canvasSnappingMcp';
 import { verifySpacing } from './spacingMcp';
@@ -149,6 +150,8 @@ export async function verifyMcp(document: vscode.TextDocument): Promise<void> {
             expected_revision: 1, expected_sequence: 1, input: { kind: 'focus' } })).content[0]?.text ?? '', /allowWrites/);
         assert.match((await invoke('designer_canvas_keyboard', { session: 1, expected_revision: 1,
             input: { kind: 'focus' } })).content[0]?.text ?? '', /allowWrites/);
+        assert.match((await invoke('designer_canvas_marquee', { session: 1, expected_revision: 1,
+            start: { x: 0, y: 0 }, end: { x: 10, y: 10 } })).content[0]?.text ?? '', /allowWrites/);
         const guideWrite = { session: 1, expected_revision: 0, expected_epoch: 0, edit: { action: 'clear' } };
         assert.match((await invoke('designer_canvas_guides_edit', guideWrite)).content[0]?.text ?? '', /allowWrites/);
         assert.match((await invoke('designer_stage_input', { session: 1, stage: 1, expected_epoch: 0,
@@ -355,6 +358,7 @@ export async function verifyMcp(document: vscode.TextDocument): Promise<void> {
         await verifyLayerIdentity({ invoke, content });
         await verifyCanvasGuides({ invoke, content });
         await verifyCanvasSnapping({ invoke, content });
+        await verifyCanvasMarquee({ invoke, content });
         await verifySpacing({ invoke, content });
         await verifyWrapping({ invoke, content });
         await verifyBindingMcp({ invoke, content });

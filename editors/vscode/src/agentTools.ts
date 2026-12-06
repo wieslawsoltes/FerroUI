@@ -34,6 +34,7 @@ import type { HostedAnimationAction, HostedClipDraft, HostedClipEdit, HostedCurv
 import type { HostedPalettePresentation, HostedPaletteTarget } from './hostedPaletteProtocol';
 import type { HostedGesture } from './hostedProtocol';
 import type { KeyboardInput } from './previewKeyboardProtocol';
+import type { MarqueeMode } from './marqueeProtocol';
 import type { HostedStyleEdit, HostedStylePresentation, HostedStyleRead, HostedStyleTarget } from './hostedStylesProtocol';
 import type { TransitionEdit, TransitionOwner } from './propertyTransitionProtocol';
 import { filterOutline } from './outlineFilter';
@@ -55,7 +56,7 @@ import type { PrototypeCommand, PrototypeInput, StageChange, StageComparison, St
 import type { PaletteEdit, StylesPage } from './stylesProtocol';
 import type { AnimationSourceIssue, TimelineControl, TimelineMarkerAction } from './timelineProtocol';
 import type { StateTransitionControl } from './stateTransitionProtocol';
-import { withViewportTheme, type CanvasAction, type CanvasInteraction, type CanvasTheme, type DesignerView, type DragOrigin, type DropTarget, type OutlineMode, type Placement, type Range } from './protocol';
+import { withViewportTheme, type CanvasAction, type CanvasInteraction, type CanvasTheme, type DesignerView, type DragOrigin, type DropTarget, type OutlineMode, type Placement, type Point, type Range } from './protocol';
 import { applyTextEdits } from './textDocument';
 import { isWorkspaceTool } from './workspaceCatalog';
 import { isWorkspaceFile, resolveWorkspaceFile } from './workspacePaths';
@@ -582,6 +583,11 @@ export class AgentTools {
             case 'designer_canvas_keyboard': {
                 const focus = await panel.keyboard(args.expected_revision, args.input as KeyboardInput, signal);
                 return { ...describe(panel), focus };
+            }
+            case 'designer_canvas_marquee': {
+                const { start, end, mode = 'replace' } = input as { start: Point; end: Point; mode?: MarqueeMode };
+                const frame = { session: panel.session, token: args.expected_revision };
+                return panel.selectMarquee(frame, { start, end, mode }, undefined, signal);
             }
             case 'designer_select': {
                 const frame = { session: panel.session, token: args.expected_revision };

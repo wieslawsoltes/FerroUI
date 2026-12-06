@@ -15,11 +15,14 @@ import { runtimeProfileCatalog } from './runtimeProfileCatalog';
 import { runtimeMcpCatalog } from './runtimeMcpCatalog';
 import { projectSetupCatalog } from './projectSetupCatalog';
 import { collaborationCatalog } from './collaborationAgents';
+import { marqueeModes } from './marqueeProtocol';
 import { runtimeArgument } from './runtimeTargets';
 
 const node = integer(1);
 const session = { session: integer(1) };
 const frame = { ...session, expected_revision: integer(0) };
+const artboardPoint: Schema = { type: 'object', additionalProperties: false, required: ['x', 'y'],
+    properties: { x: { type: 'number' }, y: { type: 'number' } } };
 const buffer = { ...session, expected_version: integer(1) };
 const workspacePath = { type: 'string', maxLength: 4096 };
 const assetImport = { source: workspacePath, destination: workspacePath, folder: workspacePath };
@@ -295,10 +298,10 @@ export const agentCatalog = {
         { ...session, view: choice('canvas', 'outline', 'properties', 'toolbox', 'events', 'resources', 'assets', 'studio', 'timeline', 'data', 'library', 'columns', 'styles', 'behaviors'),
             outline_mode: choice('source', 'visual', 'logical', 'combined'), width: integer(64, 1536), height: integer(64, 1536),
             styles_page: choice('styles', 'palette', 'comparison'), theme: choice('light', 'dark', 'high_contrast'), dark: truth, refresh: truth }, ['session'], true, false),
-    designer_canvas: tool('Choose the canvas tab, Select or Interact mode, zoom, pan, focus order, measured spacing, or Grid tracks. Returns the applied workbench state.',
+    designer_canvas: tool('Choose the canvas tab, Select or Interact mode, zoom, pan, focus order, measured spacing, Grid tracks, or the marquee tool. Returns the applied workbench state.',
         { ...session, tab: choice('preview', 'counterpart'), mode: choice('select', 'interact'), zoom: choice('fit', 'fit_selection', 'actual'),
             scale: { type: 'number', minimum: 0.125, maximum: 8 }, pan_x: { type: 'number' }, pan_y: { type: 'number' },
-            pan_tool: truth, focus_order: truth, spacing_helpers: truth, grid_tracks: truth },
+            pan_tool: truth, focus_order: truth, spacing_helpers: truth, grid_tracks: truth, marquee: truth },
         ['session'], true, false),
     designer_canvas_guides: tool('Read the active canvas scope, ruler visibility, and guides in logical coordinates.', session, ['session']),
     designer_canvas_guides_edit: tool('Change local guides, visibility, or snapping. Use the reported revision and epoch. Apply edits a complete guide set. Configure_snap sets the grid, guide and object options together.',
@@ -310,6 +313,9 @@ export const agentCatalog = {
         } } }, ['session', 'expected_revision', 'input'], true, false),
     designer_canvas_keyboard: tool('Focus the first available control in Design, send a native key gesture such as Tab or Enter, or send text. Returns the accessible name and role and the new frame revision. Read the current revision and keyboard_available from designer_wait.',
         { ...frame, input: keyboardInputSchema }, ['session', 'expected_revision', 'input'], true, false),
+    designer_canvas_marquee: tool('Select authored controls by dragging a rectangle in logical artboard coordinates. Left-to-right contains controls and right-to-left selects intersections. Returns the applied ordered selection. The default mode replaces the selection.',
+        { ...frame, start: artboardPoint, end: artboardPoint, mode: choice(...marqueeModes) },
+        ['session', 'expected_revision', 'start', 'end'], true, false),
     designer_select: tool('Select one source node, ordered source nodes, or one runtime object in the canvas, Outline and Properties.',
         { ...frame, node, selection: { type: 'array', items: node, maxItems: 128 }, inspector_id: node, reveal_source: truth },
         ['session', 'expected_revision'], true, false),

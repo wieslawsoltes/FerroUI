@@ -13,6 +13,7 @@ import { GuideViews, type GuideAnchor } from './guideViews';
 import { previewSourceUri } from './includedSource';
 import { LayerViews } from './layerViews';
 import type { LayerTransfer } from './layerHistory';
+import { marqueeModes, type MarqueeArea } from './marqueeProtocol';
 import { NativePreview } from './nativePreview';
 import type { KeyboardInput } from './previewKeyboardProtocol';
 import { RustTemplateScopes } from './rustTemplateScopes';
@@ -432,6 +433,9 @@ export class DesignerPanel implements vscode.Disposable {
         }
         if (action.grid_tracks === true && !(await this.waitForSnapshot(signal)).image) {
             throw new Error('Render an artboard before showing Grid tracks.');
+        }
+        if (action.marquee === true && !(await this.waitForSnapshot(signal)).image) {
+            throw new Error('Render an artboard before using marquee selection.');
         }
         if (action.mode === 'interact') {
             await this.waitForSnapshot(signal);
@@ -999,6 +1003,29 @@ export class DesignerPanel implements vscode.Disposable {
         this.setSelection(ids.at(-1), ids);
     }
 
+    async selectMarquee(frame: FrameTarget, { start, end, mode }: MarqueeArea, initial = this.selection,
+        signal = AbortSignal.timeout(15_000)): Promise<{ nodes: number[] }> {
+        const accepted = this.selection;
+        if (initial.length !== accepted.length || initial.some((id, index) => id !== accepted[index])) {
+            throw new Error('The selection changed. Start a new marquee on the current design.');
+        }
+        const validate = () => {
+            signal.throwIfAborted();
+            if (!this.canUse(frame) || !this.frame?.snapshot.image || this.runtime || this.selection !== accepted) {
+                throw new Error('The preview or selection changed. Use the current authored canvas to start a new marquee.');
+            }
+        };
+        validate();
+        if (![start.x, start.y, end.x, end.y, end.x - start.x, end.y - start.y].every(Number.isFinite)
+            || !marqueeModes.includes(mode)) throw new Error('Choose a finite marquee rectangle and selection mode.');
+        const client = await this.getClient();
+        validate();
+        const { nodes } = await client.studioQuery(frame.token, 'designer_marquee', { start, end, mode, initial: accepted }) as { nodes: number[] };
+        validate();
+        await this.selectNodes(frame, nodes);
+        return { nodes };
+    }
+
     private setSelection(id: number | undefined, selection = id === undefined ? [] : [id]): void {
         if (id === this.selected && !this.runtime && selection.length === this.selection.length
             && selection.every((node, i) => this.selection[i] === node)) return;
@@ -1219,6 +1246,14 @@ export class DesignerPanel implements vscode.Disposable {
                 response.error = errorMessage(error);
             }
             this.post(response);
+            return;
+        }
+        if (message.type === 'marquee') {
+            try {
+                await this.selectMarquee(message.frame, message, message.initial);
+            } catch (error) {
+                this.post({ type: 'edit', error: errorMessage(error) });
+            }
             return;
         }
         if (message.type === 'guideEdit') {
