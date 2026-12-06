@@ -120,6 +120,18 @@ impl Host {
                 wrap,
             ));
         }
+        // A viewbox is a control, not a decorator, but holds one child in its `Child` (as the
+        // `Child` content property of the reference): the child of an element goes there.
+        if control.cast::<ferroui_controls::Viewbox>().is_some() {
+            fn wrap(child: Option<Ref<Control>>) -> BoxedValue {
+                Rc::new(child)
+            }
+            return Some(Host::Typed(
+                control.clone(),
+                ferroui_controls::Viewbox::child_property().as_property(),
+                wrap,
+            ));
+        }
         if let Some(panel) = control.cast::<Panel>() {
             return Some(Host::Panel(panel));
         }
