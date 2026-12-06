@@ -1237,6 +1237,7 @@ impl Scene3DPasses {
         let mut outputs = self.outputs.borrow_mut();
         if let Some(kept) = outputs.iter_mut().find(|kept| kept.stamp == Some(stamp) && kept.is_of(scene)) {
             kept.last_used = now;
+            SCENES_DRAWN_ON_GPU.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             return Some(DrawnScene { texture: kept.texture.clone(), size });
         }
 
@@ -1282,6 +1283,14 @@ impl Scene3DPasses {
         output.source = Arc::downgrade(scene);
         output.place = place;
         output.last_used = now;
+        SCENES_DRAWN_ON_GPU.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         Some(DrawnScene { texture: output.texture.clone(), size })
     }
+}
+
+static SCENES_DRAWN_ON_GPU: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Number of 3D scenes (`Viewport3D`) rendered on the GPU by the ProGPU WebGPU 3D executor.
+pub fn scenes_drawn_on_gpu() -> u64 {
+    SCENES_DRAWN_ON_GPU.load(std::sync::atomic::Ordering::Relaxed)
 }
