@@ -2,9 +2,10 @@
 use crate::catalog::Children;
 use crate::layout_edits::{layout_order, program_count};
 use crate::registered::Class;
+use crate::source_edits::merge_insertions;
 use crate::xaml::XamlTree;
 use crate::{RsxChildEdit, RsxNode, RsxPreviewMarkup, RsxProjection};
-use ferroui_designer_core::{Document, NodeId, TextPatch};
+use ferroui_designer_core::{Document, Edit, NodeId, TextPatch};
 use ferroui_designer_tools::{is_unwrap_layout_property, supports_layout_unwrap_wrapper};
 use ferroui_view_syntax::{Attribute, Node};
 use std::collections::{BTreeMap, BTreeSet};
@@ -24,6 +25,17 @@ impl RsxProjection<'_> {
         current: &Document,
         draft: &Document,
         wrapper: NodeId,
+    ) -> Result<RsxChildEdit, String> {
+        self.unwrap_layout_with_attributes(current, draft, wrapper, &[])
+    }
+
+    /// Validate the lifted Rust children and exact literal anchor changes in a Canvas draft.
+    pub fn unwrap_layout_with_attributes(
+        &self,
+        current: &Document,
+        draft: &Document,
+        wrapper: NodeId,
+        attributes: &[Edit],
     ) -> Result<RsxChildEdit, String> {
         let markup = self.preview_markup();
         if !current.is_valid() || current.source() != markup.source || !draft.is_valid() {
@@ -74,7 +86,8 @@ impl RsxProjection<'_> {
             );
         }
 
-        let patches = vec![self.lift_wrapper_source(parent_index, wrapper_node)?];
+        let values = self.unwrap_anchor_edits(container, wrapper_node, &original, attributes)?;
+        let patches = vec![self.lift_wrapper_source(parent_index, wrapper_node, values)?];
         let authored_source = TextPatch::apply_all(self.source, patches.clone())
             .map_err(|error| error.to_string())?;
         let modules = self.draft_module_sources(&authored_source)?;
@@ -138,6 +151,61 @@ impl RsxProjection<'_> {
             projected_source,
         })
     }
+
+    fn unwrap_anchor_edits(
+        &self,
+        parent: &RsxNode,
+        wrapper: &RsxNode,
+        indices: &BTreeMap<NodeId, usize>,
+        attributes: &[Edit],
+    ) -> Result<BTreeMap<usize, Vec<TextPatch>>, String> {
+        let mut values = BTreeMap::<usize, Vec<TextPatch>>::new();
+        if attributes.is_empty() {
+            return Ok(values);
+        }
+        if !matches!(&parent.class, Class::Builtin(kind) if kind == "Canvas") {
+            return Err("Keep Canvas Positions needs a native Rust Canvas parent".into());
+        }
+        for &child in &wrapper.child_indices {
+            if let Some(name) = self.nodes[child]
+                .expressions
+                .keys()
+                .find(|name| canvas_anchor(name))
+            {
+                return Err(format!(
+                    "{name} is a Rust expression; resolve it before keeping Canvas positions"
+                ));
+            }
+        }
+        let mut seen = BTreeSet::new();
+        for edit in attributes {
+            let (node, name, value) = match edit {
+                Edit::SetAttribute { node, name, value } => (node, name, Some(value.as_str())),
+                Edit::RemoveAttribute { node, name } => (node, name, None),
+                _ => return Err("Keeping Canvas positions only changes authored anchors".into()),
+            };
+            let index = *indices
+                .get(node)
+                .filter(|index| wrapper.child_indices.contains(index))
+                .ok_or("A Canvas anchor edit must target a lifted direct Rust child")?;
+            if !canvas_anchor(name) || !seen.insert((index, name)) {
+                return Err("Choose one checked edit per Canvas anchor".into());
+            }
+            let patch = self.layout_value(index, name, value)?;
+            values.entry(index).or_default().push(patch);
+        }
+        for patches in values.values_mut() {
+            merge_insertions(patches);
+        }
+        Ok(values)
+    }
+}
+
+fn canvas_anchor(name: &str) -> bool {
+    matches!(
+        name,
+        "Canvas.Left" | "Canvas.Top" | "Canvas.Right" | "Canvas.Bottom"
+    )
 }
 
 fn validate_wrapper(source: &str, wrapper: &RsxNode) -> Result<(), String> {

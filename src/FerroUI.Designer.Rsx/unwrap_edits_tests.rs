@@ -122,6 +122,125 @@ fn rejects_wrappers_with_identity_chrome_or_computed_children() {
     }
 }
 
+#[test]
+fn lifts_mapped_children_with_checked_canvas_anchors_and_original_rust_expressions() {
+    let source = r#"rsx! { Canvas {
+    Border { name: "Before", Canvas.left: 3.0 }
+    StackPanel { Canvas.left: 20.0, spacing: 6.0,
+        // Keep this note next to the promoted button.
+        Button {
+            name: "Open",
+            Canvas.left: /* current position */ 5.0,
+            Canvas.right: 4.0,
+            content: make_label("🧪"),
+            on_click: open,
+        }
+        Border {
+            name: "Card",
+            TextBlock { text: "A child" }
+        }
+    }
+} }"#
+        .replace('\n', "\r\n");
+    let projection = project_rust(&source, 0).unwrap();
+    let current = Document::new(projection.xaml()).unwrap();
+    let parent = current.ast().root();
+    let wrapper = current.ast().element_children(parent)[1];
+    let button = current.ast().find_name("Open").unwrap();
+    let border = current.ast().find_name("Card").unwrap();
+    let sibling = current.ast().find_name("Before").unwrap();
+    let mut draft = lift(&current, parent, wrapper, 1);
+    let edits = vec![
+        anchor(button, "Canvas.Left", "25"),
+        anchor(button, "Canvas.Top", "10"),
+        Edit::RemoveAttribute {
+            node: button,
+            name: "Canvas.Right".into(),
+        },
+        anchor(border, "Canvas.Left", "20"),
+        anchor(border, "Canvas.Top", "50"),
+    ];
+    draft
+        .apply("Retain Canvas positions", edits.clone())
+        .unwrap();
+    let plan = projection
+        .unwrap_layout_with_attributes(&current, &draft, wrapper, &edits)
+        .unwrap();
+    assert_eq!(plan.patches.len(), 1);
+    assert_eq!(
+        TextPatch::apply_all(&source, plan.patches).unwrap(),
+        plan.authored_source
+    );
+    assert!(
+        plan.authored_source
+            .contains("Border { name: \"Before\", Canvas.left: 3.0 }")
+    );
+    assert!(plan.authored_source.contains("    Button {\r\n        Canvas.top: 10.0,\r\n        name: \"Open\",\r\n        Canvas.left: /* current position */ 25.0,"));
+    assert!(
+        plan.authored_source
+            .contains("        content: make_label(\"🧪\"),\r\n        on_click: open,")
+    );
+    assert!(plan.authored_source.contains("    Border {\r\n        Canvas.left: 20.0,\r\n        Canvas.top: 50.0,\r\n        name: \"Card\","));
+    assert_eq!(
+        plan.authored_source
+            .matches("// Keep this note next to the promoted button.")
+            .count(),
+        1
+    );
+    assert_eq!(
+        plan.authored_source.matches('\n').count(),
+        plan.authored_source.matches("\r\n").count()
+    );
+    assert!(!plan.authored_source.contains("Canvas.right"));
+    assert!(!plan.authored_source.contains("StackPanel"));
+    for (node, kind) in [(button, "Button"), (border, "Border"), (sibling, "Border")] {
+        assert_eq!(&plan.authored_source[plan.controls[&node].range()], kind);
+        assert!(
+            plan.projected_source[plan.projected_starts[&node]..].starts_with(&format!("<{kind}"))
+        );
+    }
+    assert!(projection.unwrap_layout(&current, &draft, wrapper).is_err());
+    let mut out_of_scope = edits.clone();
+    out_of_scope.push(anchor(sibling, "Canvas.Left", "7"));
+    assert!(
+        projection
+            .unwrap_layout_with_attributes(&current, &draft, wrapper, &out_of_scope)
+            .is_err()
+    );
+}
+
+#[test]
+fn refuses_to_hide_a_computed_trailing_anchor_when_lifting_to_canvas() {
+    let source = "rsx! { Canvas { Border { TextBlock { name: \"Label\", Canvas.bottom: choose_anchor() } } } }";
+    let projection = project_rust(source, 0).unwrap();
+    let current = Document::new(projection.xaml()).unwrap();
+    let parent = current.ast().root();
+    let wrapper = current.ast().element_children(parent)[0];
+    let child = current.ast().find_name("Label").unwrap();
+    let mut draft = lift(&current, parent, wrapper, 0);
+    assert!(projection.unwrap_layout(&current, &draft, wrapper).is_ok());
+    let edits = vec![
+        anchor(child, "Canvas.Left", "5"),
+        anchor(child, "Canvas.Top", "9"),
+    ];
+    draft
+        .apply("Retain Canvas positions", edits.clone())
+        .unwrap();
+    let error = projection
+        .unwrap_layout_with_attributes(&current, &draft, wrapper, &edits)
+        .err()
+        .unwrap();
+    assert!(error.contains("Canvas.Bottom is a Rust expression"));
+}
+
+fn anchor(node: NodeId, key: &str, value: &str) -> Edit {
+    Edit::SetAttribute {
+        node,
+        name: key.into(),
+        value: value.into(),
+    }
+}
+
 fn lift(current: &Document, parent: NodeId, wrapper: NodeId, index: usize) -> Document {
     let mut draft = current.snapshot_without_history();
     let mut edits = current

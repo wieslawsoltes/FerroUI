@@ -137,6 +137,11 @@ pub struct RsxProjection<'a> {
 }
 
 impl RsxProjection<'_> {
+    /// Full authored buffer backing the mapped Rust source spans.
+    pub fn source(&self) -> &str {
+        self.source
+    }
+
     pub fn module_sources(&self) -> Option<&RustModuleSources> {
         self.modules
     }

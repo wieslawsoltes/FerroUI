@@ -4,13 +4,14 @@ use crate::wrap_edits::{line_indent, token_starts};
 use crate::{RsxNode, RsxProjection};
 use ferroui_designer_core::{SourceSpan, TextPatch};
 use proc_macro2::TokenStream;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 impl RsxProjection<'_> {
     pub(super) fn lift_wrapper_source(
         &self,
         parent: usize,
         wrapper: &RsxNode,
+        mut values: BTreeMap<usize, Vec<TextPatch>>,
     ) -> Result<TextPatch, String> {
         let span = wrapper.child_span();
         let original = &self.source[span.range()];
@@ -44,8 +45,9 @@ impl RsxProjection<'_> {
                     return Err("A comment crosses a lifted Rust child boundary".into());
                 }
             }
-            let mut element =
-                self.moved_child(index, parent, dedent_child(self.source, child, indent)?)?;
+            let element =
+                self.moved_child(index, parent, values.remove(&index).unwrap_or_default())?;
+            let mut element = dedent_child(element, line_indent(self.source, child.start), indent)?;
             if within_collection && position + 1 != wrapper.child_indices.len() {
                 element.push(',');
             }
@@ -89,38 +91,37 @@ fn lift_separator(source: &str, span: SourceSpan, indent: Option<&str>) -> Strin
 }
 
 fn dedent_child(
-    source: &str,
-    span: SourceSpan,
+    source: String,
+    original: Option<&str>,
     destination: Option<&str>,
-) -> Result<Vec<TextPatch>, String> {
-    let Some((destination, original)) = destination.zip(line_indent(source, span.start)) else {
-        return Ok(Vec::new());
+) -> Result<String, String> {
+    let Some((destination, original)) = destination.zip(original) else {
+        return Ok(source);
     };
     if original.len() <= destination.len() || !original.starts_with(destination) {
-        return Ok(Vec::new());
+        return Ok(source);
     }
-    let text = &source[span.range()];
-    let tokens: TokenStream = text
+    let tokens: TokenStream = source
         .parse()
         .map_err(|_| "A lifted Rust child has incomplete tokens")?;
     let mut offsets = BTreeSet::new();
-    offsets.extend(comment_starts(text, tokens.clone()));
+    offsets.extend(comment_starts(&source, tokens.clone()));
     token_starts(tokens, &mut offsets);
     // Only token-leading whitespace moves. Raw strings and block comment interiors are untouched.
-    Ok(offsets
+    let patches = offsets
         .into_iter()
         .filter(|&offset| offset > 0)
         .filter_map(|offset| {
-            let at = span.start + offset;
-            let line = line_indent(source, at)?;
+            let line = line_indent(&source, offset)?;
             if !line.starts_with(original) {
                 return None;
             }
-            let line_start = at - line.len();
-            (line_start >= span.start).then(|| TextPatch {
+            let line_start = offset - line.len();
+            Some(TextPatch {
                 span: SourceSpan::new(line_start + destination.len(), line_start + original.len()),
                 replacement: String::new(),
             })
         })
-        .collect())
+        .collect();
+    TextPatch::apply_all(&source, patches).map_err(|error| error.to_string())
 }

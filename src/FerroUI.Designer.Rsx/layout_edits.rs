@@ -246,7 +246,7 @@ impl RsxProjection<'_> {
         })
     }
 
-    fn layout_value(
+    pub(crate) fn layout_value(
         &self,
         index: usize,
         name: &str,
