@@ -508,13 +508,14 @@ ferroui_base::ferro_thread_local! {
 
 const ZERO_WIDTH_NON_JOINER: u32 = 0x200C;
 
-/// The language, script and region of a culture, packed into one number (the subtags' ASCII
-/// bytes, a missing one as zeros): what the shaping caches are kept by, compared and hashed in
+/// The language, script and region of a culture, packed into two numbers (the subtags' ASCII
+/// bytes, a missing one as zeros; two `u64` rather than a `u128`, so the shaping cache keeps the
+/// alignment of its other entries): what the shaping caches are kept by, compared and hashed in
 /// place. The HarfBuzz language is made from it only where HarfBuzz shapes, on a miss of the
 /// caches. The variants and extensions of a culture do not reach HarfBuzz; the unknown language
 /// (`und`, the invariant culture) is `iv`, as the invariant culture's two-letter name.
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
-pub(crate) struct LanguageKey(u128);
+pub(crate) struct LanguageKey(u64, u64);
 
 impl LanguageKey {
     /// The key of a culture.
@@ -529,12 +530,13 @@ impl LanguageKey {
         if let Some(region) = id.region {
             bytes[7..10].copy_from_slice(&region.into_raw());
         }
-        Self(u128::from_le_bytes(bytes))
+        let [low, high] = [&bytes[..8], &bytes[8..]].map(|half| u64::from_le_bytes(half.try_into().unwrap()));
+        Self(low, high)
     }
 
     /// The key folded to a number for the hash of the shaping cache.
     fn hash(self) -> u64 {
-        self.0 as u64 ^ (self.0 >> 64) as u64
+        self.0 ^ self.1
     }
 
     /// The HarfBuzz language: the subtags joined with hyphens (`zh-Hant-TW`), so that `zh-Hant`
@@ -542,20 +544,23 @@ impl LanguageKey {
     /// caches asks for it.
     #[inline(never)]
     pub(crate) fn hb_language(self) -> hb::Language {
-        let bytes = self.0.to_le_bytes();
+        let mut bytes = [0u8; 16];
+        bytes[..8].copy_from_slice(&self.0.to_le_bytes());
+        bytes[8..].copy_from_slice(&self.1.to_le_bytes());
         let mut tag = [0u8; 12];
         let mut length = 0;
-        for subtag in [&bytes[..3], &bytes[3..7], &bytes[7..10]] {
-            let subtag_length = subtag.iter().position(|&byte| byte == 0).unwrap_or(subtag.len());
-            if subtag_length == 0 {
+        for (index, &byte) in bytes[..10].iter().enumerate() {
+            if byte == 0 {
                 continue;
             }
-            if length > 0 {
+            // A script (always four letters) starts at 3 and a region at 7: a present one is
+            // joined with a hyphen. The language is never empty (`iv` for `und`).
+            if index == 3 || index == 7 {
                 tag[length] = b'-';
                 length += 1;
             }
-            tag[length..length + subtag_length].copy_from_slice(&subtag[..subtag_length]);
-            length += subtag_length;
+            tag[length] = byte;
+            length += 1;
         }
         hb::Language::from_bytes(&tag[..length])
     }
