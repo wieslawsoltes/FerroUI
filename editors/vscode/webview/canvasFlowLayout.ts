@@ -1,4 +1,4 @@
-import type { FlowLayoutEdit, FlowLayoutField, FlowLayoutModel, FlowLayoutRequest } from '../src/flowLayoutProtocol';
+import { flowFieldNeedsReview, type FlowLayoutEdit, type FlowLayoutField, type FlowLayoutModel, type FlowLayoutRequest } from '../src/flowLayoutProtocol';
 import { CanvasPropertyEditor } from './canvasPropertyEditor';
 import { create, iconButton } from './dom';
 
@@ -9,20 +9,22 @@ const directionIcons: Record<string, string> = {
 };
 type Apply = (edit: FlowLayoutEdit) => void;
 
-export function canvasFlowLayout(post: (message: FlowLayoutRequest) => void): CanvasPropertyEditor<FlowLayoutModel, FlowLayoutEdit> {
+export function canvasFlowLayout(post: (message: FlowLayoutRequest) => void,
+    reviewAvailable: () => boolean): CanvasPropertyEditor<FlowLayoutModel, FlowLayoutEdit> {
     return new CanvasPropertyEditor('canvas-flow-layout', {
         empty: 'Select an authored StackPanel, WrapPanel, FlexPanel, DockPanel, or a direct child.',
         matches: (model, [selected]) => (model.child ?? model.panel) === selected,
         send: request => post({ type: 'flowLayout', ...request }),
+        commitStatus: edit => reviewAvailable() && flowFieldNeedsReview(edit.key) ? 'Preparing layout review…' : 'Applying layout…',
         render: (model, [selected], apply) => ({
             name: model.name,
             type: model.type,
-            fields: flowGroups(model, selected, apply),
+            fields: flowGroups(model, selected, apply, reviewAvailable()),
         }),
     });
 }
 
-function flowGroups(model: FlowLayoutModel, node: number, apply: Apply): HTMLElement[] {
+function flowGroups(model: FlowLayoutModel, node: number, apply: Apply, reviewAvailable: boolean): HTMLElement[] {
     const main = model.mainAxis === 'horizontal' ? 'Horizontal' : 'Vertical';
     const cross = model.mainAxis === 'horizontal' ? 'Vertical' : 'Horizontal';
     const groups = {
@@ -36,19 +38,22 @@ function flowGroups(model: FlowLayoutModel, node: number, apply: Apply): HTMLEle
         if (!fields.length) return [];
         const section = create('fieldset');
         section.className = 'flow-layout-group';
-        section.append(create('legend', groups[group]), ...fields.map(field => flowField(field, value => {
-            if (field.enabled && field.value !== value) apply({ node, field_node: field.node, key: field.key, value });
-        })));
+        section.append(create('legend', groups[group]), ...fields.map(field => {
+            const review = reviewAvailable && flowFieldNeedsReview(field.key);
+            return flowField(field, review, value => {
+                if (field.enabled && field.value !== value) apply({ node, field_node: field.node, key: field.key, value });
+            });
+        }));
         return [section];
     });
 }
 
-function flowField(field: FlowLayoutField, apply: (value: string) => void): HTMLElement {
+function flowField(field: FlowLayoutField, review: boolean, apply: (value: string) => void): HTMLElement {
     const title = field.disabledReason ?? (field.authored === undefined ? 'Effective value' : `Authored: ${field.authored}`);
     const focus = `${field.group}-${field.key}`;
     if (field.kind === 'choice' && ['Direction', 'Orientation', 'DockPanel.Dock'].includes(field.key)
         && field.choices?.length && field.choices.every(choice => directionIcons[choice.value])) {
-        return directionField(field, focus, title, apply);
+        return directionField(field, focus, title, review, apply);
     }
     const form = create('form');
     form.className = 'flow-layout-field';
@@ -69,7 +74,7 @@ function flowField(field: FlowLayoutField, apply: (value: string) => void): HTML
         });
         return form;
     }
-    const submit = iconButton('check', `Apply ${field.label.toLowerCase()}`);
+    const submit = iconButton(review ? 'preview' : 'check', `${review ? 'Review' : 'Apply'} ${field.label.toLowerCase()}`);
     submit.type = 'submit';
     submit.dataset.propertyFocus = focus;
     const automatic = field.allowAuto ? iconButton('discard', `Set ${field.label.toLowerCase()} to Auto`, () => apply('Auto')) : undefined;
@@ -95,7 +100,7 @@ function flowField(field: FlowLayoutField, apply: (value: string) => void): HTML
     return form;
 }
 
-function directionField(field: FlowLayoutField, focus: string, title: string, apply: (value: string) => void): HTMLElement {
+function directionField(field: FlowLayoutField, focus: string, title: string, review: boolean, apply: (value: string) => void): HTMLElement {
     const row = create('div');
     row.className = 'flow-layout-field';
     row.title = title;
@@ -109,6 +114,10 @@ function directionField(field: FlowLayoutField, focus: string, title: string, ap
         const current = choice.value === field.value;
         button.disabled = !field.enabled;
         button.setAttribute('aria-pressed', String(current));
+        if (review && !current && field.enabled) {
+            button.title = `Review ${choice.label.toLowerCase()} layout`;
+            button.setAttribute('aria-description', 'Review the proposed layout before applying the change.');
+        }
         button.dataset.propertyFocus = `${focus}-${choice.value}`;
         directions.append(button);
     }

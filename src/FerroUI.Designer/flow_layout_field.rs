@@ -2,6 +2,7 @@
 use super::{
     FlowLayoutChoice as Choice, FlowLayoutField, FlowLayoutGroup as Group, FlowLayoutKind as Kind,
 };
+use crate::flow_layout_review::is_reviewed_flow_field;
 use crate::layout_property::LayoutTarget;
 use ferroui_base::FerroProperty;
 use ferroui_designer_core::{Edit, NodeId};
@@ -139,7 +140,7 @@ impl<'a, 'b> Field<'a, 'b> {
     }
 
     pub(super) fn model(self) -> FlowLayoutField {
-        let disabled_reason = self.guard().err();
+        let disabled_reason = self.guard(is_reviewed_flow_field(self.key)).err();
         FlowLayoutField {
             node: self.node(),
             key: self.key,
@@ -156,16 +157,20 @@ impl<'a, 'b> Field<'a, 'b> {
         }
     }
 
-    fn guard(&self) -> Result<(), String> {
+    fn guard(&self, review: bool) -> Result<(), String> {
         if let Some(reason) = self.unavailable {
             return Err(reason.into());
         }
-        self.target.guard()?;
+        if review {
+            self.target.session.ensure_layer_manipulable(self.node())?;
+        } else {
+            self.target.guard()?;
+        }
         self.target.check_property(self.property, self.key)
     }
 
     pub(super) fn plan(self, value: &str) -> Result<Vec<Edit>, String> {
-        self.guard()?;
+        self.guard(true)?;
         let value = match self.kind {
             Kind::Choice | Kind::Toggle
                 if self.choices.iter().any(|choice| choice.value == value) =>

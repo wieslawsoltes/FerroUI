@@ -53,7 +53,8 @@ export class NativePreview implements vscode.Disposable {
         stages?: boolean; stageKeyboard?: boolean; stagePointerInput?: boolean; prototypeEditing?: boolean; prototypeNativePlayer?: boolean; prototypeTransitions?: boolean; stageIncludes?: boolean; stageSourceMoves?: boolean; projectCatalog?: boolean; publishedAssets?: boolean;
         stageComparisons?: boolean; stageArrangement?: boolean; stageSourceComparison?: boolean;
         canvasInteraction?: boolean; canvasKeyboard?: boolean; canvasFocusOrder?: boolean; canvasHighContrast?: boolean;
-        layerNavigation?: boolean; responsiveSizing?: boolean; flowLayout?: boolean; scrollLayout?: boolean; smartArrangement?: boolean;
+        layerNavigation?: boolean; responsiveSizing?: boolean; flowLayout?: boolean; flowLayoutReview?: boolean;
+        scrollLayout?: boolean; smartArrangement?: boolean;
         smartArrangementOperations?: boolean; smartArrangementStack?: boolean;
         spacingHelpers?: boolean; gridCellAuthoring?: boolean; gridTrackSourcePlans?: boolean;
         selectionWrapping?: boolean; layoutUnwrap?: boolean;
@@ -359,6 +360,9 @@ export class NativePreview implements vscode.Disposable {
     studioTools(): Promise<{ tools: object[]; xamlEdits: object[]; rsxEdits?: object[]; presentations?: object[] }> { return this.send('studioTools'); }
 
     studioQuery(frame: number, name: string, args: object, selection?: number[]): Promise<unknown> {
+        if (name === 'designer_flow_layout_review' && !this.capabilities.flowLayoutReview) {
+            throw new Error('Update the FerroUI preview helper to review panel flow changes.');
+        }
         if (name === 'designer_unwrap_selection' && !this.capabilities.layoutUnwrap) {
             throw new Error('Update the FerroUI preview helper to review container unwrapping.');
         }

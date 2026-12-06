@@ -2,6 +2,7 @@
 use crate::flow_layout::{
     FlowAxis, FlowLayoutField, FlowLayoutGroup, FlowLayoutKind, FlowLayoutModel,
 };
+use crate::flow_layout_review::is_reviewed_flow_field;
 use ferroui_base::input::{InputElement, Key};
 use ferroui_base::layout::VerticalAlignment;
 use ferroui_base::media::FontWeight;
@@ -18,7 +19,12 @@ use std::rc::Rc;
 pub(super) type Submit = Rc<dyn Fn(NodeId, &'static str, &str) -> bool>;
 type Commit = Rc<dyn Fn(&str) -> bool>;
 
-pub(super) fn card(model: &FlowLayoutModel, writable: bool, submit: Submit) -> Ref<StackPanel> {
+pub(super) fn card(
+    model: &FlowLayoutModel,
+    writable: bool,
+    reviewable: bool,
+    submit: Submit,
+) -> Ref<StackPanel> {
     let panel = StackPanel::new();
     panel.set_spacing(4.0);
     let (main, cross) = match model.main_axis {
@@ -49,13 +55,17 @@ pub(super) fn card(model: &FlowLayoutModel, writable: bool, submit: Submit) -> R
         heading.set_font_weight(FontWeight::SemiBold);
         panel.children().add(heading.upcast::<Control>());
         for field in fields {
-            panel.children().add(row(field, writable, submit.clone()));
+            let review = is_reviewed_flow_field(field.key);
+            let enabled = field.enabled && if review { reviewable } else { writable };
+            panel
+                .children()
+                .add(row(field, enabled, review, submit.clone()));
         }
     }
     panel
 }
 
-fn row(field: &FlowLayoutField, writable: bool, submit: Submit) -> Ref<Control> {
+fn row(field: &FlowLayoutField, enabled: bool, review: bool, submit: Submit) -> Ref<Control> {
     let row = Grid::new();
     row.set_column_definitions(ColumnDefinitions::parse("96,*,24").expect("Static flow columns"));
     row.set_column_spacing(4.0);
@@ -73,11 +83,10 @@ fn row(field: &FlowLayoutField, writable: bool, submit: Submit) -> Ref<Control> 
     let key = field.key;
     let commit: Commit = Rc::new(move |value| submit(node, key, value));
     let (control, apply) = match field.kind {
-        FlowLayoutKind::Choice => choice(field, commit),
+        FlowLayoutKind::Choice => choice(field, review, commit),
         FlowLayoutKind::Number => number(field, commit),
         FlowLayoutKind::Toggle => (toggle(field, commit), None),
     };
-    let enabled = writable && field.enabled;
     control.set_is_enabled(enabled);
     AutomationProperties::set_name(&control, Some(field.label));
     ToolTip::set_tip(&control, Some(Rc::new(help.clone())));
@@ -93,7 +102,11 @@ fn row(field: &FlowLayoutField, writable: bool, submit: Submit) -> Ref<Control> 
     row.upcast()
 }
 
-fn choice(field: &FlowLayoutField, commit: Commit) -> (Ref<Control>, Option<Ref<Button>>) {
+fn choice(
+    field: &FlowLayoutField,
+    review: bool,
+    commit: Commit,
+) -> (Ref<Control>, Option<Ref<Button>>) {
     let combo = ComboBox::new();
     combo.classes().add("designer-property-field");
     combo.set_min_width(0.0);
@@ -114,7 +127,7 @@ fn choice(field: &FlowLayoutField, commit: Commit) -> (Ref<Control>, Option<Ref<
         combo.set_selected_index(values.len() as i32);
     }
     let weak = combo.downgrade();
-    let apply = apply_button(field.label, move || {
+    let apply = action_button(field.label, review, move || {
         if let Some(value) = weak
             .upgrade()
             .and_then(|combo| values.get(combo.selected_index() as usize))
@@ -154,7 +167,7 @@ fn number(field: &FlowLayoutField, commit: Commit) -> (Ref<Control>, Option<Ref<
             }
         }
     };
-    let apply = apply_button(field.label, apply_value.clone());
+    let apply = action_button(field.label, false, apply_value.clone());
     text.add_handler(InputElement::key_down_event(), move |_, event| {
         if event.key == Key::Enter {
             event.set_handled(true);
@@ -197,12 +210,20 @@ fn label(text: &str) -> Ref<TextBlock> {
     label
 }
 
-fn apply_button(label: &str, apply: impl Fn() + 'static) -> Ref<Button> {
+fn action_button(label: &str, review: bool, apply: impl Fn() + 'static) -> Ref<Button> {
     let button = Button::new();
     button.classes().add("property-track-command");
-    let icon = crate::property_controls::property_icon("F1 M2,8 L6,12 14,4 15,5 6,14 1,9 Z", 12.0);
+    let (verb, path) = if review {
+        (
+            "Preview",
+            "F1 M1,8 C4,3 12,3 15,8 C12,13 4,13 1,8 Z M8,6 C6.9,6 6,6.9 6,8 C6,9.1 6.9,10 8,10 C9.1,10 10,9.1 10,8 C10,6.9 9.1,6 8,6 Z",
+        )
+    } else {
+        ("Apply", "F1 M2,8 L6,12 14,4 15,5 6,14 1,9 Z")
+    };
+    let icon = crate::property_controls::property_icon(path, 12.0);
     button.set_content(Some(Control::boxed(&icon)));
-    let title = format!("Apply {label}");
+    let title = format!("{verb} {label}");
     AutomationProperties::set_name(&button, Some(&title));
     ToolTip::set_tip(&button, Some(Rc::new(title)));
     button.click(move |_, _| apply());

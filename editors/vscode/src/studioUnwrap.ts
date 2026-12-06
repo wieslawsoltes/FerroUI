@@ -1,5 +1,6 @@
 import type { DesignerPanel } from './designerPanel';
-import { StudioContext, choose } from './studioContext';
+import { StudioContext } from './studioContext';
+import { confirmLayoutReview } from './studioLayoutReview';
 import type { UnwrapPlan } from './unwrapProtocol';
 
 export async function reviewUnwrap(panel: DesignerPanel, stillActive: () => boolean): Promise<void> {
@@ -14,15 +15,15 @@ export async function reviewUnwrap(panel: DesignerPanel, stillActive: () => bool
     if (plan.layout.wrapper !== selection[0] || !plan.model) {
         throw new Error('The container review expired. Open Unwrap Container again.');
     }
-    const model = plan.model;
-    const apply = () => context.edit('designer_unwrap_selection_edit', { expected_model: model });
-    if (plan.comparison && await panel.showUnwrapReview(token, plan, apply)) return;
-    const accepted = await choose('Review Unwrap Container', [{
-        label: 'Apply Unwrap',
-        description: `${plan.wrapperLabel} → ${plan.parentLabel}`,
-        detail: fallbackDetail(plan),
-    }]);
-    if (accepted) await apply();
+    const { layout, wrapperLabel, parentLabel, removedProperties, items, comparison, model } = plan;
+    const count = layout.children.length;
+    const accepted = await confirmLayoutReview(context, {
+        title: 'Review Unwrap Container', applyLabel: 'Apply Unwrap',
+        summary: `Move ${count} ${count === 1 ? 'child' : 'children'} from ${wrapperLabel} into ${parentLabel}.`,
+        details: { title: 'Removed wrapper properties', items: removedProperties.map(({ name, value }) => `${name} = ${value}`) },
+        items, comparison,
+    }, fallbackDetail(plan));
+    if (accepted) await context.edit('designer_unwrap_selection_edit', { expected_model: model });
 }
 
 function fallbackDetail(plan: UnwrapPlan): string {

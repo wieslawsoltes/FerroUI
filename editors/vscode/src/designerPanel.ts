@@ -10,7 +10,7 @@ import { rustModuleProject, type RustModuleProject } from './cargoTarget';
 import { DesignerDependencies, dirtyPreviewSources } from './designerDependencies';
 import type { HandoffFile, HandoffQuery } from './designHandoffProtocol';
 import { DesignerSnapping, snappedPlacement, snappedResize } from './designerSnapping';
-import type { FlowLayoutRequest, FlowLayoutResponse } from './flowLayoutProtocol';
+import { flowFieldNeedsReview, type FlowLayoutRequest, type FlowLayoutResponse } from './flowLayoutProtocol';
 import type { ScrollLayoutModel, ScrollLayoutRequest, ScrollLayoutResponse } from './scrollLayoutProtocol';
 import type { GridCellRequest, GridCellResponse } from './gridCellsProtocol';
 import type { GridTracksCatalog, GridTracksRequest, GridTracksResponse } from './gridTracksProtocol';
@@ -35,7 +35,7 @@ import { reorderGridTracks } from './studioGridReorder';
 import { gridCellAction } from './studioGridCells';
 import { editFlowLayout, readFlowLayout } from './studioFlowLayout';
 import { editSizing, readSizing } from './studioSizing';
-import type { UnwrapPlan } from './unwrapProtocol';
+import type { LayoutReviewPresentation } from './layoutReviewProtocol';
 import { designerHtml, webviewOptions } from './view';
 import type { EditResult, Inspection, InspectionTarget, PublishedAsset, PublishedAssetInput, Range, ResourceRow, RuntimeRow, RuntimeTreeMode } from './protocol';
 import type { CanvasAction, CanvasFocusOrder, CanvasInteraction, CanvasKeyboardRequest, CanvasNode, CanvasPresentation, DefinitionNavigation, DesignDataPresentation, DesignerViewState, ResizeGesture, RustTemplateNavigation, StudioPresentation } from './protocol';
@@ -89,8 +89,8 @@ type PropertyEdit = Extract<NodeOperation, { type: 'setProperty' | 'resetPropert
 
 export class DesignerPanel implements vscode.Disposable {
     private readonly canvasRequests = new CanvasRequests();
-    private nextUnwrapReview = 0;
-    private unwrapReview?: { id: number; apply: () => Promise<void> };
+    private nextLayoutReview = 0;
+    private layoutReview?: { id: number; finish: (accepted: boolean | undefined) => void };
     private readonly dependencies: DesignerDependencies;
     private readonly templateScopes = new RustTemplateScopes();
     private layers: LayerViews;
@@ -160,7 +160,11 @@ export class DesignerPanel implements vscode.Disposable {
             panel.onDidDispose(() => { this.dispose(); onClose(); }),
             panel.onDidChangeViewState(() => {
                 if (!panel.active) this.post({ type: 'releaseKeyboard' });
+                if (!panel.visible && visible) this.dismissLayoutReview();
                 if (panel.visible && !visible) {
+                    if (this.nextLayoutReview && !this.layoutReview) {
+                        this.post({ type: 'layoutReviewDismiss', request: this.nextLayoutReview });
+                    }
                     this.syncCanvas();
                     void this.render();
                 }
@@ -341,6 +345,10 @@ export class DesignerPanel implements vscode.Disposable {
         return this.currentToken !== undefined && Boolean(this.frame?.canvas.flowLayoutAvailable);
     }
 
+    get supportsFlowLayoutReview(): boolean {
+        return this.supportsFlowLayout && Boolean(this.frame?.canvas.flowLayoutReviewAvailable);
+    }
+
     get flowLayoutSelectionAvailable(): boolean {
         const [id] = this.selectedIds;
         return this.supportsFlowLayout && this.selectedIds.length === 1
@@ -388,20 +396,34 @@ export class DesignerPanel implements vscode.Disposable {
             && Boolean(this.frame?.canvas.nodes.find(node => node.id === this.selection[0])?.unwrapCandidate);
     }
 
-    async showUnwrapReview(token: number, { layout, wrapperLabel, parentLabel, removedProperties, items, comparison }: UnwrapPlan,
-        apply: () => Promise<void>): Promise<boolean> {
-        if (this.currentToken !== token || !this.panel.visible) return false;
-        const request = { id: ++this.nextUnwrapReview, apply };
-        this.unwrapReview = request;
-        try {
-            const plan = { layout, wrapperLabel, parentLabel, removedProperties, items, comparison };
-            const message: ToDesigner = { type: 'unwrapReview', request: request.id, token, plan };
-            if (await this.panel.webview.postMessage(message)) return true;
-        } catch {
-            // The designer can close while delivery is in progress.
-        }
-        if (this.unwrapReview === request) this.unwrapReview = undefined;
-        return false;
+    async showLayoutReview(token: number, selection: number, presentation: LayoutReviewPresentation): Promise<boolean | undefined> {
+        if (this.currentToken !== token || this.runtime || this.selection.length !== 1 || this.selection[0] !== selection) return false;
+        if (!this.panel.visible) return undefined;
+        this.dismissLayoutReview();
+        const request = ++this.nextLayoutReview;
+        return new Promise(resolve => {
+            const finish = (accepted: boolean | undefined) => {
+                if (this.layoutReview?.id !== request) return;
+                this.layoutReview = undefined;
+                resolve(accepted);
+            };
+            this.layoutReview = { id: request, finish };
+            const message: ToDesigner = {
+                type: 'layoutReview', request, token, selection, dark: this.viewport.dark, presentation,
+            };
+            void Promise.resolve()
+                .then(() => this.layoutReview?.id === request && this.panel.visible && this.panel.webview.postMessage(message))
+                .then(delivered => {
+                    if (!delivered) finish(undefined);
+                }, () => finish(undefined));
+        });
+    }
+
+    private dismissLayoutReview(): void {
+        const review = this.layoutReview;
+        if (!review) return;
+        review.finish(false);
+        this.post({ type: 'layoutReviewDismiss', request: review.id });
     }
     get supportsColumnAuthoring(): boolean { return Boolean(this.frame?.columnAuthoring); }
     get supportsItemTemplates(): boolean { return Boolean(this.frame?.itemTemplateAuthoring); }
@@ -758,6 +780,7 @@ export class DesignerPanel implements vscode.Disposable {
         const queries = tools.filter(tool => {
             const { name } = tool as { name: string };
             if (name === 'designer_unwrap_selection') return Boolean(client.capabilities.layoutUnwrap);
+            if (name === 'designer_flow_layout_review') return Boolean(client.capabilities.flowLayoutReview);
             if (name === 'designer_rsx_styles') return this.language === 'rust' && this.supportsRustStyles;
             if (name === 'designer_rsx_commands') return this.language === 'rust';
             if (name === 'designer_property_transitions') return this.language === 'xaml' || this.supportsRustPropertyTransitions;
@@ -936,7 +959,7 @@ export class DesignerPanel implements vscode.Disposable {
         const context = new StudioContext(this, frame.token, () => !this.runtime && this.selection === accepted);
         if (operation.kind === 'measure') return { model: await readFlowLayout(context, accepted[0]) };
         const version = this.document.version;
-        await editFlowLayout(context, operation.edit);
+        await editFlowLayout(context, operation.edit, true);
         return { committed: true, changed: this.document.version !== version };
     }
 
@@ -1252,6 +1275,7 @@ export class DesignerPanel implements vscode.Disposable {
     private setSelection(id: number | undefined, selection = id === undefined ? [] : [id]): void {
         if (id === this.selected && !this.runtime && selection.length === this.selection.length
             && selection.every((node, i) => this.selection[i] === node)) return;
+        this.dismissLayoutReview();
         this.runtime = undefined;
         this.selected = id;
         this.selection = selection;
@@ -1301,6 +1325,7 @@ export class DesignerPanel implements vscode.Disposable {
     }
 
     private schedule(delay = 180): void {
+        this.dismissLayoutReview();
         this.generation++;
         this.pending = true;
         this.problem = undefined;
@@ -1401,6 +1426,7 @@ export class DesignerPanel implements vscode.Disposable {
                     layerNavigationAvailable: Boolean(client.capabilities.layerNavigation && snapshot.image),
                     sizingAvailable: Boolean(client.capabilities.responsiveSizing && snapshot.image),
                     flowLayoutAvailable: Boolean(client.capabilities.flowLayout && snapshot.image),
+                    flowLayoutReviewAvailable: Boolean(client.capabilities.flowLayoutReview && snapshot.image),
                     scrollLayoutAvailable: Boolean(client.capabilities.scrollLayout && snapshot.image),
                     arrangementAvailable: Boolean(client.capabilities.smartArrangement && snapshot.image),
                     arrangementOperationsAvailable: Boolean(client.capabilities.smartArrangementOperations && snapshot.image),
@@ -1461,14 +1487,8 @@ export class DesignerPanel implements vscode.Disposable {
             this.canvasRequests.receive(message);
             return;
         }
-        if (message.type === 'unwrapReviewResult') {
-            const review = this.unwrapReview;
-            if (!review || message.request !== review.id) return;
-            this.unwrapReview = undefined;
-            if (message.apply === true) {
-                try { await review.apply(); }
-                catch (error) { this.post({ type: 'edit', error: errorMessage(error) }); }
-            }
+        if (message.type === 'layoutReviewResult') {
+            if (this.layoutReview?.id === message.request) this.layoutReview.finish(message.apply === true);
             return;
         }
         if (message.type === 'spacing') {
@@ -1512,7 +1532,11 @@ export class DesignerPanel implements vscode.Disposable {
             return;
         }
         if (message.type === 'flowLayout') {
-            const response: FlowLayoutResponse = { type: 'flowLayoutResult', request: message.request };
+            const reviewedNode = message.operation.kind === 'commit' && this.supportsFlowLayoutReview
+                && flowFieldNeedsReview(message.operation.edit.key) ? message.operation.edit.node : undefined;
+            const response: FlowLayoutResponse = {
+                type: 'flowLayoutResult', request: message.request, frame: message.frame, reviewedNode,
+            };
             try {
                 Object.assign(response, await this.flowLayout(message));
             } catch (error) {
@@ -1836,7 +1860,7 @@ export class DesignerPanel implements vscode.Disposable {
     dispose(): void {
         if (this.disposed) return;
         this.disposed = true;
-        this.unwrapReview = undefined;
+        this.layoutReview?.finish(false);
         this.changed.fire();
         clearTimeout(this.timer);
         clearTimeout(this.sourceCloseTimer);

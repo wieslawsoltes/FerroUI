@@ -1,10 +1,7 @@
 //! Reviewed layout conversion for the Studio server and source-owning editor hosts.
 use super::selection_workflows::{accepted_target_report, require_model};
 use super::{ensure_revision, schema as s, state, DesignerMcp};
-use crate::{
-    layout_candidate, selection_unwrap, DesignerSession, PreparedUnwrap, PreviewStageImage,
-};
-use base64::{engine::general_purpose::STANDARD, Engine};
+use crate::{layout_candidate, selection_unwrap, DesignerSession, PreparedUnwrap};
 use ferroui_designer_core::NodeId;
 use ferroui_designer_rsx::RsxProjection;
 use ferroui_mcp::UiToolProvider;
@@ -106,14 +103,8 @@ fn report(session: &DesignerSession, plan: &PreparedUnwrap, images: bool) -> Res
         }),
     );
     report["selection"] = json!([plan.layout.wrapper]);
-    if let Some((before, after)) = candidate.images {
-        report["comparison"] = json!({"before":image(before),"after":image(after)});
-    }
+    super::layout_comparison::include(&mut report, candidate.images);
     Ok(report)
-}
-
-fn image(image: PreviewStageImage) -> Value {
-    json!({"png":STANDARD.encode(image.png),"width":image.pixel_width,"height":image.pixel_height})
 }
 
 impl DesignerMcp {

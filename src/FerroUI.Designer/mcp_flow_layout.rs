@@ -7,14 +7,18 @@ use ferroui_designer_rsx::{RsxChildEdit, RsxProjection};
 use ferroui_mcp::UiToolProvider;
 use serde_json::{Value, json};
 
+#[path = "mcp_flow_review.rs"]
+mod review;
+pub use review::FLOW_LAYOUT_REVIEW;
+
 pub const FLOW_LAYOUT: &str = "designer_flow_layout";
 pub const FLOW_LAYOUT_EDIT: &str = "designer_flow_layout_edit";
 
 pub(super) fn handles(name: &str) -> bool {
-    matches!(name, FLOW_LAYOUT | FLOW_LAYOUT_EDIT)
+    matches!(name, FLOW_LAYOUT | FLOW_LAYOUT_REVIEW | FLOW_LAYOUT_EDIT)
 }
 
-pub(super) fn tools() -> [Value; 2] {
+pub(super) fn tools() -> [Value; 3] {
     [
         s::tool(
             FLOW_LAYOUT,
@@ -22,15 +26,17 @@ pub(super) fn tools() -> [Value; 2] {
             s::object(json!({"node":s::id()}), &["node"]),
             false,
         ),
+        review::tool(),
         s::tool(
             FLOW_LAYOUT_EDIT,
-            "Change a field from the selected panel's flow model. Use its node, key, and canonical value. Auto resets the local Flex item alignment or sets automatic Wrap item sizing.",
+            "Change a field from the selected panel's flow model. For a reviewed Orientation or Direction change pass expected_model from designer_flow_layout_review with the same node, field owner, key and canonical value. Auto resets the local Flex item alignment or sets automatic Wrap item sizing.",
             s::object(
                 json!({
                     "node":s::id(),
                     "field_node":s::id(),
                     "key":{"type":"string","maxLength":64},
                     "value":{"type":"string","maxLength":64},
+                    "expected_model":{"type":"string","maxLength":64},
                     "expected_revision":s::revision(),
                 }),
                 &["node", "field_node", "key", "value", "expected_revision"],
@@ -48,8 +54,7 @@ struct Request {
 }
 
 impl Request {
-    fn parse(session: &DesignerSession, args: &Value) -> Result<Self, String> {
-        ensure_revision(session, args)?;
+    fn parse(args: &Value) -> Result<Self, String> {
         Ok(Self {
             node: node_id(args, "node")?,
             field_node: node_id(args, "field_node")?,
@@ -68,7 +73,16 @@ pub(super) fn call(
         return serde_json::to_value(session.flow_layout_model(node_id(args, "node")?)?)
             .map_err(|error| error.to_string());
     }
-    let edit = Request::parse(session, args)?;
+    if name == FLOW_LAYOUT_REVIEW {
+        return review::query(session, args, None);
+    }
+    if args.get("expected_model").is_some() {
+        let plan = review::checked(session, args, None)?;
+        session.commit_flow_layout_review(plan)?;
+        return Ok(state(session));
+    }
+    ensure_revision(session, args)?;
+    let edit = Request::parse(args)?;
     session.apply_flow_layout(edit.node, edit.field_node, &edit.key, &edit.value)?;
     Ok(state(session))
 }
@@ -102,7 +116,9 @@ impl DesignerMcp {
         let session = owner
             .try_borrow()
             .map_err(|_| "Designer is already processing a transaction")?;
-        let edit = Request::parse(&session, args)?;
+        ensure_revision(&session, args)?;
+        reject_reviewed_args(args)?;
+        let edit = Request::parse(args)?;
         session.plan_flow_layout(edit.node, edit.field_node, &edit.key, &edit.value, None)
     }
 
@@ -118,7 +134,9 @@ impl DesignerMcp {
         let session = owner
             .try_borrow()
             .map_err(|_| "Designer is already processing a transaction")?;
-        let edit = Request::parse(&session, args)?;
+        ensure_revision(&session, args)?;
+        reject_reviewed_args(args)?;
+        let edit = Request::parse(args)?;
         let edits = session.plan_flow_layout(
             edit.node,
             edit.field_node,
@@ -131,6 +149,13 @@ impl DesignerMcp {
                 .map(|(plan, _)| plan),
         )
     }
+}
+
+fn reject_reviewed_args(args: &Value) -> Result<(), String> {
+    if args.get("expected_model").is_some() {
+        return Err("Use the checked flow review source plan to apply a reviewed change".into());
+    }
+    Ok(())
 }
 
 #[cfg(test)]

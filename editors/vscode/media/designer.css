@@ -80,13 +80,14 @@ body {
 .canvas[data-pan=dragging], .canvas[data-pan=dragging] #frame { cursor: grabbing; }
 .placeholder { display: grid; justify-items: center; gap: 8px; color: var(--muted); }
 .placeholder .codicon { font-size: 20px; }
+.artboard, #layout-review { --artboard-background: #fff; }
+.artboard[data-theme=dark], #layout-review[data-theme=dark] { --artboard-background: #202020; }
 .artboard {
     position: relative;
     overflow: hidden;
-    background: #fff;
+    background: var(--artboard-background);
     box-shadow: 0 0 0 1px var(--line), 0 8px 28px color-mix(in srgb, #000 26%, transparent);
 }
-.artboard[data-theme=dark] { background: #202020; }
 #frame { display: block; inline-size: 100%; block-size: 100%; cursor: crosshair; }
 .canvas:not([data-pan=ready], [data-pan=dragging]) .artboard[data-marquee]:not(.stale) #frame { touch-action: none; }
 #marquee-outline {

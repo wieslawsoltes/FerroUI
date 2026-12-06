@@ -2,8 +2,8 @@
 use crate::preview_stages::with_runtime_errors;
 use crate::runtime::RuntimePreview;
 use crate::{
-    capture_preview_stage_png, DesignerSession, PreviewStageExportOptions, PreviewStageImage,
-    PreviewStatus,
+    DesignerSession, PreviewStageExportOptions, PreviewStageImage, PreviewStatus,
+    capture_preview_stage_png,
 };
 use ferroui_base::input::{IMouseDevice, MouseDevice};
 use ferroui_base::layout::{HorizontalAlignment, LayoutHelper, VerticalAlignment};
@@ -30,6 +30,10 @@ pub(crate) fn compare(
     nodes: &[NodeId],
     images: bool,
 ) -> Result<LayoutCandidate, String> {
+    compare_checked(session, document, nodes, images, |_| Ok(()))
+}
+
+pub(crate) fn accepted_size(session: &DesignerSession) -> Result<Size, String> {
     let active = &session.preview.host;
     let size = active.bounds().size();
     if [size.width, size.height]
@@ -42,7 +46,18 @@ pub(crate) fn compare(
             "Wait for a settled artboard up to 4096 × 4096 before reviewing this layout".into(),
         );
     }
+    Ok(size)
+}
 
+pub(crate) fn compare_checked(
+    session: &DesignerSession,
+    document: &Document,
+    nodes: &[NodeId],
+    images: bool,
+    validate: impl FnOnce(&RuntimePreview) -> Result<(), String>,
+) -> Result<LayoutCandidate, String> {
+    let size = accepted_size(session)?;
+    let active = &session.preview.host;
     let scope = ThemeVariantScope::new();
     let host = ContentControl::new();
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -65,7 +80,7 @@ pub(crate) fn compare(
                     document,
                     session.preview_host_options(),
                     session.design_fixture().map(str::to_owned),
-                    None,
+                    session.definition_scope().cloned(),
                 )?;
                 match &candidate.status {
                     PreviewStatus::Ready { revision } if *revision == document.revision() => {}
@@ -83,12 +98,13 @@ pub(crate) fn compare(
                     );
                 }
                 candidate.rebuild_map(document);
+                validate(&candidate)?;
                 let relative = host.clone().upcast::<Visual>();
                 let bounds = nodes
                     .iter()
                     .map(|&id| {
                         let rect = candidate.bounds(id, &relative).ok_or(
-                            "A promoted control has no native bounds in the proposed layout",
+                            "An authored control has no native bounds in the proposed layout",
                         )?;
                         let bounds = LayoutRect::new(rect.x, rect.y, rect.width, rect.height);
                         bounds.validate().map_err(|error| error.to_string())?;

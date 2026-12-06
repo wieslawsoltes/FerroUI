@@ -42,7 +42,9 @@ mod sizing;
 pub use sizing::{SIZING, SIZING_EDIT};
 #[path = "mcp_flow_layout.rs"]
 mod flow_layout;
-pub use flow_layout::{FLOW_LAYOUT, FLOW_LAYOUT_EDIT};
+pub use flow_layout::{FLOW_LAYOUT, FLOW_LAYOUT_EDIT, FLOW_LAYOUT_REVIEW};
+#[path = "mcp_layout_comparison.rs"]
+mod layout_comparison;
 #[path = "mcp_scroll_layout.rs"]
 mod scroll_layout;
 pub use scroll_layout::SCROLL_LAYOUT;

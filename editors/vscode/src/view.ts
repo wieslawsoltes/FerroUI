@@ -237,26 +237,26 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
     <button type="button" id="menu-focus-order" aria-pressed="false" disabled>Focus Order Overlay</button>
     <button type="button" class="compact-action" id="menu-refresh">Refresh preview</button>
 </div>
-<dialog id="unwrap-review" aria-labelledby="unwrap-title" aria-describedby="unwrap-summary">
+<dialog id="layout-review" aria-labelledby="layout-review-title" aria-describedby="layout-review-summary">
     <header>
-        <h2 id="unwrap-title">Review Unwrap Container</h2>
-        ${tool('unwrap-cancel', 'close', 'Cancel unwrap')}
+        <h2 id="layout-review-title"></h2>
+        ${tool('layout-review-cancel', 'close', 'Cancel layout review')}
     </header>
-    <p id="unwrap-summary"></p>
-    <div class="unwrap-comparison">
-        <figure><figcaption>Before</figcaption><img id="unwrap-before" alt="Current design with the wrapper"></figure>
-        <figure><figcaption>After</figcaption><img id="unwrap-after" alt="Proposed design with the children in the parent layout"></figure>
+    <p id="layout-review-summary"></p>
+    <div class="layout-review-comparison">
+        <figure><figcaption>Before</figcaption><img id="layout-review-before" alt="Current design"></figure>
+        <figure><figcaption>After</figcaption><img id="layout-review-after" alt="Proposed design"></figure>
     </div>
-    <details id="unwrap-properties" hidden>
-        <summary>Removed wrapper properties</summary>
-        <ul id="unwrap-property-list"></ul>
+    <details id="layout-review-details" hidden>
+        <summary id="layout-review-detail-title"></summary>
+        <ul id="layout-review-details-list"></ul>
     </details>
-    <details id="unwrap-geometry">
-        <summary>Child positions and sizes</summary>
-        <ul id="unwrap-geometry-list"></ul>
+    <details id="layout-review-geometry">
+        <summary>Positions and sizes</summary>
+        <ul id="layout-review-geometry-list"></ul>
     </details>
-    <footer><button id="unwrap-apply" type="button" class="primary">${icon('check')} Apply Unwrap</button></footer>
-</dialog>`, ['canvas-guides', 'canvas-snapping', 'canvas-spacing', 'canvas-grid-tracks', 'canvas-grid-cells', 'preview-keyboard', 'drop-feedback', 'canvas-sizing', 'canvas-flow-layout', 'canvas-scroll-layout', 'canvas-arrangement', 'unwrap-review']);
+    <footer><button id="layout-review-apply" type="button" class="primary">${icon('check')} <span id="layout-review-apply-label"></span></button></footer>
+</dialog>`, ['canvas-guides', 'canvas-snapping', 'canvas-spacing', 'canvas-grid-tracks', 'canvas-grid-cells', 'preview-keyboard', 'drop-feedback', 'canvas-sizing', 'canvas-flow-layout', 'canvas-scroll-layout', 'canvas-arrangement', 'layout-review']);
 }
 
 function canvasPropertyEditor(id: string, title: string): string {

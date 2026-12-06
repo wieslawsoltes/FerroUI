@@ -6,6 +6,7 @@ use crate::renderer::{Presentation, Renderer, Stage};
 use crate::rsx_animation;
 use ferroui_designer::mcp::{
     ARRANGEMENT, ARRANGEMENT_EDIT, DesignerMcp, BEHAVIORS, BEHAVIOR_EDIT, FLOW_LAYOUT, FLOW_LAYOUT_EDIT,
+    FLOW_LAYOUT_REVIEW,
     GRID_CELL, GRID_CELL_EDIT,
     GRID_TRACK_EDIT, LIBRARY_SCOPES,
     PROPERTY_TRANSITION_EDIT, PROPERTY_TRANSITIONS, RSX_COMMAND_EDIT, RSX_COMMANDS, RSX_STYLES,
@@ -159,7 +160,7 @@ pub(crate) fn query(stage: &Stage, query: &Query) -> Result<Value, String> {
         "designer_style_catalog" => query.arguments.get("target").is_none(),
         "designer_style_definition" | "designer_style_source" | "designer_style_resources" | "designer_palette"
         | "designer_item_templates" | "designer_marquee" | "designer_layer_navigation" | GRID_CELL
-        | RSX_STYLES | RSX_COMMANDS | LIBRARY_SCOPES | SIZING | FLOW_LAYOUT | SCROLL_LAYOUT | ARRANGEMENT | UNWRAP_SELECTION => false,
+        | RSX_STYLES | RSX_COMMANDS | LIBRARY_SCOPES | SIZING | FLOW_LAYOUT | FLOW_LAYOUT_REVIEW | SCROLL_LAYOUT | ARRANGEMENT | UNWRAP_SELECTION => false,
         _ => true,
     };
     // Independent queries can run while another view holds a selection-based
@@ -188,6 +189,13 @@ pub(crate) fn query(stage: &Stage, query: &Query) -> Result<Value, String> {
     if let Some(rust) = stage.authored_rsx.as_ref().filter(|_| query.name == FLOW_LAYOUT) {
         let projection = rust.projection()?;
         return stage.sources.run(|| stage.studio.flow_layout_rust_query(&query.arguments, rust.source(), &projection));
+    }
+    if query.name == FLOW_LAYOUT_REVIEW {
+        let projection = stage.authored_rsx.as_ref()
+            .map(crate::rsx_animation::AuthoredRsxFrame::projection).transpose()?;
+        let rust = stage.authored_rsx.as_ref().zip(projection.as_ref())
+            .map(|(frame, projection)| (frame.source(), projection));
+        return stage.sources.run(|| stage.studio.flow_layout_review_query(&query.arguments, rust));
     }
     if let Some(rust) = stage.authored_rsx.as_ref().filter(|_| query.name == BEHAVIORS) {
         stage.studio.validate(&query.name, &query.arguments)?;

@@ -1,16 +1,34 @@
-import type { FlowLayoutEdit, FlowLayoutField, FlowLayoutModel } from './flowLayoutProtocol';
+import { flowFieldNeedsReview, type FlowLayoutEdit, type FlowLayoutField, type FlowLayoutModel, type FlowLayoutReviewPlan } from './flowLayoutProtocol';
 import { choose, editText, type StudioContext } from './studioContext';
+import { confirmLayoutReview } from './studioLayoutReview';
 
 export function readFlowLayout(context: StudioContext, node: number): Promise<FlowLayoutModel | null> {
     return context.read('designer_flow_layout', { node });
 }
 
-export async function editFlowLayout(context: StudioContext, edit: FlowLayoutEdit): Promise<void> {
+export async function editFlowLayout(context: StudioContext, edit: FlowLayoutEdit, fromCanvas = false): Promise<void> {
     context.ensure();
     if (context.selection.length !== 1 || context.selection[0] !== edit.node) {
         throw new Error('Choose a flow setting for the current selected panel or child.');
     }
-    await context.edit('designer_flow_layout_edit', edit);
+    if (!context.panel.supportsFlowLayoutReview || !flowFieldNeedsReview(edit.key)) {
+        await context.edit('designer_flow_layout_edit', edit);
+        return;
+    }
+    const plan = await context.read<FlowLayoutReviewPlan>('designer_flow_layout_review', {
+        ...edit, include_images: context.panel.panel.visible,
+    });
+    if (!plan.patches.length) return;
+    if (!plan.model || plan.field.node !== edit.field_node || plan.field.key !== edit.key || !plan.items.length) {
+        throw new Error('Review the flow change in the current Design preview before applying it.');
+    }
+    const { field, panelLabel, items, comparison, model } = plan;
+    const accepted = await confirmLayoutReview(context, {
+        title: 'Review Panel Flow', applyLabel: 'Apply Flow Change',
+        summary: `${panelLabel} · ${field.label} from ${field.before} to ${field.after}`,
+        items, comparison, returnFocus: fromCanvas ? 'canvas-flow-layout' : undefined,
+    });
+    if (accepted) await context.edit('designer_flow_layout_edit', { ...edit, expected_model: model });
 }
 
 export async function chooseFlowLayout(context: StudioContext, node: number): Promise<void> {

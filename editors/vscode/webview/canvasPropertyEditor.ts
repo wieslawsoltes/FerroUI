@@ -14,6 +14,7 @@ interface Options<Model, Edit, Draft> {
     empty: string;
     matches(model: Model, selection: readonly number[]): boolean;
     send(request: CanvasPropertyTarget & { request: number; operation: Operation<Edit, Draft> }): void;
+    commitStatus?(edit: Edit): string;
     invalidate?(): void;
     render(model: Model, selection: readonly number[], apply: (edit: Edit) => void, review: (draft: Draft) => void): {
         type: string;
@@ -77,26 +78,26 @@ export class CanvasPropertyEditor<Model, Edit, Draft = never> {
         this.send({ kind: 'measure', draft });
     }
 
-    receive(response: Reply<Model>): void {
+    receive(response: Reply<Model>): boolean {
         const request = this.request;
-        if (response.request !== request?.id) return;
+        if (response.request !== request?.id) return false;
         this.request = undefined;
         if (response.error) {
             if (request.refresh) this.clearModel();
             this.status(response.error, false, true);
             if (!request.refresh) this.restoreFocus();
-            return;
+            return true;
         }
         if (response.committed) {
             if (response.changed) this.status('Updating layout…', true);
             else this.send({ kind: 'measure' });
-            return;
+            return true;
         }
         const selection = this.target?.selection;
         if (!response.model || !selection?.length || !this.options.matches(response.model, selection)) {
             this.clearModel();
             this.status(this.options.empty, false);
-            return;
+            return true;
         }
         const presentation = this.options.render(response.model, selection, edit => {
             this.rememberFocus();
@@ -107,6 +108,7 @@ export class CanvasPropertyEditor<Model, Edit, Draft = never> {
         this.fields.replaceChildren(...presentation.fields);
         this.status('', false);
         this.restoreFocus();
+        return true;
     }
 
     private rememberFocus(): void {
@@ -135,7 +137,9 @@ export class CanvasPropertyEditor<Model, Edit, Draft = never> {
         if (!target || this.request !== undefined) return;
         const request = ++this.sequence;
         this.request = { id: request, refresh: operation.kind === 'measure' && operation.draft === undefined };
-        this.status(operation.kind === 'measure' ? 'Measuring layout…' : 'Applying layout…', true);
+        const status = operation.kind === 'measure' ? 'Measuring layout…'
+            : this.options.commitStatus?.(operation.edit) ?? 'Applying layout…';
+        this.status(status, true);
         this.options.send({ ...target, request, operation });
     }
 

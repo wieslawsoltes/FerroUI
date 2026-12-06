@@ -4,7 +4,9 @@ use crate::edit_selection::{authored_range, rsx_control_ranges};
 use crate::edits::editor_edits;
 use crate::protocol::EditResult;
 use crate::renderer::Stage;
-use ferroui_designer_core::NodeId;
+use ferroui_designer::WrapSourceChange;
+use ferroui_designer_core::{Document, NodeId, TextPatch};
+use ferroui_designer_rsx::RsxChildEdit;
 use serde_json::Value;
 
 pub(crate) enum LayoutSourceEdit {
@@ -23,6 +25,9 @@ impl LayoutSourceEdit {
         args: &Value,
         selection: &[NodeId],
     ) -> Result<EditResult, String> {
+        if matches!(&self, Self::Flow) && args.get("expected_model").is_some() {
+            return reviewed_flow(stage, design, args, selection);
+        }
         if let Some(projection) = &design.rsx {
             let plan = match self {
                 Self::GridCell => stage.studio.grid_cell_rust_plan(args, projection)?,
@@ -45,10 +50,7 @@ impl LayoutSourceEdit {
             let Some(plan) = plan else {
                 return editor_edits(design, Vec::new());
             };
-            let retained = rsx_control_ranges(design, &plan.patches, selection)?;
-            let mut result = crate::layer_edits::rust(design, plan)?;
-            result.retained_selection = retained;
-            return Ok(result);
+            return rust_result(design, plan, selection);
         }
         let (label, edits) = match self {
             Self::GridCell => (
@@ -76,12 +78,52 @@ impl LayoutSourceEdit {
         let change = draft
             .apply(label, edits)
             .map_err(|error| error.to_string())?;
-        let retained = selection
-            .iter()
-            .filter_map(|&node| authored_range(design, &draft, &change.patches, node))
-            .collect();
-        let mut result = crate::layer_edits::xaml(design, &draft, change.patches)?;
-        result.retained_selection = retained;
-        Ok(result)
+        xaml_result(design, &draft, change.patches, selection)
     }
+}
+
+fn reviewed_flow(
+    stage: &Stage,
+    design: &DesignDocument<'_>,
+    args: &Value,
+    selection: &[NodeId],
+) -> Result<EditResult, String> {
+    let rust = design
+        .rsx
+        .as_ref()
+        .map(|projection| (design.source, projection));
+    let draft = stage.studio.prepare_flow_layout_review_edit(args, rust)?;
+    match draft.change {
+        None => editor_edits(design, Vec::new()),
+        Some(WrapSourceChange::Rust(edit)) => rust_result(design, edit, selection),
+        Some(WrapSourceChange::Xaml(patches)) => {
+            xaml_result(design, &draft.basis, patches, selection)
+        }
+    }
+}
+
+fn rust_result(
+    design: &DesignDocument<'_>,
+    plan: RsxChildEdit,
+    selection: &[NodeId],
+) -> Result<EditResult, String> {
+    let retained = rsx_control_ranges(design, &plan.patches, selection)?;
+    let mut result = crate::layer_edits::rust(design, plan)?;
+    result.retained_selection = retained;
+    Ok(result)
+}
+
+fn xaml_result(
+    design: &DesignDocument<'_>,
+    draft: &Document,
+    patches: Vec<TextPatch>,
+    selection: &[NodeId],
+) -> Result<EditResult, String> {
+    let retained = selection
+        .iter()
+        .filter_map(|&node| authored_range(design, draft, &patches, node))
+        .collect();
+    let mut result = crate::layer_edits::xaml(design, draft, patches)?;
+    result.retained_selection = retained;
+    Ok(result)
 }

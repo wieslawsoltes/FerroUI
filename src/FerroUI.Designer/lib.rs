@@ -41,6 +41,7 @@ mod element_names;
 mod focus_order;
 mod focus_order_editor;
 mod flow_layout;
+mod flow_layout_review;
 mod grid_cell;
 mod grid_track_editor;
 mod grid_tracks;
@@ -173,6 +174,7 @@ pub use focus_order::{
     FocusOrderScope, FocusOrderSnapshot, navigation_mode_name,
 };
 pub use focus_order_editor::FocusOrderEditor;
+pub use flow_layout_review::{FlowLayoutReviewItem, PreparedFlowLayoutReview};
 pub use grid_track_editor::GridTrackEditor;
 pub use layer_state::{LayerCommand, LayerEditSnapshot, LayerState, LayerViewSnapshot, LayerViewState};
 pub use selection_wrap::{PreparedWrap, WrapSourceChange};

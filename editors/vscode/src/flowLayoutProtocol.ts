@@ -1,4 +1,5 @@
 import type { FrameTarget } from './protocol';
+import type { LayoutComparison, LayoutReviewItem } from './layoutReviewProtocol';
 
 export interface FlowLayoutField {
     node: number;
@@ -31,6 +32,21 @@ export interface FlowLayoutEdit {
     value: string;
 }
 
+export interface FlowLayoutReviewPlan {
+    model: string;
+    revision: number;
+    panel: number;
+    panelLabel: string;
+    field: { node: number; key: string; label: string; before: string; after: string };
+    items: LayoutReviewItem[];
+    comparison?: LayoutComparison;
+    patches: readonly unknown[];
+}
+
+export function flowFieldNeedsReview(key: string): boolean {
+    return key === 'Orientation' || key === 'Direction';
+}
+
 export interface FlowLayoutRequest {
     type: 'flowLayout';
     frame: FrameTarget;
@@ -42,6 +58,8 @@ export interface FlowLayoutRequest {
 export interface FlowLayoutResponse {
     type: 'flowLayoutResult';
     request: number;
+    frame: FrameTarget;
+    reviewedNode?: number;
     model?: FlowLayoutModel | null;
     committed?: boolean;
     changed?: boolean;

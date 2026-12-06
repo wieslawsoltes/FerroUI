@@ -14,7 +14,7 @@ import type { MarqueeRequest } from './marqueeProtocol';
 import type { GuideViewsState } from './guideViews';
 import type { KeyframeLocation, TimelinePreviewPose, TimelinePreviewRange, TimelineTargetOverrides } from './timelineProtocol';
 import type { NativeTransitionPosition } from './stateTransitionProtocol';
-import type { UnwrapReview, UnwrapReviewResult } from './unwrapProtocol';
+import type { LayoutReview, LayoutReviewDismiss, LayoutReviewResult } from './layoutReviewProtocol';
 
 export interface Position { line: number; character: number }
 export interface Range { start: Position; end: Position }
@@ -362,7 +362,7 @@ export type StudioPresentation = Omit<CanvasPresentation, 'image' | 'nodes' | 'n
 export type CanvasSnapshot = Omit<Snapshot, 'nodes'> & { nodes: CanvasNode[]; interactive?: boolean;
     keyboardScope?: number; focusOrderAvailable?: boolean; spacingAvailable?: boolean; gridCellsAvailable?: boolean;
     wrapAvailable?: boolean; unwrapAvailable?: boolean; highContrastTheme?: boolean; layerNavigationAvailable?: boolean; sizingAvailable?: boolean;
-    flowLayoutAvailable?: boolean; scrollLayoutAvailable?: boolean; arrangementAvailable?: boolean;
+    flowLayoutAvailable?: boolean; flowLayoutReviewAvailable?: boolean; scrollLayoutAvailable?: boolean; arrangementAvailable?: boolean;
     arrangementOperationsAvailable?: boolean; arrangementStackAvailable?: boolean };
 export interface CanvasFocusOrder {
     badges: { node: number; group: number; rank: number; label: string; bounds: Bounds; groupEntry: boolean }[];
@@ -406,7 +406,7 @@ export interface CanvasState {
 export type CanvasKeyboardRequest = import('./previewKeyboardProtocol').PreviewKeyboardRequest & { token: number };
 
 export type FromDesigner = DragMessage | SpacingRequest | GridTracksRequest | GridCellRequest | MarqueeRequest | CanvasTextRequest
-    | SelectionNavigationRequest | CanvasKeyboardRequest | SizingRequest | FlowLayoutRequest | ScrollLayoutRequest | ArrangementRequest | UnwrapReviewResult
+    | SelectionNavigationRequest | CanvasKeyboardRequest | SizingRequest | FlowLayoutRequest | ScrollLayoutRequest | ArrangementRequest | LayoutReviewResult
     | { type: 'ready' | 'refresh' }
     | { type: 'dock'; view: Exclude<DesignerView, 'canvas'> }
     | { type: 'viewport'; viewport: Viewport }
@@ -423,7 +423,7 @@ export type FromDesigner = DragMessage | SpacingRequest | GridTracksRequest | Gr
     | ({ type: 'previewResize'; frame: FrameTarget; request: number } & ResizeGesture)
     | { type: 'apply'; token: number; source: string };
 
-export type ToDesigner = DragUpdate | PlacementResult | SpacingResponse | GridTracksResponse | GridCellResponse | UnwrapReview
+export type ToDesigner = DragUpdate | PlacementResult | SpacingResponse | GridTracksResponse | GridCellResponse | LayoutReview | LayoutReviewDismiss
     | CanvasTextResponse | SizingResponse | FlowLayoutResponse | ScrollLayoutResponse | ArrangementResponse
     | import('./previewKeyboardProtocol').PreviewKeyboardResult
     | { type: 'viewState'; state: DesignerViewState }

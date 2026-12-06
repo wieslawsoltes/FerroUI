@@ -1,6 +1,7 @@
 //! Contextual panel editing uses the same accepted AST and registered layout adapters.
 use super::*;
 use crate::arrangement::ArrangementOperation;
+use crate::flow_layout_review::{FlowLayoutReviewRequest, is_reviewed_flow_field};
 use crate::{DesignerSession, GridTrackEditor};
 use ferroui_base::layout::VerticalAlignment;
 use ferroui_controls::templates::FuncDataTemplate;
@@ -10,6 +11,8 @@ use std::sync::Arc;
 
 #[path = "workspace_arrangement.rs"]
 mod arrangement_ui;
+#[path = "workspace_flow_review.rs"]
+mod flow_review;
 #[path = "workspace_flow_fields.rs"]
 mod flow_ui;
 #[path = "workspace_scroll_layout.rs"]
@@ -316,6 +319,7 @@ impl DesignerWorkspace {
         if let Some(model) = flow {
             let current = context.clone();
             let generation = session.generation();
+            let reviewable = !self.pending_source.get();
             let weak = Rc::downgrade(self);
             let submit: flow_ui::Submit = Rc::new(move |field_node, key, value| {
                 let Some(this) = weak.upgrade() else {
@@ -325,6 +329,20 @@ impl DesignerWorkspace {
                     this.rebuild_layout();
                     this.report(Err("The layout changed; use the current flow fields".into()));
                     return false;
+                }
+                if is_reviewed_flow_field(key) {
+                    flow_review::schedule(
+                        &this,
+                        current.clone(),
+                        generation,
+                        FlowLayoutReviewRequest {
+                            node: first,
+                            field_node,
+                            key,
+                            value,
+                        },
+                    );
+                    return true;
                 }
                 let result = current.check(&this).and_then(|_| {
                     let mut session = this.session.borrow_mut();
@@ -340,7 +358,7 @@ impl DesignerWorkspace {
                 accepted
             });
             body.children()
-                .add(flow_ui::card(&model, writable, submit).upcast::<Control>());
+                .add(flow_ui::card(&model, writable, reviewable, submit).upcast::<Control>());
         } else if kind == "Grid" {
             for (axis, preferred) in [Axis::Vertical, Axis::Horizontal]
                 .into_iter()

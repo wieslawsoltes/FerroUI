@@ -66,7 +66,7 @@ pub struct DesignerWorkspace {
     timer: RefCell<Option<Rc<DispatcherTimer>>>,
     property_editors: RefCell<Vec<Rc<dyn PropertyEditorFactory>>>,
     property_transfer: property_transfer::PropertyTransferUi,
-    unwrap_flyout: RefCell<Option<Ref<ferroui_controls::Flyout>>>,
+    layout_review_flyout: RefCell<Option<Ref<ferroui_controls::Flyout>>>,
     timeline_lanes: RefCell<Vec<WeakRef<crate::timeline_lane::TimelineLane>>>,
     toolbox: RefCell<Option<Rc<crate::asset_toolbox::AssetToolbox>>>,
     timeline_ui: RefCell<timeline::TimelineUi>,
@@ -152,7 +152,7 @@ impl DesignerWorkspace {
             timer: RefCell::new(None),
             property_editors: RefCell::new(Vec::new()),
             property_transfer: property_transfer::PropertyTransferUi::default(),
-            unwrap_flyout: RefCell::new(None),
+            layout_review_flyout: RefCell::new(None),
             timeline_lanes: RefCell::new(Vec::new()),
             toolbox: RefCell::new(None),
             timeline_ui: RefCell::new(Default::default()),
@@ -983,6 +983,8 @@ mod selection_tools;
 mod selection_layout;
 #[path = "workspace_unwrap.rs"]
 mod unwrap;
+#[path = "workspace_layout_review.rs"]
+mod layout_review;
 #[path = "workspace_property_transfer.rs"]
 mod property_transfer;
 #[path = "workspace_layout.rs"]

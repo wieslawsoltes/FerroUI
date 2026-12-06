@@ -292,7 +292,7 @@ Wrap Selection is one source edit. Undo restores the original layout and source 
 ### Unwrap a container
 
 1. In the document’s **Design** tab, show all layers, exit isolation, and stop active timeline and interaction previews. Select one authored layout wrapper with children. In **More designer actions**, choose **Unwrap Container…**. You can also open **Arrange selection…** in the Outline or run **FerroUI: Unwrap Container** from the Command Palette.
-2. Compare **Before** and **After** in **Review Unwrap Container**. Expand **Child positions and sizes** for the measured changes or **Removed wrapper properties** to review the local values that leave with the wrapper. VS Code can also present a text review when the Design tab is hidden.
+2. Compare **Before** and **After** in **Review Unwrap Container**. Expand **Positions and sizes** for the measured changes or **Removed wrapper properties** to review the local values that leave with the wrapper. VS Code can also present a text review when the Design tab is hidden.
 3. Choose **Apply Unwrap** to move the children into the wrapper’s place in the parent and select them. Press Escape or choose the close icon to dismiss the review. The change takes one Undo step.
 
 The children keep their source order and adopt the parent’s layout. Children lifted from a horizontal stack into a vertical stack follow the parent’s vertical layout. The designer checks the parent’s child capacity, wrapper declarations, and child bindings that look up an ancestor. If the review reports a protected value or unsupported layout, edit the affected declarations in source and check the refreshed preview. [Studio workflow](../native-controls.md#unwrap-a-container) · [MCP workflow](reference.md#unwrap-a-container-with-mcp)
@@ -399,11 +399,19 @@ In **Select** mode, select a StackPanel, ReversibleStackPanel, WrapPanel, FlexPa
 | FlexPanel | Direction, wrapping, item justification, item and line alignment, and row and column spacing. For a direct child, edit item alignment, **Grow**, or **Shrink**. Choose **Use panel** to clear its local alignment override. |
 | DockPanel | **Fill last child**, horizontal and vertical spacing, and **Dock edge** for a direct child. |
 
-Choose a direction or orientation with the icon buttons. Toggles apply immediately. For other choices, use the check icon or press Space or Enter while it has focus. Enter also applies from an exact numeric field. Use **FerroUI: Arrange Selection** → **Panel Flow…** to edit the same fields from the keyboard picker. The designer applies each change to XAML or mapped Rust in one Undo step. A bound, computed, or otherwise protected value shows why it is unavailable.
+Choose a direction or orientation with the icon buttons to review the resulting layout. Toggles apply immediately. For other choices, use the check icon or press Space or Enter while it has focus. Enter also applies from an exact numeric field. Use **FerroUI: Arrange Selection** → **Panel Flow…** to edit the same fields from the keyboard picker. The designer applies each change to XAML or mapped Rust in one Undo step. A bound, computed, or otherwise protected value shows why it is unavailable.
 
 Set a WrapPanel’s item width or height to a nonnegative size in logical pixels, or choose **Set item width to Auto** or **Set item height to Auto** beside the field. The keyboard picker accepts `Auto`. FerroUI writes an explicit automatic dimension, which lets the panel measure its items even when a style supplied a fixed size. Under **Align items**, **Stretch all lines** includes the final line. Choose **Fill final item** under **Stretch final item** to extend the last item into the remaining space on its line.
 
 Try **WrapLayout** in the layout sample. Set its item width to 120 and watch the items move onto separate lines. Choose **Set item width to Auto** to return to the children’s own widths. For **FlexLayout**, keep wrapping enabled and use **Sizing** to change its width from 232 to 150 logical pixels. [Layout sample](../samples/LayoutHelpers.xaml) · [Designer Studio workflow](../native-controls.md#edit-panel-flow-and-alignment) · [MCP workflow](reference.md#edit-panel-flow-with-mcp)
+
+### Review flow direction
+
+1. In the document’s Design tab, switch to **Select**, show all layers, and exit isolation. Select a StackPanel, ReversibleStackPanel, WrapPanel, FlexPanel, or its authored direct child.
+2. In **Panel Flow**, choose a new **Orientation** or **Direction**. Compare the native Before and After images and expand **Positions and sizes** for measured changes. The same choice in **FerroUI: Arrange Selection → Panel Flow…** opens the review. VS Code can show a text review when the Design tab is hidden.
+3. Choose **Apply Flow Change** to update the source in one Undo step, or press Escape to dismiss the review. If the selection or accepted frame changes, open a fresh review.
+
+The review uses the current viewport and the complete authored child list, including in an open definition preview. Stop any active animation or interaction preview before reviewing this change. Try selecting **StackLayout** and choosing **Horizontal** to review how its children will fit. [Layout sample](../samples/LayoutHelpers.xaml) · [MCP workflow](reference.md#review-panel-flow-with-mcp)
 
 ### Dock a child to an edge
 

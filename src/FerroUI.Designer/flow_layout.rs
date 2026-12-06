@@ -228,6 +228,21 @@ impl DesignerSession {
         value: &str,
         rust: Option<RustSource<'_>>,
     ) -> Result<Vec<Edit>, String> {
+        self.ensure_writable().map_err(|error| error.to_string())?;
+        if !self.can_manipulate() {
+            return Err("The current design is read-only".into());
+        }
+        self.plan_flow_layout_draft(node, field_node, key, value, rust)
+    }
+
+    pub(crate) fn plan_flow_layout_draft(
+        &self,
+        node: NodeId,
+        field_node: NodeId,
+        key: &str,
+        value: &str,
+        rust: Option<RustSource<'_>>,
+    ) -> Result<Vec<Edit>, String> {
         let context =
             Context::find(self, node, rust)?.ok_or("Select an authored flow panel or its child")?;
         let fields = Fields::of(&context);

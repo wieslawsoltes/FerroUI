@@ -24,7 +24,7 @@ import { SpacingOverlay } from './spacingOverlay';
 import { PreviewInteraction } from './previewInteraction';
 import { QueuedPreviewKeyboard } from './queuedPreviewKeyboard';
 import { SelectionNavigation } from './selectionNavigation';
-import { UnwrapReviewDialog } from './unwrapReview';
+import { LayoutReviewDialog } from './layoutReview';
 import { ViewportMenu } from './viewportMenu';
 
 declare function acquireVsCodeApi(): { postMessage(message: FromDesigner): void; setState(state: DesignerViewState): void };
@@ -80,10 +80,10 @@ const artboard: Artboard = new Artboard(viewport, () => !input.panning && intera
 const marquee = new CanvasMarquee(artboard, () => input.panning, vscode.postMessage);
 const selectionNavigation = new SelectionNavigation(viewport.element, vscode.postMessage);
 const sizingEditor = canvasSizing(vscode.postMessage);
-const flowEditor = canvasFlowLayout(vscode.postMessage);
+const flowEditor = canvasFlowLayout(vscode.postMessage, () => Boolean(snapshot?.flowLayoutReviewAvailable));
 const scrollEditor = canvasScrollLayout(artboard, vscode.postMessage);
 const arrangementEditor = canvasArrangement(artboard, vscode.postMessage);
-const unwrapReview = new UnwrapReviewDialog(vscode.postMessage);
+const layoutReview = new LayoutReviewDialog(vscode.postMessage);
 const canvasText = new CanvasText(artboard, () => input.panning, vscode.postMessage, error => {
     editError = error;
     showCurrentStatus();
@@ -279,7 +279,7 @@ function updateSelection(): void {
     unwrapSelection.hidden = !snapshot?.unwrapAvailable || !node?.unwrapCandidate || selection.length !== 1
         || snapshot.definitionScope !== undefined || Boolean(snapshot.rustTemplate);
     unwrapSelection.disabled = !enabled || !image || !selecting || Boolean(runtime);
-    unwrapReview.update(enabled && image && !runtime ? token : undefined, selection);
+    layoutReview.update(enabled && image && !runtime && selecting && tab === 'preview' ? token : undefined, selection);
     returnDocument.hidden = snapshot?.definitionScope === undefined && !snapshot?.rustTemplate;
     returnDocument.disabled = !enabled;
     const returnLabel = snapshot?.rustTemplate ? 'Return to the owning Rust view' : 'Return to document preview';
@@ -499,15 +499,23 @@ function receive(message: ToDesigner): void {
             if (message.model) updateSelection();
             return;
         case 'sizingResult': sizingEditor.receive(message); return;
-        case 'flowLayoutResult': flowEditor.receive(message); return;
+        case 'flowLayoutResult':
+            if (!flowEditor.receive(message) && message.error && message.reviewedNode !== undefined
+                && selection.length === 1 && selection[0] === message.reviewedNode
+                && current && message.frame.token === token && message.frame.session === acceptedFrame?.session) {
+                showStatus('notice', message.error);
+            }
+            return;
         case 'scrollLayoutResult': scrollEditor.receive(message); return;
         case 'arrangementResult': arrangementEditor.receive(message); return;
-        case 'unwrapReview':
+        case 'layoutReview':
             if (current && !applying && !runtime && artboard.isCurrent
-                && message.token === token && selection.length === 1 && selection[0] === message.plan.layout.wrapper) {
-                unwrapReview.open(message);
-            } else vscode.postMessage({ type: 'unwrapReviewResult', request: message.request, apply: false });
+                && tab === 'preview' && interaction.mode === 'select'
+                && message.token === token && selection.length === 1 && selection[0] === message.selection) {
+                layoutReview.open(message);
+            } else vscode.postMessage({ type: 'layoutReviewResult', request: message.request, apply: false });
             return;
+        case 'layoutReviewDismiss': layoutReview.dismiss(message.request); return;
         case 'canvasTextResult': canvasText.receive(message); return;
         case 'focusOrder':
             if (message.overlay) focusOverlay.show(message.token, message.overlay);
