@@ -28,7 +28,10 @@ impl ItemTemplateSlot {
             self.declaration.clone(),
             None,
         )?;
-        require(current == *self, "The template declaration changed")?;
+        require(
+            current.value == self.value && current.span == self.span && current.reason.is_none(),
+            "The template declaration changed",
+        )?;
         let (ItemTemplateDeclaration::Element(wrapper), ItemTemplateValue::Inline { definition }) =
             (&self.declaration, &self.value)
         else {

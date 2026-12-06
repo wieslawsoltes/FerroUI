@@ -184,7 +184,12 @@ async function verifyInlineExtraction(fixture: McpFixture): Promise<void> {
     assert.equal(document.version, version + 1);
     assert.equal(document.getText(), draft.after);
     assert.equal(await nativeTemplateFrame(fixture, session), before);
-    const assigned = content<Model>(await query({}));
+    const updated = content<{ nodes: OutlineNode[] }>(await invoke('designer_outline', { session }));
+    const consumer = updated.nodes.find(node => node.name === 'ReviewAction')?.id;
+    assert.ok(consumer);
+    const assigned = content<Model>(await invoke('designer_studio_query', {
+        session, tool: 'designer_item_templates', selection: [consumer], arguments: { node: consumer, property: 'Template' },
+    }));
     assert.equal(assigned.slots[0]?.value.kind, 'resource');
     assert.equal(assigned.slots[0].value.key, choice.key);
     assert.equal(assigned.slots[0].extractionOwners?.length ?? 0, 0);
@@ -203,7 +208,7 @@ async function verifyInlineExtraction(fixture: McpFixture): Promise<void> {
         session, expected_revision: current.revision, tool: 'designer_item_template', selection: [other],
         arguments: { action: 'assign_resource', node: other, property: 'Template', resource, expected_model: reusable.model },
     }));
-    assert.match(document.getText(), /Name="Sibling"[^>]*Template="\{StaticResource SharedReviewTemplate\}"/);
+    assert.match(document.getText(), /Name="Sibling"[^>]*Template="\{StaticResource 'SharedReviewTemplate'\}"/);
     await nativeTemplateFrame(fixture, session);
     content(await invoke('designer_history', { session, expected_version: document.version, action: 'undo' }));
     assert.equal(document.getText(), draft.after);

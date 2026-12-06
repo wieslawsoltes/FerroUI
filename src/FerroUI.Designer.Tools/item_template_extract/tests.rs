@@ -155,7 +155,7 @@ fn extract_inline_template_creates_a_local_dictionary_for_a_data_template() {
     let mut document = Document::new(original).unwrap();
     let owner = document.ast().root();
     let wrapper = document.ast().element_children(owner)[0];
-    let slot = ItemTemplateSlot::read(
+    let mut slot = ItemTemplateSlot::read(
         &document,
         owner,
         ItemTemplateMember::ItemTemplate,
@@ -163,6 +163,8 @@ fn extract_inline_template_creates_a_local_dictionary_for_a_data_template() {
         None,
     )
     .unwrap();
+    // A native column can require its template. Extraction keeps it assigned.
+    slot.can_reset = false;
     let patches = slot
         .plan_resource_extraction(&document, &SOURCES, owner, "{Account Row}")
         .unwrap();
