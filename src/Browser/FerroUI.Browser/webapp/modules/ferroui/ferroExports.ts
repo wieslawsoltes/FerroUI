@@ -128,6 +128,8 @@ export class FerroExports {
             OnConnectionCompositionEnd: "InputHelper_OnConnectionCompositionEnd",
             OnPointerMove: "InputHelper_OnPointerMove",
             OnPointerDown: "InputHelper_OnPointerDown",
+            // Not in the original: a primary touch retires the touches whose end was lost.
+            OnTouchSequenceStart: "InputHelper_OnTouchSequenceStart",
             OnPointerUp: "InputHelper_OnPointerUp",
             OnPointerCancel: "InputHelper_OnPointerCancel",
             OnPointerLeave: "InputHelper_OnPointerLeave",

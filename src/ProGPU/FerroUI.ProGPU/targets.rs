@@ -156,6 +156,9 @@ pub use ferroui_base::platform::surfaces::IBrowserWebGpuPlatformSurface;
 pub(crate) use browser_webgpu::BrowserWebGpuRenderTarget;
 
 #[cfg(target_os = "emscripten")]
+pub(crate) use browser_webgpu::read_texture_rgba8 as browser_read_texture_rgba8;
+
+#[cfg(target_os = "emscripten")]
 mod browser_webgpu {
     use super::*;
     use crate::device::TargetFormat;
@@ -200,6 +203,11 @@ export function progpuJsMaxBindGroups() {
     const bridge = globalThis.__ferrouiProGpuBridge;
     return (bridge && typeof bridge.maxBindGroups === 'function') ? (bridge.maxBindGroups() >>> 0) : 4;
 }
+export function progpuReadTextureRgba8(textureHandle, width, height, dstPtr) {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.readTextureRgba8 === 'function'
+        && bridge.readTextureRgba8(textureHandle >>> 0, width >>> 0, height >>> 0, dstPtr >>> 0)) ? 1 : 0;
+}
 ")]
     extern "C" {
         #[wasm_bindgen(js_name = progpuSubmitPacket)]
@@ -216,6 +224,16 @@ export function progpuJsMaxBindGroups() {
         fn js_max_storage_mb() -> u32;
         #[wasm_bindgen(js_name = progpuJsMaxBindGroups)]
         fn js_max_bind_groups() -> u32;
+        #[wasm_bindgen(js_name = progpuReadTextureRgba8)]
+        fn js_read_texture_rgba8(texture_handle: u32, width: u32, height: u32, dst_ptr: u32) -> i32;
+    }
+
+    pub(crate) fn read_texture_rgba8(texture_handle: u32, width: u32, height: u32, out: &mut [u8]) -> bool {
+        let expected = (width as usize).saturating_mul(height as usize).saturating_mul(4);
+        if out.len() < expected || expected == 0 {
+            return false;
+        }
+        js_read_texture_rgba8(texture_handle, width, height, out.as_mut_ptr() as u32) != 0
     }
 
     #[unsafe(no_mangle)]
