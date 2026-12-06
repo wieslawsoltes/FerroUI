@@ -27,20 +27,21 @@ struct ShapeCacheEntry {
     letter_spacing_bits: u64,
     bidi_level: i8,
     language: LanguageKey,
-    text: Vec<u16>,
-    glyphs: Vec<GlyphInfo>,
+    // Boxed slices made at their length when an entry is stored: no vector of the shaper grows.
+    text: Box<[u16]>,
+    glyphs: Box<[GlyphInfo]>,
 }
 
 struct ShaperState {
     buffer: hb::Buffer,
-    shape_cache: Vec<ShapeCacheEntry>,
+    shape_cache: Box<[ShapeCacheEntry]>,
 }
 
 impl Default for ShaperState {
     fn default() -> Self {
         Self {
             buffer: hb::Buffer::new(),
-            shape_cache: Vec::new(),
+            shape_cache: Box::default(),
         }
     }
 }
@@ -723,7 +724,13 @@ impl ITextShaperImpl for HarfBuzzTextShaper {
             let cache_slot = if cacheable {
                 let hash = shape_cache_hash(typeface_id, font_size_bits, letter_spacing_bits, bidi_level, language, slice);
                 if shape_cache.is_empty() {
-                    shape_cache.resize_with(SHAPE_CACHE_MASK + 1, ShapeCacheEntry::default);
+                    // Allocated once at its size and each entry written in place.
+                    let mut cache = Box::new_uninit_slice(SHAPE_CACHE_MASK + 1);
+                    for entry in cache.iter_mut() {
+                        entry.write(ShapeCacheEntry::default());
+                    }
+                    // SAFETY: every entry of the cache was written above.
+                    *shape_cache = unsafe { cache.assume_init() };
                 }
                 let slot = (hash as usize) & SHAPE_CACHE_MASK;
                 let entry = &shape_cache[slot];
@@ -733,7 +740,7 @@ impl ITextShaperImpl for HarfBuzzTextShaper {
                     && entry.letter_spacing_bits == letter_spacing_bits
                     && entry.bidi_level == bidi_level
                     && entry.language == language
-                    && entry.text.as_slice() == slice
+                    && *entry.text == *slice
                 {
                     let shaped_buffer = ShapedBuffer::new(
                         text.clone(),
@@ -853,11 +860,9 @@ impl ITextShaperImpl for HarfBuzzTextShaper {
                 entry.letter_spacing_bits = letter_spacing_bits;
                 entry.bidi_level = bidi_level;
                 entry.language = language;
-                entry.text.clear();
-                entry.text.extend_from_slice(slice);
-                entry.glyphs.clear();
-                // One reservation for the run, and no check of the capacity for each glyph.
-                entry.glyphs.extend((0..buffer_length).map(|index| shaped_buffer.get(index)));
+                // Each a copy at its length, in one allocation.
+                entry.text = slice.into();
+                entry.glyphs = Box::from(&*shaped_buffer.glyph_infos());
             }
 
             shaped_buffer
