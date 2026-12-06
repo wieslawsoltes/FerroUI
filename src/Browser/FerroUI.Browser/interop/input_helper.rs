@@ -95,6 +95,18 @@ extern "C" {
         language: &str,
     );
 
+    /// Sets the keyboard hints of the input element of a client without the exact-edit
+    /// connection as attributes: `inputmode`, `enterkeyhint`, `autocapitalize` (not while the
+    /// input is masked) and `lang`. Never suggestions.
+    #[wasm_bindgen(js_namespace = InputHelper, js_name = setInputElementOptions)]
+    pub fn set_input_element_options(
+        html_element: &JsObject,
+        input_mode: &str,
+        enter_key_hint: &str,
+        capitalization: &str,
+        language: &str,
+    );
+
     /// Installs the handlers of the page that are not bound to a view.
     #[wasm_bindgen(js_namespace = InputHelper, js_name = initializeBackgroundHandlers)]
     pub fn initialize_background_handlers(global_this: &JsObject);
@@ -517,6 +529,16 @@ pub fn on_pointer_down(
             modifier,
             event_age,
         );
+    }
+}
+
+/// A touch that the page reports as primary is about to go down: the touch
+/// points whose end was lost are cancelled first (not in the original; see
+/// `BrowserInputHandler::on_touch_sequence_start`).
+#[wasm_bindgen(js_name = InputHelper_OnTouchSequenceStart)]
+pub fn on_touch_sequence_start(top_level_id: i32, pointer_id: f64) {
+    if let Some(top_level) = BrowserTopLevelImpl::try_get_top_level(top_level_id) {
+        top_level.input_handler().on_touch_sequence_start(pointer_id as i64);
     }
 }
 
