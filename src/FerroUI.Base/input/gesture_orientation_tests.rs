@@ -8,10 +8,7 @@ fn transform(target: &TestControl, matrix: Matrix) {
 }
 
 fn near(actual: f64, expected: f64) {
-    assert!(
-        (actual - expected).abs() < 1e-8,
-        "expected {expected}, got {actual}"
-    );
+    assert!((actual - expected).abs() < 1e-8, "expected {expected}, got {actual}");
 }
 
 #[test]
@@ -28,8 +25,7 @@ fn swipe_and_scroll_use_the_targets_rotated_scaled_axes_and_units() {
         transform(&border, matrix);
         let updates = Rc::new(RefCell::new(Vec::new()));
         let recorded = updates.clone();
-        root.root
-            .swipe_gesture(move |_, e| recorded.borrow_mut().push((e.delta(), e.velocity())));
+        root.root.swipe_gesture(move |_, e| recorded.borrow_mut().push((e.delta(), e.velocity())));
         let touch = TouchTestHelper::new();
         touch.down(&border, Point::new(80.0, 50.0).transform(matrix));
         touch.move_to(&border, Point::new(60.0, 50.0).transform(matrix));
@@ -75,17 +71,13 @@ fn moving_the_gesture_target_does_not_feed_back_into_its_delta() {
     let (border, root) = recognizer_target(&recognizer);
     let deltas = Rc::new(RefCell::new(Vec::new()));
     let recorded = deltas.clone();
-    root.root
-        .swipe_gesture(move |_, e| recorded.borrow_mut().push(e.delta()));
+    root.root.swipe_gesture(move |_, e| recorded.borrow_mut().push(e.delta()));
     let touch = TouchTestHelper::new();
     touch.down(&border, Point::new(80.0, 50.0));
     touch.move_to(&border, Point::new(60.0, 50.0));
     transform(&border, Matrix::create_translation(100.0, 0.0));
     touch.move_to(&border, Point::new(50.0, 50.0));
-    assert_eq!(
-        *deltas.borrow(),
-        [Vector::new(19.0, 0.0), Vector::new(10.0, 0.0)]
-    );
+    assert_eq!(*deltas.borrow(), [Vector::new(19.0, 0.0), Vector::new(10.0, 0.0)]);
     touch.up(&border, Point::new(50.0, 50.0));
 }
 
@@ -97,8 +89,7 @@ fn cancel_inside_scroll_callback_cannot_recapture_the_contact() {
     let (border, root) = recognizer_target(&recognizer);
     let ended = Rc::new(Cell::new(0));
     let count = ended.clone();
-    root.root
-        .scroll_gesture_ended(move |_, _| count.set(count.get() + 1));
+    root.root.scroll_gesture_ended(move |_, _| count.set(count.get() + 1));
     let weak = recognizer.downgrade();
     root.root.scroll_gesture(move |_, e| {
         e.set_handled(true);
@@ -131,12 +122,10 @@ fn cancel_inside_inertia_starting_retires_all_queued_motion() {
         e.set_handled(true);
     });
     let weak = recognizer.downgrade();
-    root.root
-        .scroll_gesture_inertia_starting(move |_, _| assert!(weak.upgrade().unwrap().cancel()));
+    root.root.scroll_gesture_inertia_starting(move |_, _| assert!(weak.upgrade().unwrap().cancel()));
     let ended = Rc::new(Cell::new(0));
     let count = ended.clone();
-    root.root
-        .scroll_gesture_ended(move |_, _| count.set(count.get() + 1));
+    root.root.scroll_gesture_ended(move |_, _| count.set(count.get() + 1));
     let touch = TouchTestHelper::new();
     touch.down(&border, Point::new(50.0, 90.0));
     for y in [80.0, 70.0, 60.0, 50.0] {
@@ -148,11 +137,7 @@ fn cancel_inside_inertia_starting_retires_all_queued_motion() {
     assert_eq!(moves.get(), before);
     assert_eq!(ended.get(), 1);
     assert!(!recognizer.is_active());
-    assert!(
-        !crate::media::MediaContext::instance()
-            .media_context_clock()
-            .has_subscriptions()
-    );
+    assert!(!crate::media::MediaContext::instance().media_context_clock().has_subscriptions());
 }
 
 #[test]
@@ -190,17 +175,10 @@ fn cancel_released_inertia_preserves_a_new_gesture_started_by_its_end_handler() 
     touch.up(&border, Point::new(50.0, 50.0));
     assert!(recognizer.is_active(), "released inertia is still running");
     assert!(recognizer.cancel());
-    assert!(
-        recognizer.is_active(),
-        "the ended handler started a fresh held gesture"
-    );
+    assert!(recognizer.is_active(), "the ended handler started a fresh held gesture");
     let count_before = updates.borrow().len();
     dispatcher.run_jobs(None);
-    assert_eq!(
-        updates.borrow().len(),
-        count_before,
-        "the canceled inertia cannot drive the new gesture"
-    );
+    assert_eq!(updates.borrow().len(), count_before, "the canceled inertia cannot drive the new gesture");
     second.move_to(&border, Point::new(50.0, 60.0));
     let samples = updates.borrow();
     assert_ne!(samples.first().unwrap().0, samples.last().unwrap().0);
@@ -211,9 +189,5 @@ fn cancel_released_inertia_preserves_a_new_gesture_started_by_its_end_handler() 
     assert!(second.pointer.captured_gesture_recognizer().is_none());
     assert_eq!(ended.get(), 2);
     dispatcher.run_jobs(None);
-    assert!(
-        !crate::media::MediaContext::instance()
-            .media_context_clock()
-            .has_subscriptions()
-    );
+    assert!(!crate::media::MediaContext::instance().media_context_clock().has_subscriptions());
 }
