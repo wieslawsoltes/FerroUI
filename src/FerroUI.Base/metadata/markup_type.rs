@@ -1528,6 +1528,15 @@ impl MarkupType {
             .find(|m| if ignore_case { m.name.eq_ignore_ascii_case(name) } else { m.name == name })
     }
 
+    /// The value of the members of the enumeration named in `text` as its
+    /// default converter reads them (`EnumConverter`): a name in any case
+    /// with space around it, the names of flags separated by commas; `None`
+    /// when a name is of no member.
+    #[inline(never)]
+    pub fn find_enum_value(&self, text: &str) -> Option<i64> {
+        text.split(',').try_fold(0, |value, name| Some(value | self.find_enum_member(name.trim(), true)?.value))
+    }
+
     /// The first enumeration member that `value` (a value of the enumeration
     /// type) is: the member with its numeric value. `None` for a value of
     /// another type and for a combination of flags that is no member.

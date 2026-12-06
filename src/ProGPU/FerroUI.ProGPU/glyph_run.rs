@@ -456,6 +456,18 @@ impl ProGpuGlyphRun {
         Some(builder.finish())
     }
 
+    /// Builds the outline of `glyph_id` in raw font design units (Y up), transformed by `matrix`.
+    pub(crate) fn single_glyph_design_path(&self, glyph_id: u16, matrix: ferroui_base::Matrix) -> Option<PathData> {
+        let font = self.font.as_ref()?;
+        let outline = font.face.cached_outline(glyph_id, &font.coordinates, 0, false)?;
+        if !outline.drawable() {
+            return None;
+        }
+        let mut builder = PathBuilder::default();
+        add_outline_matrix(&mut builder, &outline.segments, matrix);
+        Some(builder.finish())
+    }
+
     /// The font of the run, when its typeface is one of this backend.
     pub(crate) fn font(&self) -> Option<&RunFont> {
         self.font.as_ref()
@@ -470,10 +482,22 @@ impl ProGpuGlyphRun {
 /// Adds the outline of a glyph (design units, Y up) to a path: scaled, sheared for a simulated
 /// oblique and moved to the place of the glyph.
 pub(crate) fn add_outline(builder: &mut PathBuilder, segments: &[progpu_native_path_segment], scale: f64, skew: f64, x: f64, y: f64) {
-    let place = |point: progpu_native_sys::progpu::progpu_native_point| {
+    add_outline_with(builder, segments, |point| {
         let (px, py) = (f64::from(point.x) * scale, -f64::from(point.y) * scale);
         Point::new(x + px - py * skew, y + py)
-    };
+    });
+}
+
+/// Adds the outline of a glyph (design units, Y up) to a path transformed by `matrix`.
+pub(crate) fn add_outline_matrix(builder: &mut PathBuilder, segments: &[progpu_native_path_segment], matrix: ferroui_base::Matrix) {
+    add_outline_with(builder, segments, |point| matrix.transform(Point::new(f64::from(point.x), f64::from(point.y))));
+}
+
+fn add_outline_with(
+    builder: &mut PathBuilder,
+    segments: &[progpu_native_path_segment],
+    place: impl Fn(progpu_native_sys::progpu::progpu_native_point) -> Point,
+) {
     let mut end: Option<(f32, f32)> = None;
     for segment in segments {
         if end != Some((segment.p0.x, segment.p0.y)) {
@@ -581,22 +605,50 @@ impl BandExtent {
 
 /// The outlines of glyphs of a typeface, placed along a baseline: the geometry of a run.
 pub(crate) fn outline_geometry(glyph_typeface: &GlyphTypeface, em_size: f64, glyph_infos: &[GlyphInfo], baseline_origin: Point) -> Option<PathData> {
+    outline_geometry_inner(glyph_typeface, em_size, glyph_infos, baseline_origin, false)
+}
+
+/// Complete monochrome outlines of glyphs of a typeface, placed along a baseline.
+/// Returns `None` if the typeface belongs to another backend, carries colour or bitmap
+/// glyph tables (`sbix`, `CBDT`, `EBDT`, `COLR`, `SVG `, `bdat`), or any glyph in the
+/// run lacks a monochrome outline.
+pub(crate) fn try_outline_geometry(glyph_typeface: &GlyphTypeface, em_size: f64, glyph_infos: &[GlyphInfo], baseline_origin: Point) -> Option<PathData> {
+    outline_geometry_inner(glyph_typeface, em_size, glyph_infos, baseline_origin, true)
+}
+
+fn outline_geometry_inner(
+    glyph_typeface: &GlyphTypeface,
+    em_size: f64,
+    glyph_infos: &[GlyphInfo],
+    baseline_origin: Point,
+    require_complete: bool,
+) -> Option<PathData> {
     let typeface = ProGpuTypeface::try_get(&**glyph_typeface.platform_typeface())?;
     let face = typeface.face();
+    if require_complete
+        && (face.has_color_tables()
+            || [u32::from_be_bytes(*b"EBDT"), u32::from_be_bytes(*b"SVG "), u32::from_be_bytes(*b"bdat")]
+                .into_iter()
+                .any(|tag| face.table(tag).is_some()))
+    {
+        return None;
+    }
     let scale = em_size / f64::from(face.units_per_em().max(1));
     let skew = if glyph_typeface.font_simulations().contains(FontSimulations::Oblique) { f64::from(OBLIQUE_SKEW) } else { 0.0 };
     let mut builder = PathBuilder::default();
     let mut advance = 0.0;
     for info in glyph_infos {
-        if let Some(outline) = face.outline(info.glyph_index, typeface.coordinates()) {
-            add_outline(
+        match face.outline(info.glyph_index, typeface.coordinates()) {
+            Some(outline) => add_outline(
                 &mut builder,
                 &outline.segments,
                 scale,
                 skew,
                 baseline_origin.x + advance + info.glyph_offset.x,
                 baseline_origin.y + info.glyph_offset.y,
-            );
+            ),
+            None if require_complete => return None,
+            None => {}
         }
         advance += info.glyph_advance;
     }
