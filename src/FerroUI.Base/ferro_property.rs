@@ -553,7 +553,8 @@ impl Hearing {
         if !self.take_place(class, heard) && !self.place_anew() {
             self.spilled.set(true);
             self.empty_places();
-            self.recent[recent_place(class, self.salt.get())].set((class, heard));
+            // At its first place: every place is empty.
+            self.take_place(class, heard);
         }
         heard
     }
