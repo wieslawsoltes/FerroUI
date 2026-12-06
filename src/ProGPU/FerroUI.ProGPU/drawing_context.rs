@@ -2741,7 +2741,11 @@ impl ProGpuDrawingContext {
     }
 
     fn push_scene_layer(&mut self, bounds: Option<Rect>, opacity: f64, blend_mode: u32) {
-        if blend_mode != PROGPU_NATIVE_BLEND_SRC_OVER as u32 {
+        self.push_scene_layer_with_flags(bounds, opacity, blend_mode, 0);
+    }
+
+    fn push_scene_layer_with_flags(&mut self, bounds: Option<Rect>, opacity: f64, blend_mode: u32, extra_flags: u32) {
+        if blend_mode != PROGPU_NATIVE_BLEND_SRC_OVER as u32 || (extra_flags & PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION as u32) != 0 {
             self.has_effects = true;
         }
         let mut target = bounds.map(|bounds| transform_bounds(bounds, &self.current.transform));
@@ -2775,7 +2779,7 @@ impl ProGpuDrawingContext {
         }
         let layer = progpu_native_scene_layer {
             struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
-            flags: if target.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32 } else { 0 },
+            flags: extra_flags | if target.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32 } else { 0 },
             bounds: target.map(image_rect).unwrap_or(progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }),
             opacity: opacity as f32,
             blend_mode,
@@ -3609,9 +3613,10 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     }
 
     fn try_push_compositing_layer(&mut self, blend: BitmapBlendingMode, opacity: f64, _bounds: Rect) -> bool {
-        // A layer of the scene composed with the blend mode: the bounds are a hint of the size, not
-        // a clip, so the layer covers the target.
-        self.push_scene_layer(None, opacity, native_blend(blend));
+        // A compositing layer must always materialize an isolated offscreen buffer — even for
+        // SourceOver at opacity 1.0 — so child Source/DestinationOut/blend operations compose
+        // against the isolated group instead of overwriting the backdrop behind it.
+        self.push_scene_layer_with_flags(None, opacity, native_blend(blend), PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION as u32);
         true
     }
 

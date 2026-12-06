@@ -779,3 +779,77 @@ fn conic_gradient_stroke_geometry_covers_exterior_pixels() {
     assert!(right_of_seam[0] > 235 && right_of_seam[2] < 20 && right_of_seam[3] == 255, "right of inflated 0-deg seam is red: {right_of_seam:?}");
     assert!(left_of_seam[2] > 235 && left_of_seam[0] < 20 && left_of_seam[3] == 255, "left of inflated 0-deg seam is blue: {left_of_seam:?}");
 }
+
+#[test]
+fn source_over_compositing_layer_isolates_source_blend_from_backdrop_and_siblings() {
+    use crate::bitmap::ProGpuBitmap;
+    use ferroui_base::media::imaging::BitmapBlendingMode;
+    use ferroui_base::media::RenderOptions;
+    use ferroui_base::platform::{AlphaFormat, PixelFormat};
+    use ferroui_base::{PixelSize, Vector};
+
+    let mut left_pixels = vec![0u8; 96 * 96 * 4];
+    let mut mid_pixels = vec![0u8; 96 * 96 * 4];
+    for y in 0..96 {
+        for x in 0..32 {
+            let i = (y * 96 + x) * 4;
+            left_pixels[i..i + 4].copy_from_slice(&[128, 0, 0, 128]);
+        }
+        for x in 32..64 {
+            let i = (y * 96 + x) * 4;
+            mid_pixels[i..i + 4].copy_from_slice(&[0, 0, 128, 128]);
+        }
+    }
+    let left_bmp = ProGpuBitmap::from_pixels(
+        PixelFormat::RGBA8888,
+        AlphaFormat::Premul,
+        &left_pixels,
+        PixelSize::new(96, 96),
+        Vector::new(96.0, 96.0),
+        96 * 4,
+    )
+    .expect("left bitmap");
+    let mid_bmp = ProGpuBitmap::from_pixels(
+        PixelFormat::RGBA8888,
+        AlphaFormat::Premul,
+        &mid_pixels,
+        PixelSize::new(96, 96),
+        Vector::new(96.0, 96.0),
+        96 * 4,
+    )
+    .expect("mid bitmap");
+    let full = Rect::new(0.0, 0.0, 96.0, 96.0);
+    let source_opts = RenderOptions {
+        bitmap_blending_mode: BitmapBlendingMode::Source,
+        ..RenderOptions::default()
+    };
+
+    let Some(surface) = frame(|ctx| {
+        // White page background must survive child Source-blended groups inside an isolated document layer.
+        fill(ctx, &solid(255, 255, 255), full);
+        assert!(ctx.try_push_compositing_layer(BitmapBlendingMode::SourceOver, 1.0, full));
+        {
+            assert!(ctx.try_push_compositing_layer(BitmapBlendingMode::SourceOver, 1.0, full));
+            ctx.push_render_options(source_opts);
+            ctx.draw_bitmap(&left_bmp, 1.0, full, full);
+            ctx.pop_render_options();
+            ctx.pop_compositing_layer();
+
+            assert!(ctx.try_push_compositing_layer(BitmapBlendingMode::SourceOver, 1.0, full));
+            ctx.push_render_options(source_opts);
+            ctx.draw_bitmap(&mid_bmp, 1.0, full, full);
+            ctx.pop_render_options();
+            ctx.pop_compositing_layer();
+        }
+        ctx.pop_compositing_layer();
+    }) else {
+        return;
+    };
+
+    let left = surface.rgba(16, 48);
+    let mid = surface.rgba(48, 48);
+    let right = surface.rgba(80, 48);
+    assert!(left[0] > 250 && (left[1] as i32 - 127).abs() <= 4 && left[3] == 255, "left sibling must survive and blend over white: {left:?}");
+    assert!(mid[2] > 250 && (mid[0] as i32 - 127).abs() <= 4 && mid[3] == 255, "middle sibling must blend over white: {mid:?}");
+    assert_eq!(right, [255, 255, 255, 255], "uncovered white backdrop must remain opaque white: {right:?}");
+}
