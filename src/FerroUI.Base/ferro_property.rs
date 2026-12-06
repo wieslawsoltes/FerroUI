@@ -562,9 +562,17 @@ impl Hearing {
     /// where both are taken.
     #[inline(never)]
     fn take_place(&self, class: *const TypeInfo, heard: Heard) -> bool {
-        let place = recent_place(class, self.salt.get());
-        let empty = [place, second_recent_place(place)].into_iter().find(|place| self.recent[*place].get().0.is_null());
-        empty.inspect(|place| self.recent[*place].set((class, heard))).is_some()
+        let first = recent_place(class, self.salt.get());
+        let second = second_recent_place(first);
+        let place = if self.recent[first].get().0.is_null() {
+            first
+        } else if self.recent[second].get().0.is_null() {
+            second
+        } else {
+            return false;
+        };
+        self.recent[place].set((class, heard));
+        true
     }
 
     /// Looks for a multiplier that gives every class known a place of its own two, taken in turn
