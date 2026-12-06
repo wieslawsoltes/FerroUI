@@ -38,7 +38,7 @@ Use **App Preview Property Transitions** to edit a source-backed XAML or mapped 
 
 ### Compare layout across previews
 
-1. In **Design**, switch to **Select** and choose one authored control. For Rust, choose the same `rsx!` invocation in both previews.
+1. In **Design**, switch to **Select** and choose one authored control. For Rust, choose the same mapped `rsx!` invocation and control in both previews.
 2. Render a card in **Stages** or open the same source file in **App Preview**. For XAML, use **Source preview** or a registered data fixture. For compiled Rust, choose a registered Rust view fixture built from the current file. Pause animation playback to compare its settled layout.
 3. Choose **Compare Layout** from the Design toolbar’s **More Actions** menu or the Command Palette, then choose the stage or App Preview.
 4. Read the border, padding, content, and margin boxes in logical units relative to each preview’s viewport. The difference is the selected preview’s measurement minus Design. The report shows the effective visibility, the registered layout values, and the active origins such as styles, bindings, or type defaults.
@@ -48,6 +48,8 @@ The report is a read-only measurement. App Preview samples the currently settled
 Try the **Review queue** fixture in Todo Workbench. Select the `Queue` list in Design, then compare it with App Preview. The compiled view populates the list from its customer data. The comparison verifies the recorded Rust file fingerprint, invocation, and control declaration before reporting its layout. After changing that Rust file, save it, close App Preview, and run **FerroUI: Open App-Hosted Design** again to build a matching preview. The running fixture can continue to display its last build while the source no longer qualifies for comparison. [Review queue source](../../../samples/TodoWorkbench/app_preview/template_review.rs)
 
 ![The XAML and selected invoice panel beside the compact layout report, which shows the viewport differences and the local Padding value.](../images/vscode-layout-comparison.jpg)
+
+![The Rust Queue declaration beside the measured layout. Both previews show a local height of 105 and report different viewport-relative positions.](../images/vscode-rsx-app-layout.jpg)
 
 [Compare responsive stages](motion.md#inspect-and-compare-responsive-breakpoints) · [Compare layout with MCP](reference.md#compare-layout-measurements-with-mcp)
 
