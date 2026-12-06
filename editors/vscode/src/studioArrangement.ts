@@ -20,7 +20,8 @@ export async function editArrangement(context: StudioContext, parameters: Arrang
 }
 
 export async function chooseArrangement(context: StudioContext): Promise<void> {
-    const operation = context.panel.supportsSmartArrangementOperations ? await chooseOperation(context.selection.length) : 'gap';
+    const operation = context.panel.arrangementSelectionLayout === 'canvas' && context.panel.supportsSmartArrangementOperations
+        ? await chooseOperation(context.selection.length) : 'gap';
     if (!operation) return;
     context.ensure();
     const plan = operation === 'gap' ? await chooseGapPlan(context) : await readArrangement(context, { operation });
@@ -32,9 +33,11 @@ export async function chooseArrangement(context: StudioContext): Promise<void> {
     }
     const axis = axisNames[plan.axis];
     const gap = plan.gap === undefined ? '' : ' · ' + pixels.format(plan.gap) + ' px gap';
+    const label = plan.layout === 'stack' ? 'Stack spacing' : arrangementOperations[operation];
+    const spacing = plan.spacing !== undefined && plan.spacing !== plan.gap ? ' · ' + pixels.format(plan.spacing) + ' px spacing' : '';
     const apply = await choose('Review Smart Arrangement', [{
         label: 'Apply Smart Arrangement',
-        description: arrangementOperations[operation] + ' · ' + axis + ' · ' + plan.items.length + ' controls' + gap,
+        description: label + ' · ' + axis + ' · ' + plan.items.length + ' controls' + gap + spacing,
         detail: reviewChanges(plan, operation),
     }]);
     if (apply) await editArrangement(context, { operation, gap: operation === 'gap' ? plan.gap : undefined }, plan.model);
@@ -60,8 +63,8 @@ async function chooseOperation(selectionLength: number): Promise<ArrangementOper
 
 async function chooseGapPlan(context: StudioContext): Promise<ArrangementModel | null | undefined> {
     const suggested = await readArrangement(context);
-    if (suggested?.gap === undefined) throw new Error('Select measurable siblings on the same Canvas.');
-    const input = await editText('Enter a gap in logical pixels', String(suggested.gap), draft => {
+    if (suggested?.gap === undefined) throw new Error('Select measurable siblings in the same layout.');
+    const input = await editText('Enter a visual gap in logical pixels', String(suggested.gap), draft => {
         if (!draft.trim() || !validGap(Number(draft))) return 'Enter a finite nonnegative gap.';
     }, 'Smart Arrangement');
     if (input === undefined) return;

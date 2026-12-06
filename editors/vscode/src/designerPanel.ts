@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { recordedGeometry, recordedMove } from './animationGeometry';
-import { arrangementParent, type ArrangementRequest, type ArrangementResponse } from './arrangementProtocol';
+import { arrangementTarget, type ArrangementLayout, type ArrangementRequest, type ArrangementResponse } from './arrangementProtocol';
 import type { BuiltProject, BuiltProjects } from './builtProjects';
 import type { GuideCatalog, GuideEdit } from './canvasGuidesProtocol';
 import { CanvasRequests } from './canvasRequests';
@@ -353,8 +353,14 @@ export class DesignerPanel implements vscode.Disposable {
     }
 
     get arrangementSelectionAvailable(): boolean {
+        return this.arrangementSelectionLayout !== undefined;
+    }
+
+    get arrangementSelectionLayout(): ArrangementLayout | undefined {
         const frame = this.frame;
-        return Boolean(this.supportsSmartArrangement && frame && arrangementParent(frame.canvas.nodes, this.selectedIds) !== undefined);
+        if (this.supportsSmartArrangement && frame) {
+            return arrangementTarget(frame.canvas.nodes, this.selectedIds, frame.canvas.arrangementStackAvailable)?.layout;
+        }
     }
 
     get selectedIds(): readonly number[] { return this.runtime ? [] : this.selection; }
@@ -916,9 +922,13 @@ export class DesignerPanel implements vscode.Disposable {
     private async arrangement({ frame, selection, operation }: ArrangementRequest):
         Promise<Pick<ArrangementResponse, 'model' | 'committed' | 'changed'>> {
         const accepted = this.selection;
-        if (!this.canUse(frame) || !this.arrangementSelectionAvailable || this.runtime
+        const layout = this.arrangementSelectionLayout;
+        if (!this.canUse(frame) || !layout || this.runtime
             || selection.length !== accepted.length || selection.some((id, index) => id !== accepted[index])) {
-            throw new Error('Select measurable siblings on the same Canvas in the current Design preview.');
+            throw new Error('Select measurable siblings in the same layout in the current Design preview.');
+        }
+        if (layout === 'stack' && operation.operation && operation.operation !== 'gap') {
+            throw new Error('Choose Equal Gaps for a stack layout.');
         }
         if (operation.operation && operation.operation !== 'gap' && !this.supportsSmartArrangementOperations) {
             throw new Error('Open a native preview with Smart Arrangement alignment and distribution.');
@@ -1363,6 +1373,7 @@ export class DesignerPanel implements vscode.Disposable {
                     scrollLayoutAvailable: Boolean(client.capabilities.scrollLayout && snapshot.image),
                     arrangementAvailable: Boolean(client.capabilities.smartArrangement && snapshot.image),
                     arrangementOperationsAvailable: Boolean(client.capabilities.smartArrangementOperations && snapshot.image),
+                    arrangementStackAvailable: Boolean(client.capabilities.smartArrangementStack && snapshot.image),
                     spacingAvailable: Boolean(client.capabilities.spacingHelpers && snapshot.image),
                     gridCellsAvailable: Boolean(client.capabilities.gridCellAuthoring && snapshot.image),
                     wrapAvailable: Boolean(client.capabilities.selectionWrapping && snapshot.image) } };
@@ -1794,22 +1805,27 @@ export class DesignerPanel implements vscode.Disposable {
 
 const emptyNodes: readonly Snapshot['nodes'][number][] = [];
 const flowPanelTypes = new Set(['StackPanel', 'ReversibleStackPanel', 'FlexPanel', 'WrapPanel', 'DockPanel']);
+const arrangementPanelTypes = new Map<string, ArrangementLayout>([
+    ['Canvas', 'canvas'], ['StackPanel', 'stack'], ['ReversibleStackPanel', 'stack'],
+]);
 
 function toCanvasNodes(nodes: Snapshot['nodes']): CanvasNode[] {
     const flowPanels = new Set<number>();
     const scrollNodes = new Set<number>();
-    const canvases = new Set<number>();
+    const arrangementPanels = new Map<number, ArrangementLayout>();
     return nodes.map(({ id, parent, label, name, bounds, canMove, selectable }) => {
         const type = label.slice(label.lastIndexOf(':') + 1);
         const flowPanel = flowPanelTypes.has(type);
         const scrollLayout = type === 'ScrollViewer' || (parent !== null && scrollNodes.has(parent));
         if (flowPanel) flowPanels.add(id);
         if (scrollLayout) scrollNodes.add(id);
-        if (type === 'Canvas') canvases.add(id);
+        const panelLayout = arrangementPanelTypes.get(type);
+        if (panelLayout) arrangementPanels.set(id, panelLayout);
+        const arrangementLayout = parent === null ? undefined : arrangementPanels.get(parent);
         return { id, label, name, bounds, canMove, selectable,
             flowLayout: flowPanel || (parent !== null && flowPanels.has(parent)) || undefined,
             scrollLayout: scrollLayout || undefined,
-            arrangementParent: parent !== null && canvases.has(parent) ? parent : undefined };
+            arrangementParent: parent !== null && arrangementLayout ? parent : undefined, arrangementLayout };
     });
 }
 

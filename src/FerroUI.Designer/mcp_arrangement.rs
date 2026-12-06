@@ -20,13 +20,13 @@ pub(super) fn tools() -> [Value; 2] {
     [
         s::tool(
             ARRANGEMENT,
-            "Review measured Canvas alignment, distribution, or size matching. The default equal-gap operation uses one row or column and averages existing gaps when gap is omitted.",
+            "Review alignment, distribution, or size matching for measured Canvas controls. Equal Gaps also supports a fixed native Stack group when every visible authored child is selected.",
             s::object(json!({"operation":operation,"gap":gap}), &[]),
             false,
         ),
         s::tool(
             ARRANGEMENT_EDIT,
-            "Apply a reviewed Canvas arrangement as one source transaction. Use its operation, model token, current revision, and gap only for equal gaps.",
+            "Apply a reviewed arrangement as one source transaction. Use its operation, model token, current revision, and gap only for equal gaps.",
             s::object(
                 json!({"operation":operation,"gap":gap,"expected_model":{"type":"string","maxLength":64},"expected_revision":s::revision()}),
                 &["expected_model", "expected_revision"],
@@ -127,3 +127,7 @@ impl DesignerMcp {
 #[cfg(test)]
 #[path = "mcp_arrangement_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "mcp_arrangement_stack_tests.rs"]
+mod stack_tests;

@@ -333,6 +333,12 @@ Select two or more authored siblings in a visibly aligned row or column under on
 
 Enter an exact nonnegative **Gap (px)** and press Enter or choose **Preview arrangement** to refresh the review. Choose the **Apply reviewed arrangement** check icon to write the layout changes in one Undo step. The first position, perpendicular positions, control sizes, and source order stay in place. Start a new review if the frame or selection changes. Try selecting **SourceCard**, **ResearchCard**, and **PrototypeCard**. [Selection sample](samples/SelectionWorkflows.xaml) · [VS Code workflow](vscode/authoring.md#space-selected-canvas-controls-evenly) · [MCP workflow](vscode/reference.md#space-canvas-controls-with-mcp)
 
+### Review equal-gap stack spacing
+
+Select all visible, authored direct children of a fixed, measured StackPanel or ReversibleStackPanel and expand the contextual layout card in **Properties**. **Smart Arrangement** shows **Equal gaps** for the selected group. Enter **Gap (px)** and press Enter or choose **Preview arrangement** to see the before-and-after positions in the stack’s displayed order.
+
+The review reports the requested visual gap and the panel **Spacing** value needed to produce it. Consistent child margins can make the values differ. Choose **Apply reviewed arrangement** to write the panel’s spacing in one Undo step. To try it, select **StackFirst**, **StackSecond**, and **StackThird** under **StackLayout**. [Layout sample](samples/LayoutHelpers.xaml) · [VS Code workflow](vscode/authoring.md#space-selected-stackpanel-controls-evenly) · [MCP workflow](vscode/reference.md#space-stackpanel-controls-with-mcp)
+
 ### Review aligned or distributed Canvas controls
 
 Select two or more direct children of one Canvas and expand **Smart Arrangement** in the **Properties** layout card. In **Arrangement operation**, choose an edge or center alignment to line the controls up against their combined bounds. For three or more controls, you can choose horizontal or vertical distribution to keep the outer extent and equalize the gaps along that axis. Both kinds of operation preserve the control sizes and source order.

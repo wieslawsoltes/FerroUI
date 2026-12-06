@@ -1,5 +1,5 @@
 import type { CanvasAction, CanvasSnapshot, DesignerViewState, FrameTarget, FromDesigner, RuntimeRow, ToDesigner } from '../src/protocol';
-import { arrangementParent } from '../src/arrangementProtocol';
+import { arrangementTarget } from '../src/arrangementProtocol';
 import type { PreviewKeyboardResult } from '../src/previewKeyboardProtocol';
 import { templateLabels } from '../src/itemTemplateLabels';
 import { Artboard } from './artboard';
@@ -296,10 +296,10 @@ function updateSelection(): void {
     const scrollAvailable = Boolean(selecting && tab === 'preview' && snapshot?.scrollLayoutAvailable
         && artboard.hasFrame && selection.length === 1 && node?.scrollLayout && !runtime);
     scrollEditor.update(scrollAvailable, scrollAvailable ? layoutContext : undefined);
-    const arrangementAvailable = Boolean(selecting && tab === 'preview' && snapshot?.arrangementAvailable
-        && artboard.hasFrame && !runtime && arrangementParent(snapshot.nodes, selection) !== undefined);
-    arrangementEditor.update(arrangementAvailable, arrangementAvailable ? layoutContext : undefined,
-        Boolean(snapshot?.arrangementOperationsAvailable));
+    const arrangement = selecting && tab === 'preview' && snapshot?.arrangementAvailable && artboard.hasFrame && !runtime
+        ? arrangementTarget(snapshot.nodes, selection, snapshot.arrangementStackAvailable) : undefined;
+    arrangementEditor.update(Boolean(arrangement), arrangement ? layoutContext : undefined,
+        arrangement?.layout === 'canvas' && Boolean(snapshot?.arrangementOperationsAvailable));
     const textBounds = node?.bounds;
     canvasText.update(selecting && tab === 'preview' && layoutContext && selection.length === 1
         && node && node.selectable !== false && textBounds && textBounds.width > 0 && textBounds.height > 0

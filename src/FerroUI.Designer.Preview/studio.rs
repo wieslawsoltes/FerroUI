@@ -171,7 +171,7 @@ pub(crate) fn query(stage: &Stage, query: &Query) -> Result<Value, String> {
         return crate::preview_checks::query(stage, &query.arguments);
     }
     if query.name == ARRANGEMENT {
-        let selection = query.selection.as_deref().ok_or("Select controls from the accepted Canvas frame")?;
+        let selection = query.selection.as_deref().ok_or("Select controls from the accepted design frame")?;
         validate_selection(&stage.session.borrow(), selection)?;
         let projection = stage.authored_rsx.as_ref().map(crate::rsx_animation::AuthoredRsxFrame::projection).transpose()?;
         let rust = stage.authored_rsx.as_ref().zip(projection.as_ref()).map(|(frame, projection)| (frame.source(), projection));
@@ -352,7 +352,7 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
         let selection = if grid_cell || sizing {
             vec![arguments["node"].as_u64().ok_or("Choose an authored control")?]
         } else if arrangement {
-            query.selection.ok_or("Select controls from the accepted Canvas frame")?
+            query.selection.ok_or("Select controls from the accepted design frame")?
         } else {
             query.selection.unwrap_or_else(|| stage.session.borrow().selection().to_vec())
         };

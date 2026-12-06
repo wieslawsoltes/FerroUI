@@ -1,5 +1,5 @@
 import type { LayerChange, LayerViewState, LayerViewsState } from './layerViews';
-import type { ArrangementRequest, ArrangementResponse } from './arrangementProtocol';
+import type { ArrangementLayout, ArrangementRequest, ArrangementResponse } from './arrangementProtocol';
 import type { CanvasGuidesState, CanvasSnapInput, GuideEdit, SnapLine } from './canvasGuidesProtocol';
 import type { CanvasTextRequest, CanvasTextResponse } from './canvasTextProtocol';
 import type { DropLanding } from './dropLandingProtocol';
@@ -330,7 +330,7 @@ export type FromToolbox = { type: 'ready' } | DragMessage
 export type ToToolbox = DragUpdate | { type: 'state'; state: ToolboxState } | { type: 'edit'; error?: string };
 
 export type CanvasNode = Pick<OutlineNode, 'id' | 'label' | 'name' | 'bounds' | 'canMove'>
-    & { selectable?: boolean; flowLayout?: boolean; scrollLayout?: boolean; arrangementParent?: number };
+    & { selectable?: boolean; flowLayout?: boolean; scrollLayout?: boolean; arrangementParent?: number; arrangementLayout?: ArrangementLayout };
 export interface CanvasPresentation {
     image: NonNullable<Snapshot['image']>;
     nodes: Array<{ id: number; bounds: Bounds | null; canInsert: boolean; canMove: boolean; selectable: boolean }>;
@@ -360,7 +360,8 @@ export type StudioPresentation = Omit<CanvasPresentation, 'image' | 'nodes' | 'n
 export type CanvasSnapshot = Omit<Snapshot, 'nodes'> & { nodes: CanvasNode[]; interactive?: boolean;
     keyboardScope?: number; focusOrderAvailable?: boolean; spacingAvailable?: boolean; gridCellsAvailable?: boolean;
     wrapAvailable?: boolean; highContrastTheme?: boolean; layerNavigationAvailable?: boolean; sizingAvailable?: boolean;
-    flowLayoutAvailable?: boolean; scrollLayoutAvailable?: boolean; arrangementAvailable?: boolean; arrangementOperationsAvailable?: boolean };
+    flowLayoutAvailable?: boolean; scrollLayoutAvailable?: boolean; arrangementAvailable?: boolean;
+    arrangementOperationsAvailable?: boolean; arrangementStackAvailable?: boolean };
 export interface CanvasFocusOrder {
     badges: { node: number; group: number; rank: number; label: string; bounds: Bounds; groupEntry: boolean }[];
     links: [number, number][];

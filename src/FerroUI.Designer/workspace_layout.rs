@@ -124,8 +124,9 @@ impl DesignerWorkspace {
         } else {
             (None, None, None)
         };
-        let arrangement = session.arrangement_parent().ok();
+        let arrangement = session.arrangement_context().ok();
         let Some(panel) = arrangement
+            .map(|(owner, _)| owner)
             .or_else(|| flow.as_ref().map(|model| model.panel))
             .or_else(|| panel_for(&session, first))
             .or_else(|| scroll.as_ref().map(|model| model.owner))
@@ -557,7 +558,7 @@ impl DesignerWorkspace {
             body.children()
                 .add(scroll_ui::card(&model).upcast::<Control>());
         }
-        if arrangement.is_some() {
+        if let Some((_, layout)) = arrangement {
             let initial = session.arrangement_model(ArrangementOperation::Gap, None);
             let current = context.clone();
             let generation = session.generation();
@@ -591,7 +592,7 @@ impl DesignerWorkspace {
                 Ok(())
             });
             body.children().add(
-                arrangement_ui::card(initial, selected.len(), writable, review, apply)
+                arrangement_ui::card(initial, layout, selected.len(), writable, review, apply)
                     .upcast::<Control>(),
             );
         }

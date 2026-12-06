@@ -155,6 +155,14 @@ The arrangement preserves the first control’s position in the measured row or 
 
 For keyboard-only review, run **FerroUI: Arrange Selection**, choose **Smart Arrangement…**, select **Equal gaps**, and confirm the gap. **Review Smart Arrangement** lists the proposed positions. Choose **Apply Smart Arrangement** to make the edit. Equal gaps requires a measured row or column of visible, movable Canvas siblings. The planner writes supported XAML and mapped Rust positions. [Studio workflow](../native-controls.md#review-equal-gap-canvas-arrangement) · [MCP workflow](reference.md#space-canvas-controls-with-mcp)
 
+### Space selected StackPanel controls evenly
+
+1. In **Select** mode, select all visible direct children of an authored **StackPanel** or **ReversibleStackPanel** with at least two children. To select the whole group, select a child and choose **Navigate selection → Select siblings**. Open **Smart Arrangement** beside the selection chip.
+2. Read the current visual gap. Enter a nonnegative **Gap (px)** and press Enter or choose **Preview gap**. Review the proposed outlines along the stack’s orientation. A ReversibleStackPanel follows its displayed order.
+3. Use **Apply reviewed gap** to set the panel’s shared spacing in one Undo step, or press Escape to dismiss the review. For keyboard review, run **FerroUI: Arrange Selection → Smart Arrangement…**.
+
+The review uses a fixed, measured stack with a consistent inset contribution between neighboring controls. The visual gap can differ from the authored `Spacing` when child margins contribute to the gap. A larger gap can move a proposed outline past the stack’s fixed bounds. Applying the plan edits the panel’s XAML `Spacing` or mapped Rust `spacing`. Try selecting **StackFirst**, **StackSecond**, and **StackThird** under **StackLayout** and previewing an 18 pixel gap. [Layout sample](../samples/LayoutHelpers.xaml) · [Studio workflow](../native-controls.md#review-equal-gap-stack-spacing) · [MCP workflow](reference.md#space-stackpanel-controls-with-mcp)
+
 ### Align or distribute Canvas controls
 
 1. Select two or more direct children of the same Canvas and open **Smart Arrangement** beside the selection chip. Use an icon in **Alignment** to line up an edge or center against the selection bounds. Controls can start at different positions or overlap.

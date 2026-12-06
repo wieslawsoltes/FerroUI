@@ -23,6 +23,29 @@ pub(super) fn translation(layout: &Layoutable, delta: LayoutPoint) -> Result<Lay
         grid_value(delta.x, scale).ok_or(ROUNDING)?,
         grid_value(delta.y, scale).ok_or(ROUNDING)?,
     );
+    verify_slot_move(
+        layout,
+        slot,
+        Point::new(slot.x + delta.x, slot.y + delta.y),
+        delta,
+    )?;
+    Ok(delta)
+}
+
+/// Verify a same-size native arrange slot translation with no source-anchor assumptions.
+pub(super) fn verify_slot_move(
+    layout: &Layoutable,
+    slot: ferroui_base::Rect,
+    next: Point,
+    delta: LayoutPoint,
+) -> Result<(), String> {
+    if !layout.use_layout_rounding() || (delta.x == 0.0 && delta.y == 0.0) {
+        return Ok(());
+    }
+    if layout.use_winui_measure_rounding() {
+        return Err(WINUI.into());
+    }
+    let scale = LayoutHelper::get_layout_scale(layout);
     let margin = layout.margin();
     let rounded = LayoutHelper::round_layout_thickness(margin, scale);
     let available = LayoutHelper::round_layout_size_up(
@@ -52,8 +75,8 @@ pub(super) fn translation(layout: &Layoutable, delta: LayoutPoint) -> Result<Lay
     let before = LayoutHelper::round_layout_point(raw, scale);
     let after = LayoutHelper::round_layout_point(
         Point::new(
-            (slot.x + delta.x) + margin.left + x_slack,
-            (slot.y + delta.y) + margin.top + y_slack,
+            next.x + margin.left + x_slack,
+            next.y + margin.top + y_slack,
         ),
         scale,
     );
@@ -62,7 +85,7 @@ pub(super) fn translation(layout: &Layoutable, delta: LayoutPoint) -> Result<Lay
     {
         return Err(ROUNDING.into());
     }
-    Ok(delta)
+    Ok(())
 }
 
 pub(super) fn check_size_origin(

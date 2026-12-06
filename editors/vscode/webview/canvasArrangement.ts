@@ -12,7 +12,7 @@ export function canvasArrangement(artboard: Artboard, post: (message: Arrangemen
     let active: ArrangementOperation | undefined;
     const actions = arrangementActions(operation => editor.review(operation === 'gap' ? {} : { operation }));
     const editor = new CanvasPropertyEditor<ArrangementModel, Commit, ArrangementParameters>('canvas-arrangement', {
-        empty: 'Select authored controls in the same Canvas.',
+        empty: 'Select authored controls in the same Canvas or stack.',
         matches: (model, selected) => {
             const members = new Set(model.items.map(item => item.node));
             return members.size === selected.length && selected.every(node => members.has(node));
@@ -26,7 +26,8 @@ export function canvasArrangement(artboard: Artboard, post: (message: Arrangemen
             actions.select(operation);
             artboard.showArrangement(model.items.map(item => item.after));
             return {
-                type: 'Canvas', name: operation === 'gap' ? (model.axis === 'horizontal' ? 'Row' : 'Column') : undefined,
+                type: model.layout === 'stack' ? 'Stack spacing' : 'Canvas',
+                name: operation === 'gap' ? (model.axis === 'horizontal' ? 'Row' : 'Column') : undefined,
                 fields: [operation === 'gap' && model.gap !== undefined
                     ? gapEditor(model.gap, model, apply, gap => preview({ gap }))
                     : operationReview(model, operation, apply), reviewItems(model)],
@@ -68,14 +69,15 @@ function gapEditor(gap: number, model: ArrangementModel, apply: (edit: Commit) =
     status.className = 'arrangement-current-gaps';
     status.setAttribute('role', 'status');
     const existing = model.gaps?.map(value => pixels.format(value)).join(' · ');
+    const spacing = model.spacing === undefined ? undefined : `Panel spacing · ${pixels.format(model.spacing)} px`;
+    const reviewed = spacing ?? (existing ? `Current gaps · ${existing} px` : 'Review the proposed positions.');
     const update = () => {
         const changed = input.valueAsNumber !== gap;
         const valid = input.validity.valid && Number.isFinite(input.valueAsNumber);
         preview.disabled = !changed || !valid;
         commit.disabled = changed || !valid || model.edit_count === 0;
         status.textContent = changed ? 'Preview the new gap before applying.'
-            : model.edit_count === 0 ? 'The selection already has this gap.'
-                : existing ? `Current gaps · ${existing} px` : 'Review the proposed positions.';
+            : model.edit_count === 0 ? (spacing ? `${spacing} · Already matches` : 'The selection already has this gap.') : reviewed;
     };
     input.addEventListener('input', update);
     form.addEventListener('submit', event => {

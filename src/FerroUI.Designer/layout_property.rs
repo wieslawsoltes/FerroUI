@@ -143,6 +143,22 @@ impl<'a> LayoutTarget<'a> {
                 "{name} does not resolve to a native layout property"
             ));
         }
+        self.check_runtime_property(property, name)?;
+        self.writable_attribute(property)?;
+        if let Some((_, mapped)) = self.rust {
+            if mapped.expressions.contains_key(name) || !mapped.supports_literal(name) {
+                return Err(format!("{name} has no editable RSX literal"));
+            }
+        }
+        Ok(())
+    }
+
+    /// Verify that a measured property can remain stable during a layout draft.
+    pub(crate) fn check_runtime_property(
+        &self,
+        property: &'static FerroProperty,
+        name: &str,
+    ) -> Result<(), String> {
         if self.layout.has_local_value_binding(property)
             || BindingOperations::get_binding_expression_base(&self.layout, property).is_some()
         {
@@ -155,12 +171,6 @@ impl<'a> LayoutTarget<'a> {
             return Err(format!(
                 "{name} is currently controlled by an animation or runtime override"
             ));
-        }
-        self.writable_attribute(property)?;
-        if let Some((_, mapped)) = self.rust {
-            if mapped.expressions.contains_key(name) || !mapped.supports_literal(name) {
-                return Err(format!("{name} has no editable RSX literal"));
-            }
         }
         Ok(())
     }

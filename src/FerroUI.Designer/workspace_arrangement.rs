@@ -1,5 +1,7 @@
 //! Studio's read-only geometry review and checked arrangement commit.
-use crate::arrangement::{ArrangementAxis, ArrangementOperation, ArrangementPlan};
+use crate::arrangement::{
+    ArrangementAxis, ArrangementLayout, ArrangementOperation, ArrangementPlan,
+};
 use ferroui_base::input::{InputElement, Key};
 use ferroui_base::layout::VerticalAlignment;
 use ferroui_base::media::{FontWeight, TextWrapping};
@@ -35,6 +37,7 @@ const OPTIONS: &[(Operation, &str)] = &[
 
 pub(super) fn card(
     initial: Result<ArrangementPlan, String>,
+    layout: ArrangementLayout,
     selection_count: usize,
     writable: bool,
     review: Review,
@@ -47,27 +50,17 @@ pub(super) fn card(
     panel.children().add(title.upcast::<Control>());
 
     let row = grid("*,24,24");
-    let choice = ComboBox::new();
-    choice.classes().add("designer-property-field");
-    choice.set_min_width(0.0);
-    choice.set_font_size(11.0);
-    AutomationProperties::set_name(&choice, Some("Arrangement operation"));
-    let options = OPTIONS
-        .iter()
-        .copied()
-        .filter(|(operation, _)| {
-            selection_count >= 3
-                || !matches!(
-                    operation,
-                    Operation::DistributeHorizontal | Operation::DistributeVertical
-                )
-        })
-        .collect::<Vec<_>>();
-    for (_, name) in &options {
-        choice.items().add(Some(Rc::new((*name).to_owned())));
-    }
-    choice.set_selected_index(0);
-    row.children().add(choice.clone().upcast::<Control>());
+    let (choice, options) = match layout {
+        ArrangementLayout::Canvas => {
+            let (choice, options) = operation_picker(selection_count);
+            row.children().add(choice.clone().upcast::<Control>());
+            (Some(choice), options)
+        }
+        ArrangementLayout::Stack => {
+            row.children().add(label("Equal gaps").upcast::<Control>());
+            (None, Vec::new())
+        }
+    };
     let preview = icon_button(
         "Preview arrangement",
         "F1 M1,8 C4,3 12,3 15,8 C12,13 4,13 1,8 Z M8,6 C6.9,6 6,6.9 6,8 C6,9.1 6.9,10 8,10 C9.1,10 10,9.1 10,8 C10,6.9 9.1,6 8,6 Z",
@@ -111,7 +104,7 @@ pub(super) fn card(
     panel.children().add(scroll.upcast::<Control>());
 
     let card = Rc::new(ReviewCard {
-        choice: choice.downgrade(),
+        choice: choice.as_ref().map(Ref::downgrade),
         options,
         gap_row: gap_row.downgrade(),
         gap: gap.downgrade(),
@@ -125,15 +118,17 @@ pub(super) fn card(
         apply,
     });
     card.show(initial);
-    let select = card.clone();
-    choice.selection_changed(move |_, _| {
-        if let Some(operation) = select.operation() {
-            if let Some(row) = select.gap_row.upgrade() {
-                row.set_is_visible(operation == Operation::Gap);
+    if let Some(choice) = choice {
+        let select = card.clone();
+        choice.selection_changed(move |_, _| {
+            if let Some(operation) = select.operation() {
+                if let Some(row) = select.gap_row.upgrade() {
+                    row.set_is_visible(operation == Operation::Gap);
+                }
+                select.show((select.review)(operation, None));
             }
-            select.show((select.review)(operation, None));
-        }
-    });
+        });
+    }
     let input = card.clone();
     gap.text_changed(move |_, _| input.sync());
     let from_key = card.clone();
@@ -150,8 +145,8 @@ pub(super) fn card(
 }
 
 struct ReviewCard {
-    choice: WeakRef<ComboBox>,
-    options: Vec<(Operation, &'static str)>,
+    choice: Option<WeakRef<ComboBox>>,
+    options: Vec<Operation>,
     gap_row: WeakRef<Grid>,
     gap: WeakRef<TextBox>,
     preview: WeakRef<Button>,
@@ -166,11 +161,11 @@ struct ReviewCard {
 
 impl ReviewCard {
     fn operation(&self) -> Option<Operation> {
-        Some(
-            self.options
-                .get(self.choice.upgrade()?.selected_index() as usize)?
-                .0,
-        )
+        let Some(choice) = &self.choice else {
+            return Some(Operation::Gap);
+        };
+        let index = choice.upgrade()?.selected_index() as usize;
+        self.options.get(index).copied()
     }
 
     fn request(&self) -> Option<(Operation, Option<f64>)> {
@@ -260,12 +255,13 @@ impl ReviewCard {
             }
         }
         let message = match reviewed {
-            Some(plan) if plan.edit_count == 0 => {
-                "The selection already matches this arrangement.".into()
-            }
-            Some(plan) => match plan.gap {
-                Some(gap) => format!("Gap {gap:.2} px · {} controls", plan.items.len()),
-                None => format!("{} controls", plan.items.len()),
+            Some(plan) => match (plan.gap, plan.spacing) {
+                (Some(gap), Some(spacing)) => format!("Gap {gap:.2} px · Spacing {spacing:.2} px"),
+                _ if plan.edit_count == 0 => {
+                    "The selection already matches this arrangement.".into()
+                }
+                (Some(gap), None) => format!("Gap {gap:.2} px · {} controls", plan.items.len()),
+                _ => format!("{} controls", plan.items.len()),
             },
             None if valid => "Preview the arrangement before applying it.".into(),
             None => "Enter a finite nonnegative gap.".into(),
@@ -278,6 +274,31 @@ impl ReviewCard {
             status.set_text(Some(text));
         }
     }
+}
+
+fn operation_picker(selection_count: usize) -> (Ref<ComboBox>, Vec<Operation>) {
+    let choice = ComboBox::new();
+    choice.classes().add("designer-property-field");
+    choice.set_min_width(0.0);
+    choice.set_font_size(11.0);
+    AutomationProperties::set_name(&choice, Some("Arrangement operation"));
+    let options = OPTIONS
+        .iter()
+        .copied()
+        .filter(|(operation, _)| {
+            selection_count >= 3
+                || !matches!(
+                    operation,
+                    Operation::DistributeHorizontal | Operation::DistributeVertical
+                )
+        })
+        .map(|(operation, name)| {
+            choice.items().add(Some(Rc::new(name.to_owned())));
+            operation
+        })
+        .collect();
+    choice.set_selected_index(0);
+    (choice, options)
 }
 
 fn positions(plan: &ArrangementPlan) -> String {

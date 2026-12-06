@@ -34,6 +34,7 @@ Build and run Cargo targets from the connected window. Install your Rust debug a
 | Select several controls or move through their hierarchy | [Select controls with a marquee](authoring.md#select-controls-with-a-marquee) · [Navigate related controls](authoring.md#navigate-the-related-controls) |
 | See where a drag or keyboard placement will land | [Review the drop destination](authoring.md#review-the-drop-destination) |
 | Preview exact gaps, align or distribute Canvas controls, or match their sizes | [Set equal gaps](authoring.md#space-selected-canvas-controls-evenly) · [Align or distribute controls](authoring.md#align-or-distribute-canvas-controls) · [Match control sizes](authoring.md#match-canvas-control-sizes) |
+| Preview an exact visual gap across a stack | [Set equal gaps in a StackPanel](authoring.md#space-selected-stackpanel-controls-evenly) |
 | Change an authored label without leaving the canvas | [Edit text directly on the canvas](authoring.md#edit-text-directly-on-the-canvas) |
 | Size a control to its content or available space, or set min and max limits | [Set responsive control sizing](authoring.md#set-responsive-control-sizing) |
 | Change stack direction, wrap item sizes, flex wrapping, alignment, or item growth | [Set panel flow and alignment](authoring.md#set-panel-flow-and-alignment) |

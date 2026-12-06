@@ -105,6 +105,11 @@ impl RsxNode {
             && !self.computed_child_setter
     }
 
+    /// The native projection cannot establish the complete direct child order.
+    pub fn has_dynamic_children(&self) -> bool {
+        self.computed_child_setter || !self.opaque_children.is_empty()
+    }
+
     pub(crate) fn child_span(&self) -> SourceSpan {
         self.envelope.map_or(self.span, ChildEnvelope::span)
     }

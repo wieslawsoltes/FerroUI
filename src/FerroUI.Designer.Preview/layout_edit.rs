@@ -65,7 +65,7 @@ impl LayoutSourceEdit {
                 stage.studio.flow_layout_source_plan(args)?,
             ),
             Self::Arrangement => (
-                "Arrange Canvas selection",
+                "Arrange selection",
                 stage.studio.arrangement_source_plan(args, selection)?,
             ),
         };

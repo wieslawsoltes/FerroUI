@@ -16,6 +16,7 @@ export const arrangementOperations = {
 } as const;
 
 export type ArrangementOperation = keyof typeof arrangementOperations;
+export type ArrangementLayout = 'canvas' | 'stack';
 export interface ArrangementParameters { operation?: ArrangementOperation; gap?: number }
 
 export function arrangementMinimumSelection(operation: ArrangementOperation): number {
@@ -35,9 +36,11 @@ export interface ArrangementModel {
     edit_count: number;
     parent: number;
     axis: 'horizontal' | 'vertical' | 'both';
+    layout?: ArrangementLayout;
     operation?: ArrangementOperation;
     gap?: number;
     gaps?: number[];
+    spacing?: number;
     items: ArrangementItem[];
 }
 
@@ -58,20 +61,22 @@ export interface ArrangementResponse {
     error?: string;
 }
 
-type ArrangementNode = Pick<CanvasNode, 'id' | 'arrangementParent' | 'canMove' | 'selectable' | 'bounds'>;
+type ArrangementNode = Pick<CanvasNode, 'id' | 'arrangementParent' | 'arrangementLayout' | 'canMove' | 'selectable' | 'bounds'>;
 
-export function arrangementParent(nodes: readonly ArrangementNode[], selection: readonly number[]): number | undefined {
+export function arrangementTarget(nodes: readonly ArrangementNode[], selection: readonly number[], stackAvailable = false):
+    { parent: number; layout: ArrangementLayout } | undefined {
     if (selection.length < 2 || selection.length > 128) return;
     const selected = new Set(selection);
     if (selected.size !== selection.length) return;
-    let parent: number | undefined;
+    let target: { parent: number; layout: ArrangementLayout } | undefined;
     for (const node of nodes) {
         if (!selected.has(node.id)) continue;
-        if (node.arrangementParent === undefined || !node.canMove || node.selectable === false
-            || !node.bounds || node.bounds.width <= 0 || node.bounds.height <= 0
-            || (parent !== undefined && node.arrangementParent !== parent)) return;
-        parent = node.arrangementParent;
+        const { arrangementParent: parent, arrangementLayout: layout = 'canvas', bounds } = node;
+        if (parent === undefined || (layout === 'stack' && !stackAvailable) || !node.canMove || node.selectable === false
+            || !bounds || bounds.width <= 0 || bounds.height <= 0
+            || (target && (parent !== target.parent || layout !== target.layout))) return;
+        target ??= { parent, layout };
         selected.delete(node.id);
-        if (!selected.size) return parent;
+        if (!selected.size) return target;
     }
 }
