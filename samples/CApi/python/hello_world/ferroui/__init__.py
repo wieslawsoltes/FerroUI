@@ -332,8 +332,8 @@ def run_app(start):
 
 _ABI_VERSION = 1
 _BUFFER_TOO_SMALL = -14
-_API_FINGERPRINT = 5586566678970675260
-_SELECTION_FINGERPRINT = -499238697368128477
+_API_FINGERPRINT = 3930009450211208145
+_SELECTION_FINGERPRINT = 4526693239476851694
 
 
 def _register_types():
@@ -476,11 +476,11 @@ class Animatable(FerroObject):
     @property
     def transitions(self) -> str:
         """Transitions. Defines the `Transitions` property."""
-        return _get_str(self.handle, 1007)
+        return _get_str(self.handle, 1008)
 
     @transitions.setter
     def transitions(self, value: str) -> None:
-        _set_str(self.handle, 1007, value)
+        _set_str(self.handle, 1008, value)
 
 
 class StyledElement(Animatable):
@@ -524,41 +524,41 @@ class StyledElement(Animatable):
     @property
     def name(self) -> str:
         """Name. Defines the `Name` property."""
-        return _get_str(self.handle, 607)
+        return _get_str(self.handle, 608)
 
     @name.setter
     def name(self, value: str) -> None:
-        _set_str(self.handle, 607, value)
+        _set_str(self.handle, 608, value)
 
     @property
     def parent(self) -> "FerroObject | None":
         """Parent. Defines the `Parent` property."""
-        return _get_object(self.handle, 675)
+        return _get_object(self.handle, 676)
 
     @property
     def requested_theme_variant(self) -> str:
         """RequestedThemeVariant. Defines the RequestedThemeVariant property: the theme variant
         requested for an element and its descendants.
         """
-        return _get_str(self.handle, 756)
+        return _get_str(self.handle, 757)
 
     @requested_theme_variant.setter
     def requested_theme_variant(self, value: str) -> None:
-        _set_str(self.handle, 756, value)
+        _set_str(self.handle, 757, value)
 
     @property
     def templated_parent(self) -> "FerroObject | None":
         """TemplatedParent. Defines the `TemplatedParent` property."""
-        return _get_object(self.handle, 912)
+        return _get_object(self.handle, 913)
 
     @property
     def theme(self) -> "FerroObject | None":
         """Theme. Defines the `Theme` property."""
-        return _get_object(self.handle, 963)
+        return _get_object(self.handle, 964)
 
     @theme.setter
     def theme(self, value: "FerroObject | None") -> None:
-        _set_object(self.handle, 963, value)
+        _set_object(self.handle, 964, value)
 
 
 class Visual(StyledElement):
@@ -568,7 +568,7 @@ class Visual(StyledElement):
     the methods in the `visual_tree` module.
     """
     __slots__ = ()
-    TYPE_ID = 515
+    TYPE_ID = 516
     CREATABLE = True
 
     @property
@@ -620,70 +620,70 @@ class Visual(StyledElement):
     @property
     def is_visible(self) -> bool:
         """IsVisible. Defines the `IsVisible` property."""
-        return _get_bool(self.handle, 490)
+        return _get_bool(self.handle, 491)
 
     @is_visible.setter
     def is_visible(self, value: bool) -> None:
-        _set_bool(self.handle, 490, value)
+        _set_bool(self.handle, 491, value)
 
     @property
     def opacity(self) -> float:
         """Opacity. Defines the `Opacity` property."""
-        return _get_f64(self.handle, 644)
+        return _get_f64(self.handle, 645)
 
     @opacity.setter
     def opacity(self, value: float) -> None:
-        _set_f64(self.handle, 644, value)
+        _set_f64(self.handle, 645, value)
 
     @property
     def opacity_mask(self) -> str:
         """OpacityMask. Defines the `OpacityMask` property."""
-        return _get_str(self.handle, 645)
+        return _get_str(self.handle, 646)
 
     @opacity_mask.setter
     def opacity_mask(self, value: str) -> None:
-        _set_str(self.handle, 645, value)
+        _set_str(self.handle, 646, value)
 
     @property
     def render_transform(self) -> str:
         """RenderTransform. Defines the `RenderTransform` property."""
-        return _get_str(self.handle, 752)
+        return _get_str(self.handle, 753)
 
     @render_transform.setter
     def render_transform(self, value: str) -> None:
-        _set_str(self.handle, 752, value)
+        _set_str(self.handle, 753, value)
 
     @property
     def render_transform_origin(self) -> str:
         """RenderTransformOrigin. Defines the `RenderTransformOrigin` property."""
-        return _get_str(self.handle, 753)
+        return _get_str(self.handle, 754)
 
     @render_transform_origin.setter
     def render_transform_origin(self, value: str) -> None:
-        _set_str(self.handle, 753, value)
+        _set_str(self.handle, 754, value)
 
     @staticmethod
     def get_flow_direction(target: "FerroObject") -> "FlowDirection":
         """Visual.FlowDirection (attached). Defines the `FlowDirection` attached property."""
-        return _enum_value(FlowDirection, _get_i64(target.handle, 1087))
+        return _enum_value(FlowDirection, _get_i64(target.handle, 1091))
 
     @staticmethod
     def set_flow_direction(target: "FerroObject", value: "FlowDirection") -> None:
-        _set_i64(target.handle, 1087, value)
+        _set_i64(target.handle, 1091, value)
 
     @property
     def visual_parent(self) -> "FerroObject | None":
         """VisualParent. Defines the `VisualParent` property."""
-        return _get_object(self.handle, 1088)
+        return _get_object(self.handle, 1092)
 
     @property
     def z_index(self) -> int:
         """ZIndex. Defines the `ZIndex` property."""
-        return _get_i64(self.handle, 1117)
+        return _get_i64(self.handle, 1121)
 
     @z_index.setter
     def z_index(self, value: int) -> None:
-        _set_i64(self.handle, 1117, value)
+        _set_i64(self.handle, 1121, value)
 
 
 class Layoutable(Visual):
@@ -718,56 +718,56 @@ class Layoutable(Visual):
     @property
     def margin(self) -> str:
         """Margin. Defines the `Margin` property."""
-        return _get_str(self.handle, 561)
+        return _get_str(self.handle, 562)
 
     @margin.setter
     def margin(self, value: str) -> None:
-        _set_str(self.handle, 561, value)
+        _set_str(self.handle, 562, value)
 
     @property
     def max_height(self) -> float:
         """MaxHeight. Defines the `MaxHeight` property."""
-        return _get_f64(self.handle, 570)
+        return _get_f64(self.handle, 571)
 
     @max_height.setter
     def max_height(self, value: float) -> None:
-        _set_f64(self.handle, 570, value)
+        _set_f64(self.handle, 571, value)
 
     @property
     def max_width(self) -> float:
         """MaxWidth. Defines the `MaxWidth` property."""
-        return _get_f64(self.handle, 578)
+        return _get_f64(self.handle, 579)
 
     @max_width.setter
     def max_width(self, value: float) -> None:
-        _set_f64(self.handle, 578, value)
+        _set_f64(self.handle, 579, value)
 
     @property
     def min_height(self) -> float:
         """MinHeight. Defines the `MinHeight` property."""
-        return _get_f64(self.handle, 590)
+        return _get_f64(self.handle, 591)
 
     @min_height.setter
     def min_height(self, value: float) -> None:
-        _set_f64(self.handle, 590, value)
+        _set_f64(self.handle, 591, value)
 
     @property
     def min_width(self) -> float:
         """MinWidth. Defines the `MinWidth` property."""
-        return _get_f64(self.handle, 592)
+        return _get_f64(self.handle, 593)
 
     @min_width.setter
     def min_width(self, value: float) -> None:
-        _set_f64(self.handle, 592, value)
+        _set_f64(self.handle, 593, value)
 
     @property
     def use_layout_rounding(self) -> bool:
         """UseLayoutRounding. Defines the `UseLayoutRounding` property."""
-        return _get_bool(self.handle, 1062)
+        return _get_bool(self.handle, 1063)
 
     @use_layout_rounding.setter
     def use_layout_rounding(self, value: bool) -> None:
-        _set_bool(self.handle, 1062, value)
+        _set_bool(self.handle, 1063, value)
 
     @property
     def use_win_ui_measure_rounding(self) -> bool:
@@ -775,29 +775,29 @@ class Layoutable(Visual):
         layout rounding is enabled, this uses WinUI's physical-pixel rounding for layout sizes,
         offsets and border insets.
         """
-        return _get_bool(self.handle, 1066)
+        return _get_bool(self.handle, 1067)
 
     @use_win_ui_measure_rounding.setter
     def use_win_ui_measure_rounding(self, value: bool) -> None:
-        _set_bool(self.handle, 1066, value)
+        _set_bool(self.handle, 1067, value)
 
     @property
     def vertical_alignment(self) -> "VerticalAlignment":
         """VerticalAlignment. Defines the `VerticalAlignment` property."""
-        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1071))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1074))
 
     @vertical_alignment.setter
     def vertical_alignment(self, value: "VerticalAlignment") -> None:
-        _set_i64(self.handle, 1071, value)
+        _set_i64(self.handle, 1074, value)
 
     @property
     def width(self) -> float:
         """Width. Defines the `Width` property."""
-        return _get_f64(self.handle, 1094)
+        return _get_f64(self.handle, 1098)
 
     @width.setter
     def width(self, value: float) -> None:
-        _set_f64(self.handle, 1094, value)
+        _set_f64(self.handle, 1098, value)
 
 
 class Interactive(Layoutable):
@@ -840,58 +840,58 @@ class InputElement(Interactive):
     @property
     def is_effectively_enabled(self) -> bool:
         """IsEffectivelyEnabled. Defines the `IsEffectivelyEnabled` property."""
-        return _get_bool(self.handle, 426)
+        return _get_bool(self.handle, 427)
 
     @property
     def is_enabled(self) -> bool:
         """IsEnabled. Defines the `IsEnabled` property."""
-        return _get_bool(self.handle, 427)
+        return _get_bool(self.handle, 428)
 
     @is_enabled.setter
     def is_enabled(self, value: bool) -> None:
-        _set_bool(self.handle, 427, value)
+        _set_bool(self.handle, 428, value)
 
     @property
     def is_focused(self) -> bool:
         """IsFocused. Defines the `IsFocused` property."""
-        return _get_bool(self.handle, 431)
+        return _get_bool(self.handle, 432)
 
     @property
     def is_hit_test_visible(self) -> bool:
         """IsHitTestVisible. Defines the `IsHitTestVisible` property."""
-        return _get_bool(self.handle, 436)
+        return _get_bool(self.handle, 437)
 
     @is_hit_test_visible.setter
     def is_hit_test_visible(self, value: bool) -> None:
-        _set_bool(self.handle, 436, value)
+        _set_bool(self.handle, 437, value)
 
     @property
     def is_keyboard_focus_within(self) -> bool:
         """IsKeyboardFocusWithin. Defines the `IsKeyboardFocusWithin` property."""
-        return _get_bool(self.handle, 445)
+        return _get_bool(self.handle, 446)
 
     @property
     def is_pointer_over(self) -> bool:
         """IsPointerOver. Defines the `IsPointerOver` property."""
-        return _get_bool(self.handle, 461)
+        return _get_bool(self.handle, 462)
 
     @property
     def is_tab_stop(self) -> bool:
         """IsTabStop. Defines the `IsTabStop` property."""
-        return _get_bool(self.handle, 478)
+        return _get_bool(self.handle, 479)
 
     @is_tab_stop.setter
     def is_tab_stop(self, value: bool) -> None:
-        _set_bool(self.handle, 478, value)
+        _set_bool(self.handle, 479, value)
 
     @property
     def tab_index(self) -> int:
         """TabIndex. Defines the `TabIndex` property."""
-        return _get_i64(self.handle, 890)
+        return _get_i64(self.handle, 891)
 
     @tab_index.setter
     def tab_index(self, value: int) -> None:
-        _set_i64(self.handle, 890, value)
+        _set_i64(self.handle, 891, value)
 
     def on_context_canceled(self, handler) -> Subscription:
         """ContextCanceled: `handler(sender)`, the sender valid for the call. Provides event data
@@ -1117,19 +1117,19 @@ class Control(InputElement):
     @property
     def tag(self) -> str:
         """Tag. Defines the `Tag` property."""
-        return _get_str(self.handle, 905)
+        return _get_str(self.handle, 906)
 
     @tag.setter
     def tag(self, value: str) -> None:
-        _set_str(self.handle, 905, value)
+        _set_str(self.handle, 906, value)
 
     @property
     def tag_object(self) -> "FerroObject | None":
-        return _get_object(self.handle, 905)
+        return _get_object(self.handle, 906)
 
     @tag_object.setter
     def tag_object(self, value: "FerroObject | None") -> None:
-        _set_object(self.handle, 905, value)
+        _set_object(self.handle, 906, value)
 
     def on_loaded(self, handler) -> Subscription:
         """Loaded: `handler(sender)`, the sender valid for the call. Defines the `Loaded` event."""
@@ -1271,31 +1271,31 @@ class TemplatedControl(Control):
     @property
     def letter_spacing(self) -> float:
         """LetterSpacing. Defines the `LetterSpacing` property."""
-        return _get_f64(self.handle, 545)
+        return _get_f64(self.handle, 546)
 
     @letter_spacing.setter
     def letter_spacing(self, value: float) -> None:
-        _set_f64(self.handle, 545, value)
+        _set_f64(self.handle, 546, value)
 
     @property
     def padding(self) -> str:
         """Padding. Defines the `Padding` property."""
-        return _get_str(self.handle, 654)
+        return _get_str(self.handle, 655)
 
     @padding.setter
     def padding(self, value: str) -> None:
-        _set_str(self.handle, 654, value)
+        _set_str(self.handle, 655, value)
 
     @staticmethod
     def get_is_template_focus_target(target: "FerroObject") -> bool:
         """TemplatedControl.IsTemplateFocusTarget (attached). Defines the `IsTemplateFocusTarget`
         attached property.
         """
-        return _get_bool(target.handle, 911)
+        return _get_bool(target.handle, 912)
 
     @staticmethod
     def set_is_template_focus_target(target: "FerroObject", value: bool) -> None:
-        _set_bool(target.handle, 911, value)
+        _set_bool(target.handle, 912, value)
 
     def on_template_applied(self, handler) -> Subscription:
         """TemplateApplied: `handler(sender)`, the sender valid for the call. Defines the
@@ -1330,20 +1330,20 @@ class ContentControl(TemplatedControl):
     @property
     def horizontal_content_alignment(self) -> "HorizontalAlignment":
         """HorizontalContentAlignment. Defines the `HorizontalContentAlignment` property."""
-        return _enum_value(HorizontalAlignment, _get_i64(self.handle, 364))
+        return _enum_value(HorizontalAlignment, _get_i64(self.handle, 365))
 
     @horizontal_content_alignment.setter
     def horizontal_content_alignment(self, value: "HorizontalAlignment") -> None:
-        _set_i64(self.handle, 364, value)
+        _set_i64(self.handle, 365, value)
 
     @property
     def vertical_content_alignment(self) -> "VerticalAlignment":
         """VerticalContentAlignment. Defines the `VerticalContentAlignment` property."""
-        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1073))
+        return _enum_value(VerticalAlignment, _get_i64(self.handle, 1077))
 
     @vertical_content_alignment.setter
     def vertical_content_alignment(self, value: "VerticalAlignment") -> None:
-        _set_i64(self.handle, 1073, value)
+        _set_i64(self.handle, 1077, value)
 
 
 class Button(ContentControl):
@@ -1390,34 +1390,34 @@ class Button(ContentControl):
     @property
     def hot_key(self) -> str:
         """HotKey. Defines the `HotKey` property."""
-        return _get_str(self.handle, 372)
+        return _get_str(self.handle, 373)
 
     @hot_key.setter
     def hot_key(self, value: str) -> None:
-        _set_str(self.handle, 372, value)
+        _set_str(self.handle, 373, value)
 
     @property
     def is_cancel(self) -> bool:
         """IsCancel. Defines the `IsCancel` property."""
-        return _get_bool(self.handle, 413)
+        return _get_bool(self.handle, 414)
 
     @is_cancel.setter
     def is_cancel(self, value: bool) -> None:
-        _set_bool(self.handle, 413, value)
+        _set_bool(self.handle, 414, value)
 
     @property
     def is_default(self) -> bool:
         """IsDefault. Defines the `IsDefault` property."""
-        return _get_bool(self.handle, 421)
+        return _get_bool(self.handle, 422)
 
     @is_default.setter
     def is_default(self, value: bool) -> None:
-        _set_bool(self.handle, 421, value)
+        _set_bool(self.handle, 422, value)
 
     @property
     def is_pressed(self) -> bool:
         """IsPressed. Defines the `IsPressed` property."""
-        return _get_bool(self.handle, 462)
+        return _get_bool(self.handle, 463)
 
     def on_click(self, handler) -> Subscription:
         """Click: `handler(sender)`, the sender valid for the call. Defines the `Click` event."""
@@ -1469,20 +1469,20 @@ class StackPanel(Panel):
     @property
     def orientation(self) -> "Orientation":
         """Orientation. Defines the `Orientation` property."""
-        return _enum_value(Orientation, _get_i64(self.handle, 647))
+        return _enum_value(Orientation, _get_i64(self.handle, 648))
 
     @orientation.setter
     def orientation(self, value: "Orientation") -> None:
-        _set_i64(self.handle, 647, value)
+        _set_i64(self.handle, 648, value)
 
     @property
     def spacing(self) -> float:
         """Spacing. Defines the `Spacing` property."""
-        return _get_f64(self.handle, 860)
+        return _get_f64(self.handle, 861)
 
     @spacing.setter
     def spacing(self, value: float) -> None:
-        _set_f64(self.handle, 860, value)
+        _set_f64(self.handle, 861, value)
 
     def on_horizontal_snap_points_changed(self, handler) -> Subscription:
         """HorizontalSnapPointsChanged: `handler(sender)`, the sender valid for the call. Defines
@@ -1578,54 +1578,54 @@ class TextBlock(Control):
     @property
     def inlines(self) -> str:
         """Inlines. Defines the `Inlines` property."""
-        return _get_str(self.handle, 398)
+        return _get_str(self.handle, 399)
 
     @inlines.setter
     def inlines(self, value: str) -> None:
-        _set_str(self.handle, 398, value)
+        _set_str(self.handle, 399, value)
 
     @property
     def is_text_trimmed(self) -> bool:
         """IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the
         text, read only.
         """
-        return _get_bool(self.handle, 483)
+        return _get_bool(self.handle, 484)
 
     @property
     def letter_spacing(self) -> float:
         """LetterSpacing. Defines the `LetterSpacing` property."""
-        return _get_f64(self.handle, 545)
+        return _get_f64(self.handle, 546)
 
     @letter_spacing.setter
     def letter_spacing(self, value: float) -> None:
-        _set_f64(self.handle, 545, value)
+        _set_f64(self.handle, 546, value)
 
     @property
     def padding(self) -> str:
         """Padding. Defines the `Padding` property."""
-        return _get_str(self.handle, 654)
+        return _get_str(self.handle, 655)
 
     @padding.setter
     def padding(self, value: str) -> None:
-        _set_str(self.handle, 654, value)
+        _set_str(self.handle, 655, value)
 
     @property
     def text(self) -> str:
         """Text. Defines the `Text` property."""
-        return _get_str(self.handle, 913)
+        return _get_str(self.handle, 914)
 
     @text.setter
     def text(self, value: str) -> None:
-        _set_str(self.handle, 913, value)
+        _set_str(self.handle, 914, value)
 
     @staticmethod
     def get_baseline_offset(target: "FerroObject") -> float:
         """TextBlock.BaselineOffset (attached). Defines the `BaselineOffset` attached property."""
-        return _get_f64(target.handle, 915)
+        return _get_f64(target.handle, 916)
 
     @staticmethod
     def set_baseline_offset(target: "FerroObject", value: float) -> None:
-        _set_f64(target.handle, 915, value)
+        _set_f64(target.handle, 916, value)
 
     @staticmethod
     def get_layout_rounding_placement(target: "FerroObject") -> "TextLayoutRoundingPlacement":
@@ -1633,47 +1633,47 @@ class TextBlock(Control):
         attached property: where a text block puts the height layout rounding adds to it (a
         FerroUI addition). Inherited, so that a theme sets it once on the top-level.
         """
-        return _enum_value(TextLayoutRoundingPlacement, _get_i64(target.handle, 916))
+        return _enum_value(TextLayoutRoundingPlacement, _get_i64(target.handle, 917))
 
     @staticmethod
     def set_layout_rounding_placement(target: "FerroObject", value: "TextLayoutRoundingPlacement") -> None:
-        _set_i64(target.handle, 916, value)
+        _set_i64(target.handle, 917, value)
 
     @staticmethod
     def get_line_height(target: "FerroObject") -> float:
         """TextBlock.LineHeight (attached). Defines the `LineHeight` property."""
-        return _get_f64(target.handle, 917)
+        return _get_f64(target.handle, 918)
 
     @staticmethod
     def set_line_height(target: "FerroObject", value: float) -> None:
-        _set_f64(target.handle, 917, value)
+        _set_f64(target.handle, 918, value)
 
     @staticmethod
     def get_line_spacing(target: "FerroObject") -> float:
         """TextBlock.LineSpacing (attached). Defines the `LineSpacing` property."""
-        return _get_f64(target.handle, 918)
+        return _get_f64(target.handle, 919)
 
     @staticmethod
     def set_line_spacing(target: "FerroObject", value: float) -> None:
-        _set_f64(target.handle, 918, value)
+        _set_f64(target.handle, 919, value)
 
     @staticmethod
     def get_max_lines(target: "FerroObject") -> int:
         """TextBlock.MaxLines (attached). Defines the `MaxLines` property."""
-        return _get_i64(target.handle, 919)
+        return _get_i64(target.handle, 920)
 
     @staticmethod
     def set_max_lines(target: "FerroObject", value: int) -> None:
-        _set_i64(target.handle, 919, value)
+        _set_i64(target.handle, 920, value)
 
     @staticmethod
     def get_text_alignment(target: "FerroObject") -> "TextAlignment":
         """TextBlock.TextAlignment (attached). Defines the `TextAlignment` property."""
-        return _enum_value(TextAlignment, _get_i64(target.handle, 920))
+        return _enum_value(TextAlignment, _get_i64(target.handle, 921))
 
     @staticmethod
     def set_text_alignment(target: "FerroObject", value: "TextAlignment") -> None:
-        _set_i64(target.handle, 920, value)
+        _set_i64(target.handle, 921, value)
 
     @staticmethod
     def get_text_line_bounds(target: "FerroObject") -> "TextLineBounds":
@@ -1682,29 +1682,29 @@ class TextBlock(Control):
         `TextBlock.TextLineBounds`, DEVIATIONS.md, Text block). Inherited, as the other attached
         text properties, so that a content presenter sets it for the text of its content.
         """
-        return _enum_value(TextLineBounds, _get_i64(target.handle, 921))
+        return _enum_value(TextLineBounds, _get_i64(target.handle, 922))
 
     @staticmethod
     def set_text_line_bounds(target: "FerroObject", value: "TextLineBounds") -> None:
-        _set_i64(target.handle, 921, value)
+        _set_i64(target.handle, 922, value)
 
     @staticmethod
     def get_text_wrapping(target: "FerroObject") -> "TextWrapping":
         """TextBlock.TextWrapping (attached). Defines the `TextWrapping` property."""
-        return _enum_value(TextWrapping, _get_i64(target.handle, 923))
+        return _enum_value(TextWrapping, _get_i64(target.handle, 924))
 
     @staticmethod
     def set_text_wrapping(target: "FerroObject", value: "TextWrapping") -> None:
-        _set_i64(target.handle, 923, value)
+        _set_i64(target.handle, 924, value)
 
     @property
     def text_decorations(self) -> str:
         """TextDecorations. Defines the `TextDecorations` property."""
-        return _get_str(self.handle, 928)
+        return _get_str(self.handle, 929)
 
     @text_decorations.setter
     def text_decorations(self, value: str) -> None:
-        _set_str(self.handle, 928, value)
+        _set_str(self.handle, 929, value)
 
     def on_is_text_trimmed_changed(self, handler) -> Subscription:
         """IsTextTrimmedChanged: `handler(sender)`, the sender valid for the call. Defines the
@@ -1743,38 +1743,38 @@ class TopLevel(ContentControl):
         """TopLevel.AutoSafeAreaPadding (attached). Defines the AutoSafeAreaPadding attached
         property.
         """
-        return _get_bool(target.handle, 1000)
+        return _get_bool(target.handle, 1001)
 
     @staticmethod
     def set_auto_safe_area_padding(target: "FerroObject", value: bool) -> None:
-        _set_bool(target.handle, 1000, value)
+        _set_bool(target.handle, 1001, value)
 
     @staticmethod
     def get_system_bar_color(target: "FerroObject") -> "FerroObject | None":
         """TopLevel.SystemBarColor (attached). Defines the SystemBarColor attached property."""
-        return _get_object(target.handle, 1001)
+        return _get_object(target.handle, 1002)
 
     @staticmethod
     def set_system_bar_color(target: "FerroObject", value: "FerroObject | None") -> None:
-        _set_object(target.handle, 1001, value)
+        _set_object(target.handle, 1002, value)
 
     @property
     def transparency_background_fallback(self) -> str:
         """TransparencyBackgroundFallback. Defines the `TransparencyBackgroundFallback` property."""
-        return _get_str(self.handle, 1009)
+        return _get_str(self.handle, 1010)
 
     @transparency_background_fallback.setter
     def transparency_background_fallback(self, value: str) -> None:
-        _set_str(self.handle, 1009, value)
+        _set_str(self.handle, 1010, value)
 
     @property
     def transparency_level_hint(self) -> str:
         """TransparencyLevelHint. Defines the `TransparencyLevelHint` property."""
-        return _get_str(self.handle, 1010)
+        return _get_str(self.handle, 1011)
 
     @transparency_level_hint.setter
     def transparency_level_hint(self, value: str) -> None:
-        _set_str(self.handle, 1010, value)
+        _set_str(self.handle, 1011, value)
 
     def on_back_requested(self, handler) -> Subscription:
         """BackRequested: `handler(sender)`, the sender valid for the call. Defines the
@@ -1789,33 +1789,33 @@ class WindowBase(TopLevel):
     tracking the window client size and window activation.
     """
     __slots__ = ()
-    TYPE_ID = 524
+    TYPE_ID = 525
     CREATABLE = False
 
     @property
     def is_active(self) -> bool:
         """IsActive. Defines the `IsActive` property."""
-        return _get_bool(self.handle, 406)
+        return _get_bool(self.handle, 407)
 
     @property
     def owner(self) -> "FerroObject | None":
         """Owner. Defines the `Owner` property."""
-        return _get_object(self.handle, 653)
+        return _get_object(self.handle, 654)
 
     @property
     def topmost(self) -> bool:
         """Topmost. Defines the `Topmost` property."""
-        return _get_bool(self.handle, 1004)
+        return _get_bool(self.handle, 1005)
 
     @topmost.setter
     def topmost(self, value: bool) -> None:
-        _set_bool(self.handle, 1004, value)
+        _set_bool(self.handle, 1005, value)
 
 
 class Window(WindowBase):
     """A top-level window."""
     __slots__ = ()
-    TYPE_ID = 522
+    TYPE_ID = 523
     CREATABLE = True
 
     @property
@@ -1879,91 +1879,91 @@ class Window(WindowBase):
     @property
     def is_extended_into_window_decorations(self) -> bool:
         """IsExtendedIntoWindowDecorations. Defines the `IsExtendedIntoWindowDecorations` property."""
-        return _get_bool(self.handle, 429)
+        return _get_bool(self.handle, 430)
 
     @property
     def off_screen_margin(self) -> str:
         """OffScreenMargin. Defines the `OffScreenMargin` property."""
-        return _get_str(self.handle, 638)
+        return _get_str(self.handle, 639)
 
     @property
     def show_activated(self) -> bool:
         """ShowActivated. Defines the `ShowActivated` property."""
-        return _get_bool(self.handle, 836)
+        return _get_bool(self.handle, 837)
 
     @show_activated.setter
     def show_activated(self, value: bool) -> None:
-        _set_bool(self.handle, 836, value)
+        _set_bool(self.handle, 837, value)
 
     @property
     def show_in_taskbar(self) -> bool:
         """ShowInTaskbar. Enables or disables the taskbar icon."""
-        return _get_bool(self.handle, 841)
+        return _get_bool(self.handle, 842)
 
     @show_in_taskbar.setter
     def show_in_taskbar(self, value: bool) -> None:
-        _set_bool(self.handle, 841, value)
+        _set_bool(self.handle, 842, value)
 
     @property
     def size_to_content(self) -> str:
         """SizeToContent. Defines the `SizeToContent` property."""
-        return _get_str(self.handle, 850)
+        return _get_str(self.handle, 851)
 
     @size_to_content.setter
     def size_to_content(self, value: str) -> None:
-        _set_str(self.handle, 850, value)
+        _set_str(self.handle, 851, value)
 
     @property
     def title(self) -> str:
         """Title. Defines the `Title` property."""
-        return _get_str(self.handle, 977)
+        return _get_str(self.handle, 978)
 
     @title.setter
     def title(self, value: str) -> None:
-        _set_str(self.handle, 977, value)
+        _set_str(self.handle, 978, value)
 
     @property
     def window_decoration_margin(self) -> str:
         """WindowDecorationMargin. Defines the `WindowDecorationMargin` property."""
-        return _get_str(self.handle, 1097)
+        return _get_str(self.handle, 1101)
 
     @property
     def window_decorations(self) -> "WindowDecorations":
         """WindowDecorations. Defines the `WindowDecorations` property."""
-        return _enum_value(WindowDecorations, _get_i64(self.handle, 1099))
+        return _enum_value(WindowDecorations, _get_i64(self.handle, 1103))
 
     @window_decorations.setter
     def window_decorations(self, value: "WindowDecorations") -> None:
-        _set_i64(self.handle, 1099, value)
+        _set_i64(self.handle, 1103, value)
 
     @property
     def window_decorations_theme(self) -> "FerroObject | None":
         """WindowDecorationsTheme. Defines the `WindowDecorationsTheme` property."""
-        return _get_object(self.handle, 1100)
+        return _get_object(self.handle, 1104)
 
     @window_decorations_theme.setter
     def window_decorations_theme(self, value: "FerroObject | None") -> None:
-        _set_object(self.handle, 1100, value)
+        _set_object(self.handle, 1104, value)
 
     @property
     def window_startup_location(self) -> "WindowStartupLocation":
         """WindowStartupLocation. Defines the `WindowStartupLocation` property."""
-        return _enum_value(WindowStartupLocation, _get_i64(self.handle, 1103))
+        return _enum_value(WindowStartupLocation, _get_i64(self.handle, 1107))
 
     @window_startup_location.setter
     def window_startup_location(self, value: "WindowStartupLocation") -> None:
-        _set_i64(self.handle, 1103, value)
+        _set_i64(self.handle, 1107, value)
 
     @property
     def window_state(self) -> "WindowState":
         """WindowState. Represents the currently effective window state (normal, minimized,
         maximized).
         """
-        return _enum_value(WindowState, _get_i64(self.handle, 1104))
+        return _enum_value(WindowState, _get_i64(self.handle, 1108))
 
     @window_state.setter
     def window_state(self, value: "WindowState") -> None:
-        _set_i64(self.handle, 1104, value)
+        _set_i64(self.handle, 1108, value)
 
     def on_window_closed(self, handler) -> Subscription:
         """WindowClosed: `handler(sender)`, the sender valid for the call. Routed event that can be
