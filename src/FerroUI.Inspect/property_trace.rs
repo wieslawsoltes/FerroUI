@@ -27,6 +27,18 @@ pub struct PropertyContributor {
 }
 
 impl PropertyContributor {
+    pub(super) fn kind_name(&self) -> &'static str {
+        kind_name(self.kind)
+    }
+
+    pub(super) fn priority_name(&self) -> String {
+        if self.kind == ValueContributorKind::Direct {
+            "Direct".into()
+        } else {
+            format!("{:?}", self.priority)
+        }
+    }
+
     pub fn state_name(&self) -> &'static str {
         use ValueContributorState::*;
         match self.state {
@@ -54,14 +66,9 @@ impl InspectedPropertyTrace {
             .iter()
             .enumerate()
             .map(|(index, entry)| {
-                let priority = if entry.kind == ValueContributorKind::Direct {
-                    "Direct".into()
-                } else {
-                    format!("{:?}", entry.priority)
-                };
                 json!({
-                    "kind":kind_name(entry.kind), "state":entry.state_name(), "label":entry.label,
-                    "priority":priority, "value":entry.value,
+                    "kind":entry.kind_name(), "state":entry.state_name(), "label":entry.label,
+                    "priority":entry.priority_name(), "value":entry.value,
                     "binding":entry.binding, "source":locate(index, entry)
                 })
             })

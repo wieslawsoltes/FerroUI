@@ -10,6 +10,8 @@ use ferroui_skia::SkiaApplicationExtensions;
 use ferroui_themes_simple::SimpleTheme;
 use std::cell::Cell;
 
+#[path = "layout_sample_tests.rs"]
+mod layout_sample_tests;
 #[path = "property_trace_tests.rs"]
 mod property_trace_tests;
 #[path = "ui_profile_tests.rs"]

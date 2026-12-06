@@ -9,6 +9,7 @@ mod frames;
 mod input;
 mod keyboard;
 mod layout_overflow;
+mod layout_sample;
 mod layout_values;
 mod logs;
 mod property_trace;
@@ -40,6 +41,7 @@ use ferroui_controls::{Application, Border, Control, TopLevel};
 use ferroui_markup::markup::parsers::{SelectorGrammar, SelectorParser, SelectorSyntax};
 pub use keyboard::{KeyboardFocus, KeyboardInput, keyboard_focus, keyboard_input, tab_target};
 pub use layout_overflow::MeasuredOverflow;
+pub use layout_sample::{LayoutBounds, LayoutProperty, LayoutPropertyOrigin, LayoutSample, LayoutViewport};
 pub use layout_values::{LayoutValueFinding, check_layout_values};
 pub use logs::{LogCapture, LogEntry, LogGuard};
 pub use property_trace::{InspectedPropertyTrace, PropertyContributor, display_property_value};
@@ -794,6 +796,10 @@ impl Inspector {
                 let trace = Self::property_trace(&object, name)?;
                 Ok(trace.json(|_, entry| entry.source_location()))
             }
+            "get_layout_sample" => self.read_layout_sample(
+                args["node_id"].as_u64().unwrap(),
+                args["window_id"].as_u64().unwrap(),
+            ),
             "get_template_sources" => template_sources::list(&Self::visual_object(&self.object(args)?)),
             "get_element_at" => {
                 let root = Self::visual_object(&self.object(args)?)
