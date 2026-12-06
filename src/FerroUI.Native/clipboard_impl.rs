@@ -8,7 +8,7 @@ use ferroui_base::input::{IAsyncDataTransfer, LocalBoxFuture};
 use ferroui_base::logging::LogArea;
 use ferroui_base::reactive::IDisposable;
 use ferroui_microcom::{ComPtr, HResult};
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, Ref, RefCell};
 use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::rc::Rc;
 
@@ -38,27 +38,30 @@ impl ClipboardImpl {
         ClipboardImpl { native: RefCell::new(Some(native)), last_clear_change_count: Cell::new(i64::MIN) }
     }
 
-    #[track_caller]
-    pub(crate) fn native(&self) -> ComPtr<IFrnClipboard> {
-        match self.native.borrow().clone() {
-            Some(native) => native,
+    /// The native clipboard, borrowed: the one check for a disposed clipboard, out of line. A
+    /// call through it takes no reference of its own (no AddRef and Release).
+    #[inline(never)]
+    fn native_ref(&self) -> Ref<'_, IFrnClipboard> {
+        Ref::map(self.native.borrow(), |native| match native {
+            Some(native) => &**native,
             None => panic!("Cannot access a disposed object: ClipboardImpl"),
-        }
+        })
+    }
+
+    /// A reference of its own to the native clipboard, for a read session that keeps it.
+    fn native(&self) -> ComPtr<IFrnClipboard> {
+        ComPtr::from_ref(&*self.native_ref())
     }
 
     /// The change count of the pasteboard: the one native call behind the owner check, the
-    /// change poll of `ContentChanged` and a read, kept out of line so they share it. It calls
-    /// through the borrowed pointer, without a reference of its own.
+    /// change poll of `ContentChanged` and a read, kept out of line so they share it.
     #[inline(never)]
     fn native_change_count(&self) -> Result<i64, HResult> {
-        match &*self.native.borrow() {
-            Some(native) => native.get_change_count(),
-            None => panic!("Cannot access a disposed object: ClipboardImpl"),
-        }
+        self.native_ref().get_change_count()
     }
 
     fn clear_core(&self) -> Result<(), ClipboardError> {
-        self.last_clear_change_count.set(self.native().clear().clipboard_check()?);
+        self.last_clear_change_count.set(self.native_ref().clear().clipboard_check()?);
         Ok(())
     }
 
@@ -84,7 +87,7 @@ impl ClipboardImpl {
                 data_transfer.to_synchronous(LogArea::MACOS_PLATFORM),
             ),
         );
-        self.native().set_data(Some(&source)).clipboard_check()
+        self.native_ref().set_data(Some(&source)).clipboard_check()
     }
 
     /// Releases the native clipboard.
