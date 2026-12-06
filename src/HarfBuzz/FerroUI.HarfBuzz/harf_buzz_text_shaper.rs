@@ -5,10 +5,9 @@ use ferroui_base::media::text_formatting::unicode::Codepoint;
 use ferroui_base::media::text_formatting::{GlyphInfo, ShapedBuffer, TextShaperOptions};
 use ferroui_base::media::{GlyphTypeface, ITextShaperTypeface};
 use ferroui_base::platform::ITextShaperImpl;
-use ferroui_base::utilities::subtags::{Language, Region, Script};
 use ferroui_base::utilities::{current_locale, Locale, ReadOnlyMemory};
 use ferroui_base::Vector;
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::rc::Rc;
 
 const SHAPE_CACHE_MASK: usize = 2047;
@@ -27,7 +26,7 @@ struct ShapeCacheEntry {
     font_size_bits: u64,
     letter_spacing_bits: u64,
     bidi_level: i8,
-    language: Option<hb::Language>,
+    language: LanguageKey,
     text: Vec<u16>,
     glyphs: Vec<GlyphInfo>,
 }
@@ -52,7 +51,7 @@ fn shape_cache_hash(
     font_size_bits: u64,
     letter_spacing_bits: u64,
     bidi_level: i8,
-    language: hb::Language,
+    language: LanguageKey,
     text: &[u16],
 ) -> u64 {
     let mut h = typeface_id
@@ -60,7 +59,7 @@ fn shape_cache_hash(
         ^ font_size_bits.rotate_left(13)
         ^ letter_spacing_bits.rotate_left(29)
         ^ u64::from(bidi_level as u8);
-    h = (h ^ language.key()).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    h = (h ^ language.hash()).wrapping_mul(0xBF58_476D_1CE4_E5B9);
     for &unit in text {
         h = (h ^ u64::from(unit)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
     }
@@ -83,6 +82,7 @@ struct PlainAsciiGlyph {
 /// HarfBuzz, and any character covered by a default OpenType `GSUB` or non-trivial `GPOS`
 /// lookup (or fonts with AAT `morx`/`mort` or `trak` tables) falls back to full HarfBuzz.
 pub(crate) struct PlainAsciiTable {
+    key: LanguageKey,
     language: hb::Language,
     eligible: bool,
     scale_x: i32,
@@ -338,8 +338,10 @@ fn scan_gpos_complexity(gpos: &[u8], ascii_glyphs: &[u16; ASCII_COUNT], complex:
 }
 
 impl PlainAsciiTable {
-    fn build(typeface: &HarfBuzzTypeface, language: hb::Language, buffer: &mut hb::Buffer) -> Self {
+    fn build(typeface: &HarfBuzzTypeface, key: LanguageKey, buffer: &mut hb::Buffer) -> Self {
+        let language = key.hb_language();
         let mut table = Self {
+            key,
             language,
             eligible: false,
             scale_x: 0,
@@ -506,69 +508,57 @@ ferroui_base::ferro_thread_local! {
 
 const ZERO_WIDTH_NON_JOINER: u32 = 0x200C;
 
-/// The cultures whose HarfBuzz language is kept: the last one, as an application shapes with one
-/// culture at a time.
-pub(crate) const MAX_CACHED_CULTURES: usize = 1;
+/// The language, script and region of a culture, packed into one number (the subtags' ASCII
+/// bytes, a missing one as zeros): what the shaping caches are kept by, compared and hashed in
+/// place. The HarfBuzz language is made from it only where HarfBuzz shapes, on a miss of the
+/// caches. The variants and extensions of a culture do not reach HarfBuzz; the unknown language
+/// (`und`, the invariant culture) is `iv`, as the invariant culture's two-letter name.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) struct LanguageKey(u128);
 
-/// The language, script and region of a culture: what its HarfBuzz language is kept by.
-type LanguageKey = (Language, Option<Script>, Option<Region>);
-
-ferroui_base::ferro_thread_local! {
-    /// The language, script and region of the culture shaped with last, and its HarfBuzz language.
-    /// Plain values, compared and copied in place: a culture with variants (rare) is not kept, and
-    /// the extensions of a culture do not reach HarfBuzz.
-    static LANGUAGE: Cell<Option<(LanguageKey, hb::Language)>> = const { Cell::new(None) };
-}
-
-/// The longest language tag written: language, script, region and the variants that fit.
-const MAX_TAG_LENGTH: usize = 64;
-
-/// The HarfBuzz language of a culture: its language, script, region and variants, so that
-/// `zh-Hant` selects another OpenType language than `zh`, and `iv` for the invariant culture, the
-/// unknown locale. Without allocating.
-pub(crate) fn language_of(culture: &Locale) -> hb::Language {
-    let id = &culture.id;
-    match LANGUAGE.with(Cell::get) {
-        Some((known, language)) if known == (id.language, id.script, id.region) && id.variants.is_empty() => language,
-        _ => language_of_new(culture),
+impl LanguageKey {
+    /// The key of a culture.
+    pub(crate) fn of(culture: &Locale) -> Self {
+        let id = &culture.id;
+        let language = if id.language.is_unknown() { *b"iv\0" } else { id.language.into_raw() };
+        let mut bytes = [0u8; 16];
+        bytes[..3].copy_from_slice(&language);
+        if let Some(script) = id.script {
+            bytes[3..7].copy_from_slice(&script.into_raw());
+        }
+        if let Some(region) = id.region {
+            bytes[7..10].copy_from_slice(&region.into_raw());
+        }
+        Self(u128::from_le_bytes(bytes))
     }
-}
 
-/// The language of a culture other than the last one, kept in its place when it has no variants:
-/// out of line, so that the text shaper keeps only the comparison.
-#[inline(never)]
-fn language_of_new(culture: &Locale) -> hb::Language {
-    let id = &culture.id;
-    let language = if id.is_unknown() {
-        hb::Language::from_tag("iv")
-    } else {
-        // The subtags joined by hand on the stack: the identifier's `Display` brings its whole
-        // formatting along. Variants past the longest tag are left out.
-        let mut tag = [0u8; MAX_TAG_LENGTH];
+    /// The key folded to a number for the hash of the shaping cache.
+    fn hash(self) -> u64 {
+        self.0 as u64 ^ (self.0 >> 64) as u64
+    }
+
+    /// The HarfBuzz language: the subtags joined with hyphens (`zh-Hant-TW`), so that `zh-Hant`
+    /// selects another OpenType language system than `zh`. Out of line: only a miss of the
+    /// caches asks for it.
+    #[inline(never)]
+    pub(crate) fn hb_language(self) -> hb::Language {
+        let bytes = self.0.to_le_bytes();
+        let mut tag = [0u8; 12];
         let mut length = 0;
-        let script = id.script.as_ref().map(|script| script.as_str());
-        let region = id.region.as_ref().map(|region| region.as_str());
-        let subtags = script.into_iter().chain(region).chain(id.variants.iter().map(|variant| variant.as_str()));
-        for subtag in std::iter::once(id.language.as_str()).chain(subtags) {
-            let start = length + usize::from(length > 0);
-            let Some(slot) = tag.get_mut(start..start + subtag.len()) else { break };
-            slot.copy_from_slice(subtag.as_bytes());
+        for subtag in [&bytes[..3], &bytes[3..7], &bytes[7..10]] {
+            let subtag_length = subtag.iter().position(|&byte| byte == 0).unwrap_or(subtag.len());
+            if subtag_length == 0 {
+                continue;
+            }
             if length > 0 {
                 tag[length] = b'-';
+                length += 1;
             }
-            length = start + subtag.len();
+            tag[length..length + subtag_length].copy_from_slice(&subtag[..subtag_length]);
+            length += subtag_length;
         }
         hb::Language::from_bytes(&tag[..length])
-    };
-    if id.variants.is_empty() {
-        LANGUAGE.with(|last| last.set(Some(((id.language, id.script, id.region), language))));
     }
-    language
-}
-
-#[cfg(test)]
-pub(crate) fn cached_cultures() -> usize {
-    LANGUAGE.with(|last| usize::from(last.get().is_some()))
 }
 
 /// A text shaper backed by HarfBuzz.
@@ -678,10 +668,9 @@ impl ITextShaperImpl for HarfBuzzTextShaper {
                     &current_culture
                 }
             };
-            // The language of the culture (its language, script, region and variants; `iv` for the
-            // invariant culture): it selects the OpenType language system, so the caches below are
-            // kept per language.
-            let language = language_of(used_culture);
+            // The language, script and region of the culture (`iv` for the invariant culture): they
+            // select the OpenType language system, so the caches below are kept by them.
+            let language = LanguageKey::of(used_culture);
             let features = Self::get_features(options);
             let slice = &containing_text[start..start + length];
 
@@ -693,7 +682,7 @@ impl ITextShaperImpl for HarfBuzzTextShaper {
             {
                 let mut plain_slot = harf_buzz_typeface.plain_ascii.borrow_mut();
                 let needs_build = match plain_slot.as_ref() {
-                    Some(t) => t.language != language,
+                    Some(t) => t.key != language,
                     None => true,
                 };
                 if needs_build {
@@ -736,7 +725,7 @@ impl ITextShaperImpl for HarfBuzzTextShaper {
                     && entry.font_size_bits == font_size_bits
                     && entry.letter_spacing_bits == letter_spacing_bits
                     && entry.bidi_level == bidi_level
-                    && entry.language == Some(language)
+                    && entry.language == language
                     && entry.text.as_slice() == slice
                 {
                     let shaped_buffer = ShapedBuffer::new(
@@ -774,7 +763,7 @@ impl ITextShaperImpl for HarfBuzzTextShaper {
                 hb::Direction::RightToLeft
             });
 
-            buffer.set_language(language);
+            buffer.set_language(language.hb_language());
 
             // The font of the typeface is shared by every size: the point size, which selects
             // the tracking of a `trak` table (that of the system font of macOS), is set to the
@@ -856,7 +845,7 @@ impl ITextShaperImpl for HarfBuzzTextShaper {
                 entry.font_size_bits = font_size_bits;
                 entry.letter_spacing_bits = letter_spacing_bits;
                 entry.bidi_level = bidi_level;
-                entry.language = Some(language);
+                entry.language = language;
                 entry.text.clear();
                 entry.text.extend_from_slice(slice);
                 entry.glyphs.clear();
