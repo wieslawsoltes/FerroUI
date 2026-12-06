@@ -108,8 +108,8 @@ fn logical_metrics_transactions_only_write_genuine_final_offset_corrections() {
     let offset_nested = Rc::new(Cell::new(false));
     let offset_nested_seen = offset_nested.clone();
     let offset_scrollable = scrollable.clone();
-    let _offset = FerroObjectExtensions::get_observable(observed_target, ScrollViewer::offset_property())
-        .subscribe_fn(move |offset| {
+    let _offset = FerroObjectExtensions::get_observable(observed_target, ScrollViewer::offset_property()).subscribe_fn(
+        move |offset| {
             if offset == Vector::new(80.0, 80.0) && !offset_nested_seen.replace(true) {
                 offset_scrollable.publish_scroll_state(
                     Size::new(360.0, 360.0),
@@ -117,12 +117,9 @@ fn logical_metrics_transactions_only_write_genuine_final_offset_corrections() {
                     Size::new(240.0, 240.0),
                 );
             }
-        });
-    scrollable.publish_scroll_state(
-        Size::new(200.0, 200.0),
-        Vector::new(80.0, 80.0),
-        Size::new(100.0, 100.0),
+        },
     );
+    scrollable.publish_scroll_state(Size::new(200.0, 200.0), Vector::new(80.0, 80.0), Size::new(100.0, 100.0));
     assert!(offset_nested.get(), "the offset notification reentered the logical child");
     assert_eq!(target.extent(), Size::new(360.0, 360.0));
     assert_eq!(target.viewport(), Size::new(240.0, 240.0));

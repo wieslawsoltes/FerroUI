@@ -649,34 +649,44 @@ impl ProGpuDevice {
         height: u32,
         format: WGPUTextureFormat,
     ) -> Option<(WGPUTexture, WGPUTextureView)> {
-        if gl_name == 0 || width == 0 || height == 0 {
+        #[cfg(windows)]
+        {
+            let _ = (gl_name, width, height, format);
+            // `progpu-native-sys` enables wgpu-native's `gles` feature on Linux and Android only
+            // (Windows uses DX12), so `wgpuDeviceCreateTextureFromGlesTexture` is not linked here.
             return None;
         }
-        self.enter();
-        let desc = WGPUTextureDescriptor {
-            nextInChain: ptr::null_mut(),
-            label: no_label(),
-            usage: WGPUTextureUsage_TextureBinding,
-            dimension: WGPUTextureDimension_2D,
-            size: WGPUExtent3D { width, height, depthOrArrayLayers: 1 },
-            format,
-            mipLevelCount: 1,
-            sampleCount: 1,
-            viewFormatCount: 0,
-            viewFormats: ptr::null(),
-        };
-        // SAFETY: caller guarantees `gl_name` and dimensions; descriptor is borrowed for the call.
-        unsafe {
-            let texture = wgpuDeviceCreateTextureFromGlesTexture(self.device, gl_name, &desc);
-            if texture.is_null() {
+        #[cfg(not(windows))]
+        {
+            if gl_name == 0 || width == 0 || height == 0 {
                 return None;
             }
-            let view = wgpuTextureCreateView(texture, ptr::null());
-            if view.is_null() {
-                wgpuTextureRelease(texture);
-                return None;
+            self.enter();
+            let desc = WGPUTextureDescriptor {
+                nextInChain: ptr::null_mut(),
+                label: no_label(),
+                usage: WGPUTextureUsage_TextureBinding,
+                dimension: WGPUTextureDimension_2D,
+                size: WGPUExtent3D { width, height, depthOrArrayLayers: 1 },
+                format,
+                mipLevelCount: 1,
+                sampleCount: 1,
+                viewFormatCount: 0,
+                viewFormats: ptr::null(),
+            };
+            // SAFETY: caller guarantees `gl_name` and dimensions; descriptor is borrowed for the call.
+            unsafe {
+                let texture = wgpuDeviceCreateTextureFromGlesTexture(self.device, gl_name, &desc);
+                if texture.is_null() {
+                    return None;
+                }
+                let view = wgpuTextureCreateView(texture, ptr::null());
+                if view.is_null() {
+                    wgpuTextureRelease(texture);
+                    return None;
+                }
+                Some((texture, view))
             }
-            Some((texture, view))
         }
     }
 

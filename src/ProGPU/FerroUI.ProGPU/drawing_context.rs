@@ -2141,6 +2141,9 @@ impl ProGpuDrawingContext {
     /// segments, no coverage pass): false, with nothing recorded, where the figures are not
     /// polylines and flattened curves (`PathData::stroke_polylines`), which are widened then.
     fn stroke_path(&mut self, data: &PathData, pen: &dyn IPen, brush: &dyn IBrush) -> bool {
+        if is_tile_brush(brush) {
+            return false;
+        }
         let transform = self.current.transform;
         let (native, dashes) = crate::geometry::stroke_pen(pen);
         let half = f64::from(native.thickness) * if native.line_join == PROGPU_NATIVE_STROKE_JOIN_ROUND as u32 { 0.5 } else { f64::from(native.miter_limit).max(1.0) * 0.5 };
@@ -2738,7 +2741,11 @@ impl ProGpuDrawingContext {
     }
 
     fn push_scene_layer(&mut self, bounds: Option<Rect>, opacity: f64, blend_mode: u32) {
-        if blend_mode != PROGPU_NATIVE_BLEND_SRC_OVER as u32 {
+        self.push_scene_layer_with_flags(bounds, opacity, blend_mode, 0);
+    }
+
+    fn push_scene_layer_with_flags(&mut self, bounds: Option<Rect>, opacity: f64, blend_mode: u32, extra_flags: u32) {
+        if blend_mode != PROGPU_NATIVE_BLEND_SRC_OVER as u32 || (extra_flags & PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION as u32) != 0 {
             self.has_effects = true;
         }
         let mut target = bounds.map(|bounds| transform_bounds(bounds, &self.current.transform));
@@ -2772,7 +2779,7 @@ impl ProGpuDrawingContext {
         }
         let layer = progpu_native_scene_layer {
             struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
-            flags: if target.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32 } else { 0 },
+            flags: extra_flags | if target.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32 } else { 0 },
             bounds: target.map(image_rect).unwrap_or(progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }),
             opacity: opacity as f32,
             blend_mode,
@@ -3139,7 +3146,11 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         let line = PathData::line(p1, p2);
         if !self.stroke_path(&line, pen, brush.as_ref()) {
             let outline = line.widen(pen);
-            self.fill_path(&outline, brush.as_ref());
+            if is_tile_brush(brush.as_ref()) {
+                self.fill_with_tile_brush(&outline, brush.as_ref(), line.bounds().inflate(pen.thickness() / 2.0));
+            } else {
+                self.fill_path(&outline, brush.as_ref());
+            }
         }
     }
 
@@ -3152,7 +3163,11 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             if let Some(stroke_brush) = pen.brush() {
                 if !self.stroke_path(&data, pen, stroke_brush.as_ref()) {
                     let outline = data.widen(pen);
-                    self.fill_path(&outline, stroke_brush.as_ref());
+                    if is_tile_brush(stroke_brush.as_ref()) {
+                        self.fill_with_tile_brush(&outline, stroke_brush.as_ref(), data.bounds().inflate(pen.thickness() / 2.0));
+                    } else {
+                        self.fill_path(&outline, stroke_brush.as_ref());
+                    }
                 }
             }
         }
@@ -3180,7 +3195,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 if let Some(stroke_brush) = pen.brush() {
                     if is_tile_brush(stroke_brush.as_ref()) {
                         let outline = Self::rounded_rect_path(&rect).widen(pen);
-                        self.fill_with_tile_brush(&outline, stroke_brush.as_ref(), local);
+                        self.fill_with_tile_brush(&outline, stroke_brush.as_ref(), local.inflate(pen.thickness() / 2.0));
                     } else if let Some(index) = self.brush(stroke_brush.as_ref(), local) {
                         let half = pen.thickness() / 2.0;
                         let outer = transform_bounds(Rect::new(local.x - half, local.y - half, local.width + pen.thickness(), local.height + pen.thickness()), &self.current.transform);
@@ -3199,7 +3214,11 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 let path = Self::rounded_rect_path(&rect);
                 if !self.stroke_path(&path, pen, stroke_brush.as_ref()) {
                     let outline = path.widen(pen);
-                    self.fill_path(&outline, stroke_brush.as_ref());
+                    if is_tile_brush(stroke_brush.as_ref()) {
+                        self.fill_with_tile_brush(&outline, stroke_brush.as_ref(), local.inflate(pen.thickness() / 2.0));
+                    } else {
+                        self.fill_path(&outline, stroke_brush.as_ref());
+                    }
                 }
             }
         }
@@ -3594,9 +3613,10 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     }
 
     fn try_push_compositing_layer(&mut self, blend: BitmapBlendingMode, opacity: f64, _bounds: Rect) -> bool {
-        // A layer of the scene composed with the blend mode: the bounds are a hint of the size, not
-        // a clip, so the layer covers the target.
-        self.push_scene_layer(None, opacity, native_blend(blend));
+        // A compositing layer must always materialize an isolated offscreen buffer — even for
+        // SourceOver at opacity 1.0 — so child Source/DestinationOut/blend operations compose
+        // against the isolated group instead of overwriting the backdrop behind it.
+        self.push_scene_layer_with_flags(None, opacity, native_blend(blend), PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION as u32);
         true
     }
 
