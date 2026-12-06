@@ -72,10 +72,8 @@ collision ChartSeriesCollection # decision 3
 collision ColumnDefinition # decision 4
 collision CornerRadiusToThicknessConverter # decision 4
 collision CornerRadiusToThicknessConverterKind # decision 4
-collision DataTemplateSelector # #1393: proposed, pending the owner: the framework keeps the plain name; FerroRibbon.Compatibility keeps its prefix
 collision DateTimeAxis # decision 3
 collision DensityStyle # decision 2, live
-collision DragPreviewWindow # decision 1
 collision InfoBarPanel # decision 4
 collision LineSeries # decision 3
 collision OverlayLayer # decision 1, live
