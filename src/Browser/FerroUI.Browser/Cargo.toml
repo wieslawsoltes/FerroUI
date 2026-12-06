@@ -19,7 +19,7 @@ ferroui-base.workspace = true
 ferroui-controls.workspace = true
 ferroui-opengl.workspace = true
 ferroui-skia = { workspace = true, optional = true }
-ferroui-harfbuzz.workspace = true
+ferroui-harfbuzz = { workspace = true, optional = true }
 wasm-bindgen.workspace = true
 # The URLs of the launcher and the storage (C5 of #423).
 url.workspace = true
@@ -31,11 +31,13 @@ ferroui-vello = { workspace = true, optional = true, features = ["hybrid-webgl"]
 # (docs/porting/vello-backend.md, section 12). Off by default: it adds the renderers of the Vello
 # project to the module. `progpu` enables ProGPU WebGPU browser mode (coupled via
 # `ferroui_base::platform::surfaces::IBrowserWebGpuPlatformSurface` and `register_progpu_renderer`
-# so published `ferroui-browser` stays decoupled from unpublished `ferroui-progpu`).
+# so published `ferroui-browser` stays decoupled from unpublished `ferroui-progpu`, and links
+# neither Skia nor HarfBuzz because ProGPU ships its own text shaper).
 [features]
 default = ["skia"]
-skia = ["dep:ferroui-skia"]
-vello = ["dep:ferroui-vello"]
+harfbuzz = ["dep:ferroui-harfbuzz"]
+skia = ["dep:ferroui-skia", "harfbuzz"]
+vello = ["dep:ferroui-vello", "harfbuzz"]
 progpu = []
 
 [dev-dependencies]
