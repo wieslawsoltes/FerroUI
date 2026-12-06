@@ -1267,8 +1267,8 @@ impl ScrollContentPresenter {
             let target = child.clone();
             let skipped = Cell::new(false);
             let weak_this = self.to_ref().downgrade();
-            let offset = FerroObjectExtensions::get_observable(fo(&self), Self::offset_property())
-                .subscribe_fn(move |x| {
+            let offset =
+                FerroObjectExtensions::get_observable(fo(&self), Self::offset_property()).subscribe_fn(move |x| {
                     if !skipped.replace(true) {
                         return;
                     }
@@ -1276,10 +1276,7 @@ impl ScrollContentPresenter {
                         return;
                     };
                     if this.state.updating_logical_scroll.get()
-                        || this
-                            .child()
-                            .as_ref()
-                            .is_none_or(|current| !current.ptr_eq(&target))
+                        || this.child().as_ref().is_none_or(|current| !current.ptr_eq(&target))
                     {
                         return;
                     }
@@ -1302,11 +1299,7 @@ impl ScrollContentPresenter {
     }
 
     fn update_from_scrollable(&self, child: &Ref<Control>) {
-        if self
-            .child()
-            .as_ref()
-            .is_none_or(|current| !current.ptr_eq(child))
-        {
+        if self.child().as_ref().is_none_or(|current| !current.ptr_eq(child)) {
             return;
         }
         if self.state.updating_logical_scroll.get() {
@@ -1351,20 +1344,13 @@ impl ScrollContentPresenter {
                 self.set_extent(extent);
                 self.set_current_value(Self::offset_property(), offset);
 
-                if self
-                    .child()
-                    .as_ref()
-                    .is_none_or(|current| !current.ptr_eq(child))
+                if self.child().as_ref().is_none_or(|current| !current.ptr_eq(child))
                     || !scrollable.is_logical_scroll_enabled()
                 {
                     break None;
                 }
                 if state_bits(viewport, extent, offset)
-                    == state_bits(
-                        scrollable.viewport(),
-                        scrollable.extent(),
-                        scrollable.offset(),
-                    )
+                    == state_bits(scrollable.viewport(), scrollable.extent(), scrollable.offset())
                 {
                     break Some(self.offset());
                 }
@@ -1382,10 +1368,7 @@ impl ScrollContentPresenter {
             // If the effective offset is unchanged, preserve the child's
             // transient wrap/overscroll position: no property change would
             // normally have sent a scroll request back to the child.
-            if self
-                .child()
-                .as_ref()
-                .is_some_and(|current| current.ptr_eq(child))
+            if self.child().as_ref().is_some_and(|current| current.ptr_eq(child))
                 && original_offset != offset
                 && offset != scrollable.offset()
             {
