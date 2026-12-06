@@ -514,19 +514,23 @@ impl AutomationPeer {
     /// Gets the localized name of the landmark type of the element, when the application gives
     /// one (WinUI's `GetLocalizedLandmarkType`). An empty name is no name.
     pub fn get_localized_landmark_type(&self) -> Option<String> {
-        if !self.is_element_available() {
-            return None;
-        }
-        self.get_localized_landmark_type_core().filter(|name| !name.is_empty())
+        self.available_text(|peer| peer.get_localized_landmark_type_core())
     }
 
     /// Gets the extended description of the element (WinUI's `GetFullDescription`). An empty
     /// description is no description.
     pub fn get_full_description(&self) -> Option<String> {
+        self.available_text(|peer| peer.get_full_description_core())
+    }
+
+    /// A text of the element read by `core` while the element is available; an empty text is no
+    /// text.
+    #[inline(never)]
+    fn available_text(&self, core: fn(&Self) -> Option<String>) -> Option<String> {
         if !self.is_element_available() {
             return None;
         }
-        self.get_full_description_core().filter(|description| !description.is_empty())
+        core(self).filter(|text| !text.is_empty())
     }
 
     /// Gets the heading level that is associated with this automation peer.
