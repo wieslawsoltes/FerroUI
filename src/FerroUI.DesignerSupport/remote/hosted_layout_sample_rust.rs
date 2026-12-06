@@ -121,7 +121,7 @@ mod tests {
             }),
             ..Default::default()
         };
-        let find = |request| {
+        let find = |request: &DesignLayoutSampleRequest| {
             let target = LayoutTarget::from_request(SourceKind::Rust, request)?;
             resolve_visual(&root, &target, request)
         };
