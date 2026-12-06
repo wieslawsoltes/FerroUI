@@ -33,7 +33,9 @@ pub struct SkiaTypeface {
 
 impl SkiaTypeface {
     /// Wraps a Skia typeface, applying the given style simulations when
-    /// fonts are created from it.
+    /// fonts are created from it. Out of line: the font manager's constructors and the variants
+    /// share it.
+    #[inline(never)]
     pub fn new(typeface: Typeface, font_simulations: FontSimulations) -> Rc<Self> {
         let font_style = typeface.font_style();
         let weight = FontWeight(*font_style.weight());
