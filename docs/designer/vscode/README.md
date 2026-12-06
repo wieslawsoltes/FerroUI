@@ -13,7 +13,7 @@ Use desktop VS Code 1.102 or newer and a FerroUI Designer VSIX that matches the 
 - For a tagged toolkit release, use the matching VSIX from its **Assets** list. Release packages include SHA-256 files and use the minimum and current stable VS Code smoke tests. Choose a package for your workspace host, including the SSH machine for a remote workspace. [FerroUI releases](https://github.com/wieslawsoltes/FerroUI/releases) · [Release targets and verification](../../release.md)
 - To make a package for your own host, build the helpers and package the extension from the same checkout. [Build a VSIX](../../../editors/vscode/README.md#build-a-platform-vsix)
 
-For tagged releases, the GitHub release and its VSIX asset names identify the FerroUI toolkit version. The **Extensions** view shows the independent FerroUI Designer extension version that VS Code uses for upgrades.
+For tagged releases, the GitHub release and its VSIX asset names identify the FerroUI toolkit version. The **Extensions** view shows the independent FerroUI Designer version. To upgrade a VSIX install, download the new package for your workspace host and choose **Install from VSIX** again. [VS Code extension installation](https://code.visualstudio.com/docs/configure/extensions/extension-marketplace#_install-from-a-vsix)
 
 1. In the VS Code window where you will use FerroUI, run **Extensions: Install from VSIX** and choose the platform package.
 2. Open a trusted folder containing a FerroUI project or a loose view. To try the designer without building a project, open the XAML sample in a FerroUI checkout or save a copy of it in your folder. [DesignWorkflows.xaml](../samples/DesignWorkflows.xaml)
