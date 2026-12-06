@@ -24,6 +24,26 @@ export async function verifyLiveAppPresentation(mcp: McpFixture, left: AppRuntim
     assert.ok(original.windows.some(window => window.node_id === original.window));
     const control = (view: RuntimeViewSnapshot, change: RuntimeViewChange) => invoke('ferroui_live_app_control', liveAppControl(view, change));
     const change = async (view: RuntimeViewSnapshot, action: RuntimeViewChange) => content<RuntimeViewSnapshot>(await control(view, action));
+    type FrameAction = (frame: number) => Extract<RuntimeViewChange, { frame: number }>;
+    const controlCurrentFrame = async (before: RuntimeViewSnapshot, action: FrameAction) => {
+        let accepted: Awaited<ReturnType<typeof control>> | undefined;
+        await until(async () => {
+            const current = await read();
+            assert.deepEqual([current.runtime, current.generation, current.revision, current.window],
+                [before.runtime, before.generation, before.revision, before.window],
+                'Frame polling must preserve the Live App editor identity');
+            assert.ok(current.frame !== null);
+            const result = await control(current, action(current.frame));
+            // A native poll can replace pixels between reading the view and sending the tool call.
+            if (result.isError && result.content[0]?.text === 'The Live App frame changed. Read the current view.') return false;
+            accepted = result;
+            return true;
+        });
+        assert.ok(accepted);
+        return accepted;
+    };
+    const changeCurrentFrame = async (view: RuntimeViewSnapshot, action: FrameAction) =>
+        content<RuntimeViewSnapshot>(await controlCurrentFrame(view, action));
 
     const filter = { action: 'filter', field: 'treeFilter', query: 'Heading' } as const;
     const configuration = vscode.workspace.getConfiguration('ferroui.mcp');
@@ -41,17 +61,17 @@ export async function verifyLiveAppPresentation(mcp: McpFixture, left: AppRuntim
     const branch = runtimeNodePath(hierarchy, heading)?.at(-2)?.node_id;
     assert.ok(branch !== undefined, 'The native heading has a branch in the accepted hierarchy');
     const initialView = await read();
-    const fold = (view: RuntimeViewSnapshot) => ({ action: 'disclosure', node: branch, frame: view.frame!, expanded: false } as const);
-    const closed = await change(initialView, fold(initialView));
+    const fold = (frame: number) => ({ action: 'disclosure', node: branch, frame, expanded: false } as const);
+    const closed = await changeCurrentFrame(initialView, fold);
     assert.deepEqual(closed.disclosure, { collapsed: [branch] });
     const filtered = await change(closed, filter);
     const stale = await control(original, { action: 'hierarchy', hierarchy: 'logical' });
     assert.match(stale.content[0]?.text ?? '', /Live App editor changed/);
     assert.equal(filtered.treeFilter, 'Heading');
-    const foldedSearch = await change(filtered, fold(filtered));
+    const foldedSearch = await changeCurrentFrame(filtered, fold);
     assert.deepEqual(foldedSearch.disclosure, { collapsed: [branch], search: { query: 'heading', collapsed: [branch] } });
     const currentHeading = await read();
-    const selected = await change(currentHeading, { action: 'select', node: heading, frame: currentHeading.frame!, view: 'properties' });
+    const selected = await changeCurrentFrame(currentHeading, frame => ({ action: 'select', node: heading, frame, view: 'properties' }));
     assert.deepEqual(selected.selection, { node: heading, view: 'properties' });
     assert.deepEqual(selected.disclosure, { collapsed: [branch], search: { query: 'heading', collapsed: [] } });
     const cleared = await change(selected, { ...filter, query: '' });
@@ -80,11 +100,11 @@ export async function verifyLiveAppPresentation(mcp: McpFixture, left: AppRuntim
     assert.ok(current.frame! > beforeRefresh.frame!);
     const expired = await control(current, { action: 'select', node: original.window, frame: beforeRefresh.frame!, view: 'properties' });
     assert.match(expired.content[0]?.text ?? '', /Live App frame changed/);
-    const expiredDisclosure = await control(current, fold(beforeRefresh));
+    const expiredDisclosure = await control(current, fold(beforeRefresh.frame!));
     assert.match(expiredDisclosure.content[0]?.text ?? '', /Live App frame changed/);
-    const missingBranch = await control(current, { ...fold(current), node: Number.MAX_SAFE_INTEGER });
+    const missingBranch = await controlCurrentFrame(current, frame => ({ ...fold(frame), node: Number.MAX_SAFE_INTEGER }));
     assert.match(missingBranch.content[0]?.text ?? '', /Choose a branch/);
-    const diagnostics = await change(current, { action: 'select', node: original.window, frame: current.frame!, view: 'diagnostics' });
+    const diagnostics = await changeCurrentFrame(current, frame => ({ action: 'select', node: original.window!, frame, view: 'diagnostics' }));
     assert.deepEqual(diagnostics.selection, { node: original.window, view: 'diagnostics' });
     const unchanged = await readOther();
     assert.equal(unchanged.generation, other.generation);
