@@ -515,7 +515,7 @@ impl Hearing {
     #[inline(never)]
     fn past_recent(&self, place: usize, class: &'static TypeInfo, property: &'static FerroProperty) -> Heard {
         if !self.spilled.get() {
-            return self.among_the_places(place, class, property);
+            return self.among_the_places(class, property);
         }
         #[cfg(test)]
         self.past_recent.set(self.past_recent.get() + 1);
@@ -536,71 +536,47 @@ impl Hearing {
     /// tried does, the places are emptied once, and from then on [`past_recent`](Self::past_recent)
     /// answers from the map.
     #[inline(never)]
-    fn among_the_places(&self, place: usize, class: &'static TypeInfo, property: &'static FerroProperty) -> Heard {
+    fn among_the_places(&self, class: &'static TypeInfo, property: &'static FerroProperty) -> Heard {
         #[cfg(test)]
         self.past_recent.set(self.past_recent.get() + 1);
         let heard = self.find(class, property);
         self.by_class.borrow_mut().insert(class, heard);
-        let first = &self.recent[place];
-        let second = &self.recent[second_recent_place(place)];
-        if first.get().0.is_null() {
-            first.set((class, heard));
-        } else if second.get().0.is_null() {
-            second.set((class, heard));
-        } else if !self.place_anew(class, heard) {
+        if !self.take_place(class, heard) && !self.place_anew(class, heard) {
             self.spilled.set(true);
             for recent in &self.recent {
                 recent.set((std::ptr::null(), Heard::Yes));
             }
-            first.set((class, heard));
+            self.recent[recent_place(class, self.salt.get())].set((class, heard));
         }
         heard
     }
 
+    /// Puts a class at an empty one of its two places for the multiplier of the table; `false`
+    /// where both are taken.
+    #[inline(never)]
+    fn take_place(&self, class: *const TypeInfo, heard: Heard) -> bool {
+        let place = recent_place(class, self.salt.get());
+        let empty = [place, second_recent_place(place)].into_iter().find(|place| self.recent[*place].get().0.is_null());
+        empty.inspect(|place| self.recent[*place].set((class, heard))).is_some()
+    }
+
     /// Looks for a multiplier that gives every class at a place, and `class`, a place of its own
     /// two, taken in turn (its first where that is free, else its second), and places them so.
-    /// `false` where there are more classes than places or none of the multipliers tried does;
-    /// the places are unchanged.
+    /// `false` where there are more classes than places or none of the multipliers tried does.
     #[cold]
     #[inline(never)]
     fn place_anew(&self, class: &'static TypeInfo, heard: Heard) -> bool {
-        let mut known = [(class as *const TypeInfo, heard); RECENT];
-        let mut count = 1;
-        for recent in &self.recent {
-            let held = recent.get();
-            if !held.0.is_null() {
-                if count == RECENT {
-                    return false;
-                }
-                known[count] = held;
-                count += 1;
-            }
+        let held: [(*const TypeInfo, Heard); RECENT] = std::array::from_fn(|place| self.recent[place].get());
+        if held.iter().all(|(recent, _)| !recent.is_null()) {
+            return false;
         }
-        let mut salt = self.salt.get();
         for _ in 0..SALTS_TRIED {
-            salt = salt.wrapping_add(FIRST_SALT << 1) | 1;
-            // The places taken so far as bits, and the place of each class in turn.
-            let mut taken = 0u32;
-            let mut places = [0u8; RECENT];
-            let mut index = 0;
-            while index < count {
-                let first = recent_place(known[index].0, salt);
-                let place = if taken & (1 << first) == 0 { first } else { second_recent_place(first) };
-                if taken & (1 << place) != 0 {
-                    break;
-                }
-                taken |= 1 << place;
-                places[index] = place as u8;
-                index += 1;
+            self.salt.set(self.salt.get().wrapping_add(FIRST_SALT << 1) | 1);
+            for recent in &self.recent {
+                recent.set((std::ptr::null(), Heard::Yes));
             }
-            if index == count {
-                self.salt.set(salt);
-                for recent in &self.recent {
-                    recent.set((std::ptr::null(), Heard::Yes));
-                }
-                for (held, place) in known[..count].iter().zip(places) {
-                    self.recent[usize::from(place)].set(*held);
-                }
+            let placed = held.iter().all(|(recent, heard)| recent.is_null() || self.take_place(*recent, *heard));
+            if placed && self.take_place(class, heard) {
                 return true;
             }
         }
