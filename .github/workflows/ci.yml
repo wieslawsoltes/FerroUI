@@ -269,6 +269,10 @@ jobs:
       # README is current. Nothing is compiled and nothing is published: about two minutes, most of it
       # the toolchain and the index.
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+      # Every built-in type is usable from the default XML namespace (ground rule 7 of
+      # docs/porting/PORTING-GUIDE.md): what is still open is listed in scripts/conventions.
+      - name: Built-in types are in the default XML namespace
+        run: cargo run --quiet --locked -p ferroui-build-scan --example xml_namespaces -- --check
       - name: Package the published crates without building
         run: scripts/release/publish.sh --dry-run --no-verify
 
@@ -842,7 +846,7 @@ jobs:
           FERROUI_SMOKE_EXIT_MS: 120000
           RUST_BACKTRACE: 1
         run: |
-          cargo build --locked -p control-catalog-desktop
+          cargo build --locked -p control-catalog-desktop --no-default-features --features skia
           result=0
           for mode in software angle; do
             echo "::group::The catalog with the rendering mode $mode"
@@ -913,7 +917,7 @@ jobs:
           FERROUI_SMOKE_RENDERING: software
           RUST_BACKTRACE: 1
         run: |
-          cargo build --locked -p control-catalog-desktop
+          cargo build --locked -p control-catalog-desktop --no-default-features --features skia
           timeout 600 ./target/debug/control-catalog-desktop.exe
           wc -l "$FERROUI_SMOKE_A11Y_TREE"
           tail -n 1 "$FERROUI_SMOKE_A11Y_TREE"
