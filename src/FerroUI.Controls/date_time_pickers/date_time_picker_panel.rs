@@ -209,10 +209,7 @@ impl LayoutableImpl for DateTimePickerPanel {
         let item_height = this.item_height();
         let init_y = (available_size.height / 2.0) - (item_height / 2.0);
         let items_above_below = (init_y / item_height).ceil() as i32 + 1;
-        let window_changed = this
-            .num_items_above_below_selected
-            .replace(items_above_below)
-            != items_above_below;
+        let window_changed = this.num_items_above_below_selected.replace(items_above_below) != items_above_below;
 
         let children = this.children();
         let previous_count = children.count();
@@ -694,8 +691,7 @@ impl DateTimePickerPanel {
             // the last item's index * pitch, even when the viewport is taller
             // than the item range (for example the two AM/PM values).
             // Keep the private item extent unchanged for keyboard limits.
-            extent
-                .with_height((extent.height - self.item_height()).max(0.0) + self.viewport().height)
+            extent.with_height((extent.height - self.item_height()).max(0.0) + self.viewport().height)
         }
     }
 

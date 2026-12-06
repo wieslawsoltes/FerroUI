@@ -868,10 +868,7 @@ mod gestures {
             let (_app, clock) = start_with_clock();
             let t = create_target_with(
                 strs(&["foo", "bar"]),
-                Options {
-                    viewport_fraction: fraction,
-                    ..Default::default()
-                },
+                Options { viewport_fraction: fraction, ..Default::default() },
             );
             let (panel, carousel) = (&t.panel, &t.carousel);
             carousel.set_is_swipe_enabled(true);
@@ -880,10 +877,7 @@ mod gestures {
                 panel.raise_event(&swipe(id, panel.bounds().width * 0.75, 0.0));
                 assert!(carousel.is_swiping());
                 if released {
-                    panel.raise_event(&SwipeGestureEndedEventArgs::new(
-                        id,
-                        Vector::new(1000.0, 0.0),
-                    ));
+                    panel.raise_event(&SwipeGestureEndedEventArgs::new(id, Vector::new(1000.0, 0.0)));
                 }
                 assert!(carousel.cancel_swipe());
                 clock.pulse(SignedDuration::from_seconds(id as f64));
