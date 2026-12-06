@@ -332,6 +332,7 @@ impl TextLineImpl {
     /// The visual index of the end of line run, or -1 when the line does not end with one. The
     /// runs are in visual order, so in a right-to-left paragraph the last of them is not the end
     /// of the line: the logical order is read instead.
+    #[inline(never)]
     fn get_end_of_line_run_index(&self) -> i32 {
         let indexed_text_runs = self.indexed_text_runs.borrow();
         match indexed_text_runs.as_ref().and_then(|runs| runs.last()) {
@@ -1369,32 +1370,31 @@ impl TextLine for TextLineImpl {
 
         // Both lines dispose their runs, and a collapser may split a run of this line, which
         // releases one reference to it. So the collapsed line gets its own reference to each run
-        // it reuses, and a run that was split stays valid in this line.
-        // A collapser reads the runs of the line and does not replace them, so the counts are
-        // those of the shaped runs of the list in order.
+        // it reuses, and a run that was split stays valid in this line. A collapser reads the runs
+        // of the line and does not replace them: `counts` holds the count of each run before it.
         let counts: Vec<i32> = self
             .text_runs
             .borrow()
             .iter()
-            .filter_map(|run| run.downcast_ref::<ShapedTextRun>())
-            .map(|shaped| {
-                let count = shaped.reference_count();
-                shaped.add_reference();
-                count
+            .map(|run| match run.downcast_ref::<ShapedTextRun>() {
+                Some(shaped) => {
+                    shaped.add_reference();
+                    shaped.reference_count() - 1
+                }
+                None => 0,
             })
             .collect();
 
         let collapsed_runs = collapsing_properties.collapse(&*self);
 
-        let text_runs = self.text_runs.borrow();
-        let shaped_runs = text_runs.iter().filter_map(|run| Some((run, run.downcast_ref::<ShapedTextRun>()?)));
-        for ((run, shaped), &count) in shaped_runs.zip(&counts) {
-            let is_reused = collapsed_runs.as_ref().is_some_and(|runs| runs.iter().any(|other| same_run(other, run)));
-            if !is_reused && shaped.reference_count() > count {
+        for (run, &count) in self.text_runs.borrow().iter().zip(&counts) {
+            let Some(shaped) = run.downcast_ref::<ShapedTextRun>() else { continue };
+            if shaped.reference_count() > count
+                && !collapsed_runs.as_ref().is_some_and(|runs| runs.iter().any(|other| same_run(other, run)))
+            {
                 shaped.dispose();
             }
         }
-        drop(text_runs);
 
         let Some(collapsed_runs) = collapsed_runs else {
             return self;

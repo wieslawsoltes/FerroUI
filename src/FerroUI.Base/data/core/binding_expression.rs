@@ -113,7 +113,7 @@ pub struct BindingExpression {
     /// Whether a change of the target that the expression makes itself is not written back to
     /// the source ([`ignore_own_target_changes`](Self::ignore_own_target_changes)).
     ignores_own_target_changes: Cell<bool>,
-    /// Set while the expression publishes a value to its target, when it ignores its own changes.
+    /// Set while the expression publishes a value to its target.
     publishing: Cell<bool>,
     writing_change_value_to_source: Cell<bool>,
     publishing_change_value_target: Cell<bool>,
@@ -504,7 +504,7 @@ impl BindingExpression {
             value = self.convert_fallback(fallback_value, "FallbackValue");
         }
 
-        let _publishing = self.ignores_own_target_changes.get().then(|| SnapshotDirectionGuard::new(&self.publishing));
+        let _publishing = SnapshotDirectionGuard::new(&self.publishing);
         if self.uses_change_value_writeback() {
             // A snapshot writeback must not echo a synchronous source
             // notification into the target: that can undo a nested correction.
@@ -654,14 +654,11 @@ impl BindingExpression {
 
     fn on_target_property_changed(&self, e: &crate::FerroPropertyChangedEventArgs<'_>) {
         debug_assert!(matches!(self.mode, BindingMode::TwoWay | BindingMode::OneWayToSource));
-        if self.publishing.get() {
-            return;
-        }
         // A value this binding has just published does not go back to the source: the converter
         // may not round-trip it. That includes the unset marker, for which the target falls back
         // to its default value. A value the target changed, by coercion for example, differs from
-        // the published one and is still written.
-        if self.base.is_publishing_value() && self.is_published_value() {
+        // the published one and is still written, unless the expression ignores its own changes.
+        if self.publishing.get() && (self.ignores_own_target_changes.get() || self.is_published_value()) {
             return;
         }
         let delay = self.delay();

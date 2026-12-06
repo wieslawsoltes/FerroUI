@@ -108,10 +108,6 @@ pub struct TextLayout {
 /// tolerance, so a width within it of a bound may break either way.
 const WIDTH_HOLD_MARGIN: f64 = 0.01;
 
-/// The code units on each side of a line end that the break check reads: the rules of UAX #14 look
-/// at a few units around a break (and across the spaces before it).
-const WIDTH_HOLD_CONTEXT: usize = 32;
-
 impl TextLayout {
     /// Initializes a new instance of the `TextLayout` class.
     ///
@@ -536,7 +532,7 @@ impl TextLayout {
             // than the width) is not held. A line that ends with white space ends at one (the
             // formatter breaks inside a word only where no opportunity fits, and white space
             // before a word is one); the others are checked.
-            if line.trailing_whitespace_length() == 0 && !Self::ends_at_break_opportunity(&run, &next_run) {
+            if line.trailing_whitespace_length() == 0 && !TextFormatterImpl::is_break_between(run.text_span(), next_run.text_span()) {
                 return None;
             }
 
@@ -553,30 +549,6 @@ impl TextLayout {
 
         let (low, high) = (low + WIDTH_HOLD_MARGIN, high - WIDTH_HOLD_MARGIN);
         (low < high).then_some((low, high))
-    }
-
-    /// Whether UAX #14 has a break opportunity between the text of `run` and the text of `next`,
-    /// read from a few code units on each side.
-    fn ends_at_break_opportunity(run: &Rc<dyn TextRun>, next_run: &Rc<dyn TextRun>) -> bool {
-        use crate::media::text_formatting::unicode::LineBreakEnumerator;
-
-        let tail = run.text_span();
-        let head = next_run.text_span();
-        let tail = &tail[tail.len().saturating_sub(WIDTH_HOLD_CONTEXT)..];
-        let head = &head[..head.len().min(WIDTH_HOLD_CONTEXT)];
-        let mut joined = [0u16; 2 * WIDTH_HOLD_CONTEXT];
-        joined[..tail.len()].copy_from_slice(tail);
-        joined[tail.len()..tail.len() + head.len()].copy_from_slice(head);
-        let mut breaks = LineBreakEnumerator::new(&joined[..tail.len() + head.len()]);
-        let mut at_end = false;
-        while let Some(line_break) = breaks.move_next() {
-            let position = line_break.position_wrap() as usize;
-            if position >= tail.len() {
-                at_end = position == tail.len();
-                break;
-            }
-        }
-        at_end
     }
 
     /// Draws the text layout.
@@ -1054,6 +1026,7 @@ impl TextLayout {
     }
 
     /// The indent the formatter gave the line, on top of the one of a paragraph style.
+    #[inline(never)]
     fn formatter_line_indent(line: &dyn TextLine) -> f64 {
         line.as_any().downcast_ref::<TextLineImpl>().map_or(0.0, TextLineImpl::line_indent)
     }

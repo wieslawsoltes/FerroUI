@@ -779,6 +779,7 @@ impl TextFormatterImpl {
     /// indent. A line is the first one when the properties say so and nothing precedes it or
     /// the line before ended the paragraph: a line after a wrap or a hard line break continues
     /// the paragraph. A negative first-line indent makes the first line hang past the edge.
+    #[inline(never)]
     pub(crate) fn get_line_indent(
         paragraph_properties: &dyn TextParagraphProperties,
         previous_line_break: Option<&Rc<TextLineBreak>>,
@@ -1045,8 +1046,13 @@ impl TextFormatterImpl {
 
             let mut current_run = &text_runs[index];
             let mut current_run_length = current_run.length();
+            let is_shaped = current_run.is::<ShapedTextRun>();
 
-            if current_run.is::<ShapedTextRun>() {
+            if is_shaped {
+                // Set when the line overflows or no opportunity is in reach of it: the line ends
+                // at the last opportunity, or at the fitting length.
+                let mut use_last_wrap_position = false;
+
                 // The run's break opportunities, from the table of the text it was split from
                 // (section 9.16).
                 let mut line_breaker = Self::run_line_breaks(&**current_run, measured_length - current_length);
@@ -1130,9 +1136,7 @@ impl TextFormatterImpl {
                         }
 
                         // We overflowed so we use the last available wrap position.
-                        current_position = if last_wrap_position == 0 { measured_length } else { last_wrap_position };
-
-                        break_found = true;
+                        use_last_wrap_position = true;
 
                         break;
                     }
@@ -1145,8 +1149,7 @@ impl TextFormatterImpl {
                     }
                 }
 
-                if !break_found && line_breaker.limit_reached() {
-                    // No opportunity in reach of the line: the last one, or the fitting length.
+                if use_last_wrap_position || (!break_found && line_breaker.limit_reached()) {
                     current_position = if last_wrap_position == 0 { measured_length } else { last_wrap_position };
 
                     break_found = true;
@@ -1154,7 +1157,7 @@ impl TextFormatterImpl {
             }
 
             if !break_found {
-                if current_run.is::<ShapedTextRun>() {
+                if is_shaped {
                     let trailing_whitespace_start = Self::find_trailing_whitespace_start(current_run.text_span());
 
                     // A run of only whitespace leaves the start of the previous runs in place.
@@ -1191,10 +1194,11 @@ impl TextFormatterImpl {
     }
 
     /// Whether the line break rules allow a break between the end of `before` and the start of
-    /// `after`. The rules look at a few characters on each side, so a short window of both is
-    /// enough, and the break tables of the runs stay valid for everything inside them.
-    fn is_break_between(before: &[u16], after: &[u16]) -> bool {
-        const WINDOW: usize = 16;
+    /// `after`. The rules look at a few characters on each side (and across the spaces before a
+    /// break), so a short window of both is enough, and the break tables of the runs stay valid
+    /// for everything inside them. The text layout asks it for the end of a wrapped line too.
+    pub(crate) fn is_break_between(before: &[u16], after: &[u16]) -> bool {
+        const WINDOW: usize = 32;
         let is_low_surrogate = |unit: u16| (0xDC00..=0xDFFF).contains(&unit);
 
         let mut start = before.len().saturating_sub(WINDOW);

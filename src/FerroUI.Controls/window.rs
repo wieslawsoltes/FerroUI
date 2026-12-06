@@ -706,14 +706,13 @@ impl Window {
             }
         }).detach();
 
-        // A native title ends at an embedded NUL: the NULs are removed. A NUL is one byte, never
-        // part of another character in UTF-8, so the text stays valid.
-        self.bind_impl(Self::title_property(), |_, platform_impl, title| {
-            let title = title.as_deref().map(|title| {
-                let mut bytes = title.as_bytes().to_vec();
-                bytes.retain(|byte| *byte != 0);
-                String::from_utf8(bytes).unwrap_or_default()
-            });
+        // A native title ends at an embedded NUL: the NULs are removed, in place.
+        self.bind_impl(Self::title_property(), |_, platform_impl, mut title| {
+            if let Some(title) = &mut title {
+                // SAFETY: a NUL is one byte, never part of another character in UTF-8, so the
+                // text stays valid without its NUL bytes.
+                unsafe { title.as_mut_vec() }.retain(|byte| *byte != 0);
+            }
             platform_impl.set_title(title.as_deref())
         });
         self.bind_impl(Self::icon_property(), |this, _, icon| this.set_effective_icon(icon));
