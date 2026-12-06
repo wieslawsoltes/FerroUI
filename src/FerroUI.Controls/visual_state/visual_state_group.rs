@@ -5,13 +5,13 @@
 //! NOTICE.md).
 
 use super::transitions::{self, StateValues};
-use super::{AppliedSetters, Names, VisualState, VisualStateChangedEventArgs, VisualTransition};
+use super::{AppliedSetters, Names, StateTriggerBase, VisualState, VisualStateChangedEventArgs, VisualTransition};
 use crate::animation::Storyboard;
 use ferroui_base::collections::FerroList;
 use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::utilities::HandlerList;
 use crate::Control;
-use ferroui_base::{ferro_class, ferro_class_info, ferro_impl_classes, instantiate, FerroObject, FerroObjectImpl, Ref, WeakRef};
+use ferroui_base::{ferro_class, ferro_class_info, ferro_impl_classes, instantiate, FerroObject, FerroObjectImpl, FerroProperty, Ref, Size, WeakRef};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -38,6 +38,7 @@ pub struct VisualStateGroup {
     // state the triggers selected last (`None` inside: no state; `None` outside: not evaluated).
     trigger_root: RefCell<Option<WeakRef<Control>>>,
     trigger_selection: RefCell<Option<Option<WeakRef<VisualState>>>>,
+    winning_trigger: RefCell<Option<WeakRef<StateTriggerBase>>>,
     transitions: FerroList<Ref<VisualTransition>>,
     // The transition that runs, until its storyboards complete.
     pending: RefCell<Option<PendingTransition>>,
@@ -84,6 +85,7 @@ impl VisualStateGroup {
             current_state_changed: HandlerList::new(),
             trigger_root: RefCell::new(None),
             trigger_selection: RefCell::new(None),
+            winning_trigger: RefCell::new(None),
             transitions: FerroList::new(),
             pending: RefCell::new(None),
         }
@@ -123,6 +125,30 @@ impl VisualStateGroup {
     /// The current state of the group: `None` until a state is entered.
     pub fn current_state(&self) -> Option<Ref<VisualState>> {
         self.current_state.borrow().clone()
+    }
+
+    /// The window dimensions used by this attached group's adaptive triggers.
+    pub fn trigger_viewport(&self) -> Option<Size> {
+        self.trigger_root().and_then(|root| super::state_triggers::viewport(&root))
+    }
+
+    /// The last state chosen by native trigger priority. Explicit state changes may have
+    /// selected a different current state.
+    pub fn trigger_state(&self) -> Option<Ref<VisualState>> {
+        self.trigger_root()?;
+        self.trigger_selection.borrow().as_ref()?.as_ref()?.upgrade()
+    }
+
+    /// The individual trigger that won the group's last native evaluation.
+    pub fn winning_trigger(&self) -> Option<Ref<StateTriggerBase>> {
+        self.trigger_root()?;
+        self.winning_trigger.borrow().as_ref()?.upgrade()
+    }
+
+    /// The resolved setter targets of the current native state, for effective-value inspection.
+    pub fn current_setter_targets(&self) -> Vec<(Ref<FerroObject>, &'static FerroProperty)> {
+        let (Some(root), Some(state)) = (self.trigger_root(), self.current_state()) else { return Vec::new() };
+        AppliedSetters::inspect_targets(&state, &root)
     }
 
     /// The state of the group named `name` (case-sensitive), if any.
@@ -376,10 +402,18 @@ impl VisualStateGroup {
 
     pub(crate) fn set_trigger_root(&self, root: Option<&Ref<Control>>) {
         *self.trigger_root.borrow_mut() = root.map(|root| root.downgrade());
+        if root.is_none() {
+            self.winning_trigger.borrow_mut().take();
+        }
     }
 
     /// Records the state the triggers select; `false` when it is the one they selected last.
-    pub(crate) fn set_trigger_selection(&self, state: Option<&Ref<VisualState>>) -> bool {
+    pub(crate) fn set_trigger_selection(
+        &self,
+        state: Option<&Ref<VisualState>>,
+        trigger: Option<&Ref<StateTriggerBase>>,
+    ) -> bool {
+        *self.winning_trigger.borrow_mut() = trigger.map(|trigger| trigger.downgrade());
         let mut selection = self.trigger_selection.borrow_mut();
         let same = match &*selection {
             Some(previous) => match (previous.as_ref().and_then(WeakRef::upgrade), state) {
@@ -396,7 +430,7 @@ impl VisualStateGroup {
     /// Leaves the current state without raising events: the values are removed (the groups are
     /// removed from their element).
     pub(crate) fn detach(&self) {
-        *self.trigger_root.borrow_mut() = None;
+        self.set_trigger_root(None);
         *self.trigger_selection.borrow_mut() = None;
         self.set_state(None, None);
     }

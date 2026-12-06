@@ -274,6 +274,179 @@
     ]
   },
   {
+    "name": "AdaptiveBehavior",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_xaml_interactions_responsive::AdaptiveBehavior",
+    "base": "StyledElementBehaviorOfT",
+    "constructible": true,
+    "properties": {
+      "SourceControl": {
+        "name": "SourceControl",
+        "type_name": "Option<ElementRef<Control>>",
+        "documentation": "AdaptiveBehavior.SourceControl: Option<ElementRef<Control>>",
+        "values": [],
+        "attached": false
+      },
+      "TargetControl": {
+        "name": "TargetControl",
+        "type_name": "Option<ElementRef<Control>>",
+        "documentation": "AdaptiveBehavior.TargetControl: Option<ElementRef<Control>>",
+        "values": [],
+        "attached": false
+      },
+      "Setters": {
+        "name": "Setters",
+        "type_name": "AdaptiveClassSetters",
+        "documentation": "AdaptiveBehavior.Setters: AdaptiveClassSetters",
+        "values": []
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Xaml.Interactions.Responsive",
+      "clr-namespace:FerroUI.Xaml.Interactions.Responsive;assembly=FerroUI.Xaml.Interactions.Responsive"
+    ]
+  },
+  {
+    "name": "AdaptiveClassSetter",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_xaml_interactions_responsive::AdaptiveClassSetter",
+    "base": "FerroObject",
+    "constructible": true,
+    "properties": {
+      "MinWidth": {
+        "name": "MinWidth",
+        "type_name": "f64",
+        "documentation": "AdaptiveClassSetter.MinWidth: f64",
+        "values": [],
+        "attached": false
+      },
+      "MinWidthOperator": {
+        "name": "MinWidthOperator",
+        "type_name": "ComparisonConditionType",
+        "documentation": "AdaptiveClassSetter.MinWidthOperator: ComparisonConditionType",
+        "values": [
+          "Equal",
+          "NotEqual",
+          "LessThan",
+          "LessThanOrEqual",
+          "GreaterThan",
+          "GreaterThanOrEqual"
+        ],
+        "attached": false
+      },
+      "MaxWidth": {
+        "name": "MaxWidth",
+        "type_name": "f64",
+        "documentation": "AdaptiveClassSetter.MaxWidth: f64",
+        "values": [],
+        "attached": false
+      },
+      "MaxWidthOperator": {
+        "name": "MaxWidthOperator",
+        "type_name": "ComparisonConditionType",
+        "documentation": "AdaptiveClassSetter.MaxWidthOperator: ComparisonConditionType",
+        "values": [
+          "Equal",
+          "NotEqual",
+          "LessThan",
+          "LessThanOrEqual",
+          "GreaterThan",
+          "GreaterThanOrEqual"
+        ],
+        "attached": false
+      },
+      "MinHeight": {
+        "name": "MinHeight",
+        "type_name": "f64",
+        "documentation": "AdaptiveClassSetter.MinHeight: f64",
+        "values": [],
+        "attached": false
+      },
+      "MinHeightOperator": {
+        "name": "MinHeightOperator",
+        "type_name": "ComparisonConditionType",
+        "documentation": "AdaptiveClassSetter.MinHeightOperator: ComparisonConditionType",
+        "values": [
+          "Equal",
+          "NotEqual",
+          "LessThan",
+          "LessThanOrEqual",
+          "GreaterThan",
+          "GreaterThanOrEqual"
+        ],
+        "attached": false
+      },
+      "MaxHeight": {
+        "name": "MaxHeight",
+        "type_name": "f64",
+        "documentation": "AdaptiveClassSetter.MaxHeight: f64",
+        "values": [],
+        "attached": false
+      },
+      "MaxHeightOperator": {
+        "name": "MaxHeightOperator",
+        "type_name": "ComparisonConditionType",
+        "documentation": "AdaptiveClassSetter.MaxHeightOperator: ComparisonConditionType",
+        "values": [
+          "Equal",
+          "NotEqual",
+          "LessThan",
+          "LessThanOrEqual",
+          "GreaterThan",
+          "GreaterThanOrEqual"
+        ],
+        "attached": false
+      },
+      "ClassName": {
+        "name": "ClassName",
+        "type_name": "Option<String>",
+        "documentation": "AdaptiveClassSetter.ClassName: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "IsPseudoClass": {
+        "name": "IsPseudoClass",
+        "type_name": "bool",
+        "documentation": "AdaptiveClassSetter.IsPseudoClass: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "TargetControl": {
+        "name": "TargetControl",
+        "type_name": "Option<ElementRef<Control>>",
+        "documentation": "AdaptiveClassSetter.TargetControl: Option<ElementRef<Control>>",
+        "values": [],
+        "attached": false
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Xaml.Interactions.Responsive",
+      "clr-namespace:FerroUI.Xaml.Interactions.Responsive;assembly=FerroUI.Xaml.Interactions.Responsive"
+    ]
+  },
+  {
+    "name": "AdaptiveClassSetters",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_xaml_interactions_responsive::AdaptiveClassSetters",
+    "base": null,
+    "constructible": true,
+    "properties": {
+      "Count": {
+        "name": "Count",
+        "type_name": "i32",
+        "documentation": "AdaptiveClassSetters.Count: i32",
+        "values": []
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Xaml.Interactions.Responsive",
+      "clr-namespace:FerroUI.Xaml.Interactions.Responsive;assembly=FerroUI.Xaml.Interactions.Responsive"
+    ]
+  },
+  {
     "name": "AdaptiveTrigger",
     "namespace": "https://github.com/ferroui",
     "documentation": "ferroui_controls::AdaptiveTrigger",
@@ -988,6 +1161,137 @@
     "namespace_aliases": [
       "using:FerroUI.Media",
       "clr-namespace:FerroUI.Media;assembly=FerroUI.Base"
+    ]
+  },
+  {
+    "name": "AspectRatioBehavior",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_xaml_interactions_responsive::AspectRatioBehavior",
+    "base": "StyledElementBehaviorOfT",
+    "constructible": true,
+    "properties": {
+      "SourceControl": {
+        "name": "SourceControl",
+        "type_name": "Option<ElementRef<Control>>",
+        "documentation": "AspectRatioBehavior.SourceControl: Option<ElementRef<Control>>",
+        "values": [],
+        "attached": false
+      },
+      "TargetControl": {
+        "name": "TargetControl",
+        "type_name": "Option<ElementRef<Control>>",
+        "documentation": "AspectRatioBehavior.TargetControl: Option<ElementRef<Control>>",
+        "values": [],
+        "attached": false
+      },
+      "Setters": {
+        "name": "Setters",
+        "type_name": "AspectRatioClassSetters",
+        "documentation": "AspectRatioBehavior.Setters: AspectRatioClassSetters",
+        "values": []
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Xaml.Interactions.Responsive",
+      "clr-namespace:FerroUI.Xaml.Interactions.Responsive;assembly=FerroUI.Xaml.Interactions.Responsive"
+    ]
+  },
+  {
+    "name": "AspectRatioClassSetter",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_xaml_interactions_responsive::AspectRatioClassSetter",
+    "base": "FerroObject",
+    "constructible": true,
+    "properties": {
+      "MinRatio": {
+        "name": "MinRatio",
+        "type_name": "f64",
+        "documentation": "AspectRatioClassSetter.MinRatio: f64",
+        "values": [],
+        "attached": false
+      },
+      "MinRatioOperator": {
+        "name": "MinRatioOperator",
+        "type_name": "ComparisonConditionType",
+        "documentation": "AspectRatioClassSetter.MinRatioOperator: ComparisonConditionType",
+        "values": [
+          "Equal",
+          "NotEqual",
+          "LessThan",
+          "LessThanOrEqual",
+          "GreaterThan",
+          "GreaterThanOrEqual"
+        ],
+        "attached": false
+      },
+      "MaxRatio": {
+        "name": "MaxRatio",
+        "type_name": "f64",
+        "documentation": "AspectRatioClassSetter.MaxRatio: f64",
+        "values": [],
+        "attached": false
+      },
+      "MaxRatioOperator": {
+        "name": "MaxRatioOperator",
+        "type_name": "ComparisonConditionType",
+        "documentation": "AspectRatioClassSetter.MaxRatioOperator: ComparisonConditionType",
+        "values": [
+          "Equal",
+          "NotEqual",
+          "LessThan",
+          "LessThanOrEqual",
+          "GreaterThan",
+          "GreaterThanOrEqual"
+        ],
+        "attached": false
+      },
+      "ClassName": {
+        "name": "ClassName",
+        "type_name": "Option<String>",
+        "documentation": "AspectRatioClassSetter.ClassName: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "IsPseudoClass": {
+        "name": "IsPseudoClass",
+        "type_name": "bool",
+        "documentation": "AspectRatioClassSetter.IsPseudoClass: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "TargetControl": {
+        "name": "TargetControl",
+        "type_name": "Option<ElementRef<Control>>",
+        "documentation": "AspectRatioClassSetter.TargetControl: Option<ElementRef<Control>>",
+        "values": [],
+        "attached": false
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Xaml.Interactions.Responsive",
+      "clr-namespace:FerroUI.Xaml.Interactions.Responsive;assembly=FerroUI.Xaml.Interactions.Responsive"
+    ]
+  },
+  {
+    "name": "AspectRatioClassSetters",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_xaml_interactions_responsive::AspectRatioClassSetters",
+    "base": null,
+    "constructible": true,
+    "properties": {
+      "Count": {
+        "name": "Count",
+        "type_name": "i32",
+        "documentation": "AspectRatioClassSetters.Count: i32",
+        "values": []
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Xaml.Interactions.Responsive",
+      "clr-namespace:FerroUI.Xaml.Interactions.Responsive;assembly=FerroUI.Xaml.Interactions.Responsive"
     ]
   },
   {

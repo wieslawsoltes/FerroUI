@@ -4,6 +4,7 @@
 //! [`El::behaviors`]. The declaration is mounted on each native control.
 
 mod mount;
+mod responsive;
 #[cfg(test)]
 mod tests;
 
@@ -11,6 +12,7 @@ use crate::{El, ViewClass};
 use std::rc::Rc;
 
 pub use ferroui_xaml_interactivity::ComparisonConditionType as Comparison;
+pub use responsive::{AdaptiveClass, AspectRatioClass, BreakpointRange, adaptive, adaptive_class, aspect_ratio, aspect_ratio_class, breakpoint_range};
 
 /// The trigger and ordered actions to attach to one control.
 pub struct Behavior {
@@ -29,6 +31,7 @@ enum Trigger {
         value: String,
         revert_on_false: bool,
     },
+    Responsive(responsive::Responsive),
 }
 
 /// A native action declaration.

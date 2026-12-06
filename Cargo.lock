@@ -2055,6 +2055,7 @@ dependencies = [
  "ferroui-vello",
  "ferroui-xaml-interactions",
  "ferroui-xaml-interactions-custom",
+ "ferroui-xaml-interactions-responsive",
  "ferroui-xaml-interactivity",
  "serde",
  "serde_json",
@@ -2151,6 +2152,7 @@ dependencies = [
  "png",
  "serde",
  "serde_json",
+ "sha2 0.11.1",
 ]
 
 [[package]]
@@ -3689,6 +3691,7 @@ dependencies = [
  "ferroui-view-syntax",
  "ferroui-xaml-interactions",
  "ferroui-xaml-interactions-custom",
+ "ferroui-xaml-interactions-responsive",
  "ferroui-xaml-interactivity",
  "proc-macro2",
  "syn 2.0.119",

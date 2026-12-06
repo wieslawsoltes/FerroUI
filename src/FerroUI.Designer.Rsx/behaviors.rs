@@ -1,6 +1,7 @@
 //! Authored native behavior declarations and their original Rust token locations.
 mod edits;
 mod render;
+mod responsive;
 mod syntax;
 #[cfg(test)]
 mod tests;
@@ -15,6 +16,11 @@ use syn::{punctuated::Pair, Expr, ExprArray};
 
 pub use edits::RsxBehaviorEdit;
 pub(crate) use render::{declaration, normalize};
+pub(crate) use responsive::responsive_model_from_xaml;
+
+pub(crate) fn is_responsive_behavior(model: &BehaviorModel) -> bool {
+    responsive::is_responsive(model)
+}
 
 pub(crate) struct BehaviorFields {
     slot: ArraySlot,
@@ -55,6 +61,9 @@ impl BehaviorFields {
         };
         let old_count = self.entries.len();
         self.entries.retain(|behavior| {
+            if behavior.responsive && !responsive::targets_available(&behavior.model, &available) {
+                return false;
+            }
             if let BehaviorTrigger::Event { source, .. } = &behavior.model.trigger {
                 if !available(source) {
                     return false;
@@ -81,15 +90,20 @@ pub struct RsxBehavior {
     comma: Option<SourceSpan>,
     pub(crate) markup: String,
     pub(crate) action_offsets: Vec<usize>,
+    responsive: bool,
 }
 
 struct ActionSource {
     call: syntax::Arguments,
     comma: Option<SourceSpan>,
+    responsive_operands: Option<BTreeMap<&'static str, SourceSpan>>,
 }
 
 impl RsxBehavior {
     fn read(expression: &Expr, comma: Option<SourceSpan>, rust: &LocalRust) -> Option<Self> {
+        if let Some(responsive) = responsive::read(expression, comma, rust) {
+            return Some(responsive);
+        }
         let (trigger, source, list) = syntax::trigger(expression, rust)?;
         let mut model = BehaviorModel {
             id: None,
@@ -101,7 +115,7 @@ impl RsxBehavior {
         for (expression, comma) in members(list) {
             let (action, call) = syntax::action(expression, rust)?;
             model.actions.push(action);
-            actions.push(ActionSource { call, comma });
+            actions.push(ActionSource { call, comma, responsive_operands: None });
         }
         let (markup, action_offsets) = model.to_xaml_with_action_offsets().ok()?;
         Some(Self {
@@ -113,6 +127,7 @@ impl RsxBehavior {
             comma,
             markup,
             action_offsets,
+            responsive: false,
         })
     }
 

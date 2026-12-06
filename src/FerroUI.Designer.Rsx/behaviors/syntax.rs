@@ -7,7 +7,7 @@ use ferroui_designer_core::SourceSpan;
 use syn::{Expr, ExprArray, ExprCall, ExprLit, Lit};
 
 const MODULE: &str = "ferroui_view::behavior::";
-const COMPARISONS: &[&str] = &[
+pub(super) const COMPARISONS: &[&str] = &[
     "Equal",
     "NotEqual",
     "LessThan",
@@ -22,7 +22,7 @@ pub(super) struct Arguments {
 }
 
 impl Arguments {
-    fn new(expr: &Expr, args: &[&Expr]) -> Self {
+    pub(super) fn new(expr: &Expr, args: &[&Expr]) -> Self {
         Self {
             span: span(expr),
             operands: args.iter().map(|expr| span(*expr)).collect(),
@@ -110,13 +110,13 @@ pub(super) fn action(expr: &Expr, rust: &LocalRust) -> Option<(BehaviorAction, A
     Some((value, Arguments::new(expr, &args)))
 }
 
-fn call<'a>(expr: &'a Expr, rust: &LocalRust) -> Option<(String, &'a ExprCall)> {
+pub(super) fn call<'a>(expr: &'a Expr, rust: &LocalRust) -> Option<(String, &'a ExprCall)> {
     let Expr::Call(call) = expr else { return None };
     let resolved = rust.path(&call.func)?;
     Some((resolved.strip_prefix(MODULE)?.into(), call))
 }
 
-fn text(expr: &Expr) -> Option<String> {
+pub(super) fn text(expr: &Expr) -> Option<String> {
     let Expr::Lit(ExprLit {
         lit: Lit::Str(text),
         ..
@@ -142,7 +142,7 @@ fn optional_text(expr: &Expr) -> Option<Option<String>> {
     }
 }
 
-fn is_option(expr: &Expr, variant: &str) -> bool {
+pub(super) fn is_option(expr: &Expr, variant: &str) -> bool {
     path(expr).is_some_and(|path| {
         path == variant
             || [
@@ -155,7 +155,7 @@ fn is_option(expr: &Expr, variant: &str) -> bool {
     })
 }
 
-fn optional_name(expr: &Expr) -> Option<Option<String>> {
+pub(super) fn optional_name(expr: &Expr) -> Option<Option<String>> {
     let value = optional_text(expr)?;
     match value {
         Some(name) => Some(Some(name_markup(&name)?)),

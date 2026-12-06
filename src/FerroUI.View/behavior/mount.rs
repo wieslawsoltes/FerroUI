@@ -119,6 +119,12 @@ impl Scope<'_> {
                 );
                 trigger.upcast()
             }
+            Trigger::Responsive(responsive) => responsive.mount(|name| {
+                match self.target(name)? {
+                    Some(target) => Some(Some(target.cast::<Control>()?)),
+                    None => Some(None),
+                }
+            })?,
         };
         Some(control)
     }

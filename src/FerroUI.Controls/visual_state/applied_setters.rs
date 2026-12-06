@@ -63,7 +63,7 @@ impl AppliedSetters {
             let Some(setter) = setter.as_any().and_then(|any| any.downcast_ref::<Setter>()) else {
                 continue;
             };
-            let (Some(target), Some(property)) = (setter_target(setter, names.as_ref()), setter.property()) else {
+            let (Some(target), Some(property)) = (setter_target(setter, names.as_ref(), true), setter.property()) else {
                 continue;
             };
             let value = match setter.value() {
@@ -73,6 +73,17 @@ impl AppliedSetters {
             resolved.push(ResolvedSetter { object: target, property, value });
         }
         resolved
+    }
+
+    pub(crate) fn inspect_targets(
+        state: &VisualState,
+        template_root: &Ref<Control>,
+    ) -> Vec<(Ref<FerroObject>, &'static FerroProperty)> {
+        let names = Names::of(template_root);
+        state.setters().snapshot().iter().filter_map(|setter| {
+            let setter = setter.as_any()?.downcast_ref::<Setter>()?;
+            Some((setter_target(setter, Some(&names), false)?, setter.property()?))
+        }).collect()
     }
 
     /// Takes out the values set on one of `keys`.
@@ -144,18 +155,18 @@ impl Names {
 /// A setter whose target is not set, is not found by its name or is gone, or that has no property,
 /// does nothing and logs a warning (WinUI fails the state change with an error; deviation,
 /// docs/porting/winui-controls.md, VisualStateManager).
-fn setter_target(setter: &Setter, names: Option<&Names>) -> Option<Ref<FerroObject>> {
+fn setter_target(setter: &Setter, names: Option<&Names>, log_missing: bool) -> Option<Ref<FerroObject>> {
     let path = setter.target()?;
     let name = path.target_name();
     let target = path.target().or_else(|| (!name.is_empty()).then(|| names?.find(&name)).flatten());
-    if target.is_none() && !name.is_empty() {
+    if log_missing && target.is_none() && !name.is_empty() {
         warn(&format!("Visual state: no element named '{name}' in the name scope of the setter."));
     }
     target
 }
 
 fn apply_setter(setter: &Setter, names: Option<&Names>) -> Option<(SetterKey, Rc<dyn IDisposable>)> {
-    let target = setter_target(setter, names)?;
+    let target = setter_target(setter, names, true)?;
     let property = setter.property()?;
     let key = key_of(&target, property);
     apply_value(setter, &target, property).map(|handle| (key, handle))

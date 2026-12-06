@@ -238,6 +238,10 @@ fn respond(
             .and_then(|request| serialize(stages.image(request))),
         "stagesChecks" => serde_json::from_value(message["params"].clone()).map_err(|error| error.to_string())
             .and_then(|request| serialize(stages.checks(request, projects))),
+        "stagesBreakpoints" => serde_json::from_value(message["params"].clone()).map_err(|error| error.to_string())
+            .and_then(|request| serialize(stages.breakpoints(request, projects))),
+        "stagesBreakpointEdit" => serde_json::from_value(message["params"].clone()).map_err(|error| error.to_string())
+            .and_then(|request| serialize(stages.breakpoint_edit(request, projects))),
         "stagesStateOptions" => serde_json::from_value(message["params"].clone()).map_err(|error| error.to_string())
             .and_then(|request| serialize(stages.state_options(request))),
         "stagesFixtureOptions" => serde_json::from_value(message["params"].clone()).map_err(|error| error.to_string())

@@ -25,6 +25,8 @@ use std::{collections::{BTreeMap, BTreeSet}, rc::Rc};
 
 #[path = "stages_comparison.rs"]
 mod comparison;
+#[path = "stages_breakpoints.rs"]
+mod breakpoints;
 
 #[derive(Default)]
 pub(crate) struct Stages {

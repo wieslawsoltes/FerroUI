@@ -13,6 +13,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[path = "workspace_stage_checks.rs"]
 mod checks;
+#[path = "workspace_stage_breakpoints.rs"]
+mod breakpoints;
+#[path = "workspace_stage_breakpoint_editor.rs"]
+mod breakpoint_editor;
 #[path = "workspace_stage_source_comparison.rs"]
 mod source_comparison;
 
@@ -620,6 +624,10 @@ impl DesignerWorkspace {
             PreviewStageAction::Checks { stage, epoch } => {
                 let info = self.accepted_preview_stage(stage, epoch)?;
                 self.show_preview_stage_checks(&info, anchor)
+            }
+            PreviewStageAction::Breakpoints { stage, epoch } => {
+                let info = self.accepted_preview_stage(stage, epoch)?;
+                self.show_preview_stage_breakpoints(&info, anchor)
             }
             PreviewStageAction::CompareSource { stage, epoch } => self.show_stage_source_comparison(stage, epoch, None),
             PreviewStageAction::Focus { stage, epoch } => {

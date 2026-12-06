@@ -143,6 +143,7 @@ impl RuntimePreview {
         FerroRuntimeXamlLoader::register();
         ferroui_markup_xaml::register_types();
         ferroui_controls_treedatagrid::register_types();
+        ferroui_xaml_interactions_responsive::register_types();
         for register in &options.register_types {
             register();
         }

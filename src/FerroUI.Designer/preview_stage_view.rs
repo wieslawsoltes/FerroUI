@@ -80,6 +80,10 @@ pub enum PreviewStageAction {
         stage: PreviewStageId,
         epoch: u64,
     },
+    Breakpoints {
+        stage: PreviewStageId,
+        epoch: u64,
+    },
     CompareSource {
         stage: PreviewStageId,
         epoch: u64,
@@ -793,6 +797,13 @@ impl PreviewStageView {
                 },
             ),
             (
+                "Responsive breakpoints…",
+                PreviewStageAction::Breakpoints {
+                    stage: info.id,
+                    epoch: info.epoch,
+                },
+            ),
+            (
                 "Compare source with Git…",
                 PreviewStageAction::CompareSource {
                     stage: info.id,
@@ -843,6 +854,7 @@ impl PreviewStageView {
             ),
         ] {
             let source_comparison = matches!(action, PreviewStageAction::CompareSource { .. });
+            let breakpoints = matches!(action, PreviewStageAction::Breakpoints { .. });
             if cfg!(target_arch = "wasm32") && source_comparison {
                 continue;
             }
@@ -850,6 +862,9 @@ impl PreviewStageView {
             item.set_header(Some(Rc::new(label.to_owned())));
             if source_comparison {
                 item.set_icon(Some(Control::boxed(crate::icons::vector_icon(crate::icons::SOURCE, 14.0))));
+            } else if breakpoints {
+                item.set_icon(Some(Control::boxed(crate::icons::vector_icon(crate::icons::FIT, 14.0))));
+                item.set_is_enabled(matches!(&info.status, PreviewStageStatus::Ready { .. }));
             }
             let weak = Rc::downgrade(self);
             let anchor = options_button.downgrade();

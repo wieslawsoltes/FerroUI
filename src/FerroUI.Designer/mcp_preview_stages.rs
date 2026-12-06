@@ -10,8 +10,11 @@ use ferroui_inspect::TreeKind;
 use serde_json::{json, Value};
 use std::rc::Rc;
 
+#[path = "mcp_stage_breakpoints.rs"]
+mod breakpoints;
+
 pub(super) fn handles(name: &str) -> bool {
-    matches!(
+    breakpoints::handles(name) || matches!(
         name,
         "designer_preview_stages"
             | "designer_preview_stage"
@@ -206,7 +209,7 @@ pub(super) fn tools() -> Vec<Value> {
         true,
     );
     pointer["annotations"]["destructiveHint"] = json!(false);
-    vec![
+    let mut tools = vec![
         s::tool(
             "designer_preview_stages",
             "Read independent preview configurations, accepted/pending/failed status, manifest and optimistic model without rebuilding controls or applying source. Optional stage/tree includes its native runtime rows. Source IDs are absent when a retained preview is stale. Pin follows its open source across tabs; pause stops automatic rebuilds.",
@@ -250,7 +253,9 @@ pub(super) fn tools() -> Vec<Value> {
         input,
         pointer,
         edit,
-    ]
+    ];
+    tools.extend(breakpoints::tools());
+    tools
 }
 
 fn report(workspace: &DesignerWorkspace, args: &Value) -> Result<Value, String> {
@@ -344,6 +349,9 @@ pub(super) fn call(
     args: &Value,
     permissions: Permissions,
 ) -> Result<Value, String> {
+    if breakpoints::handles(name) {
+        return breakpoints::call(workspace, name, args, permissions);
+    }
     if name == "designer_preview_stages" {
         return report(workspace, args);
     }

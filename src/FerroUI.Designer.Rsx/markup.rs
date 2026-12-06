@@ -19,7 +19,7 @@ pub struct RsxPreviewMarkup<'a> {
     pub controls: Vec<usize>,
     pub animations: Vec<(usize, &'a RsxAnimation)>,
     pub state_groups: Vec<(usize, &'a RsxStateGroup)>,
-    behavior_sources: Vec<(usize, SourceSpan)>,
+    pub(crate) behavior_sources: Vec<(usize, SourceSpan)>,
     style_setters: Vec<(usize, SourceSpan)>,
 }
 

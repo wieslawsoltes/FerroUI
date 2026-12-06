@@ -56,6 +56,31 @@ impl RsxProjection<'_> {
         };
         let mut patches = Vec::new();
         for item in self.nodes.iter().flat_map(|node| &node.behaviors.entries) {
+            if item.responsive {
+                let mut next = item.model.clone();
+                let mut changed = false;
+                let mut update_reference = |properties: &mut std::collections::BTreeMap<String, String>, key: &str| -> Result<(), String> {
+                    let mut reference = properties.get(key).cloned();
+                    if update(&mut reference)? {
+                        properties.insert(key.into(), reference.expect("renamed behavior target"));
+                        changed = true;
+                    }
+                    Ok(())
+                };
+                if let BehaviorTrigger::Custom { properties, .. } = &mut next.trigger {
+                    update_reference(properties, "SourceControl")?;
+                    update_reference(properties, "TargetControl")?;
+                }
+                for action in &mut next.actions {
+                    if let BehaviorAction::Custom { properties, .. } = action {
+                        update_reference(properties, "TargetControl")?;
+                    }
+                }
+                if changed {
+                    patches.extend(item.patch_model(self.source, &next)?);
+                }
+                continue;
+            }
             let mut trigger = item.model.trigger.clone();
             if let BehaviorTrigger::Event { source, .. } = &mut trigger {
                 if update(source)? {
@@ -249,6 +274,9 @@ impl RsxBehavior {
         source: &str,
         model: &BehaviorModel,
     ) -> Result<Vec<TextPatch>, String> {
+        if self.responsive {
+            return super::responsive::patch_model(self, source, model);
+        }
         let mut patches = self.patch_trigger(source, &model.trigger)?;
         if model.actions.len() == self.actions.len() {
             for (index, value) in model.actions.iter().enumerate() {

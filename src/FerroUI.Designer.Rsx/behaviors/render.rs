@@ -4,6 +4,9 @@ use ferroui_designer_animation::{BehaviorAction, BehaviorModel, BehaviorTrigger}
 pub(crate) fn normalize(model: &mut BehaviorModel) -> Result<(), String> {
     model.id = None;
     model.owner = 1;
+    if super::responsive::is_responsive(model) {
+        return super::responsive::normalize(model);
+    }
     match &mut model.trigger {
         BehaviorTrigger::Event { source, .. } => normalize_target(source)?,
         BehaviorTrigger::Data { binding, value, .. } => {
@@ -41,6 +44,9 @@ pub(crate) fn declaration(
     indent: &str,
     eol: &str,
 ) -> Result<String, String> {
+    if super::responsive::is_responsive(model) {
+        return super::responsive::declaration(model, indent, eol);
+    }
     let (kind, operands) = trigger(&model.trigger)?;
     let actions = action_array(&model.actions, indent, eol)?;
     Ok(format!(

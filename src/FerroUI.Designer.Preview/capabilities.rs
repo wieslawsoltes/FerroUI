@@ -17,6 +17,7 @@ pub(crate) fn initialize() -> Value {
         "rsxLanguage",
         "stages",
         "stageComparisons",
+        "stageBreakpoints",
         "stageSourceComparison",
         "stageArrangement",
         "stageKeyboard",

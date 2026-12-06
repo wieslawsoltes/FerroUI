@@ -22,6 +22,7 @@ crates.extend([
     ("src/Behaviors/FerroUI.Xaml.Interactivity", "ferroui_xaml_interactivity"),
     ("src/Behaviors/FerroUI.Xaml.Interactions", "ferroui_xaml_interactions"),
     ("src/Behaviors/FerroUI.Xaml.Interactions.Custom", "ferroui_xaml_interactions_custom"),
+    ("src/Behaviors/FerroUI.Xaml.Interactions.Responsive", "ferroui_xaml_interactions_responsive"),
 ])
 for _,_,group,_ in framework.GROUPS:
     crates.extend(group)
@@ -86,6 +87,12 @@ for directory,crate in crates:
             body=text[match.end():framework.matching(text,match.end()-1,"{","}")]
             properties=extra.setdefault(match.group(1),{})
             read_markup_properties(body,properties)
+            # Responsive setters are native content collections populated through
+            # their getter. The Rust builder reader omits direct getter-only fields.
+            if crate=="ferroui_xaml_interactions_responsive" and (content:=re.search(r"\bcontent:\s*(\w+)\s*,",body)):
+                for _,property,value_type,_ in model.read_only.get(match.group(1),[]):
+                    if pascal(property)==content.group(1):
+                        properties.setdefault(content.group(1),value_type)
             register_aliases(match.group(1),path,body)
         # Plain runtime markup classes and structs use the same property table as
         # object-model classes. Struct declarations also provide scalar XAML values.

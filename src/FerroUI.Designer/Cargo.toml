@@ -33,6 +33,7 @@ ferroui-designer-collaboration-host = { workspace = true, features = ["server"] 
 ferroui-xaml-interactivity.workspace = true
 ferroui-xaml-interactions.workspace = true
 ferroui-xaml-interactions-custom.workspace = true
+ferroui-xaml-interactions-responsive.workspace = true
 ferroui-markup.workspace = true
 ferroui-designer-tools.workspace = true
 ferroui-vello = { workspace = true, optional = true }

@@ -11,9 +11,10 @@ use ferroui_base::media::FlowDirection;
 use crate::preview_theme::preview_backing;
 use ferroui_base::diagnostics::DesignTextEnvironment;
 use ferroui_base::utilities::UriRef;
-use ferroui_base::{Point, Ref, Visual, WeakRef};
+use ferroui_base::{Point, Ref, Size, Visual, WeakRef};
 use ferroui_controls::{Border, ContentControl, Control, ThemeVariantScope};
 use ferroui_controls::documents::TextElement;
+use ferroui_controls::visual_state::VisualStateManager;
 use ferroui_designer_core::{Ast, Document, NodeId};
 use crate::PreviewSourceAnchor;
 use ferroui_designer_project::LocalPreviewSources;
@@ -54,6 +55,12 @@ pub use text::PreviewStageText;
 #[path = "preview_stage_accessibility.rs"]
 mod accessibility;
 pub use accessibility::{PreviewStageAccessibility, PreviewStageAccessibleNode};
+#[path = "preview_stage_breakpoints.rs"]
+mod breakpoints;
+pub use breakpoints::{
+    PreviewStageBreakpointClass, PreviewStageBreakpointClassKind, PreviewStageBreakpointGroup,
+    PreviewStageBreakpointSetter, PreviewStageBreakpointTrigger, PreviewStageBreakpoints,
+};
 
 pub type PreviewStageId = u64;
 pub const MAX_PREVIEW_STAGES: usize = 16;
@@ -1886,6 +1893,12 @@ fn apply_scope_layout(
     layout: PreviewStageLayout,
     environment: PreviewEnvironment,
 ) {
+    // Virtual window dimensions are stable even while an adaptive state changes the
+    // desired size of a content-fitting stage.
+    VisualStateManager::set_preview_trigger_viewport(
+        scope,
+        Size::new(environment.width, environment.height),
+    );
     scope.set_width(if layout.fits_width() {
         f64::NAN
     } else {

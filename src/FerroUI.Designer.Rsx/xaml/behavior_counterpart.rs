@@ -33,6 +33,10 @@ pub(super) fn read(
         return Err(COLLECTION_EDIT.into());
     }
     for entry in &mut entries {
+        if crate::behaviors::is_responsive_behavior(&entry.model) {
+            entry.model = crate::behaviors::responsive_model_from_xaml(document, entry.node)?;
+            continue;
+        }
         if !entry.can_edit_trigger(document) || !entry.can_edit_actions() {
             return Err(COLLECTION_EDIT.into());
         }

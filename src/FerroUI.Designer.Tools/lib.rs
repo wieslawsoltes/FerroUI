@@ -1,4 +1,5 @@
 //! Portable editor tools. Hosts supply measured geometry and apply checked source or view plans.
+pub mod breakpoints;
 mod canvas_guides;
 mod canvas_guide_edit;
 mod components;

@@ -88,6 +88,46 @@ fn component_documents_accept_native_aliases_owner_qualified_members_and_object_
 }
 
 #[test]
+fn loose_xaml_recognizes_native_responsive_declarations_and_operator_values() {
+    let source = r#"<Grid xmlns="https://github.com/ferroui"
+        xmlns:r="using:FerroUI.Xaml.Interactions.Responsive"
+        xmlns:a="clr-namespace:FerroUI.Xaml.Interactions.Responsive;assembly=FerroUI.Xaml.Interactions.Responsive">
+      <Interaction.Behaviors>
+        <r:AdaptiveBehavior>
+          <r:AdaptiveBehavior.Setters>
+            <r:AdaptiveClassSetter MinWidth="320" MaxWidth="Infinity"
+                MinWidthOperator="GreaterThanOrEqual" ClassName="compact"/>
+          </r:AdaptiveBehavior.Setters>
+        </r:AdaptiveBehavior>
+        <a:AspectRatioBehavior>
+          <a:AspectRatioClassSetter MinRatio="1.25" MaxRatioOperator="LessThan" ClassName="wide"/>
+        </a:AspectRatioBehavior>
+      </Interaction.Behaviors>
+    </Grid>"#;
+    let service = service(source);
+    let diagnostics = service.diagnostics(URI).unwrap();
+    assert!(diagnostics.is_empty(), "{diagnostics:?}");
+    for (attribute, expected) in [
+        ("MinWidthOperator=\"", "GreaterThanOrEqual"),
+        ("MaxRatioOperator=\"", "LessThanOrEqual"),
+    ] {
+        let offset = source.find(attribute).unwrap() + attribute.len();
+        let choices = service.completions(URI, offset).unwrap();
+        assert!(choices.iter().any(|item| item.label == expected), "{choices:?}");
+    }
+
+    let schema = Schema::ferroui();
+    for (owner, namespace, field, type_name) in [
+        ("AdaptiveTrigger", "using:FerroUI.Controls", "MinWindowWidth", "f64"),
+        ("AdaptiveBehavior", "using:FerroUI.Xaml.Interactions.Responsive", "Setters", "AdaptiveClassSetters"),
+        ("AspectRatioBehavior", "using:FerroUI.Xaml.Interactions.Responsive", "Setters", "AspectRatioClassSetters"),
+    ] {
+        let property = schema.property(owner, Some(namespace), field).unwrap();
+        assert_eq!(property.type_name, type_name);
+    }
+}
+
+#[test]
 fn builtin_aliases_require_the_declaring_namespace_and_assembly() {
     let mut schema = Schema::ferroui();
     // `ferro_markup_type! ... as` exposes the authored name, not its Rust carrier.

@@ -1,6 +1,6 @@
 //! Port of `AspectRatioBehavior.cs`.
 
-use crate::AspectRatioClassSetter;
+use crate::{AspectRatioClassSetter, ResponsiveClassEvaluation};
 use ferroui_base::collections::FerroList;
 use ferroui_base::controls::IPseudoClasses;
 use ferroui_base::data::core::ValueTypes;
@@ -8,7 +8,7 @@ use ferroui_base::reactive::{IDisposable, ObservableExt, Subscription};
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_properties, instantiate, DirectProperty, ElementRef, FerroObject,
     FerroObjectExtensions, FerroObjectImpl, FerroProperty, Nullable, Rect, Ref, StaticType, StyledElementImpl,
-    StyledProperty, Visual,
+    StyledProperty, Visual, WeakRef,
 };
 use ferroui_controls::Control;
 use ferroui_xaml_interactivity::{
@@ -67,6 +67,7 @@ impl std::fmt::Debug for AspectRatioClassSetters {
 pub struct AspectRatioBehavior {
     base: StyledElementBehaviorOfT,
     disposable: RefCell<Option<Subscription>>,
+    observed_source: RefCell<Option<WeakRef<Control>>>,
     setters: OnceCell<AspectRatioClassSetters>,
 }
 
@@ -133,6 +134,7 @@ impl AspectRatioBehavior {
         Self {
             base: StyledElementBehaviorOfT::construct(<Control as StaticType>::TYPE),
             disposable: RefCell::new(None),
+            observed_source: RefCell::new(None),
             setters: OnceCell::new(),
         }
     }
@@ -177,12 +179,14 @@ impl AspectRatioBehavior {
         };
 
         if let Some(source_control) = source_control {
+            *self.observed_source.borrow_mut() = Some(source_control.downgrade());
             let disposable = self.observe_bounds(&source_control);
             *self.disposable.borrow_mut() = Some(Subscription::new(disposable));
         }
     }
 
     fn stop_observing(&self) {
+        self.observed_source.borrow_mut().take();
         let disposable = self.disposable.borrow_mut().take();
         if let Some(disposable) = disposable {
             disposable.dispose();
@@ -190,53 +194,53 @@ impl AspectRatioBehavior {
     }
 
     fn observe_bounds(&self, source_control: &Ref<Control>) -> Rc<dyn IDisposable> {
-        self.execute(Some(source_control), Some(&self.setters()), source_control.bounds());
+        self.execute(source_control.bounds());
 
         // The behavior and the source are held weakly: the subscription lives in the source.
         let behavior = self.to_ref().downgrade();
-        let source = source_control.downgrade();
         let source_object: &FerroObject = source_control;
         FerroObjectExtensions::get_observable(source_object, Visual::bounds_property()).subscribe_fn(
             move |bounds: Rect| {
-                if let (Some(behavior), Some(source)) = (behavior.upgrade(), source.upgrade()) {
-                    behavior.execute(Some(&source), Some(&behavior.setters()), bounds);
+                if let Some(behavior) = behavior.upgrade() {
+                    behavior.execute(bounds);
                 }
             },
         )
     }
 
-    fn execute(&self, source_control: Option<&Ref<Control>>, setters: Option<&AspectRatioClassSetters>, bounds: Rect) {
-        let (Some(_), Some(setters)) = (source_control, setters) else {
-            return;
-        };
+    /// Reads the setter's condition against this behavior's observed control, without changing classes.
+    pub fn inspect_setter(&self, setter: &AspectRatioClassSetter) -> Option<ResponsiveClassEvaluation> {
+        let source = self.observed_source.borrow().as_ref()?.upgrade()?;
+        let target = self.setter_target(setter)?;
+        let bounds = source.bounds();
+        Some(ResponsiveClassEvaluation { source, target, bounds, qualified: Self::qualifies(setter, bounds) })
+    }
 
-        let ratio = if bounds.height > 0.0 { bounds.width / bounds.height } else { f64::INFINITY };
+    fn setter_target(&self, setter: &AspectRatioClassSetter) -> Option<Ref<Control>> {
+        setter.target_control().or_else(|| self.target_control()).or_else(|| self.associated_object_as::<Control>())
+    }
 
-        for setter in setters.snapshot().iter() {
-            let ratio_condition_triggered = Self::get_result(setter.min_ratio_operator(), ratio, setter.min_ratio())
-                && Self::get_result(setter.max_ratio_operator(), ratio, setter.max_ratio());
-
-            let target_control = match setter.target_control() {
-                Some(target_control) => Some(target_control),
-                None => match self.target_control() {
-                    Some(target_control) => Some(target_control),
-                    None => self.associated_object_as::<Control>(),
-                },
-            };
-
-            let Some(target_control) = target_control else {
+    fn execute(&self, bounds: Rect) {
+        for setter in self.setters().snapshot().iter() {
+            let Some(target_control) = self.setter_target(setter) else {
                 panic!("Value cannot be null. (Parameter 'targetControl')");
             };
 
             let class_name = setter.class_name();
             let is_pseudo_class = setter.is_pseudo_class();
 
-            if ratio_condition_triggered {
+            if Self::qualifies(setter, bounds) {
                 Self::add(&target_control, class_name.as_deref(), is_pseudo_class);
             } else {
                 Self::remove(&target_control, class_name.as_deref(), is_pseudo_class);
             }
         }
+    }
+
+    fn qualifies(setter: &AspectRatioClassSetter, bounds: Rect) -> bool {
+        let ratio = if bounds.height > 0.0 { bounds.width / bounds.height } else { f64::INFINITY };
+        Self::get_result(setter.min_ratio_operator(), ratio, setter.min_ratio())
+            && Self::get_result(setter.max_ratio_operator(), ratio, setter.max_ratio())
     }
 
     fn get_result(comparison_condition_type: ComparisonConditionType, property: f64, value: f64) -> bool {
