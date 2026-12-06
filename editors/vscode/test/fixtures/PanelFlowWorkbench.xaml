@@ -1,0 +1,5 @@
+<FlexPanel xmlns="https://github.com/ferroui" Name="Lane" Width="240" Height="140"
+           Direction="Row" RowSpacing="{Binding PreferredGap}" ColumnSpacing="8">
+    <Border Name="First" Width="52" Height="30" Flex.Grow="0" Background="#BCD6F8" />
+    <Border Name="Second" Width="52" Height="30" Background="#E5EDF9" />
+</FlexPanel>

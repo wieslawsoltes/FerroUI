@@ -1,0 +1,14 @@
+<Grid xmlns="https://github.com/ferroui" ColumnDefinitions="*,*">
+    <Border Grid.Column="0" Padding="24">
+        <StackPanel Name="Pending" Spacing="12">
+            <TextBlock Name="First" Text="First request" />
+            <Button Name="Second" Content="Review request" />
+        </StackPanel>
+    </Border>
+    <Border Grid.Column="1" Padding="24">
+        <StackPanel Name="Resolved" Spacing="12">
+            <TextBlock Name="Heading" Text="Resolved requests" />
+            <TextBox Name="Summary" Text="Summary" />
+        </StackPanel>
+    </Border>
+</Grid>

@@ -9,12 +9,12 @@
 //! and when a trigger changes. A group changes state only when the state its triggers select
 //! changes.
 
-use super::{TriggerRank, VisualState, VisualStateGroup, VisualStateGroupCollection, VisualStateManager};
+use super::{StateTriggerBase, TriggerRank, VisualState, VisualStateGroup, VisualStateGroupCollection, VisualStateManager};
 use crate::Control;
 use ferroui_base::collections::{CollectionChangedHandler, NotifyCollectionChangedEventArgs};
 use ferroui_base::layout::Layoutable;
 use ferroui_base::reactive::{Disposable, Subscription};
-use ferroui_base::{ferro_properties, ferro_static_type, AttachedProperty, FerroProperty, Ref, Visual, WeakRef};
+use ferroui_base::{ferro_properties, ferro_static_type, AttachedProperty, FerroProperty, Ref, Size, Visual, WeakRef};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -49,7 +49,36 @@ ferro_properties! { impl StateTriggerHosts {
     fn host_property() -> AttachedProperty<Option<TriggerHostRef>> {
         FerroProperty::register_attached::<StateTriggerHosts, Control, Option<TriggerHostRef>>("StateTriggerHost", None)
     }
+
+    fn preview_viewport_property() -> AttachedProperty<Option<Size>> {
+        FerroProperty::register_attached::<StateTriggerHosts, Visual, _>("PreviewTriggerViewport", None)
+    }
 } }
+
+pub(super) fn set_preview_viewport(scope: &Visual, size: Size) {
+    scope.set_value(StateTriggerHosts::preview_viewport_property(), Some(size));
+}
+
+fn preview_scope(element: &Control) -> Option<Ref<Visual>> {
+    let root = element.visual_root()?;
+    let mut current = Some(element.to_ref().upcast::<Visual>());
+    while let Some(visual) = current {
+        if visual.get_value(StateTriggerHosts::preview_viewport_property()).is_some() {
+            return Some(visual);
+        }
+        if visual == root {
+            break;
+        }
+        current = visual.visual_parent();
+    }
+    None
+}
+
+pub(super) fn viewport(element: &Control) -> Option<Size> {
+    preview_scope(element)
+        .and_then(|scope| scope.get_value(StateTriggerHosts::preview_viewport_property()))
+        .or_else(|| element.presentation_source().map(|source| source.client_size()))
+}
 
 /// The groups of `element` are now `groups`: the triggers are followed while it is in a tree.
 pub(crate) fn install(element: &Control, groups: Option<&VisualStateGroupCollection>) {
@@ -116,15 +145,21 @@ impl TriggerHost {
             }
         }
         if self.root_subscription.borrow().is_none() {
-            if let Some(root) = element.visual_root() {
+            let scope = preview_scope(&element);
+            let is_preview = scope.is_some();
+            if let Some(root) = scope.or_else(|| element.visual_root()) {
                 let weak = Rc::downgrade(self);
                 let subscription = root.property_changed(move |change| {
                     let property = change.property();
-                    if property == Visual::bounds_property().as_property()
-                        || property == crate::TopLevel::client_size_property().as_property()
-                        || property == Layoutable::width_property().as_property()
-                        || property == Layoutable::height_property().as_property()
-                    {
+                    let size_changed = if is_preview {
+                        property == StateTriggerHosts::preview_viewport_property().as_property()
+                    } else {
+                        property == Visual::bounds_property().as_property()
+                            || property == crate::TopLevel::client_size_property().as_property()
+                            || property == Layoutable::width_property().as_property()
+                            || property == Layoutable::height_property().as_property()
+                    };
+                    if size_changed {
                         if let Some(host) = weak.upgrade() {
                             host.evaluate();
                         }
@@ -143,6 +178,7 @@ impl TriggerHost {
             subscription.dispose();
         }
         for group in self.groups.snapshot().iter() {
+            group.set_trigger_root(None);
             for state in group.states().snapshot().iter() {
                 for trigger in state.state_triggers().snapshot().iter() {
                     trigger.set_owner(None);
@@ -162,15 +198,15 @@ impl TriggerHost {
 /// `OnSelectionChanged`: always with transitions; no state when no trigger qualifies).
 pub(crate) fn evaluate_group(group: &Ref<VisualStateGroup>) {
     let Some(root) = group.trigger_root() else { return };
-    let window = root.presentation_source().map(|source| source.client_size());
+    let window = viewport(&root);
     let mut has_triggers = false;
-    let mut best: Option<(TriggerRank, Ref<VisualState>)> = None;
+    let mut best: Option<(TriggerRank, Ref<StateTriggerBase>, Ref<VisualState>)> = None;
     for state in group.states().snapshot().iter() {
         for trigger in state.state_triggers().snapshot().iter() {
             has_triggers = true;
             if let Some(rank) = trigger.qualification(window) {
-                if best.as_ref().is_none_or(|(best_rank, _)| rank.beats(best_rank)) {
-                    best = Some((rank, state.clone()));
+                if best.as_ref().is_none_or(|(best_rank, _, _)| rank.beats(best_rank)) {
+                    best = Some((rank, trigger.clone(), state.clone()));
                 }
             }
         }
@@ -178,19 +214,20 @@ pub(crate) fn evaluate_group(group: &Ref<VisualStateGroup>) {
     if !has_triggers {
         return;
     }
-    let winner = best.map(|(_, state)| state);
-    if !group.set_trigger_selection(winner.as_ref()) {
+    let winner = best.as_ref().map(|(_, _, state)| state);
+    let winning_trigger = best.as_ref().map(|(_, trigger, _)| trigger);
+    if !group.set_trigger_selection(winner, winning_trigger) {
         return;
     }
     let control = control_of(&root);
     match VisualStateManager::get_custom_visual_state_manager(&root) {
         Some(custom) => {
-            if let Some(state) = &winner {
+            if let Some(state) = winner {
                 custom.go_to_state_core(&control, &root, &state.name(), Some(group), Some(state), true);
             }
         }
         None => {
-            VisualStateManager::change_state(&control, &root, group, winner.as_ref(), true);
+            VisualStateManager::change_state(&control, &root, group, winner, true);
         }
     }
 }

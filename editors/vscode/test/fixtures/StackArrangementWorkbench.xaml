@@ -1,0 +1,6 @@
+<StackPanel xmlns="https://github.com/ferroui" Name="Row" Width="320" Height="70" Orientation="Horizontal" Spacing="12">
+    <Border Name="First" Width="40" Height="38" Margin="2,0" Background="#BCD6F8" />
+    <!-- Preserve the authored control order and comment. -->
+    <Border Name="Second" Width="50" Height="44" Margin="2,0" Background="#DBE8FB" />
+    <Border Name="Third" Width="60" Height="42" Margin="2,0" Background="#E5EDF9" />
+</StackPanel>

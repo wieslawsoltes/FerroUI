@@ -102,6 +102,10 @@ jobs:
   designer:
     needs: plan
     if: contains(needs.plan.outputs.workflows, ' designer.yml ')
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
     uses: ./.github/workflows/designer.yml
 
   dock:

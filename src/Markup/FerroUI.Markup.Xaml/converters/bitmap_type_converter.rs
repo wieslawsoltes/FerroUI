@@ -51,11 +51,24 @@ impl BitmapTypeConverter {
     pub(crate) fn load(context: Option<&Rc<dyn ITypeDescriptorContext>>, s: &str) -> Result<Option<Bitmap>, XamlLoadError> {
         let uri = asset_uri(s)?;
 
-        let loaded = match local_file_path(&uri) {
+        let path = local_file_path(&uri);
+        let base_uri = if path.is_none() {
+            service_provider_of(context).and_then(|sp| sp.get_context_base_uri())
+        } else {
+            None
+        };
+        #[cfg(any(unix, windows, target_os = "redox", target_os = "wasi", target_os = "hermit"))]
+        let path = path.or_else(|| {
+            base_uri.as_ref().filter(|base| base.scheme() == "file")
+                .and_then(|base| UriExtensions::ensure_absolute(&uri, Some(base)).ok())
+                .and_then(|url| url.to_file_path().ok())
+                .map(|path| path.to_string_lossy().into_owned())
+        });
+
+        let loaded = match path {
             Some(path) => Bitmap::from_file(&path),
             None => {
                 let assets = FerroLocator::current().get_required_service::<dyn IAssetLoader>();
-                let base_uri = service_provider_of(context).and_then(|sp| sp.get_context_base_uri());
                 let mut stream = assets.open(&uri, base_uri.as_ref()).map_err(io_error)?;
                 Bitmap::from_stream(&mut *stream)
             }

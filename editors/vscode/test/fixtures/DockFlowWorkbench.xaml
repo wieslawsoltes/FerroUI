@@ -1,0 +1,7 @@
+<DockPanel xmlns="https://github.com/ferroui" Name="Dashboard" Width="240" Height="140"
+           LastChildFill="True" HorizontalSpacing="8" VerticalSpacing="6">
+    <Border Name="Rail" Width="56" DockPanel.Dock="Left" Background="#BCD6F8" />
+    <Border Name="Content" DockPanel.Dock="Bottom" Background="#E5EDF9">
+        <TextBlock Width="52" Height="24" Text="Inbox" />
+    </Border>
+</DockPanel>

@@ -1,0 +1,25 @@
+.drop-feedback {
+    z-index: 3;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 5px 8px;
+    border: 1px solid var(--focus);
+    border-radius: 4px;
+    background: var(--vscode-editorWidget-background, var(--vscode-editor-background));
+    color: var(--vscode-editorWidget-foreground, var(--vscode-foreground));
+    pointer-events: none;
+    box-shadow: 0 2px 8px var(--vscode-widget-shadow, #0003);
+}
+.drop-feedback .codicon { margin-block-start: 1px; }
+.drop-feedback-content { display: grid; min-inline-size: 0; gap: 1px; }
+.drop-feedback-content > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.drop-feedback-content > strong { font-weight: 600; }
+.drop-feedback-detail { color: var(--muted); font-size: .92em; }
+.drop-feedback[data-state=error] { color: var(--vscode-errorForeground); border-color: currentColor; }
+.drop-feedback:is([data-state=pending], [data-state=outside]) { color: var(--muted); border-color: var(--line); }
+#outline-drop-feedback {
+    position: fixed;
+    inset-inline: 8px;
+    inset-block-end: 8px;
+}

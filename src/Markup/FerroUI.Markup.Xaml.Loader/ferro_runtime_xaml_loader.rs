@@ -29,7 +29,7 @@ use std::io::{Cursor, Read};
 use std::rc::Rc;
 use std::sync::{OnceLock, RwLock};
 
-use ferroui_base::data::core::ValueTypes;
+use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::metadata::{from_markup_value, IServiceProvider, MarkupAssembly};
 use ferroui_base::platform::IAssetLoader;
 use ferroui_base::utilities::UriRef;
@@ -37,8 +37,12 @@ use ferroui_base::{BoxedValue, FerroLocator, LocatorExtensions, TypeInfo};
 use ferroui_markup_xaml::{
     IRuntimeXamlLoader, RuntimeXamlLoaderConfiguration, RuntimeXamlLoaderDocument, XamlLoadError,
 };
+use xamlx::ast::XamlLineInfo;
+use xamlx::type_system::TypeSystemHelpers;
+
 use crate::back_end::include_sources;
 use crate::runtime::framework::load_exception;
+use crate::runtime::interpreter::constant_value;
 
 use crate::ferro_xaml_il_runtime_compiler::FerroXamlIlRuntimeCompiler;
 
@@ -116,7 +120,7 @@ impl FerroRuntimeXamlLoader {
             .map_err(|e| XamlLoadError::with_inner(format!("Unable to read the XAML document: {e}"), e))?;
         let mut included = Vec::new();
         let mut visited: Vec<String> = uri.iter().map(|uri| uri.as_str().to_string()).collect();
-        collect_included_documents(&*asset_loader(), uri.as_ref(), &text, &mut visited, &|_| false, &mut included);
+        collect_included_documents(&*asset_loader(), uri.as_ref(), &text, &mut visited, &|_| false, &mut included)?;
 
         // The text was read: the document is given again, with the same properties.
         let stream: Box<dyn Read> = Box::new(Cursor::new(text.into_bytes()));
@@ -155,6 +159,28 @@ impl FerroRuntimeXamlLoader {
     /// Parses XAML from a string.
     pub fn parse(xaml: &str, local_assembly: Option<&'static MarkupAssembly>) -> Result<BoxedValue, XamlLoadError> {
         Self::load(xaml, local_assembly, None, None, false)
+    }
+
+    /// Reads plain text with the compiler's primitive constant grammar. Returns
+    /// `None` for types that the constant parser does not handle. A nullable
+    /// value type uses the grammar and boxed value of its underlying type.
+    pub fn parse_literal_constant(
+        text: &str,
+        target: ValueType,
+    ) -> Result<Option<BoxedValue>, XamlLoadError> {
+        let target = FerroXamlIlRuntimeCompiler::type_system().resolve(target);
+        let type_ = if target.is_nullable() {
+            target.generic_arguments().into_iter().next().unwrap_or(target)
+        } else {
+            target
+        };
+        let line = XamlLineInfo::default();
+        let Some(node) = TypeSystemHelpers::parse_constant_if_type_allows(text, &type_, &line)
+            .map_err(load_exception)?
+        else {
+            return Ok(None);
+        };
+        constant_value(&type_, &node.constant, &line).map_err(load_exception)
     }
 
     /// Parses XAML from a string to an object of type `T` (the handle type
@@ -298,7 +324,7 @@ impl FerroRuntimeXamlLoader {
         // included objects), so that the populated instance is the one compiled markup
         // builds.
         let mut included = Vec::new();
-        collect_included_documents(&*assets, Some(&uri), &text, &mut vec![uri.as_str().to_string()], skip, &mut included);
+        collect_included_documents(&*assets, Some(&uri), &text, &mut vec![uri.as_str().to_string()], skip, &mut included)?;
         Ok(DocumentGroup { uri, text, included, assembly: MarkupAssembly::find(assembly.name()) })
     }
 
@@ -385,7 +411,7 @@ fn collect_included_documents(
     visited: &mut Vec<String>,
     skip: &dyn Fn(&url::Url) -> bool,
     documents: &mut Vec<(url::Url, String)>,
-) {
+) -> Result<(), XamlLoadError> {
     for source in include_sources(xaml) {
         let Ok(reference) = UriRef::parse(&source) else { continue };
         // A relative source needs the URL of the including document.
@@ -402,9 +428,10 @@ fn collect_included_documents(
             continue;
         }
         visited.push(key);
-        #[cfg(all(feature = "hot-reload", debug_assertions))]
-        let overlay = ferroui_markup_xaml::source_overlay::source(included.as_str());
-        #[cfg(not(all(feature = "hot-reload", debug_assertions)))]
+        #[cfg(feature = "source-overlays")]
+        let overlay = ferroui_markup_xaml::source_overlay::try_source(included.as_str())
+            .map_err(XamlLoadError::with_message)?;
+        #[cfg(not(feature = "source-overlays"))]
         let overlay: Option<String> = None;
         let text = match overlay {
             Some(text) => text,
@@ -417,7 +444,8 @@ fn collect_included_documents(
         };
         let at = documents.len();
         documents.push((included.clone(), String::new()));
-        collect_included_documents(assets, Some(&included), &text, visited, skip, documents);
+        collect_included_documents(assets, Some(&included), &text, visited, skip, documents)?;
         documents[at].1 = text;
     }
+    Ok(())
 }

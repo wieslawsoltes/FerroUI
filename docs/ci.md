@@ -116,6 +116,9 @@ The Windows job keeps a rule of its own inside it: its long steps that test Wind
 teardown loops, the HelloWorld samples, the IntegrationTestApp, GpuInterop, the WinUI theme
 gallery) run on a pull request only when the Windows sources change.
 
+The catalog screenshot step retries the Cargo build once if the prebuilt Skia download returns
+HTTP 618. The build remains required before the rendering and composition checks run.
+
 A pull request that changes the documentation alone (`docs/**`, Markdown) does not start the CI
 workflow, except for the data under `docs/` that tests read (`docs/porting/data/**`,
 `docs/designer/samples/**`).
