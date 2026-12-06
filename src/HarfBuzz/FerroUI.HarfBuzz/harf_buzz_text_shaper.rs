@@ -544,30 +544,25 @@ impl LanguageKey {
     /// caches asks for it.
     #[inline(never)]
     pub(crate) fn hb_language(self) -> hb::Language {
-        let mut bytes = [0u8; 16];
-        bytes[..8].copy_from_slice(&self.0.to_le_bytes());
-        bytes[8..].copy_from_slice(&self.1.to_le_bytes());
-        let mut tag = [0u8; 12];
-        let mut length = 0;
-        for (index, &byte) in bytes[..10].iter().enumerate() {
-            if byte == 0 {
-                continue;
-            }
-            // A script (always four letters) starts at 3 and a region at 7: a present one is
-            // joined with a hyphen. The language is never empty (`iv` for `und`).
-            // At most 3 + 1 + 4 + 1 + 3 bytes: the writes stay inside the tag (no bounds panics).
-            if index == 3 || index == 7 {
-                if let Some(slot) = tag.get_mut(length) {
-                    *slot = b'-';
-                }
-                length += 1;
-            }
-            if let Some(slot) = tag.get_mut(length) {
-                *slot = byte;
-            }
-            length += 1;
+        // The subtags as numbers of their ASCII bytes (little endian, the first letter lowest): a
+        // two-letter language or region ends in a zero byte, a missing script or region is 0.
+        let language = self.0 & 0xFF_FFFF;
+        let script = (self.0 >> 24) & 0xFFFF_FFFF;
+        let region = (self.0 >> 56) | ((self.1 & 0xFFFF) << 8);
+        // The tag is built in one number: each present subtag after a hyphen, at the length so far
+        // (at most 3 + 1 + 4 + 1 + 3 = 12 bytes).
+        let mut tag = u128::from(language);
+        let mut length = if language >> 16 == 0 { 2 } else { 3 };
+        if script != 0 {
+            tag |= (u128::from(script) << 8 | u128::from(b'-')) << (8 * length);
+            length += 5;
         }
-        hb::Language::from_bytes(&tag[..length.min(tag.len())])
+        if region != 0 {
+            tag |= (u128::from(region) << 8 | u128::from(b'-')) << (8 * length);
+            length += if region >> 16 == 0 { 3 } else { 4 };
+        }
+        let bytes = tag.to_le_bytes();
+        hb::Language::from_bytes(&bytes[..length.min(bytes.len())])
     }
 }
 
