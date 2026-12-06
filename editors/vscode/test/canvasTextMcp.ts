@@ -1,10 +1,14 @@
 import { strict as assert } from 'node:assert';
 import * as vscode from 'vscode';
-import type { CanvasTextField } from '../src/canvasTextProtocol';
+import { authoredCanvasText, type CanvasTextField } from '../src/canvasTextProtocol';
 import type { OutlineNode } from '../src/protocol';
 import type { McpFixture } from './mcpFixture';
 
 export async function verifyCanvasText({ invoke, content }: McpFixture): Promise<void> {
+    assert.equal(authoredCanvasText('One\r\nTwo', 'One\nTwo'), 'One\r\nTwo');
+    assert.equal(authoredCanvasText('One\rTwo', 'One\nSecond'), 'One\rSecond');
+    assert.equal(authoredCanvasText('One\r\nTwo', 'One\nSecond\nThree'), 'One\r\nSecond\r\nThree');
+    assert.equal(authoredCanvasText('One\r\nTwo\rThree', 'One\nTwo\nThree'), 'One\r\nTwo\rThree');
     for (const path of ['PlacementWorkbench.xaml', 'placement_workbench.rs']) {
         const document = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(vscode.workspace.workspaceFolders![0].uri, path));
         const original = document.getText();

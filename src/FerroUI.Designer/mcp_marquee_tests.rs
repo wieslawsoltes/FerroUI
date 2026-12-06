@@ -12,6 +12,8 @@ fn marquee_queries_current_artboard_without_changing_the_selection() {
   <Border Name="First" Canvas.Left="20" Canvas.Top="20" Width="80" Height="40"/>
   <Border Name="Second" Canvas.Left="120" Canvas.Top="20" Width="80" Height="40"/>
   <Border Name="Third" Canvas.Left="220" Canvas.Top="20" Width="80" Height="40"/>
+  <Border Name="Hidden" IsVisible="False" Canvas.Left="80" Canvas.Top="20" Width="32" Height="32"/>
+  <Border Name="Empty" Canvas.Left="100" Canvas.Top="20" Width="0" Height="40"/>
 </Canvas>"#;
     let host = ContentControl::new();
     let session = Rc::new(RefCell::new(

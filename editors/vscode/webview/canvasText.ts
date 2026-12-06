@@ -1,4 +1,4 @@
-import type { CanvasTextField, CanvasTextRequest, CanvasTextResponse } from '../src/canvasTextProtocol';
+import { authoredCanvasText, type CanvasTextField, type CanvasTextRequest, type CanvasTextResponse } from '../src/canvasTextProtocol';
 import type { Bounds, FrameTarget } from '../src/protocol';
 import type { Artboard } from './artboard';
 import { element } from './dom';
@@ -98,11 +98,16 @@ export class CanvasText {
     private commit(): void {
         const { target, field } = this;
         if (!target || !field || this.pending) return;
+        const text = authoredCanvasText(field.text, this.input.value);
+        if (text === field.text) {
+            this.close(true);
+            return;
+        }
         const request = ++this.next;
         this.pending = { request, commit: true };
         this.sync();
         this.send({ type: 'canvasText', frame: target.frame, node: target.node, request,
-            operation: { kind: 'commit', property: field.property, text: this.input.value } });
+            operation: { kind: 'commit', property: field.property, text } });
     }
 
     private close(restoreFocus: boolean): void {

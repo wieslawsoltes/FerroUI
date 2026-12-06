@@ -51,7 +51,13 @@ pub(crate) fn marquee_selection(
         .elements()
         .filter(|node| node.id != ast.root() && session.can_canvas_select(node.id))
         .filter_map(|node| {
+            if !session.preview.visual(node.id)?.is_effectively_visible() {
+                return None;
+            }
             let bounds = session.preview.bounds(node.id, relative_to)?;
+            if !(bounds.width > 0.0 && bounds.height > 0.0) {
+                return None;
+            }
             let hit = if crossing {
                 rect.intersects(bounds)
             } else {

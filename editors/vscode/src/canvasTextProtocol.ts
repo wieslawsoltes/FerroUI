@@ -24,3 +24,12 @@ export interface CanvasTextResponse {
     committed?: boolean;
     error?: string;
 }
+
+export function authoredCanvasText(original: string, input: string): string {
+    // Textareas normalize CRLF and CR to LF. Preserve the authored value on an
+    // unchanged edit, and its newline convention when the original has one.
+    if (original.replace(/\r\n?/g, '\n') === input) return original;
+    const endings = new Set(original.match(/\r\n|\r|\n/g) ?? []);
+    const ending = endings.size === 1 ? endings.values().next().value : undefined;
+    return ending && ending !== '\n' ? input.replaceAll('\n', ending) : input;
+}
