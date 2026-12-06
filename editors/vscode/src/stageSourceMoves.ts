@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as vscode from 'vscode';
-import type { StageManifest } from './stagesProtocol';
+import type { StageConfiguration, StageManifest } from './stagesProtocol';
 
 export interface StageFileMove { oldUri: vscode.Uri; newUri: vscode.Uri }
 
@@ -10,21 +10,33 @@ export function sameStageSource(first: vscode.Uri, second: vscode.Uri): boolean 
 }
 
 export function stageUsesSource(manifest: StageManifest | undefined, uri: vscode.Uri, moves: readonly StageFileMove[]): boolean {
-    return manifest?.stages.some(stage => {
-        const source = vscode.Uri.parse(stage.source_uri, true);
+    return manifest?.stages.some(stage => stageSourceUris(stage).some(path => {
+        const source = vscode.Uri.parse(path, true);
         return sameStageSource(relocated(source, moves) ?? source, uri);
-    }) ?? false;
+    })) ?? false;
+}
+
+export function stageSourceUris({ source_uri, target }: StageConfiguration): string[] {
+    return target?.kind === 'definition' && target.consumer?.kind === 'included'
+        ? [source_uri, target.consumer.source_uri] : [source_uri];
 }
 
 export function retargetStageManifest(manifest: StageManifest | undefined, moves: readonly StageFileMove[]) {
     if (!manifest || !moves.length) return { manifest, bindings: undefined };
     const bindings: Record<string, string> = Object.create(null);
+    const retarget = (source: string): string => {
+        const destination = relocated(vscode.Uri.parse(source, true), moves);
+        if (!destination) return source;
+        return bindings[source] = pathToFileURL(destination.fsPath).toString();
+    };
     const stages = manifest.stages.map(stage => {
-        const destination = relocated(vscode.Uri.parse(stage.source_uri, true), moves);
-        if (!destination) return stage;
-        const source_uri = pathToFileURL(destination.fsPath).toString();
-        bindings[stage.source_uri] = source_uri;
-        return { ...stage, source_uri };
+        const target = stage.target;
+        return {
+            ...stage, source_uri: retarget(stage.source_uri),
+            target: target?.kind === 'definition' && target.consumer?.kind === 'included' ? {
+                ...target, consumer: { ...target.consumer, source_uri: retarget(target.consumer.source_uri) },
+            } : target,
+        };
     });
     if (!Object.keys(bindings).length) return { manifest, bindings: undefined };
     return { manifest: { ...manifest, stages }, bindings };

@@ -136,7 +136,7 @@ impl PreviewStageBoard {
                 height: environment.height,
             },
             measured: stage.control.layout_size(),
-            fixture: rendered.preview.design_fixture().map(str::to_owned),
+            fixture: stage.spec.design_fixture.clone(),
             groups: Vec::new(),
             classes: Vec::new(),
         };

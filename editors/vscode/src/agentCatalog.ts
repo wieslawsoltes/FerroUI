@@ -407,6 +407,8 @@ export const agentCatalog = {
                 from: text, to: text, time: { type: 'number', minimum: 0 } } } },
         ['session', 'expected_revision', 'arguments'], true, false),
     designer_stages_open: tool('Open the native Stages board for this design and return its current stage set.', session, ['session'], true, false),
+    designer_stage_pin_definition: tool('Pin the definition open in the current XAML Design canvas to its Stages board. Use the accepted canvas revision. The card retains the authored template and its verified consumer context.',
+        frame, ['session', 'expected_revision'], true, false),
     designer_stages: tool('Read the active Stages board, stage-specific epochs, zoom presets and per-card camera, saved environments and prototype graph.', session, ['session']),
     designer_stage_image: tool('Capture one native stage as a PNG using its current stage ID and epoch.',
         { ...session, stage: node, expected_epoch: integer(0) }, ['session', 'stage', 'expected_epoch']),

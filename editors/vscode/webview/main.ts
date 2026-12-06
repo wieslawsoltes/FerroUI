@@ -17,6 +17,7 @@ import { canvasSizing } from './canvasSizing';
 import { CanvasText } from './canvasText';
 import { CanvasViewport } from './canvasViewport';
 import { Counterpart } from './counterpart';
+import { DefinitionBreadcrumb } from './definitionBreadcrumb';
 import { anchorPopover, element } from './dom';
 import { FocusOverlay } from './focusOverlay';
 import { GridCellsOverlay } from './gridCellsOverlay';
@@ -48,7 +49,6 @@ const actionsMenu = element('actions-menu');
 const wrapSelection = element<HTMLButtonElement>('menu-wrap-selection');
 const unwrapSelection = element<HTMLButtonElement>('menu-unwrap-selection');
 const convertPanel = element<HTMLButtonElement>('menu-convert-panel');
-const returnDocument = element<HTMLButtonElement>('return-document');
 const selectedControl = element('selected-control');
 const recording = element('canvas-recording');
 const recordingValue = recording.querySelector('span:last-child')!;
@@ -78,6 +78,8 @@ const viewport = new CanvasViewport((fit, scale, hasImage) => {
     zoomIn.disabled = !hasImage || scale >= 8;
     zoomOut.disabled = !hasImage || scale <= 0.125;
 });
+const definition = new DefinitionBreadcrumb(vscode.postMessage,
+    () => (tab === 'preview' ? viewport.element : sourceTab).focus({ preventScroll: true }));
 const input = new CanvasInput(viewport, reveal, stepSelection);
 const artboard: Artboard = new Artboard(viewport, () => !input.panning && interaction.mode === 'select', select);
 const marquee = new CanvasMarquee(artboard, () => input.panning, vscode.postMessage);
@@ -154,9 +156,6 @@ convertPanel.addEventListener('click', () => {
     vscode.postMessage({ type: 'convertPanel', token });
 });
 authoredLayers.addEventListener('click', () => vscode.postMessage({ type: 'authoredLayers', token, selection }));
-returnDocument.addEventListener('click', () => {
-    if (current && (snapshot?.definitionScope !== undefined || snapshot?.rustTemplate)) vscode.postMessage({ type: 'leaveDefinition', token });
-});
 focusOverlay.toggle.addEventListener('click', () => {
     focusOverlay.setEnabled(!focusOverlay.enabled);
     actionsMenu.hidePopover();
@@ -290,11 +289,7 @@ function updateSelection(): void {
     convertPanel.hidden = !snapshot?.panelConversionAvailable || selection.length !== 1 || !isPanelConversionCandidate(node);
     convertPanel.disabled = !enabled || !image || !selecting || Boolean(runtime);
     layoutReview.update(enabled && image && !runtime && selecting && tab === 'preview' ? token : undefined, selection);
-    returnDocument.hidden = snapshot?.definitionScope === undefined && !snapshot?.rustTemplate;
-    returnDocument.disabled = !enabled;
-    const returnLabel = snapshot?.rustTemplate ? 'Return to the owning Rust view' : 'Return to document preview';
-    returnDocument.title = returnLabel;
-    returnDocument.setAttribute('aria-label', returnLabel);
+    definition.update(snapshot, enabled ? token : undefined);
     wrapSelection.disabled = !enabled || !image || !selecting || !selection.length || Boolean(runtime);
     guides.setAvailable(Boolean(enabled && image), selecting);
     focusOverlay.update(Boolean(snapshot?.focusOrderAvailable), selecting, enabled && image

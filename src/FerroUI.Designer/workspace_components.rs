@@ -1323,6 +1323,7 @@ impl DesignerWorkspace {
                             crate::DefinitionPreviewOptions {
                                 target_type: settings.target_type,
                                 sample_content: settings.sample_content,
+                                sample_content_override: false,
                                 width: settings.width,
                                 height: settings.height,
                             },

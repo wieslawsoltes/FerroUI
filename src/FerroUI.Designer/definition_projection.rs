@@ -15,6 +15,9 @@ pub struct DefinitionPreviewOptions {
     /// Qualified XAML type, resolved in the selected definition's namespace scope.
     pub target_type: Option<String>,
     pub sample_content: String,
+    /// Use the explicit text in place of the consumer fixture's representative item.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub sample_content_override: bool,
     pub width: f64,
     pub height: f64,
 }
@@ -23,6 +26,7 @@ impl Default for DefinitionPreviewOptions {
         Self {
             target_type: None,
             sample_content: "Preview content".into(),
+            sample_content_override: false,
             width: 320.0,
             height: 180.0,
         }
@@ -37,8 +41,15 @@ impl DefinitionPreviewOptions {
         {
             return Err("Preview dimensions must be between 1 and 8192".into());
         }
-        if self.sample_content.len() > 65_536 {
+        Self::validate_sample_content(&self.sample_content)
+    }
+
+    pub(crate) fn validate_sample_content(content: &str) -> Result<(), String> {
+        if content.len() > 65_536 {
             return Err("Preview sample content is too long".into());
+        }
+        if !content.chars().all(|value| matches!(value, '\t' | '\r' | '\n' | '\u{20}'..='\u{D7FF}' | '\u{E000}'..='\u{FFFD}' | '\u{10000}'..='\u{10FFFF}')) {
+            return Err("Preview sample content contains a character that XAML cannot store".into());
         }
         Ok(())
     }
@@ -174,7 +185,7 @@ pub(crate) fn project(
                     let content = if sample.is_some() {
                         "{fd:ReflectionBinding Item}".into()
                     } else {
-                        escape(&scope.options.sample_content)
+                        sample_literal(&scope.options.sample_content)
                     };
                     builder.source.push_str(&format!(
                         "<fd:ContentControl Width=\"{}\" Height=\"{}\" Content=\"{}\" ContentTemplate=\"{{fd:StaticResource {key}}}\" />\n",
@@ -386,20 +397,9 @@ impl<'a> Builder<'a> {
         reference: Option<(&str, &str)>,
     ) -> Result<(), String> {
         let (namespace, name) = target_type(self.original, node, options.target_type.as_deref())?;
-        let content_property = match name.as_str() {
-            "TextBox" | "TextBlock" | "SelectableTextBlock" => "Text",
-            "Button" | "ToggleButton" | "CheckBox" | "RadioButton" | "ContentControl"
-            | "UserControl" | "Label" => "Content",
-            _ => "",
-        };
-        let content = if content_property.is_empty() {
-            String::new()
-        } else {
-            format!(
-                " {content_property}=\"{}\"",
-                escape(&options.sample_content)
-            )
-        };
+        let content = sample_content_property(&name).map_or_else(String::new, |property| {
+            format!(" {property}=\"{}\"", sample_literal(&options.sample_content))
+        });
         let reference = reference.map_or_else(String::new, |(property, key)| {
             format!(" {property}=\"{{fd:StaticResource {key}}}\"")
         });
@@ -436,7 +436,7 @@ impl<'a> Builder<'a> {
             ),
             "FontFamily" => format!(
                 "<fd:TextBlock {dimensions} FontFamily=\"{reference}\" Text=\"{}\" FontSize=\"24\" TextWrapping=\"Wrap\" />",
-                escape(&options.sample_content)
+                sample_literal(&options.sample_content)
             ),
             _ => format!(
                 "<fd:TextBlock {dimensions} Text=\"{reference}\" FontSize=\"22\" TextWrapping=\"Wrap\" />"
@@ -485,7 +485,7 @@ impl<'a> Builder<'a> {
             match entry.kind {
                 ComponentKind::ControlTheme => self.sample_control(node, &options, Some(("Theme", &key)))?,
                 ComponentKind::ControlTemplate => self.sample_control(node, &options, Some(("Template", &key)))?,
-                ComponentKind::DataTemplate => self.source.push_str(&format!("<fd:ContentControl Width=\"{}\" Content=\"{}\" ContentTemplate=\"{{fd:StaticResource {key}}}\" />\n", options.width, escape(&options.sample_content))),
+                ComponentKind::DataTemplate => self.source.push_str(&format!("<fd:ContentControl Width=\"{}\" Content=\"{}\" ContentTemplate=\"{{fd:StaticResource {key}}}\" />\n", options.width, sample_literal(&options.sample_content))),
                 _ => self.resource_sample(node, &key, &options),
             }
             self.source.push_str("</fd:StackPanel>\n");
@@ -705,6 +705,24 @@ fn escape(value: &str) -> String {
         .replace('<', "&lt;")
         .replace('>', "&gt;")
         .replace('"', "&quot;")
+}
+
+pub(crate) fn sample_content_property(name: &str) -> Option<&'static str> {
+    match name {
+        "TextBox" | "TextBlock" | "SelectableTextBlock" => Some("Text"),
+        "Button" | "ToggleButton" | "CheckBox" | "RadioButton" | "ContentControl"
+        | "UserControl" | "Label" => Some("Content"),
+        _ => None,
+    }
+}
+
+fn sample_literal(content: &str) -> String {
+    let value = escape(content).replace('\t', "&#9;").replace('\n', "&#10;").replace('\r', "&#13;");
+    if content.starts_with('{') || content.starts_with("\\{") {
+        format!("{{}}{value}")
+    } else {
+        value
+    }
 }
 
 #[cfg(test)]

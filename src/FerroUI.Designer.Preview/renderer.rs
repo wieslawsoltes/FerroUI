@@ -1,4 +1,4 @@
-use crate::protocol::{Bounds, Image, Render, Source};
+use crate::protocol::{Bounds, DefinitionInfo, Image, Render, Source};
 use crate::rsx_animation::AuthoredRsxFrame;
 use crate::rsx_placement::PlacementPolicy;
 use base64::{engine::general_purpose::STANDARD, Engine};
@@ -8,7 +8,7 @@ use ferroui_base::Ref;
 use ferroui_controls::{AppBuilder, Application, ContentControl, Window, WindowDecorations};
 use ferroui_designer::{
     capture_preview_stage_png, DesignerSession, LayerViewState, PreviewHostOptions, PreviewStatus,
-    PreviewTheme,
+    PreviewEnvironment, PreviewStageMode, PreviewStageSpec, PreviewTheme,
 };
 use ferroui_designer_core::NodeId;
 use ferroui_designer_project::RustModuleSources;
@@ -52,6 +52,7 @@ pub(crate) struct Stage {
     pub(crate) project: Option<u64>,
     pub(crate) width: u32,
     pub(crate) height: u32,
+    theme: PreviewTheme,
     pub(crate) placement_policy: Option<PlacementPolicy>,
     pub(crate) authored_rsx: Option<AuthoredRsxFrame>,
     pub(crate) rsx_spacing: Option<crate::spacing::RsxOwners>,
@@ -62,6 +63,29 @@ pub(crate) struct Stage {
 }
 
 impl Stage {
+    pub(crate) fn capture_definition(&self, session: &DesignerSession) -> Result<PreviewStageSpec, String> {
+        if self.authored_rsx.is_some() {
+            return Err("Open an authored XAML definition to pin it to Stages".into());
+        }
+        let mut stage = self.sources.run(|| session.capture_preview_definition_stage(PreviewEnvironment {
+            width: self.width.into(),
+            height: self.height.into(),
+            theme: self.theme,
+            ..Default::default()
+        }, PreviewStageMode::Select))?;
+        stage.configuration.pinned = true;
+        Ok(stage)
+    }
+
+    pub(crate) fn definition_info(&self, session: &DesignerSession) -> Option<DefinitionInfo> {
+        let scope = session.definition_scope()?;
+        Some(DefinitionInfo {
+            title: scope.title.clone(),
+            kind: scope.kind,
+            stageable: self.capture_definition(session).is_ok(),
+        })
+    }
+
     pub(crate) fn rust_modules(
         &self,
         source: &crate::protocol::Source,
@@ -89,6 +113,8 @@ pub(crate) struct Presentation {
     notices: Vec<String>,
     selection: Vec<NodeId>,
     definition_scope: Option<NodeId>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    definition_info: Option<DefinitionInfo>,
     #[serde(skip_serializing_if = "Option::is_none")]
     layer_view: Option<LayerViewState>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -268,6 +294,7 @@ impl Renderer {
             project: input.document.project,
             width: input.width,
             height: input.height,
+            theme,
             placement_policy: None,
             authored_rsx: None,
             rsx_spacing: None,
@@ -308,6 +335,7 @@ impl Renderer {
             notices: frame.notices,
             selection: session.selection().to_vec(),
             definition_scope: session.definition_scope().map(|scope| scope.node),
+            definition_info: stage.definition_info(&session),
             layer_view: include_layers.then(|| session.persist_layer_view()),
             timeline_position: None,
             timeline_targets: None,

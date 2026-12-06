@@ -197,6 +197,7 @@ export interface OutlineNode {
 export function imageSourceProperties(node: OutlineNode | undefined): readonly string[] {
     return node?.imageSourceProperties ?? (node?.canSetImageSource ? ['Source'] : []);
 }
+export interface DefinitionPreviewInfo { title: string; kind: string; stageable: boolean }
 export interface Snapshot {
     nodes: OutlineNode[];
     blocks: Range[];
@@ -211,6 +212,7 @@ export interface Snapshot {
     rustAnimationOwners?: number[];
     timelinePose?: TimelinePreviewPose;
     definitionScope?: number;
+    definitionInfo?: DefinitionPreviewInfo;
     definitionSelection?: number[];
     layerView?: LayerViewState;
     rustTemplate?: import('./itemTemplateLabels').TemplateProperty;
@@ -341,6 +343,7 @@ export interface CanvasPresentation {
     notices: string[];
     selection: number[];
     definitionScope?: number | null;
+    definitionInfo?: DefinitionPreviewInfo | null;
     layerView?: LayerViewState;
     timelinePosition?: { time: number; elapsed?: number; all?: boolean; completed?: boolean; playing: boolean;
         pose?: TimelinePreviewPose | null; previewRange?: TimelinePreviewRange | null };
@@ -363,6 +366,7 @@ export type DefinitionNavigation = NonNullable<CanvasPresentation['openDefinitio
 export type StudioPresentation = Omit<CanvasPresentation, 'image' | 'nodes' | 'notices' | 'selection' | 'layerView'>;
 export type CanvasSnapshot = Omit<Snapshot, 'nodes'> & { nodes: CanvasNode[]; interactive?: boolean;
     keyboardScope?: number; focusOrderAvailable?: boolean; spacingAvailable?: boolean; gridCellsAvailable?: boolean;
+    definitionStageCapture?: boolean;
     wrapAvailable?: boolean; unwrapAvailable?: boolean; keepCanvasUnwrapAvailable?: boolean; panelConversionAvailable?: boolean;
     highContrastTheme?: boolean; layerNavigationAvailable?: boolean; authoredLayerEditsAvailable?: boolean; sizingAvailable?: boolean;
     flowLayoutAvailable?: boolean; flowLayoutReviewAvailable?: boolean; scrollLayoutAvailable?: boolean; arrangementAvailable?: boolean;
@@ -420,6 +424,7 @@ export type FromDesigner = DragMessage | SpacingRequest | GridTracksRequest | Gr
     | { type: 'convertPanel'; token: number }
     | { type: 'authoredLayers'; token: number; selection: number[] }
     | { type: 'leaveDefinition'; token: number }
+    | { type: 'pinDefinition'; token: number }
     | { type: 'guideEdit'; frame: FrameTarget; epoch: number; edit: GuideEdit; request: number }
     | { type: 'block'; token: number; index: number }
     | { type: 'select'; token: number; id: number; openSource: boolean; extend?: boolean }

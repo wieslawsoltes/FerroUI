@@ -38,6 +38,7 @@ import { editSizing, readSizing } from './studioSizing';
 import type { LayoutReviewPresentation } from './layoutReviewProtocol';
 import { isPanelConversionCandidate } from './panelConversionProtocol';
 import { designerHtml, webviewOptions } from './view';
+import type { StageConfiguration } from './stagesProtocol';
 import type { EditResult, Inspection, InspectionTarget, PublishedAsset, PublishedAssetInput, Range, ResourceRow, RuntimeRow, RuntimeTreeMode } from './protocol';
 import type { CanvasAction, CanvasFocusOrder, CanvasInteraction, CanvasKeyboardRequest, CanvasNode, CanvasPresentation, DefinitionNavigation, DesignDataPresentation, DesignerViewState, ResizeGesture, RustTemplateNavigation, StudioPresentation } from './protocol';
 import { isInside } from './workspacePaths';
@@ -146,6 +147,7 @@ export class DesignerPanel implements vscode.Disposable {
         private readonly onDrag: (message: DragMessage) => void,
         private readonly onDefinitionNavigation: (token: number, target: DefinitionNavigation,
             signal: AbortSignal) => Promise<number | undefined>,
+        private readonly onPinDefinition: (token: number, signal: AbortSignal) => Promise<void>,
         restored?: DesignerCanvasState,
     ) {
         const document = this.document;
@@ -687,6 +689,26 @@ export class DesignerPanel implements vscode.Disposable {
         return !this.editing && token !== undefined && target?.session === this.session && target.token === token;
     }
 
+    canPinDefinition(token: number): boolean {
+        const canvas = this.frame?.canvas;
+        return this.language === 'xaml' && this.canUse({ session: this.session, token })
+            && Boolean(canvas?.definitionStageCapture && canvas.image && !canvas.renderError
+                && canvas.definitionScope !== undefined && canvas.definitionInfo?.stageable);
+    }
+
+    async captureStageDefinition(token: number, signal: AbortSignal): Promise<StageConfiguration> {
+        const ensure = () => {
+            signal.throwIfAborted();
+            if (!this.canPinDefinition(token)) throw new Error('Open the current XAML definition before pinning it to Stages.');
+        };
+        ensure();
+        const client = await this.getClient();
+        ensure();
+        const configuration = await client.captureStageDefinition(token);
+        ensure();
+        return configuration;
+    }
+
     get canvasGuides() {
         const frame = this.frame;
         if (frame?.guideCatalog && frame.guideAnchor && this.currentToken !== undefined) {
@@ -1170,6 +1192,7 @@ export class DesignerPanel implements vscode.Disposable {
             accepted?.(presentation);
             const snapshot = { ...frame.snapshot, nodes, image: presentation.image, notices: presentation.notices,
                 timelinePose: this.timelinePose, definitionScope: presentation.definitionScope ?? undefined,
+                definitionInfo: presentation.definitionInfo ?? undefined,
                 definitionSelection: presentation.definitionScope == null ? undefined : presentation.selection };
             const guideAnchor = this.guideAnchor(snapshot, presentation.definitionScope);
             this.frame = { ...frame, token: next, snapshot, guideAnchor,
@@ -1449,6 +1472,7 @@ export class DesignerPanel implements vscode.Disposable {
                 rsxPropertyTransitions: Boolean(client.capabilities.rsxPropertyTransitions),
                 canvas: { ...snapshot, nodes, highContrastTheme, interactive: Boolean(client.capabilities.canvasInteraction && snapshot.image),
                     keyboardScope: client.capabilities.canvasKeyboard && snapshot.image ? token : undefined,
+                    definitionStageCapture: this.language === 'xaml' && Boolean(client.capabilities.definitionStageCapture),
                     focusOrderAvailable: Boolean(client.capabilities.canvasFocusOrder && snapshot.image),
                     layerNavigationAvailable: Boolean(client.capabilities.layerNavigation && snapshot.image),
                     authoredLayerEditsAvailable: Boolean(client.capabilities.authoredLayerEdits && snapshot.image),
@@ -1647,6 +1671,17 @@ export class DesignerPanel implements vscode.Disposable {
                 try {
                     await this.studioPresent(message.token, 'designer_definition', { action: 'exit' }, undefined, AbortSignal.timeout(15_000));
                 } catch (error) { this.post({ type: 'edit', error: errorMessage(error) }); }
+            }
+            return;
+        }
+        if (message.type === 'pinDefinition') {
+            try {
+                if (!this.canPinDefinition(message.token)) {
+                    throw new Error('Open the current XAML definition before pinning it to Stages.');
+                }
+                await this.onPinDefinition(message.token, AbortSignal.timeout(15_000));
+            } catch (error) {
+                this.post({ type: 'edit', error: errorMessage(error) });
             }
             return;
         }

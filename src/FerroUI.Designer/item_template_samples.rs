@@ -20,6 +20,8 @@ pub(crate) enum ItemTemplatePreview {
         property: ItemTemplateMember,
         sample: Option<DesignFixture>,
         consumer: String,
+        consumer_owner: Option<crate::PreviewSourceAnchor>,
+        consumer_fixture: Option<String>,
     },
 }
 
@@ -29,6 +31,9 @@ pub(crate) fn definition_fixture(
     enabled: bool,
     selected: Option<&str>,
 ) -> Result<Option<DesignFixture>, String> {
+    if scope.options.sample_content_override {
+        return Ok(None);
+    }
     let Some(template) = scope.item_template.as_ref().filter(|_| enabled) else {
         return Ok(None);
     };

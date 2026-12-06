@@ -42,20 +42,7 @@ impl Stages {
             VariantChoice::Preset { preset } => self
                 .board
                 .plan_variants(stage.id, preset.variants(&stage.configuration))?,
-            VariantChoice::Matrix { matrix } => {
-                let spec = self
-                    .board
-                    .stage_spec(stage.id)
-                    .ok_or("The base stage was removed")?;
-                matrix
-                    .expand(&spec.configuration, source.document(), available)?
-                    .into_iter()
-                    .map(|configuration| PreviewStageSpec {
-                        configuration,
-                        design_fixture: spec.design_fixture.clone(),
-                    })
-                    .collect()
-            }
+            VariantChoice::Matrix { matrix } => self.board.plan_matrix(stage.id, &matrix)?,
         };
         Ok(Plan {
             epoch: self.board.epoch(),

@@ -19,7 +19,7 @@ import type { KeyboardFocus, KeyboardInput } from './previewKeyboardProtocol';
 import type { TransitionEdit, TransitionList, TransitionOwner } from './propertyTransitionProtocol';
 import type { NativeTemplateRequest } from './hostedTemplates';
 import type { StateGroupEdit } from './stateGroupProtocol';
-import type { StageSourceComparison, StageSourceComparisonRequest } from './stagesProtocol';
+import type { StageConfiguration, StageSourceComparison, StageSourceComparisonRequest } from './stagesProtocol';
 import type { StageBreakpointEdit, StageBreakpointEditPlan, StageBreakpointModel } from './stageBreakpointProtocol';
 import type { NativeStageChange, PrototypeCommand, PrototypeHotspot, PrototypeImage, PrototypeInput, PrototypeInputResult, PrototypeScene, StageChecks, StageComparisonPlan, StageComparisonRequest, StageDocument, StageFocus, StageImage, StageKeyboard, StageManifest, StageModel, StagePick, StagePointer, StagePointerInput, StageStateOptions, StageTarget } from './stagesProtocol';
 import { commandFor } from './tools';
@@ -53,6 +53,7 @@ export class NativePreview implements vscode.Disposable {
         hostedPropertyTransitions?: boolean; rsxLanguage?: boolean;
         stages?: boolean; stageKeyboard?: boolean; stagePointerInput?: boolean; prototypeEditing?: boolean; prototypeNativePlayer?: boolean; prototypeTransitions?: boolean; stageIncludes?: boolean; stageSourceMoves?: boolean; projectCatalog?: boolean; publishedAssets?: boolean;
         stageComparisons?: boolean; stageArrangement?: boolean; stageSourceComparison?: boolean; stageBreakpoints?: boolean;
+        definitionStageCapture?: boolean;
         canvasInteraction?: boolean; canvasKeyboard?: boolean; canvasFocusOrder?: boolean; canvasHighContrast?: boolean;
         layerNavigation?: boolean; authoredLayerEdits?: boolean; responsiveSizing?: boolean; flowLayout?: boolean; flowLayoutReview?: boolean;
         scrollLayout?: boolean; smartArrangement?: boolean;
@@ -282,6 +283,9 @@ export class NativePreview implements vscode.Disposable {
     }
 
     editStages(change: NativeStageChange): Promise<StageModel> {
+        if (change.action === 'addDefinition' && !this.capabilities.definitionStageCapture) {
+            throw new Error('Update the FerroUI preview helper to pin definitions to Stages.');
+        }
         if (change.action === 'compare' && !this.capabilities.stageComparisons) throw new Error('Update the FerroUI preview helper to compare stages.');
         if ((change.action === 'move' || change.action === 'duplicate') && !this.capabilities.stageArrangement) {
             throw new Error('Update the FerroUI preview helper to arrange stages.');
@@ -293,6 +297,10 @@ export class NativePreview implements vscode.Disposable {
             throw new Error('Update the FerroUI preview helper to edit prototype transitions.');
         }
         return this.send('stagesEdit', change);
+    }
+    captureStageDefinition(frame: number): Promise<StageConfiguration> {
+        if (!this.capabilities.definitionStageCapture) throw new Error('Update the FerroUI preview helper to pin definitions to Stages.');
+        return this.send('stageDefinitionCapture', { frame });
     }
     stageImage(target: StageTarget): Promise<StageImage> { return this.send('stagesImage', target); }
     stageChecks(target: StageTarget): Promise<StageChecks> { return this.send('stagesChecks', target); }

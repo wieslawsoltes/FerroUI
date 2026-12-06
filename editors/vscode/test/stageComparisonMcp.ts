@@ -2,8 +2,10 @@ import { strict as assert } from 'node:assert';
 import * as vscode from 'vscode';
 import type { StageComparison, StageComparisonPlan, StageModel, StageStateOptions } from '../src/stagesProtocol';
 import type { McpFixture } from './mcpFixture';
+import { verifyDefinitionStages } from './stageDefinitionMcp';
 
-export async function verifyStageComparisons({ invoke, content }: McpFixture): Promise<void> {
+export async function verifyStageComparisons(fixture: McpFixture): Promise<void> {
+    const { invoke, content } = fixture;
     const fixtures = [
         ['CompareStages.xaml', `<StackPanel xmlns="https://github.com/ferroui"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008" Name="Review"
@@ -87,4 +89,5 @@ export async function verifyStageComparisons({ invoke, content }: McpFixture): P
             .filter(tab => tab.label === path || tab.label === `Design · ${path}` || tab.label === `Stages · ${path}`));
     }
     console.log('VS Code MCP planned shared XAML and RSX stage matrices, checked epochs and capacity, and restored every accepted card');
+    await verifyDefinitionStages(fixture);
 }

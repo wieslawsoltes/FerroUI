@@ -41,6 +41,7 @@ pub struct PreviewStageEditor {
     definition_fields: Ref<StackPanel>,
     target_type: Ref<TextBox>,
     sample_content: Ref<TextBox>,
+    sample_content_override: Ref<CheckBox>,
     sample_width: Ref<TextBox>,
     sample_height: Ref<TextBox>,
     layout: Ref<ComboBox>,
@@ -148,6 +149,11 @@ impl PreviewStageEditor {
             "StageSampleContent",
             "Definition sample content",
         );
+        let sample_content_override = check(
+            "Use sample text instead of the fixture item",
+            "StageSampleContentOverride",
+            options.sample_content_override,
+        );
         let sample_width = field(
             &options.width.to_string(),
             "StageSampleWidth",
@@ -159,6 +165,7 @@ impl PreviewStageEditor {
             "Definition sample height",
         );
         row(&definition_fields, "Sample type", &target_type);
+        definition_fields.children().add(sample_content_override.clone().upcast::<Control>());
         row(&definition_fields, "Sample content", &sample_content);
         row(&definition_fields, "Sample width", &sample_width);
         row(&definition_fields, "Sample height", &sample_height);
@@ -318,6 +325,7 @@ impl PreviewStageEditor {
             definition_fields,
             target_type,
             sample_content,
+            sample_content_override,
             sample_width,
             sample_height,
             layout,
@@ -354,6 +362,12 @@ impl PreviewStageEditor {
         editor.refresh_layout_captions();
         editor.guard.set(false);
         let weak = Rc::downgrade(&editor);
+        editor.sample_content_override.is_checked_changed(move |_, _| {
+            if let Some(editor) = weak.upgrade() {
+                editor.refresh_definition_visibility();
+            }
+        });
+        let weak = Rc::downgrade(&editor);
         editor.layout.selection_changed(move |_, _| {
             if let Some(editor) = weak.upgrade() {
                 editor.refresh_layout_captions();
@@ -365,6 +379,7 @@ impl PreviewStageEditor {
                 if !editor.guard.get() && !editor.retired.get() {
                     editor.guard.set(true);
                     editor.retained_states.borrow_mut().clear();
+                    editor.sample_content_override.set_is_checked(Some(false));
                     editor.rebuild_targets(None);
                     editor.rebuild_states(&[]);
                     editor.rebuild_fixtures(None);
@@ -376,6 +391,17 @@ impl PreviewStageEditor {
         editor.target.selection_changed(move |_, _| {
             if let Some(editor) = weak.upgrade() {
                 if !editor.guard.get() && !editor.retired.get() {
+                    let mut dropped_consumer = false;
+                    for target in editor.targets.borrow_mut().iter_mut() {
+                        if let PreviewStageTarget::Definition { consumer, options, .. } = target {
+                            dropped_consumer |= consumer.take().is_some();
+                            options.sample_content_override = false;
+                        }
+                    }
+                    if dropped_consumer {
+                        editor.rebuild_fixtures(None);
+                    }
+                    editor.sample_content_override.set_is_checked(Some(false));
                     editor.retained_states.borrow_mut().clear();
                     editor.rebuild_states(&[]);
                     editor.refresh_definition_visibility();
@@ -490,6 +516,7 @@ impl PreviewStageEditor {
                         targets.push(PreviewStageTarget::Definition {
                             anchor,
                             options: DefinitionPreviewOptions::default(),
+                            consumer: None,
                         });
                     }
                 }
@@ -517,6 +544,9 @@ impl PreviewStageEditor {
                     0
                 }
             });
+        if let Some(initial) = initial {
+            targets[selected] = initial.clone();
+        }
         *self.targets.borrow_mut() = targets;
         self.target.set_selected_index(selected as i32);
         self.refresh_definition_visibility();
@@ -525,11 +555,27 @@ impl PreviewStageEditor {
     fn refresh_definition_visibility(&self) {
         self.definition_fields
             .set_is_visible(self.target.selected_index() > 0);
+        use crate::PreviewStageTemplateConsumer::{Assigned, Included};
+        let targets = self.targets.borrow();
+        let fixture_item = usize::try_from(self.target.selected_index()).ok()
+            .and_then(|index| targets.get(index)).is_some_and(|target| matches!(target,
+                PreviewStageTarget::Definition { consumer: Some(Assigned { property, .. } | Included { property, .. }), .. }
+                    if *property != ferroui_designer_tools::ItemTemplateMember::Template));
+        self.sample_content_override.set_is_visible(fixture_item);
+        self.sample_content.set_is_enabled(!fixture_item || self.sample_content_override.is_checked() == Some(true));
     }
 
     fn rebuild_fixtures(&self, selected: Option<&str>) {
-        let mut fixtures = self
-            .selected_source()
+        let targets = self.targets.borrow();
+        let consumer = usize::try_from(self.target.selected_index()).ok()
+            .and_then(|index| targets.get(index))
+            .and_then(PreviewStageTarget::external_template_consumer_uri);
+        let source = if let Some(uri) = consumer {
+            self.sources.iter().find(|source| source.uri == uri)
+        } else {
+            self.selected_source()
+        };
+        let mut fixtures = source
             .and_then(|source| source.fixture_options().ok())
             .unwrap_or_default();
         self.design_fixture.items().clear();
@@ -656,9 +702,11 @@ impl PreviewStageEditor {
                 .unwrap_or_default()
                 .trim()
                 .to_owned();
+            let sample_content = self.sample_content.text().unwrap_or_default();
             *options = DefinitionPreviewOptions {
                 target_type: (!target_type.is_empty()).then_some(target_type),
-                sample_content: self.sample_content.text().unwrap_or_default(),
+                sample_content_override: self.sample_content_override.is_checked() == Some(true),
+                sample_content,
                 width: number(&self.sample_width, "sample width")?,
                 height: number(&self.sample_height, "sample height")?,
             };

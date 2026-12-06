@@ -171,6 +171,14 @@ pub(crate) struct Asset {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
+pub(crate) struct DefinitionInfo {
+    pub(crate) title: String,
+    pub(crate) kind: ferroui_designer_tools::ComponentKind,
+    pub(crate) stageable: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct Snapshot {
     pub(crate) nodes: Vec<OutlineNode>,
     pub(crate) blocks: Vec<Range>,
@@ -188,6 +196,8 @@ pub(crate) struct Snapshot {
     pub(crate) timeline_pose: Option<ferroui_designer::TimelinePreviewPose>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) definition_scope: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) definition_info: Option<DefinitionInfo>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub(crate) definition_selection: Vec<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -1,11 +1,13 @@
 //! Bounded Cartesian comparisons of real preview environments and authored states.
 //! Planning observes source only; every descriptor is validated before a host adds any card.
 use crate::{
-    PreviewFlowDirection, PreviewSourceAnchor, PreviewStageConfiguration, PreviewStageState,
-    PreviewStageTarget, PreviewTheme, MAX_PREVIEW_STAGES, PREVIEW_SIZE_PRESETS,
+    DefinitionPreviewOptions, MAX_PREVIEW_STAGES, PREVIEW_SIZE_PRESETS, PreviewFlowDirection,
+    PreviewSourceAnchor, PreviewStageConfiguration, PreviewStageSpec, PreviewStageState,
+    PreviewStageTarget, PreviewTheme,
 };
 use ferroui_designer_animation::VisualStateGroup;
 use ferroui_designer_core::Document;
+use ferroui_designer_tools::ComponentKind;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -19,11 +21,20 @@ pub struct PreviewStageMatrixSize {
 
 impl PreviewStageMatrixSize {
     pub fn presets() -> Vec<Self> {
-        PREVIEW_SIZE_PRESETS.iter().map(|size| Self {
-            name: size.name.split('·').next().unwrap_or(size.name).trim().into(),
-            width: size.width,
-            height: size.height,
-        }).collect()
+        PREVIEW_SIZE_PRESETS
+            .iter()
+            .map(|size| Self {
+                name: size
+                    .name
+                    .split('·')
+                    .next()
+                    .unwrap_or(size.name)
+                    .trim()
+                    .into(),
+                width: size.width,
+                height: size.height,
+            })
+            .collect()
     }
 }
 
@@ -35,6 +46,13 @@ pub struct PreviewStageStateAxis {
     pub states: Vec<String>,
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PreviewStageSampleContent {
+    pub name: String,
+    pub content: String,
+}
+
 /// An empty environment axis keeps the base stage's value. Each nonempty axis
 /// participates in the Cartesian product. State axes override only their named
 /// owner/group; the base stage's other selected state endpoints remain intact.
@@ -43,12 +61,18 @@ pub struct PreviewStageStateAxis {
 pub struct PreviewStageMatrix {
     #[serde(default)]
     pub sizes: Vec<PreviewStageMatrixSize>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sample_sizes: Vec<PreviewStageMatrixSize>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sample_contents: Vec<PreviewStageSampleContent>,
     #[serde(default)]
     pub themes: Vec<PreviewTheme>,
     #[serde(default)]
     pub directions: Vec<PreviewFlowDirection>,
     #[serde(default)]
     pub design_time_data: Vec<bool>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub design_fixtures: Vec<String>,
     #[serde(default)]
     pub state_groups: Vec<PreviewStageStateAxis>,
 }
@@ -57,32 +81,51 @@ impl PreviewStageMatrix {
     /// Validate descriptors and count without allocating the expanded product.
     pub fn count(&self) -> Result<usize, String> {
         if self.sizes.len() > MAX_PREVIEW_STAGES
+            || self.sample_sizes.len() > MAX_PREVIEW_STAGES
+            || self.sample_contents.len() > MAX_PREVIEW_STAGES
             || self.themes.len() > 4
             || self.directions.len() > 3
             || self.design_time_data.len() > 2
+            || self.design_fixtures.len() > MAX_PREVIEW_STAGES
             || self.state_groups.len() > 32
         {
             return Err("The comparison contains too many values on an axis".into());
         }
-        let mut names = BTreeSet::new();
-        let mut dimensions = BTreeSet::new();
-        for size in &self.sizes {
-            label(&size.name, 64, "Size name")?;
-            if !names.insert(&size.name)
-                || !dimensions.insert((size.width.to_bits(), size.height.to_bits()))
-            {
-                return Err("Comparison sizes must have distinct names and dimensions".into());
-            }
+        size_axis(&self.sizes, |size| {
             crate::PreviewEnvironment {
                 width: size.width,
                 height: size.height,
                 ..Default::default()
             }
-            .validate()?;
+            .validate()
+        })?;
+        size_axis(&self.sample_sizes, |size| {
+            DefinitionPreviewOptions {
+                width: size.width,
+                height: size.height,
+                ..Default::default()
+            }
+            .validate()
+        })?;
+        let mut names = BTreeSet::new();
+        let mut contents = BTreeSet::new();
+        for sample in &self.sample_contents {
+            label(&sample.name, 64, "Sample content name")?;
+            DefinitionPreviewOptions::validate_sample_content(&sample.content)?;
+            if !names.insert(&sample.name) || !contents.insert(&sample.content) {
+                return Err("Sample content variations must have distinct names and values".into());
+            }
         }
         unique(&self.themes, "themes")?;
         unique(&self.directions, "reading directions")?;
         unique(&self.design_time_data, "design-data modes")?;
+        unique(&self.design_fixtures, "design fixtures")?;
+        for fixture in &self.design_fixtures {
+            ferroui_designer_core::design_fixtures::validate_name(fixture)?;
+        }
+        if !self.design_fixtures.is_empty() && self.design_time_data.contains(&false) {
+            return Err("A named fixture requires design-time data".into());
+        }
         let mut groups = BTreeSet::new();
         for axis in &self.state_groups {
             axis.owner.validate()?;
@@ -105,9 +148,12 @@ impl PreviewStageMatrix {
         }
         let lengths = [
             self.sizes.len(),
+            self.sample_sizes.len(),
+            self.sample_contents.len(),
             self.themes.len(),
             self.directions.len(),
             self.design_time_data.len(),
+            self.design_fixtures.len(),
         ];
         let mut count = 1_usize;
         for length in lengths
@@ -130,6 +176,20 @@ impl PreviewStageMatrix {
         document: &Document,
         available: usize,
     ) -> Result<Vec<PreviewStageConfiguration>, String> {
+        if !self.design_fixtures.is_empty() {
+            return Err("Expand named fixtures using the stage's source context".into());
+        }
+        self.expand_specs(&base.clone().into(), document, available, &[])
+            .map(|specs| specs.into_iter().map(|spec| spec.configuration).collect())
+    }
+
+    pub(crate) fn expand_specs(
+        &self,
+        base: &PreviewStageSpec,
+        document: &Document,
+        available: usize,
+        fixtures: &[String],
+    ) -> Result<Vec<PreviewStageSpec>, String> {
         base.validate()?;
         let count = self.count()?;
         if count > available.min(MAX_PREVIEW_STAGES) {
@@ -141,17 +201,25 @@ impl PreviewStageMatrix {
         if !document.is_valid() {
             return Err("Repair the comparison source before selecting authored states".into());
         }
-        let scope = match &base.target {
-            PreviewStageTarget::Document => document.ast().root(),
-            PreviewStageTarget::Definition { anchor, options } => {
-                crate::definition_projection::scope_for(
-                    document,
-                    anchor.resolve(document)?,
-                    options.clone(),
-                    Vec::new(),
-                )?
-                .node
+        for fixture in &self.design_fixtures {
+            if !fixtures.contains(fixture) {
+                return Err(format!(
+                    "Unknown design fixture '{fixture}' in the stage source"
+                ));
             }
+        }
+        let samples = template_axes(&base.configuration, document)?;
+        if !self.sample_sizes.is_empty() && !samples.sizes {
+            return Err(
+                "Choose a template, theme, or style preview to vary its sample size".into(),
+            );
+        }
+        if !self.sample_contents.is_empty() && !samples.contents {
+            return Err("Choose a definition with a supported sample content property".into());
+        }
+        let scope = match &base.configuration.target {
+            PreviewStageTarget::Document => document.ast().root(),
+            PreviewStageTarget::Definition { anchor, .. } => anchor.resolve(document)?,
         };
         let groups = VisualStateGroup::read(document);
         for axis in &self.state_groups {
@@ -180,13 +248,27 @@ impl PreviewStageMatrix {
             }
         }
         let mut variants = vec![(base.clone(), Vec::<String>::new())];
-        multiply(&mut variants, &self.sizes, |config, size| {
-            config.environment.width = size.width;
-            config.environment.height = size.height;
+        multiply(&mut variants, &self.sizes, |spec, size| {
+            spec.configuration.environment.width = size.width;
+            spec.configuration.environment.height = size.height;
             size.name.clone()
         });
-        multiply(&mut variants, &self.themes, |config, theme| {
-            config.environment.theme = *theme;
+        multiply(&mut variants, &self.sample_sizes, |spec, size| {
+            if let PreviewStageTarget::Definition { options, .. } = &mut spec.configuration.target {
+                options.width = size.width;
+                options.height = size.height;
+            }
+            format!("Sample {}", size.name)
+        });
+        multiply(&mut variants, &self.sample_contents, |spec, sample| {
+            if let PreviewStageTarget::Definition { options, .. } = &mut spec.configuration.target {
+                options.sample_content.clone_from(&sample.content);
+                options.sample_content_override = true;
+            }
+            format!("Content {}", sample.name)
+        });
+        multiply(&mut variants, &self.themes, |spec, theme| {
+            spec.configuration.environment.theme = *theme;
             match theme {
                 PreviewTheme::Light => "Light",
                 PreviewTheme::Dark => "Dark",
@@ -195,8 +277,8 @@ impl PreviewStageMatrix {
             }
             .into()
         });
-        multiply(&mut variants, &self.directions, |config, direction| {
-            config.environment.flow_direction = *direction;
+        multiply(&mut variants, &self.directions, |spec, direction| {
+            spec.configuration.environment.flow_direction = *direction;
             match direction {
                 PreviewFlowDirection::Inherit => "Inherited direction",
                 PreviewFlowDirection::LeftToRight => "LTR",
@@ -204,8 +286,8 @@ impl PreviewStageMatrix {
             }
             .into()
         });
-        multiply(&mut variants, &self.design_time_data, |config, enabled| {
-            config.design_time_data = *enabled;
+        multiply(&mut variants, &self.design_time_data, |spec, enabled| {
+            spec.configuration.design_time_data = *enabled;
             if *enabled {
                 "Design data"
             } else {
@@ -213,8 +295,14 @@ impl PreviewStageMatrix {
             }
             .into()
         });
+        multiply(&mut variants, &self.design_fixtures, |spec, fixture| {
+            spec.configuration.design_time_data = true;
+            spec.design_fixture = Some(fixture.clone());
+            format!("Fixture {fixture}")
+        });
         for axis in &self.state_groups {
-            multiply(&mut variants, &axis.states, |config, state| {
+            multiply(&mut variants, &axis.states, |spec, state| {
+                let config = &mut spec.configuration;
                 config.states.retain(|selected| {
                     selected.owner != axis.owner || selected.group != axis.group
                 });
@@ -230,11 +318,13 @@ impl PreviewStageMatrix {
         variants
             .into_iter()
             .enumerate()
-            .map(|(index, (mut config, labels))| {
+            .map(|(index, (mut spec, labels))| {
+                let config = &mut spec.configuration;
+                let base_name = &base.configuration.name;
                 let full = if labels.is_empty() {
-                    format!("{} · Copy", base.name)
+                    format!("{base_name} · Copy")
                 } else {
-                    format!("{} · {}", base.name, labels.join(" · "))
+                    format!("{base_name} · {}", labels.join(" · "))
                 };
                 config.name = bounded_name(&full, index, false);
                 let mut suffix = index;
@@ -243,7 +333,6 @@ impl PreviewStageMatrix {
                     suffix += 1;
                 }
                 names.insert(config.name.clone());
-                config.validate()?;
                 for state in &config.states {
                     let owner = state.owner.resolve(document)?;
                     if !document.ast().subtree(scope).any(|node| node.id == owner) {
@@ -270,16 +359,81 @@ impl PreviewStageMatrix {
                         ));
                     }
                 }
-                Ok(config)
+                spec.validate()?;
+                Ok(spec)
             })
             .collect()
     }
 }
 
+#[derive(Default)]
+pub(crate) struct TemplateMatrixAxes {
+    pub(crate) sizes: bool,
+    pub(crate) contents: bool,
+}
+
+pub(crate) fn template_axes(
+    base: &PreviewStageConfiguration,
+    document: &Document,
+) -> Result<TemplateMatrixAxes, String> {
+    let PreviewStageTarget::Definition {
+        anchor, options, ..
+    } = &base.target
+    else {
+        return Ok(TemplateMatrixAxes::default());
+    };
+    let scope = crate::definition_projection::scope_for(
+        document,
+        anchor.resolve(document)?,
+        options.clone(),
+        Vec::new(),
+    )?;
+    if scope.kind == ComponentKind::DataTemplate {
+        return Ok(TemplateMatrixAxes {
+            sizes: true,
+            contents: true,
+        });
+    }
+    let sizes = matches!(
+        scope.kind,
+        ComponentKind::ControlTemplate | ComponentKind::ControlTheme | ComponentKind::Style
+    );
+    let contents = sizes
+        && document.ast().node(scope.node).is_some_and(|node| {
+            crate::definition_projection::target_type(
+                document,
+                node,
+                options.target_type.as_deref(),
+            )
+            .is_ok_and(|(_, name)| {
+                crate::definition_projection::sample_content_property(&name).is_some()
+            })
+        });
+    Ok(TemplateMatrixAxes { sizes, contents })
+}
+
+fn size_axis(
+    values: &[PreviewStageMatrixSize],
+    validate: impl Fn(&PreviewStageMatrixSize) -> Result<(), String>,
+) -> Result<(), String> {
+    let mut names = BTreeSet::new();
+    let mut dimensions = BTreeSet::new();
+    for size in values {
+        label(&size.name, 64, "Size name")?;
+        if !names.insert(&size.name)
+            || !dimensions.insert((size.width.to_bits(), size.height.to_bits()))
+        {
+            return Err("Comparison sizes must have distinct names and dimensions".into());
+        }
+        validate(size)?;
+    }
+    Ok(())
+}
+
 fn multiply<T>(
-    variants: &mut Vec<(PreviewStageConfiguration, Vec<String>)>,
+    variants: &mut Vec<(PreviewStageSpec, Vec<String>)>,
     values: &[T],
-    update: impl Fn(&mut PreviewStageConfiguration, &T) -> String,
+    update: impl Fn(&mut PreviewStageSpec, &T) -> String,
 ) {
     if values.is_empty() {
         return;

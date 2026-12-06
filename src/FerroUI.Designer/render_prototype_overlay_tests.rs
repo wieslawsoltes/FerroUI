@@ -145,10 +145,12 @@ fn native_prototype_overlays_render_stack_swap_dismiss_and_preserve_underlying_i
             .unwrap();
         let mut configuration = config(name, width, height);
         configuration.target = PreviewStageTarget::Definition {
+            consumer: None,
             anchor: PreviewSourceAnchor::capture(&document, definition.node).unwrap(),
             options: DefinitionPreviewOptions {
                 target_type: Some("ContentControl".into()),
                 sample_content: String::new(),
+                sample_content_override: false,
                 width,
                 height,
             },

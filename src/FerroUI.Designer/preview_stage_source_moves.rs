@@ -36,10 +36,18 @@ impl PreviewStageBoard {
     pub fn retarget_sources(&mut self, moves: &PreviewStageSourceMoves) {
         let mut changed = Vec::new();
         for (index, stage) in self.stages.iter_mut().enumerate() {
-            let source = &mut stage.spec.configuration.source_uri;
-            if let Some(destination) = moves.0.get(source) {
+            let config = &mut stage.spec.configuration;
+            let source = &mut config.source_uri;
+            let source_moved = if let Some(destination) = moves.0.get(source) {
                 source.clone_from(destination);
+                true
+            } else {
+                false
+            };
+            let consumer_moved = config.target.retarget_template_consumer(&moves.0);
+            if source_moved || consumer_moved {
                 stage.observed = None;
+                stage.observed_consumer = None;
                 stage.status = PreviewStageStatus::MissingDocument;
                 stage.epoch = stage
                     .epoch

@@ -1,8 +1,8 @@
 //! A detached native form for preview combinations, with a count and bounded plan.
 use crate::{
-    PreviewFlowDirection, PreviewSourceAnchor, PreviewStageConfiguration, PreviewStageMatrix,
-    PreviewStageMatrixSize, PreviewStageStateAxis, PreviewStageTarget, PreviewTheme,
-    MAX_PREVIEW_STAGES,
+    MAX_PREVIEW_STAGES, PreviewFlowDirection, PreviewSourceAnchor, PreviewStageConfiguration,
+    PreviewStageMatrix, PreviewStageMatrixSize, PreviewStageSpec, PreviewStageStateAxis,
+    PreviewStageTarget, PreviewTheme,
 };
 use ferroui_base::input::{InputElement, Key};
 use ferroui_base::layout::{HorizontalAlignment, Orientation};
@@ -18,6 +18,10 @@ use ferroui_designer_core::Document;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+#[path = "preview_stage_matrix_sample_editor.rs"]
+mod sample_editor;
+use sample_editor::SampleAxes;
+
 type Apply = Rc<dyn Fn(PreviewStageMatrix) -> Result<(), String>>;
 type Choices<T> = Vec<(T, Ref<CheckBox>)>;
 struct StateChoices {
@@ -30,13 +34,16 @@ struct StateChoices {
 /// complete matrix only after the host verifies the source and board still match.
 pub struct PreviewStageMatrixEditor {
     root: Ref<Grid>,
-    base: PreviewStageConfiguration,
+    base: PreviewStageSpec,
     document: Document,
     available: usize,
     sizes: Choices<PreviewStageMatrixSize>,
+    samples: SampleAxes,
     themes: Choices<PreviewTheme>,
     directions: Choices<PreviewFlowDirection>,
     data: Choices<bool>,
+    fixture_names: Vec<String>,
+    fixtures: Choices<String>,
     states: Vec<StateChoices>,
     summary: Ref<TextBlock>,
     plan: Ref<TextBlock>,
@@ -49,6 +56,16 @@ pub struct PreviewStageMatrixEditor {
 
 impl PreviewStageMatrixEditor {
     pub fn new(base: PreviewStageConfiguration, document: Document, available: usize) -> Rc<Self> {
+        Self::new_with_spec(base.into(), document, available, Vec::new())
+    }
+
+    pub(crate) fn new_with_spec(
+        spec: PreviewStageSpec,
+        document: Document,
+        available: usize,
+        fixture_names: Vec<String>,
+    ) -> Rc<Self> {
+        let base = &spec.configuration;
         let root = Grid::new();
         root.set_name(Some("PreviewStageMatrixEditor".into()));
         root.classes().add("designer-chrome");
@@ -69,7 +86,7 @@ impl PreviewStageMatrixEditor {
         root.children().add(heading.upcast::<Control>());
         let body = StackPanel::new();
         body.set_spacing(6.0);
-        section(&body, "Layout sizes");
+        section(&body, "Viewport sizes");
         let mut size_values = vec![PreviewStageMatrixSize {
             name: "Current size".into(),
             width: base.environment.width,
@@ -95,9 +112,12 @@ impl PreviewStageMatrixEditor {
                 (size, control)
             })
             .collect();
+        let samples = SampleAxes::new(&body, base, &document);
         section(&body, "Themes");
         let theme_options = PreviewTheme::available()
-            .into_iter().map(|theme| (theme, theme.label())).collect::<Vec<_>>();
+            .into_iter()
+            .map(|theme| (theme, theme.label()))
+            .collect::<Vec<_>>();
         let themes = choices(&body, "MatrixTheme", &theme_options);
         section(&body, "Reading directions");
         let directions = choices(
@@ -118,6 +138,16 @@ impl PreviewStageMatrixEditor {
                 (false, "Runtime values and bindings"),
             ],
         );
+        let fixtures = if fixture_names.is_empty() {
+            Vec::new()
+        } else {
+            section(&body, "Design fixtures");
+            let values = fixture_names
+                .iter()
+                .map(|name| (name.clone(), name.as_str()))
+                .collect::<Vec<_>>();
+            choices(&body, "MatrixFixture", &values)
+        };
         let scope = match &base.target {
             PreviewStageTarget::Document => Some(document.ast().root()),
             PreviewStageTarget::Definition { anchor, .. } => anchor.resolve(&document).ok(),
@@ -205,13 +235,16 @@ impl PreviewStageMatrixEditor {
         root.children().add(footer.upcast::<Control>());
         let editor = Rc::new(Self {
             root,
-            base,
+            base: spec,
             document,
             available,
             sizes,
+            samples,
             themes,
             directions,
             data,
+            fixture_names,
+            fixtures,
             states,
             summary,
             plan,
@@ -225,9 +258,11 @@ impl PreviewStageMatrixEditor {
             .sizes
             .iter()
             .map(|(_, control)| control)
+            .chain(editor.samples.checks())
             .chain(editor.themes.iter().map(|(_, control)| control))
             .chain(editor.directions.iter().map(|(_, control)| control))
             .chain(editor.data.iter().map(|(_, control)| control))
+            .chain(editor.fixtures.iter().map(|(_, control)| control))
             .chain(
                 editor
                     .states
@@ -237,6 +272,14 @@ impl PreviewStageMatrixEditor {
         for control in all {
             let weak = Rc::downgrade(&editor);
             control.is_checked_changed(move |_, _| {
+                if let Some(editor) = weak.upgrade() {
+                    editor.refresh();
+                }
+            });
+        }
+        for field in editor.samples.fields() {
+            let weak = Rc::downgrade(&editor);
+            field.text_changed(move |_, _| {
                 if let Some(editor) = weak.upgrade() {
                     editor.refresh();
                 }
@@ -292,9 +335,12 @@ impl PreviewStageMatrixEditor {
     pub fn draft(&self) -> PreviewStageMatrix {
         PreviewStageMatrix {
             sizes: selected(&self.sizes),
+            sample_sizes: self.samples.sizes(),
+            sample_contents: self.samples.contents(),
             themes: selected(&self.themes),
             directions: selected(&self.directions),
             design_time_data: selected(&self.data),
+            design_fixtures: selected(&self.fixtures),
             state_groups: self
                 .states
                 .iter()
@@ -316,7 +362,12 @@ impl PreviewStageMatrixEditor {
                 return Err("This comparison editor is no longer current; reopen it".into());
             }
             let draft = self.draft();
-            draft.expand(&self.base, &self.document, self.available)?;
+            draft.expand_specs(
+                &self.base,
+                &self.document,
+                self.available,
+                &self.fixture_names,
+            )?;
             let apply = self
                 .apply
                 .borrow()
@@ -342,7 +393,12 @@ impl PreviewStageMatrixEditor {
             return;
         }
         let draft = self.draft();
-        match draft.expand(&self.base, &self.document, self.available) {
+        match draft.expand_specs(
+            &self.base,
+            &self.document,
+            self.available,
+            &self.fixture_names,
+        ) {
             Ok(configurations) => {
                 self.summary.set_text(Some(&format!(
                     "{} new stages · {} available of {MAX_PREVIEW_STAGES}",
@@ -352,7 +408,7 @@ impl PreviewStageMatrixEditor {
                 self.plan.set_text(Some(
                     &configurations
                         .iter()
-                        .map(|config| config.name.as_str())
+                        .map(|spec| spec.configuration.name.as_str())
                         .collect::<Vec<_>>()
                         .join("\n"),
                 ));

@@ -16,6 +16,7 @@ pub(crate) fn initialize() -> Value {
         "hostedPropertyTransitions",
         "rsxLanguage",
         "stages",
+        "definitionStageCapture",
         "stageComparisons",
         "stageBreakpoints",
         "stageSourceComparison",

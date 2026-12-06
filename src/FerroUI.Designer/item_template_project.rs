@@ -32,6 +32,12 @@ pub(crate) struct IncludedTemplatePreview {
     pub sample: Option<DesignFixture>,
     pub consumer: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub consumer_owner: Option<crate::PreviewSourceAnchor>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub consumer_fixture: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub consumer_property: Option<ItemTemplateMember>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target_type: Option<String>,
 }
 
@@ -170,6 +176,9 @@ impl DesignerSession {
             source,
             sample,
             consumer: self.document_uri().to_owned(),
+            consumer_owner: crate::PreviewSourceAnchor::capture(self.document(), slot.owner).ok(),
+            consumer_fixture: self.design_fixture().map(str::to_owned),
+            consumer_property: Some(slot.property),
             target_type,
         }))
     }
@@ -197,7 +206,9 @@ impl DesignerSession {
             key: target.source.key,
             sample: target.sample,
             consumer: target.consumer,
-            property: target.source.property.unwrap_or(ItemTemplateMember::ItemTemplate),
+            property: target.consumer_property.or(target.source.property).unwrap_or(ItemTemplateMember::ItemTemplate),
+            consumer_owner: target.consumer_owner,
+            consumer_fixture: target.consumer_fixture,
         };
         self.enter_definition(node, DefinitionPreviewOptions { target_type: target.target_type, ..DefinitionPreviewOptions::default() }, Some(item))
     }

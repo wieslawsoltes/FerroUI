@@ -4,10 +4,12 @@ import { setTimeout as delay } from 'node:timers/promises';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import type { BuiltProjects } from './builtProjects';
+import type { DesignerPanel } from './designerPanel';
 import { DesignerDependencies, dirtyPreviewSources, xamlPath } from './designerDependencies';
 import { NativePreview } from './nativePreview';
 import { errorMessage, type Range, type Source } from './protocol';
 import { fitStageCamera, type FromStages, type NativeStageChange, type PrototypeCommand, type PrototypeEdit, type PrototypeInput, type PrototypeScene, type StageCamera, type StageChange, type StageComparisonRequest, type StageDocument, type StageInfo, type StageKeyboard, type StageManifest, type StageModel, type StagePointerInput, type StageTarget, type StagesRequest, type ToStages } from './stagesProtocol';
+import type { DefinitionStageAddition } from './stagesProtocol';
 import { pickStageCheck } from './stageChecksPicker';
 import { chooseStageBreakpoint } from './stageBreakpointPicker';
 import type { StageBreakpointEdit, StageBreakpointEditResult } from './stageBreakpointProtocol';
@@ -17,7 +19,8 @@ import { dimensions, editStageEnvironment } from './stageEnvironmentPicker';
 import { StageFrames } from './stageFrames';
 import { editPrototype } from './stagePrototypeEditor';
 import { chooseStageState } from './stageStatePicker';
-import { sameStageSource, stageUsesSource, retargetStageManifest, type StageFileMove } from './stageSourceMoves';
+import { editStageSample } from './stageTemplateVariants';
+import { sameStageSource, stageSourceUris, stageUsesSource, retargetStageManifest, type StageFileMove } from './stageSourceMoves';
 import { StageViewState, type SavedStageView } from './stageViewState';
 import { choose, editText } from './studioContext';
 import { applyTextEdits, asRange, languageOf, sourceOf } from './textDocument';
@@ -25,6 +28,7 @@ import { stagesHtml, webviewOptions } from './view';
 import { isWorkspaceFile, resolveWorkspaceFile } from './workspacePaths';
 
 const stageView = 'ferroui.stages';
+type EditorStageChange = StageChange | DefinitionStageAddition;
 
 export class StagesPanel implements vscode.Disposable {
     private readonly subscriptions: vscode.Disposable[];
@@ -64,13 +68,29 @@ export class StagesPanel implements vscode.Disposable {
         ];
     }
 
-    open(document: vscode.TextDocument, caret: vscode.Position): StageSession {
+    open(document: vscode.TextDocument, caret: vscode.Position, empty = false): StageSession {
         const previous = this.find(document.uri);
         if (previous) { previous.panel.reveal(); return previous; }
         const panel = vscode.window.createWebviewPanel(stageView, `Stages · ${path.basename(document.fileName)}`,
             { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
             { ...webviewOptions(this.context.extensionUri), retainContextWhenHidden: true });
-        return this.attach(panel, document, caret);
+        return this.attach(panel, document, caret, empty);
+    }
+
+    async addDefinition(panel: DesignerPanel, token: number, signal: AbortSignal): Promise<StageModel> {
+        const configuration = await panel.captureStageDefinition(token, signal);
+        const document = panel.document;
+        if (configuration.target.kind !== 'definition' || !sameStageSource(document.uri, vscode.Uri.parse(configuration.source_uri, true))) {
+            throw new Error('The rendered definition no longer matches this source.');
+        }
+        const validate = () => {
+            signal.throwIfAborted();
+            if (!panel.canPinDefinition(token)) throw new Error('The definition changed. Pin it from the current Design preview.');
+        };
+        validate();
+        const board = this.open(document, new vscode.Position(0, 0), true);
+        const { epoch } = await board.wait(signal);
+        return board.addDefinition({ action: 'addDefinition', configuration, epoch }, signal, validate);
     }
 
     board(uri: vscode.Uri): StageSession {
@@ -79,8 +99,8 @@ export class StagesPanel implements vscode.Disposable {
         return board;
     }
 
-    private attach(panel: vscode.WebviewPanel, document: vscode.TextDocument, caret: vscode.Position): StageSession {
-        const session = new StageSession(panel, document, caret, this.context, this.output, this.projects, this.sourceDiffs);
+    private attach(panel: vscode.WebviewPanel, document: vscode.TextDocument, caret: vscode.Position, empty = false): StageSession {
+        const session = new StageSession(panel, document, caret, this.context, this.output, this.projects, this.sourceDiffs, empty);
         this.views.add(session);
         panel.onDidDispose(() => this.views.delete(session));
         return session;
@@ -129,11 +149,12 @@ class StageSession {
 
     constructor(readonly panel: vscode.WebviewPanel, private document: vscode.TextDocument,
         private readonly caret: vscode.Position, private readonly context: vscode.ExtensionContext, private readonly output: vscode.OutputChannel,
-        private readonly projects: BuiltProjects, private readonly sourceDiffs: StageSourceDiffs) {
+        private readonly projects: BuiltProjects, private readonly sourceDiffs: StageSourceDiffs, empty: boolean) {
         this.primary = document.uri;
         this.cacheKey = `ferroui.stages:${this.primary.toString()}`;
         const saved = context.workspaceState.get<StageManifest | SavedStageView>(this.cacheKey);
-        this.restore = saved && ('manifest' in saved ? saved : { manifest: saved });
+        this.restore = saved ? ('manifest' in saved ? saved : { manifest: saved })
+            : empty ? { manifest: { version: 4, stages: [], active: null } } : undefined;
         this.subscriptions = [
             panel.onDidDispose(() => this.dispose()),
             panel.onDidChangeViewState(() => {
@@ -326,7 +347,17 @@ class StageSession {
     }
 
     async applyChange(change: StageChange, signal: AbortSignal): Promise<StageModel> {
+        if ((change as EditorStageChange).action === 'addDefinition') throw new Error('Pin a definition from its current Design preview.');
+        return this.commitChange(change, signal);
+    }
+
+    addDefinition(change: DefinitionStageAddition, signal: AbortSignal, validate: () => void): Promise<StageModel> {
+        return this.commitChange(change, signal, validate);
+    }
+
+    private async commitChange(change: EditorStageChange, signal: AbortSignal, validate?: () => void): Promise<StageModel> {
         const before = await this.wait(signal);
+        validate?.();
         if (before.epoch !== change.epoch || this.busy) throw new Error('Read the current Stages board first.');
         if (change.action === 'camera') {
             signal.throwIfAborted();
@@ -341,6 +372,7 @@ class StageSession {
             const check = () => {
                 signal.throwIfAborted();
                 if (generation !== this.generation || this.disposed) throw new Error('The stage set changed. Repeat the change on its current board.');
+                validate?.();
             };
             const model = await this.editStageSet(change, client, check);
             this.nativeManifest = model.manifest;
@@ -355,7 +387,7 @@ class StageSession {
         }
     }
 
-    private async editStageSet(change: Exclude<StageChange, { action: 'camera' }>, client: NativePreview, check: () => void) {
+    private async editStageSet(change: Exclude<EditorStageChange, { action: 'camera' }>, client: NativePreview, check: () => void) {
         if (change.action === 'restore') {
             const manifest = change.manifest;
             if (!Array.isArray(manifest?.stages) || manifest.stages.length > 16
@@ -371,7 +403,14 @@ class StageSession {
         return client.editStages(request);
     }
 
-    private async nativeChange(change: Exclude<StageChange, { action: 'camera' | 'restore' }>, client: NativePreview): Promise<NativeStageChange> {
+    private async nativeChange(change: Exclude<EditorStageChange, { action: 'camera' | 'restore' }>, client: NativePreview): Promise<NativeStageChange> {
+        if (change.action === 'addDefinition') {
+            const paths = [...new Set(stageSourceUris(change.configuration))];
+            const sources = await Promise.all(paths.map(uri => uri === change.configuration.source_uri
+                ? this.stageDocument(this.document, uri, client) : this.readStageDocument(uri, client)));
+            const localSources = dirtyPreviewSources(paths.map(uri => vscode.Uri.parse(uri, true)));
+            return { ...change, sources, localSources };
+        }
         if (change.action !== 'add') return change;
         const { action, epoch, name, width, height, dark, sourcePath } = change;
         if (sourcePath === undefined) return { action, epoch, name, width, height, dark };
@@ -547,6 +586,7 @@ class StageSession {
         model.pointerInput = client.capabilities.stagePointerInput === true;
         model.stageArrangement = client.capabilities.stageArrangement === true;
         model.sourceComparison = client.capabilities.stageSourceComparison === true && vscode.workspace.isTrusted;
+        model.definitionStageCapture = client.capabilities.definitionStageCapture === true;
         model.breakpoints = client.capabilities.stageBreakpoints === true;
         model.prototypeTransitions = client.capabilities.prototypeTransitions === true;
         this.model = model;
@@ -749,17 +789,23 @@ class StageSession {
     }
 
     private async stageSources(manifest: StageManifest | undefined, active: string, client: NativePreview) {
-        const paths = [...new Set((manifest?.stages ?? []).map(stage => stage.source_uri))].filter(uri => uri !== active);
-        if (paths.length > 15) throw new Error('A Stages board supports up to 16 source documents.');
-        return Promise.all(paths.map(async path => {
-            const uri = vscode.Uri.parse(path, true);
-            if (!await isWorkspaceFile(uri)) throw new Error('Open a stage set whose source files are inside this workspace.');
-            const document = await vscode.workspace.openTextDocument(uri);
-            const language = languageOf(document);
-            if (!language) throw new Error('A stage source must be a FerroUI XAML or Rust file.');
-            const source = { ...sourceOf(document, language, new vscode.Position(0, 0)), uri: path };
-            return stageDocument(await client.inProject(source, this.projects.forDocument(uri)), uri);
-        }));
+        const paths = [...new Set((manifest?.stages ?? []).flatMap(stageSourceUris))].filter(uri => uri !== active);
+        if (paths.length > 32) throw new Error('A stage set can reference up to 32 template and consumer sources.');
+        return Promise.all(paths.map(uri => this.readStageDocument(uri, client)));
+    }
+
+    private async readStageDocument(path: string, client: NativePreview): Promise<StageDocument> {
+        const uri = vscode.Uri.parse(path, true);
+        if (!await isWorkspaceFile(uri)) throw new Error('Open a stage set whose source files are inside this workspace.');
+        return this.stageDocument(await vscode.workspace.openTextDocument(uri), path, client);
+    }
+
+    private async stageDocument(document: vscode.TextDocument, path: string, client: NativePreview): Promise<StageDocument> {
+        const uri = document.uri;
+        const language = languageOf(document);
+        if (!language) throw new Error('A stage source must be a FerroUI XAML or Rust file.');
+        const source = { ...sourceOf(document, language, new vscode.Position(0, 0)), uri: path };
+        return stageDocument(await client.inProject(source, this.projects.forDocument(uri)), uri);
     }
 
     private async chooseFlow(model: StageModel) {
@@ -800,6 +846,7 @@ class StageSession {
             const base = { id, epoch };
             const reviewed = await chooseStageComparison(stage, model,
                 () => this.stateOptions(id, epoch, AbortSignal.timeout(15_000)),
+                () => this.fixtureOptions(id, epoch, AbortSignal.timeout(15_000)),
                 comparison => this.planComparison({ base, comparison }, AbortSignal.timeout(15_000)));
             if (reviewed) return { action: 'compare', base, ...reviewed };
             return;
@@ -877,6 +924,10 @@ class StageSession {
             }
             case 'environment': {
                 if (!await editStageEnvironment(configuration, model)) return;
+                break;
+            }
+            case 'templateSample': {
+                if (!model.definitionStageCapture || configuration.target.kind !== 'definition' || !await editStageSample(configuration.target)) return;
                 break;
             }
         }

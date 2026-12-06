@@ -1,11 +1,11 @@
 //! Interpret saved designer references against the same paths used at preview time.
 use super::token;
-use crate::{require, Result};
+use crate::{Result, require};
 use ferroui_designer_core::TextPatch;
 use ferroui_designer_project::{
-    canonical_file_uri, file_path, file_uri, relative_asset_uri, relative_file_path, XamlFileMove,
+    XamlFileMove, canonical_file_uri, file_path, file_uri, relative_asset_uri, relative_file_path,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer, de::Error};
 use serde_json::value::RawValue;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -27,6 +27,41 @@ struct Stage<'a> {
     _environment: StageEnvironment,
     #[serde(borrow)]
     source_uri: &'a RawValue,
+    #[serde(borrow)]
+    target: Option<StageTarget<'a>>,
+}
+
+#[derive(Deserialize)]
+struct StageTarget<'a> {
+    kind: String,
+    #[serde(default, borrow, deserialize_with = "included_consumer_source")]
+    consumer: Option<&'a RawValue>,
+}
+
+#[derive(Deserialize)]
+struct StageConsumer<'a> {
+    kind: String,
+    #[serde(borrow)]
+    source_uri: Option<&'a RawValue>,
+}
+
+fn included_consumer_source<'de, D>(
+    deserializer: D,
+) -> std::result::Result<Option<&'de RawValue>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let Some(consumer) = Option::<StageConsumer<'_>>::deserialize(deserializer)? else {
+        return Ok(None);
+    };
+    if consumer.kind != "included" {
+        return Ok(None);
+    }
+    let uri = consumer
+        .source_uri
+        .ok_or_else(|| D::Error::missing_field("source_uri"))?;
+    token::string(uri).map_err(D::Error::custom)?;
+    Ok(Some(uri))
 }
 
 #[derive(Deserialize)]
@@ -93,16 +128,22 @@ impl<'a> Move<'a> {
         let mut keys = BTreeSet::new();
         let mut patches = Vec::new();
         for stage in manifest.stages {
-            let Ok(uri) = token::string(stage.source_uri) else {
-                continue;
-            };
-            if canonical_file_uri(&uri).is_ok_and(|resolved| resolved == self.movement.from) {
-                require(
-                    (1..=3).contains(&manifest.version),
-                    "Update the saved stage set before moving its source",
-                )?;
-                patches.push(token::replace(source, stage.source_uri, &self.movement.to)?);
-                keys.insert(uri);
+            let consumer = stage
+                .target
+                .filter(|target| target.kind == "definition")
+                .and_then(|target| target.consumer);
+            for site in std::iter::once(stage.source_uri).chain(consumer) {
+                let Ok(uri) = token::string(site) else {
+                    continue;
+                };
+                if canonical_file_uri(&uri).is_ok_and(|resolved| resolved == self.movement.from) {
+                    require(
+                        (1..=4).contains(&manifest.version),
+                        "Update the saved stage set before moving its source",
+                    )?;
+                    patches.push(token::replace(source, site, &self.movement.to)?);
+                    keys.insert(uri);
+                }
             }
         }
         Ok((patches, keys))

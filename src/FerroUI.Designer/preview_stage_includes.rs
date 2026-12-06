@@ -1,7 +1,7 @@
 //! Material used for native includes and for comparing accepted stage dependencies.
 use super::{native_source_uri, PreviewStageSource, PreviewStageStatus, SourceStamp};
 use crate::PreviewAssets;
-use ferroui_designer_project::{LocalPreviewSources, PackagedAssets};
+use ferroui_designer_project::{LocalPreviewSources, PackagedAssets, PreviewIncludes};
 use ferroui_markup_xaml::source_overlay::SourceSnapshot;
 use std::{collections::BTreeMap, rc::Rc, sync::Arc};
 
@@ -9,6 +9,7 @@ use std::{collections::BTreeMap, rc::Rc, sync::Arc};
 pub(super) struct IncludeCatalog {
     documents: BTreeMap<String, IncludeSource>,
     pub(super) assets: Arc<PackagedAssets>,
+    pub(super) preview_includes: PreviewIncludes,
 }
 
 impl IncludeCatalog {
@@ -66,6 +67,7 @@ impl IncludeCatalogs {
 
 fn extend_local(catalog: &mut IncludeCatalog, sources: &LocalPreviewSources) {
     catalog.assets = sources.includes.packaged_assets().clone();
+    catalog.preview_includes = sources.includes.clone();
     catalog.documents.extend(
         sources
             .accepted

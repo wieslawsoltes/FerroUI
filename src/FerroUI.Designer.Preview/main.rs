@@ -232,6 +232,11 @@ fn respond(
             }),
         "stagesEdit" => serde_json::from_value(message["params"].clone()).map_err(|error| error.to_string())
             .and_then(|request| serialize(stages.edit(request, projects))),
+        "stageDefinitionCapture" => (|| {
+            let frame = message["params"]["frame"].as_u64().ok_or("Read the current Design frame first")?;
+            let stage = renderer.as_ref().ok_or("Open the current Design preview")?.stage(frame)?;
+            serialize(stage.capture_definition(&stage.session.borrow()))
+        })(),
         "stagesComparison" => serde_json::from_value(message["params"].clone()).map_err(|error| error.to_string())
             .and_then(|request| serialize(stages.plan_comparison(request))),
         "stagesImage" => serde_json::from_value(message["params"].clone()).map_err(|error| error.to_string())

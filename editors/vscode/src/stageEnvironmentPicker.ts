@@ -89,10 +89,10 @@ function textSize(value: string): number | undefined {
     return percent >= 50 && percent <= 300 ? percent : undefined;
 }
 
-export async function dimensions(width: number, height: number, title?: string): Promise<{ width: number; height: number } | undefined> {
+export async function dimensions(width: number, height: number, title?: string, [min, max] = [64, 2048]): Promise<{ width: number; height: number } | undefined> {
     const value = await editText('Logical size, for example 800 × 520', `${width} × ${height}`, undefined, title);
     if (value === undefined) return;
     const parts = /^\s*(\d{1,4})\s*[x×]\s*(\d{1,4})\s*$/i.exec(value);
-    if (!parts || parts.slice(1).some(part => Number(part) < 64 || Number(part) > 2048)) throw new Error('Choose dimensions from 64 to 2048.');
+    if (!parts || parts.slice(1).some(part => Number(part) < min || Number(part) > max)) throw new Error(`Choose dimensions from ${min} to ${max}.`);
     return { width: Number(parts[1]), height: Number(parts[2]) };
 }

@@ -23,6 +23,21 @@ body {
 #blocks { max-inline-size: 133px; color: var(--vscode-dropdown-foreground); background: var(--vscode-dropdown-background); }
 #blocks[data-template] { max-inline-size: min(175px, 56vw); }
 
+.definition-breadcrumb {
+    display: flex;
+    flex: 1 1 100%;
+    min-inline-size: 0;
+    align-items: center;
+    gap: 5px;
+    padding-block-start: 2px;
+    border-block-start: 1px solid var(--line);
+}
+.definition-parent, .definition-breadcrumb > .codicon { color: var(--muted); }
+.definition-location { display: flex; align-items: center; gap: 5px; min-inline-size: 0; }
+#definition-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.definition-breadcrumb .tool { block-size: 24px; }
+#pin-definition { margin-inline-start: auto; }
+
 .designer-content { position: relative; display: flex; flex: 1; flex-direction: column; min-block-size: 0; }
 .status {
     flex: none;

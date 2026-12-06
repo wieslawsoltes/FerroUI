@@ -103,7 +103,8 @@ export class DesignerWorkbench implements vscode.Disposable {
         private readonly projects: BuiltProjects, assets: ProjectAssets, readonly handlers: EventHandlers,
         readonly dictionaryExtraction: DictionaryExtraction, private readonly resourceRename: ResourceRename,
         private readonly resourceMove: ResourceMove,
-        readonly projectLibrary: ProjectLibrary, readonly commandBindings: CommandBindings) {
+        readonly projectLibrary: ProjectLibrary, readonly commandBindings: CommandBindings,
+        private readonly pinDefinition: (panel: DesignerPanel, token: number, signal: AbortSignal) => Promise<void>) {
         const changed = () => this.updateDocks();
         this.inspection = new SelectionInspection(changed);
         this.outline = new OutlineView(context.extensionUri, changed, message => { void this.outlineMessage(message); });
@@ -395,7 +396,8 @@ export class DesignerWorkbench implements vscode.Disposable {
                 this.followFocus();
             }, message => {
                 void this.drag.receive(designer, message).catch(error => designer.post({ type: 'edit', error: errorMessage(error) }));
-            }, (token, target, signal) => this.navigateDefinition(designer, token, target, signal), restored);
+            }, (token, target, signal) => this.navigateDefinition(designer, token, target, signal),
+            (token, signal) => this.pinDefinition(designer, token, signal), restored);
         designer.onDidChange(() => this.followFocus());
         this.panels.set(key, designer);
         return designer;

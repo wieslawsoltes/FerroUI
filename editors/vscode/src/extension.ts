@@ -72,7 +72,11 @@ export function activate(context: vscode.ExtensionContext) {
     const resourceMove = new ResourceMove(server);
     server.eventDefinition = (document, position, token) => projects.forDocument(document.uri)
         ? handlers.definitionAt(document, position, token) : Promise.resolve(undefined);
-    const designer = new DesignerWorkbench(context, previewOutput, projects, assets, handlers, extraction, resourceRename, resourceMove, new ProjectLibrary(server), new CommandBindings(server));
+    const stages = new StagesPanel(context, previewOutput, projects);
+    const designer = new DesignerWorkbench(context, previewOutput, projects, assets, handlers, extraction, resourceRename, resourceMove,
+        new ProjectLibrary(server), new CommandBindings(server), async (panel, token, signal) => {
+            await stages.addDefinition(panel, token, signal);
+        });
     const designHandoff = new DesignHandoff(context, designer);
     const collaboration = new Collaboration(context, previewOutput,
         () => vscode.window.activeTextEditor?.document ?? designer.activeDesign?.document);
@@ -80,7 +84,6 @@ export function activate(context: vscode.ExtensionContext) {
     const propertyRename = new RegisteredRename(server, 'property');
     const typeRename = new RegisteredRename(server, 'type');
     const hosted = new HostedDesign(context, previewOutput, publish);
-    const stages = new StagesPanel(context, previewOutput, projects);
     const reload = new HotReload();
     const projectView = new ProjectView(inventory, projects, reload, projectSetup);
     const runtimes = new RuntimeConnections(reload);

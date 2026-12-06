@@ -128,6 +128,13 @@ Studio reports the same support as `text_environment` in `designer_preview_stage
 
 Planning is read-only. Adding stages requires `ferroui.mcp.allowWrites`. Designer Studio exposes the same matrix planner through `designer_preview_matrix` and `compare_matrix` in `designer_preview_stage`. [VS Code workflow](motion.md#build-a-comparison-from-one-stage) · [Studio automation](../xcode-previews.md#automation)
 
+### Pin and compare a template with MCP
+
+1. Open a template on the native canvas with `designer_studio_present` and the `designer_item_template` tool’s `preview` action. If it opens another editor, use the returned `opened_session`. Call `designer_wait` for the current accepted Design revision.
+2. Call `designer_stage_pin_definition` with `session` and `expected_revision`. The returned board includes the template’s `target` and, for a verified assignment, its `target.consumer`. The call requires `ferroui.mcp.allowWrites`.
+3. Plan a matrix with `designer_stage_comparison`. Use `sample_sizes` entries with `name`, `width` and `height`, `sample_contents` entries with `name` and `content`, or `design_fixtures` from `designer_stage_fixtures`. Sample dimensions address the definition host. `sizes` still addresses the stage viewport. Named fixtures use design data, so leave `false` out of `design_time_data` for a named-fixture comparison.
+4. Use the returned base and board epochs to apply the reviewed comparison as described above. Save the manifest from `designer_stages` to keep template and consumer references. [Template workflow](motion.md#compare-an-xaml-template-in-stages)
+
 ### Inspect and edit stage breakpoints
 
 1. Use `designer_stages` for a ready card’s stage ID and epoch. Call `designer_stage_breakpoints` with `session`, `stage`, and `expected_epoch`.
@@ -803,6 +810,7 @@ Commands are under **FerroUI** in the Command Palette. Some actions also appear 
 | Review and share an inline XAML template | **Apply Template Extraction**, **Cancel Template Extraction**. Open the review from **Edit Item Templates**, **Edit Control Template**, or a template row in **Columns**. [Extract an inline template](authoring.md#extract-an-inline-template-for-reuse) |
 | Review and move an XAML file | **Move XAML File…**, **Apply File Move**, **Cancel File Move** |
 | Review variations | **Show Animation Timeline**, **Show Design Data**, **Open Preview Stages** |
+| Compare an open XAML template | **Pin Definition to Stages** in the Design breadcrumb. [Compare a template](motion.md#compare-an-xaml-template-in-stages) |
 | Exchange tokens | **Import Design Tokens**, **Export Design Tokens** |
 | Resolve component mappings and transfer assets | **Review Design Handoff** |
 | Preview and inspect | **Open App-Hosted Design**, **Open Live App**, **Refresh Diagnostics** |

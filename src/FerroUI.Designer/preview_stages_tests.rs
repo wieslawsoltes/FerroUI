@@ -508,6 +508,7 @@ fn paused_current_frames_can_be_observed_without_restoring_selection_or_input_au
     let current = board.stage(stage).unwrap();
     let mut invalid_target = current.configuration;
     invalid_target.target = PreviewStageTarget::Definition {
+        consumer: None,
         anchor: PreviewSourceAnchor::capture(&document, document.ast().root()).unwrap(),
         options: DefinitionPreviewOptions::default(),
     };
@@ -1513,6 +1514,7 @@ fn failed_configuration_preserves_accepted_scenario_values_and_freezes_accepted_
     assert_eq!(accepted_state.opacity(), 0.25);
     state_config.states.clear();
     state_config.target = PreviewStageTarget::Definition {
+        consumer: None,
         anchor: PreviewSourceAnchor::capture(&document, target).unwrap(),
         options: DefinitionPreviewOptions::default(),
     };
@@ -1610,6 +1612,7 @@ fn definition_stages_map_original_parts_and_keep_last_graph_when_the_target_is_r
     let part = document.ast().find_name("Part").unwrap();
     let mut configuration = config("Card definition");
     configuration.target = PreviewStageTarget::Definition {
+        consumer: None,
         anchor: PreviewSourceAnchor::capture(&document, definition).unwrap(),
         options: DefinitionPreviewOptions::default(),
     };
@@ -1655,6 +1658,7 @@ fn failed_target_configuration_cannot_become_ready_by_pausing_and_resuming() {
     let previous = visual(&board, stage, document.ast().root());
     let mut invalid_target = config("Invalid definition");
     invalid_target.target = PreviewStageTarget::Definition {
+        consumer: None,
         anchor: PreviewSourceAnchor::capture(&document, document.ast().root()).unwrap(),
         options: DefinitionPreviewOptions::default(),
     };
@@ -1829,6 +1833,7 @@ fn document_hit_testing_selects_template_owner_and_definition_stage_selects_the_
     let ordinary = board.add(config("Whole document")).unwrap();
     let mut definition_config = config("Definition");
     definition_config.target = PreviewStageTarget::Definition {
+        consumer: None,
         anchor: PreviewSourceAnchor::capture(&document, definition).unwrap(),
         options: DefinitionPreviewOptions::default(),
     };

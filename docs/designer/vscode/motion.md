@@ -803,7 +803,7 @@ Agents read the catalog with `designer_hosted_animations`, then use `scrub_all` 
 ### Build a comparison from one stage
 
 1. Open **More Actions** on a ready card and choose **Compare Variants**. Choose phone, tablet, and desktop sizes, light and dark themes, portrait and landscape orientations, or both reading directions.
-2. Choose **Compare Matrix** to combine several axes. Select the sizes, themes, reading directions, data modes, and available authored states you want to test. **Add a Custom Size** adds named dimensions to the size axis. An unselected axis keeps the base card’s setting.
+2. Choose **Compare Matrix** to combine several axes. Select the sizes, themes, reading directions, data modes, named fixtures, and authored states you want to test. **Add a Custom Size** adds named dimensions to the viewport size axis. An unselected axis keeps the base card’s setting.
 3. Choose **Review Comparison** to see the card count and planned environments. Choose **Add Stages** to append the reviewed cards. The review checks the board’s 16-card limit and the base card’s current source before adding anything.
 
 Each new card uses the base source, preview definition, layout policy, and settings outside the selected axes. Use the controls on a ready card while other cards render. A card displays its last accepted preview until its new frame is ready. Save the board as a `.ferrostages` file to reopen it in VS Code or Studio. [Studio comparison matrices](../xcode-previews.md#comparison-matrices) · [Plan a comparison with MCP](reference.md#plan-and-add-a-stage-comparison)
@@ -811,6 +811,19 @@ Each new card uses the base source, preview definition, layout policy, and setti
 ![Four native previews show the Loading and Content states in Light and Dark themes](../images/vscode-stage-matrix.png)
 
 [Review the four configurations before adding the cards](../images/vscode-stage-matrix-review.png)
+
+### Compare an XAML template in Stages
+
+1. Select the control or column that uses the template. Open **Edit Item Templates**, **Edit Control Template**, or the applicable template row in **Columns**. Choose **Edit Template on Canvas**. The Design breadcrumb shows which definition is open. The back arrow returns to the consumer.
+2. Choose the pin icon **Pin Definition to Stages**. The card uses the authored definition, its preview options, and the fixture from a verified consuming assignment. A shared definition in a workspace dictionary uses the dictionary as its stage source and reads its sample data from the consumer.
+3. On the new card, choose **More Actions** → **Compare Variants** → **Compare Matrix**. Use **Sample sizes…** for the template host’s logical size and **Sizes** for the full stage viewport. Use **Named fixtures** to compare samples from the consumer. Use **Sample content…** to render explicit text, including an empty sample. A data template with explicit sample text uses that text in place of its fixture item.
+4. Review the combinations before adding them. Combine the template axes with an available state, direction, or theme. Save the cards as a `.ferrostages` file to reopen them with the same source references. If the assignment changes or its current source cannot be resolved, the card reports the failure and keeps its last accepted frame.
+
+Choose the ruler icon beside the sample dimensions to change that card’s template host or text. For a contextual data template, **Use fixture item** restores the sample from the selected fixture.
+
+![Stages compares a fixture item, a compact sample, and a wide sample beside the shared XAML template. All three use the same stage viewport.](../images/vscode-template-stages.jpg)
+
+Try **Directory** in the item template sample. Pin its assigned template, then use **Named fixtures** to compare two authored customer fixtures. [ItemTemplatesWorkbench.xaml](../../../editors/vscode/test/fixtures/ItemTemplatesWorkbench.xaml) · [Studio preview stages](../xcode-previews.md#compare-template-previews) · [MCP workflow](reference.md#pin-and-compare-a-template-with-mcp)
 
 ### Inspect and compare responsive breakpoints
 

@@ -15,6 +15,7 @@ export class StageCard {
     private readonly placeholder = create('div', 'Rendering stage…');
     private readonly status = create('p');
     private readonly size = create('button');
+    private readonly sampleSize = create('button');
     private readonly environment = iconButton('paintcan', 'Environment', () => this.edit('environment'));
     private readonly fixture = create('button');
     private readonly states = create('button');
@@ -50,7 +51,7 @@ export class StageCard {
         this.menu.bind(this.more);
         const settings = create('div');
         settings.className = 'stage-settings';
-        for (const [button, field] of [[this.size, 'layout'], [this.fixture, 'designData'], [this.states, 'state']] as const) {
+        for (const [button, field] of [[this.size, 'layout'], [this.sampleSize, 'templateSample'], [this.fixture, 'designData'], [this.states, 'state']] as const) {
             button.type = 'button';
             button.className = 'metric stage-setting';
             button.onclick = () => this.edit(field);
@@ -61,7 +62,7 @@ export class StageCard {
                 this.contacts.cancel();
                 this.send({ type: 'stageScroll', id: this.stage.id, epoch: this.stage.epoch, camera, revision: this.stage.camera_revision ?? 0 });
             }, () => this.updateInput());
-        settings.append(this.size, this.environment, this.fixture, this.states, this.viewport.tools);
+        settings.append(this.size, this.sampleSize, this.environment, this.fixture, this.states, this.viewport.tools);
         header.append(this.heading, tools, settings);
         const artboard = create('div');
         artboard.className = 'stage-artboard preview-surface';
@@ -90,8 +91,15 @@ export class StageCard {
         this.image.alt = `${name} preview`;
         this.element.dataset.mode = configuration.mode;
         this.element.dataset.state = status.state;
-        const dimensions = `${Math.round(layout.width)} × ${Math.round(layout.height)}`;
+        const dimensions = `${Math.round(layout.width)}×${Math.round(layout.height)}`;
         setting(this.size, 'layout', dimensions, `Sizing for ${name} · ${dimensions}`);
+        const sample = configuration.target.kind === 'definition' ? configuration.target.options : undefined;
+        this.sampleSize.hidden = !sample;
+        if (sample) {
+            const size = `${sample.width}×${sample.height}`;
+            const text = sample.sample_content_override ? ` · ${(sample.sample_content || 'Empty sample').slice(0, 100)}` : '';
+            setting(this.sampleSize, 'symbol-ruler', size, `Edit template sample for ${name} · ${size}${text}`);
+        }
         const theme = stageThemeLabels[environment.theme];
         const direction = stageDirectionLabels[environment.flow_direction];
         const textSize = configuration.text?.scale_percent ?? 100;

@@ -6,7 +6,7 @@ use crate::{
     PreviewStageComparison, PreviewStageConfiguration, PreviewStageEditor, PreviewStageId, PreviewStageSpec, PreviewStageSet,
     PreviewStageInfo, PreviewStageManifest, PreviewStageMode, PreviewStagePointerInput,
     PreviewStagePointerOrigin, PreviewStagePointerPhase, PreviewStageStatus,
-    PreviewStageTarget, PreviewStageView,
+    PreviewStageView,
 };
 use ferroui_controls::Flyout;
 use std::collections::{BTreeMap, BTreeSet};
@@ -140,24 +140,23 @@ impl DesignerWorkspace {
         id: PreviewStageId,
         matrix: &crate::PreviewStageMatrix,
     ) -> Result<Vec<PreviewStageConfiguration>, String> {
-        let stage = self
-            .preview_stage(id)
-            .ok_or("The base preview stage was removed")?;
-        let source = self
-            .preview_stage_sources()
-            .into_iter()
-            .find(|source| source.uri == stage.configuration.source_uri)
-            .ok_or("Open the base stage's source document before comparing its views")?;
-        if source.pending {
-            return Err(
-                "Apply or repair the pending source draft before creating a comparison".into(),
-            );
+        if !matrix.design_fixtures.is_empty() {
+            return Err("Plan named fixtures using the complete preview stage specification".into());
         }
-        matrix.expand(
-            &stage.configuration,
-            &source.document,
-            crate::MAX_PREVIEW_STAGES.saturating_sub(self.preview_stages().len()),
-        )
+        self.plan_preview_stage_matrix_specs(id, matrix)
+            .map(|specs| specs.into_iter().map(|spec| spec.configuration).collect())
+    }
+
+    /// Read the complete prospective cards, including their chosen design fixtures.
+    pub fn plan_preview_stage_matrix_specs(
+        &self,
+        id: PreviewStageId,
+        matrix: &crate::PreviewStageMatrix,
+    ) -> Result<Vec<PreviewStageSpec>, String> {
+        if !self.preview_stage_source_is_current(id) {
+            return Err("Refresh the base stage to its current source before comparing variants".into());
+        }
+        self.preview_stages.board.borrow().plan_matrix(id, matrix)
     }
 
     pub fn compare_preview_stage_matrix(
@@ -165,12 +164,7 @@ impl DesignerWorkspace {
         id: PreviewStageId,
         matrix: crate::PreviewStageMatrix,
     ) -> Result<Vec<PreviewStageId>, String> {
-        let configurations = self.plan_preview_stage_matrix(id, &matrix)?;
-        self.sync_preview_stage_sources()?;
-        let fixture = self.preview_stage_spec(id).and_then(|spec| spec.design_fixture);
-        let specs = configurations.into_iter().map(|configuration| PreviewStageSpec {
-            configuration, design_fixture: fixture.clone(),
-        }).collect();
+        let specs = self.plan_preview_stage_matrix_specs(id, &matrix)?;
         let result = self.preview_stages.board.borrow_mut().add_specs(specs);
         self.refresh_preview_stages();
         result
@@ -742,6 +736,13 @@ impl DesignerWorkspace {
         } else {
             PreviewStageMode::Select
         };
+        if session.definition_scope().is_some() {
+            let mut spec = session.capture_preview_definition_stage(
+                configuration.environment, configuration.mode,
+            )?;
+            spec.configuration.name = name.to_owned();
+            return Ok(spec);
+        }
         configuration.states = session
             .active_preview_states()
             .into_iter()
@@ -753,12 +754,6 @@ impl DesignerWorkspace {
                 })
             })
             .collect::<Result<Vec<_>, String>>()?;
-        if let Some(scope) = session.definition_scope() {
-            configuration.target = PreviewStageTarget::Definition {
-                anchor: crate::PreviewSourceAnchor::capture(session.document(), scope.node)?,
-                options: scope.options.clone(),
-            };
-        }
         Ok(PreviewStageSpec { configuration, design_fixture: session.design_fixture().map(str::to_owned) })
     }
 
@@ -865,10 +860,13 @@ impl DesignerWorkspace {
         if let Some(flyout) = self.preview_stages.flyout.borrow().as_ref() {
             flyout.hide();
         }
-        let editor = crate::PreviewStageMatrixEditor::new(
-            stage.configuration,
+        let spec = self.preview_stage_spec(id).ok_or("The base preview stage was removed")?;
+        let fixtures = self.preview_stages.board.borrow().fixture_options(id)?;
+        let editor = crate::PreviewStageMatrixEditor::new_with_spec(
+            spec,
             source.document,
             crate::MAX_PREVIEW_STAGES.saturating_sub(self.preview_stages().len()),
+            fixtures,
         );
         let flyout = Flyout::new();
         flyout.flyout_presenter_classes().add("designer-chrome");

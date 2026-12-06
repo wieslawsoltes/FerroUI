@@ -225,7 +225,7 @@ pub use preview_stages::{
     MAX_PREVIEW_STAGES, PreviewStageBoard,
     PreviewStageConfiguration, PreviewStageDetails, PreviewStageId, PreviewStageInfo, PreviewStageManifest, PreviewStageSet, PreviewStageSpec, PreviewStageText,
     PreviewStageLayout, PreviewStageSize, PreviewStageMode, PreviewStageSelection, PreviewStageSelectionToken, PreviewStageSnapshot,
-    PreviewStageSource, PreviewStageSourceMoves, PreviewStageState, PreviewStageStatus, PreviewStageTarget,
+    PreviewStageSource, PreviewStageSourceMoves, PreviewStageState, PreviewStageStatus, PreviewStageTarget, PreviewStageTemplateConsumer,
     PreviewStageFocus, PreviewStageKeyboardInput, PreviewStageKeyboardTarget,
     PreviewStagePointerDevice, PreviewStagePointerInput, PreviewStagePointerOrigin,
     PreviewStagePointerPhase, PreviewStagePointerProfile, PreviewStagePointerTarget,
@@ -242,7 +242,7 @@ pub use preview_stage_export::{
 };
 pub use preview_stage_camera::{PREVIEW_STAGE_ZOOM_LEVELS, PreviewStageCamera};
 pub use preview_stage_comparison::PreviewStageComparison;
-pub use preview_stage_matrix::{PreviewStageMatrix, PreviewStageMatrixSize, PreviewStageStateAxis};
+pub use preview_stage_matrix::{PreviewStageMatrix, PreviewStageMatrixSize, PreviewStageSampleContent, PreviewStageStateAxis};
 pub use preview_breakpoint_review::{
     BreakpointChange, BreakpointLink, BreakpointReview, BreakpointReviewField, BreakpointReviewOverride,
     BreakpointReviewRule, BreakpointStatus,

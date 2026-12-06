@@ -236,6 +236,12 @@ a set does not rerun an external generator or require a special matrix runtime.
 
 VS Code exposes the same matrix planner from a card’s **More Actions** menu. Its editor MCP tools can plan the configurations and apply them against the accepted stage and board epochs. [Compare stages in VS Code](vscode/motion.md#build-a-comparison-from-one-stage)
 
+### Compare template previews
+
+Open the native template canvas from its consuming control or column. Open **Stages** and add a stage from the current definition. The stage keeps the definition and the verified assignment that supplies its fixture. **Focus** opens the same definition with the card’s sample and state settings.
+
+Use **Compare matrix** to choose named fixtures, sample host sizes, or explicit sample content. **Sizes** compares the viewport around the sample. **Sample sizes** changes the space in which the template itself is laid out. To replace a data template’s fixture item with text, edit the stage sample or select a **Sample content** axis. Clear **Use sample text instead of the fixture item** in the stage settings to return to the selected fixture. Saved sets keep the definition and consumer references. [VS Code workflow](vscode/motion.md#compare-an-xaml-template-in-stages)
+
 ## Review responsive breakpoints
 
 1. Open a view that declares responsive rules and choose **Stages**. Set a card’s environment, fixture, and visual-state endpoint as needed. Open the ready card’s **More Actions** menu and choose **Responsive breakpoints…**.

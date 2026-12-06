@@ -27,6 +27,8 @@ use std::{collections::{BTreeMap, BTreeSet}, rc::Rc};
 mod comparison;
 #[path = "stages_breakpoints.rs"]
 mod breakpoints;
+#[path = "stages_definition.rs"]
+mod definitions;
 
 #[derive(Default)]
 pub(crate) struct Stages {
@@ -60,6 +62,7 @@ pub(crate) struct Change {
 #[serde(tag = "action", rename_all = "camelCase")]
 enum Action {
     Add(Addition),
+    AddDefinition(definitions::Addition),
     Compare(comparison::Request),
     Duplicate {
         target: StageTarget,
@@ -161,8 +164,8 @@ pub(crate) struct PointerInput {
 impl Stages {
     pub(crate) fn sync(&mut self, request: Sync, projects: &Projects) -> Result<Model, String> {
         let uri = request.source.authored.uri.clone();
-        if request.additional.len() >= ferroui_designer::MAX_PREVIEW_STAGES {
-            return Err("Open at most 16 preview documents".into());
+        if request.additional.len() > ferroui_designer::MAX_PREVIEW_STAGES * 2 {
+            return Err("Open at most 32 stage and consumer sources alongside the board's source".into());
         }
         if let Some(manifest) = &request.manifest {
             manifest.validate()?;
@@ -217,6 +220,7 @@ impl Stages {
         let epoch = self.board.epoch();
         match request.action {
             Action::Add(addition) => self.add(addition, projects)?,
+            Action::AddDefinition(addition) => self.add_definition(addition, projects)?,
             Action::Compare(request) => {
                 let plan = self.plan_comparison(request)?;
                 self.board.add_specs(plan.configurations)?;

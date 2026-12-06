@@ -45,13 +45,19 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
         <output id="canvas-recording" class="canvas-recording" role="status" hidden>${icon('circle-filled')}<span></span></output>
     </div>
     <div class="dock-tools" role="group" aria-label="Workbench views">
-        ${tool('return-document', 'arrow-left', 'Return to document preview', 'hidden')}
         ${tool('toolbox-button', 'extensions', 'Show Toolbox')}
         ${tool('outline-button', 'list-tree', 'Show Outline')}
         ${tool('properties-button', 'settings-gear', 'Show Properties')}
         ${tool('refresh', 'refresh', 'Refresh preview')}
         ${tool('actions-button', 'ellipsis', 'More designer actions', 'popovertarget="actions-menu"')}
     </div>
+    <nav id="definition-breadcrumb" class="definition-breadcrumb" aria-label="Definition preview" hidden>
+        ${tool('return-document', 'arrow-left', 'Return to document preview')}
+        <span id="definition-parent" class="definition-parent">Document</span>
+        ${icon('chevron-right')}
+        <span class="definition-location" aria-current="location">${icon('symbol-structure')}<span id="definition-title"></span></span>
+        ${tool('pin-definition', 'pin', 'Pin Definition to Stages', 'hidden')}
+    </nav>
 </header>
 <div class="designer-content">
 <div id="status" class="status" role="status" hidden></div>

@@ -55,6 +55,11 @@ pub use text::PreviewStageText;
 #[path = "preview_stage_accessibility.rs"]
 mod accessibility;
 pub use accessibility::{PreviewStageAccessibility, PreviewStageAccessibleNode};
+#[path = "preview_stage_template_consumer.rs"]
+mod template_consumer;
+pub use template_consumer::PreviewStageTemplateConsumer;
+#[path = "preview_stage_template_context.rs"]
+mod template_context;
 #[path = "preview_stage_breakpoints.rs"]
 mod breakpoints;
 pub use breakpoints::{
@@ -118,6 +123,8 @@ pub enum PreviewStageTarget {
     Definition {
         anchor: PreviewSourceAnchor,
         options: DefinitionPreviewOptions,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        consumer: Option<PreviewStageTemplateConsumer>,
     },
 }
 
@@ -176,9 +183,12 @@ impl PreviewStageConfiguration {
         validate_uri(&self.source_uri)?;
         self.environment.validate()?;
         self.text.validate()?;
-        if let PreviewStageTarget::Definition { anchor, options } = &self.target {
+        if let PreviewStageTarget::Definition { anchor, options, consumer } = &self.target {
             anchor.validate()?;
             options.validate()?;
+            if let Some(consumer) = consumer {
+                consumer.validate(&self.source_uri)?;
+            }
             if let Some(target_type) = &options.target_type {
                 bounded(target_type, 512, "Definition target type", false)?;
             }
@@ -220,10 +230,11 @@ impl PreviewStageConfiguration {
             + 256
             + match &self.target {
                 PreviewStageTarget::Document => 0,
-                PreviewStageTarget::Definition { anchor, options } => {
+                PreviewStageTarget::Definition { anchor, options, consumer } => {
                     anchor.text_size()
                         + options.sample_content.len()
                         + options.target_type.as_ref().map_or(0, String::len)
+                        + consumer.as_ref().map_or(0, PreviewStageTemplateConsumer::text_size)
                 }
             }
             + self
@@ -356,6 +367,7 @@ struct RenderedStage {
     options_epoch: u64,
     source_snapshot: SourceSnapshot,
     source_catalog: Rc<IncludeCatalog>,
+    consumer: Option<template_context::ConsumerStamp>,
     assets: crate::PreviewAssets,
 }
 
@@ -377,6 +389,7 @@ struct Stage {
     status: PreviewStageStatus,
     rendered: Option<RenderedStage>,
     observed: Option<SourceStamp>,
+    observed_consumer: Option<template_context::ConsumerStamp>,
     observed_dependencies: BTreeMap<String, Option<IncludeSource>>,
     observed_assets: crate::PreviewAssets,
 }
@@ -652,7 +665,8 @@ impl PreviewStageBoard {
                     _ => true,
                 };
                 let catalog = self.includes.for_document(&stage.spec.configuration.source_uri);
-                (changed || stage.observed_assets.changed(&catalog.assets)
+                (changed || !self.consumer_is_current(&stage.spec, stage.observed_consumer.as_ref())
+                    || stage.observed_assets.changed(&catalog.assets)
                     || observed_dependencies_changed(stage, catalog)).then_some(stage.id)
             })
             .collect::<Vec<_>>();
@@ -689,6 +703,7 @@ impl PreviewStageBoard {
             status: PreviewStageStatus::MissingDocument,
             rendered: None,
             observed: None,
+            observed_consumer: None,
             observed_dependencies: BTreeMap::new(),
             observed_assets: crate::PreviewAssets::default(),
         });
@@ -846,6 +861,27 @@ impl PreviewStageBoard {
             configs.push(configuration);
         }
         Ok(configs)
+    }
+
+    /// Validate one matrix against the base stage's authored definition and fixture source.
+    pub fn plan_matrix(
+        &self,
+        id: PreviewStageId,
+        matrix: &crate::PreviewStageMatrix,
+    ) -> Result<Vec<PreviewStageSpec>, String> {
+        let stage = &self.stages[self.index(id)?];
+        let source = self.sources.get(&stage.spec.configuration.source_uri)
+            .ok_or("Open the base stage's source document before comparing its views")?;
+        if source.pending {
+            return Err("Apply or repair the pending source draft before creating a comparison".into());
+        }
+        let fixtures = if matrix.design_fixtures.is_empty() { Vec::new() } else { self.fixture_options(id)? };
+        matrix.expand_specs(
+            &stage.spec,
+            &source.document,
+            MAX_PREVIEW_STAGES.saturating_sub(self.stages.len()),
+            &fixtures,
+        )
     }
 
     /// Add a bounded comparison batch. Descriptor validation and capacity are
@@ -1008,6 +1044,9 @@ impl PreviewStageBoard {
 
     pub fn fixture_options(&self, id: PreviewStageId) -> Result<Vec<String>, String> {
         let stage = &self.stages[self.index(id)?];
+        if let Some(uri) = stage.spec.configuration.target.external_template_consumer_uri() {
+            return self.template_consumer_source(uri)?.fixture_options();
+        }
         let source = self.sources.get(&stage.spec.configuration.source_uri)
             .ok_or("Open the stage source before choosing design fixtures")?;
         source.fixture_options()
@@ -1193,6 +1232,7 @@ impl PreviewStageBoard {
             && rendered.options_epoch == options_epoch
             && rendered.spec.same_rendering(&stage.spec)
             && rendered.spec.configuration.same_layout(&stage.spec.configuration)
+            && self.consumer_is_current(&stage.spec, rendered.consumer.as_ref())
             && rendered_dependencies_current(rendered, self.includes.for_document(uri))
     }
 
@@ -1218,7 +1258,8 @@ impl PreviewStageBoard {
                 return false;
             }
         }
-        rendered.source_snapshot.requested_uris().iter().all(|uri| {
+        rendered.consumer.as_ref().is_none_or(|stamp| stamp.matches_buffers(sources, &current))
+            && rendered.source_snapshot.requested_uris().iter().all(|uri| {
             match (rendered.source_catalog.get(uri), current.get(uri).copied()) {
                 (Some(accepted), current) => accepted.matches_open_buffer(current),
                 (None, None) => true,
@@ -1245,6 +1286,12 @@ impl PreviewStageBoard {
     }
 
     fn refresh_mapping(&mut self, index: usize) {
+        let stage = &self.stages[index];
+        if !self.consumer_is_current(
+            &stage.spec, stage.rendered.as_ref().and_then(|rendered| rendered.consumer.as_ref()),
+        ) {
+            return;
+        }
         let stage = &mut self.stages[index];
         if !matches!(stage.status, PreviewStageStatus::Ready { .. }) {
             return;
@@ -1394,6 +1441,7 @@ impl PreviewStageBoard {
             || rendered.options_epoch != self.options_epoch
             || !rendered.spec.same_rendering(&stage.spec)
             || !rendered.spec.configuration.same_layout(&stage.spec.configuration)
+            || !self.consumer_is_current(&stage.spec, rendered.consumer.as_ref())
             || !rendered_dependencies_current(rendered, self.includes.for_document(&stage.spec.configuration.source_uri))
         {
             return Err("The stage source or construction services changed".into());
@@ -1404,6 +1452,7 @@ impl PreviewStageBoard {
     fn reload(&mut self, id: PreviewStageId, force: bool) -> Result<(), String> {
         let index = self.index(id)?;
         let spec = self.stages[index].spec.clone();
+        self.stages[index].observed_consumer = self.consumer_stamp(&spec);
         let config = &spec.configuration;
         let catalog = self.includes.for_document(&config.source_uri).clone();
         let Some(source) = self.sources.get(&config.source_uri).cloned() else {
@@ -1448,7 +1497,10 @@ impl PreviewStageBoard {
         }
         // Reopening an unchanged retained tab only rebases its source revision. Keep
         // independent text, focus and scroll state while retiring selection tokens.
-        if !force {
+        let consumer_current = self.consumer_is_current(
+            &spec, self.stages[index].rendered.as_ref().and_then(|stage| stage.consumer.as_ref()),
+        );
+        if !force && consumer_current {
             let stage = &mut self.stages[index];
             if let Some(rendered) = stage.rendered.as_mut() {
                 if rendered.options_epoch == self.options_epoch
@@ -1541,16 +1593,11 @@ impl PreviewStageBoard {
         let stage = &self.stages[index];
         let spec = &stage.spec;
         let config = &spec.configuration;
-        let definition_scope = match &config.target {
-            PreviewStageTarget::Document => None,
-            PreviewStageTarget::Definition { anchor, options } => {
-                Some(crate::definition_projection::scope_for(
-                    document,
-                    anchor.resolve(document)?,
-                    options.clone(),
-                    Vec::new(),
-                )?)
-            }
+        let definition_scope = self.stage_definition_scope(spec, document)?;
+        let fixture = if config.target.external_template_consumer_uri().is_some() {
+            None
+        } else {
+            spec.design_fixture.clone()
         };
         let resolved_states = config
             .states
@@ -1620,7 +1667,7 @@ impl PreviewStageBoard {
                         config.source_uri.clone(),
                         document,
                         options,
-                        spec.design_fixture.clone(),
+                        fixture,
                         definition_scope,
                     )
                 })?;
@@ -1669,6 +1716,7 @@ impl PreviewStageBoard {
                     options_epoch: self.options_epoch,
                     source_snapshot: source_snapshot.clone(),
                     source_catalog: catalog.clone(),
+                    consumer: stage.observed_consumer.clone(),
                     assets: assets.clone(),
                 })
             })

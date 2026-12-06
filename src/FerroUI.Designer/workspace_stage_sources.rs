@@ -2,9 +2,8 @@
 //! the authoritative document, definition scope, selection and property inspector.
 use super::*;
 use crate::{
-    DefinitionPreviewOptions, PreviewEnvironment, PreviewHostOptions, PreviewStageAccessibility, PreviewStageConfiguration,
-    PreviewStageId, PreviewStageMode, PreviewStageSelection, PreviewStageSource,
-    PreviewStageTarget, RuntimeNode,
+    DefinitionScope, PreviewEnvironment, PreviewHostOptions, PreviewStageAccessibility, PreviewStageConfiguration,
+    PreviewStageId, PreviewStageMode, PreviewStageSelection, PreviewStageSource, PreviewStageSpec, RuntimeNode,
 };
 use ferroui_designer_animation::VisualStateGroup;
 use ferroui_designer_core::Document;
@@ -17,7 +16,7 @@ use std::sync::Arc;
 
 struct FocusContext {
     uri: String,
-    definition: Option<(NodeId, DefinitionPreviewOptions)>,
+    definition: Option<DefinitionScope>,
     environment: PreviewEnvironment,
     design_time_data: bool,
     fixture: Option<String>,
@@ -35,13 +34,6 @@ impl DesignerWorkspace {
         let (Some(workspace), Ok(language)) = (&state.workspace, self.try_language_service()) else {
             return Default::default();
         };
-        let compiled: Vec<_> = sources.iter().filter_map(|source| {
-            let resources = language.compiled_resources(&source.uri)?;
-            resources.has_preview_inputs().then_some((source, resources))
-        }).collect();
-        if compiled.is_empty() {
-            return Default::default();
-        }
         let buffers: Vec<_> = sources.iter().filter_map(|source| {
             let path = file_path(&source.uri).ok()?;
             path.extension()?.eq_ignore_ascii_case("xaml").then(|| PreviewSourceBuffer {
@@ -49,11 +41,14 @@ impl DesignerWorkspace {
                 source: (!source.pending).then(|| source.document.source().to_owned()),
             })
         }).collect();
-        compiled.into_iter().map(|(source, resources)| {
+        sources.iter().filter_map(|source| {
+            let resources = language.compiled_resources(&source.uri);
             let includes = local_preview_sources_with_resources(
-                Some(&workspace.solution.root), &source.uri, &source.document, &buffers, Some(&resources),
+                Some(&workspace.solution.root), &source.uri, &source.document, &buffers, resources.as_deref(),
             );
-            (source.uri.clone(), includes)
+            (!includes.accepted.is_empty() || !includes.unavailable.is_empty()
+                || !includes.includes.packaged_assets().is_empty())
+                .then(|| (source.uri.clone(), includes))
         }).collect()
     }
 
@@ -258,19 +253,12 @@ impl DesignerWorkspace {
         if source.pending || !source.document.is_valid() {
             return Err("Repair the stage's source document before focusing it".into());
         }
-        let definition = match &configuration.target {
-            PreviewStageTarget::Document => None,
-            PreviewStageTarget::Definition { anchor, options } => {
-                let node = anchor.resolve(&source.document)?;
-                crate::definition_projection::scope_for(
-                    &source.document,
-                    node,
-                    options.clone(),
-                    Vec::new(),
-                )?;
-                Some((node, options.clone()))
-            }
-        };
+        self.sync_preview_stage_sources()?;
+        let definition = self.preview_stages.board.borrow().stage_definition_scope(
+            &PreviewStageSpec { configuration: configuration.clone(), design_fixture: fixture.clone() },
+            &source.document,
+        )?;
+        let fixture = if configuration.target.external_template_consumer_uri().is_some() { None } else { fixture };
         let groups = VisualStateGroup::read(&source.document);
         let mut states = Vec::new();
         for state in &configuration.states {
@@ -356,9 +344,7 @@ impl DesignerWorkspace {
         let session = self.session.borrow();
         FocusContext {
             uri: session.document_uri().into(),
-            definition: session
-                .definition_scope()
-                .map(|scope| (scope.node, scope.options.clone())),
+            definition: session.definition_scope().cloned(),
             environment: self.preview_environment(),
             design_time_data: session.design_time_enabled(),
             fixture: session.design_fixture().map(str::to_owned),
@@ -375,14 +361,15 @@ impl DesignerWorkspace {
             session.clear_interaction_preview();
             let same_definition = match (&context.definition, session.definition_scope()) {
                 (None, None) => true,
-                (Some((node, options)), Some(scope)) => {
-                    scope.node == *node && scope.options == *options
+                (Some(wanted), Some(scope)) => {
+                    scope.node == wanted.node && scope.options == wanted.options
+                        && scope.item_template == wanted.item_template
                 }
                 _ => false,
             };
             if !same_definition {
-                if let Some((node, options)) = &context.definition {
-                    session.enter_definition_scope_with_options(*node, options.clone())?;
+                if let Some(scope) = &context.definition {
+                    session.enter_definition(scope.node, scope.options.clone(), scope.item_template.clone())?;
                 } else {
                     session.exit_definition_scope()?;
                 }

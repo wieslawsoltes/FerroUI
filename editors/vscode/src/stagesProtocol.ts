@@ -11,10 +11,25 @@ export type StagePointerDevice = 'mouse' | 'touch' | 'pen';
 
 export type StageImage = NonNullable<Snapshot['image']>;
 export type PrototypeImage = StageImage & { animating?: boolean };
+export interface StageDefinitionOptions {
+    target_type: string | null;
+    sample_content: string;
+    width: number;
+    height: number;
+    sample_content_override?: boolean;
+}
+export type StageTemplateConsumer = { owner: SourceAnchor; property: string } & (
+    { kind: 'assigned' } | { kind: 'included'; source_uri: string; key?: string | null });
+export interface StageDefinitionTarget {
+    kind: 'definition';
+    anchor: SourceAnchor;
+    options: StageDefinitionOptions;
+    consumer?: StageTemplateConsumer;
+}
 export interface StageConfiguration {
     name: string;
     source_uri: string;
-    target: { kind: string };
+    target: { kind: 'document' } | StageDefinitionTarget;
     environment: { width: number; height: number; theme: StageTheme; flow_direction: keyof typeof stageDirectionLabels };
     text?: StageTextSettings;
     pointer_input?: StagePointerProfile;
@@ -87,6 +102,7 @@ export interface StageModel {
     textEnvironment?: boolean;
     prototypeTransitions?: boolean;
     comparisonSizes?: StageMatrixSize[];
+    definitionStageCapture?: boolean;
     breakpoints?: boolean;
     sourceComparison?: boolean;
     stageArrangement?: boolean;
@@ -116,6 +132,9 @@ export interface StageStateOptions { owner: SourceAnchor; owner_name: string; gr
 export interface StageMatrixSize { name: string; width: number; height: number }
 export interface StageMatrix {
     sizes?: StageMatrixSize[];
+    sample_sizes?: StageMatrixSize[];
+    sample_contents?: { name: string; content: string }[];
+    design_fixtures?: string[];
     themes?: StageTheme[];
     directions?: Array<keyof typeof stageDirectionLabels>;
     design_time_data?: boolean[];
@@ -164,7 +183,9 @@ export type StageChange = ExistingStageChange | (AddStage & { sourcePath?: strin
     | { action: 'camera'; epoch: number; target: StageTarget; camera: StageCamera }
     | { action: 'restore'; epoch: number; manifest: StageManifest };
 export type StageDocument = Source & { workspaceRoot?: string };
-export type NativeStageChange = ExistingStageChange | (AddStage & { source?: StageDocument; localSources?: PreviewSourceBuffer[] });
+export type DefinitionStageAddition = { action: 'addDefinition'; epoch: number; configuration: StageConfiguration };
+export type NativeStageChange = ExistingStageChange | (AddStage & { source?: StageDocument; localSources?: PreviewSourceBuffer[] })
+    | (DefinitionStageAddition & { sources: StageDocument[]; localSources?: PreviewSourceBuffer[] });
 export type FromStages = { type: 'ready' | 'add' | 'saveManifest' | 'loadManifest' }
     | ({ type: 'pointer' } & StagePointer) | ({ type: 'checks' } & StageTarget)
     | ({ type: 'keyboard' } & StageKeyboard)
@@ -172,7 +193,7 @@ export type FromStages = { type: 'ready' | 'add' | 'saveManifest' | 'loadManifes
     | ({ type: 'chooseStageZoom' } & StageTarget)
     | ({ type: 'stageScroll'; camera: StageCamera; revision: number } & StageTarget)
     | { type: 'edit'; epoch: number; id: number; field: 'name' | 'environment' | 'mode' | 'layout' | 'pause'
-        | 'refresh' | 'remove' | 'export' | 'designData' | 'state' | 'compare' | 'compareSource' | 'breakpoints'
+        | 'refresh' | 'remove' | 'export' | 'designData' | 'state' | 'compare' | 'compareSource' | 'breakpoints' | 'templateSample'
         | 'duplicate' | 'moveEarlier' | 'moveLater' };
 export type StagesRequest = FromStages | { type: 'prototype'; command?: PrototypeCommand; frame?: number }
     | ({ type: 'moveStage'; epoch: number } & StageMove)

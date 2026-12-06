@@ -55,6 +55,7 @@ fn configuration_schema() -> Value {
     let anchor = anchor_schema();
     let options = s::object(
         json!({"target_type":s::nullable(bounded_string(512)),"sample_content":bounded_string(65536),
+        "sample_content_override":{"type":"boolean"},
         "width":{"type":"number","minimum":1,"maximum":8192},"height":{"type":"number","minimum":1,"maximum":8192}}),
         &["target_type", "sample_content", "width", "height"],
     );
@@ -88,12 +89,16 @@ fn configuration_schema() -> Value {
 
 fn matrix_schema() -> Value {
     let dimension = json!({"type":"number","minimum":1,"maximum":16384});
+    let sample_dimension = json!({"type":"number","minimum":1,"maximum":8192});
     s::object(
         json!({
             "sizes":s::array(s::object(json!({"name":bounded_string(64),"width":dimension,"height":dimension}), &["name","width","height"]),16),
+            "sample_sizes":s::array(s::object(json!({"name":bounded_string(64),"width":sample_dimension,"height":sample_dimension}), &["name","width","height"]),16),
+            "sample_contents":s::array(s::object(json!({"name":bounded_string(64),"content":bounded_string(65536)}), &["name","content"]),16),
             "themes":s::array(json!({"enum":["light","dark","inherit","high_contrast"]}),4),
             "directions":s::array(json!({"enum":["inherit","left_to_right","right_to_left"]}),3),
             "design_time_data":s::array(json!({"type":"boolean"}),2),
+            "design_fixtures":s::array(bounded_string(128),16),
             "state_groups":s::array(s::object(json!({"owner":anchor_schema(),"group":bounded_string(256),"states":s::array(bounded_string(256),16)}), &["owner","group","states"]),32)
         }),
         &[],
@@ -221,7 +226,7 @@ pub(super) fn tools() -> Vec<Value> {
         ),
         s::tool(
             "designer_preview_matrix",
-            "Plan a bounded Cartesian set of sizes, themes, reading directions, design-data modes and authored state groups. Empty axes keep the base values; selected groups override only those states. Returns exact configurations and the optimistic model without constructing views or changing source. Apply through designer_preview_stage compare_matrix with the same model.",
+            "Plan a bounded Cartesian set of viewport sizes, definition sample sizes and content, themes, reading directions, design fixtures and authored states. Empty axes keep the base values. Returns exact configurations and the optimistic model without constructing views or changing source. Apply through designer_preview_stage compare_matrix with the same model.",
             s::object(json!({"stage":s::id(),"matrix":matrix_schema()}), &["stage","matrix"]), false,
         ),
         s::tool(
@@ -357,7 +362,7 @@ pub(super) fn call(
     }
     if name == "designer_preview_matrix" {
         let configurations = workspace
-            .plan_preview_stage_matrix(integer(args, "stage")?, &decode(args, "matrix")?)?;
+            .plan_preview_stage_matrix_specs(integer(args, "stage")?, &decode(args, "matrix")?)?;
         return Ok(
             json!({"model":workspace.preview_stage_model(),"stage":args["stage"],"stage_count":configurations.len(),"available":crate::MAX_PREVIEW_STAGES.saturating_sub(workspace.preview_stages().len()),"configurations":configurations}),
         );

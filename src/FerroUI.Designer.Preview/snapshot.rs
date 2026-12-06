@@ -124,11 +124,11 @@ pub(crate) fn render(renderer: &mut Renderer, input: &Render, project: Option<&P
             rsx.can_create_animation(ordinal).then_some(node.id)
         }).collect()
     });
-    let (definition_scope, definition_selection) = renderer.stage.as_ref().map_or((None, Vec::new()), |stage| {
+    let (definition_scope, definition_selection, definition_info) = renderer.stage.as_ref().map_or((None, Vec::new(), None), |stage| {
         let session = stage.session.borrow();
         let scope = session.definition_scope().map(|scope| scope.node);
         let selection = if scope.is_some() { session.selection().to_vec() } else { Vec::new() };
-        (scope, selection)
+        (scope, selection, stage.definition_info(&session))
     });
     let layer_view = renderer.stage.as_ref()
         .filter(|_| layers.is_some() && image.is_some())
@@ -147,6 +147,7 @@ pub(crate) fn render(renderer: &mut Renderer, input: &Render, project: Option<&P
         rust_animation_owners,
         timeline_pose,
         definition_scope,
+        definition_info,
         definition_selection,
         layer_view,
     };
