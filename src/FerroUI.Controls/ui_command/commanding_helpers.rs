@@ -21,7 +21,8 @@ use ferroui_base::input::{ICommand, KeyGesture};
 use ferroui_base::reactive::{Disposable, IDisposable, IObservable};
 use ferroui_base::collections::FerroList;
 use ferroui_base::{
-    BoxedValue, FerroObject, FerroObjectExtensions, Ref, StyledElement, StyledProperty, StyledValue, WeakRef,
+    BoxedValue, FerroObject, FerroObjectExtensions, FerroPropertyChangedEventArgs, Ref, StyledElement, StyledProperty,
+    StyledValue, WeakRef,
 };
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -53,13 +54,26 @@ ferroui_base::ferro_thread_local! {
     static BINDINGS: RefCell<Vec<SourceBindings>> = const { RefCell::new(Vec::new()) };
 }
 
-/// Called by a command source when its command changes to `command`. Out of line: one call in each
-/// source's property change, so that the change handlers keep their size (and inlining) without
-/// commands.
-#[inline(never)]
+/// Called by a command source when its command changes to `command`.
+#[inline]
 pub(crate) fn command_changed(source: &FerroObject, kind: UICommandSource, command: Option<&Rc<dyn ICommand>>) {
     if let Some(hook) = HOOK.get() {
         hook(source, kind, command);
+    }
+}
+
+/// Called by a command source from its property change when its `Command` property changed: the
+/// new command is read only when commands are in use (an `XamlUICommand` was created), so that
+/// without them the change handler of the source is what it was.
+#[inline]
+pub(crate) fn command_property_changed(
+    source: &FerroObject,
+    kind: UICommandSource,
+    change: &FerroPropertyChangedEventArgs<'_>,
+) {
+    if let Some(hook) = HOOK.get() {
+        let command = change.get_new_value::<Option<Rc<dyn ICommand>>>();
+        hook(source, kind, command.as_ref());
     }
 }
 
