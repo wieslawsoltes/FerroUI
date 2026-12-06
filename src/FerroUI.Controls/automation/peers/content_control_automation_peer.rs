@@ -65,11 +65,13 @@ impl AutomationPeerImpl for ContentControlAutomationPeer {
 }
 
 fn first_text(content: &Ref<Control>) -> Option<String> {
-    content
-        .get_self_and_logical_descendants()
-        .into_iter()
-        .filter_map(|logical| logical.cast::<TextBlock>())
-        .find_map(|text_block| text_block.text().filter(|text| !text.trim().is_empty()))
+    for logical in content.get_self_and_logical_descendants() {
+        let text = logical.cast::<TextBlock>().and_then(|text_block| text_block.text());
+        if !is_null_or_white_space(&text) {
+            return text;
+        }
+    }
+    None
 }
 
 fn is_null_or_white_space(value: &Option<String>) -> bool {
