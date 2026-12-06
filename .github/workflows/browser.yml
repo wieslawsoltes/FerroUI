@@ -125,6 +125,24 @@ jobs:
           -p ferroui-browser --features vello --examples
           && cargo check --locked --target wasm32-unknown-emscripten
           -p control-catalog-browser --features vello
+      # A module on ProGPU alone (the ControlCatalog.Browser default): compiles without Skia,
+      # HarfBuzz, or wgpu (zero native WebGPU crate — uses ProGPU's JS-WebGPU binary bridge).
+      - name: Check the browser crates and catalog with ProGPU alone (zero Skia, HarfBuzz, or wgpu)
+        run: |
+          cargo check --locked --target wasm32-unknown-emscripten --no-default-features --features progpu \
+            -p ferroui-browser -p ferroui-media-browser -p ferroui-media-video-browser -p ferroui-media-camera-browser
+          for pkg in control-catalog-browser ferroui-browser ferroui-media-browser ferroui-media-video-browser ferroui-media-camera-browser; do
+            extra=()
+            if [ "$pkg" != "control-catalog-browser" ]; then
+              extra=(--no-default-features --features progpu)
+            fi
+            for forbidden in ferroui-skia ferroui-harfbuzz wgpu wgpu-native; do
+              if [ -n "$(cargo tree --locked --target wasm32-unknown-emscripten -e normal -p "$pkg" "${extra[@]}" -i "$forbidden" 2>/dev/null)" ]; then
+                echo "$pkg with ProGPU links forbidden dependency $forbidden"
+                exit 1
+              fi
+            done
+          done
       # A module on Vello alone: the browser crates and the facade compile without Skia and do not
       # link it (#306).
       - name: Check the browser crates with Vello alone, without Skia
