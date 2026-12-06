@@ -3,8 +3,7 @@ import { choose, type StudioContext } from './studioContext';
 
 const pixels = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 
-export async function confirmLayoutReview(context: StudioContext, presentation: LayoutReviewPresentation,
-    textDetails?: string): Promise<boolean> {
+export async function confirmLayoutReview(context: StudioContext, presentation: LayoutReviewPresentation): Promise<boolean> {
     context.ensure();
     const [selection] = context.selection;
     if (presentation.comparison && context.selection.length === 1) {
@@ -19,7 +18,7 @@ export async function confirmLayoutReview(context: StudioContext, presentation: 
     return Boolean(await choose(presentation.title, [{
         label: presentation.applyLabel,
         description: presentation.summary,
-        detail: textDetails ?? fallback,
+        detail: fallback,
     }]));
 }
 

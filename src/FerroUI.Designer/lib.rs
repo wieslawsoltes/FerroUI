@@ -127,6 +127,8 @@ mod runtime_outline;
 mod selection_layout;
 mod selection_wrap;
 mod selection_unwrap;
+mod unwrap_canvas_geometry;
+mod unwrap_canvas_source;
 mod layout_candidate;
 mod session;
 #[cfg(feature = "collaboration-client")]

@@ -255,7 +255,10 @@
                     <MenuItem Name="WrapCanvas" Header="Canvas (keep positions)" />
                     <MenuItem Name="WrapBorder" Header="Border" />
                   </MenuItem>
-                  <MenuItem Name="UnwrapContainer" Header="Unwrap container…" />
+                  <MenuItem Name="UnwrapContainer" Header="Unwrap container">
+                    <MenuItem Name="UnwrapAdoptParent" Header="Adopt parent layout…" />
+                    <MenuItem Name="UnwrapKeepCanvasPositions" Header="Keep Canvas Positions…" />
+                  </MenuItem>
                   <MenuItem Name="ConvertPanelType" Header="Convert panel type">
                     <MenuItem Name="ConvertToStackPanel" Header="StackPanel" />
                     <MenuItem Name="ConvertToReversibleStackPanel" Header="ReversibleStackPanel" />

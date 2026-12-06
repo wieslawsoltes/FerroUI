@@ -27,6 +27,7 @@ mod size_match;
 mod stack;
 
 pub(crate) use operation::ArrangementOperation;
+pub(crate) use rounding::slot_for_exact_translation;
 
 #[derive(Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]

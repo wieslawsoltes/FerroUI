@@ -200,7 +200,8 @@ impl LayoutHelper {
         (f64::from(value as f32) * scale).round() / scale
     }
 
-    pub(crate) fn round_winui_size(size: Size, scale: f64) -> Size {
+    /// Rounds a layout size to physical pixels using WinUI layout precision.
+    pub fn round_winui_size(size: Size, scale: f64) -> Size {
         Size::new(Self::round_winui_dimension(size.width, scale), Self::round_winui_dimension(size.height, scale))
     }
 
@@ -238,7 +239,7 @@ impl LayoutHelper {
     /// An arranged origin under WinUI rounding.
     #[cold]
     #[inline(never)]
-    pub(crate) fn round_winui_point(origin: crate::Point, scale: f64) -> crate::Point {
+    pub fn round_winui_point(origin: crate::Point, scale: f64) -> crate::Point {
         crate::Point::new(Self::round_winui_dimension(origin.x, scale), Self::round_winui_dimension(origin.y, scale))
     }
 

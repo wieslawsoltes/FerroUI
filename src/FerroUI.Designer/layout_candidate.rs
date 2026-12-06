@@ -24,15 +24,6 @@ pub(crate) struct LayoutCandidate {
     pub images: Option<(PreviewStageImage, PreviewStageImage)>,
 }
 
-pub(crate) fn compare(
-    session: &DesignerSession,
-    document: &Document,
-    nodes: &[NodeId],
-    images: bool,
-) -> Result<LayoutCandidate, String> {
-    compare_checked(session, document, nodes, images, |_| Ok(()))
-}
-
 pub(crate) fn accepted_size(session: &DesignerSession) -> Result<Size, String> {
     let active = &session.preview.host;
     let size = active.bounds().size();
@@ -88,14 +79,14 @@ pub(crate) fn compare_checked(
                     _ => return Err("The layout candidate did not accept the draft source".into()),
                 }
                 surface.0.update_layout();
-                if host.bounds().size() != size
-                    || LayoutHelper::get_layout_scale(&host)
-                        != LayoutHelper::get_layout_scale(active)
-                {
-                    return Err(
-                        "The comparison host could not match the accepted artboard size and scale"
-                            .into(),
-                    );
+                let measured = host.bounds().size();
+                let scale = LayoutHelper::get_layout_scale(&host);
+                let expected_scale = LayoutHelper::get_layout_scale(active);
+                if measured != size || scale != expected_scale {
+                    return Err(format!(
+                        "The comparison measured {} × {} at scale {scale}. The accepted artboard is {} × {} at scale {expected_scale}.",
+                        measured.width, measured.height, size.width, size.height,
+                    ));
                 }
                 candidate.rebuild_map(document);
                 validate(&candidate)?;
@@ -144,6 +135,11 @@ impl CandidateSurface {
         platform.set_render_scaling(scale);
         platform.set_client_size(size);
         let root = OffscreenTopLevel::new(platform);
+        // The layout manager arranges an offscreen root to its desired size.
+        // Bind that size to the viewport even when the candidate content sizes to zero.
+        root.set_use_layout_rounding(false);
+        root.set_width(size.width);
+        root.set_height(size.height);
         root.set_horizontal_content_alignment(HorizontalAlignment::Stretch);
         root.set_vertical_content_alignment(VerticalAlignment::Stretch);
         Self(root)

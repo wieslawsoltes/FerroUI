@@ -1,5 +1,6 @@
 //! Discoverable selection layout commands use the session's native planners.
 use super::*;
+use crate::selection_unwrap::{can_keep_canvas_positions, UnwrapPolicy};
 use crate::{LayoutMatch, LayoutReset, WrapKind};
 use ferroui_controls::MenuItem;
 
@@ -63,15 +64,14 @@ impl DesignerWorkspace {
                 }
             });
         }
-        let weak = Rc::downgrade(self);
-        self.root.get_control::<MenuItem>("UnwrapContainer").click(move |_, _| {
-            let weak = weak.clone();
-            Dispatcher::ui_thread().post_local(move || {
+        for (name, policy) in unwrap_commands() {
+            let weak = Rc::downgrade(self);
+            self.root.get_control::<MenuItem>(name).click(move |_, _| {
                 if let Some(workspace) = weak.upgrade() {
-                    workspace.report(workspace.show_unwrap_review());
+                    workspace.schedule_unwrap_review(policy);
                 }
-            }, DispatcherPriority::NORMAL);
-        });
+            });
+        }
         self.connect_panel_conversion();
     }
 
@@ -119,8 +119,20 @@ impl DesignerWorkspace {
                     && ferroui_designer_tools::supports_layout_unwrap_wrapper(node.local_name())
             });
         self.root.get_control::<MenuItem>("UnwrapContainer").set_is_enabled(can_unwrap);
+        for (name, policy) in unwrap_commands() {
+            let available = can_unwrap && (policy == UnwrapPolicy::AdoptParent
+                || can_keep_canvas_positions(&session, session.selection()[0]));
+            self.root.get_control::<MenuItem>(name).set_is_enabled(available);
+        }
         self.refresh_panel_conversion(&session, enabled);
     }
+}
+
+fn unwrap_commands() -> [(&'static str, UnwrapPolicy); 2] {
+    [
+        ("UnwrapAdoptParent", UnwrapPolicy::AdoptParent),
+        ("UnwrapKeepCanvasPositions", UnwrapPolicy::KeepCanvasPositions),
+    ]
 }
 
 fn reset_commands() -> [(&'static str, LayoutReset); 6] {

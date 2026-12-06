@@ -390,6 +390,9 @@ export class DesignerPanel implements vscode.Disposable {
     get supportsTimelineRecording(): boolean { return Boolean(this.language === 'xaml' && this.frame?.timelineRecording); }
     get supportsSelectionWrapping(): boolean { return Boolean(this.frame?.canvas.wrapAvailable); }
     get supportsLayoutUnwrap(): boolean { return Boolean(this.frame?.canvas.unwrapAvailable); }
+    get supportsKeepCanvasUnwrap(): boolean {
+        return this.supportsLayoutUnwrap && Boolean(this.frame?.canvas.keepCanvasUnwrapAvailable);
+    }
     get supportsPanelConversion(): boolean { return Boolean(this.frame?.canvas.panelConversionAvailable); }
     get panelConversionSelectionAvailable(): boolean {
         return this.currentToken !== undefined && this.supportsPanelConversion && this.selectedIds.length === 1
@@ -1449,6 +1452,7 @@ export class DesignerPanel implements vscode.Disposable {
                     gridCellsAvailable: Boolean(client.capabilities.gridCellAuthoring && snapshot.image),
                     wrapAvailable: Boolean(client.capabilities.selectionWrapping && snapshot.image),
                     unwrapAvailable: Boolean(client.capabilities.layoutUnwrap && snapshot.image),
+                    keepCanvasUnwrapAvailable: Boolean(client.capabilities.keepCanvasUnwrap && snapshot.image),
                     panelConversionAvailable: Boolean(client.capabilities.panelConversion && snapshot.image) } };
             this.runtime = undefined;
             const retained = this.retainedSelection?.version === version && snapshot.image

@@ -1,7 +1,7 @@
 import type { DesignerPanel } from './designerPanel';
-import { StudioContext } from './studioContext';
+import { StudioContext, choose } from './studioContext';
 import { confirmLayoutReview } from './studioLayoutReview';
-import type { UnwrapPlan } from './unwrapProtocol';
+import type { UnwrapPlan, UnwrapPolicy, UnwrapPolicyCatalog } from './unwrapProtocol';
 
 export async function reviewUnwrap(panel: DesignerPanel, stillActive: () => boolean): Promise<void> {
     const token = panel.currentToken;
@@ -11,26 +11,50 @@ export async function reviewUnwrap(panel: DesignerPanel, stillActive: () => bool
     const selection = panel.selectedIds;
     const context = new StudioContext(panel, token, () => stillActive()
         && panel.selectedIds === selection && !panel.runtimeSelection);
-    const plan = await context.read<UnwrapPlan>('designer_unwrap_selection', { include_images: panel.panel.visible });
-    if (plan.layout.wrapper !== selection[0] || !plan.model) {
+    const [wrapper] = selection;
+    const request: { policy?: UnwrapPolicy } = {};
+    if (panel.supportsKeepCanvasUnwrap) {
+        const policy = await chooseUnwrapPolicy(context, wrapper);
+        if (!policy) return;
+        request.policy = policy;
+    }
+    const plan = await context.read<UnwrapPlan>('designer_unwrap_selection', {
+        ...request, include_images: panel.panel.visible,
+    });
+    if (plan.layout.wrapper !== wrapper || !plan.model || (request.policy !== undefined && request.policy !== plan.policy)) {
         throw new Error('The container review expired. Open Unwrap Container again.');
     }
-    const { layout, wrapperLabel, parentLabel, removedProperties, items, comparison, model } = plan;
+    const { layout, wrapperLabel, parentLabel, items, comparison, model } = plan;
     const count = layout.children.length;
+    const move = `Move ${count} ${count === 1 ? 'child' : 'children'} from ${wrapperLabel} into ${parentLabel}`;
+    const keep = request.policy === 'keep_canvas_positions';
     const accepted = await confirmLayoutReview(context, {
         title: 'Review Unwrap Container', applyLabel: 'Apply Unwrap',
-        summary: `Move ${count} ${count === 1 ? 'child' : 'children'} from ${wrapperLabel} into ${parentLabel}.`,
-        details: { title: 'Removed wrapper properties', items: removedProperties.map(({ name, value }) => `${name} = ${value}`) },
+        summary: `${move}${keep ? ', keeping their Canvas positions' : ''}.`,
+        details: unwrapDetails(plan, keep),
         items, comparison,
-    }, fallbackDetail(plan));
-    if (accepted) await context.edit('designer_unwrap_selection_edit', { expected_model: model });
+    });
+    if (accepted) await context.edit('designer_unwrap_selection_edit', { ...request, expected_model: model });
 }
 
-function fallbackDetail(plan: UnwrapPlan): string {
-    const children = plan.items.slice(0, 4).map(item => item.label);
-    if (children.length < plan.items.length) children.push(`${plan.items.length - children.length} more`);
-    const props = plan.removedProperties.slice(0, 4).map(property => property.name);
-    if (props.length < plan.removedProperties.length) props.push(`${plan.removedProperties.length - props.length} more`);
-    const removal = props.length ? ` · Removes wrapper properties ${props.join(', ')}` : '';
-    return `Moves ${children.join(', ')} into the parent layout${removal}`;
+async function chooseUnwrapPolicy(context: StudioContext, wrapper: number): Promise<UnwrapPolicy | undefined> {
+    const catalog = await context.read<UnwrapPolicyCatalog>('designer_unwrap_selection', { list_policies: true });
+    if (catalog.panel !== wrapper) throw new Error('The selected container changed. Reopen Unwrap Container.');
+    const choices = catalog.choices.filter(choice => !choice.reason);
+    if (!choices.length) {
+        throw new Error(catalog.choices.find(choice => choice.reason)?.reason ?? 'No compatible unwrap policy is available.');
+    }
+    if (choices.length === 1) return choices[0].policy;
+    return (await choose('Unwrap Container', choices))?.policy;
+}
+
+function unwrapDetails(plan: UnwrapPlan, keep: boolean): { title: string; items: string[] } {
+    const removed = plan.removedProperties.map(({ name, value }) => `${name} = ${value}`);
+    if (!keep) return { title: 'Removed wrapper properties', items: removed };
+    const anchors = (plan.anchors ?? []).map(({ label, property, value }) =>
+        `${label} · ${value === null ? `Remove ${property}` : `${property} = ${value}`}`);
+    return {
+        title: 'Canvas positions and removed properties',
+        items: [...anchors, ...removed.map(property => `Remove wrapper ${property}`)],
+    };
 }

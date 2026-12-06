@@ -361,7 +361,7 @@ export type DefinitionNavigation = NonNullable<CanvasPresentation['openDefinitio
 export type StudioPresentation = Omit<CanvasPresentation, 'image' | 'nodes' | 'notices' | 'selection' | 'layerView'>;
 export type CanvasSnapshot = Omit<Snapshot, 'nodes'> & { nodes: CanvasNode[]; interactive?: boolean;
     keyboardScope?: number; focusOrderAvailable?: boolean; spacingAvailable?: boolean; gridCellsAvailable?: boolean;
-    wrapAvailable?: boolean; unwrapAvailable?: boolean; panelConversionAvailable?: boolean;
+    wrapAvailable?: boolean; unwrapAvailable?: boolean; keepCanvasUnwrapAvailable?: boolean; panelConversionAvailable?: boolean;
     highContrastTheme?: boolean; layerNavigationAvailable?: boolean; sizingAvailable?: boolean;
     flowLayoutAvailable?: boolean; flowLayoutReviewAvailable?: boolean; scrollLayoutAvailable?: boolean; arrangementAvailable?: boolean;
     arrangementOperationsAvailable?: boolean; arrangementStackAvailable?: boolean };

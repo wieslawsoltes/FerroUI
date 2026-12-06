@@ -45,16 +45,81 @@ pub(super) fn verify_slot_move(
     if layout.use_winui_measure_rounding() {
         return Err(WINUI.into());
     }
+    verify_rounded_slot(layout, slot, next, delta)
+}
+
+fn verify_rounded_slot(
+    layout: &Layoutable,
+    slot: ferroui_base::Rect,
+    next: Point,
+    delta: LayoutPoint,
+) -> Result<(), String> {
     let scale = LayoutHelper::get_layout_scale(layout);
+    let (leading, alignment) = rounded_arrange_insets(layout, slot, scale);
+    let measured = layout.bounds();
+    let round = if layout.use_winui_measure_rounding() {
+        LayoutHelper::round_winui_point
+    } else {
+        LayoutHelper::round_layout_point
+    };
+    let before = round(slot.position() + leading + alignment, scale);
+    let after = round(next + leading + alignment, scale);
+    if delta.x != 0.0 && (!close(before.x, measured.x) || !close(after.x, measured.x + delta.x))
+        || delta.y != 0.0 && (!close(before.y, measured.y) || !close(after.y, measured.y + delta.y))
+    {
+        return Err(ROUNDING.into());
+    }
+    Ok(())
+}
+
+/// Solve the origin of a same-size arrange slot from an exact measured origin change.
+pub(crate) fn slot_for_exact_translation(
+    layout: &Layoutable,
+    delta: LayoutPoint,
+) -> Result<Point, String> {
+    let slot = layout
+        .previous_arrange()
+        .ok_or("Wait for a measured Canvas arrangement")?;
+    if !layout.use_layout_rounding() {
+        return Ok(Point::new(slot.x + delta.x, slot.y + delta.y));
+    }
+    let scale = LayoutHelper::get_layout_scale(layout);
+    let measured = layout.bounds();
+    let (leading, alignment) = rounded_arrange_insets(layout, slot, scale);
+    // Choose the center of the target physical pixel. Translating the raw
+    // slot can otherwise keep a half-pixel tie whose parity changes on move.
+    let next = Point::new(
+        if delta.x == 0.0 {
+            slot.x
+        } else {
+            grid_value(measured.x + delta.x, scale).ok_or(ROUNDING)? - alignment.x - leading.x
+        },
+        if delta.y == 0.0 {
+            slot.y
+        } else {
+            grid_value(measured.y + delta.y, scale).ok_or(ROUNDING)? - alignment.y - leading.y
+        },
+    );
+    verify_rounded_slot(layout, slot, next, delta)?;
+    Ok(next)
+}
+
+fn rounded_arrange_insets(
+    layout: &Layoutable,
+    slot: ferroui_base::Rect,
+    scale: f64,
+) -> (Point, Point) {
     let margin = layout.margin();
     let rounded = LayoutHelper::round_layout_thickness(margin, scale);
-    let available = LayoutHelper::round_layout_size_up(
-        Size::new(
-            (slot.width - rounded.left - rounded.right).max(0.0),
-            (slot.height - rounded.top - rounded.bottom).max(0.0),
-        ),
-        scale,
+    let available = Size::new(
+        (slot.width - rounded.left - rounded.right).max(0.0),
+        (slot.height - rounded.top - rounded.bottom).max(0.0),
     );
+    let available = if layout.use_winui_measure_rounding() {
+        LayoutHelper::round_winui_size(available, scale)
+    } else {
+        LayoutHelper::round_layout_size_up(available, scale)
+    };
     let measured = layout.bounds();
     let offset_x = available.width - measured.width;
     let offset_y = available.height - measured.height;
@@ -68,24 +133,10 @@ pub(super) fn verify_slot_move(
         VerticalAlignment::Bottom => offset_y,
         VerticalAlignment::Center | VerticalAlignment::Stretch => offset_y / 2.0,
     };
-    let raw = Point::new(
-        slot.x + margin.left + x_slack,
-        slot.y + margin.top + y_slack,
-    );
-    let before = LayoutHelper::round_layout_point(raw, scale);
-    let after = LayoutHelper::round_layout_point(
-        Point::new(
-            next.x + margin.left + x_slack,
-            next.y + margin.top + y_slack,
-        ),
-        scale,
-    );
-    if delta.x != 0.0 && (!close(before.x, measured.x) || !close(after.x, measured.x + delta.x))
-        || delta.y != 0.0 && (!close(before.y, measured.y) || !close(after.y, measured.y + delta.y))
-    {
-        return Err(ROUNDING.into());
-    }
-    Ok(())
+    (
+        Point::new(margin.left, margin.top),
+        Point::new(x_slack, y_slack),
+    )
 }
 
 pub(super) fn check_size_origin(
@@ -149,4 +200,32 @@ fn grid_value(value: f64, scale: f64) -> Option<f64> {
     let pixels = value * scale;
     let rounded = pixels.round();
     (pixels.is_finite() && scale > 0.0 && close(pixels, rounded)).then_some(rounded / scale)
+}
+
+#[cfg(test)]
+#[test]
+fn unwrap_canvas_slot_preserves_origin_with_both_rounding_modes() {
+    use ferroui_base::{Rect, Thickness};
+    use ferroui_controls::testing::{TestServices, UnitTestApplication};
+    use ferroui_controls::Border;
+
+    let _app = UnitTestApplication::start(TestServices::default());
+    for winui in [false, true] {
+        let child = Border::new();
+        child.set_width(20.0);
+        child.set_height(14.0);
+        child.set_horizontal_alignment(HorizontalAlignment::Left);
+        child.set_vertical_alignment(VerticalAlignment::Top);
+        child.set_margin(Thickness::new(0.5, 0.5, 0.0, 0.0));
+        child.set_use_winui_measure_rounding(winui);
+        child.measure(Size::new(40.0, 40.0));
+        child.arrange(Rect::new(0.0, 0.0, 22.0, 18.0));
+        let before = child.bounds();
+        let slot = slot_for_exact_translation(&child, LayoutPoint::new(-7.0, 11.0)).unwrap();
+        child.arrange(Rect::new(slot.x, slot.y, 22.0, 18.0));
+        let after = child.bounds();
+        assert!(close(after.x, before.x - 7.0));
+        assert!(close(after.y, before.y + 11.0));
+        assert_eq!(before.size(), after.size());
+    }
 }
