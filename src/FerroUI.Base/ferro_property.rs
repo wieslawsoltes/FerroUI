@@ -424,8 +424,9 @@ const RECENT: usize = 8;
 const FIRST_SALT: u64 = 0x9E37_79B9_7F4A_7C15;
 
 /// How many other multipliers are tried for a class whose two places are taken. With `RECENT`
-/// classes, one multiplier in six gives each a place of its own two; with fewer, most do.
-const SALTS_TRIED: u64 = 256;
+/// classes, about one multiplier in twenty places each at one of its own two in turn; with
+/// fewer, most do.
+const SALTS_TRIED: u64 = 1024;
 
 /// The first place of a class in `Hearing::recent`: the top bits of its address times `salt`.
 #[inline]
@@ -437,32 +438,6 @@ fn recent_place(class: *const TypeInfo, salt: u64) -> usize {
 #[inline]
 fn second_recent_place(place: usize) -> usize {
     (place + 1) & (RECENT - 1)
-}
-
-/// Gives each of the classes whose first places are `firsts` one of its two places, each place
-/// to one class at most: the class at each place, or `None` where no such assignment exists
-/// (augmenting paths over at most `RECENT` classes).
-fn two_place_matching(firsts: &[usize]) -> Option<[Option<usize>; RECENT]> {
-    fn assign(index: usize, firsts: &[usize], held: &mut [Option<usize>; RECENT], seen: &mut [bool; RECENT]) -> bool {
-        for place in [firsts[index], second_recent_place(firsts[index])] {
-            if seen[place] {
-                continue;
-            }
-            seen[place] = true;
-            if held[place].is_none_or(|other| assign(other, firsts, held, seen)) {
-                held[place] = Some(index);
-                return true;
-            }
-        }
-        false
-    }
-    let mut held = [None; RECENT];
-    for index in 0..firsts.len() {
-        if !assign(index, firsts, &mut held, &mut [false; RECENT]) {
-            return None;
-        }
-    }
-    Some(held)
 }
 
 /// The hash of the address of the type information of a class: the addresses of statics, which
@@ -583,28 +558,42 @@ impl Hearing {
     }
 
     /// Looks for a multiplier that gives every class at a place, and `class`, a place of its own
-    /// two, and places them so. `false` where there are more classes than places or none of the
-    /// multipliers tried does; the places are unchanged.
+    /// two, taken in turn (its first where that is free, else its second), and places them so.
+    /// `false` where there are more classes than places or none of the multipliers tried does;
+    /// the places are unchanged.
     #[cold]
     #[inline(never)]
     fn place_anew(&self, class: &'static TypeInfo, heard: Heard) -> bool {
-        let mut known: Vec<(*const TypeInfo, Heard)> =
-            self.recent.iter().map(Cell::get).filter(|(recent, _)| !recent.is_null()).collect();
-        known.push((class, heard));
-        if known.len() > RECENT {
-            return false;
-        }
-        let mut salt = self.salt.get();
-        for _ in 0..SALTS_TRIED {
-            salt = salt.wrapping_add(FIRST_SALT << 1) | 1;
-            let firsts: Vec<usize> = known.iter().map(|(recent, _)| recent_place(*recent, salt)).collect();
-            if let Some(held) = two_place_matching(&firsts) {
-                self.salt.set(salt);
-                for (place, holder) in self.recent.iter().zip(held) {
-                    place.set(holder.map_or((std::ptr::null(), Heard::Yes), |index| known[index]));
+        let mut known = [(class as *const TypeInfo, heard); RECENT];
+        let mut count = 1;
+        for recent in &self.recent {
+            let held = recent.get();
+            if !held.0.is_null() {
+                if count == RECENT {
+                    return false;
                 }
-                return true;
+                known[count] = held;
+                count += 1;
             }
+        }
+        let known = &known[..count];
+        let mut salt = self.salt.get();
+        'salts: for _ in 0..SALTS_TRIED {
+            salt = salt.wrapping_add(FIRST_SALT << 1) | 1;
+            let mut held = [usize::MAX; RECENT];
+            for (index, (recent, _)) in known.iter().enumerate() {
+                let place = recent_place(*recent, salt);
+                let place = if held[place] == usize::MAX { place } else { second_recent_place(place) };
+                if held[place] != usize::MAX {
+                    continue 'salts;
+                }
+                held[place] = index;
+            }
+            self.salt.set(salt);
+            for (place, index) in self.recent.iter().zip(held) {
+                place.set(known.get(index).copied().unwrap_or((std::ptr::null(), Heard::Yes)));
+            }
+            return true;
         }
         false
     }
@@ -1683,25 +1672,6 @@ mod hearing_tests {
             }
             assert_eq!(hearing.past_recent.get(), misses, "{count}: no class reaches the map again");
         }
-    }
-
-    #[test]
-    fn two_place_matching_gives_each_class_one_of_its_two_places() {
-        let holds_each = |firsts: &[usize], held: [Option<usize>; RECENT]| {
-            (0..firsts.len()).all(|index| {
-                let places: Vec<usize> = (0..RECENT).filter(|place| held[*place] == Some(index)).collect();
-                places.len() == 1 && (places[0] == firsts[index] || places[0] == second_recent_place(firsts[index]))
-            })
-        };
-        let firsts = [3, 3, 4];
-        assert!(holds_each(&firsts, two_place_matching(&firsts).unwrap()));
-        // Three classes cannot share two places.
-        assert_eq!(two_place_matching(&[5, 5, 5]), None);
-        // The last place wraps to the first.
-        let firsts = [RECENT - 1, RECENT - 1];
-        assert!(holds_each(&firsts, two_place_matching(&firsts).unwrap()));
-        let ring: Vec<usize> = (0..RECENT).collect();
-        assert!(holds_each(&ring, two_place_matching(&ring).unwrap()));
     }
 
     /// The misses of the two-place logic on a walk over `classes`, from empty places at the class
