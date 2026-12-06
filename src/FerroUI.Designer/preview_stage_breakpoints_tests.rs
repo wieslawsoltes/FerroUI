@@ -149,9 +149,9 @@ fn stage_breakpoints_use_each_virtual_window_and_the_actual_class_bounds() {
         .unwrap();
     assert!(matches!(rule.status, crate::BreakpointStatus::Winning));
     assert!(rule
-        .settings
+        .overrides
         .iter()
-        .any(|line| line.ends_with("Opacity = 1")));
+        .any(|row| row.label.ends_with(".Opacity") && row.effective.as_deref() == Some("1")));
     let narrow_review = board
         .review_breakpoints(narrow, &document, SOURCE, None)
         .unwrap();
@@ -162,9 +162,9 @@ fn stage_breakpoints_use_each_virtual_window_and_the_actual_class_bounds() {
         .unwrap();
     assert!(matches!(inactive.status, crate::BreakpointStatus::Inactive));
     assert!(inactive
-        .settings
+        .overrides
         .iter()
-        .all(|line| !line.contains("Opacity")));
+        .all(|row| row.active == Some(false)));
     assert_eq!(
         rule.fields[0]
             .probes
@@ -237,6 +237,73 @@ fn stage_breakpoints_use_each_virtual_window_and_the_actual_class_bounds() {
     board.set_paused(narrow, true).unwrap();
     assert!(board.preview_breakpoints(narrow).is_err());
     window.close();
+}
+
+#[test]
+fn stage_breakpoints_edit_the_visual_state_value_with_an_inherited_base() {
+    let _application = UnitTestApplication::start(TestServices::styled_window());
+    let source = r#"<Grid xmlns="https://github.com/ferroui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Name="Surface" TextElement.FontSize="12">
+      <VisualStateManager.VisualStateGroups>
+        <VisualStateGroup x:Name="Sizing">
+          <VisualState x:Name="Wide">
+            <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="640"/></VisualState.StateTriggers>
+            <VisualState.Setters>
+              <Setter Target="Headline.FontSize" Value='24'/>
+            </VisualState.Setters>
+          </VisualState>
+        </VisualStateGroup>
+      </VisualStateManager.VisualStateGroups>
+      <TextBlock x:Name="Headline" Text="🍃 Localized title"/>
+    </Grid>"#.replace('\n', "\r\n");
+    let document = Document::new(&source).unwrap();
+    let mut board = stages(&document);
+    let narrow = board.add(configuration("Narrow", 400.0)).unwrap();
+    let wide = board.add(configuration("Wide", 680.0)).unwrap();
+    let panel = StackPanel::new();
+    for id in [narrow, wide] {
+        panel.children().add(board.control(id).unwrap());
+    }
+    let _window = show(panel);
+    let review = board
+        .review_breakpoints(wide, &document, &source, None)
+        .unwrap();
+    let rule = &review.rules[0];
+    let value = &rule.overrides[0];
+    assert_eq!(value.active, Some(true));
+    assert_eq!(value.label, "Headline.FontSize");
+    assert_eq!(value.authored.as_deref(), Some("24"));
+    assert_eq!(value.effective.as_deref(), Some("24"));
+    assert_eq!(value.base.as_deref(), Some("12"));
+    assert!(value
+        .base_origin
+        .as_deref()
+        .is_some_and(|origin| origin.starts_with("Inherited")));
+    assert!(value.reason.is_none(), "{:?}", value.reason);
+    let narrow_review = board
+        .review_breakpoints(narrow, &document, &source, None)
+        .unwrap();
+    let inactive = &narrow_review.rules[0].overrides[0];
+    assert_eq!(inactive.active, Some(false));
+    assert_eq!(inactive.effective.as_deref(), Some("12"));
+    let mut change = crate::BreakpointChange {
+        rule: rule.id.clone(),
+        field: value.id.clone(),
+        value: "30".into(),
+        expected_model: review.model.clone(),
+    };
+    assert!(narrow_review.xaml_patches(&document, &change).is_err());
+    let patches = review.xaml_patches(&document, &change).unwrap();
+    assert_eq!(patches.len(), 1);
+    let updated = ferroui_designer_core::TextPatch::apply_all(&source, patches).unwrap();
+    assert_eq!(updated, source.replace("Value='24'", "Value='30'"));
+    change.value = "UnavailableSize".into();
+    assert!(review.xaml_patches(&document, &change).is_err());
+    let unchanged = board
+        .review_breakpoints(wide, &document, &source, None)
+        .unwrap();
+    assert_eq!(unchanged.model, review.model);
 }
 
 #[test]

@@ -143,7 +143,8 @@ automatic source updates. **Focus** returns its context to the editing canvas. S
 remain separate from authored XAML and can be saved as a versioned set. See the
 [preview-stage guide](xcode-previews.md) for exact behavior and platform boundaries.
 Use **Responsive breakpoints…** on a stage to inspect native responsive states and classes,
-reveal or edit supported rule fields, and compare fixed viewports around a threshold.
+reveal or edit supported rule fields and XAML state property overrides, and compare fixed
+viewports around a threshold.
 [Responsive breakpoints in Studio](xcode-previews.md#review-responsive-breakpoints)
 Studio's `designer_preview_stage_states` MCP tool lists the scoped authored choices used
 by the stage editor and the VS Code **States…** action.

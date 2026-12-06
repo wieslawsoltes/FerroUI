@@ -5,7 +5,7 @@
 //! NOTICE.md).
 
 use super::transitions::{self, StateValues};
-use super::{AppliedSetters, Names, StateTriggerBase, VisualState, VisualStateChangedEventArgs, VisualTransition};
+use super::{AppliedSetters, Names, StateTriggerBase, VisualState, VisualStateChangedEventArgs, VisualStateSetterInspection, VisualTransition};
 use crate::animation::Storyboard;
 use ferroui_base::collections::FerroList;
 use ferroui_base::reactive::{Disposable, Subscription};
@@ -148,7 +148,24 @@ impl VisualStateGroup {
     /// The resolved setter targets of the current native state, for effective-value inspection.
     pub fn current_setter_targets(&self) -> Vec<(Ref<FerroObject>, &'static FerroProperty)> {
         let (Some(root), Some(state)) = (self.trigger_root(), self.current_state()) else { return Vec::new() };
-        AppliedSetters::inspect_targets(&state, &root)
+        self.applied
+            .borrow()
+            .inspect(&state, Some(&root))
+            .into_iter()
+            .filter_map(|row| row.target.zip(row.property))
+            .collect()
+    }
+
+    /// The state targeted by an in-flight transition, before its setters are applied.
+    pub fn pending_state(&self) -> Option<Ref<VisualState>> {
+        self.pending.borrow().as_ref().map(|pending| pending.state.clone())
+    }
+
+    /// Read setter declarations from a state of this group using its native namescope.
+    /// This does not change the current state or attach any bindings.
+    pub fn inspect_state_setters(&self, state: &VisualState) -> Vec<VisualStateSetterInspection> {
+        let root = self.trigger_root();
+        self.applied.borrow().inspect(state, root.as_ref())
     }
 
     /// The state of the group named `name` (case-sensitive), if any.

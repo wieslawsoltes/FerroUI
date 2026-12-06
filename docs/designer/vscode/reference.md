@@ -132,10 +132,12 @@ Planning is read-only. Adding stages requires `ferroui.mcp.allowWrites`. Designe
 
 1. Use `designer_stages` for a ready card’s stage ID and epoch. Call `designer_stage_breakpoints` with `session`, `stage`, and `expected_epoch`.
 2. Read the breakpoint review’s `model` and `rules`. Each rule has a source location when mapped, native status and measurements when realized, and fields with current values and available choices. A field’s `reason` explains when it is protected. The source range uses VS Code’s UTF-16 coordinates.
-3. To edit a supported field, call `designer_stage_breakpoint_edit` with the same `session`, `stage`, and `expected_epoch`. Pass the reported `rule` and `field` IDs, the new `value` as a string, and the review’s `model` as `expected_model`. The current source version is checked before the extension applies the edits in one Undo step. Read the resulting stage before making another edit.
+3. To edit a supported field or XAML state setter, call `designer_stage_breakpoint_edit` with the same `session`, `stage`, and `expected_epoch`. Pass the rule ID as `rule`, a field or `overrides` entry’s ID as `field`, the new `value` as a string, and the review’s `model` as `expected_model`. The extension checks the current source version and applies the edit in one Undo step. Read the resulting stage before making another edit.
 4. To compare a threshold, copy a field’s `probes` into `{ kind: "matrix", matrix: { sizes: field.probes } }`. Use it in [the stage comparison workflow](#plan-and-add-a-stage-comparison) to review and add the three fixed-size cards. A `probeReason` explains when a comparison is unavailable.
 
 The read is available without write permission. Editing source or adding comparison cards requires `ferroui.mcp.allowWrites`. Studio provides equivalent read and edit calls and a dedicated compare tool. [VS Code breakpoint workflow](motion.md#inspect-and-compare-responsive-breakpoints) · [Studio automation](../xcode-previews.md#automation)
+
+An `overrides` entry reports an existing XAML setter. `authored` preserves the XAML literal or expression, `value` is the editable literal text when available, and `effective` and `base` report the value on the card and the value beneath animation priority. Their origin fields describe where those values came from. A `reason` protects the setter from edits. Pass plain literal text in writes. The planner preserves surrounding XAML and escapes markup syntax as needed.
 
 ### Compare a stage's source with Git
 

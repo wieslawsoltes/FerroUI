@@ -63,7 +63,7 @@ Build and run Cargo targets from the connected window. Install your Rust debug a
 | Map external components, exchange assets, and convert design tokens | [Review design handoff](authoring.md#review-design-handoff) |
 | Compose XAML styles and compare Light, Dark, and High contrast colors | [Edit styles, control themes, and palettes](styles.md) |
 | Edit a clip or state transition, compare variants, or play a prototype | [Animate and preview variations](motion.md) |
-| Inspect responsive rules, edit exact thresholds, and compare the layouts around a boundary | [Inspect and compare responsive breakpoints](motion.md#inspect-and-compare-responsive-breakpoints) |
+| Inspect responsive rules, edit thresholds or XAML state overrides, and compare native layouts around a boundary | [Inspect and compare responsive breakpoints](motion.md#inspect-and-compare-responsive-breakpoints) |
 | Preview with the app’s types and data, inspect a running window, or hot reload | [Run and inspect a view](runtime.md) |
 | Run several Cargo targets and open a Live App editor for each | [Run several app sessions](runtime.md#run-several-app-sessions) |
 | Launch, inspect, or debug a mobile app | [iOS Simulator](runtime.md#run-an-app-on-an-ios-simulator) · [iPhone and iPad](runtime.md#run-an-app-on-an-iphone-or-ipad) · [Android](runtime.md#run-or-attach-an-android-app) · [Android Rust debugging](runtime.md#debug-rust-on-android) |

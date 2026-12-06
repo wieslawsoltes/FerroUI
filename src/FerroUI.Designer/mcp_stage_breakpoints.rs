@@ -15,9 +15,9 @@ pub(super) fn handles(name: &str) -> bool {
 
 pub(super) fn tools() -> [Value; 3] {
     [
-        s::tool(READ, "Read responsive declarations and their native outcomes from a current mounted stage. Returns source links, exact editable fields and available viewport probe sizes.",
+        s::tool(READ, "Read responsive declarations, native outcomes, and XAML state setter overrides from a current mounted stage. Returns authored, effective and base values with origins, source links, and available viewport probe sizes.",
             s::object(json!({"stage":s::id(),"expected_epoch":s::id()}), &["stage", "expected_epoch"]), false),
-        edit_tool(EDIT, "Apply one reviewed breakpoint field to its owning XAML or mapped Rust buffer. Pass the current stage epoch and the model from designer_preview_stage_breakpoints. The edit takes one Undo step.", true),
+        edit_tool(EDIT, "Apply one reviewed breakpoint field or an editable XAML state setter override to the owning buffer. Pass the field or override ID, current stage epoch, and model from designer_preview_stage_breakpoints. The edit takes one Undo step.", true),
         edit_tool(COMPARE, "Add below, at and above viewport probes from a reviewed breakpoint field. Keeps the base stage's other sizes, theme, data fixture and environment choices.", false),
     ]
 }

@@ -179,6 +179,9 @@ fn add_rule_picker(body: &StackPanel, review: Rc<BreakpointReview>, submit: Subm
     });
 }
 
+#[path = "workspace_stage_setter_editor.rs"]
+mod state_overrides;
+
 fn show_rule(rows: &StackPanel, rule: &BreakpointReviewRule, submit: &Submit) {
     rows.children().clear();
     let owner = [
@@ -224,6 +227,13 @@ fn show_rule(rows: &StackPanel, rule: &BreakpointReviewRule, submit: &Submit) {
     }
     for field in &rule.fields {
         rows.children().add(field_row(&rule.id, field, submit));
+    }
+    if !rule.overrides.is_empty() {
+        rows.children()
+            .add(text("State property overrides").upcast::<Control>());
+        for value in &rule.overrides {
+            state_overrides::add_row(rows, &rule.id, value, submit);
+        }
     }
 }
 
@@ -284,7 +294,10 @@ fn field_row(rule: &str, field: &BreakpointReviewField, submit: &Submit) -> Ref<
             field
                 .choices
                 .iter()
-                .position(|choice| choice == &field.value)
+                .position(|choice| {
+                    choice == &field.value
+                        || (field.kind == "boolean" && choice.eq_ignore_ascii_case(&field.value))
+                })
                 .map_or(-1, |i| i as i32),
         );
         let weak = choices.downgrade();

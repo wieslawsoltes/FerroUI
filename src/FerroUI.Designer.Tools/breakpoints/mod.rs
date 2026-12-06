@@ -3,12 +3,16 @@ mod field_definition;
 mod fields;
 mod names;
 mod source;
+mod visual_state_setters;
 
 use crate::{error, require, Result, ToolError};
 use ferroui_designer_core::{Document, Edit, NodeId, SourceSpan};
 use serde::Serialize;
 
 pub use fields::{BreakpointField, BreakpointFieldKind};
+pub use visual_state_setters::{
+    plan_visual_state_setter_edit, visual_state_setters, VisualStateSetter, VisualStateSetterTarget,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]

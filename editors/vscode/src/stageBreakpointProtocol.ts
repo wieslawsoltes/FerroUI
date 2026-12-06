@@ -20,6 +20,22 @@ export interface StageBreakpointField {
 
 interface BreakpointSize { width: number; height: number }
 
+export interface StageBreakpointOverride {
+    id: string;
+    label: string;
+    authored: string | null;
+    value?: string | null;
+    kind?: 'number' | 'boolean' | 'text';
+    choices?: string[];
+    active?: boolean;
+    effective: string | null;
+    effectiveOrigin?: string | null;
+    base: string | null;
+    baseOrigin: string | null;
+    source: StageBreakpointSource | null;
+    reason: string | null;
+}
+
 export interface StageBreakpointRule {
     id: string;
     label: string;
@@ -34,6 +50,7 @@ export interface StageBreakpointRule {
     settings: string[];
     source: StageBreakpointSource | null;
     fields: StageBreakpointField[];
+    overrides?: StageBreakpointOverride[];
 }
 
 export interface StageBreakpointModel {

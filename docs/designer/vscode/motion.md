@@ -823,6 +823,14 @@ An XAML `AdaptiveTrigger` reads the stage’s configured virtual window. An `Ada
 
 Control-size and aspect-ratio comparisons use the selected card’s measurement to propose nearby viewport sizes. An element with fixed sizing or a layout that reflows can keep the same bounds across several probes. Use the resulting measurements and statuses on the three cards to see how the rule behaved. [XAML and Rust responsive rules](../xcode-previews.md#author-responsive-rules) · [Control breakpoints with MCP](reference.md#inspect-and-edit-stage-breakpoints)
 
+#### Edit an XAML state property override
+
+1. Pick a rule for an XAML state with **Responsive breakpoints**. Under **State property overrides**, choose a setter such as `Headline.FontSize`. The item shows its authored value, effective value on this card, and base value with its origin when available.
+2. Enter a new value for an editable setter. The native property converter checks it and VS Code applies the value to the owning XAML buffer in one Undo step. Use **Reveal state setter** to open the original declaration. Bindings, object-valued setters, and ambiguous targets show a reason and a source link when available.
+3. Use **Compare around** on the rule’s threshold to open cards where different states apply. Inspect the same property on each card or change that card’s **Design data** fixture. Each read observes the stage’s current state and effective value without changing the state.
+
+**Base** is the property value beneath animation priority, where native visual-state setters apply. Its origin can be an inherited value, local literal, style, theme, or default. In a stage where no animation controls the property, the effective value also serves as its base. When another animation or override controls the property, the inspector reports its observed value and protects ambiguous edits. [Studio workflow](../xcode-previews.md#review-responsive-breakpoints)
+
 ### Compare a stage's source with Git
 
 1. In a trusted Git workspace, open **More Actions** on the XAML or Rust stage and choose **Compare source with Git**.

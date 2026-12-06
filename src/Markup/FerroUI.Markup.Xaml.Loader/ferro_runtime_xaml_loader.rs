@@ -29,7 +29,7 @@ use std::io::{Cursor, Read};
 use std::rc::Rc;
 use std::sync::{OnceLock, RwLock};
 
-use ferroui_base::data::core::ValueTypes;
+use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::metadata::{from_markup_value, IServiceProvider, MarkupAssembly};
 use ferroui_base::platform::IAssetLoader;
 use ferroui_base::utilities::UriRef;
@@ -37,8 +37,12 @@ use ferroui_base::{BoxedValue, FerroLocator, LocatorExtensions, TypeInfo};
 use ferroui_markup_xaml::{
     IRuntimeXamlLoader, RuntimeXamlLoaderConfiguration, RuntimeXamlLoaderDocument, XamlLoadError,
 };
+use xamlx::ast::XamlLineInfo;
+use xamlx::type_system::TypeSystemHelpers;
+
 use crate::back_end::include_sources;
 use crate::runtime::framework::load_exception;
+use crate::runtime::interpreter::constant_value;
 
 use crate::ferro_xaml_il_runtime_compiler::FerroXamlIlRuntimeCompiler;
 
@@ -155,6 +159,28 @@ impl FerroRuntimeXamlLoader {
     /// Parses XAML from a string.
     pub fn parse(xaml: &str, local_assembly: Option<&'static MarkupAssembly>) -> Result<BoxedValue, XamlLoadError> {
         Self::load(xaml, local_assembly, None, None, false)
+    }
+
+    /// Reads plain text with the compiler's primitive constant grammar. Returns
+    /// `None` for types that the constant parser does not handle. A nullable
+    /// value type uses the grammar and boxed value of its underlying type.
+    pub fn parse_literal_constant(
+        text: &str,
+        target: ValueType,
+    ) -> Result<Option<BoxedValue>, XamlLoadError> {
+        let target = FerroXamlIlRuntimeCompiler::type_system().resolve(target);
+        let type_ = if target.is_nullable() {
+            target.generic_arguments().into_iter().next().unwrap_or(target)
+        } else {
+            target
+        };
+        let line = XamlLineInfo::default();
+        let Some(node) = TypeSystemHelpers::parse_constant_if_type_allows(text, &type_, &line)
+            .map_err(load_exception)?
+        else {
+            return Ok(None);
+        };
+        constant_value(&type_, &node.constant, &line).map_err(load_exception)
     }
 
     /// Parses XAML from a string to an object of type `T` (the handle type

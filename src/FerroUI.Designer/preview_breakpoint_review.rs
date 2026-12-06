@@ -16,6 +16,9 @@ use std::sync::Arc;
 
 #[path = "preview_breakpoint_outcome.rs"]
 mod native_outcome;
+#[path = "preview_breakpoint_overrides.rs"]
+mod overrides;
+pub use overrides::BreakpointReviewOverride;
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -57,6 +60,8 @@ pub struct BreakpointReviewRule {
     pub settings: Vec<String>,
     pub source: Option<BreakpointLink>,
     pub fields: Vec<BreakpointReviewField>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub overrides: Vec<BreakpointReviewOverride>,
     #[serde(skip)]
     pub(crate) node: NodeId,
 }
@@ -82,7 +87,7 @@ impl BreakpointStatus {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 pub struct BreakpointLink {
     pub uri: String,
     pub range: Range,
@@ -113,6 +118,7 @@ pub(crate) struct BreakpointOutcome {
     pub(crate) measured: Option<PreviewStageSize>,
     pub(crate) classes: Vec<String>,
     pub(crate) settings: Vec<String>,
+    pub(crate) overrides: Vec<BreakpointReviewOverride>,
 }
 
 impl PreviewStageBoard {
@@ -166,7 +172,14 @@ pub(crate) fn review(
         .into_iter()
         .filter(|rule| scope.is_none_or(|scope| inside(document, rule.node, scope)))
         .map(|rule| {
-            let native = outcome(&rule);
+            let mut native = outcome(&rule);
+            if rsx.is_some() {
+                native.overrides.clear();
+            } else {
+                for row in &mut native.overrides {
+                    row.source = link(row.source_span);
+                }
+            }
             let is_window = rule.kind == BreakpointKind::AdaptiveTrigger;
             let condition = condition(&rule);
             let rust_span = rsx
@@ -244,6 +257,7 @@ pub(crate) fn review(
                 settings: native.settings,
                 source: rule_source.and_then(link),
                 fields,
+                overrides: native.overrides,
                 node: rule.node,
             }
         })
@@ -318,27 +332,26 @@ fn condition(rule: &BreakpointRule) -> String {
 }
 
 impl BreakpointReview {
-    pub(crate) fn rule_for_change(
-        &self,
-        change: &BreakpointChange,
-    ) -> Result<&BreakpointReviewRule, String> {
+    fn rule_for_change(&self, change: &BreakpointChange) -> Result<&BreakpointReviewRule, String> {
         if change.expected_model != self.model {
             return Err("The breakpoint review changed. Read the current stage again.".into());
         }
-        let rule = self
-            .rules
+        self.rules
             .iter()
             .find(|rule| rule.id == change.rule)
-            .ok_or("The breakpoint was removed")?;
+            .ok_or_else(|| "The breakpoint was removed".into())
+    }
+
+    fn require_rule_field(rule: &BreakpointReviewRule, field: &str) -> Result<(), String> {
         let field = rule
             .fields
             .iter()
-            .find(|field| field.id == change.field)
+            .find(|row| row.id == field)
             .ok_or("Choose an authored breakpoint field")?;
         if let Some(reason) = &field.reason {
             return Err(reason.clone());
         }
-        Ok(rule)
+        Ok(())
     }
 
     /// Validate the accepted field and produce source-preserving XAML replacements.
@@ -349,6 +362,10 @@ impl BreakpointReview {
     ) -> Result<Vec<TextPatch>, String> {
         self.require_snapshot(document)?;
         let rule = self.rule_for_change(change)?;
+        if let Some(setter) = rule.overrides.iter().find(|row| row.id == change.field) {
+            return setter.patches(document, &change.value);
+        }
+        Self::require_rule_field(rule, &change.field)?;
         let edits = ferroui_designer_tools::breakpoints::plan_breakpoint_edit(
             document,
             rule.node,
@@ -372,6 +389,7 @@ impl BreakpointReview {
     ) -> Result<Vec<TextPatch>, String> {
         self.require_snapshot(document)?;
         let rule = self.rule_for_change(change)?;
+        Self::require_rule_field(rule, &change.field)?;
         let offset = document
             .ast()
             .node(rule.node)

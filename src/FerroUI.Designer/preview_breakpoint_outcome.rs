@@ -53,6 +53,7 @@ pub(super) fn read(
             .into_iter()
             .collect(),
         settings,
+        ..BreakpointOutcome::default()
     }
 }
 
@@ -83,7 +84,10 @@ fn state_outcome(
                 && trigger.min_height == threshold("MinWindowHeight")
         });
     let Some((group, trigger)) = matched.next().filter(|_| matched.next().is_none()) else {
-        return BreakpointOutcome::default();
+        return BreakpointOutcome {
+            overrides: super::overrides::read(document, rule.state, None),
+            ..BreakpointOutcome::default()
+        };
     };
     let resolved = group.current.as_deref() == Some(trigger.state.as_str());
     let status = match trigger.qualified {
@@ -104,7 +108,8 @@ fn state_outcome(
     if let Some(state) = &group.current {
         settings.push(format!("Effective state {state}"));
     }
-    if resolved {
+    let overrides = super::overrides::read(document, rule.state, Some(group));
+    if resolved && overrides.is_empty() {
         settings.extend(group.setters.iter().map(|setter| {
             let target = setter
                 .target
@@ -120,5 +125,6 @@ fn state_outcome(
         measured: Some(native.viewport),
         classes: Vec::new(),
         settings,
+        overrides,
     }
 }

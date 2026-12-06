@@ -17,11 +17,16 @@ const xaml = [
     '      </VisualState>',
     '      <VisualState x:Name="Wide">',
     '        <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="640"/></VisualState.StateTriggers>',
-    '        <VisualState.Setters><Setter Target="Headline.Opacity" Value="1"/></VisualState.Setters>',
+    '        <VisualState.Setters>',
+    '          <!-- 🍃 Preserve the authored setter and its neighbors. -->',
+    '          <Setter Target="Headline.Opacity" Value="1"/>',
+    '          <Setter Target="Headline.MaxWidth" Value="800"/>',
+    '          <Setter Target="Headline.Text" Value="{ReflectionBinding Title}"/>',
+    '        </VisualState.Setters>',
     '      </VisualState>',
     '    </VisualStateGroup>',
     '  </VisualStateManager.VisualStateGroups>',
-    '  <TextBlock x:Name="Headline" Text="{ReflectionBinding Title}"/>',
+    '  <TextBlock x:Name="Headline" Opacity="0.85" Text="{ReflectionBinding Title}"/>',
     '</Grid>', '',
 ].join('\r\n');
 
@@ -36,7 +41,8 @@ const rust = [
     '  } }', '}', '',
 ].join('\r\n');
 
-export async function verifyStageBreakpoints({ invoke, content }: McpFixture): Promise<void> {
+export async function verifyStageBreakpoints(fixture: McpFixture): Promise<void> {
+    const { invoke, content } = fixture;
     for (const [path, original, field, line] of [
         ['BreakpointReview.xaml', xaml, 'MinWindowWidth', 0],
         ['breakpoint_review.rs', rust, 'MinWidth', 2],
@@ -101,8 +107,74 @@ export async function verifyStageBreakpoints({ invoke, content }: McpFixture): P
         assert.ok((await invoke('designer_stage_breakpoint_edit', edit)).isError);
         content(await invoke('designer_history', { session, action: 'undo', expected_version: document.version }));
         await until(() => document.getText() === original);
+        if (field === 'MinWindowWidth') {
+            await verifyStateOverrides(fixture, session, document, base.id, compared.stages[board.stages.length].id);
+        }
         await vscode.window.tabGroups.close(vscode.window.tabGroups.all.flatMap(group => group.tabs)
             .filter(tab => tab.label === path || tab.label === `Design · ${path}` || tab.label === `Stages · ${path}`));
     }
     console.log('VS Code MCP compared native breakpoint boundaries in XAML and Rust and applied a checked edit with one Undo');
+}
+
+async function verifyStateOverrides({ invoke, content }: McpFixture, session: number,
+    document: vscode.TextDocument, wideId: number, compactId: number): Promise<void> {
+    const read = async () => {
+        const { stages } = content<StageModel>(await invoke('designer_stages', { session }));
+        const wideCard = stages.find(card => card.id === wideId);
+        const compactCard = stages.find(card => card.id === compactId);
+        assert.ok(wideCard && compactCard);
+        const inspect = async (card: StageInfo, threshold: string) => {
+            const review = content<StageBreakpointModel>(await invoke('designer_stage_breakpoints', {
+                session, stage: card.id, expected_epoch: card.epoch,
+            }));
+            const rule = review.rules.find(row => row.fields.some(field => field.id === 'MinWindowWidth' && field.value === threshold));
+            const opacity = rule?.overrides?.find(item => item.label.includes('Opacity'));
+            assert.ok(rule && opacity);
+            return { card, review, rule, opacity };
+        };
+        const [wide, compact] = await Promise.all([inspect(wideCard, '640'), inspect(compactCard, '0')]);
+        return { wide, compact };
+    };
+
+    const before = await read();
+    assert.equal(before.wide.opacity.authored, '1');
+    assert.equal(Number(before.wide.opacity.effective), 1);
+    assert.equal(Number(before.wide.opacity.base), 0.85);
+    assert.equal(before.wide.opacity.active, true);
+    assert.ok(before.wide.opacity.source && !before.wide.opacity.reason);
+    assert.equal(Number(before.compact.opacity.effective), 0.6);
+    assert.equal(Number(before.compact.opacity.base), 0.85);
+    const bound = before.wide.rule.overrides?.find(item => item.label.includes('Text'));
+    assert.ok(bound?.reason);
+    const width = before.wide.rule.overrides?.find(item => item.label.includes('MaxWidth'));
+    assert.ok(width?.source && !width.reason);
+
+    const request = {
+        session, stage: wideId, expected_epoch: before.wide.card.epoch, expected_model: before.wide.review.model,
+        rule: before.wide.rule.id, field: before.wide.opacity.id, value: '0.75',
+    };
+    const version = document.version;
+    const change = (args: object) => invoke('designer_stage_breakpoint_edit', args);
+    assert.ok((await change({ ...request, field: bound.id, value: 'Replacement' })).isError);
+    assert.ok((await change({ ...request, value: 'UnavailableOpacity' })).isError);
+    assert.ok((await change({ ...request, field: width.id, value: 'inf' })).isError);
+    assert.ok((await change({
+        ...request, stage: compactId, expected_epoch: before.compact.card.epoch,
+    })).isError);
+    assert.equal(document.version, version);
+    content(await change(request));
+    assert.equal(document.version, version + 1);
+    assert.equal(document.getText(), xaml.replace('Value="1"/>', 'Value="0.75"/>'));
+
+    const after = await read();
+    assert.equal(after.wide.opacity.authored, '0.75');
+    assert.equal(Number(after.wide.opacity.effective), 0.75);
+    assert.equal(after.wide.opacity.base, before.wide.opacity.base);
+    assert.equal(after.wide.opacity.baseOrigin, before.wide.opacity.baseOrigin);
+    assert.equal(after.compact.opacity.effective, before.compact.opacity.effective);
+    assert.equal(after.compact.opacity.base, before.compact.opacity.base);
+    assert.ok((await change({ ...request, expected_epoch: after.wide.card.epoch })).isError);
+    content(await invoke('designer_history', { session, action: 'undo', expected_version: document.version }));
+    await until(() => document.getText() === xaml);
+    console.log('VS Code MCP edited one XAML state setter and preserved its base, sibling stage, CRLF and Undo');
 }

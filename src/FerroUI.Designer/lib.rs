@@ -232,6 +232,7 @@ pub use preview_stages::{
     PreviewStageAccessibility, PreviewStageAccessibleNode, PreviewStageBreakpointClass,
     PreviewStageBreakpointClassKind, PreviewStageBreakpointGroup, PreviewStageBreakpointSetter,
     PreviewStageBreakpointTrigger, PreviewStageBreakpoints,
+    PreviewStageSetterKind, PreviewStageSetterValue, PreviewStageStateSetter, PreviewStageStateSetters,
 };
 pub use preview_stage_editor::PreviewStageEditor;
 pub use preview_stage_export::{
@@ -241,7 +242,10 @@ pub use preview_stage_export::{
 pub use preview_stage_camera::{PREVIEW_STAGE_ZOOM_LEVELS, PreviewStageCamera};
 pub use preview_stage_comparison::PreviewStageComparison;
 pub use preview_stage_matrix::{PreviewStageMatrix, PreviewStageMatrixSize, PreviewStageStateAxis};
-pub use preview_breakpoint_review::{BreakpointChange, BreakpointLink, BreakpointReview, BreakpointReviewField, BreakpointReviewRule, BreakpointStatus};
+pub use preview_breakpoint_review::{
+    BreakpointChange, BreakpointLink, BreakpointReview, BreakpointReviewField, BreakpointReviewOverride,
+    BreakpointReviewRule, BreakpointStatus,
+};
 pub use preview_stage_matrix_editor::PreviewStageMatrixEditor;
 pub use preview_stage_view::{PreviewStageAction, PreviewStageView};
 pub use property_color_editor::PropertyColorEditor;

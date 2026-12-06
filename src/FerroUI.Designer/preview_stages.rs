@@ -60,7 +60,9 @@ mod breakpoints;
 pub use breakpoints::{
     PreviewStageBreakpointClass, PreviewStageBreakpointClassKind, PreviewStageBreakpointGroup,
     PreviewStageBreakpointSetter, PreviewStageBreakpointTrigger, PreviewStageBreakpoints,
+    PreviewStageSetterKind, PreviewStageSetterValue, PreviewStageStateSetter, PreviewStageStateSetters,
 };
+pub(crate) use breakpoints::validate_state_setter_literal;
 
 pub type PreviewStageId = u64;
 pub const MAX_PREVIEW_STAGES: usize = 16;

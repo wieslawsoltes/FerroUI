@@ -1,12 +1,12 @@
 //! Native responsive outcomes of one accepted, mounted stage.
 
 use super::{
-    with_runtime_errors, PreviewStageBoard, PreviewStageId, PreviewStageSize, RenderedStage,
+    PreviewStageBoard, PreviewStageId, PreviewStageSize, RenderedStage, with_runtime_errors,
 };
 use ferroui_base::diagnostics::DesignTextEnvironment;
 use ferroui_base::{FerroObject, Ref, Visual};
-use ferroui_controls::visual_state::{AdaptiveTrigger, VisualStateGroup, VisualStateManager};
 use ferroui_controls::Control;
+use ferroui_controls::visual_state::{AdaptiveTrigger, VisualStateGroup, VisualStateManager};
 use ferroui_designer_core::NodeId;
 use ferroui_xaml_interactions_responsive::{
     AdaptiveBehavior, AspectRatioBehavior, ResponsiveClassEvaluation,
@@ -14,6 +14,14 @@ use ferroui_xaml_interactions_responsive::{
 use ferroui_xaml_interactivity::Interaction;
 use serde::Serialize;
 use std::collections::BTreeMap;
+
+#[path = "preview_stage_setter_values.rs"]
+mod setter_values;
+pub(crate) use setter_values::validate_state_setter_literal;
+pub use setter_values::{
+    PreviewStageSetterKind, PreviewStageSetterValue, PreviewStageStateSetter,
+    PreviewStageStateSetters,
+};
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -42,6 +50,7 @@ pub struct PreviewStageBreakpointGroup {
     pub manual: Option<String>,
     pub triggers: Vec<PreviewStageBreakpointTrigger>,
     pub setters: Vec<PreviewStageBreakpointSetter>,
+    pub state_setters: Vec<PreviewStageStateSetters>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -257,17 +266,17 @@ fn read_group(
             state.group == name && state.owner.resolve(&rendered.document).ok() == Some(owner)
         })
         .map(|state| state.state.clone());
-    let setters = group
-        .current_setter_targets()
-        .into_iter()
-        .map(|(target, property)| {
-            let value = ferroui_inspect::display_value(Some(&target.get_value_untyped(property)));
-            let property = ferroui_inspect::property_name(property);
-            PreviewStageBreakpointSetter {
-                target: authored(&target),
-                property,
-                value,
-            }
+    let state_setters = setter_values::read(rendered, group);
+    let setters = state_setters
+        .iter()
+        .filter(|state| state.current)
+        .flat_map(|state| &state.setters)
+        .filter_map(|setter| {
+            Some(PreviewStageBreakpointSetter {
+                target: setter.target,
+                property: setter.property.clone()?,
+                value: setter.effective.as_ref()?.value.clone(),
+            })
         })
         .collect();
     Some(PreviewStageBreakpointGroup {
@@ -279,6 +288,7 @@ fn read_group(
         manual,
         triggers,
         setters,
+        state_setters,
     })
 }
 
