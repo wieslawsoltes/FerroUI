@@ -2211,6 +2211,7 @@ dependencies = [
  "ferroui-build",
  "ferroui-controls",
  "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
  "ferroui-system",
  "sysinfo",
  "url",
@@ -2967,6 +2968,8 @@ dependencies = [
  "ferroui-base",
  "ferroui-build-scan",
  "ferroui-controls",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
  "ferroui-render3d",
  "libc",
 ]

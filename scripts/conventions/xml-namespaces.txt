@@ -13,6 +13,11 @@ exception FerroUI.Controls.Embedding.Offscreen # a top level created from code t
 exception FerroUI.Controls.Utils # a helper that controls use from code
 exception FerroUI.Data.Core # the property system behind bindings, used from code
 exception FerroUI.Data.Core.Plugins # the property system behind bindings, used from code
+exception FerroUI.Diagnostics # the developer tools, attached from code; their one markup type is the view locator of their own documents
+exception FerroUI.Diagnostics.Converters # the developer tools: converters of their own documents
+exception FerroUI.Diagnostics.Models # the developer tools: models of their own documents
+exception FerroUI.Diagnostics.ViewModels # the developer tools: view models of their own documents
+exception FerroUI.Diagnostics.Views # the developer tools: their own views
 exception FerroUI.Edit.Automation # automation peers are created by controls and are not markup
 exception FerroUI.Markup.Xaml # the contract of the markup language: loader and extension base types, used from code
 exception FerroUI.Markup.Xaml.Converters # type converters, which the compiler names and no document does
@@ -20,6 +25,7 @@ exception FerroUI.Markup.Xaml.Diagnostics # source information of the loader, us
 exception FerroUI.Markup.Xaml.MarkupExtensions.CompiledBindings # support of compiled bindings, which no document names
 exception FerroUI.Markup.Xaml.XamlIl.Runtime # the runtime of compiled markup, which no document names
 exception FerroUI.Metadata # the content contract of controls, used from code
+exception FerroUI.Xaml.Interactions.DragAndDrop.Controls # the preview window the drag behaviors create from code, which no document names
 exception ReactiveUI # metadata for types of another library
 exception ReactiveUI.Reactive # metadata for types of another library
 exception System # the runtime library: names the language and converters use
@@ -32,33 +38,12 @@ exception System.Windows.Input # the runtime library: names the language and con
 exception XamlX.Runtime # the runtime of compiled markup, which no document names
 
 # Work still open: map each, or move it to an exception with the reason (#1280, #1281).
-open FerroDock.Ferro.CommandBars # #1280, Dock
-open FerroDock.Ferro.Commands # #1280, Dock
-open FerroDock.Ferro.Contract # #1280, Dock
-open FerroDock.Ferro.Diagnostics.Behaviors # #1280, Dock
-open FerroDock.Ferro.Mdi # #1280, Dock
-open FerroDock.Ferro.Selectors # #1280, Dock
-open FerroDock.Model # #1280, Dock
-open FerroDock.Model.CommandBars # #1280, Dock
-open FerroDock.Model.Controls # #1280, Dock
-open FerroDock.Model.Core # #1280, Dock
-open FerroDock.Model.Core.Events # #1280, Dock
-open FerroDock.Model.ReactiveUI # #1280, Dock
-open FerroDock.Model.ReactiveUI.Controls # #1280, Dock
-open FerroDock.Model.ReactiveUI.Core # #1280, Dock
-open FerroDock.Model.ReactiveUI.Services.Ferro.Controls # #1280, Dock
-open FerroDock.Model.Services # #1280, Dock
-open FerroUI.Diagnostics # #1280
+open FerroDock.Model.Core # #1280, Dock: decision needed, Orientation, GridResizeDirection, SplitViewDisplayMode and SplitViewPanePlacement are also framework names
+open FerroDock.Model.Core.Events # #1280, Dock: decision needed, WindowClosingEventArgs is also a framework name
 open FerroUI.Diagnostics.Behaviors # #1280, decision 4: DevTools details, proposed *.Internal
 open FerroUI.Diagnostics.Controls # #1280, decision 4: DevTools details, proposed *.Internal
-open FerroUI.Diagnostics.Converters # #1280, decision 4: DevTools details, proposed *.Internal
-open FerroUI.Diagnostics.Models # #1280, decision 4: DevTools details, proposed *.Internal
-open FerroUI.Diagnostics.ViewModels # #1280, decision 4: DevTools details, proposed *.Internal
-open FerroUI.Diagnostics.Views # #1280, decision 4: DevTools details, proposed *.Internal
-open FerroUI.Dialogs # #1280
 open FerroUI.LiveCharts # #1281
 open FerroUI.LiveCharts.Core # #1281
-open FerroUI.OpenGL.Controls # #1280
 open FerroUI.Themes.Fluent.Accents # #1280, decision 4: theme details, proposed *.Internal
 open FerroUI.Themes.MacOS.Accents # #1280, decision 4: theme details, proposed *.Internal
 open FerroUI.Themes.MacOS.Converters # #1280, decision 4: theme details, proposed *.Internal
@@ -69,8 +54,6 @@ open FerroUI.Themes.Material.Primitives # #1280, decision 4: theme details, prop
 open FerroUI.Themes.WinUI.Accents # #1280, decision 4: theme details, proposed *.Internal
 open FerroUI.Themes.WinUI.Converters # #1280, decision 4: theme details, proposed *.Internal
 open FerroUI.Themes.WinUI.Primitives # #1280, decision 4: theme details, proposed *.Internal
-open FerroUI.View # #1280
-open FerroUI.Xaml.Interactions.DragAndDrop.Controls # #1280
 open ReactiveUI.FerroUI # #1281
 
 # Other XML namespaces, kept as aliases once their types are mapped (#1281).
