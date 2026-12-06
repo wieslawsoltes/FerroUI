@@ -92,6 +92,13 @@ impl IFontMemory for SkiaTypeface {
     }
 }
 
+/// The simulator of a typeface of this backend, for `register_typeface_simulator`. A feature that
+/// makes simulated faces registers it (the desktop feature `simulated-typefaces`), not the
+/// backend: an application without one links no simulator.
+pub fn typeface_simulator_of(typeface: &dyn IPlatformTypeface) -> Option<&dyn IPlatformTypefaceSimulator> {
+    typeface.as_any().downcast_ref::<SkiaTypeface>().map(|typeface| typeface as &dyn IPlatformTypefaceSimulator)
+}
+
 /// Skia applies the simulations of a typeface when it draws (`create_sk_font`), so every variant
 /// can be made.
 impl IPlatformTypefaceSimulator for SkiaTypeface {
@@ -196,10 +203,6 @@ impl IPlatformTypeface for SkiaTypeface {
         let typeface = self.sk_typeface.clone_with_arguments(&arguments)?;
         let typeface: Rc<dyn IPlatformTypeface> = SkiaTypeface::new(typeface, self.font_simulations);
         Some(typeface)
-    }
-
-    fn as_simulator(&self) -> Option<&dyn IPlatformTypefaceSimulator> {
-        Some(self)
     }
 
     fn try_get_stream(&self) -> Option<Box<dyn Read>> {

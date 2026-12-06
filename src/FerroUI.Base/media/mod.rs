@@ -388,7 +388,9 @@ pub use i_font_memory::IFontMemory;
 pub use i_glyph_drawing::IGlyphDrawing;
 pub use i_immutable_glyph_run_reference::IImmutableGlyphRunReference;
 pub use i_platform_typeface::IPlatformTypeface;
-pub use i_platform_typeface_simulator::IPlatformTypefaceSimulator;
+pub use i_platform_typeface_simulator::{
+    IPlatformTypefaceSimulator, TypefaceSimulatorOf, register_typeface_simulator, typeface_simulator,
+};
 pub use i_text_shaper_typeface::ITextShaperTypeface;
 #[allow(unused_imports)] // used by the variable font support, which is not ported yet
 pub(crate) use normalized_variation_position::{

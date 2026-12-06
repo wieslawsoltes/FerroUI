@@ -1,9 +1,10 @@
 use std::rc::Rc;
+use std::sync::OnceLock;
 
 use crate::media::{FontSimulations, FontStretch, FontStyle, FontWeight, IPlatformTypeface};
 
 /// Implemented by an [`IPlatformTypeface`] that can make variants of itself with other
-/// [`FontSimulations`], reached through [`IPlatformTypeface::as_simulator`].
+/// [`FontSimulations`], reached through [`typeface_simulator`].
 ///
 /// A font collection that needs a synthetic bold or oblique face asks the platform typeface it
 /// already holds for a simulated variant. The variant shares the font data of its source, so no
@@ -28,4 +29,24 @@ pub trait IPlatformTypefaceSimulator {
         weight: FontWeight,
         stretch: FontStretch,
     ) -> Option<Rc<dyn IPlatformTypeface>>;
+}
+
+/// The simulator of a platform typeface of the active backend: the typeface as an
+/// [`IPlatformTypefaceSimulator`], or `None` for one the backend did not make.
+pub type TypefaceSimulatorOf = for<'a> fn(&'a dyn IPlatformTypeface) -> Option<&'a dyn IPlatformTypefaceSimulator>;
+
+static SIMULATOR_OF: OnceLock<TypefaceSimulatorOf> = OnceLock::new();
+
+/// Registers the simulator of the backend's typefaces. A feature that makes simulated faces
+/// registers it (the desktop feature `simulated-typefaces`), not the backend: an application
+/// without such a feature links no simulator. The first registration is kept.
+pub fn register_typeface_simulator(simulator_of: TypefaceSimulatorOf) {
+    let _ = SIMULATOR_OF.set(simulator_of);
+}
+
+/// The simulator of `typeface`, which makes variants of it with other simulations that share its
+/// font data. `None` where none is registered or the backend has none for it: a font collection
+/// then makes a simulated face from [`IPlatformTypeface::try_get_stream`].
+pub fn typeface_simulator(typeface: &dyn IPlatformTypeface) -> Option<&dyn IPlatformTypefaceSimulator> {
+    SIMULATOR_OF.get().and_then(|simulator_of| simulator_of(typeface))
 }

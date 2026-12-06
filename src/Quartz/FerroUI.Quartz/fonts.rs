@@ -198,6 +198,14 @@ impl IFontMemory for Typeface {
     }
     fn dispose(&self) {}
 }
+
+/// The simulator of a typeface of this backend, for `register_typeface_simulator`. A feature that
+/// makes simulated faces registers it (the desktop feature `simulated-typefaces`), not the
+/// backend: an application without one links no simulator.
+pub fn typeface_simulator_of(typeface: &dyn IPlatformTypeface) -> Option<&dyn IPlatformTypefaceSimulator> {
+    typeface.as_any().downcast_ref::<Typeface>().map(|typeface| typeface as &dyn IPlatformTypefaceSimulator)
+}
+
 /// The simulations of a typeface are applied by the drawing of this backend, not by Core Text, so
 /// every variant can be made; it shares the native font and its data.
 impl IPlatformTypefaceSimulator for Typeface {
@@ -235,9 +243,6 @@ impl IPlatformTypeface for Typeface {
     }
     fn font_simulations(&self) -> FontSimulations {
         self.simulations
-    }
-    fn as_simulator(&self) -> Option<&dyn IPlatformTypefaceSimulator> {
-        Some(self)
     }
     fn try_get_stream(&self) -> Option<Box<dyn Read>> {
         self.data

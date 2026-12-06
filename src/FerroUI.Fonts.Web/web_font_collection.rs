@@ -828,7 +828,7 @@ impl Shared {
     /// it is), else a typeface made from a copy of the font.
     fn simulated(&self, base: &GlyphTypeface, simulations: FontSimulations) -> Option<Rc<GlyphTypeface>> {
         let platform = base.platform_typeface();
-        let typeface = match platform.as_simulator() {
+        let typeface = match ferroui_base::media::typeface_simulator(&**platform) {
             Some(simulator) => {
                 let bold = simulations.contains(FontSimulations::Bold) && platform.weight().0 < 600;
                 let weight = if bold { FontWeight::Bold } else { platform.weight() };
@@ -1372,6 +1372,8 @@ mod tests {
 
     impl Harness {
         fn new() -> Self {
+            // As the desktop feature `simulated-typefaces` does for the Vello backend.
+            ferroui_base::media::register_typeface_simulator(ferroui_vello::typeface_simulator_of);
             let fetcher = TestFetcher::default();
             let pending = fetcher.pending.clone();
             let now = Rc::new(Cell::new(1000));

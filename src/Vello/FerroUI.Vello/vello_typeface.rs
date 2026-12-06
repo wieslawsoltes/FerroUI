@@ -480,6 +480,13 @@ impl IFontMemory for VelloTypeface {
     }
 }
 
+/// The simulator of a typeface of this backend, for `register_typeface_simulator`. A feature that
+/// makes simulated faces registers it (the desktop feature `simulated-typefaces`), not the
+/// backend: an application without one links no simulator.
+pub fn typeface_simulator_of(typeface: &dyn IPlatformTypeface) -> Option<&dyn IPlatformTypefaceSimulator> {
+    typeface.as_any().downcast_ref::<VelloTypeface>().map(|typeface| typeface as &dyn IPlatformTypefaceSimulator)
+}
+
 /// The simulations of a typeface are applied to its outlines when they are drawn
 /// (`VelloFontFace::glyph_path`), so every variant can be made.
 impl IPlatformTypefaceSimulator for VelloTypeface {
@@ -585,10 +592,6 @@ impl IPlatformTypeface for VelloTypeface {
         Some(typeface)
     }
 
-    fn as_simulator(&self) -> Option<&dyn IPlatformTypefaceSimulator> {
-        Some(self)
-    }
-
     fn try_get_stream(&self) -> Option<Box<dyn Read>> {
         let bytes = self.face.data.data.data();
 
@@ -643,8 +646,7 @@ mod font_data_tests {
         let bytes = include_bytes!("../../FerroUI.Base/test_assets/fonts/Inter-Regular.ttf").to_vec();
         let source = VelloTypeface::from_bytes(bytes, FontSimulations::Bold).expect("a typeface");
         let simulations = FontSimulations::Oblique;
-        let variant = source
-            .as_simulator()
+        let variant = typeface_simulator_of(&*source)
             .expect("a simulator")
             .try_create_simulated_typeface(simulations, FontStyle::Oblique, FontWeight::Bold, FontStretch::Normal)
             .expect("a variant");
