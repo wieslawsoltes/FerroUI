@@ -547,7 +547,7 @@ impl Hearing {
         self.past_recent.set(self.past_recent.get() + 1);
         let heard = self.find(class, property);
         self.by_class.borrow_mut().insert(class, heard);
-        if !self.take_place(class, heard) && !self.place_anew(class, heard) {
+        if !self.take_place(class, heard) && !self.place_anew() {
             self.spilled.set(true);
             self.empty_places();
             self.recent[recent_place(class, self.salt.get())].set((class, heard));
@@ -564,22 +564,21 @@ impl Hearing {
         empty.inspect(|place| self.recent[*place].set((class, heard))).is_some()
     }
 
-    /// Looks for a multiplier that gives every class at a place, and `class`, a place of its own
-    /// two, taken in turn (its first where that is free, else its second), and places them so.
-    /// `false` where there are more classes than places or none of the multipliers tried does.
+    /// Looks for a multiplier that gives every class known a place of its own two, taken in turn
+    /// (its first where that is free, else its second), and places them so. The map holds every
+    /// class known, the one that found both of its places taken included. `false` where there are
+    /// more classes than places or none of the multipliers tried does.
     #[cold]
     #[inline(never)]
-    fn place_anew(&self, class: &'static TypeInfo, heard: Heard) -> bool {
-        // The map holds every class known, `class` included.
-        if self.by_class.borrow().len() > RECENT {
+    fn place_anew(&self) -> bool {
+        let by_class = self.by_class.borrow();
+        if by_class.len() > RECENT {
             return false;
         }
-        let held: [(*const TypeInfo, Heard); RECENT] = std::array::from_fn(|place| self.recent[place].get());
         for _ in 0..SALTS_TRIED {
             self.salt.set(self.salt.get().wrapping_add(FIRST_SALT << 1) | 1);
             self.empty_places();
-            let placed = held.iter().all(|(recent, heard)| recent.is_null() || self.take_place(*recent, *heard));
-            if placed && self.take_place(class, heard) {
+            if by_class.iter().all(|(class, heard)| self.take_place(*class, *heard)) {
                 return true;
             }
         }
