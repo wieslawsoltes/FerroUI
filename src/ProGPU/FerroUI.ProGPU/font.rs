@@ -332,6 +332,14 @@ impl FontFace {
         crate::color_glyph::colr_v0_layers(self, glyph)
     }
 
+    /// Returns flattened `COLR` v1 draw operations for `glyph`, if present.
+    pub(crate) fn colr_v1_draws(&self, glyph: u16) -> Option<Vec<crate::color_glyph::ColrV1Draw>> {
+        if !self.has_colr {
+            return None;
+        }
+        crate::color_glyph::colr_v1_draws(self, glyph)
+    }
+
     /// The number of glyphs.
     pub fn glyph_count(&self) -> u16 {
         self.metrics.glyph_count
