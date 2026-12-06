@@ -1,6 +1,7 @@
 use crate::design_window_loader::{DesignLoad, DesignWindowLoader};
 use crate::remote::hosted_animation;
 use crate::remote::hosted_keyboard;
+use crate::remote::hosted_layout_sample;
 use crate::remote::hosted_palette;
 use crate::remote::hosted_sources;
 use crate::remote::hosted_templates;
@@ -15,6 +16,7 @@ use ferroui_markup_xaml::xaml_error_scope::with_xaml_errors;
 use ferroui_markup_xaml::XamlLoadError;
 use ferroui_remote_protocol::designer::{
     DesignKeyboardRequest,
+    DesignLayoutSampleRequest,
     DesignKeyframeSelectionRequest,
     DesignPropertyTransitionsRequest,
     DesignAnimationAuthoringRequest, DesignAnimationCurveRequest, DesignAnimationRequestMessage, ExceptionDetails, StartDesignSourceSessionMessage, StartDesignerSessionMessage, UpdateDesignMessage, UpdateDesignResultMessage, UpdateDesignSourcesMessage, UpdateXamlMessage, UpdateXamlResultMessage,
@@ -329,6 +331,7 @@ impl RemoteDesignerEntryPoint {
         hosted_templates::configure(args.transport.as_ref(), args.method == methods::FERRO_REMOTE);
         let source_snapshots = hosted_sources::requested(args.transport.as_ref(), args.method == methods::FERRO_REMOTE);
         let keyboard_input = hosted_keyboard::configure(args.transport.as_ref(), source_snapshots);
+        hosted_layout_sample::configure(args.transport.as_ref(), source_snapshots);
         Self::attach_transport(transport.clone());
         transport.on_exception(exception_handler(|_, e| {
             die(Some(&e.to_string()));
@@ -371,6 +374,13 @@ impl RemoteDesignerEntryPoint {
 
     /// The part of `OnTransportMessage` that runs on the UI thread.
     fn on_transport_message(arg: &Message) {
+        if let Some(request) = arg.downcast_ref::<DesignLayoutSampleRequest>() {
+            if let Some(transport) = TRANSPORT.with(|slot| slot.borrow().clone()) {
+                let window = CURRENT_WINDOW.with(|slot| slot.borrow().clone());
+                transport.send(Arc::new(hosted_layout_sample::deliver(request, window)));
+            }
+            return;
+        }
         if let Some(request) = arg.downcast_ref::<DesignKeyboardRequest>() {
             if let Some(transport) = TRANSPORT.with(|slot| slot.borrow().clone()) {
                 let window = CURRENT_WINDOW.with(|slot| slot.borrow().clone());
@@ -435,6 +445,8 @@ impl RemoteDesignerEntryPoint {
                 return;
             };
             let revision = versioned.map(|update| update.revision);
+            hosted_layout_sample::clear();
+            let mut layout_sample = None;
             let pending = PreviewerWindowingPlatform::begin_update(revision);
             let animations = versioned.and_then(hosted_animation::prepare);
             // `catch (Exception e)`: an error of the document, and whatever
@@ -457,7 +469,8 @@ impl RemoteDesignerEntryPoint {
                 dispatcher.capture_unhandled_exceptions(|| {
                     with_xaml_errors(|| {
                         let snapshot = snapshot.map(hosted_sources::prepare).transpose()?;
-                        let create_source_info = snapshot.is_some() && hosted_templates::enabled();
+                        let create_source_info = snapshot.is_some()
+                            && (hosted_templates::enabled() || hosted_layout_sample::enabled());
                         let load = |base_uri| DesignWindowLoader::load(DesignLoad {
                             xaml: xaml.xaml.as_deref().unwrap_or(""),
                             assembly_path: xaml.assembly_path.as_deref(),
@@ -494,6 +507,7 @@ impl RemoteDesignerEntryPoint {
                     let catalog = hosted_animation::accept(revision, animations, &design);
                     let palette = snapshot.and_then(|snapshot| hosted_palette::capture(snapshot.update.revision));
                     let templates = snapshot.and_then(|snapshot| hosted_templates::capture(snapshot.update.revision, &design));
+                    layout_sample = hosted_layout_sample::accept(revision, &design, sources.as_ref());
                     let window = design.window;
                     if let Some(previous) = current_window {
                         // Boundary (#567): closing the previous preview runs the closing and
@@ -551,6 +565,7 @@ impl RemoteDesignerEntryPoint {
                     revision,
                     result,
                     fixtures: crate::preview_fixtures::names(xaml.xaml_file_project_path.as_deref()),
+                    layout_sample,
                 })
             } else { Arc::new(result) };
             transport.send(answer);
@@ -568,6 +583,7 @@ impl RemoteDesignerEntryPoint {
         TRANSPORT.with(|slot| *slot.borrow_mut() = None);
         hosted_animation::configure(None, false);
         hosted_palette::configure(None, false);
+        hosted_layout_sample::configure(None, false);
         CURRENT_WINDOW.with(|slot| *slot.borrow_mut() = None);
     }
 }

@@ -19,6 +19,8 @@ mod breakpoints;
 mod breakpoint_editor;
 #[path = "workspace_stage_source_comparison.rs"]
 mod source_comparison;
+#[path = "workspace_stage_layout.rs"]
+mod layout;
 
 pub(super) struct PreviewStagesUi {
     pub(super) board: RefCell<PreviewStageBoard>,
@@ -31,6 +33,7 @@ pub(super) struct PreviewStagesUi {
     matrix_editor: RefCell<Option<Rc<crate::PreviewStageMatrixEditor>>>,
     editor_epoch: Cell<Option<u64>>,
     flyout: RefCell<Option<Ref<Flyout>>>,
+    design_layout: RefCell<Option<Result<layout::DesignBaseline, String>>>,
 }
 
 #[cfg(test)]
@@ -50,6 +53,7 @@ impl Default for PreviewStagesUi {
             matrix_editor: RefCell::new(None),
             editor_epoch: Cell::new(None),
             flyout: RefCell::new(None),
+            design_layout: RefCell::new(None),
         }
     }
 }
@@ -345,6 +349,7 @@ impl DesignerWorkspace {
         self.cancel_canvas_guide_drag();
         if !visible {
             self.close_preview_prototype();
+            *self.preview_stages.design_layout.borrow_mut() = None;
         }
         if visible {
             self.ensure_preview_stage_view();
@@ -352,6 +357,9 @@ impl DesignerWorkspace {
             if self.preview_stages.board.borrow().stages().is_empty() {
                 let configuration = self.current_preview_stage_configuration("Current view")?;
                 self.preview_stages.board.borrow_mut().add_spec(configuration)?;
+            }
+            if !self.preview_stages_visible() {
+                self.capture_stage_design_layout();
             }
         }
         self.preview_stages.visible.set(visible);
@@ -551,7 +559,8 @@ impl DesignerWorkspace {
         action: PreviewStageAction,
         anchor: &Control,
     ) -> Result<(), String> {
-        if !matches!(action, PreviewStageAction::Pointer { .. } | PreviewStageAction::CompareSource { .. }) {
+        if !matches!(action, PreviewStageAction::Pointer { .. } | PreviewStageAction::CompareSource { .. }
+            | PreviewStageAction::CompareLayout { .. }) {
             self.sync_preview_stage_sources()?;
         }
         match action {
@@ -624,6 +633,7 @@ impl DesignerWorkspace {
                 self.show_preview_stage_breakpoints(&info, anchor)
             }
             PreviewStageAction::CompareSource { stage, epoch } => self.show_stage_source_comparison(stage, epoch, None),
+            PreviewStageAction::CompareLayout { stage, epoch } => self.show_stage_layout_comparison(stage, epoch, anchor),
             PreviewStageAction::Focus { stage, epoch } => {
                 self.accepted_preview_stage(stage, epoch)?;
                 self.set_active_preview_stage(stage)?;

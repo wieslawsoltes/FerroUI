@@ -171,6 +171,25 @@ fn entities() -> Vec<Message> {
             }),
             error: None,
         }),
+        Arc::new(ferroui_remote_protocol::designer::DesignLayoutSampleRequest {
+            revision: 41,
+            sequence: 12,
+            request: 4,
+            source: DesignTemplateSource {
+                address: "ferres://test/Preview.xaml".into(),
+                fingerprint: -32,
+                line: 8,
+                column: 5,
+            },
+            type_name: "Button".into(),
+        }),
+        Arc::new(ferroui_remote_protocol::designer::DesignLayoutSampleResult {
+            revision: 41,
+            sequence: 12,
+            request: 4,
+            sample: None,
+            error: Some("Multiple app visuals came from this XAML declaration".into()),
+        }),
         Arc::new(HtmlTransportStartedMessage { uri: Some("e902893a-9d22-3c7e-a7b8-d6e313b71d9f".to_string()) }),
         Arc::new(ferroui_remote_protocol::designer::UpdateDesignMessage { revision: 40, fixture: Some("Loading".into()), source: UpdateXamlMessage { xaml: Some("<Border/>".into()), ..Default::default() } }),
         Arc::new(UpdateDesignSourcesMessage {
@@ -178,7 +197,7 @@ fn entities() -> Vec<Message> {
             base_uri: "ferres://test/Preview.xaml".into(),
             includes: vec![DesignIncludedSource { uri: "ferres://test/Resources/Colors.xaml".into(), xaml: "<ResourceDictionary/>".into() }],
         }),
-        Arc::new(ferroui_remote_protocol::designer::UpdateDesignResultMessage { revision: 40, result: UpdateXamlResultMessage::default(), fixtures: Some(vec!["Content".into(), "Loading".into()]) }),
+        Arc::new(ferroui_remote_protocol::designer::UpdateDesignResultMessage { revision: 40, result: UpdateXamlResultMessage::default(), fixtures: Some(vec!["Content".into(), "Loading".into()]), layout_sample: Some(true) }),
         Arc::new(ferroui_remote_protocol::designer::DesignPaletteContextMessage {
             revision: 41, contrast: Some(vec!["HighContrast".into(), "Dark".into()]),
             assemblies: vec!["FerroUI.Themes.WinUI".into()],

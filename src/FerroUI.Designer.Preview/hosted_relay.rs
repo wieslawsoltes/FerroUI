@@ -15,6 +15,7 @@ use ferroui_remote_protocol::designer::{
     DesignAnimationAuthoringResult, DesignAnimationCatalogMessage, DesignAnimationCurveResult, DesignAnimationResultMessage,
     DesignFrameMessage, DesignFrameReceivedMessage, StartDesignSourceSessionMessage, StartDesignerSessionMessage,
     DesignKeyboardResult,
+    DesignLayoutSampleResult,
     UpdateDesignMessage, UpdateDesignResultMessage, UpdateXamlMessage,
 };
 use ferroui_remote_protocol::input::{
@@ -42,6 +43,7 @@ mod animation;
 pub(crate) mod authored;
 pub(crate) mod palette;
 mod keyboard;
+mod layout_sample;
 mod sources;
 pub(crate) mod styles;
 mod rust_styles;
@@ -82,6 +84,9 @@ struct Events {
     curve_result: Option<DesignAnimationCurveResult>,
     keyboard_request: Option<i64>,
     keyboard_result: Option<DesignKeyboardResult>,
+    layout_sample: bool,
+    layout_request: Option<(i64, i64)>,
+    layout_result: Option<DesignLayoutSampleResult>,
     authorable: BTreeSet<i64>,
     sampleable_keys: BTreeSet<(i64, i64, String)>,
     curve_programs: BTreeSet<i64>,
@@ -98,6 +103,8 @@ pub(crate) struct Relay {
     sent: Option<(i64, i64)>,
     next_animation: i64,
     next_keyboard: i64,
+    next_layout: i64,
+    layout_source: Option<layout_sample::LayoutSource>,
     animation_sources: SourceMaps,
     authored_rsx: Option<AuthoredRsxFrame>,
     authored: Option<authored::AuthoredPreview>,
@@ -158,6 +165,8 @@ pub(crate) struct Frame {
     templates_available: bool,
     #[serde(rename = "keyboardAvailable")]
     keyboard_available: bool,
+    #[serde(rename = "layoutSampleAvailable")]
+    layout_sample_available: bool,
     #[serde(rename = "rustScope", skip_serializing_if = "Option::is_none")]
     rust_scope: Option<crate::rsx_animation::AuthoredRustScope>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -197,6 +206,8 @@ impl Relay {
             sent: None,
             next_animation: 0,
             next_keyboard: 0,
+            next_layout: 0,
+            layout_source: None,
             animation_sources: SourceMaps::default(),
             authored_rsx: None,
             authored: None,
@@ -296,6 +307,13 @@ impl Relay {
                     state.keyboard_result = Some(outcome.clone());
                     result.1.notify_all();
                 }
+            } else if let Some(outcome) = message.downcast_ref::<DesignLayoutSampleResult>() {
+                if state.requested == Some(outcome.revision)
+                    && state.layout_request == Some((outcome.request, outcome.sequence))
+                {
+                    state.layout_result = Some(outcome.clone());
+                    result.1.notify_all();
+                }
             } else if let Some(context) = message.downcast_ref::<DesignPaletteContextMessage>() {
                 if state.requested == Some(context.revision) {
                     state.palette = Some(context.clone());
@@ -306,6 +324,7 @@ impl Relay {
                 }
             } else if let Some(outcome) = message.downcast_ref::<UpdateDesignResultMessage>() {
                 if state.requested == Some(outcome.revision) {
+                    state.layout_sample = outcome.layout_sample == Some(true);
                     state.fixtures = outcome.fixtures.clone();
                     state.outcome = Some(match &outcome.result.error {
                         Some(error) => Err(error.clone()),
@@ -417,6 +436,7 @@ impl Relay {
         }
         self.authored = None;
         self.templates = None;
+        self.layout_source = None;
         self.animation_sources.retain(design.restore_animation.as_ref());
         let project = projects.source(&design.document)?;
         let rust = design.workspace.as_ref().and_then(|workspace| workspace.rust_sources(&design, project));
@@ -474,6 +494,13 @@ impl Relay {
         if !matches!(state.outcome, Some(Ok(()))) || state.latest.is_none() {
             return Err("The application did not render this source revision".into());
         }
+        let layout_source = if state.layout_sample && design.document.language == Language::Xaml {
+            authored.as_ref().map(|graph| layout_sample::LayoutSource::new(
+                document.xaml.clone(), &design.document.uri, &graph.base_uri,
+            ))
+        } else {
+            None
+        };
         let authored = if design.document.language == Language::Xaml {
             state.palette.take().zip(authored).map(|(context, graph)| {
                 let schema = project.map_or_else(|| Arc::clone(crate::document::shared_schema()), |project| Arc::clone(&project.schema));
@@ -540,9 +567,11 @@ impl Relay {
         self.templates = templates;
         self.authored_rsx = authored_rsx;
         self.authored = authored;
+        self.layout_source = layout_source;
         frame.palette_available = self.authored.is_some();
         frame.styles_available = self.authored.is_some() || self.authored_rsx.is_some();
         frame.templates_available = self.templates.is_some();
+        frame.layout_sample_available = self.layout_source.is_some();
         frame.rust_scope = self.authored_rsx.as_ref().map(|source| source.scope.clone());
         frame.animation_presentation = presentation;
         Ok(frame)
@@ -579,6 +608,7 @@ impl Relay {
             styles_available: self.authored.is_some() || self.authored_rsx.is_some(),
             templates_available: self.templates.is_some(),
             keyboard_available: self.keyboard_available,
+            layout_sample_available: self.layout_source.is_some(),
             rust_scope: self.authored_rsx.as_ref().map(|source| source.scope.clone()),
             animations: animations.map(hosted_animation::catalog),
             animation_presentation: None,

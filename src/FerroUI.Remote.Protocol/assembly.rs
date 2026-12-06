@@ -10,6 +10,7 @@ use crate::design_animation_curve::{DesignAnimationCurveRequest, DesignAnimation
 use crate::design_animation_messages::{DesignAnimationCatalogMessage, DesignAnimationRequestMessage, DesignAnimationResultMessage};
 use crate::design_keyboard::{DesignKeyboardRequest, DesignKeyboardResult};
 use crate::design_keyframe_selection::{DesignKeyframeSelectionRequest, DesignKeyframeSelectionResult};
+use crate::design_layout_sample::{DesignLayoutSampleRequest, DesignLayoutSampleResult};
 use crate::design_messages::{DesignFrameMessage, DesignFrameReceivedMessage, StartDesignerSessionMessage, StartDesignSourceSessionMessage, UpdateDesignMessage, UpdateDesignResultMessage, UpdateDesignSourcesMessage, UpdateXamlMessage, UpdateXamlResultMessage};
 use crate::design_palette_context::DesignPaletteContextMessage;
 use crate::design_property_transitions::{DesignPropertyTransitionsRequest, DesignPropertyTransitionsResult};
@@ -78,6 +79,8 @@ pub static ASSEMBLY: Assembly = Assembly {
         ExportedType::of::<DesignFrameReceivedMessage>(),
         ExportedType::of::<DesignKeyboardRequest>(),
         ExportedType::of::<DesignKeyboardResult>(),
+        ExportedType::of::<DesignLayoutSampleRequest>(),
+        ExportedType::of::<DesignLayoutSampleResult>(),
         ExportedType::of::<DesignAnimationCatalogMessage>(),
         ExportedType::of::<DesignAnimationRequestMessage>(),
         ExportedType::of::<DesignAnimationResultMessage>(),
@@ -147,6 +150,8 @@ mod tests {
         ("DesignFrameReceivedMessage", "1E9E50A0-F95D-48C0-AB8B-B2C800ACC09C"),
         ("DesignKeyboardRequest", "D6765277-60C0-4B62-AA66-DABE6DDEBCA4"),
         ("DesignKeyboardResult", "18F7941E-FF77-4FC8-8DC5-D8DDA76C8AB1"),
+        ("DesignLayoutSampleRequest", "A92F9F3A-083F-44D8-8AF9-A3A5FAFD887E"),
+        ("DesignLayoutSampleResult", "979D394A-BB35-461E-81C8-8BF069465120"),
         ("DesignAnimationCatalogMessage", "C094EFD2-D7FC-467D-AC22-8FA047C4B54B"),
         ("DesignAnimationRequestMessage", "BCDB99F8-61E0-4E92-A837-F8D18045ABB1"),
         ("DesignAnimationResultMessage", "2E7AC05A-D953-4211-BC9E-F400AEF993CF"),

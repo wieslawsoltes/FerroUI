@@ -29,6 +29,8 @@ mod comparison;
 mod breakpoints;
 #[path = "stages_definition.rs"]
 mod definitions;
+#[path = "stages_layout_sample.rs"]
+pub(crate) mod layout_sample;
 
 #[derive(Default)]
 pub(crate) struct Stages {

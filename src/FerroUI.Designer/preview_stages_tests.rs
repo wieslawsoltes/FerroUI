@@ -34,6 +34,48 @@ fn config(name: &str) -> PreviewStageConfiguration {
 }
 
 #[test]
+fn stage_layout_sample_requires_current_native_frame_and_reports_unclipped_boxes() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let document = Document::new(
+        r#"<Canvas xmlns="https://github.com/ferroui" ClipToBounds="True">
+            <Border Name="Target" Canvas.Left="130" Canvas.Top="20" Width="80" Height="60"/>
+        </Canvas>"#,
+    )
+    .unwrap();
+    let node = document
+        .ast()
+        .nodes_in_source_order()
+        .find(|node| node.name == "Border")
+        .unwrap()
+        .id;
+    let anchor = PreviewSourceAnchor::capture(&document, node).unwrap();
+    let mut board = PreviewStageBoard::new();
+    sync(&mut board, &document, false);
+    let mut settings = config("Layout comparison");
+    settings.environment.width = 150.0;
+    settings.environment.height = 100.0;
+    let id = board.add(settings).unwrap();
+    let window = attach(&board);
+    board.refresh_runtime_mapping(id).unwrap();
+    let epoch = board.stage(id).unwrap().epoch;
+    let (sample, revision) = board.layout_sample(id, epoch, &anchor).unwrap();
+    assert_eq!(revision, document.revision());
+    assert_eq!(
+        (sample.viewport.width, sample.viewport.height),
+        (150.0, 100.0)
+    );
+    assert_eq!((sample.border.x, sample.border.y), (130.0, 20.0));
+    assert_eq!((sample.border.width, sample.border.height), (80.0, 60.0));
+    assert_eq!(board.stage(id).unwrap().epoch, epoch);
+    assert!(board.layout_sample(id, epoch + 1, &anchor).is_err());
+    board.set_paused(id, true).unwrap();
+    let paused = board.stage(id).unwrap();
+    assert_eq!(paused.rendered_revision, Some(revision));
+    assert!(board.layout_sample(id, paused.epoch, &anchor).is_err());
+    window.close();
+}
+
+#[test]
 fn stage_text_environment_reflows_native_text_and_round_trips_with_no_source_change() {
     let _app = UnitTestApplication::start(TestServices::styled_window());
     let source = r#"<TextBlock xmlns="https://github.com/ferroui" Name="Title" FontSize="18" Text="Preview account 日本語"/>"#;

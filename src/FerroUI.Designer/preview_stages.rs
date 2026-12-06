@@ -31,6 +31,8 @@ use std::sync::Arc;
 mod includes;
 #[path = "preview_stage_layout.rs"]
 mod layout;
+#[path = "preview_stage_layout_sample.rs"]
+mod layout_sample;
 #[path = "preview_stage_manifest.rs"]
 mod manifest;
 pub use manifest::{PreviewStageDetails, PreviewStageManifest, PreviewStageSet, PreviewStageSnapshot, PreviewStageSpec};

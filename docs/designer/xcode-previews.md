@@ -304,6 +304,14 @@ fn summary() -> Element {
 
 [XAML size rules](../../samples/BehaviorsGallery/pages/AdaptiveBehaviorView.xaml) · [XAML aspect-ratio rules](../../samples/BehaviorsGallery/pages/AspectRatioBehaviorView.xaml) · [VS Code workflow](vscode/motion.md#inspect-and-compare-responsive-breakpoints)
 
+## Compare a stage’s layout with Design
+
+1. Select one authored control on the current Design canvas. Open **Stages** to capture its accepted native layout.
+2. Open **More Actions** on a ready card for the same source and choose **Compare Layout with Design…**. The report shows the viewport, effective visibility, border, content, padding and margin boxes, and the origins of effective layout properties. Positions use each preview’s viewport origin and logical units.
+3. Change the card’s size, theme, fixture or state to compare a different environment. After changing the source or Design selection, return to Design and reopen Stages to capture the new baseline.
+
+Both previews must resolve the same authored declaration to one native visual in the current source, including the same RSX invocation where applicable. The report reads the two measurements without editing the document.
+
 ## Compare a stage's source with Git
 
 Open a card's **…** menu and choose **Compare source with Git**. Studio shows the file at `HEAD` next to the active XAML or Rust draft. To choose another local branch, tag, or commit, enter it in **Git reference** and select **Compare stage source**. Both panes are read-only and include the full authored file. A newly added file has an empty Git pane. If the stage has changed, reopen the comparison from that card.
@@ -551,6 +559,7 @@ The MCP tools expose the same workspace board and native graphs:
 | `designer_preview_stage_input` | Focus or send keyboard input to a visible Live stage. Supply `stage`, `expected_model` and `expected_epoch` from the latest board. Returns the focused control's accessible name and role, or `null`. |
 | `designer_preview_stage_pointer` | Send a native pointer contact to a visible Live stage. Supply `stage`, `expected_model`, `expected_epoch` and an `input` with a contact ID, phase, device, and normalized coordinates. Press inside the artboard and continue with the same ID. See [pointer contact arguments](vscode/reference.md#send-pointer-contacts-to-a-stage). |
 | `designer_preview_stage_checks` | Read layout, text clipping and contrast findings, the native accessibility tree, and Tab order. Supply `stage` and `expected_model`. Authored locations are byte spans. |
+| `designer_preview_stage_layout_compare` | Compare native layout and effective property origins with the control selected before opening Stages. Supply the selected source `node`, plus `stage`, `expected_model`, and `expected_epoch` from the current board. [Studio workflow](#compare-a-stages-layout-with-design) |
 | `designer_preview_stage_breakpoints` | Read the mounted stage’s breakpoint model, rules, editable fields, and available probe sizes. Supply `stage` and `expected_epoch` from the board. |
 | `designer_preview_stage_breakpoint_edit` | Apply an authored rule or XAML state setter edit in one transaction. Supply `stage`, `expected_epoch`, `rule`, the field or override ID as `field`, the new `value` as a string, and the breakpoint review’s `model` as `expected_model`. |
 | `designer_preview_stage_breakpoint_compare` | Add the reviewed **Below**, **At**, and **Above** stages. Use the same identifiers and review model as the edit tool. Choose a field with available `probes`. |

@@ -22,6 +22,7 @@ pub(super) fn handles(name: &str) -> bool {
             | "designer_preview_image"
             | "designer_preview_stage_checks"
             | "designer_preview_stage_source_compare"
+            | "designer_preview_stage_layout_compare"
             | "designer_preview_stage_states"
             | "designer_preview_stage_fixtures"
             | "designer_preview_stage_input"
@@ -59,8 +60,16 @@ fn configuration_schema() -> Value {
         "width":{"type":"number","minimum":1,"maximum":8192},"height":{"type":"number","minimum":1,"maximum":8192}}),
         &["target_type", "sample_content", "width", "height"],
     );
+    let consumer = json!({"oneOf":[
+        s::object(json!({"kind":{"const":"assigned"},"owner":anchor,"property":bounded_string(128)}),
+            &["kind","owner","property"]),
+        s::object(json!({"kind":{"const":"included"},"source_uri":bounded_string(8192),
+            "owner":anchor,"property":bounded_string(128),"key":s::nullable(bounded_string(512))}),
+            &["kind","source_uri","owner","property"])
+    ]});
     let target = json!({"oneOf":[s::object(json!({"kind":{"const":"document"}}), &["kind"]),
-        s::object(json!({"kind":{"const":"definition"},"anchor":anchor,"options":options}), &["kind", "anchor", "options"])]});
+        s::object(json!({"kind":{"const":"definition"},"anchor":anchor,"options":options,"consumer":consumer}),
+            &["kind", "anchor", "options"])]});
     let state = s::object(
         json!({"owner":anchor,"group":bounded_string(256),"state":bounded_string(256)}),
         &["owner", "group", "state"],
@@ -240,6 +249,12 @@ pub(super) fn tools() -> Vec<Value> {
             s::object(json!({"stage":s::id(),"expected_model":bounded_string(16)}), &["stage","expected_model"]), false,
         ),
         s::tool(
+            "designer_preview_stage_layout_compare",
+            "Compare native layout boxes, effective visibility and property origins for the sole Design control selected before opening Stages. Both previews must use the exact current authored source. Supply the selected source node and the current stage, model and epoch. Does not refresh previews or change source.",
+            s::object(json!({"node":s::id(),"stage":s::id(),"expected_epoch":s::revision(),
+                "expected_model":bounded_string(16)}), &["node","stage","expected_epoch","expected_model"]), false,
+        ),
+        s::tool(
             "designer_preview_stage_source_compare",
             "Compare the whole authored file for one stage with an exact local Git branch, tag, or commit. Includes the current unsaved draft and defaults to HEAD. Set open to show the source comparison with allow_property_writes.",
             s::object(json!({"stage":s::id(),"expected_epoch":s::id(),"expected_model":bounded_string(16),
@@ -377,6 +392,11 @@ pub(super) fn call(
         let stage = workspace.preview_stage(id).ok_or("The preview stage was removed")?;
         return Ok(json!({"stage":id,"epoch":stage.epoch,"uri":stage.configuration.source_uri,
             "findings":workspace.preview_stage_checks(id)?, "accessibility":workspace.preview_stage_accessibility(id)?}));
+    }
+    if name == "designer_preview_stage_layout_compare" {
+        return serde_json::to_value(workspace.compare_preview_stage_layout(
+            integer(args, "node")?, integer(args, "stage")?, integer(args, "expected_epoch")?,
+        )?).map_err(|error| error.to_string());
     }
     if name == "designer_preview_stage_source_compare" {
         let open = args["open"].as_bool().unwrap_or(false);

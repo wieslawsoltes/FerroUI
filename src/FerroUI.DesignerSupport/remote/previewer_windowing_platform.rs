@@ -89,6 +89,10 @@ impl PreviewerWindowingPlatform {
         LAST_WINDOW.with(|window| window.borrow().clone())
     }
 
+    pub(crate) fn announced_frame() -> Option<(i64, i64)> {
+        LAST_WINDOW_TRANSPORT.with(|slot| slot.borrow().as_ref()?.announced_frame())
+    }
+
     pub(crate) fn initialize(transport: Arc<dyn IFerroRemoteTransportConnection>) {
         TRANSPORT.with(|slot| *slot.borrow_mut() = Some(transport));
         let instance: Rc<dyn IWindowingPlatform> = Rc::new(PreviewerWindowingPlatform);

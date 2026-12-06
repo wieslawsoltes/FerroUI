@@ -27,6 +27,7 @@ mod project_setup;
 mod published_assets;
 mod property_fields;
 mod layout_edit;
+mod layout_sample;
 mod protocol;
 mod renderer;
 mod spacing;
@@ -161,6 +162,7 @@ fn respond(
                 DESIGN_STATE_AUTHORING_QUERY, DESIGN_KEYFRAME_SAMPLING_QUERY, DESIGN_KEYFRAME_COMPONENTS_QUERY,
                 DESIGN_PROPERTY_TRANSITIONS_QUERY,
                 DESIGN_KEYBOARD_QUERY, DESIGN_KEYBOARD_VERSION,
+                DESIGN_LAYOUT_SAMPLE_QUERY, DESIGN_LAYOUT_SAMPLE_VERSION,
                 DESIGN_PALETTE_QUERY, DESIGN_PALETTE_VERSION,
                 DESIGN_SOURCE_SNAPSHOT_QUERY, DESIGN_SOURCE_SNAPSHOT_VERSION,
                 DESIGN_TEMPLATES_QUERY, DESIGN_TEMPLATES_VERSION,
@@ -190,6 +192,7 @@ fn respond(
             .map(|key| format!("{key}={DESIGN_ANIMATION_VERSION}"))
             .join("&");
             let query = format!("{animation}&{DESIGN_SOURCE_SNAPSHOT_QUERY}={DESIGN_SOURCE_SNAPSHOT_VERSION}&{DESIGN_PALETTE_QUERY}={DESIGN_PALETTE_VERSION}&{DESIGN_TEMPLATES_QUERY}={DESIGN_TEMPLATES_VERSION}&{DESIGN_KEYBOARD_QUERY}={DESIGN_KEYBOARD_VERSION}");
+            let query = format!("{query}&{DESIGN_LAYOUT_SAMPLE_QUERY}={DESIGN_LAYOUT_SAMPLE_VERSION}");
             json!({"port": port, "animationQuery": query})
         }),
         "hostedRender" => serde_json::from_value(message["params"].clone()).map_err(|error| error.to_string())
@@ -207,6 +210,8 @@ fn respond(
             .and_then(|input| serialize(hosted.as_ref().ok_or("Start an app-hosted session")?.input(input))),
         "hostedKeyboard" => serde_json::from_value(message["params"].clone()).map_err(|error| error.to_string())
             .and_then(|input| serialize(hosted.as_mut().ok_or("Start an app-hosted session")?.keyboard(input))),
+        "hostedLayoutSample" => serde_json::from_value(message["params"].clone()).map_err(|error| error.to_string())
+            .and_then(|request| serialize(hosted.as_mut().ok_or("Start an app-hosted session")?.layout_sample(request))),
         "hostedAnimate" => serde_json::from_value(message["params"].clone()).map_err(|error| error.to_string())
             .and_then(|command| serialize(hosted.as_mut().ok_or("Start an app-hosted session")?.animate(command))),
         "hostedKeyframe" => serde_json::from_value(message["params"].clone()).map_err(|error| error.to_string())
@@ -237,6 +242,10 @@ fn respond(
             let stage = renderer.as_ref().ok_or("Open the current Design preview")?.stage(frame)?;
             serialize(stage.capture_definition(&stage.session.borrow()))
         })(),
+        "layoutSample" => serde_json::from_value(message["params"].clone()).map_err(|error| error.to_string())
+            .and_then(|request| serialize(renderer.as_ref().ok_or("Open the current Design preview")?.layout_sample(request))),
+        "stageLayoutSample" => serde_json::from_value(message["params"].clone()).map_err(|error| error.to_string())
+            .and_then(|request| serialize(stages.layout_sample(request, projects))),
         "stagesComparison" => serde_json::from_value(message["params"].clone()).map_err(|error| error.to_string())
             .and_then(|request| serialize(stages.plan_comparison(request))),
         "stagesImage" => serde_json::from_value(message["params"].clone()).map_err(|error| error.to_string())

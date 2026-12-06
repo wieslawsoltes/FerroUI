@@ -947,6 +947,45 @@ fn native_card_zoom_scrolls_at_actual_size_and_preserves_source_model_and_live_g
 
 #[cfg(all(feature = "mcp", feature = "render-smoke"))]
 #[test]
+fn studio_layout_comparison_uses_visible_design_baseline_and_checked_stage() {
+    use crate::mcp::DesignerMcp;
+    use ferroui_inspect::Permissions;
+    use ferroui_mcp::UiToolProvider;
+    use serde_json::json;
+
+    let _app = native_stage_theme();
+    let f = Fixture::new();
+    let workspace = &f.workspace;
+    let node = f.card_node();
+    workspace.set_preview_stages_visible(false).unwrap();
+    workspace.session.borrow_mut().select([node]);
+    f.window.update_layout();
+    workspace.set_preview_stages_visible(true).unwrap();
+    f.layout();
+    let provider = DesignerMcp::with_workspace(workspace);
+    let read = Permissions::default();
+    let board = provider.call("designer_preview_stages", &json!({}), read).unwrap();
+    let stage = &board["stages"][0];
+    let mut request = json!({
+        "node":node,"stage":stage["id"],"expected_epoch":stage["epoch"],"expected_model":board["model"],
+    });
+    let report = provider.call("designer_preview_stage_layout_compare", &request, read).unwrap();
+    assert_eq!(report["label"], "Card");
+    assert_eq!(report["design"]["visible"], true);
+    assert_eq!(report["reference"]["visible"], true);
+    assert_eq!(report["design"]["border"], report["reference"]["border"]);
+    assert_eq!(report["design"]["border"]["width"], 140.0);
+    assert_eq!(workspace.session.borrow().document().source(), SOURCE);
+    assert_eq!(workspace.preview_stage_model(), board["model"].as_str().unwrap());
+    request["expected_epoch"] = json!(stage["epoch"].as_u64().unwrap() + 1);
+    assert!(provider.call("designer_preview_stage_layout_compare", &request, read).is_err());
+    request["expected_epoch"] = stage["epoch"].clone();
+    workspace.session.borrow_mut().select([]);
+    assert!(provider.call("designer_preview_stage_layout_compare", &request, read).is_err());
+}
+
+#[cfg(all(feature = "mcp", feature = "render-smoke"))]
+#[test]
 fn studio_camera_tool_uses_the_native_view_without_changing_the_stage_set() {
     use crate::mcp::DesignerMcp;
     use ferroui_inspect::Permissions;

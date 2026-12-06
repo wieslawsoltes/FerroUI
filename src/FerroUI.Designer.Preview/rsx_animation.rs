@@ -47,6 +47,10 @@ pub(crate) struct AuthoredRustScope {
 impl AuthoredRsxFrame {
     pub(crate) fn source(&self) -> &str { &self.source }
 
+    pub(crate) fn active_range(&self) -> &ferroui_designer_language::Range {
+        &self.scope.active
+    }
+
     pub(crate) fn module_source(&self, uri: &str) -> Option<&str> {
         Some(self.modules.as_ref()?.source(uri)?.source.as_ref())
     }

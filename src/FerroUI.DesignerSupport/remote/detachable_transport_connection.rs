@@ -4,6 +4,7 @@ use ferroui_remote_protocol::{
 };
 use ferroui_remote_protocol::designer::{DesignFrameMessage, DesignFrameReceivedMessage};
 use ferroui_remote_protocol::viewport::{FrameMessage, FrameReceivedMessage};
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 /// A connection around another one that can be cut off from it: after
@@ -14,6 +15,7 @@ use std::sync::{Arc, Mutex, PoisonError, Weak};
 pub(crate) struct DetachableTransportConnection {
     inner: Mutex<Option<Arc<dyn IFerroRemoteTransportConnection>>>,
     revision: Option<i64>,
+    last_frame: AtomicI64,
     // The handler added to the inner connection (`FireOnMessage` as a
     // delegate, which `Dispose` removes).
     inner_token: HandlerToken,
@@ -35,6 +37,7 @@ impl DetachableTransportConnection {
             DetachableTransportConnection {
                 inner: Mutex::new(Some(inner)),
                 revision,
+                last_frame: AtomicI64::new(-1),
                 inner_token,
                 on_message: Mutex::new(Delegate::new()),
                 on_exception: Mutex::new(Delegate::new()),
@@ -44,6 +47,11 @@ impl DetachableTransportConnection {
 
     fn inner(&self) -> Option<Arc<dyn IFerroRemoteTransportConnection>> {
         self.inner.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+
+    pub(crate) fn announced_frame(&self) -> Option<(i64, i64)> {
+        let sequence = self.last_frame.load(Ordering::Acquire);
+        self.revision.filter(|_| sequence >= 0).map(|revision| (revision, sequence))
     }
 
     pub(crate) fn fire_on_message(&self, transport: &dyn IFerroRemoteTransportConnection, obj: &Message) {
@@ -72,13 +80,12 @@ impl IFerroRemoteTransportConnection for DetachableTransportConnection {
     /// The original returns no task at all once the connection is detached;
     /// here the task of a message that goes nowhere is a completed one.
     fn send(&self, data: Message) -> Task {
+        let Some(inner) = self.inner() else { return Task::completed(); };
         let data = if let (Some(revision), Some(frame)) = (self.revision, data.downcast_ref::<FrameMessage>()) {
+            self.last_frame.store(frame.sequence_id, Ordering::Release);
             Arc::new(DesignFrameMessage { revision, frame: frame.clone() }) as Message
         } else { data };
-        match self.inner() {
-            Some(inner) => inner.send(data),
-            None => Task::completed(),
-        }
+        inner.send(data)
     }
 
     fn on_message(&self, handler: MessageHandler) -> HandlerToken {
@@ -164,5 +171,22 @@ mod tests {
         inner.raise_exception(Error::EndOfStream);
         assert_eq!(0, inner.exception_handlers());
         detachable.remove_on_exception(token);
+    }
+
+    #[test]
+    fn announced_frame_identifies_the_latest_versioned_preview_image() {
+        let inner = TestConnection::new();
+        let window = DetachableTransportConnection::new(inner.clone(), Some(47));
+        assert_eq!(window.announced_frame(), None);
+        window.send(Arc::new(FrameMessage { sequence_id: 0, ..Default::default() }));
+        assert_eq!(window.announced_frame(), Some((47, 0)));
+        window.send(Arc::new(FrameMessage { sequence_id: 1, ..Default::default() }));
+        assert_eq!(window.announced_frame(), Some((47, 1)));
+        window.dispose();
+        window.send(Arc::new(FrameMessage { sequence_id: 2, ..Default::default() }));
+        assert_eq!(window.announced_frame(), Some((47, 1)));
+        let frames: Vec<DesignFrameMessage> = inner.sent_of();
+        assert_eq!(frames.len(), 2);
+        assert_eq!((frames[1].revision, frames[1].frame.sequence_id), (47, 1));
     }
 }
