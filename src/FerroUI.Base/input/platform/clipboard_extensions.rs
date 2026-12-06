@@ -1,10 +1,11 @@
-use super::{ClipboardError, IClipboard};
+use super::{Clipboard, ClipboardError, IClipboard};
 use crate::input::{
     AsyncDataTransferExtensions, DataFormat, DataFormatOf, DataTransfer, DataTransferItem, IAsyncDataTransfer,
     LocalBoxFuture,
 };
 use crate::media::imaging::Bitmap;
 use crate::platform::storage::IStorageItem;
+use crate::reactive::{Disposable, Subscription};
 use std::rc::Rc;
 
 /// Disposes the data transfer returned by the clipboard when the operation
@@ -23,6 +24,27 @@ impl Drop for Using {
 /// of the data transfer it reads from, where the reference throws from the
 /// awaited task.
 pub trait ClipboardExtensions: IClipboard {
+    /// Occurs when the content of the clipboard changes (WinUI's `Clipboard.ContentChanged`),
+    /// until the subscription is dropped. The handler reads nothing: the application asks for the
+    /// data when it wants it.
+    ///
+    /// A change made by another application is reported where
+    /// [`is_content_changed_supported`](Self::is_content_changed_supported) is true; a change
+    /// the clipboard of the framework makes is reported on every platform. Another implementation
+    /// of [`IClipboard`] reports nothing.
+    fn content_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
+        match self.as_clipboard() {
+            Some(clipboard) => clipboard.add_content_changed(handler),
+            None => Subscription::new(Disposable::empty()),
+        }
+    }
+
+    /// Whether [`content_changed`](Self::content_changed) reports the changes of other
+    /// applications on this platform.
+    fn is_content_changed_supported(&self) -> bool {
+        self.as_clipboard().is_some_and(Clipboard::reports_content_changes)
+    }
+
     /// Returns a list containing the formats currently available from the
     /// clipboard. It is empty if the clipboard is empty.
     fn get_data_formats_async(&self) -> LocalBoxFuture<Result<Rc<[DataFormat]>, ClipboardError>> {
