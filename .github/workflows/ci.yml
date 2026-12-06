@@ -394,10 +394,18 @@ jobs:
         run: |
           # shellcheck disable=SC2086
           xvfb-run -a python3 scripts/ci/parallel_tests.py --jobs 4 --workspace --locked --lib --tests \
-            --exclude ferroui-render-backends-comparison --exclude ferroui-vello $BENCHMARKS \
+            --exclude ferroui-render-backends-comparison --exclude ferroui-vello \
+            --exclude ferroui-progpu --exclude ferroui-progpu-rust $BENCHMARKS \
             -- --skip the_playground_realizes_what_is_in_view_and_recycles_its_containers \
             --skip text_layout_draws_mixed_direction_ligature_and_emoji_text \
             --skip watcher_revision_changed_during_preparation_discards_candidate_before_commit
+
+      # ProGPU's Vulkan/wgpu tests run on Mesa lavapipe in CI; concurrent device teardown
+      # across cargo test threads can SIGSEGV in lavapipe, so run them single-threaded (like ferroui-vulkan).
+      - name: Test ProGPU backends (single-threaded on Mesa lavapipe)
+        run: |
+          xvfb-run -a cargo test --locked -p ferroui-progpu --lib --tests -- --test-threads=1
+          xvfb-run -a cargo test --locked -p ferroui-progpu-rust --lib --tests -- --test-threads=1
 
       # The workspace run above builds ferroui-markup-xaml with `hot-reload` and `source-overlays`
       # on (ferroui-hot-reload and ferroui-designer ask for them, and features unify), and both
@@ -834,7 +842,7 @@ jobs:
           FERROUI_SMOKE_EXIT_MS: 120000
           RUST_BACKTRACE: 1
         run: |
-          cargo build --locked -p control-catalog-desktop
+          cargo build --locked -p control-catalog-desktop --no-default-features --features skia
           result=0
           for mode in software angle; do
             echo "::group::The catalog with the rendering mode $mode"
@@ -905,7 +913,7 @@ jobs:
           FERROUI_SMOKE_RENDERING: software
           RUST_BACKTRACE: 1
         run: |
-          cargo build --locked -p control-catalog-desktop
+          cargo build --locked -p control-catalog-desktop --no-default-features --features skia
           timeout 600 ./target/debug/control-catalog-desktop.exe
           wc -l "$FERROUI_SMOKE_A11Y_TREE"
           tail -n 1 "$FERROUI_SMOKE_A11Y_TREE"

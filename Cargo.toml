@@ -128,6 +128,7 @@ members = [
     "src/FerroUI.Controls.Inking",
     "src/FerroUI.Controls.Markdown",
     "src/FerroUI.Controls.SplitMenu",
+    "src/FerroUI.AnimatedVisuals",
     "src/FerroUI.Controls.PasswordBox",
     "src/FerroUI.Controls.TeachingTip",
     "src/FerroUI.Controls.FlipView",
@@ -197,6 +198,7 @@ members = [
     "src/Quartz/FerroUI.Quartz",
     "src/Vello/FerroUI.Vello",
     "src/ProGPU/FerroUI.ProGPU",
+    "src/ProGPU/FerroUI.ProGPU.Rust",
     "src/HarfBuzz/FerroUI.HarfBuzz",
     "src/tools/MicroCom.CodeGenerator",
     "src/tools/RichTextOracle",
@@ -404,6 +406,7 @@ ferroui-controls-items-view = { version = "=0.7.0-preview.1", path = "src/FerroU
 ferroui-controls-inking = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Inking" }
 ferroui-controls-markdown = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Markdown" }
 ferroui-controls-split-menu = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.SplitMenu" }
+ferroui-animated-visuals = { version = "=0.7.0-preview.1", path = "src/FerroUI.AnimatedVisuals" }
 ferroui-controls-password-box = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.PasswordBox" }
 ferroui-controls-teaching-tip = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.TeachingTip" }
 ferroui-controls-flip-view = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.FlipView" }
@@ -481,6 +484,7 @@ ferroui-direct2d = { version = "=0.7.0-preview.1", path = "src/Windows/FerroUI.D
 ferroui-skia = { version = "=0.7.0-preview.1", path = "src/Skia/FerroUI.Skia" }
 ferroui-vello = { version = "=0.7.0-preview.1", path = "src/Vello/FerroUI.Vello" }
 ferroui-progpu = { version = "=0.7.0-preview.1", path = "src/ProGPU/FerroUI.ProGPU" }
+ferroui-progpu-rust = { version = "=0.7.0-preview.1", path = "src/ProGPU/FerroUI.ProGPU.Rust" }
 # The bindings of the ProGPU native engine (wieslawsoltes/ProGPU#436), at the revision the backend is built on.
 # The ProGPU submodule (third_party/ProGPU): the bindings build the engine from its sources.
 progpu-native-sys = { version = "=0.1.0-preview.70", path = "third_party/ProGPU/bindings/rust/progpu-native-sys" }

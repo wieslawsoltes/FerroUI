@@ -13,8 +13,8 @@ use crate::templates::{
 use crate::test_support::{string_of, test_scope, TestRoot, TestScope};
 use crate::{
     Border, Button, Canvas, CanvasImpl, ContentControl, Control, ControlImpl, Decorator, IItemsList, ItemsChangedEventArgs,
-    ItemsChangedHandler, ItemsControl, ItemsControlImpl, ItemsSource, ListBox, ListBoxItem, Panel, PanelImpl,
-    ScrollViewer, TextBlock, VirtualizingPanelImpl, VirtualizingStackPanel,
+    ItemsChangedHandler, ItemsControl, ItemsControlImpl, ItemsSource, LayoutTransformControl, ListBox, ListBoxItem, Panel,
+    PanelImpl, ScrollViewer, TextBlock, VirtualizingPanelImpl, VirtualizingStackPanel,
 };
 use ferroui_base::collections::FerroList;
 use ferroui_base::data::core::Value;
@@ -25,7 +25,7 @@ use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{
     HorizontalAlignment, Layoutable, LayoutableImpl, LayoutableImplExt, Orientation, VerticalAlignment,
 };
-use ferroui_base::media::{Brushes, Colors, IBrush, SolidColorBrush};
+use ferroui_base::media::{Brushes, Colors, IBrush, RotateTransform, SolidColorBrush};
 use ferroui_base::styling::{ControlTheme, Selectors, Setter, Style};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
@@ -787,6 +787,93 @@ fn creates_initial_items(buffer_factor: f64, expected_count: i32) {
 }
 
 theory!(creates_initial_items: creates_initial_items_1(0.0, 10); creates_initial_items_2(0.5, 20));
+
+fn clipped_layout_rotation_realizes_and_scrolls_visible_list_rows(angle: f64) {
+    let _app = app();
+    let list = ListBox::new();
+    let t = create_unrooted_target(|options| {
+        options.items_control = Some(list.clone().upcast());
+        options.item_template = Some(Some(FuncDataTemplate::for_type::<String>(
+            |value, _| {
+                let text = TextBlock::new();
+                text.set_text(Some(value));
+                text.set_font_size(8.0);
+                text.set_height(10.0);
+                Some(text.upcast())
+            },
+            false,
+        )));
+    });
+    let clipped = Border::new();
+    clipped.set_width(100.0);
+    clipped.set_height(300.0);
+    clipped.set_clip_to_bounds(true);
+    clipped.set_child(list);
+    let host = LayoutTransformControl::new();
+    host.set_layout_transform(Some(RotateTransform::with_angle(angle).into()));
+    host.set_child(clipped);
+    let row_template: Rc<dyn IControlTemplate> = FuncControlTemplate::for_type::<ListBoxItem>(|_, scope| {
+        let presenter = ContentPresenter::new();
+        presenter.set_name(Some("PART_ContentPresenter".to_string()));
+        presenter.set_width(100.0);
+        presenter.set_height(10.0);
+        for property in [
+            ContentControl::content_property().as_property(),
+            ContentControl::content_template_property().as_property(),
+        ] {
+            presenter.bind_binding(property, &TemplateBinding::new(property));
+        }
+        presenter.register_in_name_scope(&**scope).upcast()
+    });
+    let style = Style::with_setters(
+        Selectors::of_type::<ListBoxItem>(),
+        [Setter::new(TemplatedControl::template_property(), Some(row_template))],
+    );
+    let root = create_root(Some(host.clone().upcast()), Some(Size::new(300.0, 100.0)), &[style]);
+    root.execute_initial_layout_pass();
+
+    let assert_visible_rows = |first| {
+        assert_eq!(t.scroll.viewport(), Size::new(100.0, 300.0));
+        assert_eq!(t.scroll.offset(), Vector::new(0.0, first as f64 * 10.0));
+        assert_realized_control_items::<ListBoxItem>(&t.target, &t.items_control, first, 30);
+        for index in first..first + 30 {
+            let row = t.items_control.container_from_index(index).expect("a visible row is realized");
+            let text = row.find_descendant_of_type::<TextBlock>(false).expect("the row realizes its text template");
+            assert_eq!(text.text(), Some(format!("Item {index}")));
+            let physical = Rect::from_size(row.bounds().size())
+                .transform_to_aabb(row.transform_to_visual(&root).expect("the row is mounted"));
+            let visible = physical.intersect(Rect::from_size(root.client_size()));
+            assert!((physical.width - visible.width).abs() < 0.001, "row {index}: {physical:?} versus {visible:?}");
+            assert!((physical.height - visible.height).abs() < 0.001, "row {index}: {physical:?} versus {visible:?}");
+        }
+    };
+    assert_visible_rows(0);
+
+    t.scroll.set_offset(Vector::new(0.0, 200.0));
+    layout(&t.target);
+    assert_visible_rows(20);
+
+    // Retain the same native list while moving between both physical edges.
+    host.set_layout_transform(Some(RotateTransform::with_angle(-angle).into()));
+    layout(&t.target);
+    assert_visible_rows(20);
+
+    // Returning to portrait must keep the scrolled rows and their actual text,
+    // not merely restore an extent estimated from one initial container.
+    root.set_client_size(Size::new(100.0, 300.0));
+    host.set_layout_transform(Some(RotateTransform::with_angle(0.0).into()));
+    root.invalidate_measure();
+    layout(&t.target);
+    assert_visible_rows(20);
+
+    t.scroll.set_offset(Vector::default());
+    layout(&t.target);
+    assert_visible_rows(0);
+}
+
+theory!(clipped_layout_rotation_realizes_and_scrolls_visible_list_rows:
+    clipped_clockwise_layout_rotation_realizes_and_scrolls_visible_list_rows(90.0);
+    clipped_counterclockwise_layout_rotation_realizes_and_scrolls_visible_list_rows(-90.0));
 
 fn initializes_initial_control_items(buffer_factor: f64, expected_count: i32) {
     let _app = app();
