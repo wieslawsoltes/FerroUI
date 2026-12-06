@@ -726,7 +726,8 @@ impl ITextShaperImpl for HarfBuzzTextShaper {
             let cache_slot = if cacheable {
                 let hash = shape_cache_hash(typeface_id, font_size_bits, letter_spacing_bits, bidi_level, language, slice);
                 if shape_cache.is_empty() {
-                    shape_cache.resize_with(SHAPE_CACHE_MASK + 1, ShapeCacheEntry::default);
+                    // Allocated once at its size: no path that grows the cache.
+                    *shape_cache = (0..=SHAPE_CACHE_MASK).map(|_| ShapeCacheEntry::default()).collect();
                 }
                 let slot = (hash as usize) & SHAPE_CACHE_MASK;
                 let entry = &shape_cache[slot];
@@ -859,10 +860,8 @@ impl ITextShaperImpl for HarfBuzzTextShaper {
                 entry.text.clear();
                 entry.text.extend_from_slice(slice);
                 entry.glyphs.clear();
-                entry.glyphs.reserve(buffer_length);
-                for index in 0..buffer_length {
-                    entry.glyphs.push(shaped_buffer.get(index));
-                }
+                // One reservation for the run, and no check of the capacity for each glyph.
+                entry.glyphs.extend((0..buffer_length).map(|index| shaped_buffer.get(index)));
             }
 
             shaped_buffer
