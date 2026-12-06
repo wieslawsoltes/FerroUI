@@ -6,7 +6,7 @@ use crate::media::text_formatting::shaping_edit;
 use crate::media::text_formatting::text_line_impl::TextLineImpl;
 use crate::media::text_formatting::text_run_cache::CachedShapingResult;
 use crate::media::text_formatting::unicode::{
-    BidiAlgorithm, BidiData, Codepoint, GraphemeEnumerator, LineBreak, LineBreakClass, LineBreakEnumerator, Script,
+    BidiAlgorithm, BidiData, Codepoint, GraphemeEnumerator, LineBreak, LineBreakEnumerator, Script,
 };
 use crate::media::text_formatting::wrapping_text_line_break::WrappingTextLineBreak;
 use crate::media::text_formatting::{
@@ -1223,17 +1223,10 @@ impl TextFormatterImpl {
     }
 
     /// The index of the first of the spaces that end `text`, or its length when it does not end
-    /// in a space, so that whitespace continued from a previous run hangs on the line.
+    /// in a space, so that whitespace continued from a previous run hangs on the line. U+0020 is
+    /// the only character of the line break class `SP` (UAX #14), one UTF-16 unit.
     fn find_trailing_whitespace_start(text: &[u16]) -> usize {
-        let mut position = text.len();
-        while position > 0 {
-            let (codepoint, count) = Codepoint::read_at(text, position - 1);
-            if codepoint.line_break_class() != LineBreakClass::Space {
-                break;
-            }
-            position -= count;
-        }
-        position
+        text.iter().rposition(|unit| *unit != u16::from(b' ')).map_or(0, |last| last + 1)
     }
 
     /// The break opportunities of a shaped run's text.
