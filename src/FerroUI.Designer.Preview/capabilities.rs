@@ -33,6 +33,7 @@ pub(crate) fn initialize() -> Value {
         "canvasHighContrast",
         "canvasFocusOrder",
         "spacingHelpers",
+        "gridCellAuthoring",
         "selectionWrapping",
         "columnAuthoring",
         "behaviorAuthoring",

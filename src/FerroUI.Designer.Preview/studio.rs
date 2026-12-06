@@ -4,7 +4,7 @@ use crate::protocol::{EditResult, Source};
 use crate::renderer::{Presentation, Renderer, Stage};
 use crate::rsx_animation;
 use ferroui_designer::mcp::{
-    DesignerMcp, BEHAVIORS, BEHAVIOR_EDIT, LIBRARY_SCOPES, PROPERTY_TRANSITION_EDIT, PROPERTY_TRANSITIONS,
+    DesignerMcp, BEHAVIORS, BEHAVIOR_EDIT, GRID_CELL, GRID_CELL_EDIT, LIBRARY_SCOPES, PROPERTY_TRANSITION_EDIT, PROPERTY_TRANSITIONS,
     RSX_COMMAND_EDIT, RSX_COMMANDS, RSX_STYLES, RSX_STYLE_EDIT,
 };
 use ferroui_designer_core::{NodeId, TextPatch};
@@ -154,7 +154,7 @@ pub(crate) fn query(stage: &Stage, query: &Query) -> Result<Value, String> {
     let needs_selection = match query.name.as_str() {
         "designer_style_catalog" => query.arguments.get("target").is_none(),
         "designer_style_definition" | "designer_style_source" | "designer_style_resources" | "designer_palette"
-        | "designer_item_templates" | "designer_marquee" | RSX_STYLES | RSX_COMMANDS | LIBRARY_SCOPES => false,
+        | "designer_item_templates" | "designer_marquee" | GRID_CELL | RSX_STYLES | RSX_COMMANDS | LIBRARY_SCOPES => false,
         _ => true,
     };
     // Independent queries can run while another view holds a selection-based
@@ -164,6 +164,10 @@ pub(crate) fn query(stage: &Stage, query: &Query) -> Result<Value, String> {
     }
     if query.name == "designer_preview_checks" {
         return crate::preview_checks::query(stage, &query.arguments);
+    }
+    if let Some(rust) = stage.authored_rsx.as_ref().filter(|_| query.name == GRID_CELL) {
+        let projection = rust.projection()?;
+        return stage.sources.run(|| stage.studio.grid_cell_rust_query(&query.arguments, &projection));
     }
     if let Some(rust) = stage.authored_rsx.as_ref().filter(|_| query.name == BEHAVIORS) {
         stage.studio.validate(&query.name, &query.arguments)?;
@@ -272,6 +276,7 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
     let rust_property = design.rsx.is_some() && query.name == "designer_property";
     let spacing = query.name == "designer_spacing_edit";
     let wrapping = query.name == "designer_wrap_selection_edit";
+    let grid_cell = query.name == GRID_CELL_EDIT;
     if design.rsx.is_some()
         && !rust_keyframe
         && !rust_program
@@ -286,6 +291,7 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
         && !rust_template
         && !spacing
         && !wrapping
+        && !grid_cell
         && (!matches!(query.name.as_str(), "designer_selection_layout_edit" | "designer_grid_track_edit")
             || !design.editable_structure())
     {
@@ -315,6 +321,9 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
         );
     }
     stage.studio.validate(&query.name, &arguments)?;
+    if grid_cell {
+        return stage.sources.run(|| grid_cell_edit(stage, &design, &arguments));
+    }
     if let Some(selection) = &query.selection {
         select(stage, selection)?;
     }
@@ -512,6 +521,26 @@ fn select(stage: &Stage, selection: &[NodeId]) -> Result<(), String> {
     Ok(())
 }
 
+fn grid_cell_edit(stage: &Stage, design: &DesignDocument<'_>, args: &Value) -> Result<EditResult, String> {
+    let node = args["node"].as_u64().ok_or("Choose an authored Grid child")?;
+    if let Some(projection) = &design.rsx {
+        let Some(plan) = stage.studio.grid_cell_rust_plan(args, projection)? else {
+            return editor_edits(design, Vec::new());
+        };
+        let selection = crate::edit_selection::rsx_control_ranges(design, &plan.patches, &[node])?;
+        let mut result = crate::layer_edits::rust(design, plan)?;
+        result.retained_selection = selection;
+        return Ok(result);
+    }
+    let edits = stage.studio.grid_cell_source_plan(args)?;
+    let mut draft = stage.session.borrow().document().snapshot_without_history();
+    let change = draft.apply("Set Grid cell range", edits).map_err(|error| error.to_string())?;
+    let selection = crate::edit_selection::authored_range(design, &draft, &change.patches, node);
+    let mut result = crate::layer_edits::xaml(design, &draft, change.patches)?;
+    result.retained_selection = selection.into_iter().collect();
+    Ok(result)
+}
+
 fn rust_template_edit(tool: &str, action: Option<&str>) -> bool {
     tool == "designer_item_template" && matches!(action, Some("create_inline" | "reset"))
 }
@@ -544,6 +573,7 @@ fn source_action(tool: &str, action: Option<&str>) -> bool {
         | "designer_record_geometry"
         | "designer_binding_edit"
         | "designer_grid_track_edit"
+        | GRID_CELL_EDIT
         | "designer_columns_edit"
         | "designer_spacing_edit"
         | "designer_wrap_selection_edit"

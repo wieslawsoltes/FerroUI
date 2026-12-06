@@ -2,6 +2,7 @@ import type { LayerChange, LayerViewState, LayerViewsState } from './layerViews'
 import type { CanvasGuidesState, CanvasSnapInput, GuideEdit, SnapLine } from './canvasGuidesProtocol';
 import type { CanvasTextRequest, CanvasTextResponse } from './canvasTextProtocol';
 import type { SpacingRequest, SpacingResponse } from './spacingProtocol';
+import type { GridCellRequest, GridCellResponse } from './gridCellsProtocol';
 import type { GridTracksRequest, GridTracksResponse } from './gridTracksProtocol';
 import type { MarqueeRequest } from './marqueeProtocol';
 import type { GuideViewsState } from './guideViews';
@@ -349,7 +350,8 @@ export type DefinitionNavigation = NonNullable<CanvasPresentation['openDefinitio
     | string;
 export type StudioPresentation = Omit<CanvasPresentation, 'image' | 'nodes' | 'notices' | 'selection' | 'layerView'>;
 export type CanvasSnapshot = Omit<Snapshot, 'nodes'> & { nodes: CanvasNode[]; interactive?: boolean;
-    keyboardScope?: number; focusOrderAvailable?: boolean; spacingAvailable?: boolean; wrapAvailable?: boolean; highContrastTheme?: boolean };
+    keyboardScope?: number; focusOrderAvailable?: boolean; spacingAvailable?: boolean; gridCellsAvailable?: boolean;
+    wrapAvailable?: boolean; highContrastTheme?: boolean };
 export interface CanvasFocusOrder {
     badges: { node: number; group: number; rank: number; label: string; bounds: Bounds; groupEntry: boolean }[];
     links: [number, number][];
@@ -372,6 +374,7 @@ export interface CanvasAction {
     focus_order?: boolean;
     spacing_helpers?: boolean;
     grid_tracks?: boolean;
+    grid_cells?: boolean;
     marquee?: boolean;
 }
 export interface CanvasState {
@@ -385,11 +388,12 @@ export interface CanvasState {
     focusOrder: boolean;
     spacingHelpers: boolean;
     gridTracks?: boolean;
+    gridCells?: boolean;
     marquee?: boolean;
 }
 export type CanvasKeyboardRequest = import('./previewKeyboardProtocol').PreviewKeyboardRequest & { token: number };
 
-export type FromDesigner = DragMessage | SpacingRequest | GridTracksRequest | MarqueeRequest | CanvasTextRequest | CanvasKeyboardRequest
+export type FromDesigner = DragMessage | SpacingRequest | GridTracksRequest | GridCellRequest | MarqueeRequest | CanvasTextRequest | CanvasKeyboardRequest
     | { type: 'ready' | 'refresh' }
     | { type: 'dock'; view: Exclude<DesignerView, 'canvas'> }
     | { type: 'previewDrop'; id: string; frame: FrameTarget; target: DropTarget; sequence: number }
@@ -406,7 +410,8 @@ export type FromDesigner = DragMessage | SpacingRequest | GridTracksRequest | Ma
     | ({ type: 'previewResize'; frame: FrameTarget; request: number } & ResizeGesture)
     | { type: 'apply'; token: number; source: string };
 
-export type ToDesigner = DragUpdate | PlacementResult | SpacingResponse | GridTracksResponse | CanvasTextResponse | import('./previewKeyboardProtocol').PreviewKeyboardResult
+export type ToDesigner = DragUpdate | PlacementResult | SpacingResponse | GridTracksResponse | GridCellResponse
+    | CanvasTextResponse | import('./previewKeyboardProtocol').PreviewKeyboardResult
     | { type: 'viewState'; state: DesignerViewState }
     | { type: 'recording'; time?: number }
     | { type: 'canvasAction'; request: number; action: CanvasAction }

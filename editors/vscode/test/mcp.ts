@@ -27,6 +27,7 @@ import { verifyDesignData } from './designDataMcp';
 import { verifyLayerViews } from './layerViewsMcp';
 import { verifyLayerIdentity } from './layerIdentityMcp';
 import { verifyBindingMcp } from './studioBindingMcp';
+import { verifyGridCellMcp } from './studioGridCellMcp';
 import { verifyGridMcp } from './studioGridMcp';
 import { verifyColumnsMcp } from './studioColumnsMcp';
 import { verifyRsxColumns } from './rsxColumnsMcp';
@@ -367,6 +368,7 @@ export async function verifyMcp(document: vscode.TextDocument): Promise<void> {
         await verifyWrapping({ invoke, content });
         await verifyBindingMcp({ invoke, content });
         await verifyGridMcp({ invoke, content });
+        await verifyGridCellMcp({ invoke, content });
         await verifyResourcePromotion({ invoke, content });
         await verifyPreviewChecks({ invoke, content });
         await verifyStageStates({ invoke, content });

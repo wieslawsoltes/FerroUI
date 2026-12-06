@@ -13,6 +13,7 @@ import { CanvasViewport } from './canvasViewport';
 import { Counterpart } from './counterpart';
 import { anchorPopover, element } from './dom';
 import { FocusOverlay } from './focusOverlay';
+import { GridCellsOverlay } from './gridCellsOverlay';
 import { GridTracksOverlay } from './gridTracksOverlay';
 import { SpacingOverlay } from './spacingOverlay';
 import { PreviewInteraction } from './previewInteraction';
@@ -100,6 +101,10 @@ const gridTracks = new GridTracksOverlay(artboard, vscode.postMessage, error => 
     editError = error;
     showCurrentStatus();
 });
+const gridCells = new GridCellsOverlay(artboard, vscode.postMessage, error => {
+    editError = error;
+    showCurrentStatus();
+});
 preview.addEventListener('pointerdown', clearEditError, true);
 preview.addEventListener('keydown', clearEditError, true);
 
@@ -130,16 +135,13 @@ focusOverlay.toggle.addEventListener('click', () => {
     actionsMenu.hidePopover();
     updateSelection();
 });
-spacing.toggle.addEventListener('click', () => {
-    spacing.setEnabled(!spacing.enabled);
-    if (spacing.enabled) gridTracks.setEnabled(false);
-    updateSelection();
-});
-gridTracks.toggle.addEventListener('click', () => {
-    gridTracks.setEnabled(!gridTracks.enabled);
-    if (gridTracks.enabled) spacing.setEnabled(false);
-    updateSelection();
-});
+const layoutTools = [spacing, gridTracks, gridCells];
+for (const tool of layoutTools) {
+    tool.toggle.addEventListener('click', () => {
+        setLayoutTool(tool, !tool.enabled);
+        updateSelection();
+    });
+}
 marquee.toggle.addEventListener('click', () => {
     marquee.setEnabled(!marquee.enabled);
     updateSelection();
@@ -182,7 +184,7 @@ function showDesign(show: boolean): void {
 }
 
 function controlCanvas(request: number, action: CanvasAction): void {
-    const { zoom, scale, pan_x, pan_y, pan_tool, focus_order, spacing_helpers, grid_tracks } = action;
+    const { zoom, scale, pan_x, pan_y, pan_tool, focus_order, spacing_helpers, grid_tracks, grid_cells } = action;
     const geometry = changesGeometry(action);
     if (geometry && !artboard.isCurrent) {
         vscode.postMessage({ type: 'canvasResult', request, error: 'Render an artboard before changing its zoom or pan.' });
@@ -207,17 +209,18 @@ function controlCanvas(request: number, action: CanvasAction): void {
     if (pan_tool !== undefined) input.setTool(pan_tool);
     if (action.marquee !== undefined) marquee.setEnabled(action.marquee);
     if (focus_order !== undefined) focusOverlay.setEnabled(focus_order);
-    if (spacing_helpers !== undefined) {
-        spacing.setEnabled(spacing_helpers);
-        if (spacing_helpers) gridTracks.setEnabled(false);
-    }
-    if (grid_tracks !== undefined) {
-        gridTracks.setEnabled(grid_tracks);
-        if (grid_tracks) spacing.setEnabled(false);
-    }
+    if (spacing_helpers !== undefined) setLayoutTool(spacing, spacing_helpers);
+    if (grid_tracks !== undefined) setLayoutTool(gridTracks, grid_tracks);
+    if (grid_cells !== undefined) setLayoutTool(gridCells, grid_cells);
     updateSelection();
     vscode.postMessage({ type: 'canvasResult', request, state: { tab, mode: interaction.mode, ...viewport.state, panTool: input.panTool,
-        focusOrder: focusOverlay.enabled, spacingHelpers: spacing.enabled, gridTracks: gridTracks.enabled, marquee: marquee.enabled } });
+        focusOrder: focusOverlay.enabled, spacingHelpers: spacing.enabled, gridTracks: gridTracks.enabled,
+        gridCells: gridCells.enabled, marquee: marquee.enabled } });
+}
+
+function setLayoutTool(tool: (typeof layoutTools)[number], enabled: boolean): void {
+    if (enabled) for (const other of layoutTools) if (other !== tool) other.setEnabled(false);
+    tool.setEnabled(enabled);
 }
 
 function changesGeometry(action: CanvasAction): boolean {
@@ -267,6 +270,8 @@ function updateSelection(): void {
         ? { frame: acceptedFrame, width: image.width, height: image.height, selection } : undefined;
     spacing.update(Boolean(snapshot?.spacingAvailable), selecting && tab === 'preview', layoutContext);
     gridTracks.update(selecting && tab === 'preview', layoutContext);
+    gridCells.toggle.hidden = !snapshot?.gridCellsAvailable;
+    gridCells.update(Boolean(snapshot?.gridCellsAvailable && selecting && tab === 'preview'), layoutContext);
     marquee.update(selecting && tab === 'preview' ? layoutContext : undefined);
     const textBounds = node?.bounds;
     canvasText.update(selecting && tab === 'preview' && layoutContext && selection.length === 1
@@ -280,7 +285,7 @@ function updateSelection(): void {
         usingPreview && keyboardScope !== undefined && (canInteract || keyboard.capturing));
     interaction.setAvailable(canInteract, keyboardOffer !== undefined);
     resize.update(enabled && selecting && !runtime && selection.length === 1
-        && !spacing.hasHandles && !gridTracks.hasHandles && !marquee.enabled ? node : undefined);
+        && !layoutTools.some(tool => tool.hasHandles) && !marquee.enabled ? node : undefined);
     if (artboard.isCurrent) {
         if (!selecting) artboard.select(undefined);
         else if (runtime) artboard.inspect(runtime.bounds);
@@ -450,6 +455,10 @@ function receive(message: ToDesigner): void {
         case 'gridTracksResult':
             gridTracks.receive(message);
             if (message.catalog) updateSelection();
+            return;
+        case 'gridCellResult':
+            gridCells.receive(message);
+            if (message.model) updateSelection();
             return;
         case 'canvasTextResult': canvasText.receive(message); return;
         case 'focusOrder':

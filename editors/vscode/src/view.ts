@@ -41,6 +41,7 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
         ${tool('snapping-button', 'magnet', 'Snapping', 'popovertarget="snapping-menu" aria-haspopup="dialog" hidden disabled')}
         ${tool('spacing-button', 'arrow-swap', 'Show Spacing Handles', 'aria-pressed="false" aria-controls="spacing-overlay" hidden disabled')}
         ${tool('grid-tracks-button', 'table', 'Show Grid Tracks', 'aria-pressed="false" aria-controls="grid-tracks-overlay" disabled')}
+        ${tool('grid-cells-button', 'selection', 'Show Grid Cell Range', 'aria-pressed="false" aria-controls="grid-cells-overlay" hidden disabled')}
         <output id="canvas-recording" class="canvas-recording" role="status" hidden>${icon('circle-filled')}<span></span></output>
     </div>
     <div class="dock-tools" role="group" aria-label="Workbench views">
@@ -77,6 +78,11 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
                     <canvas id="grid-track-lines" aria-hidden="true"></canvas>
                     <div id="grid-track-marks"></div>
                     <span id="grid-track-value" class="grid-track-label" aria-hidden="true" hidden></span>
+                </div>
+                <div id="grid-cells-overlay" class="grid-cells-overlay" role="group" aria-label="Grid cell range" hidden>
+                    <canvas id="grid-cell-outline" aria-hidden="true"></canvas>
+                    <div id="grid-cell-handles"></div>
+                    <output id="grid-cell-label" class="grid-track-label" aria-live="off"></output>
                 </div>
             </div>
         </div>
@@ -199,7 +205,7 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
     <button type="button" id="menu-wrap-selection" hidden>Wrap Selection…</button>
     <button type="button" id="menu-focus-order" aria-pressed="false" disabled>Focus Order Overlay</button>
     <button type="button" class="compact-action" id="menu-refresh">Refresh preview</button>
-</div>`, ['canvas-guides', 'canvas-snapping', 'canvas-spacing', 'canvas-grid-tracks', 'preview-keyboard']);
+</div>`, ['canvas-guides', 'canvas-snapping', 'canvas-spacing', 'canvas-grid-tracks', 'canvas-grid-cells', 'preview-keyboard']);
 }
 
 export function outlineHtml(webview: vscode.Webview, root: vscode.Uri): string {

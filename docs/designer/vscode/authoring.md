@@ -125,6 +125,7 @@ The planner follows name selectors in inline `ferroui_view::style` declarations,
 2. Open **Toolbox** and search by name, category, or description. Switch between list and tile views. Drag a control to a canvas landing hint or a **Source** Outline row. The top and bottom of the row insert before and after it. The middle nests the control in an eligible container. Use the same placements to move existing controls or an ordered multi-selection.
 3. For keyboard placement, focus a Toolbox item and press Enter. Shift+Enter offers the valid positions for the selection. In Source Outline, use Alt+Up or Alt+Down to reorder. In the canvas, Up and Down move among authored controls, Alt+click cycles overlapping controls, and Enter reveals the selected declaration. Focus a resize handle and use the arrow keys for keyboard resizing.
 4. Run **Edit Grid Tracks** for the nearest Grid or use the measured track handles on the canvas. Adjust Auto, pixel, or star sizes or insert or remove a row or column. Supported changes update child cell and span attributes in the same edit. [Grid canvas controls](#edit-grid-tracks-on-the-canvas)
+5. To move a Grid child between cells or change its span, select it and choose **Show Grid Cell Range**. [Grid cell controls](#move-or-resize-a-grid-cell-range)
 
 Keep the mouse button held as you move between Toolbox, Outline, and the canvas. Hold near the top or bottom of a scrollable Outline to bring more rows into view. The landing hint follows the row under the pointer. Release at the landing hint to apply one source edit. Press Escape while dragging to cancel placement, including when keyboard focus is in the landing view or source editor, then release the mouse button. You can start another drag as soon as you release.
 
@@ -287,6 +288,14 @@ Drag a Toolbox entry or an authored control onto a **Canvas**, or drag an active
 A drag on an Auto track gives it a pixel length. A star track stays star-sized and changes its weight in proportion to the proposed size. Bound or runtime-supplied tracks may show a measured boundary with a disabled resize grip. Use the source editor for protected values. The overlay follows the current accepted frame in XAML and supported RSX. Use Undo to restore the previous source.
 
 Try [GridWorkbench.xaml](../../../editors/vscode/test/fixtures/GridWorkbench.xaml) or [grid_workbench.rs](../../../editors/vscode/test/fixtures/grid_workbench.rs). [MCP workflow](reference.md#edit-measured-grid-tracks-with-mcp)
+
+### Move or resize a Grid cell range
+
+1. In **Design**, switch to **Select**, select one authored direct child of a Grid, and choose **Show Grid Cell Range**. The outline shows the measured allocation, including gaps between tracks when the child spans them. Turning on this tool switches off Grid tracks or spacing handles.
+2. Drag the center grip to move the range with its current spans. Drag the start or end corner grip to change the spans while keeping the opposite corner in place. The outline follows the available cell boundaries. Release to apply or press Escape to cancel the drag.
+3. Focus a grip and press an arrow key to move that grip by one row or column. Click a grip or press Enter to set exact values in the order `row, column, row span, column span`. Rows and columns start at zero. Spans start at one and must fit within the measured Grid. Escape closes the exact editor.
+
+The overlay follows the current XAML or mapped RSX frame. A bound, computed, or otherwise protected range can show its measured outline with a reason when authoring is unavailable. An accepted edit updates the child’s cell properties together. Use Undo to restore the previous range. [MCP workflow](reference.md#edit-a-grid-cell-range-with-mcp)
 
 ## Adjust spacing on the canvas
 

@@ -39,6 +39,7 @@ mod editors;
 mod element_names;
 mod focus_order;
 mod focus_order_editor;
+mod grid_cell;
 mod grid_track_editor;
 mod icons;
 mod interaction_session;

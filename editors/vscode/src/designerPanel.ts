@@ -9,6 +9,7 @@ import { rustModuleProject, type RustModuleProject } from './cargoTarget';
 import { DesignerDependencies, dirtyPreviewSources } from './designerDependencies';
 import type { HandoffFile, HandoffQuery } from './designHandoffProtocol';
 import { DesignerSnapping, snappedPlacement, snappedResize } from './designerSnapping';
+import type { GridCellRequest, GridCellResponse } from './gridCellsProtocol';
 import type { GridTracksCatalog, GridTracksRequest, GridTracksResponse } from './gridTracksProtocol';
 import { GuideViews, type GuideAnchor } from './guideViews';
 import { previewSourceUri } from './includedSource';
@@ -24,13 +25,14 @@ import type { TimelinePreviewPose, TimelineTargetOverrides } from './timelinePro
 import type { SpacingCatalog, SpacingDraft, SpacingRequest, SpacingResponse } from './spacingProtocol';
 import { StudioContext } from './studioContext';
 import { editGridTrack, readGridTracks } from './studioGrid';
+import { gridCellAction } from './studioGridCells';
 import { designerHtml, webviewOptions } from './view';
 import type { EditResult, Inspection, InspectionTarget, PublishedAsset, PublishedAssetInput, Range, ResourceRow, RuntimeRow, RuntimeTreeMode } from './protocol';
 import type { CanvasAction, CanvasFocusOrder, CanvasInteraction, CanvasKeyboardRequest, CanvasPresentation, DefinitionNavigation, DesignDataPresentation, DesignerViewState, ResizeGesture, RustTemplateNavigation, StudioPresentation } from './protocol';
 import { isInside } from './workspacePaths';
 
 const mappedStudioEdits = new Set(['designer_selection_layout_edit', 'designer_property', 'designer_grid_track_edit',
-    'designer_spacing_edit', 'designer_wrap_selection_edit']);
+    'designer_grid_cell_edit', 'designer_spacing_edit', 'designer_wrap_selection_edit']);
 export type DesignerCanvasState = Pick<DesignerViewState, 'viewport' | 'designData' | 'layerViews' | 'guideViews'>;
 
 interface Frame {
@@ -435,6 +437,10 @@ export class DesignerPanel implements vscode.Disposable {
         if (action.grid_tracks === true && !(await this.waitForSnapshot(signal)).image) {
             throw new Error('Render an artboard before showing Grid tracks.');
         }
+        if (action.grid_cells === true) {
+            await this.waitForSnapshot(signal);
+            if (!this.frame?.canvas.gridCellsAvailable) throw new Error('Open a native preview with Grid cell authoring.');
+        }
         if (action.marquee === true && !(await this.waitForSnapshot(signal)).image) {
             throw new Error('Render an artboard before using marquee selection.');
         }
@@ -805,6 +811,16 @@ export class DesignerPanel implements vscode.Disposable {
             if (!tracks?.[index]) throw new Error('Choose a track from the current Grid.');
             await editGridTrack(context, panel, axis, tracks, index);
         }
+    }
+
+    private gridCell({ frame, selection, operation }: GridCellRequest): Promise<Pick<GridCellResponse, 'model' | 'committed'>> {
+        const accepted = this.selection;
+        if (!this.canUse(frame) || !this.frame?.canvas.gridCellsAvailable || this.runtime
+            || accepted.length !== 1 || selection.length !== 1 || selection[0] !== accepted[0]) {
+            throw new Error('Select one authored Grid child in the current Design preview.');
+        }
+        const context = new StudioContext(this, frame.token, () => !this.runtime && this.selection === accepted);
+        return gridCellAction(context, accepted[0], operation);
     }
 
     async studioPresent(token: number, name: string, args: object, selection: number[] | undefined, signal: AbortSignal): Promise<StudioPresentation | undefined> {
@@ -1213,6 +1229,7 @@ export class DesignerPanel implements vscode.Disposable {
                     keyboardScope: client.capabilities.canvasKeyboard && snapshot.image ? token : undefined,
                     focusOrderAvailable: Boolean(client.capabilities.canvasFocusOrder && snapshot.image),
                     spacingAvailable: Boolean(client.capabilities.spacingHelpers && snapshot.image),
+                    gridCellsAvailable: Boolean(client.capabilities.gridCellAuthoring && snapshot.image),
                     wrapAvailable: Boolean(client.capabilities.selectionWrapping && snapshot.image) } };
             this.runtime = undefined;
             const retained = this.retainedSelection?.version === version && snapshot.image
@@ -1280,6 +1297,16 @@ export class DesignerPanel implements vscode.Disposable {
             const response: GridTracksResponse = { type: 'gridTracksResult', request: message.request };
             try {
                 response.catalog = await this.gridTracks(message);
+            } catch (error) {
+                response.error = errorMessage(error);
+            }
+            this.post(response);
+            return;
+        }
+        if (message.type === 'gridCell') {
+            const response: GridCellResponse = { type: 'gridCellResult', request: message.request };
+            try {
+                Object.assign(response, await this.gridCell(message));
             } catch (error) {
                 response.error = errorMessage(error);
             }
