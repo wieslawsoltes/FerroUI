@@ -86,10 +86,12 @@ pending work. An unattached selection does not invoke a provider. Configuring
 recovery for an already prepared URI does not reopen it.
 
 ```xml
-<video:MediaPlayerElement xmlns:video="using:FerroUI.Media.Video.Controls"
-    Source="file:///absolute/path/video.mp4" AutoPlay="False"
+<MediaPlayerElement Source="file:///absolute/path/video.mp4" AutoPlay="False"
     Stretch="Uniform" AreTransportControlsEnabled="True" />
 ```
+
+The element needs no `xmlns:` prefix: `ferroui-media-video-controls` maps its namespace to
+the default XML namespace, so it only has to be a dependency of the application.
 
 Encoded `MediaSource::Resource` values and caller-supplied sessions use the Rust
 `set_source`/`set_media_player` APIs. Those explicit assignments clear URI
