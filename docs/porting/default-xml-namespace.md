@@ -11,9 +11,12 @@ extension of a crate in this repository is usable from `https://github.com/ferro
 cargo run -p ferroui-build-scan --example xml_namespaces -- --check
 ```
 
-The conventions job of CI runs it. It reads the crates in `src` and `components` that have a
-`register_types.rs` with the source scanner, so a type has the namespace the build gives it,
-and compares them with two lists in `scripts/conventions`:
+The conventions job of CI runs it. It reads the crates in `src` and `components` that state
+markup, with the source scanner, so a type has the namespace the build gives it: a crate with a
+`register_types.rs` beside its root file, or one that declares its `MarkupAssembly` in another
+file there (`lib.rs`, `markup_types.rs`), such as the web fonts, the media controls and
+Media3D. The applications of a component (`components/<name>/samples`) are not built-in and are
+skipped. It compares them with two lists in `scripts/conventions`:
 
 - `xml-namespaces.txt`, written by hand: the namespaces that stay out with the reason, the
   namespaces still to map, the other XML namespaces and the names known to collide;
@@ -84,3 +87,6 @@ These need no decision:
 - **`DataTemplateSelector` (#1393).** WinUI's `DataTemplateSelector` (`FerroUI.Controls.Templates`,
   from #1466) is the only type of that name: the Ribbon's selection adapter, which shared the name,
   was removed and the Ribbon uses the framework's selector (PR 1761). No collision is recorded.
+- **`Vector3D` (#1279).** The 3D scene model and the composition API share one vector,
+  `ferroui_base::Vector3D` (PR 1762), so `<Vector3D>` resolves without a prefix in 3D documents
+  as well. No collision is recorded.

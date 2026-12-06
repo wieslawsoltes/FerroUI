@@ -1,8 +1,10 @@
 # Prefixes for mapped built-in namespaces still in markup and docs (#1282, #1283, #1284).
 # Generated: cargo run -p ferroui-build-scan --example xml_namespaces -- --write-prefixes
+docs/media/README.md	FerroUI.Media.Video.Controls	1
 docs/porting/macos26-theme.md	FerroUI.Themes.MacOS	1
 docs/porting/material-chips.md	FerroUI.Themes.Material	1
 docs/porting/material-theme.md	FerroUI.Themes.Material	3
+docs/porting/media3d.md	FerroUI.Media.Media3D	1
 docs/porting/winui-theme.md	FerroUI.Controls.Converters	1
 docs/porting/winui-theme.md	FerroUI.Themes.WinUI	1
 docs/protranslate.md	https://github.com/protranslate/xaml	1
@@ -51,7 +53,10 @@ samples/ProTranslateDemo/MainWindow.xaml	https://github.com/protranslate/xaml	1
 samples/ReactiveDemo/CrateDetailsView.xaml	http://reactiveui.net	1
 samples/ReactiveDemo/MainWindow.xaml	http://reactiveui.net	1
 samples/ViewInterop/Details.xaml	FerroUI.View	1
+samples/WinUIGallery/Pages/CaptureElementPreview.xaml	FerroUI.Media.Camera.Controls	1
 samples/WinUIGallery/Pages/ColorPicker.xaml	FerroUI.Controls.Primitives	1
+samples/WinUIGallery/Pages/MediaPlayerElement.xaml	FerroUI.Media.Video.Controls	1
+samples/WinUIGallery/Pages/Sound.xaml	FerroUI.Media.Video.Controls	1
 samples/WinUIThemeGallery/Pages/ComboBoxPage.xaml	FerroUI.Data	1
 samples/WinUIThemeGallery/Pages/DialogsPage.xaml	FerroUI.Dialogs	1
 samples/WinUIThemeGallery/Pages/NumberInputPage.xaml	FerroUI.Data	1
@@ -455,8 +460,10 @@ src/FerroUI.Themes.Fluent/Controls/ProgressBar.xaml	FerroUI.Controls.Converters	
 src/FerroUI.Themes.Fluent/Controls/SplitButton.xaml	FerroUI.Controls.Converters	1
 src/FerroUI.Themes.Fluent/Controls/TreeViewItem.xaml	FerroUI.Controls.Converters	1
 src/FerroUI.Themes.Fluent/FluentTheme.xaml	FerroUI.Themes.Fluent	1
+src/FerroUI.Themes.MacOS/Controls/CameraCaptureUI.xaml	FerroUI.Media.Camera.Controls	1
 src/FerroUI.Themes.MacOS/Controls/ManagedFileChooser.xaml	FerroUI.Controls.Converters	1
 src/FerroUI.Themes.MacOS/Controls/ManagedFileChooser.xaml	FerroUI.Dialogs	1
+src/FerroUI.Themes.MacOS/Controls/MediaTransportControls.xaml	FerroUI.Media.Video.Controls	1
 src/FerroUI.Themes.MacOS/Controls/MenuItem.xaml	FerroUI.Controls.Converters	1
 src/FerroUI.Themes.MacOS/Controls/ProgressBar.xaml	FerroUI.Controls.Converters	1
 src/FerroUI.Themes.MacOS/Controls/ScrollBar.xaml	FerroUI.Controls.Converters	1
@@ -540,6 +547,7 @@ src/FerroUI.Themes.MacOS/Resources/TreeView_themeresources.xaml	FerroUI.Themes.M
 src/FerroUI.Themes.Material/Controls/Button.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Controls/CalendarButton.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Controls/CalendarDayButton.xaml	FerroUI.Themes.Material	1
+src/FerroUI.Themes.Material/Controls/CameraCaptureUI.xaml	FerroUI.Media.Camera.Controls	1
 src/FerroUI.Themes.Material/Controls/CheckBox.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Controls/CommandBar.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Controls/DatePicker.xaml	FerroUI.Themes.Material	1
@@ -560,6 +568,7 @@ src/FerroUI.Themes.Material/Controls/MaterialSearchView.xaml	FerroUI.Themes.Mate
 src/FerroUI.Themes.Material/Controls/MaterialSegmentedGroup.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Controls/MaterialSnackbar.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Controls/MaterialTimePicker.xaml	FerroUI.Themes.Material	1
+src/FerroUI.Themes.Material/Controls/MediaTransportControls.xaml	FerroUI.Media.Video.Controls	1
 src/FerroUI.Themes.Material/Controls/MenuItem.xaml	FerroUI.Controls.Converters	1
 src/FerroUI.Themes.Material/Controls/MenuItem.xaml	FerroUI.Themes.Material	1
 src/FerroUI.Themes.Material/Controls/NavigationPage.xaml	FerroUI.Themes.Material	1
@@ -662,8 +671,10 @@ src/FerroUI.Themes.Simple/Controls/ProgressBar.xaml	FerroUI.Controls.Converters	
 src/FerroUI.Themes.Simple/Controls/ScrollViewer.xaml	FerroUI.Controls.Converters	1
 src/FerroUI.Themes.Simple/Controls/SplitButton.xaml	FerroUI.Controls.Converters	1
 src/FerroUI.Themes.Simple/Controls/TreeViewItem.xaml	FerroUI.Controls.Converters	1
+src/FerroUI.Themes.WinUI/Controls/CameraCaptureUI.xaml	FerroUI.Media.Camera.Controls	1
 src/FerroUI.Themes.WinUI/Controls/ManagedFileChooser.xaml	FerroUI.Controls.Converters	1
 src/FerroUI.Themes.WinUI/Controls/ManagedFileChooser.xaml	FerroUI.Dialogs	1
+src/FerroUI.Themes.WinUI/Controls/MediaTransportControls.xaml	FerroUI.Media.Video.Controls	1
 src/FerroUI.Themes.WinUI/Controls/MenuItem.xaml	FerroUI.Controls.Converters	1
 src/FerroUI.Themes.WinUI/Controls/ProgressBar.xaml	FerroUI.Controls.Converters	1
 src/FerroUI.Themes.WinUI/Controls/ScrollBar.xaml	FerroUI.Controls.Converters	1
