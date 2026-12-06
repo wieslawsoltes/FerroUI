@@ -1,7 +1,7 @@
 import type { FrameTarget } from '../src/protocol';
 import { anchorPopover, element } from './dom';
 
-interface Target { frame: FrameTarget; selection: number[] }
+export interface CanvasPropertyTarget { frame: FrameTarget; selection: number[] }
 type Operation<Edit, Draft> = { kind: 'measure'; draft?: Draft } | { kind: 'commit'; edit: Edit };
 interface Reply<Model> {
     request: number;
@@ -13,7 +13,7 @@ interface Reply<Model> {
 interface Options<Model, Edit, Draft> {
     empty: string;
     matches(model: Model, selection: readonly number[]): boolean;
-    send(request: Target & { request: number; operation: Operation<Edit, Draft> }): void;
+    send(request: CanvasPropertyTarget & { request: number; operation: Operation<Edit, Draft> }): void;
     invalidate?(): void;
     render(model: Model, selection: readonly number[], apply: (edit: Edit) => void, review: (draft: Draft) => void): {
         type: string;
@@ -29,7 +29,7 @@ export class CanvasPropertyEditor<Model, Edit, Draft = never> {
     private readonly owner: HTMLElement;
     private readonly message: HTMLElement;
     private readonly fields: HTMLElement;
-    private target?: Target;
+    private target?: CanvasPropertyTarget;
     private request?: { id: number; refresh: boolean };
     private sequence = 0;
     private focusedField?: string;
@@ -51,7 +51,7 @@ export class CanvasPropertyEditor<Model, Edit, Draft = never> {
         });
     }
 
-    update(available: boolean, target?: Target): void {
+    update(available: boolean, target?: CanvasPropertyTarget): void {
         this.button.hidden = !available;
         this.button.disabled = !target;
         if (!available) {
@@ -69,6 +69,12 @@ export class CanvasPropertyEditor<Model, Edit, Draft = never> {
         if (!this.menu.matches(':popover-open')) return;
         if (target) this.send({ kind: 'measure' });
         else this.status('Updating layout…', true);
+    }
+
+    review(draft: Draft): void {
+        if (!this.menu.matches(':popover-open')) return;
+        this.rememberFocus();
+        this.send({ kind: 'measure', draft });
     }
 
     receive(response: Reply<Model>): void {
@@ -95,10 +101,7 @@ export class CanvasPropertyEditor<Model, Edit, Draft = never> {
         const presentation = this.options.render(response.model, selection, edit => {
             this.rememberFocus();
             this.send({ kind: 'commit', edit });
-        }, draft => {
-            this.rememberFocus();
-            this.send({ kind: 'measure', draft });
-        });
+        }, draft => this.review(draft));
         this.owner.textContent = presentation.name ?? presentation.type;
         this.owner.title = presentation.type;
         this.fields.replaceChildren(...presentation.fields);

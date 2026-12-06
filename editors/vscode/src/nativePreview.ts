@@ -54,6 +54,7 @@ export class NativePreview implements vscode.Disposable {
         stageComparisons?: boolean; stageArrangement?: boolean; stageSourceComparison?: boolean;
         canvasInteraction?: boolean; canvasKeyboard?: boolean; canvasFocusOrder?: boolean; canvasHighContrast?: boolean;
         layerNavigation?: boolean; responsiveSizing?: boolean; flowLayout?: boolean; scrollLayout?: boolean; smartArrangement?: boolean;
+        smartArrangementOperations?: boolean;
         spacingHelpers?: boolean; gridCellAuthoring?: boolean; gridTrackSourcePlans?: boolean; selectionWrapping?: boolean;
         columnAuthoring?: boolean; rsxColumnAuthoring?: boolean; itemTemplateAuthoring?: boolean; rsxItemTemplateAuthoring?: boolean;
         behaviorAuthoring?: boolean;

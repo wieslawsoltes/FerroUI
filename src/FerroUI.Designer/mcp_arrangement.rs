@@ -1,6 +1,6 @@
-use super::{DesignerMcp, ensure_revision, number, schema as s, state, text};
+use super::{DesignerMcp, decode, ensure_revision, number, schema as s, state, text};
 use crate::DesignerSession;
-use crate::arrangement::CheckedArrangement;
+use crate::arrangement::{ArrangementOperation, CheckedArrangement};
 use crate::layout_property::RustSource;
 use ferroui_designer_core::{Edit, NodeId};
 use ferroui_designer_rsx::{RsxChildEdit, RsxProjection};
@@ -12,18 +12,23 @@ pub const ARRANGEMENT_EDIT: &str = "designer_arrangement_edit";
 
 pub(super) fn tools() -> [Value; 2] {
     let gap = json!({"type":"number","minimum":0});
+    let operation = json!({"enum":[
+        "gap", "align_left", "align_horizontal_center", "align_right",
+        "align_top", "align_vertical_center", "align_bottom",
+        "distribute_horizontal", "distribute_vertical", "match_width", "match_height", "match_size"
+    ]});
     [
         s::tool(
             ARRANGEMENT,
-            "Review equal gaps between measured Canvas siblings in one row or column. Omit gap to average existing gaps and preserve the overall extent.",
-            s::object(json!({"gap":gap}), &[]),
+            "Review measured Canvas alignment, distribution, or size matching. The default equal-gap operation uses one row or column and averages existing gaps when gap is omitted.",
+            s::object(json!({"operation":operation,"gap":gap}), &[]),
             false,
         ),
         s::tool(
             ARRANGEMENT_EDIT,
-            "Apply the measured equal-gap plan as one source transaction. Use its model token, gap, and current source revision.",
+            "Apply a reviewed Canvas arrangement as one source transaction. Use its operation, model token, current revision, and gap only for equal gaps.",
             s::object(
-                json!({"gap":gap,"expected_model":{"type":"string","maxLength":64},"expected_revision":s::revision()}),
+                json!({"operation":operation,"gap":gap,"expected_model":{"type":"string","maxLength":64},"expected_revision":s::revision()}),
                 &["expected_model", "expected_revision"],
             ),
             true,
@@ -35,13 +40,22 @@ fn gap(args: &Value) -> Result<Option<f64>, String> {
     args.get("gap").map(|_| number(args, "gap")).transpose()
 }
 
+fn operation(args: &Value) -> Result<ArrangementOperation, String> {
+    if args.get("operation").is_some() {
+        decode(args, "operation")
+    } else {
+        Ok(ArrangementOperation::default())
+    }
+}
+
 pub(super) fn read(session: &DesignerSession, args: &Value) -> Result<Value, String> {
-    serde_json::to_value(session.arrangement_model(gap(args)?)?).map_err(|error| error.to_string())
+    serde_json::to_value(session.arrangement_model(operation(args)?, gap(args)?)?)
+        .map_err(|error| error.to_string())
 }
 
 pub(super) fn apply(session: &mut DesignerSession, args: &Value) -> Result<Value, String> {
     ensure_revision(session, args)?;
-    session.apply_arrangement(gap(args)?, &text(args, "expected_model")?)?;
+    session.apply_arrangement(operation(args)?, gap(args)?, &text(args, "expected_model")?)?;
     Ok(state(session))
 }
 
@@ -60,7 +74,7 @@ impl DesignerMcp {
             .map_err(|_| "Designer is already processing a transaction")?;
         serde_json::to_value(
             session
-                .plan_arrangement(selection, gap(args)?, rust)?
+                .plan_arrangement(selection, operation(args)?, gap(args)?, rust)?
                 .report,
         )
         .map_err(|error| error.to_string())
@@ -104,7 +118,7 @@ impl DesignerMcp {
         session
             .ensure_writable()
             .map_err(|error| error.to_string())?;
-        let checked = session.plan_arrangement(selection, gap(args)?, rust)?;
+        let checked = session.plan_arrangement(selection, operation(args)?, gap(args)?, rust)?;
         checked.require_model(&text(args, "expected_model")?)?;
         Ok(checked)
     }

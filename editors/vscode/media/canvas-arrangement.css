@@ -2,6 +2,12 @@
     border: 2px dashed var(--vscode-charts-blue, var(--focus));
     box-shadow: inset 0 0 0 1px var(--vscode-editor-background);
 }
+.arrangement-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-block: 4px 8px; }
+.arrangement-action-group { display: flex; gap: 1px; align-items: center; }
+.arrangement-action-group + .arrangement-action-group { padding-inline-start: 4px; border-inline-start: 1px solid var(--line); }
+.arrangement-action-group .tool[aria-pressed=true] { background: var(--vscode-toolbar-activeBackground, var(--vscode-toolbar-hoverBackground)); }
+.arrangement-rotate .codicon { transform: rotate(90deg); }
+.canvas-property-editor[aria-busy=true] .arrangement-actions { pointer-events: none; }
 .arrangement-gap {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) 24px 24px;
@@ -9,6 +15,7 @@
     gap: 5px;
     margin-block: 9px;
 }
+.arrangement-review { display: grid; grid-template-columns: minmax(0, 1fr) 24px; align-items: center; gap: 5px; margin-block: 9px; }
 .arrangement-gap input { inline-size: 100%; min-inline-size: 0; }
 .arrangement-current-gaps { grid-column: 1 / -1; color: var(--muted); overflow-wrap: anywhere; }
 .arrangement-items { display: grid; gap: 4px; padding: 8px 0 0; margin: 0; border-block-start: 1px solid var(--line); }

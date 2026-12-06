@@ -360,7 +360,7 @@ export type StudioPresentation = Omit<CanvasPresentation, 'image' | 'nodes' | 'n
 export type CanvasSnapshot = Omit<Snapshot, 'nodes'> & { nodes: CanvasNode[]; interactive?: boolean;
     keyboardScope?: number; focusOrderAvailable?: boolean; spacingAvailable?: boolean; gridCellsAvailable?: boolean;
     wrapAvailable?: boolean; highContrastTheme?: boolean; layerNavigationAvailable?: boolean; sizingAvailable?: boolean;
-    flowLayoutAvailable?: boolean; scrollLayoutAvailable?: boolean; arrangementAvailable?: boolean };
+    flowLayoutAvailable?: boolean; scrollLayoutAvailable?: boolean; arrangementAvailable?: boolean; arrangementOperationsAvailable?: boolean };
 export interface CanvasFocusOrder {
     badges: { node: number; group: number; rank: number; label: string; bounds: Bounds; groupEntry: boolean }[];
     links: [number, number][];

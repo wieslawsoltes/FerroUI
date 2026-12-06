@@ -1,6 +1,7 @@
 //! Contextual panel editing uses the same accepted AST and registered layout adapters.
 use super::*;
-use crate::GridTrackEditor;
+use crate::arrangement::ArrangementOperation;
+use crate::{DesignerSession, GridTrackEditor};
 use ferroui_base::layout::VerticalAlignment;
 use ferroui_controls::templates::FuncDataTemplate;
 use ferroui_controls::{ColumnDefinitions, Panel, ToolTip};
@@ -56,6 +57,18 @@ impl Context {
         session
             .ensure_writable()
             .map_err(|error| error.to_string())?;
+        self.check_selection(workspace, &session)?;
+        if !session.can_manipulate() {
+            return Err("Layout editing requires the current preview".into());
+        }
+        Ok(())
+    }
+
+    fn check_selection(
+        &self,
+        workspace: &DesignerWorkspace,
+        session: &DesignerSession,
+    ) -> Result<(), String> {
         if workspace.pending_source.get()
             || workspace.runtime_selection.get().is_some()
             || session.document_uri() != self.uri
@@ -64,9 +77,6 @@ impl Context {
             || !Arc::ptr_eq(&self.ast, &session.document().ast_snapshot())
         {
             return Err("The layout selection changed; use its current editor".into());
-        }
-        if !session.can_manipulate() {
-            return Err("Layout editing requires the current preview".into());
         }
         Ok(())
     }
@@ -114,14 +124,8 @@ impl DesignerWorkspace {
         } else {
             (None, None, None)
         };
-        let arrangement = if (2..=128).contains(&selected.len()) {
-            session.arrangement_model(None).ok()
-        } else {
-            None
-        };
+        let arrangement = session.arrangement_parent().ok();
         let Some(panel) = arrangement
-            .as_ref()
-            .map(|plan| plan.parent)
             .or_else(|| flow.as_ref().map(|model| model.panel))
             .or_else(|| panel_for(&session, first))
             .or_else(|| scroll.as_ref().map(|model| model.owner))
@@ -553,38 +557,43 @@ impl DesignerWorkspace {
             body.children()
                 .add(scroll_ui::card(&model).upcast::<Control>());
         }
-        if let Some(plan) = arrangement {
+        if arrangement.is_some() {
+            let initial = session.arrangement_model(ArrangementOperation::Gap, None);
             let current = context.clone();
             let generation = session.generation();
             let weak = Rc::downgrade(self);
             let accepted = move || -> Result<Rc<DesignerWorkspace>, String> {
                 let workspace = weak.upgrade().ok_or("The workspace was closed")?;
-                current.check(&workspace)?;
-                if workspace.session.borrow().generation() != generation {
+                let session = workspace.session.borrow();
+                current.check_selection(&workspace, &session)?;
+                if session.generation() != generation {
                     return Err(
                         "The measured arrangement changed. Select the controls again to review it."
                             .into(),
                     );
                 }
+                drop(session);
                 Ok(workspace)
             };
             let review_context = accepted.clone();
-            let review: arrangement_ui::Review = Rc::new(move |gap| {
+            let review: arrangement_ui::Review = Rc::new(move |operation, gap| {
                 let workspace = review_context()?;
-                let plan = workspace.session.borrow().arrangement_model(Some(gap));
+                let plan = workspace.session.borrow().arrangement_model(operation, gap);
                 plan
             });
-            let apply: arrangement_ui::Apply = Rc::new(move |gap, model| {
+            let apply: arrangement_ui::Apply = Rc::new(move |operation, gap, model| {
                 let workspace = accepted()?;
                 workspace
                     .session
                     .borrow_mut()
-                    .apply_arrangement(Some(gap), model)?;
+                    .apply_arrangement(operation, gap, model)?;
                 workspace.refresh(true);
                 Ok(())
             });
-            body.children()
-                .add(arrangement_ui::card(plan, writable, review, apply).upcast::<Control>());
+            body.children().add(
+                arrangement_ui::card(initial, selected.len(), writable, review, apply)
+                    .upcast::<Control>(),
+            );
         }
         drop(session);
         root.children().add(body.upcast::<Control>());

@@ -348,6 +348,10 @@ export class DesignerPanel implements vscode.Disposable {
         return this.currentToken !== undefined && Boolean(this.frame?.canvas.arrangementAvailable);
     }
 
+    get supportsSmartArrangementOperations(): boolean {
+        return this.supportsSmartArrangement && Boolean(this.frame?.canvas.arrangementOperationsAvailable);
+    }
+
     get arrangementSelectionAvailable(): boolean {
         const frame = this.frame;
         return Boolean(this.supportsSmartArrangement && frame && arrangementParent(frame.canvas.nodes, this.selectedIds) !== undefined);
@@ -916,10 +920,13 @@ export class DesignerPanel implements vscode.Disposable {
             || selection.length !== accepted.length || selection.some((id, index) => id !== accepted[index])) {
             throw new Error('Select measurable siblings on the same Canvas in the current Design preview.');
         }
+        if (operation.operation && operation.operation !== 'gap' && !this.supportsSmartArrangementOperations) {
+            throw new Error('Open a native preview with Smart Arrangement alignment and distribution.');
+        }
         const context = new StudioContext(this, frame.token, () => !this.runtime && this.selection === accepted);
-        if (operation.kind === 'measure') return { model: await readArrangement(context, operation.gap) };
+        if (operation.kind === 'measure') return { model: await readArrangement(context, operation) };
         const version = this.document.version;
-        await editArrangement(context, operation.gap, operation.model);
+        await editArrangement(context, operation, operation.model);
         return { committed: true, changed: this.document.version !== version };
     }
 
@@ -1355,6 +1362,7 @@ export class DesignerPanel implements vscode.Disposable {
                     flowLayoutAvailable: Boolean(client.capabilities.flowLayout && snapshot.image),
                     scrollLayoutAvailable: Boolean(client.capabilities.scrollLayout && snapshot.image),
                     arrangementAvailable: Boolean(client.capabilities.smartArrangement && snapshot.image),
+                    arrangementOperationsAvailable: Boolean(client.capabilities.smartArrangementOperations && snapshot.image),
                     spacingAvailable: Boolean(client.capabilities.spacingHelpers && snapshot.image),
                     gridCellsAvailable: Boolean(client.capabilities.gridCellAuthoring && snapshot.image),
                     wrapAvailable: Boolean(client.capabilities.selectionWrapping && snapshot.image) } };

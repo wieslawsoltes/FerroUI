@@ -148,12 +148,30 @@ To place controls with the keyboard, open the destination picker and choose a co
 ### Space selected Canvas controls evenly
 
 1. In **Select** mode, select two or more authored controls in a single row or column under the same Canvas. Open **Smart Arrangement** beside the selection chip.
-2. Read the proposed positions and outlines. The initial gap is the mean of the measured gaps. To try another gap, enter a nonnegative number in **Gap (px)** and press Enter or choose **Preview gap**.
+2. Choose **Equal gaps** and read the proposed positions and outlines. The initial gap is the mean of the measured gaps. To try another gap, enter a nonnegative number in **Gap (px)** and press Enter or choose **Preview gap**.
 3. Choose **Apply reviewed gap** to write the positions in one Undo step. Press Escape to dismiss the preview. If the selection or accepted frame changes, open a fresh review.
 
 The arrangement preserves the first control’s position in the measured row or column, each control’s size and perpendicular position, and the order in source. Use Source Outline’s reorder action to change source order. Try selecting **SourceCard**, **ResearchCard**, and **PrototypeCard** and previewing a gap of 24 logical pixels. [Selection sample](../samples/SelectionWorkflows.xaml) · [Source placement](#place-or-move-controls-without-dragging)
 
-For keyboard-only review, run **FerroUI: Arrange Selection**, choose **Smart Arrangement…**, and confirm the gap. **Review Smart Arrangement** lists the proposed positions. Choose **Apply Smart Arrangement** to make the edit. The planner requires a measured row or column of visible, movable Canvas siblings with positions it can write in XAML or mapped Rust. [Studio workflow](../native-controls.md#review-equal-gap-canvas-arrangement) · [MCP workflow](reference.md#space-canvas-controls-with-mcp)
+For keyboard-only review, run **FerroUI: Arrange Selection**, choose **Smart Arrangement…**, select **Equal gaps**, and confirm the gap. **Review Smart Arrangement** lists the proposed positions. Choose **Apply Smart Arrangement** to make the edit. Equal gaps requires a measured row or column of visible, movable Canvas siblings. The planner writes supported XAML and mapped Rust positions. [Studio workflow](../native-controls.md#review-equal-gap-canvas-arrangement) · [MCP workflow](reference.md#space-canvas-controls-with-mcp)
+
+### Align or distribute Canvas controls
+
+1. Select two or more direct children of the same Canvas and open **Smart Arrangement** beside the selection chip. Use an icon in **Alignment** to line up an edge or center against the selection bounds. Controls can start at different positions or overlap.
+2. With three or more controls, use an icon in **Distribution** to space the controls along the chosen axis. Distribution keeps their geometric order and the original outer extent. The planner reports when the available span is too short to fit an equal gap.
+3. Read the before-and-after positions and review the proposed outlines. Choose the check icon to apply the reviewed arrangement in one Undo step, or press Escape to dismiss it.
+
+Alignment and distribution preserve the controls’ sizes, perpendicular positions, and source order. The planner checks that every changed position can be written. If native layout rounding changes a proposed position, choose a position that fits the current pixel grid or set `UseLayoutRounding` to `False` on controls that need fractional placement, then review again.
+
+For keyboard review, run **FerroUI: Arrange Selection**, choose **Smart Arrangement…**, select an alignment or distribution, and choose **Apply Smart Arrangement** from its review. [Studio workflow](../native-controls.md#review-aligned-or-distributed-canvas-controls) · [MCP workflow](reference.md#align-or-distribute-canvas-controls-with-mcp)
+
+### Match Canvas control sizes
+
+1. Select the reference control first, then add other direct children of the same Canvas to the selection.
+2. Open **Smart Arrangement** and choose **Match width**, **Match height**, or **Match size** in **Size**. Compare the measured sizes with the planned sizes and outline positions. **Match size** reviews width and height together.
+3. Use the check icon to apply the plan in one Undo step, or press Escape to dismiss it. The same operations are available in **FerroUI: Arrange Selection → Smart Arrangement…**.
+
+The review can resize built-in Border, Decorator, Grid, StackPanel, and Canvas controls with stable size constraints, axis-aligned bounds, and zero margin. An unchanged axis needs a fixed size. When the planner reports that it cannot verify the result, open the declaration and edit the intended `Width` or `Height` in XAML or `width` or `height` in RSX. Check wrapping and neighboring controls in the refreshed Design preview at the intended viewport sizes. Keep any sizing logic the view needs in its binding or expression. [Studio workflow](../native-controls.md#match-measured-canvas-control-sizes) · [MCP workflow](reference.md#match-canvas-dimensions-with-mcp)
 
 ### Select controls with a marquee
 

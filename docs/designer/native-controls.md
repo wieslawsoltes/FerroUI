@@ -329,9 +329,21 @@ For a DockPanel, set **Fill last child** and the horizontal and vertical spacing
 
 ### Review equal-gap Canvas arrangement
 
-Select two or more authored siblings in a visibly aligned row or column under one Canvas. Expand the contextual layout card in **Properties** and find **Smart Arrangement**. Review the current and proposed X or Y position for each control in logical pixels. The initial gap is the mean of the measured gaps.
+Select two or more authored siblings in a visibly aligned row or column under one Canvas. Expand the contextual layout card in **Properties** and choose **Equal gaps** in **Smart Arrangement**. Review the current and proposed X or Y position for each control in logical pixels. The initial gap is the mean of the measured gaps.
 
-Enter an exact nonnegative **Gap (px)** and press Enter or choose **Preview gap** to refresh the review. Choose the **Apply reviewed gap** check icon to write the layout changes in one Undo step. The first position, perpendicular positions, control sizes, and source order stay in place. Start a new review if the frame or selection changes. Try selecting **SourceCard**, **ResearchCard**, and **PrototypeCard**. [Selection sample](samples/SelectionWorkflows.xaml) · [VS Code workflow](vscode/authoring.md#space-selected-canvas-controls-evenly) · [MCP workflow](vscode/reference.md#space-canvas-controls-with-mcp)
+Enter an exact nonnegative **Gap (px)** and press Enter or choose **Preview arrangement** to refresh the review. Choose the **Apply reviewed arrangement** check icon to write the layout changes in one Undo step. The first position, perpendicular positions, control sizes, and source order stay in place. Start a new review if the frame or selection changes. Try selecting **SourceCard**, **ResearchCard**, and **PrototypeCard**. [Selection sample](samples/SelectionWorkflows.xaml) · [VS Code workflow](vscode/authoring.md#space-selected-canvas-controls-evenly) · [MCP workflow](vscode/reference.md#space-canvas-controls-with-mcp)
+
+### Review aligned or distributed Canvas controls
+
+Select two or more direct children of one Canvas and expand **Smart Arrangement** in the **Properties** layout card. In **Arrangement operation**, choose an edge or center alignment to line the controls up against their combined bounds. For three or more controls, you can choose horizontal or vertical distribution to keep the outer extent and equalize the gaps along that axis. Both kinds of operation preserve the control sizes and source order.
+
+Read the current and proposed positions, then choose the **Apply reviewed arrangement** check icon. Each accepted source change takes one Undo step. Protected positions, changing selections and out-of-date reviews are checked before the edit. [VS Code workflow](vscode/authoring.md#align-or-distribute-canvas-controls) · [MCP workflow](vscode/reference.md#align-or-distribute-canvas-controls-with-mcp)
+
+### Match measured Canvas control sizes
+
+Select the reference control first and add its sibling controls. In the Canvas layout card in **Properties**, open **Smart Arrangement** and choose **Match width**, **Match height**, or **Match size**. Review the current and proposed measurements in logical pixels and use **Apply reviewed arrangement** to confirm the source edit in one Undo step.
+
+For layouts that need a separate reflow to verify the result, reveal the control in source, edit its sizing, and check the refreshed native preview. Try **SourceCard** as the first selection and **ResearchCard** and **PrototypeCard** as its destinations. [Selection sample](samples/SelectionWorkflows.xaml) · [VS Code workflow](vscode/authoring.md#match-canvas-control-sizes) · [MCP workflow](vscode/reference.md#match-canvas-dimensions-with-mcp)
 
 ### Wrap selected controls
 

@@ -2,8 +2,8 @@
     <Canvas Name="Layout">
         <Border Name="First" Canvas.Left="24" Canvas.Top="20" Width="48" Height="40" Background="#BCD6F8" />
         <!-- Keep the comments and the cross-axis placement. -->
-        <Border Name="Second" Canvas.Left="116" Canvas.Top="20" Width="64" Height="40" Background="#DBE8FB" />
-        <Border Name="Third" Canvas.Left="252" Canvas.Top="20" Width="78" Height="40" Background="#E5EDF9" />
+        <Border Name="Second" Canvas.Left="116" Canvas.Top="24" Width="64" Height="34" Background="#DBE8FB" />
+        <Border Name="Third" Canvas.Left="252" Canvas.Top="30" Width="78" Height="46" Background="#E5EDF9" />
     </Canvas>
     <Canvas Grid.Row="1">
         <Border Name="Outside" Canvas.Left="16" Canvas.Top="4" Width="48" Height="28" Background="#EAF3EE" />

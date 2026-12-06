@@ -1,5 +1,27 @@
 import type { Bounds, CanvasNode, FrameTarget } from './protocol';
 
+export const arrangementOperations = {
+    gap: 'Equal gaps',
+    align_left: 'Align left edges',
+    align_horizontal_center: 'Align horizontal centers',
+    align_right: 'Align right edges',
+    align_top: 'Align top edges',
+    align_vertical_center: 'Align vertical centers',
+    align_bottom: 'Align bottom edges',
+    distribute_horizontal: 'Distribute horizontally',
+    distribute_vertical: 'Distribute vertically',
+    match_width: 'Match width',
+    match_height: 'Match height',
+    match_size: 'Match size',
+} as const;
+
+export type ArrangementOperation = keyof typeof arrangementOperations;
+export interface ArrangementParameters { operation?: ArrangementOperation; gap?: number }
+
+export function arrangementMinimumSelection(operation: ArrangementOperation): number {
+    return operation.startsWith('distribute_') ? 3 : 2;
+}
+
 export interface ArrangementItem {
     node: number;
     type: string;
@@ -12,9 +34,10 @@ export interface ArrangementModel {
     model: string;
     edit_count: number;
     parent: number;
-    axis: 'horizontal' | 'vertical';
-    gap: number;
-    gaps: number[];
+    axis: 'horizontal' | 'vertical' | 'both';
+    operation?: ArrangementOperation;
+    gap?: number;
+    gaps?: number[];
     items: ArrangementItem[];
 }
 
@@ -23,7 +46,7 @@ export interface ArrangementRequest {
     frame: FrameTarget;
     selection: number[];
     request: number;
-    operation: { kind: 'measure'; gap?: number } | { kind: 'commit'; gap: number; model: string };
+    operation: ArrangementParameters & ({ kind: 'measure' } | { kind: 'commit'; model: string });
 }
 
 export interface ArrangementResponse {

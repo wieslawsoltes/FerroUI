@@ -1,4 +1,4 @@
-//! Review and apply equal gaps between measured authored Canvas siblings.
+//! Review and apply measured arrangement changes to authored Canvas siblings.
 use crate::DesignerSession;
 use crate::layout_property::{LayoutTarget, RustLayoutMap, RustSource};
 use crate::layout_source::plan_rust_layout_edit;
@@ -6,7 +6,7 @@ use crate::workspace_tools::{measured_artboard_bounds, parent};
 use ferroui_controls::Canvas;
 use ferroui_designer_core::{Edit, NodeId};
 use ferroui_designer_rsx::RsxChildEdit;
-use ferroui_designer_tools::Rect;
+use ferroui_designer_tools::{Axis, Rect};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -17,13 +17,30 @@ mod geometry;
 #[path = "arrangement_source.rs"]
 mod source;
 
-pub(crate) const ARRANGEMENT_LABEL: &str = "Arrange equal gaps";
+#[path = "arrangement_operation.rs"]
+mod operation;
+#[path = "arrangement_rounding.rs"]
+mod rounding;
+#[path = "arrangement_match.rs"]
+mod size_match;
+
+pub(crate) use operation::ArrangementOperation;
 
 #[derive(Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum ArrangementAxis {
     Horizontal,
     Vertical,
+    Both,
+}
+
+impl From<Axis> for ArrangementAxis {
+    fn from(axis: Axis) -> Self {
+        match axis {
+            Axis::Horizontal => Self::Horizontal,
+            Axis::Vertical => Self::Vertical,
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -31,9 +48,12 @@ pub(crate) struct ArrangementPlan {
     pub(crate) model: String,
     pub(crate) edit_count: usize,
     pub(crate) parent: NodeId,
+    pub(crate) operation: ArrangementOperation,
     pub(crate) axis: ArrangementAxis,
-    pub(crate) gap: f64,
-    pub(crate) gaps: Vec<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) gap: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) gaps: Option<Vec<f64>>,
     pub(crate) items: Vec<ArrangementItem>,
 }
 
@@ -65,7 +85,16 @@ impl CheckedArrangement {
 }
 
 impl DesignerSession {
-    pub(crate) fn arrangement_model(&self, gap: Option<f64>) -> Result<ArrangementPlan, String> {
+    pub(crate) fn arrangement_parent(&self) -> Result<NodeId, String> {
+        self.arrangement_targets(self.selection(), None)
+            .map(|(owner, _)| owner)
+    }
+
+    pub(crate) fn arrangement_model(
+        &self,
+        operation: ArrangementOperation,
+        gap: Option<f64>,
+    ) -> Result<ArrangementPlan, String> {
         let projection = self
             .rust
             .as_ref()
@@ -74,6 +103,7 @@ impl DesignerSession {
         Ok(self
             .plan_arrangement(
                 self.selection(),
+                operation,
                 gap,
                 projection
                     .as_ref()
@@ -84,6 +114,7 @@ impl DesignerSession {
 
     pub(crate) fn apply_arrangement(
         &mut self,
+        operation: ArrangementOperation,
         gap: Option<f64>,
         expected_model: &str,
     ) -> Result<(), String> {
@@ -95,6 +126,7 @@ impl DesignerSession {
             .transpose()?;
         let checked = self.plan_arrangement(
             self.selection(),
+            operation,
             gap,
             projection
                 .as_ref()
@@ -103,13 +135,13 @@ impl DesignerSession {
         checked.require_model(expected_model)?;
         if let Some((plan, draft)) = checked.rust {
             let change = self
-                .commit_rust_child_edit(ARRANGEMENT_LABEL, plan, &draft)
+                .commit_rust_child_edit(operation.label(), plan, &draft)
                 .map_err(|error| error.to_string())?;
             if !change.is_empty() {
                 self.changed(true);
             }
         } else if !checked.edits.is_empty() {
-            self.apply(ARRANGEMENT_LABEL, checked.edits)
+            self.apply(operation.label(), checked.edits)
                 .map_err(|error| error.to_string())?;
         }
         Ok(())
@@ -118,49 +150,15 @@ impl DesignerSession {
     pub(crate) fn plan_arrangement(
         &self,
         selection: &[NodeId],
+        operation: ArrangementOperation,
         gap: Option<f64>,
         rust: Option<RustSource<'_>>,
     ) -> Result<CheckedArrangement, String> {
-        if !(2..=128).contains(&selection.len())
-            || selection.iter().copied().collect::<BTreeSet<_>>().len() != selection.len()
-        {
-            return Err("Select two to 128 distinct authored Canvas siblings".into());
+        if operation != ArrangementOperation::Gap && gap.is_some() {
+            return Err("An exact gap is only accepted for Arrange equal gaps".into());
         }
-        let owner = parent(self, selection[0])?;
-        let canvas = self
-            .preview
-            .unique_scenario_visual(owner)
-            .map_err(
-                |_| "Open the definition to arrange a Canvas with multiple rendered instances",
-            )?
-            .and_then(|visual| visual.cast::<Canvas>())
-            .filter(|canvas| {
-                std::ptr::eq(canvas.get_type(), Canvas::TYPE) && !canvas.is_items_host()
-            })
-            .filter(|_| {
-                self.layout_tools()
-                    .is_builtin_adapter_for(self.document(), owner)
-            })
-            .ok_or("Select siblings of the same authored Canvas")?;
         let map = rust.map(RustLayoutMap::new);
-        let mut targets = BTreeMap::new();
-        for &node in selection {
-            let target = LayoutTarget::find(self, node, map.as_ref())?
-                .ok_or("Select currently measured authored controls")?;
-            self.ensure_layer_manipulable(node)?;
-            if parent(self, node)? != owner
-                || !target
-                    .layout
-                    .visual_parent()
-                    .is_some_and(|parent| parent == canvas)
-            {
-                return Err("Select direct authored siblings of the same native Canvas".into());
-            }
-            if !target.layout.is_effectively_visible() || !target.layout.is_arrange_valid() {
-                return Err("Smart Arrangement needs visible arranged controls".into());
-            }
-            targets.insert(node, target);
-        }
+        let (owner, targets) = self.arrangement_targets(selection, map.as_ref())?;
         let bounds = measured_artboard_bounds(self, selection)?;
         for (_, rect) in &bounds {
             rect.validate().map_err(|error| error.to_string())?;
@@ -170,20 +168,25 @@ impl DesignerSession {
                 );
             }
         }
-        let draft = geometry::draft(&bounds, gap)?;
-        let edits = source::source_plan(self, owner, &targets, &draft)?;
+        let (draft, edits) = if let Some(mode) = operation.size_match() {
+            size_match::plan(self, owner, selection, &targets, &bounds, mode)?
+        } else {
+            let draft = geometry::draft(&bounds, operation, gap)?;
+            let edits = source::source_plan(self, owner, &targets, &draft)?;
+            (draft, edits)
+        };
         let prepared_rust = if let Some((_, projection)) = rust {
             plan_rust_layout_edit(
                 self.document(),
                 projection,
-                ARRANGEMENT_LABEL,
+                operation.label(),
                 edits.clone(),
             )?
         } else {
             if !edits.is_empty() {
                 self.document()
                     .snapshot_without_history()
-                    .apply(ARRANGEMENT_LABEL, edits.clone())
+                    .apply(operation.label(), edits.clone())
                     .map_err(|error| error.to_string())?;
             }
             None
@@ -210,6 +213,7 @@ impl DesignerSession {
             model: String::new(),
             edit_count: edits.len(),
             parent: owner,
+            operation,
             axis: draft.axis,
             gap: draft.gap,
             gaps: draft.gaps,
@@ -221,6 +225,53 @@ impl DesignerSession {
             edits,
             rust: prepared_rust,
         })
+    }
+
+    fn arrangement_targets<'a>(
+        &'a self,
+        selection: &[NodeId],
+        map: Option<&RustLayoutMap<'a>>,
+    ) -> Result<(NodeId, BTreeMap<NodeId, LayoutTarget<'a>>), String> {
+        if !(2..=128).contains(&selection.len())
+            || selection.iter().copied().collect::<BTreeSet<_>>().len() != selection.len()
+        {
+            return Err("Select two to 128 distinct authored Canvas siblings".into());
+        }
+        let owner = parent(self, selection[0])?;
+        let canvas = self
+            .preview
+            .unique_scenario_visual(owner)
+            .map_err(
+                |_| "Open the definition to arrange a Canvas with multiple rendered instances",
+            )?
+            .and_then(|visual| visual.cast::<Canvas>())
+            .filter(|canvas| {
+                std::ptr::eq(canvas.get_type(), Canvas::TYPE) && !canvas.is_items_host()
+            })
+            .filter(|_| {
+                self.layout_tools()
+                    .is_builtin_adapter_for(self.document(), owner)
+            })
+            .ok_or("Select siblings of the same authored Canvas")?;
+        let mut targets = BTreeMap::new();
+        for &node in selection {
+            let target = LayoutTarget::find(self, node, map)?
+                .ok_or("Select currently measured authored controls")?;
+            self.ensure_layer_manipulable(node)?;
+            if parent(self, node)? != owner
+                || !target
+                    .layout
+                    .visual_parent()
+                    .is_some_and(|parent| parent == canvas)
+            {
+                return Err("Select direct authored siblings of the same native Canvas".into());
+            }
+            if !target.layout.is_effectively_visible() || !target.layout.is_arrange_valid() {
+                return Err("Smart Arrangement needs visible arranged controls".into());
+            }
+            targets.insert(node, target);
+        }
+        Ok((owner, targets))
     }
 }
 

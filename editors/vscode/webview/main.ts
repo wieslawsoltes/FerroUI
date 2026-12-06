@@ -298,7 +298,8 @@ function updateSelection(): void {
     scrollEditor.update(scrollAvailable, scrollAvailable ? layoutContext : undefined);
     const arrangementAvailable = Boolean(selecting && tab === 'preview' && snapshot?.arrangementAvailable
         && artboard.hasFrame && !runtime && arrangementParent(snapshot.nodes, selection) !== undefined);
-    arrangementEditor.update(arrangementAvailable, arrangementAvailable ? layoutContext : undefined);
+    arrangementEditor.update(arrangementAvailable, arrangementAvailable ? layoutContext : undefined,
+        Boolean(snapshot?.arrangementOperationsAvailable));
     const textBounds = node?.bounds;
     canvasText.update(selecting && tab === 'preview' && layoutContext && selection.length === 1
         && node && node.selectable !== false && textBounds && textBounds.width > 0 && textBounds.height > 0

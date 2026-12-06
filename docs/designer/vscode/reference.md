@@ -44,7 +44,7 @@ Use **FerroUI Designer in VS Code** to reach a managed app, attached runtime, mo
 | Select controls with a rectangle | Use `designer_canvas_marquee` with the current `expected_revision` and logical artboard `start` and `end` points. `designer_canvas` also accepts `marquee: true` to enable the visible tool in Select mode. [Marquee MCP workflow](#select-controls-with-mcp-marquee) |
 | Navigate related controls | Use `designer_select_related` with the current `expected_revision` and `direction`. The tool applies the returned selection in the active authoring scope. [Selection navigation](#navigate-related-controls-with-mcp) |
 | Edit a text literal on the canvas | Read the sole selected control with `designer_canvas_text`, then pass the returned `property` and the new literal `text` to `designer_canvas_text_edit` with the same `expected_revision`. [Canvas text MCP workflow](#edit-canvas-text-with-mcp) |
-| Review and apply equal Canvas gaps | Query `designer_arrangement` through `designer_studio_query` for the ordered selection. Apply the reviewed positions with `designer_arrangement_edit` through `designer_studio_edit`. [Smart Arrangement MCP workflow](#space-canvas-controls-with-mcp) |
+| Preview and apply a Canvas arrangement | Query `designer_arrangement` through `designer_studio_query` for the ordered selection. Apply the reviewed bounds with `designer_arrangement_edit` through `designer_studio_edit`. [Equal gaps](#space-canvas-controls-with-mcp) · [Alignment and distribution](#align-or-distribute-canvas-controls-with-mcp) · [Match dimensions](#match-canvas-dimensions-with-mcp) |
 | Filter the source Outline | Call `designer_outline` with `session` and `filter` to match control types or authored names. The results include the matching controls and their ancestor paths in source order. `offset` and `limit` page through the filtered rows. |
 | Inspect and edit layers | Read `designer_layers` with `designer_studio_query`. Use its `layer_epoch` and `scope_epoch` as `expected_layer_epoch` and `expected_scope_epoch` in the `designer_layer` arguments to `designer_studio_present`. Pass the current frame as `expected_revision`. Use `set_hidden`, `set_locked`, `isolate`, `exit_isolation`, or `reset`. A checked `designer_place` keeps the same layer identities on moved and displaced controls. Use `designer_history` with the current source version to undo or redo a move. [Layer workflow](authoring.md#keep-layer-state-during-edits) |
 | Measure and mark the canvas | Read the current scope, ruler settings, coordinates, `revision`, and `epoch` with `designer_canvas_guides`. Pass `session`, `expected_revision`, `expected_epoch`, and `edit` to `designer_canvas_guides_edit`. Use `visibility`, `add`, `move`, `duplicate`, `remove`, `clear`, or `apply` as `edit.action`. For an exact batch, `apply` takes `rulers`, `guides`, and `lines` with `axis` (`Horizontal` or `Vertical`), `position`, and an optional existing `id`. [Canvas guide workflow](authoring.md#measure-and-mark-the-canvas) |
@@ -288,6 +288,20 @@ Designer Studio exposes `designer_scroll_layout` directly with the same argument
 3. Call `designer_studio_edit` with `tool` set to `designer_arrangement_edit`, the accepted frame as `expected_revision`, and `arguments` containing the reviewed `gap` and the returned model string as `expected_model`. Supply the same ordered `selection` to both calls if you pass it explicitly.
 
 Apply uses one Undo step when positions change. Read a fresh model after a change to the frame or selection. Studio exposes both tools directly and uses its document revision as `expected_revision` for the edit. [Canvas workflow](authoring.md#space-selected-canvas-controls-evenly) · [Designer Studio MCP](../README.md#mcp-integration)
+
+### Align or distribute Canvas controls with MCP
+
+1. Select direct authored siblings of one Canvas and use the same query and edit tools as for [equal gaps](#space-canvas-controls-with-mcp).
+2. Pass `operation` in the query arguments. Alignment accepts `align_left`, `align_horizontal_center`, `align_right`, `align_top`, `align_vertical_center`, or `align_bottom`. Distribution accepts `distribute_horizontal` or `distribute_vertical` with three or more controls. Omit `gap` for these operations.
+3. Review the returned `operation`, `axis`, and each item's `before` and `after` bounds. Distribution also reports its proposed `gap`. Pass `operation` and the returned model string as `expected_model` in the edit arguments, using the same ordered selection and the accepted `expected_revision`. The planner checks the measurements and operation again before applying the source patch.
+
+For example, query with `{ "operation": "align_top" }`, then edit with `{ "operation": "align_top", "expected_model": "<model from query>" }`. On Studio MCP, pass the document revision directly to `designer_arrangement_edit`. [Canvas workflow](authoring.md#align-or-distribute-canvas-controls) · [Designer Studio MCP](../README.md#mcp-integration)
+
+### Match Canvas dimensions with MCP
+
+Select the measured reference control first and keep the same ordered selection for the matching siblings. Query `designer_arrangement` with `operation` set to `match_width`, `match_height`, or `match_size`. The latter returns `axis: "both"` and plans both dimensions together. Read the corresponding sizes in each item’s `before` and `after` bounds.
+
+Use the same operation and the returned `expected_model` token with `designer_arrangement_edit`. Pass the current editor frame or Studio document revision as `expected_revision`. The shared planner checks sizing limits, source ownership, and whether it can verify the proposed dimensions in the current preview before returning a plan. [Canvas workflow](authoring.md#match-canvas-control-sizes) · [Designer Studio MCP](../README.md#mcp-integration)
 
 ### Adjust measured spacing with MCP
 
