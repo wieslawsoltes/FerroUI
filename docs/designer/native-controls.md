@@ -342,7 +342,8 @@ In a Rust view, drag mapped controls around loops and conditionals on the artboa
 | Artboard: Shift while dragging | Lock movement to the dominant axis |
 | Artboard: marquee left to right | Select fully enclosed objects |
 | Artboard: marquee right to left | Select intersecting objects |
-| Artboard: Shift / Ctrl / Alt marquee | Add / toggle / subtract objects |
+| Artboard: Shift / Ctrl / Ctrl+Shift marquee | Add / toggle / subtract objects |
+| Artboard: Ctrl+Alt+click | Cycle through overlapping authored controls |
 | Escape or lost capture during a canvas gesture | Cancel and restore the original selection/geometry |
 
 The Arrange menu also exposes source-order and nesting commands alongside alignment and
