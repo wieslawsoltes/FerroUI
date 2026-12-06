@@ -44,6 +44,9 @@ pub(crate) trait ITextInputPage {
     fn set_text_input_state(&self, text: &str, anchor: i32, active: i32, revision: u32);
     /// Sets the input hints of the textarea as attributes.
     fn set_input_options(&self, options: &BrowserTextInputOptions);
+    /// Sets the keyboard hints of the input element as attributes (not in the original: a
+    /// client without the connection, TextBox among them). Suggestions are never asked for.
+    fn set_input_element_options(&self, options: &BrowserTextInputOptions);
 }
 
 struct TextInputPage {
@@ -129,6 +132,16 @@ impl ITextInputPage for TextInputPage {
         }
     }
 
+    fn set_input_element_options(&self, options: &BrowserTextInputOptions) {
+        input_helper::set_input_element_options(
+            &self.input_element,
+            options.input_mode,
+            options.enter_key_hint,
+            options.capitalization,
+            &options.language,
+        );
+    }
+
     fn set_input_options(&self, options: &BrowserTextInputOptions) {
         if let Some(text_input_element) = &self.text_input_element {
             input_helper::set_input_options(
@@ -169,6 +182,9 @@ pub struct BrowserTextInputMethod {
     options: RefCell<Option<TextInputOptions>>,
     applied_options: RefCell<Option<BrowserTextInputOptions>>,
     options_revision: Cell<u64>,
+    /// The hints last written to the input element (not in the original), apart from those of
+    /// the textarea: a change of client between the two elements writes the hints again.
+    applied_input_element_options: RefCell<Option<BrowserTextInputOptions>>,
     applying_options: Cell<bool>,
     /// Whether the hidden input element is a password input now.
     input_masked: Cell<bool>,
@@ -226,6 +242,7 @@ impl BrowserTextInputMethod {
             options: RefCell::new(None),
             applied_options: RefCell::new(None),
             options_revision: Cell::new(0),
+            applied_input_element_options: RefCell::new(None),
             applying_options: Cell::new(false),
             input_masked: Cell::new(false),
             dom: RefCell::new(dom::DomState::default()),
@@ -665,6 +682,9 @@ impl ITextInputMethodImpl for BrowserTextInputMethod {
         drop(old_client);
 
         if self.client().is_some() {
+            // The keyboard hints are on the element before it is shown and focused, which is
+            // when a mobile browser picks its keyboard.
+            self.apply_input_options();
             self.show_ime();
             self.surrounding_text_changed();
         } else {
@@ -679,9 +699,10 @@ impl ITextInputMethodImpl for BrowserTextInputMethod {
         self.focus_input_element();
     }
 
-    // As in the original, the options change nothing for most clients. A client of the
-    // connection gets them as attributes of its textarea (`apply_input_options`), which keeps the
-    // element, its selection and a running composition.
+    // The original applies no options. A client of the connection gets them as attributes of its
+    // textarea, and any other client (TextBox) gets the keyboard hints among them as attributes of
+    // the input element (`apply_input_options`); either way the element, its selection and a
+    // running composition are kept.
     fn set_options(&self, options: &TextInputOptions) {
         self.options.replace(Some(options.clone()));
         self.options_revision.set(self.options_revision.get().wrapping_add(1));
@@ -826,6 +847,13 @@ mod tests {
 
         fn set_input_options(&self, options: &BrowserTextInputOptions) {
             self.log(format!("options {} {}", options.input_mode, options.enter_key_hint));
+        }
+
+        fn set_input_element_options(&self, options: &BrowserTextInputOptions) {
+            self.log(format!(
+                "input options {} {} {} '{}' suggestions {}",
+                options.input_mode, options.enter_key_hint, options.capitalization, options.language, options.suggestions
+            ));
         }
     }
 
@@ -1077,22 +1105,26 @@ mod tests {
     }
 
     // Decision D5 of docs/porting/winui-rich-text.md: a client without the exact-edit
-    // connection keeps the path of the original, which ignores the options and uses the input
-    // element; the textarea and its protocol are never involved.
+    // connection keeps the path of the original and uses the input element; the textarea and its
+    // protocol are never involved. Not in the original: the keyboard hints of its options are
+    // attributes of the input element, written before it is shown, never with suggestions.
     #[test]
-    fn a_client_without_the_connection_ignores_the_options_and_keeps_the_input_element() {
+    fn a_client_without_the_connection_gets_keyboard_hints_on_the_input_element() {
         use ferroui_base::input::text_input::{TextInputContentType, TextInputReturnKeyType};
         let fixture = Fixture::new();
         let options = TextInputOptions {
             content_type: TextInputContentType::Digits,
             return_key_type: TextInputReturnKeyType::Search,
             show_suggestions: Some(true),
+            auto_capitalization: true,
+            locale_hints: Some(Rc::from(vec![String::new(), "de-DE".to_string()])),
             ..Default::default()
         };
 
         fixture.method.set_options(&options);
         let client = TestClient::new("a\r\nb", 1, 3);
         fixture.set_client(&client);
+        // The same options again write nothing.
         fixture.method.set_options(&options);
         client.set_selection(TextSelection::new(0, 0));
         fixture.method.on_composition_start();
@@ -1102,8 +1134,46 @@ mod tests {
         fixture.method.set_client(None);
 
         assert_eq!(
-            vec!["clear", "show", "focus input", "text 'a\r\nb' 1 3", "clear", "text '' 0 0", "clear", "hide", "focus container"],
+            vec![
+                "input options tel search sentences 'de-DE' suggestions false",
+                "clear",
+                "show",
+                "focus input",
+                "text 'a\r\nb' 1 3",
+                "clear",
+                "text '' 0 0",
+                "clear",
+                "hide",
+                "focus container"
+            ],
             fixture.take_calls()
+        );
+        assert!(!fixture.take_calls().iter().any(|call| call.starts_with("options ")));
+    }
+
+    #[test]
+    fn changed_options_of_a_client_without_the_connection_update_the_hints() {
+        use ferroui_base::input::text_input::{TextInputContentType, TextInputReturnKeyType};
+        let fixture = Fixture::new();
+        fixture.set_client(&TestClient::new("", 0, 0));
+        fixture.take_calls();
+
+        fixture.method.set_options(&TextInputOptions {
+            content_type: TextInputContentType::Email,
+            return_key_type: TextInputReturnKeyType::Next,
+            ..Default::default()
+        });
+        fixture.method.set_options(&TextInputOptions {
+            content_type: TextInputContentType::Password,
+            auto_capitalization: true,
+            ..Default::default()
+        });
+
+        let calls = fixture.take_calls();
+        let hints: Vec<&String> = calls.iter().filter(|call| call.starts_with("input options")).collect();
+        assert_eq!(
+            vec!["input options email next none '' suggestions false", "input options text done none '' suggestions false"],
+            hints
         );
     }
 
