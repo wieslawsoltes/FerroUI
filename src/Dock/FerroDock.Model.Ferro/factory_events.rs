@@ -10,7 +10,7 @@ use ferrodock_model::core::{
         DockableRestoredEventArgs, DockableSwappedEventArgs, DockableUndockedEventArgs,
         DockableUnpinnedEventArgs, FocusedDockableChangedEventArgs,
         GlobalDockTrackingChangedEventArgs, WindowActivatedEventArgs, WindowAddedEventArgs,
-        WindowClosedEventArgs, WindowClosingEventArgs, WindowDeactivatedEventArgs,
+        WindowClosedEventArgs, DockWindowClosingEventArgs, WindowDeactivatedEventArgs,
         WindowMoveDragBeginEventArgs, WindowMoveDragEndEventArgs, WindowMoveDragEventArgs,
         WindowOpenedEventArgs, WindowRemovedEventArgs,
     },
@@ -205,7 +205,7 @@ pub fn window_opened(factory: &Rc<dyn IFactory>, handler: MarkupDelegate) -> Rc<
 #[doc(hidden)]
 pub fn window_closing(factory: &Rc<dyn IFactory>, handler: MarkupDelegate) -> Rc<dyn IDisposable> {
     let sender = Rc::downgrade(factory);
-    factory.window_closing(Rc::new(move |args: &WindowClosingEventArgs| {
+    factory.window_closing(Rc::new(move |args: &DockWindowClosingEventArgs| {
         let sender = sender.upgrade().map(|value| Rc::new(value) as BoxedValue);
         handler.invoke(&[sender, Some(Rc::new(args.clone()))]);
     }))
