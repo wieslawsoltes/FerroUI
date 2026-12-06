@@ -50,6 +50,8 @@ mod grid_track_editor;
 mod grid_tracks;
 mod icons;
 mod interaction_session;
+mod layer_authoring;
+mod layer_stacking;
 mod layer_state;
 mod layout_helper_renderer;
 mod layout_property;

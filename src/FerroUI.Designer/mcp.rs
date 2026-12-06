@@ -109,6 +109,9 @@ mod wrap;
 #[path = "mcp_unwrap.rs"]
 mod unwrap;
 pub use unwrap::{UNWRAP_SELECTION, UNWRAP_SELECTION_EDIT};
+#[path = "mcp_layer_authoring.rs"]
+mod layer_authoring;
+pub use layer_authoring::{LAYER_AUTHORING, LAYER_AUTHORING_EDIT};
 #[path = "mcp_workspace.rs"]
 mod workspace_tools;
 #[path = "mcp_placement.rs"]
@@ -384,6 +387,7 @@ impl UiToolProvider for DesignerMcp {
         tools.extend(spacing::tools());
         tools.extend(wrap::tools());
         tools.extend(unwrap::tools());
+        tools.extend(layer_authoring::tools());
         tools.extend(placement::tools());
         tools.push(design_tokens::tool());
         if self.workspace.is_some() {
@@ -433,6 +437,7 @@ impl UiToolProvider for DesignerMcp {
             || spacing::handles(name)
             || wrap::handles(name)
             || unwrap::handles(name)
+            || layer_authoring::handles(name)
             || preview_appearance::handles(name)
             || preview_stages::handles(name)
             || placement::handles(name)
@@ -651,6 +656,7 @@ impl UiToolProvider for DesignerMcp {
             || spacing::handles(name)
             || wrap::handles(name)
             || unwrap::handles(name)
+            || layer_authoring::handles(name)
             || panel_conversion::handles(name)
             || (name == "designer_layer" && args["action"] == "select_matching_type")
         {
@@ -830,6 +836,9 @@ impl UiToolProvider for DesignerMcp {
         }
         if unwrap::handles(name) {
             return unwrap::call(&mut session, name, args);
+        }
+        if layer_authoring::handles(name) {
+            return layer_authoring::call(&mut session, name, args);
         }
         match name {
             "designer_document" => {

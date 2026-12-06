@@ -15,6 +15,7 @@ pub(crate) enum LayoutSourceEdit {
     Sizing,
     Flow,
     Arrangement,
+    LayerAuthoring,
 }
 
 impl LayoutSourceEdit {
@@ -46,6 +47,7 @@ impl LayoutSourceEdit {
                     design.source,
                     projection,
                 )?,
+                Self::LayerAuthoring => stage.studio.layer_authoring_rust_plan(args, selection, projection)?,
             };
             let Some(plan) = plan else {
                 return editor_edits(design, Vec::new());
@@ -69,6 +71,10 @@ impl LayoutSourceEdit {
             Self::Arrangement => (
                 "Arrange selection",
                 stage.studio.arrangement_source_plan(args, selection)?,
+            ),
+            Self::LayerAuthoring => (
+                "Edit authored layers",
+                stage.studio.layer_authoring_xaml_plan(args, selection)?,
             ),
         };
         if edits.is_empty() {

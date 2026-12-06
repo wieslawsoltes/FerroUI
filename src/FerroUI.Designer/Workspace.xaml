@@ -84,7 +84,7 @@
             <Button Name="VisualMode" Classes="nav" Content="Visual" FontSize="11" Padding="8,3" ToolTip.Tip="Inspect the live visual tree" />
             <Button Name="LogicalMode" Classes="nav" Content="Logical" FontSize="11" Padding="5,3" ToolTip.Tip="Inspect the live logical tree" />
             <Button Name="CombinedMode" Classes="nav" Content="Both" FontSize="11" Padding="5,3" ToolTip.Tip="Inspect the combined visual and logical trees" />
-            <Button Name="LayerActions" Classes="icon" Width="24" Height="26" ToolTip.Tip="Layer visibility, locking, isolation and selection"><PathIcon Classes="designer-icon" Width="14" Height="14" Data="F1 M2 7A1 1 0 1 1 2 9A1 1 0 1 1 2 7Z M8 7A1 1 0 1 1 8 9A1 1 0 1 1 8 7Z M14 7A1 1 0 1 1 14 9A1 1 0 1 1 14 7Z" />
+            <Button Name="LayerActions" Classes="icon" Width="24" Height="26" AutomationProperties.Name="Layer actions" ToolTip.Tip="Preview layers and authored visibility or stacking"><PathIcon Classes="designer-icon" Width="14" Height="14" Data="F1 M2 7A1 1 0 1 1 2 9A1 1 0 1 1 2 7Z M8 7A1 1 0 1 1 8 9A1 1 0 1 1 8 7Z M14 7A1 1 0 1 1 14 9A1 1 0 1 1 14 7Z" />
               <Button.Flyout>
                 <MenuFlyout>
                   <MenuItem Name="LayerToggleLock" Header="Lock / unlock in editor" />
@@ -94,6 +94,18 @@
                   <Separator />
                   <MenuItem Name="LayerUnlockAll" Header="Unlock all layers" />
                   <MenuItem Name="LayerShowAll" Header="Show all layers" />
+                  <Separator />
+                  <MenuItem Name="LayerAuthoredStatus" Header="Application visibility" IsEnabled="False" IsVisible="False" />
+                  <MenuItem Name="LayerApplicationVisibility" Header="Application visibility">
+                    <MenuItem Name="LayerApplicationShow" Header="Show in Application" />
+                    <MenuItem Name="LayerApplicationHide" Header="Hide in Application" />
+                  </MenuItem>
+                  <MenuItem Name="LayerAuthoredStacking" Header="Stacking (ZIndex)">
+                    <MenuItem Name="LayerRaiseZIndex" Header="Bring Forward" />
+                    <MenuItem Name="LayerLowerZIndex" Header="Send Backward" />
+                    <MenuItem Name="LayerFrontZIndex" Header="Bring to Front" />
+                    <MenuItem Name="LayerBackZIndex" Header="Send to Back" />
+                  </MenuItem>
                   <Separator />
                   <MenuItem Name="LayerSelectParent" Header="Select parent" />
                   <MenuItem Name="LayerSelectChildren" Header="Select children" />

@@ -8,7 +8,7 @@ use ferroui_designer::mcp::{
     ARRANGEMENT, ARRANGEMENT_EDIT, DesignerMcp, BEHAVIORS, BEHAVIOR_EDIT, FLOW_LAYOUT, FLOW_LAYOUT_EDIT,
     FLOW_LAYOUT_REVIEW, PANEL_CONVERSION, PANEL_CONVERSION_EDIT,
     GRID_CELL, GRID_CELL_EDIT,
-    GRID_TRACK_EDIT, LIBRARY_SCOPES,
+    GRID_TRACK_EDIT, LAYER_AUTHORING, LAYER_AUTHORING_EDIT, LIBRARY_SCOPES,
     PROPERTY_TRANSITION_EDIT, PROPERTY_TRANSITIONS, RSX_COMMAND_EDIT, RSX_COMMANDS, RSX_STYLES,
     RSX_STYLE_EDIT, SCROLL_LAYOUT, SIZING, SIZING_EDIT, UNWRAP_SELECTION, UNWRAP_SELECTION_EDIT, grid_track_source_action,
 };
@@ -160,7 +160,7 @@ pub(crate) fn query(stage: &Stage, query: &Query) -> Result<Value, String> {
         "designer_style_catalog" => query.arguments.get("target").is_none(),
         "designer_style_definition" | "designer_style_source" | "designer_style_resources" | "designer_palette"
         | "designer_item_templates" | "designer_marquee" | "designer_layer_navigation" | GRID_CELL
-        | RSX_STYLES | RSX_COMMANDS | LIBRARY_SCOPES | SIZING | FLOW_LAYOUT | FLOW_LAYOUT_REVIEW | SCROLL_LAYOUT | ARRANGEMENT | UNWRAP_SELECTION | PANEL_CONVERSION => false,
+        | RSX_STYLES | RSX_COMMANDS | LIBRARY_SCOPES | SIZING | FLOW_LAYOUT | FLOW_LAYOUT_REVIEW | SCROLL_LAYOUT | ARRANGEMENT | UNWRAP_SELECTION | PANEL_CONVERSION | LAYER_AUTHORING => false,
         _ => true,
     };
     // Independent queries can run while another view holds a selection-based
@@ -273,6 +273,13 @@ pub(crate) fn query(stage: &Stage, query: &Query) -> Result<Value, String> {
             .map(crate::rsx_animation::AuthoredRsxFrame::projection).transpose()?;
         return stage.sources.run(|| stage.studio.panel_conversion_query(&query.arguments, rsx.as_ref()));
     }
+    if query.name == LAYER_AUTHORING {
+        let selection = query.selection.as_deref().ok_or("Select authored layers from the accepted design frame")?;
+        validate_selection(&stage.session.borrow(), selection)?;
+        let rsx = stage.authored_rsx.as_ref()
+            .map(crate::rsx_animation::AuthoredRsxFrame::projection).transpose()?;
+        return stage.sources.run(|| stage.studio.layer_authoring_query(&query.arguments, selection, rsx.as_ref()));
+    }
     if let Some(rsx) = stage.authored_rsx.as_ref().filter(|_| query.name == "designer_keyframe_draft") {
         rsx.validate_keyframe_draft(&stage.session.borrow(), &query.arguments)?;
     }
@@ -323,6 +330,7 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
     let sizing = query.name == SIZING_EDIT;
     let flow = query.name == FLOW_LAYOUT_EDIT;
     let arrangement = query.name == ARRANGEMENT_EDIT;
+    let layer_authoring = query.name == LAYER_AUTHORING_EDIT;
     if design.rsx.is_some()
         && !rust_keyframe
         && !rust_program
@@ -343,6 +351,7 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
         && !sizing
         && !flow
         && !arrangement
+        && !layer_authoring
         && (!matches!(query.name.as_str(), "designer_selection_layout_edit" | GRID_TRACK_EDIT)
             || !design.editable_structure())
     {
@@ -372,10 +381,10 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
         );
     }
     stage.studio.validate(&query.name, &arguments)?;
-    if grid_cell || grid_tracks || sizing || flow || arrangement {
+    if grid_cell || grid_tracks || sizing || flow || arrangement || layer_authoring {
         let selection = if grid_cell || sizing {
             vec![arguments["node"].as_u64().ok_or("Choose an authored control")?]
-        } else if arrangement {
+        } else if arrangement || layer_authoring {
             query.selection.ok_or("Select controls from the accepted design frame")?
         } else {
             query.selection.unwrap_or_else(|| stage.session.borrow().selection().to_vec())
@@ -385,6 +394,7 @@ pub(crate) fn edit(renderer: &mut Renderer, request: Edit, projects: &crate::pro
             else if grid_tracks { LayoutSourceEdit::GridTracks }
             else if sizing { LayoutSourceEdit::Sizing }
             else if arrangement { LayoutSourceEdit::Arrangement }
+            else if layer_authoring { LayoutSourceEdit::LayerAuthoring }
             else { LayoutSourceEdit::Flow };
         return stage.sources.run(|| edit.prepare(stage, &design, &arguments, &selection));
     }
@@ -634,6 +644,7 @@ fn source_action(tool: &str, action: Option<&str>) -> bool {
         | SIZING_EDIT
         | FLOW_LAYOUT_EDIT
         | ARRANGEMENT_EDIT
+        | LAYER_AUTHORING_EDIT
         | "designer_columns_edit"
         | "designer_spacing_edit"
         | "designer_wrap_selection_edit"
