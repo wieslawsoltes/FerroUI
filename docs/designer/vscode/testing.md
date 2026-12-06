@@ -50,21 +50,16 @@ FerroUI's own [Visual Designer workflow](../../../.github/workflows/designer.yml
 
 ## Test the installed extension with a running app
 
-The extension's `npm test` checks that closing a native helper's stdio pipe during a request reports the failure to the caller. It covers both the message header and body, where a failed write could otherwise trigger an unhandled error in the workbench.
+Build the platform VSIX. From `editors/vscode`, run `npm run build`, then `npm run test:vsix -- <package.vsix>`. The runner installs the package into temporary profiles for the minimum supported and current stable VS Code versions. Set `CARGO_TARGET_DIR` to reuse the workspace host’s build cache. [Build a platform package](../../../editors/vscode/README.md#build-a-platform-vsix)
 
-Build the platform VSIX. From `editors/vscode`, run `npm run build` to generate the local test driver, then run `npm run test:vsix -- <package.vsix>`. The runner installs the package into temporary profiles for the minimum supported and current stable versions of VS Code. It reports download, installation, extension test, and cleanup failures by version. Set `FERROUI_TEST_INSTALLED_RUNTIME=1` to compile and run the Release Review fixture through **Run with Hot Reload**. Set `CARGO_TARGET_DIR` to reuse a build cache on the workspace host. [Build a platform package](../../../editors/vscode/README.md#build-a-platform-vsix)
+| To test | Set |
+| --- | --- |
+| Live App input, XAML and RSX hot reload, failed builds and launches, and state recovery after a successful rebuild | `FERROUI_TEST_INSTALLED_RUNTIME=1` |
+| An authenticated attach to a second process, source reveal, and independent Live App tabs during reload | `FERROUI_TEST_INSTALLED_GESTURES=1` together with the runtime check |
+| Rust breakpoints, Continue, debugger reattach after a rebuild, and detaching while the app keeps running | `FERROUI_TEST_INSTALLED_LLDB_DAP` to the workspace host’s `lldb-dap` executable. On macOS use `xcrun --find lldb-dap`. |
+| Native App Preview through the bundled helper | `FERROUI_TEST_HOSTED_APP` to Todo Workbench built with `app-preview,hot-reload,mcp`. If it was built from another checkout, set `FERROUI_TEST_HOSTED_SOURCE` to its matching source directory. |
 
-The fixture opens Live App, types Unicode into a native field, checks Tab and Shift+Tab, and saves XAML and RSX edits in place. A rejected XAML save, a failed Cargo compilation, and a candidate startup failure all leave the current app available. A successful Rust rebuild produces a new process and inspector with the fixture’s persisted review count. Live App keeps its editor during the replacement. The test stops the app and removes the temporary profiles and workspace.
-
-With `FERROUI_TEST_INSTALLED_GESTURES=1`, the runtime test also starts a second copy of the warmed fixture outside FerroUI’s process manager. It enables RSX source mapping with `FERROUI_EDITOR_SOURCE=1`, connects through the authenticated VS Code prompt, and opens a pinned Live App editor for each process through the **App Sessions** command. After the managed app rebuilds, **Reveal Source** takes you to the matching RSX control. The test verifies both tabs stay open through replacement. The older process keeps its native frame and selected live property while its stale source actions disappear. **Disconnect** leaves that process available for native input until the test stops it.
-
-Set `FERROUI_TEST_INSTALLED_LLDB_DAP` to the host’s `lldb-dap` executable to run **Run and Debug with Hot Reload** in that test. It hits an authored Rust breakpoint and uses **FerroUI: Continue Paused App** to complete the callback. It verifies that failed candidates keep the original debugger, repeats the breakpoint on the replacement process, and detaches while the app keeps running. On macOS, use the executable reported by `xcrun --find lldb-dap`. The installed-package CI matrix supplies LLDB on each host. [LLDB adapter setup](https://lldb.llvm.org/use/lldbdap.html)
-
-The runner uses a canonical temporary workspace path for the editor and Cargo. On Linux, the debugger fixture resolves symbols locally. If debugger startup fails, the runner starts a fresh app to verify native reload and reports the original debugger failure. [LLDB symbol settings](https://lldb.llvm.org/use/settings.html#symbols)
-
-The fixture repeats **Attach Debugger to This App** and checks that the existing debugger stays attached. It uses **Detach Debugger from This App** on the accepted target and, on Windows, verifies the adapter’s acknowledgement of a non-terminating disconnect. It exercises native input while detached, then reattaches and checks the breakpoint, process, and inspector again. A detach failure reports the adapter’s response, process state, and any connection error.
-
-Set `FERROUI_TEST_HOSTED_APP` to Todo Workbench built with `app-preview,hot-reload,mcp` to also exercise native App Preview through the bundled helper. Use `FERROUI_TEST_HOSTED_SOURCE` to point at its matching Todo Workbench source directory if the app was built from another checkout. FerroUI’s installed-package CI runs both native checks on macOS, Linux, and Windows. [Todo Workbench](../../../samples/TodoWorkbench/README.md)
+The installed-package CI matrix runs the native checks on macOS, Linux, and Windows. [Live App and hot reload](runtime.md#hot-reload-and-debug-the-running-application) · [Todo Workbench](../../../samples/TodoWorkbench/README.md) · [LLDB adapter setup](https://lldb.llvm.org/use/lldbdap.html)
 
 On Windows with MSVC 14.52, set `LIBCLANG_PATH` to the LLVM `bin` directory for Clang 22 or newer before building the native fixtures. ANGLE uses that library to generate its bindings. The hosted Windows job supplies its own LLVM toolchain. [MSVC compiler compatibility check](https://github.com/microsoft/STL/blob/main/stl/inc/yvals_core.h)
 
