@@ -678,6 +678,8 @@ impl ValueStore {
 
     /// The value of `property` with a priority other than the local value, as the store keeps
     /// it: an entry of the immediate value frame of the priority.
+    #[cold]
+    #[inline(never)]
     fn set_frame_value<S: StyledValue>(
         &self,
         owner: &FerroObject,
@@ -697,6 +699,7 @@ impl ValueStore {
         self.set_current_stored_value(owner, property.as_property(), value.into_storage());
     }
 
+    #[inline(never)]
     fn set_current_stored_value<S: StyledValue>(
         &self,
         owner: &FerroObject,
@@ -748,6 +751,13 @@ impl ValueStore {
         } else {
             property.get_default_value_for(owner)
         }
+    }
+
+    /// Out-of-line read for cold untyped vtable adapters (`StyledCodec::get_value_boxed`) so
+    /// every styled property type does not duplicate the inlined `get_value` body.
+    #[inline(never)]
+    pub(crate) fn get_value_outlined<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>) -> T {
+        self.get_value(owner, property)
     }
 
     pub fn with_value<T: StyledValue, R>(
@@ -819,6 +829,8 @@ impl ValueStore {
         self.coerce_default_stored_value(owner, property.as_property(), &metadata.for_storage());
     }
 
+    #[cold]
+    #[inline(never)]
     fn coerce_default_stored_value<S: StyledValue>(
         &self,
         owner: &FerroObject,

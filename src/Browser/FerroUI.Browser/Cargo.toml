@@ -19,7 +19,7 @@ ferroui-base.workspace = true
 ferroui-controls.workspace = true
 ferroui-opengl.workspace = true
 ferroui-skia = { workspace = true, optional = true }
-ferroui-harfbuzz.workspace = true
+ferroui-harfbuzz = { workspace = true, optional = true }
 ferroui-inspect = { workspace = true, optional = true }
 ferroui-themes-simple = { workspace = true, optional = true }
 ferroui-view = { workspace = true, optional = true }
@@ -33,11 +33,16 @@ ferroui-vello = { workspace = true, optional = true, features = ["hybrid-webgl"]
 
 # Backends can be selected independently, chosen at start with `BrowserPlatformOptions::renderer`
 # (docs/porting/vello-backend.md, section 12). Off by default: it adds the renderers of the Vello
-# project to the module.
+# project to the module. `progpu` enables ProGPU WebGPU browser mode (coupled via
+# `ferroui_base::platform::surfaces::IBrowserWebGpuPlatformSurface` and `register_progpu_renderer`
+# so published `ferroui-browser` stays decoupled from unpublished `ferroui-progpu`, and links
+# neither Skia nor HarfBuzz because ProGPU ships its own text shaper).
 [features]
 default = ["skia"]
-skia = ["dep:ferroui-skia"]
-vello = ["dep:ferroui-vello"]
+harfbuzz = ["dep:ferroui-harfbuzz"]
+skia = ["dep:ferroui-skia", "harfbuzz"]
+vello = ["dep:ferroui-vello", "harfbuzz"]
+progpu = []
 live-inspector = ["dep:ferroui-inspect", "dep:serde_json"]
 inspector-example = ["live-inspector", "dep:ferroui-themes-simple", "ferroui-view/xaml"]
 
@@ -47,6 +52,9 @@ ferroui-controls = { workspace = true, features = ["testing"] }
 # The example shows a themed view with the embedded default font.
 ferroui-themes-fluent.workspace = true
 ferroui-fonts-inter.workspace = true
+# Path-only dev-dependency so examples can link ProGPU without pulling an unpublished crate into
+# the published `ferroui-browser` package manifest.
+ferroui-progpu = { path = "../../ProGPU/FerroUI.ProGPU" }
 
 [[example]]
 name = "themed_view"

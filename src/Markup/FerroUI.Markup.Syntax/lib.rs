@@ -11,5 +11,3 @@ pub mod span_helpers;
 pub mod style_class_parser;
 
 pub use expression_parse_exception::ExpressionParseError;
-#[allow(deprecated)]
-pub use expression_parse_exception::ExpressionParseException;

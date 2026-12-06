@@ -282,15 +282,31 @@ enum NullableRequest<'a> {
 
 type NullableOperation = for<'a> fn(NullableRequest<'a>) -> Option<BoxedValue>;
 
+/// Out-of-line type check for [`nullable_operation`] so each of its ~1,300
+/// monomorphizations avoids duplicating `TypeId` comparison and vtable dispatch.
+#[inline(never)]
+fn downcast_any_data(value: &dyn std::any::Any, expected: TypeId) -> Option<std::ptr::NonNull<()>> {
+    (value.type_id() == expected).then(|| std::ptr::NonNull::from(value).cast())
+}
+
 /// The typed leaf of `Option<T>`: the only nullable code compiled per type.
 fn nullable_operation<T: PropertyValue>(request: NullableRequest<'_>) -> Option<BoxedValue> {
     match request {
-        NullableRequest::Unwrap(value) => match value.downcast_ref::<Option<T>>() {
-            Some(Some(v)) => Some(Rc::new(v.clone())),
-            _ => None,
-        },
+        NullableRequest::Unwrap(value) => {
+            let ptr = downcast_any_data(value.as_any(), TypeId::of::<Option<T>>())?;
+            // SAFETY: `downcast_any_data` verified the runtime type is `Option<T>`.
+            match unsafe { ptr.cast::<Option<T>>().as_ref() } {
+                Some(v) => Some(Rc::new(v.clone())),
+                None => None,
+            }
+        }
         NullableRequest::Null => Some(Rc::new(Option::<T>::None)),
-        NullableRequest::Wrap(value) => Some(Rc::new(Some(value.downcast_ref::<T>()?.clone()))),
+        NullableRequest::Wrap(value) => {
+            let ptr = downcast_any_data(value, TypeId::of::<T>())?;
+            // SAFETY: `downcast_any_data` verified the runtime type is `T`.
+            let v = unsafe { ptr.cast::<T>().as_ref() };
+            Some(Rc::new(Some(v.clone())))
+        }
     }
 }
 type ObjectFn = fn(&dyn AnyValue) -> Option<Ref<FerroObject>>;
@@ -680,7 +696,7 @@ fn insert_ordering(id: TypeId, compare: OrderingFn) {
 ///   the value type of a property of a registered type, a type an application registers, every
 ///   type of the tables of types.
 ///
-/// With the tables of types (`type-tables`) each crate registers all of its types at start-up
+/// With the tables of types (`full-reflection`) each crate registers all of its types at start-up
 /// ([`ValueTypes::register_table`]). What a crate cannot register on first use stays in the
 /// list it registers at start-up ([`ValueTypes::register_global`]): the casts and nullable
 /// forms of the types that members of markup types hold, which compiled markup converts a
@@ -810,25 +826,25 @@ impl ValueTypes {
         Self::register_global(<T as ValueTypeRegistration>::register_value_conversions);
     }
 
-    /// Whether the tables of types are kept: the feature `type-tables` of this crate (and its
+    /// Whether the tables of types are kept: the feature `full-reflection` of this crate (and its
     /// own unit tests), decided where this crate is built, whatever crate asks.
-    pub const TYPE_TABLES: bool = cfg!(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test));
+    pub const TYPE_TABLES: bool = cfg!(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test));
 
     /// Registers the table of value types of a crate of the framework (`register`, a function
     /// that registers every type of the crate that registers on first use, with
     /// [`register_used`](Self::register_used)) at start-up from the crate's `register_types()`,
-    /// with the feature `type-tables` (section 4.6 of `docs/binary-size.md`): what looks types
+    /// with the feature `full-reflection` (section 4.6 of `docs/binary-size.md`): what looks types
     /// up by name finds every type converted from the start. Without the feature the table is
     /// trimmed: this does nothing, and what only the table reaches is left out of the binary;
     /// a type registers when it is first used (#566).
-    #[cfg(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test))]
+    #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
     #[inline(always)]
     pub fn register_table(register: fn()) {
         Self::register_global(register);
     }
 
-    /// Trimmed (without `type-tables`): the table is not kept.
-    #[cfg(not(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test)))]
+    /// Trimmed (without `full-reflection`): the table is not kept.
+    #[cfg(not(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test)))]
     #[inline(always)]
     pub fn register_table(register: fn()) {
         let _ = register;
@@ -971,10 +987,14 @@ impl ValueTypes {
     /// and can convert them to base class handles and nullable handles.
     pub fn register_object<T: ObjectType>() {
         fn as_object<T: ObjectType>(value: &dyn AnyValue) -> Option<Ref<FerroObject>> {
-            value.downcast_ref::<Ref<T>>().map(|v| FerroObject::to_ref(Upcast::<FerroObject>::upcast(&**v)))
+            let ptr = downcast_any_data(value.as_any(), TypeId::of::<Ref<T>>())?;
+            // SAFETY: `downcast_any_data` verified the runtime type is `Ref<T>`.
+            Some(unsafe { ptr.cast::<Ref<T>>().as_ref() }.clone().upcast::<FerroObject>())
         }
         fn from_object<T: ObjectType>(value: Ref<FerroObject>) -> Option<BoxedValue> {
-            value.cast::<T>().map(|v| Rc::new(v) as BoxedValue)
+            let ptr = value.clone_if_derives(T::IDENTITY)?;
+            // SAFETY: `clone_if_derives` verified the runtime class derives from `T`.
+            Some(Rc::new(unsafe { Ref::<T>::from_checked_ptr(ptr) }) as BoxedValue)
         }
         insert_object(TypeId::of::<Ref<T>>(), as_object::<T>, from_object::<T>, T::TYPE);
         Self::register_nullable::<Ref<T>>();

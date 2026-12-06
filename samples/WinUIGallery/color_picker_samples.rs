@@ -15,7 +15,7 @@ use ferroui_controls::{CheckBox, Control, RadioButtons, StackPanel, TextBlock, T
 use ferroui_controls_color_picker::converters::ColorToHexConverter;
 use ferroui_controls_color_picker::primitives::ColorSlider;
 use ferroui_controls_color_picker::{
-    AlphaComponentPosition, ColorModel, ColorSpectrumShape, ColorView,
+    AlphaComponentPosition, ColorModel, ColorPickerFluentTheme, ColorSpectrumShape, ColorView,
 };
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -27,6 +27,9 @@ pub(crate) fn wire(root: &Ref<Control>) {
     else {
         return;
     };
+    // The library's Fluent templates, scoped to the page: the typed constructor builds the Fluent
+    // document alone, without the loader table of the crate and its Simple styles.
+    root.styles().add(ColorPickerFluentTheme::new().as_style());
     let updating = Rc::new(Cell::new(false));
 
     for view in [picker.clone(), root.get_control::<ColorView>("ColorInputs")] {

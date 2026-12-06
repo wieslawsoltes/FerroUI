@@ -79,13 +79,17 @@ The first preview added the five other names of section 2.2 as placeholders (37 
 `ferroui-controls-icons` (`src/FerroUI.Controls.Icons`, Controls and themes; `BitmapIcon` and `ImageIcon` of WinUI) joined with #418. It exports its type model in its build script (`links = "ferroui_controls_icons_xaml"`), has no theme documents and is not part of the facade.
 `ferroui-controls-inking` (`src/FerroUI.Controls.Inking`, Controls and themes; the port of the inking controls of WinUI with the WinUI styles of the toolbar, docs/porting/winui-inking.md) joined with #283. It compiles its theme documents in its build script (`links = "ferroui_controls_inking_xaml"`) and depends on the WinUI theme, so it is published after it; it is an optional part of the facade (`inking`).
 `ferroui-controls-items-view` (`src/FerroUI.Controls.ItemsView`, Controls and themes; the port of `ItemsView` and `ItemContainer` of WinUI with their control themes) joined with #418 for `0.6.0`. It is an optional part of the framework: an application that does not depend on it links none of it.
+`ferroui-controls-markdown` (`src/FerroUI.Controls.Markdown`, Controls and themes; `MarkdownTextBlock`, Markdown on the rich text elements, with pulldown-cmark, docs/markdown.md) joined with #284. It compiles its theme documents in its build script (`links = "ferroui_controls_markdown_xaml"`), one for each theme of FerroUI, and is not part of the facade; `ferroui-view` has its builders behind the feature `markdown`.
 `ferroui-controls-repeater` (`src/FerroUI.Controls.Repeater`, Controls and themes; the port of the Repeater of WinUI, docs/porting/winui-repeater/README.md) joined with #269. It is an optional part of the facade (`repeater`).
 `ferroui-controls-password-box` (`src/FerroUI.Controls.PasswordBox`, Controls and themes; WinUI's `PasswordBox` on `TextBox`) joined with #418. It exports its type model in its build script (`links = "ferroui_controls_password_box_xaml"`), has no theme documents and is not part of the facade.
 `ferroui-controls-split-menu` (`src/FerroUI.Controls.SplitMenu`, Controls and themes; WinUI's `SplitMenuFlyoutItem` on `MenuItem`) joined with #418. It exports its type model in its build script (`links = "ferroui_controls_split_menu_xaml"`), has no theme documents and is not part of the facade.
 `ferroui-controls-teaching-tip` (`src/FerroUI.Controls.TeachingTip`, Controls and themes; the port of WinUI's `TeachingTip` with its WinUI control theme) joined with #418. It compiles its theme documents in its build script (`links = "ferroui_controls_teaching_tip_xaml"`) and is not part of the facade.
+`ferroui-animated-visuals` (`src/FerroUI.AnimatedVisuals`, Controls and themes; the Lottie runtime compiled to composition visuals, WinUI's `AnimatedVisualPlayer`, `AnimatedIcon`, `AnimatedIconSource`, `LottieVisualSource`, the animated visuals WinUI ships and the `ProgressRing` visual host, #557) joins for `0.7.0`. It exports its type model in its build script (`links = "ferroui_animated_visuals_xaml"`), has no theme documents and is not part of the facade.
 `ferroui-markup-xaml-winui` (`src/Markup/FerroUI.Markup.Xaml.WinUI`, Markup; the WinUI XAML importer and its run-time loading entry points, from #286, W9; its x:Bind property-path adapter was removed in #525, X6, for the x:Bind core of `ferroui-markup-xaml`) joined with the W9 pull request. It exports its type model in its build script (`links = "ferroui_markup_xaml_winui_xaml"`) and is an optional part of the facade (`winui-xaml`).
 
 `ferroui-ident-macros` (`src/FerroUI.Ident.Macros`, Core; the procedural macro `ferro_idents!`, which joins identifiers inside the declarative macros of the framework) joined with #1026 for `0.6.0`, in place of the unmaintained `paste`. It has no dependencies, so `ferroui-base` does not compile `syn` for it, and it is published before `ferroui-system` and `ferroui-base`. It is a new name on crates.io: the token of the release has to be allowed to create crates, and the crate counts against the rate limit of new crates (section 8.3).
+`ferroui-controls-motion` (`src/FerroUI.Controls.Motion`, Controls and themes; the motion controls of WinUI on the composition API, #1272).
+`ferroui-svg` (`src/FerroUI.Svg`, Controls and themes; SVG images decoded into geometry and brushes and drawn as vectors by each backend, #1260).
 
 Every crate was checked in the same way: packaged, and built from its package, by `scripts/release/publish.sh --dry-run` (section 8). `cargo publish --dry-run -p <crate>` cannot be used for this before the first release: it resolves the dependencies of the package in the registry, where the other crates of the workspace are not yet. `cargo package --workspace` (Cargo 1.90 and later) resolves them among the packages it has just assembled instead, which is what the dry run uses, and so every crate got the full check, not only the ones without dependencies in the workspace.
 
@@ -328,7 +332,7 @@ The job `packaging` of `ci.yml` runs `publish.sh --dry-run --no-verify` on Linux
 
 ### 8.3 The release workflow
 
-`release.yml` is started by hand (`workflow_dispatch`, with the `version` and `dry_run`, which is on by default) or by a pushed tag `v<version>`, which is a real release. Two jobs:
+`release.yml` is started by hand (`workflow_dispatch`, with the `version` and `dry_run`, which is on by default) or by a pushed tag `v<version>`, which is a real release. The jobs of the crates:
 
 **`verify`** (macOS, the platform every crate builds on with its real backend):
 
@@ -343,6 +347,24 @@ The job `packaging` of `ci.yml` runs `publish.sh --dry-run --no-verify` on Linux
 
 1. Runs `publish.sh --publish --no-verify` with `CARGO_REGISTRY_TOKEN` taken from the repository secret into the environment of that one step. The token is never printed or passed on a command line. `--no-verify` because `verify` has just built every crate from the same packages; building them again on the runner that waits for crates.io adds nothing.
 2. Creates the GitHub release `v<version>` with generated notes (marked as a pre-release for a preview), unless it exists.
+3. Attaches the patched Skia binding and the C ABI archives of `capi-binaries` to the release.
+
+**The C ABI** (docs/release-components.md, sections 1.2 to 1.7), after `verify`, on a dry run as on a release:
+
+- **`capi-binaries`**, one job per target (macOS arm64 and x86_64, Linux x86_64 and aarch64, Windows x64 and arm64).
+  It runs `scripts/release/capi_package.py --target <target>`, which builds the full and the by-use library with
+  `dist` and writes the archive of the target: the header, the C++ and Osprey bindings, the API model, the
+  libraries, the pkg-config and CMake files, the C samples, `LICENSE`, `NOTICE.md` and `THIRD-PARTY.md`. The archive
+  and its SHA-256 are a workflow artifact.
+- **`capi-test`**, one job per target:
+  - unpacks the archive;
+  - builds its samples with its CMake package config (and, on Linux, the hello world with its pkg-config files);
+  - runs the C tests of the ABI against the dynamic and the static library;
+  - shows the hello world for three seconds where there is a display.
+- **`capi-abi`** compares the header with the one of the last release that has it
+  (`scripts/release/capi_abi_check.py`); a change other than an addition needs a raised `FERRO_ABI_VERSION`.
+
+`publish` waits for all three.
 
 **Order and waiting.** The crates are published one at a time in the order of section 1.3 with `cargo publish -p <crate>`. Cargo waits after an upload until the index has the new version before it returns (since Cargo 1.66; the toolchain of the workflow is the current stable, and the dry run requires 1.90 anyway). Because that wait has a timeout, the script also asks the index itself before it goes on to the next crate.
 
@@ -423,6 +445,9 @@ After the release:
 Yank every crate of that version (the owner, with `cargo yank --version <version> <crate>` for each crate of section 1.1) and release the next preview. A yanked version stays downloadable for builds that have it in a lock file. Nothing is ever removed.
 
 ## 11. What is not done yet
+
+The C ABI (with its prebuilt libraries and bindings), Dock, Ribbon and FerroBoard are not released yet. The design
+of their release in 0.7 is docs/release-components.md (#1578); each part moves into this document as it lands.
 
 - Per-crate README files: every package carries the README of the repository.
 - The site assembly scripts of the browser platform are not in a package (section 6.1).

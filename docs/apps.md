@@ -146,6 +146,10 @@ styles.add(ferroui_controls_color_picker::ColorPickerFluentTheme::new().as_style
 styles.add(ferroui_controls_treedatagrid::TreeDataGridFluentTheme::new().as_style());
 ```
 
+An application that loads its own markup with the run-time loader, and so needs the classes of the
+colour picker registered by name, registers them with `ferroui_controls_color_picker::register_classes()`
+instead of `register_types()` (the gallery's ColorPicker page, `samples/WinUIGallery`).
+
 ## 3. Cargo configuration
 
 `.cargo/config.toml` of the application includes FerroUI's (the link settings of the

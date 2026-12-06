@@ -25,8 +25,6 @@ pub use binding_expression::{BindingExpression, BindingExpressionOptions};
 pub use common_property_names::INDEXER_NAME;
 pub use clr_property_info::{BoxedPropertyGetter, BoxedPropertySetter, ClrPropertyInfo, FalliblePropertyGetter, Maybe, ModelRef, PropertyGetter, PropertyKind, PropertySetter, Untyped, Value};
 pub use ferroui_markup_syntax::ExpressionParseError;
-#[allow(deprecated)]
-pub use ferroui_markup_syntax::ExpressionParseException;
 pub(crate) use i_binding_expression_sink::IBindingExpressionSink;
 pub use i_binding_expression_sink::SinkRef;
 pub use i_property_info::IPropertyInfo;

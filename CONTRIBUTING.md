@@ -5,6 +5,23 @@ pull requests are stacked and landed is in
 [docs/stacked-pull-requests.md](docs/stacked-pull-requests.md); CI is described in
 [docs/ci.md](docs/ci.md). This file adds the rules for binary size, which CI checks in part.
 
+## Validate locally, then use CI once
+
+The CI runners are limited, so a pull request uses them once, when its code is final:
+
+1. Build and test the change locally (the commands of the jobs are in the workflows and in
+   [docs/ci.md](docs/ci.md)); `scripts/ci/changed_areas.py` says which jobs CI would run for it.
+2. Open the pull request as a draft (`gh pr create --draft`), or split the work into a stack of
+   drafts. A draft runs no workflow.
+3. Mark only the top part of the stack ready (`gh pr ready <number>`). It runs the checks of every
+   file of the whole stack; the parts below it run nothing heavy.
+4. Land the stack when the top is green: `scripts/stack/stack.py land <number>` (it marks the parts
+   below ready and merges them all at once).
+
+Keep a stack up to date by merging `main` into its bottom part and each part into the one above it,
+never `main` into an upper part alone. A full run of one workflow on a draft is
+`gh workflow run <file> --ref <branch>`.
+
 ## Binary size and browser modules
 
 Every application pays for what a library links, and a browser visitor downloads and compiles it.

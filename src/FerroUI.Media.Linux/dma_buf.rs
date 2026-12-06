@@ -57,9 +57,10 @@ pub struct DmaBufFrameProducer {
 }
 
 impl DmaBufFrameProducer {
-    /// The producer of `interop`, when the route is turned on and the renderer imports DMA-BUFs.
+    /// The producer of `interop`, when the renderer imports DMA-BUFs (disableable with
+    /// `FERROUI_MEDIA_DMA_BUF=0`).
     pub fn from_interop(interop: &dyn ICompositionGpuInterop, budget: FrameBudget) -> Result<Self, MediaError> {
-        if !std::env::var("FERROUI_MEDIA_DMA_BUF").is_ok_and(|value| value == "1") {
+        if std::env::var("FERROUI_MEDIA_DMA_BUF").is_ok_and(|value| value == "0") {
             return Err(unsupported("The DMA-BUF route is off"));
         }
         if !interop.supported_image_handle_types().iter().any(|v| v == HandleTypes::DMA_BUF_FILE_DESCRIPTOR) {

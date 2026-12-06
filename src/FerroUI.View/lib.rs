@@ -112,6 +112,8 @@ pub mod generated {
     pub mod dialogs;
     #[cfg(feature = "inking")]
     pub mod inking;
+    #[cfg(feature = "markdown")]
+    pub mod markdown;
     pub mod pseudo_classes;
     #[cfg(feature = "reactiveui")]
     pub mod reactiveui;
@@ -214,6 +216,8 @@ pub mod prelude {
     pub use crate::generated::dialogs::*;
     #[cfg(feature = "inking")]
     pub use crate::generated::inking::*;
+    #[cfg(feature = "markdown")]
+    pub use crate::generated::markdown::*;
     #[cfg(feature = "reactiveui")]
     pub use crate::generated::reactiveui::*;
     #[cfg(feature = "repeater")]

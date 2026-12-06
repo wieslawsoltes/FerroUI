@@ -37,12 +37,10 @@ function playwrightChromium() {
 }
 
 export function findChrome() {
-    const candidates = [
-        process.env.CHROME,
-        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-        "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium-browser", "/usr/bin/chromium",
-        ...playwrightChromium()
-    ].filter((candidate) => candidate && fs.existsSync(candidate));
+    const linuxBrowsers = process.platform === "linux"
+        ? [...playwrightChromium(), "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium-browser", "/usr/bin/chromium"]
+        : ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium-browser", "/usr/bin/chromium", ...playwrightChromium()];
+    const candidates = [process.env.CHROME, ...linuxBrowsers].filter((candidate) => candidate && fs.existsSync(candidate));
     if (candidates.length === 0) { throw new Error("no Chrome or Chromium found: set CHROME to the binary"); }
     return candidates[0];
 }
@@ -122,7 +120,20 @@ const MODIFIERS = { alt: 1, ctrl: 2, meta: 4, shift: 8 };
 // its backend ("metal" on macOS, "d3d11", "vulkan", "gl"), which uses the GPU of the machine. The
 // environment variable FERROUI_BROWSER_ANGLE sets it for every script that does not name one.
 export function rasteriserArgs(angle = process.env.FERROUI_BROWSER_ANGLE || "swiftshader") {
-    return angle === "swiftshader" ? ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"] : [`--use-angle=${angle}`];
+    const linuxArgs = process.platform === "linux" ? ["--disable-dev-shm-usage"] : [];
+    const linuxSwiftShaderVulkanArgs = process.platform === "linux"
+        ? ["--enable-features=Vulkan", "--use-vulkan=swiftshader", "--use-webgpu-adapter=swiftshader"]
+        : [];
+    return angle === "swiftshader"
+        ? [
+            "--enable-unsafe-webgpu",
+            "--enable-unsafe-swiftshader",
+            "--use-angle=swiftshader",
+            "--ignore-gpu-blocklist",
+            ...linuxSwiftShaderVulkanArgs,
+            ...linuxArgs
+        ]
+        : ["--enable-unsafe-webgpu", "--ignore-gpu-blocklist", `--use-angle=${angle}`, ...linuxArgs];
 }
 
 // An init script (`open(.., { initScript: SPLASH_PROBE })`) that keeps, in `globalThis.__ferroSplash`, how
@@ -256,6 +267,7 @@ export async function open(siteDirectory, { query = "", width = 460, height = 52
         navigate: () => send("Page.navigate", { url }),
         log,
         errors,
+        chromeStderr: () => chromeErrors,
         navigations,
         requests,
         send,

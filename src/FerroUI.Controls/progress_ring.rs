@@ -23,8 +23,10 @@ use ferroui_base::{
     LocatorExtensions, Ref, StyledElementImpl, StyledProperty, Visual, VisualImpl, VisualImplExt,
     VisualTreeAttachmentEventArgs,
 };
+use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::sync::OnceLock;
 
 const PC_ACTIVE: &str = ":active";
 const PC_DETERMINATE_ACTIVE: &str = ":determinate-active";
@@ -56,7 +58,12 @@ impl Drop for ResetOnDrop<'_> {
 /// (Inactive).
 ///
 /// WinUI draws the ring with an `AnimatedVisualPlayer` and the Lottie compositions of its animated
-/// visuals, which the code plays. FerroUI has no player: the template draws the ring with `Arc`
+/// visuals, which the code plays. An application that links the animated-visual runtime
+/// (`ferroui-animated-visuals`, whose `register_types` installs it as the
+/// [`IProgressRingVisualHost`]) gets that: the ring shows the composition trees of WinUI's
+/// `ProgressRingIndeterminate` and `ProgressRingDeterminate`, coloured with its foreground and
+/// background, and the compositor plays them. Without it (an application that does not link the
+/// runtime does not grow), the template draws the ring with `Arc`
 /// shapes, and the control moves the arc of the template part `PART_Indicator` as the code of
 /// WinUI plays the compositions: the indeterminate composition loops over two seconds (the arc
 /// grows to half the ring and shrinks while it turns 900 degrees), and a determinate change plays
@@ -80,7 +87,25 @@ pub struct ProgressRing {
     animation_target: Cell<f64>,
     displayed_progress: Cell<f64>,
     indeterminate_phase: Cell<f64>,
+    /// Whether the visual host shows the ring (the arc is hidden then).
+    hosted: Cell<bool>,
+    /// What the visual host keeps for the ring.
+    host_state: RefCell<Option<Box<dyn Any>>>,
 }
+
+/// Shows the animated visuals of WinUI's `ProgressRing` in a ring (see [`ProgressRing`]). One host
+/// is installed for the process, by the animated-visual runtime.
+pub trait IProgressRingVisualHost: Send + Sync {
+    /// Shows the visual of the ring's mode and state in `ring` and plays it as WinUI's ring plays
+    /// its player; returns whether it shows it (the ring then hides its arc). Called when the
+    /// template, the state, the progress, the size or the colours of the ring change.
+    fn update(&self, ring: &ProgressRing) -> bool;
+
+    /// Releases what the host shows in `ring` (the ring leaves the visual tree).
+    fn detach(&self, ring: &ProgressRing);
+}
+
+static VISUAL_HOST: OnceLock<&'static dyn IProgressRingVisualHost> = OnceLock::new();
 
 ferro_class!(ProgressRing: TemplatedControl);
 ferro_class_info!(ProgressRing {
@@ -139,6 +164,11 @@ impl FerroObjectImpl for ProgressRing {
         } else if property == Visual::bounds_property().as_property() {
             // ProgressRing::OnSizeChanged.
             this.settings.update(this.bounds().width);
+            this.update_visual_host();
+        } else if property == TemplatedControl::foreground_property().as_property()
+            || property == TemplatedControl::background_property().as_property()
+        {
+            this.update_visual_host();
         }
     }
 }
@@ -147,12 +177,17 @@ impl VisualImpl for ProgressRing {
     fn on_attached_to_visual_tree(this: &Self, args: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, args);
         this.attached.set(true);
+        this.update_visual_host();
         this.update_animation();
     }
 
     fn on_detached_from_visual_tree(this: &Self, args: &VisualTreeAttachmentEventArgs) {
         this.attached.set(false);
         this.stop_animation();
+        if let Some(host) = VISUAL_HOST.get() {
+            host.detach(this);
+        }
+        this.set_hosted(false);
         Self::parent_on_detached_from_visual_tree(this, args);
     }
 }
@@ -169,6 +204,9 @@ impl TemplatedControlImpl for ProgressRing {
         Self::parent_on_apply_template(this, args);
         // The arc that stands for the animated visual player of WinUI (LottiePlayer).
         *this.indicator.borrow_mut() = args.name_scope().find_as::<Arc>("PART_Indicator");
+        if let Some(indicator) = this.indicator.borrow().as_ref() {
+            indicator.set_is_visible(!this.hosted.get());
+        }
         this.settings.update(this.bounds().width);
         this.update_states();
         this.update_progress();
@@ -244,6 +282,46 @@ impl ProgressRing {
             animation_target: Cell::new(0.0),
             displayed_progress: Cell::new(0.0),
             indeterminate_phase: Cell::new(0.0),
+            hosted: Cell::new(false),
+            host_state: RefCell::new(None),
+        }
+    }
+
+    /// Installs the host that shows WinUI's animated visuals in the rings of the process; the
+    /// first one stays. The animated-visual runtime calls it.
+    pub fn set_visual_host(host: &'static dyn IProgressRingVisualHost) {
+        let _ = VISUAL_HOST.set(host);
+    }
+
+    /// What the visual host keeps for the ring.
+    #[doc(hidden)]
+    pub fn visual_host_state(&self) -> &RefCell<Option<Box<dyn Any>>> {
+        &self.host_state
+    }
+
+    /// Whether the ring shows the animated visual of the host instead of its arc.
+    pub fn shows_animated_visual(&self) -> bool {
+        self.hosted.get()
+    }
+
+    /// Lets the visual host show the ring, and hides the arc while it does.
+    fn update_visual_host(&self) {
+        let Some(host) = VISUAL_HOST.get() else {
+            return;
+        };
+        let shown = self.attached.get() && host.update(self);
+        self.set_hosted(shown);
+    }
+
+    fn set_hosted(&self, shown: bool) {
+        if self.hosted.replace(shown) == shown {
+            return;
+        }
+        if shown {
+            self.stop_animation();
+        }
+        if let Some(indicator) = self.indicator.borrow().clone() {
+            indicator.set_is_visible(!shown);
         }
     }
 
@@ -374,6 +452,7 @@ impl ProgressRing {
             self,
             if active { AccessibilityView::Content } else { AccessibilityView::Raw },
         );
+        self.update_visual_host();
     }
 
     /// ProgressRing::UpdateLottieProgress: an increase plays from the old to the new progress, a
@@ -392,12 +471,14 @@ impl ProgressRing {
                 self.displayed_progress.set(target);
             }
         }
+        self.update_visual_host();
         self.update_geometry();
         self.update_animation();
     }
 
     fn wants_animation(&self) -> bool {
-        self.attached.get()
+        !self.hosted.get()
+            && self.attached.get()
             && self.is_active()
             && self.is_effectively_visible()
             && self.indicator.borrow().is_some()

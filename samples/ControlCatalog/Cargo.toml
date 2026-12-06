@@ -53,6 +53,7 @@ runtime-markup = [
     "dep:ferroui-markup-xaml-loader",
     "ferroui-controls-color-picker/document-assets",
     "ferroui-controls-inking/document-assets",
+    "ferroui-controls-markdown/document-assets",
     "ferroui-controls-treedatagrid/document-assets",
 ]
 
@@ -77,6 +78,10 @@ ferroui-base = { workspace = true, features = ["markup-functions"] }
 ferroui-controls = { workspace = true }
 # The colour picker library (the colour picker page and the styles of App.xaml).
 ferroui-controls-color-picker = { workspace = true }
+# The WebView2 page, on the web engine of the platform.
+ferroui-controls-webview = { workspace = true }
+# The Key Tips page.
+ferroui-controls-keytips = { workspace = true }
 # The TreeDataGrid (the styles of App.xaml) and the pages of its demo, which the page TreeDataGrid
 # shows (not in the original). The demo without its feature `online`: the catalog makes no
 # network requests, and the article list of the demo shows that it cannot load.
@@ -88,8 +93,14 @@ treedatagrid-demo = { path = "../TreeDataGridDemo", default-features = false }
 custom-effects = { path = "../CustomEffects", default-features = false }
 # The ItemsRepeater (the page ItemsRepeater, not in the original).
 ferroui-controls-repeater = { workspace = true }
+ferroui-controls-motion = { workspace = true }
 # The inking controls and their WinUI styles (the page Inking, not in the original).
 ferroui-controls-inking = { workspace = true }
+# The Markdown control and its control themes (the page MarkdownTextBlock, not in the original).
+ferroui-controls-markdown = { workspace = true }
+# AnimatedIcon, AnimatedVisualPlayer and the animated visuals of WinUI (the pages AnimatedIcon and
+# AnimatedVisualPlayer, not in the original).
+ferroui-animated-visuals = { workspace = true }
 # The Cartesian, pie, polar, Sankey and treemap charts and the geographic map of the LiveCharts2
 # port (the pages CartesianChart, PieChart, PolarChart, SankeyChart, TreemapChart and GeoMap, not
 # in the original).
@@ -151,6 +162,7 @@ ferroui-vello = { workspace = true, features = ["hybrid", "gpu", "media3d"] }
 ferroui-controls-color-picker = { workspace = true, features = ["document-assets"] }
 ferroui-controls-treedatagrid = { workspace = true, features = ["document-assets"] }
 ferroui-controls-inking = { workspace = true, features = ["document-assets"] }
+ferroui-controls-markdown = { workspace = true, features = ["document-assets"] }
 # The run-time loader of the tests: every document is loaded with it too, and each class populated by
 # its compiled markup is compared with the class the loader populates (`tests/compiled_markup.rs`);
 # the reproductions of the gaps load markup text.

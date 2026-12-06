@@ -1029,6 +1029,28 @@ The harness measures a window on a display from outside the application, so this
 suite of the gate; it is where a change to the declarative layer or to the start is measured
 as the comparison will measure it.
 
+#### 8.3.1 A first start, counted (#806)
+
+What is left of #806 is measured on a first start: the start of a program file the system has
+never run. `scripts/perf/first_start.py` copies the program to a new folder under a new name for
+each round, so each round is a first start, and starts the same copy again for the second start
+beside it:
+
+```sh
+python3 scripts/perf/first_start.py target/release/gauntlet-benchmark --env PERF_SCENARIO=patchwork --env PERF_TIER=17
+python3 scripts/perf/first_start.py <program> --rounds 5 --seconds 6 --within 2000
+```
+
+For each start it gives the time from the start of the process to `PERF first_frame` and the
+frames a second of the first seconds, and, through `FERROUI_PIPELINE_RECORD`, the pipelines made
+within the first two seconds by what a record can do about them: made on a draw with a key (a
+record would have made them ahead), left out (pipelines Skia does not make from a key today:
+textures through `CoordNormalize`, its own runtime effects), and those a record made already.
+The first frame of a first start less that of a second start is the part before the program's
+own code; the program's own phases by instructions are the start lines of the gate (section 8.1).
+Numbers: to be measured in the validation of 0.7.0, for the gauntlet sample and the comparison's
+program, and written here with what pays.
+
 ### 8.4 The rules of an optimization
 
 These hold for every change that is made for speed, memory or size.
@@ -1180,6 +1202,28 @@ on a second start, with a first start within two frames a second of it, or when 
 that does not has what limits it named and measured. The rules of section 8.4 hold for every
 step: the change is in the mechanism, the connected places get it, a benchmark of the gate
 holds it.
+
+### 8.6 The count of unchanged drawings (#821)
+
+Experiment #821 builds a kept GPU surface for content that rests only if a count shows that the
+drawings that did not change are more than a third of what a frame replays. The count is in the
+framework (`unchanged_drawings.rs`, `FERROUI_UNCHANGED_DRAWINGS` with `perf-counters`); the run is
+a script:
+
+```sh
+python3 scripts/perf/count_unchanged_drawings.py --build                       # the sample with `counters`
+python3 scripts/perf/count_unchanged_drawings.py --bands 2,4                   # patchwork 17 and 20, gauntlet 16
+python3 scripts/perf/count_unchanged_drawings.py --scenes wall:20 --settled 120
+```
+
+It runs the gauntlet sample (`samples/GauntletBenchmark`) at each scene and tier, with the bands
+of a pipelined Skia frame set by `PERF_BANDS` when `--bands` is given, reads the report the
+render thread prints every 300 frames (the first one, before the screen rests, is left out), and
+prints a table: drawings a frame, the settled ones and their share of the drawings, of the bytes
+of their operations and of the replay time, and whether the kept surface pays. The share of the
+bytes stands for the share of the band time, since the bands play the recording the render thread
+makes. Numbers: to be measured on a quiet machine (validation of 0.7.0); they go here, with the
+decision.
 
 ## 9. Deviations from upstream for frame cost
 
@@ -8130,8 +8174,11 @@ it was asked for, whether a change reaches anything in an object of that class: 
 question to ask the object (three questions at most; more are a yes). It is found the first
 time an object of the class is reached (the handlers of the property for the class, then the
 layers of the class up to the root) and dropped when a handler of the property comes or goes. A
-walk finds it in a table of eight places by the address of the class, and in a map where two
-classes share a place. The two walks raise the change where the answer is yes or the object has
+walk finds it in a table of eight places, at the place of the class or the next one, and in a
+map past eight classes. The place is the top bits of the address of the class times a
+multiplier of the table: when a new class finds both of its places taken, the table chooses
+another multiplier that gives every class it holds a place of its own two (#1736), so which
+classes share a place no longer depends on where the link puts their type information. The two walks raise the change where the answer is yes or the object has
 a listener, and go on to the children in every case: a value below an object that does not
 hear it is passed on as before, and reads of the value never depended on the notification.
 

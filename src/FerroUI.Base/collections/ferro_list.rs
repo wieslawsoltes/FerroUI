@@ -531,8 +531,15 @@ impl<T: Clone> FerroList<T> {
         }
     }
 
+    #[inline(never)]
     fn validate_item(&self, item: &T) {
-        let validator = self.0.validator.borrow().clone();
+        let validator = {
+            let borrowed = self.0.validator.borrow();
+            if borrowed.is_none() {
+                return;
+            }
+            borrowed.clone()
+        };
         match validator {
             None => {}
             Some(ListValidator::Item(validator)) => validator.validate(item),
@@ -545,10 +552,12 @@ impl<T: Clone> FerroList<T> {
         f(Rc::make_mut(&mut items));
     }
 
+    #[inline(never)]
     fn notify(&self, e: NotifyCollectionChangedEventArgs<'_, T>) {
         raise_collection_changed(&self.0.collection_changed, &self.0.untyped_collection_changed, &e);
     }
 
+    #[inline(never)]
     fn notify_add(&self, items: &[T], index: usize) {
         self.notify(NotifyCollectionChangedEventArgs {
             action: NotifyCollectionChangedAction::Add,
@@ -565,6 +574,7 @@ impl<T: Clone> FerroList<T> {
         self.0.property_changed.raise("Count");
     }
 
+    #[inline(never)]
     fn notify_remove(&self, items: &[T], index: usize) {
         self.notify(NotifyCollectionChangedEventArgs {
             action: NotifyCollectionChangedAction::Remove,
@@ -580,6 +590,7 @@ impl<T: Clone> FerroList<T> {
 
 /// Runs the typed and the untyped handlers of a collection changed event in
 /// subscription order (their tokens come from one counter).
+#[inline(never)]
 pub(super) fn raise_collection_changed<T>(
     typed: &HandlerList<CollectionChangedHandler<T>>,
     untyped: &Event<CollectionChange>,
