@@ -832,6 +832,8 @@ The contextual editor covers authored XAML item, selection box, menu item, cell,
 2. Choose a resource scope that the original slot and the other intended consumers can see. Enter a new key. The **Changes** editor shows the keyed definition and the `StaticResource` assignment together.
 3. Use **Apply Template Extraction** in the editor toolbar, or choose **Cancel Template Extraction**. To reuse the definition on another compatible control, open its template actions and choose **Assign Template Resource…**. Undo in the original XAML editor restores the inline definition in one step.
 
+![Original inline control template on the left and the proposed named resource and StaticResource assignment on the right](../images/vscode-template-extraction-review.jpg)
+
 Extraction supports authored inline XAML templates with a destination in the same document. For a control template, give it an explicit `TargetType` compatible with its owner. The designer checks the key and the resource lookup before moving the template, including references inside the template. If it reports a conflict, choose a nearer scope or a different key and review the new proposal. [Studio workflow](../native-controls.md#extract-an-inline-template-for-reuse) · [MCP workflow](reference.md#extract-a-template-with-mcp)
 
 Try the **Tier** column under **Status** in the columns sample. Open **Cell template** and extract it to a resource on **Status** so another column in the grid can use it. [ColumnsWorkbench.xaml](../../../editors/vscode/test/fixtures/ColumnsWorkbench.xaml)
