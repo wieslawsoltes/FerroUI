@@ -1,6 +1,7 @@
 use super::{DesignerMcp, ensure_revision, node_id, schema as s, state};
 use crate::DesignerSession;
-use crate::grid_cell::{CellRange, GridCell, plan_rust_cell};
+use crate::grid_cell::{CellRange, GridCell};
+use crate::grid_source::plan_rust_grid_edit;
 use ferroui_designer_core::Edit;
 use ferroui_designer_rsx::{RsxChildEdit, RsxProjection};
 use ferroui_mcp::UiToolProvider;
@@ -59,23 +60,7 @@ pub(super) fn call(
         return report(session, args, projection.as_ref());
     }
     let edits = planned_edits(session, args, projection.as_ref())?;
-    if edits.is_empty() {
-        return Ok(state(session));
-    }
-    if let Some(projection) = projection {
-        if let Some((plan, draft)) = plan_rust_cell(session.document(), &projection, edits)? {
-            let change = session
-                .commit_rust_child_edit(LABEL, plan, &draft)
-                .map_err(|error| error.to_string())?;
-            if !change.is_empty() {
-                session.changed(true);
-            }
-        }
-    } else {
-        session
-            .apply(LABEL, edits)
-            .map_err(|error| error.to_string())?;
-    }
+    session.apply_grid_source(LABEL, edits)?;
     Ok(state(session))
 }
 
@@ -146,7 +131,7 @@ impl DesignerMcp {
             .try_borrow()
             .map_err(|_| "Designer is already processing a transaction")?;
         let edits = planned_edits(&session, args, Some(projection))?;
-        Ok(plan_rust_cell(session.document(), projection, edits)?.map(|(plan, _)| plan))
+        Ok(plan_rust_grid_edit(session.document(), projection, LABEL, edits)?.map(|(plan, _)| plan))
     }
 }
 

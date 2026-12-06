@@ -2,6 +2,7 @@ import type { GridTrackHandle, GridTracksCatalog, GridTracksRequest, GridTracksR
 import type { FrameTarget, Point } from '../src/protocol';
 import type { Artboard } from './artboard';
 import { create, element } from './dom';
+import { GridTrackSelection } from './gridTrackSelection';
 import { startLayoutHandleDrag } from './layoutHandleDrag';
 
 interface Context { frame: FrameTarget; selection: number[]; width: number; height: number }
@@ -13,6 +14,7 @@ export class GridTracksOverlay {
     private readonly lines = element<HTMLCanvasElement>('grid-track-lines');
     private readonly marks = element('grid-track-marks');
     private readonly value = element('grid-track-value');
+    private readonly trackSelection: GridTrackSelection;
     private context?: Context;
     private catalog?: GridTracksCatalog;
     private pending?: number;
@@ -22,7 +24,9 @@ export class GridTracksOverlay {
     enabled = false;
 
     constructor(private readonly artboard: Artboard, private readonly post: (message: GridTracksRequest) => void,
-        private readonly report: (error: string) => void) {}
+        private readonly report: (error: string) => void) {
+        this.trackSelection = new GridTrackSelection(operation => this.send(operation), report);
+    }
 
     get hasHandles(): boolean { return Boolean(this.catalog?.geometry?.handles.length); }
 
@@ -39,6 +43,7 @@ export class GridTracksOverlay {
         if (document.activeElement instanceof HTMLButtonElement && this.marks.contains(document.activeElement)) {
             this.focusedTrack = document.activeElement.dataset.track;
         }
+        this.trackSelection.clearFrame(this.enabled && selecting);
         this.overlay.hidden = true;
         this.context = next;
         this.catalog = undefined;
@@ -79,6 +84,7 @@ export class GridTracksOverlay {
         const buttons = geometry.handles.map(handle => this.grip(handle, context, catalog.panel!, catalog.writable));
         const restore = document.activeElement === document.body || this.marks.contains(document.activeElement);
         this.marks.replaceChildren(...labels, ...buttons);
+        this.trackSelection.present(catalog, geometry.handles.map((handle, index) => [handle, buttons[index]]));
         this.overlay.hidden = false;
         if (this.focusedTrack && restore) buttons.find(button => button.dataset.track === this.focusedTrack)?.focus({ preventScroll: true });
         this.focusedTrack = undefined;
@@ -105,12 +111,15 @@ export class GridTracksOverlay {
         const project = (delta: Point) => Math.max(-value, (delta.x * vector.x + delta.y * vector.y) / magnitude);
         button.onclick = event => {
             event.stopPropagation();
-            if (writable && !this.cancelDrag && !suppressClick) this.send({ kind: 'edit', panel, axis, index });
+            if (!writable || this.cancelDrag || (suppressClick && event.detail !== 0)) return;
+            if (!this.trackSelection.click(event, handle)) this.send({ kind: 'edit', panel, axis, index });
         };
         button.ondblclick = event => event.stopPropagation();
         button.onkeydown = event => {
+            if (this.trackSelection.keyboard(event, handle)) return;
             const direction = arrowDirection(event.key);
-            if (!direction || !writable || disabledReason || this.cancelDrag) return;
+            if (!direction || !writable || disabledReason || this.cancelDrag || this.trackSelection.active
+                || event.metaKey || event.ctrlKey || event.altKey) return;
             const sign = Math.sign(direction.x * vector.x + direction.y * vector.y);
             if (!sign) return;
             event.preventDefault();
@@ -122,7 +131,7 @@ export class GridTracksOverlay {
         button.onpointerdown = event => {
             event.stopPropagation();
             suppressClick = false;
-            if (!writable || disabledReason || !magnitude || this.pending || this.cancelDrag) return;
+            if (!writable || disabledReason || !magnitude || this.pending || this.cancelDrag || this.trackSelection.suppressResize(event)) return;
             this.cancelDrag = startLayoutHandleDrag(this.artboard, button, event, delta => {
                 const change = project(delta);
                 const point = { x: position.x + vector.x * change, y: position.y + vector.y * change };

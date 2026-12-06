@@ -44,8 +44,9 @@ pub use geometry::{
     distribute,
 };
 pub use grid_tracks::{
-    GridTrackChange, GridTrackPlacement, grid_track_values, plan_grid_track_change,
-    plan_grid_track_change_with_placements,
+    GridTrackChange, GridTrackLengthEdit, GridTrackPlacement, MAX_GRID_TRACK_LENGTH_EDITS,
+    grid_track_values, plan_grid_track_change, plan_grid_track_change_with_placements,
+    plan_grid_track_lengths,
 };
 pub use layout::{
     DockSide, GridLength, GridLines, LayoutAction, LayoutAdapter, LayoutCapabilities,

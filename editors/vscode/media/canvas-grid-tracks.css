@@ -29,6 +29,7 @@
     cursor: pointer;
 }
 .grid-track-grip[data-resizable] { cursor: var(--grip-cursor); }
+.grid-track-grip[data-track-selecting] { cursor: pointer; }
 .grid-track-grip::before {
     content: '';
     position: absolute;
@@ -40,6 +41,34 @@
     box-shadow: 0 0 0 1px var(--grid-track-color);
 }
 .grid-track-grip[aria-disabled=true] { opacity: .58; cursor: default; }
+.grid-track-grip[aria-pressed=true] {
+    z-index: 1;
+    background: var(--vscode-list-activeSelectionBackground, var(--vscode-button-background));
+    box-shadow: inset 0 0 0 1px var(--vscode-focusBorder);
+}
+.grid-track-grip[aria-pressed=true]::before {
+    background: var(--vscode-list-activeSelectionForeground, var(--vscode-button-foreground));
+}
 .grid-track-grip:is(:hover, :focus-visible) { z-index: 1; }
 .canvas:is([data-pan=ready], [data-pan=dragging]) .grid-track-grip { pointer-events: none; }
 #grid-track-value { z-index: 2; transform: translate(13px, 12px); }
+#grid-track-actions {
+    position: absolute;
+    z-index: 2;
+    inset-inline-end: 10px;
+    inset-block-end: 10px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--vscode-editorWidget-border, var(--line));
+    border-radius: 4px;
+    color: var(--vscode-editorWidget-foreground, var(--vscode-foreground));
+    background: var(--vscode-editorWidget-background, var(--vscode-editor-background));
+    box-shadow: 0 2px 8px var(--vscode-widget-shadow, #0003);
+}
+#grid-track-selection-count {
+    padding-inline: 5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}

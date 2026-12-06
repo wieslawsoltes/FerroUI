@@ -4,8 +4,8 @@ use crate::{DesignerSession, PreviewStatus};
 use ferroui_base::data::BindingOperations;
 use ferroui_base::{Rect, Ref};
 use ferroui_controls::{Control, Grid};
-use ferroui_designer_core::{Document, Edit, NodeId};
-use ferroui_designer_rsx::{RsxChildEdit, RsxProjection};
+use ferroui_designer_core::{Edit, NodeId};
+use ferroui_designer_rsx::RsxProjection;
 use ferroui_designer_tools::{Affine, GridLines, LayoutAction, Point};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -259,22 +259,4 @@ impl CellGeometry {
             column_gap,
         })
     }
-}
-
-pub(crate) fn plan_rust_cell(
-    document: &Document,
-    projection: &RsxProjection<'_>,
-    edits: Vec<Edit>,
-) -> Result<Option<(RsxChildEdit, Document)>, String> {
-    let mut candidate = document.snapshot_without_history();
-    let change = candidate
-        .apply("Set Grid cell range", edits.clone())
-        .map_err(|error| error.to_string())?;
-    if change.is_empty() {
-        return Ok(None);
-    }
-    // The Rust layout planner merges source insertions at the same child, validates
-    // the complete draft and leaves opaque Rust expressions and comments in place.
-    let plan = projection.plan_child_edit(document, &candidate, &edits, None)?;
-    Ok(Some((plan, candidate)))
 }

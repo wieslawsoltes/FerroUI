@@ -232,6 +232,43 @@ fn unrelated_bound_definition_survives_insertion_and_noop_does_not_write() {
 }
 
 #[test]
+fn batch_lengths_edit_both_axes_without_rewriting_unselected_definitions() {
+    let source = r#"<Grid ColumnDefinitions=" 40 ,1* , * ">
+  <Grid.RowDefinitions>
+    <RowDefinition Height="{Binding A}" MinHeight="5" />
+    <!-- keep existing definition metadata -->
+    <RowDefinition Height='15' MaxHeight="60" SharedSizeGroup="A" />
+  </Grid.RowDefinitions>
+  <Border Grid.Row="1" Grid.Column="2" />
+</Grid>"#;
+    let mut document = Document::new(source).unwrap();
+    let root = document.ast().root();
+    let edit = |axis, index, length| GridTrackLengthEdit { axis, index, length };
+    let edits = [
+        edit(Axis::Horizontal, 0, GridLength::Auto),
+        edit(Axis::Vertical, 1, GridLength::Pixels(22.0)),
+        edit(Axis::Horizontal, 1, GridLength::Star(2.0)),
+        edit(Axis::Horizontal, 2, GridLength::Star(1.0)),
+    ];
+    for rejected in [
+        [edits[0], edits[0]],
+        [edits[0], edit(Axis::Vertical, 0, GridLength::Auto)],
+        [edits[0], edit(Axis::Vertical, 4, GridLength::Auto)],
+    ] {
+        assert!(plan_grid_track_lengths(&document, root, &rejected).is_err());
+    }
+    assert!(!document.can_undo());
+    let planned = plan_grid_track_lengths(&document, root, &edits).unwrap();
+    assert_eq!(planned.len(), 2);
+    document.apply("Grid length batch", planned).unwrap();
+    assert_eq!(document.source(), source.replace(" 40 ,1* , * ", " Auto ,2* , * ").replace("Height='15'", "Height='22'"));
+    assert!(plan_grid_track_lengths(&document, root, &edits).unwrap().is_empty());
+    document.undo().unwrap();
+    assert_eq!(document.source(), source);
+    assert!(!document.can_undo());
+}
+
+#[test]
 fn new_attached_properties_resolve_in_each_childs_lexical_framework_scope() {
     let source = r#"<f:Grid xmlns:f="https://github.com/ferroui" xmlns="urn:project" RowDefinitions="*,*"><f:Button Name="A" Grid.Row="17" /><f:Button xmlns:f="urn:shadow" xmlns:n="https://github.com/ferroui" Name="Unused" /></f:Grid>"#;
     // A non-framework attached property is independent of the framework cell position.

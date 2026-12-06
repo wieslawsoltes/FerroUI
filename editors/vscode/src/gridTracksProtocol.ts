@@ -7,15 +7,16 @@ export interface GridTrackDefinition {
     editable: boolean;
 }
 
-interface GridTrackTarget {
-    panel: number;
+export interface GridTrackAddress {
     axis: GridTrackAxis;
     index: number;
 }
 
-export interface GridTrackHandle {
-    axis: GridTrackAxis;
-    index: number;
+interface GridTrackTarget extends GridTrackAddress {
+    panel: number;
+}
+
+export interface GridTrackHandle extends GridTrackAddress {
     label: string;
     position: Point;
     vector: Point;
@@ -26,6 +27,7 @@ export interface GridTrackHandle {
 export interface GridTracksCatalog {
     panel: number | null;
     writable: boolean;
+    batchEditable?: boolean;
     axes: { axis: GridTrackAxis; tracks?: GridTrackDefinition[]; error?: string }[];
     geometry?: {
         lines: { start: Point; end: Point }[];
@@ -40,6 +42,7 @@ export interface GridTracksRequest {
     selection: number[];
     request: number;
     operation: { kind: 'measure' } | ({ kind: 'edit' } & GridTrackTarget)
+        | { kind: 'editBatch'; panel: number; tracks: GridTrackAddress[] }
         | ({ kind: 'resize'; delta: Point } & GridTrackTarget);
 }
 

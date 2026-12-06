@@ -69,7 +69,19 @@ fn grid_canvas_track_resizes_in_artboard_units_and_honors_lock_and_revision() {
     let locked = studio
         .call("designer_grid_tracks", &query, Permissions::default())
         .unwrap();
+    assert_eq!(locked["writable"], false);
+    assert_eq!(locked["batchEditable"], true);
     assert!(row_handle(&locked)["disabledReason"].is_string());
+    let exact = json!({"action":"set","panel":panel,"axis":"rows","index":0,"length":"50","expected_revision":revision});
+    let batch = json!({"action":"set_batch","panel":panel,"tracks":[
+        {"axis":"rows","index":0,"length":"50"},{"axis":"columns","index":0,"length":"2*"}],"expected_revision":revision});
+    for request in [&exact, &batch] {
+        assert!(
+            studio
+                .call("designer_grid_track_edit", request, write)
+                .is_err()
+        );
+    }
     assert!(
         studio
             .call("designer_grid_track_edit", &resize, write)
@@ -101,5 +113,78 @@ fn grid_canvas_track_resizes_in_artboard_units_and_honors_lock_and_revision() {
         )
         .unwrap();
     assert_eq!(session.borrow().document().source(), source);
+    window.close();
+}
+
+#[test]
+fn native_rust_grid_batch_materializes_both_implicit_definition_setters_in_one_undo() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let source = r#"fn before() {}
+rsx! { Grid { name: "Layout",
+    // Keep authorship outside the two new properties.
+    Button { content: "Next" },
+} }
+fn after() {}"#;
+    let host = ContentControl::new();
+    let session = Rc::new(RefCell::new(
+        DesignerSession::with_rust_source(source, host.clone(), "file:///GridTracks.rs".into())
+            .unwrap(),
+    ));
+    let window = Window::new();
+    window.set_width(600.0);
+    window.set_height(420.0);
+    window.set_content(Some(Control::boxed(host)));
+    window.show();
+    window.update_layout();
+    session.borrow_mut().refresh_runtime_mapping();
+    let studio = DesignerMcp::new(&session);
+    let (panel, revision) = {
+        let session = session.borrow();
+        (
+            session.document().ast().find_name("Layout").unwrap(),
+            session.document().revision(),
+        )
+    };
+    let write = Permissions {
+        allow_property_writes: true,
+        ..Default::default()
+    };
+    let mut batch = json!({"action":"set_batch","panel":panel,"tracks":[
+        {"axis":"rows","index":0,"length":"24"},{"axis":"columns","index":0,"length":"2*"}],"expected_revision":revision});
+    studio
+        .call("designer_grid_track_edit", &batch, write)
+        .unwrap();
+    {
+        let session = session.borrow();
+        let edited = session.authored_source();
+        assert!(edited.contains("row_definitions: \"24\""));
+        assert!(edited.contains("column_definitions: \"2*\""));
+        for unchanged in [
+            "fn before() {}",
+            "// Keep authorship outside the two new properties.",
+            "fn after() {}",
+        ] {
+            assert!(edited.contains(unchanged));
+        }
+    }
+    assert!(
+        studio
+            .call("designer_grid_track_edit", &batch, write)
+            .is_err()
+    );
+    let current = session.borrow().document().revision();
+    batch["expected_revision"] = json!(current);
+    studio
+        .call("designer_grid_track_edit", &batch, write)
+        .unwrap();
+    assert_eq!(session.borrow().document().revision(), current);
+    studio
+        .call(
+            "designer_undo",
+            &json!({"expected_revision":current}),
+            write,
+        )
+        .unwrap();
+    assert_eq!(session.borrow().authored_source(), source);
     window.close();
 }

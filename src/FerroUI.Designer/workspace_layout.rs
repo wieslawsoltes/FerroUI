@@ -1,15 +1,10 @@
 //! Contextual panel editing uses the same accepted AST and registered layout adapters.
 use super::*;
 use crate::GridTrackEditor;
-use ferroui_base::data::BindingOperations;
 use ferroui_base::layout::VerticalAlignment;
 use ferroui_controls::templates::FuncDataTemplate;
 use ferroui_controls::{ColumnDefinitions, Panel, ToolTip};
-use ferroui_designer_tools::{
-    Axis, GridTrackChange, GridTrackPlacement, LayoutAction, grid_track_values,
-    plan_grid_track_change_with_placements,
-};
-use std::collections::BTreeMap;
+use ferroui_designer_tools::{Axis, GridTrackChange, LayoutAction, grid_track_values};
 use std::sync::Arc;
 
 struct LayoutEditorModel(PropertyEditorContext);
@@ -65,96 +60,6 @@ impl Context {
         }
         if !session.can_manipulate() {
             return Err("Layout editing requires the current preview".into());
-        }
-        Ok(())
-    }
-}
-
-impl DesignerSession {
-    /// Edits definitions and affected child cells in a single ordinary source transaction.
-    /// Grid structure is not recorded as an animation, even when recording is enabled.
-    pub fn edit_grid_tracks(
-        &mut self,
-        panel: NodeId,
-        axis: Axis,
-        change: GridTrackChange,
-    ) -> Result<(), String> {
-        self.ensure_writable().map_err(|error| error.to_string())?;
-        if !self.can_manipulate() {
-            return Err("Grid editing requires a successful current preview".into());
-        }
-        let grid = self
-            .preview
-            .visual(panel)
-            .and_then(|visual| visual.cast::<Grid>())
-            .ok_or("Select an authored Grid with a live preview")?;
-        let (position, span, collection, count) = match axis {
-            Axis::Vertical => (
-                Grid::row_property().as_property(),
-                Grid::row_span_property().as_property(),
-                "RowDefinitions",
-                grid.row_definitions().count(),
-            ),
-            Axis::Horizontal => (
-                Grid::column_property().as_property(),
-                Grid::column_span_property().as_property(),
-                "ColumnDefinitions",
-                grid.column_definitions().count(),
-            ),
-        };
-        let node = self
-            .document()
-            .ast()
-            .node(panel)
-            .ok_or("The Grid no longer exists")?;
-        let authored = node
-            .attributes
-            .iter()
-            .any(|attribute| attribute.name.rsplit(':').next() == Some(collection))
-            || node
-                .children
-                .iter()
-                .filter_map(|id| self.document().ast().node(*id))
-                .any(|child| child.local_name().ends_with(&format!(".{collection}")));
-        if !authored && count > 0 {
-            return Err("Grid definitions come from a style or application factory; edit their source before changing tracks".into());
-        }
-        let mut placements = BTreeMap::new();
-        if !matches!(change, GridTrackChange::Set { .. }) {
-            for child in grid.children().to_vec() {
-                let id = self
-                    .preview
-                    .source_id(&child)
-                    .ok_or("A generated Grid child has no authored layout; edit its source")?;
-                if BindingOperations::get_binding_expression_base(&child, position).is_some()
-                    || BindingOperations::get_binding_expression_base(&child, span).is_some()
-                {
-                    return Err("A Grid child has a bound cell or span; edit its source before changing tracks".into());
-                }
-                let (index, span) = match axis {
-                    Axis::Vertical => (Grid::get_row(&child), Grid::get_row_span(&child)),
-                    Axis::Horizontal => (Grid::get_column(&child), Grid::get_column_span(&child)),
-                };
-                placements.insert(
-                    id,
-                    GridTrackPlacement {
-                        index: index.max(0) as usize,
-                        span: span.max(1) as usize,
-                    },
-                );
-            }
-        }
-        let edits = plan_grid_track_change_with_placements(
-            self.document(),
-            panel,
-            axis,
-            change,
-            &placements,
-        )
-        .map_err(|error| error.to_string())?;
-        if !edits.is_empty() {
-            self.apply("Edit Grid tracks", edits)
-                .map_err(|error| error.to_string())?;
         }
         Ok(())
     }

@@ -95,6 +95,12 @@ export function designerHtml(webview: vscode.Webview, root: vscode.Uri, language
         <div id="guide-ghost" class="guide-line guide-ghost" aria-hidden="true" hidden><span></span></div>
     </div>
     <button id="selection-label" class="selection-label" title="Reveal selection in source" hidden>${icon('go-to-file')}<span id="selected-control" aria-live="polite"></span></button>
+    <div id="grid-track-actions" role="group" aria-label="Grid track selection" hidden>
+        ${tool('grid-track-select', 'selection', 'Select Grid tracks', 'aria-pressed="false"')}
+        <output id="grid-track-selection-count" aria-live="polite" hidden></output>
+        ${tool('grid-track-edit-selection', 'edit', 'Set selected track lengths', 'hidden')}
+        ${tool('grid-track-clear-selection', 'close', 'Clear track selection (Escape)', 'hidden')}
+    </div>
     <output id="drop-hint" class="drop-hint" aria-live="polite" hidden></output>
     <form id="canvas-text-editor" aria-label="Edit control text" hidden>
         <label id="canvas-text-label" for="canvas-text-value"></label>

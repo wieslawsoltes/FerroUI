@@ -289,6 +289,16 @@ A drag on an Auto track gives it a pixel length. A star track stays star-sized a
 
 Try [GridWorkbench.xaml](../../../editors/vscode/test/fixtures/GridWorkbench.xaml) or [grid_workbench.rs](../../../editors/vscode/test/fixtures/grid_workbench.rs). [MCP workflow](reference.md#edit-measured-grid-tracks-with-mcp)
 
+### Set several Grid track lengths together
+
+1. With **Show Grid Tracks** active, choose **Select Grid tracks** in the canvas action strip. Click or tap a rail grip to toggle it, or focus the grip and press Enter or Space. You can also toggle a grip with Ctrl+click or Ctrl+Space, or use Command on macOS, without turning on selection mode.
+2. Use Shift+click or Shift+Enter on a grip to extend from the previous anchor on that axis. A range skips protected tracks. You can select rows and columns in the same batch.
+3. Choose **Set selected track lengths**, or press Ctrl+Enter or Command+Enter while a grip has focus. Enter one shared length, such as `Auto`, `120`, or `2*`. The batch applies in one source edit and takes one Undo.
+
+Choose **Clear track selection** or press Escape to clear the batch. Press Escape again to leave selection mode. An accepted preview change clears the track selection.
+
+You can also open **Set Multiple Track Lengths** from **FerroUI: Edit Grid Tracks** or **Grid Tracks** in the **Studio** dock. In that picker, use Space to choose tracks, then Enter to confirm and set their shared length. [MCP workflow](reference.md#edit-measured-grid-tracks-with-mcp)
+
 ### Move or resize a Grid cell range
 
 1. In **Design**, switch to **Select**, select one authored direct child of a Grid, and choose **Show Grid Cell Range**. The outline shows the measured allocation, including gaps between tracks when the child spans them. Turning on this tool switches off Grid tracks or spacing handles.

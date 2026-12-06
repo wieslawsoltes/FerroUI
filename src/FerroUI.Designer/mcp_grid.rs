@@ -1,11 +1,12 @@
 //! Grid definitions and child cell edits share the native Studio transaction.
 use super::{integer, node_id, number, schema as s, state, text};
+use crate::grid_tracks::grid_track_length_bound;
 use crate::{DesignerSession, LayoutHelperSnapshot, NodeId};
 use ferroui_base::Point;
 use ferroui_controls::Grid;
 use ferroui_designer_tools::{
-    Axis, GridLength, GridTrackChange, LayoutGuideGeometry, LayoutGuideRole, LayoutHandleAction,
-    Point as LayoutPoint, grid_track_values,
+    Axis, GridLength, GridTrackChange, GridTrackLengthEdit, LayoutGuideGeometry, LayoutGuideRole,
+    LayoutHandleAction, MAX_GRID_TRACK_LENGTH_EDITS, Point as LayoutPoint, grid_track_values,
 };
 use serde_json::{Value, json};
 
@@ -16,6 +17,9 @@ pub(super) fn handles(name: &str) -> bool {
 pub(super) fn tools() -> Vec<Value> {
     let axes = json!({"enum":["rows","columns"]});
     let schema = json!({"panel":s::id(),"axis":axes,"index":{"type":"integer","minimum":0},"length":s::string()});
+    let mut tracks = s::array(s::object(json!({"axis":schema["axis"],"index":schema["index"],"length":schema["length"]}),
+        &["axis", "index", "length"]), MAX_GRID_TRACK_LENGTH_EDITS);
+    tracks["minItems"] = json!(1);
     vec![
         s::tool(
             "designer_grid_tracks",
@@ -25,7 +29,7 @@ pub(super) fn tools() -> Vec<Value> {
         ),
         s::actions(
             "designer_grid_track_edit",
-            "Set a Grid track length, insert or remove a track by zero-based index, or resize a measured track with an artboard drag delta. A bound cell or span rejects structural edits.",
+            "Set the lengths of distinct Grid tracks in one transaction, insert or remove a track by zero-based index, or resize a measured track with an artboard drag delta. A bound cell or span rejects structural edits.",
             vec![
                 s::action(
                     "set",
@@ -33,6 +37,7 @@ pub(super) fn tools() -> Vec<Value> {
                     &["panel", "axis", "index", "length"],
                     true,
                 ),
+                s::action("set_batch", json!({"panel":schema["panel"],"tracks":tracks}), &["panel", "tracks"], true),
                 s::action(
                     "insert",
                     schema.clone(),
@@ -67,7 +72,8 @@ pub(super) fn call(
         let panel = nearest_grid(session, node_id(args, "node")?);
         let mut model = json!({
             "panel":panel,
-            "writable":session.can_manipulate(),
+            "writable":panel.is_some_and(|panel| session.grid_track_owner(panel).is_ok()),
+            "batchEditable":true,
             "axes":panel.map(|panel| vec![
                 axis_model(session, panel, Axis::Vertical, "rows"),
                 axis_model(session, panel, Axis::Horizontal, "columns"),
@@ -82,21 +88,24 @@ pub(super) fn call(
         return Ok(model);
     }
     let panel = node_id(args, "panel")?;
-    let axis = match args["axis"].as_str() {
-        Some("rows") => Axis::Vertical,
-        Some("columns") => Axis::Horizontal,
-        _ => return Err("Choose Grid rows or columns".into()),
-    };
-    let index = usize::try_from(integer(args, "index")?).map_err(|_| "Invalid Grid track index")?;
-    let length = || GridLength::parse(&text(args, "length")?).map_err(|error| error.to_string());
+    if args["action"] == "set_batch" {
+        let tracks = args["tracks"].as_array().ok_or("Select Grid tracks to edit")?;
+        let tracks = tracks.iter().map(|track| {
+            let (axis, index) = track_address(track)?;
+            Ok(GridTrackLengthEdit { axis, index, length: track_length(track)? })
+        }).collect::<Result<Vec<_>, String>>()?;
+        session.edit_grid_track_lengths(panel, &tracks)?;
+        return Ok(state(session));
+    }
+    let (axis, index) = track_address(args)?;
     let change = match args["action"].as_str() {
         Some("set") => GridTrackChange::Set {
             index,
-            length: length()?,
+            length: track_length(args)?,
         },
         Some("insert") => GridTrackChange::Insert {
             index,
-            length: length()?,
+            length: track_length(args)?,
         },
         Some("remove") => GridTrackChange::Remove { index },
         Some("resize") => {
@@ -114,6 +123,20 @@ pub(super) fn call(
     };
     session.edit_grid_tracks(panel, axis, change)?;
     Ok(state(session))
+}
+
+fn track_address(args: &Value) -> Result<(Axis, usize), String> {
+    let axis = match args["axis"].as_str() {
+        Some("rows") => Axis::Vertical,
+        Some("columns") => Axis::Horizontal,
+        _ => return Err("Choose Grid rows or columns".into()),
+    };
+    let index = usize::try_from(integer(args, "index")?).map_err(|_| "Invalid Grid track index")?;
+    Ok((axis, index))
+}
+
+fn track_length(args: &Value) -> Result<GridLength, String> {
+    GridLength::parse(&text(args, "length")?).map_err(|error| error.to_string())
 }
 
 fn track_geometry(snapshot: &LayoutHelperSnapshot) -> Option<Value> {
@@ -163,8 +186,10 @@ fn resize_track(
     index: usize,
     delta: Point,
 ) -> Result<(), String> {
-    if nearest_grid(session, panel) != Some(panel) {
-        return Err("Select an authored Grid with a live preview".into());
+    let grid = session.grid_track_owner(panel)?;
+    session.ensure_authored_grid_axis(panel, &grid, axis)?;
+    if grid_track_length_bound(&grid, axis, index) {
+        return Err("A selected Grid track length is bound; edit its source".into());
     }
     let snapshot = session.layout_helper_snapshot(panel, None, &[])?;
     let handle = snapshot.scene.handles.iter().position(|handle| matches!(
@@ -195,11 +220,16 @@ fn nearest_grid(session: &DesignerSession, mut node: NodeId) -> Option<NodeId> {
 fn axis_model(session: &DesignerSession, panel: NodeId, axis: Axis, name: &str) -> Value {
     match grid_track_values(session.document(), panel, axis) {
         Ok(values) => {
+            let grid = session.preview.visual(panel).and_then(|visual| visual.cast::<Grid>());
+            let authored = grid.as_ref().is_some_and(|grid| session.ensure_authored_grid_axis(panel, grid, axis).is_ok());
             let tracks = values
                 .into_iter()
-                .map(|length| {
+                .enumerate()
+                .map(|(index, length)| {
+                    let editable = authored && GridLength::parse(&length).is_ok()
+                        && grid.as_ref().is_some_and(|grid| !grid_track_length_bound(grid, axis, index));
                     json!({
-                        "editable":GridLength::parse(&length).is_ok(),"length":length
+                        "editable":editable,"length":length
                     })
                 })
                 .collect::<Vec<_>>();

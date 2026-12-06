@@ -1015,7 +1015,12 @@ impl LayoutAdapter for BuiltIn {
                 length,
             } => {
                 require(self.name == "Grid", "Grid track editing requires Grid")?;
-                grid_track_plan(context, *panel, *axis, *index, *length)
+                crate::plan_grid_track_change(
+                    context.document,
+                    *panel,
+                    *axis,
+                    crate::GridTrackChange::Set { index: *index, length: *length },
+                )
             }
             LayoutAction::Dock { node, side } => {
                 require(
@@ -1587,53 +1592,6 @@ fn position_fragment(
         .start;
     Ok(fragment.source()[wrapper.opening_span.end..end].to_owned())
 }
-fn grid_track_plan(
-    context: &LayoutContext<'_>,
-    panel: NodeId,
-    axis: Axis,
-    index: usize,
-    length: GridLength,
-) -> Result<Vec<Edit>> {
-    length.validate()?;
-    let (property, item, value) = match axis {
-        Axis::Horizontal => ("ColumnDefinitions", "ColumnDefinition", "Width"),
-        Axis::Vertical => ("RowDefinitions", "RowDefinition", "Height"),
-    };
-    let element = context.element(panel)?;
-    ensure_literal_attribute(element, property)?;
-    if let Some(collection) = element
-        .children
-        .iter()
-        .filter_map(|id| context.document.ast().node(*id))
-        .find(|node| node.name.ends_with(&format!(".{property}")))
-    {
-        let definitions = collection
-            .children
-            .iter()
-            .filter_map(|id| context.document.ast().node(*id))
-            .filter(|n| local_name(&n.name) == item)
-            .collect::<Vec<_>>();
-        let target = definitions
-            .get(index)
-            .ok_or_else(|| ToolError("Grid track index out of range".into()))?;
-        ensure_literal(context, target.id, value)?;
-        return Ok(vec![text_set(target.id, value, length.to_xaml())]);
-    }
-    let mut definitions = grid_definitions(context, panel, axis)?;
-    let target = definitions
-        .get_mut(index)
-        .ok_or_else(|| ToolError("Grid track index out of range".into()))?;
-    *target = length;
-    Ok(vec![text_set(
-        panel,
-        property,
-        definitions
-            .iter()
-            .map(|v| v.to_xaml())
-            .collect::<Vec<_>>()
-            .join(","),
-    )])
-}
 pub(crate) fn grid_definitions(
     context: &LayoutContext<'_>,
     panel: NodeId,
@@ -1851,14 +1809,6 @@ pub(crate) fn authored_children(context: &LayoutContext<'_>, panel: NodeId) -> R
                 .is_some_and(|node| node.kind != NodeKind::PropertyElement)
         })
         .collect())
-}
-pub(crate) fn ensure_literal_attribute(node: &Node, property: &str) -> Result<()> {
-    require(
-        !node
-            .attribute(property)
-            .is_some_and(|v| v.trim_start().starts_with('{') && !v.trim_start().starts_with("{}")),
-        format!("{property} is an expression; edit it explicitly instead of overwriting it"),
-    )
 }
 pub(crate) fn ensure_literal(
     context: &LayoutContext<'_>,

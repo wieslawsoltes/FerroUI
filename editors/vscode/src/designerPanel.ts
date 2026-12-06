@@ -24,7 +24,7 @@ import { applyTextEdits, asPosition, asRange, exactRange, offsetAfterChanges, so
 import type { TimelinePreviewPose, TimelineTargetOverrides } from './timelineProtocol';
 import type { SpacingCatalog, SpacingDraft, SpacingRequest, SpacingResponse } from './spacingProtocol';
 import { StudioContext } from './studioContext';
-import { editGridTrack, readGridTracks } from './studioGrid';
+import { editGridTrack, editGridTracks, readGridTracks } from './studioGrid';
 import { gridCellAction } from './studioGridCells';
 import { designerHtml, webviewOptions } from './view';
 import type { EditResult, Inspection, InspectionTarget, PublishedAsset, PublishedAssetInput, Range, ResourceRow, RuntimeRow, RuntimeTreeMode } from './protocol';
@@ -796,10 +796,15 @@ export class DesignerPanel implements vscode.Disposable {
             && accepted.length === selection.length && accepted.every((id, index) => id === selection[index]));
         const catalog = await readGridTracks(context);
         if (operation.kind === 'measure') return catalog;
-        const { panel, axis, index } = operation;
+        const { panel } = operation;
         if (!catalog?.writable || catalog.panel !== panel) {
             throw new Error('Track editing requires the current Grid with an editable source mapping.');
         }
+        if (operation.kind === 'editBatch') {
+            await editGridTracks(context, catalog, operation.tracks);
+            return;
+        }
+        const { axis, index } = operation;
         if (operation.kind === 'resize') {
             const handle = catalog.geometry?.handles.find(handle => handle.axis === axis && handle.index === index);
             if (!handle || handle.disabledReason) throw new Error(handle?.disabledReason ?? 'Choose a current Grid resize handle.');
