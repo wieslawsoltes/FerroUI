@@ -131,6 +131,7 @@ members = [
     "src/FerroUI.AnimatedVisuals",
     "src/FerroUI.Controls.PasswordBox",
     "src/FerroUI.Controls.TeachingTip",
+    "src/FerroUI.Pdfium.Sys",
     "src/FerroUI.Controls.FlipView",
     "src/FerroUI.Controls.Icons",
     "src/TreeDataGrid/FerroUI.TreeDataGrid.Core",
@@ -410,6 +411,7 @@ ferroui-animated-visuals = { version = "=0.7.0-preview.1", path = "src/FerroUI.A
 ferroui-controls-password-box = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.PasswordBox" }
 ferroui-controls-teaching-tip = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.TeachingTip" }
 ferroui-controls-flip-view = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.FlipView" }
+ferroui-pdfium-sys = { version = "=0.7.0-preview.1", path = "src/FerroUI.Pdfium.Sys" }
 ferroui-controls-icons = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Icons" }
 ferroui-treedatagrid-core = { version = "=0.7.0-preview.1", path = "src/TreeDataGrid/FerroUI.TreeDataGrid.Core" }
 ferroui-controls-treedatagrid = { version = "=0.7.0-preview.1", path = "src/TreeDataGrid/FerroUI.Controls.TreeDataGrid" }
