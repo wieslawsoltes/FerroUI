@@ -161,6 +161,20 @@ A short confirmation (title, message, two or three buttons) looks most at home a
 - **Divergence.** The alert closes when a button is pressed: `Cancel` in the click events and in `Closing` cannot keep it open (deferrals still hold the result back); a cancelled click skips its command and ends with `None` (docs/porting/DEVIATIONS.md, Platform dialogs).
 - **Cost.** No statics or registrations at start-up beyond the type table entry of `PlatformDialog`; a top level without the feature answers `None` and the dialog is drawn as before.
 
+#### iOS (#1864)
+
+`IosPlatformDialog` (`ferroui-ios`, `ios_platform_dialog.rs`) is created the first time a dialog
+asks the top level for it. An alert is a `UIAlertController` with the `.alert` style: the title and
+the message, then an action per button in the dialog's order (primary, secondary, close). The close
+button is the `.cancel` action, the destructive button has the `.destructive` style, and the default
+button is the `preferredAction` unless it is the close button. A disabled button is a disabled
+action, and a button without text is left out. An action sheet is the `.actionSheet` style with its
+items (destructive and enabled as asked) and the cancel item; on the iPad it is a popover whose
+source is the element's rectangle, and a tap outside is its cancel. Each action completes the
+operation with its result. `dismiss`, and a new dialog, close the open one with no choice (`None`).
+Controllers are presented from the top of the presented controllers of the view's window. Tests:
+the button and item mapping.
+
 ### 3.10 System notifications (#1865)
 
 When the app is not in front, the only way to reach the user is the platform's notification center. FerroUI has in-app notifications (`WindowNotificationManager`, InfoBar) but no system notifications. Android's guidance moves anything the user must act on from the background to a notification; the GNOME guidance does the same for toasts.
