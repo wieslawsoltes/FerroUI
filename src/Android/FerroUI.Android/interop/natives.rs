@@ -249,6 +249,18 @@ fn register_all() {
                     c"(JJIIIIII[I[FFF)I",
                     view_motion_event as unsafe extern "system" fn(_, _, _, _, _, _, _, _, _, _, _, _, _, _) -> _
                 ),
+                // The autofill natives are on the view, whose class is registered anyway: the
+                // autofill adds no class to the start-up (#1818).
+                native!(
+                    c"nativeAutofillStructure",
+                    c"(JLorg/ferroui/android/FerroAutofill;)V",
+                    view_autofill_structure as unsafe extern "system" fn(_, _, _, _)
+                ),
+                native!(
+                    c"nativeAutofillFill",
+                    c"(JILjava/lang/String;)Z",
+                    view_autofill_fill as unsafe extern "system" fn(_, _, _, _, _) -> _
+                ),
             ],
         );
     }
@@ -620,6 +632,39 @@ unsafe extern "system" fn text_menu_item(_env: *mut JNIEnv, _class: jobject, han
             view.top_level_impl().text_menu().item_clicked(item);
         }
     });
+}
+
+/// The autofill framework asks for the virtual structure of the view (#1818): the fields of the
+/// active form go to `sink`, the `FerroAutofill` that builds the `ViewStructure`.
+unsafe extern "system" fn view_autofill_structure(_env: *mut JNIEnv, _class: jobject, handle: jlong, sink: jobject) {
+    guard((), || {
+        // SAFETY: `sink` is the argument of the method, a reference or null.
+        let sink = unsafe { JavaObject::from_raw(sink) };
+        let (Some(view), Some(sink)) = (FerroView::from_handle(handle), sink) else {
+            return;
+        };
+        if let Some(autofill) = view.top_level_impl().autofill_if_created() {
+            crate::platform::android_autofill::write_structure(autofill, &sink);
+        }
+    });
+}
+
+/// The autofill service fills a virtual child of the view (#1818).
+unsafe extern "system" fn view_autofill_fill(
+    _env: *mut JNIEnv,
+    _class: jobject,
+    handle: jlong,
+    virtual_id: jint,
+    value: jobject,
+) -> JBoolean {
+    guard(0, || {
+        // SAFETY: `value` is the `String` of the signature, or null.
+        let Some(value) = (unsafe { read_string(value) }) else {
+            return 0;
+        };
+        let autofill = FerroView::from_handle(handle).and_then(|view| view.top_level_impl().autofill_if_created().cloned());
+        autofill.is_some_and(|autofill| autofill.fill(virtual_id, &value)) as JBoolean
+    })
 }
 
 /// The floating text toolbar ended (#1793).

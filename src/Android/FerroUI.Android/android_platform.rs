@@ -28,11 +28,21 @@ pub struct AndroidPlatformOptions {
     /// fallback value. The platform fails to initialize when no value was
     /// matched.
     pub rendering_mode: Vec<AndroidRenderingMode>,
+
+    /// The web domain of the application's site (for example `example.com`), given with the
+    /// fields of a form to the autofill framework (`ViewStructure.setWebDomain`), so that the
+    /// autofill service can offer the passwords saved for that site. Services share credentials
+    /// between an application and a site that Digital Asset Links associate (the asset
+    /// statements of the application and the site's `assetlinks.json`). `None` by default.
+    pub autofill_web_domain: Option<String>,
 }
 
 impl Default for AndroidPlatformOptions {
     fn default() -> Self {
-        Self { rendering_mode: vec![AndroidRenderingMode::Egl, AndroidRenderingMode::Software] }
+        Self {
+            rendering_mode: vec![AndroidRenderingMode::Egl, AndroidRenderingMode::Software],
+            autofill_web_domain: None,
+        }
     }
 }
 
@@ -258,7 +268,7 @@ mod tests {
     use super::*;
 
     fn options(rendering_mode: Vec<AndroidRenderingMode>) -> AndroidPlatformOptions {
-        AndroidPlatformOptions { rendering_mode }
+        AndroidPlatformOptions { rendering_mode, ..AndroidPlatformOptions::default() }
     }
 
     #[test]

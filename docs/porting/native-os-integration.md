@@ -99,6 +99,40 @@ controls that feed it, in ferroui-controls.
   level without the feature costs one feature query; text changes check one thread-local list,
   empty without a session.
 
+#### Autofill on Android (#1818)
+
+The Android top level implements `IAutofillImpl` with the autofill framework of the system, for
+views that draw their own content (`src/Android/FerroUI.Android/platform/android_autofill.rs`,
+`org.ferroui.android.FerroAutofill`).
+
+- **Structure.** `FerroView.onProvideAutofillVirtualStructure` describes the active form (the
+  session that last had the focus) as one virtual child per field: its virtual id,
+  `AUTOFILL_TYPE_TEXT`, the class `android.widget.EditText`, its bounds in pixels (the
+  device-independent bounds of the field scaled by the display density), `setDataIsSensitive`,
+  and its text, except for a password or a PIN. The virtual ids are unique in the view across the
+  open forms, so two forms never share one.
+- **Hints.** The content type gives the autofill hint, as `View.AUTOFILL_HINT_*` and
+  `HintConstants` spell it: `UserName` `username`, `Password` `password`, `NewPassword`
+  `newPassword`, `OneTimeCode` `smsOTPCode`, `Email` `emailAddress`, `TelephoneNumber` `phone`,
+  `Name` `name`, the parts of a name `personGivenName`, `personMiddleName`, `personFamilyName`,
+  `StreetAddress` and `AddressLine1` `streetAddress`, `AddressLine2` `extendedAddress`,
+  `AddressCity` `addressLocality`, `AddressState` `addressRegion`, `PostalCode` `postalCode`,
+  `CountryName` `addressCountry`. A masked field without a kind is a `password`; a PIN has no
+  hint. The `inputType` of a password or a PIN is the password variation of its class.
+- **Notifications.** The focus of a field is `AutofillManager.notifyViewEntered(view, id,
+  bounds)` with its bounds on the screen, its loss `notifyViewExited`; typed text is
+  `notifyValueChanged` (a password too: the autofill framework is the password service of
+  Android, `is_password_service()` is `true`); the commit and the cancel of a form are
+  `commit()` and `cancel()`. `FerroView.autofill(SparseArray<AutofillValue>)` fills the fields
+  through the session's `fill` callback.
+- **Web domain.** `AndroidPlatformOptions::autofill_web_domain` (default `None`) is the
+  `setWebDomain` of the view's structure, for an application whose site shares its passwords
+  through Digital Asset Links.
+- **Cost.** The service exists from the first focus of a text box that takes part, on Android
+  8.0 (API 26) and later; below that the top level has no autofill feature. The Java side is
+  created then too and only then marks the view `IMPORTANT_FOR_AUTOFILL_YES`. The two natives are
+  registered with those of `FerroView`, so no class is added to the start-up.
+
 ### 3.2 System back gesture and edge-to-edge (#1823)
 
 Android 16 turns predictive back on by default for apps that target API 36 and ignores `onBackPressed` and `KEYCODE_BACK` there; Android 15 enforces edge-to-edge for target 35 and 36 removes the opt-out. A FerroUI app has to report back progress to the system, show the preview of where back goes, and lay itself out under the system bars. On iOS users expect the interactive swipe from the left edge to go back in a navigation stack.
