@@ -181,3 +181,43 @@ platform part is checked by hand where it runs: the Android emulator (oldest sup
 API levels), the iOS simulator (iPhone and iPad), macOS, the Windows and Ubuntu VMs, and Chrome,
 Safari and Firefox on desktop and phone. Hello world size and start-up are measured for each core
 part.
+
+## Passkeys: the core (#1821)
+
+`ferroui_controls::CredentialManager` creates passkeys and signs in with them through the
+credential service of the platform; the platform shows its own UI over the window and FerroUI draws
+none:
+
+- `CredentialManager::is_supported(&top_level)`, `create_passkey(&top_level, PasskeyCreationOptions)`
+  and `get_passkey(&top_level, PasskeyRequestOptions)`, futures of `PasskeyRegistration` and
+  `PasskeyAssertion` or a `CredentialError` (`NotSupported`, `Cancelled`, `NoCredentials`,
+  `AlreadyRegistered`, `InvalidOptions`, `Platform`). The top level is the anchor of the
+  platform's UI (the presentation anchor of AuthenticationServices, the window of `webauthn.h`).
+  Each call asks the platform within the call, so that a call from a click keeps the user's
+  gesture (the browser and Android need it).
+- The options and the results are the JSON shapes of WebAuthn Level 3
+  (`PublicKeyCredentialCreationOptionsJSON`, `PublicKeyCredentialRequestOptionsJSON`,
+  `RegistrationResponseJSON`, `AuthenticationResponseJSON`), with base64url binary members: what a
+  relying party's server sends and verifies. `from_json` takes the server's options as they are;
+  `PasskeyCreationOptions::new` and `PasskeyRequestOptions::new` write the common ones (a
+  discoverable passkey, ES256 then RS256, user verification preferred). The core checks the
+  required members of the options and the shape of the results; the platform parses the rest.
+- The contract: `ferroui_base::platform::ICredentialImpl`, an optional feature of the platform
+  implementation of a top level (`is_supported`, `create_passkey`, `get_passkey`), created on first
+  use, so hello world size and start-up do not change. A top level without it, or whose system has
+  no passkey service, answers `NotSupported` (Linux has none).
+
+The platform implementations are follow-ups in the platform crates: Android
+(`androidx.credentials.CredentialManager`, `CreatePublicKeyCredentialRequest` and
+`GetPublicKeyCredentialOption` with the JSON as is), iOS and macOS
+(`ASAuthorizationPlatformPublicKeyCredentialProvider`, `ASAuthorizationController` with the window
+as the presentation anchor), Windows (`WebAuthNAuthenticatorMakeCredential` and
+`WebAuthNAuthenticatorGetAssertion` of `webauthn.h`), and the browser
+(`navigator.credentials.create` and `get` with `PublicKeyCredential.parseCreationOptionsFromJSON`
+and `parseRequestOptionsFromJSON`, and `toJSON` of the result), followed by a sign-in page in the
+catalog against a local test relying party.
+
+Tests: `i_credential_impl.rs` (the JSON the builders write, escaping, the required members, the
+shape of results) and `credential_manager.rs` (a fake service on a mock top level: the options
+reach it, a malformed answer is an error, invalid options never reach it, no service or an
+unsupported one is `NotSupported`).
