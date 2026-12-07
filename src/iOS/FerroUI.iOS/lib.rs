@@ -27,6 +27,7 @@ pub mod input_handler;
 pub mod insets_manager;
 pub mod native_control_host_impl;
 pub mod ios_platform_feedback;
+mod ios_text_menu;
 pub mod ios_screens;
 pub mod platform;
 pub mod platform_settings;
