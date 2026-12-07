@@ -624,6 +624,8 @@ pub struct TopLevelImpl {
     view: Weak<FerroView>,
     pub(crate) insets_manager: Rc<InsetsManager>,
     feedback: Rc<dyn IPlatformFeedback>,
+    /// The pointer of the iPad over the controls (#1861); none elsewhere.
+    _pointer: Option<crate::ios_pointer_interaction::IosPointerInteraction>,
     text_input_method: Rc<dyn ITextInputMethodImpl>,
     input_pane: Rc<dyn IInputPane>,
     storage_provider: Rc<dyn IStorageProvider>,
@@ -653,6 +655,7 @@ impl TopLevelImpl {
             view: Weak::from_retained(view),
             insets_manager: insets_manager.clone(),
             feedback: Rc::new(IosPlatformFeedback::new(Weak::from_retained(view))),
+            _pointer: crate::ios_pointer_interaction::IosPointerInteraction::attach(view),
             text_input_method: Rc::new(ViewTextInputMethod { view: Weak::from_retained(view) }),
             input_pane: UIKitInputPane::instance(),
             storage_provider: IosStorageProvider::new(Weak::from_retained(view)),

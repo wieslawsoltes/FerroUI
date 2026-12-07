@@ -143,6 +143,19 @@ Beyond text, context menus and menu flyouts are drawn by FerroUI on every platfo
 1. #1860 Android: PopupMenu for context menus and the keyboard shortcuts helper
 1. #1861 iPadOS pointer: UIPointerInteraction effects for FerroUI controls
 
+#### iPadOS pointer (#1861)
+
+On an iPad the view has a `UIPointerInteraction` (`ios_pointer_interaction.rs`, created with the
+view; none on other devices). Its delegate hit-tests the framework at the pointer and walks up from
+the element under it: a `Button` (so toggle buttons, check boxes, radio buttons, toggle switches
+and the parts of split and drop-down buttons) or an element whose cursor is `Hand` (a hyperlink)
+gives a region of its bounds and a shape style of its rounded rectangle (its `CornerRadius`, 8
+points when it has none, at most half its height); an element whose cursor is `IBeam` (a text box,
+selectable text) gives a vertical beam 1.25 times its font size long; anything else keeps the
+system pointer. The cursor types come from the iOS cursor factory, which keeps the standard type of
+a cursor. The styles have no preview of a view: the framework keeps drawing the hover state on the
+GPU. `UIToolTipInteraction` is not used, as tooltips do not show on iPadOS.
+
 ### 3.9 Native alerts and action sheets (#1862)
 
 A short confirmation (title, message, two or three buttons) looks most at home as the platform's alert: users recognize it, it is localized and accessible, and on iOS a choice tied to an action is an action sheet. FerroUI draws `ContentDialog` everywhere today.
