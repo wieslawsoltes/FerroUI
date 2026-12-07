@@ -1,0 +1,155 @@
+# Native text services
+
+Status: plan of the epic #1803 (0.7.0); each part has its own issue, listed in section 7.
+
+On a phone, a double tap or a long press in a text box opens the platform's own text menu (Cut,
+Copy, Paste, Select All, and what the platform adds: Look Up, Translate, Share, Autofill, the text
+actions of other applications), with the platform's selection handles and magnifier. FerroUI
+shows the menus of the port instead: the `ContextFlyout` of the theme, a `MenuFlyout` built for a
+desktop, with keyboard shortcuts in its items, drawn by FerroUI over the text box. On a phone that
+looks foreign and can cover the text being edited.
+
+This plan makes the platform's text services the default wherever a platform has them, keeps the
+menus of the port as an option per control and for the whole application, and records each
+divergence from the original in DEVIATIONS.md.
+
+FerroUI keeps drawing the text, the selection highlight and the handles; the platform draws only
+its menu (and, where it has one, the magnifier). The behaviour is that of the platform's own text
+fields: a double tap selects the word, shows the two handles and a compact menu next to the
+selection, placed above or below it so that the selection stays visible; a long press starts a
+selection too; tapping the selection brings the menu back.
+
+## 1. What a platform offers
+
+| Platform | Text menu | Selection affordances | Minimum |
+|---|---|---|---|
+| Android | Floating action mode (`View.startActionMode(Callback2, TYPE_FLOATING)`): the system toolbar above the selection, with the standard items, `PROCESS_TEXT` activities (Translate and others) and the text assistant (`android.R.id.textAssist`) | `Magnifier` (API 28) while a handle is dragged; haptic feedback (`TEXT_HANDLE_MOVE`, `LONG_PRESS`) | API 23 for the floating mode (below the minimum of the port) |
+| iOS, iPadOS | `UIEditMenuInteraction` (iOS 16): the system edit menu with the standard actions and the suggested ones (Look Up, Translate, Share); `UIMenuController` before iOS 16 | The loupe and the handles of `UITextInteraction` on a `UITextInput` view; haptics through the menu | `UIEditMenuInteraction` from iOS 16; `UIMenuController` for iOS 13 to 15 |
+| macOS | The context menu of a text view: an `NSMenu` with the standard edit items, Spelling and Grammar, Substitutions, Transformations, Speech, Services and Look Up | none beyond the menu | - |
+| Windows | The context menu of an edit control: Undo, Cut, Copy, Paste, Delete, Select All, Right to left reading order, the input method items; drawn by the system (`TrackPopupMenuEx`) | none | - |
+| Linux (X11, Wayland), framebuffer | No text menu service | none | the menus of the port stay |
+| Browser | The browser's context menu cannot be opened by a page; on a phone browser, the selection menu belongs to the focused input element | the browser's own, on the input element | investigated in its issue |
+
+## 2. Contract
+
+A new optional feature of the platform implementation of a top level, beside the input method:
+
+```rust
+/// The text menu of the platform (the floating toolbar on Android, the edit menu on iOS, the
+/// context menu of a text view on macOS and Windows).
+pub trait ITextMenuImpl {
+    /// Shows the menu for `request`; `false` when the platform cannot show it now (the caller
+    /// then shows the menu of the port).
+    fn show(&self, request: TextMenuRequest) -> bool;
+    /// Moves an open menu to a new anchor (the selection moved or scrolled).
+    fn update_anchor(&self, anchor: Rect);
+    /// Closes an open menu.
+    fn hide(&self);
+    fn is_open(&self) -> bool;
+}
+
+pub struct TextMenuRequest {
+    /// The selection or the caret, in device-independent pixels of the top level.
+    pub anchor: Rect,
+    /// How it was asked for: a pointer's secondary button or the menu key (a context menu at
+    /// the pointer), or a touch (a toolbar beside the selection).
+    pub kind: TextMenuKind,
+    /// The commands the target can run now.
+    pub commands: TextMenuCommands,
+    /// The selected text, for the platform's own actions (Look Up, Translate, Share,
+    /// PROCESS_TEXT); `None` for a password box.
+    pub selected_text: Option<String>,
+    pub is_read_only: bool,
+    /// Runs a command on the target, on the UI thread.
+    pub invoked: Rc<dyn Fn(TextMenuCommand)>,
+    /// The menu closed, by the user or the platform.
+    pub closed: Rc<dyn Fn()>,
+}
+```
+
+`TextMenuCommands` is a set of Cut, Copy, Paste, Select All, Undo, Redo and Delete; the platform
+adds its own actions from `selected_text`. A platform action that replaces the selection
+(`PROCESS_TEXT` with a result, an autocorrection) comes back as `TextMenuCommand::Replace(text)`.
+
+The targets implement a small interface in ferroui-controls:
+
+```rust
+pub(crate) trait ITextMenuTarget {
+    fn text_menu_request(&self, kind: TextMenuKind) -> Option<TextMenuRequest>;
+    fn text_menu_anchor(&self) -> Option<Rect>;
+}
+```
+
+## 3. Choosing the platform's menu or the port's
+
+An inherited attached property decides:
+
+| Name | Type | Default | Meaning |
+|---|---|---|---|
+| `TextMenu.UseSystemMenu` | `bool` | `true` | Show the platform's text menu where the platform has one; `false` shows the menu of the port (`ContextFlyout`, `SelectionFlyout`) as before. |
+
+It is inherited, so one setter on a `Window`, a page or the application's style for `TextBox`
+applies to every text control below it, and a single control can opt out. An application that
+sets its own `ContextFlyout` on a control keeps it: a `ContextFlyout` set locally (not by the
+theme) wins over the platform's menu, so existing custom menus are not replaced.
+
+Where the platform has no text menu (Linux, the framebuffer, the browser until its issue lands),
+or when `show` returns `false`, the menu of the port opens as before.
+
+## 4. Where the menu opens
+
+| Gesture | Before | Now (system menu) |
+|---|---|---|
+| Double tap on a word (touch) | selects the word, shows the handles and the theme's flyout | selects the word, shows the handles and the platform's toolbar above the selection |
+| Long press (touch) | the context flyout | selects the word (Android, iOS) and shows the toolbar; on an empty box or the caret: Paste and Select All |
+| Tap on the caret handle (touch) | the flyout | the toolbar with Paste (Android, iOS) |
+| Tap on the selection (touch) | nothing | the toolbar again |
+| Dragging a handle (touch) | the flyout closes, reopens on release | the toolbar hides, the magnifier follows the finger (Android 9+, iOS through the interaction), the toolbar comes back on release |
+| Secondary button, menu key, Shift+F10 | the context flyout at the pointer | the platform's context menu at the pointer (macOS, Windows) |
+| Scrolling, typing, focus lost | the flyout closes | the menu closes; scrolling moves it to the new anchor or hides it while the anchor is off screen |
+
+## 5. The controls
+
+TextBox (and PasswordBox, a TextBox with a password character: no Cut or Copy, and no selected
+text for the platform), SelectableTextBlock and RichTextBlock (Copy, Select All), RichEditBox,
+NumberBox, AutoSuggestBox and the editable ComboBox (through their text box), and the code editor
+(FerroEdit). Each gets the system menu through `ITextMenuTarget`, with the same opt-out.
+
+## 6. The port's menus, kept
+
+The menus of the port stay the option, and are fixed where they are wrong on a phone today. On a
+phone the desktop flyout of the theme (`DefaultTextBoxContextFlyout`, with keyboard shortcuts)
+can open instead of the touch one (`HorizontalTextBoxContextFlyout` through
+`{OnFormFactor Mobile=...}`), and it can be drawn without an opaque background, over the text box.
+The fix checks that the form factor is `Mobile` on Android and iOS, gives the touch flyout an
+opaque background, no keyboard accelerator text, and a placement above the selection that does not
+cover the text box, in every theme of the framework (Fluent, Simple, WinUI, macOS, Material).
+
+## 7. Issues
+
+1. #1792 Core: the contract, `TextMenu.UseSystemMenu`, the TextBox integration and the tests with a fake
+   platform menu. Docs and DEVIATIONS.
+2. #1793 Android: the floating action mode (standard items, `PROCESS_TEXT`, text assist, content rect,
+   invalidation on selection change).
+3. #1794 Android: magnifier and haptics on the handles; platform-looking handles in the themes.
+4. #1795 iOS: the edit menu (`UIEditMenuInteraction`, `UIMenuController` before iOS 16) with the
+   suggested actions.
+5. #1796 iOS: an investigation of the loupe and handles of `UITextInteraction` beside FerroUI's own
+   handles; adopted only where it is exact, otherwise recorded.
+6. #1797 macOS: the text view context menu (`NSMenu`) with the standard items, Services and Look Up.
+7. #1798 Windows: the edit control context menu.
+8. #1799 Browser: the text menu of the input element on phone browsers (investigation and outcome).
+9. #1800 Other controls: SelectableTextBlock, RichTextBlock, RichEditBox, NumberBox, AutoSuggestBox, the
+   editable ComboBox, PasswordBox and the code editor.
+10. #1801 The port's menus on touch: opaque, no accelerator text, placement above the selection, in
+    every theme.
+11. #1802 Catalog and docs: a page to try both menus; the text input docs.
+
+## 8. Checks
+
+- Unit tests of the core with a fake `ITextMenuImpl` (requests, commands, anchors, closing,
+  opting out, a local `ContextFlyout` winning, password boxes).
+- Android on the emulator and iOS on the simulator, locally (never with a VM running); macOS
+  locally; Windows in the VM. Pictures of each platform's menu over the catalog page.
+- CI: the core tests run in the existing Linux workspace job; the platform crates keep their
+  existing jobs; no new workflow. Draft stacked pull requests, checks only at the top of the stack.

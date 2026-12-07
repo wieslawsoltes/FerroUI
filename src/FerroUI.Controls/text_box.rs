@@ -125,6 +125,8 @@ struct TextBoxState {
     has_touch_selection: Cell<bool>,
     /// The subscription of `presenter_property_changed` to the presenter.
     presenter_property_changed: RefCell<Option<Subscription>>,
+    /// The text menu of the platform while it is open for this text box (#1792).
+    system_text_menu: RefCell<Option<Rc<dyn ferroui_base::platform::ITextMenuImpl>>>,
 }
 
 ferro_class! {
@@ -412,6 +414,8 @@ impl InputElementImpl for TextBox {
 
     fn on_lost_focus(this: &Self, e: &FocusChangedEventArgs) {
         Self::parent_on_lost_focus(this, e);
+        // The text menu of the platform belongs to the focused text box (#1792).
+        this.hide_system_text_menu();
 
         // Restore a still-pending composition before applying normal blur
         // selection policy or notifying application LostFocus handlers.
@@ -1624,6 +1628,7 @@ impl TextBox {
                 has_done_snapshot_once: Cell::new(false),
                 current_click_count: Cell::new(0),
                 is_double_tapped: Cell::new(false),
+                system_text_menu: RefCell::new(None),
                 is_in_touch_mode: Cell::new(false),
                 last_point: Cell::new(Point::default()),
                 is_in_touch_selection_mode: Cell::new(false),
@@ -2803,6 +2808,106 @@ impl TextBox {
 
         let text_position = text_layout.text_lines()[line_index as usize].first_text_source_index();
         presenter.move_caret_to_text_position(text_position, false);
+    }
+
+    /// Shows the text menu of the platform for this text box at `anchor` (in the text box's
+    /// coordinates), when `TextMenu.UseSystemMenu` asks for it and the platform has one
+    /// (docs/porting/native-text-services.md, #1792). Returns whether it is shown; otherwise the
+    /// caller shows the text box's own menu.
+    pub(crate) fn try_show_system_text_menu(
+        &self,
+        kind: ferroui_base::platform::TextMenuKind,
+        anchor: Rect,
+    ) -> bool {
+        use ferroui_base::platform::{TextMenuCommand, TextMenuCommands, TextMenuRequest};
+        let Some(menu) = crate::TextMenu::platform_menu(self) else {
+            return false;
+        };
+        let Some(anchor) = crate::TextMenu::to_top_level(self, anchor) else {
+            return false;
+        };
+        let has_selection = self.selection_start() != self.selection_end();
+        let is_password = self.password_char() != '\0';
+        let text_length = self.text_length();
+        let all_selected = (self.selection_start().min(self.selection_end()) == 0)
+            && (self.selection_start().max(self.selection_end()) == text_length);
+        let commands = TextMenuCommands::NONE
+            .with(TextMenuCommands::CUT, self.can_cut())
+            .with(TextMenuCommands::COPY, self.can_copy())
+            .with(TextMenuCommands::PASTE, self.can_paste())
+            .with(TextMenuCommands::SELECT_ALL, text_length > 0 && !all_selected)
+            .with(TextMenuCommands::UNDO, self.can_undo())
+            .with(TextMenuCommands::REDO, self.can_redo())
+            .with(TextMenuCommands::DELETE, has_selection && !self.is_read_only());
+        let selected_text = (has_selection && !is_password).then(|| self.selected_text());
+        let invoked = {
+            let weak = self.to_ref().downgrade();
+            Rc::new(move |command: TextMenuCommand| {
+                let Some(text_box) = weak.upgrade() else { return };
+                match command {
+                    TextMenuCommand::Cut => text_box.cut(),
+                    TextMenuCommand::Copy => text_box.copy(),
+                    TextMenuCommand::Paste => text_box.paste(),
+                    TextMenuCommand::SelectAll => text_box.select_all(),
+                    TextMenuCommand::Undo => text_box.undo(),
+                    TextMenuCommand::Redo => text_box.redo(),
+                    TextMenuCommand::Delete if !text_box.is_read_only() => text_box.set_selected_text(None),
+                    TextMenuCommand::Replace(text) if !text_box.is_read_only() => {
+                        text_box.set_selected_text(Some(&text))
+                    }
+                    TextMenuCommand::Delete | TextMenuCommand::Replace(_) => {}
+                }
+            }) as Rc<dyn Fn(TextMenuCommand)>
+        };
+        let closed = {
+            let weak = self.to_ref().downgrade();
+            Rc::new(move || {
+                if let Some(text_box) = weak.upgrade() {
+                    text_box.state.system_text_menu.borrow_mut().take();
+                }
+            }) as Rc<dyn Fn()>
+        };
+        let request = TextMenuRequest {
+            anchor,
+            kind,
+            commands,
+            selected_text,
+            is_read_only: self.is_read_only(),
+            invoked,
+            closed,
+        };
+        if !menu.show(request) {
+            return false;
+        }
+        *self.state.system_text_menu.borrow_mut() = Some(menu);
+        true
+    }
+
+    /// The caret, in the text box's coordinates.
+    pub(crate) fn caret_rect(&self) -> Rect {
+        use ferroui_base::input::text_input::TextInputMethodClient;
+        self.state.im_client.cursor_rectangle()
+    }
+
+    /// Whether the text menu of the platform is open for this text box.
+    pub(crate) fn is_system_text_menu_open(&self) -> bool {
+        self.state.system_text_menu.borrow().as_ref().is_some_and(|menu| menu.is_open())
+    }
+
+    /// Moves the open text menu of the platform to `anchor` (in the text box's coordinates).
+    pub(crate) fn update_system_text_menu_anchor(&self, anchor: Rect) {
+        let menu = self.state.system_text_menu.borrow().clone();
+        if let (Some(menu), Some(anchor)) = (menu, crate::TextMenu::to_top_level(self, anchor)) {
+            menu.update_anchor(anchor);
+        }
+    }
+
+    /// Closes the text menu of the platform when it is open for this text box.
+    pub(crate) fn hide_system_text_menu(&self) {
+        let menu = self.state.system_text_menu.borrow_mut().take();
+        if let Some(menu) = menu {
+            menu.hide();
+        }
     }
 
     /// Selects all text in the text box.
