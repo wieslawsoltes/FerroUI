@@ -231,5 +231,9 @@ density, are `IPlatformSettings::fling_velocity_range`, which the scroll gesture
 a released fling to (a defaulted member: other platforms keep the 50 to 8000 of the velocity
 tracker). `ViewConfiguration.getScrollFriction` is the fixed 0.015 of `AndroidScrollPhysics`, so it
 is not read. Tests: `android_platform_settings.rs` (the effect by API level, the fling range in
-device-independent pixels). Left: a catalog page that shows a list of the system beside a FerroUI
-list for the side-by-side check.
+device-independent pixels). The catalog page "Scroll physics" (section "Window & Platform",
+`samples/ControlCatalog/Pages/scroll_physics_page.rs`) shows a list of the platform beside a
+FerroUI list of the same 200 items, with the physics, the effect and the fling range the platform
+reports: on Android the list of the platform is an `android.widget.ListView` in the system theme
+that matches the catalog's (`samples/ControlCatalog.Android/platform_list_android.rs`, through the
+`PlatformListSample` native control host); elsewhere the page says the list is shown on Android.
