@@ -36,6 +36,13 @@ impl FeedbackAction {
     pub const fn hold() -> Self {
         Self { key: "Hold" }
     }
+
+    /// The feedback of a gesture that crossed its threshold (#1843): a pull to refresh that will
+    /// refresh when released. Android: `HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE`
+    /// (`CONFIRM` before Android 14); iOS: a light `UIImpactFeedbackGenerator`.
+    pub const fn threshold() -> Self {
+        Self { key: "Threshold" }
+    }
 }
 
 #[cfg(test)]
@@ -48,5 +55,6 @@ mod tests {
         assert_eq!(FeedbackAction::hold().key(), "Hold");
         assert_eq!(FeedbackAction::click(), FeedbackAction::click());
         assert_ne!(FeedbackAction::click(), FeedbackAction::hold());
+        assert_eq!(FeedbackAction::threshold().key(), "Threshold");
     }
 }

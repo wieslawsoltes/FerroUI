@@ -221,3 +221,33 @@ for a drag that starts at an edge and once per fling. The overscroll state is cr
 pull past an edge and dropped when the content is back, and animation frames are requested only
 while an overscroll returns. Tests: `scroll_physics_tests.rs` (each curve against the published
 values) and `scroll_content_presenter_tests_overscroll.rs`.
+
+## 6. Pull to refresh: the platform's indicator (#1843)
+
+The `RefreshVisualizer` of the Material and WinUI theme sets shows the indicator of the platform,
+chosen with `{OnPlatform}` in its content (`Controls/RefreshVisualizer.xaml` of both themes); the
+visualizer turns, fades and scales that content with the pull and spins it while refreshing, as
+before, as composition animations on the GPU:
+
+- Android: the circular indicator of `SwipeRefreshLayout` (Material progress indicator): an arc of
+  three quarters of a turn on a raised disc of 40 dp (Material: the primary colour on
+  `SurfaceContainerHigh`; WinUI: the accent on `SolidBackgroundFillColorTertiary`).
+- iOS: the spinner of `UIRefreshControl`: eight spokes whose opacity falls around the circle
+  (Material: `OnSurfaceVariant`; WinUI: `TextFillColorSecondary`).
+- Windows, macOS, Linux and the browser: the refresh glyph of WinUI, as before (#1844 gives the
+  browser its own pull to refresh).
+
+The visualizer gives the feedback of the platform when a pull crosses the threshold past which
+releasing refreshes (`RefreshVisualizerState::Interacting` to `Pending`): the new
+`FeedbackAction::threshold()` through `PlatformFeedbackExtensions::perform_feedback`, with
+`PlatformFeedback.FeedbackType` defaulting to `Auto` on the visualizer (as on buttons). The
+platform backends map the action: Android `HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE`
+(`CONFIRM` before Android 14), iOS a light `UIImpactFeedbackGenerator`; those mappings are in the
+platform crates (follow-ups of #1841 and #1842). Where the platform has no feedback the call does
+nothing.
+
+Cost: three small subtrees in the content of a visualizer, two of them hidden; nothing outside a
+`RefreshContainer`. Tests: `refresh_visualizer_tests.rs` (the state machine, and the threshold
+feedback crossing and recrossing the execution ratio, none without feedback). Checks: the Android
+emulator and the iOS simulator, the catalog's pull to refresh page with the Material and WinUI
+themes, side by side with a platform list.

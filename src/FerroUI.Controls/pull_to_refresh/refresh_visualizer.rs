@@ -244,8 +244,22 @@ impl RefreshVisualizer {
     }
 
     fn set_refresh_visualizer_state(&self, value: RefreshVisualizerState) {
+        let previous = self.refresh_visualizer_state.get();
         self.set_and_raise_cell(Self::refresh_visualizer_state_property(), &self.refresh_visualizer_state, value);
         self.update_content();
+        // Not in WinUI (#1843): the haptic of the platform when the pull crosses the threshold
+        // past which releasing refreshes, as on Android and iOS.
+        if previous == RefreshVisualizerState::Interacting && value == RefreshVisualizerState::Pending {
+            use crate::platform::{FeedbackAction, PlatformFeedbackExtensions};
+            self.perform_feedback(FeedbackAction::threshold());
+        }
+    }
+
+    fn static_constructor() {
+        // #1843: the visualizer gives the feedback of the platform (the haptic at the threshold)
+        // by default, as buttons do.
+        crate::platform::PlatformFeedback::feedback_type_property()
+            .override_default_value::<RefreshVisualizer>(crate::platform::FeedbackType::Auto);
     }
 
     /// Gets or sets a value that indicates the orientation of the

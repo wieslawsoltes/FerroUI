@@ -888,6 +888,7 @@ FerroUI.Controls.RatingItemImageInfo.PointerOverPlaceholderImage: Option<Rc<dyn 
 FerroUI.Controls.RatingItemImageInfo.UnsetImage: Option<Rc<dyn IImage>> = (null); OneWay
 FerroUI.Controls.RefreshContainer.IsMouseEnabled: bool = False; OneWay
 FerroUI.Controls.RefreshContainer.PullDirection: PullDirection = TopToBottom; OneWay
+FerroUI.Controls.RefreshVisualizer overrides FerroUI.Controls.PlatformFeedback.FeedbackType = Auto; OneWay
 FerroUI.Controls.RefreshVisualizer.PullDirection: PullDirection = TopToBottom; OneWay
 FerroUI.Controls.RelativePanel overrides FerroUI.Visual.ClipToBounds = True; OneWay
 FerroUI.Controls.RelativePanel.Above: Option<Rc<dyn AnyValue>> = (null); OneWay; attached

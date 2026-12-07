@@ -442,3 +442,53 @@ fn content_animations_run_on_the_compositor() {
     assert_eq!(visualizer.refresh_visualizer_state(), RefreshVisualizerState::Idle);
     window.close();
 }
+
+// --- #1843: the haptic of the platform at the threshold. ---
+
+#[derive(Default)]
+struct RecordingFeedback {
+    performed: RefCell<Vec<crate::platform::FeedbackAction>>,
+}
+
+impl crate::platform::IPlatformFeedback for RecordingFeedback {
+    fn perform(&self, feedback: crate::platform::FeedbackAction, _type: crate::platform::FeedbackType) -> bool {
+        self.performed.borrow_mut().push(feedback);
+        true
+    }
+}
+
+#[test]
+fn crossing_the_threshold_performs_the_threshold_feedback_of_the_platform() {
+    use crate::platform::{FeedbackAction, FeedbackType, IPlatformFeedback, PlatformFeedback};
+    use crate::testing::{MockWindowingPlatform, TestServices, UnitTestApplication};
+    use crate::Window;
+
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    let feedback = Rc::new(RecordingFeedback::default());
+    let window_impl = MockWindowingPlatform::create_window_mock();
+    window_impl.setup_feature::<dyn IPlatformFeedback>(feedback.clone());
+    let window = Window::with_impl(window_impl);
+    let provider = provider();
+    let visualizer = RefreshVisualizer::new();
+    assert_eq!(FeedbackType::Auto, PlatformFeedback::get_feedback_type(&visualizer));
+    visualizer.set_refresh_info_provider(Some(provider.clone()));
+    window.set_content(Some(Control::boxed(visualizer.clone())));
+    window.show();
+
+    pull(&provider, 50.0);
+    assert!(feedback.performed.borrow().is_empty());
+    // Past the execution ratio: once.
+    pull(&provider, 90.0);
+    pull(&provider, 95.0);
+    assert_eq!(vec![FeedbackAction::threshold()], *feedback.performed.borrow());
+    // Back below it and past it again: once more.
+    pull(&provider, 60.0);
+    pull(&provider, 92.0);
+    assert_eq!(2, feedback.performed.borrow().len());
+
+    // Without feedback on the visualizer, none.
+    PlatformFeedback::set_feedback_type(&visualizer, FeedbackType::None);
+    pull(&provider, 60.0);
+    pull(&provider, 92.0);
+    assert_eq!(2, feedback.performed.borrow().len());
+}
