@@ -146,8 +146,8 @@ cover the text box, in every theme of the framework (Fluent, Simple, WinUI, macO
 11. #1802 Catalog and docs: a page to try both menus; the text input docs.
 12. #1810 The soft keyboard: the main view of a top level is padded for the part of it the input
     pane covers (`TopLevel.AutoInputPanePadding`, inherited by the main view, on by default; off
-    while an `InputPaneAwareDecorator` makes room itself), and the caret of the focused text box
-    is then scrolled into view above the keyboard.
+    while an `InputPaneAwareDecorator` makes room itself), and the focused text box
+    (whole when single-line, the caret line when multi-line) is then scrolled into view above the keyboard.
 
 ## 8. Checks
 

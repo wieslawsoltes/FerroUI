@@ -1367,8 +1367,9 @@ impl TopLevel {
         self.invalidate_child_insets_padding();
     }
 
-    /// After the main view made room for the input pane, the focused element (the caret of a
-    /// text box) is scrolled into view above it, as a platform text field is (#1810).
+    /// After the main view made room for the input pane, the focused element is scrolled into view
+    /// above it, as a platform text field is (#1810): a single-line text box whole, the caret line
+    /// of a multi-line one, or the focused control.
     fn bring_focus_above_input_pane(&self) {
         let weak = self.to_ref().downgrade();
         Dispatcher::ui_thread().post_local(
@@ -1376,7 +1377,16 @@ impl TopLevel {
                 let Some(this) = weak.upgrade() else { return };
                 let Some(focused) = this.focus_manager().get_focused_element() else { return };
                 if let Some(text_box) = focused.cast::<crate::TextBox>() {
-                    text_box.bring_into_view_rect(text_box.caret_rect().inflate(8.0));
+                    // A single-line box is shown whole, as platform text fields are; a
+                    // multi-line one shows the line of the caret (the whole box may be taller
+                    // than the room above the keyboard).
+                    let rect = if text_box.accepts_return() {
+                        text_box.caret_rect()
+                    } else {
+                        let size = text_box.bounds().size();
+                        ferroui_base::Rect::new(0.0, 0.0, size.width, size.height)
+                    };
+                    text_box.bring_into_view_rect(rect.inflate(8.0));
                 } else if let Some(control) = focused.cast::<Control>() {
                     control.bring_into_view();
                 }
