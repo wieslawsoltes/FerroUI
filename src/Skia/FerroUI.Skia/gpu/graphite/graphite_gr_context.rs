@@ -28,6 +28,31 @@ pub(crate) fn uploaded_image_sweep_due(flush: u64, last_upload_flush: u64) -> bo
         || flush % UPLOADED_IMAGE_SWEEP_INTERVAL == 0
 }
 
+/// The flushes the texture of an uploaded image is kept for after it was last drawn, whatever the
+/// budget (as `IMAGE_TEXTURE_LIFETIME` of Vello): an image drawn now and then is not uploaded again.
+pub(crate) const UNUSED_IMAGE_FLUSHES: u64 = 16;
+
+/// The uploaded images to drop so that the textures of the images not drawn in the last
+/// [`UNUSED_IMAGE_FLUSHES`] flushes fit `budget` bytes (#1910): the least recently drawn first.
+/// `entries` are `(id, last drawn flush, bytes)`.
+pub(crate) fn unused_images_over_budget(entries: impl Iterator<Item = (u32, u64, u64)>, flush: u64, budget: u64) -> Vec<u32> {
+    let mut unused: Vec<(u64, u64, u32)> = entries
+        .filter(|(_, last_drawn, _)| flush.saturating_sub(*last_drawn) >= UNUSED_IMAGE_FLUSHES)
+        .map(|(id, last_drawn, bytes)| (last_drawn, bytes, id))
+        .collect();
+    let mut total: u64 = unused.iter().map(|(_, bytes, _)| bytes).sum();
+    unused.sort_unstable();
+    let mut dropped = Vec::new();
+    for (_, bytes, id) in unused {
+        if total <= budget {
+            break;
+        }
+        total -= bytes;
+        dropped.push(id);
+    }
+    dropped
+}
+
 /// Every how many flushes Graphite is asked to free what it has not used for
 /// DEFERRED_CLEANUP_AGE_MS (scratch textures, atlas pages): about two seconds at 60 frames a
 /// second.
@@ -88,6 +113,10 @@ struct UploadedImage {
     /// The texture with mipmaps, made when a draw first samples the image
     /// with mipmaps; the inner `None` when it could not be made.
     mipmapped_texture: Option<Option<Image>>,
+    /// The flush the image was last drawn in (#1910).
+    last_drawn_flush: u64,
+    /// The bytes of its textures: its pixels, and a third more with mipmaps.
+    bytes: u64,
 }
 
 impl UploadedImage {
@@ -148,6 +177,9 @@ struct GraphiteState {
     flushes: u64,
     /// The value of `flushes` when an image was last uploaded.
     last_upload_flush: u64,
+    /// The bytes of the textures of the images not drawn lately that are kept before the least
+    /// recently drawn are dropped (#1910): `SkiaOptions::max_gpu_resource_size_bytes`.
+    unused_image_budget: u64,
     /// A recording failed to insert. With ordered recordings (section 9.17) the context refuses
     /// every later recording of the recorder, so the context reports itself lost and is made
     /// again, as after a lost device.
@@ -257,6 +289,7 @@ impl GraphiteGrContext {
                 completion_handler: None,
                 flushes: 0,
                 last_upload_flush: 0,
+                unused_image_budget: crate::skia_options::DEFAULT_MAX_GPU_RESOURCE_SIZE_BYTES as u64,
                 recording_failed: false,
             })),
             frame_context_id: crate::gpu::next_frame_context_id(),
@@ -528,6 +561,16 @@ impl GraphiteGrContext {
             state
                 .uploaded_images
                 .retain(|_, uploaded| uploaded.is_source_in_use());
+            // The images still held that were not drawn lately keep their textures within the
+            // budget (#1910); beyond it the least recently drawn are uploaded again when drawn.
+            let dropped = unused_images_over_budget(
+                state.uploaded_images.iter().map(|(id, uploaded)| (*id, uploaded.last_drawn_flush, uploaded.bytes)),
+                flush,
+                state.unused_image_budget,
+            );
+            for id in dropped {
+                state.uploaded_images.remove(&id);
+            }
         }
     }
 
@@ -633,8 +676,12 @@ impl ISkiaGrContext for GraphiteGrContext {
         // Graphite keeps no shadow copy of the graphics API state.
     }
 
-    fn set_resource_cache_limit(&self, _max_resource_bytes: i64) {
-        // The Graphite resource budget is fixed when the context is created.
+    /// The Graphite resource budget is fixed when the context is created; the limit is the budget
+    /// of the textures of the uploaded images that were not drawn lately (#1910).
+    fn set_resource_cache_limit(&self, max_resource_bytes: i64) {
+        if let Some(state) = self.state.borrow_mut().as_mut() {
+            state.unused_image_budget = max_resource_bytes.max(0) as u64;
+        }
     }
 
     fn snapshot_to_raster(&self, surface: &mut Surface) -> Option<Image> {
@@ -691,8 +738,11 @@ impl ISkiaGrContext for GraphiteGrContext {
                 source: image.clone(),
                 texture,
                 mipmapped_texture: None,
+                last_drawn_flush: *flushes,
+                bytes: image.width().max(0) as u64 * image.height().max(0) as u64 * 4,
             }
         });
+        uploaded.last_drawn_flush = *flushes;
 
         let Some(texture) = &uploaded.texture else {
             return image.clone();
@@ -701,6 +751,10 @@ impl ISkiaGrContext for GraphiteGrContext {
             return texture.clone();
         }
 
+        if uploaded.mipmapped_texture.is_none() {
+            // The mipmaps take a third more.
+            uploaded.bytes += uploaded.bytes / 3;
+        }
         let mipmapped_texture = uploaded.mipmapped_texture.get_or_insert_with(|| {
             let mipmapped_texture = Self::make_mipmapped_texture(recorder, texture);
             if mipmapped_texture.is_none() {
@@ -777,6 +831,18 @@ mod schedule_tests {
         // At least one sweep in every interval: a released image goes within that many flushes.
         assert!(swept.windows(2).all(|pair| pair[1] - pair[0] == UPLOADED_IMAGE_SWEEP_INTERVAL));
         assert!(!swept.is_empty());
+    }
+
+    #[test]
+    fn unused_images_are_dropped_least_recently_drawn_first_beyond_the_budget() {
+        // (id, last drawn flush, bytes) at flush 100.
+        let entries = [(1, 10, 40), (2, 50, 40), (3, 95, 400), (4, 20, 40)];
+        // Within the budget: nothing.
+        assert!(unused_images_over_budget(entries.iter().copied(), 100, 120).is_empty());
+        // Over it: the least recently drawn of the unused ones; the one drawn in the last flushes
+        // is kept whatever its size.
+        assert_eq!(vec![1], unused_images_over_budget(entries.iter().copied(), 100, 80));
+        assert_eq!(vec![1, 4, 2], unused_images_over_budget(entries.iter().copied(), 100, 0));
     }
 
     #[test]
