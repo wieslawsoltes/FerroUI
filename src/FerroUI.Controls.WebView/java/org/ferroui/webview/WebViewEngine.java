@@ -17,6 +17,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
 import android.view.PixelCopy;
+import android.view.Surface;
 import android.view.View;
 import android.view.Window;
 import android.webkit.JavascriptInterface;
@@ -50,11 +51,16 @@ public final class WebViewEngine {
     private static final int STATUS_TEXT = 7;
     private static final int NEW_WINDOW = 8;
     private static final int SNAPSHOT_COMPLETED = 9;
+    // The frame modes (#1754): `FrameHost.FRAME_DRAWN` is 20.
+    private static final int EDITING = 21;
+    private static final int EDITING_ENDED = 22;
 
     /** The extra that makes a browser show an address as a Custom Tab, without a session. */
     private static final String CUSTOM_TABS_SESSION = "android.support.customtabs.extra.SESSION";
 
     private final WebView view;
+    /** The parent of the web view in the frame modes, null in the embedded mode. */
+    private final FrameHost frames;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final String documentScript;
     private long owner;
@@ -63,8 +69,16 @@ public final class WebViewEngine {
     private boolean isCompleted = true;
     private final Map<Long, byte[]> snapshots = new HashMap<>();
 
-    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     public WebViewEngine(Context context, long owner, String documentScript) {
+        this(context, owner, documentScript, false);
+    }
+
+    /**
+     * The engine of a control; with {@code frames} the page is drawn into a surface that FerroUI
+     * shows in its scene (the frame modes, #1754) instead of on the screen.
+     */
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    public WebViewEngine(Context context, long owner, String documentScript, boolean frames) {
         this.owner = owner;
         this.documentScript = documentScript;
         view = new WebView(context);
@@ -79,10 +93,53 @@ public final class WebViewEngine {
         view.addJavascriptInterface(new Host(), "ferrouiWebViewHost");
         view.setWebViewClient(new Client());
         view.setWebChromeClient(new ChromeClient());
+        if (frames) {
+            view.addJavascriptInterface(new FrameHostInterface(), "ferrouiFrameHost");
+            this.frames = new FrameHost(context, view, owner);
+        } else {
+            this.frames = null;
+        }
     }
 
+    /** The native view of the control: the web view, or its frame host in the frame modes. */
     public View view() {
-        return view;
+        return frames != null ? frames : view;
+    }
+
+    // ---- the frame modes ----------------------------------------------------------------------
+
+    /** The surface the page is drawn into; null draws nothing. */
+    public void setFrameSurface(Surface surface) {
+        if (frames != null) {
+            frames.setSurface(surface);
+        }
+    }
+
+    public void setFramesActive(boolean active) {
+        if (frames != null) {
+            frames.setActive(active);
+        }
+    }
+
+    public void setPageSize(int width, int height) {
+        if (frames != null) {
+            frames.setPageSize(width, height);
+        }
+    }
+
+    public boolean framePointer(int kind, int device, float x, float y, int buttons, float wheelX, float wheelY,
+            float pressure, int metaState) {
+        return frames != null && frames.pointer(kind, device, x, y, buttons, wheelX, wheelY, pressure, metaState);
+    }
+
+    public boolean frameKey(boolean down, int keyCode, int metaState) {
+        return frames != null && frames.key(down, keyCode, metaState);
+    }
+
+    public void frameFocus(boolean focused) {
+        if (frames != null) {
+            frames.focus(focused);
+        }
     }
 
     /** Announces a navigation the application asked for; false when a handler canceled it. */
@@ -303,6 +360,12 @@ public final class WebViewEngine {
         view.setWebViewClient(new WebViewClient());
         view.setWebChromeClient(null);
         view.removeJavascriptInterface("ferrouiWebViewHost");
+        if (frames != null) {
+            view.removeJavascriptInterface("ferrouiFrameHost");
+            frames.setActive(false);
+            frames.setSurface(null);
+            frames.removeView(view);
+        }
         view.destroy();
     }
 
@@ -317,6 +380,29 @@ public final class WebViewEngine {
     private void reportHistory() {
         if (owner != 0) {
             nativeHistoryChanged(owner, view.canGoBack(), view.canGoForward());
+        }
+    }
+
+    /** Where the caret of the focused editable element is, in the frame modes. */
+    private final class FrameHostInterface {
+        @JavascriptInterface
+        public void editing(final float x, final float y, final float width, final float height) {
+            // Called on a thread of the web view.
+            main.post(() -> {
+                if (owner != 0) {
+                    String rect = x + "," + y + "," + width + "," + height;
+                    NativeCallback.invoke(owner, EDITING, 0, 0, false, false, rect, null);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void editingEnded() {
+            main.post(() -> {
+                if (owner != 0) {
+                    NativeCallback.invoke(owner, EDITING_ENDED, 0, 0, false, false, null, null);
+                }
+            });
         }
     }
 

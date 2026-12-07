@@ -324,7 +324,7 @@ backend on a real GPU: the Metal tests above use a fake inner feature.
 |---|---|---|---|
 | WebView2 on Windows (#1752) | `D3D11TextureNtHandle` | Direct2D, Vello (D3D12), ProGPU (D3D12); Skia through the ANGLE import of ferroui-media-windows (GL) | Skia on Vulkan takes no D3D11 handle |
 | WebView2 on Linux (#1753) | `DmaBufFileDescriptor` | Vello, ProGPU, Skia on Vulkan (when turned on); Skia GL through the EGL import of ferroui-media-linux | tests of every cell |
-| WebView2 on Android (#1754) | external GLES texture (`SharedFrameGlTexture2D`), or `AHardwareBuffer` | Skia GL, ProGPU GL through ferroui-media-android | `AHardwareBuffer` in any backend; Vello on Android |
+| WebView2 on Android (#1754) | external GLES texture converted to `SharedFrameGlTexture2D` (a `SurfaceTexture` of ferroui-media-android; no new handle type) | Skia GL, ProGPU GL through ferroui-media-android | `AHardwareBuffer` in any backend; Vello on Android (the engine reports `Embedded` there) |
 | WebView2 on macOS and iOS (#1755) | `IOSurfaceRef` | Skia (Graphite), Vello (macOS), Quartz, ProGPU | Vello on iOS; a test with a real IOSurface |
 | PdfView page cache and images (#1757, #1758) | none across APIs: the pages are drawn by the backend into its own textures | every backend | none |
 
