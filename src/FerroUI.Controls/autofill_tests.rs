@@ -1,14 +1,37 @@
 //! The autofill of the platform for the text boxes of a form (#1817), against a fake platform
 //! autofill.
 
-use crate::testing::{MockWindowImpl, MockWindowingPlatform};
-use crate::text_box_tests::{create_template, show_in_window, test_scope};
+use crate::testing::{MockWindowImpl, MockWindowingPlatform, TestServices, UnitTestApplication, UnitTestApplicationScope};
+use crate::text_box_tests::{create_template, show_in_window};
+use ferroui_base::input::{IKeyboardDevice, KeyboardDevice};
+use ferroui_base::media::text_formatting::testing::TextTestScope;
+use ferroui_base::platform::IPlatformRenderInterface;
+use ferroui_base::{FerroLocator, LocatorExtensions};
 use crate::{Autofill, Button, StackPanel, TextBox, Window};
 use ferroui_base::input::text_input::{TextInputContentType, TextInputOptions};
 use ferroui_base::platform::{AutofillField, AutofillFieldId, AutofillSession, AutofillSessionId, IAutofillImpl};
 use ferroui_base::{Rect, Ref};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+
+/// The services of the text box tests, with a keyboard device that moves the focus.
+struct TestScope {
+    _app: UnitTestApplicationScope,
+    _text: TextTestScope,
+}
+
+fn test_scope() -> TestScope {
+    let text = TextTestScope::new();
+    let render_interface = FerroLocator::current()
+        .get_service::<dyn IPlatformRenderInterface>()
+        .expect("the text services have a render interface");
+    let app = UnitTestApplication::start(
+        TestServices::styled_window()
+            .with_render_interface(render_interface)
+            .with_keyboard_device(|| Some(KeyboardDevice::new() as Rc<dyn IKeyboardDevice>)),
+    );
+    TestScope { _app: app, _text: text }
+}
 
 #[derive(Clone, Debug, PartialEq)]
 enum Event {
