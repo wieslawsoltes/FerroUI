@@ -341,6 +341,90 @@ pub(crate) fn user_input_of(pairs: impl IntoIterator<Item = (String, String)>) -
     pairs.into_iter().filter(|(key, _)| !key.is_empty()).collect()
 }
 
+/// The pixels of an icon as straight RGBA, from the top-down BGRA rows of its color bitmap. An
+/// icon whose alpha is zero everywhere (one made before icons had alpha) is opaque.
+pub(crate) fn icon_rgba(bgra: &[u8]) -> Vec<u8> {
+    let has_alpha = bgra.chunks_exact(4).any(|pixel| pixel[3] != 0);
+    bgra.chunks_exact(4).flat_map(|pixel| [pixel[2], pixel[1], pixel[0], if has_alpha { pixel[3] } else { 255 }]).collect()
+}
+
+/// The CRC-32 of PNG (and zip) over `parts`.
+fn crc32(parts: &[&[u8]]) -> u32 {
+    let mut crc = 0xFFFF_FFFFu32;
+    for part in parts {
+        for &byte in *part {
+            crc ^= u32::from(byte);
+            for _ in 0..8 {
+                crc = if crc & 1 != 0 { (crc >> 1) ^ 0xEDB8_8320 } else { crc >> 1 };
+            }
+        }
+    }
+    !crc
+}
+
+/// The Adler-32 of zlib.
+fn adler32(data: &[u8]) -> u32 {
+    let (mut a, mut b) = (1u32, 0u32);
+    for chunk in data.chunks(5552) {
+        for &byte in chunk {
+            a += u32::from(byte);
+            b += a;
+        }
+        a %= 65_521;
+        b %= 65_521;
+    }
+    (b << 16) | a
+}
+
+/// A PNG file of `width` x `height` straight RGBA pixels. The image data is a zlib stream of
+/// stored deflate blocks: an icon is small, and the crate has no compressor.
+pub(crate) fn encode_png(width: u32, height: u32, rgba: &[u8]) -> Vec<u8> {
+    fn chunk(out: &mut Vec<u8>, kind: &[u8; 4], data: &[u8]) {
+        out.extend_from_slice(&(data.len() as u32).to_be_bytes());
+        out.extend_from_slice(kind);
+        out.extend_from_slice(data);
+        out.extend_from_slice(&crc32(&[kind, data]).to_be_bytes());
+    }
+    // Each row starts with filter type 0 (none).
+    let row = width as usize * 4;
+    let mut raw = Vec::with_capacity((row + 1) * height as usize);
+    for line in rgba.chunks_exact(row.max(1)).take(height as usize) {
+        raw.push(0);
+        raw.extend_from_slice(line);
+    }
+    let mut zlib = vec![0x78, 0x01];
+    let blocks: Vec<&[u8]> = if raw.is_empty() { vec![&raw[..]] } else { raw.chunks(65_535).collect() };
+    for (index, block) in blocks.iter().enumerate() {
+        zlib.push(u8::from(index + 1 == blocks.len()));
+        let length = block.len() as u16;
+        zlib.extend_from_slice(&length.to_le_bytes());
+        zlib.extend_from_slice(&(!length).to_le_bytes());
+        zlib.extend_from_slice(block);
+    }
+    zlib.extend_from_slice(&adler32(&raw).to_be_bytes());
+
+    let mut header = Vec::with_capacity(13);
+    header.extend_from_slice(&width.to_be_bytes());
+    header.extend_from_slice(&height.to_be_bytes());
+    // 8 bits a channel, RGBA, deflate, adaptive filtering, no interlace.
+    header.extend_from_slice(&[8, 6, 0, 0, 0]);
+    let mut png = b"\x89PNG\r\n\x1a\n".to_vec();
+    chunk(&mut png, b"IHDR", &header);
+    chunk(&mut png, b"IDAT", &zlib);
+    chunk(&mut png, b"IEND", &[]);
+    png
+}
+
+/// The file name of the icon of an application user model ID: the characters a file name cannot
+/// hold become `_`.
+pub(crate) fn icon_file_name(app_user_model_id: &str) -> String {
+    let stem: String = app_user_model_id
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_') { c } else { '_' })
+        .collect();
+    format!("{stem}.png")
+}
+
 #[cfg(windows)]
 pub(crate) use imp::{deliver_pending_activations, Win32Notifications};
 
@@ -373,7 +457,14 @@ mod imp {
         REGCLS_MULTIPLEUSE,
     };
     use windows_sys::Win32::System::Registry::{RegDeleteTreeW, RegSetKeyValueW, HKEY_CURRENT_USER, REG_SZ};
-    use windows_sys::Win32::UI::Shell::{GetCurrentProcessExplicitAppUserModelID, SetCurrentProcessExplicitAppUserModelID};
+    use windows_sys::Win32::Graphics::Gdi::{
+        CreateCompatibleDC, DeleteDC, DeleteObject, GetDIBits, GetObjectW, BITMAP, BITMAPINFO, BITMAPINFOHEADER, BI_RGB,
+        DIB_RGB_COLORS,
+    };
+    use windows_sys::Win32::UI::Shell::{
+        GetCurrentProcessExplicitAppUserModelID, SHDefExtractIconW, SetCurrentProcessExplicitAppUserModelID,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetIconInfo, HICON, ICONINFO};
 
     /// How long `register` waits for the activation that started the process (`-Embedding`).
     const LAUNCH_ACTIVATION_TIMEOUT_MS: u32 = 5_000;
@@ -487,7 +578,28 @@ mod imp {
             set_string(&id_key, "DisplayName", &display_name)?;
             set_string(&id_key, "CustomActivator", &guid_string(self.activator))?;
             set_string(&format!("{}\\LocalServer32", self.activator_key()), "", &format!("\"{executable}\""))?;
+            // The icon the notifications show for the application: the executable's own, as a PNG
+            // file the registration points to. Without one the system shows a generic icon.
+            if let Some(path) = self.icon_path() {
+                match write_icon(executable, &path) {
+                    Ok(true) => set_string(&id_key, "IconUri", &path.to_string_lossy())?,
+                    Ok(false) => {}
+                    Err(error) => log_warning(&format!("the icon of the notifications could not be written: {error}")),
+                }
+            }
             Ok(())
+        }
+
+        /// Where the icon of the notifications is written: under the local application data of
+        /// the user, a file per application user model ID.
+        fn icon_path(&self) -> Option<std::path::PathBuf> {
+            let base = std::env::var_os("LOCALAPPDATA")?;
+            Some(
+                std::path::PathBuf::from(base)
+                    .join("FerroUI")
+                    .join("Notifications")
+                    .join(icon_file_name(&self.app_user_model_id)),
+            )
         }
 
         fn delete_registration(&self) {
@@ -498,6 +610,9 @@ mod imp {
                 let key = wide(&key);
                 // SAFETY: a NUL-terminated key name that lives through the call.
                 unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, key.as_ptr()) };
+            }
+            if let Some(path) = self.icon_path() {
+                let _ = std::fs::remove_file(path);
             }
         }
 
@@ -526,6 +641,91 @@ mod imp {
         } else {
             Err(AppNotificationError::Platform(format!("the registry key {key} could not be written (error {error})")))
         }
+    }
+
+    fn log_warning(message: &str) {
+        if let Some(log) = Logger::try_get(LogEventLevel::Warning, LogArea::WIN32_PLATFORM) {
+            log.log(None, message);
+        }
+    }
+
+    /// The pixels of an icon: its width, height and straight RGBA rows; `None` for a monochrome
+    /// icon or one whose bitmap cannot be read.
+    fn icon_pixels(icon: HICON) -> Option<(u32, u32, Vec<u8>)> {
+        // SAFETY: a plain structure the call fills.
+        let mut info: ICONINFO = unsafe { std::mem::zeroed() };
+        // SAFETY: a live icon; the bitmaps the call makes are deleted below.
+        if unsafe { GetIconInfo(icon, &mut info) } == 0 {
+            return None;
+        }
+        let pixels = (|| {
+            if info.hbmColor.is_null() {
+                return None;
+            }
+            // SAFETY: a plain structure the call fills.
+            let mut bitmap: BITMAP = unsafe { std::mem::zeroed() };
+            // SAFETY: the color bitmap of the icon and a buffer of the size given.
+            let read = unsafe {
+                GetObjectW(info.hbmColor, std::mem::size_of::<BITMAP>() as i32, (&mut bitmap as *mut BITMAP).cast())
+            };
+            let (width, height) = (bitmap.bmWidth, bitmap.bmHeight.abs());
+            if read == 0 || width <= 0 || height <= 0 || width > 1024 || height > 1024 {
+                return None;
+            }
+            // SAFETY: a plain structure, filled below.
+            let mut header: BITMAPINFO = unsafe { std::mem::zeroed() };
+            header.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+            header.bmiHeader.biWidth = width;
+            // Negative: the rows go from the top.
+            header.bmiHeader.biHeight = -height;
+            header.bmiHeader.biPlanes = 1;
+            header.bmiHeader.biBitCount = 32;
+            header.bmiHeader.biCompression = BI_RGB;
+            let mut bgra = vec![0u8; width as usize * height as usize * 4];
+            // SAFETY: a memory device context, deleted below.
+            let context = unsafe { CreateCompatibleDC(std::ptr::null_mut()) };
+            // SAFETY: the buffer holds `height` rows of 32-bit pixels of the bitmap's width.
+            let lines = unsafe {
+                GetDIBits(context, info.hbmColor, 0, height as u32, bgra.as_mut_ptr().cast(), &mut header, DIB_RGB_COLORS)
+            };
+            // SAFETY: made above.
+            unsafe { DeleteDC(context) };
+            (lines == height).then(|| (width as u32, height as u32, icon_rgba(&bgra)))
+        })();
+        // SAFETY: the bitmaps `GetIconInfo` made for the caller.
+        unsafe {
+            if !info.hbmColor.is_null() {
+                DeleteObject(info.hbmColor);
+            }
+            if !info.hbmMask.is_null() {
+                DeleteObject(info.hbmMask);
+            }
+        }
+        pixels
+    }
+
+    /// Writes the first icon of `executable`, at 256 pixels where it has that size, as a PNG file
+    /// at `path`; `Ok(false)` when the executable has no icon.
+    fn write_icon(executable: &str, path: &std::path::Path) -> std::io::Result<bool> {
+        let executable = wide(executable);
+        let mut icon: HICON = std::ptr::null_mut();
+        // SAFETY: a NUL-terminated path; the large icon only (`MAKELONG(256, 0)`); the icon is
+        // destroyed below.
+        let result = unsafe { SHDefExtractIconW(executable.as_ptr(), 0, 0, &mut icon, std::ptr::null_mut(), 256) };
+        if result != 0 || icon.is_null() {
+            return Ok(false);
+        }
+        let pixels = icon_pixels(icon);
+        // SAFETY: the icon of the call above.
+        unsafe { DestroyIcon(icon) };
+        let Some((width, height, rgba)) = pixels else {
+            return Ok(false);
+        };
+        if let Some(folder) = path.parent() {
+            std::fs::create_dir_all(folder)?;
+        }
+        std::fs::write(path, encode_png(width, height, &rgba))?;
+        Ok(true)
     }
 
     fn package_app_user_model_id() -> Option<String> {
@@ -885,6 +1085,33 @@ mod tests {
     use super::*;
     use ferroui_controls::app_notifications::{AppNotificationBuilder, AppNotificationButton};
     use std::time::Duration;
+
+    #[test]
+    fn icons_become_png_files() {
+        // Two pixels: blue opaque and red half transparent, as BGRA.
+        assert_eq!(icon_rgba(&[255, 0, 0, 255, 0, 0, 255, 128]), [0, 0, 255, 255, 255, 0, 0, 128]);
+        // An icon without alpha is opaque.
+        assert_eq!(icon_rgba(&[1, 2, 3, 0]), [3, 2, 1, 255]);
+
+        assert_eq!(crc32(&[b"IEND"]), 0xAE42_6082);
+        assert_eq!(adler32(b"Wikipedia"), 0x11E6_0398);
+        let png = encode_png(2, 1, &[0, 0, 255, 255, 255, 0, 0, 128]);
+        assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
+        assert_eq!(&png[12..16], b"IHDR");
+        assert_eq!(&png[16..24], &[0, 0, 0, 2, 0, 0, 0, 1]);
+        assert!(png.ends_with(&[0, 0, 0, 0, b'I', b'E', b'N', b'D', 0xAE, 0x42, 0x60, 0x82]));
+        // The stored block holds the filter byte and the row, and the zlib stream ends with their
+        // Adler-32.
+        let idat = png.windows(4).position(|window| window == b"IDAT").unwrap();
+        let data = &png[idat + 4..];
+        assert_eq!(&data[..2], &[0x78, 0x01]);
+        assert_eq!(&data[2..7], &[1, 9, 0, 0xF6, 0xFF]);
+        assert_eq!(&data[7..16], &[0, 0, 0, 255, 255, 255, 0, 0, 128]);
+        assert_eq!(&data[16..20], &adler32(&[0, 0, 0, 255, 255, 255, 0, 0, 128]).to_be_bytes());
+
+        assert_eq!(icon_file_name("FerroUI.App.1A2B"), "FerroUI.App.1A2B.png");
+        assert_eq!(icon_file_name("Contoso\\Mail App"), "Contoso_Mail_App.png");
+    }
 
     #[test]
     fn xml_text_is_escaped() {

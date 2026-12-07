@@ -233,6 +233,21 @@ App SDK runtime:
   activation.
 - **Removal.** Every toast has a tag and a group (its identifier and `FerroUI` when it has none),
   so the history removes by identifier, tag, group or all.
+- **Icon.** The registration of an unpackaged application points `IconUri` at a PNG of the
+  executable's first icon (256 pixels where it has that size, `SHDefExtractIconW`, its color
+  bitmap read with `GetDIBits`), written to `%LOCALAPPDATA%\FerroUI\Notifications\<ID>.png`;
+  the toasts and the notification center show it beside the display name. An executable without
+  an icon leaves the value out (the system's generic icon). `unregister_all` deletes the file with
+  the keys. The PNG writer is the module's own (stored deflate blocks: no compressor is linked).
+- **The Windows App SDK runtime.** The system toast API serves both packaged and unpackaged
+  applications, so the provider uses it also where the Windows App SDK runtime is present (an
+  application that bootstraps it for WinUI, or a package that depends on it): the SDK's
+  `AppNotificationManager` is a layer over the same toasts, and for an unpackaged application it
+  registers its own activator and identity, which would compete with the ones above. A packaged
+  application keeps the identity and activator of its manifest either way. Binding the SDK's
+  classes would also need their interface IDs from the SDK's metadata
+  (`Microsoft.Windows.AppNotifications.winmd`), which the tree does not have: the WinUI crate's
+  bindings cover WinUI only.
 
 ### 3.11 Browser native element bridges (#1869)
 
