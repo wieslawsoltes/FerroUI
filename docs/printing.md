@@ -120,7 +120,7 @@ printer, so an application can save the user's choice and print again without a 
 
 | Provider | Dialogs | Printers | Chosen by |
 | --- | --- | --- | --- |
-| The platform's | The print dialog and page setup of the system | The system's | The default, where the platform has one |
+| The platform's | The print dialog and page setup of the system | The system's | The default where the application turns on `printing` of its platform crate (see Platforms) |
 | `ManagedPrintProvider` | `ManagedPrintDialog`, drawn by FerroUI in the theme of the application, with a preview | The system's through its spooler, and the file printers | `use_managed_print_provider()` on the application builder, or `use_managed_system_dialogs()` (`ferroui-dialogs`) with the file dialogs |
 
 An application can also register its own factory with `use_print_provider_factory`.
@@ -187,6 +187,28 @@ alike).
 Where the provider of the platform cannot print, the managed provider is the fallback. Which
 platform providers a release ships, and what was validated on each platform, is listed on the
 status page of the release and in the validation matrix of docs/porting/printing.md.
+
+### Turning on the platform's dialogs
+
+The provider of each platform lives in its platform crate and is opt-in, so an application that
+does not print links none of it. An application that prints turns on the feature `printing` of the
+platform crate it uses, beside its dependency on `ferroui-printing`:
+
+| Platform | Feature |
+| --- | --- |
+| Desktop (Windows, macOS, Linux on X11) | `printing` of `ferroui-desktop`, which forwards it to the platform crates |
+| Windows, macOS, Linux | `printing` of `ferroui-win32`, `ferroui-native`, `ferroui-x11` or `ferroui-wayland` |
+| iOS and iPadOS, Android, browser | `printing` of `ferroui-ios`, `ferroui-android` or `ferroui-browser` |
+
+```toml
+[dependencies]
+ferroui-printing = "0.8"
+ferroui-desktop = { version = "0.8", features = ["printing"] }
+```
+
+Without the feature, `TopLevel.PrintProvider` is the `ManagedPrintProvider`: the dialogs FerroUI
+draws, its spooler where the platform has one, and the file printers. With it, the managed provider
+is still chosen by `use_managed_print_provider()` and by the managed system dialogs.
 
 ## Samples
 
