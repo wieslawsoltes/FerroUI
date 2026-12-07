@@ -1,6 +1,7 @@
 use crate::application_lifetimes::{IActivatableLifetime, IApplicationLifetime};
 use crate::templates::{DataTemplates, IDataTemplateHost};
 use crate::IGlobalDataTemplates;
+use crate::platform::INotificationImpl;
 use ferroui_base::animation::IGlobalClock;
 use ferroui_base::controls::{
     IResourceHost, IResourceNode, ResourceDictionary, ResourceHostRef, ResourceKey, ResourceValue,
@@ -406,6 +407,7 @@ impl Application {
     ///
     /// - `dyn IPlatformSettings`
     /// - `dyn IActivatableLifetime`
+    /// - `dyn INotificationImpl`, the notification service of the platform
     pub fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
         self.host.try_get_feature(feature_type)
     }
@@ -602,15 +604,14 @@ impl ApplicationHost {
     }
 
     fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
-        if feature_type == TypeId::of::<dyn IPlatformSettings>() {
-            return FerroLocator::current().get_service_untyped(TypeId::of::<dyn IPlatformSettings>());
+        // The application-wide services of the platform, from the locator; not just any service
+        // of the locator.
+        if feature_type == TypeId::of::<dyn IPlatformSettings>()
+            || feature_type == TypeId::of::<dyn IActivatableLifetime>()
+            || feature_type == TypeId::of::<dyn INotificationImpl>()
+        {
+            return FerroLocator::current().get_service_untyped(feature_type);
         }
-
-        if feature_type == TypeId::of::<dyn IActivatableLifetime>() {
-            return FerroLocator::current().get_service_untyped(TypeId::of::<dyn IActivatableLifetime>());
-        }
-
-        // Do not return just any service from the locator.
         None
     }
 

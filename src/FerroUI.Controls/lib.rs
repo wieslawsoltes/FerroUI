@@ -17,6 +17,7 @@ pub mod media;
 pub mod converters;
 pub mod metadata;
 pub mod notifications;
+pub mod app_notifications;
 pub mod platform;
 pub mod presentation_source;
 pub mod presenters;
@@ -877,6 +878,12 @@ pub use flex_panel::{
 pub use notifications::{
     IManagedNotificationManager, INotification, INotificationManager, Notification, NotificationCard,
     NotificationOverrides, NotificationPosition, NotificationType, WindowNotificationManager,
+};
+
+// --- app notifications ---
+pub use app_notifications::{
+    AppNotification, AppNotificationActivatedEventArgs, AppNotificationBuilder, AppNotificationButton,
+    AppNotificationManager,
 };
 
 // --- pulltorefresh ---

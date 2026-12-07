@@ -166,6 +166,29 @@ When the app is not in front, the only way to reach the user is the platform's n
 1. #1867 Notifications on Android and iOS
 1. #1868 Notifications on Windows, macOS, Linux and the browser
 
+The core (#1866) is `ferroui_controls::app_notifications`. `AppNotificationBuilder` builds an
+`AppNotification` (up to three lines of text, an attribution line, a logo, hero and inline image,
+up to five buttons with their own arguments, styles and quick-reply inputs, up to five text boxes,
+a scenario, a tag and a group); `AppNotificationManager::default()` shows and removes them,
+asks for permission (`request_permission`, a future of `bool`) and raises `notification_invoked`
+with an `AppNotificationActivatedEventArgs` (the encoded `argument`, the `arguments` by key and the
+`user_input` of the text boxes). Arguments are encoded as the Windows App SDK encodes them
+(`key=value;key=value`, with `%`, `;` and `=` escaped), so a platform stores one string per
+notification and per button and gives it back on activation. Subscribe before `register`:
+`register` delivers the activation that started the application and keeps it in
+`launch_activated_event_args`.
+
+Notifications belong to the application, not to a window, so the platform contract,
+`platform::INotificationImpl`, is an application-wide service: a platform binds it with the
+service locator (`bind::<dyn INotificationImpl>().to_lazy(...)`, created on first use), and the
+application offers it as a feature (`Application::try_get::<dyn INotificationImpl>()`), as it does
+`IPlatformSettings` and `IActivatableLifetime`. The platform calls the activation callback on the
+UI thread and holds the activation that started the application until `take_launch_activation`.
+Without a service the manager reports `is_supported() == false` and `AppNotificationSetting::Unsupported`;
+in-app notifications (`WindowNotificationManager`) are unchanged. The divergences from the Windows
+App SDK are rows in DEVIATIONS.md (structured content instead of toast XML, synchronous removal,
+the permission request).
+
 ### 3.11 Browser native element bridges (#1869)
 
 In the browser nearly every native feature needs a real DOM element and, often, a user gesture: input pickers, `<select>`, password autofill, the share sheet, and the text editing of Chromium's EditContext. FerroUI draws to a canvas and has one hidden text input today. One shared bridge serves every area of this program instead of a separate mechanism per feature.
