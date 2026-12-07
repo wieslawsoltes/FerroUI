@@ -489,6 +489,8 @@ ferroui-skia = { version = "=0.7.0-preview.1", path = "src/Skia/FerroUI.Skia" }
 ferroui-vello = { version = "=0.7.0-preview.1", path = "src/Vello/FerroUI.Vello" }
 ferroui-progpu = { version = "=0.7.0-preview.1", path = "src/ProGPU/FerroUI.ProGPU" }
 ferroui-progpu-rust = { version = "=0.7.0-preview.1", path = "src/ProGPU/FerroUI.ProGPU.Rust" }
+# Pure-Rust ProGPU crate (wgpu 31 + multi-tier ray tracing + CPU BVH/shaping/geometry).
+progpu = { path = "third_party/ProGPU", default-features = false }
 # The bindings of the ProGPU native engine (wieslawsoltes/ProGPU#436), at the revision the backend is built on.
 # The ProGPU submodule (third_party/ProGPU): the bindings build the engine from its sources.
 progpu-native-sys = { version = "=0.1.0-preview.70", path = "third_party/ProGPU/bindings/rust/progpu-native-sys" }
@@ -604,6 +606,9 @@ gif = { version = "=0.14.2", default-features = false, features = ["std"] }
 vello_gpu = { version = "=0.3.0", default-features = false, features = ["std", "text"] }
 vello = { version = "=0.11.0", default-features = false, features = ["wgpu"] }
 wgpu = { version = "=30.0.1", default-features = false, features = ["std", "wgsl", "metal"] }
+# wgpu 31 for the pure-Rust ProGPU backend (`ferroui-progpu-rust` and `progpu`, including
+# wgpu 31 ray tracing pipelines and hardware ray queries), kept independent of `vello`'s wgpu 30 pin.
+wgpu31 = { package = "wgpu", version = "=31.0.1", default-features = false, features = ["std", "wgsl", "metal"] }
 # The shader translator of `wgpu`, at its version: `ferroui-build` translates the WGSL of the runtime
 # shader effects to GLSL ES 3.0 for WebGL2 at build time (its features `wgsl-in` and `glsl-out`).
 naga = { version = "=30.0.1", default-features = false }
