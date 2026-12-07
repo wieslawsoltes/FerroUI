@@ -2,6 +2,7 @@
 //! reference).
 
 pub(crate) mod android_activatable_lifetime;
+pub(crate) mod android_credentials;
 pub(crate) mod android_data_format_helper;
 pub(crate) mod android_insets_manager;
 #[cfg(target_os = "android")]
