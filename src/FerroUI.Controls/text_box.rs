@@ -1569,7 +1569,10 @@ impl TextBox {
     fn static_constructor() {
         crate::visual_state::state_mappers::register::<TextBox>(crate::visual_state::state_mappers::text_box);
         InputElement::focusable_property().override_default_value::<TextBox>(true);
-        // Not ported: the `Auto` default of `PlatformFeedback.FeedbackType` (waits for `PlatformFeedback`).
+        // The platform's feedback of a long press that selects a word and of a dragged selection
+        // handle (#1794).
+        crate::platform::PlatformFeedback::feedback_type_property()
+            .override_default_value::<TextBox>(crate::platform::FeedbackType::Auto);
         // The text menu of the platform for a context request, whatever menu the theme gives
         // (#1792, #1800).
         InputElement::context_requested_event()
@@ -2852,6 +2855,12 @@ impl TextBox {
             .with(TextMenuCommands::REDO, self.can_redo())
             .with(TextMenuCommands::DELETE, has_selection && !self.is_read_only());
         let selected_text = (has_selection && !is_password).then(|| self.selected_text());
+        // The selection the menu is shown for: a replacement that arrives later (the text action
+        // of another application, #1808) replaces it while it holds the same text, even when the
+        // selection was cleared meanwhile (the box lost the focus to the other application).
+        let shown_selection = selected_text.clone().map(|text| {
+            (self.selection_start().min(self.selection_end()), self.selection_start().max(self.selection_end()), text)
+        });
         let invoked = {
             let weak = self.to_ref().downgrade();
             Rc::new(move |command: TextMenuCommand| {
@@ -2877,6 +2886,16 @@ impl TextBox {
                     TextMenuCommand::Redo => text_box.redo(),
                     TextMenuCommand::Delete if !text_box.is_read_only() => text_box.set_selected_text(None),
                     TextMenuCommand::Replace(text) if !text_box.is_read_only() => {
+                        if let Some((start, end, shown)) = &shown_selection {
+                            let current = (text_box.selection_start(), text_box.selection_end());
+                            text_box.set_selection_start(*start);
+                            text_box.set_selection_end(*end);
+                            if text_box.selected_text() != *shown {
+                                text_box.set_selection_start(current.0);
+                                text_box.set_selection_end(current.1);
+                                return;
+                            }
+                        }
                         text_box.set_selected_text(Some(&text))
                     }
                     TextMenuCommand::Delete | TextMenuCommand::Replace(_) => {}
