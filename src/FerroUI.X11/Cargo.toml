@@ -21,6 +21,9 @@ ferroui-controls.workspace = true
 # separate lock files of the components can change with it.
 ferroui-dialogs.workspace = true
 ferroui-freedesktop.workspace = true
+# Printing through the print portal (`printing`, #1891): the type of the print provider a window
+# registers. Optional: an application that does not print links none of it.
+ferroui-printing = { workspace = true, optional = true }
 ferroui-opengl.workspace = true
 ferroui-system.workspace = true
 ferroui-vulkan.workspace = true
@@ -51,6 +54,12 @@ futures-util.workspace = true
 # Builds `examples/x11_window.rs`: a window with the Skia renderer in software, the HarfBuzz text
 # shaper and the Simple theme, and its smoke mode.
 example = ["dep:ferroui-harfbuzz", "dep:ferroui-skia", "dep:ferroui-themes-simple"]
+# Printing (#1891): the `IPrintProvider` of a window on the desktop's print dialog through the print
+# portal (`PortalPrintProvider` of `ferroui-freedesktop`, its feature `printing`). An application
+# that prints turns it on beside its dependency on `ferroui-printing` (or through `printing` of
+# `ferroui-desktop`); without it the managed print provider of that crate is used
+# (docs/porting/printing.md, section 4.1).
+printing = ["dep:ferroui-printing", "ferroui-freedesktop/printing"]
 
 [[example]]
 name = "x11_window"

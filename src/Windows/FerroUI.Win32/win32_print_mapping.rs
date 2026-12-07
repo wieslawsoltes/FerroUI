@@ -5,13 +5,13 @@
 
 #![cfg_attr(not(windows), allow(dead_code))]
 
-use crate::print_ticket::{
-    Collation, Duplexing, OutputColor, PageMediaSize, PageMediaSizeName, PageOrientation, PageRange, PageResolution,
-    PrintTicket, DIPS_PER_INCH, DIPS_PER_MILLIMETER,
-};
-use crate::windows_mapping::{
+use ferroui_printing::devmode::{
     media_of_paper, DevModeSettings, DM_COLLATE, DM_COLOR, DM_COPIES, DM_DUPLEX, DM_ORIENTATION, DM_PAPERLENGTH,
     DM_PAPERSIZE, DM_PAPERWIDTH, DM_PRINTQUALITY, DM_YRESOLUTION,
+};
+use ferroui_printing::{
+    Collation, Duplexing, OutputColor, PageMediaSize, PageMediaSizeName, PageOrientation, PageRange, PageResolution,
+    PrintTicket, DIPS_PER_INCH, DIPS_PER_MILLIMETER,
 };
 use ferroui_base::{Rect, Size, Thickness};
 
@@ -301,7 +301,7 @@ pub(crate) fn dips_to_tenth_millimeters(value: f64) -> i32 {
 mod tests {
     use super::print_dialog_flags::*;
     use super::*;
-    use crate::print_ticket::millimeters_to_dips;
+    use ferroui_printing::millimeters_to_dips;
 
     fn letter_devmode() -> DevModeSettings {
         DevModeSettings {
@@ -353,7 +353,7 @@ mod tests {
             .with_page_media_size(PageMediaSizeName::IsoA4)
             .with_page_orientation(PageOrientation::Landscape)
             .with_copy_count(2);
-        let devmode = crate::windows_mapping::devmode_settings(&ticket);
+        let devmode = ferroui_printing::devmode::devmode_settings(&ticket);
         let back = ticket_from_devmode(&PrintTicket::default(), &devmode);
         assert_eq!(back.page_media_size, ticket.page_media_size);
         assert_eq!(back.page_orientation, ticket.page_orientation);

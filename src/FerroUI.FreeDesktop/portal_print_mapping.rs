@@ -3,13 +3,12 @@
 //! `org.freedesktop.portal.Print.PreparePrint` takes (the keys of `GtkPrintSettings` and
 //! `GtkPageSetup`), and back from what its response returns.
 
-#![cfg_attr(not(target_os = "linux"), allow(dead_code))]
+#![cfg_attr(not(unix), allow(dead_code))]
 
-use crate::print_ticket::{
+use ferroui_printing::{
     Collation, Duplexing, OutputColor, PageMediaSize, PageOrientation, PageRange, PageResolution, PrintTicket,
-    DIPS_PER_MILLIMETER,
+    PrinterInfo, DIPS_PER_MILLIMETER,
 };
-use crate::printer_info::PrinterInfo;
 use ferroui_base::Thickness;
 use std::collections::HashMap;
 
@@ -277,7 +276,7 @@ impl PortalResponse {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::print_ticket::{millimeters_to_dips, PageMediaSizeName};
+    use ferroui_printing::{millimeters_to_dips, PageMediaSizeName};
 
     fn map(pairs: &[(&str, &str)]) -> HashMap<String, String> {
         pairs.iter().map(|(key, value)| (key.to_string(), value.to_string())).collect()

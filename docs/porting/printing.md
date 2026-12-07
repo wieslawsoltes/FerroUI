@@ -80,6 +80,31 @@ Printing is only done when it is shown, documented and checked on every platform
 | Linux | Print portal | CUPS and IPP Everywhere over IPP | PDF, PWG raster |
 | Browser | `window.print()` with a print-only page document | - | SVG or PNG pages, PDF download |
 
+### 4.1 Turning on the platform's print dialogs
+
+Every native print provider follows one pattern. It lives in the platform crate whose window it
+serves, behind that crate's opt-in feature `printing`, and it is the optional feature
+`dyn IPrintProvider` of the crate's top level implementation (`try_get_feature`), created when
+`TopLevelPrintExtensions::print_provider` first asks for it. `ferroui-printing` itself has no
+dependency on a platform crate or a platform API, except the managed spoolers it owns (the Windows
+spooler of 5.7 and IPP to CUPS of #1896), which are the managed provider's.
+
+| Platform | Feature | Provider |
+|---|---|---|
+| Windows | `ferroui-win32/printing` | `Win32PrintProvider`: the system print UI, `PrintDlgEx`, `PageSetupDlg` (5.8) |
+| macOS | `ferroui-native/printing` | `MacPrintProvider`: `NSPrintOperation`, `NSPrintPanel`, `NSPageLayout` |
+| Linux (X11, Wayland) | `ferroui-x11/printing`, `ferroui-wayland/printing` | `PortalPrintProvider` of `ferroui-freedesktop` (its feature `printing`, which the window crates turn on): the print portal (5.9) |
+| iOS and iPadOS | `ferroui-ios/printing` | `IosPrintProvider`: `UIPrintInteractionController` |
+| Android | `ferroui-android/printing` | `AndroidPrintProvider`: `PrintManager` |
+| Browser | `ferroui-browser/printing` | `BrowserPrintProvider`: `window.print()` |
+
+An application gets the native dialogs by turning on `printing` of its platform crate beside its
+dependency on `ferroui-printing`; a desktop application turns on `printing` of `ferroui-desktop`,
+which forwards it to the platform crates it uses. Without the feature `ferroui-printing` uses the
+`ManagedPrintProvider` (its FerroUI-drawn dialogs and, where it has one, its managed spooler), and
+the application links none of the platform's print code. `use_managed_print_provider` and the
+managed system dialogs choose the managed provider even with the feature on.
+
 ## 5. Implementation
 
 The core lives in `ferroui-printing` (`src/FerroUI.Printing`). Nothing of the framework depends on
@@ -326,11 +351,12 @@ use.
 
 ### 5.8 Native printing on Windows (#1887)
 
-- `Win32PrintProvider` (`win32_print_provider.rs`) is the print provider of a top level whose
-  platform handle is a Win32 window (`HWND`): `TopLevelPrintExtensions` picks it after a
-  registered factory, the managed preference and a platform feature, so the system dialogs are
-  the default on Windows and `use_managed_print_provider` or the managed system dialogs keep the
-  FerroUI-drawn ones. Its printers, capabilities and jobs with a printer are those of the managed
+- `Win32PrintProvider` (`win32_print_provider.rs` of `ferroui-win32`, its feature `printing`,
+  4.1) is the optional feature `dyn IPrintProvider` of a Win32 window (`WindowImpl`), made with
+  the window's top level (the focus root of its input root) when `TopLevelPrintExtensions` first
+  asks for it. With the feature the system dialogs are the default on Windows, and
+  `use_managed_print_provider` or the managed system dialogs keep the FerroUI-drawn ones; without
+  it the managed provider prints through the Windows spooler of 5.7. Its printers, capabilities and jobs with a printer are those of the managed
   provider over the Windows spooler (5.7): XPS documents through the XPS print path, and print
   to PDF.
 - **The system print UI.** `print_async` of a job that names no printer shows the print UI of
@@ -363,27 +389,34 @@ use.
   the others, and a command-list path would print the same paths, text and images.
 - The mappings (a `DEVMODE` to a ticket, the dialog's page ranges both ways, the page setup
   result, a page description of the print UI with its options, the resolution of a preview
-  page) are in `win32_print_mapping.rs` and tested on every host.
-- Dependencies: the `windows` crate at the version the workspace already locks (WinRT printing,
-  the XPS object model and Direct3D 11), on Windows only.
+  page) are in `win32_print_mapping.rs` of `ferroui-win32` and tested on every host with the
+  feature. The `DEVMODE` fields of a ticket are the Windows spooler's (`ferroui_printing::devmode`,
+  shared, not application API).
+- Dependencies, all behind the feature `printing` of `ferroui-win32`: `ferroui-printing`, and on
+  Windows the `windows` crate at the version the workspace already locks (WinRT printing, the XPS
+  object model and Direct3D 11) with `windows-future`. `ferroui-printing` keeps only the
+  `windows-sys` features of its spooler.
 
 ### 5.9 Native printing on Linux: the print portal (#1891)
 
-- `PortalPrintProvider` (`portal_print_provider.rs`, Linux only) is the print provider of a top
-  level whose platform implementation has the optional feature `IPortalParentWindow` of
-  `ferroui-freedesktop`: the X11 window (`x11:XID`) and the Wayland window (an export of its
-  surface through `zxdg_exporter_v2`, `wayland:HANDLE`, held for the duration of each call). The
-  headless platform has none and keeps the managed provider.
+- `PortalPrintProvider` (`portal_print_provider.rs` of `ferroui-freedesktop`, its feature
+  `printing`, on Unix; 4.1) is the optional feature `dyn IPrintProvider` of the X11 and Wayland
+  windows, registered by `ferroui-x11` and `ferroui-wayland` with their features `printing` (which
+  turn on the FreeDesktop one). The window gives the provider its top level (the focus root of its
+  input root) and its `IPortalParentWindow`: the X11 window its XID (`x11:XID`), the Wayland
+  window an export of its surface through `zxdg_exporter_v2` (`wayland:HANDLE`, held for the
+  duration of each call). The headless platform has none and keeps the managed provider, as does
+  an application without the feature.
 - `print_async` of a job that names no printer calls `PreparePrint` of
   `org.freedesktop.portal.Print` (modal, over the window) with the job's ticket as
   `GtkPrintSettings` keys (orientation, paper format and size, copies, collation, color, duplex,
   resolution, pages per sheet, 0-based page ranges) and a `GtkPageSetup` (paper in millimetres,
   margins, orientation). The desktop shows its own print dialog (GNOME's or KDE's portal, inside
   and outside a sandbox); the settings and page setup it returns become the ticket, which is
-  validated against print to PDF's capabilities. The document is written as PDF by the crate's
-  writer (vector, embedded fonts) into an unlinked temporary file created with mode `0600`, and
-  `Print` hands its descriptor to the portal with the token of the prepared print, so the dialog
-  is not shown twice. The job completes as `Submitted`, `Canceled` (the dialog or the print
+  validated against print to PDF's capabilities. The document is written as PDF by the PDF
+  writer of `ferroui-printing` (vector, embedded fonts) into an unlinked temporary file created
+  with mode `0600`, and `Print` hands its descriptor to the portal with the token of the prepared
+  print, so the dialog is not shown twice. The job completes as `Submitted`, `Canceled` (the dialog or the print
   canceled) or `Failed`.
 - `show_print_dialog_async` is `PreparePrint` alone: it returns the ticket and a printer whose id
   keeps the token (`ferroui:portal:<token>`, named after the printer the dialog chose), and
@@ -395,8 +428,9 @@ use.
   property does not answer) every call goes to the managed provider: the dialogs FerroUI draws
   and its spooler.
 - The mappings (settings and page setup of a ticket, page ranges both ways, the ticket of a
-  response, the printer and its token, response codes) are in `portal_print_mapping.rs` and
-  tested on every host.
+  response, the printer and its token, response codes) are in `portal_print_mapping.rs` of
+  `ferroui-freedesktop` and tested on every host with the feature.
 - Platform change: `IPortalParentWindow` in `ferroui-freedesktop`, implemented by the X11 and
-  Wayland windows (their optional features), so that a portal client outside the platform crates
-  names the window as the file chooser does.
+  Wayland windows with their feature `printing`, so that the provider names the window as the file
+  chooser does. `ferroui-printing` depends on no Linux crate: the portal's D-Bus connection and
+  request objects are `ferroui-freedesktop`'s own.

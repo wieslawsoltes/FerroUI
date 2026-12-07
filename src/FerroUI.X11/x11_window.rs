@@ -33,8 +33,8 @@ use ferroui_base::input::raw::{
     RawTextInputEventArgs,
 };
 use ferroui_base::input::{
-    IInputDevice, IInputRoot, IKeyboardDevice, LocalBoxFuture, MouseDevice, PenDevice, PointerPressedEventArgs,
-    TouchDevice, WindowDecorationsElementRole,
+    IInputDevice, IInputRoot, IKeyboardDevice, MouseDevice, PenDevice, PointerPressedEventArgs, TouchDevice,
+    WindowDecorationsElementRole,
 };
 use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::platform::storage::file_io::BclLauncher;
@@ -64,7 +64,7 @@ use ferroui_controls::platform::managed_storage_fallback;
 use ferroui_freedesktop::dbus_system_dialog::ParentLeaseProvider;
 use ferroui_controls::platform::ITopLevelNativeMenuExporter;
 use ferroui_freedesktop::{
-    DBusHelper, DBusMenuExporterImpl, DBusSystemDialog, IPortalParentLease, IPortalParentWindow, IX11InputMethodControl,
+    DBusHelper, DBusMenuExporterImpl, DBusSystemDialog, IPortalParentLease, IX11InputMethodControl,
     TrivialPortalParentLease,
 };
 use ferroui_opengl::egl::{EglGlPlatformSurface, IEglWindowGlPlatformSurfaceInfo};
@@ -1972,13 +1972,16 @@ pub(crate) fn encode_ascii(text: &str) -> Vec<u8> {
     text.chars().map(|c| if c.is_ascii() { c as u8 } else { b'?' }).collect()
 }
 
-/// The parent of the portal dialogs of an X11 window: its XID (`x11:HEX`).
+/// The parent of the portal dialogs of an X11 window: its XID (`x11:HEX`), for the print portal
+/// (#1891, the feature `printing`).
+#[cfg(feature = "printing")]
 struct X11PortalParentWindow {
     handle: XID,
 }
 
-impl IPortalParentWindow for X11PortalParentWindow {
-    fn acquire_portal_parent_lease(&self) -> LocalBoxFuture<Option<Rc<dyn IPortalParentLease>>> {
+#[cfg(feature = "printing")]
+impl ferroui_freedesktop::IPortalParentWindow for X11PortalParentWindow {
+    fn acquire_portal_parent_lease(&self) -> ferroui_base::input::LocalBoxFuture<Option<Rc<dyn IPortalParentLease>>> {
         let handle = self.handle;
         let lease: Rc<dyn IPortalParentLease> = Rc::new(TrivialPortalParentLease::new(format!("x11:{handle:X}")));
         Box::pin(std::future::ready(Some(lease)))
@@ -2026,10 +2029,18 @@ impl IOptionalFeatureProvider for X11Window {
             return Some(Rc::new(this));
         }
 
-        if feature_type == TypeId::of::<dyn IPortalParentWindow>() {
-            // The parent of portal dialogs outside this crate (the print portal, #1891).
-            let parent: Rc<dyn IPortalParentWindow> = Rc::new(X11PortalParentWindow { handle: self.handle.get() });
-            return Some(Rc::new(parent));
+        // Printing (#1891, the feature `printing`): the desktop's print dialog through the print
+        // portal of `ferroui-freedesktop`, parented by this window; created when the print provider
+        // of the top level is first asked for. The provider keeps the top level (the focus root of
+        // the input root) for its managed parts.
+        #[cfg(feature = "printing")]
+        if feature_type == TypeId::of::<dyn ferroui_printing::IPrintProvider>() {
+            let top_level = self.input_root.borrow().clone()?.focus_root().cast::<TopLevel>()?;
+            let parent: Rc<dyn ferroui_freedesktop::IPortalParentWindow> =
+                Rc::new(X11PortalParentWindow { handle: self.handle.get() });
+            let provider: Rc<dyn ferroui_printing::IPrintProvider> =
+                Rc::new(ferroui_freedesktop::PortalPrintProvider::new(&top_level, parent));
+            return Some(Rc::new(provider));
         }
 
         if feature_type == TypeId::of::<dyn IScreenImpl>() {

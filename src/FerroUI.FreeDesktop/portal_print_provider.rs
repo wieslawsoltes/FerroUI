@@ -1,5 +1,7 @@
 //! The print provider of a Linux desktop top level (#1891): the desktop's print dialog through the
-//! print portal (`org.freedesktop.portal.Print`), over the D-Bus support of `ferroui-freedesktop`.
+//! print portal (`org.freedesktop.portal.Print`), over the D-Bus support of this crate. With the
+//! feature `printing` (`ferroui-printing`), so an application that does not print links none of
+//! it; the X11 and Wayland windows register it (their features `printing`).
 //!
 //! - `print_async` of a job that names no printer calls `PreparePrint` with the job's ticket as
 //!   print settings and a page setup: the desktop shows its print dialog over the window (GNOME's
@@ -14,22 +16,19 @@
 //! - Without the portal (no session bus, no portal service) every call goes to the managed
 //!   provider: its dialogs, drawn by FerroUI.
 
-use crate::i_print_provider::IPrintProvider;
-use crate::managed_output::write_pdf;
-use crate::managed_print_provider::ManagedPrintProvider;
+use crate::dbus_system_dialog::RequestProxy;
+use crate::i_portal_parent_lease::{IPortalParentLease, IPortalParentWindow};
 use crate::portal_print_mapping::{
     portal_page_setup, portal_printer, portal_settings, portal_token, ticket_from_portal, PortalResponse, PortalValue,
 };
-use crate::print_capabilities::PrintCapabilities;
-use crate::print_job::{PrintError, PrintJob, PrintJobResult};
-use crate::print_settings::{PageSetupOptions, PrintDialogOptions, PrintSettings};
-use crate::print_ticket::PrintTicket;
-use crate::printer_info::PrinterInfo;
+use crate::DBusHelper;
 use ferroui_base::input::LocalBoxFuture;
 use ferroui_base::{Ref, WeakRef};
 use ferroui_controls::TopLevel;
-use ferroui_freedesktop::dbus_system_dialog::RequestProxy;
-use ferroui_freedesktop::{DBusHelper, IPortalParentLease, IPortalParentWindow};
+use ferroui_printing::{
+    record_page, IPrintProvider, ManagedPrintProvider, PageSetupOptions, PdfDocumentWriter, PdfOptions, PrintCapabilities,
+    PrintDialogOptions, PrintError, PrintJob, PrintJobResult, PrintSettings, PrintTicket, PrinterInfo,
+};
 use futures_util::StreamExt;
 use std::collections::HashMap;
 use std::io::{self, Seek, SeekFrom, Write};
@@ -38,6 +37,22 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use zbus::proxy::CacheProperties;
 use zbus::{Connection, Fd, OwnedObjectPath, OwnedVariant, Variant};
+
+/// Writes `job` as one PDF for `ticket` (vector, text with embedded fonts): its bytes and the
+/// number of pages, or how the job ended early. Each page is recorded as it is produced and written
+/// at once, as the other platform providers do.
+fn write_pdf(job: &PrintJob, ticket: &PrintTicket) -> Result<(Vec<u8>, usize), PrintJobResult> {
+    let mut writer = PdfDocumentWriter::new(PdfOptions {
+        title: (!job.name().trim().is_empty()).then(|| job.name().to_string()),
+        output_color: ticket.output_color,
+        ..PdfOptions::default()
+    });
+    let page_count = job.spool_pages(ticket, |_, page| {
+        writer.add_page(&record_page(page, ticket));
+        Ok(())
+    })?;
+    Ok((writer.finish(), page_count))
+}
 
 const PORTAL_NAME: &str = "org.freedesktop.portal.Desktop";
 const PORTAL_PATH: &str = "/org/freedesktop/portal/desktop";
@@ -280,7 +295,7 @@ impl Portal {
 }
 
 /// The print provider of a Linux desktop top level: see the module.
-pub(crate) struct PortalPrintProvider {
+pub struct PortalPrintProvider {
     parent: WeakRef<TopLevel>,
     window: Rc<dyn IPortalParentWindow>,
     managed: ManagedPrintProvider,
@@ -293,7 +308,8 @@ impl Clone for PortalPrintProvider {
 }
 
 impl PortalPrintProvider {
-    pub(crate) fn new(parent: &Ref<TopLevel>, window: Rc<dyn IPortalParentWindow>) -> Self {
+    /// The provider of `parent`, whose portal dialogs `window` parents.
+    pub fn new(parent: &Ref<TopLevel>, window: Rc<dyn IPortalParentWindow>) -> Self {
         Self { parent: parent.downgrade(), window, managed: ManagedPrintProvider::new(Some(parent)) }
     }
 
@@ -423,11 +439,6 @@ impl IPrintProvider for PortalPrintProvider {
     }
 }
 
-/// The provider of a top level whose window can parent portal dialogs (X11 and Wayland), made
-/// on first use by `TopLevelPrintExtensions`.
-pub(crate) fn create(top_level: &Ref<TopLevel>, window: Rc<dyn IPortalParentWindow>) -> Rc<dyn IPrintProvider> {
-    Rc::new(PortalPrintProvider::new(top_level, window))
-}
 
 #[cfg(test)]
 mod tests {

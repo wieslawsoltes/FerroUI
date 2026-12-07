@@ -42,9 +42,9 @@ impl IPortalParentLease for TrivialPortalParentLease {
     }
 }
 
-/// The parent window of the portal dialogs of a top level: an optional feature of the platform
-/// implementation of an X11 or Wayland window, for portal clients outside the platform crates
-/// (the print portal of `ferroui-printing`, #1891), which name the window as `parent_window`.
+/// The parent window of the portal dialogs of a top level: what the X11 and Wayland windows give
+/// the print portal provider of this crate (`PortalPrintProvider`, the feature `printing`, #1891),
+/// which names the window as `parent_window`.
 pub trait IPortalParentWindow {
     /// A lease on the handle of the window (`x11:HEX` or `wayland:HANDLE`), held until the portal
     /// call completes; `None` while the window has none (not shown, or a compositor without

@@ -69,31 +69,8 @@ fn create_provider(top_level: &Ref<TopLevel>) -> Rc<dyn IPrintProvider> {
                 return provider;
             }
         }
-        if let Some(provider) = native_provider(top_level) {
-            return provider;
-        }
     }
     Rc::new(ManagedPrintProvider::new(Some(top_level)))
-}
-
-/// The native provider of this crate for a top level of a platform whose crate cannot depend on
-/// printing: the system's print dialogs of a Win32 window (#1887), the print portal of an X11 or
-/// Wayland window (#1891).
-#[allow(unused_variables)]
-fn native_provider(top_level: &Ref<TopLevel>) -> Option<Rc<dyn IPrintProvider>> {
-    #[cfg(windows)]
-    if top_level.try_get_platform_handle().is_some_and(|handle| handle.handle_descriptor() == Some("HWND")) {
-        return Some(crate::win32_print_provider::create(top_level));
-    }
-    #[cfg(target_os = "linux")]
-    {
-        let platform_impl = top_level.platform_impl()?;
-        let features: &dyn IOptionalFeatureProvider = &*platform_impl;
-        if let Some(window) = features.try_get::<dyn ferroui_freedesktop::IPortalParentWindow>() {
-            return Some(crate::portal_print_provider::create(top_level, window));
-        }
-    }
-    None
 }
 
 /// The factory of managed print providers.

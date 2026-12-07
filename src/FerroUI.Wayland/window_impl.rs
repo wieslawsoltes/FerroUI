@@ -19,7 +19,7 @@ use crate::i_wayland_xdg_top_level_export::IWaylandXdgTopLevelExport;
 use crate::window_impl_sink::WindowImplSink;
 use ferroui_base::input::LocalBoxFuture;
 use ferroui_freedesktop::dbus_system_dialog::{DBusSystemDialog, ParentLeaseProvider};
-use ferroui_freedesktop::i_portal_parent_lease::{IPortalParentLease, IPortalParentWindow};
+use ferroui_freedesktop::i_portal_parent_lease::IPortalParentLease;
 use crate::window_impl_text_input::WaylandTextInputMethod;
 use ferroui_base::input::platform::IClipboard;
 use ferroui_base::input::text_input::ITextInputMethodImpl;
@@ -495,10 +495,13 @@ impl ISinkOwner for WindowImpl {
 }
 
 /// The parent of the portal dialogs of a Wayland window: an export of its surface through
-/// `zxdg_exporter_v2` (`wayland:HANDLE`), made for each lease.
+/// `zxdg_exporter_v2` (`wayland:HANDLE`), made for each lease, for the print portal (#1891, the
+/// feature `printing`).
+#[cfg(feature = "printing")]
 struct WaylandPortalParentWindow(Weak<WindowImpl>);
 
-impl IPortalParentWindow for WaylandPortalParentWindow {
+#[cfg(feature = "printing")]
+impl ferroui_freedesktop::IPortalParentWindow for WaylandPortalParentWindow {
     fn acquire_portal_parent_lease(&self) -> LocalBoxFuture<Option<Rc<dyn IPortalParentLease>>> {
         WindowImpl::acquire_portal_parent_lease_async(self.0.clone())
     }
@@ -534,10 +537,18 @@ impl IOptionalFeatureProvider for WindowImpl {
             return Some(Rc::new(this));
         }
 
-        if feature_type == TypeId::of::<dyn IPortalParentWindow>() {
-            // The parent of portal dialogs outside this crate (the print portal, #1891).
-            let parent: Rc<dyn IPortalParentWindow> = Rc::new(WaylandPortalParentWindow(self.this.clone()));
-            return Some(Rc::new(parent));
+        // Printing (#1891, the feature `printing`): the desktop's print dialog through the print
+        // portal of `ferroui-freedesktop`, parented by an export of this window's surface; created
+        // when the print provider of the top level is first asked for. The provider keeps the top
+        // level (the focus root of the input root) for its managed parts.
+        #[cfg(feature = "printing")]
+        if feature_type == TypeId::of::<dyn ferroui_printing::IPrintProvider>() {
+            let top_level = self.base.input_root()?.focus_root().cast::<TopLevel>()?;
+            let parent: Rc<dyn ferroui_freedesktop::IPortalParentWindow> =
+                Rc::new(WaylandPortalParentWindow(self.this.clone()));
+            let provider: Rc<dyn ferroui_printing::IPrintProvider> =
+                Rc::new(ferroui_freedesktop::PortalPrintProvider::new(&top_level, parent));
+            return Some(Rc::new(provider));
         }
 
         if feature_type == TypeId::of::<dyn IScreenImpl>() {

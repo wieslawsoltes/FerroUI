@@ -39,6 +39,13 @@ text-editor = ["ferroui-native/text-editor"]
 # The AppKit wheel axes of the wheel events on macOS (`ferroui-native/platform-wheel-delta`), for an
 # application that reads `PointerWheelEventArgs::platform_delta`.
 platform-wheel-delta = ["ferroui-native/platform-wheel-delta"]
+# The system's print dialogs as the print provider of each window (docs/porting/printing.md, 4.1):
+# `printing` of the platform crate of the target, so a desktop application that depends on
+# `ferroui-printing` turns on one feature here. Without it `ferroui-printing` uses its managed
+# provider. Windows (`ferroui-win32/printing`) and Linux (`ferroui-x11/printing`, which turns on the
+# print portal provider of `ferroui-freedesktop`); macOS (`ferroui-native/printing`) joins the list
+# with its print provider. A Wayland application turns on `printing` of `ferroui-wayland`.
+printing = ["ferroui-win32/printing", "ferroui-x11/printing"]
 
 [dependencies]
 ferroui-base.workspace = true

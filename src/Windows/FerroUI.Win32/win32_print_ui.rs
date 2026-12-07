@@ -22,15 +22,12 @@
 //! belong to the UI thread, so each call does its FerroUI part there (`on_ui`) and waits for it.
 //! The job completes when the print task does (`PrintTaskCompletion`).
 
-use crate::page_rasterizer::PageRasterizer;
-use crate::page_recording::record_page;
-use crate::print_document_source::PageCount;
-use crate::print_job::{PrintError, PrintJob, PrintJobResult};
-use crate::print_settings::PrintSettings;
-use crate::print_ticket::{Collation, Duplexing, OutputColor, PrintTicket};
 use crate::win32_print_mapping::{preview_dpi, ticket_from_print_task, PrintTaskValues};
 use crate::win32_print_provider::hwnd_of;
-use crate::xps::{XpsDocumentWriter, XpsOptions};
+use ferroui_printing::{
+    record_page, Collation, Duplexing, OutputColor, PageCount, PageRasterizer, PrintError, PrintJob, PrintJobResult,
+    PrintSettings, PrintTicket, XpsDocumentWriter, XpsOptions,
+};
 use ferroui_base::input::LocalBoxFuture;
 use ferroui_base::platform::PixelFormat;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
@@ -83,7 +80,7 @@ struct UiSession {
     sender: Option<ferroui_system::task::oneshot::Sender<PrintJobResult>>,
 }
 
-thread_local! {
+ferroui_base::ferro_thread_local! {
     /// The print UIs of the UI thread, by session.
     static SESSIONS: RefCell<HashMap<u64, UiSession>> = RefCell::new(HashMap::new());
 }
@@ -120,12 +117,12 @@ fn on_ui<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Option
 /// The job and the rasterizer of a session, cloned out so that no borrow is held while the
 /// document runs.
 fn session_parts(id: u64) -> Option<(PrintJob, Rc<PageRasterizer>)> {
-    SESSIONS.with_borrow(|sessions| sessions.get(&id).map(|session| (session.job.clone(), session.rasterizer.clone())))
+    SESSIONS.with(|sessions| sessions.borrow().get(&id).map(|session| (session.job.clone(), session.rasterizer.clone())))
 }
 
 /// Ends a session on the UI thread: the job completes with `result` and the future resolves.
 fn complete(id: u64, result: PrintJobResult) {
-    let Some(mut session) = SESSIONS.with_borrow_mut(|sessions| sessions.remove(&id)) else {
+    let Some(mut session) = SESSIONS.with(|sessions| sessions.borrow_mut().remove(&id)) else {
         return;
     };
     let _ = session.manager.RemovePrintTaskRequested(session.requested_token);
@@ -453,7 +450,7 @@ pub(crate) fn show_print_ui(top_level: &Ref<TopLevel>, job: PrintJob) -> Result<
     if hwnd.0.is_null() {
         return Err("the top level has no window".to_string());
     }
-    if SESSIONS.with_borrow(|sessions| !sessions.is_empty()) {
+    if SESSIONS.with(|sessions| !sessions.borrow().is_empty()) {
         return Err("a print UI is already open".to_string());
     }
     let interop = windows::core::factory::<PrintManager, IPrintManagerInterop>().map_err(|error| error.to_string())?;
@@ -478,7 +475,7 @@ pub(crate) fn show_print_ui(top_level: &Ref<TopLevel>, job: PrintJob) -> Result<
             Dispatcher::ui_thread().post(
                 move || {
                     let pages = SESSIONS
-                        .with_borrow(|sessions| sessions.get(&id).map(|session| session.job.progress().pages_spooled))
+                        .with(|sessions| sessions.borrow().get(&id).map(|session| session.job.progress().pages_spooled))
                         .unwrap_or(0);
                     complete(id, result_of(completion, pages));
                 },
@@ -492,8 +489,11 @@ pub(crate) fn show_print_ui(top_level: &Ref<TopLevel>, job: PrintJob) -> Result<
 
     let (sender, receiver) = ferroui_system::task::oneshot::channel();
     let rasterizer = Rc::new(PageRasterizer::new().for_top_level(top_level));
-    SESSIONS.with_borrow_mut(|sessions| {
-        sessions.insert(id, UiSession { job: job.clone(), rasterizer, manager: manager.clone(), requested_token, sender: Some(sender) })
+    SESSIONS.with(|sessions| {
+        sessions.borrow_mut().insert(
+            id,
+            UiSession { job: job.clone(), rasterizer, manager: manager.clone(), requested_token, sender: Some(sender) },
+        )
     });
 
     // SAFETY: a window of this thread.
@@ -511,7 +511,7 @@ pub(crate) fn show_print_ui(top_level: &Ref<TopLevel>, job: PrintJob) -> Result<
             }));
         }
         Err(error) => {
-            SESSIONS.with_borrow_mut(|sessions| sessions.remove(&id));
+            SESSIONS.with(|sessions| sessions.borrow_mut().remove(&id));
             let _ = manager.RemovePrintTaskRequested(requested_token);
             return Err(error.to_string());
         }
