@@ -255,6 +255,8 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
         case LandmarkMain: return @"AXLandmarkMain";
         case LandmarkNavigation: return @"AXLandmarkNavigation";
         case LandmarkSearch: return @"AXLandmarkSearch";
+        // A custom landmark is a named region (AutomationProperties.LocalizedLandmarkType).
+        case LandmarkCustom: return @"AXLandmarkRegion";
     }
 
     return NSAccessibilityUnknownSubrole;
@@ -263,6 +265,13 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
 - (NSString *)accessibilityRoleDescription
 {
     auto landmarkType = _peer->GetLandmarkType();
+    if (landmarkType != LandmarkNone)
+    {
+        // The name the application gives the landmark, if any.
+        NSString* name = GetNSStringAndRelease(_peer->GetLocalizedLandmarkType());
+        if (name != nil && name.length > 0)
+            return name;
+    }
     switch (landmarkType) {
         case LandmarkBanner: return @"banner";
         case LandmarkComplementary: return @"complementary";
@@ -272,6 +281,7 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
         case LandmarkMain: return @"main";
         case LandmarkNavigation: return @"navigation";
         case LandmarkSearch: return @"search";
+        case LandmarkCustom: return @"region";
     }
     return NSAccessibilityRoleDescription([self accessibilityRole], [self accessibilitySubrole]);
 }
@@ -321,7 +331,9 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
 
 - (NSString *)accessibilityHelp
 {
-    return GetNSStringAndRelease(_peer->GetHelpText()); 
+    // The help text, then the full description (AutomationProperties.FullDescription): the peer
+    // composes them, as NSAccessibility has one help text.
+    return GetNSStringAndRelease(_peer->GetHelpText());
 }
 
 - (NSString *)accessibilityPlaceholderValue

@@ -3,18 +3,30 @@
 
 mod app;
 mod bitmap;
+#[cfg(target_os = "emscripten")]
+mod browser_external_objects;
 mod color_glyph;
 mod context;
+#[cfg(windows)]
+mod d3d12_external_objects;
 mod device;
+mod direct_ot_shaper;
+#[cfg(any(target_os = "linux", target_os = "android"))]
+mod dma_buf_external_objects;
 mod drawing_context;
 mod effects;
+#[cfg(any(target_os = "macos", target_os = "ios"))]
+mod external_objects;
 mod font;
 mod font_manager;
 mod geometry;
+#[cfg(any(target_os = "linux", target_os = "android", windows))]
+mod gl_external_objects;
 mod glyph_run;
 mod gpu;
 mod groups;
 mod layer;
+mod metal_libraries;
 mod notes;
 mod outline_log;
 mod perf;
@@ -24,25 +36,30 @@ mod platform;
 mod region;
 mod scene;
 mod scene3d;
+mod shared_frame;
 mod targets;
 mod text_shaper;
 mod typeface;
 #[cfg(any(target_os = "linux", windows))]
 mod window_surface;
 
-pub use app::{initialize, initialize_text_shaping, ProGpuApplicationExtensions};
+pub use app::{initialize, initialize_direct_ot_text_shaping, initialize_text_shaping, ProGpuApplicationExtensions};
 pub use bitmap::ProGpuBitmap;
 pub use context::ProGpuContext;
 pub use device::{ExternalImage, ProGpuDevice, ProGpuDeviceError, ProGpuEngine, TargetFormat};
+pub use direct_ot_shaper::{DirectOpenTypeTextShaper, DirectOtStats};
 pub use drawing_context::ProGpuDrawingContext;
 pub use font_manager::ProGpuFontManager;
 pub use glyph_run::{ProGpuGlyphRun, RunGlyph};
 pub use layer::ProGpuLayer;
+pub use metal_libraries::register_metal_libraries;
 pub use platform::ProGpuPlatformRenderInterface;
 pub use region::ProGpuRegion;
 pub use targets::IBrowserWebGpuPlatformSurface;
 pub use geometry::{path_data_of, PathBuilder, PathData, ProGpuGeometry, ProGpuStreamGeometryBuilder, ProGpuTransformedGeometry};
 pub use scene::{SceneBuildError, SceneBuilder};
+pub use scene3d::scenes_drawn_on_gpu as scene3d_scenes_drawn_on_gpu;
+pub use shared_frame::ProGpuSharedFrameBitmap;
 pub use text_shaper::{ProGpuShaperTypeface, ProGpuTextShaper};
 pub use typeface::ProGpuTypeface;
 
@@ -54,6 +71,8 @@ mod effect_tests;
 mod geometry_tests;
 #[cfg(test)]
 mod group_tests;
+#[cfg(test)]
+mod media_interop_tests;
 #[cfg(test)]
 mod platform_tests;
 #[cfg(test)]
