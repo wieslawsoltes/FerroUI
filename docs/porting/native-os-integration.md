@@ -221,3 +221,36 @@ Tests: `i_credential_impl.rs` (the JSON the builders write, escaping, the requir
 shape of results) and `credential_manager.rs` (a fake service on a mock top level: the options
 reach it, a malformed answer is an error, invalid options never reach it, no service or an
 unsupported one is `NotSupported`).
+
+### Passkeys on iOS and macOS (#1821)
+
+The `ICredentialImpl` of an iOS top level (`ferroui_ios::ios_credentials::IosCredentials`) and of a
+macOS top level (`IFrnPasskeys` of the native library, `FrnPasskeys.mm`, behind
+`mac_os_credentials.rs` of `ferroui-native`) use AuthenticationServices: an
+`ASAuthorizationPlatformPublicKeyCredentialProvider` for the relying party (`rp.id` of the creation
+options, `rpId` of the request options, which Apple requires), a registration request
+(`challenge`, `user.name`, `user.id`, `user.displayName`, `authenticatorSelection.userVerification`,
+`attestation`, and `excludeCredentials` on iOS 17.4 and macOS 14.4 where the request has
+`excludedCredentials`) or an assertion request (`challenge`, `allowCredentials`,
+`userVerification`), performed by an `ASAuthorizationController` whose presentation anchor is the
+window of the top level. The system shows its own sheet; FerroUI draws nothing. Both are created
+for each request of the feature, so an application that never asks links and starts nothing.
+
+- **Results.** The credential is written as WebAuthn JSON with base64url members:
+  `RegistrationResponseJSON` with `clientDataJSON`, `attestationObject` and `transports`
+  (`hybrid`, `internal`); `AuthenticationResponseJSON` with `clientDataJSON`, `authenticatorData`,
+  `signature` and `userHandle`; `authenticatorAttachment` where the system reports it (iOS 16.6,
+  macOS 13.5). `authenticatorData`, `publicKey` and `publicKeyAlgorithm` of a registration are
+  not written separately: AuthenticationServices gives only the attestation object, which holds
+  them and which servers read.
+- **Errors.** `ASAuthorizationErrorCanceled` is `Cancelled`, `NotHandled` is `NoCredentials`,
+  `MatchedExcludedCredential` (iOS 18, macOS 15) is `AlreadyRegistered`; the others, among them
+  the failure of an application without the associated domain, are `Platform` with the system's
+  message. Options without the members Apple needs are `InvalidOptions`. Dropping the future
+  cancels the controller (`cancel`, iOS 16 and macOS 13).
+- **Application setup.** The application needs the associated domain `webcredentials:<rp id>` in
+  its entitlements and the relying party an `apple-app-site-association` file listing the
+  application; a macOS application must be signed with that entitlement.
+
+The JSON is read and written in Rust on iOS (`webauthn_json.rs`, host-tested) and with
+`NSJSONSerialization` in the native library on macOS, whose crate has no Objective-C bindings.
