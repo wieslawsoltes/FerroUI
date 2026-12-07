@@ -106,6 +106,48 @@ fn the_server_gets_actions_and_escaped_markup() {
 }
 
 #[test]
+fn application_actions_carry_the_activation() {
+    let targets = [
+        ActionTarget::Activate("conversation=9".to_owned()),
+        ActionTarget::Reply { argument: "action=reply".to_owned(), input_id: "reply".to_owned() },
+        ActionTarget::OpenUri("https://example.com/a?b=c".to_owned()),
+        ActionTarget::Activate(String::new()),
+    ];
+    for target in &targets {
+        assert_eq!(decode_target(&encode_target(target)).as_ref(), Some(target));
+    }
+    assert_eq!(decode_target("x\u{1f}y"), None);
+    assert_eq!(decode_target("no separator"), None);
+    assert_eq!(application_object_path("org.example.Chat-App"), "/org/example/Chat_App");
+
+    // ActivateAction: the target first, a reply after it or in the platform data.
+    let target = OwnedVariant::try_from(Variant::from(encode_target(&targets[1]))).unwrap();
+    let reply = OwnedVariant::try_from(Variant::from("on my way")).unwrap();
+    let (activation, text) =
+        activation_of_call("app.ferroui-notification", &[target.try_clone().unwrap(), reply], &HashMap::new()).unwrap();
+    assert_eq!(activation, targets[1]);
+    assert_eq!(text.as_deref(), Some("on my way"));
+    let mut platform_data = HashMap::new();
+    platform_data.insert("reply".to_owned(), OwnedVariant::try_from(Variant::from("later")).unwrap());
+    let (_, text) = activation_of_call("ferroui-notification", &[target.try_clone().unwrap()], &platform_data).unwrap();
+    assert_eq!(text.as_deref(), Some("later"));
+    assert!(activation_of_call("app.other", &[target], &HashMap::new()).is_none());
+    assert!(activation_of_call("ferroui-notification", &[], &HashMap::new()).is_none());
+
+    // The portal payload with application actions.
+    let content = content_of(&rich_notification());
+    let portal = portal_notification_with(&content, None, true);
+    assert_eq!(portal.get("default-action"), Some(&Variant::from("app.ferroui-notification")));
+    assert_eq!(
+        portal.get("default-action-target"),
+        Some(&Variant::from(encode_target(&ActionTarget::Activate("conversation=9".to_owned()))))
+    );
+    let plain = portal_notification(&content, None);
+    assert_eq!(plain.get("default-action"), Some(&Variant::from("ferroui-default")));
+    assert!(!plain.contains_key("default-action-target"));
+}
+
+#[test]
 fn removals_select_by_id_tag_and_group() {
     let shown = |id, tag: Option<&str>, group: Option<&str>| Shown {
         sequence: u64::from(id),

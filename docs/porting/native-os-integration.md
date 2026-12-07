@@ -226,8 +226,23 @@ the X11 and Wayland platforms and made on first use:
 - **Activation.** The body and the buttons are actions; the first button that names a text box is
   the reply (`inline-reply` on servers that have it, `im.reply-with-text` on version 2 of the
   portal), and its text arrives in `user_input`. A button with an invoke URI opens it with the
-  launcher. Only the notifications shown in this run are activated; an application that is not
-  running is started by the desktop through its desktop file, without a launch activation.
+  launcher. Outside a sandbox only the notifications shown in this run are activated: the
+  notification server signals running clients, and an application that is not running is started
+  by the desktop through its desktop file (the `desktop-entry` of the application, where the
+  desktop does it), without the activation.
+- **Launch activation in a Flatpak.** With an application ID (`FLATPAK_ID`), `register` makes the
+  process own that name on the session bus and serve `org.freedesktop.Application` at its path
+  (`/org/example/App`), and the notifications shown afterwards are `app.` actions whose targets
+  carry the activation (`app.ferroui-notification` for the body and every button, the target the
+  arguments, the reply text box or the URI). The portal then calls `ActivateAction` instead of
+  emitting `ActionInvoked`, and when the application is not running D-Bus activation starts it
+  with the call: a process the bus started (`DBUS_STARTER_BUS_TYPE`) serves the name at once in
+  `register` and waits up to five seconds, on the D-Bus library's own thread, for that call, which
+  becomes `launch_activated_event_args` (and is raised through `notification_invoked`, as on
+  Windows). The application's Flatpak must be D-Bus activatable (`DBusActivatable=true` in its
+  desktop file, with the D-Bus service file the Flatpak tools generate from it); without that the
+  notifications still activate the running application. A reply text is taken after the target or
+  from the platform data, where the portal puts it.
 - **Order and replacement.** Calls go out one at a time (`DBusCallQueue`); a notification with the
   tag and group of one that is shown replaces it (the same portal ID, `replaces_id` on the server).
 

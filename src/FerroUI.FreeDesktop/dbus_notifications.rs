@@ -10,6 +10,12 @@
 //! notification it removes. Activations arrive as signals on the UI thread; the platform delivers
 //! the ones of the notifications it showed in this run. A button with an invoke URI opens the URI
 //! with the launcher and activates nothing, as a protocol button of Windows.
+//!
+//! In a Flatpak the notifications activate the application instead (`app.` actions with the
+//! activation in their target): the process owns its application ID on the session bus and serves
+//! `org.freedesktop.Application`, so the portal calls `ActivateAction` while it runs, and D-Bus
+//! activation starts it with the call when it does not (`register` then waits for that call and
+//! hands it over as the launch activation).
 
 use crate::dbus_call_queue::{DBusCallError, DBusCallQueue};
 use crate::dbus_helper::DBusHelper;
@@ -27,6 +33,8 @@ use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
 use std::rc::{Rc, Weak};
+use std::sync::{Condvar, Mutex, PoisonError};
+use std::time::Duration;
 use zbus::proxy::CacheProperties;
 use zbus::{Connection, OwnedVariant, Variant};
 
@@ -317,6 +325,129 @@ pub(crate) fn target_of(content: &NotificationContent, action: &str) -> Option<A
 /// The action of the body of a notification on the portal.
 const PORTAL_DEFAULT_ACTION: &str = "ferroui-default";
 
+/// The action every notification activates through the application when the process has an
+/// application ID: the portal calls `org.freedesktop.Application.ActivateAction` with it (without
+/// the `app.` prefix) and the target of the body or the button.
+const APPLICATION_ACTION: &str = "ferroui-notification";
+
+/// How long `register` waits for the activation of a process that D-Bus activation started.
+const LAUNCH_ACTIVATION_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// The target of an action that activates the application: what it does, in one string, as the
+/// portal hands it back to an application that may not have been running.
+pub(crate) fn encode_target(target: &ActionTarget) -> String {
+    match target {
+        ActionTarget::Activate(argument) => format!("a\u{1f}{argument}"),
+        ActionTarget::Reply { argument, input_id } => format!("r\u{1f}{input_id}\u{1f}{argument}"),
+        ActionTarget::OpenUri(uri) => format!("u\u{1f}{uri}"),
+    }
+}
+
+/// What an encoded target does.
+pub(crate) fn decode_target(text: &str) -> Option<ActionTarget> {
+    let (kind, rest) = text.split_once('\u{1f}')?;
+    match kind {
+        "a" => Some(ActionTarget::Activate(rest.to_string())),
+        "r" => {
+            let (input_id, argument) = rest.split_once('\u{1f}')?;
+            Some(ActionTarget::Reply { argument: argument.to_string(), input_id: input_id.to_string() })
+        }
+        "u" => Some(ActionTarget::OpenUri(rest.to_string())),
+        _ => None,
+    }
+}
+
+/// The object path of `org.freedesktop.Application` for an application ID: its dots as slashes,
+/// its dashes as underscores (as desktop files name it).
+pub(crate) fn application_object_path(app_id: &str) -> String {
+    format!("/{}", app_id.replace('.', "/").replace('-', "_"))
+}
+
+/// The application ID of the process: the one of its Flatpak.
+fn application_id() -> Option<String> {
+    std::env::var("FLATPAK_ID").ok().filter(|id| !id.trim().is_empty())
+}
+
+/// Whether D-Bus activation started the process (the bus names itself to the services it starts).
+fn started_by_bus() -> bool {
+    std::env::var_os("DBUS_STARTER_BUS_TYPE").is_some() || std::env::var_os("DBUS_STARTER_ADDRESS").is_some()
+}
+
+/// A string of a value, unwrapped from the variants around it.
+fn string_of(value: &Variant<'_>) -> Option<String> {
+    let mut value = value;
+    while let Variant::Variant(inner) = value {
+        value = inner;
+    }
+    match value {
+        Variant::Str(text) => Some(text.as_str().to_string()),
+        _ => None,
+    }
+}
+
+/// The activation of an `ActivateAction` call: its target, and the reply text where the portal
+/// gives one (after the target, or in the platform data).
+pub(crate) fn activation_of_call(
+    action_name: &str,
+    parameter: &[OwnedVariant],
+    platform_data: &HashMap<String, OwnedVariant>,
+) -> Option<(ActionTarget, Option<String>)> {
+    if action_name.strip_prefix("app.").unwrap_or(action_name) != APPLICATION_ACTION {
+        return None;
+    }
+    let target = parameter.first().and_then(|value| string_of(value)).and_then(|text| decode_target(&text))?;
+    let reply = parameter
+        .iter()
+        .skip(1)
+        .find_map(|value| string_of(value))
+        .or_else(|| ["reply", "text"].iter().find_map(|key| platform_data.get(*key).and_then(|value| string_of(value))));
+    Some((target, reply))
+}
+
+/// The activations `ActivateAction` received (on a thread of the D-Bus library) that the UI
+/// thread has not taken yet, and the condition `register` waits on for the launch activation.
+static APPLICATION_ACTIVATIONS: Mutex<Vec<(ActionTarget, Option<String>)>> = Mutex::new(Vec::new());
+static APPLICATION_ACTIVATION_ARRIVED: Condvar = Condvar::new();
+
+ferroui_base::ferro_thread_local! {
+    /// The state of the notifications of the UI thread, which the activations are delivered to.
+    static CURRENT: RefCell<Weak<State>> = const { RefCell::new(Weak::new()) };
+}
+
+/// Delivers the activations the application received, on the UI thread.
+fn deliver_application_activations() {
+    let activations = std::mem::take(&mut *APPLICATION_ACTIVATIONS.lock().unwrap_or_else(PoisonError::into_inner));
+    let Some(state) = CURRENT.with(|current| current.borrow().upgrade()) else { return };
+    for (target, reply) in activations {
+        state.deliver(target, reply);
+    }
+}
+
+/// `org.freedesktop.Application` of the process: the notifications' activations through the
+/// application.
+struct ApplicationActivations;
+
+#[zbus::interface(name = "org.freedesktop.Application")]
+impl ApplicationActivations {
+    fn activate(&self, _platform_data: HashMap<String, OwnedVariant>) {}
+
+    fn open(&self, _uris: Vec<String>, _platform_data: HashMap<String, OwnedVariant>) {}
+
+    fn activate_action(&self, action_name: String, parameter: Vec<OwnedVariant>, platform_data: HashMap<String, OwnedVariant>) {
+        let Some(activation) = activation_of_call(&action_name, &parameter, &platform_data) else { return };
+        APPLICATION_ACTIVATIONS.lock().unwrap_or_else(PoisonError::into_inner).push(activation);
+        APPLICATION_ACTIVATION_ARRIVED.notify_all();
+        Dispatcher::ui_thread().post(deliver_application_activations, DispatcherPriority::NORMAL);
+    }
+}
+
+/// Owns the application ID on the bus and serves `org.freedesktop.Application`.
+async fn serve_application(connection: &Connection, app_id: &str) -> zbus::Result<()> {
+    connection.object_server().at(application_object_path(app_id), ApplicationActivations).await?;
+    connection.request_name(app_id).await?;
+    Ok(())
+}
+
 /// The state the services' signals and the queued calls share.
 struct State {
     invoked: RefCell<Option<Rc<dyn Fn(AppNotificationActivatedEventArgs)>>>,
@@ -326,27 +457,19 @@ struct State {
     /// notification.
     capabilities: Cell<Option<(bool, bool)>>,
     subscriptions: RefCell<Vec<Rc<dyn IDisposable>>>,
+    /// Whether the notifications activate the application (`app.` actions): the process owns its
+    /// application ID and serves `org.freedesktop.Application`.
+    application_actions: Cell<bool>,
+    /// The activation that started the process, until it is taken.
+    launch_activation: RefCell<Option<AppNotificationActivatedEventArgs>>,
 }
 
 impl State {
     fn deliver(&self, target: ActionTarget, reply: Option<String>) {
-        let (argument, user_input) = match target {
-            ActionTarget::OpenUri(uri) => {
-                open_uri(&uri);
-                return;
-            }
-            ActionTarget::Activate(argument) => (argument, HashMap::new()),
-            ActionTarget::Reply { argument, input_id } => {
-                let mut user_input = HashMap::new();
-                if let Some(reply) = reply {
-                    user_input.insert(input_id, reply);
-                }
-                (argument, user_input)
-            }
-        };
+        let Some(args) = activation_args(target, reply) else { return };
         let invoked = self.invoked.borrow().clone();
         if let Some(invoked) = invoked {
-            invoked(AppNotificationActivatedEventArgs::new(argument, user_input));
+            invoked(args);
         }
     }
 
@@ -357,6 +480,25 @@ impl State {
     fn content_of_key(&self, key: &str) -> Option<NotificationContent> {
         self.shown.borrow().iter().find(|shown| shown.key == key).map(|shown| shown.content.clone())
     }
+}
+
+/// The activation of a target: `None` for a URI, which is opened instead.
+fn activation_args(target: ActionTarget, reply: Option<String>) -> Option<AppNotificationActivatedEventArgs> {
+    let (argument, user_input) = match target {
+        ActionTarget::OpenUri(uri) => {
+            open_uri(&uri);
+            return None;
+        }
+        ActionTarget::Activate(argument) => (argument, HashMap::new()),
+        ActionTarget::Reply { argument, input_id } => {
+            let mut user_input = HashMap::new();
+            if let Some(reply) = reply {
+                user_input.insert(input_id, reply);
+            }
+            (argument, user_input)
+        }
+    };
+    Some(AppNotificationActivatedEventArgs::new(argument, user_input))
 }
 
 fn open_uri(uri: &str) {
@@ -407,6 +549,8 @@ impl DBusNotifications {
                 next_sequence: Cell::new(1),
                 capabilities: Cell::new(None),
                 subscriptions: RefCell::new(Vec::new()),
+                application_actions: Cell::new(false),
+                launch_activation: RefCell::new(None),
             }),
         })
     }
@@ -431,6 +575,47 @@ impl DBusNotifications {
             .cache_properties(CacheProperties::No)
             .build()
             .await
+    }
+
+    /// Owns the application ID and serves `org.freedesktop.Application`, so that the notifications
+    /// shown from now on activate the application. A process that D-Bus activation started does
+    /// it at once and waits (up to `LAUNCH_ACTIVATION_TIMEOUT`, while the D-Bus library's own
+    /// thread receives the call) for the activation it was started with, the launch activation.
+    fn serve_application(&self, connection: Connection, app_id: String) {
+        if started_by_bus() {
+            match zbus::block_on(serve_application(&connection, &app_id)) {
+                Ok(()) => {
+                    self.state.application_actions.set(true);
+                    let mut activations = APPLICATION_ACTIVATIONS.lock().unwrap_or_else(PoisonError::into_inner);
+                    if activations.is_empty() {
+                        activations = APPLICATION_ACTIVATION_ARRIVED
+                            .wait_timeout_while(activations, LAUNCH_ACTIVATION_TIMEOUT, |activations| activations.is_empty())
+                            .map(|(activations, _)| activations)
+                            .unwrap_or_else(|error| error.into_inner().0);
+                    }
+                    if !activations.is_empty() {
+                        let (target, reply) = activations.remove(0);
+                        *self.state.launch_activation.borrow_mut() = activation_args(target, reply);
+                    }
+                }
+                Err(error) => log_error(&format!("The application ID {app_id} could not be served: {error}")),
+            }
+            return;
+        }
+        let state = Rc::downgrade(&self.state);
+        drop(Dispatcher::ui_thread().spawn_local_with_priority(
+            async move {
+                match serve_application(&connection, &app_id).await {
+                    Ok(()) => {
+                        if let Some(state) = state.upgrade() {
+                            state.application_actions.set(true);
+                        }
+                    }
+                    Err(error) => log_error(&format!("The application ID {app_id} could not be served: {error}")),
+                }
+            },
+            DispatcherPriority::DEFAULT,
+        ));
     }
 
     /// Subscribes to the signals of the service; the subscriptions hold the state weakly.
@@ -508,10 +693,13 @@ impl DBusNotifications {
         let state: Weak<State> = Rc::downgrade(&self.state);
         match self.backend {
             Backend::Portal => self.queue.enqueue(move || async move {
-                let Some(shown) = state.upgrade().and_then(|state| find(&state, sequence)) else { return Ok(()) };
+                let Some(state) = state.upgrade() else { return Ok(()) };
+                let Some(shown) = find(&state, sequence) else { return Ok(()) };
+                let application_actions = state.application_actions.get();
                 let portal = Self::portal(&connection).await?;
                 let icon = shown.content.icon_path.as_deref().or(shown.content.image_path.as_deref()).and_then(read_icon);
-                portal.add_notification(&shown.key, portal_notification(&shown.content, icon.as_deref())).await?;
+                let notification = portal_notification_with(&shown.content, icon.as_deref(), application_actions);
+                portal.add_notification(&shown.key, notification).await?;
                 Ok(())
             }),
             Backend::Server => self.queue.enqueue(move || async move {
@@ -609,15 +797,34 @@ fn portal_reply(parameter: &[OwnedVariant]) -> Option<String> {
     parameter.iter().skip(1).find_map(|value| String::try_from(value.try_clone().ok()?).ok())
 }
 
-/// The `a{sv}` of `AddNotification`.
+/// The `a{sv}` of `AddNotification`, with actions the portal reports with `ActionInvoked`.
 pub(crate) fn portal_notification<'a>(content: &'a NotificationContent, icon: Option<&'a [u8]>) -> HashMap<&'static str, Variant<'a>> {
+    portal_notification_with(content, icon, false)
+}
+
+/// The `a{sv}` of `AddNotification`; with `application_actions` the body and the buttons are
+/// `app.` actions whose targets carry the activation, which the portal delivers with
+/// `ActivateAction` also to an application that is not running.
+pub(crate) fn portal_notification_with<'a>(
+    content: &'a NotificationContent,
+    icon: Option<&'a [u8]>,
+    application_actions: bool,
+) -> HashMap<&'static str, Variant<'a>> {
     let mut notification: HashMap<&'static str, Variant<'a>> = HashMap::new();
     notification.insert("title", Variant::from(content.summary.as_str()));
     if !content.body.is_empty() {
         notification.insert("body", Variant::from(content.body.as_str()));
     }
     notification.insert("priority", Variant::from(content.priority));
-    notification.insert("default-action", Variant::from(PORTAL_DEFAULT_ACTION));
+    if application_actions {
+        notification.insert("default-action", Variant::from(format!("app.{APPLICATION_ACTION}")));
+        notification.insert(
+            "default-action-target",
+            Variant::from(encode_target(&ActionTarget::Activate(content.default_argument.clone()))),
+        );
+    } else {
+        notification.insert("default-action", Variant::from(PORTAL_DEFAULT_ACTION));
+    }
     if let Some(icon) = icon {
         notification.insert("icon", Variant::from(zbus::Structure::from(("bytes", Variant::from(icon.to_vec())))));
     }
@@ -628,7 +835,12 @@ pub(crate) fn portal_notification<'a>(content: &'a NotificationContent, icon: Op
             .map(|action| {
                 let mut button: HashMap<&'static str, Variant<'a>> = HashMap::new();
                 button.insert("label", Variant::from(action.label.as_str()));
-                button.insert("action", Variant::from(action.name.as_str()));
+                if application_actions {
+                    button.insert("action", Variant::from(format!("app.{APPLICATION_ACTION}")));
+                    button.insert("target", Variant::from(encode_target(&action.target)));
+                } else {
+                    button.insert("action", Variant::from(action.name.as_str()));
+                }
                 if matches!(action.target, ActionTarget::Reply { .. }) {
                     // Version 2 of the portal: a button that asks for a reply.
                     button.insert("purpose", Variant::from("im.reply-with-text"));
@@ -675,6 +887,12 @@ impl INotificationImpl for DBusNotifications {
         let connection = self.connection()?;
         let was_registered = self.state.invoked.replace(Some(invoked)).is_some();
         if !was_registered {
+            CURRENT.with(|current| *current.borrow_mut() = Rc::downgrade(&self.state));
+            if self.backend == Backend::Portal {
+                if let Some(app_id) = application_id() {
+                    self.serve_application(connection.clone(), app_id);
+                }
+            }
             self.subscribe(connection);
         }
         Ok(())
@@ -686,9 +904,10 @@ impl INotificationImpl for DBusNotifications {
     }
 
     fn take_launch_activation(&self) -> Option<AppNotificationActivatedEventArgs> {
-        // The desktop starts an application that is not running through its desktop file; the
-        // activation is not handed to it.
-        None
+        // In a Flatpak started by D-Bus activation, the `ActivateAction` call `register` waited
+        // for. Outside a sandbox the notification server starts an application that is not
+        // running through its desktop file, without the activation.
+        self.state.launch_activation.borrow_mut().take()
     }
 
     fn setting(&self) -> AppNotificationSetting {
