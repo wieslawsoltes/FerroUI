@@ -157,3 +157,43 @@ cover the text box, in every theme of the framework (Fluent, Simple, WinUI, macO
   locally; Windows in the VM. Pictures of each platform's menu over the catalog page.
 - CI: the core tests run in the existing Linux workspace job; the platform crates keep their
   existing jobs; no new workflow. Draft stacked pull requests, checks only at the top of the stack.
+
+## 9. Windows: the edit control context menu (#1798)
+
+`Win32TextMenu` (`src/Windows/FerroUI.Win32/win32_text_menu.rs`) is the `ITextMenuImpl` of a
+Win32 window and of a popup, which is one. It is the default on Windows, as on the other
+platforms: a context request in a text box (the secondary button, the menu key, Shift+F10) opens
+the context menu of a Windows edit control, and
+`TextMenu.UseSystemMenu="False"` (or a local `ContextFlyout`) keeps the menu of the theme, the
+command bar flyout of the WinUI theme included.
+
+- The menu is a popup menu of the system (`CreatePopupMenu`, `TrackPopupMenuEx` with
+  `TPM_RETURNCMD` and `TPM_NONOTIFY`) with the items and the order of an edit control's: Undo, a
+  separator, Cut, Copy, Paste, Delete, a separator, Select All. Every item is shown; the ones the
+  control cannot run now are greyed, as an edit control greys them. Redo is not an item of an
+  edit control's menu and stays a keyboard command (Ctrl+Y).
+- The titles are the system's: the edit control's menu is the menu resource 1 of `user32.dll`,
+  loaded in the language of the user interface, and each title is read by the command an edit
+  control gives its item (`WM_UNDO` or `EM_UNDO`, `WM_CUT`, `WM_COPY`, `WM_PASTE`, `WM_CLEAR`,
+  `EM_SETSEL`). The resource is not documented; when one of the six titles is missing, all of them
+  come from the string resources of the application's theme (`StringTextFlyoutUndoText`,
+  `StringTextFlyoutCutText`, `StringTextFlyoutCopyText`, `StringTextFlyoutPasteText`,
+  `StringTextFlyoutDeleteText`, `StringTextFlyoutSelectAllText`), which an application can
+  translate, and from English where the theme has none.
+- The menu opens at the pointer, or for the keyboard below the caret (the request's anchor, in
+  client pixels of the window converted to the screen), with the anchor as the rectangle the
+  system keeps the menu off when it moves it to fit the screen (`TPMPARAMS.rcExclude`,
+  `TPM_VERTICAL`), aligned as the system aligns drop-down menus (`SM_MENUDROPALIGNMENT`).
+- The system's menu loop is modal, so `show` records the request and opens the menu from the
+  dispatcher once the context request has returned; the chosen item runs through the request's
+  `invoked`, then `closed` runs. A newer request or `hide` while the menu is open ends the loop
+  (`EndMenu`) and closes the request without running a choice. An open menu does not move:
+  `update_anchor` moves only a menu that has not opened yet.
+- Left out, as recorded: the items an edit control adds for right-to-left reading order, the
+  Unicode control characters and the input method (Open IME, Reconversion), which need features
+  the text box does not have; the swap chain top level (`SwapChainTopLevelImpl`) of an embedding
+  host has no text menu of the platform and keeps the menus of the theme.
+- Divergence: a WinUI application's `TextBox` shows WinUI's `TextCommandBarFlyout`, drawn by the
+  framework, not the edit control's menu. The port follows the rule of this plan (the platform's
+  own service first), so a FerroUI text box with the WinUI theme shows the system's edit control
+  menu on Windows unless the application sets `TextMenu.UseSystemMenu="False"`.
