@@ -354,3 +354,26 @@ use.
 - Tests run on every host: messages with collections, the HTTP client, the attribute mappings,
   PWG raster; on macOS and Linux the spooler against a local server that answers as CUPS does,
   printing PDF and PWG raster.
+
+### 5.9 Silent printing, saved tickets and print to file (#1897)
+
+- A job prints without a dialog through `IPrintProvider::print_async`: the managed provider
+  prints on the printer of the settings, found by its identifier or by the name a dialog shows
+  (`PrintSettings::for_printer_named`, any case), else on the default printer (the spooler's, or
+  print to PDF), with the ticket made valid for that printer. Platforms whose system UI must
+  choose the printer (iOS, Android, the browser) print with their dialog (#1889, #1890, #1892);
+  their file printers work without one.
+- `PrintTicket::to_print_schema` and `PrintTicket::from_print_schema` save and load a ticket in
+  the Print Schema of Windows (the XML of WPF's `PrintTicket`): the standard features
+  (`PageMediaSize` with its keyword or dimensions in microns, `PageOrientation`,
+  `JobCopiesAllDocuments` or `DocumentCopiesAllPages`, `DocumentCollate`,
+  `JobDuplexAllDocumentsContiguously` or `DocumentDuplex`, `PageOutputColor`, `PageResolution`)
+  and FerroUI's own settings as parameters of its namespace (margins, pages per sheet, scaling,
+  page ranges), which other readers ignore. The reader takes any prefixes, skips the features it
+  has no setting for and keeps their defaults. `PrintSettings::to_print_schema` adds the printer
+  (`ferroui:PrinterId`, `ferroui:PrinterName`).
+- The file printers work on every platform, saving through the storage provider: Save as PDF,
+  Save as XPS (`PrinterInfo::save_as_xps`) and Save as images (`PrinterInfo::save_as_png`, a PNG
+  image of each page drawn on the GPU, in a folder picked with the folder picker or given as
+  `PrintSettings::output_folder`). `print_to_file(document, ticket, format, rasterizer)` gives the
+  bytes of PDF, XPS or PNG pages without a dialog or a file; `page_png` draws one page.

@@ -41,6 +41,11 @@
 //!   through a printer device context with the pages drawn on the GPU; on macOS and Linux over
 //!   IPP to the local CUPS server and the printers it has, driverless IPP Everywhere printers
 //!   among them, as PDF or PWG raster drawn on the GPU.
+//! - Silent printing and saved settings: a job prints without a dialog on the default printer
+//!   or on a printer named in its settings ([`PrintSettings::for_printer_named`]); tickets and
+//!   settings save to and load from the Print Schema ([`PrintTicket::to_print_schema`],
+//!   [`PrintSettings::to_print_schema`]); the file printers (PDF, XPS, PNG images) and
+//!   [`print_to_file`] work on every platform.
 //! - [`PrintPreview`]: a document as it prints with a ticket, with zoom, page navigation, one
 //!   or two pages or a grid, and thumbnails; [`render_page_image`] prints a page to an image.
 //!
@@ -109,7 +114,7 @@ mod xps;
 
 pub use document_paginator::{DocumentPage, DocumentPaginator, PaginatorDocumentSource};
 pub use i_print_provider::{IPrintProvider, IPrintProviderFactory};
-pub use managed_output::print_to_pdf;
+pub use managed_output::{page_png, print_to_file, print_to_pdf, PrintFileFormat};
 pub use managed_print_dialog::{ManagedPrintDialog, MANAGED_PRINT_DIALOG_STRINGS};
 pub use managed_print_provider::ManagedPrintProvider;
 pub use page_rasterizer::{plan_bands, render_page_image, BandRect, PageBand, PageRasterizer, RasterLimits};
@@ -128,7 +133,7 @@ pub use print_document::{
 pub use print_dialog_model::{PrintDialogError, PrintDialogModel, PrintPageRangeMode};
 pub use print_document_source::{IPrintDocumentSource, PageCount, PrintPage};
 pub use print_job::{PrintError, PrintJob, PrintJobProgress, PrintJobResult, PrintJobStatus};
-pub use print_schema::to_print_schema;
+pub use print_schema::{from_print_schema, to_print_schema, PrintTicketParseError};
 pub use print_preview::{PrintPreview, PrintPreviewLayout, PrintPreviewPage, PrintPreviewZoomMode};
 pub use print_provider_extensions::{PrintingAppBuilderExtensions, TopLevelPrintExtensions};
 pub use print_settings::{PageSetupOptions, PrintDialogOptions, PrintSettings, PrintTaskOption};
@@ -138,7 +143,7 @@ pub use print_ticket::{
     DIPS_PER_INCH, DIPS_PER_MILLIMETER,
 };
 pub use print_visual::{PrintVisual, PrintVisualMode, PrintVisualPresenter};
-pub use printer_info::{PrinterInfo, PrinterStatus, SAVE_AS_PDF_PRINTER_ID};
+pub use printer_info::{PrinterInfo, PrinterStatus, SAVE_AS_PDF_PRINTER_ID, SAVE_AS_PNG_PRINTER_ID, SAVE_AS_XPS_PRINTER_ID};
 pub use register_types::{register_types, ASSEMBLY};
 pub use rich_text_paginator::{RichTextPaginator, MAX_RICH_TEXT_PAGES};
 pub use spooler::IPrintSpooler;

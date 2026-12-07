@@ -27,6 +27,8 @@ mod raster_tests;
 mod recording_tests;
 #[path = "tests/rich_text_tests.rs"]
 mod rich_text_tests;
+#[path = "tests/silent_tests.rs"]
+mod silent_tests;
 #[path = "tests/spooler_tests.rs"]
 mod spooler_tests;
 #[path = "tests/ticket_tests.rs"]

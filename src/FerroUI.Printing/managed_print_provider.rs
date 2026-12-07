@@ -15,7 +15,9 @@ use crate::page_rasterizer::PageRasterizer;
 use crate::printer_info::PrinterInfo;
 use crate::spooler::IPrintSpooler;
 use ferroui_base::input::LocalBoxFuture;
-use ferroui_base::platform::storage::{FilePickerFileTypes, FilePickerSaveOptions, IStorageFile};
+use ferroui_base::platform::storage::{
+    FilePickerFileType, FilePickerFileTypes, FilePickerSaveOptions, FolderPickerOpenOptions, IStorageFile, IStorageFolder,
+};
 use ferroui_base::{Ref, WeakRef};
 use ferroui_controls::TopLevel;
 use std::io::{self, Write};
@@ -25,9 +27,10 @@ use std::rc::Rc;
 /// platform has no print service, and the provider of every top level with
 /// `use_managed_system_dialogs` or [`use_managed_print_provider`].
 ///
-/// Its printers are [`PrinterInfo::save_as_pdf`], a job written as a PDF file that the user
-/// picks with the storage provider of the top level (or [`PrintSettings::output_file`]), and the
-/// printers of the platform's spooler ([`IPrintSpooler`]: the Windows print spooler, CUPS and
+/// Its printers are the file printers, [`PrinterInfo::save_as_pdf`], [`PrinterInfo::save_as_xps`]
+/// and [`PrinterInfo::save_as_png`], which write a file (or a folder of images) the user picks with
+/// the storage provider of the top level (or [`PrintSettings::output_file`] and
+/// [`PrintSettings::output_folder`]), and the printers of the platform's spooler ([`IPrintSpooler`]: the Windows print spooler, CUPS and
 /// IPP Everywhere printers on macOS and Linux).
 ///
 /// The top level is held weakly: the provider is usually the print provider of that top level.
@@ -62,22 +65,43 @@ impl ManagedPrintProvider {
         vec![pdf]
     }
 
-    /// Every printer: print to PDF and the printers of the spooler, the default one first among
-    /// them. Print to PDF is the default when the spooler has none.
+    /// Every printer: the file printers (PDF, XPS, PNG images) and the printers of the spooler.
+    /// The spooler's default printer is the default; print to PDF when it has none.
     pub fn all_printers(&self) -> Vec<PrinterInfo> {
         let mut spooled = self.spooler.as_ref().and_then(|spooler| spooler.printers().ok()).unwrap_or_default();
-        spooled.retain(|printer| !printer.is_save_as_pdf());
+        spooled.retain(|printer| !printer.is_file_printer());
         let mut pdf = PrinterInfo::save_as_pdf();
         pdf.is_default = !spooled.iter().any(|printer| printer.is_default);
-        let mut printers = vec![pdf];
+        let mut printers = vec![pdf, PrinterInfo::save_as_xps(), PrinterInfo::save_as_png()];
         printers.extend(spooled);
         printers
     }
 
-    /// The capabilities of a printer: print to PDF's, or the spooler's.
+    /// The printer a job prints on: the one of the settings, found among the printers by its
+    /// identifier or by the name a dialog shows (a saved name prints without a dialog), else the
+    /// default printer.
+    pub fn resolve_printer(&self, wanted: Option<&PrinterInfo>) -> Option<PrinterInfo> {
+        let printers = self.all_printers();
+        match wanted {
+            Some(wanted) => printers
+                .iter()
+                .find(|printer| printer.id == wanted.id)
+                .or_else(|| printers.iter().find(|printer| printer.display_name.eq_ignore_ascii_case(&wanted.display_name)))
+                .or_else(|| printers.iter().find(|printer| printer.display_name.eq_ignore_ascii_case(&wanted.id)))
+                .cloned(),
+            None => printers.into_iter().find(|printer| printer.is_default),
+        }
+    }
+
+    /// The capabilities of a printer: a file printer's, or the spooler's.
     pub fn capabilities_of(&self, printer: &PrinterInfo) -> io::Result<PrintCapabilities> {
-        if printer.is_save_as_pdf() {
-            return Ok(PrintCapabilities::pdf());
+        if printer.is_file_printer() {
+            let mut capabilities = PrintCapabilities::pdf();
+            if printer.id == crate::SAVE_AS_PNG_PRINTER_ID {
+                capabilities.page_resolution_capability =
+                    [96, 150, 300, 600].into_iter().map(crate::PageResolution::uniform).collect();
+            }
+            return Ok(capabilities);
         }
         match &self.spooler {
             Some(spooler) => spooler.capabilities(printer),
@@ -108,11 +132,12 @@ impl ManagedPrintProvider {
         }
     }
 
-    /// Asks the user where to save the PDF of `job`, with the save picker of the top level.
-    async fn pick_output_file(&self, job: &PrintJob) -> Result<Option<Rc<dyn IStorageFile>>, PrintError> {
+    /// Asks the user where to save the file of `job` (`extension`: `pdf` or `xps`), with the save
+    /// picker of the top level.
+    async fn pick_output_file(&self, job: &PrintJob, extension: &str) -> Result<Option<Rc<dyn IStorageFile>>, PrintError> {
         let Some(parent) = self.parent() else {
             return Err(PrintError::NotSupported(
-                "print to PDF needs a top level to ask for the file, or an output file in the settings".to_string(),
+                "print to a file needs a top level to ask for the file, or an output file in the settings".to_string(),
             ));
         };
         let storage = parent.storage_provider();
@@ -121,77 +146,132 @@ impl ManagedPrintProvider {
         }
         let mut options = FilePickerSaveOptions::new();
         let name = if job.name().trim().is_empty() { "Document" } else { job.name().trim() };
-        options.set_title(Some("Save as PDF".to_string()));
-        options.set_suggested_file_name(Some(format!("{name}.pdf")));
-        options.set_default_extension(Some("pdf".to_string()));
-        options.set_file_type_choices(Some(vec![FilePickerFileTypes::pdf()]));
+        let file_type = if extension == "xps" {
+            FilePickerFileType::new(Some("XPS document"))
+                .with_patterns(&["*.xps"])
+                .with_mime_types(&["application/vnd.ms-xpsdocument"])
+        } else {
+            FilePickerFileTypes::pdf()
+        };
+        options.set_title(Some(format!("Save as {}", extension.to_ascii_uppercase())));
+        options.set_suggested_file_name(Some(format!("{name}.{extension}")));
+        options.set_default_extension(Some(extension.to_string()));
+        options.set_file_type_choices(Some(vec![file_type]));
         options.set_show_overwrite_prompt(Some(true));
         storage.save_file_picker_async(options).await.map_err(PrintError::from)
     }
 
+    /// Asks the user for the folder of the images of `job`.
+    async fn pick_output_folder(&self) -> Result<Option<Rc<dyn IStorageFolder>>, PrintError> {
+        let Some(parent) = self.parent() else {
+            return Err(PrintError::NotSupported(
+                "print to images needs a top level to ask for the folder, or an output folder in the settings".to_string(),
+            ));
+        };
+        let storage = parent.storage_provider();
+        if !storage.can_pick_folder() {
+            return Err(PrintError::NotSupported("the top level has no folder picker".to_string()));
+        }
+        let mut options = FolderPickerOpenOptions::new();
+        options.set_title(Some("Save as images".to_string()));
+        let folders = storage.open_folder_picker_async(options).await.map_err(PrintError::from)?;
+        Ok(folders.into_iter().next())
+    }
+
     async fn print(self, job: PrintJob) -> PrintJobResult {
         let mut settings = job.settings();
-        let printer = match settings.printer.clone() {
-            Some(printer) => printer,
-            None => self.all_printers().into_iter().find(|printer| printer.is_default).unwrap_or_else(PrinterInfo::save_as_pdf),
+        let Some(printer) = self.resolve_printer(settings.printer.as_ref()) else {
+            let name = settings.printer.as_ref().map_or_else(String::new, |printer| printer.display_name.clone());
+            return job.complete(PrintJobResult::Failed(PrintError::Printer(format!(
+                "the managed print provider has no printer '{name}'"
+            ))));
         };
-        if !printer.is_save_as_pdf() {
+        let capabilities = match self.capabilities_of(&printer) {
+            Ok(capabilities) => capabilities,
+            Err(error) => return job.complete(PrintJobResult::Failed(PrintError::Printer(error.to_string()))),
+        };
+        let ticket = capabilities.validate(&settings.ticket).validated_print_ticket;
+        settings.printer = Some(printer.clone());
+        settings.ticket = ticket.clone();
+        job.set_settings(settings.clone());
+        if job.is_cancellation_requested() {
+            return job.complete(PrintJobResult::Canceled);
+        }
+
+        if !printer.is_file_printer() {
             let Some(spooler) = self.spooler.clone() else {
                 return job.complete(PrintJobResult::Failed(PrintError::Printer(format!(
                     "the managed print provider has no printer '{}'",
                     printer.display_name
                 ))));
             };
-            let capabilities = match spooler.capabilities(&printer) {
-                Ok(capabilities) => capabilities,
-                Err(error) => return job.complete(PrintJobResult::Failed(PrintError::Printer(error.to_string()))),
-            };
-            let ticket = capabilities.validate(&settings.ticket).validated_print_ticket;
-            settings.printer = Some(printer.clone());
-            settings.ticket = ticket.clone();
-            job.set_settings(settings);
-            if job.is_cancellation_requested() {
-                return job.complete(PrintJobResult::Canceled);
-            }
             let result = spooler.print(&job, &printer, &ticket, &self.rasterizer());
             return job.complete(result);
         }
-        let ticket = PrintCapabilities::pdf().validate(&settings.ticket).validated_print_ticket;
-        if job.is_cancellation_requested() {
-            return job.complete(PrintJobResult::Canceled);
+
+        if printer.id == crate::SAVE_AS_PNG_PRINTER_ID {
+            let folder = match settings.output_folder.clone() {
+                Some(folder) => folder,
+                None => match self.pick_output_folder().await {
+                    Ok(Some(folder)) => folder,
+                    Ok(None) => return job.complete(PrintJobResult::Abandoned),
+                    Err(error) => return job.complete(PrintJobResult::Failed(error)),
+                },
+            };
+            let images = match crate::managed_output::write_png_pages(&job, &ticket, &self.rasterizer()) {
+                Ok(images) => images,
+                Err(result) => return job.complete(result),
+            };
+            let page_count = images.len();
+            let base = if job.name().trim().is_empty() { "Page".to_string() } else { job.name().trim().to_string() };
+            for (number, png) in images {
+                let name = format!("{base} {number}.png");
+                let file = match folder.create_file_async(&name).await {
+                    Ok(Some(file)) => file,
+                    Ok(None) => return job.complete(PrintJobResult::Failed(PrintError::Io(format!("'{name}' cannot be created")))),
+                    Err(error) => return job.complete(PrintJobResult::Failed(error.into())),
+                };
+                if let Err(error) = write_bytes(&file, png).await {
+                    return job.complete(PrintJobResult::Failed(error.into()));
+                }
+            }
+            return job.complete(PrintJobResult::Submitted { page_count });
         }
 
+        let xps = printer.id == crate::SAVE_AS_XPS_PRINTER_ID;
         let file = match settings.output_file.clone() {
             Some(file) => file,
-            None => match self.pick_output_file(&job).await {
+            None => match self.pick_output_file(&job, if xps { "xps" } else { "pdf" }).await {
                 Ok(Some(file)) => file,
                 Ok(None) => return job.complete(PrintJobResult::Abandoned),
                 Err(error) => return job.complete(PrintJobResult::Failed(error)),
             },
         };
-        settings.printer = Some(printer);
-        settings.ticket = ticket.clone();
         settings.output_file = Some(file.clone());
         job.set_settings(settings);
 
-        let (bytes, page_count) = match crate::managed_output::write_pdf(&job, &ticket) {
+        let written = if xps { crate::managed_output::write_xps(&job, &ticket) } else { crate::managed_output::write_pdf(&job, &ticket) };
+        let (bytes, page_count) = match written {
             Ok(output) => output,
             Err(result) => return job.complete(result),
         };
         if job.is_cancellation_requested() {
             return job.complete(PrintJobResult::Canceled);
         }
-        let written = file
-            .write_with_async(Box::new(move |stream: &mut dyn Write| {
-                stream.write_all(&bytes)?;
-                stream.flush()
-            }))
-            .await;
-        match written {
+        match write_bytes(&file, bytes).await {
             Ok(()) => job.complete(PrintJobResult::Submitted { page_count }),
             Err(error) => job.complete(PrintJobResult::Failed(error.into())),
         }
     }
+}
+
+/// Writes `bytes` to `file` through its storage provider.
+async fn write_bytes(file: &Rc<dyn IStorageFile>, bytes: Vec<u8>) -> io::Result<()> {
+    file.write_with_async(Box::new(move |stream: &mut dyn Write| {
+        stream.write_all(&bytes)?;
+        stream.flush()
+    }))
+    .await
 }
 
 impl IPrintProvider for ManagedPrintProvider {
@@ -213,12 +293,9 @@ impl IPrintProvider for ManagedPrintProvider {
     }
 
     fn get_capabilities_async(&self, printer: Option<&PrinterInfo>) -> LocalBoxFuture<io::Result<PrintCapabilities>> {
-        let result = match printer {
-            Some(printer) => self.capabilities_of(printer),
-            None => match self.all_printers().into_iter().find(|printer| printer.is_default) {
-                Some(printer) => self.capabilities_of(&printer),
-                None => Ok(PrintCapabilities::pdf()),
-            },
+        let result = match self.resolve_printer(printer) {
+            Some(printer) => self.capabilities_of(&printer),
+            None => Err(io::Error::new(io::ErrorKind::NotFound, "the managed print provider has no such printer")),
         };
         Box::pin(std::future::ready(result))
     }
