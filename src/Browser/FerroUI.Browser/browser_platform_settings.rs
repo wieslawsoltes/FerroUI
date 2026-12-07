@@ -1,7 +1,7 @@
 use crate::interop::dom_helper;
 use crate::windowing_platform::BrowserWindowingPlatform;
 use ferroui_base::input::platform::PlatformHotkeyConfiguration;
-use ferroui_base::input::PointerType;
+use ferroui_base::input::{OverscrollEffect, PointerType, ScrollPhysicsKind};
 use ferroui_base::media::Color;
 use ferroui_base::platform::{
     ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformColorValues, PlatformThemeVariant,
@@ -21,6 +21,9 @@ trait IPageSettings {
     fn get_system_colors(&self) -> Vec<u32>;
     fn get_navigator_language(&self) -> Option<String>;
     fn animations_enabled(&self) -> bool;
+    /// The platform of the user agent (`Caniuse.userAgentPlatform`): 1 Android, 2 iOS or
+    /// iPadOS, 3 macOS, 0 anything else.
+    fn user_agent_platform(&self) -> i32;
 }
 
 struct PageSettings;
@@ -40,6 +43,44 @@ impl IPageSettings for PageSettings {
 
     fn animations_enabled(&self) -> bool {
         dom_helper::get_animations_enabled(&BrowserWindowingPlatform::global_this())
+    }
+
+    fn user_agent_platform(&self) -> i32 {
+        crate::interop::ferro_module::user_agent_platform()
+    }
+}
+
+/// The platform a browser runs on, as far as scrolling goes (#1844).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum UserAgentPlatform {
+    Android,
+    /// iOS and iPadOS.
+    Ios,
+    MacOs,
+    Other,
+}
+
+impl UserAgentPlatform {
+    fn from_code(code: i32) -> Self {
+        match code {
+            1 => Self::Android,
+            2 => Self::Ios,
+            3 => Self::MacOs,
+            _ => Self::Other,
+        }
+    }
+
+    /// The scroll physics and the overscroll effect of the platform: the fling and the stretch of
+    /// Android (Chrome draws the stretch on Android 12 and later, which reports itself as Android
+    /// 10 in its reduced user agent, so the glow of older versions is not chosen), the
+    /// deceleration and the rubber band of iOS, iPadOS and macOS, and the standard inertia
+    /// without an effect elsewhere.
+    fn scrolling(self) -> (ScrollPhysicsKind, OverscrollEffect) {
+        match self {
+            Self::Android => (ScrollPhysicsKind::Android, OverscrollEffect::Stretch),
+            Self::Ios | Self::MacOs => (ScrollPhysicsKind::Apple, OverscrollEffect::RubberBand),
+            Self::Other => (ScrollPhysicsKind::Standard, OverscrollEffect::None),
+        }
     }
 }
 
@@ -72,6 +113,8 @@ pub struct BrowserPlatformSettings {
     is_initialized: Cell<bool>,
     color_values: Cell<Option<PlatformColorValues>>,
     last_language: RefCell<Option<String>>,
+    /// The platform of the user agent, asked when scrolling first needs it.
+    user_agent_platform: Cell<Option<UserAgentPlatform>>,
     page: Box<dyn IPageSettings>,
 }
 
@@ -96,6 +139,7 @@ impl BrowserPlatformSettings {
             is_initialized: Cell::new(false),
             color_values: Cell::new(None),
             last_language: RefCell::new(None),
+            user_agent_platform: Cell::new(None),
             page,
         }
     }
@@ -157,6 +201,15 @@ impl BrowserPlatformSettings {
 
             *self.last_language.borrow_mut() = self.page.get_navigator_language();
         }
+    }
+
+    fn user_agent_platform(&self) -> UserAgentPlatform {
+        if let Some(platform) = self.user_agent_platform.get() {
+            return platform;
+        }
+        let platform = UserAgentPlatform::from_code(self.page.user_agent_platform());
+        self.user_agent_platform.set(Some(platform));
+        platform
     }
 
     fn update_color_values(&self) {
@@ -233,6 +286,15 @@ impl IPlatformSettings for BrowserPlatformSettings {
         self.ensure_settings();
         self.base.preferred_application_language_changed(handler)
     }
+
+    // Not in the original (#1844): the physics and the edge of the platform the browser runs on.
+    fn scroll_physics(&self) -> ScrollPhysicsKind {
+        self.user_agent_platform().scrolling().0
+    }
+
+    fn overscroll_effect(&self) -> OverscrollEffect {
+        self.user_agent_platform().scrolling().1
+    }
 }
 
 #[cfg(test)]
@@ -245,6 +307,7 @@ mod tests {
         language: Option<&'static str>,
         queries: Rc<Cell<u32>>,
         animations: Rc<Cell<bool>>,
+        platform: i32,
     }
 
     impl IPageSettings for FixedPage {
@@ -264,6 +327,11 @@ mod tests {
         fn animations_enabled(&self) -> bool {
             self.animations.get()
         }
+
+        fn user_agent_platform(&self) -> i32 {
+            self.queries.set(self.queries.get() + 100);
+            self.platform
+        }
     }
 
     fn settings(dark_mode: &[i32], language: Option<&'static str>) -> (BrowserPlatformSettings, Rc<Cell<u32>>) {
@@ -274,6 +342,7 @@ mod tests {
             language,
             queries: queries.clone(),
             animations: Rc::new(Cell::new(true)),
+            platform: 0,
         };
         (BrowserPlatformSettings::with_page(Box::new(page)), queries)
     }
@@ -287,6 +356,7 @@ mod tests {
             language: None,
             queries: Rc::new(Cell::new(0)),
             animations: animations.clone(),
+            platform: 0,
         };
         let settings = BrowserPlatformSettings::with_page(Box::new(page));
         assert!(!settings.animations_enabled());
@@ -337,6 +407,7 @@ mod tests {
             language: None,
             queries: Rc::new(Cell::new(0)),
             animations: Rc::new(Cell::new(true)),
+            platform: 0,
         };
         let settings = BrowserPlatformSettings::with_page(Box::new(page));
         let values = settings.get_color_values();
@@ -348,6 +419,32 @@ mod tests {
         assert_eq!(settings.get_color_values().system_colors(), None);
         assert!(to_system_colors(&black[..7]).is_none());
         assert!(to_system_colors(&[]).is_none());
+    }
+
+    #[test]
+    fn scrolling_follows_the_platform_of_the_user_agent_asked_once() {
+        for (code, physics, effect) in [
+            (1, ScrollPhysicsKind::Android, OverscrollEffect::Stretch),
+            (2, ScrollPhysicsKind::Apple, OverscrollEffect::RubberBand),
+            (3, ScrollPhysicsKind::Apple, OverscrollEffect::RubberBand),
+            (0, ScrollPhysicsKind::Standard, OverscrollEffect::None),
+            (9, ScrollPhysicsKind::Standard, OverscrollEffect::None),
+        ] {
+            let queries = Rc::new(Cell::new(0));
+            let page = FixedPage {
+                dark_mode: vec![0, 0],
+                system_colors: Vec::new(),
+                language: None,
+                queries: queries.clone(),
+                animations: Rc::new(Cell::new(true)),
+                platform: code,
+            };
+            let settings = BrowserPlatformSettings::with_page(Box::new(page));
+            assert_eq!(queries.get(), 0, "nothing is asked before scrolling needs it");
+            assert_eq!(settings.scroll_physics(), physics, "{code}");
+            assert_eq!(settings.overscroll_effect(), effect, "{code}");
+            assert_eq!(queries.get(), 100, "the platform is asked once");
+        }
     }
 
     #[test]

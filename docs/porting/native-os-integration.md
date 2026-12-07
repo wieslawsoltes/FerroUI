@@ -221,3 +221,24 @@ for a drag that starts at an edge and once per fling. The overscroll state is cr
 pull past an edge and dropped when the content is back, and animation frames are requested only
 while an overscroll returns. Tests: `scroll_physics_tests.rs` (each curve against the published
 values) and `scroll_content_presenter_tests_overscroll.rs`.
+
+### 5.1 The browser (#1844)
+
+- **The page.** The element of a view has `overscroll-behavior: none` beside its `touch-action:
+  none`: a scroll that reaches the edge of the view never moves on to the page, so the browser's
+  pull-to-refresh, its bounce of the page and the swipe navigation of a trackpad never start from
+  the view. A page that embeds a view keeps its own behaviour elsewhere.
+- **The platform.** `BrowserPlatformSettings::scroll_physics` and `overscroll_effect` follow the
+  platform of the user agent (`Caniuse.userAgentPlatform`: `userAgentData.platform` where the
+  browser has it, else the user agent; an iPad reports a Mac and is told apart by its touch
+  points), asked once, when scrolling first needs it:
+
+  | User agent | Physics | Effect |
+  |---|---|---|
+  | Android | `Android` | `Stretch` |
+  | iOS, iPadOS | `Apple` | `RubberBand` |
+  | macOS | `Apple` | `RubberBand` |
+  | Windows, Linux, ChromeOS, other | `Standard` | `None` |
+
+  Chrome draws the stretch on Android 12 and later; its reduced user agent reports Android 10 on
+  every version, so the glow of older versions is not chosen in the browser.
