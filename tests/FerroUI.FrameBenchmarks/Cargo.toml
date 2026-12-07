@@ -40,6 +40,8 @@ url = { workspace = true }
 ferroui-desktop = { path = "../../src/FerroUI.Desktop", default-features = false }
 # The ProGPU render backend (the feature `progpu`).
 ferroui-progpu = { workspace = true, optional = true }
+# The scenes of the PDF control (the feature `pdf`).
+ferroui-controls-pdf = { workspace = true, optional = true, features = ["testing"] }
 
 [dev-dependencies]
 ferroui-base = { workspace = true, features = ["testing"] }
@@ -72,3 +74,7 @@ counters = ["ferroui-base/perf-counters"]
 # the frames test and the window program with it (`scripts/perf/gate.py --backend progpu`). It
 # builds the native engine of the backend, which needs CMake and a C++ toolchain.
 progpu = ["dep:ferroui-progpu"]
+# The scenes of the PDF control's GPU page textures (`pdf_scenes.rs`): `pdf-scroll`, `pdf-zoom` and
+# their `-vector` twins, for `scripts/perf/gate.py --only window --window-scenes pdf-...`. They
+# need a linked PDFium (`FERROUI_PDFIUM_DIR`, docs/pdf.md section 6).
+pdf = ["dep:ferroui-controls-pdf"]

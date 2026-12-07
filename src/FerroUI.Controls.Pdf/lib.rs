@@ -22,7 +22,9 @@
 //! [`PdfViewSimpleTheme`], [`PdfViewWinUITheme`], [`PdfViewMacOSTheme`], [`PdfViewMaterialTheme`]).
 //!
 //! Only the pages near the viewport have visuals; each page's drawing commands are built once and
-//! kept for the recently shown pages, and the compositor keeps what a page visual recorded. A click
+//! kept for the recently shown pages, and the compositor keeps what a page visual recorded. A page
+//! with many drawing commands is drawn into GPU textures of the render backend once and scrolled
+//! and zoomed as textures, within a budget of bytes ([`PdfView::is_page_cache_enabled`]). A click
 //! on a link raises [`PdfView::link_clicked`]; the view follows links to its own pages and never
 //! opens an address by itself. Text selection, search and forms are not part of this version
 //! (docs/pdf.md).
@@ -46,6 +48,7 @@ mod assets;
 mod convert;
 mod document;
 mod links;
+mod page_cache;
 mod pdf_view;
 mod presenter;
 mod register_types;
@@ -57,6 +60,7 @@ mod themes;
 
 pub use document::{PdfDocument, PdfError, PdfPage};
 pub use links::{PdfLink, PdfLinkTarget};
+pub use page_cache::DEFAULT_PAGE_CACHE_BUDGET;
 pub use pdf_view::{PdfLinkClickedEventArgs, PdfView, MAX_ZOOM_FACTOR, MIN_ZOOM_FACTOR};
 pub use presenter::{PdfPageVisual, PdfPagesPresenter};
 pub use register_types::{register_classes, register_types, ASSEMBLY};

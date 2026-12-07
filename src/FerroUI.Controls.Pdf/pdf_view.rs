@@ -6,6 +6,7 @@
 
 use crate::document::{PdfDocument, PdfError};
 use crate::links::{PdfLink, PdfLinkTarget};
+use crate::page_cache::DEFAULT_PAGE_CACHE_BUDGET;
 use crate::presenter::{PdfPagesPresenter, DIPS_PER_POINT};
 use ferroui_base::input::{InputElementImpl, InputElementImplExt, KeyModifiers, PointerWheelEventArgs};
 use ferroui_base::interactivity::InteractiveImpl;
@@ -63,13 +64,17 @@ struct Parts {
 /// PDFium parses the document; the page objects are drawn through the FerroUI drawing context,
 /// so the render backend of the application draws them on its GPU. Only the pages near the
 /// viewport have visuals, and each page's drawing commands are built once and kept for the
-/// recently shown pages. A click on a link raises [`link_clicked`](Self::link_clicked); a link
-/// to a page of the document then scrolls to it unless a handler handled the click.
+/// recently shown pages. A page with many drawing commands is drawn once into GPU textures of the
+/// render backend and scrolled and zoomed as textures (`IsPageCacheEnabled`, within
+/// [`page_cache_budget`](Self::page_cache_budget) bytes). A click on a link raises
+/// [`link_clicked`](Self::link_clicked); a link to a page of the document then scrolls to it
+/// unless a handler handled the click.
 #[repr(C)]
 pub struct PdfView {
     base: TemplatedControl,
     document: RefCell<Option<Rc<PdfDocument>>>,
     error: RefCell<Option<PdfError>>,
+    page_cache_budget: Cell<u64>,
     parts: RefCell<Parts>,
     link_handlers: Rc<LinkClickedHandlers>,
 }
@@ -101,6 +106,10 @@ impl FerroObjectImpl for PdfView {
             if let Some(presenter) = this.presenter() {
                 presenter.set_spacing(this.page_spacing());
             }
+        } else if property == Self::is_page_cache_enabled_property().as_property() {
+            if let Some(presenter) = this.presenter() {
+                presenter.set_page_cache_enabled(this.is_page_cache_enabled());
+            }
         } else if property == Self::page_background_property().as_property()
             || property == Self::page_border_brush_property().as_property()
         {
@@ -126,6 +135,8 @@ impl TemplatedControlImpl for PdfView {
             presenter.set_zoom(this.zoom_factor());
             presenter.set_spacing(this.page_spacing());
             presenter.set_page_brushes(this.page_background(), this.page_border_brush());
+            presenter.set_page_cache_enabled(this.is_page_cache_enabled());
+            presenter.set_page_cache_budget(this.page_cache_budget());
             presenter.set_document(this.document());
             let weak = this.to_ref().downgrade();
             presenter.set_link_handler(Some(Rc::new(move |link: &PdfLink| {
@@ -175,6 +186,12 @@ ferro_properties! {
         pub fn page_border_brush_property() -> StyledProperty<Option<Rc<dyn IBrush>>> {
             FerroProperty::register::<PdfView, _>("PageBorderBrush", None)
         }
+        /// Defines the `IsPageCacheEnabled` property: whether a page with many drawing commands is
+        /// drawn once into GPU textures and scrolled and zoomed as textures (the default), or
+        /// every page is drawn from its commands.
+        pub fn is_page_cache_enabled_property() -> StyledProperty<bool> {
+            FerroProperty::register::<PdfView, _>("IsPageCacheEnabled", true)
+        }
     }
 }
 
@@ -185,6 +202,7 @@ impl PdfView {
             base: TemplatedControl::construct(),
             document: RefCell::new(None),
             error: RefCell::new(None),
+            page_cache_budget: Cell::new(DEFAULT_PAGE_CACHE_BUDGET),
             parts: RefCell::new(Parts::default()),
             link_handlers: Rc::new(HandlerList::new()),
         }
@@ -234,6 +252,28 @@ impl PdfView {
 
     pub fn set_page_border_brush(&self, value: Option<Rc<dyn IBrush>>) {
         self.set_value(Self::page_border_brush_property(), value);
+    }
+
+    pub fn is_page_cache_enabled(&self) -> bool {
+        self.get_value(Self::is_page_cache_enabled_property())
+    }
+
+    pub fn set_is_page_cache_enabled(&self, value: bool) {
+        self.set_value(Self::is_page_cache_enabled_property(), value);
+    }
+
+    /// The bytes the GPU textures of the pages may take: [`DEFAULT_PAGE_CACHE_BUDGET`] (the byte
+    /// limit of the media frames) unless set. A page whose textures do not fit is drawn from its
+    /// commands.
+    pub fn page_cache_budget(&self) -> u64 {
+        self.page_cache_budget.get()
+    }
+
+    pub fn set_page_cache_budget(&self, bytes: u64) {
+        self.page_cache_budget.set(bytes);
+        if let Some(presenter) = self.presenter() {
+            presenter.set_page_cache_budget(bytes);
+        }
     }
 
     /// The document shown.
@@ -297,6 +337,19 @@ impl PdfView {
         };
         let x = scroll_viewer.offset().x;
         scroll_viewer.set_offset(Vector::new(x, y.max(0.0)));
+    }
+
+    /// The vertical scroll offset of the pages.
+    pub fn vertical_offset(&self) -> f64 {
+        self.scroll_viewer().map_or(0.0, |scroll_viewer| scroll_viewer.offset().y)
+    }
+
+    /// Scrolls the pages to a vertical offset (WPF `ScrollViewer.ScrollToVerticalOffset`).
+    pub fn scroll_to_vertical_offset(&self, offset: f64) {
+        if let Some(scroll_viewer) = self.scroll_viewer() {
+            let x = scroll_viewer.offset().x;
+            scroll_viewer.set_offset(Vector::new(x, offset.max(0.0)));
+        }
     }
 
     /// Occurs when a link of a page is clicked, before the view follows a link to a page.

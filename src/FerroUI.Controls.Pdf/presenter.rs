@@ -10,19 +10,32 @@
 //! kept for the recently used pages; a page visual records it into its composition content when
 //! it renders, and the compositor keeps that content until the visual is invalidated (a new
 //! page, a new size). Scrolling moves the visuals and records nothing.
+//!
+//! GPU page textures (`page_cache.rs`): a heavy page is drawn instead by tile visuals with a bitmap
+//! cache, which the compositor renders once into off-screen render targets of the render backend
+//! and then draws as textures, so that a frame of scrolling or of a zoom gesture replays none of
+//! the page's commands. A zoom gesture scales the textures of the former zoom (each tile's render
+//! transform); once the zoom has rested, the pages are drawn again at the new zoom and the former
+//! textures are released by the compositor. The textures are counted by a budget of the media
+//! frame contracts; a page they do not fit is drawn from its commands.
 
 use crate::document::PdfDocument;
 use crate::links::PdfLink;
+use crate::page_cache::{
+    distance_to, same_zoom, tile_grid, PageRequest, PageTextureCache, Tile, DEFAULT_PAGE_CACHE_BUDGET, MIN_CACHED_NODES,
+    ZOOM_REST,
+};
 use crate::scene::PageScene;
 use ferroui_base::input::{InputElementImpl, InputElementImplExt, PointerReleasedEventArgs};
 use ferroui_base::interactivity::InteractiveImpl;
-use ferroui_base::layout::LayoutableImpl;
-use ferroui_base::media::immutable::{ImmutablePen, ImmutableSolidColorBrush};
-use ferroui_base::media::{BoxShadows, Color, DrawingContext, IBrush, IPen};
+use ferroui_base::layout::{LayoutHelper, LayoutableImpl};
+use ferroui_base::media::immutable::{ImmutablePen, ImmutableSolidColorBrush, ImmutableTransform};
+use ferroui_base::media::{BitmapCache, BoxShadows, CacheMode, Color, DrawingContext, IBrush, IPen, ITransform};
 use ferroui_base::reactive::Subscription;
+use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_base::{
-    ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Matrix, Point, Rect, Ref, Size, StyledElementImpl,
-    VisualImpl, VisualTreeAttachmentEventArgs, VisualImplExt,
+    ferro_class, ferro_impl_classes, instantiate, FerroObjectImpl, Matrix, Point, Rect, Ref, RelativePoint, Size,
+    StyledElementImpl, VisualImpl, VisualTreeAttachmentEventArgs, VisualImplExt,
 };
 use ferroui_controls::{Control, ControlImpl, Panel, PanelImpl};
 use std::cell::{Cell, RefCell};
@@ -58,6 +71,27 @@ pub struct PdfPagesPresenter {
     pool: RefCell<Vec<Ref<PdfPageVisual>>>,
     on_link: RefCell<Option<LinkHandler>>,
     viewport_subscription: RefCell<Option<Subscription>>,
+    /// Whether heavy pages are drawn from GPU textures.
+    cache_enabled: Cell<bool>,
+    /// The bytes of the textures' budget.
+    cache_budget: Cell<u64>,
+    /// The pages drawn from textures and the budget: made by the first heavy page.
+    textures: RefCell<Option<PageTextureCache>>,
+    /// The tile visuals of the pages drawn from textures.
+    tiles: RefCell<BTreeMap<usize, PageTiles>>,
+    /// The cache mode of the tile visuals: made with the first tile.
+    bitmap_cache: RefCell<Option<Ref<BitmapCache>>>,
+    /// A zoom gesture: the zoom changed less than `ZOOM_REST` ago, and the textures of the former
+    /// zoom are scaled.
+    zooming: Cell<bool>,
+    zoom_rest: RefCell<Option<Subscription>>,
+}
+
+/// The tile visuals of a page drawn from textures.
+struct PageTiles {
+    /// The zoom the tiles are drawn at.
+    zoom: f64,
+    visuals: Vec<(Tile, Ref<PdfPageTile>)>,
 }
 
 ferro_class!(PdfPagesPresenter: Panel);
@@ -80,6 +114,14 @@ impl VisualImpl for PdfPagesPresenter {
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);
         drop(this.viewport_subscription.borrow_mut().take());
+        // Detached, the compositor releases the textures, so their bytes go back to the budget. The
+        // tile visuals stay (the children are not changed while the tree detaches them); the
+        // next layout after an attach reserves their bytes again or removes them.
+        this.zooming.set(false);
+        drop(this.zoom_rest.borrow_mut().take());
+        if let Some(cache) = this.textures.borrow_mut().as_mut() {
+            cache.clear();
+        }
     }
 }
 
@@ -87,9 +129,15 @@ impl LayoutableImpl for PdfPagesPresenter {
     fn measure_override(this: &Self, available_size: Size) -> Size {
         this.update_layout(available_size.width);
         this.realize();
+        this.update_textures();
         for (index, visual) in this.realized.borrow().iter() {
             if let Some(rect) = this.layout.borrow().get(*index) {
                 visual.measure(rect.size());
+            }
+        }
+        for page in this.tiles.borrow().values() {
+            for (tile, visual) in &page.visuals {
+                visual.measure(tile.rect.size());
             }
         }
         this.extent()
@@ -101,6 +149,22 @@ impl LayoutableImpl for PdfPagesPresenter {
         for (index, visual) in this.realized.borrow().iter() {
             if let Some(rect) = layout.get(*index) {
                 visual.arrange(*rect);
+            }
+        }
+        // A tile keeps the size it was drawn at; the zoom since then scales it from its top left
+        // corner, placed where that corner is in the page now.
+        let zoom = this.zoom.get();
+        for (index, page) in this.tiles.borrow().iter() {
+            let Some(rect) = layout.get(*index) else { continue };
+            let scale = zoom / page.zoom;
+            for (tile, visual) in &page.visuals {
+                visual.arrange(Rect::new(
+                    rect.x + tile.rect.x * scale,
+                    rect.y + tile.rect.y * scale,
+                    tile.rect.width,
+                    tile.rect.height,
+                ));
+                visual.set_zoom_scale(scale);
             }
         }
         final_size
@@ -124,6 +188,13 @@ impl PdfPagesPresenter {
             pool: RefCell::new(Vec::new()),
             on_link: RefCell::new(None),
             viewport_subscription: RefCell::new(None),
+            cache_enabled: Cell::new(true),
+            cache_budget: Cell::new(DEFAULT_PAGE_CACHE_BUDGET),
+            textures: RefCell::new(None),
+            tiles: RefCell::new(BTreeMap::new()),
+            bitmap_cache: RefCell::new(None),
+            zooming: Cell::new(false),
+            zoom_rest: RefCell::new(None),
         }
     }
 
@@ -139,6 +210,7 @@ impl PdfPagesPresenter {
 
     pub(crate) fn set_document(&self, document: Option<Rc<PdfDocument>>) {
         *self.document.borrow_mut() = document;
+        self.clear_textures();
         let realized = std::mem::take(&mut *self.realized.borrow_mut());
         let children = self.children();
         for (_, visual) in realized {
@@ -152,8 +224,61 @@ impl PdfPagesPresenter {
     pub(crate) fn set_zoom(&self, zoom: f64) {
         if (self.zoom.get() - zoom).abs() > f64::EPSILON {
             self.zoom.set(zoom);
+            // While pages are drawn from textures, a change of the zoom begins or continues a
+            // gesture: the textures are scaled until the zoom rests.
+            if !self.tiles.borrow().is_empty() || self.zooming.get() {
+                self.zooming.set(true);
+                let weak = self.to_ref().downgrade();
+                let rest = DispatcherTimer::run_once(
+                    move || {
+                        if let Some(this) = weak.upgrade() {
+                            this.end_zoom();
+                        }
+                    },
+                    ZOOM_REST,
+                    DispatcherPriority::BACKGROUND,
+                );
+                // The timer of the former change is stopped as it is dropped.
+                *self.zoom_rest.borrow_mut() = Some(rest);
+            }
             self.invalidate_measure();
         }
+    }
+
+    /// The zoom rested: the pages are drawn again at it.
+    pub(crate) fn end_zoom(&self) {
+        if self.zooming.replace(false) {
+            self.invalidate_measure();
+        }
+    }
+
+    /// Whether heavy pages are drawn from GPU textures (`PdfView::IsPageCacheEnabled`).
+    pub(crate) fn set_page_cache_enabled(&self, enabled: bool) {
+        if self.cache_enabled.replace(enabled) != enabled {
+            if !enabled {
+                self.clear_textures();
+            }
+            self.invalidate_measure();
+        }
+    }
+
+    /// The bytes the textures of the pages may take.
+    pub(crate) fn set_page_cache_budget(&self, bytes: u64) {
+        if self.cache_budget.replace(bytes) != bytes {
+            self.clear_textures();
+            self.textures.borrow_mut().take();
+            self.invalidate_measure();
+        }
+    }
+
+    /// The pages drawn from GPU textures now, for the tests and for diagnostics.
+    pub fn textured_pages(&self) -> Vec<usize> {
+        self.tiles.borrow().keys().copied().collect()
+    }
+
+    /// The bytes the textures of the pages take in the budget now.
+    pub fn page_cache_bytes(&self) -> u64 {
+        self.textures.borrow().as_ref().map_or(0, |cache| cache.usage().bytes)
     }
 
     pub(crate) fn set_spacing(&self, spacing: f64) {
@@ -231,11 +356,206 @@ impl PdfPagesPresenter {
         *self.layout.borrow_mut() = layout;
     }
 
-    fn on_viewport(&self, viewport: Rect) {
+    pub(crate) fn on_viewport(&self, viewport: Rect) {
         let previous = self.viewport.replace(Some(viewport));
-        if previous.map(|previous| self.visible_range(previous)) != Some(self.visible_range(viewport)) {
+        if previous.map(|previous| self.visible_range(previous)) != Some(self.visible_range(viewport))
+            || self.tiles_moved(viewport)
+        {
             self.invalidate_measure();
         }
+    }
+
+    /// The window the tiles of a page are made for: the viewport and as much again on every side.
+    fn tile_window(viewport: Rect) -> Rect {
+        Rect::new(
+            viewport.x - viewport.width,
+            viewport.y - viewport.height,
+            3.0 * viewport.width,
+            3.0 * viewport.height,
+        )
+    }
+
+    /// The tiles a page drawn at `drawn_zoom` needs for the viewport, its rectangle at the current
+    /// zoom being `rect`.
+    fn wanted_tiles(&self, document: &PdfDocument, index: usize, rect: Rect, viewport: Rect, drawn_zoom: f64) -> Vec<Tile> {
+        let Some(points) = document.page_size(index) else { return Vec::new() };
+        let size = Size::new(points.width * DIPS_PER_POINT * drawn_zoom, points.height * DIPS_PER_POINT * drawn_zoom);
+        // The window in the coordinates of the page at the zoom it is drawn at.
+        let scale = self.zoom.get() / drawn_zoom;
+        let window = Self::tile_window(viewport);
+        let local = Rect::new(
+            (window.x - rect.x) / scale,
+            (window.y - rect.y) / scale,
+            window.width / scale,
+            window.height / scale,
+        );
+        tile_grid(size, LayoutHelper::get_layout_scale(self), local)
+    }
+
+    /// Whether a page drawn from textures needs other tiles for this viewport (a large page cut
+    /// into tiles, scrolled within).
+    fn tiles_moved(&self, viewport: Rect) -> bool {
+        if self.zooming.get() {
+            return false;
+        }
+        let Some(document) = self.document() else { return false };
+        let layout = self.layout.borrow();
+        self.tiles.borrow().iter().any(|(index, page)| {
+            let Some(rect) = layout.get(*index) else { return false };
+            let wanted = self.wanted_tiles(&document, *index, *rect, viewport, page.zoom);
+            wanted.len() != page.visuals.len()
+                || wanted.iter().zip(&page.visuals).any(|(tile, (shown, _))| tile.id != shown.id || tile.pixels != shown.pixels)
+        })
+    }
+
+    /// Decides which realized pages are drawn from textures and gives them their tile visuals.
+    fn update_textures(&self) {
+        let (Some(document), Some(viewport)) = (self.document(), self.viewport.get()) else {
+            self.clear_textures();
+            return;
+        };
+        // Before the first viewport, and with the cache turned off, every page is drawn from its
+        // commands.
+        if viewport.width <= 0.0 || viewport.height <= 0.0 || !self.cache_enabled.get() {
+            self.clear_textures();
+            return;
+        }
+        let zoom = self.zoom.get();
+        let zooming = self.zooming.get();
+        let scaling = LayoutHelper::get_layout_scale(self);
+        let mut requests = Vec::new();
+        {
+            let layout = self.layout.borrow();
+            let tiles = self.tiles.borrow();
+            for (index, visual) in self.realized.borrow().iter() {
+                let Some(rect) = layout.get(*index) else { continue };
+                if !visual.is_heavy() {
+                    continue;
+                }
+                let shown = tiles.get(index);
+                let request = match shown {
+                    // During a gesture a page keeps the tiles it has, scaled.
+                    Some(page) if zooming => PageRequest {
+                        page: *index,
+                        zoom: page.zoom,
+                        scaling,
+                        distance: distance_to(*rect, viewport),
+                        tiles: page.visuals.iter().map(|(tile, _)| *tile).collect(),
+                    },
+                    // A page without textures stays drawn from its commands until the zoom rests.
+                    None if zooming => continue,
+                    _ => {
+                        let drawn_zoom = shown.map(|page| page.zoom).filter(|drawn| same_zoom(*drawn, zoom)).unwrap_or(zoom);
+                        PageRequest {
+                            page: *index,
+                            zoom: drawn_zoom,
+                            scaling,
+                            distance: distance_to(*rect, viewport),
+                            tiles: self.wanted_tiles(&document, *index, *rect, viewport, drawn_zoom),
+                        }
+                    }
+                };
+                requests.push(request);
+            }
+        }
+        if requests.is_empty() && self.textures.borrow().is_none() {
+            return;
+        }
+        let granted = {
+            let mut textures = self.textures.borrow_mut();
+            let cache = textures.get_or_insert_with(|| PageTextureCache::new(self.cache_budget.get()));
+            let granted = cache.update(requests);
+            granted
+                .into_iter()
+                .filter_map(|page| cache.page(page).map(|(zoom, tiles)| (page, zoom, tiles)))
+                .collect::<Vec<_>>()
+        };
+        self.show_tiles(&granted);
+    }
+
+    /// Makes the tile visuals match the pages drawn from textures: `granted` lists each page, the
+    /// zoom its tiles are drawn at and its tiles.
+    fn show_tiles(&self, granted: &[(usize, f64, Vec<Tile>)]) {
+        let mut removed: Vec<Ref<PdfPageTile>> = Vec::new();
+        let mut added: Vec<Ref<PdfPageTile>> = Vec::new();
+        {
+            let mut tiles = self.tiles.borrow_mut();
+            tiles.retain(|index, page| {
+                let keep = granted.iter().any(|(granted, zoom, _)| granted == index && *zoom == page.zoom);
+                if !keep {
+                    removed.extend(page.visuals.drain(..).map(|(_, visual)| visual));
+                }
+                keep
+            });
+            let document = self.document();
+            let realized = self.realized.borrow();
+            for (index, zoom, wanted) in granted {
+                let scene = realized.get(index).and_then(|visual| visual.scene());
+                let points = document.as_ref().and_then(|document| document.page_size(*index));
+                let (Some(scene), Some(points)) = (scene, points) else { continue };
+                let page_size = Size::new(points.width * DIPS_PER_POINT * zoom, points.height * DIPS_PER_POINT * zoom);
+                let page = tiles.entry(*index).or_insert_with(|| PageTiles { zoom: *zoom, visuals: Vec::new() });
+                let mut kept = Vec::with_capacity(wanted.len());
+                for (tile, visual) in page.visuals.drain(..) {
+                    if wanted.iter().any(|wanted| wanted.id == tile.id && wanted.pixels == tile.pixels) {
+                        kept.push((tile, visual));
+                    } else {
+                        removed.push(visual);
+                    }
+                }
+                for tile in wanted {
+                    if kept.iter().any(|(shown, _)| shown.id == tile.id) {
+                        continue;
+                    }
+                    let visual = PdfPageTile::new();
+                    visual.set_tile(scene.clone(), page_size, tile.rect);
+                    visual.set_cache_mode(self.bitmap_cache().upcast::<CacheMode>());
+                    visual.set_is_hit_test_visible(false);
+                    // Over the page visuals, whatever the order the pages were realized in.
+                    visual.set_z_index(1);
+                    added.push(visual.clone());
+                    kept.push((*tile, visual));
+                }
+                kept.sort_by_key(|(tile, _)| wanted.iter().position(|wanted| wanted.id == tile.id));
+                page.visuals = kept;
+            }
+        }
+        let children = self.children();
+        for visual in removed {
+            children.remove(visual.upcast::<Control>());
+        }
+        for visual in added {
+            children.add(visual.upcast::<Control>());
+        }
+        let tiles = self.tiles.borrow();
+        for (index, visual) in self.realized.borrow().iter() {
+            visual.set_textured(tiles.contains_key(index));
+        }
+    }
+
+    /// The pages are drawn from their commands again, and their textures are given back.
+    fn clear_textures(&self) {
+        let tiles = std::mem::take(&mut *self.tiles.borrow_mut());
+        if !tiles.is_empty() {
+            let children = self.children();
+            for (_, page) in tiles {
+                for (_, visual) in page.visuals {
+                    children.remove(visual.upcast::<Control>());
+                }
+            }
+        }
+        if let Some(cache) = self.textures.borrow_mut().as_mut() {
+            cache.clear();
+        }
+        for visual in self.realized.borrow().values() {
+            visual.set_textured(false);
+        }
+    }
+
+    /// The bitmap cache the tiles share: each tile is rendered once into a texture at the scaling
+    /// of the window.
+    fn bitmap_cache(&self) -> Ref<BitmapCache> {
+        self.bitmap_cache.borrow_mut().get_or_insert_with(BitmapCache::new).clone()
     }
 
     /// The pages within the viewport and one viewport of margin above and below it.
@@ -298,13 +618,18 @@ impl PdfPagesPresenter {
 /// The presenter that owns a page visual.
 type WeakPresenter = ferroui_base::WeakRef<PdfPagesPresenter>;
 
-/// One realized page: draws the page's scene, and reports clicks on its links.
+/// One realized page: draws the paper and the page's scene (or the paper alone under the tiles
+/// of a page drawn from textures), and reports clicks on its links.
 #[repr(C)]
 pub struct PdfPageVisual {
     base: Control,
     document: RefCell<Option<Rc<PdfDocument>>>,
     index: Cell<usize>,
     scene: RefCell<Option<Rc<PageScene>>>,
+    /// The drawing commands of the scene (`PageScene::count`).
+    nodes: Cell<usize>,
+    /// Whether tiles draw the scene over this visual.
+    textured: Cell<bool>,
     links: RefCell<Option<Vec<PdfLink>>>,
     owner: RefCell<Option<WeakPresenter>>,
 }
@@ -325,6 +650,9 @@ impl VisualImpl for PdfPageVisual {
             Some(Rc::new(ImmutablePen::with_brush(Some(Rc::new(ImmutableSolidColorBrush::new(color))), 1.0)) as Rc<dyn IPen>)
         });
         context.draw_rectangle(Some(&background), pen.as_ref(), bounds, 0.0, 0.0, &BoxShadows::default());
+        if this.textured.get() {
+            return;
+        }
         let scene = this.scene.borrow().clone();
         if let Some(scene) = scene {
             if scene.size.width > 0.0 && scene.size.height > 0.0 {
@@ -369,6 +697,8 @@ impl PdfPageVisual {
             document: RefCell::new(None),
             index: Cell::new(0),
             scene: RefCell::new(None),
+            nodes: Cell::new(0),
+            textured: Cell::new(false),
             links: RefCell::new(None),
             owner: RefCell::new(None),
         }
@@ -396,10 +726,29 @@ impl PdfPageVisual {
     fn set_page(&self, document: Option<Rc<PdfDocument>>, index: usize) {
         self.index.set(index);
         let scene = document.as_ref().and_then(|document| document.scene(index));
+        self.nodes.set(scene.as_ref().map_or(0, |scene| scene.count()));
+        self.textured.set(false);
         *self.scene.borrow_mut() = scene;
         *self.links.borrow_mut() = None;
         *self.document.borrow_mut() = document;
         self.invalidate_visual();
+    }
+
+    /// The scene of the page.
+    fn scene(&self) -> Option<Rc<PageScene>> {
+        self.scene.borrow().clone()
+    }
+
+    /// Whether the page has enough drawing commands to be drawn from textures.
+    fn is_heavy(&self) -> bool {
+        self.nodes.get() >= MIN_CACHED_NODES
+    }
+
+    /// Tiles draw the scene (`true`), or this visual does.
+    fn set_textured(&self, textured: bool) {
+        if self.textured.replace(textured) != textured {
+            self.invalidate_visual();
+        }
     }
 
     /// The link under a point of the visual.
@@ -417,5 +766,89 @@ impl PdfPageVisual {
         }
         let point = Point::new(position.x * size.width / bounds.width, position.y * size.height / bounds.height);
         self.links.borrow().as_ref()?.iter().find(|link| link.bounds.contains(point)).cloned()
+    }
+}
+
+/// A tile of a page drawn from textures: draws its part of the page's scene, at the zoom the tile
+/// was made for. Its bitmap cache makes the compositor render it once into a texture of the
+/// render backend; the presenter places and scales it, and it takes no input (the page visual
+/// under it does).
+#[repr(C)]
+pub struct PdfPageTile {
+    base: Control,
+    scene: RefCell<Option<Rc<PageScene>>>,
+    /// The page's size in device-independent pixels at the zoom of the tile.
+    page_size: Cell<Size>,
+    /// The tile's rectangle in the page, in the same coordinates.
+    rect: Cell<Rect>,
+    /// The scale of its render transform.
+    scale: Cell<f64>,
+}
+
+ferro_class!(PdfPageTile: Control);
+ferroui_base::ferro_class_info!(PdfPageTile { new: PdfPageTile::new });
+ferro_impl_classes!(PdfPageTile: StyledElementImpl, InteractiveImpl, InputElementImpl, ControlImpl, LayoutableImpl);
+ferro_impl_classes!(PdfPageTile: FerroObjectImpl);
+
+impl VisualImpl for PdfPageTile {
+    fn render(this: &Self, context: &mut DrawingContext) {
+        let Some(scene) = this.scene.borrow().clone() else { return };
+        let (page, rect) = (this.page_size.get(), this.rect.get());
+        if scene.size.width <= 0.0 || scene.size.height <= 0.0 || rect.width <= 0.0 || rect.height <= 0.0 {
+            return;
+        }
+        let clip = context.push_clip(Rect::from_size(rect.size()));
+        // Points of the page to the tile's pixels: the page's scale, then the tile's offset.
+        let transform = context.push_transform(Matrix::new(
+            page.width / scene.size.width,
+            0.0,
+            0.0,
+            page.height / scene.size.height,
+            -rect.x,
+            -rect.y,
+        ));
+        scene.draw(context);
+        context.pop(transform);
+        context.pop(clip);
+    }
+}
+
+impl PdfPageTile {
+    /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
+    pub fn construct() -> Self {
+        Self {
+            base: Control::construct(),
+            scene: RefCell::new(None),
+            page_size: Cell::new(Size::default()),
+            rect: Cell::new(Rect::default()),
+            scale: Cell::new(1.0),
+        }
+    }
+
+    /// Creates a tile without a page.
+    pub fn new() -> Ref<Self> {
+        let this = instantiate(Self::construct());
+        this.set_render_transform_origin(RelativePoint::TOP_LEFT);
+        this
+    }
+
+    fn set_tile(&self, scene: Rc<PageScene>, page_size: Size, rect: Rect) {
+        *self.scene.borrow_mut() = Some(scene);
+        self.page_size.set(page_size);
+        self.rect.set(rect);
+        self.invalidate_visual();
+    }
+
+    /// Scales the tile from its top left corner: the zoom changed since it was drawn.
+    fn set_zoom_scale(&self, scale: f64) {
+        if self.scale.replace(scale) == scale {
+            return;
+        }
+        let transform: Option<Rc<dyn ITransform>> = if (scale - 1.0).abs() < 1e-9 {
+            None
+        } else {
+            Some(Rc::new(ImmutableTransform::new(Matrix::create_scale(scale, scale))))
+        };
+        self.set_render_transform(transform);
     }
 }

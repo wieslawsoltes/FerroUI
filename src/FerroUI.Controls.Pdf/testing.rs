@@ -445,3 +445,105 @@ pub fn many_pages(count: usize) -> Vec<u8> {
         .collect();
     write_document(writer, pages)
 }
+
+/// A small deterministic generator for the heavy pages: the same document on every machine.
+struct Lcg(u64);
+
+impl Lcg {
+    /// A number from 0 to 1.
+    fn next(&mut self) -> f64 {
+        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        (self.0 >> 11) as f64 / (1u64 << 53) as f64
+    }
+
+    /// A number from `low` to `high`, with one decimal.
+    fn range(&mut self, low: f64, high: f64) -> f64 {
+        ((low + self.next() * (high - low)) * 10.0).round() / 10.0
+    }
+}
+
+/// The width and height of a heavy page in points (US Letter).
+pub const HEAVY_PAGE_SIZE: (f64, f64) = (612.0, 792.0);
+
+/// Heavy pages, for the GPU page textures and their benchmark (docs/pdf.md, section 4): `count`
+/// pages that are in turn
+///
+/// - a map: 2,400 filled polygons of many colours with their outlines,
+/// - a drawing: 3,000 hairlines, dashed construction lines and 240 dimension labels,
+/// - a scanned page: one 850 x 1100 grey image (the same image object on every scanned page)
+///   under a layer of 160 lines of invisible text, as optical character recognition leaves it.
+pub fn heavy_pages(count: usize) -> Vec<u8> {
+    let (width, height) = HEAVY_PAGE_SIZE;
+    let mut writer = PdfWriter::new();
+    let font = writer.add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+    let (scan_width, scan_height) = (850usize, 1100usize);
+    let mut random = Lcg(0x5EED);
+    let scan: Vec<u8> = (0..scan_width * scan_height)
+        .map(|index| {
+            let (x, y) = (index % scan_width, index / scan_width);
+            // Paper with a little noise, and dark bands where the lines of text are.
+            let line = (y / 6) % 3 == 0 && x > 60 && x < scan_width - 60 && y > 80 && y < scan_height - 80;
+            let base = if line { 70.0 } else { 236.0 };
+            (base + random.next() * 18.0) as u8
+        })
+        .collect();
+    let scan = writer.add_stream(
+        &format!("/Type /XObject /Subtype /Image /Width {scan_width} /Height {scan_height} /ColorSpace /DeviceGray /BitsPerComponent 8"),
+        &scan,
+    );
+    let pages = (0..count)
+        .map(|index| {
+            let mut random = Lcg(index as u64 + 1);
+            let mut content = String::new();
+            let resources = match index % 3 {
+                0 => {
+                    content.push_str("0.25 w 0.2 0.2 0.25 RG ");
+                    for _ in 0..2400 {
+                        let (x, y) = (random.range(0.0, width), random.range(0.0, height));
+                        let (r, g, b) = (random.range(0.3, 1.0), random.range(0.4, 1.0), random.range(0.2, 0.9));
+                        write!(content, "{r} {g} {b} rg {x} {y} m").expect("write to a string");
+                        for _ in 0..4 {
+                            write!(content, " {} {} l", random.range(x - 24.0, x + 24.0), random.range(y - 24.0, y + 24.0))
+                                .expect("write to a string");
+                        }
+                        content.push_str(" h B ");
+                    }
+                    String::new()
+                }
+                1 => {
+                    content.push_str("0 w 0 0 0.4 RG ");
+                    for line in 0..3000 {
+                        let (x, y) = (random.range(20.0, width - 20.0), random.range(20.0, height - 20.0));
+                        let (dx, dy) = if line % 2 == 0 { (random.range(-80.0, 80.0), 0.0) } else { (0.0, random.range(-80.0, 80.0)) };
+                        write!(content, "{x} {y} m {} {} l S ", x + dx, y + dy).expect("write to a string");
+                    }
+                    content.push_str("[3 2] 0 d 0.5 0 0 RG ");
+                    for row in 0..20 {
+                        let y = 30.0 + f64::from(row) * 37.0;
+                        write!(content, "10 {y} m {} {y} l S ", width - 10.0).expect("write to a string");
+                    }
+                    content.push_str("[] 0 d 0 g ");
+                    for label in 0..240 {
+                        let (x, y) = (random.range(20.0, width - 60.0), random.range(20.0, height - 20.0));
+                        write!(content, "BT /F1 5 Tf {x} {y} Td (D{label} = {:.1}) Tj ET ", random.range(1.0, 999.0))
+                            .expect("write to a string");
+                    }
+                    format!("/Font << /F1 {font} 0 R >>")
+                }
+                _ => {
+                    write!(content, "q {width} 0 0 {height} 0 0 cm /Scan Do Q 3 Tr ").expect("write to a string");
+                    for line in 0..160 {
+                        let y = height - 40.0 - f64::from(line) * 4.5;
+                        write!(content, "BT /F1 4 Tf 30 {y} Td (Line {line} of the recognised text of a scanned page) Tj ET ")
+                            .expect("write to a string");
+                    }
+                    format!("/Font << /F1 {font} 0 R >> /XObject << /Scan {scan} 0 R >>")
+                }
+            };
+            let mut page = TestPage::new(width, height, content);
+            page.resources = resources;
+            page
+        })
+        .collect();
+    write_document(writer, pages)
+}

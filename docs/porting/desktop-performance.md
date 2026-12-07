@@ -751,7 +751,10 @@ What it measures:
   first commit of the composition tree, the first drawing and whatever the platform asks to be
   painted when a window is shown keep the thread until the second, which is the time by which the
   scene is on the screen and the application answers. A scene that holds the display's rate shows
-  no change of its time a frame; its first frames still do.
+  no change of its time a frame; its first frames still do. The scenes of the PDF control's GPU page
+  textures (`pdf-scroll`, `pdf-zoom` and their `-vector` twins drawn from the pages' commands;
+  docs/pdf.md, section 4) run when `--window-scenes` names them, with the feature `pdf` of the frame
+  benchmarks and a linked PDFium (`FERROUI_PDFIUM_DIR`).
 - **The browser suite** (`browser`, only when it is named, with `--browser-site`): what a switch
   between pages of the control catalog asks of WebGL in headless Chrome
   (`scripts/browser/navigation-cost.mjs`; section 9.56). The site is a folder

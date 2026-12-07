@@ -73,14 +73,16 @@ impl PageScene {
         draw_nodes(&self.root, context);
     }
 
-    /// The number of nodes, for the tests.
-    #[cfg(test)]
+    /// The number of drawing commands, groups and the content of soft masks included: what a
+    /// replay of the page costs, which decides whether the page is drawn from a texture.
     pub(crate) fn count(&self) -> usize {
         fn count(nodes: &[Node]) -> usize {
             nodes
                 .iter()
                 .map(|node| match node {
-                    Node::Group(group) => 1 + count(&group.children),
+                    Node::Group(group) => {
+                        1 + count(&group.children) + group.mask.as_ref().map_or(0, |mask| count(&mask.nodes))
+                    }
                     _ => 1,
                 })
                 .sum()

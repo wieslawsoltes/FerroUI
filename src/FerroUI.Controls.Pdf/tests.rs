@@ -53,6 +53,10 @@ fn a_view_without_a_template_holds_its_properties() {
     assert_eq!(12.0, view.page_spacing());
     assert_eq!(0, view.page_count());
     assert!(view.current_page_index().is_none());
+    assert!(view.is_page_cache_enabled());
+    assert_eq!(crate::DEFAULT_PAGE_CACHE_BUDGET, view.page_cache_budget());
+    view.set_is_page_cache_enabled(false);
+    assert!(!view.is_page_cache_enabled());
 }
 
 #[test]
@@ -142,4 +146,91 @@ fn only_the_pages_near_the_viewport_are_realized() {
     let page = presenter.page_bounds(10).unwrap();
     assert!(page.y > 0.0);
     assert_eq!(Some(10), presenter.page_at(page.y + 1.0));
+}
+
+#[test]
+fn the_heavy_documents_are_well_formed() {
+    let pdf = crate::testing::heavy_pages(3);
+    assert!(pdf.starts_with(b"%PDF-1.7"));
+    assert!(pdf.trim_ascii_end().ends_with(b"%%EOF"));
+}
+
+/// A presenter of a document, measured at 900 x 600 with that viewport.
+fn presenter_of(pdf: Vec<u8>) -> Ref<PdfPagesPresenter> {
+    let presenter: Ref<PdfPagesPresenter> = PdfPagesPresenter::new();
+    presenter.set_document(Some(PdfDocument::load_from_bytes(pdf, None).unwrap()));
+    presenter.on_viewport(ferroui_base::Rect::new(0.0, 0.0, 900.0, 600.0));
+    presenter.measure(ferroui_base::Size::new(900.0, f64::INFINITY));
+    presenter
+}
+
+/// The bytes of the texture of a heavy page (612 x 792 points) at `zoom`, one device pixel a
+/// device-independent pixel.
+fn page_bytes(zoom: f64) -> u64 {
+    let width = (612.0 * 96.0 / 72.0 * zoom).ceil() as u64;
+    let height = (792.0 * 96.0 / 72.0 * zoom).ceil() as u64;
+    width * height * 4
+}
+
+#[test]
+fn heavy_pages_are_drawn_from_textures_within_the_budget() {
+    let Some(_pdfium) = linked() else {
+        return;
+    };
+    let _scope = UnitTestApplication::start(TestServices::styled_window());
+    crate::register_types();
+    let presenter = presenter_of(crate::testing::heavy_pages(3));
+    // The map and the drawing are in the viewport and the margin under it.
+    assert_eq!(vec![0, 1], presenter.realized_pages());
+    assert_eq!(vec![0, 1], presenter.textured_pages());
+    assert_eq!(2 * page_bytes(1.0), presenter.page_cache_bytes());
+
+    // Turned off, every page is drawn from its commands and the bytes go back to the budget.
+    presenter.set_page_cache_enabled(false);
+    presenter.measure(ferroui_base::Size::new(900.0, f64::INFINITY));
+    assert!(presenter.textured_pages().is_empty());
+    assert_eq!(0, presenter.page_cache_bytes());
+
+    // A budget of one page: the nearer page gets it, the other is drawn from its commands.
+    presenter.set_page_cache_enabled(true);
+    presenter.set_page_cache_budget(page_bytes(1.0));
+    presenter.measure(ferroui_base::Size::new(900.0, f64::INFINITY));
+    assert_eq!(vec![0], presenter.textured_pages());
+}
+
+#[test]
+fn light_pages_are_drawn_from_their_commands() {
+    let Some(_pdfium) = linked() else {
+        return;
+    };
+    let _scope = UnitTestApplication::start(TestServices::styled_window());
+    crate::register_types();
+    let presenter = presenter_of(many_pages(4));
+    assert!(!presenter.realized_pages().is_empty());
+    assert!(presenter.textured_pages().is_empty());
+    assert_eq!(0, presenter.page_cache_bytes());
+}
+
+#[test]
+fn a_zoom_gesture_scales_the_textures_and_the_rest_draws_them_again() {
+    let Some(_pdfium) = linked() else {
+        return;
+    };
+    let _scope = UnitTestApplication::start(TestServices::styled_window());
+    crate::register_types();
+    let presenter = presenter_of(crate::testing::heavy_pages(3));
+    assert_eq!(vec![0, 1], presenter.textured_pages());
+
+    // During the gesture the page in view keeps its texture of the former zoom; at twice the
+    // zoom the drawing has left the realized pages and given its texture back.
+    presenter.set_zoom(2.0);
+    presenter.measure(ferroui_base::Size::new(900.0, f64::INFINITY));
+    assert_eq!(vec![0], presenter.textured_pages());
+    assert_eq!(page_bytes(1.0), presenter.page_cache_bytes());
+
+    // At rest the page is drawn again at the new zoom.
+    presenter.end_zoom();
+    presenter.measure(ferroui_base::Size::new(900.0, f64::INFINITY));
+    assert_eq!(vec![0], presenter.textured_pages());
+    assert_eq!(page_bytes(2.0), presenter.page_cache_bytes());
 }

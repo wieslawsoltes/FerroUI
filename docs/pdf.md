@@ -48,6 +48,9 @@ the XAML controls (`ItemsPresenter`, `ScrollContentPresenter`).
 | `ZoomFactor` | property (`f64`, 0.1 to 10) | 1 shows a page at its size (a point is 1/72 inch). Control and the wheel change it. |
 | `PageSpacing` | property (`f64`) | The space around and between pages. |
 | `PageBackground`, `PageBorderBrush` | properties | The paper under a page (white by default) and its one-pixel border. |
+| `IsPageCacheEnabled` | property (`bool`, `true`) | Whether heavy pages are drawn from GPU textures (section 4.1). |
+| `page_cache_budget`, `set_page_cache_budget` | methods | The bytes the page textures may take (`DEFAULT_PAGE_CACHE_BUDGET`, 128 MiB). |
+| `vertical_offset`, `scroll_to_vertical_offset` | methods | The scroll offset of the pages. |
 | `set_document`, `document`, `load_from_bytes`, `error` | methods | A `PdfDocument` opened in code, and why the last one failed (`PdfError`). |
 | `page_count`, `current_page_index`, `scroll_to_page` | methods | Navigation. |
 | `link_clicked` | event | A click on a link; the view follows links to its own pages unless a handler handled the click, and never opens an address. |
@@ -102,6 +105,55 @@ records its scene into its composition content when it renders; the compositor k
 until the visual is invalidated, so scrolling records nothing and a zoom records each visible page
 once, at its new size, from vector commands.
 
+### 4.1 GPU page textures
+
+A page whose scene has many drawing commands (at least 128, groups and mask content counted) is
+drawn from GPU textures instead (#1757, `page_cache.rs`):
+
+- **Rendering:** the page is cut into tiles: one tile for a page of at most 4096 device pixels on
+  each side, tiles of 2048 device pixels for a larger one, and only the tiles within the viewport
+  and one viewport around it on every side exist. Each tile is a visual that draws its part of the
+  page's scene and has a `BitmapCache`: the compositor renders it once into an off-screen render
+  target of the render backend (`create_offscreen_render_target`, a texture of the GPU on every GPU
+  backend, at the scaling of the window) and draws that texture in every later frame. The page
+  visual under the tiles draws the paper and the border and takes the clicks on links.
+- **Scroll:** scrolling moves the tiles; no frame replays the page's commands.
+- **Zoom:** a change of the zoom while pages are drawn from textures begins a gesture: each tile
+  keeps the texture of the former zoom and is scaled by its render transform. When the zoom has not
+  changed for 200 ms, the pages are drawn again at the new zoom; the tiles of the former zoom leave
+  the tree and the compositor releases their render targets, which the backend frees once the GPU
+  no longer reads them. A zoom within a quarter of a percent of the drawn one keeps the textures.
+- **Budget:** the textures are counted in bytes (four a pixel) by a `FrameBudget` of the media frame
+  contracts (`ferroui_base::rendering::composition::frames`); its default is the byte limit of the
+  media frames, 128 MiB (`DEFAULT_PAGE_CACHE_BUDGET`, `PdfView::set_page_cache_budget`). The pages
+  get their tiles nearest to the viewport first; a nearer page takes the textures of a farther one
+  (the least recently used of pages as far); a page whose tiles do not all fit is drawn from its
+  commands, never from a raster made on the CPU. Pages that leave the realized range give their
+  textures back.
+- **Choice:** a page with fewer commands is drawn from them, which costs less than a texture's
+  memory; `IsPageCacheEnabled="False"` draws every page from its commands. The threshold is set
+  from the gate benchmark below.
+
+The textures are the backend's own render targets, so no handle crosses graphics APIs and the
+importers of the media stack (docs/media/README.md) are not involved; of the media frame contracts
+the cache uses the budget and its reservations.
+
+**Benchmark:** the frame benchmarks have four scenes of 30 heavy pages (`testing::heavy_pages`: a
+map of 2,400 polygons, a drawing of 3,000 hairlines and 240 labels, and a scanned page with a layer
+of invisible text), built with their feature `pdf`: `pdf-scroll` scrolls 30 pixels a frame and
+`pdf-zoom` zooms from 0.75 to 2 and back with rests, both from textures, and `pdf-scroll-vector` and
+`pdf-zoom-vector` do the same from the pages' commands. The gate runs them in its window suite
+when they are named:
+
+```sh
+FERROUI_PDFIUM_DIR=<unpacked PDFium> python3 scripts/perf/gate.py --only window \
+    --window-scenes pdf-scroll,pdf-scroll-vector,pdf-zoom,pdf-zoom-vector
+```
+
+The cache stays on by default only where `pdf-scroll` and `pdf-zoom` are faster than their
+`-vector` twins on the backends measured (Skia with Graphite on Metal, Ganesh GL and Vulkan, and
+Vello).
+
 ## 5. Not in this version
 
 - Text selection and copying: PDFium's text page API (`FPDFText_*`) gives the characters and their
@@ -112,6 +164,8 @@ once, at its new size, from vector commands.
 - An automation peer that exposes pages and their text.
 - Building a page's scene off the UI thread (PDFium is single-threaded; a worker thread with its
   own document is the design to measure).
+- Textures of the pages around the realized range: a page that scrolls out gives its textures back
+  and is drawn again when it returns.
 
 ## 6. PDFium
 
@@ -142,7 +196,8 @@ has a PdfView page with the generated documents of the tests.
 
 ## 8. Validation
 
-Pending. The unit tests of both crates and the default-namespace tests run everywhere; the tests
-that open documents run where a PDFium is linked: after the first run of `pdfium.yml`, with
+Pending. The unit tests of both crates and the default-namespace tests run everywhere (the
+decisions of the page textures among them: `page_cache.rs`); the tests that open documents run
+where a PDFium is linked: after the first run of `pdfium.yml`, with
 `FERROUI_PDFIUM_DIR` on the validation machine. The comparison of every page with PDFium's own
 raster is the pixel harness of the stack's last part.
