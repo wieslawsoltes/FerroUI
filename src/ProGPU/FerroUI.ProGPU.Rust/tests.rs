@@ -196,11 +196,18 @@ fn frame_counters_and_prewarm_leave_first_frame_zero_pipelines() {
 
     let after_a = engine_a.read_frame_counters().expect("frame counters after render");
     assert!(after_a.render_pipelines_total > 0, "first draw records pipeline usage");
+    let record = engine_a.write_pipeline_record();
+    assert!(!record.is_empty(), "pipeline record serializes used keys");
 
-    // Prewarmed engine renders its first frame with zero on-thread pipeline creation.
+    // Second engine on a fresh device loads the record, prewarms on its worker thread, and renders
+    // its first frame with zero on-thread pipeline creation.
     let device_b = Rc::new(ProGpuDevice::new().expect("WebGPU device B"));
     let engine_b = ProGpuEngine::new(&device_b, TargetFormat::Rgba8).expect("ProGPU engine B");
-    assert!(engine_b.prewarm(), "prewarm succeeded");
+    assert!(engine_b.read_pipeline_record(&record), "pipeline record accepted by second engine");
+    assert!(engine_b.prewarm(), "worker prewarm started");
+    engine_b.wait_prewarm();
+    let status = engine_b.prewarm_status().expect("prewarm status");
+    assert!(status.made > 0 && status.running == 0, "prewarm built pipelines without failures: {status:?}");
     let (texture_b, view_b) = device_b.create_target(32, 32);
     engine_b.update_scene(&stream).unwrap();
     engine_b.render_scene(scene_id, generation, &view_b, Some(&texture_b), 32, 32, false).unwrap();

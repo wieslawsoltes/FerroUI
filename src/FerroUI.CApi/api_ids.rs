@@ -5,10 +5,10 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = -3171107673347383725;
+pub(crate) const API_FINGERPRINT: i64 = -8504210571799802472;
 
 /// The classes, by type ID.
-pub(crate) static TYPE_NAMES: [&str; 538] = [
+pub(crate) static TYPE_NAMES: [&str; 542] = [
     "AccessText",
     "AcrylicBrush",
     "AdaptiveTrigger",
@@ -73,6 +73,8 @@ pub(crate) static TYPE_NAMES: [&str; 538] = [
     "ComboBoxItem",
     "CommandBar",
     "CommandBarButton",
+    "CommandBarFlyout",
+    "CommandBarFlyoutCommandBar",
     "CommandBarSeparator",
     "CommandBarToggleButton",
     "ConicGradientBrush",
@@ -201,6 +203,7 @@ pub(crate) static TYPE_NAMES: [&str; 538] = [
     "KeyBinding",
     "KeyFrame",
     "KeySpline",
+    "KeyboardAccelerator",
     "Label",
     "LabelAutomationPeer",
     "LayerWrapper",
@@ -414,6 +417,7 @@ pub(crate) static TYPE_NAMES: [&str; 538] = [
     "SplitView",
     "SplitViewTemplateSettings",
     "StackPanel",
+    "StandardUICommand",
     "StateTrigger",
     "StateTriggerBase",
     "Storyboard",
@@ -522,7 +526,6 @@ pub(crate) static TYPE_NAMES: [&str; 538] = [
     "UnrealizedSelectionPeer",
     "UserControl",
     "UserControlAutomationPeer",
-    "VariableSizedWrapGrid",
     "Viewbox",
     "ViewboxContainer",
     "VirtualizingCarouselPanel",
@@ -547,13 +550,15 @@ pub(crate) static TYPE_NAMES: [&str; 538] = [
     "XamlAmbientLight",
     "XamlCompositionBrushBase",
     "XamlLight",
+    "XamlUICommand",
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1147] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1146] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
+    "AccessKey",
     "AccessKeyHandler.ShowAccessKey",
     "AccessText.ShowAccessKey",
     "ActionButton",
@@ -577,6 +582,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1147] = [
     "AllowSpin",
     "AllowTapRangeSelection",
     "AlternatingRowBackground",
+    "AlwaysExpanded",
     "AlwaysShowHeader",
     "AlwaysUseFallback",
     "Amplitude",
@@ -926,7 +932,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1147] = [
     "HidesIfEmpty",
     "HorizontalAlignment",
     "HorizontalAnchorRatio",
-    "HorizontalChildrenAlignment",
     "HorizontalContentAlignment",
     "HorizontalOffset",
     "HorizontalOrientationPadding",
@@ -1173,6 +1178,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1147] = [
     "MiterLimit",
     "ModalTransition",
     "Mode",
+    "Modifiers",
     "MonthFormat",
     "MonthVisible",
     "Name",
@@ -1643,11 +1649,8 @@ pub(crate) static PROPERTY_NAMES: [&str; 1147] = [
     "ValidationMode",
     "Value",
     "ValueMemberBinding",
-    "VariableSizedWrapGrid.ColumnSpan",
-    "VariableSizedWrapGrid.RowSpan",
     "VerticalAlignment",
     "VerticalAnchorRatio",
-    "VerticalChildrenAlignment",
     "VerticalContentAlignment",
     "VerticalOffset",
     "VerticalOrientationPadding",
