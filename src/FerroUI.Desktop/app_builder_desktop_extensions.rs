@@ -68,6 +68,8 @@ impl AppBuilderDesktopExtensions for AppBuilder {
             {
                 use ferroui_quartz::QuartzApplicationExtensions;
                 self.use_quartz();
+                #[cfg(feature = "simulated-typefaces")]
+                ferroui_base::media::register_typeface_simulator(ferroui_quartz::typeface_simulator_of);
             }
             #[cfg(all(feature = "skia", not(feature = "quartz")))]
             load_skia(self);
@@ -82,6 +84,8 @@ impl AppBuilderDesktopExtensions for AppBuilder {
             {
                 use ferroui_direct2d::Direct2DApplicationExtensions;
                 self.use_direct2d();
+                #[cfg(feature = "simulated-typefaces")]
+                ferroui_base::media::register_typeface_simulator(ferroui_direct2d::typeface_simulator_of);
             }
             #[cfg(feature = "skia")]
             load_skia(self);
@@ -194,12 +198,16 @@ fn load_x11(builder: &AppBuilder) {
 fn load_skia(builder: &AppBuilder) {
     use ferroui_skia::SkiaApplicationExtensions;
     builder.use_skia();
+    #[cfg(feature = "simulated-typefaces")]
+    ferroui_base::media::register_typeface_simulator(ferroui_skia::typeface_simulator_of);
 }
 
 #[cfg(all(feature = "vello", not(feature = "skia"), any(target_os = "macos", windows, target_os = "linux")))]
 fn load_vello(builder: &AppBuilder) {
     use ferroui_vello::VelloApplicationExtensions;
     builder.use_vello();
+    #[cfg(feature = "simulated-typefaces")]
+    ferroui_base::media::register_typeface_simulator(ferroui_vello::typeface_simulator_of);
 }
 
 #[cfg(any(feature = "skia", feature = "vello"))]
