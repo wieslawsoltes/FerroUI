@@ -138,7 +138,7 @@ impl BrowserInputHandler {
         let capture = Rc::new(ContainerPointerCapture::new(container.clone()));
 
         Self::create(top_level_impl, Box::new(page), capture, top_level_id, move |this| {
-            BrowserTextInputMethod::new(this, container, input_element)
+            BrowserTextInputMethod::new(this, container, input_element, top_level_id)
         })
     }
 

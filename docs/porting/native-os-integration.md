@@ -174,6 +174,39 @@ In the browser nearly every native feature needs a real DOM element and, often, 
 1. #1870 Browser element bridge: positioned DOM elements for native features within the user gesture
 1. #1871 EditContext for text input in Chromium browsers
 
+#### EditContext (#1871)
+
+In a browser with `EditContext` (Chrome and Edge 121 and later) the text input of a text box goes
+through a context attached to the view element instead of the hidden input element
+(`src/Browser/FerroUI.Browser/webapp/modules/ferroui/editContext.ts`, the page of
+`browser_text_input_method.rs`, `interop/edit_context_helper.rs`).
+
+- **Which clients.** A client that is neither masked nor a client of the exact-edit connection. A
+  password keeps its password input and the masking rules of that element (it switches back and
+  forth with its mask); `RichEditBox` keeps its textarea and its protocol. Other browsers, and an
+  application that sets `BrowserPlatformOptions::use_edit_context` to `false`, keep the hidden
+  input element.
+- **Mirror.** The text and the selection of the client are mirrored into the context as into the
+  input element (line breaks as spaces, UTF-16 offsets); while a composition runs the context
+  keeps its text and the latest mirror is applied when it ends. The keyboard hints
+  (`inputmode`, `enterkeyhint`, `autocapitalize`) are attributes of the view element while the
+  context is attached.
+- **Bounds.** The caret (`set_cursor_rect`) is the selection bounds of the context and the bounds
+  of each character the input method asks for (`characterboundsupdate`), converted to client
+  pixels through the box of the view (canvas offset, border and padding, ancestor transforms); the
+  control bounds are the view element. The input method window and the virtual keyboard follow
+  the caret.
+- **Events.** `compositionstart`, the `textupdate`s of a composition and `compositionend` are the
+  preedit and the commit of the client. Outside a composition a `textupdate` at the selection is
+  inserted text, an empty one next to the caret a deletion (`Backspace` or `Delete` through the key
+  route), and any other the replacement of a range (an autocorrection, through the checked
+  replacement of the input element). The context then goes back to the text the framework
+  published. The events go through the exports of the input element, so the text input method
+  treats both paths alike; the handlers of the input element ignore the input and composition
+  events of the view element while it has a context.
+- **Cost.** The context is made when a text box first takes the text input; hello world never
+  makes one.
+
 ## 4. Checks
 
 Core contracts are tested with fake platform implementations in the existing test jobs. Each

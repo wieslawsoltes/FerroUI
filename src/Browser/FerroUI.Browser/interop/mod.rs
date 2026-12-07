@@ -15,6 +15,7 @@ pub mod accessibility_helper;
 pub mod canvas_helper;
 pub mod completion_helper;
 pub mod dom_helper;
+pub mod edit_context_helper;
 pub mod ferro_module;
 pub mod input_helper;
 pub mod native_control_host_helper;
