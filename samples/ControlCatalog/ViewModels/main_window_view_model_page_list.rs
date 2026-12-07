@@ -88,6 +88,8 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/RichEditBoxPage.xaml", "RichEditBox", Icons::TEXT_INPUT, "Rich text editing with undo and input methods");
             // Not from upstream: RichTextBlock of WinUI (docs/porting/winui-rich-text.md).
             s.add("/Pages/RichTextBlockPage.xaml", "RichTextBlock", Icons::TEXT_INPUT, "Read-only rich text with linked overflow");
+            // Not from upstream: the Markdown control of ferroui-controls-markdown.
+            s.add("/Pages/MarkdownTextBlockPage.xaml", "MarkdownTextBlock", Icons::TEXT_INPUT, "Markdown shown as selectable rich text");
             s.add("/Pages/TextBlockPage.xaml", "TextBlock", Icons::TEXT_INPUT, "Styled read-only text display");
         }),
         section("Collections & Data", Icons::LISTS, &mut unavailable, |s| {
@@ -125,12 +127,20 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
         }),
         section("Menus & Flyouts", Icons::MENUS, &mut unavailable, |s| {
             s.add("/Pages/CommandBarPage.xaml", "CommandBar", Icons::TERMINAL, "A toolbar of commands with an overflow menu");
+            // Not from upstream: CommandBarFlyout of WinUI (docs/porting/winui-controls.md, section 10.17).
+            s.add("/Pages/CommandBarFlyoutPage.xaml", "CommandBarFlyout", Icons::FLYOUT, "A flyout of commands with a menu of more commands");
             s.add("/Pages/ContextFlyoutPage.xaml", "ContextFlyout", Icons::MENU, "Attach flyouts shown on right-click");
             s.add("/Pages/ContextMenuPage.xaml", "ContextMenu", Icons::MENU, "Traditional right-click context menus");
             s.add("/Pages/FlyoutsPage.xaml", "Flyouts", Icons::FLYOUT, "Lightweight popups anchored to controls");
             s.add("/Pages/MenuPage.xaml", "Menu", Icons::MENU, "Menu bars with nested menu items");
+            // Not from upstream: XamlUICommand and StandardUICommand of WinUI (docs/porting/winui-controls.md,
+            // section 10.16).
+            s.add("/Pages/StandardUICommandPage.xaml", "StandardUICommand", Icons::TERMINAL, "Platform commands with their label, icon and shortcut");
+            s.add("/Pages/XamlUICommandPage.xaml", "XamlUICommand", Icons::TERMINAL, "A command that carries its label, icon, shortcut and description");
         }),
         section("Navigation & Pages", Icons::HAMBURGER_UNREAD, &mut unavailable, |s| {
+            // Not from upstream: BreadcrumbBar of WinUI (docs/porting/winui-controls.md, section 10.11).
+            s.add("/Pages/BreadcrumbBarPage.xaml", "BreadcrumbBar", Icons::NAVIGATION, "The path to the current location as clickable crumbs");
             s.add("/Pages/CarouselDemoPage.xaml", "CarouselPage", Icons::SLIDES, "Swipeable page-based navigation");
             s.add("/Pages/ContentDemoPage.xaml", "ContentPage", Icons::DOCUMENT, "A page that hosts a single content view");
             s.add("/Pages/DrawerDemoPage.xaml", "DrawerPage", Icons::DRAWER, "A page with a sliding navigation drawer");
@@ -149,6 +159,8 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/TabStripPage.xaml", "TabStrip", Icons::TAB, "A standalone strip of selectable tabs");
             // Not from upstream: TabView of WinUI (#418).
             s.add("/Pages/TabViewPage.xaml", "TabView", Icons::TAB, "Tabs that can be added and closed, with three width modes");
+            // Not from upstream: guided workflows (docs/wizard.md).
+            s.add("/Pages/WizardPage.xaml", "Wizard", Icons::NAVIGATION, "Guided workflows over the application's own controls");
         }),
         section("Layout", Icons::LAYOUTS, &mut unavailable, |s| {
             s.add("/Pages/BorderPage.xaml", "Border", Icons::BORDER, "Decorate elements with borders and corner radii");
@@ -178,8 +190,14 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add_page(crate::media_samples::camera_page, "Camera", Icons::IMAGE, "Camera discovery, consent, preview and still photos");
             s.add_page(crate::media_samples::qr_page, "QR codes", Icons::TARGET, "Offline QR images and optional live camera recognition");
             s.add("/Pages/AcrylicPage.xaml", "Acrylic", Icons::BLUR, "Translucent acrylic window materials");
+            // Not from upstream: AnimatedIcon and AnimatedVisualPlayer of WinUI (ferroui-animated-visuals, #557).
+            s.add("/Pages/AnimatedIconPage.xaml", "AnimatedIcon", Icons::SPARKLE, "Icons that animate between the states of their control");
+            s.add("/Pages/AnimatedVisualPlayerPage.xaml", "AnimatedVisualPlayer", Icons::MEDIA, "Lottie animations and animated visuals on the compositor");
             s.add("/Pages/BitmapCachePage.xaml", "BitmapCache", Icons::LIGHTNING, "Cache visuals as bitmaps for performance");
             s.add("/Pages/CustomDrawing.xaml", "Custom Drawing", Icons::BRUSH, "Render custom geometry in code");
+            s.add_page(|| crate::pages::implicit_transitions_page::page().upcast(), "Implicit transitions", Icons::BRUSH, "Opacity, rotation, scale and translation that animate when they change");
+            s.add_page(|| crate::pages::parallax_view_page::page().upcast(), "ParallaxView", Icons::BRUSH, "A background that moves more slowly than its scrolling source");
+            s.add_page(|| crate::pages::theme_transitions_page::page().upcast(), "Theme transitions", Icons::BRUSH, "Elements that enter, leave and move with the theme animations");
             s.add_page(|| crate::pages::renderer_parity_page::page().upcast(), "Renderer parity", Icons::BRUSH, "Drawing contracts, native text selection and bitmap inputs");
             // Not from upstream: SymbolIcon and FontIcon of WinUI (docs/porting/winui-controls.md) and PathIcon.
             s.add("/Pages/IconElementPage.xaml", "IconElement", Icons::SPARKLE, "Symbol, font and path icons");
@@ -246,6 +264,9 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             // Not from upstream: InfoBadge and InfoBar of WinUI (docs/porting/winui-controls.md).
             s.add("/Pages/InfoBadgePage.xaml", "InfoBadge", Icons::DOTS, "A dot, number or icon that draws attention");
             s.add("/Pages/InfoBarPage.xaml", "InfoBar", Icons::INFO, "Inline app-wide messages by severity");
+            // Not from upstream: the contextual help library (docs/context-help.md).
+            s.add("/Pages/HelpCardPage.xaml", "HelpCard", Icons::INFO, "The help of one topic with history and actions");
+            s.add("/Pages/HelpOverlayPage.xaml", "HelpOverlay", Icons::TARGET, "Help beside the control it explains, with a spotlight");
             s.add("/Pages/NotificationsPage.xaml", "Notifications", Icons::BELL, "Toast-style in-app notifications");
             s.add("/Pages/ProgressBarPage.xaml", "ProgressBar", Icons::PROGRESS, "Determinate and indeterminate progress");
             // Not from upstream: ProgressRing of WinUI (docs/porting/winui-controls.md).
@@ -273,6 +294,10 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/PlatformSettingsPage.xaml", "Platform Settings", Icons::TUNE, "Platform-specific system settings");
             s.add_page(|| crate::pages::ScreenPage::new().upcast(), "Screens", Icons::MONITOR, "Enumerate displays and their bounds");
             s.add("/Pages/ThemePage.xaml", "Theme Variants", Icons::THEME, "Switch between light and dark variants");
+            // Not from upstream: WebView2 of WinUI (#555).
+            s.add("/Pages/WebViewPage.xaml", "WebView2", Icons::WINDOW, "A web page in the native engine of the platform");
+            // Not from upstream: the access keys of WinUI (#1262).
+            s.add("/Pages/KeyTipsPage.xaml", "Key Tips", Icons::WINDOW, "Alt shows the access keys of the window");
             s.add("/Pages/WindowCustomizationsPage.xaml", "Window Customizations", Icons::WINDOW, "Custom chrome, decorations and sizing");
         }),
     ];

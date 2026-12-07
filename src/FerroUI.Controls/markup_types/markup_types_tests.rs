@@ -239,10 +239,15 @@ const DECLARED_NEXT_TO_THE_TYPE: &[&str] = &[
     "AnnotatedScrollBarLabel",
     "AnnotatedScrollBarScrollingEventArgs",
     "AnnotatedScrollBarDetailLabelRequestedEventArgs",
+    "BreadcrumbBarItemClickedEventArgs",
+    "StandardUICommandKind",
+    "ExecuteRequestedEventArgs",
+    "CanExecuteRequestedEventArgs",
     "InfoBarCloseReason",
     "InfoBarClosingEventArgs",
     "InfoBarClosedEventArgs",
     "InfoBarOpenedEventArgs",
+    "KeyboardAcceleratorPlacementMode",
     "NumberBoxSpinButtonPlacementMode",
     "NumberBoxValidationMode",
     "NumberBoxValueChangedEventArgs",
@@ -296,6 +301,13 @@ const DECLARED_NEXT_TO_THE_TYPE: &[&str] = &[
     "ApplicationTheme",
     "RevealBrushState",
     "FocusVisualKind",
+    // The TableView (#558).
+    "TableViewGridLinesVisibility",
+    "TableViewDensity",
+    "TableViewSortDirection",
+    "TableViewSortCycle",
+    "TableViewFrozenEdge",
+    "TableViewEditAction",
 ];
 
 #[test]
@@ -1014,6 +1026,7 @@ fn automation_properties_and_their_enumerations_are_known_to_markup() {
         ("FerroUI.Automation", "IsOffscreenBehavior", "Offscreen"),
         ("FerroUI.Automation.Peers", "AutomationControlType", "Button"),
         ("FerroUI.Automation.Peers", "AutomationLandmarkType", "Navigation"),
+        ("FerroUI.Automation.Peers", "AutomationLandmarkType", "Custom"),
     ] {
         let type_ = MarkupType::find(namespace, name).unwrap_or_else(|| panic!("{namespace}.{name}"));
         assert_eq!(type_.kind, MarkupTypeKind::Enum);

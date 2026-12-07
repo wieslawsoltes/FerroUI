@@ -14,6 +14,11 @@ impl AtSpiNode {
         if peer.is_some_and(|peer| peer.get_heading_level() > 0) {
             return AtSpiRole::Heading;
         }
+        // Deviation (DEVIATIONS.md, Automation peers): AutomationProperties.LandmarkType
+        // makes the element a landmark, which the reference does not map.
+        if peer.is_some_and(|peer| peer.get_landmark_type().is_some()) {
+            return AtSpiRole::Landmark;
+        }
 
         // A frame has a title bar and border; a popup is a window without them.
         if control_type == AutomationControlType::Window
@@ -112,6 +117,7 @@ impl AtSpiNode {
             AtSpiRole::Slider => "slider",
             AtSpiRole::SpinButton => "spin button",
             AtSpiRole::StatusBar => "status bar",
+            AtSpiRole::Landmark => "landmark",
             AtSpiRole::PageTab => "page tab",
             AtSpiRole::PageTabList => "page tab list",
             AtSpiRole::ToolBar => "tool bar",

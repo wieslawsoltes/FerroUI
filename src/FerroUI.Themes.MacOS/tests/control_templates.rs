@@ -275,6 +275,7 @@ control_tests! {
     table_view => "TableView";
     table_view_cell => "TableViewCell";
     table_view_column_header => "TableViewColumnHeader";
+    table_view_group_header => "TableViewGroupHeader";
     table_view_row => "TableViewRow";
     window_notification_manager => "WindowNotificationManager";
     // B5: navigation, pages, tabs and command bar
@@ -282,6 +283,7 @@ control_tests! {
     carousel_page => "CarouselPage";
     command_bar => "CommandBar";
     command_bar_button => "CommandBarButton";
+    command_bar_flyout_command_bar => "CommandBarFlyoutCommandBar";
     command_bar_separator => "CommandBarSeparator";
     command_bar_toggle_button => "CommandBarToggleButton";
     content_page => "ContentPage";
@@ -322,6 +324,8 @@ control_tests! {
     tab_view => "TabView";
     tab_view_item => "TabViewItem";
     tab_view_list_view => "TabViewListView";
+    breadcrumb_bar => "BreadcrumbBar";
+    breadcrumb_bar_item => "BreadcrumbBarItem";
 }
 
 /// The window itself is themed: its template is applied when it is shown

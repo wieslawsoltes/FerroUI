@@ -37,6 +37,26 @@ impl GpuTexture {
         Rc::new(Self { device: device.clone(), texture, view, width, height, version: Cell::new(1) })
     }
 
+    /// Wraps an already-created external `WGPUTexture` and its default `WGPUTextureView` belonging
+    /// to `device` (such as an imported IOSurface, DXGI shared handle, DMA-BUF plane, or GLES
+    /// texture). Dropping releases the WebGPU wrapper handles.
+    pub(crate) fn from_external(
+        device: &Rc<ProGpuDevice>,
+        texture: WGPUTexture,
+        view: WGPUTextureView,
+        width: u32,
+        height: u32,
+    ) -> Rc<Self> {
+        Rc::new(Self {
+            device: device.clone(),
+            texture,
+            view,
+            width: width.max(1),
+            height: height.max(1),
+            version: Cell::new(1),
+        })
+    }
+
     pub(crate) fn raw(&self) -> WGPUTexture {
         self.texture
     }
@@ -220,10 +240,10 @@ pub(crate) struct Gpu {
     /// which it also holds).
     effects: OnceCell<Option<Rc<LayerEffects>>>,
     offscreen: OnceCell<Option<Rc<ProGpuEngine>>>,
-    /// Shared `BGRA8Unorm` engine reused across window backing layers (`ProGpuPipelinedLayer`)
-    /// so resizing a window does not recreate Dawn/Metal pipelines or re-upload glyph outlines on
-    /// every resize tick.
-    #[cfg(target_os = "macos")]
+    /// Shared `BGRA8Unorm` engine reused across window targets and backing layers so resizing a
+    /// window or opening the first Metal/swapchain target reuses prewarmed pipelines and glyph
+    /// outlines.
+    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows))]
     bgra_layer: OnceCell<Option<Rc<ProGpuEngine>>>,
     /// The textures of the effects, reused once nothing draws with them.
     textures: RefCell<Vec<Rc<GpuTexture>>>,
@@ -243,7 +263,7 @@ impl Gpu {
             device: Rc::new(device),
             effects: OnceCell::new(),
             offscreen: OnceCell::new(),
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows))]
             bgra_layer: OnceCell::new(),
             textures: RefCell::new(Vec::new()),
             bitmap_textures: RefCell::new(HashMap::new()),
@@ -300,6 +320,45 @@ impl Gpu {
         }
         cache.insert(bitmap_id, (version, tex.clone()));
         tex
+    }
+
+    /// Converts an external single-plane media frame texture (BGRA8 or RGBA8) into a pooled
+    /// premultiplied `RGBA8Unorm` texture of exact size `(source.width(), source.height())` via a
+    /// single GPU pass (handling Rec.709→sRGB, bottom-up flip, and opaque alpha).
+    pub(crate) fn convert_frame_texture(
+        &self,
+        source: &GpuTexture,
+        rec709: bool,
+        bottom_up: bool,
+        opaque: bool,
+    ) -> Option<Rc<GpuTexture>> {
+        let effects = self.effects()?;
+        let output = self.texture_of_size(source.width(), source.height());
+        if !effects.frame_conversion(&output, source, source.width(), source.height(), rec709, bottom_up, opaque) {
+            return None;
+        }
+        output.changed();
+        Some(output)
+    }
+
+    /// Converts a two-plane NV12 media frame (`luma` `R8Unorm` + `chroma` `RG8Unorm`) into a
+    /// pooled opaque `RGBA8Unorm` texture via a single GPU pass (BT.709 full or limited range,
+    /// bottom-up flip, BT.1886 Rec.709→sRGB).
+    #[allow(dead_code)]
+    pub(crate) fn convert_nv12_texture(
+        &self,
+        luma: &GpuTexture,
+        chroma: &GpuTexture,
+        limited_range: bool,
+        bottom_up: bool,
+    ) -> Option<Rc<GpuTexture>> {
+        let effects = self.effects()?;
+        let output = self.texture_of_size(luma.width(), luma.height());
+        if !effects.nv12_conversion(&output, luma, chroma, luma.width(), luma.height(), limited_range, bottom_up) {
+            return None;
+        }
+        output.changed();
+        Some(output)
     }
 
     /// The layer effects of the offscreen engine, made at the first use.
@@ -370,10 +429,9 @@ impl Gpu {
         self.offscreen.get_or_init(|| self.engine(TargetFormat::Rgba8)).as_ref()
     }
 
-    /// The shared `BGRA8Unorm` engine for window backing layers, created once per device so
-    /// recreating the backing layer on window resize reuses compiled pipelines and registered
-    /// glyph outlines.
-    #[cfg(target_os = "macos")]
+    /// The shared `BGRA8Unorm` engine for window targets and backing layers, created once per
+    /// device so prewarmed pipelines and registered glyph outlines are reused across resizes.
+    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows))]
     pub(crate) fn bgra_layer(&self) -> Option<&Rc<ProGpuEngine>> {
         self.bgra_layer.get_or_init(|| self.engine(TargetFormat::Bgra8)).as_ref()
     }
