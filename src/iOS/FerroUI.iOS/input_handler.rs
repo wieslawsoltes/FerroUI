@@ -8,8 +8,9 @@
 //! only, are not ported (`docs/porting/ios-platform.md`).
 
 use ferroui_base::input::raw::{RawKeyEventType, RawPointerEventType};
-use ferroui_base::input::{KeyDeviceType, PhysicalKey, RawInputModifiers};
+use ferroui_base::input::{AppleScrollPhysics, KeyDeviceType, PhysicalKey, RawInputModifiers};
 use ferroui_base::{Point, Vector};
+use std::time::Duration;
 
 /// The device a touch belongs to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -375,8 +376,22 @@ pub fn press_is_text_input(handled: bool, phase: isize, characters: Option<&str>
     !handled && phase == press_phase::BEGAN && characters.is_some_and(|characters| !characters.is_empty())
 }
 
-/// The rate the velocity of inertia scrolling falls by at every frame.
-pub const DECELERATION_RATE: f64 = 0.95;
+/// The share of the velocity of inertia scrolling kept each millisecond: the
+/// normal deceleration rate of UIKit's scroll view
+/// (`UIScrollView.DecelerationRate.normal`, #1842).
+pub const DECELERATION_RATE: f64 = AppleScrollPhysics::NORMAL;
+
+/// The frame the wheel deltas of inertia are scaled for, in milliseconds:
+/// the 60 Hz of the reference, whose velocity falls by 5 % at every frame.
+const REFERENCE_FRAME_MS: f64 = 1000.0 / 60.0;
+
+/// The longest frame inertia advances by, in milliseconds: a frame the
+/// application was busy for does not throw the content.
+const LONGEST_FRAME_MS: f64 = 100.0;
+
+/// Under this velocity, in wheel units per frame of 60 Hz (half a pixel at
+/// the 50-pixel wheel step of a scroll viewer), inertia stops.
+const REST_VELOCITY: f64 = 0.01;
 
 /// The wheel delta of active scrolling at a velocity (points per second).
 /// A much more sensitive scaling than the one of inertia, to match AppKit:
@@ -422,20 +437,28 @@ impl MomentumScrolling {
         self.cached_scroll_location = None;
     }
 
-    /// A frame of inertia: the location and the delta of the wheel event
-    /// to send, or nothing when the inertia is over (the state is then
-    /// stopped).
-    pub fn update(&mut self) -> Option<(Point, Vector)> {
-        self.momentum_velocity_x *= DECELERATION_RATE;
-        self.momentum_velocity_y *= DECELERATION_RATE;
+    /// A frame of inertia `elapsed` long: the location and the delta of
+    /// the wheel event to send, or nothing when the inertia is over (the
+    /// state is then stopped). The velocity falls at UIKit's deceleration
+    /// rate for the time of the frame, so the glide is the same at every
+    /// refresh rate; a frame of no or unknown length counts as one of
+    /// 60 Hz.
+    pub fn update(&mut self, elapsed: Duration) -> Option<(Point, Vector)> {
+        let mut milliseconds = elapsed.as_secs_f64() * 1000.0;
+        if milliseconds <= 0.0 {
+            milliseconds = REFERENCE_FRAME_MS;
+        }
+        let milliseconds = milliseconds.min(LONGEST_FRAME_MS);
+        let decay = DECELERATION_RATE.powf(milliseconds);
+        self.momentum_velocity_x *= decay;
+        self.momentum_velocity_y *= decay;
 
-        let current_magnitude = (self.momentum_velocity_x * self.momentum_velocity_x
-            + self.momentum_velocity_y * self.momentum_velocity_y)
-            .sqrt();
+        let current_magnitude = self.momentum_velocity_x.hypot(self.momentum_velocity_y);
 
         match self.cached_scroll_location {
-            Some(location) if current_magnitude >= 0.0001 => {
-                Some((location, Vector::new(self.momentum_velocity_x, self.momentum_velocity_y)))
+            Some(location) if current_magnitude >= REST_VELOCITY => {
+                let frames = milliseconds / REFERENCE_FRAME_MS;
+                Some((location, Vector::new(self.momentum_velocity_x * frames, self.momentum_velocity_y * frames)))
             }
             _ => {
                 self.stop();
@@ -796,10 +819,11 @@ mod uikit {
             self.momentum.set(momentum);
         }
 
-        /// A frame of inertia scrolling, from the display link.
-        pub(crate) fn update_inertia_scrolling(&self) {
+        /// A frame of inertia scrolling `elapsed` long, from the display
+        /// link.
+        pub(crate) fn update_inertia_scrolling(&self, elapsed: Duration) {
             let mut momentum = self.momentum.get();
-            let event = momentum.update();
+            let event = momentum.update(elapsed);
             self.momentum.set(momentum);
 
             match (event, self.view.load()) {
@@ -1008,30 +1032,63 @@ mod tests {
 
     #[test]
     fn inertia_decelerates_until_it_stops() {
+        let frame = Duration::from_secs_f64(1.0 / 60.0);
         let mut momentum = MomentumScrolling::default();
         // No inertia without a location.
         momentum.start_inertia(Point::new(800.0, 0.0));
-        assert_eq!(None, momentum.update());
+        assert_eq!(None, momentum.update(frame));
 
         momentum.begin(Point::new(10.0, 20.0));
         assert_eq!(Some(Point::new(10.0, 20.0)), momentum.cached_scroll_location());
         momentum.start_inertia(Point::new(800.0, -1600.0));
-        let (location, delta) = momentum.update().unwrap();
+        // A frame of 60 Hz keeps 0.998 to the power of its milliseconds.
+        let kept = 0.998_f64.powf(1000.0 / 60.0);
+        let (location, delta) = momentum.update(frame).unwrap();
         assert_eq!(Point::new(10.0, 20.0), location);
-        assert_eq!(Vector::new(0.95, -1.9), delta);
-        let (location, delta) = momentum.update().unwrap();
+        assert!((delta.x - kept).abs() < 1e-9 && (delta.y + 2.0 * kept).abs() < 1e-9, "{delta:?}");
+        let (location, delta) = momentum.update(frame).unwrap();
         assert_eq!(Point::new(10.0, 20.0), location);
-        assert!((delta.x - 0.9025).abs() < 1e-12 && (delta.y + 1.805).abs() < 1e-12);
+        assert!((delta.x - kept * kept).abs() < 1e-9 && (delta.y + 2.0 * kept * kept).abs() < 1e-9);
 
-        // The velocity falls below the threshold after a number of
-        // frames, and the state is then as it was at the start.
+        // The velocity falls below the threshold after about two and a
+        // half seconds, and the state is then as it was at the start.
         let mut frames = 2;
-        while momentum.update().is_some() {
+        while momentum.update(frame).is_some() {
             frames += 1;
             assert!(frames < 1000);
         }
-        assert!((150..250).contains(&frames), "{frames}");
+        assert!((120..200).contains(&frames), "{frames}");
         assert_eq!(MomentumScrolling::default(), momentum);
+    }
+
+    #[test]
+    fn inertia_glides_as_far_at_every_refresh_rate() {
+        let glide = |hertz: f64| {
+            let mut momentum = MomentumScrolling::default();
+            momentum.begin(Point::new(0.0, 0.0));
+            momentum.start_inertia(Point::new(0.0, 1600.0));
+            let mut distance = 0.0;
+            while let Some((_, delta)) = momentum.update(Duration::from_secs_f64(1.0 / hertz)) {
+                distance += delta.y;
+            }
+            distance
+        };
+        let (at_60, at_120) = (glide(60.0), glide(120.0));
+        assert!((at_60 - at_120).abs() / at_60 < 0.02, "{at_60} {at_120}");
+    }
+
+    #[test]
+    fn a_frame_of_no_length_counts_as_one_of_60_hertz_and_a_long_one_is_cut() {
+        let start = || {
+            let mut momentum = MomentumScrolling::default();
+            momentum.begin(Point::new(0.0, 0.0));
+            momentum.start_inertia(Point::new(800.0, 0.0));
+            momentum
+        };
+        let at_60 = start().update(Duration::from_secs_f64(1.0 / 60.0)).unwrap().1;
+        assert_eq!(at_60, start().update(Duration::ZERO).unwrap().1);
+        let cut = start().update(Duration::from_millis(100)).unwrap().1;
+        assert_eq!(cut, start().update(Duration::from_secs(5)).unwrap().1);
     }
 
     #[test]
@@ -1042,6 +1099,6 @@ mod tests {
         momentum.begin(Point::new(5.0, 6.0));
         assert_eq!(Some(Point::new(5.0, 6.0)), momentum.cached_scroll_location());
         // The velocity of the last scroll is gone.
-        assert_eq!(None, momentum.update());
+        assert_eq!(None, momentum.update(Duration::from_secs_f64(1.0 / 60.0)));
     }
 }

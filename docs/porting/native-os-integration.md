@@ -221,3 +221,11 @@ for a drag that starts at an edge and once per fling. The overscroll state is cr
 pull past an edge and dropped when the content is back, and animation frames are requested only
 while an overscroll returns. Tests: `scroll_physics_tests.rs` (each curve against the published
 values) and `scroll_content_presenter_tests_overscroll.rs`.
+
+iOS (#1842). The platform settings of `ferroui-ios` report `ScrollPhysicsKind::Apple` and
+`OverscrollEffect::RubberBand`, so a `ScrollViewer` with the defaults flings with UIKit's normal
+deceleration rate (0.998 per millisecond) and rubber-bands past its edges against the viewport,
+with no code of its own in the platform. The inertia of the scroll wheel of an iPad (a trackpad or
+a mouse, through the pan gesture recognizer of scroll events) follows the same rate for the time of
+each frame of its display link, so it glides as far at 120 Hz as at 60 Hz. Paging snaps are the
+snap points of the scroll viewer (`fling_distance` of the physics).
