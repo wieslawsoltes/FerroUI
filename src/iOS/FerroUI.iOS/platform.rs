@@ -103,12 +103,14 @@ mod uikit {
     use crate::display_link_timer::DisplayLinkTimer;
     use crate::eagl::EaglPlatformGraphics;
     use crate::ferro_app_delegate::IFerroAppDelegate;
+    use crate::image_fetcher::IosImageFetcher;
     use crate::ios_screens::IosScreens;
     use crate::metal::MetalPlatformGraphics;
     use crate::platform_settings::PlatformSettings;
     use crate::stubs::{CursorFactoryStub, PlatformIconLoaderStub, WindowingPlatformStub};
     use ferroui_base::input::platform::{KeyGestureFormatInfo, PlatformHotkeyConfiguration};
     use ferroui_base::input::{IKeyboardDevice, Key, KeyModifiers, KeyboardDevice};
+    use ferroui_base::media::imaging::IImageFetcher;
     use ferroui_base::platform::{ICursorFactory, IPlatformGraphics, IPlatformSettings};
     use ferroui_base::rendering::composition::Compositor;
     use ferroui_base::rendering::{IRenderLoop, IRenderTimer, RenderLoop};
@@ -300,6 +302,9 @@ mod uikit {
                 .to_constant(icon_loader)
                 .bind::<dyn IScreenImpl>()
                 .to_lazy(|| Some(IosScreens::new() as Rc<dyn IScreenImpl>))
+                // The session of the `http:` and `https:` images, made by the first one (#1906).
+                .bind::<dyn IImageFetcher>()
+                .to_lazy(|| Some(Rc::new(IosImageFetcher::new()) as Rc<dyn IImageFetcher>))
                 .bind_to_self(Rc::new(PlatformHotkeyConfiguration::new(KeyModifiers::CONTROL)))
                 .bind_to_self(Rc::new(KeyGestureFormatInfo::new(
                     Some(key_names),
