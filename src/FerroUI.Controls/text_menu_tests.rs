@@ -249,3 +249,54 @@ fn the_anchor_is_in_the_coordinates_of_the_top_level_and_moves_with_the_selectio
     target.update_system_text_menu_anchor(Rect::new(0.0, 0.0, 5.0, 16.0));
     assert_eq!(menu.anchors.borrow().last().map(|rect| (rect.x, rect.y)), Some((30.0, 40.0)));
 }
+
+fn window_with_control(content: Ref<Control>, menu: &Rc<FakeMenu>) -> Ref<Window> {
+    let window_impl: Rc<MockWindowImpl> = MockWindowingPlatform::create_window_mock();
+    window_impl.setup_feature::<dyn ITextMenuImpl>(menu.clone());
+    show_in_window(content, window_impl)
+}
+
+/// #1800: a selectable text block offers Copy and Select All, and the text of its selection.
+#[test]
+fn a_selectable_text_block_offers_copy_and_select_all() {
+    let _scope = test_scope();
+    let menu = Rc::new(FakeMenu::default());
+    let block = crate::SelectableTextBlock::new();
+    block.set_text(Some("hello world"));
+    let _window = window_with_control(block.clone().upcast(), &menu);
+    block.set_selection_start(0);
+    block.set_selection_end(5);
+
+    let request = ContextRequestedEventArgs::new();
+    block.raise_event(&request);
+    assert!(request.handled(), "the request is taken whatever menu the theme gives");
+    let shown = menu.last();
+    assert!(shown.commands.contains(TextMenuCommands::COPY | TextMenuCommands::SELECT_ALL));
+    assert!(!shown.commands.contains(TextMenuCommands::CUT));
+    assert!(shown.is_read_only);
+    assert_eq!(shown.selected_text.as_deref(), Some("hello"));
+
+    (shown.invoked)(TextMenuCommand::SelectAll);
+    assert_eq!((block.selection_start(), block.selection_end()), (0, 11));
+    block.raise_event(&RoutedEventArgs::with_event(InputElement::context_canceled_event()));
+    assert!(!menu.is_open());
+}
+
+/// #1800: a rich edit box offers its editing commands through the same handler.
+#[test]
+fn a_rich_edit_box_offers_its_editing_commands() {
+    let _scope = test_scope();
+    let menu = Rc::new(FakeMenu::default());
+    let editor = crate::RichEditBox::new();
+    editor.set_template(Some(crate::rich_edit_box_tests::rich_edit_box_template()));
+    let _window = window_with_control(editor.clone().upcast(), &menu);
+    editor.set_text("hello world").unwrap();
+    editor.select(0, 5);
+
+    assert!(crate::TextMenu::try_show_for_context_request(&editor, &ContextRequestedEventArgs::new()));
+    let shown = menu.last();
+    assert!(shown.commands.contains(TextMenuCommands::CUT | TextMenuCommands::COPY | TextMenuCommands::PASTE));
+    assert_eq!(shown.selected_text.as_deref(), Some("hello"));
+    (shown.invoked)(TextMenuCommand::Replace("howdy".into()));
+    assert_eq!(editor.text(), "howdy world");
+}

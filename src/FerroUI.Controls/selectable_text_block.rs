@@ -569,6 +569,18 @@ impl SelectableTextBlock {
             Self::selection_end_property().as_property(),
             Self::selection_brush_property().as_property(),
         ]);
+        // The text menu of the platform for a context request, whatever menu the theme gives
+        // (#1800).
+        InputElement::context_requested_event()
+            .add_class_handler::<SelectableTextBlock>(|block, e| {
+                if !e.handled() && crate::TextMenu::try_show_for_context_request(block, e) {
+                    e.set_handled(true);
+                }
+            })
+            .detach();
+        InputElement::context_canceled_event()
+            .add_class_handler::<SelectableTextBlock>(|block, _| crate::TextMenu::hide_for(block))
+            .detach();
     }
 
     /// A text block whose selection is off takes no focus.

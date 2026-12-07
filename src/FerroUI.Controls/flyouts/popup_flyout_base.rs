@@ -1008,9 +1008,7 @@ impl PopupFlyoutBase {
             return;
         }
         let Some(control) = sender.downcast_ref::<Control>() else { return };
-        if let Some(text_box) = control.downcast_ref::<crate::TextBox>() {
-            text_box.hide_system_text_menu();
-        }
+        crate::TextMenu::hide_for(control);
         let Some(flyout) = Self::effective_context_flyout(control) else { return };
 
         if flyout.is_open() {
@@ -1023,22 +1021,14 @@ impl PopupFlyoutBase {
             return;
         }
         let Some(control) = sender.downcast_ref::<Control>() else { return };
-        // The text menu of the platform first (#1792): at the pointer, or at the caret for the
-        // keyboard; a long press is a touch request.
-        if let Some(text_box) = control.downcast_ref::<crate::TextBox>() {
-            use ferroui_base::platform::TextMenuKind;
-            let kind = if e.is_holding() { TextMenuKind::Touch } else { TextMenuKind::Context };
-            let anchor = match e.try_get_position(Some(control)) {
-                Some(point) => Rect::new(point.x, point.y, 0.0, 0.0),
-                None => text_box.caret_rect(),
-            };
-            if text_box.try_show_system_text_menu(kind, anchor) {
-                e.set_handled(true);
-                if e.is_holding() {
-                    control.perform_feedback(FeedbackAction::hold());
-                }
-                return;
+        // The text menu of the platform first (#1792, #1800): at the pointer, at the placement the
+        // control gave, or at its caret; a long press is a touch request.
+        if crate::TextMenu::try_show_for_context_request(control, e) {
+            e.set_handled(true);
+            if e.is_holding() {
+                control.perform_feedback(FeedbackAction::hold());
             }
+            return;
         }
         let Some(flyout) = Self::context_flyout_for_request(control) else { return };
 

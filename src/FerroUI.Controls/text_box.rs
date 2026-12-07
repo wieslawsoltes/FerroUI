@@ -1570,6 +1570,18 @@ impl TextBox {
         crate::visual_state::state_mappers::register::<TextBox>(crate::visual_state::state_mappers::text_box);
         InputElement::focusable_property().override_default_value::<TextBox>(true);
         // Not ported: the `Auto` default of `PlatformFeedback.FeedbackType` (waits for `PlatformFeedback`).
+        // The text menu of the platform for a context request, whatever menu the theme gives
+        // (#1792, #1800).
+        InputElement::context_requested_event()
+            .add_class_handler::<TextBox>(|text_box, e| {
+                if !e.handled() && crate::TextMenu::try_show_for_context_request(text_box, e) {
+                    e.set_handled(true);
+                }
+            })
+            .detach();
+        InputElement::context_canceled_event()
+            .add_class_handler::<TextBox>(|text_box, _| crate::TextMenu::hide_for(text_box))
+            .detach();
         InputElement::text_input_method_client_requested_event().add_class_handler::<TextBox>(|tb, e| {
             if !tb.is_read_only() {
                 e.set_client(Some(tb.state.im_client.clone()));

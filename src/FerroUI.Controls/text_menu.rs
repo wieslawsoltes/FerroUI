@@ -2,8 +2,13 @@
 //! (docs/porting/native-text-services.md, #1792). Not in the original: there a text control
 //! always shows its `ContextFlyout` or `SelectionFlyout`.
 
-use crate::{Control, TopLevel};
-use ferroui_base::platform::{IOptionalFeatureProvider, ITextMenuImpl};
+use crate::{Control, RichEditBox, RichTextBlock, SelectableTextBlock, TextBox, TopLevel};
+use ferroui_base::input::ContextRequestedEventArgs;
+use ferroui_base::platform::{
+    IOptionalFeatureProvider, ITextMenuImpl, TextMenuCommand, TextMenuCommands, TextMenuKind, TextMenuRequest,
+};
+use ferroui_base::WeakRef;
+use std::cell::RefCell;
 use ferroui_base::{
     ferro_properties, ferro_property, ferro_static_type, AttachedProperty, FerroProperty, Rect,
     StyledPropertyOptions, Visual,
@@ -70,4 +75,169 @@ impl TextMenu {
         let transform = visual.transform_to_visual(&top_level)?;
         Some(rect.transform_to_aabb(transform))
     }
+
+    /// Shows the text menu of the platform for a context request on a text control (#1792,
+    /// #1800): at the pointer, at the placement the control gave, or at its caret or selection for
+    /// the keyboard; a long press is a touch request. Returns whether it is shown; the request is
+    /// then handled and the control's flyout does not open.
+    pub(crate) fn try_show_for_context_request(control: &Control, e: &ContextRequestedEventArgs) -> bool {
+        // Nothing is read from the control (its selection, its layout) unless the platform has a
+        // menu to show: reading can shape text and run application code.
+        if Self::platform_menu(control).is_none() {
+            return false;
+        }
+        let kind = if e.is_holding() { TextMenuKind::Touch } else { TextMenuKind::Context };
+        let anchor = |fallback: Rect| match e.try_get_position(Some(control)) {
+            Some(point) => Rect::new(point.x, point.y, 0.0, 0.0),
+            None => e.try_get_placement_rect(control).unwrap_or(fallback),
+        };
+        if let Some(text_box) = control.downcast_ref::<TextBox>() {
+            return text_box.try_show_system_text_menu(kind, anchor(text_box.caret_rect()));
+        }
+        let whole = Rect::from_size(control.bounds().size());
+        let target = if let Some(block) = control.downcast_ref::<SelectableTextBlock>() {
+            Self::read_only_target(block.can_copy(), block.selected_text(), {
+                let weak = block.to_ref().downgrade();
+                move |command| {
+                    let Some(block) = weak.upgrade() else { return };
+                    match command {
+                        TextMenuCommand::Copy => block.copy(),
+                        TextMenuCommand::SelectAll => block.select_all(),
+                        _ => {}
+                    }
+                }
+            })
+        } else if let Some(block) = control.downcast_ref::<RichTextBlock>() {
+            Self::read_only_target(block.can_copy(), block.selected_text(), {
+                let weak = block.to_ref().downgrade();
+                move |command| {
+                    let Some(block) = weak.upgrade() else { return };
+                    match command {
+                        TextMenuCommand::Copy => block.copy(),
+                        TextMenuCommand::SelectAll => block.select_all(),
+                        _ => {}
+                    }
+                }
+            })
+        } else if let Some(editor) = control.downcast_ref::<RichEditBox>() {
+            let has_selection = editor.can_copy();
+            let commands = TextMenuCommands::NONE
+                .with(TextMenuCommands::CUT, editor.can_cut())
+                .with(TextMenuCommands::COPY, editor.can_copy())
+                .with(TextMenuCommands::PASTE, editor.can_paste())
+                .with(TextMenuCommands::SELECT_ALL, !editor.text().is_empty())
+                .with(TextMenuCommands::UNDO, editor.can_undo())
+                .with(TextMenuCommands::REDO, editor.can_redo());
+            let weak = editor.to_ref().downgrade();
+            Target {
+                commands,
+                selected_text: has_selection.then(|| editor.selected_text()),
+                is_read_only: editor.is_read_only(),
+                invoked: Rc::new(move |command| {
+                    let Some(editor) = weak.upgrade() else { return };
+                    match command {
+                        TextMenuCommand::Cut => editor.cut(),
+                        TextMenuCommand::Copy => editor.copy(),
+                        TextMenuCommand::Paste => editor.paste(),
+                        TextMenuCommand::SelectAll => editor.select_all(),
+                        TextMenuCommand::Undo => {
+                            let _ = editor.undo();
+                        }
+                        TextMenuCommand::Redo => {
+                            let _ = editor.redo();
+                        }
+                        TextMenuCommand::Replace(text) if !editor.is_read_only() => {
+                            let _ = editor.insert_text(&text);
+                        }
+                        _ => {}
+                    }
+                }),
+            }
+        } else {
+            return false;
+        };
+        Self::show(control, kind, anchor(whole), target)
+    }
+
+    /// A context cancel on a text control: its open menu of the platform closes.
+    pub(crate) fn hide_for(control: &Control) {
+        if let Some(text_box) = control.downcast_ref::<TextBox>() {
+            text_box.hide_system_text_menu();
+            return;
+        }
+        let open = OPEN.with(|open| {
+            let mut open = open.borrow_mut();
+            let is_owner = open.as_ref().and_then(|(owner, _)| owner.upgrade()).is_some_and(|owner| std::ptr::eq(&*owner, control));
+            if is_owner { open.take() } else { None }
+        });
+        if let Some((_, menu)) = open {
+            menu.hide();
+        }
+    }
+
+    fn read_only_target(can_copy: bool, selected_text: String, invoked: impl Fn(TextMenuCommand) + 'static) -> Target {
+        Target {
+            commands: TextMenuCommands::NONE
+                .with(TextMenuCommands::COPY, can_copy)
+                .with(TextMenuCommands::SELECT_ALL, true),
+            selected_text: can_copy.then_some(selected_text),
+            is_read_only: true,
+            invoked: Rc::new(invoked),
+        }
+    }
+
+    fn show(control: &Control, kind: TextMenuKind, anchor: Rect, target: Target) -> bool {
+        let Some(menu) = Self::platform_menu(control) else {
+            return false;
+        };
+        let Some(anchor) = Self::to_top_level(control, anchor) else {
+            return false;
+        };
+        let owner = control.to_ref().downgrade();
+        let closed = {
+            let owner = owner.clone();
+            Rc::new(move || {
+                OPEN.with(|open| {
+                    let mut open = open.borrow_mut();
+                    let is_owner = open.as_ref().is_some_and(|(open_owner, _)| {
+                        match (open_owner.upgrade(), owner.upgrade()) {
+                            (Some(a), Some(b)) => std::ptr::eq(&*a, &*b),
+                            _ => false,
+                        }
+                    });
+                    if is_owner {
+                        open.take();
+                    }
+                });
+            }) as Rc<dyn Fn()>
+        };
+        let request = TextMenuRequest {
+            anchor,
+            kind,
+            commands: target.commands,
+            selected_text: target.selected_text,
+            is_read_only: target.is_read_only,
+            invoked: target.invoked,
+            closed,
+        };
+        if !menu.show(request) {
+            return false;
+        }
+        OPEN.with(|open| *open.borrow_mut() = Some((owner, menu)));
+        true
+    }
+}
+
+/// What a text control offers the text menu of the platform.
+struct Target {
+    commands: TextMenuCommands,
+    selected_text: Option<String>,
+    is_read_only: bool,
+    invoked: Rc<dyn Fn(TextMenuCommand)>,
+}
+
+ferroui_base::ferro_thread_local! {
+    /// The text control (other than a text box, which keeps its own) whose menu of the platform
+    /// is open, and that menu.
+    static OPEN: RefCell<Option<(WeakRef<Control>, Rc<dyn ITextMenuImpl>)>> = const { RefCell::new(None) };
 }
