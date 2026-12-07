@@ -47,6 +47,7 @@ mod win32_gl_manager;
 mod platform_constants;
 mod win32_platform_options;
 mod win32_platform_settings;
+mod win32_share;
 mod tray_icon_impl;
 mod win32_native_control_host;
 mod win32_storage_provider;

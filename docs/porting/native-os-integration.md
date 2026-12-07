@@ -129,6 +129,23 @@ Sharing a link, text, an image or a file, and printing a document, are platform 
 - Nothing runs at start-up: the manager is created by `for_top_level`, the platform feature is looked up when the share UI is asked for, and `DataRequested` is not raised where there is no share UI. `DataTransferManager` is in the default XML namespace.
 - Differences from WinUI: docs/porting/DEVIATIONS.md, section Input (#1846).
 
+#### Share on Windows and Linux (#1848)
+
+- **Windows.** Each window answers `IShareImpl` (`win32_share.rs`), made when it is asked for:
+  `IDataTransferManagerInterop::GetForWindow` and `ShowShareUIForWindow`. The package is turned into
+  values of the Windows Runtime on the UI thread first (title, description, application name, text,
+  web and application links, the bitmap as a PNG stream, files as `StorageFile`), so `DataRequested`,
+  on whatever thread the system raises it, only fills the system's package. A title is always given,
+  since the share UI of Windows shows nothing without one. `ShareCompleted` resolves to shared with
+  the target's application user model ID; `ShareCanceled` (Windows 10 version 2004 and later), or
+  before it the destruction of the package, to cancelled. The desktop interop takes no anchor and no
+  theme, so `ShareUIOptions` is not used; folders are not shared. `is_supported` is `true` where
+  `DataTransferManager` and its interop interface are present.
+- **Linux.** There is no share portal: the X11 and Wayland top levels have no `IShareImpl`, so
+  `DataTransferManager::is_supported` is `false` and `show_share_ui` fails with `NotSupported`
+  without raising `DataRequested`. An application offers its own targets there (the Email portal is
+  reached through the launcher).
+
 ### 3.7 Native pickers and dropdowns on mobile (#1851)
 
 On a phone users expect the system date and time pickers, the system color picker with their saved colors, and the system menu or wheel for a dropdown. These are the platform's own dialogs and menus, each a separate surface, so FerroUI keeps drawing everything else. The pickers are also correctly localized and accessible by construction.

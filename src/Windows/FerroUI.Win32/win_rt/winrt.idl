@@ -30,6 +30,7 @@
 @rust-map UINT64 u64
 @rust-map DOUBLE f64
 @rust-map GUID Guid
+@rust-map REFIID *const Guid
 @rust-map WCHAR u16
 @rust-map Color crate::win_rt::WinRTColor
 
@@ -1008,4 +1009,213 @@ interface IClipboardStatics2 : IInspectable
     HRESULT SetHistoryItemAsContent([in] IClipboardHistoryItem* item, [out, retval] INT32* result);
     HRESULT IsHistoryEnabled([out, retval] boolean* result);
     HRESULT IsRoamingEnabled([out, retval] boolean* result);
+}
+
+// The share UI of Windows (Windows.ApplicationModel.DataTransfer, #1848): the interop interface of
+// the activation factory of `DataTransferManager`, the request and the package the system hands to
+// `DataRequested`, and the values put in it. Only the members the backend calls are declared, with
+// the members before them in the order of the vtable. The identifiers of the parameterized
+// interfaces are those of their WinRT signatures. A WinRT boolean is one byte; an event
+// registration token one INT64; a `DateTime` one INT64.
+[uuid(3A3DCD6C-3EAB-43DC-BCDE-45671CE800C8)]
+interface IDataTransferManagerInterop : IUnknown
+{
+    HRESULT GetForWindow([in] HWND appWindow, [in] REFIID riid, [out, retval] IDataTransferManager** dataTransferManager);
+    HRESULT ShowShareUIForWindow([in] HWND appWindow);
+}
+
+[uuid(A5CAEE9B-8708-49D1-8D36-67D25A8DA00C)]
+interface IDataTransferManager : IInspectable
+{
+    HRESULT add_DataRequested([in] TypedEventHandlerDataTransferManagerDataRequested* handler, [out][retval] INT64* token);
+    HRESULT remove_DataRequested([in] INT64 token);
+}
+
+[uuid(CB8BA807-6AC5-43C9-8AC5-9BA232163182)]
+interface IDataRequestedEventArgs : IInspectable
+{
+    [propget] HRESULT Request([out][retval] IDataRequest** value);
+}
+
+[uuid(4341AE3B-FC12-4E53-8C02-AC714C415A27)]
+interface IDataRequest : IInspectable
+{
+    [propget] HRESULT Data([out][retval] IDataPackage** value);
+    [propput] HRESULT Data([in] IDataPackage* value);
+    [propget] HRESULT Deadline([out][retval] INT64* value);
+    HRESULT FailWithDisplayText([in] HSTRING value);
+}
+
+[uuid(61EBF5C7-EFEA-4346-9554-981D7E198FFE)]
+interface IDataPackage : IInspectable
+{
+    HRESULT GetView([out][retval] IInspectable** result);
+    [propget] HRESULT Properties([out][retval] IDataPackagePropertySet** value);
+    [propget] HRESULT RequestedOperation([out][retval] INT32* value);
+    [propput] HRESULT RequestedOperation([in] INT32 value);
+    HRESULT add_OperationCompleted([in] IInspectable* handler, [out][retval] INT64* token);
+    HRESULT remove_OperationCompleted([in] INT64 token);
+    HRESULT add_Destroyed([in] TypedEventHandlerDataPackageObject* handler, [out][retval] INT64* token);
+    HRESULT remove_Destroyed([in] INT64 token);
+    HRESULT SetData([in] HSTRING formatId, [in] IInspectable* value);
+    HRESULT SetDataProvider([in] HSTRING formatId, [in] IInspectable* delayRenderer);
+    HRESULT SetText([in] HSTRING value);
+    HRESULT SetUri([in] IUriRuntimeClass* value);
+    HRESULT SetHtmlFormat([in] HSTRING value);
+    [propget] HRESULT ResourceMap([out][retval] IInspectable** value);
+    HRESULT SetRtf([in] HSTRING value);
+    HRESULT SetBitmap([in] IRandomAccessStreamReference* value);
+    HRESULT SetStorageItemsReadOnly([in] IIterableIStorageItem* value);
+}
+
+[uuid(041C1FE9-2409-45E1-A538-4C53EEEE04A7)]
+interface IDataPackage2 : IInspectable
+{
+    HRESULT SetApplicationLink([in] IUriRuntimeClass* value);
+    HRESULT SetWebLink([in] IUriRuntimeClass* value);
+}
+
+[uuid(88F31F5D-787B-4D32-965A-A9838105A056)]
+interface IDataPackage3 : IInspectable
+{
+    HRESULT add_ShareCompleted([in] TypedEventHandlerDataPackageShareCompleted* handler, [out][retval] INT64* token);
+    HRESULT remove_ShareCompleted([in] INT64 token);
+}
+
+// `DataPackage.ShareCanceled`, Windows 10 version 2004 and later.
+[uuid(13A24EC8-9382-536F-852A-3045E1B29A3B)]
+interface IDataPackage4 : IInspectable
+{
+    HRESULT add_ShareCanceled([in] TypedEventHandlerDataPackageObject* handler, [out][retval] INT64* token);
+    HRESULT remove_ShareCanceled([in] INT64 token);
+}
+
+[uuid(CD1C93EB-4C4C-443A-A8D3-F5C241E91689)]
+interface IDataPackagePropertySet : IInspectable
+{
+    [propget] HRESULT Title([out][retval] HSTRING* value);
+    [propput] HRESULT Title([in] HSTRING value);
+    [propget] HRESULT Description([out][retval] HSTRING* value);
+    [propput] HRESULT Description([in] HSTRING value);
+    [propget] HRESULT Thumbnail([out][retval] IRandomAccessStreamReference** value);
+    [propput] HRESULT Thumbnail([in] IRandomAccessStreamReference* value);
+    [propget] HRESULT FileTypes([out][retval] IInspectable** value);
+    [propget] HRESULT ApplicationName([out][retval] HSTRING* value);
+    [propput] HRESULT ApplicationName([in] HSTRING value);
+}
+
+[uuid(4574C442-F913-4F60-9DF7-CC4060AB1916)]
+interface IShareCompletedEventArgs : IInspectable
+{
+    [propget] HRESULT ShareTarget([out][retval] IShareTargetInfo** value);
+}
+
+[uuid(385BE607-C6E8-4114-B294-28F3BB6F9904)]
+interface IShareTargetInfo : IInspectable
+{
+    [propget] HRESULT AppUserModelId([out][retval] HSTRING* value);
+}
+
+// Windows.Foundation.TypedEventHandler`2<Windows.ApplicationModel.DataTransfer.DataTransferManager,Windows.ApplicationModel.DataTransfer.DataRequestedEventArgs>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.ApplicationModel.DataTransfer.DataTransferManager;{a5caee9b-8708-49d1-8d36-67d25a8da00c});rc(Windows.ApplicationModel.DataTransfer.DataRequestedEventArgs;{cb8ba807-6ac5-43c9-8ac5-9ba232163182}))
+[uuid(EC6F9CC8-46D0-5E0E-B4D2-7D7773AE37A0)]
+interface TypedEventHandlerDataTransferManagerDataRequested : IUnknown
+{
+    HRESULT Invoke([in] IDataTransferManager* sender, [in] IDataRequestedEventArgs* args);
+}
+
+// Windows.Foundation.TypedEventHandler`2<Windows.ApplicationModel.DataTransfer.DataPackage,Windows.ApplicationModel.DataTransfer.ShareCompletedEventArgs>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.ApplicationModel.DataTransfer.DataPackage;{61ebf5c7-efea-4346-9554-981d7e198ffe});rc(Windows.ApplicationModel.DataTransfer.ShareCompletedEventArgs;{4574c442-f913-4f60-9df7-cc4060ab1916}))
+[uuid(F8F7E24A-56FE-58DF-BC15-2365AEC03966)]
+interface TypedEventHandlerDataPackageShareCompleted : IUnknown
+{
+    HRESULT Invoke([in] IDataPackage* sender, [in] IShareCompletedEventArgs* args);
+}
+
+// Windows.Foundation.TypedEventHandler`2<Windows.ApplicationModel.DataTransfer.DataPackage,Object>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.ApplicationModel.DataTransfer.DataPackage;{61ebf5c7-efea-4346-9554-981d7e198ffe});cinterface(IInspectable))
+[uuid(C156B0C3-1CBC-5CA4-901C-62C5A8CA5CB5)]
+interface TypedEventHandlerDataPackageObject : IUnknown
+{
+    HRESULT Invoke([in] IDataPackage* sender, [in] IInspectable* args);
+}
+
+// Windows.Foundation.Uri, created from a string to be shared as a link.
+[uuid(9E365E57-48B2-4160-956F-C7385120BBFC)]
+interface IUriRuntimeClass : IInspectable
+{
+}
+
+[uuid(44A9796F-723E-4FDF-A218-033E75B0C084)]
+interface IUriRuntimeClassFactory : IInspectable
+{
+    HRESULT CreateUri([in] HSTRING uri, [out][retval] IUriRuntimeClass** instance);
+}
+
+// Windows.Storage.Streams: a bitmap is shared as a reference to a stream over its PNG bytes.
+[uuid(905A0FE1-BC53-11DF-8C49-001E4FC686DA)]
+interface IRandomAccessStream : IInspectable
+{
+}
+
+[uuid(33EE3134-1DD6-4E3A-8067-D1C162E8642B)]
+interface IRandomAccessStreamReference : IInspectable
+{
+}
+
+[uuid(857309DC-3FBF-4E7D-986F-EF3B1A07A964)]
+interface IRandomAccessStreamReferenceStatics : IInspectable
+{
+    HRESULT CreateFromFile([in] IInspectable* file, [out][retval] IRandomAccessStreamReference** streamReference);
+    HRESULT CreateFromUri([in] IUriRuntimeClass* uri, [out][retval] IRandomAccessStreamReference** streamReference);
+    HRESULT CreateFromStream([in] IRandomAccessStream* stream, [out][retval] IRandomAccessStreamReference** streamReference);
+}
+
+// Windows.Storage: the files of a share, from their paths.
+[uuid(4207A996-CA2F-42F7-BDE8-8B10457A7F30)]
+interface IStorageItem : IInspectable
+{
+}
+
+[uuid(FA3F6186-4214-428C-A64C-14C9AC7315EA)]
+interface IStorageFile : IInspectable
+{
+}
+
+[uuid(5984C710-DAF2-43C8-8BB4-A4D3EACFD03F)]
+interface IStorageFileStatics : IInspectable
+{
+    HRESULT GetFileFromApplicationUriAsync([in] IUriRuntimeClass* uri, [out][retval] IAsyncOperationStorageFile** operation);
+    HRESULT GetFileFromPathAsync([in] HSTRING path, [out][retval] IAsyncOperationStorageFile** operation);
+}
+
+// Windows.Foundation.IAsyncOperation`1<Windows.Storage.StorageFile>: pinterface({9fc2b0bb-e446-44e2-aa61-9cab8f636af2};rc(Windows.Storage.StorageFile;{fa3f6186-4214-428c-a64c-14c9ac7315ea}))
+[uuid(5E52F8CE-ACED-5A42-95B4-F674DD84885E)]
+interface IAsyncOperationStorageFile : IInspectable
+{
+    HRESULT SetCompleted([in] AsyncOperationCompletedHandlerStorageFile* handler);
+    HRESULT GetCompleted([out][retval] AsyncOperationCompletedHandlerStorageFile** handler);
+    HRESULT GetResults([out][retval] IStorageFile** results);
+}
+
+// Windows.Foundation.AsyncOperationCompletedHandler`1<Windows.Storage.StorageFile>: pinterface({fcdcf02c-e5d8-4478-915a-4d90b74b83a5};rc(Windows.Storage.StorageFile;{fa3f6186-4214-428c-a64c-14c9ac7315ea}))
+[uuid(E521C894-2C26-5946-9E61-2B5E188D01ED)]
+interface AsyncOperationCompletedHandlerStorageFile : IUnknown
+{
+    HRESULT Invoke([in] IAsyncOperationStorageFile* asyncInfo, [in] AsyncStatus asyncStatus);
+}
+
+// Windows.Foundation.Collections.IIterable`1<Windows.Storage.IStorageItem>: pinterface({faa585ea-6214-4217-afda-7f46de5869b3};{4207a996-ca2f-42f7-bde8-8b10457a7f30}).
+// Implemented by the backend over the files of a share.
+[uuid(BB8B8418-65D1-544B-B083-6D172F568C73)]
+interface IIterableIStorageItem : IInspectable
+{
+    HRESULT First([out][retval] IIteratorIStorageItem** first);
+}
+
+// Windows.Foundation.Collections.IIterator`1<Windows.Storage.IStorageItem>: pinterface({6a79e863-4300-459a-9966-cbb660963ee1};{4207a996-ca2f-42f7-bde8-8b10457a7f30})
+[uuid(05B487C2-3830-5D3C-98DA-25FA11542DBD)]
+interface IIteratorIStorageItem : IInspectable
+{
+    [propget] HRESULT Current([out][retval] IStorageItem** current);
+    [propget] HRESULT HasCurrent([out][retval] BYTE* hasCurrent);
+    HRESULT MoveNext([out][retval] BYTE* hasCurrent);
+    HRESULT GetMany([in] UINT32 capacity, [out] IStorageItem** items, [out][retval] UINT32* actual);
 }

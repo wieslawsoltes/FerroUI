@@ -2185,6 +2185,12 @@ mod imp {
                 return Some(Rc::new(clipboard));
             }
 
+            if feature_type == TypeId::of::<dyn ferroui_base::platform::IShareImpl>() {
+                // The share UI of the system for this window (#1848), made when it is asked for.
+                let share: Rc<dyn ferroui_base::platform::IShareImpl> = crate::win32_share::Win32Share::new(self.hwnd.get());
+                return Some(Rc::new(share));
+            }
+
             None
         }
     }
