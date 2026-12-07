@@ -401,7 +401,8 @@ The crate `ferroui-markup-xaml-winui` (`src/Markup/FerroUI.Markup.Xaml.WinUI`; t
   - The edits are namespace-aware, keep the byte ranges of the original, and never reserialize the document (roxmltree).
   - The WinUI namespaces map to FerroUI's (`Microsoft.UI.Xaml.Controls` to `FerroUI.Controls`, `Microsoft.UI.Xaml.Navigation` to `FerroUI.Navigation`, and so on).
   - Audited type and member mappings with a diagnostic replace the rest, such as WinUI's inline `ColorPicker` adapted to `ColorView`.
-  - What has no implementation is reported, not hidden, with the codes `WXAML0001` to `WXAML2006` and the source span of the original (`WinUIXamlMigration`, `WinUIXamlDiagnostic`).
+  - A `Grid`, `StackPanel` or `RelativePanel` with `BorderThickness`, `BorderBrush`, `CornerRadius` or `Padding`, which the FerroUI panels do not have, is wrapped in a `Border` that takes them, with the background and the members that place the panel in its parent; the panel keeps its name and its other members (`WXAML2007`). A root with `x:Class` and the property element form are reported (`WXAML1013`).
+  - What has no implementation is reported, not hidden, with the codes `WXAML0001` to `WXAML2007` and the source span of the original (`WinUIXamlMigration`, `WinUIXamlDiagnostic`).
 - **Loading** (`load.rs`): `load_winui`, `parse_winui` and `parse_winui_as` migrate the document, then load it with the run-time loader. A fresh root is loaded inside `xaml_error_scope::with_xaml_errors` (W2), so a deferred resource error comes back as `Err` (without unwinding, so with `panic = "abort"` too). The entry points register the crate's types. A build-time compiler is fed the same migrated document.
 - **x:Bind** ([x-bind.md](x-bind.md), #525, X6): the importer keeps `{x:Bind ...}` and the directives `x:Phase`, `x:DefaultBindMode`, `x:Load` and `x:DeferLoadStrategy` as written. The XAML compiler (the run-time loader and the Rust emitter) maps x:Bind onto `XBindExtension` of `ferroui-markup-xaml`, the one compiled-binding core of both dialects, and checks it with WinUI's messages. `WinUIXBindPolicy::Compile` is the default; `WinUIXBindPolicy::Reject` reports every x:Bind of the document (`WXAML1007`). The importer itself reports only an x:Bind nested in an x:Bind (`WXAML1007`, WinUI's `XamlCompiler_XBindInsideXBind`). The property-path adapter of W9 (`WinUIBindExtension`, `WinUIBinding`, `WinUIBindingScope`, `WinUIBindings`, its diagnostic `WXAML2004` and the event-target table that rejected an x:Bind of an event) is removed; a host uses the `XBindings` of the core (`XBindings::get_for_root`, `initialize`, `update`, `stop_tracking`), or relies on its automatic initialization.
 
@@ -515,6 +516,9 @@ Phase G4 completes the pages that had native examples for a reviewed subset only
 | AppBarToggleButton | 3 ported, 1 partial: no BitmapIcon (an Image) | partial | `command_samples.rs` | `command_samples_tests.rs` |
 | AppBarSeparator | 1 of 1 | ported | `Pages/AppBarSeparator.xaml` (no code-behind upstream) | `command_samples_tests.rs` |
 | CommandBar | 1 of 1 | ported | `command_samples.rs` | `command_samples_tests.rs` |
+| XamlUICommand | 1 of 1 | ported | `command_samples.rs` | `command_samples_tests.rs` |
+| StandardUICommand | 1 of 1 | ported | `command_samples.rs` | `command_samples_tests.rs` |
+| CommandBarFlyout | 1 of 1 | ported | `command_samples.rs` | `command_samples_tests.rs` |
 | Flyout | 1 of 1 | ported | `menu_samples.rs` | `menu_samples_tests.rs` |
 | MenuFlyout | 6 ported, 1 partial: no SplitMenuFlyoutItem | partial | `menu_samples.rs` | `menu_samples_tests.rs` |
 | MenuBar | 3 of 3 | ported | `menu_samples.rs` | `menu_samples_tests.rs` |
@@ -682,6 +686,60 @@ of the calendar (`calendar/calendar_system.rs`); the dates stay `DateTime` value
 | `IsGroupLabelVisible` (false by default) shows the abbreviated month name on the first day of each month (`CalendarViewGeneratorMonthViewHost::UpdateLabel`); the chrome creates the label text block the first time it is needed (`CalendarViewBaseItemChrome::UpdateLabelText`). | `Calendar.IsGroupLabelVisible`: the calendar gives the first day of each month of the month view the name of its calendar system (`month_abbreviation`, the name of the year view) and the `:grouplabel` pseudo-class. The theme style of that pseudo-class sets a template with the text block `PART_GroupLabel` (in the WinUI, macOS and Material themes 8 px with the margin 0,2,0,0 from `CalendarViewFirstOfMonthLabelFontSize` and `CalendarViewFirstOfMonthLabelMargin`, centred at the top, in the foreground of the day; the same in Fluent; above the day in Simple, whose cells are too small to draw over the day). | A style cannot add an element on demand; only the labelled days swap their template, so a calendar without labels formats no name and creates no element. |
 | `IsGroupLabelVisible` also labels the first month of each year in the scrolling year view with the year (`CalendarViewGeneratorYearViewHost::UpdateLabel`, `FirstOfYearDecadeLabel*`); the decade view has no label. | Not shown. | FerroUI's year view shows the months of one year under a header with that year, so the label would repeat the header (CLB-5 of the theme deviations). |
 
+### 10.16 XamlUICommand and StandardUICommand (#1270)
+
+`src/FerroUI.Controls/ui_command/`: `XamlUICommand`, `ExecuteRequestedEventArgs` and
+`CanExecuteRequestedEventArgs` from `dxaml/xcp/dxaml/lib/XamlUICommand_Partial.cpp`,
+`StandardUICommand` and `StandardUICommandKind` from `StandardUICommand_Partial.cpp` with the
+English texts of `Microsoft.UI.Xaml.Common.rc`, `KeyboardAccelerator`, and the binding of a
+command's properties to its sources from `CommandingHelpers.cpp` and the `OnCommandChanged` of
+`ButtonBase_Partial.cpp`, `AppBarButtonHelpers.h`, `MenuFlyoutItem_Partial.cpp` and
+`SwipeItem.cpp`. A source takes the label (the content of a `Button`, the `Label` of a
+`CommandBarButton` or `CommandBarToggleButton`, the header of a `MenuItem`, the text of a
+`SwipeItem`), the icon (a new icon element of the `IconSource`; the icon source of a swipe item),
+the gesture of the first enabled accelerator as its `HotKey` (and a menu item's `InputGesture`),
+the access key and the description (`AutomationProperties.HelpText` and the tool tip) that it has
+not set; setting another command gives them back. The tests are in `ui_command_tests.rs`, the
+gallery pages XamlUICommand and StandardUICommand in `command_samples_tests.rs` and the importer
+mapping in `importer_tests.rs`.
+
+The sources reach the commanding code through a hook that the first `XamlUICommand` sets
+(`commanding_helpers::install`), so an application that creates none links none of it; the only
+cost to every command source is a read of a thread-local cell when its command changes. A command
+property holds the command as an `Rc<dyn ICommand>` (`XamlUICommand::as_command`, one value while
+a property holds it), and `ICommand::as_any` (a default method that returns `None`) lets a source
+find the `XamlUICommand` behind it.
+
+| WinUI | FerroUI | Why |
+|---|---|---|
+| A source binds a property when its local value is unset (`ReadLocalValue`). | When its current value is unset or empty, whatever its priority. | The value store has no public test of the local value alone; a style that sets the label of a command source is not a case of the gallery or the tests. |
+| `UIElement.KeyboardAccelerators` of the source gets a copy of the command's accelerators, each bound to its original. | The gesture of the first enabled accelerator is set as the source's `HotKey`, read when the command is set. | FerroUI's controls are invoked by their `HotKey` (section 10.7); a later change of an accelerator is not seen by sources that already have the command. |
+| `UIElement.AccessKey`. | `AutomationProperties.AccessKey`. | FerroUI's access keys are the underscores of the text; the automation property is what it exposes. |
+| `CanExecuteRequestedEventArgs.CommandTarget` and `ListCommandTarget` (`Feature_CommandingImprovements`). | Not ported. | An experimental feature of the source. |
+| `StandardUICommand` reports an error when it enters the tree with the kind `None`. | A command of the kind `None` describes nothing. | A command is not an element of the tree. |
+
+### 10.17 CommandBarFlyout (#1270)
+
+`src/FerroUI.Controls/command_bar_flyout/`: `CommandBarFlyout` from
+`controls/dev/CommandBarFlyout/CommandBarFlyout.cpp` and `CommandBarFlyoutCommandBar`
+(`primitives::CommandBarFlyoutCommandBar`, a `CommandBar`) from `CommandBarFlyoutCommandBar.cpp`.
+The flyout creates a flyout presenter without chrome around a new command bar with its primary and
+secondary commands, and changes of its lists reach the bar. In the standard show mode the bar
+opens once the popup is shown (the secondary commands are shown); in the transient mode it shows
+the primary commands until the "more" button opens it, which makes the flyout a standard one.
+`AlwaysExpanded` hides the "more" button and opens the bar. A click of a secondary command closes
+the flyout, unless the command has a flyout of its own. The bar closes with the flyout. The theme
+of the bar is in the WinUI theme and its derived themes (the setters of
+`DefaultCommandBarFlyoutCommandBarStyle` over the command bar's template) and in the Fluent and
+Simple themes (the setters that are not colors). The tests are in `command_bar_flyout_tests.rs` and
+the gallery page in `command_samples_tests.rs`.
+
+| WinUI | FerroUI | Why |
+|---|---|---|
+| The template of `CommandBarFlyoutCommandBar` (`CommandBarFlyout_themeresources.xaml`): the secondary commands attached below the row, the expand, collapse, open and close animations and their template settings, the drop shadow. | The template of the theme's command bar with the style's setters; the secondary commands are the bar's overflow. | The command bar of FerroUI owns its overflow (section 6); the animations of the flyout are a follow-up. |
+| A secondary toggle button closes the flyout on `Checked` and `Unchecked`. | On its click (which toggles it). | A toggle button changed by code leaves the flyout open. |
+| The keyboard navigation of `CommandBarFlyoutCommandBar` between the row and the menu. | The command bar's own. | As above. |
+
 ### 10.18 DataTemplateSelector (#1393)
 
 `src/FerroUI.Controls/templates/data_template_selector.rs` holds WinUI's `DataTemplateSelector`
@@ -763,3 +821,55 @@ DirectManipulation), a theme test of the WinUI theme, the gallery page and a Con
 | `GetLastFocusedIndex`: the index of the last focused item. | The focused item, else the item a tap on the zoomed-out view jumped from, else the selected item, else the first. | FerroUI's lists keep no last focused index. |
 | The automation control type `SemanticZoom`. | `Group`, with the toggle pattern and the children of the active view as in WinUI. | A control type of UI Automation alone; every platform's accessibility knows a group. |
 | The back button of a phone cancels the jump list (`OnBackButtonPressedImpl`). | Left out. | No back button integration. |
+
+### 10.21 TableView (#558)
+
+WinUI's `TableView` (`Microsoft.UI.Xaml.Controls.Tabular`, a preview control of the tabular library) is not ported as a new control. The WinUI Gallery page is built on the upstream-ported `TableView` of `ferroui-controls` (`table_view.rs`, a `ListBox` whose rows are `TableViewRow`s and whose columns are `TableViewColumn`s), and only what is majorly missing is added to it under the rules of section 6: every WinUI member is an addition whose default reproduces upstream, with a test of that default, and the themes add the WinUI look (the converted `TabularControlsResources`, DEVIATIONS.md of the WinUI theme, TV-1 to TVH-3).
+
+`ferroui-controls-treedatagrid` (0.2) already sorts, edits and shows hierarchies, but over its own model (`ITreeDataGridSource`, column models, a row model per item) and above `ferroui-controls` in the crate graph, so `TableView` cannot call it. "Reuse from TreeDataGrid" therefore means: the feature stays where it is, and an application that needs it uses `TreeDataGrid` instead of `TableView`; nothing is moved or shared between the two controls, so no TreeDataGrid path changes.
+
+#### The examples and their gaps
+
+The five examples of the page at the pinned gallery (`samples/WinUIGallery/catalog_data.rs`, entry `TableView`), with what each needs, what `TableView` has, and the decision.
+
+| Example | Needs | `TableView` on main | Decision |
+|---|---|---|---|
+| BasicTable | `CanUserSortColumns`, the columns' `CanSort` and `SortCycle`, the `Sorted` event (`TableViewSortedEventArgs`: `Column`, `Direction`), a sort indicator and the sortable states of the header | No sorting | **Integrate** (part 2): sorting by a header click, through a sorted view the table presents; the items source is not changed |
+| BasicTable | `CanUserResizeColumns`, the columns' `CanResize`, `Width` | `CanUserResizeColumns` and `TableViewColumn::can_user_resize` (`Option<bool>`) with the resizer of the header | **Exists**: `CanResize` is the upstream `CanUserResize`; no second property |
+| BasicTable | `FrozenEdge` of the first column | No frozen columns | **Integrate** (part 3): a frozen column keeps its place while the table scrolls horizontally |
+| BasicTable | `SelectionMode` (Single, Multiple, None), `SelectionChanged`, `SelectedItem` | `ListBox` selection | **Exists**; WinUI's `None` is not a FerroUI `SelectionMode` (as on the ListView page): the page makes the rows not selectable |
+| CustomColumnsTable | `TableViewTextColumn`, `TableViewTemplateColumn` with `CellTemplate`, `SortMemberPath`, `CellToolTipBinding`, `HeaderToolTip` | One column type with `Binding` or `CellTemplate`, which takes priority | **Integrate** (part 2): `TableViewTextColumn` and `TableViewTemplateColumn` as WinUI-named subclasses of `TableViewColumn` (upstream columns unchanged), `SortMemberPath`, the tool tips of the headers and the cells |
+| CustomColumnsTable | `GridLinesVisibility="None"` | The grid lines of the theme (WinUI theme: `All`) | **Integrate** (part 1) |
+| EditingCellsTable | `IsReadOnly` of the table and of a column, in-place editing of text cells, the validation of `INotifyDataErrorInfo` on commit | Read-only (`TableViewCell` presents the value) | **Integrate** (part 5): editing of `TableViewTextColumn` cells, opt-in (`IsReadOnly` is `true` by default, where WinUI's is `false`, so that upstream stays read-only) |
+| FilteringGroupingTable | `TableViewSource.From`, `Filter`, `ClearFilter`, `GroupBy`, `ClearGroupBy`, `ExpandAllGroups`, `CollapseAllGroups`, `EmptyTemplate` | None | **Integrate** (part 4, and `EmptyTemplate` in part 1): `TableViewSource` is an items list over another items source, with a filter, an order and groups; a group is a header row the table presents with its own container |
+| PresentationTable | `GridLinesVisibility`, `Density`, `RowBackground`, `AlternatingRowBackground`, `EmptyTemplate`, 1,000 rows | Virtualized rows of the `ListBox` | **Integrate** (part 1): the presentation options as properties of the table, set in the themes through pseudo-classes, the row backgrounds by the table on its rows |
+| (all) | The hierarchy of WinUI's TableView (row expanders, child rows) | None | **Reuse from TreeDataGrid**: `HierarchicalTreeDataGridSource`; not on the page |
+| (all) | Column virtualization | No column virtualization (`TableViewCellsPresenter`) | **Reuse from TreeDataGrid** for wide tables; not on the page |
+
+#### Parts
+
+One stacked pull request per part (`gh stack link`), each with its tests and the templates of all five themes (Fluent, Simple, WinUI, macOS 26, Material); the WinUI look is the WinUI theme's (and its derived themes').
+
+1. This analysis, and the presentation options: `GridLinesVisibility` (`TableViewGridLinesVisibility`: `All`, `Horizontal`, `Vertical`, `None`), `Density` (`TableViewDensity`: `Standard`, `Compact`, `Comfortable`, the three sizes of the WinUI resources), `RowBackground`, `AlternatingRowBackground` and `EmptyTemplate`.
+2. Sorting and the WinUI column types.
+3. Frozen columns: `TableViewColumn.FrozenEdge` (`TableViewFrozenEdge`: `None`, `Leading`, `Trailing`). A leading column stays at the left of the visible part of the rows once they scroll past it, after the leading columns before it; a trailing column stays at the right, before the trailing columns after it; a frozen column that is where it would be anyway does not move. Frozen cells and headers draw above the others (`ZIndex` 1) with the `:frozen` pseudo-class, which the WinUI and Fluent themes give an opaque background. The presenter of the cells of a row follows the horizontal offset of the scroll viewer only while the table has a frozen column.
+4. `TableViewSource`: filtering and grouping. `Filter(predicate)` / `ClearFilter()` (a second filter replaces the first), `GroupBy(keySelector)`, `GroupBy` with an identity selector (`group_by_with_identity`), `ClearGroupBy()`, each returning the view so that the calls chain. The filter runs first, so a group whose items are all filtered out is not presented. Each group is one entry of the view, a `TableViewGroupInfo` (`Key`, `ItemCount`, `Level` 0, `IsExpanded`, `IsExpandable`, `KeyText`, `ItemCountText`), presented before its items by a `TableViewGroupHeader` (a templated `ContentControl` with `IsExpanded`, `IsExpandable`, the `ToggleRequested` event, `PART_ExpanderGutter`, the pseudo-classes `:expanded` and `:expandable`); `TableView.GroupHeaderTemplate` fills its content (the text of the key without one), `ExpandAllGroups` / `CollapseAllGroups` change the default of every group. The expansion is kept by group identity, so it survives a filter, a sort and a regrouping; a click on the band, `Enter` or `Space` toggle a group unless a `ToggleRequested` handler handles the request. The built-in identity is the text of a string, number, Boolean or enumeration key; a null or empty key, or an object key without an identity selector, panics when the view is built (WinUI throws). Deviation: `TableViewSource` has no `Sort` verb (the WinUI spec orders the groups with a sort declared before `GroupBy`); the groups keep the order of their first item in the source and the sort of a column orders the items within each group. The group info objects are kept by identity across rebuilds, so a header keeps its bindings.
+5. In-place editing. `TableView.IsReadOnly` (`true` by default, see below), `IsEditing`, `CommitEdit()`, `CancelEdit()`, the events `BeginningEdit` (`TableViewBeginningEditEventArgs`: `Item`, `Column`, `Cancel`) and `CellEditEnding` (`TableViewCellEditEndingEventArgs`: `Item`, `Column`, `EditAction`, `Cancel`; `TableViewEditAction`: `Commit`, `Cancel`), raised before the edit opens and before it closes; `TableViewColumn.IsReadOnly` and `CellEditingTemplate`. A cell is edited when the table is not read-only and its column is not read-only and has an editor: its `CellEditingTemplate` (any column; the data context is the item of the row) or the built-in text box of a `TableViewTextColumn` with a `Binding`. A double click on a cell or `F2` (the cell the last press landed on in the selected row, or the first editable cell of the selected row) begin the edit; `Enter` commits, `Escape` cancels, moving the focus off the text box commits, and the rows are not navigated while the editor is open. The text box shows the text of the value, all of it selected. The commit writes the text through the binding of the column, which converts it to the type of the property; a value the binding cannot convert, or a validation error the item reports for the edited property (`INotifyDataErrorInfo`, the property named by `SortMemberPath` or the last step of the binding path), keeps the editor open and `CommitEdit` returns `false`. A `CellEditingTemplate` commit updates the sources of the bindings of the editable properties of its controls (`TextBox.Text`, `ToggleButton.IsChecked`, `SelectedItem`, `SelectedIndex`, `RangeBase.Value`), so its bindings should use `UpdateSourceTrigger=Explicit`. Setting `IsReadOnly` to `true` cancels the open edit; a cell recycled while it is edited, or a new `ItemsSource`, abandons the edit (`CellEditEnding` reports `Cancel`, nothing is written). The edited cell has the pseudo-class `:editing`. Deviations: the events are routed events of the table (bubbling); moving the focus off a `CellEditingTemplate` does not commit (its controls may open popups).
+6. The WinUI Gallery page with native examples, the ControlCatalog page, and `port-status.json`. The gallery page (`samples/WinUIGallery/Pages/TableView.xaml`, code behind `table_samples.rs`) has all five examples, `ported`; the options of the source (`$(...)`) are controls of the page, and SelectionMode `None`, which FerroUI does not have, clears the selection. The ControlCatalog keeps its one TableView page and adds the WinUI additions to it: sorting by a header, a frozen name column, editable name and region cells, grouping by region and a filter box, over a `TableViewSource` of the countries.
+
+The enumerations' value names are chosen where the gallery's markup does not show them (`$(Density)`, `$(FrozenEdge)`), from the WinUI resources and the WinUI conventions; each is recorded with its part.
+
+#### Defaults that keep upstream
+
+| Member | FerroUI default | WinUI default | Why |
+|---|---|---|---|
+| `TableView.CanUserSortColumns` | `false` | `true` | An upstream table does not sort on a header click |
+| `TableView.IsReadOnly` | `true` | `false` | An upstream table does not edit |
+| `TableView.GridLinesVisibility` | `All` | `All` | The lines each theme draws today |
+| `TableView.Density` | `Standard` | `Standard` | The sizes each theme has today |
+| `TableView.RowBackground`, `AlternatingRowBackground`, `EmptyTemplate` | `None` | `None` | Nothing set on the rows; no empty state |
+| `TableViewColumn.FrozenEdge` | `None` | `None` | No frozen columns |
+
+#### Performance
+
+A table that sets none of the additions takes the paths it takes on main: no view over its items, no handler of the scroll offset for frozen columns, no work per cell. Sorting and grouping present a view the table builds once per change of the order, the filter or the groups (a stable sort of indexes), not per frame; a frozen column subscribes the rows to the horizontal offset only while it exists.

@@ -322,6 +322,19 @@ pub fn command_bar_button() -> El<ferroui_controls::CommandBarButton> {
     El::new()
 }
 
+pub use ferroui_controls::primitives::CommandBarFlyoutCommandBar;
+
+impl ViewClass for ferroui_controls::primitives::CommandBarFlyoutCommandBar {
+    fn create() -> ferroui_base::Ref<Self> {
+        <ferroui_controls::primitives::CommandBarFlyoutCommandBar>::new()
+    }
+}
+
+/// Starts an element of [`CommandBarFlyoutCommandBar`](ferroui_controls::primitives::CommandBarFlyoutCommandBar).
+pub fn command_bar_flyout_command_bar() -> El<ferroui_controls::primitives::CommandBarFlyoutCommandBar> {
+    El::new()
+}
+
 pub use ferroui_controls::CommandBarSeparator;
 
 impl ViewClass for ferroui_controls::CommandBarSeparator {
@@ -2038,6 +2051,19 @@ pub fn table_view_column_headers_presenter() -> El<ferroui_controls::presenters:
     El::new()
 }
 
+pub use ferroui_controls::TableViewGroupHeader;
+
+impl ViewClass for ferroui_controls::TableViewGroupHeader {
+    fn create() -> ferroui_base::Ref<Self> {
+        <ferroui_controls::TableViewGroupHeader>::new()
+    }
+}
+
+/// Starts an element of [`TableViewGroupHeader`](ferroui_controls::TableViewGroupHeader).
+pub fn table_view_group_header() -> El<ferroui_controls::TableViewGroupHeader> {
+    El::new()
+}
+
 pub use ferroui_controls::TableViewRow;
 
 impl ViewClass for ferroui_controls::TableViewRow {
@@ -3589,6 +3615,15 @@ pub trait CommandBarButtonProps: ElementBuilder {
     }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::CommandBarButton>> CommandBarButtonProps for El<T> {}
+
+/// The properties and routed events of [`CommandBarFlyout`](ferroui_controls::CommandBarFlyout).
+pub trait CommandBarFlyoutProps: ElementBuilder {
+    /// Sets [`CommandBarFlyout::always_expanded_property`](ferroui_controls::CommandBarFlyout::always_expanded_property).
+    fn always_expanded<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::CommandBarFlyout>::always_expanded_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::CommandBarFlyout>> CommandBarFlyoutProps for El<T> {}
 
 /// The properties and routed events of [`CommandBarSeparator`](ferroui_controls::CommandBarSeparator).
 pub trait CommandBarSeparatorProps: ElementBuilder {
@@ -5741,6 +5776,20 @@ pub trait KeyBindingProps: ElementBuilder {
     }
 }
 impl<T: ObjectType + Upcast<ferroui_base::input::KeyBinding>> KeyBindingProps for El<T> {}
+
+/// The properties and routed events of [`KeyboardAccelerator`](ferroui_controls::KeyboardAccelerator).
+pub trait KeyboardAcceleratorProps: ElementBuilder {
+    /// Sets [`KeyboardAccelerator::modifiers_property`](ferroui_controls::KeyboardAccelerator::modifiers_property).
+    fn modifiers<M>(self, value: impl IntoProp<ferroui_base::input::KeyModifiers, M>) -> Self {
+        self.prop(<ferroui_controls::KeyboardAccelerator>::modifiers_property(), value)
+    }
+
+    /// Sets [`KeyboardAccelerator::is_enabled_property`](ferroui_controls::KeyboardAccelerator::is_enabled_property).
+    fn is_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::KeyboardAccelerator>::is_enabled_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::KeyboardAccelerator>> KeyboardAcceleratorProps for El<T> {}
 
 /// The properties and routed events of [`LayoutTransformControl`](ferroui_controls::LayoutTransformControl).
 pub trait LayoutTransformControlProps: ElementBuilder {
@@ -9583,6 +9632,15 @@ pub trait StackPanelProps: ElementBuilder {
 }
 impl<T: ObjectType + Upcast<ferroui_controls::StackPanel>> StackPanelProps for El<T> {}
 
+/// The properties and routed events of [`StandardUICommand`](ferroui_controls::StandardUICommand).
+pub trait StandardUICommandProps: ElementBuilder {
+    /// Sets [`StandardUICommand::kind_property`](ferroui_controls::StandardUICommand::kind_property).
+    fn kind<M>(self, value: impl IntoProp<ferroui_controls::StandardUICommandKind, M>) -> Self {
+        self.prop(<ferroui_controls::StandardUICommand>::kind_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::StandardUICommand>> StandardUICommandProps for El<T> {}
+
 /// The properties and routed events of [`StateTrigger`](ferroui_controls::StateTrigger).
 pub trait StateTriggerProps: ElementBuilder {
     /// Sets [`StateTrigger::is_active_property`](ferroui_controls::StateTrigger::is_active_property).
@@ -10001,6 +10059,50 @@ pub trait TableViewProps: ElementBuilder {
     fn can_user_resize_columns<M>(self, value: impl IntoProp<bool, M>) -> Self {
         self.prop(<ferroui_controls::TableView>::can_user_resize_columns_property(), value)
     }
+
+    /// Sets [`TableView::can_user_sort_columns_property`](ferroui_controls::TableView::can_user_sort_columns_property).
+    fn can_user_sort_columns<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TableView>::can_user_sort_columns_property(), value)
+    }
+
+    /// Sets [`TableView::grid_lines_visibility_property`](ferroui_controls::TableView::grid_lines_visibility_property).
+    fn grid_lines_visibility<M>(self, value: impl IntoProp<ferroui_controls::TableViewGridLinesVisibility, M>) -> Self {
+        self.prop(<ferroui_controls::TableView>::grid_lines_visibility_property(), value)
+    }
+
+    /// Sets [`TableView::density_property`](ferroui_controls::TableView::density_property).
+    fn density<M>(self, value: impl IntoProp<ferroui_controls::TableViewDensity, M>) -> Self {
+        self.prop(<ferroui_controls::TableView>::density_property(), value)
+    }
+
+    /// Sets [`TableView::row_background_property`](ferroui_controls::TableView::row_background_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
+    fn row_background<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
+        self.prop(<ferroui_controls::TableView>::row_background_property(), value)
+    }
+
+    /// Sets [`TableView::alternating_row_background_property`](ferroui_controls::TableView::alternating_row_background_property).
+    ///
+    /// Takes a color (`rgb(0x1E293B)`, `Colors::RED`), a gradient (`linear_gradient(..)`), or color text.
+    fn alternating_row_background<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::media::IBrush>>, M>) -> Self {
+        self.prop(<ferroui_controls::TableView>::alternating_row_background_property(), value)
+    }
+
+    /// Sets [`TableView::empty_template_property`](ferroui_controls::TableView::empty_template_property).
+    fn empty_template<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplate>>, M>) -> Self {
+        self.prop(<ferroui_controls::TableView>::empty_template_property(), value)
+    }
+
+    /// Sets [`TableView::is_read_only_property`](ferroui_controls::TableView::is_read_only_property).
+    fn is_read_only<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TableView>::is_read_only_property(), value)
+    }
+
+    /// Sets [`TableView::group_header_template_property`](ferroui_controls::TableView::group_header_template_property).
+    fn group_header_template<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplate>>, M>) -> Self {
+        self.prop(<ferroui_controls::TableView>::group_header_template_property(), value)
+    }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::TableView>> TableViewProps for El<T> {}
 
@@ -10048,12 +10150,66 @@ pub trait TableViewColumnProps: ElementBuilder {
         self.prop(<ferroui_controls::TableViewColumn>::can_user_resize_property(), value)
     }
 
+    /// Sets [`TableViewColumn::can_sort_property`](ferroui_controls::TableViewColumn::can_sort_property).
+    fn can_sort<M>(self, value: impl IntoProp<Option<bool>, M>) -> Self {
+        self.prop(<ferroui_controls::TableViewColumn>::can_sort_property(), value)
+    }
+
+    /// Sets [`TableViewColumn::sort_cycle_property`](ferroui_controls::TableViewColumn::sort_cycle_property).
+    fn sort_cycle<M>(self, value: impl IntoProp<ferroui_controls::TableViewSortCycle, M>) -> Self {
+        self.prop(<ferroui_controls::TableViewColumn>::sort_cycle_property(), value)
+    }
+
+    /// Sets [`TableViewColumn::sort_direction_property`](ferroui_controls::TableViewColumn::sort_direction_property).
+    fn sort_direction<M>(self, value: impl IntoProp<ferroui_controls::TableViewSortDirection, M>) -> Self {
+        self.prop(<ferroui_controls::TableViewColumn>::sort_direction_property(), value)
+    }
+
+    /// Sets [`TableViewColumn::sort_member_path_property`](ferroui_controls::TableViewColumn::sort_member_path_property).
+    fn sort_member_path<M>(self, value: impl IntoProp<Option<String>, M>) -> Self {
+        self.prop(<ferroui_controls::TableViewColumn>::sort_member_path_property(), value)
+    }
+
+    /// Sets [`TableViewColumn::frozen_edge_property`](ferroui_controls::TableViewColumn::frozen_edge_property).
+    fn frozen_edge<M>(self, value: impl IntoProp<ferroui_controls::TableViewFrozenEdge, M>) -> Self {
+        self.prop(<ferroui_controls::TableViewColumn>::frozen_edge_property(), value)
+    }
+
+    /// Sets [`TableViewColumn::header_tool_tip_property`](ferroui_controls::TableViewColumn::header_tool_tip_property).
+    fn header_tool_tip<M>(self, value: impl IntoProp<Option<ferroui_base::BoxedValue>, M>) -> Self {
+        self.prop(<ferroui_controls::TableViewColumn>::header_tool_tip_property(), value)
+    }
+
+    /// Sets [`TableViewColumn::is_read_only_property`](ferroui_controls::TableViewColumn::is_read_only_property).
+    fn is_read_only<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TableViewColumn>::is_read_only_property(), value)
+    }
+
+    /// Sets [`TableViewColumn::cell_editing_template_property`](ferroui_controls::TableViewColumn::cell_editing_template_property).
+    fn cell_editing_template<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_controls::templates::IDataTemplate>>, M>) -> Self {
+        self.prop(<ferroui_controls::TableViewColumn>::cell_editing_template_property(), value)
+    }
+
     /// Sets [`TableViewColumn::horizontal_content_alignment_property`](ferroui_controls::TableViewColumn::horizontal_content_alignment_property).
     fn horizontal_content_alignment<M>(self, value: impl IntoProp<ferroui_base::layout::HorizontalAlignment, M>) -> Self {
         self.prop(<ferroui_controls::TableViewColumn>::horizontal_content_alignment_property(), value)
     }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::TableViewColumn>> TableViewColumnProps for El<T> {}
+
+/// The properties and routed events of [`TableViewGroupHeader`](ferroui_controls::TableViewGroupHeader).
+pub trait TableViewGroupHeaderProps: ElementBuilder {
+    /// Sets [`TableViewGroupHeader::is_expanded_property`](ferroui_controls::TableViewGroupHeader::is_expanded_property).
+    fn is_expanded<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TableViewGroupHeader>::is_expanded_property(), value)
+    }
+
+    /// Sets [`TableViewGroupHeader::is_expandable_property`](ferroui_controls::TableViewGroupHeader::is_expandable_property).
+    fn is_expandable<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TableViewGroupHeader>::is_expandable_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::TableViewGroupHeader>> TableViewGroupHeaderProps for El<T> {}
 
 /// The properties and routed events of [`TemplatedControl`](ferroui_controls::primitives::TemplatedControl).
 pub trait TemplatedControlProps: ElementBuilder {
@@ -11689,6 +11845,35 @@ pub trait XamlCompositionBrushBaseProps: ElementBuilder {
 }
 impl<T: ObjectType + Upcast<ferroui_base::media::XamlCompositionBrushBase>> XamlCompositionBrushBaseProps for El<T> {}
 
+/// The properties and routed events of [`XamlUICommand`](ferroui_controls::XamlUICommand).
+pub trait XamlUICommandProps: ElementBuilder {
+    /// Sets [`XamlUICommand::label_property`](ferroui_controls::XamlUICommand::label_property).
+    fn label<M>(self, value: impl IntoProp<String, M>) -> Self {
+        self.prop(<ferroui_controls::XamlUICommand>::label_property(), value)
+    }
+
+    /// Sets [`XamlUICommand::icon_source_property`](ferroui_controls::XamlUICommand::icon_source_property).
+    fn icon_source<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_controls::IconSource>>, M>) -> Self {
+        self.prop(<ferroui_controls::XamlUICommand>::icon_source_property(), value)
+    }
+
+    /// Sets [`XamlUICommand::access_key_property`](ferroui_controls::XamlUICommand::access_key_property).
+    fn access_key<M>(self, value: impl IntoProp<String, M>) -> Self {
+        self.prop(<ferroui_controls::XamlUICommand>::access_key_property(), value)
+    }
+
+    /// Sets [`XamlUICommand::description_property`](ferroui_controls::XamlUICommand::description_property).
+    fn description<M>(self, value: impl IntoProp<String, M>) -> Self {
+        self.prop(<ferroui_controls::XamlUICommand>::description_property(), value)
+    }
+
+    /// Sets [`XamlUICommand::command_property`](ferroui_controls::XamlUICommand::command_property).
+    fn command<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::input::ICommand>>, M>) -> Self {
+        self.prop(<ferroui_controls::XamlUICommand>::command_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::XamlUICommand>> XamlUICommandProps for El<T> {}
+
 /// The attached properties of FerroUI.Base and FerroUI.Controls, named after their owner.
 pub trait AttachedProps: ElementBuilder {
     /// Sets the attached [`AccessKeyHandler::show_access_key_property`](ferroui_base::input::AccessKeyHandler::show_access_key_property).
@@ -11754,6 +11939,16 @@ pub trait AttachedProps: ElementBuilder {
     /// Sets the attached [`AutomationProperties::landmark_type_property`](ferroui_controls::automation::AutomationProperties::landmark_type_property).
     fn automation_properties_landmark_type<M>(self, value: impl IntoProp<Option<ferroui_controls::automation::peers::AutomationLandmarkType>, M>) -> Self {
         self.prop(<ferroui_controls::automation::AutomationProperties>::landmark_type_property(), value)
+    }
+
+    /// Sets the attached [`AutomationProperties::localized_landmark_type_property`](ferroui_controls::automation::AutomationProperties::localized_landmark_type_property).
+    fn automation_properties_localized_landmark_type<M>(self, value: impl IntoProp<Option<String>, M>) -> Self {
+        self.prop(<ferroui_controls::automation::AutomationProperties>::localized_landmark_type_property(), value)
+    }
+
+    /// Sets the attached [`AutomationProperties::full_description_property`](ferroui_controls::automation::AutomationProperties::full_description_property).
+    fn automation_properties_full_description<M>(self, value: impl IntoProp<Option<String>, M>) -> Self {
+        self.prop(<ferroui_controls::automation::AutomationProperties>::full_description_property(), value)
     }
 
     /// Sets the attached [`AutomationProperties::heading_level_property`](ferroui_controls::automation::AutomationProperties::heading_level_property).

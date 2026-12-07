@@ -4,6 +4,9 @@
 pub mod animation;
 mod swipe_control;
 mod breadcrumb_bar;
+mod ui_command;
+mod command_bar_flyout;
+pub use command_bar_flyout::CommandBarFlyout;
 pub mod application_lifetimes;
 pub mod automation;
 pub mod chrome;
@@ -166,6 +169,10 @@ pub use i_command_source::{as_command_source, register_command_source};
 pub use button_spinner::{ButtonSpinner, ButtonSpinnerImpl, ButtonSpinnerImplExt, ButtonSpinnerVTable, Location};
 pub use check_box::CheckBox;
 pub use breadcrumb_bar::{BreadcrumbBar, BreadcrumbBarItem, BreadcrumbBarItemClickedEventArgs};
+pub use ui_command::{
+    CanExecuteRequestedEventArgs, ExecuteRequestedEventArgs, KeyboardAccelerator, StandardUICommand,
+    StandardUICommandKind, XamlUICommand,
+};
 pub use swipe_control::{
     ExecuteItemsHaveOneItem, SwipeBehaviorOnInvoked, SwipeControl, SwipeItem, SwipeItemInvokedEventArgs, SwipeItems,
     SwipeMode,
@@ -936,13 +943,24 @@ pub use semantic_zoom::{
 
 // --- tableview ---
 mod table_view;
+mod table_view_binding_probe;
 mod table_view_cell;
 mod table_view_column;
 mod table_view_column_header;
+mod table_view_column_types;
+mod table_view_editing;
+mod table_view_grouping;
 mod table_view_row;
-pub use table_view::TableView;
+mod table_view_sorting;
+mod table_view_source;
+pub use table_view::{TableView, TableViewDensity, TableViewGridLinesVisibility};
+pub use table_view_column_types::{TableViewTemplateColumn, TableViewTextColumn};
+pub use table_view_editing::{TableViewBeginningEditEventArgs, TableViewCellEditEndingEventArgs, TableViewEditAction};
+pub use table_view_sorting::{TableViewSortCycle, TableViewSortDirection, TableViewSortedEventArgs};
+pub use table_view_grouping::{TableViewGroupHeader, TableViewGroupHeaderToggleRequestedEventArgs, TableViewGroupInfo};
+pub use table_view_source::{TableViewFilterPredicate, TableViewIdentitySelector, TableViewKeySelector, TableViewSource};
 pub use table_view_cell::TableViewCell;
-pub use table_view_column::TableViewColumn;
+pub use table_view_column::{TableViewColumn, TableViewFrozenEdge};
 pub use table_view_column_header::TableViewColumnHeader;
 pub use table_view_row::TableViewRow;
 // WinUI's visual state manager (docs/porting/winui-calculator-gaps.md).
@@ -955,7 +973,15 @@ pub use visual_state::{
 #[cfg(test)]
 mod table_view_column_header_tests;
 #[cfg(test)]
+mod table_view_sorting_tests;
+#[cfg(test)]
+mod table_view_editing_tests;
+#[cfg(test)]
+mod table_view_grouping_tests;
+#[cfg(test)]
 mod table_view_tests;
+#[cfg(test)]
+mod table_view_winui_tests;
 
 // --- textselection ---
 

@@ -31,6 +31,9 @@ mod clipboard_page;
 mod color_picker_page;
 mod combo_box_page;
 mod command_bar_page;
+mod command_bar_flyout_page;
+mod standard_ui_command_page;
+mod xaml_ui_command_page;
 mod connected_animation_demo_page;
 mod container_query_page;
 mod content_demo_page;
@@ -69,6 +72,9 @@ mod icon_element_page;
 mod info_badge_page;
 mod swipe_control_page;
 mod info_bar_page;
+mod help_card_page;
+mod help_overlay_page;
+mod wizard_page;
 mod grid_view_page;
 mod semantic_zoom_page;
 mod list_view_page;
@@ -213,6 +219,9 @@ pub use command_bar::{
     CommandBarTogglePage,
 };
 pub use command_bar_page::CommandBarPage;
+pub use command_bar_flyout_page::CommandBarFlyoutPage;
+pub use standard_ui_command_page::StandardUICommandPage;
+pub use xaml_ui_command_page::XamlUICommandPage;
 pub use connected_animation_demo_page::ConnectedAnimationDemoPage;
 pub use container_query_page::ContainerQueryPage;
 pub use content_demo_page::ContentDemoPage;
@@ -250,6 +259,9 @@ pub use icon_element_page::IconElementPage;
 pub use info_badge_page::InfoBadgePage;
 pub use swipe_control_page::SwipeControlPage;
 pub use info_bar_page::InfoBarPage;
+pub use help_card_page::HelpCardPage;
+pub use help_overlay_page::HelpOverlayPage;
+pub use wizard_page::WizardPage;
 pub use grid_view_page::GridViewPage;
 pub use semantic_zoom_page::SemanticZoomPage;
 pub use list_view_page::ListViewPage;
@@ -378,6 +390,9 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     InfoBadgePage::TYPE,
     SwipeControlPage::TYPE,
     InfoBarPage::TYPE,
+    HelpCardPage::TYPE,
+    HelpOverlayPage::TYPE,
+    WizardPage::TYPE,
     ListViewPage::TYPE,
     GridViewPage::TYPE,
     SemanticZoomPage::TYPE,
@@ -442,6 +457,9 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     ColorPickerPage::TYPE,
     ComboBoxPage::TYPE,
     CommandBarPage::TYPE,
+    CommandBarFlyoutPage::TYPE,
+    StandardUICommandPage::TYPE,
+    XamlUICommandPage::TYPE,
     ConnectedAnimationDemoPage::TYPE,
     ContainerQueryPage::TYPE,
     ContentDemoPage::TYPE,
@@ -507,6 +525,9 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &InfoBadgePage::XAML_CLASS,
     &SwipeControlPage::XAML_CLASS,
     &InfoBarPage::XAML_CLASS,
+    &HelpCardPage::XAML_CLASS,
+    &HelpOverlayPage::XAML_CLASS,
+    &WizardPage::XAML_CLASS,
     &ListViewPage::XAML_CLASS,
     &GridViewPage::XAML_CLASS,
     &SemanticZoomPage::XAML_CLASS,
@@ -571,6 +592,9 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &ColorPickerPage::XAML_CLASS,
     &ComboBoxPage::XAML_CLASS,
     &CommandBarPage::XAML_CLASS,
+    &CommandBarFlyoutPage::XAML_CLASS,
+    &StandardUICommandPage::XAML_CLASS,
+    &XamlUICommandPage::XAML_CLASS,
     &ConnectedAnimationDemoPage::XAML_CLASS,
     &ContainerQueryPage::XAML_CLASS,
     &ContentDemoPage::XAML_CLASS,
