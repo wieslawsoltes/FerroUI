@@ -451,7 +451,7 @@ mod uikit {
         }
 
         unsafe impl UIPickerViewDelegate for ItemSource {
-            #[unsafe(method(pickerView:titleForRow:forComponent:))]
+            #[unsafe(method_id(pickerView:titleForRow:forComponent:))]
             fn title_for_row(
                 &self,
                 _picker_view: &UIPickerView,
