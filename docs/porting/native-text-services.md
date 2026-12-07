@@ -1,6 +1,7 @@
 # Native text services
 
-Status: plan of the epic #1803 (0.7.0); each part has its own issue, listed in section 7.
+Status: implemented in 0.7.0 (epic #1803); the parts and their pull requests are listed in section 7,
+and section 9 is the guide for applications.
 
 On a phone, a double tap or a long press in a text box opens the platform's own text menu (Cut,
 Copy, Paste, Select All, and what the platform adds: Look Up, Translate, Share, Autofill, the text
@@ -127,23 +128,33 @@ cover the text box, in every theme of the framework (Fluent, Simple, WinUI, macO
 
 ## 7. Issues
 
+The core and the parts on the core's stack (this branch): #1792, #1793, #1795, #1800, #1801, #1810
+and #1802. The other parts are pull requests of their own on the same core, each closing its issue
+when it lands.
+
 1. #1792 Core: the contract, `TextMenu.UseSystemMenu`, the TextBox integration and the tests with a fake
    platform menu. Docs and DEVIATIONS.
-2. #1793 Android: the floating action mode (standard items, `PROCESS_TEXT`, text assist, content rect,
-   invalidation on selection change).
-3. #1794 Android: magnifier and haptics on the handles; platform-looking handles in the themes.
-4. #1795 iOS: the edit menu (`UIEditMenuInteraction`, `UIMenuController` before iOS 16) with the
-   suggested actions.
-5. #1796 iOS: an investigation of the loupe and handles of `UITextInteraction` beside FerroUI's own
-   handles; adopted only where it is exact, otherwise recorded.
-6. #1797 macOS: the text view context menu (`NSMenu`) with the standard items, Services and Look Up.
-7. #1798 Windows: the edit control context menu.
-8. #1799 Browser: the text menu of the input element on phone browsers (investigation and outcome).
-9. #1800 Other controls: SelectableTextBlock, RichTextBlock, RichEditBox, NumberBox, AutoSuggestBox, the
-   editable ComboBox, PasswordBox and the code editor.
-10. #1801 The port's menus on touch: opaque, no accelerator text, placement above the selection, in
-    every theme.
-11. #1802 Catalog and docs: a page to try both menus; the text input docs.
+2. #1793 Android: the floating action mode (`ActionMode.Callback2`, `TYPE_FLOATING`): the standard
+   items with the system's ids and strings, the `PROCESS_TEXT` activities, the content rect from the
+   anchor; the toolbar stays after Select All, as a `TextView`'s does.
+3. #1794 Android: magnifier and haptics on the handles; platform-looking handles in the themes
+   (its own pull request).
+4. #1795 iOS: the edit menu (`UIEditMenuInteraction` from iOS 16, `UIMenuController` before),
+   built by the system from the responder chain, so the items are the system's own with what it adds
+   for a selection.
+5. #1796 iOS: the loupe and handles of `UITextInteraction` beside FerroUI's own handles, with the
+   suggested actions (its own pull request).
+6. #1797 macOS: the text view context menu (`NSMenu`) with the standard items, Services and Look Up
+   (its own pull request).
+7. #1798 Windows: the edit control context menu (its own pull request).
+8. #1799 Browser: the text menu of the input element on phone browsers (its own pull request).
+9. #1800 Other controls: SelectableTextBlock and RichTextBlock (Copy, Select All), RichEditBox (and a
+   platform action that replaces the selection), NumberBox, AutoSuggestBox and the editable ComboBox
+   through their text box, PasswordBox; the code editor in its own pull request.
+10. #1801 The port's menus on touch: on a phone (`{OnFormFactor Mobile=...}`) a one-row touch menu
+    with an opaque background (`TouchMenuFlyoutPresenter`) and items without icons or shortcut text
+    (`TouchMenuItem`), in the WinUI, Simple, macOS and Material themes.
+11. #1802 Catalog and docs: the Text menus section of the TextBox editing page; section 9 below.
 12. #1810 The soft keyboard: the main view of a top level is padded for the part of it the input
     pane covers (`TopLevel.AutoInputPanePadding`, inherited by the main view, on by default; off
     while an `InputPaneAwareDecorator` makes room itself), and the focused text box
@@ -157,3 +168,52 @@ cover the text box, in every theme of the framework (Fluent, Simple, WinUI, macO
   locally; Windows in the VM. Pictures of each platform's menu over the catalog page.
 - CI: the core tests run in the existing Linux workspace job; the platform crates keep their
   existing jobs; no new workflow. Draft stacked pull requests, checks only at the top of the stack.
+
+## 9. Using the text menus (the guide)
+
+**How the menu is chosen.** When a text control is asked for its menu (a double tap, a long press,
+a tap on the selection or the caret handle, a secondary click, the menu key or Shift+F10), it shows,
+in this order:
+
+1. the `ContextFlyout` set on the control itself (in markup or code, not by the theme): an
+   application's own menu always wins;
+2. the platform's text menu, when `TextMenu.UseSystemMenu` is `true` (the default) and the top
+   level has one (`ITextMenuImpl`) that accepts the request;
+3. the menu of the port: the theme's `ContextFlyout` (a desktop menu, or on a phone the one-row
+   touch menu) and the `SelectionFlyout`.
+
+**What each platform shows.**
+
+| Platform | Menu | Items |
+|---|---|---|
+| Android | the floating text toolbar above the selection | Cut, Copy, Paste, Select All, and the `PROCESS_TEXT` actions of other applications (Translate and others) |
+| iOS, iPadOS | the edit menu above or below the selection | the system's items in its language: Cut, Copy, Paste, Select All, Look Up, Translate, Share |
+| macOS | the context menu of a text view at the pointer | the edit items, Spelling, Substitutions, Transformations, Speech, Services and Look Up |
+| Windows | the context menu of an edit control at the pointer | Undo, Cut, Copy, Paste, Delete, Select All |
+| Linux, the framebuffer, the browser on a desktop | the menu of the port | the theme's menu |
+
+A read-only control offers Copy and Select All; a password box offers neither Cut nor Copy and
+never gives its text to the platform; a selectable text block and a rich text block offer Copy and
+Select All. FerroUI keeps drawing the text, the selection and the handles; the platform draws only
+its menu.
+
+**Keeping the port's menus.** `TextMenu.UseSystemMenu` is an inherited attached property, usable in
+XAML without a prefix:
+
+```xml
+<!-- One control. -->
+<TextBox TextMenu.UseSystemMenu="False" />
+<!-- Everything in a page or a window. -->
+<Window TextMenu.UseSystemMenu="False" />
+<!-- Every text box of the application, in its styles. -->
+<Style Selector="TextBox">
+  <Setter Property="TextMenu.UseSystemMenu" Value="False" />
+</Style>
+```
+
+or in code, `TextMenu::set_use_system_menu(&control, false)`. A custom menu is a `ContextFlyout`
+set on the control; it replaces both the platform's menu and the theme's.
+
+**Trying it.** The Text menus section of the TextBox editing page of the ControlCatalog has a text
+box with each menu, a read-only box, a password box, and selectable text with each menu.
+

@@ -113,15 +113,26 @@
       </controls:SampleSection>
 
       <controls:SampleSection Header="Text menus"
-                              Description="A double tap, a long press or a secondary click shows the text menu of the platform where it has one: the floating toolbar on Android, the edit menu on iOS, the text context menu on macOS and Windows. TextMenu.UseSystemMenu=&quot;False&quot; keeps the menu of the framework instead.">
+                              Description="A double tap, a long press or a secondary click shows the text menu of the platform where it has one: the floating toolbar on Android, the edit menu on iOS, the text context menu on macOS and Windows. Where the platform has none (Linux, the browser), and with TextMenu.UseSystemMenu=&quot;False&quot;, the menu of the framework opens instead, as a one-row touch menu on a phone. A ContextFlyout set on the control itself always wins.">
         <StackPanel Spacing="8" HorizontalAlignment="Left">
+          <TextBlock Text="Text boxes" Classes="sample-caption" />
           <TextBox Name="SystemMenuBox" Width="280" Text="The text menu of the platform" />
           <TextBox Name="FrameworkMenuBox" Width="280" Text="The text menu of the framework" TextMenu.UseSystemMenu="False" />
           <TextBox Width="280" Text="Read only: copy and select all" IsReadOnly="True" />
-          <TextBox Width="280" Text="secret" PasswordChar="*" />
+          <TextBox Width="280" Text="secret" PasswordChar="*" ToolTip.Tip="A password box: no Cut or Copy, and the platform is not given the text" />
+          <TextBlock Text="Selectable text" Classes="sample-caption" />
+          <SelectableTextBlock Name="SystemMenuText" Width="280" TextWrapping="Wrap"
+                               Text="Selectable text with the menu of the platform: Copy and Select All, and what the platform adds for a selection (Look Up, Translate, Share)." />
+          <SelectableTextBlock Name="FrameworkMenuText" Width="280" TextWrapping="Wrap" TextMenu.UseSystemMenu="False"
+                               Text="Selectable text with the menu of the framework." />
         </StackPanel>
-        <controls:SampleSection.Code><x:String xml:space="preserve"><![CDATA[<TextBox />
-<TextBox TextMenu.UseSystemMenu="False" />]]></x:String></controls:SampleSection.Code>
+        <controls:SampleSection.Code><x:String xml:space="preserve"><![CDATA[<!-- The platform's text menu (the default). -->
+<TextBox />
+<SelectableTextBlock Text="..." />
+
+<!-- The framework's menu, for one control or, inherited, for a page or a window. -->
+<TextBox TextMenu.UseSystemMenu="False" />
+<Window TextMenu.UseSystemMenu="False" />]]></x:String></controls:SampleSection.Code>
       </controls:SampleSection>
 
     </StackPanel>
