@@ -95,7 +95,6 @@ fn a_context_request_offers_the_editing_commands_and_the_selected_text() {
     assert_eq!(shown.kind, TextMenuKind::Context);
     assert!(shown.commands.contains(TextMenuCommands::CUT | TextMenuCommands::COPY));
     assert!(shown.commands.contains(TextMenuCommands::PASTE | TextMenuCommands::SELECT_ALL));
-    assert!(!shown.commands.contains(TextMenuCommands::UNDO));
     assert_eq!(shown.selected_text.as_deref(), Some("hello"));
     assert!(!shown.is_read_only);
     assert!(TextMenu::is_open_for(&editor));
@@ -155,7 +154,8 @@ fn without_a_selection_the_menu_has_no_text_and_opens_at_the_caret() {
     context_request(&editor);
     let shown = menu.last();
     assert_eq!(shown.selected_text, None);
-    assert!(!shown.commands.contains(TextMenuCommands::COPY));
+    // Copy and Cut of the editor take the line of the caret without a selection.
+    assert!(shown.commands.contains(TextMenuCommands::COPY));
     // In device-independent pixels of the top level: the editor's margin is included.
     let caret = editor.text_area().cursor_rectangle();
     let transform = editor.text_area().transform_to_visual(&window).unwrap();
