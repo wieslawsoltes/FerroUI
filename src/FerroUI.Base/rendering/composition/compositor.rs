@@ -55,6 +55,9 @@ pub struct Compositor {
     use_ui_thread_for_synchronous_commits: bool,
     /// The server compositor, behind the compositor lock.
     server: Arc<super::server::LockedServerCompositor>,
+    /// The graphics device the server renders with, as the platform gave it; see
+    /// [`platform_graphics`](Self::platform_graphics). Not from upstream.
+    platform_graphics: RefCell<Option<Arc<dyn IPlatformGraphics>>>,
     /// Whether the render loop renders on the thread that ticks it (the
     /// render-thread mode); otherwise a tick is marshalled to the thread of
     /// this compositor (the dispatcher-thread mode).
@@ -273,6 +276,7 @@ impl Compositor {
             Rc::new(move || clock())
         };
         let clock: CompositorClock = Rc::new(move || clock());
+        let platform_graphics = gpu.clone();
         let batches = Arc::new(BatchQueue::default());
         let readback = Arc::new(super::server::ReadbackIndices::new());
         let server = Arc::new(super::server::LockedServerCompositor::new(ServerCompositor::new(
@@ -301,7 +305,7 @@ impl Compositor {
             dispatcher: dispatcher.clone(),
         });
         let loop_task: Arc<dyn IRenderLoopTask> = task.clone();
-        Self::build(
+        let compositor = Self::build(
             render_loop,
             loop_task,
             confined.then_some(task),
@@ -314,7 +318,9 @@ impl Compositor {
             scheduler,
             dispatcher,
             key,
-        )
+        );
+        *compositor.platform_graphics.borrow_mut() = platform_graphics;
+        compositor
     }
 
     /// Creates a compositor that renders on the render loop registered in
@@ -374,6 +380,7 @@ impl Compositor {
             let origin = platform_impl.now();
             Rc::new(move || Duration::from_millis((platform_impl.now() - origin).max(0) as u64))
         });
+        let platform_graphics = gpu.clone();
         let batches = Arc::new(BatchQueue::default());
         let readback = Arc::new(super::server::ReadbackIndices::new());
         let server = Arc::new(super::server::LockedServerCompositor::new(ServerCompositor::new(
@@ -390,7 +397,7 @@ impl Compositor {
             marshalled: Arc::new(AtomicBool::new(false)),
             last_result: Arc::new(AtomicBool::new(true)),
         });
-        Self::build(
+        let compositor = Self::build(
             render_loop,
             loop_task,
             None,
@@ -403,7 +410,17 @@ impl Compositor {
             scheduler,
             dispatcher,
             key,
-        )
+        );
+        *compositor.platform_graphics.borrow_mut() = platform_graphics;
+        compositor
+    }
+
+    /// The graphics device the compositor renders with (`None` for a compositor that renders
+    /// without one, in software). Work that renders off screen on the GPU of a window (the
+    /// raster pages of printing) makes a backend context of its own for this device. Not from
+    /// upstream.
+    pub fn platform_graphics(&self) -> Option<Arc<dyn IPlatformGraphics>> {
+        self.platform_graphics.borrow().clone()
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -429,6 +446,7 @@ impl Compositor {
             use_ui_thread_for_synchronous_commits,
             readback,
             server,
+            platform_graphics: RefCell::new(None),
             render_thread,
             confined_loop_task,
             batches,
