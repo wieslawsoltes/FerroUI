@@ -153,6 +153,9 @@ export class FerroExports {
     public static get DomHelper() {
         return FerroExports.group("DomHelper", {
             DarkModeChanged: "DomHelper_DarkModeChanged",
+            // Not in the original (#1833).
+            ContrastChanged: "DomHelper_ContrastChanged",
+            ReducedMotionChanged: "DomHelper_ReducedMotionChanged",
             DocumentVisibilityChanged: "DomHelper_DocumentVisibilityChanged",
             LanguageChanged: "DomHelper_LanguageChanged",
             ScreensChanged: "DomHelper_ScreensChanged"

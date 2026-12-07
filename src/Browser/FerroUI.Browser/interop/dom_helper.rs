@@ -112,11 +112,29 @@ fn platform_settings() -> Option<std::rc::Rc<BrowserPlatformSettings>> {
     FerroLocator::current().get_service::<BrowserPlatformSettings>()
 }
 
-/// The colour scheme or the contrast preference of the page changed.
+/// The colour scheme or forced colours of the page changed (`is_high_contrast`); kept for pages
+/// that report it so, `DomHelper_ContrastChanged` reports more contrast too.
 #[wasm_bindgen(js_name = DomHelper_DarkModeChanged)]
 pub fn dark_mode_changed(is_dark_mode: bool, is_high_contrast: bool) {
     if let Some(settings) = platform_settings() {
         settings.on_color_values_changed(is_dark_mode, is_high_contrast);
+    }
+}
+
+/// The colour scheme, forced colours (`forced-colors: active`) or `prefers-contrast: more` of the
+/// page changed (not in the original, which reports more contrast as forced colours, #1833).
+#[wasm_bindgen(js_name = DomHelper_ContrastChanged)]
+pub fn contrast_changed(is_dark_mode: bool, is_forced_colors: bool, is_more_contrast: bool) {
+    if let Some(settings) = platform_settings() {
+        settings.on_media_changed(is_dark_mode, is_forced_colors, is_more_contrast);
+    }
+}
+
+/// `prefers-reduced-motion` of the page changed (not in the original, #1833).
+#[wasm_bindgen(js_name = DomHelper_ReducedMotionChanged)]
+pub fn reduced_motion_changed() {
+    if let Some(settings) = platform_settings() {
+        settings.on_reduced_motion_changed();
     }
 }
 

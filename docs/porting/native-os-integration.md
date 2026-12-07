@@ -104,6 +104,22 @@ The core (#1829) is in place:
 - **Later.** The platform readers (#1830 to #1833); `RichEditBox` documents keep the sizes of their
   character formats; contrast `More` is reported but no theme reacts to it yet.
 
+#### Browser settings (#1833)
+
+`BrowserPlatformSettings` reads the media queries of the page (`dom.ts`, `getDarkMode`):
+
+- **Contrast.** `forced-colors: active` is `PlatformContrast::ForcedColors` and the high contrast
+  of the theme (its high contrast dictionary), with the CSS system colours of the page (#560);
+  `prefers-contrast: more` without forced colours is `PlatformContrast::More` and keeps the
+  colours. Before, more contrast also chose the high contrast of the theme.
+- **Motion.** `prefers-reduced-motion: reduce` turns `animations_enabled` off; it is read for each
+  animation, so a change applies to the next one.
+- **Changes.** The page listens to the change events of the four queries: a change of the colour
+  scheme or of forced colours raises `color_values_changed`; a change of the contrast or of
+  reduced motion raises `accessibility_settings_changed`.
+- **Text size.** A browser has no text scale setting for a page (its zoom changes the device pixel
+  ratio, which the view follows already); `text_scale_factor` stays 1.
+
 ### 3.4 Haptic and sound feedback (#1834)
 
 Platform controls give small haptic confirmations: a toggle switch, a picker wheel ticking, a slider snapping, a long press, a pull to refresh reaching its threshold. iOS plays them by default for toggles, sliders and pickers; Android recommends them for the same moments and needs no permission for them. FerroUI's controls are silent, which is one of the most noticeable differences on a phone.

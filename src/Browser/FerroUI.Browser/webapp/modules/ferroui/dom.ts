@@ -195,14 +195,21 @@ export class FerroDOM {
             // applies) is high contrast too, with the system colours of the page (#560).
             const forcedColorsMedia = globalThis.matchMedia("(forced-colors: active)");
 
-            colorSchemeMedia.addEventListener("change", (args: MediaQueryListEvent) => {
-                FerroExports.DomHelper?.DarkModeChanged(args.matches, prefersContrastMedia.matches || forcedColorsMedia.matches);
-            });
-            prefersContrastMedia.addEventListener("change", (args: MediaQueryListEvent) => {
-                FerroExports.DomHelper?.DarkModeChanged(colorSchemeMedia.matches, args.matches || forcedColorsMedia.matches);
-            });
-            forcedColorsMedia.addEventListener("change", (args: MediaQueryListEvent) => {
-                FerroExports.DomHelper?.DarkModeChanged(colorSchemeMedia.matches, prefersContrastMedia.matches || args.matches);
+            // Differs from the original, where `prefers-contrast: more` is high contrast as well: the
+            // high contrast of a theme is forced colours, and more contrast is reported on its own
+            // (#1833). Each change reports all three, read when it happens.
+            const report = () => {
+                FerroExports.DomHelper?.ContrastChanged(
+                    colorSchemeMedia.matches, forcedColorsMedia.matches, prefersContrastMedia.matches);
+            };
+            colorSchemeMedia.addEventListener("change", report);
+            prefersContrastMedia.addEventListener("change", report);
+            forcedColorsMedia.addEventListener("change", report);
+
+            // Not in the original: a change of reduced motion is told, for what keeps it (#1833);
+            // animations ask for it each time (getAnimationsEnabled).
+            globalThis.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", () => {
+                FerroExports.DomHelper?.ReducedMotionChanged();
             });
         }
 
@@ -256,15 +263,18 @@ export class FerroDOM {
         return [left, top, right, bottom];
     }
 
+    // Dark mode, forced colours and (not in the original, #1833) `prefers-contrast: more`, which
+    // the original counts as forced colours.
     public static getDarkMode(globalThis: Window): number[] {
-        if (globalThis.matchMedia === undefined) return [0, 0];
+        if (globalThis.matchMedia === undefined) return [0, 0, 0];
 
         const colorSchemeMedia = globalThis.matchMedia("(prefers-color-scheme: dark)");
         const prefersContrastMedia = globalThis.matchMedia("(prefers-contrast: more)");
         const forcedColorsMedia = globalThis.matchMedia("(forced-colors: active)");
         return [
             colorSchemeMedia.matches ? 1 : 0,
-            prefersContrastMedia.matches || forcedColorsMedia.matches ? 1 : 0
+            forcedColorsMedia.matches ? 1 : 0,
+            prefersContrastMedia.matches ? 1 : 0
         ];
     }
 
