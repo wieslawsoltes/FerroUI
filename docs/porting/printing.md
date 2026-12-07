@@ -323,3 +323,34 @@ use.
   deterministic.
 - The mappings (paper ids, status bits, `DEVMODE` fields, the capabilities of a device report,
   the unprintable border) are kept apart from the calls and tested on every host.
+
+### 5.8 Managed spooling on macOS and Linux (#1896)
+
+- The spooler of macOS and Linux speaks IPP (RFC 8010 and 8011) to the local CUPS server: over
+  its Unix socket (`/run/cups/cups.sock`, `/var/run/cups/cups.sock`, `/private/var/run/cupsd`)
+  where there is one, else to `localhost:631`; and directly to a printer whose URI is not the
+  local server's. `CUPS-Get-Default` and `CUPS-Get-Printers` list the printers (driverless IPP
+  Everywhere printers are queues of CUPS), `Get-Printer-Attributes` gives their capabilities,
+  `Print-Job` sends a job.
+- The tree has no HTTP client, so the crate has a minimal HTTP/1.1 client of its own on the
+  standard library (`ipp/http.rs`): one `POST` of `application/ipp` per connection with
+  `Connection: close`, answers read by their length, their chunks or to the end of the
+  connection, `100 Continue` skipped, a status other than 200 an error, a timeout of 60
+  seconds. It has no TLS: `ipps` printers are reached through the local CUPS server, which
+  speaks TLS to them.
+- Printer attributes map to `PrinterInfo` (the `ipp` URI as its id, `printer-info` as its name,
+  location, make and model, state and reasons) and to `PrintCapabilities`: PWG media names
+  (standard and custom sizes, custom media when the printer has a `custom_min_` size), sides,
+  color modes (`monochrome` is grayscale, `bi-level` black and white), orientations, the copies
+  range, resolutions (dots per centimetre converted), collated and uncollated copies, pages per
+  sheet (`number-up`) and the smallest margins. A ticket maps to job attributes: copies, media
+  (named in portrait: the pages carry their orientation, which the server turns onto the media),
+  sides, color mode, collation, resolution and `number-up`; a keyword the printer does not list is
+  left to its default.
+- A job is PDF from the writer of the crate where the printer takes PDF (CUPS does for every
+  queue), else PWG raster (PWG 5102.4): each page drawn on the GPU in bands at a resolution of
+  the printer and written with the crate's own encoder (page headers, line repeats, runs of
+  repeated and literal pixels; sRGB or sGray). A printer that takes neither fails the job.
+- Tests run on every host: messages with collections, the HTTP client, the attribute mappings,
+  PWG raster; on macOS and Linux the spooler against a local server that answers as CUPS does,
+  printing PDF and PWG raster.

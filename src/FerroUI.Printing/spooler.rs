@@ -34,5 +34,9 @@ pub(crate) fn platform_spooler() -> Option<Rc<dyn IPrintSpooler>> {
     {
         return Some(Rc::new(crate::windows_spooler::WindowsSpooler::new()));
     }
+    #[cfg(all(unix, not(any(target_os = "android", target_os = "ios"))))]
+    {
+        return Some(Rc::new(crate::ipp::spooler::IppSpooler::new()));
+    }
     None
 }
