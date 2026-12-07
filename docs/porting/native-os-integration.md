@@ -99,6 +99,53 @@ controls that feed it, in ferroui-controls.
   level without the feature costs one feature query; text changes check one thread-local list,
   empty without a session.
 
+#### Autofill on iOS and macOS (#1819)
+
+Both platforms fill through the text input object of the focused field, so their
+`IAutofillImpl` follows the focus and does not describe the form. Both report
+`is_password_service()`: the values reach nothing but the text input object, which hands a
+password to the password AutoFill of the system only.
+
+- **Content types.** The focused field of a form states what it holds: `UserName` is
+  `username`, `Password` `password`, `NewPassword` `newPassword`, `OneTimeCode` `oneTimeCode`,
+  `Email` `emailAddress`, `TelephoneNumber` `telephoneNumber`, `Url` `URL`, `Name` `name`,
+  `GivenName`, `MiddleName` and `FamilyName` the parts of a name, `StreetAddress`
+  `fullStreetAddress`, `AddressLine1` and `AddressLine2` `streetAddressLine1` and `2`,
+  `AddressCity`, `AddressState`, `PostalCode` and `CountryName` the same names. A masked text
+  box is `password` unless its content type is `OneTimeCode` (a code) or a digits kind (a PIN is
+  not the password of an account); the other kinds (`Normal`, `Alpha`, `Digits`, `Pin`,
+  `Number`, `Social`, `Search`) state none. Outside a form (no focused field of a session:
+  `Autofill.IsEnabled="False"`, a read-only box, a text control that is not a `TextBox`) the
+  text input object answers as before.
+- **iOS.** The text input responder answers `textContentType` from the focused field, before the
+  input scope of an exact-edit client; `isSecureTextEntry` is true for the password kinds (their
+  keyboard kind is `Password`), so `NewPassword` gets the strong password of the QuickType bar.
+  `passwordRules` stays what UIKit sets: the core has no rule string yet. A value picked in the
+  QuickType bar arrives as `insertText:` or `replaceRange:withText:`, one text input event and so
+  one edit of the text box, which the core reports as a typed change; iOS fills the field that
+  has the keyboard. The feature (`IosAutofill`) is created when a text box first takes part. On
+  a commit of the form whose field has the keyboard, the view takes the first responder back from
+  the text input responder, as when the text box loses the focus: the editing of a submitted form
+  ends, which the heuristics of iOS that offer to save a password look for.
+- **macOS.** The text input method of the top level is its `IAutofillImpl`. The view
+  (`NSTextInputClient`, `NSTextContent`) gets the `contentType` of the focused field for any
+  client, not only an exact-edit one: `username`, `password` and `oneTimeCode` from macOS 11,
+  `newPassword` and the kinds of a name, an address, a URL and a telephone number from macOS 14,
+  each behind an availability check (before macOS 14 a new password is a `password`). The
+  password kinds stay secure entries (Roman keyboard layouts only). The native library carries the
+  change as patch `0010` of `native/FerroUI.Native/patches/`.
+- **Associated domains, for app developers.** iOS and macOS match saved passwords to an app
+  through its associated domains, and offer to save a new password for an app with one. The app
+  declares the entitlement `com.apple.developer.associated-domains` with one
+  `webcredentials:<domain>` entry per site (for example `webcredentials:example.com`) in the
+  entitlements it is signed with; the provisioning profile must allow it. Each site serves
+  `https://<domain>/.well-known/apple-app-site-association` (JSON, no redirect) with
+  `{"webcredentials": {"apps": ["<team id>.<bundle id>"]}}`. While developing, the entry
+  `webcredentials:<domain>?mode=developer` reaches the site directly instead of through Apple's
+  cache, on a simulator and on a device with associated domains development turned on in its
+  developer settings. Without an associated domain the QuickType bar and the AutoFill menu still
+  offer the passwords the user picks from the Passwords list, but none for the site of the app.
+
 ### 3.2 System back gesture and edge-to-edge (#1823)
 
 Android 16 turns predictive back on by default for apps that target API 36 and ignores `onBackPressed` and `KEYCODE_BACK` there; Android 15 enforces edge-to-edge for target 35 and 36 removes the opt-out. A FerroUI app has to report back progress to the system, show the preview of where back goes, and lay itself out under the system bars. On iOS users expect the interactive swipe from the left edge to go back in a navigation stack.
