@@ -156,6 +156,9 @@ pub use ferroui_base::platform::surfaces::IBrowserWebGpuPlatformSurface;
 pub(crate) use browser_webgpu::BrowserWebGpuRenderTarget;
 
 #[cfg(target_os = "emscripten")]
+pub(crate) use browser_webgpu::read_texture_rgba8 as browser_read_texture_rgba8;
+
+#[cfg(target_os = "emscripten")]
 mod browser_webgpu {
     use super::*;
     use crate::device::TargetFormat;
@@ -169,6 +172,104 @@ mod browser_webgpu {
         PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM, PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM,
     };
     use progpu_native_sys::webgpu::WGPUTextureView;
+    use wasm_bindgen::prelude::wasm_bindgen;
+
+    #[wasm_bindgen(inline_js = "
+export function progpuSubmitPacket(targetId, data, length) {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.submitPacket === 'function' && bridge.submitPacket(targetId >>> 0, data >>> 0, length >>> 0)) ? 1 : 0;
+}
+export function progpuJsIsReady() {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.isReady === 'function' && bridge.isReady()) ? 1 : 0;
+}
+export function progpuJsPreferredFormat() {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.preferredFormat === 'function') ? (bridge.preferredFormat() >>> 0) : 2;
+}
+export function progpuJsMaxTextureDim2d() {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.maxTextureDimension2D === 'function') ? (bridge.maxTextureDimension2D() >>> 0) : 8192;
+}
+export function progpuJsMaxBufferMb() {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.maxBufferSizeMB === 'function') ? (bridge.maxBufferSizeMB() >>> 0) : 256;
+}
+export function progpuJsMaxStorageMb() {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.maxStorageBindingMB === 'function') ? (bridge.maxStorageBindingMB() >>> 0) : 128;
+}
+export function progpuJsMaxBindGroups() {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.maxBindGroups === 'function') ? (bridge.maxBindGroups() >>> 0) : 4;
+}
+export function progpuReadTextureRgba8(textureHandle, width, height, dstPtr) {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.readTextureRgba8 === 'function'
+        && bridge.readTextureRgba8(textureHandle >>> 0, width >>> 0, height >>> 0, dstPtr >>> 0)) ? 1 : 0;
+}
+")]
+    extern "C" {
+        #[wasm_bindgen(js_name = progpuSubmitPacket)]
+        fn js_submit_packet(target_id: u32, data: u32, length: u32) -> i32;
+        #[wasm_bindgen(js_name = progpuJsIsReady)]
+        fn js_is_ready() -> i32;
+        #[wasm_bindgen(js_name = progpuJsPreferredFormat)]
+        fn js_preferred_format() -> u32;
+        #[wasm_bindgen(js_name = progpuJsMaxTextureDim2d)]
+        fn js_max_texture_dim_2d() -> u32;
+        #[wasm_bindgen(js_name = progpuJsMaxBufferMb)]
+        fn js_max_buffer_mb() -> u32;
+        #[wasm_bindgen(js_name = progpuJsMaxStorageMb)]
+        fn js_max_storage_mb() -> u32;
+        #[wasm_bindgen(js_name = progpuJsMaxBindGroups)]
+        fn js_max_bind_groups() -> u32;
+        #[wasm_bindgen(js_name = progpuReadTextureRgba8)]
+        fn js_read_texture_rgba8(texture_handle: u32, width: u32, height: u32, dst_ptr: u32) -> i32;
+    }
+
+    pub(crate) fn read_texture_rgba8(texture_handle: u32, width: u32, height: u32, out: &mut [u8]) -> bool {
+        let expected = (width as usize).saturating_mul(height as usize).saturating_mul(4);
+        if out.len() < expected || expected == 0 {
+            return false;
+        }
+        js_read_texture_rgba8(texture_handle, width, height, out.as_mut_ptr() as u32) != 0
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn progpu_browser_submit_packet(target_id: u32, data: *const u8, length: usize) -> i32 {
+        js_submit_packet(target_id, data as u32, length as u32)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn progpu_browser_js_is_ready() -> i32 {
+        js_is_ready()
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn progpu_browser_js_preferred_format() -> u32 {
+        js_preferred_format()
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn progpu_browser_js_max_texture_dim_2d() -> u32 {
+        js_max_texture_dim_2d()
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn progpu_browser_js_max_buffer_mb() -> u32 {
+        js_max_buffer_mb()
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn progpu_browser_js_max_storage_mb() -> u32 {
+        js_max_storage_mb()
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn progpu_browser_js_max_bind_groups() -> u32 {
+        js_max_bind_groups()
+    }
 
     pub(crate) struct BrowserWebGpuRenderTarget {
         gpu: Rc<Gpu>,
@@ -351,7 +452,11 @@ mod metal {
     impl MetalRenderTarget {
         /// The target, or `None` when the engine refuses the device for the format of drawables.
         pub(crate) fn new(gpu: Rc<Gpu>, target: Rc<dyn IMetalPlatformSurfaceRenderTarget>) -> Option<Self> {
-            let engine = gpu.engine(TargetFormat::Bgra8)?;
+            let engine = if groups_on() {
+                gpu.engine(TargetFormat::Bgra8)?
+            } else {
+                gpu.bgra_layer().cloned()?
+            };
             Some(Self {
                 gpu,
                 engine,

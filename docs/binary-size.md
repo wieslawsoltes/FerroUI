@@ -2368,7 +2368,10 @@ job); its list of known cases, each with its reason, is `scripts/conventions/siz
    non-generic core.** The generic part converts its arguments to a trait object or a plain value
    and calls the core; mark the core `#[inline(never)]` where the optimiser would copy it back.
    Case: `control_flow::dynamic` had 63 instances, 0.45 MB of code, and `ComponentHost::set_view`
-   54.9 kB at one call site (#1549, item 6).
+   54.9 kB at one call site (#1549, item 6). The same holds for the cold branch of an inlined function: a
+   property accessor (`ferro_property!`) was inlined with the registration its first call makes,
+   and moving that branch to one out-of-line function per property (`__property_first_use`) took
+   117,632 bytes of code out of the macOS dist hello world (2026-12-05).
 7. **Do not build per-type descriptors with code that is instantiated per type when the
    entries are shared; keep no single function above about 50 kB in the size report.** Make the
    shared entries once, type-erased, and adapt them to each type (or use a static table). Case:
@@ -2385,6 +2388,23 @@ job); its list of known cases, each with its reason, is `scripts/conventions/siz
    input `size-report` of the Browser workflow), executables with the input `samples` of the
    Performance workflow; the hello world `dist` does not grow without the owner's approval, and
    start-up, gated on the first frame, does not get slower (docs/porting/desktop-performance.md).
+
+10. **Do not add a member that few applications call to the trait of an object the platform
+    creates at start-up; reach it through one accessor, and keep the platform's part to a query.**
+    Every member of a trait object's vtable is in every application that creates the object,
+    called or not, with all the code it reaches: Rust removes no unused vtable entry. Declare
+    the member on the extension trait (`ClipboardExtensions`), reach the framework's object
+    through an accessor of the trait that returns it (`IClipboard::as_clipboard`), and give the
+    platform a query the framework's on-demand code builds on (`IClipboardImpl::change_count`)
+    rather than the behaviour. Keep the common path free of the feature: no hook in its
+    operations and no field in the start-up object; the feature's state lives beside it (the
+    listeners of `content_changed` in a table of the thread), and a platform that needs extra work
+    for it does it in its own implementation (`OwnClipboardChanges` on Android and headless). Where
+    the common path must call optional code, it goes through a function stored when the feature is
+    first used (`CONTEXT_MENU_OPENER` of `Control`). Case: `Clipboard.ContentChanged` declared on
+    `IClipboard`, with the polling timer of macOS behind `IClipboardImpl`, added 8,384 bytes of code
+    to the hello world `dist` of macOS, which never listens (#1264); with a hook in its operations
+    and two fields in `Clipboard` it still added 272.
 
 ### 10.1 The audit of #1549
 
