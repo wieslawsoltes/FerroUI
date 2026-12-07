@@ -2,13 +2,23 @@
 use crate::*;
 use ferroui_base::{
     data::core::ValueTypes,
-    metadata::{MarkupAssembly, MarkupType, MarkupTyped},
+    metadata::{MarkupAssembly, MarkupType, MarkupTyped, XmlnsDefinition, FERRO_XML_NAMESPACE},
 };
-/// Logical identity of the original Dock model assembly.
+/// Logical identity of the original Dock model assembly. All its namespaces are in the default
+/// XML namespace (#1280). The model uses the framework's `Orientation`, `SplitViewDisplayMode` and
+/// `SplitViewPanePlacement`; the two types that differ from the framework's are
+/// `DockGridResizeDirection` and `DockWindowClosingEventArgs` (decision 5 of
+/// `docs/porting/default-xml-namespace.md`).
 pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
     name: "FerroDock.Model",
     crate_name: "ferrodock_model_ferro",
-    xmlns_definitions: &[],
+    xmlns_definitions: &[
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroDock.Model" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroDock.Model.CommandBars" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroDock.Model.Controls" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroDock.Model.Core" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroDock.Model.Core.Events" },
+    ],
     xmlns_prefixes: &[],
     metadata: &[],
 };
@@ -63,14 +73,14 @@ pub fn register_types() {
     ValueTypes::register_nullable::<ferrodock_model::core::DocumentCloseButtonShowMode>();
     ValueTypes::register_nullable::<ferrodock_model::core::DocumentLayoutMode>();
     ValueTypes::register_nullable::<ferrodock_model::core::DocumentTabLayout>();
-    ValueTypes::register_nullable::<ferrodock_model::core::GridResizeDirection>();
+    ValueTypes::register_nullable::<ferrodock_model::core::DockGridResizeDirection>();
     ValueTypes::register_nullable::<ferrodock_model::core::GripMode>();
     ValueTypes::register_nullable::<ferrodock_model::core::MdiWindowState>();
-    ValueTypes::register_nullable::<ferrodock_model::core::Orientation>();
+    ValueTypes::register_nullable::<ferroui_base::layout::Orientation>();
     ValueTypes::register_nullable::<ferrodock_model::core::PinnedDockDisplayMode>();
     ValueTypes::register_nullable::<ferrodock_model::core::TrackingMode>();
-    ValueTypes::register_nullable::<ferrodock_model::core::SplitViewDisplayMode>();
-    ValueTypes::register_nullable::<ferrodock_model::core::SplitViewPanePlacement>();
+    ValueTypes::register_nullable::<ferroui_controls::SplitViewDisplayMode>();
+    ValueTypes::register_nullable::<ferroui_controls::SplitViewPanePlacement>();
     ValueTypes::register_display::<ferrodock_model::core::DockingWindowState>();
     ferroui_base::__ferro_compiler_metadata! {
         ferroui_base::metadata::register_type_rust_paths(&[
@@ -87,14 +97,11 @@ pub fn register_types() {
             (||std::any::TypeId::of::<ferrodock_model::core::DocumentCloseButtonShowMode>(), "::ferrodock_model::core::DocumentCloseButtonShowMode"),
             (||std::any::TypeId::of::<ferrodock_model::core::DocumentLayoutMode>(), "::ferrodock_model::core::DocumentLayoutMode"),
             (||std::any::TypeId::of::<ferrodock_model::core::DocumentTabLayout>(), "::ferrodock_model::core::DocumentTabLayout"),
-            (||std::any::TypeId::of::<ferrodock_model::core::GridResizeDirection>(), "::ferrodock_model::core::GridResizeDirection"),
+            (||std::any::TypeId::of::<ferrodock_model::core::DockGridResizeDirection>(), "::ferrodock_model::core::DockGridResizeDirection"),
             (||std::any::TypeId::of::<ferrodock_model::core::GripMode>(), "::ferrodock_model::core::GripMode"),
             (||std::any::TypeId::of::<ferrodock_model::core::MdiWindowState>(), "::ferrodock_model::core::MdiWindowState"),
-            (||std::any::TypeId::of::<ferrodock_model::core::Orientation>(), "::ferrodock_model::core::Orientation"),
             (||std::any::TypeId::of::<ferrodock_model::core::PinnedDockDisplayMode>(), "::ferrodock_model::core::PinnedDockDisplayMode"),
             (||std::any::TypeId::of::<ferrodock_model::core::TrackingMode>(), "::ferrodock_model::core::TrackingMode"),
-            (||std::any::TypeId::of::<ferrodock_model::core::SplitViewDisplayMode>(), "::ferrodock_model::core::SplitViewDisplayMode"),
-            (||std::any::TypeId::of::<ferrodock_model::core::SplitViewPanePlacement>(), "::ferrodock_model::core::SplitViewPanePlacement"),
         ]);
         ferroui_base::metadata::register_type_rust_paths(&[(|| std::any::TypeId::of::<ferrodock_model::core::DockTrackingChangeReason>(), "::ferrodock_model::core::DockTrackingChangeReason")]);
         ferroui_base::metadata::register_type_rust_paths(&[(||std::any::TypeId::of::<ferrodock_model::core::DockCapabilityValueSource>(),"::ferrodock_model::core::DockCapabilityValueSource")]);
@@ -114,14 +121,11 @@ pub fn register_types() {
             (DocumentCloseButtonShowModeMetadata::MARKUP, "::ferrodock_model_ferro::DocumentCloseButtonShowModeMetadata", false),
             (DocumentLayoutModeMetadata::MARKUP, "::ferrodock_model_ferro::DocumentLayoutModeMetadata", false),
             (DocumentTabLayoutMetadata::MARKUP, "::ferrodock_model_ferro::DocumentTabLayoutMetadata", false),
-            (GridResizeDirectionMetadata::MARKUP, "::ferrodock_model_ferro::GridResizeDirectionMetadata", false),
+            (DockGridResizeDirectionMetadata::MARKUP, "::ferrodock_model_ferro::DockGridResizeDirectionMetadata", false),
             (GripModeMetadata::MARKUP, "::ferrodock_model_ferro::GripModeMetadata", false),
             (MdiWindowStateMetadata::MARKUP, "::ferrodock_model_ferro::MdiWindowStateMetadata", false),
-            (OrientationMetadata::MARKUP, "::ferrodock_model_ferro::OrientationMetadata", false),
             (PinnedDockDisplayModeMetadata::MARKUP, "::ferrodock_model_ferro::PinnedDockDisplayModeMetadata", false),
             (TrackingModeMetadata::MARKUP, "::ferrodock_model_ferro::TrackingModeMetadata", false),
-            (SplitViewDisplayModeMetadata::MARKUP, "::ferrodock_model_ferro::SplitViewDisplayModeMetadata", false),
-            (SplitViewPanePlacementMetadata::MARKUP, "::ferrodock_model_ferro::SplitViewPanePlacementMetadata", false),
         ]);
     }
     MarkupType::register_all(&[
@@ -140,14 +144,11 @@ pub fn register_types() {
         DocumentCloseButtonShowModeMetadata::MARKUP,
         DocumentLayoutModeMetadata::MARKUP,
         DocumentTabLayoutMetadata::MARKUP,
-        GridResizeDirectionMetadata::MARKUP,
+        DockGridResizeDirectionMetadata::MARKUP,
         GripModeMetadata::MARKUP,
         MdiWindowStateMetadata::MARKUP,
-        OrientationMetadata::MARKUP,
         PinnedDockDisplayModeMetadata::MARKUP,
         TrackingModeMetadata::MARKUP,
-        SplitViewDisplayModeMetadata::MARKUP,
-        SplitViewPanePlacementMetadata::MARKUP,
     ]);
     MarkupAssembly::register_table(&ASSEMBLY);
 }
