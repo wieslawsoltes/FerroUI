@@ -22,5 +22,15 @@
     <Style Selector="^:nth-last-child(1) /template/ Border#CellWrapper">
       <Setter Property="BorderBrush" Value="Transparent"/>
     </Style>
+    <!-- Density of the table (WinUI): the table gives the cell its
+         pseudo-classes, as the styles of the control theme of the table do not reach it. -->
+    <Style Selector="^:compact">
+      <Setter Property="MinHeight" Value="{DynamicResource TableViewRowMinHeightCompact}" />
+      <Setter Property="Padding" Value="{DynamicResource TableViewCellPaddingCompact}" />
+    </Style>
+    <Style Selector="^:comfortable">
+      <Setter Property="MinHeight" Value="{DynamicResource TableViewRowMinHeightComfortable}" />
+      <Setter Property="Padding" Value="{DynamicResource TableViewCellPaddingComfortable}" />
+    </Style>
   </ControlTheme>
 </ResourceDictionary>

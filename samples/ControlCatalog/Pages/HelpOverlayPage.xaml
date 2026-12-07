@@ -1,0 +1,29 @@
+<ContentPage Theme="{StaticResource ScrollPage}" xmlns="https://github.com/ferroui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Header="HelpOverlay"
+             x:Class="ControlCatalog.Pages.HelpOverlayPage">
+  <!-- Not from upstream: the overlay of the contextual help library (ferroui-controls-context-help,
+       docs/context-help.md). -->
+  <StackPanel Orientation="Vertical" Spacing="8">
+    <TextBlock Margin="2" Classes="h2" TextWrapping="Wrap">A HelpOverlay places a help card beside the control it explains, puts a spotlight on it and dims the rest. Choose Inspect, then a control below: the page opens the topic whose anchor is the nearest name of that control. The controls keep working while help is shown.</TextBlock>
+    <StackPanel Orientation="Horizontal" Spacing="8" Margin="2">
+      <ToggleButton x:Name="InspectButton">Inspect</ToggleButton>
+      <CheckBox x:Name="BlockingOption">Block the dimmed area</CheckBox>
+    </StackPanel>
+    <Grid x:Name="Surface" Height="560" Margin="2">
+      <Border BorderThickness="1" BorderBrush="Gray" CornerRadius="4">
+        <Grid RowDefinitions="Auto,*" Margin="12">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button x:Name="ExportButton">Export</Button>
+            <Button x:Name="PrintButton">Print</Button>
+            <TextBox x:Name="SearchBox" Width="200" PlaceholderText="Search" />
+          </StackPanel>
+          <TextBlock Grid.Row="1" Margin="0,24,0,0" TextWrapping="Wrap">The document of the sample would be here.</TextBlock>
+        </Grid>
+      </Border>
+      <HelpOverlay x:Name="Overlay" IsVisible="False">
+        <HelpCard x:Name="Card" IsShowTargetButtonVisible="True" />
+      </HelpOverlay>
+    </Grid>
+  </StackPanel>
+</ContentPage>
