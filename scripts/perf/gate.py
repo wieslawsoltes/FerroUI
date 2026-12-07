@@ -137,6 +137,7 @@ FRAMEWORK_FILTER = (
     "layout::ElementConstructionBenchmark,"
     "text::TextBlockConstraintBenchmark,text::TextBlockChangingTextBenchmark,"
     "text::BidiScalingBenchmark,"
+    "rendering::ImageCacheScrolling,"
     "themes::FirstWindowBenchmark"
 )
 # The categories of the framework benchmarks a base has to have to be measured with its own copy

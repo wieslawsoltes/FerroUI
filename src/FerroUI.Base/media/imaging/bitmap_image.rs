@@ -1,6 +1,7 @@
 //! WinUI's `BitmapImage` (`Microsoft.UI.Xaml.Media.Imaging.BitmapImage`): an image loaded from a
 //! URI, asynchronously, with a decode size and load events.
 
+use super::image_cache::{ImageCache, ImageCacheKey, InFlightEvent};
 use super::image_fetcher::{fetch_channel, progress_percent, IImageFetcher, ImageFetchError, ImageFetchEvent, ImageFetchResult};
 use super::{Bitmap, BitmapCreateOptions, BitmapInterpolationMode, DecodePixelType};
 use crate::logging::{LogArea, LogEventLevel, Logger};
@@ -87,6 +88,7 @@ struct LoadRequest {
     uri: Uri,
     base_uri: Option<url::Url>,
     decode: DecodeSize,
+    ignore_cache: bool,
 }
 
 /// An image loaded from a URI (WinUI's `BitmapImage`): an application asset, a file, or an
@@ -100,6 +102,11 @@ struct LoadRequest {
 /// thread. A load is cancelled when the URI or the decode size changes, and when the last
 /// subscription goes away (the last `Image` showing the image unloads); a later subscription
 /// loads it again. Neither the image nor the load keeps an `Image` alive.
+///
+/// Unless [`create_options`](Self::create_options) has
+/// [`IGNORE_IMAGE_CACHE`](BitmapCreateOptions::IGNORE_IMAGE_CACHE), the bitmap comes from the shared
+/// [`ImageCache`](super::ImageCache): images with the same URI and decode size share one bitmap,
+/// and their loads that run at the same time share one download and one decode.
 ///
 /// [`decode_pixel_width`](Self::decode_pixel_width) and
 /// [`decode_pixel_height`](Self::decode_pixel_height) decode the image to a smaller size: with
@@ -436,7 +443,12 @@ impl BitmapImage {
         let Some(uri) = self.uri_source() else { return };
         let generation = self.generation.get() + 1;
         self.generation.set(generation);
-        let request = LoadRequest { uri, base_uri: self.base_uri(), decode: self.decode_size() };
+        let request = LoadRequest {
+            uri,
+            base_uri: self.base_uri(),
+            decode: self.decode_size(),
+            ignore_cache: self.create_options().contains(BitmapCreateOptions::IGNORE_IMAGE_CACHE),
+        };
         let target = self.to_ref().downgrade();
         // The first poll is a job of the dispatcher: the load never completes inside the call that
         // asked for it.
@@ -636,29 +648,73 @@ pub(crate) fn decode_bytes(bytes: &[u8], decode: DecodeSize) -> std::io::Result<
     }
 }
 
+/// Reads and decodes the bitmap of `location`; the progress of a download goes to `progress`.
+async fn produce(
+    location: ImageLocation,
+    base_uri: Option<url::Url>,
+    decode: DecodeSize,
+    progress: impl Fn(i32),
+) -> Result<Rc<Bitmap>, Rc<dyn Error>> {
+    let bytes = read_location(location, base_uri, &progress).await.map_err(|error| Rc::new(error) as Rc<dyn Error>)?;
+    progress(100);
+    decode_bytes(&bytes, decode).map(Rc::new).map_err(|error| Rc::new(error) as Rc<dyn Error>)
+}
+
+/// The key of the shared cache for a load, `None` when the load does not use the cache
+/// (`IgnoreImageCache`, or the cache is off).
+fn cache_key(request: &LoadRequest, location: &ImageLocation) -> Option<ImageCacheKey> {
+    if request.ignore_cache || !ImageCache::is_enabled() {
+        return None;
+    }
+    let uri = match location {
+        ImageLocation::Asset(uri) => match &request.base_uri {
+            Some(base) if uri.is_relative() => uri.resolve(base).map_or_else(|_| uri.to_string(), |url| url.to_string()),
+            _ => uri.to_string(),
+        },
+        ImageLocation::File(path) => format!("file:{path}"),
+        ImageLocation::Http(url) => url.to_string(),
+    };
+    Some(ImageCacheKey::new(&uri, request.decode.width, request.decode.height))
+}
+
 /// The load of the image `target`: the bytes, then the bitmap, published on the UI thread when
-/// `generation` is still the current load.
+/// `generation` is still the current load. Unless the image ignores the cache, a bitmap the cache
+/// has is taken from it, and a load of the same key that runs is shared (#1907).
 async fn load(target: WeakRef<BitmapImage>, generation: u64, request: LoadRequest) {
-    let result = match ImageLocation::of(&request.uri) {
-        Ok(location) => {
-            let progress_target = target.clone();
-            let bytes = read_location(location, request.base_uri, move |percent| {
-                if let Some(target) = progress_target.upgrade() {
-                    target.report_progress(generation, percent);
-                }
-            })
-            .await;
-            match bytes {
-                Ok(bytes) => {
-                    if let Some(target) = target.upgrade() {
-                        target.report_progress(generation, 100);
-                    }
-                    decode_bytes(&bytes, request.decode).map(Rc::new).map_err(|error| Rc::new(error) as Rc<dyn Error>)
-                }
-                Err(error) => Err(Rc::new(error) as Rc<dyn Error>),
-            }
+    let progress_target = target.clone();
+    let report = move |percent: i32| {
+        if let Some(target) = progress_target.upgrade() {
+            target.report_progress(generation, percent);
         }
+    };
+    let result = match ImageLocation::of(&request.uri) {
         Err(error) => Err(error),
+        Ok(location) => match cache_key(&request, &location) {
+            None => produce(location, request.base_uri, request.decode, report).await,
+            Some(key) => match ImageCache::get(&key) {
+                Some(bitmap) => Ok(bitmap),
+                None => {
+                    let (base_uri, decode) = (request.base_uri, request.decode);
+                    let mut waiter = ImageCache::join_load(key, move |flight| {
+                        let progress_flight = flight.clone();
+                        let producer = produce(location, base_uri, decode, move |percent| progress_flight.report_progress(percent));
+                        Dispatcher::ui_thread().spawn_local_with_priority(
+                            async move {
+                                let result = producer.await;
+                                flight.complete(result);
+                            },
+                            DispatcherPriority::BACKGROUND,
+                        )
+                    });
+                    loop {
+                        match waiter.next().await {
+                            InFlightEvent::Progress(percent) => report(percent),
+                            InFlightEvent::Done(result) => break result,
+                        }
+                    }
+                }
+            },
+        },
     };
     if let Some(target) = target.upgrade() {
         target.finish(generation, result);
