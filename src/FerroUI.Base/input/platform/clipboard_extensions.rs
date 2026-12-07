@@ -1,10 +1,11 @@
-use super::{ClipboardError, IClipboard};
+use super::{Clipboard, ClipboardContentOptions, ClipboardError, ClipboardHistoryItemsResult, IClipboard};
 use crate::input::{
     AsyncDataTransferExtensions, DataFormat, DataFormatOf, DataTransfer, DataTransferItem, IAsyncDataTransfer,
     LocalBoxFuture,
 };
 use crate::media::imaging::Bitmap;
 use crate::platform::storage::IStorageItem;
+use crate::reactive::{Disposable, Subscription};
 use std::rc::Rc;
 
 /// Disposes the data transfer returned by the clipboard when the operation
@@ -23,6 +24,62 @@ impl Drop for Using {
 /// of the data transfer it reads from, where the reference throws from the
 /// awaited task.
 pub trait ClipboardExtensions: IClipboard {
+    /// Occurs when the content of the clipboard changes (WinUI's `Clipboard.ContentChanged`),
+    /// until the subscription is dropped. The handler reads nothing: the application asks for the
+    /// data when it wants it.
+    ///
+    /// A change made by another application is reported where
+    /// [`is_content_changed_supported`](Self::is_content_changed_supported) is true; a change
+    /// the clipboard of the framework makes is reported on every platform. Another implementation
+    /// of [`IClipboard`] reports nothing.
+    fn content_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
+        match self.as_clipboard() {
+            Some(clipboard) => clipboard.add_content_changed(handler),
+            None => Subscription::new(Disposable::empty()),
+        }
+    }
+
+    /// Whether [`content_changed`](Self::content_changed) reports the changes of other
+    /// applications on this platform.
+    fn is_content_changed_supported(&self) -> bool {
+        self.as_clipboard().is_some_and(Clipboard::reports_content_changes)
+    }
+
+    /// Whether the user has the clipboard history turned on (WinUI's `Clipboard.IsHistoryEnabled`);
+    /// false on a platform without history.
+    fn is_history_enabled(&self) -> bool {
+        self.as_clipboard().is_some_and(Clipboard::history_enabled)
+    }
+
+    /// Whether the user has the synchronization of the clipboard to their other devices turned on
+    /// (WinUI's `Clipboard.IsRoamingEnabled`); false on a platform without it.
+    fn is_roaming_enabled(&self) -> bool {
+        self.as_clipboard().is_some_and(Clipboard::roaming_enabled)
+    }
+
+    /// Places a data object on the clipboard with `options` (WinUI's
+    /// `Clipboard.SetContentWithOptions`). A platform without history or roaming ignores them.
+    fn set_data_with_options_async(
+        &self,
+        data_transfer: Option<Rc<dyn IAsyncDataTransfer>>,
+        options: ClipboardContentOptions,
+    ) -> LocalBoxFuture<Result<(), ClipboardError>> {
+        match self.as_clipboard() {
+            Some(clipboard) => clipboard.set_data_with_options(data_transfer, options),
+            None => self.set_data_async(data_transfer),
+        }
+    }
+
+    /// Reads the clipboard history of the system (WinUI's `Clipboard.GetHistoryItemsAsync`). The
+    /// history is the user's data: it is read only when the application calls this, and a
+    /// platform without history answers `NotSupported`.
+    fn get_history_items_async(&self) -> LocalBoxFuture<Result<ClipboardHistoryItemsResult, ClipboardError>> {
+        match self.as_clipboard() {
+            Some(clipboard) => clipboard.history_items(),
+            None => super::clipboard::no_history(),
+        }
+    }
+
     /// Returns a list containing the formats currently available from the
     /// clipboard. It is empty if the clipboard is empty.
     fn get_data_formats_async(&self) -> LocalBoxFuture<Result<Rc<[DataFormat]>, ClipboardError>> {
