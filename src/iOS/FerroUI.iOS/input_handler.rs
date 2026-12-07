@@ -705,6 +705,35 @@ mod uikit {
             handled
         }
 
+        /// Sends a press of `key` with `modifiers`, down then up, to the
+        /// top-level: the keys of a key command, which UIKit took from the
+        /// presses (#1859). The framework handles them as the press: the
+        /// focused element first, then the key bindings of its scope.
+        pub(crate) fn send_key_press(&self, key: ferroui_base::input::Key, modifiers: ferroui_base::input::KeyModifiers) {
+            let Some(view) = self.view.load() else {
+                return;
+            };
+            let Some(keyboard_device) = KeyboardDevice::instance() else {
+                return;
+            };
+            let keyboard_device: Rc<dyn IInputDevice> = keyboard_device;
+            let timestamp = tick_count();
+            let modifiers = RawInputModifiers::from_bits_truncate(modifiers.bits());
+            for type_ in [RawKeyEventType::KeyDown, RawKeyEventType::KeyUp] {
+                self.invoke_input(Rc::new(RawKeyEventArgs::new(
+                    keyboard_device.clone(),
+                    timestamp,
+                    view.input_root(),
+                    type_,
+                    key,
+                    modifiers,
+                    PhysicalKey::None,
+                    None,
+                    KeyDeviceType::Keyboard,
+                )));
+            }
+        }
+
         /// Handles the pan gesture that only takes scroll events.
         pub(crate) fn handle_scroll_wheel(&self, recognizer: &UIPanGestureRecognizer) {
             let Some(view) = self.view.load() else {

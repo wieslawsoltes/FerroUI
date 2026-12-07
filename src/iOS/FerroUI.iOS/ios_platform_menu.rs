@@ -21,10 +21,28 @@
 //! (`buildMenuWithBuilder:`), with a key command for each item that has a
 //! gesture, which also lists it in the shortcuts overlay that holding the
 //! Command key shows.
+//!
+//! **Icons.** The icons of the items are drawn by the framework on the GPU
+//! and read back once (`IPlatformMenuIcon::request_image`) at the scale of
+//! the view; each becomes a `UIImage` (a template image for a glyph, a path
+//! or a symbol, which UIKit tints) and the open menu is updated when it
+//! arrives (`updateVisibleMenuWithBlock:` of the context menu,
+//! `reloadVisibleMenu` of the edit menu).
+//!
+//! **Key commands.** The view answers `keyCommands` with a key command for
+//! each labelled shortcut of the focused element's scope: the key bindings
+//! of the focused element and of its ancestors, and the hot keys of the top
+//! level (`HotKey` of buttons, menu items and other elements). The shortcuts
+//! overlay of the Command key lists them. A key command gives its keys back
+//! to the framework as a key press, so the focused element and the key
+//! bindings handle them as they would the press.
 
-use ferroui_base::input::{Key, KeyModifiers};
-use ferroui_base::platform::{PlatformMenuEntry, PlatformMenuItem, PlatformMenuKind, PlatformMenuRequest};
+use ferroui_base::input::{Key, KeyGesture, KeyModifiers};
+use ferroui_base::platform::{
+    IPlatformMenuIcon, PlatformMenuEntry, PlatformMenuItem, PlatformMenuKind, PlatformMenuRequest,
+};
 use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 /// A key of a key command: a character, or one of the special inputs of
@@ -166,6 +184,73 @@ pub fn groups(entries: &[PlatformMenuEntry]) -> Vec<Vec<&PlatformMenuItem>> {
     }
     groups.retain(|group| !group.is_empty());
     groups
+}
+
+/// The icons of the items of `entries` and of their sub-menus, with the ids
+/// of their items.
+pub fn menu_icons(entries: &[PlatformMenuEntry]) -> Vec<(u32, Rc<dyn IPlatformMenuIcon>)> {
+    let mut icons = Vec::new();
+    for entry in entries {
+        if let PlatformMenuEntry::Item(item) = entry {
+            if let Some(icon) = &item.icon {
+                icons.push((item.id, icon.clone()));
+            }
+            icons.extend(menu_icons(&item.items));
+        }
+    }
+    icons
+}
+
+/// The identifier of the action of the item `id`: how an update of the open
+/// menu finds the action whose icon arrived.
+pub fn action_identifier(id: u32) -> String {
+    format!("org.ferroui.menu.item.{id}")
+}
+
+/// The item of an action identifier.
+pub fn item_of_action_identifier(identifier: &str) -> Option<u32> {
+    identifier.strip_prefix("org.ferroui.menu.item.")?.parse().ok()
+}
+
+/// A key command of the focused element's scope.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ScopeKeyCommand {
+    /// What the shortcuts overlay shows.
+    pub title: String,
+    pub input: KeyInput,
+    pub key: Key,
+    pub modifiers: KeyModifiers,
+}
+
+/// The key commands of labelled shortcuts, in their order: a gesture with
+/// Command, Control or Option (a key without them stays with the text input
+/// and the framework's own handling), with a key UIKit has an input for, and
+/// not a shortcut of a system menu, of the menu bar (`taken`) or of an
+/// earlier shortcut: UIKit takes the key of a key command from the responder
+/// before the framework sees it.
+pub fn scope_key_commands(
+    shortcuts: impl IntoIterator<Item = (String, KeyGesture)>,
+    taken: &[(KeyInput, KeyModifiers)],
+) -> Vec<ScopeKeyCommand> {
+    let mut commands: Vec<ScopeKeyCommand> = Vec::new();
+    for (title, gesture) in shortcuts {
+        let modifiers = gesture.key_modifiers();
+        if !modifiers.intersects(KeyModifiers::META | KeyModifiers::CONTROL | KeyModifiers::ALT) {
+            continue;
+        }
+        let title = title.trim();
+        if title.is_empty() {
+            continue;
+        }
+        let Some(input) = key_input(gesture.key()) else { continue };
+        let is_taken = is_reserved_shortcut(&input, modifiers)
+            || taken.iter().any(|(taken_input, taken_modifiers)| *taken_input == input && *taken_modifiers == modifiers)
+            || commands.iter().any(|command| command.input == input && command.modifiers == modifiers);
+        if !is_taken {
+            commands.push(ScopeKeyCommand { title: title.to_string(), input, key: gesture.key(), modifiers });
+        }
+    }
+    commands
 }
 
 /// How the open menu is shown.
@@ -321,7 +406,10 @@ impl MenuState {
 }
 
 #[cfg(target_os = "ios")]
-pub use uikit::{build_main_menu, perform_main_menu_command, IosNativeMenuExporter, IosPlatformMenu};
+pub use uikit::{
+    build_main_menu, perform_main_menu_command, perform_scope_key_command, scope_key_commands_of,
+    IosNativeMenuExporter, IosPlatformMenu,
+};
 
 #[cfg(target_os = "ios")]
 mod uikit {
@@ -333,14 +421,18 @@ mod uikit {
     use ferroui_base::platform::{IPlatformMenuImpl, PlatformMenuToggleType};
     use ferroui_base::reactive::{Disposable, IDisposable};
     use ferroui_base::{Point, Rect, Ref, Visual, WeakRef};
+    use ferroui_base::StyledElement;
+    use ferroui_controls::automation::AutomationProperties;
     use ferroui_controls::platform::{INativeMenuExporter, ITopLevelNativeMenuExporter};
+    use ferroui_controls::primitives::AccessText;
     use ferroui_controls::{
-        Control, INativeMenuExporterEventsImplBridge, INativeMenuItemExporterEventsImplBridge, MenuItemToggleType,
-        NativeMenu, NativeMenuItem, NativeMenuItemSeparator,
+        ContentControl, Control, HotKeyManager, INativeMenuExporterEventsImplBridge,
+        INativeMenuItemExporterEventsImplBridge, MenuItem, MenuItemToggleType, NativeMenu, NativeMenuItem,
+        NativeMenuItemSeparator, TopLevel,
     };
     use objc2::rc::{Retained, Weak};
     use objc2::runtime::{AnyClass, AnyObject, NSObject, ProtocolObject};
-    use objc2::{define_class, msg_send, sel, DefinedClass, MainThreadMarker, MainThreadOnly};
+    use objc2::{define_class, msg_send, sel, ClassType, DefinedClass, MainThreadMarker, MainThreadOnly};
     use objc2_core_foundation::{CGPoint, CGRect, CGSize};
     use objc2_foundation::{NSArray, NSNumber, NSObjectProtocol, NSString};
     use objc2_ui_kit::{
@@ -352,10 +444,121 @@ mod uikit {
         UIKeyInputF8, UIKeyInputF9, UIKeyInputHome, UIKeyInputLeftArrow, UIKeyInputPageDown, UIKeyInputPageUp,
         UIKeyInputRightArrow, UIKeyInputUpArrow, UIKeyModifierFlags, UIMenu, UIMenuBuilder, UIMenuElement,
         UIMenuElementAttributes, UIMenuElementState, UIMenuOptions, UIMenuSystem, UIMenuWindow,
-        UIPreviewParameters, UITargetedPreview, UIUserInterfaceIdiom, UIView,
+        UIImage, UIImageOrientation, UIImageRenderingMode, UIPreviewParameters, UITargetedPreview,
+        UIUserInterfaceIdiom, UIView,
     };
+    use ferroui_base::platform::PlatformMenuImage;
+    use std::collections::HashMap;
+    use std::ffi::c_void;
     use std::ptr::NonNull;
     use std::rc::Rc;
+
+    /// A Core Graphics image (`CGImageRef`), for the message that makes a
+    /// `UIImage` of one: the crate has no bindings of Core Graphics.
+    #[repr(C)]
+    struct CGImage {
+        _private: [u8; 0],
+    }
+
+    // SAFETY: the encoding of `struct CGImage`, an opaque structure, as the
+    // headers declare it.
+    unsafe impl objc2::encode::RefEncode for CGImage {
+        const ENCODING_REF: objc2::encode::Encoding =
+            objc2::encode::Encoding::Pointer(&objc2::encode::Encoding::Struct("CGImage", &[]));
+    }
+
+    #[link(name = "CoreGraphics", kind = "framework")]
+    extern "C" {
+        fn CGColorSpaceCreateDeviceRGB() -> *mut c_void;
+        fn CGColorSpaceRelease(space: *mut c_void);
+        fn CGDataProviderCreateWithCFData(data: *const c_void) -> *mut c_void;
+        fn CGDataProviderRelease(provider: *mut c_void);
+        #[allow(clippy::too_many_arguments)]
+        fn CGImageCreate(
+            width: usize,
+            height: usize,
+            bits_per_component: usize,
+            bits_per_pixel: usize,
+            bytes_per_row: usize,
+            space: *mut c_void,
+            bitmap_info: u32,
+            provider: *mut c_void,
+            decode: *const f64,
+            should_interpolate: bool,
+            intent: i32,
+        ) -> *mut CGImage;
+        fn CGImageRelease(image: *mut CGImage);
+    }
+
+    #[link(name = "CoreFoundation", kind = "framework")]
+    extern "C" {
+        fn CFDataCreate(allocator: *const c_void, bytes: *const u8, length: isize) -> *const c_void;
+        fn CFRelease(object: *const c_void);
+    }
+
+    /// `kCGImageAlphaPremultipliedLast`: RGBA with premultiplied alpha, the
+    /// pixels of a menu icon.
+    const IMAGE_ALPHA_PREMULTIPLIED_LAST: u32 = 1;
+    /// `kCGRenderingIntentDefault`.
+    const RENDERING_INTENT_DEFAULT: i32 = 0;
+
+    /// The image of the pixels of an icon at `scale`, a template image (tinted
+    /// by UIKit) for a glyph, a path or a symbol.
+    fn ui_image(image: &PlatformMenuImage, scale: f64, template: bool) -> Option<Retained<UIImage>> {
+        let width = usize::try_from(image.pixel_size.width).ok().filter(|width| *width > 0)?;
+        let height = usize::try_from(image.pixel_size.height).ok().filter(|height| *height > 0)?;
+        if image.pixels.len() < width * height * 4 {
+            return None;
+        }
+        // SAFETY: Core Graphics on copied pixels: the data copies the rows,
+        // the provider and the image retain what they use, and every object
+        // created here is released once.
+        let cg_image = unsafe {
+            let data = CFDataCreate(std::ptr::null(), image.pixels.as_ptr(), (width * height * 4) as isize);
+            if data.is_null() {
+                return None;
+            }
+            let provider = CGDataProviderCreateWithCFData(data);
+            CFRelease(data);
+            let space = CGColorSpaceCreateDeviceRGB();
+            let cg_image = CGImageCreate(
+                width,
+                height,
+                8,
+                32,
+                width * 4,
+                space,
+                IMAGE_ALPHA_PREMULTIPLIED_LAST,
+                provider,
+                std::ptr::null(),
+                true,
+                RENDERING_INTENT_DEFAULT,
+            );
+            CGColorSpaceRelease(space);
+            CGDataProviderRelease(provider);
+            cg_image
+        };
+        if cg_image.is_null() {
+            return None;
+        }
+        // SAFETY: `imageWithCGImage:scale:orientation:` of `UIImage`, which
+        // retains the image; the reference made here is released after.
+        let ui_image: Option<Retained<UIImage>> = unsafe {
+            msg_send![
+                UIImage::class(),
+                imageWithCGImage: cg_image as *const CGImage,
+                scale: scale,
+                orientation: UIImageOrientation::Up
+            ]
+        };
+        // SAFETY: the image created above, released once.
+        unsafe { CGImageRelease(cg_image) };
+        let ui_image = ui_image?;
+        Some(if template { ui_image.imageWithRenderingMode(UIImageRenderingMode::AlwaysTemplate) } else { ui_image })
+    }
+
+    /// The images of the icons of the open menu, by the ids of their items.
+    type MenuImages = HashMap<u32, Retained<UIImage>>;
 
     /// The delay a long press waits for the context menu interaction before
     /// its menu opens as the edit menu, in seconds.
@@ -397,9 +600,25 @@ mod uikit {
     }
 
     /// The element of a menu item: an action that runs it, or a sub-menu.
-    fn element(item: &PlatformMenuItem, invoked: &Rc<dyn Fn(u32)>, mtm: MainThreadMarker) -> Retained<UIMenuElement> {
+    fn element(
+        item: &PlatformMenuItem,
+        invoked: &Rc<dyn Fn(u32)>,
+        images: &MenuImages,
+        mtm: MainThreadMarker,
+    ) -> Retained<UIMenuElement> {
+        let image = images.get(&item.id).map(|image| &**image);
         if item.has_sub_menu() {
-            return Retained::into_super(menu(&item.text, &item.items, invoked, mtm));
+            let sub_menu = menu(&item.text, &item.items, invoked, images, mtm);
+            let Some(image) = image else { return Retained::into_super(sub_menu) };
+            // A sub-menu with the icon of its item.
+            return Retained::into_super(UIMenu::menuWithTitle_image_identifier_options_children(
+                &NSString::from_str(&item.text),
+                Some(image),
+                None,
+                UIMenuOptions(0),
+                &sub_menu.children(),
+                mtm,
+            ));
         }
         let id = item.id;
         let invoked = invoked.clone();
@@ -409,8 +628,8 @@ mod uikit {
         let action = unsafe {
             UIAction::actionWithTitle_image_identifier_handler(
                 &NSString::from_str(&item.text),
-                None,
-                None,
+                image,
+                Some(&NSString::from_str(&action_identifier(id))),
                 RcBlock::as_ptr(&handler),
                 mtm,
             )
@@ -429,16 +648,18 @@ mod uikit {
         title: &str,
         entries: &[PlatformMenuEntry],
         invoked: &Rc<dyn Fn(u32)>,
+        images: &MenuImages,
         mtm: MainThreadMarker,
     ) -> Retained<UIMenu> {
         let groups = groups(entries);
         let children: Vec<Retained<UIMenuElement>> = if groups.len() <= 1 {
-            groups.into_iter().flatten().map(|item| element(item, invoked, mtm)).collect()
+            groups.into_iter().flatten().map(|item| element(item, invoked, images, mtm)).collect()
         } else {
             groups
                 .into_iter()
                 .map(|group| {
-                    let children: Vec<_> = group.into_iter().map(|item| element(item, invoked, mtm)).collect();
+                    let children: Vec<_> =
+                        group.into_iter().map(|item| element(item, invoked, images, mtm)).collect();
                     let inline = UIMenu::menuWithTitle_image_identifier_options_children(
                         &NSString::new(),
                         None,
@@ -452,6 +673,30 @@ mod uikit {
                 .collect()
         };
         UIMenu::menuWithTitle_children(&NSString::from_str(title), &NSArray::from_retained_slice(&children), mtm)
+    }
+
+    /// `menu` with the images of `images` on its actions and on those of its
+    /// inline groups and sub-menus: the visible menu of the context menu
+    /// when icons arrive after it opened.
+    fn with_images(menu: &UIMenu, images: &MenuImages) -> Retained<UIMenu> {
+        let children: Vec<Retained<UIMenuElement>> = menu
+            .children()
+            .iter()
+            .map(|child| {
+                if let Some(action) = child.downcast_ref::<UIAction>() {
+                    let image = item_of_action_identifier(&action.identifier().to_string()).and_then(|id| images.get(&id));
+                    if let Some(image) = image {
+                        action.setImage(Some(image));
+                    }
+                    child
+                } else if let Some(group) = child.downcast_ref::<UIMenu>() {
+                    Retained::into_super(with_images(group, images))
+                } else {
+                    child
+                }
+            })
+            .collect();
+        menu.menuByReplacingChildren(&NSArray::from_retained_slice(&children))
     }
 
     /// The instance variables of the delegates of the menus.
@@ -536,7 +781,8 @@ mod uikit {
             ) -> Option<Retained<UIMenu>> {
                 let platform = self.ivars().menu.upgrade()?;
                 let request = platform.state.request()?;
-                Some(menu("", &request.items, &request.invoked, MainThreadMarker::from(self)))
+                let images = platform.images.borrow();
+                Some(menu("", &request.items, &request.invoked, &images, MainThreadMarker::from(self)))
             }
 
             #[unsafe(method(editMenuInteraction:targetRectForConfiguration:))]
@@ -573,6 +819,9 @@ mod uikit {
         /// The region of the control of the context menu, in points of the
         /// view: what the preview lifts.
         target: Cell<Option<CGRect>>,
+        /// The images of the icons of the open menu, as they arrive.
+        images: RefCell<MenuImages>,
+        this: std::rc::Weak<IosPlatformMenu>,
     }
 
     impl IosPlatformMenu {
@@ -597,6 +846,8 @@ mod uikit {
                     context_interaction,
                     edit_interaction: RefCell::new(None),
                     target: Cell::new(None),
+                    images: RefCell::new(HashMap::new()),
+                    this: me.clone(),
                 }
             })
         }
@@ -626,7 +877,7 @@ mod uikit {
             let fallback = CGRect::new(CGPoint::new(location.x - 22.0, location.y - 22.0), CGSize::new(44.0, 44.0));
             self.target.set(Some(target.and_then(|(_, bounds)| bounds).map_or(fallback, to_cg_rect)));
             let mtm = MainThreadMarker::from(&*view);
-            let menu = menu("", &request.items, &request.invoked, mtm);
+            let menu = menu("", &request.items, &request.invoked, &self.images.borrow(), mtm);
             let provider = RcBlock::new(move |_suggested: NonNull<NSArray<UIMenuElement>>| -> *mut UIMenu {
                 Retained::as_ptr(&menu).cast_mut()
             });
@@ -641,6 +892,58 @@ mod uikit {
                     mtm,
                 )
             })
+        }
+
+        /// Asks the framework for the icons of the request just shown, at the
+        /// scale of the view; each is set on the open menu when it arrives.
+        fn request_icons(&self, icons: Vec<(u32, Rc<dyn IPlatformMenuIcon>)>) {
+            self.images.borrow_mut().clear();
+            let Some(view) = self.view.load() else { return };
+            let ui_view: &UIView = &view;
+            let scale = ui_view.contentScaleFactor();
+            let generation = self.state.generation();
+            for (id, icon) in icons {
+                let template = icon.is_template();
+                let this = self.this.clone();
+                icon.request_image(
+                    scale,
+                    Box::new(move |image| {
+                        let (Some(this), Some(image)) = (this.upgrade(), image) else { return };
+                        if this.state.generation() != generation || !this.state.is_open() {
+                            return;
+                        }
+                        let Some(ui_image) = ui_image(&image, scale, template) else { return };
+                        this.images.borrow_mut().insert(id, ui_image);
+                        this.show_images();
+                    }),
+                );
+            }
+        }
+
+        /// Sets the images that arrived on the open menu.
+        fn show_images(&self) {
+            match self.state.presentation() {
+                Presentation::ContextMenu => {
+                    let images = self.images.borrow().clone();
+                    let update = RcBlock::new(move |visible: NonNull<UIMenu>| -> NonNull<UIMenu> {
+                        // SAFETY: UIKit passes a menu that lives for the call.
+                        let visible = unsafe { visible.as_ref() };
+                        let updated = with_images(visible, &images);
+                        // The menu is returned autoreleased: UIKit retains the one it shows.
+                        NonNull::new(Retained::autorelease_ptr(updated)).expect("an autoreleased menu")
+                    });
+                    // SAFETY: the block takes each visible menu and returns
+                    // the menu to show instead; UIKit calls it during the call.
+                    unsafe { self.context_interaction.updateVisibleMenuWithBlock(&update) };
+                }
+                Presentation::EditMenu => {
+                    if let Some(interaction) = self.edit_interaction.borrow().clone() {
+                        // The delegate builds the menu again, with the images.
+                        interaction.reloadVisibleMenu();
+                    }
+                }
+                Presentation::Awaiting | Presentation::Closed => {}
+            }
         }
 
         /// The lifted preview: the region of the control in the view.
@@ -711,6 +1014,26 @@ mod uikit {
 
     impl IPlatformMenuImpl for IosPlatformMenu {
         fn show(&self, request: PlatformMenuRequest) -> bool {
+            let icons = menu_icons(&request.items);
+            let shown = self.show_request(request);
+            if shown && !icons.is_empty() {
+                self.request_icons(icons);
+            }
+            shown
+        }
+
+        fn hide(&self) {
+            self.hide_menu();
+        }
+
+        fn is_open(&self) -> bool {
+            self.state.is_open()
+        }
+    }
+
+    impl IosPlatformMenu {
+        /// Shows a request of the framework: whether the platform shows it.
+        fn show_request(&self, request: PlatformMenuRequest) -> bool {
             match self.state.show(request, true) {
                 ShowAction::Captured | ShowAction::Replaced => true,
                 ShowAction::Await => {
@@ -739,7 +1062,7 @@ mod uikit {
             }
         }
 
-        fn hide(&self) {
+        fn hide_menu(&self) {
             match self.state.hide() {
                 Some(Presentation::ContextMenu) => self.context_interaction.dismissMenu(),
                 Some(Presentation::EditMenu) => {
@@ -750,16 +1073,134 @@ mod uikit {
                 _ => {}
             }
         }
-
-        fn is_open(&self) -> bool {
-            self.state.is_open()
-        }
     }
 
     ferroui_base::ferro_thread_local! {
         /// The native menu of the menu bar, and the items its commands run.
         static MAIN_MENU: RefCell<Option<WeakRef<NativeMenu>>> = const { RefCell::new(None) };
         static MAIN_MENU_ITEMS: RefCell<Vec<WeakRef<NativeMenuItem>>> = const { RefCell::new(Vec::new()) };
+        /// The shortcuts of the key commands of the menu bar, which the key
+        /// commands of the focused element's scope leave out.
+        static MAIN_MENU_SHORTCUTS: RefCell<Vec<(KeyInput, KeyModifiers)>> = const { RefCell::new(Vec::new()) };
+        /// The keys of the key commands the view answered last, by the number
+        /// in their property list.
+        static SCOPE_KEYS: RefCell<Vec<(Key, KeyModifiers)>> = const { RefCell::new(Vec::new()) };
+    }
+
+    /// The label of a shortcut of an element: its automation name, else the
+    /// text of its header or its content, without the access key marker.
+    fn shortcut_label(element: &StyledElement) -> Option<String> {
+        if let Some(name) = AutomationProperties::get_name(element).filter(|name| !name.trim().is_empty()) {
+            return Some(name);
+        }
+        let text = if let Some(item) = element.downcast_ref::<MenuItem>() {
+            item.header().and_then(|header| header.downcast_ref::<String>().cloned())
+        } else if let Some(control) = element.downcast_ref::<ContentControl>() {
+            control.content().and_then(|content| content.downcast_ref::<String>().cloned())
+        } else {
+            None
+        };
+        AccessText::remove_access_key_marker(text.as_deref()).filter(|text| !text.trim().is_empty())
+    }
+
+    /// The hot keys of the elements of a top level with their labels: the
+    /// labels of the key bindings `HotKey` adds to the top level.
+    fn hot_key_labels(top_level: &TopLevel) -> Vec<(KeyGesture, String)> {
+        let mut labels = Vec::new();
+        for element in top_level.get_logical_descendants() {
+            let Some(gesture) = HotKeyManager::get_hot_key(&element) else { continue };
+            if let Some(label) = shortcut_label(&element) {
+                labels.push((gesture, label));
+            }
+        }
+        labels
+    }
+
+    /// The labelled shortcuts of the focused element's scope: the key
+    /// bindings of the focused element and of its ancestors whose command
+    /// can run, labelled by the element that has them, and the hot keys of
+    /// the top level, labelled by their elements.
+    fn scope_shortcuts(top_level: &Ref<TopLevel>) -> Vec<(String, KeyGesture)> {
+        let top_visual: Ref<Visual> = top_level.clone().upcast();
+        let focused: Option<Ref<Visual>> =
+            top_level.focus_manager().get_focused_element().map(|element| element.upcast::<Visual>());
+        let mut hot_keys: Option<Vec<(KeyGesture, String)>> = None;
+        let mut shortcuts = Vec::new();
+        let mut current = Some(focused.unwrap_or_else(|| top_visual.clone()));
+        while let Some(visual) = current {
+            if let Some(element) = visual.downcast_ref::<InputElement>() {
+                for binding in element.key_bindings().snapshot().iter() {
+                    let (Some(gesture), Some(command)) = (binding.gesture(), binding.command()) else { continue };
+                    if !command.can_execute(binding.command_parameter().as_ref()) {
+                        continue;
+                    }
+                    let label = if visual == top_visual {
+                        hot_keys
+                            .get_or_insert_with(|| hot_key_labels(top_level))
+                            .iter()
+                            .find(|(hot_key, _)| *hot_key == gesture)
+                            .map(|(_, label)| label.clone())
+                    } else {
+                        shortcut_label(element)
+                    };
+                    if let Some(label) = label {
+                        shortcuts.push((label, gesture));
+                    }
+                }
+            }
+            current = visual.visual_parent();
+        }
+        shortcuts
+    }
+
+    /// The key commands of the focused element's scope of `view`: what the
+    /// view answers to `keyCommands`. Nothing before the view has a top
+    /// level or when the scope has no labelled shortcut.
+    pub fn scope_key_commands_of(view: &FerroView) -> Option<Retained<NSArray<UIKeyCommand>>> {
+        let mtm = MainThreadMarker::from(view);
+        let top_level = view.try_top_level()?;
+        let taken = MAIN_MENU_SHORTCUTS.with(|shortcuts| shortcuts.borrow().clone());
+        let commands = scope_key_commands(scope_shortcuts(&top_level), &taken);
+        SCOPE_KEYS.with(|keys| {
+            *keys.borrow_mut() = commands.iter().map(|command| (command.key, command.modifiers)).collect();
+        });
+        if commands.is_empty() {
+            return None;
+        }
+        let key_commands: Vec<Retained<UIKeyCommand>> = commands
+            .iter()
+            .enumerate()
+            .map(|(index, command)| {
+                let number = NSNumber::new_usize(index);
+                let property_list: &AnyObject = &number;
+                // SAFETY: the action is the one the view answers; the property
+                // list is a number.
+                unsafe {
+                    UIKeyCommand::commandWithTitle_image_action_input_modifierFlags_propertyList(
+                        &NSString::from_str(&command.title),
+                        None,
+                        sel!(ferroKeyCommand:),
+                        &input_string(&command.input),
+                        UIKeyModifierFlags(modifier_flags(command.modifiers)),
+                        Some(property_list),
+                        mtm,
+                    )
+                }
+            })
+            .collect();
+        Some(NSArray::from_retained_slice(&key_commands))
+    }
+
+    /// Gives the keys of a key command of the scope to the framework as a key
+    /// press, which the focused element and the key bindings handle as the
+    /// press UIKit took: the `ferroKeyCommand:` action of the view.
+    pub fn perform_scope_key_command(view: &FerroView, sender: Option<&AnyObject>) {
+        let Some(command) = sender.and_then(|sender| sender.downcast_ref::<UICommand>()) else { return };
+        let Some(index) = command.propertyList().and_then(|list| list.downcast::<NSNumber>().ok()) else { return };
+        let keys = SCOPE_KEYS.with(|keys| keys.borrow().get(index.as_usize()).copied());
+        if let Some((key, modifiers)) = keys {
+            view.send_key_press(key, modifiers);
+        }
     }
 
     /// The menu bar of the iPad for the native menu of a top level.
@@ -893,6 +1334,7 @@ mod uikit {
             return;
         };
         MAIN_MENU_ITEMS.with(|items| items.borrow_mut().clear());
+        MAIN_MENU_SHORTCUTS.with(|shortcuts| shortcuts.borrow_mut().clear());
         let mut used = Vec::new();
         for (index, item) in native_menu.iter().enumerate() {
             let Some(item) = item.cast::<NativeMenuItem>() else { continue };
@@ -911,6 +1353,7 @@ mod uikit {
             // SAFETY: the identifier of the Window menu is a constant of UIKit.
             builder.insertSiblingMenu_beforeMenuForIdentifier(&menu, unsafe { UIMenuWindow });
         }
+        MAIN_MENU_SHORTCUTS.with(|shortcuts| *shortcuts.borrow_mut() = used);
     }
 
     /// Runs the item of the menu bar a command of `sender` stands for: from
@@ -982,6 +1425,91 @@ mod tests {
             keyboard_accelerator_text: None,
             items: Vec::new(),
         })
+    }
+
+    /// An icon that is never drawn.
+    struct NoIcon;
+
+    impl IPlatformMenuIcon for NoIcon {
+        fn size(&self) -> ferroui_base::Size {
+            ferroui_base::Size::new(16.0, 16.0)
+        }
+
+        fn is_template(&self) -> bool {
+            true
+        }
+
+        fn request_image(
+            &self,
+            _scale: f64,
+            done: Box<dyn FnOnce(Option<Rc<ferroui_base::platform::PlatformMenuImage>>)>,
+        ) {
+            done(None);
+        }
+    }
+
+    fn item_with_icon(id: u32, items: Vec<PlatformMenuEntry>) -> PlatformMenuEntry {
+        let PlatformMenuEntry::Item(mut item) = item(id) else { unreachable!() };
+        item.icon = Some(Rc::new(NoIcon));
+        item.items = items;
+        PlatformMenuEntry::Item(item)
+    }
+
+    #[test]
+    fn the_icons_of_sub_menus_are_asked_for_too() {
+        let entries = vec![
+            item(1),
+            item_with_icon(2, Vec::new()),
+            PlatformMenuEntry::Separator,
+            item_with_icon(3, vec![item_with_icon(4, Vec::new()), item(5)]),
+        ];
+        let ids: Vec<u32> = menu_icons(&entries).into_iter().map(|(id, _)| id).collect();
+        assert_eq!(ids, vec![2, 3, 4]);
+    }
+
+    #[test]
+    fn action_identifiers_name_their_items() {
+        assert_eq!(item_of_action_identifier(&action_identifier(42)), Some(42));
+        assert_eq!(item_of_action_identifier("org.ferroui.menu.item.x"), None);
+        assert_eq!(item_of_action_identifier("com.example.action"), None);
+    }
+
+    #[test]
+    fn scope_key_commands_need_a_modifier_a_title_and_free_keys() {
+        let save = KeyGesture::new(Key::S, KeyModifiers::META);
+        let shortcuts = vec![
+            ("Save".to_string(), save),
+            // A second shortcut with the same keys.
+            ("Save as".to_string(), save),
+            // No Command, Control or Option: left to the text input.
+            ("Next".to_string(), KeyGesture::new(Key::Tab, KeyModifiers::SHIFT)),
+            // A shortcut of a system menu.
+            ("Copy".to_string(), KeyGesture::new(Key::C, KeyModifiers::META)),
+            // A shortcut of the menu bar.
+            ("Open".to_string(), KeyGesture::new(Key::O, KeyModifiers::META)),
+            // No title.
+            (" ".to_string(), KeyGesture::new(Key::R, KeyModifiers::CONTROL)),
+            ("Refresh".to_string(), KeyGesture::new(Key::F5, KeyModifiers::ALT)),
+        ];
+        let taken = vec![(KeyInput::Text("o".to_string()), KeyModifiers::META)];
+        let commands = scope_key_commands(shortcuts, &taken);
+        assert_eq!(
+            commands,
+            vec![
+                ScopeKeyCommand {
+                    title: "Save".to_string(),
+                    input: KeyInput::Text("s".to_string()),
+                    key: Key::S,
+                    modifiers: KeyModifiers::META,
+                },
+                ScopeKeyCommand {
+                    title: "Refresh".to_string(),
+                    input: KeyInput::Function(5),
+                    key: Key::F5,
+                    modifiers: KeyModifiers::ALT,
+                },
+            ]
+        );
     }
 
     #[test]

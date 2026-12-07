@@ -220,9 +220,24 @@ that use it, in ferroui-controls.
   `ferroMenuCommand:` action. Setting the menu rebuilds the main menu. A gesture that a system menu
   uses, or that an earlier item has, is left out, since UIKit ends the application for a second key
   command with the same keys.
-- **Left.** Menu item icons, and key commands for the key bindings of the focused element.
+- **Icons.** The icon of an item is asked of the framework (`IPlatformMenuIcon::request_image`,
+  drawn on the GPU and read back once) at the scale of the view when the menu is shown, and
+  becomes a `UIImage` (made with Core Graphics from the premultiplied RGBA pixels; a template image
+  for a glyph, a path or a symbol, which UIKit tints). Icons known when the menu is built are in it;
+  one that arrives later is set on the open menu (`updateVisibleMenuWithBlock:` of the context
+  menu, finding the action by its identifier, `reloadVisibleMenu` of the edit menu). Sub-menus
+  built with their icon show it; the icon of a sub-menu that arrives after it opened is not added.
+- **Key commands.** The view answers `keyCommands` with a `UIKeyCommand` for each labelled
+  shortcut of the focused element's scope: the key bindings of the focused element and its
+  ancestors whose command can run (labelled with the automation name, header or content of the
+  element that has them) and the hot keys of the top level (`HotKey`, labelled by their element).
+  Only gestures with Command, Control or Option are taken, each once, and not those of the system
+  menus or of the menu bar. The shortcuts overlay of the Command key lists them. A key command
+  gives its keys back to the framework as a key press (`ferroKeyCommand:`, down then up), so the
+  focused element and the key bindings handle them as the press UIKit took.
 - **Tests.** The state of the open menu (capture, adoption, the delay, the grace, replacement),
-  the key inputs and modifier flags, the reserved shortcuts, titles and groups.
+  the key inputs and modifier flags, the reserved shortcuts, titles and groups, the icons of
+  sub-menus, the identifiers of actions, and the choice of the key commands of the scope.
 
 ### 3.9 Native alerts and action sheets (#1862)
 

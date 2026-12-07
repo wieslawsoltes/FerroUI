@@ -108,6 +108,20 @@ define_class!(
             true
         }
 
+        /// The key commands of the shortcuts of the focused element's scope
+        /// (#1859), which the shortcuts overlay of the Command key lists.
+        #[unsafe(method_id(keyCommands))]
+        fn key_commands(&self) -> Option<Retained<objc2_foundation::NSArray<objc2_ui_kit::UIKeyCommand>>> {
+            crate::ios_platform_menu::scope_key_commands_of(self)
+        }
+
+        /// A key command of the scope: its keys go to the framework as a key
+        /// press (#1859).
+        #[unsafe(method(ferroKeyCommand:))]
+        fn ferro_key_command(&self, sender: Option<&objc2::runtime::AnyObject>) {
+            crate::ios_platform_menu::perform_scope_key_command(self, sender);
+        }
+
         #[unsafe(method(canPerformAction:withSender:))]
         fn can_perform_action(&self, action: objc2::runtime::Sel, sender: Option<&objc2::runtime::AnyObject>) -> bool {
             // The standard edit actions of the open text menu of the platform (#1795).
@@ -538,6 +552,14 @@ impl FerroView {
         match self.ivars().state.get() {
             Some(state) => state.input.handle_presses(presses, evt),
             None => false,
+        }
+    }
+
+    /// Sends a press of `key` with `modifiers` to the top level: the keys of
+    /// a key command, which UIKit took from the presses (#1859).
+    pub(crate) fn send_key_press(&self, key: ferroui_base::input::Key, modifiers: ferroui_base::input::KeyModifiers) {
+        if let Some(state) = self.ivars().state.get() {
+            state.input.send_key_press(key, modifiers);
         }
     }
 
