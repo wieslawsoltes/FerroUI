@@ -5279,6 +5279,119 @@
           "notes": "LottieLogo1 in the player with AutoPlay off, the play rate 1 and -1 live in a play, pause and resume that keep the play, and stop that completes it and unchecks the pause button."
         }
       ]
+    },
+    "TableView": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/TableView.xaml",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/table_samples.rs",
+        "src/FerroUI.Controls/table_view.rs",
+        "src/FerroUI.Controls/table_view_source.rs",
+        "src/FerroUI.Controls/table_view_grouping.rs",
+        "src/FerroUI.Controls/table_view_editing.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/table_samples_tests.rs",
+          "name": "table_view_page_presents_the_basic_table"
+        },
+        {
+          "path": "samples/WinUIGallery/table_samples_tests.rs",
+          "name": "table_view_page_filters_and_groups_the_rows"
+        },
+        {
+          "path": "samples/WinUIGallery/table_samples_tests.rs",
+          "name": "table_view_page_presents_the_custom_editing_and_presentation_tables"
+        }
+      ],
+      "notes": "The five source examples on the TableView of ferroui-controls with its WinUI additions (#558): sorting, frozen columns, the WinUI column types, filtering and grouping through TableViewSource, in-place editing and the presentation options, with the code behind of TableViewPage.xaml.cs in Rust. The options of the source are controls of the page.",
+      "examples": [
+        {
+          "source": "WinUIGallery/Samples/TableView/BasicTable.txt",
+          "source_sha256": "a7fc05a1eaa7a47c7f1174310786395a480f9f2c109c19aa9a4e56380ac23c65",
+          "status": "ported",
+          "notes": "Sorting by a header (CanSort False on ID, the SortCycle of each column) with the Sorted status text, the frozen ID column (FrozenEdge Leading) and resizing as options, and the selection status; SelectionMode None, which FerroUI does not have, clears the selection.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/table_samples_tests.rs",
+              "name": "table_view_page_presents_the_basic_table"
+            }
+          ]
+        },
+        {
+          "source": "WinUIGallery/Samples/TableView/FilteringGroupingTable.txt",
+          "source_sha256": "b2cbf6b1b524dec86f3f816dc3ddd2b754a3daac0221b24cdb16c6e27c5b602d",
+          "status": "ported",
+          "notes": "A TableViewSource of 12 items filtered by the text box (name or category, ignoring case) and grouped by category from the combo box, with Expand all groups and Collapse all groups and the EmptyTemplate.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/table_samples_tests.rs",
+              "name": "table_view_page_filters_and_groups_the_rows"
+            }
+          ]
+        },
+        {
+          "source": "WinUIGallery/Samples/TableView/CustomColumnsTable.txt",
+          "source_sha256": "087bf3ef4b47bf53d8699ec8adae7d47d8b2eeede0c6253245cf6711a6ce6822",
+          "status": "ported",
+          "notes": "A text column and template columns (PersonPicture, a status badge, a ProgressBar with the value, a read-only RatingControl) with CellToolTipBinding, HeaderToolTip, SortMemberPath and GridLinesVisibility None; {x:Bind} is {Binding}.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/table_samples_tests.rs",
+              "name": "table_view_page_presents_the_custom_editing_and_presentation_tables"
+            }
+          ]
+        },
+        {
+          "source": "WinUIGallery/Samples/TableView/EditingCellsTable.txt",
+          "source_sha256": "5825f6eafff69a6992847adb3e7c091f513b15fb20e7ef1ac7fd58c071c341be",
+          "status": "ported",
+          "notes": "In-place editing with a read-only ID column, IsReadOnly as an option and the status of CellEditEnding; an empty name is a validation error of the item (INotifyDataErrorInfo) that keeps the editor open.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/table_samples_tests.rs",
+              "name": "table_view_page_presents_the_custom_editing_and_presentation_tables"
+            }
+          ]
+        },
+        {
+          "source": "WinUIGallery/Samples/TableView/PresentationTable.txt",
+          "source_sha256": "8917445ac0c4cf31b9f2c673e68c064cac8a805595a7596c2ff3462795d06849",
+          "status": "ported",
+          "notes": "Density, GridLinesVisibility, RowBackground and AlternatingRowBackground over 1,000 items, and the empty state from the toggle switch with the EmptyTemplate.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/table_samples_tests.rs",
+              "name": "table_view_page_presents_the_custom_editing_and_presentation_tables"
+            }
+          ]
+        }
+      ]
     }
   }
 }
