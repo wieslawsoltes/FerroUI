@@ -14,14 +14,18 @@
 #include "AutoFitContentView.h"
 #include <list>
 
+@class FrnTextMenu;
+
 class TopLevelImpl : public virtual ComObject,
                      public virtual IFrnTopLevel,
+                     public virtual IFrnTextMenu,
                      public INSViewHolder{
     
 public:
     FORWARD_IUNKNOWN()
     BEGIN_INTERFACE_MAP()
     INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
+    INTERFACE_MAP_ENTRY(IFrnTextMenu, IID_IFrnTextMenu)
     END_INTERFACE_MAP()
     
     virtual ~TopLevelImpl();
@@ -67,6 +71,12 @@ public:
         IFrnDndResultCallback* callback,
         void* sourceHandle) override;
 
+    // IFrnTextMenu: the context menu of a text view (FrnTextMenu.mm, #1797).
+    virtual HRESULT ShowTextMenu(FrnRect anchor, int commands, const char* selectedText, bool editable,
+                                 IFrnTextMenuEvents* events) override;
+    virtual void MoveTextMenu(FrnRect anchor) override;
+    virtual void HideTextMenu() override;
+
 protected:
     NSCursor *cursor;
     virtual void UpdateAppearance();
@@ -76,6 +86,8 @@ public:
     ComPtr<FrnTextInputMethod> InputMethod;
     ComPtr<IFrnTopLevelEvents> TopLevelEvents;
     FrnView *View;
+    // The context menu of a text view, made by the first ShowTextMenu.
+    FrnTextMenu *TextMenu;
                          
     void UpdateCursor();
     virtual void SetClientSize(NSSize size);

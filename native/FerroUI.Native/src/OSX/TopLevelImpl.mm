@@ -6,10 +6,13 @@
 #include "TopLevelImpl.h"
 #include "FrnTextInputMethod.h"
 #include "FrnView.h"
+#include "FrnTextMenu.h"
 #include "common.h"
 #include "clipboard.h"
 
 TopLevelImpl::~TopLevelImpl() {
+    [TextMenu hide];
+    TextMenu = nil;
     View = nullptr;
 }
 
@@ -333,6 +336,33 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
                                   event:nsevent
                                  source:CreateDraggingSource((NSDragOperation) op, callback, sourceHandle)];
     return S_OK;
+}
+
+HRESULT TopLevelImpl::ShowTextMenu(FrnRect anchor, int commands, const char* selectedText, bool editable,
+                                   IFrnTextMenuEvents* events) {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        if (events == nullptr)
+            return E_POINTER;
+        if (View == nullptr)
+            return E_FAIL;
+        if (TextMenu == nil)
+            TextMenu = [[FrnTextMenu alloc] initWithView:View];
+        NSString* text = selectedText != nullptr ? [NSString stringWithUTF8String:selectedText] : nil;
+        bool shown = [TextMenu showAt:anchor commands:commands selectedText:text editable:editable events:events];
+        return shown ? S_OK : E_FAIL;
+    }
+}
+
+void TopLevelImpl::MoveTextMenu(FrnRect anchor) {
+    START_COM_CALL;
+    [TextMenu moveTo:anchor];
+}
+
+void TopLevelImpl::HideTextMenu() {
+    START_COM_CALL;
+    [TextMenu hide];
 }
 
 void TopLevelImpl::SetClientSize(NSSize size){
