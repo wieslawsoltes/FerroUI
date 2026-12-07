@@ -82,6 +82,11 @@ public class FerroActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
 
+        // The Sharesheet of a share of the framework closed (#1847).
+        if (FerroShare.onActivityResult(requestCode)) {
+            return;
+        }
+
         nativeOnActivityResult(nativeHandle, requestCode, resultCode, data);
     }
 

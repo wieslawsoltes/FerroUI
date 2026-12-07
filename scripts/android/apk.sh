@@ -254,6 +254,11 @@ $permissions
         android:hasCode="true"
         android:extractNativeLibs="true">
         <meta-data android:name="org.ferroui.android.library" android:value="$library" />
+        <provider
+            android:name="org.ferroui.android.FerroShareProvider"
+            android:authorities="$application_id.ferroui.share"
+            android:exported="false"
+            android:grantUriPermissions="true" />
         <activity
             android:name="org.ferroui.android.FerroMainActivity"
             android:exported="true"
