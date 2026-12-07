@@ -99,6 +99,49 @@ controls that feed it, in ferroui-controls.
   level without the feature costs one feature query; text changes check one thread-local list,
   empty without a session.
 
+#### Autofill in the browser (#1820)
+
+The browser top level implements `IAutofillImpl` with a form mirror on the element bridge
+(`src/Browser/FerroUI.Browser/browser_autofill.rs`, `webapp/modules/ferroui/autofill.ts`).
+Browsers fill and save only real inputs of a form and show their suggestions for the focused one.
+
+- **Form.** A session gets a `<form>` of the view when one of its fields first has the focus:
+  an element of no size, `novalidate`, whose submit event is always cancelled, so nothing
+  navigates and no value leaves the page.
+- **Mirrors.** Each field with a token gets an `input` of the element bridge over its text box,
+  transparent and inert, in the form through its `form` attribute, with `autocomplete` and `name`
+  set to the token and `type=password` for a password (`email` and `tel` for those tokens). The
+  mirrors are observed (`BrowserElementAction::Observe`, added to the bridge for this: it runs
+  nothing, takes no presses and outlives presses on the view); a value the browser fills in
+  replaces the text of the field through the session's `fill`, once for its `input` and `change`.
+- **Tokens.** `UserName` `username`, `Password` `current-password`, `NewPassword`
+  `new-password`, `OneTimeCode` `one-time-code`, `Email` `email`, `TelephoneNumber` `tel`, `Name`
+  `name`, the parts of a name `given-name`, `additional-name`, `family-name`, `StreetAddress`
+  `street-address`, `AddressLine1` and `AddressLine2` `address-line1` and `address-line2`,
+  `AddressCity` `address-level2`, `AddressState` `address-level1`, `PostalCode` `postal-code`,
+  `CountryName` `country-name`. A masked field without a kind is a `current-password`; a PIN and
+  a field without a kind have no token and stay out of the form.
+- **Focus.** The focused field is the hidden input element of the view, the one the user types
+  into: while the field has the focus that element joins the form with the field's token (kept by
+  `applyMaskedInput` when the mask changes), so the browser offers its suggestions (the password
+  manager's list, the one-time code from a message, an address), and the mirror of that field is
+  disabled so the form has one input per field. A plain `input` event of the element (a fill;
+  typing sends an `InputEvent`) goes to the field instead of the input handler. The masking rules
+  of the element are unchanged.
+- **Commit.** The commit of a session writes the values of its fields into the mirrors, submits
+  the form and removes the form and its mirrors in the same call: the moment the browser offers
+  to save. Values, passwords included, are in the page only during that call
+  (`is_password_service()` is `true`: the browser's password manager is the password service of
+  the page). A submit the browser starts itself (an implicit submission) commits the form's group
+  through `Autofill::commit`; a cancel removes the form without a submit.
+- **Passkeys.** Conditional mediation (passkey autofill) needs `autocomplete="username webauthn"`
+  on the user name field and a pending `navigator.credentials.get({ mediation: "conditional" })`
+  (https://web.dev/articles/passkey-form-autofill). Both belong to the credential service of
+  #1821, which adds the `webauthn` token to the user name field of a form while its request is
+  pending; the form mirror is where it goes.
+- **Cost.** Nothing exists before a text box that takes part gets the focus; the bridge and the
+  form are made with the first focused field that has a token.
+
 ### 3.2 System back gesture and edge-to-edge (#1823)
 
 Android 16 turns predictive back on by default for apps that target API 36 and ignores `onBackPressed` and `KEYCODE_BACK` there; Android 15 enforces edge-to-edge for target 35 and 36 removes the opt-out. A FerroUI app has to report back progress to the system, show the preview of where back goes, and lay itself out under the system bars. On iOS users expect the interactive swipe from the left edge to go back in a navigation stack.
