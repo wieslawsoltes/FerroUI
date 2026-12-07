@@ -1,6 +1,7 @@
 use crate::metadata::TemplatePartAttribute;
 use crate::platform::{
-    IInputPane, IInsetsManager, IPlatformHandle, IScreenImpl, ITopLevelImpl, PlatformThemeVariant, SafeAreaChangedArgs,
+    IInputPane, IInsetsManager, IPlatformHandle, IScreenImpl, ITopLevelImpl, InputPaneState, InputPaneStateEventArgs,
+    PlatformThemeVariant, SafeAreaChangedArgs,
 };
 use crate::presentation_source::{try_get_service, ITopLevelRenderer, PresentationSource};
 use crate::primitives::{TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt};
@@ -91,6 +92,12 @@ pub struct TopLevel {
     platform_impl: RefCell<Option<Rc<dyn ITopLevelImpl>>>,
     insets_paddings: RefCell<Option<Subscription>>,
     insets_subscription: RefCell<Option<Subscription>>,
+    /// The subscription to the state of the input pane, while the content pads itself for it
+    /// (`AutoInputPanePadding`, #1810).
+    input_pane_subscription: RefCell<Option<Subscription>>,
+    /// The attached `InputPaneAwareDecorator`s: while there is one, it makes room for the input
+    /// pane and the main view is not padded for it as well (#1810).
+    input_pane_aware_views: std::cell::Cell<u32>,
     opened: HandlerList<dyn Fn()>,
     closed: HandlerList<dyn Fn()>,
     scaling_changed: HandlerList<dyn Fn()>,
@@ -404,6 +411,16 @@ impl TopLevel {
     );
 
     ferro_property!(for TopLevel;
+        /// Defines the AutoInputPanePadding attached property: whether the main view of the
+        /// top-level gets bottom padding for the part of it the input pane (the soft keyboard)
+        /// covers, so that the focused element can be scrolled above it (#1810). Not in the
+        /// original.
+        pub fn auto_input_pane_padding_property() -> AttachedProperty<bool> {
+            FerroProperty::register_attached::<TopLevel, Control, _>("AutoInputPanePadding", true)
+        }
+    );
+
+    ferro_property!(for TopLevel;
         /// Defines the AutoSafeAreaPadding attached property.
         pub fn auto_safe_area_padding_property() -> AttachedProperty<bool> {
             FerroProperty::register_attached::<TopLevel, Control, _>("AutoSafeAreaPadding", true)
@@ -448,6 +465,15 @@ impl TopLevel {
         }).detach();
 
         Self::auto_safe_area_padding_property().changed().add_class_handler::<Control>(|view, _| {
+            let top_level = view
+                .to_ref()
+                .cast::<TopLevel>()
+                .or_else(|| view.parent().and_then(|parent| parent.cast::<TopLevel>()));
+            if let Some(top_level) = top_level {
+                top_level.invalidate_child_insets_padding();
+            }
+        }).detach();
+        Self::auto_input_pane_padding_property().changed().add_class_handler::<Control>(|view, _| {
             let top_level = view
                 .to_ref()
                 .cast::<TopLevel>()
@@ -537,6 +563,8 @@ impl TopLevel {
             platform_impl: RefCell::new(Some(platform_impl)),
             insets_paddings: RefCell::new(None),
             insets_subscription: RefCell::new(None),
+            input_pane_subscription: RefCell::new(None),
+            input_pane_aware_views: std::cell::Cell::new(0),
             opened: HandlerList::new(),
             closed: HandlerList::new(),
             scaling_changed: HandlerList::new(),
@@ -1116,6 +1144,16 @@ impl TopLevel {
         control.get_value(Self::auto_safe_area_padding_property())
     }
 
+    /// Enables or disables the bottom padding of the main view for the input pane (#1810).
+    pub fn set_auto_input_pane_padding(control: &Control, value: bool) {
+        control.set_value(Self::auto_input_pane_padding_property(), value);
+    }
+
+    /// Gets if the main view is padded for the input pane.
+    pub fn get_auto_input_pane_padding(control: &Control) -> bool {
+        control.get_value(Self::auto_input_pane_padding_property())
+    }
+
     /// The scaling factor to use in rendering.
     pub fn render_scaling(&self) -> f64 {
         self.scaling.get()
@@ -1265,16 +1303,23 @@ impl TopLevel {
 
     fn invalidate_child_insets_padding(&self) {
         let Some(child) = self.content().and_then(|content| Control::from_boxed(&content)) else { return };
-        let Some(insets_manager) = self.insets_manager() else { return };
+        let insets_manager = self.insets_manager();
+        let input_pane = self.input_pane();
 
         if let Some(subscription) = self.insets_subscription.borrow_mut().take() {
+            subscription.dispose();
+        }
+        if let Some(subscription) = self.input_pane_subscription.borrow_mut().take() {
             subscription.dispose();
         }
         if let Some(insets_paddings) = self.insets_paddings.borrow_mut().take() {
             insets_paddings.dispose();
         }
 
-        if child.get_value(Self::auto_safe_area_padding_property()) {
+        let safe_area = child.get_value(Self::auto_safe_area_padding_property());
+        let pads_for_input_pane = child.get_value(Self::auto_input_pane_padding_property());
+        let mut padding = None;
+        if let (true, Some(insets_manager)) = (safe_area, insets_manager.as_ref()) {
             let weak = self.to_ref().downgrade();
             let subscription = insets_manager.safe_area_changed(Rc::new(move |_: &SafeAreaChangedArgs| {
                 if let Some(this) = weak.upgrade() {
@@ -1282,14 +1327,62 @@ impl TopLevel {
                 }
             }));
             *self.insets_subscription.borrow_mut() = Some(Subscription::new(subscription));
+            padding = Some(insets_manager.safe_area_padding());
+        }
+        if let (true, Some(input_pane)) = (pads_for_input_pane, input_pane.as_ref()) {
+            let weak = self.to_ref().downgrade();
+            let subscription = input_pane.state_changed(Rc::new(move |_: &InputPaneStateEventArgs| {
+                if let Some(this) = weak.upgrade() {
+                    this.invalidate_child_insets_padding();
+                    this.bring_focus_above_input_pane();
+                }
+            }));
+            *self.input_pane_subscription.borrow_mut() = Some(Subscription::new(subscription));
+            // The part of the client area the pane covers, from its top to the bottom.
+            let covered = if input_pane.state() == InputPaneState::Open && self.input_pane_aware_views.get() == 0 {
+                let occluded = input_pane.occluded_rect();
+                let height = self.client_size().height;
+                if occluded.height > 0.0 { (height - occluded.y).clamp(0.0, occluded.height) } else { 0.0 }
+            } else {
+                0.0
+            };
+            if covered > 0.0 {
+                let base = padding.unwrap_or_default();
+                padding = Some(ferroui_base::Thickness::new(base.left, base.top, base.right, base.bottom.max(covered)));
+            }
+        }
+        if let Some(padding) = padding {
             // lower priority, so it can be redefined by user
-            let insets_paddings = child.set_value_with_priority(
-                TemplatedControl::padding_property(),
-                insets_manager.safe_area_padding(),
-                BindingPriority::Style,
-            );
+            let insets_paddings =
+                child.set_value_with_priority(TemplatedControl::padding_property(), padding, BindingPriority::Style);
             *self.insets_paddings.borrow_mut() = insets_paddings.map(Subscription::new);
         }
+    }
+
+    /// An `InputPaneAwareDecorator` was attached to (`true`) or detached from (`false`) this
+    /// top level: while one is attached it makes room for the input pane itself.
+    pub(crate) fn input_pane_aware_view_attached(&self, attached: bool) {
+        let count = self.input_pane_aware_views.get();
+        self.input_pane_aware_views.set(if attached { count + 1 } else { count.saturating_sub(1) });
+        self.invalidate_child_insets_padding();
+    }
+
+    /// After the main view made room for the input pane, the focused element (the caret of a
+    /// text box) is scrolled into view above it, as a platform text field is (#1810).
+    fn bring_focus_above_input_pane(&self) {
+        let weak = self.to_ref().downgrade();
+        Dispatcher::ui_thread().post_local(
+            move || {
+                let Some(this) = weak.upgrade() else { return };
+                let Some(focused) = this.focus_manager().get_focused_element() else { return };
+                if let Some(text_box) = focused.cast::<crate::TextBox>() {
+                    text_box.bring_into_view_rect(text_box.caret_rect().inflate(8.0));
+                } else if let Some(control) = focused.cast::<Control>() {
+                    control.bring_into_view();
+                }
+            },
+            ferroui_base::threading::DispatcherPriority::LOADED,
+        );
     }
 
     /// Handles a paint notification from the platform implementation;

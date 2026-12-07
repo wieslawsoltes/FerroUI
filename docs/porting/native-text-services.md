@@ -144,6 +144,10 @@ cover the text box, in every theme of the framework (Fluent, Simple, WinUI, macO
 10. #1801 The port's menus on touch: opaque, no accelerator text, placement above the selection, in
     every theme.
 11. #1802 Catalog and docs: a page to try both menus; the text input docs.
+12. #1810 The soft keyboard: the main view of a top level is padded for the part of it the input
+    pane covers (`TopLevel.AutoInputPanePadding`, inherited by the main view, on by default; off
+    while an `InputPaneAwareDecorator` makes room itself), and the caret of the focused text box
+    is then scrolled into view above the keyboard.
 
 ## 8. Checks
 
