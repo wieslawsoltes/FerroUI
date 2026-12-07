@@ -58,7 +58,8 @@
 // `createRuntime` reject with an error that names the file and what failed; when the site kept the
 // plain `.wasm` (`--keep-raw-wasm`) that file is loaded instead, with a warning. A page that passes
 // its own `instantiateWasm` keeps it. What was done is in `globalThis.ferrouiModule.wasm`
-// (`encoding`, `decoder`, `source`). A host page that imports the script of its module itself, not
+// (`encoding`, `decoder`, `source`, `via`, and `kept` once the decoded module is in Cache Storage or
+// could not be written there). A host page that imports the script of its module itself, not
 // through `loadModule`, wraps the factory with `withSiteModule(createRuntime, script)`.
 
 // The service worker of the platform with the part that adds the headers of cross-origin
@@ -309,14 +310,33 @@ async function cachedModule(address, hash) {
 }
 
 // Keeps the decoded module of `stream` in Cache Storage while it is compiled; returns the stream to
-// compile. A cache that cannot be written (no Cache Storage, no room) changes nothing.
-function keep(address, hash, stream) {
-    if (typeof globalThis.caches !== "object" || globalThis.caches === null) { return stream; }
+// compile. A cache that cannot be written (no Cache Storage, no room) changes nothing. The write
+// ends after the compile, so `wasm.kept` says when it has: true once the module is in the cache,
+// false when it could not be written. A page closed before that keeps nothing.
+function keep(address, hash, stream, wasm) {
+    if (typeof globalThis.caches !== "object" || globalThis.caches === null) {
+        wasm.kept = false;
+        return stream;
+    }
     const [compiled, kept] = stream.tee();
     globalThis.caches.open(MODULE_CACHE)
         .then((cache) => cache.put(address, new Response(kept, { headers: { "content-type": "application/wasm", [MODULE_HASH]: hash } })))
-        .catch(() => { kept.cancel().catch(() => { }); });
+        .then(() => { wasm.kept = true; }, () => {
+            wasm.kept = false;
+            kept.cancel().catch(() => { });
+        });
     return compiled;
+}
+
+// The same for a module decoded as a whole buffer, where fetch has no streams.
+function keepBytes(address, hash, bytes, wasm) {
+    if (typeof globalThis.caches !== "object" || globalThis.caches === null) {
+        wasm.kept = false;
+        return;
+    }
+    globalThis.caches.open(MODULE_CACHE)
+        .then((cache) => cache.put(address, new Response(bytes, { headers: { "content-type": "application/wasm", [MODULE_HASH]: hash } })))
+        .then(() => { wasm.kept = true; }, () => { wasm.kept = false; });
 }
 
 // A stream that tells `onError` why it failed: a decode error reaches the compiler of the page as a
@@ -393,7 +413,7 @@ function brotliModule(encoding, name, wasm) {
         if (response.body && typeof TransformStream === "function" && typeof ReadableStream === "function") {
             wasm.decoder = native ? "native" : "module";
             const stream = watched(await brotli.decodeStream(response.body, { native, module }), (error) => { decodeError = error; });
-            decoded = new Response(keep(address, entry.hash, stream), { headers });
+            decoded = new Response(keep(address, entry.hash, stream, wasm), { headers });
         } else {
             wasm.decoder = native ? "native, whole buffer" : "module, whole buffer";
             let bytes;
@@ -401,7 +421,7 @@ function brotliModule(encoding, name, wasm) {
                 bytes = await brotli.decompress(new Uint8Array(await response.arrayBuffer()), { native, module });
             } catch (error) { decodeError = error; throw new Error(`${address}.br could not be decoded: ${error?.message ?? error}`); }
             decoded = new Response(bytes, { headers });
-            globalThis.caches?.open(MODULE_CACHE).then((cache) => cache.put(address, new Response(bytes, { headers: { ...headers, [MODULE_HASH]: entry.hash } }))).catch(() => { });
+            keepBytes(address, entry.hash, bytes, wasm);
         }
         try {
             const result = await instantiateResponse(decoded, imports);
