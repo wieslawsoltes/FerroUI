@@ -210,6 +210,30 @@ are in the default XML namespace:
 </Button>
 ```
 
+#### Notifications on Windows (#1868)
+
+`Win32Notifications` (`src/Windows/FerroUI.Win32/win32_notifications.rs`) is bound with
+`to_lazy` by `Win32Platform::initialize` and made on first use. It shows toasts of
+`Windows.UI.Notifications` for the application user model ID of the process, without the Windows
+App SDK runtime:
+
+- **Identity.** A packaged application keeps the ID and activator of its manifest. An unpackaged
+  one takes its explicit ID, or `FerroUI.<executable>.<hash of the path>`, which is set for the
+  process and registered for the current user (`AppUserModelId` with `DisplayName` and
+  `CustomActivator`, and the executable as `LocalServer32` of the activator class, a GUID derived
+  from the ID). Nothing is written before the first notification call.
+- **Content.** `toast_xml` maps the structured notification to `ToastGeneric`: the lines of text,
+  the attribution, the logo, hero and inline images, the text boxes and buttons (styles, tool tips,
+  icons, protocol buttons for an invoke URI), the scenario, the time stamp and muted audio. Tag,
+  group, suppressed display, priority, expiration and expiry on reboot are properties of the toast.
+- **Activation.** `register` registers the class object of `INotificationActivationCallback`. The
+  activator queues each activation and posts `WM_NOTIFICATION_ACTIVATED` to the message window,
+  whose thread raises `notification_invoked`. When COM starts the application from a toast
+  (`-Embedding`), `register` waits up to 5 seconds for that activation and reports it as the launch
+  activation.
+- **Removal.** Every toast has a tag and a group (its identifier and `FerroUI` when it has none),
+  so the history removes by identifier, tag, group or all.
+
 ### 3.11 Browser native element bridges (#1869)
 
 In the browser nearly every native feature needs a real DOM element and, often, a user gesture: input pickers, `<select>`, password autofill, the share sheet, and the text editing of Chromium's EditContext. FerroUI draws to a canvas and has one hidden text input today. One shared bridge serves every area of this program instead of a separate mechanism per feature.
