@@ -181,16 +181,26 @@ use.
 - `PageRasterizer::render_page` renders a page at the ticket's resolution in bands
   (`plan_bands`): a band is at most `RasterLimits::max_texture_size` pixels a side (8192 by
   default, lowered to the backend's `max_offscreen_render_target_pixel_size`) and
-  `max_band_bytes` (64 MB by default); at most two band targets exist at a time, and each band
-  is read back once and handed to a sink (`PageBand`, with `to_rgb` for raster printers). A letter
-  page at 600 DPI is three bands; an A3 landscape page at 1200 DPI is 21 bands of at most 64 MB.
-- The bands are drawn by the active backend. Where the platform registers its graphics device
-  (`Arc<dyn IPlatformGraphics>` in the locator, as the desktop, mobile and framebuffer platforms
-  do), the bands are drawn on the GPU into offscreen render targets of a backend context made for
-  that device (`create_backend_context`, `create_offscreen_render_target`) and read back from
-  their snapshots. Otherwise, or when the backend cannot read such a target back, they are drawn
-  into the backend's render target bitmaps (`RenderTargetBitmap`). No rasterizer is added and
-  on-screen rendering is unchanged.
+  `max_band_bytes` (64 MB by default); one band target exists at a time, and each band is read
+  back once and handed to a sink (`PageBand`, with `to_rgb` for raster printers). A letter page
+  at 600 DPI is three bands; an A3 landscape page at 1200 DPI is 21 bands of at most 64 MB.
+- The bands are drawn on the GPU only. The rasterizer makes a backend context for a graphics
+  device (`create_backend_context`) and draws each band into one of its offscreen render
+  targets (`create_offscreen_render_target`), the targets the compositor snapshots visuals into,
+  then reads the band back from the target's snapshot. The device is the one given
+  (`with_graphics`), the one the compositor of a top level renders with (`for_top_level`,
+  through `Compositor::platform_graphics`), or the one the platform registers
+  (`Arc<dyn IPlatformGraphics>` in the locator). The backends draw these targets on the device of
+  the context (Skia's Graphite or Ganesh surfaces, Vello's wgpu textures), in the mode they draw
+  windows in.
+- Nothing is drawn on the CPU: without a graphics device (a headless host) a raster page fails
+  with `PrintError::NoGpuDevice`, and a backend that cannot read its targets back fails it with
+  `PrintError::NotSupported`. The render target bitmaps of the backends, which Skia and Vello
+  draw in memory, are not used. Targets that take PDF get the vector output (5.4), which needs no
+  rasterization; the managed provider prints that way.
+- Base change: `Compositor::platform_graphics()` (`src/FerroUI.Base/rendering/composition/compositor.rs`)
+  gives the graphics device a compositor was created with, so that off-screen work renders on
+  the GPU of a window whose platform does not register its device in the locator.
 - Backend change: the Skia geometries now give their path data (`try_get_path_data` in
   `src/Skia/FerroUI.Skia/geometry_impl.rs`), as the Vello, Direct2D, Quartz and ProGPU ones
   already did; a conic becomes the cubic that approximates it.
