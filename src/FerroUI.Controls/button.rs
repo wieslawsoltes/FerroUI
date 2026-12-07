@@ -391,6 +391,12 @@ impl ButtonImpl for Button {
 
     fn on_click(this: &Self) {
         if this.is_effectively_enabled() {
+            // The default button submits its form: the autofill of the platform may offer to save
+            // it (#1817).
+            if this.is_default() {
+                crate::Autofill::on_default_button(this);
+            }
+
             if this.is_flyout_open.get() {
                 this.close_flyout();
             } else {

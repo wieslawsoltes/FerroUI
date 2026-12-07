@@ -196,6 +196,8 @@ impl TemplatedControlImpl for TopLevel {
 
 impl TopLevelImpl for TopLevel {
     fn handle_closed(this: &Self) {
+        // The forms of the window are submitted with it (#1817), while their fields are there.
+        crate::Autofill::on_top_level_closing(this);
         this.disconnect_system_backdrop();
         let source = this.presentation_source().clone();
         source.dispose();

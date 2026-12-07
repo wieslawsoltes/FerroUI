@@ -212,6 +212,7 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::automation::peers::UserControlAutomationPeer,
     // FerroUI.Controls
     crate::auto_suggest_box::AutoSuggestBox,
+    crate::autofill::Autofill,
     crate::border::Border,
     crate::button::Button,
     crate::button_spinner::ButtonSpinner,
