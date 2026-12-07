@@ -221,3 +221,41 @@ Tests: `i_credential_impl.rs` (the JSON the builders write, escaping, the requir
 shape of results) and `credential_manager.rs` (a fake service on a mock top level: the options
 reach it, a malformed answer is an error, invalid options never reach it, no service or an
 unsupported one is `NotSupported`).
+
+### Passkeys on Windows (#1821)
+
+`Win32Credentials` (`src/Windows/FerroUI.Win32/win32_credentials.rs`) is the `ICredentialImpl` of a
+Win32 window, made when the feature is asked for. It calls `WebAuthNAuthenticatorMakeCredential`
+and `WebAuthNAuthenticatorGetAssertion` of `webauthn.h` with the window as the owner of the system's
+dialog (Windows Hello, a security key, or a phone through hybrid transport). `webauthn.dll`
+(Windows 10 1903 and later) is loaded from the system directory on the first passkey call, so
+start-up does not load it; without it `is_supported` is `false`.
+
+- **Options.** The WebAuthn JSON (or a `{"publicKey": ...}` wrapper) is read by a small reader in
+  the module, so no JSON library is linked into Windows applications: the relying party, the user
+  (an id of 1 to 64 bytes), the challenge (at least 16 bytes), `pubKeyCredParams` (ES256 and RS256
+  when empty), `timeout`, the allow and exclude lists with their transports,
+  `authenticatorSelection` (attachment, `residentKey` or `requireResidentKey`, user verification)
+  and `attestation`. The request options must name `rpId`: an application has no origin to take it
+  from. Options Windows cannot take fail with `InvalidOptions` before any dialog.
+- **Client data.** The module writes `clientDataJSON` (`type`, the challenge, the origin
+  `https://<rp id>`, `crossOrigin: false`) and hands its bytes to Windows, which hashes them with
+  SHA-256. The relying party's server accepts that origin for the application.
+- **Results.** `RegistrationResponseJSON` (`id`, `rawId`, `clientDataJSON`, `attestationObject`,
+  `authenticatorData`, `transports`, `authenticatorAttachment` from the transport used) and
+  `AuthenticationResponseJSON` (`clientDataJSON`, `authenticatorData`, `signature`, `userHandle`
+  when the credential has one), base64url without padding.
+- **Threads.** Both calls block until the user closes the dialog, so each runs on a thread of its
+  own; the future completes on the UI thread. Dropping the future cancels the dialog with the
+  cancellation id of the call (`WebAuthNCancelCurrentOperation`). The option structures are filled
+  at the version the API of the system takes (`WebAuthNGetApiVersionNumber`: creation options 3 and
+  assertion options 4 on API 1 and 2, 4 and 5 from API 3 with `bPreferResidentKey`).
+- **Errors.** `NTE_USER_CANCELLED` and `ERROR_CANCELLED` are `Cancelled`, `NTE_EXISTS`
+  `AlreadyRegistered`, `NTE_NOT_FOUND` `NoCredentials`, `NTE_NOT_SUPPORTED` `NotSupported`,
+  `NTE_INVALID_PARAMETER` and `E_INVALIDARG` `InvalidOptions`; anything else is `Platform` with the
+  name `WebAuthNGetErrorName` gives.
+
+Tests (any host): the JSON reader, base64url, the reading of the builders' and of a server's
+options, the options Windows cannot take, the client data, the option versions, the response JSON
+and the errors. The Windows VM with Windows Hello checks a registration and a sign-in against a
+local test relying party, cancelling the dialog, and an excluded credential.

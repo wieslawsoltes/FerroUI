@@ -2185,6 +2185,14 @@ mod imp {
                 return Some(Rc::new(clipboard));
             }
 
+            if feature_type == TypeId::of::<dyn ferroui_base::platform::ICredentialImpl>() {
+                // Passkeys through the WebAuthn API of the system (#1821); its dialogs are modal to
+                // this window. `webauthn.dll` is loaded on the first passkey call.
+                let credentials: Rc<dyn ferroui_base::platform::ICredentialImpl> =
+                    Rc::new(crate::win32_credentials::Win32Credentials::new(self.hwnd.get()));
+                return Some(Rc::new(credentials));
+            }
+
             None
         }
     }
