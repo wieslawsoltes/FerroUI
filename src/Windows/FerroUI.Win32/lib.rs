@@ -63,6 +63,8 @@ mod window_impl_custom_caption_proc;
 #[cfg(windows)]
 mod app_notification_manager;
 #[cfg(windows)]
+mod clipboard_history;
+#[cfg(windows)]
 mod web_clipboard;
 #[cfg(windows)]
 mod clipboard_impl;
