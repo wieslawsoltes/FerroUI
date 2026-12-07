@@ -194,3 +194,36 @@ use.
 - Backend change: the Skia geometries now give their path data (`try_get_path_data` in
   `src/Skia/FerroUI.Skia/geometry_impl.rs`), as the Vello, Direct2D, Quartz and ProGPU ones
   already did; a conic becomes the cubic that approximates it.
+
+### 5.4 PDF output (#1884)
+
+- `PdfDocumentWriter` (and `write_pdf_document`) writes recorded pages as PDF 1.7: one shared
+  resource dictionary, compressed streams (FlateDecode), a cross-reference table and no dates,
+  so the same document gives the same bytes. A DIP is three quarters of a point; each page
+  starts with the transform from DIPs at the top left to PDF's points at the bottom left.
+- Paths are PDF paths (quadratic curves as cubics) filled with their fill rule or stroked with
+  the pen's width, caps, joins, miter limit and dashes. Colors are DeviceRGB, or DeviceGray when
+  the ticket asks for grayscale or monochrome output; alpha is a graphics state. Linear and
+  radial gradients are axial and radial shadings with stitching functions, painted inside the
+  shape (an elliptical radius through a scale). A group below full opacity is a transparency
+  group (a form XObject). Images are image XObjects with a soft mask for their alpha.
+- Text uses CID-keyed Type0 fonts (Identity-H) embedded from the tables FerroUI loaded for the
+  typeface (`IFontMemory::try_get_table`, the face itself also in a collection; the font data
+  of `try_get_stream` with the face chosen by glyph count and family name otherwise): a
+  TrueType subset (`FontFile2`, glyph ids kept, the outlines of the glyphs used and their
+  components, every other glyph empty) or the CFF outlines of an OpenType font whole
+  (`FontFile3`). Widths come from `hmtx`; the ToUnicode map gives each glyph the characters of
+  its cluster, so the text can be selected, searched and extracted. Simulated bold is a stroke
+  of the glyphs, simulated oblique a slant of the text matrix. A font without outlines PDF can
+  embed (CFF2, bitmap glyphs) is written invisible (text rendering mode 3), so the text can
+  still be found.
+- What the writer approximates is listed with the items the recordings left out
+  (`PdfDocumentWriter::unsupported`): gradient strokes and text (their first color), gradients
+  whose stops differ in alpha (their mean alpha) or that reflect or repeat (padded), gradient
+  opacity masks, perspective transforms. A PDF has one page per sheet:
+  `PrintCapabilities::pdf()` offers one page per sheet.
+- `ManagedPrintProvider` prints to PDF: each page is recorded as it is produced and written at
+  once, and the file is written through the storage provider (`write_with_async`).
+  `print_to_pdf(document, ticket, title)` gives the bytes without a dialog or a file.
+- Tagged structure from the automation tree and JPEG pass-through are not done: the recordings
+  keep pixels, not the encoded data of images.

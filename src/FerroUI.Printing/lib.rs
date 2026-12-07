@@ -27,6 +27,10 @@
 //!   ([`RecordedPage`]: paths, text runs with their fonts, images, gradients, clips, opacity), the
 //!   input of the vector writers; [`PageRasterizer`] renders a page with the active backend at
 //!   the printer's resolution, in bands of bounded size.
+//! - Print to PDF: [`PdfDocumentWriter`] writes recorded pages as PDF (vector paths, gradients,
+//!   images, transparency, text with embedded subset fonts and ToUnicode maps); the
+//!   [`ManagedPrintProvider`] saves it through the storage provider, [`print_to_pdf`] gives the
+//!   bytes.
 //!
 //! Nothing of the framework depends on this crate: an application that does not print links
 //! none of it, and the provider of a top level is created on first use.
@@ -52,6 +56,7 @@ mod page_rasterizer;
 mod page_recording;
 mod page_root;
 mod page_template;
+mod pdf;
 mod print_capabilities;
 mod print_document;
 mod print_document_source;
@@ -67,6 +72,7 @@ mod rust_paths;
 
 pub use document_paginator::{DocumentPage, DocumentPaginator, PaginatorDocumentSource};
 pub use i_print_provider::{IPrintProvider, IPrintProviderFactory};
+pub use managed_output::print_to_pdf;
 pub use managed_print_provider::ManagedPrintProvider;
 pub use page_rasterizer::{plan_bands, BandRect, PageBand, PageRasterizer, RasterLimits};
 pub use page_recording::{
@@ -76,6 +82,7 @@ pub use page_recording::{
 };
 pub use page_root::PrintPageRoot;
 pub use page_template::{PageDecorationFactory, PrintPageInfo, PrintPageTemplate};
+pub use pdf::{write_pdf_document, PdfDocumentWriter, PdfOptions};
 pub use print_capabilities::{ConflictStatus, PrintCapabilities, PrintTicketSetting, ValidationResult};
 pub use print_document::{
     AddPagesEventArgs, GetPreviewPageEventArgs, PaginateEventArgs, PreviewPageCountType, PrintDocument,

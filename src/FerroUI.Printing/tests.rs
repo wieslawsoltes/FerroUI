@@ -9,6 +9,10 @@ mod capabilities_tests;
 mod document_tests;
 #[path = "tests/job_tests.rs"]
 mod job_tests;
+#[path = "tests/pdf_reader.rs"]
+mod pdf_reader;
+#[path = "tests/pdf_tests.rs"]
+mod pdf_tests;
 #[path = "tests/provider_tests.rs"]
 mod provider_tests;
 #[path = "tests/raster_tests.rs"]

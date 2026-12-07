@@ -1,7 +1,8 @@
 //! `ManagedPrintProvider`: the cross-platform print provider and the fallback.
 //!
-//! It prints to PDF through the storage provider of its top level. The managed print and page
-//! setup dialogs (#1894) and managed spooling to real printers (#1895, #1896) extend it.
+//! It prints to PDF through the storage provider of its top level (the PDF writer of the crate).
+//! The managed print and page setup dialogs (#1894) and managed spooling to real printers (#1895,
+//! #1896) extend it.
 
 use crate::i_print_provider::IPrintProvider;
 use crate::print_capabilities::PrintCapabilities;

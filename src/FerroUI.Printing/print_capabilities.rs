@@ -108,7 +108,8 @@ impl PrintCapabilities {
             duplexing_capability: vec![Duplexing::OneSided],
             output_color_capability: vec![OutputColor::Color, OutputColor::Grayscale],
             page_resolution_capability: vec![PageResolution::uniform(300), PageResolution::uniform(600)],
-            pages_per_sheet_capability: vec![1, 2, 4, 6, 9, 16],
+            // A PDF has one page a sheet; a viewer prints several on a sheet itself.
+            pages_per_sheet_capability: vec![1],
             max_copy_count: Some(999),
             minimum_margins: Thickness::uniform(0.0),
         }
