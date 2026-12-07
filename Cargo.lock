@@ -2995,6 +2995,7 @@ dependencies = [
 name = "ferroui-metal"
 version = "0.7.0-preview.1"
 dependencies = [
+ "cc",
  "ferroui-base",
  "ferroui-render3d",
  "objc2",
