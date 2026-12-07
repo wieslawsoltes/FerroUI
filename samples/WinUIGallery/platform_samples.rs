@@ -2,10 +2,11 @@
 //! and `ClipboardPage.xaml.cs`) and an adaptation of the PullToRefresh code behind.
 //! The controls keep their existing platform services and event/deferral APIs.
 
-use ferroui_base::input::platform::{ClipboardExtensions, IClipboard};
-use ferroui_base::input::{DataFormat, DataTransfer, DataTransferItem, IAsyncDataTransfer};
+use ferroui_base::input::platform::{ClipboardContentOptions, ClipboardExtensions, IClipboard};
+use ferroui_base::input::{DataFormat, DataPackageOperation, DataTransfer, DataTransferItem, IAsyncDataTransfer};
 use ferroui_base::media::IImage;
 use ferroui_base::platform::storage::{FilePickerOpenOptions, IStorageItem};
+use ferroui_base::reactive::{IDisposable, Subscription};
 use ferroui_base::threading::{Dispatcher, DispatcherPriority, DispatcherTimer};
 use ferroui_base::{BoxedValue, ObjectType, Ref, WeakRef};
 use ferroui_controls::primitives::{Popup, ToggleButton};
@@ -13,6 +14,7 @@ use ferroui_controls::pull_to_refresh::{RefreshCompletionDeferral, RefreshContai
 use ferroui_controls::{
     Button, Control, Image, ListBox, RichEditBox, TextBlock, TextBox, ToggleSwitch, TopLevel,
 };
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -93,6 +95,25 @@ fn on_clipboard_click<F>(
     });
 }
 
+/// The RequestedOperation of the data on the clipboard, by WinUI's names.
+async fn requested_operation(clipboard: &Rc<dyn IClipboard>) -> String {
+    let Ok(Some(data)) = clipboard.try_get_data_async().await else {
+        return "None".to_string();
+    };
+    let operation = DataPackageOperation::of_async(data.clone()).await.unwrap_or_default();
+    data.dispose();
+    let names: Vec<&str> = [
+        (DataPackageOperation::COPY, "Copy"),
+        (DataPackageOperation::MOVE, "Move"),
+        (DataPackageOperation::LINK, "Link"),
+    ]
+    .into_iter()
+    .filter(|(flag, _)| operation.contains(*flag))
+    .map(|(_, name)| name)
+    .collect();
+    if names.is_empty() { "None".to_string() } else { names.join(", ") }
+}
+
 fn clipboard_of(root: &Ref<Control>) -> Option<Rc<dyn IClipboard>> {
     TopLevel::get_top_level(Some(root)).and_then(|host| host.clipboard())
 }
@@ -109,9 +130,9 @@ fn set_status(root: &WeakRef<Control>, name: &str, text: &str) {
 /// `CopyText_Click` with its confirmation, shown for two seconds; `PasteText_Click`;
 /// `CopyImage_Click` and `PasteImage_Click` with the source's rainier.jpg; `CopyFiles_Click`, with
 /// the files of the window's storage provider, and `PasteFiles_Click`; `CopyWithOptions_Click`,
-/// whose history and roaming options FerroUI's clipboard does not have; `ShowFormats_Click` and
-/// `ClearClipboard_Click`; and `ContentChangedToggle_Toggled`, for a ContentChanged event that
-/// FerroUI's clipboard does not raise.
+/// with its history and roaming options (Windows has them; elsewhere they do nothing); `ShowFormats_Click` and
+/// `ClearClipboard_Click`; and `ContentChangedToggle_Toggled`, over the clipboard's
+/// `content_changed`, which reads nothing until the application asks.
 fn wire_clipboard(root: &Ref<Control>) {
     let Some(editor) = find::<RichEditBox>(root, "richEditBox") else {
         return;
@@ -121,10 +142,16 @@ fn wire_clipboard(root: &Ref<Control>) {
         root.get_control::<Image>("SourceImage")
             .set_source(Some(Rc::new(bitmap)));
     }
+    // IsHistoryEnabled and IsRoamingEnabled: false where the platform has neither (only Windows
+    // has them).
+    let (history, roaming) = clipboard_of(root)
+        .map(|clipboard| (clipboard.is_history_enabled(), clipboard.is_roaming_enabled()))
+        .unwrap_or_default();
+    let yes_no = |on: bool| if on { "Yes" } else { "No" };
     root.get_control::<TextBlock>("HistoryEnabledText")
-        .set_text(Some("Clipboard history: not available on this platform"));
+        .set_text(Some(&format!("Clipboard history enabled: {}", yes_no(history))));
     root.get_control::<TextBlock>("RoamingEnabledText")
-        .set_text(Some("Clipboard roaming: not available on this platform"));
+        .set_text(Some(&format!("Clipboard roaming enabled: {}", yes_no(roaming))));
 
     on_clipboard_click(root, "CopyText", "ConfirmationTextBlock", |root| {
         let clipboard = clipboard_of(&root);
@@ -223,9 +250,14 @@ fn wire_clipboard(root: &Ref<Control>) {
                 }
             };
             let count = files.len();
+            let files: Vec<Rc<dyn IStorageItem>> = files.into_iter().map(|file| file as Rc<dyn IStorageItem>).collect();
             let data = DataTransfer::new();
-            for file in files {
-                data.add(DataTransferItem::create(&DataFormat::file(), Some(file as Rc<dyn IStorageItem>)));
+            for file in &files {
+                data.add(DataTransferItem::create(&DataFormat::file(), Some(file.clone())));
+            }
+            // RequestedOperation = DataPackageOperation.Copy, where the platform has a format for it.
+            if let Some(operation) = DataPackageOperation::COPY.to_data_transfer_item(&files) {
+                data.add(operation);
             }
             let message = match clipboard.set_data_async(Some(data as Rc<dyn IAsyncDataTransfer>)).await {
                 Ok(()) => format!("{count} file(s) copied to clipboard."),
@@ -245,6 +277,7 @@ fn wire_clipboard(root: &Ref<Control>) {
                     for file in &files {
                         output.push_str(&format!("\n  \u{2022} {}", file.name()));
                     }
+                    output.push_str(&format!("\nRequested operation: {}", requested_operation(&clipboard).await));
                     output
                 }
                 Ok(None) => "StorageItems format is not available in the clipboard.".to_string(),
@@ -259,6 +292,10 @@ fn wire_clipboard(root: &Ref<Control>) {
             .get_control::<TextBox>("HistoryRoamingTextBox")
             .text()
             .unwrap_or_default();
+        let options = ClipboardContentOptions {
+            is_allowed_in_history: root.get_control::<ToggleSwitch>("AllowHistoryToggle").is_checked() == Some(true),
+            is_roaming_allowed: root.get_control::<ToggleSwitch>("AllowRoamingToggle").is_checked() == Some(true),
+        };
         let weak = root.downgrade();
         async move {
             let Some(clipboard) = clipboard else { return };
@@ -266,9 +303,10 @@ fn wire_clipboard(root: &Ref<Control>) {
                 set_status(&weak, "HistoryRoamingStatusText", "Please enter text to copy.");
                 return;
             }
-            let message = match clipboard.set_text_async(Some(&text)).await {
-                Ok(()) => "Text copied to clipboard. History and roaming options are not available on this platform."
-                    .to_string(),
+            let data = DataTransfer::new();
+            data.add(DataTransferItem::create_text(Some(&text)));
+            let message = match clipboard.set_data_with_options_async(Some(data), options).await {
+                Ok(()) => "Text copied to clipboard. History and roaming follow the selected options.".to_string(),
                 Err(_) => "Error copying content to clipboard.".to_string(),
             };
             set_status(&weak, "HistoryRoamingStatusText", &message);
@@ -308,18 +346,33 @@ fn wire_clipboard(root: &Ref<Control>) {
     let toggle = root.get_control::<ToggleSwitch>("ContentChangedToggle");
     let weak_toggle = toggle.downgrade();
     let weak_root = root.downgrade();
+    // The subscription of the monitor while the switch is on.
+    let monitor: Rc<RefCell<Option<Subscription>>> = Rc::default();
     toggle.property_changed(move |change| {
         if change.property() != ToggleButton::is_checked_property().as_property() {
             return;
         }
-        if let Some(toggle) = weak_toggle.upgrade() {
-            let message = if toggle.is_checked() == Some(true) {
-                "This platform's clipboard raises no ContentChanged: changes cannot be monitored."
-            } else {
-                "Stopped monitoring clipboard changes."
-            };
-            set_status(&weak_root, "OtherOperationsStatusText", message);
+        let Some(toggle) = weak_toggle.upgrade() else { return };
+        if toggle.is_checked() != Some(true) {
+            drop(monitor.take());
+            set_status(&weak_root, "OtherOperationsStatusText", "Stopped monitoring clipboard changes.");
+            return;
         }
+        let Some(clipboard) = weak_root.upgrade().and_then(|root| clipboard_of(&root)) else {
+            set_status(&weak_root, "OtherOperationsStatusText", "This window has no clipboard.");
+            return;
+        };
+        let changed_root = weak_root.clone();
+        let subscription = clipboard.content_changed(Rc::new(move || {
+            set_status(&changed_root, "OtherOperationsStatusText", "Clipboard content changed.");
+        }));
+        monitor.replace(Some(subscription));
+        let message = if clipboard.is_content_changed_supported() {
+            "Monitoring clipboard changes."
+        } else {
+            "Monitoring the clipboard changes of this application: this platform does not report the changes of other applications."
+        };
+        set_status(&weak_root, "OtherOperationsStatusText", message);
     });
 }
 
