@@ -10,6 +10,7 @@ use crate::cursor::FerroNativeCursor;
 use crate::deferred_framebuffer::DeferredFramebuffer;
 use crate::ferro_native_drag_source::{data_transfer_from_handle, free_data_transfer_handle};
 use crate::ferro_native_text_input_method::FerroNativeTextInputMethod;
+use crate::mac_os_scroll_phase::TrackpadScroll;
 use crate::frn_automation_peer::FrnAutomationPeer;
 use crate::helpers::*;
 use crate::interop::*;
@@ -46,7 +47,6 @@ use ferroui_controls::platform::{
 use ferroui_controls::{
     AcrylicPlatformCompensationLevels, Control, TopLevel, WindowResizeReason, WindowTransparencyLevel,
 };
-#[cfg(any(feature = "text-editor", feature = "platform-wheel-delta"))]
 use ferroui_microcom::{make_com_with, InterfaceEntry};
 use ferroui_microcom::{ComPtr, HResult, ImplementedBy};
 use std::any::{Any, TypeId};
@@ -167,6 +167,8 @@ pub struct TopLevelImpl {
     native_control_host: RefCell<Option<Rc<NativeControlHostImpl>>>,
     platform_behavior_inhibition: RefCell<Option<Rc<PlatformBehaviorInhibition>>>,
     input_method: RefCell<Option<Rc<FerroNativeTextInputMethod>>>,
+    /// The scroll gestures of the trackpad (#1842).
+    trackpad_scroll: TrackpadScroll,
 
     mouse: Rc<MouseDevice>,
     pen: Rc<PenDevice>,
@@ -208,6 +210,7 @@ impl TopLevelImpl {
             native_control_host: RefCell::new(None),
             platform_behavior_inhibition: RefCell::new(None),
             input_method: RefCell::new(None),
+            trackpad_scroll: TrackpadScroll::new(),
             mouse: MouseDevice::primary(),
             pen: PenDevice::new(false),
             keyboard: locator.get_service::<dyn IKeyboardDevice>(),
@@ -538,6 +541,48 @@ impl TopLevelImpl {
         ).with_platform_delta(PlatformWheelDelta::MacOS {
             delta: Vector::new(platform_delta.x, platform_delta.y), is_precise,
         })));
+    }
+
+    /// A wheel event with the phases of the scroll gesture of a trackpad (#1842): the gesture of
+    /// the event (`PointerWheelGesture`), which the scroll viewers scroll and rubber-band by.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn raw_scroll_wheel_event(
+        &self,
+        time_stamp: u64,
+        modifiers: FrnInputModifiers,
+        point: FrnPoint,
+        delta: FrnVector,
+        platform_delta: FrnVector,
+        is_precise: bool,
+        phase: i32,
+        momentum_phase: i32,
+    ) {
+        let platform_vector = Vector::new(platform_delta.x, platform_delta.y);
+        let gesture = self.trackpad_scroll.on_wheel(phase, momentum_phase, platform_vector, time_stamp);
+        let delta = Vector::new(delta.x, delta.y);
+        // An end that belongs to no gesture and scrolls by nothing is nothing.
+        if delta == Vector::default() && gesture.is_none() {
+            return;
+        }
+        let Some(input_root) = self.input_root() else { return };
+        Self::run_jobs_before_input();
+        let args = RawMouseWheelEventArgs::new(
+            self.mouse.clone(),
+            time_stamp,
+            input_root,
+            to_ferro_point(point),
+            delta,
+            to_raw_input_modifiers(modifiers),
+        );
+        #[cfg(feature = "platform-wheel-delta")]
+        let args = args.with_platform_delta(PlatformWheelDelta::MacOS { delta: platform_vector, is_precise });
+        #[cfg(not(feature = "platform-wheel-delta"))]
+        let _ = is_precise;
+        let args = match gesture {
+            Some(gesture) => args.with_gesture(gesture),
+            None => args,
+        };
+        self.invoke_input(Rc::new(args));
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1161,18 +1206,30 @@ impl<P: TopLevelParent> TopLevelEvents<P> {
     /// With the `platform-wheel-delta` feature it also answers `IFrnTopLevelWheelEvents`,
     /// through which the view sends the platform wheel data; without it the view sends wheel
     /// events without it, as on main.
+    /// It always answers `IFrnTopLevelScrollPhaseEvents`, through which the view sends the
+    /// wheel events with the phases of a trackpad gesture (#1842).
     pub(crate) fn for_parent<I: ImplementedBy<Self>>(parent: Rc<P>) -> ComPtr<I> {
         #[cfg(all(feature = "text-editor", feature = "platform-wheel-delta"))]
         return make_com_with(
             Self(parent),
-            [InterfaceEntry::of::<IFrnTextInputMethodEvents>(), InterfaceEntry::of::<IFrnTopLevelWheelEvents>()],
+            [
+                InterfaceEntry::of::<IFrnTopLevelScrollPhaseEvents>(),
+                InterfaceEntry::of::<IFrnTextInputMethodEvents>(),
+                InterfaceEntry::of::<IFrnTopLevelWheelEvents>(),
+            ],
         );
         #[cfg(all(feature = "text-editor", not(feature = "platform-wheel-delta")))]
-        return make_com_with(Self(parent), [InterfaceEntry::of::<IFrnTextInputMethodEvents>()]);
+        return make_com_with(
+            Self(parent),
+            [InterfaceEntry::of::<IFrnTopLevelScrollPhaseEvents>(), InterfaceEntry::of::<IFrnTextInputMethodEvents>()],
+        );
         #[cfg(all(not(feature = "text-editor"), feature = "platform-wheel-delta"))]
-        return make_com_with(Self(parent), [InterfaceEntry::of::<IFrnTopLevelWheelEvents>()]);
+        return make_com_with(
+            Self(parent),
+            [InterfaceEntry::of::<IFrnTopLevelScrollPhaseEvents>(), InterfaceEntry::of::<IFrnTopLevelWheelEvents>()],
+        );
         #[cfg(not(any(feature = "text-editor", feature = "platform-wheel-delta")))]
-        ferroui_microcom::make_com(Self(parent))
+        make_com_with(Self(parent), [InterfaceEntry::of::<IFrnTopLevelScrollPhaseEvents>()])
     }
 
     fn dispatch_text(&self, time_stamp: u64, text: Option<&CStr>, from_input_method: bool) -> bool {
@@ -1206,6 +1263,33 @@ impl<P: TopLevelParent> Drop for DisposeOnExit<'_, P> {
 
 fn c_str_to_string(s: Option<&CStr>) -> Option<String> {
     s.map(|s| s.to_string_lossy().into_owned())
+}
+
+impl<P: TopLevelParent> IFrnTopLevelScrollPhaseEventsImpl for TopLevelEvents<P> {
+    fn raw_scroll_wheel_event(
+        &self,
+        time_stamp: u64,
+        modifiers: FrnInputModifiers,
+        point: FrnPoint,
+        delta: FrnVector,
+        platform_delta: FrnVector,
+        is_precise: bool,
+        phase: i32,
+        momentum_phase: i32,
+    ) {
+        crate::callback_base::guard((), || {
+            self.0.top_level().raw_scroll_wheel_event(
+                time_stamp,
+                modifiers,
+                point,
+                delta,
+                platform_delta,
+                is_precise,
+                phase,
+                momentum_phase,
+            )
+        });
+    }
 }
 
 #[cfg(feature = "platform-wheel-delta")]
@@ -1679,6 +1763,56 @@ mod tests {
             FrnPoint { x: 0.0, y: 0.0 }, FrnVector { x: 0.3, y: 0.3 },
             FrnVector { x: 15.0, y: 15.0 }, true);
         assert!(received.borrow().is_empty());
+    }
+
+    #[test]
+    fn scroll_phase_events_carry_the_gesture_of_the_trackpad() {
+        use ferroui_base::input::PointerWheelPhase;
+        let _dispatcher = Dispatcher::unit_test_scope();
+        let _scope = FerroLocator::enter_scope();
+        let (top_level, received) = top_level(true);
+        struct Parent(Rc<TopLevelImpl>);
+        impl TopLevelParent for Parent {
+            fn top_level(&self) -> &Rc<TopLevelImpl> {
+                &self.0
+            }
+            fn create_popup_core(&self) -> Option<Rc<dyn IPopupImpl>> {
+                None
+            }
+        }
+        // The events object of every top level answers the scroll phase extension.
+        let callbacks = TopLevelEvents::for_parent::<IFrnTopLevelEvents>(Rc::new(Parent(top_level)));
+        let extension = callbacks.cast::<IFrnTopLevelScrollPhaseEvents>().expect("scroll phase extension");
+        let send = |time: u64, dy: f64, phase: i32, momentum: i32| {
+            extension.raw_scroll_wheel_event(
+                time,
+                FrnInputModifiers(0),
+                FrnPoint { x: 1.0, y: 2.0 },
+                FrnVector { x: 0.0, y: dy / 50.0 },
+                FrnVector { x: 0.0, y: dy },
+                true,
+                phase,
+                momentum,
+            );
+        };
+        // A mouse wheel, a contact (began, changed, ended without a delta) and an end that
+        // belongs to no gesture and scrolls by nothing, which is dropped.
+        send(1, 10.0, 0, 0);
+        send(2, 5.0, 1, 0);
+        send(18, 5.0, 4, 0);
+        send(26, 0.0, 8, 0);
+        send(30, 0.0, 0, 8);
+        let received = received.borrow();
+        assert_eq!(received.len(), 4);
+        let wheel = |index: usize| received[index].downcast_ref::<RawMouseWheelEventArgs>().expect("wheel event");
+        assert_eq!(wheel(0).gesture(), None);
+        assert_eq!(wheel(0).delta(), Vector::new(0.0, 0.2));
+        let began = wheel(1).gesture().expect("began");
+        assert_eq!(began.phase, PointerWheelPhase::Began);
+        assert_eq!(wheel(2).gesture().map(|g| (g.id, g.phase)), Some((began.id, PointerWheelPhase::Changed)));
+        assert_eq!(wheel(2).gesture().map(|g| g.velocity), Some(Vector::new(0.0, 5.0 / 0.016)));
+        assert_eq!(wheel(3).gesture().map(|g| (g.id, g.phase)), Some((began.id, PointerWheelPhase::Ended)));
+        assert_eq!(wheel(3).delta(), Vector::default());
     }
 
     #[test]

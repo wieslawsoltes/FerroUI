@@ -221,3 +221,27 @@ for a drag that starts at an edge and once per fling. The overscroll state is cr
 pull past an edge and dropped when the content is back, and animation frames are requested only
 while an overscroll returns. Tests: `scroll_physics_tests.rs` (each curve against the published
 values) and `scroll_content_presenter_tests_overscroll.rs`.
+
+macOS (#1842). The platform settings of the macOS backend report `Apple` physics and the
+`RubberBand` effect. A trackpad (or a Magic Mouse) scrolls with wheel events whose phases the view
+sends (`NSEvent.phase` and `momentumPhase`, through the optional `IFrnTopLevelScrollPhaseEvents`
+of the top-level events, patch `0013`); the top level turns them into the gesture of the wheel
+event (`PointerWheelEventArgs::gesture`, a `PointerWheelGesture` of `ferroui-base`:
+`mac_os_scroll_phase.rs`):
+
+| AppKit | `PointerWheelPhase` | What the scroll viewer does |
+|---|---|---|
+| `phase` began, changed (stationary) | `Began`, `Changed` | scrolls by the delta; past an edge the contact pulls the rubber band, and moving back takes it back first |
+| `phase` ended, cancelled | `Ended`, `Cancelled` | the mouse device raises `ScrollGestureEnded`, which releases the band (it springs back) |
+| `momentumPhase` began, changed | `MomentumBegan`, `MomentumChanged` | scrolls by the delta of the system's momentum, with no inertia of FerroUI's own; the frame that reaches an edge carries its velocity into the band |
+| `momentumPhase` ended | `MomentumEnded` | `ScrollGestureEnded` |
+| none (a mouse wheel) | no gesture | scrolls by the wheel and stops at the edge, as before |
+
+The contact and the momentum are two gestures with their own identifiers; the velocity of an
+event is its delta over the time since the previous event of the gesture (a frame for the first,
+at most 100 ms). An event that ends a phase and scrolls by nothing raises only
+`ScrollGestureEnded`, never a wheel event of zero. Logical scrolling and scroll viewers without an
+edge effect stop at the edge as before. Tests: `mac_os_scroll_phase.rs`, `top_level_impl.rs`
+(`scroll_phase_events_carry_the_gesture_of_the_trackpad`) and
+`scroll_content_presenter_tests_overscroll.rs` (the trackpad tests). The overlay or legacy scroll
+bars follow `NSScroller.preferredScrollerStyle` (#1832).

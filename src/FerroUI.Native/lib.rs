@@ -79,6 +79,8 @@ mod mac_os_mounted_volume_info_provider;
 #[cfg(target_os = "macos")]
 mod mac_os_native_menu_commands;
 #[cfg(target_os = "macos")]
+mod mac_os_scroll_phase;
+#[cfg(target_os = "macos")]
 mod menu_action_callback;
 #[cfg(target_os = "macos")]
 mod metal;
