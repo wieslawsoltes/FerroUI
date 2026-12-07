@@ -172,7 +172,7 @@ impl AccessText {
 
     /// The byte index of the first underscore that is not followed by
     /// another one.
-    fn find_access_key_marker(text: &str) -> Option<usize> {
+    pub(crate) fn find_access_key_marker(text: &str) -> Option<usize> {
         let bytes = text.as_bytes();
         let length = bytes.len();
         let mut start_index = 0;

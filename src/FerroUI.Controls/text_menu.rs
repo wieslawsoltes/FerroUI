@@ -2,10 +2,10 @@
 //! (docs/porting/native-text-services.md, #1792). Not in the original: there a text control
 //! always shows its `ContextFlyout` or `SelectionFlyout`.
 
-use crate::{Control, RichEditBox, RichTextBlock, SelectableTextBlock, TextBox, TopLevel};
+use crate::{Control, RichEditBox, RichTextBlock, SelectableTextBlock, TextBox};
 use ferroui_base::input::ContextRequestedEventArgs;
 use ferroui_base::platform::{
-    IOptionalFeatureProvider, ITextMenuImpl, TextMenuCommand, TextMenuCommands, TextMenuKind, TextMenuRequest,
+    ITextMenuImpl, TextMenuCommand, TextMenuCommands, TextMenuKind, TextMenuRequest,
 };
 use ferroui_base::WeakRef;
 use std::cell::RefCell;
@@ -63,17 +63,12 @@ impl TextMenu {
         {
             return None;
         }
-        let top_level = TopLevel::get_top_level(Some(control))?;
-        let platform = top_level.platform_impl()?;
-        let provider: &dyn IOptionalFeatureProvider = &*platform;
-        provider.try_get::<dyn ITextMenuImpl>()
+        crate::menu_request::top_level_feature::<dyn ITextMenuImpl>(control)
     }
 
     /// `rect` of `visual` in device-independent pixels of its top level.
     pub(crate) fn to_top_level(visual: &Visual, rect: Rect) -> Option<Rect> {
-        let top_level = TopLevel::get_top_level(Some(visual))?;
-        let transform = visual.transform_to_visual(&top_level)?;
-        Some(rect.transform_to_aabb(transform))
+        crate::menu_request::to_top_level(visual, rect)
     }
 
     /// Shows the text menu of the platform for a context request on a text control (#1792,
@@ -87,10 +82,7 @@ impl TextMenu {
             return false;
         }
         let kind = if e.is_holding() { TextMenuKind::Touch } else { TextMenuKind::Context };
-        let anchor = |fallback: Rect| match e.try_get_position(Some(control)) {
-            Some(point) => Rect::new(point.x, point.y, 0.0, 0.0),
-            None => e.try_get_placement_rect(control).unwrap_or(fallback),
-        };
+        let anchor = |fallback: Rect| crate::menu_request::context_request_anchor(control, e, fallback);
         if let Some(text_box) = control.downcast_ref::<TextBox>() {
             return text_box.try_show_system_text_menu(kind, anchor(text_box.caret_rect()));
         }

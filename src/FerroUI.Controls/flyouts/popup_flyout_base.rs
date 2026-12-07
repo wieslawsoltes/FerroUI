@@ -669,6 +669,64 @@ impl PopupFlyoutBase {
         self.show_at_core(placement_target, show_at_pointer);
     }
 
+    /// Prepares a session of the flyout whose content a menu of the platform shows instead of its
+    /// popup (#1857): the target, and the presenter in the logical tree of the target (so the
+    /// items have their data context, styles and commands), then `Opening`. Returns the request,
+    /// or, as the outcome of the showing, `Err(false)` when `Opening` was cancelled and
+    /// `Err(true)` when a callback made a newer request.
+    pub(crate) fn begin_platform_session(&self, placement_target: &Control) -> Result<u64, bool> {
+        let lifetime = TargetLifetime::new(placement_target.to_ref());
+        let generation = self.next_request();
+        *self.last_placement_target.borrow_mut() = Some(lifetime.target.downgrade());
+        let popup = self.popup();
+        self.set_target(&lifetime.target);
+        popup.set_placement_target(&lifetime.target);
+        popup.set_popup_parent(Some(&lifetime.target));
+        if popup.child().is_none() {
+            let presenter = self.create_presenter();
+            popup.set_child(presenter);
+        }
+        if !self.accepts_show(generation, &lifetime) {
+            return Err(true);
+        }
+        let canceled = self.cancel_opening();
+        if !self.accepts_show(generation, &lifetime) {
+            return Err(true);
+        }
+        if canceled {
+            self.hide_core(false);
+            return Err(false);
+        }
+        Ok(generation)
+    }
+
+    /// Whether the flyout is open: its own state, which `IsOpen` publishes (a new `IsOpen` value
+    /// is a request that has not run yet).
+    pub(crate) fn is_session_open(&self) -> bool {
+        self.is_open.get()
+    }
+
+    /// Whether `generation` is still the request of the flyout.
+    pub(crate) fn is_platform_request(&self, generation: u64) -> bool {
+        self.is_current_request(generation)
+    }
+
+    /// Opens the session prepared by [`begin_platform_session`](Self::begin_platform_session)
+    /// once the menu of the platform is shown: `IsOpen`, the handlers of the target (a detached
+    /// target closes the menu) and `Opened`. The popup stays closed.
+    pub(crate) fn open_platform_session(&self, placement_target: &Control, generation: u64) {
+        if !self.is_current_request(generation) {
+            return;
+        }
+        self.install_target_handlers(&placement_target.to_ref(), generation);
+        self.is_open.set(true);
+        self.synchronize_is_open();
+        if !self.is_current_request(generation) {
+            return;
+        }
+        self.on_opened();
+    }
+
     fn next_request(&self) -> u64 {
         let generation = self.request_generation.get().wrapping_add(1);
         self.request_generation.set(generation);
@@ -1060,6 +1118,8 @@ impl PopupFlyoutBase {
                 e.set_handled(true);
                 return;
             }
+            // What a menu of the platform needs of the request, while the flyout shows (#1857).
+            let _request = crate::platform_menu::ContextRequestScope::new(control, e);
             let handled = if let Some(rect) = placement_rect {
                 popup_flyout.show_at_rect_core(control, rect)
             } else {

@@ -4,13 +4,14 @@ use super::{
 use crate::item_collection::{ItemCollection, ItemCollectionList};
 use crate::items_source::ItemsSource;
 use crate::templates::IDataTemplate;
+use crate::platform_menu::MenuAnchor;
 use crate::{Control, ItemsControl, ItemsSourceView};
 use ferroui_base::controls::Classes;
 use ferroui_base::styling::ControlTheme;
 use ferroui_base::utilities::CancelEventArgs;
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, BoxedValue, FerroObjectImpl,
-    FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Nullable, Ref, StyledElement, StyledProperty,
+    FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Nullable, Rect, Ref, StyledElement, StyledProperty,
 };
 use std::cell::OnceCell;
 use std::rc::Rc;
@@ -73,7 +74,44 @@ impl PopupFlyoutBaseImpl for MenuFlyout {
             }
         }
 
+        // The menu of the platform raised `Opening` for this showing before it handed it back
+        // (#1857); the drawn menu does not raise it again.
+        if crate::platform_menu::PlatformMenu::take_opening_raised(this) {
+            return;
+        }
         Self::parent_on_opening(this, args);
+    }
+
+    fn show_at_core(this: &Self, placement_target: &Control, show_at_pointer: bool) -> bool {
+        let anchor = if show_at_pointer { MenuAnchor::Pointer } else { MenuAnchor::Target };
+        match crate::platform_menu::PlatformMenu::try_show_flyout(this, placement_target, anchor) {
+            Some(shown) => shown,
+            None => {
+                let shown = Self::parent_show_at_core(this, placement_target, show_at_pointer);
+                crate::platform_menu::PlatformMenu::take_opening_raised(this);
+                shown
+            }
+        }
+    }
+
+    fn show_at_rect_core(this: &Self, placement_target: &Control, placement_rect: Rect) -> bool {
+        match crate::platform_menu::PlatformMenu::try_show_flyout(this, placement_target, MenuAnchor::Rect(placement_rect)) {
+            Some(shown) => shown,
+            None => {
+                let shown = Self::parent_show_at_rect_core(this, placement_target, placement_rect);
+                crate::platform_menu::PlatformMenu::take_opening_raised(this);
+                shown
+            }
+        }
+    }
+
+    fn hide_core(this: &Self, can_cancel: bool) -> bool {
+        let hidden = Self::parent_hide_core(this, can_cancel);
+        if !this.is_session_open() {
+            // A menu of the platform showing the flyout closes with it.
+            crate::platform_menu::PlatformMenu::close_for(this);
+        }
+        hidden
     }
 }
 

@@ -317,6 +317,7 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::path_icon::PathIcon,
     crate::icon_source::PathIconSource,
     crate::platform::PlatformFeedback,
+    crate::platform_menu::PlatformMenu,
     crate::grid_splitter::PreviewAdorner,
     crate::progress_bar::ProgressBar,
     crate::progress_bar::ProgressBarTemplateSettings,

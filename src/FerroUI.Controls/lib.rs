@@ -660,6 +660,11 @@ mod button_flyout_tests;
 mod text_box;
 mod text_menu;
 pub use text_menu::TextMenu;
+mod menu_request;
+mod platform_menu;
+pub use platform_menu::PlatformMenu;
+#[cfg(test)]
+mod platform_menu_tests;
 mod text_box_text_input_method_client;
 pub use text_box::*;
 pub use text_box_text_input_method_client::TextBoxTextInputMethodClient;
