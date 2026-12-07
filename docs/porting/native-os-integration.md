@@ -108,6 +108,19 @@ Left for the platform issues: Android registers its `OnBackAnimationCallback` (#
 needs to know when nothing can go back, so the system shows back to home), iOS adds the edge pan
 recognizer (#1827).
 
+iOS (#1827). The view's system navigation (`IosSystemNavigationManager`) adds a
+`UIScreenEdgePanGestureRecognizer` for the left and right edges when the top level first follows
+the back gesture, and turns it off with `IsBackGestureEnabled="False"`. Its delegate's
+`gestureRecognizerShouldBegin:` raises `BackGestureStarted` synchronously, so the swipe begins
+only from the leading edge (left, or right in a right-to-left layout) and only when the start was
+handled (a `Frame` that can go back, or the application). Otherwise the recognizer fails and the
+touches stay with the content, so the edge is not taken from a page with nothing to go back to. The
+progress is the translation toward the far edge over the width of the view; the release goes back
+past half the width or when flung toward the far edge faster than 300 points per second (a
+FerroUI choice; UIKit publishes no threshold), and springs back otherwise. The transition is
+`Slide`. A recognized swipe cancels the touches it took from the content
+(`cancelsTouchesInView`).
+
 ### 3.3 Text size, contrast and motion settings from the os (#1828)
 
 Users set a larger text size, bold text, higher contrast or reduced motion in the OS, and expect every app to follow. FerroUI draws its own text, so it has to read these settings and apply them itself. Windows says it directly: DirectWrite and custom frameworks do not get text scaling for free. Apple's guidance asks custom fonts to follow Dynamic Type and Bold Text; Android 14 scales text non-linearly up to 200 %.

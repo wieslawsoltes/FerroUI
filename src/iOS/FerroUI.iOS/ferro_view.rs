@@ -11,6 +11,7 @@
 use crate::automation_peer_wrapper::{element_object_of, wrapper_of, AutomationPeerWrapper, ViewWrapperHost, NOT_FOUND};
 use crate::eagl::{eagl_layer_class, EaglLayerSurface, SharedEaglLayer};
 use crate::input_handler::InputHandler;
+use crate::ios_back_gesture::IosSystemNavigationManager;
 use crate::insets_manager::InsetsManager;
 use crate::ios_launcher::IosLauncher;
 use crate::ios_platform_feedback::IosPlatformFeedback;
@@ -27,9 +28,10 @@ use ferroui_base::input::platform::{Clipboard, IClipboard};
 use ferroui_base::input::raw::IRawInputEventArgs;
 use ferroui_base::input::text_input::{ITextInputMethodImpl, TextInputMethodClient, TextInputOptions};
 use ferroui_base::input::IInputRoot;
+use ferroui_base::media::FlowDirection;
 use ferroui_base::platform::storage::{ILauncher, IStorageProvider};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider};
+use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::rendering::composition::Compositor;
 use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, PixelSize, Point, Rect, Ref, Size};
@@ -416,6 +418,15 @@ impl FerroView {
         }
     }
 
+    /// Whether the layout of the top level is right to left: its leading
+    /// edge is the right one.
+    pub(crate) fn is_right_to_left(&self) -> bool {
+        self.ivars()
+            .state
+            .get()
+            .is_some_and(|state| state.top_level.flow_direction() == FlowDirection::RightToLeft)
+    }
+
     fn is_current_ferro_responder(&self) -> bool {
         current_ferro_responder().is_some_and(|current| {
             std::ptr::eq(Retained::as_ptr(&current).cast::<FerroView>(), self as *const FerroView)
@@ -624,6 +635,8 @@ pub struct TopLevelImpl {
     view: Weak<FerroView>,
     pub(crate) insets_manager: Rc<InsetsManager>,
     feedback: Rc<dyn IPlatformFeedback>,
+    /// The edge swipe back (#1827).
+    system_navigation: Rc<IosSystemNavigationManager>,
     text_input_method: Rc<dyn ITextInputMethodImpl>,
     input_pane: Rc<dyn IInputPane>,
     storage_provider: Rc<dyn IStorageProvider>,
@@ -653,6 +666,11 @@ impl TopLevelImpl {
             view: Weak::from_retained(view),
             insets_manager: insets_manager.clone(),
             feedback: Rc::new(IosPlatformFeedback::new(Weak::from_retained(view))),
+            system_navigation: {
+                let system_navigation = IosSystemNavigationManager::new();
+                system_navigation.set_view(Weak::from_retained(view));
+                system_navigation
+            },
             text_input_method: Rc::new(ViewTextInputMethod { view: Weak::from_retained(view) }),
             input_pane: UIKitInputPane::instance(),
             storage_provider: IosStorageProvider::new(Weak::from_retained(view)),
@@ -773,6 +791,11 @@ impl IOptionalFeatureProvider for TopLevelImpl {
         if feature_type == TypeId::of::<dyn IScreenImpl>() {
             let service = FerroLocator::current().get_required_service::<dyn IScreenImpl>();
             return Some(Rc::new(service));
+        }
+
+        if feature_type == TypeId::of::<dyn ISystemNavigationManagerImpl>() {
+            let system_navigation: Rc<dyn ISystemNavigationManagerImpl> = self.system_navigation.clone();
+            return Some(Rc::new(system_navigation));
         }
 
         if feature_type == TypeId::of::<dyn IPlatformFeedback>() {
