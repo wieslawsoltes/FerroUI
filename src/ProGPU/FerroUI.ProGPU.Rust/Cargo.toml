@@ -1,0 +1,39 @@
+[package]
+name = "ferroui-progpu-rust"
+description = "Parallel pure-Rust ProGPU render backend powered by ProGPU.Rust and wgpu 31 (zero C++ FFI, with multi-tier ray tracing)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+publish = false
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+ferroui-base.workspace = true
+ferroui-controls.workspace = true
+ferroui-render3d = { workspace = true, features = ["wgpu31"] }
+progpu = { path = "../../../third_party/ProGPU", default-features = false, features = ["gpu"] }
+wgpu31.workspace = true
+
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+ferroui-metal.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6.3"
+objc2-metal = { version = "0.3.2", default-features = false, features = ["std", "MTLDevice", "MTLCommandQueue", "MTLCommandBuffer", "MTLTexture", "MTLResource", "MTLPixelFormat", "MTLTypes", "MTLEvent", "MTLAllocation"] }
+
+[dev-dependencies]
+ferroui-base = { workspace = true, features = ["testing"] }
+ferroui-controls = { workspace = true, features = ["testing"] }
+ferroui-harfbuzz.workspace = true
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+ferroui-metal = { workspace = true, features = ["offscreen"] }
+ferroui-native.workspace = true

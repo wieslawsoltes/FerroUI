@@ -335,6 +335,56 @@ fn explicit_modes_drive_the_split_view_and_move_the_containers_to_the_top_pane()
 }
 
 #[test]
+fn closed_mode_changes_update_list_size_without_opening_or_closing_the_pane() {
+    let _app = start();
+    let nav = NavigationView::new();
+    nav.set_pane_display_mode(NavigationViewPaneDisplayMode::LeftMinimal);
+    nav.set_is_pane_open(false);
+    let home = item("Home");
+    nav.menu_items().add(boxed(&home));
+    let _scene = attach(&nav, 390.0);
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let seen = events.clone();
+    nav.pane_opening(move || seen.borrow_mut().push("opening")).detach();
+    let seen = events.clone();
+    nav.pane_opened(move || seen.borrow_mut().push("opened")).detach();
+    let seen = events.clone();
+    nav.pane_closing(move |_| seen.borrow_mut().push("closing")).detach();
+    let seen = events.clone();
+    nav.pane_closed(move || seen.borrow_mut().push("closed")).detach();
+
+    // A phone drawer has used its full list size before closing in overlay mode.
+    nav.set_is_pane_open(true);
+    nav.set_is_pane_open(false);
+    assert_eq!(&*events.borrow(), &["opening", "opened", "closing", "closed"]);
+    assert!(!has_class(&nav, ":list-size-compact"));
+    events.borrow_mut().clear();
+
+    for mode in [
+        NavigationViewPaneDisplayMode::LeftCompact,
+        NavigationViewPaneDisplayMode::LeftMinimal,
+        NavigationViewPaneDisplayMode::LeftCompact,
+    ] {
+        nav.set_pane_display_mode(mode);
+        let compact = mode == NavigationViewPaneDisplayMode::LeftCompact;
+        assert!(!nav.is_pane_open());
+        assert_eq!(has_class(&nav, ":list-size-compact"), compact);
+        assert_eq!(has_class(&home, ":closed-compact-and-top-level-item"), compact);
+        assert!(
+            events.borrow().is_empty(),
+            "a closed mode change must not synthesize pane events"
+        );
+    }
+
+    nav.set_is_pane_open(true);
+    assert!(!has_class(&nav, ":list-size-compact"));
+    nav.set_is_pane_open(false);
+    assert!(has_class(&nav, ":list-size-compact"));
+    assert_eq!(&*events.borrow(), &["opening", "opened", "closing", "closed"]);
+    assert_eq!(host(&nav, "MenuItemsHost").children().get(0), home.upcast::<Control>());
+}
+
+#[test]
 fn pane_lengths_coerce_negative_values_without_changing_existing_split_view_defaults() {
     let _app = start();
     let nav = NavigationView::new();

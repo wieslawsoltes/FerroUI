@@ -158,6 +158,18 @@ fn all_reviewed_native_adaptations_load_real_controls() {
 }
 
 #[test]
+fn web_view2_example_uses_the_native_control_with_the_source_address() {
+    let _application = start();
+    let root = examples::create(examples::find("WebView2").unwrap()).unwrap();
+    let view = root.get_control::<ferroui_controls_webview::WebView2>("MyWebView2");
+    assert_eq!(
+        view.source().as_deref(),
+        Some("https://learn.microsoft.com/windows/apps/winui/winui3/")
+    );
+    assert!(view.core_web_view2().is_none(), "no engine starts before the page is shown");
+}
+
+#[test]
 fn adaptation_port_states_match_port_status() {
     // `port-status.json` is written with an indent of two spaces: a page is a key of `pages` and
     // its status is the first member of its entry.
@@ -688,7 +700,10 @@ fn clipboard_sample_uses_host_service_for_text_images_files_formats_and_clear() 
     } else {
         assert_eq!(text("ImageStatusText").as_deref(), Some("Error copying image to clipboard."));
     }
-    // CopyWithOptions_Click copies the text without the Windows history and roaming options.
+    // The test clipboard has no history or roaming.
+    assert_eq!(text("HistoryEnabledText").as_deref(), Some("Clipboard history enabled: No"));
+    assert_eq!(text("RoamingEnabledText").as_deref(), Some("Clipboard roaming enabled: No"));
+    // CopyWithOptions_Click copies the text; a clipboard without history ignores the options.
     click("CopyWithOptions");
     assert_eq!(clipboard.text().as_deref(), Some("Text with clipboard options"));
     assert!(text("HistoryRoamingStatusText").unwrap().starts_with("Text copied to clipboard."));
@@ -714,10 +729,17 @@ fn clipboard_sample_uses_host_service_for_text_images_files_formats_and_clear() 
         text("FilesStatusText").as_deref(),
         Some("StorageItems format is not available in the clipboard.")
     );
-    // The ContentChanged monitor: FerroUI's clipboard raises no ContentChanged.
-    root.get_control::<ToggleSwitch>("ContentChangedToggle")
-        .set_is_checked(Some(true));
-    assert!(text("OtherOperationsStatusText").unwrap().contains("ContentChanged"));
+    // The ContentChanged monitor: the test clipboard does not observe other applications, so the
+    // monitor reports this application's own changes.
+    let monitor = root.get_control::<ToggleSwitch>("ContentChangedToggle");
+    monitor.set_is_checked(Some(true));
+    assert!(text("OtherOperationsStatusText")
+        .unwrap()
+        .starts_with("Monitoring the clipboard changes of this application"));
+    click("CopyText");
+    assert_eq!(text("OtherOperationsStatusText").as_deref(), Some("Clipboard content changed."));
+    monitor.set_is_checked(Some(false));
+    assert_eq!(text("OtherOperationsStatusText").as_deref(), Some("Stopped monitoring clipboard changes."));
     window.close();
 }
 
@@ -808,6 +830,62 @@ fn refresh_sample_inserts_source_item_and_completes_its_deferral() {
 }
 
 #[test]
+fn custom_refresh_sample_uses_its_visualizer_and_inserts_a_new_friend() {
+    use ferroui_base::threading::Dispatcher;
+    use ferroui_controls::pull_to_refresh::{RefreshContainer, RefreshVisualizer, RefreshVisualizerState};
+    use ferroui_controls::{Control, ListBox, SymbolIcon, Window};
+    let _application = start();
+    let root = examples::create(examples::find("PullToRefresh").unwrap()).unwrap();
+    let window = Window::new();
+    ferroui_controls::testing::add_pull_to_refresh_themes(&window.styles());
+    window.set_content(Some(Control::boxed(root.clone())));
+    window.show();
+    let refresh = root.get_control::<RefreshContainer>("CustomRefresh");
+    let items = root.get_control::<ListBox>("CustomRefreshItems");
+    let visualizer = refresh.visualizer().expect("the custom visualizer");
+    assert!(visualizer == root.get_control::<RefreshVisualizer>("CustomVisualizer"));
+    assert!(visualizer
+        .content()
+        .and_then(|content| Control::from_boxed(&content))
+        .and_then(|content| content.cast::<SymbolIcon>())
+        .is_some());
+    assert_eq!(items.items().count(), 8);
+    let states = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+    {
+        let states = states.clone();
+        visualizer.refresh_state_changed(move |_, e| states.borrow_mut().push(e.new_state()));
+    }
+    for n in 0..2 {
+        root.get_control::<Button>("RequestCustomRefresh")
+            .raise_event(&RoutedEventArgs::with_event(&Button::click_event()));
+        assert_eq!(visualizer.state(), RefreshVisualizerState::Refreshing);
+        Dispatcher::ui_thread().run_jobs(None);
+        assert_eq!(visualizer.state(), RefreshVisualizerState::Idle);
+        assert_eq!(
+            items
+                .items()
+                .get_at(0)
+                .unwrap()
+                .downcast_ref::<String>()
+                .map(String::as_str),
+            Some(format!("New Friend {n}").as_str())
+        );
+    }
+    assert_eq!(items.items().count(), 10);
+    // A request goes from Idle to Refreshing and back, as WinUI's RequestRefresh (one change
+    // each, also for a visualizer set in markup before the template).
+    use RefreshVisualizerState::*;
+    assert_eq!(*states.borrow(), [Refreshing, Idle, Refreshing, Idle]);
+    assert_eq!(
+        root.get_control::<TextBlock>("CustomRefreshOutput")
+            .text()
+            .as_deref(),
+        Some("New Friend 1 inserted; refresh completed.")
+    );
+    window.close();
+}
+
+#[test]
 fn autosuggest_filter_preserves_all_source_names_and_word_matching() {
     use crate::control_samples::cats_for_query;
     assert_eq!(crate::cat_data::CATS.len(), 97);
@@ -884,6 +962,56 @@ fn autosuggest_example_filters_only_user_changes_and_reports_selected_cat() {
             .downcast_ref::<String>()
             .map(String::as_str),
         Some("No results found")
+    );
+    window.close();
+}
+
+/// BreadcrumbBarPage: the first bar shows FoldersString behind its ellipsis when narrow, a click of
+/// a folder of the second bar removes the folders after it, and the reset adds them back.
+#[cfg(feature = "theme")]
+#[test]
+fn breadcrumb_bar_examples_keep_source_items_clicks_and_reset() {
+    use ferroui_controls::automation::peers::ControlAutomationPeer;
+    use ferroui_controls::automation::provider::IInvokeProvider;
+    use ferroui_controls::primitives::BreadcrumbBarPanel;
+    use ferroui_controls::{BreadcrumbBar, BreadcrumbBarItem, Control, Window};
+    let _application = start_winui();
+    let root = examples::create(examples::find("BreadcrumbBar").unwrap()).unwrap();
+    let window = Window::new();
+    window.set_content(Some(Control::boxed(root.clone())));
+    window.show();
+    window.update_layout();
+    let items = |bar: &BreadcrumbBar| -> Vec<ferroui_base::Ref<BreadcrumbBarItem>> {
+        let panel = bar
+            .get_template_descendants()
+            .into_iter()
+            .find_map(|element| element.cast::<BreadcrumbBarPanel>())
+            .expect("the panel of the bar");
+        panel.children().snapshot().iter().map(|child| child.cast::<BreadcrumbBarItem>().unwrap()).collect()
+    };
+    let first = root.get_control::<BreadcrumbBar>("BreadcrumbBar1");
+    // The ellipsis item and the eight folders, which do not fit in 250 pixels.
+    assert_eq!(9, items(&first).len());
+    first.set_width(250.0);
+    window.update_layout();
+    let panel = first.get_template_descendants().into_iter().find_map(|e| e.cast::<BreadcrumbBarPanel>()).unwrap();
+    assert!(panel.ellipsis_is_rendered());
+
+    let second = root.get_control::<BreadcrumbBar>("BreadcrumbBar2");
+    assert_eq!(5, items(&second).len());
+    let folder1 = items(&second)[2].clone();
+    let peer = ControlAutomationPeer::create_peer_for_element(&folder1);
+    peer.get_provider::<dyn IInvokeProvider>().unwrap().invoke().unwrap();
+    window.update_layout();
+    // Home and Folder1 are left.
+    assert_eq!(3, items(&second).len());
+    root.get_control::<Button>("ResetSampleBtn")
+        .raise_event(&ferroui_base::interactivity::RoutedEventArgs::with_event(Button::click_event()));
+    window.update_layout();
+    assert_eq!(5, items(&second).len());
+    assert_eq!(
+        Some("BreadcrumbBar sample reset successful.".to_string()),
+        root.get_control::<TextBlock>("ResetSampleStatus").text()
     );
     window.close();
 }

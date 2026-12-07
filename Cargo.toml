@@ -77,6 +77,7 @@ members = [
     "src/Dock/FerroDock.Serializer.SystemTextJson.Generators.Rust",
     "src/Dock/FerroDock.Serializer.SystemTextJson.ReactiveUI",
     "src/Dock/FerroDock.Settings",
+    "tests/FerroUI.Controls.Markdown.DefaultNamespace.Tests",
     "tests/FerroUI.Controls.DefaultNamespace.Tests",
     "tests/FerroUI.Controls.ItemsView.DefaultNamespace.Tests",
     "tests/Dock/FerroDock.Markup.Tests",
@@ -118,14 +119,20 @@ members = [
     "src/FerroUI.OspreyNative",
     "src/FerroUI.Controls.ColorPicker",
     "src/FerroUI.Controls.ItemsView",
+    "src/FerroUI.Controls.WebView",
+    "src/FerroUI.Controls.KeyTips",
     "src/FerroUI.Controls.Charts",
     "src/FerroUI.LiveCharts",
     "src/FerroUI.Controls.LiveCharts",
     "src/FerroUI.Controls.Repeater",
     "src/FerroUI.Controls.Inking",
+    "src/FerroUI.Controls.Markdown",
     "src/FerroUI.Controls.SplitMenu",
+    "src/FerroUI.AnimatedVisuals",
     "src/FerroUI.Controls.PasswordBox",
     "src/FerroUI.Controls.TeachingTip",
+    "src/FerroUI.Controls.ContextHelp",
+    "src/FerroUI.Controls.Wizard",
     "src/FerroUI.Controls.FlipView",
     "src/FerroUI.Controls.Icons",
     "src/TreeDataGrid/FerroUI.TreeDataGrid.Core",
@@ -174,6 +181,10 @@ members = [
     "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop",
     "src/Behaviors/FerroUI.Xaml.Interactions.Events",
     "src/Behaviors/FerroUI.Xaml.Interactions.Responsive",
+    "src/FerroUI.Controls.Motion",
+    "tests/FerroUI.Controls.Motion.Markup.Tests",
+    "tests/FerroUI.Markup.PropertyAlias.Library",
+    "tests/FerroUI.Markup.PropertyAlias.Tests",
     "src/FerroUI.Svg",
     "tests/FerroUI.Svg.Markup.Tests",
     "src/FerroUI.Themes.Simple",
@@ -189,6 +200,7 @@ members = [
     "src/Quartz/FerroUI.Quartz",
     "src/Vello/FerroUI.Vello",
     "src/ProGPU/FerroUI.ProGPU",
+    "src/ProGPU/FerroUI.ProGPU.Rust",
     "src/HarfBuzz/FerroUI.HarfBuzz",
     "src/tools/MicroCom.CodeGenerator",
     "src/tools/RichTextOracle",
@@ -387,15 +399,20 @@ ferroui-controls = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls"
 ferroui-view = { version = "=0.7.0-preview.1", path = "src/FerroUI.View" }
 ferroui-view-macros = { version = "=0.7.0-preview.1", path = "src/FerroUI.View.Macros" }
 ferroui-controls-color-picker = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.ColorPicker" }
+ferroui-controls-webview = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.WebView" }
 ferroui-controls-charts = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Charts" }
 ferroui-livecharts = { version = "=0.7.0-preview.1", path = "src/FerroUI.LiveCharts" }
 ferroui-controls-livecharts = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.LiveCharts" }
 ferroui-controls-repeater = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Repeater" }
 ferroui-controls-items-view = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.ItemsView" }
 ferroui-controls-inking = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Inking" }
+ferroui-controls-markdown = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Markdown" }
 ferroui-controls-split-menu = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.SplitMenu" }
+ferroui-animated-visuals = { version = "=0.7.0-preview.1", path = "src/FerroUI.AnimatedVisuals" }
 ferroui-controls-password-box = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.PasswordBox" }
 ferroui-controls-teaching-tip = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.TeachingTip" }
+ferroui-controls-context-help = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.ContextHelp" }
+ferroui-controls-wizard = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Wizard" }
 ferroui-controls-flip-view = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.FlipView" }
 ferroui-controls-icons = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Icons" }
 ferroui-treedatagrid-core = { version = "=0.7.0-preview.1", path = "src/TreeDataGrid/FerroUI.TreeDataGrid.Core" }
@@ -410,6 +427,7 @@ ferroui-edit-core = { version = "=0.7.0-preview.1", path = "src/FerroUI.Edit.Cor
 ferroui-edit = { version = "=0.7.0-preview.1", path = "src/FerroUI.Edit" }
 ferroui-textmate = { version = "=0.7.0-preview.1", path = "src/FerroUI.TextMate" }
 ferroui-textmate-grammars = { version = "=0.7.0-preview.1", path = "src/FerroUI.TextMate.Grammars", default-features = false }
+ferroui-controls-keytips = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.KeyTips" }
 # Without the default features: the default is the run-time back end, which links the XAML runtime library
 # and the controls, and the build tool (`ferroui-build`) takes the compiler alone. Every crate that loads
 # markup at run time states the `runtime` feature.
@@ -455,6 +473,7 @@ ferroui-xaml-interactions-draggable = { version = "=0.7.0-preview.1", path = "sr
 ferroui-xaml-interactions-draganddrop = { version = "=0.7.0-preview.1", path = "src/Behaviors/FerroUI.Xaml.Interactions.DragAndDrop" }
 ferroui-xaml-interactions-events = { version = "=0.7.0-preview.1", path = "src/Behaviors/FerroUI.Xaml.Interactions.Events" }
 ferroui-xaml-interactions-responsive = { version = "=0.7.0-preview.1", path = "src/Behaviors/FerroUI.Xaml.Interactions.Responsive" }
+ferroui-controls-motion = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.Motion" }
 ferroui-themes-simple = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.Simple" }
 ferroui-themes-fluent = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.Fluent" }
 ferroui-themes-winui = { version = "=0.7.0-preview.1", path = "src/FerroUI.Themes.WinUI" }
@@ -469,6 +488,9 @@ ferroui-direct2d = { version = "=0.7.0-preview.1", path = "src/Windows/FerroUI.D
 ferroui-skia = { version = "=0.7.0-preview.1", path = "src/Skia/FerroUI.Skia" }
 ferroui-vello = { version = "=0.7.0-preview.1", path = "src/Vello/FerroUI.Vello" }
 ferroui-progpu = { version = "=0.7.0-preview.1", path = "src/ProGPU/FerroUI.ProGPU" }
+ferroui-progpu-rust = { version = "=0.7.0-preview.1", path = "src/ProGPU/FerroUI.ProGPU.Rust" }
+# Pure-Rust ProGPU crate (wgpu 31 + multi-tier ray tracing + CPU BVH/shaping/geometry).
+progpu = { path = "third_party/ProGPU", default-features = false }
 # The bindings of the ProGPU native engine (wieslawsoltes/ProGPU#436), at the revision the backend is built on.
 # The ProGPU submodule (third_party/ProGPU): the bindings build the engine from its sources.
 progpu-native-sys = { version = "=0.1.0-preview.70", path = "third_party/ProGPU/bindings/rust/progpu-native-sys" }
@@ -584,6 +606,9 @@ gif = { version = "=0.14.2", default-features = false, features = ["std"] }
 vello_gpu = { version = "=0.3.0", default-features = false, features = ["std", "text"] }
 vello = { version = "=0.11.0", default-features = false, features = ["wgpu"] }
 wgpu = { version = "=30.0.1", default-features = false, features = ["std", "wgsl", "metal"] }
+# wgpu 31 for the pure-Rust ProGPU backend (`ferroui-progpu-rust` and `progpu`, including
+# wgpu 31 ray tracing pipelines and hardware ray queries), kept independent of `vello`'s wgpu 30 pin.
+wgpu31 = { package = "wgpu", version = "=31.0.1", default-features = false, features = ["std", "wgsl", "metal"] }
 # The shader translator of `wgpu`, at its version: `ferroui-build` translates the WGSL of the runtime
 # shader effects to GLSL ES 3.0 for WebGL2 at build time (its features `wgsl-in` and `glsl-out`).
 naga = { version = "=30.0.1", default-features = false }

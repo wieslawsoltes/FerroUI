@@ -8174,8 +8174,11 @@ it was asked for, whether a change reaches anything in an object of that class: 
 question to ask the object (three questions at most; more are a yes). It is found the first
 time an object of the class is reached (the handlers of the property for the class, then the
 layers of the class up to the root) and dropped when a handler of the property comes or goes. A
-walk finds it in a table of eight places by the address of the class, and in a map where two
-classes share a place. The two walks raise the change where the answer is yes or the object has
+walk finds it in a table of eight places, at the place of the class or the next one, and in a
+map past eight classes. The place is the top bits of the address of the class times a
+multiplier of the table: when a new class finds both of its places taken, the table chooses
+another multiplier that gives every class it holds a place of its own two (#1736), so which
+classes share a place no longer depends on where the link puts their type information. The two walks raise the change where the answer is yes or the object has
 a listener, and go on to the children in every case: a value below an object that does not
 hear it is passed on as before, and reads of the value never depended on the notification.
 
