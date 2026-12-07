@@ -164,6 +164,41 @@ When the app is not in front, the only way to reach the user is the platform's n
 
 1. #1866 Notifications core: AppNotificationManager, AppNotificationBuilder and activation
 1. #1867 Notifications on Android and iOS
+
+#### iOS (#1867)
+
+`IosNotifications` (`ferroui-ios`, `ios_notifications.rs`) is bound as `dyn INotificationImpl` with
+`to_lazy`. It drives `UNUserNotificationCenter`, whose classes it finds at run time (the
+UserNotifications framework is opened if no one has loaded it).
+
+- **Show.** A request with no trigger. The title is the first line of text, the subtitle the
+  attribution, the body the other lines. The thread identifier is the group, the request
+  identifier the tag and group (so a notification with the same tag and group replaces it), or
+  the identifier in the session of the process. The sound is the default one unless muted, and
+  the alarm, incoming call and urgent scenarios are time sensitive on iOS 15 and later.
+- **Buttons.** Each set of buttons is a category registered with the center the first time it is
+  used. Each button is an action that brings the application to the front: destructive for
+  `Critical`, a text input action for a button with an input (its text box's placeholder). The
+  arguments of the notification and of its buttons, and the input ids, are in the user info.
+- **Activation.** A delegate of the center presents notifications while the application is in
+  front (banner, list, sound). It turns a response into `AppNotificationActivatedEventArgs`: the
+  notification's arguments for a tap, the button's for a button, the typed text under the
+  button's input id.
+- **Cold start.** The service records in the user defaults that the application uses
+  notifications. From then on `FerroAppDelegate` sets the center's delegate at the end of
+  `didFinishLaunching`, so a response that launched the application is delivered and kept for
+  `take_launch_activation` until `register`. An application that never used notifications does
+  nothing more at launch than read that flag.
+- **Permission.** `request_permission` asks for alerts, sounds and badges. `setting` maps the last
+  authorization status the center reported (not determined, denied: `DisabledForApplication`,
+  authorized, provisional or ephemeral: `Enabled`) and asks for it again.
+- **Removal.** By identifier or tag and group, through the request identifiers. By tag alone or by
+  group, through the shown notifications, which the center lists in the background. `All`
+  removes every delivered and pending notification.
+- **Not used.** Images (the center moves attachment files), the time stamp, the expiration and
+  the priority.
+- **Tests.** The text, identifiers, actions and categories, activations, settings, removals and
+  the encoding of the button values in the user info.
 1. #1868 Notifications on Windows, macOS, Linux and the browser
 
 The core (#1866) is `ferroui_controls::app_notifications`. `AppNotificationBuilder` builds an
