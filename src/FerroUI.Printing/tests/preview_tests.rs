@@ -277,15 +277,22 @@ fn print_preview_is_in_the_default_xml_namespace() {
 }
 
 #[test]
-fn a_page_prints_to_an_image_at_a_resolution() {
+fn a_page_prints_to_an_image_on_the_gpu() {
     let _app = start();
     let ticket = PrintTicket::new().with_page_media_size(PageMediaSize::custom(96.0, 48.0));
     let root = PrintPageRoot::with_content(Border::new(), ticket.printable_area().size());
     let page = PrintPage::for_ticket(root.upcast(), &ticket);
-    let image = render_page_image(&page, &ticket, 192.0);
-    assert_eq!(ferroui_base::PixelSize::new(192, 96), image.pixel_size());
-
     let (preview, _) = preview_of(1);
-    assert!(preview.render_page_image(1, 96.0).is_some());
-    assert!(preview.render_page_image(2, 96.0).is_none());
+
+    // Without a graphics device there is no image: nothing is drawn on the CPU.
+    assert_eq!(Err(crate::PrintError::NoGpuDevice), render_page_image(&page, &ticket, 192.0).map(|_| ()));
+    assert_eq!(Err(crate::PrintError::NoGpuDevice), preview.render_page_image(1, 96.0).map(|_| ()));
+
+    super::raster_tests::register_test_graphics();
+    let image = render_page_image(&page, &ticket, 192.0).expect("an image");
+    assert_eq!(ferroui_base::PixelSize::new(192, 96), image.pixel_size());
+    assert!(preview.render_page_image(1, 96.0).is_ok());
+    assert!(matches!(preview.render_page_image(2, 96.0), Err(crate::PrintError::Document(_))));
+    // An image larger than one target asks for bands.
+    assert!(matches!(render_page_image(&page, &ticket, 96.0 * 200.0), Err(crate::PrintError::NotSupported(_))));
 }

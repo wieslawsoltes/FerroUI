@@ -17,6 +17,7 @@ use crate::page_recording::draw_page;
 use crate::print_document_source::PrintPage;
 use crate::print_job::PrintError;
 use crate::print_ticket::{PrintTicket, DIPS_PER_INCH};
+use ferroui_base::media::imaging::Bitmap;
 use ferroui_base::media::{Colors, DrawingContext, PlatformDrawingContext};
 use ferroui_base::platform::{
     AlphaFormat, IPlatformGraphics, IPlatformGraphicsContext, IPlatformRenderInterface,
@@ -321,21 +322,48 @@ fn read_back(
     result
 }
 
-/// Renders a whole page into a bitmap of the active backend at `dpi` (print to image): the page
-/// painted white with its content on it. For previews and image export at moderate resolutions;
-/// printers get bands ([`PageRasterizer`]).
+/// Renders a whole page into an image at `dpi` (print to image) on the GPU, with a
+/// [`PageRasterizer::new`] (the graphics device the platform registers); see
+/// [`PageRasterizer::render_page_image`].
 ///
-/// The size of the bitmap is the page size at `dpi`, at least one pixel a side.
-pub fn render_page_image(page: &PrintPage, ticket: &PrintTicket, dpi: f64) -> RenderTargetBitmap {
-    let dpi = if dpi.is_finite() && dpi > 0.0 { dpi } else { DIPS_PER_INCH };
-    let scale = dpi / DIPS_PER_INCH;
-    let width = (page.page_size.width * scale).ceil().clamp(1.0, f64::from(i32::MAX)) as i32;
-    let height = (page.page_size.height * scale).ceil().clamp(1.0, f64::from(i32::MAX)) as i32;
-    let bitmap = RenderTargetBitmap::with_dpi(PixelSize::new(width, height), Vector::new(dpi, dpi));
-    let white: Rc<dyn IBrush> = Rc::new(ImmutableSolidColorBrush::new(Colors::WHITE));
-    let mut context = bitmap.create_drawing_context();
-    context.fill_rectangle(&white, Rect::from_size(page.page_size), 0.0);
-    draw_page(&mut context, page, ticket);
-    context.dispose();
-    bitmap
+/// # Errors
+///
+/// As [`PageRasterizer::render_page_image`].
+pub fn render_page_image(page: &PrintPage, ticket: &PrintTicket, dpi: f64) -> Result<Bitmap, PrintError> {
+    PageRasterizer::new().render_page_image(page, ticket, dpi)
+}
+
+impl PageRasterizer {
+    /// Renders a whole page into an image at `dpi` (print to image): one offscreen GPU target of
+    /// the page size at `dpi`, painted white with the page on it, read back once into a bitmap
+    /// (which `Bitmap::save` writes as PNG or JPEG). For previews and image export at moderate
+    /// resolutions; printers get bands ([`render_page`](Self::render_page)).
+    ///
+    /// # Errors
+    ///
+    /// [`PrintError::NoGpuDevice`] without a graphics device; [`PrintError::NotSupported`] for an
+    /// image larger than one target of the backend (use bands) or a backend that cannot read its
+    /// targets back.
+    pub fn render_page_image(&self, page: &PrintPage, ticket: &PrintTicket, dpi: f64) -> Result<Bitmap, PrintError> {
+        let gpu = GpuTargets::create(self.graphics())?;
+        let dpi = if dpi.is_finite() && dpi > 0.0 { dpi } else { DIPS_PER_INCH };
+        let scale = dpi / DIPS_PER_INCH;
+        let width = (page.page_size.width * scale).ceil().clamp(1.0, f64::from(u32::MAX)) as u32;
+        let height = (page.page_size.height * scale).ceil().clamp(1.0, f64::from(u32::MAX)) as u32;
+        let max_side = gpu
+            .max_size()
+            .map_or(self.limits.max_texture_size, |max| self.limits.max_texture_size.min(max.width.min(max.height).max(1) as u32));
+        if width > max_side || height > max_side || width as usize * height as usize * 4 > self.limits.max_band_bytes {
+            return Err(PrintError::NotSupported(format!(
+                "a page image of {width} x {height} pixels is larger than one render target; render the page in bands"
+            )));
+        }
+        let band = BandRect { x: 0, y: 0, width, height };
+        let band_page = BandPage { page, ticket, scale: Vector::new(scale, scale) };
+        let snapshot = gpu.draw(&band_page, band);
+        if snapshot.as_readable_bitmap().is_none() {
+            return Err(PrintError::NotSupported("the GPU backend cannot read its render targets back".to_string()));
+        }
+        Ok(Bitmap::from_impl(snapshot))
+    }
 }

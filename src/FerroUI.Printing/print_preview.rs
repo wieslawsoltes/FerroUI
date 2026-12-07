@@ -515,11 +515,24 @@ impl PrintPreview {
         Some(page)
     }
 
-    /// Renders page `page_number` (1-based) into a bitmap at `dpi` (print to image), for an
-    /// image export or a thumbnail kept elsewhere; `None` past the end of the document.
-    pub fn render_page_image(&self, page_number: usize, dpi: f64) -> Option<ferroui_base::media::imaging::RenderTargetBitmap> {
-        let page = self.get_page(page_number)?;
-        Some(crate::page_rasterizer::render_page_image(&page, &self.print_ticket(), dpi))
+    /// Renders page `page_number` (1-based) into an image at `dpi` (print to image) on the GPU the
+    /// window of the preview renders with (or the device the platform registers), for an image
+    /// export or a thumbnail kept elsewhere.
+    ///
+    /// # Errors
+    ///
+    /// [`PrintError::Document`](crate::PrintError::Document) past the end of the document; the
+    /// errors of [`PageRasterizer::render_page_image`](crate::PageRasterizer::render_page_image).
+    pub fn render_page_image(&self, page_number: usize, dpi: f64) -> Result<ferroui_base::media::imaging::Bitmap, crate::PrintError> {
+        let page = self
+            .get_page(page_number)
+            .ok_or_else(|| crate::PrintError::Document(format!("the document has no page {page_number}")))?;
+        let mut rasterizer = crate::PageRasterizer::new();
+        let visual: &ferroui_base::Visual = self;
+        if let Some(top_level) = ferroui_controls::TopLevel::get_top_level(Some(visual)) {
+            rasterizer = rasterizer.for_top_level(&top_level);
+        }
+        rasterizer.render_page_image(&page, &self.print_ticket(), dpi)
     }
 
     /// Paginates the document again for the ticket and shows it from the current page.

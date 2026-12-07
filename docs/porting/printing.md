@@ -262,7 +262,11 @@ use.
   crate (`ferres://FerroUI.Printing/Themes/<Theme>/<Theme>.xaml`, or `PrintPreviewFluentTheme`,
   `PrintPreviewSimpleTheme` and `PrintPreviewWinUITheme` in code). They are not part of the base
   themes: an application that uses the control includes the styles for its theme.
-- `render_page_image(page, ticket, dpi)` and `PrintPreview::render_page_image(number, dpi)` print
-  a page to an image: a render target bitmap of the active backend, the page painted white
-  with its content on it, which `Bitmap::save` writes as PNG or JPEG.
+- `render_page_image(page, ticket, dpi)`, `PageRasterizer::render_page_image` and
+  `PrintPreview::render_page_image(number, dpi)` print a page to an image on the GPU: one
+  offscreen target of the backend context for the graphics device (of the preview's window, or
+  the platform's), the page painted white with its content on it, read back into a `Bitmap`
+  that `Bitmap::save` writes as PNG or JPEG. Without a device they fail with
+  `PrintError::NoGpuDevice`; an image larger than one target fails as not supported (bands are
+  for that).
 - The catalog page and the benchmark of scrolling a 200-page preview are part of #1899.
