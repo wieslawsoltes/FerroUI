@@ -210,6 +210,37 @@ are in the default XML namespace:
 </Button>
 ```
 
+macOS (#1868). The macOS backend binds `INotificationImpl` lazily to `MacNotifications`
+(`src/FerroUI.Native/mac_os_notifications.rs`) over the notification center of the application
+(`UNUserNotificationCenter`), an optional native interface of the platform settings
+(`IFrnNotifications`, `FrnNotifications.mm`, patch `0018`). Nothing of it runs at start-up: the
+service is made at the first use, and the native side loads UserNotifications then (it is not
+linked). The notification center needs an application bundle, signed to be allowed to notify;
+without a bundle the setting is `Unsupported` and `show` fails with `NotSupported`.
+
+| Framework | macOS |
+|---|---|
+| first line of text, the other lines, attribution text | title, body (one line each), subtitle |
+| arguments of the notification and of each button | kept in the request, given back on activation |
+| a button with an `input_id` | a reply button with a text field (`UNTextInputNotificationAction`), the placeholder of its text box; the text arrives in `user_input` under the id |
+| `Critical` button style | destructive action |
+| group | thread of the notification center |
+| tag (and group) | the identifier of the request, so a notification with the same tag and group replaces it |
+| hero and inline image of the local file system | attachments (a copy; other URIs are left out) |
+| `mute_audio` | no sound |
+| scenario `Alarm`, `IncomingCall`, `Urgent` | time sensitive (macOS 12, with the entitlement) |
+| `suppress_display` | passive (no banner, no sound) |
+| `request_permission` | `requestAuthorizationWithOptions` (alert, sound, badge) |
+| `setting` | the authorization status (not determined, denied, authorized), read synchronously |
+
+`register` makes the service the delegate of the notification center: a notification of the
+application is shown as a banner while it is active too, and an activation (the notification or a
+button; a dismissal is not reported) raises `notification_invoked` on the UI thread. Registered in
+`OnFrameworkInitializationCompleted`, before the run loop starts, it receives the activation that
+launched the application, through `notification_invoked`; `take_launch_activation` is always
+`None` on macOS. Not mapped: the logo override (macOS always shows the application's icon), the
+time stamp, the expiration, a text box without a reply button and the `invoke_uri` of a button.
+
 ### 3.11 Browser native element bridges (#1869)
 
 In the browser nearly every native feature needs a real DOM element and, often, a user gesture: input pickers, `<select>`, password autofill, the share sheet, and the text editing of Chromium's EditContext. FerroUI draws to a canvas and has one hidden text input today. One shared bridge serves every area of this program instead of a separate mechanism per feature.
