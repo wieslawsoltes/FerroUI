@@ -1540,3 +1540,47 @@ interface IFrnPlatformRenderTimer : IUnknown
     void Stop();
     bool RunsInBackground();
 }
+
+// Why a passkey request of IFrnPasskeys did not complete (CredentialError of the framework).
+enum FrnPasskeyError
+{
+    FrnPasskeyErrorNotSupported = 0,
+    FrnPasskeyErrorCancelled = 1,
+    FrnPasskeyErrorNoCredentials = 2,
+    FrnPasskeyErrorAlreadyRegistered = 3,
+    FrnPasskeyErrorInvalidOptions = 4,
+    FrnPasskeyErrorPlatform = 5
+}
+
+// What a passkey request of IFrnPasskeys reports, on the main thread: one of Completed or Failed.
+[uuid(35418a91-33a0-4567-b0e5-18ed898a60e5)]
+interface IFrnPasskeyEvents : IUnknown
+{
+    // The credential: its id and user handle (null for none) in base64url, and the WebAuthn JSON of
+    // the result (RegistrationResponseJSON or AuthenticationResponseJSON).
+    void Completed([const] char* credentialId, [const] char* userHandle, [const] char* responseJson);
+    void Failed(FrnPasskeyError error, [const] char* message);
+}
+
+// A passkey request that runs.
+[uuid(1c50b49a-a36f-428e-bbf9-74ebb7a9278e)]
+interface IFrnPasskeyRequest : IUnknown
+{
+    // Cancels the request (ASAuthorizationController cancel, macOS 13); Failed is not sent.
+    void Cancel();
+}
+
+// Optional extension of the factory (IFerroNativeFactory), queried from it: passkeys through
+// AuthenticationServices (#1821, docs/porting/native-os-integration.md). The options are the
+// WebAuthn JSON (PublicKeyCredentialCreationOptionsJSON, PublicKeyCredentialRequestOptionsJSON);
+// the sheet of the system is anchored to the window of `topLevel`. AuthenticationServices is loaded
+// by the first call. A FerroUI addition.
+[uuid(cc6e1e26-a4f3-4327-80fd-98a9dd9461d3)]
+interface IFrnPasskeys : IUnknown
+{
+    bool IsPasskeySupported();
+    HRESULT CreatePasskey(IFrnTopLevel* topLevel, [const] char* optionsJson, IFrnPasskeyEvents* events,
+                          IFrnPasskeyRequest** ppv);
+    HRESULT GetPasskey(IFrnTopLevel* topLevel, [const] char* optionsJson, IFrnPasskeyEvents* events,
+                       IFrnPasskeyRequest** ppv);
+}

@@ -201,11 +201,23 @@ public:
 
 static ComPtr<IFrnGCHandleDeallocatorCallback> _deallocator;
 static ComPtr<IFrnDispatcher> _dispatcher;
-class FerroNative : public ComSingleObject<IFerroNativeFactory, &IID_IFerroNativeFactory>
+// FrnPasskeys.mm (#1821).
+extern HRESULT FrnStartPasskeyRequest(bool create, IFrnTopLevel* topLevel, const char* optionsJson,
+                                      IFrnPasskeyEvents* events, IFrnPasskeyRequest** ppv);
+extern bool FrnIsPasskeySupported();
+// The factory, and the optional extensions queried from it (their vtables are their own, so the
+// one of IFerroNativeFactory stays unchanged).
+class FerroNative : public ComObject,
+                    public virtual IFerroNativeFactory,
+                    public virtual IFrnPasskeys
 {
     
 public:
     FORWARD_IUNKNOWN()
+    BEGIN_INTERFACE_MAP()
+    INTERFACE_MAP_ENTRY(IFerroNativeFactory, IID_IFerroNativeFactory)
+    INTERFACE_MAP_ENTRY(IFrnPasskeys, IID_IFrnPasskeys)
+    END_INTERFACE_MAP()
     
     virtual ~FerroNative() override
     {
@@ -492,6 +504,26 @@ public:
             ::SetDockMenu(nativeMenu != nullptr ? nativeMenu->GetNative() : nil);
             return S_OK;
         }
+    }
+
+    // IFrnPasskeys: passkeys through AuthenticationServices (FrnPasskeys.mm).
+    virtual bool IsPasskeySupported() override
+    {
+        return FrnIsPasskeySupported();
+    }
+
+    virtual HRESULT CreatePasskey(IFrnTopLevel* topLevel, const char* optionsJson, IFrnPasskeyEvents* events,
+                                  IFrnPasskeyRequest** ppv) override
+    {
+        START_COM_CALL;
+        return FrnStartPasskeyRequest(true, topLevel, optionsJson, events, ppv);
+    }
+
+    virtual HRESULT GetPasskey(IFrnTopLevel* topLevel, const char* optionsJson, IFrnPasskeyEvents* events,
+                               IFrnPasskeyRequest** ppv) override
+    {
+        START_COM_CALL;
+        return FrnStartPasskeyRequest(false, topLevel, optionsJson, events, ppv);
     }
 
 };
