@@ -365,6 +365,11 @@ impl Win32Platform {
         Self::update_timer_fps();
 
         let compositor = Compositor::new(platform_graphics, false);
+        if ferroui_base::rendering::FirstFramePipelines::current()
+            == ferroui_base::rendering::FirstFramePipelines::Prewarm
+        {
+            compositor.prepare_render_interface();
+        }
         COMPOSITOR.with(|slot| *slot.borrow_mut() = Some(KeptForTheProcess::new(compositor.clone())));
         locator.bind_to_self(compositor);
     }
