@@ -20,6 +20,40 @@
   </Design.PreviewWith>
 
   <!-- DeleteButtonStyle of the template of DefaultTextBoxStyle. -->
+  <!-- The touch text menus of the framework (#1801), on a phone when TextMenu.UseSystemMenu is
+       false or the platform has no text menu: one opaque row, without keyboard shortcuts. -->
+  <MenuFlyout x:Key="TouchTextBoxContextFlyout"
+              FlyoutPresenterTheme="{StaticResource TouchMenuFlyoutPresenter}"
+              ItemContainerTheme="{StaticResource TouchMenuItem}">
+    <MenuItem Header="{DynamicResource StringTextFlyoutCutText}"
+              Command="{Binding $parent[TextBox].Cut}"
+              IsEnabled="{Binding $parent[TextBox].CanCut}"
+              IsVisible="{Binding $parent[TextBox].CanCut}" />
+    <MenuItem Header="{DynamicResource StringTextFlyoutCopyText}"
+              Command="{Binding $parent[TextBox].Copy}"
+              IsEnabled="{Binding $parent[TextBox].CanCopy}"
+              IsVisible="{Binding $parent[TextBox].CanCopy}" />
+    <MenuItem Header="{DynamicResource StringTextFlyoutPasteText}"
+              Command="{Binding $parent[TextBox].Paste}"
+              IsEnabled="{Binding $parent[TextBox].CanPaste}"
+              IsVisible="{Binding $parent[TextBox].CanPaste}" />
+    <MenuItem Header="{DynamicResource StringTextFlyoutSelectAllText}"
+              Command="{Binding $parent[TextBox].SelectAll}"
+              IsVisible="{Binding $parent[TextBox].Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+  </MenuFlyout>
+
+  <MenuFlyout x:Key="TouchPasswordBoxContextFlyout"
+              FlyoutPresenterTheme="{StaticResource TouchMenuFlyoutPresenter}"
+              ItemContainerTheme="{StaticResource TouchMenuItem}">
+    <MenuItem Header="{DynamicResource StringTextFlyoutPasteText}"
+              Command="{Binding $parent[TextBox].Paste}"
+              IsEnabled="{Binding $parent[TextBox].CanPaste}"
+              IsVisible="{Binding $parent[TextBox].CanPaste}" />
+    <MenuItem Header="{DynamicResource StringTextFlyoutSelectAllText}"
+              Command="{Binding $parent[TextBox].SelectAll}"
+              IsVisible="{Binding $parent[TextBox].Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+  </MenuFlyout>
+
   <ControlTheme x:Key="TextBoxDeleteButtonStyle" TargetType="Button">
     <Setter Property="Template">
       <ControlTemplate>
@@ -215,7 +249,7 @@
     </Setter>
     <Setter Property="CornerRadius" Value="{DynamicResource MacOSControlCornerRadius}" />
     <Setter Property="BackgroundSizing" Value="InnerBorderEdge" />
-    <Setter Property="ContextFlyout" Value="{StaticResource TextBoxContextFlyout}" />
+    <Setter Property="ContextFlyout" Value="{OnFormFactor Default={StaticResource TextBoxContextFlyout}, Mobile={StaticResource TouchTextBoxContextFlyout}}" />
     <Setter Property="Template">
       <ControlTemplate>
         <DataValidationErrors>
@@ -413,7 +447,7 @@
        DefaultTextBoxStyle, as the source repeats them. -->
   <ControlTheme x:Key="DefaultPasswordBoxStyle" TargetType="TextBox" BasedOn="{StaticResource DefaultTextBoxStyle}">
     <Setter Property="PasswordChar" Value="&#x25CF;" />
-    <Setter Property="ContextFlyout" Value="{StaticResource PasswordBoxContextFlyout}" />
+    <Setter Property="ContextFlyout" Value="{OnFormFactor Default={StaticResource PasswordBoxContextFlyout}, Mobile={StaticResource TouchPasswordBoxContextFlyout}}" />
     <!-- ButtonCollapsed: a password box has no delete button. -->
     <Style Selector="^[AcceptsReturn=False][IsReadOnly=False][TextWrapping=NoWrap]:focus:not(TextBox:empty) /template/ Button#DeleteButton">
       <Setter Property="IsVisible" Value="False" />
