@@ -452,7 +452,11 @@ mod metal {
     impl MetalRenderTarget {
         /// The target, or `None` when the engine refuses the device for the format of drawables.
         pub(crate) fn new(gpu: Rc<Gpu>, target: Rc<dyn IMetalPlatformSurfaceRenderTarget>) -> Option<Self> {
-            let engine = gpu.engine(TargetFormat::Bgra8)?;
+            let engine = if groups_on() {
+                gpu.engine(TargetFormat::Bgra8)?
+            } else {
+                gpu.bgra_layer().cloned()?
+            };
             Some(Self {
                 gpu,
                 engine,
