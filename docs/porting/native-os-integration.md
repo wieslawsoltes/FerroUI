@@ -166,6 +166,29 @@ On a phone users expect the system date and time pickers, the system color picke
   and `CalendarClosed`, are raised for the picker of the platform as for the drawn popup.
 - **Tests.** `src/FerroUI.Controls/platform_picker_tests.rs`, against a fake platform.
 
+#### iOS (#1854)
+
+`IosPlatformPicker` (`ferroui-ios`, `ios_platform_picker.rs`) is created the first time a control
+asks the top level for its pickers, and is the default for every kind:
+
+| Kind | Picker | Presentation | Result |
+|---|---|---|---|
+| `Date` | `UIDatePicker`, `.date`, `.inline` | popover at the control, also on the iPhone | a tap on a day picks it and closes |
+| `Time` | `UIDatePicker`, `.time`, `.wheels` | popover, also on the iPhone | the time shown when it closes |
+| `Color` | `UIColorPickerViewController` (`supportsAlpha` from the request) | popover on the iPad, sheet on the iPhone | the color shown when it closes |
+| `Font` | `UIFontPickerViewController` | popover on the iPad, sheet on the iPhone | a tap on a family picks it (with the requested size) |
+| `Item` | `UIPickerView` wheel | popover, also on the iPhone | the item shown when it closes |
+
+The pickers are presented from the top of the presented controllers of the view's window, with
+the control's rectangle as the popover's source rectangle. The date picker works in GMT with the
+`NSCalendar` of the request's calendar identifier and first day of the week and the locale of its
+culture, and honours the range; the time wheels use the locale with the requested hour cycle
+(`@hours=h23` or `h12`) and the largest minute interval not above the increment that divides an
+hour. A picker closed without a change reports `None`. An item that cannot be picked sends the wheel
+back to the last one that could. UIKit has no public way to show a pop-up `UIMenu` except from a
+tap on its own button, so lists use the wheel; the request's title is not shown. Tests: the
+conversions (dates, times, colors, intervals, calendars, locales, rows) in `ios_platform_picker.rs`.
+
 ### 3.8 Native context menus, menu bar, keyboard shortcuts and pointer (#1856)
 
 Beyond text, context menus and menu flyouts are drawn by FerroUI on every platform. On macOS users expect real `NSMenu` context menus; on iPad, the context menu with a preview, the menu bar of iPadOS 26 and the keyboard shortcut list held with the Command key; on Android, the shortcuts helper with Meta+/; on iPad with a trackpad, the pointer that morphs to buttons. Windows keeps FerroUI's WinUI menus, which are the native look there.
