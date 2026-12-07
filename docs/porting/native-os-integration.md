@@ -197,6 +197,33 @@ that use it, in ferroui-controls.
   `PopupMenu` (#1860) implement the contract; a backend snapshot without GPU readback returns no
   image rather than drawing on the CPU.
 
+#### iOS and iPadOS (#1859)
+
+- **Context menus.** The view has a `UIContextMenuInteraction` (`IosPlatformMenu`,
+  `ios_platform_menu.rs`). When UIKit asks for a menu at a location, the view raises a context
+  request on the element under it, and the menu the element's `ContextFlyout` or `ContextMenu`
+  shows through `IPlatformMenuImpl::show` becomes the interaction's menu: `UIAction`s for the items
+  (checked state, disabled attribute), `UIMenu`s for sub-menus, inline menus for the groups between
+  separators. A long press is first seen by the framework's hold (300 ms): its menu waits 350 ms
+  for the interaction, which adopts it, and otherwise opens as the edit menu. The close the
+  framework sends when the interaction cancels the press is ignored for 750 ms.
+- **Preview.** The lifted preview is a `UITargetedPreview` of the view whose visible path is the
+  rounded bounds of the control with the context menu, so UIKit lifts the pixels the GPU drew.
+  Nothing is drawn or read back by FerroUI.
+- **Other menus.** A menu shown by the keyboard, `ShowAt` or a `MenuFlyout` opens as the edit menu
+  (`UIEditMenuInteraction`, iOS 16 and later) at its anchor; before iOS 16 the framework draws it.
+- **Menu bar.** The `NativeMenu` of a top level (`NativeMenu.Menu`) is exported on the iPad
+  (`ITopLevelNativeMenuExporter`, `IsNativeMenuExported` is `true` on the iPad and the Mac):
+  `FerroAppDelegate` builds its menus before the Window menu in `buildMenuWithBuilder:`, with a
+  `UIKeyCommand` for an item with a gesture (listed by the shortcuts overlay of the Command key)
+  and a `UICommand` otherwise; both run the item (`Click` and its command) through the
+  `ferroMenuCommand:` action. Setting the menu rebuilds the main menu. A gesture that a system menu
+  uses, or that an earlier item has, is left out, since UIKit ends the application for a second key
+  command with the same keys.
+- **Left.** Menu item icons, and key commands for the key bindings of the focused element.
+- **Tests.** The state of the open menu (capture, adoption, the delay, the grace, replacement),
+  the key inputs and modifier flags, the reserved shortcuts, titles and groups.
+
 ### 3.9 Native alerts and action sheets (#1862)
 
 A short confirmation (title, message, two or three buttons) looks most at home as the platform's alert: users recognize it, it is localized and accessible, and on iOS a choice tied to an action is an action sheet. FerroUI draws `ContentDialog` everywhere today.

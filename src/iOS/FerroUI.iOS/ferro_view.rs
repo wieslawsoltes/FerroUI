@@ -661,6 +661,8 @@ pub struct TopLevelImpl {
     feedback: Rc<dyn IPlatformFeedback>,
     /// The edit menu of the system (#1795).
     text_menu: Rc<crate::ios_text_menu::IosTextMenu>,
+    /// The context menus and edit menus of the menus of the framework (#1859).
+    menu: Rc<crate::ios_platform_menu::IosPlatformMenu>,
     text_input_method: Rc<dyn ITextInputMethodImpl>,
     input_pane: Rc<dyn IInputPane>,
     storage_provider: Rc<dyn IStorageProvider>,
@@ -691,6 +693,7 @@ impl TopLevelImpl {
             insets_manager: insets_manager.clone(),
             feedback: Rc::new(IosPlatformFeedback::new(Weak::from_retained(view))),
             text_menu: Rc::new(crate::ios_text_menu::IosTextMenu::new(Weak::from_retained(view))),
+            menu: crate::ios_platform_menu::IosPlatformMenu::new(view),
             text_input_method: Rc::new(ViewTextInputMethod { view: Weak::from_retained(view) }),
             input_pane: UIKitInputPane::instance(),
             storage_provider: IosStorageProvider::new(Weak::from_retained(view)),
@@ -815,6 +818,17 @@ impl IOptionalFeatureProvider for TopLevelImpl {
 
         if feature_type == TypeId::of::<dyn IPlatformFeedback>() {
             return Some(Rc::new(self.feedback.clone()));
+        }
+
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformMenuImpl>() {
+            let menu: Rc<dyn ferroui_base::platform::IPlatformMenuImpl> = self.menu.clone();
+            return Some(Rc::new(menu));
+        }
+
+        if feature_type == TypeId::of::<dyn ferroui_controls::platform::ITopLevelNativeMenuExporter>() {
+            let exporter: Rc<dyn ferroui_controls::platform::ITopLevelNativeMenuExporter> =
+                Rc::new(crate::ios_platform_menu::IosNativeMenuExporter);
+            return Some(Rc::new(exporter));
         }
 
         if feature_type == TypeId::of::<dyn ferroui_base::platform::ITextMenuImpl>() {
