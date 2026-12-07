@@ -580,6 +580,7 @@ impl Drop for FontFace {
 pub(crate) struct CatalogFace {
     pub index: u32,
     pub family: String,
+    #[allow(dead_code)]
     pub identity: u64,
     pub weight: u16,
     pub width: u8,
@@ -597,11 +598,33 @@ unsafe impl Send for FontCatalog {}
 // SAFETY: as above; the loaded faces are behind a lock.
 unsafe impl Sync for FontCatalog {}
 
+static SYSTEM_CATALOG: OnceLock<Option<FontCatalog>> = OnceLock::new();
+
 impl FontCatalog {
+    /// Starts discovering the system font catalog on a background thread so UI startup does not
+    /// block on full-disk font directory scanning.
+    pub fn warm_system_async() {
+        #[cfg(not(target_os = "emscripten"))]
+        {
+            static STARTED: std::sync::Once = std::sync::Once::new();
+            STARTED.call_once(|| {
+                let _ = std::thread::Builder::new()
+                    .name("ferroui-progpu-font-catalog".to_string())
+                    .spawn(|| {
+                        let _ = FontCatalog::system();
+                    });
+            });
+        }
+    }
+
+    /// Returns the system font catalog immediately if discovery has already completed.
+    pub fn try_system_if_ready() -> Option<&'static FontCatalog> {
+        SYSTEM_CATALOG.get().and_then(Option::as_ref)
+    }
+
     /// The catalog of the system fonts of this process, discovered once.
     pub fn system() -> Option<&'static FontCatalog> {
-        static CATALOG: OnceLock<Option<FontCatalog>> = OnceLock::new();
-        CATALOG
+        SYSTEM_CATALOG
             .get_or_init(|| {
                 // SAFETY: a plain creation; the result is checked.
                 let raw = unsafe { progpu_native_font_catalog_create_system() };
