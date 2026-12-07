@@ -7,6 +7,22 @@
 //! that reveals images (a copy of the pixels in the module, and the upload).
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+/// The textures of images, and their bytes, that the last render of a sink kept (#1909): what the
+/// memory diagnostics show.
+static KEPT_TEXTURES: AtomicU64 = AtomicU64::new(0);
+static KEPT_TEXTURE_BYTES: AtomicU64 = AtomicU64::new(0);
+
+/// The counters of the textures of images for the memory diagnostics (#1909).
+pub(crate) fn memory_counters() -> Vec<ferroui_base::diagnostics::MemoryCounter> {
+    use ferroui_base::diagnostics::MemoryCounter;
+    vec![
+        MemoryCounter::count("Vello", "Image textures", KEPT_TEXTURES.load(Ordering::Relaxed)),
+        MemoryCounter::bytes("Vello", "Image texture bytes", KEPT_TEXTURE_BYTES.load(Ordering::Relaxed)),
+        MemoryCounter::bytes("Vello", "Image texture budget", IMAGE_TEXTURE_BUDGET),
+    ]
+}
 
 /// The renders a texture that is no longer drawn is always kept for.
 pub(crate) const IMAGE_TEXTURE_LIFETIME: u64 = 16;
@@ -58,6 +74,8 @@ pub(crate) fn release_unused_textures<T>(
             release(texture);
         }
     }
+    KEPT_TEXTURES.store(textures.len() as u64, Ordering::Relaxed);
+    KEPT_TEXTURE_BYTES.store(total, Ordering::Relaxed);
 }
 
 #[cfg(test)]

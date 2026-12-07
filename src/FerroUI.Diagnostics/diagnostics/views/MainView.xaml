@@ -238,6 +238,8 @@
       <TabItem Header="Visual Tree" Content="{Binding Content}" />
       <TabItem Header="Events" Content="{Binding Content}" />
       <TabItem Header="HotKeys" Content="{Binding Content}" IsVisible="False" />
+      <!-- Addition of the port (#1909): the memory counters. -->
+      <TabItem Header="Memory" Content="{Binding Content}" />
     </TabControl>
 
     <GridSplitter Name="consoleSplitter" Grid.Row="4" Height="1"

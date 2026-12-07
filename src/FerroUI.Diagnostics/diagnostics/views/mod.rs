@@ -10,6 +10,8 @@ mod main_view;
 pub use main_view::*;
 mod main_window;
 pub use main_window::*;
+mod memory_page;
+pub use memory_page::MemoryPage;
 mod property_value_editor_view;
 pub use property_value_editor_view::*;
 mod tree_page_view;

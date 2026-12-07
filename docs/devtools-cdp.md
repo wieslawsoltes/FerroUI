@@ -109,6 +109,7 @@ Closing a target detaches its sessions. Unknown methods return `-32601`; invalid
 | Accessibility | `getFullAXTree`, `queryAXTree`; names, roles, state and relationships from control automation peers. |
 | Log / Runtime | `Log.entryAdded` and `Runtime.consoleAPICalled` for information, warning and error logs. A virtual console context is announced; it has no scripting engine. |
 | Target / Browser | Discovery, flattened attachment/detachment, browser-session attachment and auto-attachment to top-levels; no target creation, navigation or browser-context creation. |
+| Performance | `enable`, `disable`, `getMetrics`: the labelled memory counters (`MemoryDiagnostics`, #1909) and the visual tree of the target, each named `category.name` (`Bitmaps.Live bitmaps`, `Bitmaps.Decoded bytes`, `Vello.Image texture bytes`, `Visual tree.Visuals`, `Visual tree.TextBlock`, ...). No timeline. |
 
 `DOM.getDocument` has a FerroUI extension, `tree: "visual" | "logical"` (default `visual`).
 Queries use the framework selector parser, including type, `.class`, `#Name`, `:pseudo`, and `>`;
@@ -118,7 +119,7 @@ registered. Names and pseudo-classes are read-only; class edits preserve pseudo-
 Tree structure changes issue `DOM.documentUpdated`; clients should reacquire the tree. Attribute changes issue `DOM.attributeModified`/`DOM.attributeRemoved`, preserving the selected element during hover and focus changes.
 Depth `-1` is bounded to 256 levels. Box quads are axis-aligned bounds in target coordinates.
 
-Performance/Tracing, a script language, arbitrary browser CSS editing, DOM mutation beyond local
+Performance timelines and Tracing, a script language, arbitrary browser CSS editing, DOM mutation beyond local
 property/class values, and JavaScript-based Playwright locators are outside this implementation.
 The exact advertised command schema ships in `src/FerroUI.DevTools/protocol.json`.
 
@@ -183,3 +184,28 @@ PLAYWRIGHT_MODULE=/tmp/ferroui-cdp-client/node_modules/playwright/index.mjs \
 
 Chrome may mark framework property names as unknown CSS. Their original names and effective
 values remain readable; changes go through `DOM.setAttributeValue`, not the CSS editor.
+
+## Memory counters (#1909)
+
+`ferroui_base::diagnostics::MemoryDiagnostics` holds labelled counters (`MemoryCounter`: a
+category, a name, a value and a unit, count or bytes), read from code with `snapshot()`,
+`value("Bitmaps.Live bitmaps")` and `report()`, shown by the Memory tab of the developer tools
+(`MemoryPage`, refreshed when the tab is shown and with its button) and by
+`Performance.getMetrics` above.
+
+| Category | Counters | Source |
+|---|---|---|
+| Bitmaps | live platform bitmaps, and their decoded bytes (4 bytes a pixel) | `ferroui-base`: counted when a bitmap takes its platform bitmap and when the last reference releases it |
+| Visual tree | the visuals of the inspected top level and its most numerous classes | a tree walk on demand (`visual_tree_counters`) |
+| Vello | the textures of images the last render kept, their bytes and the budget | `ferroui-vello` (`scene/image_textures.rs`), registered with its render interface |
+
+A crate adds a category with `MemoryDiagnostics::register_source(fn() -> Vec<MemoryCounter>)`,
+once, when its subsystem is first used; the sources run only when the counters are read. A leak
+check in a test reads a counter, repeats the scenario (navigate to a page and back, scroll a list
+to the end and back), lets the dispatcher run, and checks that the counter came back.
+
+Follow-ups, each in its own crate: the shared image cache (#1907) registers its statistics as a
+source once both changes are on main; the Skia GPU caches (Ganesh `DirectContext` resource usage,
+Graphite budgets), the glyph caches, Direct2D and Quartz (their `statistics()` arrays as labelled
+counters) add their sources.
+
