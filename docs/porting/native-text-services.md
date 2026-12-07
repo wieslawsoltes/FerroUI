@@ -157,3 +157,23 @@ cover the text box, in every theme of the framework (Fluent, Simple, WinUI, macO
   locally; Windows in the VM. Pictures of each platform's menu over the catalog page.
 - CI: the core tests run in the existing Linux workspace job; the platform crates keep their
   existing jobs; no new workflow. Draft stacked pull requests, checks only at the top of the stack.
+
+## 9. Autofill of text boxes
+
+Text boxes also take part in the autofill of the platform (saved passwords, one-time codes,
+contacts and addresses), part of the native OS integration program (#1816, #1817; the design is
+in docs/porting/native-os-integration.md, section 3.1). `TextInputOptions.ContentType` says what
+a text box holds (`UserName`, `Password`, `NewPassword`, `OneTimeCode`, `Email`, the parts of a
+name and of an address); `Autofill.Group` (inherited) makes the text boxes of a panel one form;
+`Autofill.IsEnabled="False"` (inherited) keeps a control, a page or a window out. A password box
+gives its text to nothing but the password service of the platform.
+
+```xml
+<StackPanel Autofill.Group="signin">
+  <TextBox TextInputOptions.ContentType="UserName" />
+  <PasswordBox TextInputOptions.ContentType="Password" />
+  <Button Content="Sign in" IsDefault="True" />
+</StackPanel>
+```
+
+Running the default button commits the form, so the platform can offer to save the password.
