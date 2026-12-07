@@ -11,8 +11,9 @@ the framework, and nothing is copied by hand:
   application, and the pinned third-party versions such as wasm-bindgen, which the browser
   toolchain installs at that version) go between the markers of the dependency block, inside the
   `[workspace.dependencies]` table of the application, before or after its own entries;
-- every `[profile.*]` section (release, fast-release, dist, browser with its per-package
-  optimisation levels) and any `[patch.*]` section goes between the markers of the settings block.
+- every `[profile.*]` section (fast-dev, release, fast-release, dist, browser with their
+  per-package optimisation levels) and any `[patch.*]` section goes between the markers of the
+  settings block.
 
     python3 FerroUI/scripts/apps/sync-workspace.py [APP_DIR]          write the blocks
     python3 FerroUI/scripts/apps/sync-workspace.py --check [APP_DIR]  change nothing; fail when a

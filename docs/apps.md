@@ -9,9 +9,9 @@ repository, so that a new application is cheap to set up and builds exactly as t
 |---|---|
 | The framework crates | path dependencies into the submodule (`FerroUI/src/...`) |
 | Workspace dependencies and their pinned versions | `[workspace.dependencies]` of FerroUI's `Cargo.toml`, copied by `scripts/apps/sync-workspace.py` |
-| Profiles (release and dist, which abort on panic, release-unwind and dist-unwind, fast-release, browser with its per-package levels) | the `[profile.*]` sections of FerroUI's `Cargo.toml`, copied by the same script |
+| Profiles (fast-dev, release and dist, which abort on panic, release-unwind and dist-unwind, fast-release, browser with its per-package levels) | the `[profile.*]` sections of FerroUI's `Cargo.toml`, copied by the same script |
 | The cargo configuration of the browser target | FerroUI's `.cargo/config.toml`, included by the application's `.cargo/config.toml` |
-| Compiler cache and build-tool optimisation | FerroUI's opt-in `.cargo/compiler-cache.toml` and `.cargo/build-tools.toml` |
+| Compiler cache, hybrid dev and build-tool optimisation | FerroUI's opt-in `.cargo/compiler-cache.toml`, `.cargo/fast-dev.toml` and `.cargo/build-tools.toml` |
 | The browser site | `scripts/build-browser.sh` with `FERROUI_BROWSER_WORKSPACE` |
 | CI and GitHub Pages | the reusable workflow `.github/workflows/app.yml` |
 
@@ -82,7 +82,7 @@ python3 FerroUI/scripts/apps/sync-workspace.py --check   # what CI runs
   browser toolchain installs at that exact version) from the same block. Samples-only helper crates
   of this repository (`FerroUI/samples/SampleSupport`, `SampleBuild`, `SampleTesting`) are path
   dependencies.
-- **Profiles.** `release` (thin LTO), `fast-release` (for running locally), `dist` (what is shipped
+- **Profiles.** `fast-dev` (hybrid development: dependencies optimised with `dist`'s per-crate levels, `debug = false`, `overflow-checks = false` and `incremental = false`, while application crates stay full `dev` with `debug-assertions` kept on for hot reload and diagnostics; docs/build-profiles-hybrid-dev.md), `release` (thin LTO), `fast-release` (for running optimised application and framework code locally), `dist` (what is shipped
   and measured, with the theme crates at `opt-level = "z"`; docs/binary-size.md, section 4.14) and
   `browser` (size-optimised, with the per-package optimisation levels of the framework's hot
   crates; docs/porting/browser-platform.md, section 18), with `release-unwind`, `dist-unwind` and
@@ -91,6 +91,9 @@ python3 FerroUI/scripts/apps/sync-workspace.py --check   # what CI runs
   Cargo reads profiles only from the root manifest of the workspace it builds, so these settings
   reach the application through the block alone: without it a `dist` build of the application is
   its own profile (or none), with every crate at the level it states and unwinding on panic.
+  To step into a specific dependency crate under `fast-dev`, place a `[profile.fast-dev.package.<crate>]`
+  override (`opt-level = 0` and `debug = true`) *after* `# <<< FerroUI profiles`, or pass `--config`
+  on the command line (docs/build-profiles-hybrid-dev.md, section 5).
   Cargo warns about a per-package override whose package the application does not use (for
   example the Vello crates); the warning is harmless. An application outside such a repository
   (from crates.io or a git dependency) copies the sections by hand (docs/binary-size.md,
@@ -165,12 +168,16 @@ browser target). `scripts/build-browser.sh` sees the include and does not pass t
 a second time; without it, the script passes the file with `--config`.
 
 The opt-in files of FerroUI work for the application as they do here
-(docs/build-performance-profile-tuning.md):
+(docs/build-performance-profile-tuning.md, docs/build-profiles-hybrid-dev.md):
 
 ```
 cargo --config FerroUI/.cargo/compiler-cache.toml build --locked   # sccache as rustc wrapper
 cargo --config FerroUI/.cargo/build-tools.toml build --locked      # optimised source scanner
+cargo --config FerroUI/.cargo/fast-dev.toml run --locked           # optimised deps for default dev
 ```
+
+To make plain `cargo run` and `cargo test` use the hybrid `dev` settings permanently, include
+`../FerroUI/.cargo/fast-dev.toml` alongside `../FerroUI/.cargo/config.toml` in `.cargo/config.toml`.
 
 ### The export trie of an executable
 

@@ -2198,6 +2198,14 @@ Not measured or not established:
 
 ## 6. The settings applications should use
 
+- `cargo run --profile fast-dev` (and `cargo test --profile fast-dev`) for everyday application
+  development when consuming FerroUI as crates or a submodule: dependencies compile with `dist`'s
+  per-crate optimisation levels (`opt-level = 3`, themes and cold crates at `"z"`), `debug = false`,
+  `overflow-checks = false` and `incremental = false`, while your application's workspace crates
+  stay at full `dev` settings (`opt-level = 0`, full debug info, incremental compilation,
+  unwinding, and `debug-assertions` kept on so hot reload and diagnostics keep working). In a
+  measured external consumer application, incremental app edits dropped from 10.25 s (`dev`) to
+  3.06 s and `target/` dropped from 13.54 GB to 1.41 GB (docs/build-profiles-hybrid-dev.md).
 - `cargo run --profile fast-release -p <application>` to try an application with optimised code:
   the release optimisation level without link-time optimisation, so the final link takes seconds
   instead of minutes. Its executables are somewhat larger and slower than release; benchmarks use
