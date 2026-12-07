@@ -28,7 +28,7 @@ selection too; tapping the selection brings the menu back.
 | macOS | The context menu of a text view: an `NSMenu` with the standard edit items, Spelling and Grammar, Substitutions, Transformations, Speech, Services and Look Up | none beyond the menu | - |
 | Windows | The context menu of an edit control: Undo, Cut, Copy, Paste, Delete, Select All, Right to left reading order, the input method items; drawn by the system (`TrackPopupMenuEx`) | none | - |
 | Linux (X11, Wayland), framebuffer | No text menu service | none | the menus of the port stay |
-| Browser | The browser's context menu cannot be opened by a page; on a phone browser, the selection menu belongs to the focused input element | the browser's own, on the input element | investigated in its issue |
+| Browser | None a page can open: the browser's context menu and its touch selection menu belong to a user gesture on an editable element (section 9) | none for text drawn on a canvas | the menus of the port stay (#1799) |
 
 ## 2. Contract
 
@@ -93,7 +93,7 @@ applies to every text control below it, and a single control can opt out. An app
 sets its own `ContextFlyout` on a control keeps it: a `ContextFlyout` set locally (not by the
 theme) wins over the platform's menu, so existing custom menus are not replaced.
 
-Where the platform has no text menu (Linux, the framebuffer, the browser until its issue lands),
+Where the platform has no text menu (Linux, the framebuffer, the browser: section 9),
 or when `show` returns `false`, the menu of the port opens as before.
 
 ## 4. Where the menu opens
@@ -138,7 +138,8 @@ cover the text box, in every theme of the framework (Fluent, Simple, WinUI, macO
    handles; adopted only where it is exact, otherwise recorded.
 6. #1797 macOS: the text view context menu (`NSMenu`) with the standard items, Services and Look Up.
 7. #1798 Windows: the edit control context menu.
-8. #1799 Browser: the text menu of the input element on phone browsers (investigation and outcome).
+8. #1799 Browser: the text menu of the input element on phone browsers (investigation and outcome:
+   no browser menu is possible; section 9).
 9. #1800 Other controls: SelectableTextBlock, RichTextBlock, RichEditBox, NumberBox, AutoSuggestBox, the
    editable ComboBox, PasswordBox and the code editor.
 10. #1801 The port's menus on touch: opaque, no accelerator text, placement above the selection, in
@@ -157,3 +158,99 @@ cover the text box, in every theme of the framework (Fluent, Simple, WinUI, macO
   locally; Windows in the VM. Pictures of each platform's menu over the catalog page.
 - CI: the core tests run in the existing Linux workspace job; the platform crates keep their
   existing jobs; no new workflow. Draft stacked pull requests, checks only at the top of the stack.
+
+## 9. The browser (#1799)
+
+A FerroUI view in a browser draws its text on a canvas. Text input goes through a hidden element
+of the view (`dom.ts`): an `<input type=text>` for TextBox and the other single-line clients, a
+`<textarea>` for a client of the exact-edit connection (RichEditBox). Both lie under the canvas
+(`z-index: -1`, transparent text and background); the host takes every pointer
+(`touch-action: none`, `pointerdown` prevented, `oncontextmenu` returning false); and the input
+method mirrors the text and the selection of the focused control into the element
+(`setSurroundingText`, `setTextInputState`).
+
+Outcome: no browser lets a page show the browser's own text menu for text the page draws itself,
+and none of the approaches below is exact. The browser top level has no `ITextMenuImpl`; in every
+browser the text controls show the menus of the port (`TextMenu.UseSystemMenu` has no effect
+there), with the touch fixes of #1801. Paste from those menus already goes through the browser's
+own paste confirmation where a browser has one (item 5).
+
+1. **Opening the browser's menu from script.** The HTML Standard defines the `contextmenu` event,
+   which the browser fires before it shows its menu and which a page can cancel; it defines no
+   method that shows the menu (the `contextmenu` attribute and `<menu type=context>` were removed
+   from the standard, and no current browser implements them). On a phone the selection menu
+   (the floating quick menu of Chrome on Android, the edit menu of UIKit in Safari on iOS) opens
+   from the browser's own gesture handling on an editable element, never from script.
+2. **Mirroring the selection into the hidden element.** The input method does this already; it
+   does not open a menu.
+   - Chrome on Android (Blink): a selection carries whether its touch handles show
+     (`SetSelectionOptions::ShouldShowHandle`, `frame_selection.cc`). Only the selections made by a
+     gesture set it: a long press, a double tap, a tap that places the caret, a dragged handle.
+     `setSelectionRange` (`TextControlElement::SetSelectionRange`) leaves it unset, so the handles
+     hide and the quick menu, which belongs to the handles, does not open. A mirrored selection
+     even hides a quick menu the browser had opened.
+   - Safari on iOS (WebKit): UIKit draws the selection, the handles and the edit menu of the
+     focused element above the web content. WebKit shows them after a selection change by script
+     only once the user has tapped the focused element itself (its layout test
+     `editing/selection/ios/change-selection-after-tapping-focused-element.html`); the taps of a
+     FerroUI view land on its host. WebKit hides that interface for a focused element only when
+     the element is nearly transparent by `opacity` (an accumulated opacity below 0.01), fully
+     clipped, or smaller than 4 square pixels (`WKContentViewInteraction.mm`,
+     `SelectionIsTransparentOrFullyClipped` and `FocusedElementIsTooSmall`); `color: transparent`
+     and `z-index` do not count. Whether UIKit draws a selection at the hidden element when FerroUI
+     mirrors one is a device check (below).
+   - In both, a browser menu would act on the hidden element, not on the control: Copy and Cut
+     would take the element's text (the single-line `<input>` holds the text with its line breaks
+     replaced by spaces, a password box holds its mask, and both elements block `copy` and `cut`),
+     and the menu would be placed at the element's own layout of that text (16 pixels in the
+     browser's default family), not where FerroUI draws it.
+3. **Putting the hidden element under the finger.** A touch gesture belongs to the element the
+   touch starts on. For the browser to own a long press, the hidden element would have to lie over
+   the text box, above the canvas and taking pointers, before the touch starts. The browser would
+   then place the caret, select words and draw its handles from its own layout of the hidden text
+   (another font, no wrapping, none of the text box's scrolling, inlines or bidirectional layout),
+   and FerroUI would lose the pointer over every text box (its handles, selection by dragging, the
+   scrolling of a scroll viewer that holds the text box). The desktop form of this (moving the
+   element under the mouse on a secondary press, so that the browser's context menu targets it)
+   has the same problems with the text and with Copy, and the `contextmenu` event comes at a
+   different time per operating system (after the press on macOS and Linux, after the release on
+   Windows). Not exact; not adopted.
+4. **EditContext.** The EditContext API (a W3C working draft) is available in the browsers based on
+   Chromium from version 121 (MDN's compatibility data), not in Safari or Firefox. It replaces the
+   hidden element as the target of text input; it does not give a canvas a text menu. The draft
+   states that the user agent cannot handle caret navigation and selection for a canvas, and that
+   the clipboard input types are among those EditContext does not handle (the page handles them in
+   `beforeinput`); neither MDN nor Chrome's introduction of the API mentions a context menu or
+   touch handles for an element with an EditContext. Without a selection of the browser there is
+   nothing for its quick menu to belong to, and adopting it would replace the input bridge for one
+   engine. Not adopted for the menu.
+5. **The Async Clipboard API for Paste.** The menus of the port already paste through
+   `navigator.clipboard.read` (`readText` where `read` is missing; `input.ts`), and that is where
+   the browser's own interface appears: Safari on iOS (13.1 and later) shows its own Paste callout
+   for a read during a user gesture when the clipboard was not written by the same origin, and
+   gives the page the clipboard only when the user taps it (WebKit, "Async Clipboard API"); Firefox
+   on Android (125 and later) shows a Paste prompt the same way; Chrome on Android asks for the
+   `clipboard-read` permission. Nothing to add.
+
+Device checks for the main session (none of this has run in a browser):
+
+- Chrome on Android, or Chrome's device emulation with touch: in a TextBox of the ControlCatalog,
+  a double tap and a long press select with FerroUI's handles and open the port's touch flyout; no
+  quick menu or handles of the browser appear, and a long press opens no browser context menu.
+- Safari on iOS (the simulator): the same; and while a word is selected and its handles are
+  dragged, no blue selection, handles or edit menu of UIKit appear at the hidden input (near the
+  caret, in 16-pixel text). If they do, record it: an `opacity` below 0.01 on the hidden elements
+  is what makes WebKit hide them, and that has to be checked against the keyboard, autocorrection
+  and composition before it is adopted.
+- Paste from the port's menu: in Safari on iOS, with text copied in another application, Safari's
+  Paste callout appears and the text is pasted after a tap on it (the read runs within the gesture
+  of the menu item); in Chrome on Android the permission prompt appears and the text is pasted.
+
+Sources: the HTML Standard (the `contextmenu` event); MDN, "EditContext API" and its browser
+compatibility data; the W3C EditContext API draft; Chrome for Developers, "Introducing a new way to
+build custom web editing experiences using the EditContext API"; WebKit, "Async Clipboard API";
+MDN's compatibility data for `Clipboard.read` and `Clipboard.readText`; the Chromium sources
+`third_party/blink/renderer/core/editing/frame_selection.cc`, `set_selection_options.h` and
+`core/html/forms/text_control_element.cc`; the WebKit sources
+`Source/WebKit/UIProcess/ios/WKContentViewInteraction.mm`,
+`Source/WebKit/WebProcess/WebPage/Cocoa/WebPageCocoa.mm` and `Source/WebCore/rendering/RenderLayer.cpp`.
