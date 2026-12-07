@@ -270,3 +270,27 @@ use.
   `PrintError::NoGpuDevice`; an image larger than one target fails as not supported (bands are
   for that).
 - The catalog page and the benchmark of scrolling a 200-page preview are part of #1899.
+
+### 5.6 iOS and iPadOS: UIPrintInteractionController (#1889)
+
+- `ferroui-ios` with its feature `printing` gives every top level the print provider
+  `IosPrintProvider` (`ios_print_provider.rs`, the optional feature `dyn IPrintProvider` of its
+  platform implementation, created when the print provider of the top level is first asked for).
+  An application that prints turns the feature on beside its dependency on this crate; without it
+  the managed provider prints to PDF files.
+- `print_async` lays the document out for the job's ticket, records the pages of its ranges and
+  writes them as one PDF with `PdfDocumentWriter` (vector, text with embedded fonts, never
+  rasterized), then hands the PDF data to `UIPrintInteractionController.sharedPrintController`
+  as its printing item with a `UIPrintInfo`: the job's name, `General` or `Grayscale` from the
+  ticket's color, its orientation and duplex. The sheet shows the copies and the page range and
+  hides the paper orientation (the pages are laid out for the ticket). On iPad it is a popover
+  from the top of the top level's view; on iPhone it slides up.
+- The sheet is the dialog and the job in one: `can_show_print_dialog` and `can_show_page_setup`
+  are `false`, `show_print_dialog_async` and `show_page_setup_async` fail as unsupported,
+  `get_printers_async` gives none and `get_capabilities_async` capabilities that report nothing.
+- The completion handler ends the job: completed is `Submitted` with the pages written, an error
+  is `Failed` with the system's message, and a closed sheet is `Abandoned` (`Canceled` when the
+  application canceled the job). `can_print` is `UIPrintInteractionController.isPrintingAvailable`.
+- Tests: `ios_print_provider.rs` (the print info of a ticket, the end of a job, job names). The
+  simulator check prints a multi-page document through the Printer Simulator, on an iPhone and an
+  iPad simulator, and to PDF through the sheet's share action.

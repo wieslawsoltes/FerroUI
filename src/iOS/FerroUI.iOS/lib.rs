@@ -53,6 +53,9 @@ pub mod ferro_scene_delegate;
 pub mod ferro_view;
 #[cfg(target_os = "ios")]
 pub mod ios_launcher;
+// Printing through the print sheet of the system (#1889), with the feature `printing`.
+#[cfg(feature = "printing")]
+pub(crate) mod ios_print_provider;
 #[cfg(target_os = "ios")]
 pub mod metal;
 #[cfg(target_os = "ios")]
