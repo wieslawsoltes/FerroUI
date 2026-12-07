@@ -129,6 +129,21 @@ Sharing a link, text, an image or a file, and printing a document, are platform 
 - Nothing runs at start-up: the manager is created by `for_top_level`, the platform feature is looked up when the share UI is asked for, and `DataRequested` is not raised where there is no share UI. `DataTransferManager` is in the default XML namespace.
 - Differences from WinUI: docs/porting/DEVIATIONS.md, section Input (#1846).
 
+#### macOS (#1848)
+
+The top level of the macOS backend answers `IShareImpl` with `MacShare`
+(`src/FerroUI.Native/mac_os_share.rs`), made at the first share. It shows the sharing service
+picker (`NSSharingServicePicker`, `showRelativeToRect:ofView:preferredEdge:`) at
+`ShareUIOptions::selection_rect`, or at the top of the view without one, through the optional
+native interface `IFrnSharePicker` of the top level (`FrnSharePicker.mm`, patch `0017`). The items
+are the text of the package as a string, its web and application links as URLs, its storage items
+of the local file system as file URLs and its bitmap as an image (`encoded_bitmap`, PNG); a package
+with none of them fails with `NoData`. The title of the package is the subject of the services
+that take one (mail). The share resolves `Shared` with the title of the service when the user
+chooses one (the end of the share for the framework, as not every service reports when it is
+done), `Cancelled` when the picker closes without one; a new share cancels an open one. The picker
+follows the appearance of the window; the theme of the options is not used.
+
 ### 3.7 Native pickers and dropdowns on mobile (#1851)
 
 On a phone users expect the system date and time pickers, the system color picker with their saved colors, and the system menu or wheel for a dropdown. These are the platform's own dialogs and menus, each a separate surface, so FerroUI keeps drawing everything else. The pickers are also correctly localized and accessible by construction.
