@@ -104,24 +104,32 @@ pub struct ExternalImage {
     pub height: u32,
 }
 
-/// Shared `wgpu::Device`, `wgpu::Queue`, and `Arc<SharedPipelineCache>`.
+/// Shared `wgpu::Device`, `wgpu::Queue`, adapter summary, and `Arc<SharedPipelineCache>`.
 pub struct ProGpuDevice {
     device: wgpu::Device,
     queue: wgpu::Queue,
+    adapter_summary: String,
     pipelines: Arc<SharedPipelineCache>,
 }
 
 fn device_descriptor(adapter: &wgpu::Adapter) -> wgpu::DeviceDescriptor<'static> {
+    // SAFETY: ProGPU.Rust explicitly opts into wgpu 31 experimental ray tracing features
+    // (EXPERIMENTAL_RAY_QUERY / EXPERIMENTAL_RAY_TRACING_PIPELINES) only when advertised by
+    // the active adapter, falling back cleanly to Compute SAH-BVH when absent.
+    let experimental_features = unsafe { wgpu::ExperimentalFeatures::enabled() };
+    let required_features =
+        progpu::ray_tracing::recommended_device_features(adapter, experimental_features);
     let adapter_limits = adapter.limits();
-    let mut limits = wgpu::Limits::default().using_resolution(adapter_limits.clone());
+    let mut limits = progpu::ray_tracing::recommended_device_limits(adapter, experimental_features);
     limits.max_buffer_size = limits
         .max_buffer_size
         .max(256 * 1024 * 1024)
         .min(adapter_limits.max_buffer_size);
     wgpu::DeviceDescriptor {
         label: Some("FerroUI ProGPU.Rust device"),
-        required_features: wgpu::Features::empty(),
+        required_features,
         required_limits: limits,
+        experimental_features,
         ..Default::default()
     }
 }
@@ -137,6 +145,8 @@ impl ProGpuDevice {
             apply_limit_buckets: false,
         }))
         .map_err(|_| ProGpuDeviceError::NoAdapter)?;
+        let info = adapter.get_info();
+        let adapter_summary = format!("{} ({:?})", info.name, info.backend);
         let desc = device_descriptor(&adapter);
         let (device, queue) = block_on(adapter.request_device(&desc))
             .map_err(|e| ProGpuDeviceError::NoDevice(e.to_string()))?;
@@ -144,6 +154,7 @@ impl ProGpuDevice {
         Ok(Self {
             device,
             queue,
+            adapter_summary,
             pipelines,
         })
     }
@@ -187,8 +198,10 @@ impl ProGpuDevice {
             })
             .ok_or(ProGpuDeviceError::NoAdapter)?;
 
+        let info = adapter.get_info();
+        let adapter_summary = format!("{} ({:?})", info.name, info.backend);
         let desc = device_descriptor(&adapter);
-        let timestamp_period = if adapter.get_info().name.starts_with("Intel") {
+        let timestamp_period = if info.name.starts_with("Intel") {
             83.333
         } else {
             1.0
@@ -217,6 +230,7 @@ impl ProGpuDevice {
         Ok(Self {
             device,
             queue,
+            adapter_summary,
             pipelines,
         })
     }
@@ -293,12 +307,14 @@ impl ProGpuDevice {
             format,
             usage,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         };
         let texture = unsafe {
             self.device.create_texture_from_hal::<hal::api::Metal>(
                 hal_texture,
                 &desc,
                 wgpu::TextureUses::UNINITIALIZED,
+                true,
             )
         };
         Some(texture)
@@ -317,6 +333,25 @@ impl ProGpuDevice {
     /// Borrows the shared `SharedPipelineCache` for sibling engines & band workers.
     pub fn shared_pipelines(&self) -> Arc<SharedPipelineCache> {
         self.pipelines.clone()
+    }
+
+    /// Queries enabled multi-tier ray tracing capabilities on this device.
+    pub fn ray_tracing_capabilities(&self) -> progpu::ray_tracing::RayTracingCapabilities {
+        progpu::ray_tracing::RayTracingCapabilities::from_device(
+            &self.device,
+            self.adapter_summary.clone(),
+        )
+    }
+
+    /// Creates a [`progpu::ray_tracing::RayTracingRenderer`] sharing this live `wgpu::Device` and `wgpu::Queue`.
+    pub fn create_ray_tracing_renderer(
+        &self,
+    ) -> Result<progpu::ray_tracing::RayTracingRenderer, progpu::ray_tracing::RayTracingError> {
+        progpu::ray_tracing::RayTracingRenderer::new(
+            self.device.clone(),
+            self.queue.clone(),
+            self.adapter_summary.clone(),
+        )
     }
 
     /// Creates an `RGBA8Unorm` render-target + sampled texture.
@@ -347,6 +382,7 @@ impl ProGpuDevice {
                 | wgpu::TextureUsages::COPY_SRC
                 | wgpu::TextureUsages::COPY_DST,
             view_formats: &[],
+            texture_binding_view_dimension: None,
         });
         let view = texture.create_view(&Default::default());
         (texture, view)

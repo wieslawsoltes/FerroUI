@@ -5,10 +5,10 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = 5586566678970675260;
+pub(crate) const API_FINGERPRINT: i64 = -5456566146212750114;
 
 /// The classes, by type ID.
-pub(crate) static TYPE_NAMES: [&str; 532] = [
+pub(crate) static TYPE_NAMES: [&str; 537] = [
     "AccessText",
     "AcrylicBrush",
     "AdaptiveTrigger",
@@ -445,12 +445,17 @@ pub(crate) static TYPE_NAMES: [&str; 532] = [
     "TabbedPage",
     "TabbedPageAutomationPeer",
     "TableView",
+    "TableViewBindingProbe",
     "TableViewCell",
     "TableViewCellsPresenter",
     "TableViewColumn",
     "TableViewColumnHeader",
     "TableViewColumnHeadersPresenter",
+    "TableViewGroupHeader",
+    "TableViewGroupInfo",
     "TableViewRow",
+    "TableViewTemplateColumn",
+    "TableViewTextColumn",
     "TemplatedControl",
     "TestCanvas",
     "TestContainer",
@@ -544,7 +549,7 @@ pub(crate) static TYPE_NAMES: [&str; 532] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1143] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -570,6 +575,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "AllowFocusOnInteraction",
     "AllowSpin",
     "AllowTapRangeSelection",
+    "AlternatingRowBackground",
     "AlwaysShowHeader",
     "AlwaysUseFallback",
     "Amplitude",
@@ -662,11 +668,14 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "CanReorderItems",
     "CanReorderTabs",
     "CanResize",
+    "CanSort",
     "CanTearOutTabs",
     "CanUndo",
     "CanUserEffectivelyResize",
+    "CanUserEffectivelySort",
     "CanUserResize",
     "CanUserResizeColumns",
+    "CanUserSortColumns",
     "CanVerticallyScroll",
     "CanVerticallySwipe",
     "Canvas.Bottom",
@@ -677,8 +686,10 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "CaretBlinkInterval",
     "CaretBrush",
     "CaretIndex",
+    "CellEditingTemplate",
     "CellTemplate",
     "CellTheme",
+    "CellToolTipBinding",
     "Center",
     "CenterX",
     "CenterY",
@@ -765,6 +776,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "DeferThumbDrag",
     "DefinitionBase.SharedSizeGroup",
     "Delay",
+    "Density",
     "Depth",
     "Description",
     "Design.DataContext",
@@ -820,6 +832,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "EffectiveBarHeight",
     "EllipseDiameter",
     "EllipseOffset",
+    "EmptyTemplate",
     "EnableClearType",
     "EnableDependentAnimation",
     "EndPoint",
@@ -871,6 +884,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "FrameSize",
     "FrameThickness",
     "From",
+    "FrozenEdge",
     "FullSizeDesired",
     "Geometry",
     "Geometry1",
@@ -886,7 +900,9 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "Grid.IsSharedSizeScope",
     "Grid.Row",
     "Grid.RowSpan",
+    "GridLinesVisibility",
     "GroupHeaderPlacement",
+    "GroupHeaderTemplate",
     "GroupName",
     "GroupPadding",
     "HasBorder",
@@ -902,6 +918,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "HeaderFocusVisualPlacement",
     "HeaderTemplate",
     "HeaderTheme",
+    "HeaderToolTip",
     "Height",
     "HideDelay",
     "HidePromptOnLeave",
@@ -970,8 +987,10 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "IsDropDownOpen",
     "IsDynamicOverflowEnabled",
     "IsEditable",
+    "IsEditing",
     "IsEffectivelyEnabled",
     "IsEnabled",
+    "IsExpandable",
     "IsExpanded",
     "IsExtendedIntoWindowDecorations",
     "IsFilled",
@@ -1043,6 +1062,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "ItalicState",
     "ItemContainerTheme",
     "ItemCount",
+    "ItemCountText",
     "ItemFilter",
     "ItemFormat",
     "ItemHeight",
@@ -1062,7 +1082,9 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "ItemsStretch",
     "ItemsUpdatingScrollMode",
     "JustifyContent",
+    "Key",
     "KeySpline",
+    "KeyText",
     "KeyTime",
     "KeyboardIncrement",
     "KeyboardNavigation.IsTabStop",
@@ -1316,6 +1338,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "RightIndent",
     "RightItems",
     "RotationAngle",
+    "RowBackground",
     "RowSpacing",
     "Rows",
     "SafeAreaPadding",
@@ -1400,6 +1423,9 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
     "SmallerPaneToggleButtonWidth",
     "SnapsTo",
     "SnapsToDevicePixels",
+    "SortCycle",
+    "SortDirection",
+    "SortMemberPath",
     "Source",
     "SourceDisplayPicture",
     "SourcePageType",
@@ -1670,10 +1696,12 @@ pub(crate) static PROPERTY_NAMES: [&str; 1122] = [
 ];
 
 /// The routed events, by event ID.
-pub(crate) static EVENT_NAMES: [&str; 98] = [
+pub(crate) static EVENT_NAMES: [&str; 102] = [
     "AccessKey",
     "AccessKeyPressed",
     "BackRequested",
+    "BeginningEdit",
+    "CellEditEnding",
     "Click",
     "Closed",
     "Closing",
@@ -1748,6 +1776,7 @@ pub(crate) static EVENT_NAMES: [&str; 98] = [
     "SelectionChanged",
     "SelectionChanging",
     "SizeChanged",
+    "Sorted",
     "Spin",
     "SubmenuOpened",
     "SwipeGesture",
@@ -1761,6 +1790,7 @@ pub(crate) static EVENT_NAMES: [&str; 98] = [
     "TextCompositionStarted",
     "TextInput",
     "TextInputMethodClientRequested",
+    "ToggleRequested",
     "ToolTipClosing",
     "ToolTipOpening",
     "TransitionCompleted",

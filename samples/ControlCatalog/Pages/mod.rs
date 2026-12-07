@@ -69,6 +69,9 @@ mod icon_element_page;
 mod info_badge_page;
 mod swipe_control_page;
 mod info_bar_page;
+mod help_card_page;
+mod help_overlay_page;
+mod wizard_page;
 mod grid_view_page;
 mod semantic_zoom_page;
 mod list_view_page;
@@ -250,6 +253,9 @@ pub use icon_element_page::IconElementPage;
 pub use info_badge_page::InfoBadgePage;
 pub use swipe_control_page::SwipeControlPage;
 pub use info_bar_page::InfoBarPage;
+pub use help_card_page::HelpCardPage;
+pub use help_overlay_page::HelpOverlayPage;
+pub use wizard_page::WizardPage;
 pub use grid_view_page::GridViewPage;
 pub use semantic_zoom_page::SemanticZoomPage;
 pub use list_view_page::ListViewPage;
@@ -378,6 +384,9 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     InfoBadgePage::TYPE,
     SwipeControlPage::TYPE,
     InfoBarPage::TYPE,
+    HelpCardPage::TYPE,
+    HelpOverlayPage::TYPE,
+    WizardPage::TYPE,
     ListViewPage::TYPE,
     GridViewPage::TYPE,
     SemanticZoomPage::TYPE,
@@ -507,6 +516,9 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &InfoBadgePage::XAML_CLASS,
     &SwipeControlPage::XAML_CLASS,
     &InfoBarPage::XAML_CLASS,
+    &HelpCardPage::XAML_CLASS,
+    &HelpOverlayPage::XAML_CLASS,
+    &WizardPage::XAML_CLASS,
     &ListViewPage::XAML_CLASS,
     &GridViewPage::XAML_CLASS,
     &SemanticZoomPage::XAML_CLASS,

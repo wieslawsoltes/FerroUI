@@ -40,6 +40,7 @@ mod layout_samples;
 mod list_samples;
 mod semantic_zoom_samples;
 mod materials_samples;
+mod table_samples;
 mod menu_samples;
 mod media_samples;
 pub mod playback_samples;
@@ -136,6 +137,9 @@ mod ink_samples_tests;
 
 #[cfg(test)]
 mod chart_samples_tests;
+
+#[cfg(test)]
+mod table_samples_tests;
 
 #[cfg(test)]
 mod x_bind_tests;
