@@ -7,6 +7,8 @@
 //! PDFium is not thread-safe. A document and everything made from it stay on the thread that
 //! opened it (the types are neither `Send` nor `Sync`), which is the UI thread for the control.
 
+use crate::convert::DocumentImages;
+use crate::image_cache::{ImageCache, IMAGE_CACHE_BUDGET};
 use crate::links::{read_links, PdfLink};
 use crate::scene::PageScene;
 use ferroui_base::Size;
@@ -84,6 +86,8 @@ pub struct PdfDocument {
     /// The size of each page in points (1/72 inch), with its rotation applied.
     page_sizes: Vec<Size>,
     scenes: RefCell<Vec<(usize, Rc<PageScene>)>>,
+    /// One bitmap per decoded image, shared by the scenes of every page (`image_cache.rs`).
+    images: DocumentImages,
 }
 
 impl PdfDocument {
@@ -120,7 +124,13 @@ impl PdfDocument {
                 }
             })
             .collect();
-        Ok(Rc::new(Self { handle, _data: data, page_sizes, scenes: RefCell::new(Vec::new()) }))
+        Ok(Rc::new(Self {
+            handle,
+            _data: data,
+            page_sizes,
+            scenes: RefCell::new(Vec::new()),
+            images: Rc::new(RefCell::new(ImageCache::new(IMAGE_CACHE_BUDGET))),
+        }))
     }
 
     /// Opens a document from a file.
@@ -162,6 +172,15 @@ impl PdfDocument {
         Some(result)
     }
 
+    /// How many images the scenes built so far made, and how many times an image was drawn from
+    /// one made before: an image is made, and uploaded by the render backend, once per decoded
+    /// image while the document keeps it.
+    #[cfg(test)]
+    pub(crate) fn image_counts(&self) -> (u64, u64) {
+        let images = self.images.borrow();
+        (images.created(), images.reused())
+    }
+
     /// The scene of a page: its objects as drawing commands, built once and kept for the most
     /// recently used pages.
     pub(crate) fn scene(&self, index: usize) -> Option<Rc<PageScene>> {
@@ -174,7 +193,7 @@ impl PdfDocument {
                 return Some(scene);
             }
         }
-        let scene = Rc::new(self.with_page(index, crate::convert::build_scene)?);
+        let scene = Rc::new(self.with_page(index, |page| crate::convert::build_scene(page, &self.images))?);
         let mut scenes = self.scenes.borrow_mut();
         if scenes.len() >= SCENE_CACHE {
             scenes.remove(0);
@@ -186,8 +205,9 @@ impl PdfDocument {
 
 impl Drop for PdfDocument {
     fn drop(&mut self) {
-        // The scenes hold no PDFium handles, but drop them first anyway.
+        // The scenes and the images hold no PDFium handles, but drop them first anyway.
         self.scenes.borrow_mut().clear();
+        self.images.borrow_mut().clear();
         // SAFETY: the document is open and nothing uses it after this.
         unsafe { sys::FPDF_CloseDocument(self.handle) };
     }

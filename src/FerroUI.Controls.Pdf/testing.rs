@@ -445,3 +445,27 @@ pub fn many_pages(count: usize) -> Vec<u8> {
         .collect();
     write_document(writer, pages)
 }
+
+/// One image placed twice on each of `pages` pages, and on the last page a second image object
+/// with the same pixels: the document makes one bitmap of them, which the render backend uploads
+/// once (#1758).
+pub fn repeated_image(pages: usize) -> Vec<u8> {
+    let mut writer = PdfWriter::new();
+    let rgb: Vec<u8> = (0..16u8).flat_map(|y| (0..16u8).flat_map(move |x| [x * 16, y * 16, 128])).collect();
+    let dictionary = "/Type /XObject /Subtype /Image /Width 16 /Height 16 /ColorSpace /DeviceRGB /BitsPerComponent 8";
+    let image = writer.add_stream(dictionary, &rgb);
+    let copy = writer.add_stream(dictionary, &rgb);
+    let pages = (0..pages)
+        .map(|index| {
+            let last = index + 1 == pages;
+            let mut content = String::from("q 80 0 0 80 10 110 cm /Im0 Do Q q 60 0 0 60 120 20 cm /Im0 Do Q");
+            if last {
+                content.push_str(" q 40 0 0 40 20 20 cm /Im1 Do Q");
+            }
+            let mut page = TestPage::new(200.0, 200.0, content);
+            page.resources = format!("/XObject << /Im0 {image} 0 R /Im1 {copy} 0 R >>");
+            page
+        })
+        .collect();
+    write_document(writer, pages)
+}

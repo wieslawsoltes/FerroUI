@@ -143,3 +143,53 @@ fn only_the_pages_near_the_viewport_are_realized() {
     assert!(page.y > 0.0);
     assert_eq!(Some(10), presenter.page_at(page.y + 1.0));
 }
+
+/// The bitmaps a scene draws, in order, soft masks included.
+fn bitmaps_of(nodes: &[crate::scene::Node], out: &mut Vec<std::rc::Rc<ferroui_base::media::imaging::Bitmap>>) {
+    use crate::scene::Node;
+    for node in nodes {
+        match node {
+            Node::Image { bitmap, .. } => out.push(bitmap.clone()),
+            Node::Group(group) => {
+                bitmaps_of(&group.children, out);
+                if let Some(mask) = &group.mask {
+                    bitmaps_of(&mask.nodes, out);
+                }
+            }
+            Node::Path { .. } => {}
+        }
+    }
+}
+
+#[test]
+fn an_image_is_made_once_for_every_page_and_placement() {
+    let Some(_pdfium) = linked() else {
+        return;
+    };
+    let _scope = UnitTestApplication::start(TestServices::styled_window());
+    let document = PdfDocument::load_from_bytes(crate::testing::repeated_image(3), None).unwrap();
+    let mut bitmaps = Vec::new();
+    for index in 0..document.page_count() {
+        bitmaps_of(&document.scene(index).unwrap().root, &mut bitmaps);
+    }
+    // Two placements on each of three pages, and the copy on the last one: one bitmap.
+    assert_eq!(7, bitmaps.len());
+    assert!(bitmaps.iter().all(|bitmap| std::rc::Rc::ptr_eq(bitmap, &bitmaps[0])));
+    assert_eq!((1, 6), document.image_counts());
+}
+
+#[test]
+fn an_image_placed_twice_on_a_page_is_one_bitmap() {
+    let Some(_pdfium) = linked() else {
+        return;
+    };
+    let _scope = UnitTestApplication::start(TestServices::styled_window());
+    let document = PdfDocument::load_from_bytes(crate::testing::images(), None).unwrap();
+    let mut bitmaps = Vec::new();
+    bitmaps_of(&document.scene(0).unwrap().root, &mut bitmaps);
+    // The image with a soft mask twice, the grey image and the stencil mask.
+    assert_eq!(4, bitmaps.len());
+    assert!(std::rc::Rc::ptr_eq(&bitmaps[0], &bitmaps[3]));
+    assert!(!std::rc::Rc::ptr_eq(&bitmaps[0], &bitmaps[1]));
+    assert_eq!((3, 1), document.image_counts());
+}

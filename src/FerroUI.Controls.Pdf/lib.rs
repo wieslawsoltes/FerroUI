@@ -45,6 +45,7 @@ ferroui_markup_xaml::include_compiled_xaml!();
 mod assets;
 mod convert;
 mod document;
+mod image_cache;
 mod links;
 mod pdf_view;
 mod presenter;

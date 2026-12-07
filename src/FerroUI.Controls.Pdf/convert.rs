@@ -19,6 +19,7 @@
 //! function-based and mesh shadings (filled with their background or average colour), tiling
 //! patterns (their first colour), the transfer function of a soft mask, and pattern strokes.
 
+use crate::image_cache::{ImageCache, ImageKeyBuilder};
 use crate::scene::{Group, Layer, Node, PageScene, SoftMask};
 use ferroui_base::media::immutable::{
     ImmutableDashStyle, ImmutableGradientStop, ImmutableLinearGradientBrush, ImmutablePen, ImmutableRadialGradientBrush,
@@ -32,8 +33,12 @@ use ferroui_base::media::{
 use ferroui_base::platform::{AlphaFormat, PixelFormat};
 use ferroui_base::{Matrix, PixelSize, Point, Rect, Ref, RelativePoint, RelativeScalar, RelativeUnit, Size, Vector};
 use ferroui_pdfium_sys as sys;
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
+
+/// The images of a document, shared by the scenes of its pages (`image_cache.rs`).
+pub(crate) type DocumentImages = Rc<RefCell<ImageCache<Rc<Bitmap>>>>;
 
 /// How many colours an axial or radial shading is sampled at for its gradient stops.
 const GRADIENT_SAMPLES: usize = 64;
@@ -68,10 +73,10 @@ pub(crate) fn page_transform(page: sys::FPDF_PAGE) -> (Matrix, Size) {
     (flip * rotate, size)
 }
 
-/// Builds the scene of a loaded page.
-pub(crate) fn build_scene(page: sys::FPDF_PAGE) -> PageScene {
+/// Builds the scene of a loaded page; its images come from, and go to, the images of the document.
+pub(crate) fn build_scene(page: sys::FPDF_PAGE, images: &DocumentImages) -> PageScene {
     let (to_top_left, size) = page_transform(page);
-    let mut converter = Converter { page, glyphs: HashMap::new(), approximations: Vec::new() };
+    let mut converter = Converter { page, glyphs: HashMap::new(), images: images.clone(), approximations: Vec::new() };
 
     // SAFETY: valid page; objects are read by index while the page is loaded.
     let objects: Vec<sys::FPDF_PAGEOBJECT> =
@@ -90,6 +95,8 @@ struct Converter {
     page: sys::FPDF_PAGE,
     /// Glyph outlines in em units, by PDFium's glyph path (stable while the document is open).
     glyphs: HashMap<usize, Rc<[Segment]>>,
+    /// One bitmap per decoded image, for every page of the document.
+    images: DocumentImages,
     approximations: Vec<&'static str>,
 }
 
@@ -417,29 +424,33 @@ impl Converter {
             (pixels, mask.flatten(), sys::FPDFFerroUI_ImageObj_IsStencilMask(object) != 0)
         };
         let pixels = pixels?;
-        let premultiplied = if stencil {
-            let color = match self.paint(object, sys::FPDF_FERROUI_SHADING_FILL) {
-                Paint::Solid(brush) => solid_color(&brush),
-                Paint::Shading { shading, alpha, .. } => {
-                    self.approximations.push("shading through a stencil mask (drawn in its first colour)");
-                    shading_first_color(shading, alpha)
-                }
+        let stencil_color = stencil.then(|| match self.paint(object, sys::FPDF_FERROUI_SHADING_FILL) {
+            Paint::Solid(brush) => solid_color(&brush),
+            Paint::Shading { shading, alpha, .. } => {
+                self.approximations.push("shading through a stencil mask (drawn in its first colour)");
+                shading_first_color(shading, alpha)
+            }
+        });
+        // One bitmap, and so one upload, per decoded image: the same image placed again on this
+        // page or on another, or met again after its page's scene was dropped, is drawn from it.
+        let key = image_key(&pixels, mask.as_ref(), stencil_color);
+        let bitmap = self.images.borrow_mut().get_or_create(key, || {
+            let premultiplied = match stencil_color {
+                Some(color) => stencil_pixels(&pixels, color),
+                None => image_pixels(&pixels, mask.as_ref()),
             };
-            stencil_pixels(&pixels, color)
-        } else {
-            image_pixels(&pixels, mask.as_ref())
-        };
-        let bitmap = Bitmap::from_pixels(
-            PixelFormat::BGRA8888,
-            AlphaFormat::Premul,
-            &premultiplied,
-            PixelSize::new(pixels.width as i32, pixels.height as i32),
-            Vector::new(96.0, 96.0),
-            (pixels.width * 4) as i32,
-        );
+            Rc::new(Bitmap::from_pixels(
+                PixelFormat::BGRA8888,
+                AlphaFormat::Premul,
+                &premultiplied,
+                PixelSize::new(pixels.width as i32, pixels.height as i32),
+                Vector::new(96.0, 96.0),
+                (pixels.width * 4) as i32,
+            ))
+        });
         // Image space is the unit square with the first row at the top (y = 1 in PDF space).
         let unit = Matrix::new(1.0, 0.0, 0.0, -1.0, 0.0, 1.0);
-        Some(Node::Image { bitmap: Rc::new(bitmap), transform: unit * matrix })
+        Some(Node::Image { bitmap, transform: unit * matrix })
     }
 
     fn shading_object(&mut self, object: sys::FPDF_PAGEOBJECT) -> Option<Node> {
@@ -989,6 +1000,23 @@ impl Pixels {
         }
     }
 
+    /// Hashes the size, the format and the pixels, row by row without the padding of the stride.
+    fn hash_into(&self, key: &mut ImageKeyBuilder) {
+        key.write_u64(self.width as u64);
+        key.write_u64(self.height as u64);
+        key.write_u64(self.format as u64);
+        let row_bytes = match self.format {
+            sys::FPDFBitmap_Gray => self.width,
+            sys::FPDFBitmap_BGR => self.width * 3,
+            _ => self.width * 4,
+        };
+        for y in 0..self.height {
+            let start = y * self.stride;
+            let row = &self.data[start..(start + row_bytes).min(self.data.len())];
+            key.write_bytes(row);
+        }
+    }
+
     /// The coverage at the place of `(x, y)` of an image of `width` x `height` pixels: masks may
     /// have another size than their image, and are sampled at the nearest pixel.
     fn coverage(&self, x: usize, y: usize, width: usize, height: usize) -> u8 {
@@ -1016,6 +1044,25 @@ unsafe fn read_bitmap(bitmap: sys::FPDF_BITMAP) -> Option<Pixels> {
         let data = std::slice::from_raw_parts(buffer, stride * height).to_vec();
         Some(Pixels { width, height, format, stride, data })
     }
+}
+
+/// The key of a decoded image in the images of its document: everything that changes the pixels
+/// drawn (the image, its soft mask, the fill colour of a stencil mask).
+fn image_key(pixels: &Pixels, mask: Option<&Pixels>, stencil_color: Option<Color>) -> crate::image_cache::ImageKey {
+    let mut key = ImageKeyBuilder::new(pixels.width as u32, pixels.height as u32);
+    pixels.hash_into(&mut key);
+    match mask {
+        Some(mask) => {
+            key.write_u64(1);
+            mask.hash_into(&mut key);
+        }
+        None => key.write_u64(0),
+    }
+    match stencil_color {
+        Some(color) => key.write_u64(0x1_0000_0000 | u64::from(color.to_uint32())),
+        None => key.write_u64(0),
+    }
+    key.finish()
 }
 
 /// An image as premultiplied BGRA, with its soft mask as alpha.

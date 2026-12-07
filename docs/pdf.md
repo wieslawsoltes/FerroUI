@@ -65,7 +65,7 @@ commands (`convert.rs`, `scene.rs`):
 |-----|-----------------|
 | Paths (`f`, `f*`, `S`, `B`) | A stream geometry with its fill rule; a solid brush; a pen with the width, caps, joins and dashes. A zero width is a hairline of about one pixel. |
 | Text | The glyph outlines PDFium positions (embedded, standard and substituted fonts alike), one geometry per text object, filled and/or stroked by the render mode. |
-| Images | A bitmap through the bitmap pipeline, with the image's soft mask as its alpha. A stencil mask is the fill colour with the mask as alpha. |
+| Images | A bitmap through the bitmap pipeline, with the image's soft mask as its alpha. A stencil mask is the fill colour with the mask as alpha. One bitmap per decoded image for the whole document (section 4.2). |
 | Axial and radial shadings, shading patterns | Linear and radial gradient brushes whose stops are the shading's function sampled at 64 points, restricted to the shading's extent when it does not extend. |
 | Form XObjects | Groups with the form's matrix. |
 | Clip paths (`W`, `W*`, text render modes 4 to 7) | Geometry clips, with their fill rule; consecutive objects with the same clip share it. |
@@ -101,6 +101,42 @@ rendering) and the document keeps the scenes of the twelve most recently shown p
 records its scene into its composition content when it renders; the compositor keeps that content
 until the visual is invalidated, so scrolling records nothing and a zoom records each visible page
 once, at its new size, from vector commands.
+
+### 4.2 Images
+
+The images of a document become bitmaps once per decoded image (#1758, `image_cache.rs`). The
+bitmap pipeline of each render backend uploads a bitmap to its GPU when it is first drawn and
+draws that texture for as long as the bitmap lives, so one bitmap means one upload:
+
+- **Key:** what PDFium decoded: the image's pixels and format, its soft mask, and the fill colour of
+  a stencil mask, as a 128-bit hash with the size. PDFium's public API names no object number for
+  an image object, so the key is the decoded content: every placement of one image XObject, on any
+  page, and identical images of different objects share a bitmap.
+- **Cache:** the document keeps its images by key, counted in bytes (four a pixel) by a
+  `FrameBudget` of the media frame contracts, with the byte limit of the media frames (128 MiB). A
+  new image that does not fit makes room by dropping the least recently used ones; an image larger
+  than the budget is drawn and not kept. A scene that draws a dropped image keeps its bitmap: the
+  cache only stops handing it out. The images outlive the scene cache, so a page shown again after
+  its scene was dropped draws its images from the bitmaps it had.
+- **Soft masks and stencil masks** keep their composition: the mask is the bitmap's alpha, and the
+  colour of a stencil mask is part of its key.
+
+Decoding stays with PDFium. Platform decoders that produce GPU surfaces could decode some filters
+instead, and the surface would be imported through the media importers without a copy on the CPU:
+
+| Filter | Platform decoder | Surface | Importer |
+|--------|------------------|---------|----------|
+| `DCTDecode` (JPEG) | ImageIO (Apple) | IOSurface-backed `CVPixelBuffer` | ferroui-media-apple, ferroui-media-metal |
+| `DCTDecode` | WIC with a D3D11 device (Windows) | D3D11 texture | ferroui-media-windows |
+| `DCTDecode` | `MediaCodec` image output (Android) | `AHardwareBuffer` | none yet (no backend imports one) |
+| `JPXDecode` (JPEG 2000) | ImageIO (Apple) | IOSurface-backed `CVPixelBuffer` | ferroui-media-apple, ferroui-media-metal |
+| `JPXDecode` | none on Windows, Linux, Android | | |
+
+None is adopted: a platform decoder is used only after its effect on the time to open a document
+and on its memory is measured on the PDF corpus and is better than PDFium's. Such a decoder
+needs the encoded data and the filter of an image object (`FPDFImageObj_GetImageDataRaw`,
+`FPDFImageObj_GetImageFilter`) and the decode parameters that change pixels (the colour space,
+`/Decode`, the soft mask) in its key.
 
 ## 5. Not in this version
 
