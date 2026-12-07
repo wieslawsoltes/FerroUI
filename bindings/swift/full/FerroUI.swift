@@ -3559,8 +3559,8 @@ extension AutoCompleteBoxProtocol {
     }
     /// UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property.
     public var useFloatingPlaceholder: Bool {
-        get { ferroGetBoolValue(handle, 1057) }
-        nonmutating set { ferroSetBoolValue(handle, 1057, newValue) }
+        get { ferroGetBoolValue(handle, 1088) }
+        nonmutating set { ferroSetBoolValue(handle, 1088, newValue) }
     }
     /// ValueMemberBinding.
     public var valueMemberBinding: String {
@@ -14453,12 +14453,12 @@ public struct TabStripItem: TabStripItemProtocol, Hashable {
 extension TabStripItemProtocol {
     /// Icon. Defines the `Icon` property.
     public var icon: String {
-        get { ferroGetStringValue(handle, 373) }
-        nonmutating set { ferroSetStringValue(handle, 373, newValue) }
+        get { ferroGetStringValue(handle, 390) }
+        nonmutating set { ferroSetStringValue(handle, 390, newValue) }
     }
     public var iconObject: FerroObject {
-        get { ferroGetObjectValue(handle, 373) }
-        nonmutating set { ferroSetObjectValue(handle, 373, newValue.handle) }
+        get { ferroGetObjectValue(handle, 390) }
+        nonmutating set { ferroSetObjectValue(handle, 390, newValue.handle) }
     }
 }
 
@@ -15797,6 +15797,16 @@ extension TableViewColumnProtocol {
         get { ferroGetBoolValue(handle, 508) }
         nonmutating set { ferroSetBoolValue(handle, 508, newValue) }
     }
+    /// MaxWidth. Defines the `MaxWidth` property.
+    public var maxWidth: Double {
+        get { ferroGetF64Value(handle, 599) }
+        nonmutating set { ferroSetF64Value(handle, 599, newValue) }
+    }
+    /// MinWidth. Defines the `MinWidth` property.
+    public var minWidth: Double {
+        get { ferroGetF64Value(handle, 613) }
+        nonmutating set { ferroSetF64Value(handle, 613, newValue) }
+    }
     /// SortCycle. Defines the `SortCycle` property (WinUI).
     public var sortCycle: TableViewSortCycle {
         get { TableViewSortCycle(rawValue: ferroGetI64Value(handle, 879)) }
@@ -15811,16 +15821,6 @@ extension TableViewColumnProtocol {
     public var sortMemberPath: String {
         get { ferroGetStringValue(handle, 881) }
         nonmutating set { ferroSetStringValue(handle, 881, newValue) }
-    }
-    /// MaxWidth. Defines the `MaxWidth` property.
-    public var maxWidth: Double {
-        get { ferroGetF64Value(handle, 575) }
-        nonmutating set { ferroSetF64Value(handle, 575, newValue) }
-    }
-    /// MinWidth. Defines the `MinWidth` property.
-    public var minWidth: Double {
-        get { ferroGetF64Value(handle, 589) }
-        nonmutating set { ferroSetF64Value(handle, 589, newValue) }
     }
     /// TableView. Defines the `TableView` property. The column does not own its table view: the
     /// value is held weakly and read as a handle.

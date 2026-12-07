@@ -3999,11 +3999,11 @@ class AutoCompleteBox(TemplatedControl):
     @property
     def use_floating_placeholder(self) -> bool:
         """UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property."""
-        return _get_bool(self.handle, 1057)
+        return _get_bool(self.handle, 1088)
 
     @use_floating_placeholder.setter
     def use_floating_placeholder(self, value: bool) -> None:
-        _set_bool(self.handle, 1057, value)
+        _set_bool(self.handle, 1088, value)
 
     @property
     def value_member_binding(self) -> str:
@@ -18342,19 +18342,19 @@ class TabStripItem(ListBoxItem):
     @property
     def icon(self) -> str:
         """Icon. Defines the `Icon` property."""
-        return _get_str(self.handle, 373)
+        return _get_str(self.handle, 390)
 
     @icon.setter
     def icon(self, value: str) -> None:
-        _set_str(self.handle, 373, value)
+        _set_str(self.handle, 390, value)
 
     @property
     def icon_object(self) -> "FerroObject | None":
-        return _get_object(self.handle, 373)
+        return _get_object(self.handle, 390)
 
     @icon_object.setter
     def icon_object(self, value: "FerroObject | None") -> None:
-        _set_object(self.handle, 373, value)
+        _set_object(self.handle, 390, value)
 
 
 class SelectorBarItem(TabStripItem):
@@ -20065,6 +20065,24 @@ class TableViewColumn(StyledElement):
         _set_bool(self.handle, 508, value)
 
     @property
+    def max_width(self) -> float:
+        """MaxWidth. Defines the `MaxWidth` property."""
+        return _get_f64(self.handle, 599)
+
+    @max_width.setter
+    def max_width(self, value: float) -> None:
+        _set_f64(self.handle, 599, value)
+
+    @property
+    def min_width(self) -> float:
+        """MinWidth. Defines the `MinWidth` property."""
+        return _get_f64(self.handle, 613)
+
+    @min_width.setter
+    def min_width(self, value: float) -> None:
+        _set_f64(self.handle, 613, value)
+
+    @property
     def sort_cycle(self) -> "TableViewSortCycle":
         """SortCycle. Defines the `SortCycle` property (WinUI)."""
         return _enum_value(TableViewSortCycle, _get_i64(self.handle, 879))
@@ -20090,24 +20108,6 @@ class TableViewColumn(StyledElement):
     @sort_member_path.setter
     def sort_member_path(self, value: str) -> None:
         _set_str(self.handle, 881, value)
-
-    @property
-    def max_width(self) -> float:
-        """MaxWidth. Defines the `MaxWidth` property."""
-        return _get_f64(self.handle, 575)
-
-    @max_width.setter
-    def max_width(self, value: float) -> None:
-        _set_f64(self.handle, 575, value)
-
-    @property
-    def min_width(self) -> float:
-        """MinWidth. Defines the `MinWidth` property."""
-        return _get_f64(self.handle, 589)
-
-    @min_width.setter
-    def min_width(self, value: float) -> None:
-        _set_f64(self.handle, 589, value)
 
     @property
     def table_view(self) -> "FerroObject | None":

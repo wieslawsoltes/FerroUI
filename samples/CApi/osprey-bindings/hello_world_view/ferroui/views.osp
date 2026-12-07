@@ -121,8 +121,8 @@ fn horizontalContentAlignment(value) = AttrText { attrTextProperty: 380, attrTex
 // hotKey(value: string) -> Attr<M>: sets HotKey (Button, MenuItem, SplitButton).
 fn hotKey(value) = AttrText { attrTextProperty: 388, attrTextValue: value }
 // icon(value: string) -> Attr<M>: sets Icon (CommandBarButton, CommandBarToggleButton,
-// MenuItem, NativeMenuItem, NavigationViewItem, Page, SelectorBarItem, TabItem, TrayIcon,
-// Window).
+// MenuItem, NativeMenuItem, NavigationViewItem, Page, SelectorBarItem, TabItem, TabStripItem,
+// TrayIcon, Window).
 fn icon(value) = AttrText { attrTextProperty: 390, attrTextValue: value }
 // inlines(value: string) -> Attr<M>: sets Inlines (Span, TextBlock).
 fn inlines(value) = AttrText { attrTextProperty: 414, attrTextValue: value }
@@ -149,11 +149,13 @@ fn letterSpacing(value) = AttrNumber { attrNumberProperty: 566, attrNumberValue:
 fn margin(value) = AttrText { attrTextProperty: 582, attrTextValue: value }
 // maxHeight(value: float) -> Attr<M>: sets MaxHeight (Layoutable, RowDefinition).
 fn maxHeight(value) = AttrNumber { attrNumberProperty: 591, attrNumberValue: value }
-// maxWidth(value: float) -> Attr<M>: sets MaxWidth (ColumnDefinition, Layoutable).
+// maxWidth(value: float) -> Attr<M>: sets MaxWidth (ColumnDefinition, Layoutable,
+// TableViewColumn).
 fn maxWidth(value) = AttrNumber { attrNumberProperty: 599, attrNumberValue: value }
 // minHeight(value: float) -> Attr<M>: sets MinHeight (Layoutable, RowDefinition).
 fn minHeight(value) = AttrNumber { attrNumberProperty: 611, attrNumberValue: value }
-// minWidth(value: float) -> Attr<M>: sets MinWidth (ColumnDefinition, Layoutable).
+// minWidth(value: float) -> Attr<M>: sets MinWidth (ColumnDefinition, Layoutable,
+// TableViewColumn).
 fn minWidth(value) = AttrNumber { attrNumberProperty: 613, attrNumberValue: value }
 // name(value: string) -> Attr<M>: sets Name (Application, StyledElement).
 fn name(value) = AttrText { attrTextProperty: 629, attrTextValue: value }

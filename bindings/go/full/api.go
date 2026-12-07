@@ -3277,9 +3277,9 @@ func (o AutoCompleteBox) SetText(value string) error { return setString(o.h, 940
 
 // UseFloatingPlaceholder reads UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder`
 // property.
-func (o AutoCompleteBox) UseFloatingPlaceholder() bool { return getBool(o.h, 1057) }
+func (o AutoCompleteBox) UseFloatingPlaceholder() bool { return getBool(o.h, 1088) }
 // SetUseFloatingPlaceholder writes UseFloatingPlaceholder.
-func (o AutoCompleteBox) SetUseFloatingPlaceholder(value bool) error { return setBool(o.h, 1057, value) }
+func (o AutoCompleteBox) SetUseFloatingPlaceholder(value bool) error { return setBool(o.h, 1088, value) }
 
 // ValueMemberBinding reads ValueMemberBinding.
 func (o AutoCompleteBox) ValueMemberBinding() string { return getString(o.h, 1097) }
@@ -13172,13 +13172,13 @@ func NewTabStripItem() (TabStripItem, error) {
 }
 
 // Icon reads Icon. Defines the `Icon` property.
-func (o TabStripItem) Icon() string { return getString(o.h, 373) }
+func (o TabStripItem) Icon() string { return getString(o.h, 390) }
 // IconObject is the object the property holds, with one reference counted: release it.
-func (o TabStripItem) IconObject() Object { return getObject(o.h, 373) }
+func (o TabStripItem) IconObject() Object { return getObject(o.h, 390) }
 // SetIcon writes Icon.
-func (o TabStripItem) SetIcon(value string) error { return setString(o.h, 373, value) }
+func (o TabStripItem) SetIcon(value string) error { return setString(o.h, 390, value) }
 // SetIconObject writes Icon to an object; nil is null.
-func (o TabStripItem) SetIconObject(value Wrapper) error { return setObject(o.h, 373, value) }
+func (o TabStripItem) SetIconObject(value Wrapper) error { return setObject(o.h, 390, value) }
 
 // SelectorBarItem: An item of a [`SelectorBar`]: its `Text` beside its optional `Icon`.
 type SelectorBarItem struct{ TabStripItem }
@@ -14424,6 +14424,16 @@ func (o TableViewColumn) IsVisible() bool { return getBool(o.h, 508) }
 // SetIsVisible writes IsVisible.
 func (o TableViewColumn) SetIsVisible(value bool) error { return setBool(o.h, 508, value) }
 
+// MaxWidth reads MaxWidth. Defines the `MaxWidth` property.
+func (o TableViewColumn) MaxWidth() float64 { return getF64(o.h, 599) }
+// SetMaxWidth writes MaxWidth.
+func (o TableViewColumn) SetMaxWidth(value float64) error { return setF64(o.h, 599, value) }
+
+// MinWidth reads MinWidth. Defines the `MinWidth` property.
+func (o TableViewColumn) MinWidth() float64 { return getF64(o.h, 613) }
+// SetMinWidth writes MinWidth.
+func (o TableViewColumn) SetMinWidth(value float64) error { return setF64(o.h, 613, value) }
+
 // SortCycle reads SortCycle. Defines the `SortCycle` property (WinUI).
 func (o TableViewColumn) SortCycle() TableViewSortCycle { return TableViewSortCycle(getI64(o.h, 879)) }
 // SetSortCycle writes SortCycle.
@@ -14438,16 +14448,6 @@ func (o TableViewColumn) SetSortDirection(value TableViewSortDirection) error { 
 func (o TableViewColumn) SortMemberPath() string { return getString(o.h, 881) }
 // SetSortMemberPath writes SortMemberPath.
 func (o TableViewColumn) SetSortMemberPath(value string) error { return setString(o.h, 881, value) }
-
-// MaxWidth reads MaxWidth. Defines the `MaxWidth` property.
-func (o TableViewColumn) MaxWidth() float64 { return getF64(o.h, 575) }
-// SetMaxWidth writes MaxWidth.
-func (o TableViewColumn) SetMaxWidth(value float64) error { return setF64(o.h, 575, value) }
-
-// MinWidth reads MinWidth. Defines the `MinWidth` property.
-func (o TableViewColumn) MinWidth() float64 { return getF64(o.h, 589) }
-// SetMinWidth writes MinWidth.
-func (o TableViewColumn) SetMinWidth(value float64) error { return setF64(o.h, 589, value) }
 
 // TableView reads TableView. Defines the `TableView` property. The column does not own its
 // table view: the value is held weakly and read as a handle.

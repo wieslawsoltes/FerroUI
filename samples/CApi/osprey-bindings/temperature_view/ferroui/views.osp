@@ -135,8 +135,8 @@ fn horizontalAlignment(value) = AttrText { attrTextProperty: 378, attrTextValue:
 // ContentPresenter, DrawerPage, NumericUpDown, TabControl, TableViewColumn, TextBox).
 fn horizontalContentAlignment(value) = AttrText { attrTextProperty: 380, attrTextValue: horizontalAlignmentName(value: value) }
 // icon(value: string) -> Attr<M>: sets Icon (CommandBarButton, CommandBarToggleButton,
-// MenuItem, NativeMenuItem, NavigationViewItem, Page, SelectorBarItem, TabItem, TrayIcon,
-// Window).
+// MenuItem, NativeMenuItem, NavigationViewItem, Page, SelectorBarItem, TabItem, TabStripItem,
+// TrayIcon, Window).
 fn icon(value) = AttrText { attrTextProperty: 390, attrTextValue: value }
 // inlines(value: string) -> Attr<M>: sets Inlines (Span, TextBlock).
 fn inlines(value) = AttrText { attrTextProperty: 414, attrTextValue: value }
@@ -177,13 +177,15 @@ fn maxHeight(value) = AttrNumber { attrNumberProperty: 591, attrNumberValue: val
 fn maxLength(value) = AttrInteger { attrIntegerProperty: 593, attrIntegerValue: value }
 // maxLines(value: int) -> Attr<M>: sets MaxLines (ContentPresenter, RichTextBlock, TextBox).
 fn maxLines(value) = AttrInteger { attrIntegerProperty: 594, attrIntegerValue: value }
-// maxWidth(value: float) -> Attr<M>: sets MaxWidth (ColumnDefinition, Layoutable).
+// maxWidth(value: float) -> Attr<M>: sets MaxWidth (ColumnDefinition, Layoutable,
+// TableViewColumn).
 fn maxWidth(value) = AttrNumber { attrNumberProperty: 599, attrNumberValue: value }
 // minHeight(value: float) -> Attr<M>: sets MinHeight (Layoutable, RowDefinition).
 fn minHeight(value) = AttrNumber { attrNumberProperty: 611, attrNumberValue: value }
 // minLines(value: int) -> Attr<M>: sets MinLines (TextBox).
 fn minLines(value) = AttrInteger { attrIntegerProperty: 612, attrIntegerValue: value }
-// minWidth(value: float) -> Attr<M>: sets MinWidth (ColumnDefinition, Layoutable).
+// minWidth(value: float) -> Attr<M>: sets MinWidth (ColumnDefinition, Layoutable,
+// TableViewColumn).
 fn minWidth(value) = AttrNumber { attrNumberProperty: 613, attrNumberValue: value }
 // name(value: string) -> Attr<M>: sets Name (Application, StyledElement).
 fn name(value) = AttrText { attrTextProperty: 629, attrTextValue: value }
@@ -305,7 +307,7 @@ fn transparencyLevelHint(value) = AttrText { attrTextProperty: 1037, attrTextVal
 // undoLimit(value: int) -> Attr<M>: sets UndoLimit (RichEditBox, TextBox).
 fn undoLimit(value) = AttrInteger { attrIntegerProperty: 1084, attrIntegerValue: value }
 // useFloatingPlaceholder(value: bool) -> Attr<M>: sets UseFloatingPlaceholder
-// (CalendarDatePicker, TextBox).
+// (AutoCompleteBox, CalendarDatePicker, TextBox).
 fn useFloatingPlaceholder(value) = AttrBool { attrBoolProperty: 1088, attrBoolValue: value }
 // useLayoutRounding(value: bool) -> Attr<M>: sets UseLayoutRounding (Layoutable).
 fn useLayoutRounding(value) = AttrBool { attrBoolProperty: 1089, attrBoolValue: value }

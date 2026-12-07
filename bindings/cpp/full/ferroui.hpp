@@ -3083,6 +3083,9 @@ public:
     std::string text() const { return detail::get_string(this->handle(), 940); }
     Self& text(std::string_view value_) { detail::set_string(this->handle(), 940, value_); return this->self(); }
     Self& text(const char* value_) { return text(std::string_view(value_)); }
+    /// UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property.
+    bool use_floating_placeholder() const { return detail::get_bool(this->handle(), 1088); }
+    Self& use_floating_placeholder(bool value_) { detail::check(ferro_set_bool(this->handle(), 1088, value_)); return this->self(); }
     /// ValueMemberBinding.
     std::string value_member_binding() const { return detail::get_string(this->handle(), 1097); }
     Self& value_member_binding(std::string_view value_) { detail::set_string(this->handle(), 1097, value_); return this->self(); }
@@ -13317,6 +13320,12 @@ template <class Self>
 class TabStripItemApi : public ListBoxItemApi<Self> {
 public:
     using ListBoxItemApi<Self>::ListBoxItemApi;
+    /// Icon. Defines the `Icon` property.
+    std::string icon() const { return detail::get_string(this->handle(), 390); }
+    Object icon_object() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 390, &result)); return Object(detail::Adopt{}, result); }
+    Self& icon(std::string_view value_) { detail::set_string(this->handle(), 390, value_); return this->self(); }
+    Self& icon(const char* value_) { return icon(std::string_view(value_)); }
+    Self& icon(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 390, value_.handle())); return this->self(); }
 };
 
 class TabStripItem final : public TabStripItemApi<TabStripItem> {
@@ -13331,6 +13340,7 @@ template <class Self>
 class SelectorBarItemApi : public TabStripItemApi<Self> {
 public:
     using TabStripItemApi<Self>::TabStripItemApi;
+    using TabStripItemApi<Self>::icon;
     /// Icon. Defines the `Icon` property.
     Object icon() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 390, &result)); return Object(detail::Adopt{}, result); }
     Self& icon(const Object& value_) { detail::check(ferro_set_handle(this->handle(), 390, value_.handle())); return this->self(); }
@@ -14546,6 +14556,12 @@ public:
     /// IsVisible. Defines the `IsVisible` property.
     bool is_visible() const { return detail::get_bool(this->handle(), 508); }
     Self& is_visible(bool value_) { detail::check(ferro_set_bool(this->handle(), 508, value_)); return this->self(); }
+    /// MaxWidth. Defines the `MaxWidth` property.
+    double max_width() const { return detail::get_f64(this->handle(), 599); }
+    Self& max_width(double value_) { detail::check(ferro_set_f64(this->handle(), 599, value_)); return this->self(); }
+    /// MinWidth. Defines the `MinWidth` property.
+    double min_width() const { return detail::get_f64(this->handle(), 613); }
+    Self& min_width(double value_) { detail::check(ferro_set_f64(this->handle(), 613, value_)); return this->self(); }
     /// SortCycle. Defines the `SortCycle` property (WinUI).
     TableViewSortCycle sort_cycle() const { return static_cast<TableViewSortCycle>(detail::get_i64(this->handle(), 879)); }
     Self& sort_cycle(TableViewSortCycle value_) { detail::check(ferro_set_i64(this->handle(), 879, static_cast<std::int64_t>(value_))); return this->self(); }
