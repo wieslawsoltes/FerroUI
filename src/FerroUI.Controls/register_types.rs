@@ -359,6 +359,7 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::automation::peers::RichEditBoxTextPresenterAutomationPeer,
     crate::automation::peers::HyperlinkAutomationPeer,
     crate::text_box::TextBox,
+    crate::text_menu::TextMenu,
     crate::tick_bar::TickBar,
     crate::split_button::ToggleSplitButton,
     crate::tool_tip::ToolTip,
