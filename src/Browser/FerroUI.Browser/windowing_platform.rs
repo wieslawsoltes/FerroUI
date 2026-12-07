@@ -1,5 +1,6 @@
 use crate::browser_activatable_lifetime::BrowserActivatableLifetime;
 use crate::browser_app_builder::BrowserPlatformOptions;
+use crate::browser_image_fetcher::BrowserImageFetcher;
 use crate::browser_platform_settings::BrowserPlatformSettings;
 use crate::browser_runtime_platform::BrowserRuntimePlatform;
 use crate::browser_screens::BrowserScreens;
@@ -11,6 +12,7 @@ use crate::rendering::BrowserSharedRenderLoop;
 use crate::win_stubs::IconLoaderStub;
 use ferroui_base::input::platform::{KeyGestureFormatInfo, PlatformHotkeyConfiguration};
 use ferroui_base::input::{IKeyboardDevice, KeyboardDevice};
+use ferroui_base::media::imaging::IImageFetcher;
 use ferroui_base::platform::{ICursorFactory, IPlatformSettings, IRuntimePlatform, ISystemNavigationManagerImpl};
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{FerroLocator, LocatorExtensions};
@@ -117,7 +119,11 @@ impl BrowserWindowingPlatform {
             .bind_to_self(Rc::new(KeyGestureFormatInfo::new(Some(HashMap::new()), "Cmd", "Ctrl", "Alt", "Shift")))
             .bind::<dyn IActivatableLifetime>()
             .to_constant(activatable_lifetime.clone())
-            .bind_to_self(activatable_lifetime);
+            .bind_to_self(activatable_lifetime)
+            // The fetch() fetcher of http and https images, created by the first such image
+            // (#1906). An application that binds its own after start-up replaces it.
+            .bind::<dyn IImageFetcher>()
+            .to_lazy(|| Some(Rc::new(BrowserImageFetcher) as Rc<dyn IImageFetcher>));
 
         Dispatcher::initialize_ui_thread_dispatcher(BrowserSingleThreadedDispatcherImpl::new());
 

@@ -26,6 +26,7 @@ mod browser_data_format_helper;
 mod browser_data_transfer_helper;
 mod browser_drag_data_transfer;
 mod browser_drag_data_transfer_item;
+mod browser_image_fetcher;
 mod browser_input_handler;
 mod browser_insets_manager;
 mod browser_input_pane;
@@ -58,6 +59,7 @@ pub use browser_app_builder::{
     register_progpu_renderer, BrowserAccessibilityMode, BrowserAppBuilder, BrowserPlatformOptions, BrowserRenderer,
     BrowserRenderingMode,
 };
+pub use browser_image_fetcher::BrowserImageFetcher;
 pub use browser_input_handler::BrowserInputHandler;
 pub use browser_insets_manager::BrowserInsetsManager;
 pub use browser_input_pane::BrowserInputPane;
