@@ -2476,6 +2476,26 @@ job); its list of known cases, each with its reason, is `scripts/conventions/siz
     to the hello world `dist` of macOS, which never listens (#1264); with a hook in its operations
     and two fields in `Clipboard` it still added 272.
 
+11. **Prefer compiler/language features and toolchain passes over invasive manual boilerplate for
+    OOP generics and root trimming.** Share identical-layout handle storage via
+    `#[repr(transparent)]` wrappers (`StoredRef`, `StoredWeakRef`) with zero-cost trusted property
+    reads (`StyledValue::from_storage_trusted` / `with_storage_trusted`), replace per-`(TOwner, T)`
+    trait-object vtables with typed `unsafe fn(&FerroObject)` function pointers + shared owner
+    checks (`DirectPropertyBase`), constant-fold type predicates with `TypeId::of::<T>()` instead
+    of `&dyn Any` downcast chains (`both_not_a_number<T>`), outline cold first-use registration
+    (`#[cold] #[inline(never)]`), keep optional dialog/subsystem metadata lazy, and keep
+    `--cfg ferroui_no_reflection` compiling cleanly for compiled-only builds (section 4.35).
+
+12. **Document and propagate every binary-size, startup, and compiler/toolchain optimization across
+    all three repositories.** A pull request that adds or changes an optimization technique, build
+    flag, Cargo profile, or toolchain pass must update:
+    - `wieslawsoltes/FerroUI`: `docs/binary-size.md` (or the relevant guide under `docs/porting/`),
+      `docs/apps.md`, and `CONTRIBUTING.md`;
+    - `FerroUI/docs`: `docs/content/next/performance/size.md`, `build-profiles.md`, and
+      `measure.md` (plus the active release directory when applicable);
+    - `FerroUI/templates`: template manifests (`Cargo.toml`), build profiles/flags, `README.md`,
+      and `CONTRIBUTING.md`.
+
 ### 10.1 The audit of #1549
 
 Each pattern was searched for in the whole repository. What was fixed is in the pull requests of
