@@ -11,7 +11,7 @@
 //! fails with `CredentialError::Platform` (docs/porting/native-os-integration.md).
 //!
 //! AuthenticationServices has no bindings in the dependency tree, so its classes are reached
-//! through the Objective-C runtime by name.
+//! through the Objective-C runtime by name, and the framework is loaded on the first request.
 
 #[cfg(target_os = "ios")]
 pub use uikit::IosCredentials;
@@ -33,11 +33,24 @@ mod uikit {
     use objc2_ui_kit::UIWindow;
     use std::cell::RefCell;
 
-    #[link(name = "AuthenticationServices", kind = "framework")]
-    extern "C" {}
+    /// Loads AuthenticationServices on first use: the crate does not link it, so an application
+    /// that never asks for passkeys does not load it at start-up.
+    fn load_framework() {
+        static LOAD: std::sync::Once = std::sync::Once::new();
+        LOAD.call_once(|| {
+            // SAFETY: the path of a system framework, opened once and never closed.
+            unsafe {
+                libc::dlopen(
+                    c"/System/Library/Frameworks/AuthenticationServices.framework/AuthenticationServices".as_ptr(),
+                    libc::RTLD_LAZY,
+                );
+            }
+        });
+    }
 
     /// The provider of the platform's passkeys (iOS 15).
     fn provider_class() -> Option<&'static AnyClass> {
+        load_framework();
         AnyClass::get(c"ASAuthorizationPlatformPublicKeyCredentialProvider")
     }
 
