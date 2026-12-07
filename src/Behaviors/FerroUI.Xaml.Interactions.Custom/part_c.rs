@@ -2,7 +2,8 @@
 //!
 //! - `Animations/` ([`animations`](self::animations)): key-frame animations;
 //! - `SplitView/` ([`split_view`](self::split_view)): the split view;
-//! - `Notifications/` ([`notifications`](self::notifications)): the notifications of a top level;
+//! - `Notifications/` ([`notifications`](self::notifications)): the notifications of a top level,
+//!   and the system notifications of the application;
 //! - `RenderTarget/` ([`render_target`](self::render_target)): drawing into a render target bitmap, with its contracts;
 //! - `WriteableBitmap/` ([`writeable_bitmap`](self::writeable_bitmap)): rendering into a writeable bitmap, with its contract;
 //! - `Window/` ([`window`](self::window)): the window of the associated control;
@@ -92,8 +93,10 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::SplitViewStateSetter,
     crate::SplitViewTogglePaneAction,
     // Notifications/
+    crate::AppNotificationButtonDefinition,
     crate::CloseNotificationAction,
     crate::NotificationManagerBehavior,
+    crate::ShowAppNotificationAction,
     crate::ShowErrorNotificationAction,
     crate::ShowInformationNotificationAction,
     crate::ShowNotificationAction,
@@ -167,6 +170,8 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
 const MARKUP_TYPES: &[&MarkupType] = &[
     // SplitView/
     <crate::SplitViewStateSetters as MarkupTyped>::MARKUP,
+    // Notifications/
+    <crate::AppNotificationButtonDefinitions as MarkupTyped>::MARKUP,
     // RenderTarget/
     <dyn crate::IRenderTargetBitmapRenderHost as MarkupTyped>::MARKUP,
     <dyn crate::IRenderTargetBitmapRenderer as MarkupTyped>::MARKUP,
@@ -204,8 +209,10 @@ mod rust_paths {
             crate::SplitViewStateSetter,
             crate::SplitViewTogglePaneAction,
             // Notifications/
+            crate::AppNotificationButtonDefinition,
             crate::CloseNotificationAction,
             crate::NotificationManagerBehavior,
+            crate::ShowAppNotificationAction,
             crate::ShowErrorNotificationAction,
             crate::ShowInformationNotificationAction,
             crate::ShowNotificationAction,
@@ -276,6 +283,8 @@ mod rust_paths {
         types: [
             // SplitView/
             crate::SplitViewStateSetters,
+            // Notifications/
+            crate::AppNotificationButtonDefinitions,
             // Window/
             crate::WindowActionType,
             // ScrollViewer/
@@ -320,6 +329,7 @@ fn register_value_types() {
     ValueTypes::register_nullable::<Rc<dyn ferroui_controls::INotificationManager>>();
     ValueTypes::register_nullable::<Rc<dyn ferroui_controls::INotification>>();
     ValueTypes::register_element_ref::<ferroui_controls::NotificationCard>();
+    ValueTypes::register_nullable::<crate::AppNotificationButtonDefinitions>();
     // RenderTarget/
     ValueTypes::register_nullable::<Rc<dyn crate::IRenderTargetBitmapRenderHost>>();
     ValueTypes::register_nullable::<Rc<dyn crate::IRenderTargetBitmapRenderer>>();

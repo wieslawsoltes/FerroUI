@@ -1,6 +1,7 @@
 //! `AppNotification` and the parts of its content (Windows App SDK
 //! `Microsoft.Windows.AppNotifications` and `Microsoft.Windows.AppNotifications.Builder`).
 
+use ferroui_base::ferro_markup_enum;
 use ferroui_base::utilities::Uri;
 use std::cell::Cell;
 use std::collections::HashMap;
@@ -18,18 +19,24 @@ pub enum AppNotificationPriority {
 
 /// What a notification is for; the platform may show it differently and keep it on screen.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[repr(i32)]
 pub enum AppNotificationScenario {
     #[default]
-    Default,
+    Default = 0,
     /// Stays on screen until the user dismisses it.
-    Reminder,
+    Reminder = 1,
     /// Stays on screen until the user dismisses it, with the alarm sound.
-    Alarm,
+    Alarm = 2,
     /// Stays on screen until the user dismisses it, with the ringtone.
-    IncomingCall,
+    IncomingCall = 3,
     /// Shown even when the user turned notifications off for focus, where the platform allows it.
-    Urgent,
+    Urgent = 4,
 }
+
+ferro_markup_enum!(
+    AppNotificationScenario { Default, Reminder, Alarm, IncomingCall, Urgent },
+    { namespace: "FerroUI.Controls" }
+);
 
 /// How an image of a notification is cropped.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -79,14 +86,17 @@ impl AppNotificationImage {
 
 /// The look of a button of a notification.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[repr(i32)]
 pub enum AppNotificationButtonStyle {
     #[default]
-    Default,
+    Default = 0,
     /// An action that confirms (green on Windows).
-    Success,
+    Success = 1,
     /// An action that destroys or declines (red on Windows, destructive on iOS).
-    Critical,
+    Critical = 2,
 }
+
+ferro_markup_enum!(AppNotificationButtonStyle { Default, Success, Critical }, { namespace: "FerroUI.Controls" });
 
 /// A button of a notification. Activating it delivers its arguments to
 /// `AppNotificationManager::notification_invoked`, or opens its `invoke_uri`.
@@ -118,6 +128,13 @@ impl AppNotificationButton {
     /// Adds the argument `key` with `value` to what the button delivers when activated.
     pub fn add_argument(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
         self.arguments.push((key.into(), value.into()));
+        self
+    }
+
+    /// Adds the arguments of `argument`, encoded as `argument` gives them (`key=value;key=value`):
+    /// the form markup states them in.
+    pub fn add_encoded_arguments(mut self, argument: &str) -> Self {
+        self.arguments.extend(parse_argument_pairs(argument));
         self
     }
 
@@ -386,12 +403,15 @@ fn escape_into(target: &mut String, text: &str) {
 /// Decodes arguments encoded by `encode_arguments`; a pair without `=` is a key with an empty
 /// value, and a later pair with the same key wins.
 pub(super) fn parse_arguments(argument: &str) -> HashMap<String, String> {
-    let mut arguments = HashMap::new();
-    for pair in argument.split(';').filter(|pair| !pair.is_empty()) {
+    parse_argument_pairs(argument).collect()
+}
+
+/// The pairs of encoded arguments, in order.
+pub(super) fn parse_argument_pairs(argument: &str) -> impl Iterator<Item = (String, String)> + '_ {
+    argument.split(';').filter(|pair| !pair.is_empty()).map(|pair| {
         let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
-        arguments.insert(unescape(key), unescape(value));
-    }
-    arguments
+        (unescape(key), unescape(value))
+    })
 }
 
 fn unescape(text: &str) -> String {

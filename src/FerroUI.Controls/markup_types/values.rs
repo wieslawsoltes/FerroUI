@@ -180,6 +180,10 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <crate::ScrollingScrollCompletedEventArgs as MarkupTyped>::MARKUP,
     <crate::ScrollingZoomCompletedEventArgs as MarkupTyped>::MARKUP,
     <crate::ScrollingScrollStartingEventArgs as MarkupTyped>::MARKUP,
+    // The system notifications (Windows App SDK `AppNotificationScenario` and
+    // `AppNotificationButtonStyle`, #1866), declared next to the types.
+    <crate::app_notifications::AppNotificationScenario as MarkupTyped>::MARKUP,
+    <crate::app_notifications::AppNotificationButtonStyle as MarkupTyped>::MARKUP,
     // WinUI's AnnotatedScrollBar (docs/porting/winui-controls.md, section 10.13).
     <crate::AnnotatedScrollBarScrollingEventKind as MarkupTyped>::MARKUP,
     <crate::AnnotatedScrollBarLabel as MarkupTyped>::MARKUP,
@@ -251,6 +255,8 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<crate::media::ApplicationTheme>();
     ValueTypes::register_used::<crate::media::RevealBrushState>();
     ValueTypes::register_used::<crate::media::FocusVisualKind>();
+    ValueTypes::register_used::<crate::app_notifications::AppNotificationScenario>();
+    ValueTypes::register_used::<crate::app_notifications::AppNotificationButtonStyle>();
     ValueTypes::register_used::<GridLength>();
 }
 

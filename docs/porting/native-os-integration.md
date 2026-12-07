@@ -189,6 +189,27 @@ in-app notifications (`WindowNotificationManager`) are unchanged. The divergence
 App SDK are rows in DEVIATIONS.md (structured content instead of toast XML, synchronous removal,
 the permission request).
 
+The manager and the builder are code-only, as in the Windows App SDK. Markup shows a system
+notification with `ShowAppNotificationAction` of the behaviors library, next to the actions of the
+in-app notifications; it builds the notification with `AppNotificationBuilder` and shows it through
+`AppNotificationManager::default()`, and `AppNotificationScenario` and `AppNotificationButtonStyle`
+are in the default XML namespace:
+
+```xml
+<Button Content="Remind me">
+  <Interaction.Behaviors>
+    <EventTriggerBehavior EventName="Click">
+      <ShowAppNotificationAction Title="Meeting at 10:00" Text="Room 4, second floor"
+                                 Arguments="meeting=42" Tag="meeting-42" Scenario="Reminder">
+        <AppNotificationButtonDefinition Content="Open" Arguments="action=open" />
+        <AppNotificationButtonDefinition Content="Dismiss" Arguments="action=dismiss"
+                                         ButtonStyle="Critical" />
+      </ShowAppNotificationAction>
+    </EventTriggerBehavior>
+  </Interaction.Behaviors>
+</Button>
+```
+
 ### 3.11 Browser native element bridges (#1869)
 
 In the browser nearly every native feature needs a real DOM element and, often, a user gesture: input pickers, `<select>`, password autofill, the share sheet, and the text editing of Chromium's EditContext. FerroUI draws to a canvas and has one hidden text input today. One shared bridge serves every area of this program instead of a separate mechanism per feature.

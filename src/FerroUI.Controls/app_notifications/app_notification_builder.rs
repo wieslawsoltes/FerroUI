@@ -4,6 +4,7 @@ use super::{
     AppNotification, AppNotificationButton, AppNotificationError, AppNotificationImage, AppNotificationImageCrop,
     AppNotificationScenario, AppNotificationTextBox,
 };
+use super::app_notification::parse_argument_pairs;
 use ferroui_base::utilities::Uri;
 use std::time::SystemTime;
 
@@ -47,6 +48,13 @@ impl AppNotificationBuilder {
     /// Adds the argument `key` with `value` to what activating the notification delivers.
     pub fn add_argument(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {
         self.notification.arguments.push((key.into(), value.into()));
+        self
+    }
+
+    /// Adds the arguments of `argument`, encoded as `AppNotification::argument` gives them
+    /// (`key=value;key=value`): the form markup states them in.
+    pub fn add_encoded_arguments(mut self, argument: &str) -> Self {
+        self.notification.arguments.extend(parse_argument_pairs(argument));
         self
     }
 
