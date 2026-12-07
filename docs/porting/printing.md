@@ -270,3 +270,25 @@ use.
   `PrintError::NoGpuDevice`; an image larger than one target fails as not supported (bands are
   for that).
 - The catalog page and the benchmark of scrolling a 200-page preview are part of #1899.
+
+### 5.6 Managed print and page setup dialogs (#1894)
+
+- `ManagedPrintDialog` is the print dialog FerroUI draws, and, over a page setup model, the page
+  setup dialog. It edits a `PrintDialogModel`: the printers with their capabilities, the chosen
+  printer, and a ticket made valid for that printer after every change (a new printer, copies
+  beyond its largest count, margins inside its unprintable border). The options are the common
+  ones of the platforms' dialogs: printer, copies and collation, pages (all, the current page,
+  a custom range such as `1-3, 5`, checked against the page count), orientation, paper size,
+  two-sided printing, color, scaling, pages per sheet and margins, each offered only as the
+  printer can do it. A `PrintPreview` beside them shows the document with the edited ticket.
+- The options are made of the theme's own controls (combo boxes, numeric fields, a check box, a
+  text box), each named for screen readers by its label; the frame (title, the options column,
+  the preview, the error line and the Print and Cancel buttons, the default and cancel buttons
+  of the dialog) is a control theme of the crate for the Fluent, Simple and WinUI themes.
+- The strings are resources (`MANAGED_PRINT_DIALOG_STRINGS`, keys `StringManagedPrintDialog*`)
+  with the English texts in the theme documents of the crate, as the managed file chooser's;
+  an application translates the dialogs by defining the keys in its resources.
+- `ManagedPrintProvider` shows the dialogs: `show_print_dialog_async` (with
+  `PrintDialogOptions::document` for the preview) and `show_page_setup_async`, in a window owned
+  by the top level, or in a popup over the content of a top level that has no windows (mobile,
+  the browser), as the managed file chooser is shown. Closing the dialog cancels it.

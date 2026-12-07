@@ -1,11 +1,13 @@
 //! `ManagedPrintProvider`: the cross-platform print provider and the fallback.
 //!
-//! It prints to PDF through the storage provider of its top level (the PDF writer of the crate).
-//! The managed print and page setup dialogs (#1894) and managed spooling to real printers (#1895,
-//! #1896) extend it.
+//! It prints to PDF through the storage provider of its top level (the PDF writer of the crate),
+//! with the print and page setup dialogs FerroUI draws ([`ManagedPrintDialog`]). Managed spooling
+//! to real printers (#1895, #1896) extends it.
 
 use crate::i_print_provider::IPrintProvider;
+use crate::managed_print_dialog::ManagedPrintDialog;
 use crate::print_capabilities::PrintCapabilities;
+use crate::print_dialog_model::PrintDialogModel;
 use crate::print_job::{PrintError, PrintJob, PrintJobResult};
 use crate::print_settings::{PageSetupOptions, PrintDialogOptions, PrintSettings};
 use crate::print_ticket::PrintTicket;
@@ -48,6 +50,11 @@ impl ManagedPrintProvider {
         let mut pdf = PrinterInfo::save_as_pdf();
         pdf.is_default = true;
         vec![pdf]
+    }
+
+    /// The printers with their capabilities, as the dialogs offer them.
+    fn printers_with_capabilities(&self) -> Vec<(PrinterInfo, PrintCapabilities)> {
+        Self::printers().into_iter().map(|printer| (printer, PrintCapabilities::pdf())).collect()
     }
 
     /// Asks the user where to save the PDF of `job`, with the save picker of the top level.
@@ -123,14 +130,13 @@ impl IPrintProvider for ManagedPrintProvider {
         true
     }
 
-    /// The managed print dialog is #1894: until then the provider prints with the settings of the
-    /// job alone.
+    /// The managed print dialog ([`ManagedPrintDialog`](crate::ManagedPrintDialog)).
     fn can_show_print_dialog(&self) -> bool {
-        false
+        true
     }
 
     fn can_show_page_setup(&self) -> bool {
-        false
+        true
     }
 
     fn get_printers_async(&self) -> LocalBoxFuture<io::Result<Vec<PrinterInfo>>> {
@@ -149,18 +155,37 @@ impl IPrintProvider for ManagedPrintProvider {
         Box::pin(std::future::ready(result))
     }
 
-    fn show_print_dialog_async(&self, _options: PrintDialogOptions) -> LocalBoxFuture<io::Result<Option<PrintSettings>>> {
-        Box::pin(std::future::ready(Err(io::Error::new(
-            io::ErrorKind::Unsupported,
-            "the managed print dialog is not available",
-        ))))
+    fn show_print_dialog_async(&self, options: PrintDialogOptions) -> LocalBoxFuture<io::Result<Option<PrintSettings>>> {
+        let parent = self.parent();
+        let printers = self.printers_with_capabilities();
+        Box::pin(async move {
+            let model = PrintDialogModel::new(printers, &options);
+            let dialog = ManagedPrintDialog::with_model(model, options.document.clone());
+            if let Some(title) = &options.title {
+                dialog.set_title(title.clone());
+            }
+            crate::dialog_host::show_print_dialog(parent, dialog).await
+        })
     }
 
-    fn show_page_setup_async(&self, _options: PageSetupOptions) -> LocalBoxFuture<io::Result<Option<PrintTicket>>> {
-        Box::pin(std::future::ready(Err(io::Error::new(
-            io::ErrorKind::Unsupported,
-            "the managed page setup dialog is not available",
-        ))))
+    fn show_page_setup_async(&self, options: PageSetupOptions) -> LocalBoxFuture<io::Result<Option<PrintTicket>>> {
+        let parent = self.parent();
+        let printers = self.printers_with_capabilities();
+        Box::pin(async move {
+            let printer = options
+                .printer
+                .as_ref()
+                .and_then(|wanted| printers.iter().find(|(printer, _)| printer.id == wanted.id).cloned())
+                .or_else(|| printers.first().cloned())
+                .unwrap_or_else(|| (PrinterInfo::save_as_pdf(), PrintCapabilities::pdf()));
+            let model = PrintDialogModel::page_setup(printer, &options);
+            let dialog = ManagedPrintDialog::with_model(model, None);
+            if let Some(title) = &options.title {
+                dialog.set_title(title.clone());
+            }
+            let settings = crate::dialog_host::show_print_dialog(parent, dialog).await?;
+            Ok(settings.map(|settings| settings.ticket))
+        })
     }
 
     fn print_async(&self, job: PrintJob) -> LocalBoxFuture<PrintJobResult> {

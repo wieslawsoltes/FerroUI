@@ -2,9 +2,8 @@
 
 use super::support::{ready, FakePrintProvider, PlainDocument};
 use crate::{
-    IPrintProvider, IPrintProviderFactory, ManagedPrintProvider, PageSetupOptions, PrintCapabilities,
-    PrintDialogOptions, PrintError, PrintJob, PrintJobResult, PrintSettings, PrintTicket, PrinterInfo,
-    PrintingAppBuilderExtensions, TopLevelPrintExtensions,
+    IPrintProvider, IPrintProviderFactory, ManagedPrintProvider, PrintCapabilities, PrintError, PrintJob,
+    PrintJobResult, PrintSettings, PrintTicket, PrinterInfo, PrintingAppBuilderExtensions, TopLevelPrintExtensions,
 };
 use ferroui_base::{FerroLocator, Ref};
 use ferroui_controls::platform::ManagedSystemDialogsPreference;
@@ -18,10 +17,8 @@ fn same(a: &Rc<dyn IPrintProvider>, b: &Rc<dyn IPrintProvider>) -> bool {
 }
 
 fn is_managed(provider: &Rc<dyn IPrintProvider>) -> bool {
-    // The managed provider is the one that cannot show a dialog yet and prints to PDF.
-    provider.can_print()
-        && !provider.can_show_print_dialog()
-        && ready(provider.get_printers_async()).unwrap().iter().any(PrinterInfo::is_save_as_pdf)
+    // The managed provider is the one that prints to PDF.
+    provider.can_print() && ready(provider.get_printers_async()).unwrap().iter().any(PrinterInfo::is_save_as_pdf)
 }
 
 struct Factory {
@@ -122,11 +119,8 @@ fn the_managed_provider_has_the_pdf_printer_and_its_capabilities() {
     let other = PrinterInfo::new("queue", "Office");
     assert_eq!(std::io::ErrorKind::NotFound, ready(provider.get_capabilities_async(Some(&other))).unwrap_err().kind());
 
-    assert!(!provider.can_show_print_dialog() && !provider.can_show_page_setup());
-    let error = ready(provider.show_print_dialog_async(PrintDialogOptions::new())).unwrap_err();
-    assert_eq!(std::io::ErrorKind::Unsupported, error.kind());
-    let error = ready(provider.show_page_setup_async(PageSetupOptions::default())).unwrap_err();
-    assert_eq!(std::io::ErrorKind::Unsupported, error.kind());
+    // The dialogs are the managed ones (the dialog tests show them).
+    assert!(provider.can_show_print_dialog() && provider.can_show_page_setup());
 }
 
 #[test]

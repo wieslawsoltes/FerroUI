@@ -73,7 +73,7 @@ impl PrintTaskOption {
 }
 
 /// The options of [`IPrintProvider::show_print_dialog_async`](crate::IPrintProvider::show_print_dialog_async).
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 pub struct PrintDialogOptions {
     /// The title of the dialog; the provider's default when `None`.
     pub title: Option<String>,
@@ -88,6 +88,22 @@ pub struct PrintDialogOptions {
     pub page_count: Option<usize>,
     /// The page the user is at, for a "current page" choice.
     pub current_page: Option<usize>,
+    /// The document, which a dialog with a preview shows with the edited ticket.
+    pub document: Option<Rc<dyn crate::IPrintDocumentSource>>,
+}
+
+impl fmt::Debug for PrintDialogOptions {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PrintDialogOptions")
+            .field("title", &self.title)
+            .field("job_name", &self.job_name)
+            .field("initial_settings", &self.initial_settings)
+            .field("displayed_options", &self.displayed_options)
+            .field("page_count", &self.page_count)
+            .field("current_page", &self.current_page)
+            .field("has_document", &self.document.is_some())
+            .finish()
+    }
 }
 
 impl Default for PrintDialogOptions {
@@ -99,6 +115,7 @@ impl Default for PrintDialogOptions {
             displayed_options: PrintTaskOption::defaults(),
             page_count: None,
             current_page: None,
+            document: None,
         }
     }
 }
@@ -118,6 +135,12 @@ impl PrintDialogOptions {
     /// The options with the settings the dialog starts with.
     pub fn with_initial_settings(mut self, value: PrintSettings) -> Self {
         self.initial_settings = value;
+        self
+    }
+
+    /// The options with the document a dialog previews.
+    pub fn with_document(mut self, value: Rc<dyn crate::IPrintDocumentSource>) -> Self {
+        self.document = Some(value);
         self
     }
 }

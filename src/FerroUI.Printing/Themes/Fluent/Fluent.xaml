@@ -1,11 +1,13 @@
-<!-- The control themes of the print preview for an application with the Fluent theme. An
-     application that uses PrintPreview includes this document; one that does not links none of it. -->
+<!-- The control themes of the print preview and the managed print dialog for an application with
+     the Fluent theme. An application that uses PrintPreview or the managed print dialog includes this
+     document; one that does not links none of it. -->
 <Styles xmlns="https://github.com/ferroui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <Styles.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
         <MergeResourceInclude Source="ferres://FerroUI.Printing/Themes/Fluent/PrintPreview.xaml" />
+        <MergeResourceInclude Source="ferres://FerroUI.Printing/Themes/Fluent/ManagedPrintDialog.xaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Styles.Resources>
