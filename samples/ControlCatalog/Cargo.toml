@@ -57,6 +57,7 @@ runtime-markup = [
     "ferroui-controls-treedatagrid/document-assets",
     "ferroui-controls-context-help/document-assets",
     "ferroui-controls-wizard/document-assets",
+    "ferroui-printing/document-assets",
 ]
 
 [dependencies]
@@ -100,6 +101,11 @@ ferroui-controls-motion = { workspace = true }
 # original) and their styles for the theme of the catalog.
 ferroui-controls-context-help = { workspace = true }
 ferroui-controls-wizard = { workspace = true }
+# Printing and the print preview with their styles for the theme of the catalog (the pages
+# Printing and PrintPreview, not in the original), and the report of the PrintReport sample
+# without its desktop entry point.
+ferroui-printing = { workspace = true }
+print-report = { path = "../PrintReport", default-features = false }
 # The inking controls and their WinUI styles (the page Inking, not in the original).
 ferroui-controls-inking = { workspace = true }
 # The Markdown control and its control themes (the page MarkdownTextBlock, not in the original).
@@ -171,6 +177,7 @@ ferroui-controls-inking = { workspace = true, features = ["document-assets"] }
 ferroui-controls-markdown = { workspace = true, features = ["document-assets"] }
 ferroui-controls-context-help = { workspace = true, features = ["document-assets"] }
 ferroui-controls-wizard = { workspace = true, features = ["document-assets"] }
+ferroui-printing = { workspace = true, features = ["document-assets"] }
 # The run-time loader of the tests: every document is loaded with it too, and each class populated by
 # its compiled markup is compared with the class the loader populates (`tests/compiled_markup.rs`);
 # the reproductions of the gaps load markup text.

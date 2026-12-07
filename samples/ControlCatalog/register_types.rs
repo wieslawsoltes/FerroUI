@@ -92,6 +92,7 @@ pub fn register_types() {
         ferroui_controls_repeater::register_types();
         ferroui_controls_context_help::register_types();
         ferroui_controls_wizard::register_types();
+        ferroui_printing::register_types();
         ferroui_controls_livecharts::register_types();
         treedatagrid_demo::register_types();
         ferroui_opengl::register_types();

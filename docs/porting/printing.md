@@ -377,3 +377,26 @@ use.
   image of each page drawn on the GPU, in a folder picked with the folder picker or given as
   `PrintSettings::output_folder`). `print_to_file(document, ticket, format, rasterizer)` gives the
   bytes of PDF, XPS or PNG pages without a dialog or a file; `page_png` draws one page.
+
+### 5.10 Catalog pages, the report sample and the guide (#1899)
+
+- The control catalog has two pages in the section Window & Platform. **Printing**
+  (`Pages/PrintingPage.xaml`) prints three documents: a card of the page through `PrintVisual`
+  (scaled to fit, drawn where it is laid out), the sales report of the sample across pages, and
+  rich text across pages with `RichTextPaginator` and page numbers. The provider of the platform
+  (`TopLevel.PrintProvider`) and the managed provider stand side by side, each with what it can do
+  and its printers, Print and Page setup; Save as PDF prints with the managed provider. A
+  `PrintPreview` shows the chosen document with the current ticket. **PrintPreview**
+  (`Pages/PrintPreviewDemoPage.xaml`; the class is not named `PrintPreviewPage`, the part of the
+  preview) shows the report with the zoom modes, the layouts, four papers and the thumbnails.
+- The catalog includes the styles of the crate with the guidance controls' styles of each theme
+  (`PrintingWinUI`, `PrintingFluent` in `App.xaml`, `PrintingSimple` in `ClassicThemes.xaml`) and
+  registers the crate's types.
+- `samples/PrintReport` (`print-report`) is a reporting application: a table of 120 sales laid out
+  by its own `DocumentPaginator` (`ReportPaginator`), which measures the body the page template
+  leaves, puts as many rows on each page as it takes under the repeated column headers, ends with
+  a totals row, and composes each page with a header (title and period above a rule) and "Page n
+  of m". The window has the preview and Print, Page setup and Save as PDF. The catalog uses the
+  library without its desktop entry point (feature `desktop`, on by default).
+- The guide is docs/printing.md: the contract, the document model and pagination, tickets,
+  providers, output, the preview, silent printing and print to file, and the platforms.

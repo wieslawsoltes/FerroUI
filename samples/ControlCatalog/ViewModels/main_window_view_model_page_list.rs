@@ -292,6 +292,9 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/NativeEmbedPage.xaml", "Native Embed", Icons::PUZZLE, "Host native platform controls");
             s.add("/Pages/PlatformInfoPage.xaml", "Platform Information", Icons::INFO, "Runtime platform and capability info");
             s.add("/Pages/PlatformSettingsPage.xaml", "Platform Settings", Icons::TUNE, "Platform-specific system settings");
+            // Not from upstream: printing (ferroui-printing, docs/printing.md).
+            s.add("/Pages/PrintingPage.xaml", "Printing", Icons::DOCUMENT, "Print visuals, reports and rich text through the platform or the managed provider");
+            s.add("/Pages/PrintPreviewDemoPage.xaml", "PrintPreview", Icons::DOCUMENT, "A document as it prints, with zoom, page layouts and thumbnails");
             s.add_page(|| crate::pages::ScreenPage::new().upcast(), "Screens", Icons::MONITOR, "Enumerate displays and their bounds");
             s.add("/Pages/ThemePage.xaml", "Theme Variants", Icons::THEME, "Switch between light and dark variants");
             // Not from upstream: WebView2 of WinUI (#555).

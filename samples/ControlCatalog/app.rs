@@ -56,8 +56,9 @@ pub struct App {
     tree_data_grid_fluent: RefCell<Option<Rc<dyn IStyle>>>,
     /// The WinUI styles of the inking controls (`ferroui-controls-inking`), not in the original.
     inking_winui: RefCell<Option<Rc<dyn IStyle>>>,
-    /// The styles of the contextual help and wizard controls for the WinUI and the Fluent theme (the
-    /// pages HelpCard, HelpOverlay and Wizard), not in the original.
+    /// The styles of the contextual help and wizard controls, and of the print preview and the
+    /// managed print dialog, for the WinUI and the Fluent theme (the pages HelpCard, HelpOverlay,
+    /// Wizard, Printing and PrintPreview), not in the original.
     guidance_winui: RefCell<Option<Rc<dyn IStyle>>>,
     guidance_fluent: RefCell<Option<Rc<dyn IStyle>>>,
     #[cfg(feature = "classic-themes")]
@@ -132,7 +133,7 @@ impl ApplicationImpl for App {
             *this.tree_data_grid_generic.borrow_mut() = from_markup_value::<Rc<dyn IStyle>>(&resource("TreeDataGridGeneric"));
             *this.classic_shell_fluent.borrow_mut() = from_markup_value::<Rc<dyn IStyle>>(&resource("ClassicShellFluent"));
             *this.classic_shell_simple.borrow_mut() = from_markup_value::<Rc<dyn IStyle>>(&resource("ClassicShellSimple"));
-            *this.guidance_simple.borrow_mut() = Self::styles_of(&[resource("ContextHelpSimple"), resource("WizardSimple")]);
+            *this.guidance_simple.borrow_mut() = Self::styles_of(&[resource("ContextHelpSimple"), resource("WizardSimple"), resource("PrintingSimple")]);
             this.resources().merged_dictionaries().add(classic_themes.into());
         }
         *this.winui_theme.borrow_mut() = from_markup_value::<Ref<WinUITheme>>(&this.resource("WinUITheme"));
@@ -150,9 +151,9 @@ impl ApplicationImpl for App {
         *this.tree_data_grid_fluent.borrow_mut() = from_markup_value::<Rc<dyn IStyle>>(&this.resource("TreeDataGridFluent"));
         *this.inking_winui.borrow_mut() = from_markup_value::<Rc<dyn IStyle>>(&this.resource("InkingWinUI"));
         *this.guidance_winui.borrow_mut() =
-            Self::styles_of(&[this.resource("ContextHelpWinUI"), this.resource("WizardWinUI")]);
+            Self::styles_of(&[this.resource("ContextHelpWinUI"), this.resource("WizardWinUI"), this.resource("PrintingWinUI")]);
         *this.guidance_fluent.borrow_mut() =
-            Self::styles_of(&[this.resource("ContextHelpFluent"), this.resource("WizardFluent")]);
+            Self::styles_of(&[this.resource("ContextHelpFluent"), this.resource("WizardFluent"), this.resource("PrintingFluent")]);
 
         // Not in the original: the symbol font of the WinUI controls (SymbolIcon, FontIcon and the
         // glyphs of InfoBar, RatingControl, NavigationView...; docs/porting/winui-controls.md,
@@ -532,7 +533,8 @@ impl App {
             // for the Fluent and the Simple theme (ClassicShell/), which have none; the other themes
             // have their own.
             app.theme_styles_container.add(Style::new());
-            // Not in the original: the styles of the contextual help and wizard controls for the theme.
+            // Not in the original: the styles of the contextual help, wizard and printing controls for
+            // the theme.
             app.theme_styles_container.add(Style::new());
         }
         let guidance = |styles: &RefCell<Option<Rc<dyn IStyle>>>| {

@@ -1,0 +1,40 @@
+<ContentPage Theme="{StaticResource ScrollPage}" xmlns="https://github.com/ferroui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Header="PrintPreview"
+             x:Class="ControlCatalog.Pages.PrintPreviewDemoPage">
+  <!-- Not from upstream: the print preview control (ferroui-printing, docs/printing.md). -->
+  <StackPanel Orientation="Vertical" Spacing="12" MaxWidth="1100">
+    <TextBlock Margin="2" Classes="h2" TextWrapping="Wrap">PrintPreview shows a document as it prints with a ticket: the pages are laid out at the size of the paper, inside its margins, and drawn with the same renderer as the printed pages. It zooms to fit the page or its width or to a percentage, shows one page, two pages or a grid, and has thumbnails to move between pages.</TextBlock>
+    <WrapPanel Orientation="Horizontal" Margin="2">
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,16,8">
+        <TextBlock VerticalAlignment="Center">Zoom</TextBlock>
+        <ComboBox x:Name="ZoomModeChoice" SelectedIndex="0" MinWidth="140">
+          <ComboBoxItem>Fit page</ComboBoxItem>
+          <ComboBoxItem>Fit width</ComboBoxItem>
+          <ComboBoxItem>Percent</ComboBoxItem>
+        </ComboBox>
+        <Slider x:Name="ZoomSlider" Minimum="10" Maximum="400" Value="100" Width="160" VerticalAlignment="Center" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,16,8">
+        <TextBlock VerticalAlignment="Center">Pages</TextBlock>
+        <ComboBox x:Name="LayoutChoice" SelectedIndex="0" MinWidth="140">
+          <ComboBoxItem>One page</ComboBoxItem>
+          <ComboBoxItem>Two pages</ComboBoxItem>
+          <ComboBoxItem>Grid of 3 by 2</ComboBoxItem>
+        </ComboBox>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,16,8">
+        <TextBlock VerticalAlignment="Center">Paper</TextBlock>
+        <ComboBox x:Name="PaperChoice" SelectedIndex="0" MinWidth="160">
+          <ComboBoxItem>A4 portrait</ComboBoxItem>
+          <ComboBoxItem>A4 landscape</ComboBoxItem>
+          <ComboBoxItem>Letter portrait</ComboBoxItem>
+          <ComboBoxItem>A5 portrait</ComboBoxItem>
+        </ComboBox>
+      </StackPanel>
+      <CheckBox x:Name="ThumbnailsOption" IsChecked="True" Margin="0,0,16,8">Thumbnails</CheckBox>
+    </WrapPanel>
+    <TextBlock Margin="2" TextWrapping="Wrap">The document is the sales report of the PrintReport sample: the rows take as many pages as the paper holds, under the column headers repeated on each page.</TextBlock>
+    <PrintPreview x:Name="Preview" Height="640" Margin="2" ShowThumbnails="True" />
+  </StackPanel>
+</ContentPage>

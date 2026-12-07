@@ -345,6 +345,11 @@ cargo run -p treedatagrid-demo
 # family (its sections are also the pages of the section Custom effects of the ControlCatalog)
 cargo run -p custom-effects
 
+# A sales report across pages with headers, footers and a table, in a print preview, printed
+# through the print dialog or saved as PDF (its report is also the Printing page of the
+# ControlCatalog; docs/printing.md)
+cargo run -p print-report
+
 # Charts: compiled XAML, line/area/bar series, shared live data and light/dark resources
 cargo run -p charts-demo --features desktop
 

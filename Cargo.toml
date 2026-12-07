@@ -265,6 +265,7 @@ members = [
     "samples/ViewGallery",
     "samples/TodoMvc",
     "samples/CustomEffects",
+    "samples/PrintReport",
     "samples/ReactiveDemoComponents",
     "samples/MiniMvvm",
     "samples/ControlCatalog",
