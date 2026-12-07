@@ -166,6 +166,22 @@ On a phone users expect the system date and time pickers, the system color picke
   and `CalendarClosed`, are raised for the picker of the platform as for the drawn popup.
 - **Tests.** `src/FerroUI.Controls/platform_picker_tests.rs`, against a fake platform.
 
+#### Android (#1853)
+
+`AndroidPlatformPickers`, created by the top level on first use, shows the pickers of the system
+through `org.ferroui.android.FerroPickers`:
+
+| Kind | Android | Notes |
+|---|---|---|
+| `Date` | `DatePickerDialog` | the range with `DatePicker.setMinDate` and `setMaxDate` (an empty range shows its minimum), a date outside it opens at the nearest end, the first day of the week of the request; only `GregorianCalendar` (other calendars keep the drawn flyout) |
+| `Time` | `TimePickerDialog` | the 12- or 24-hour clock of the control; the dialog shows every minute, so a picked time snaps down to `MinuteIncrement` |
+| `Item` | `ListPopupWindow` | anchored to a transparent view placed over the control inside the FerroUI view (a `FrameLayout`), as wide as the control, scrolled to the selected item, disabled items not pickable, long lists scroll |
+| `Color`, `Font` | none | the drawn pickers |
+
+The dialogs and the list follow the theme variant of the frame (`set_frame_theme_variant`), else
+the night mode of the system. A new picker closes the open one as dismissed; the result of an
+earlier picker is never read. Tests: `android_platform_pickers.rs`.
+
 ### 3.8 Native context menus, menu bar, keyboard shortcuts and pointer (#1856)
 
 Beyond text, context menus and menu flyouts are drawn by FerroUI on every platform. On macOS users expect real `NSMenu` context menus; on iPad, the context menu with a preview, the menu bar of iPadOS 26 and the keyboard shortcut list held with the Command key; on Android, the shortcuts helper with Meta+/; on iPad with a trackpad, the pointer that morphs to buttons. Windows keeps FerroUI's WinUI menus, which are the native look there.
