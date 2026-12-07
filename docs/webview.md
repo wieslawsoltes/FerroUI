@@ -39,7 +39,7 @@ What each platform supports today, before an engine is made
 
 | Platform | Modes | Why |
 |---|---|---|
-| Windows | `Embedded`, `GpuSurface` | `GpuSurface` hosts the page with a composition controller in a DirectComposition visual of the host window, and the window forwards the mouse to it. The visual is composed by the system beside FerroUI's swap chain, not inside FerroUI's scene. An engine made where DirectComposition is not available reports `Embedded` only. |
+| Windows | `Embedded`, `GpuSurface`, `Offscreen` | The composition controller renders into a `Windows.UI.Composition` visual that is shown nowhere; `Windows.Graphics.Capture` captures it into D3D11 textures, each copied on the GPU into a texture shared by an NT handle and shown in FerroUI's scene (#1752). Direct2D, Vello and ProGPU import those frames; a renderer on another adapter, or one that takes no NT handles, reports an error on the control. Where the system has no capture of visuals (before Windows 10 1903), `GpuSurface` is a DirectComposition visual of the host window composed beside FerroUI's swap chain, and `Offscreen` falls back to `Embedded`. Without composition controllers every mode is `Embedded`. |
 | macOS | `Embedded` | `WKWebView` has no public API that hands out its frames as GPU textures. Capturing the web view's window with ScreenCaptureKit is under investigation (#1755); it needs the Screen Recording permission. |
 | iOS | `Embedded` | No public API gives the frames of a `WKWebView` as GPU textures, and the private layer-sharing interfaces are not used. |
 | Linux | `Embedded` | WebKitGTK draws through GTK and gives out no frames. A WPE WebKit engine with DMA-BUF frames is planned (#1753). |
@@ -82,8 +82,8 @@ importer of its handle type (#1752 Windows, #1753 Linux, #1754 Android, #1755 ma
   keeps its accessibility parent, or the remote element interfaces of the platform.
 - **Capabilities.** An engine reports `GpuSurface` and `Offscreen` only where it has a producer.
   A mode it does not support falls back to `Embedded`, and `effective_airspace_mode` says so. The
-  Windows `GpuSurface` above, a DirectComposition visual beside FerroUI's swap chain, is moved onto
-  this path by #1752.
+  Windows DirectComposition `GpuSurface` above remains only where the system cannot capture
+  visuals.
 
 ## 3. The browser engine
 

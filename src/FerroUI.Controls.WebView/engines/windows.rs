@@ -9,6 +9,8 @@
 //! window forwards the mouse to it; otherwise a windowed controller is a child of the host.
 
 use super::bridge;
+use super::windows_frames::{FrameHost, WindowsFrameProducer, WindowsFrames};
+use crate::frames::{IWebViewFrameProducer, WebViewPointerEvent, WebViewPointerEventKind, WebViewViewport};
 use crate::engine::{
     CoreWebView2EnvironmentOptions, CoreWebView2WebErrorStatus, IWebViewEngine, IWebViewEngineEvents,
     IWebViewEngineFactory, ScriptCompletion, SnapshotCompletion, WebViewAirspaceMode, WebViewCapabilities,
@@ -38,6 +40,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     SetCursor, SetWindowLongPtrW, GWLP_USERDATA, HTCLIENT, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN,
     WM_MBUTTONUP, WM_MOUSEFIRST, WM_MOUSEHWHEEL, WM_MOUSELAST, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_RBUTTONDOWN,
     WM_RBUTTONUP, WM_SETCURSOR, WM_SETFOCUS, WM_SIZE, WM_XBUTTONDBLCLK, WM_XBUTTONDOWN, WM_XBUTTONUP, WNDCLASSEXW,
+    WM_LBUTTONDBLCLK, WM_MBUTTONDBLCLK, WM_RBUTTONDBLCLK,
     WS_CHILD, WS_CLIPCHILDREN, WS_VISIBLE,
 };
 
@@ -656,6 +659,13 @@ struct EngineState {
     /// The composition controller of the `GpuSurface` mode, which takes the mouse.
     composition: RefCell<Option<Com>>,
     is_tracking_mouse: Cell<bool>,
+    /// The capture of the page of the frame modes (#1752): the composition controller renders
+    /// into its visual instead of the DirectComposition visual of `surface`.
+    frames: RefCell<Option<WindowsFrames>>,
+    /// The size of the page in device pixels, and its scale, in the frame modes.
+    viewport: Cell<Option<WebViewViewport>>,
+    /// The cursor last reported to the control, in the frame modes.
+    cursor: Cell<isize>,
 }
 
 impl EngineState {
@@ -666,6 +676,19 @@ impl EngineState {
     fn fit(&self) {
         let controller = self.controller.borrow().as_ref().map(|controller| controller.0);
         let Some(controller) = controller else { return };
+        if self.frames.borrow().is_some() {
+            // The page is as large as the control says, whatever the hidden host window is.
+            if let Some(viewport) = self.viewport.get() {
+                let bounds = RECT { left: 0, top: 0, right: viewport.size.width, bottom: viewport.size.height };
+                // SAFETY: slot from the SDK header.
+                unsafe {
+                    slot::<unsafe extern "system" fn(Raw, RECT) -> Hresult>(controller, slots::CONTROLLER_PUT_BOUNDS)(
+                        controller, bounds,
+                    );
+                }
+            }
+            return;
+        }
         let mut bounds = RECT { left: 0, top: 0, right: 0, bottom: 0 };
         // SAFETY: the host window is alive while the engine is open; slot from the SDK header.
         unsafe {
@@ -762,7 +785,7 @@ impl EngineState {
     /// Makes the controller once the environment exists: a composition controller rendering into
     /// the visual of the `GpuSurface` mode, else a windowed one.
     fn create_controller(self: &Rc<Self>, environment: Raw) -> Hresult {
-        let has_surface = self.surface.borrow().is_some();
+        let has_surface = self.surface.borrow().is_some() || self.frames.borrow().is_some();
         if has_surface {
             // SAFETY: a live environment from the runtime.
             if let Some(environment3) = unsafe { query(environment, &IID_ENVIRONMENT_3) } {
@@ -784,6 +807,7 @@ impl EngineState {
             }
             // The runtime cannot host into a visual: the page is a child window.
             self.surface.borrow_mut().take();
+            self.frames.borrow_mut().take();
         }
         let created = self.clone();
         let handler = Callback::create(IID_CONTROLLER_COMPLETED, move |result: Hresult, controller: Raw| {
@@ -814,6 +838,15 @@ impl EngineState {
                 self.controller_created(result, controller.0);
                 return;
             }
+            let frames = self.frames.borrow();
+            if let Some(frames) = frames.as_ref() {
+                // The visual of the capture (#1752).
+                slot::<unsafe extern "system" fn(Raw, Raw) -> Hresult>(
+                    composition,
+                    slots::COMPOSITION_PUT_ROOT_VISUAL_TARGET,
+                )(composition, frames.root_visual());
+            }
+            drop(frames);
             let surface = self.surface.borrow();
             if let Some(surface) = surface.as_ref() {
                 slot::<unsafe extern "system" fn(Raw, Raw) -> Hresult>(
@@ -1019,6 +1052,162 @@ impl EngineState {
     }
 }
 
+impl FrameHost for EngineState {
+    fn frames(&self) -> Option<std::cell::Ref<'_, WindowsFrames>> {
+        std::cell::Ref::filter_map(self.frames.borrow(), Option::as_ref).ok()
+    }
+
+    fn resize_controller(&self, viewport: WebViewViewport) {
+        self.viewport.set(Some(viewport));
+        self.fit();
+    }
+
+    fn set_controller_visible(&self, visible: bool) {
+        let controller = self.controller.borrow().as_ref().map(|controller| controller.0);
+        if let Some(controller) = controller {
+            // SAFETY: slot from the SDK header. A hidden controller stops rendering.
+            unsafe {
+                slot::<unsafe extern "system" fn(Raw, i32) -> Hresult>(controller, slots::CONTROLLER_PUT_IS_VISIBLE)(
+                    controller,
+                    i32::from(visible),
+                );
+            }
+        }
+    }
+
+    fn send_pointer(&self, event: &WebViewPointerEvent) -> bool {
+        let composition = self.composition.borrow().as_ref().map(|composition| composition.0);
+        let Some(composition) = composition else { return false };
+        let scale = self.viewport.get().map_or(1.0, |viewport| viewport.scale);
+        let Some((message, data)) = mouse_message(event) else { return false };
+        let mut keys = 0i32;
+        if event.is_left_button_pressed {
+            keys |= 0x0001; // MK_LBUTTON
+        }
+        if event.is_right_button_pressed {
+            keys |= 0x0002; // MK_RBUTTON
+        }
+        if event.modifiers.contains(ferroui_base::input::KeyModifiers::SHIFT) {
+            keys |= 0x0004; // MK_SHIFT
+        }
+        if event.modifiers.contains(ferroui_base::input::KeyModifiers::CONTROL) {
+            keys |= 0x0008; // MK_CONTROL
+        }
+        if event.is_middle_button_pressed {
+            keys |= 0x0010; // MK_MBUTTON
+        }
+        let point = if message == WM_MOUSELEAVE {
+            POINT { x: 0, y: 0 }
+        } else {
+            POINT { x: (event.position.x * scale).round() as i32, y: (event.position.y * scale).round() as i32 }
+        };
+        // SAFETY: slot from the SDK header; the kinds of COREWEBVIEW2_MOUSE_EVENT_KIND are the
+        // window messages.
+        unsafe {
+            slot::<unsafe extern "system" fn(Raw, i32, i32, u32, POINT) -> Hresult>(
+                composition,
+                slots::COMPOSITION_SEND_MOUSE_INPUT,
+            )(composition, message as i32, keys, data, point);
+        }
+        self.report_cursor(composition);
+        true
+    }
+
+    fn focus_controller(&self, focused: bool) {
+        if focused {
+            self.focus();
+        }
+    }
+}
+
+impl EngineState {
+    /// Tells the control of the cursor the page asks for, when it changed.
+    fn report_cursor(&self, composition: Raw) {
+        let mut cursor = std::ptr::null_mut::<c_void>();
+        // SAFETY: slot from the SDK header; the cursor belongs to the runtime.
+        let got = unsafe {
+            slot::<unsafe extern "system" fn(Raw, *mut *mut c_void) -> Hresult>(composition, slots::COMPOSITION_GET_CURSOR)(
+                composition,
+                &mut cursor,
+            )
+        };
+        if got < 0 || cursor.is_null() || self.cursor.replace(cursor as isize) == cursor as isize {
+            return;
+        }
+        self.events.cursor_changed(standard_cursor(cursor));
+    }
+}
+
+/// The window message of a pointer event, and its mouse data.
+fn mouse_message(event: &WebViewPointerEvent) -> Option<(u32, u32)> {
+    use ferroui_base::input::MouseButton;
+    let double = event.click_count == 2;
+    let message = match (event.kind, event.button) {
+        (WebViewPointerEventKind::Moved | WebViewPointerEventKind::Entered, _) => WM_MOUSEMOVE,
+        (WebViewPointerEventKind::Exited | WebViewPointerEventKind::CaptureLost, _) => WM_MOUSELEAVE,
+        (WebViewPointerEventKind::Wheel, _) => {
+            let (message, delta) = if event.wheel_delta.y != 0.0 {
+                (WM_MOUSEWHEEL, event.wheel_delta.y)
+            } else {
+                (WM_MOUSEHWHEEL, -event.wheel_delta.x)
+            };
+            // A line of FerroUI is a notch of the wheel (WHEEL_DELTA).
+            return Some((message, ((delta * 120.0).round() as i32) as u32));
+        }
+        (WebViewPointerEventKind::Pressed, Some(MouseButton::Right)) => {
+            if double { WM_RBUTTONDBLCLK } else { WM_RBUTTONDOWN }
+        }
+        (WebViewPointerEventKind::Pressed, Some(MouseButton::Middle)) => {
+            if double { WM_MBUTTONDBLCLK } else { WM_MBUTTONDOWN }
+        }
+        (WebViewPointerEventKind::Pressed, Some(MouseButton::XButton1)) => {
+            return Some((if double { WM_XBUTTONDBLCLK } else { WM_XBUTTONDOWN }, 1));
+        }
+        (WebViewPointerEventKind::Pressed, Some(MouseButton::XButton2)) => {
+            return Some((if double { WM_XBUTTONDBLCLK } else { WM_XBUTTONDOWN }, 2));
+        }
+        (WebViewPointerEventKind::Pressed, _) => {
+            if double { WM_LBUTTONDBLCLK } else { WM_LBUTTONDOWN }
+        }
+        (WebViewPointerEventKind::Released, Some(MouseButton::Right)) => WM_RBUTTONUP,
+        (WebViewPointerEventKind::Released, Some(MouseButton::Middle)) => WM_MBUTTONUP,
+        (WebViewPointerEventKind::Released, Some(MouseButton::XButton1)) => return Some((WM_XBUTTONUP, 1)),
+        (WebViewPointerEventKind::Released, Some(MouseButton::XButton2)) => return Some((WM_XBUTTONUP, 2)),
+        (WebViewPointerEventKind::Released, _) => WM_LBUTTONUP,
+    };
+    Some((message, 0))
+}
+
+/// The cursor of FerroUI for a cursor of the system the page asks for.
+fn standard_cursor(cursor: *mut c_void) -> ferroui_base::input::StandardCursorType {
+    use ferroui_base::input::StandardCursorType as Cursor;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        LoadCursorW, IDC_APPSTARTING, IDC_ARROW, IDC_CROSS, IDC_HAND, IDC_HELP, IDC_IBEAM, IDC_NO, IDC_SIZEALL,
+        IDC_SIZENESW, IDC_SIZENS, IDC_SIZENWSE, IDC_SIZEWE, IDC_UPARROW, IDC_WAIT,
+    };
+    let known = [
+        (IDC_ARROW, Cursor::Arrow),
+        (IDC_IBEAM, Cursor::Ibeam),
+        (IDC_HAND, Cursor::Hand),
+        (IDC_WAIT, Cursor::Wait),
+        (IDC_APPSTARTING, Cursor::AppStarting),
+        (IDC_CROSS, Cursor::Cross),
+        (IDC_HELP, Cursor::Help),
+        (IDC_NO, Cursor::No),
+        (IDC_SIZEALL, Cursor::SizeAll),
+        (IDC_SIZEWE, Cursor::SizeWestEast),
+        (IDC_SIZENS, Cursor::SizeNorthSouth),
+        (IDC_SIZENWSE, Cursor::TopLeftCorner),
+        (IDC_SIZENESW, Cursor::TopRightCorner),
+        (IDC_UPARROW, Cursor::UpArrow),
+    ];
+    known
+        .into_iter()
+        // SAFETY: shared cursors of the system; they are not destroyed.
+        .find(|(id, _)| unsafe { LoadCursorW(std::ptr::null_mut(), *id) } == cursor)
+        .map_or(Cursor::Arrow, |(_, standard)| standard)
+}
+
 const HOST_CLASS: &str = "FerroUIWebViewHost";
 
 unsafe extern "system" fn host_proc(window: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
@@ -1195,6 +1384,7 @@ impl IWebViewEngine for WindowsEngine {
         unsafe { SetWindowLongPtrW(self.state.host, GWLP_USERDATA, 0) };
         self.state.core.borrow_mut().take();
         self.state.composition.borrow_mut().take();
+        self.state.frames.borrow_mut().take();
         let controller = self.state.controller.borrow_mut().take();
         if let Some(controller) = controller {
             // SAFETY: slot from the SDK header; the controller is closed once.
@@ -1296,10 +1486,24 @@ impl IWebViewEngine for WindowsEngine {
 
     fn capabilities(&self) -> WebViewCapabilities {
         let mut capabilities = factory_capabilities();
-        if self.state.surface.borrow().is_none() {
+        if self.state.frames.borrow().is_some() {
+            // The frame path: the page in FerroUI's scene (#1752).
+        } else if self.state.surface.borrow().is_some() {
+            capabilities.airspace_modes = vec![WebViewAirspaceMode::Embedded, WebViewAirspaceMode::GpuSurface];
+        } else {
             capabilities.airspace_modes = vec![WebViewAirspaceMode::Embedded];
         }
         capabilities
+    }
+
+    fn frame_producer(&self) -> Option<Rc<dyn IWebViewFrameProducer>> {
+        let frames = self.state.frames.borrow();
+        let frames = frames.as_ref()?;
+        Some(Rc::new(WindowsFrameProducer {
+            host: Rc::downgrade(&self.state),
+            mailbox: frames.mailbox(),
+            importer: frames.importer(),
+        }))
     }
 
     fn capture_preview(&self, completion: SnapshotCompletion) {
@@ -1345,11 +1549,17 @@ impl IWebViewEngine for WindowsEngine {
     }
 }
 
-/// What every WebView2 engine can do; the `GpuSurface` mode needs DirectComposition and a
-/// runtime with composition controllers, and falls back to `Embedded` without them.
+/// What every WebView2 engine can do. The frame modes need a runtime with composition
+/// controllers and the capture of visuals (Windows 10 1903 and later); without the capture
+/// `GpuSurface` is a DirectComposition visual of the host window, and without composition
+/// controllers every mode falls back to `Embedded`.
 fn factory_capabilities() -> WebViewCapabilities {
     WebViewCapabilities {
-        airspace_modes: vec![WebViewAirspaceMode::Embedded, WebViewAirspaceMode::GpuSurface],
+        airspace_modes: vec![
+            WebViewAirspaceMode::Embedded,
+            WebViewAirspaceMode::GpuSurface,
+            WebViewAirspaceMode::Offscreen,
+        ],
         snapshot: true,
         status_text: true,
         proxy: true,
@@ -1390,7 +1600,12 @@ impl IWebViewEngineFactory for WindowsEngineFactory {
         }
         let create_environment = load_create_environment()?;
         let host = create_host(parent.handle() as HWND)?;
-        let surface = (options.airspace_mode == WebViewAirspaceMode::GpuSurface)
+        // The frame modes capture the page into FerroUI's scene; where the system cannot,
+        // `GpuSurface` keeps the DirectComposition visual of the host window.
+        let frames = (options.airspace_mode != WebViewAirspaceMode::Embedded)
+            .then(WindowsFrames::create)
+            .flatten();
+        let surface = (frames.is_none() && options.airspace_mode == WebViewAirspaceMode::GpuSurface)
             .then(|| create_surface(host))
             .flatten();
         let state = Rc::new(EngineState {
@@ -1402,6 +1617,9 @@ impl IWebViewEngineFactory for WindowsEngineFactory {
             surface: RefCell::new(surface),
             composition: RefCell::new(None),
             is_tracking_mouse: Cell::new(false),
+            frames: RefCell::new(frames),
+            viewport: Cell::new(None),
+            cursor: Cell::new(0),
         });
         let control = Rc::new(HostHandle { window: Cell::new(host) });
         // SAFETY: the engine clears the pointer in `close`, before the state can go away.

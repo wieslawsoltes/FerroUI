@@ -2046,6 +2046,8 @@ dependencies = [
  "libc",
  "objc2",
  "wasm-bindgen",
+ "windows 0.62.2",
+ "windows-numerics 0.3.1",
  "windows-sys 0.61.2",
 ]
 
