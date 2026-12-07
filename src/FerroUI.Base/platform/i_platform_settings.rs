@@ -151,6 +151,29 @@ pub trait IPlatformSettings {
             ColorContrastPreference::NoPreference => PlatformContrast::Normal,
         }
     }
+
+    /// Whether scroll bars hide while the user does not use them, as the system settings ask
+    /// (WinUI's `UISettings.AutoHideScrollBars`): `false` when the user asks for scroll bars
+    /// that are always shown ("Always show scrollbars" on Windows, "Show scroll bars: Always",
+    /// the legacy scroller style, on macOS). With `false`, scroll bars that would hide
+    /// (`ScrollBar.AllowAutoHide`) stay expanded as with `ScrollViewer.AllowAutoHide="False"`,
+    /// as WinUI's `ScrollViewer` keeps its indicators expanded in the mouse mode. A change
+    /// raises [`auto_hide_scroll_bars_changed`](Self::auto_hide_scroll_bars_changed).
+    ///
+    /// A platform that does not report it answers `true` (the default): scroll bars hide as
+    /// before. Backends query the current value rather than cache it for the process lifetime.
+    /// A FerroUI addition (#1832).
+    fn auto_hide_scroll_bars(&self) -> bool {
+        true
+    }
+
+    /// Raised when [`auto_hide_scroll_bars`](Self::auto_hide_scroll_bars) changes (WinUI's
+    /// `UISettings.AutoHideScrollBarsChanged`). The callback runs on the UI thread; consumers
+    /// read the current value. Disposing the returned handle unsubscribes. The default is an
+    /// empty subscription, for platforms that do not report it. A FerroUI addition (#1832).
+    fn auto_hide_scroll_bars_changed(&self, _handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        Disposable::empty()
+    }
 }
 
 /// WinUI's text scale curve (`TextFormatting::GetScaledFontSize`, microsoft-ui-xaml commit
