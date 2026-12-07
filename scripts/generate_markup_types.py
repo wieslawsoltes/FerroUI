@@ -230,6 +230,7 @@ use ferroui_base::media::{
     TextLineBounds, TextTrimming, TextWrapping,
 };
 use ferroui_base::metadata::{into_markup_value, MarkupDelegate, MarkupType};
+use ferroui_base::platform::BackGestureEventArgs;
 use ferroui_base::styling::*;
 use ferroui_base::utilities::{CancelEventArgs, EventArgs};
 use ferroui_base::{ferro_class_info, BoxedValue, FerroObject, IFerroDependencyResolver, PixelPoint, Rect, Ref, Size, Vector};

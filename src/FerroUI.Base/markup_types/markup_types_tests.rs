@@ -183,9 +183,9 @@ fn enumeration_members_are_found_by_name() {
     let enums: Vec<_> = declared_types().into_iter().filter(|t| t.kind == MarkupTypeKind::Enum).collect();
     // `NumberStyles`, `TextLineBounds`, the three enums of the system backdrops,
     // `AcrylicBrushBackgroundSource` and the rich text enumerations are declared next to the type;
-    // `FillBehavior` of the storyboards with the values.
+    // `FillBehavior` of the storyboards with the values; `BackGestureEdge` with the plain types.
     let rich_text_enums = super::rich_text::TYPES.iter().filter(|type_| type_.kind == MarkupTypeKind::Enum).count();
-    assert_eq!(enums.len(), super::enums::TYPES.len() + 7 + rich_text_enums);
+    assert_eq!(enums.len(), super::enums::TYPES.len() + 8 + rich_text_enums);
     for type_ in enums {
         assert!(!type_.enum_members.is_empty(), "{type_:?}");
         for member in type_.enum_members {

@@ -376,6 +376,12 @@ CONTROLS = {
         ],
     },
     'TopLevel': {
+        # The back gesture of the platform (#1824); not in the managed original.
+        'fields': [
+            "BackGestureStartedEvent: RoutedEvent<BackGestureEventArgs> => || *TopLevel::back_gesture_started_event()",
+            "BackGestureProgressedEvent: RoutedEvent<BackGestureEventArgs> => || *TopLevel::back_gesture_progressed_event()",
+            "BackGestureCancelledEvent: RoutedEvent<BackGestureEventArgs> => || *TopLevel::back_gesture_cancelled_event()",
+        ],
         'properties': [
             """StorageProvider: Rc<dyn ferroui_base::platform::storage::IStorageProvider> {
                 get: |this: &Ref<TopLevel>| this.storage_provider()

@@ -24,6 +24,7 @@ pub mod templates;
 pub mod utils;
 
 mod acrylic_platform_compensation_levels;
+mod back_navigation;
 mod border;
 mod canvas;
 mod column_definition;
@@ -74,6 +75,7 @@ mod window_transparency_level;
 mod wrap_panel;
 
 pub use acrylic_platform_compensation_levels::AcrylicPlatformCompensationLevels;
+pub use back_navigation::SystemNavigationManager;
 pub use border::Border;
 pub use canvas::{Canvas, CanvasImpl, CanvasImplExt, CanvasVTable};
 pub use column_definition::ColumnDefinition;
@@ -428,6 +430,8 @@ pub use navigation_view_events::{
 pub use navigation_view_item::{
     NavigationViewItem, NavigationViewItemBase, NavigationViewItemHeader, NavigationViewItemSeparator,
 };
+#[cfg(test)]
+mod frame_back_gesture_tests;
 #[cfg(test)]
 mod frame_tests;
 #[cfg(test)]
