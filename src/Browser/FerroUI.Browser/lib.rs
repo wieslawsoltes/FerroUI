@@ -21,6 +21,7 @@ mod browser_accessibility;
 mod browser_activatable_lifetime;
 mod browser_app_builder;
 mod browser_clipboard_data_transfer;
+mod browser_credential_impl;
 mod browser_clipboard_data_transfer_item;
 mod browser_data_format_helper;
 mod browser_data_transfer_helper;
@@ -58,6 +59,7 @@ pub use browser_app_builder::{
     register_progpu_renderer, BrowserAccessibilityMode, BrowserAppBuilder, BrowserPlatformOptions, BrowserRenderer,
     BrowserRenderingMode,
 };
+pub use browser_credential_impl::BrowserCredentialImpl;
 pub use browser_input_handler::BrowserInputHandler;
 pub use browser_insets_manager::BrowserInsetsManager;
 pub use browser_input_pane::BrowserInputPane;

@@ -16,7 +16,7 @@ use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::input::IInputRoot;
 use ferroui_base::platform::storage::{ILauncher, IStorageProvider};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl};
+use ferroui_base::platform::{ICredentialImpl, ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::media::MediaContext;
 use ferroui_base::rendering::composition::Compositor;
@@ -312,6 +312,12 @@ impl IOptionalFeatureProvider for BrowserTopLevelImpl {
         if feature_type == TypeId::of::<dyn ILauncher>() {
             let launcher: Rc<dyn ILauncher> = Rc::new(BrowserLauncher::new());
             return Some(Rc::new(launcher));
+        }
+
+        // Passkeys through navigator.credentials (#1821), created on use.
+        if feature_type == TypeId::of::<dyn ICredentialImpl>() {
+            let credentials: Rc<dyn ICredentialImpl> = Rc::new(crate::BrowserCredentialImpl);
+            return Some(Rc::new(credentials));
         }
 
         None

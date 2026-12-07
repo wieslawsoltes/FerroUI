@@ -221,3 +221,35 @@ Tests: `i_credential_impl.rs` (the JSON the builders write, escaping, the requir
 shape of results) and `credential_manager.rs` (a fake service on a mock top level: the options
 reach it, a malformed answer is an error, invalid options never reach it, no service or an
 unsupported one is `NotSupported`).
+
+### Passkeys in the browser (#1821)
+
+`ferroui_browser::BrowserCredentialImpl` is the `ICredentialImpl` of the browser top level,
+created when `CredentialManager` asks for it. `is_supported` is `true` with WebAuthn
+(`PublicKeyCredential`, `navigator.credentials`) in a secure context. `create_passkey` and
+`get_passkey` hand the WebAuthn JSON to `Passkeys` of the script module
+(`webapp/modules/ferroui/passkeys.ts`), which calls `navigator.credentials.create` or `get` with
+`publicKey` options before it returns: a call from a click runs inside the user's activation, which
+the browser requires. The options go through `PublicKeyCredential.parseCreationOptionsFromJSON` and
+`parseRequestOptionsFromJSON` where the browser has them; elsewhere the page converts the
+base64url members itself (`challenge`, `user.id`, the ids of `excludeCredentials` and
+`allowCredentials`). The result is the credential's `toJSON()`, or the same
+`RegistrationResponseJSON` / `AuthenticationResponseJSON` written by the page (with the transports,
+the authenticator data, the public key and its algorithm of a registration, and the user handle of
+an assertion). Rejections map by the name of their `DOMException`: `NotAllowedError` and
+`AbortError` are `Cancelled` (the browser does not tell a dismissed prompt from a missing passkey),
+`InvalidStateError` of a creation is `AlreadyRegistered`, `NotSupportedError` is `NotSupported`,
+`SecurityError` (the relying party is not the page's), `TypeError` and `SyntaxError` are
+`InvalidOptions`, the rest `Platform`.
+
+Conditional mediation (`mediation: "conditional"`, passkeys offered in the autofill list of a
+sign-in field) needs a real input element with `autocomplete="username webauthn"`, which the form
+mirror of the browser autofill provides (PR 1934, #1820); it is a follow-up there and not part of
+this API.
+
+Tests: `browser_credential_impl.rs` (the error mapping, the host without a page) and
+`webapp/tests/passkeys.test.mjs` (base64url, the conversion of the options, the JSON of a
+credential without `toJSON`, the call before the promise returns, the browser's JSON helpers,
+rejections, the secure context). Checked by hand in Chrome against a local test relying party
+(`localhost` is a secure context): create, sign in with an allow list and a discoverable passkey,
+cancel, and an excluded credential.
