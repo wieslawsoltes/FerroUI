@@ -344,14 +344,12 @@ impl RichTextSource {
             }
             let length = block.text_length();
             let properties: Rc<dyn TextRunProperties> = if empty {
+                // The text size and bold text settings of the system (#1829).
+                let (font_size, font_weight) =
+                    crate::text_scaling::apply(view, view.font_size(), view.font_weight());
                 Rc::new(GenericTextRunProperties::with_all(
-                    Typeface::with_style(
-                        view.font_family(),
-                        view.font_style(),
-                        view.font_weight(),
-                        view.font_stretch(),
-                    ),
-                    view.font_size(),
+                    Typeface::with_style(view.font_family(), view.font_style(), font_weight, view.font_stretch()),
+                    font_size,
                     view.text_decorations(),
                     view.foreground(),
                     None,
@@ -362,14 +360,11 @@ impl RichTextSource {
                     Typography::effective_font_features(view),
                 ))
             } else {
+                let (font_size, font_weight) =
+                    crate::text_scaling::apply(&block, block.font_size(), block.font_weight());
                 Rc::new(GenericTextRunProperties::with_all(
-                    Typeface::with_style(
-                        block.font_family(),
-                        block.font_style(),
-                        block.font_weight(),
-                        block.font_stretch(),
-                    ),
-                    block.font_size(),
+                    Typeface::with_style(block.font_family(), block.font_style(), font_weight, block.font_stretch()),
+                    font_size,
                     block.get_value(Inline::text_decorations_property()),
                     block.foreground(),
                     block.background(),
@@ -466,10 +461,12 @@ fn list_marker(
     if !(font_size > 0.0 && font_size.is_finite()) {
         return None;
     }
+    // The text size and bold text settings of the system (#1829).
+    let (font_size, font_weight) = crate::text_scaling::apply(block, font_size, block.font_weight());
     // The marker takes the paragraph's font and foreground, never its runs' decorations or
     // background.
     let properties: Rc<dyn TextRunProperties> = Rc::new(GenericTextRunProperties::with_all(
-        Typeface::with_style(block.font_family(), block.font_style(), block.font_weight(), block.font_stretch()),
+        Typeface::with_style(block.font_family(), block.font_style(), font_weight, block.font_stretch()),
         font_size,
         None,
         block.foreground(),

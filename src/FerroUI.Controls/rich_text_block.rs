@@ -202,6 +202,10 @@ impl FerroObjectImpl for RichTextBlock {
                 this.invalidate_document_layout();
                 this.refresh_text_line_bounds_clipping();
             }
+            // The text size and bold text settings of the system (#1829).
+            "IsTextScaleFactorEnabled" if crate::text_scaling::is_active() => {
+                this.invalidate_document_layout();
+            }
             "TextWrapping" | "TextTrimming" | "Padding" | "MaxLines" => this.invalidate_layout(),
             "Background" | "CaretBrush" => this.invalidate_visual(),
             "OverflowContentTarget" => this.reconcile_overflow_content_target(),
@@ -854,6 +858,9 @@ ferroui_base::ferro_properties! {
         pub fn language_property() -> StyledProperty<ferroui_base::utilities::Locale> { TextElement::language_property().add_owner::<RichTextBlock>() }
         pub fn foreground_property() -> StyledProperty<Option<Rc<dyn IBrush>>> { TextElement::foreground_property().add_owner::<RichTextBlock>() }
         pub fn letter_spacing_property() -> StyledProperty<f64> { TextElement::letter_spacing_property().add_owner::<RichTextBlock>() }
+        /// Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text
+        /// size and bold text settings of the system (WinUI's `RichTextBlock.IsTextScaleFactorEnabled`).
+        pub fn is_text_scale_factor_enabled_property() -> StyledProperty<bool> { TextElement::is_text_scale_factor_enabled_property().add_owner::<RichTextBlock>() }
         pub fn text_alignment_property() -> StyledProperty<TextAlignment> { TextBlock::text_alignment_property().add_owner::<RichTextBlock>() }
         pub fn line_height_property() -> StyledProperty<f64> { TextBlock::line_height_property().add_owner::<RichTextBlock>() }
         pub fn text_indent_property() -> StyledProperty<f64> { Paragraph::text_indent_property().add_owner::<RichTextBlock>() }
@@ -1655,6 +1662,15 @@ impl RichTextBlock {
     }
     pub fn set_letter_spacing(&self, value: f64) {
         self.set_value(Self::letter_spacing_property(), value);
+    }
+    /// Whether the text follows the text size and bold text settings of the system (WinUI's
+    /// `IsTextScaleFactorEnabled`): `true` by default, inherited.
+    pub fn is_text_scale_factor_enabled(&self) -> bool {
+        self.get_value(Self::is_text_scale_factor_enabled_property())
+    }
+    /// Sets whether the text follows the text size and bold text settings of the system.
+    pub fn set_is_text_scale_factor_enabled(&self, value: bool) {
+        self.set_value(Self::is_text_scale_factor_enabled_property(), value);
     }
     pub fn text_alignment(&self) -> TextAlignment {
         self.get_value(Self::text_alignment_property())

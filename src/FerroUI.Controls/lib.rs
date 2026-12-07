@@ -625,6 +625,7 @@ mod rich_text_selection_overlay_tests;
 mod text_changed_event_args;
 mod text_changing_event_args;
 mod text_layout_rounding_placement;
+mod text_scaling;
 
 pub use pasting_from_clipboard_event_args::PastingFromClipboardEventArgs;
 pub use selectable_text_block::SelectableTextBlock;

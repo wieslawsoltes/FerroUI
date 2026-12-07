@@ -82,6 +82,28 @@ Users set a larger text size, bold text, higher contrast or reduced motion in th
 1. #1832 Windows, macOS and Linux: text scaling, contrast, motion and scroll bar settings
 1. #1833 Browser: prefers-reduced-motion, prefers-contrast and forced-colors
 
+The core (#1829) is in place:
+
+- **Contract.** `IPlatformSettings` has defaulted members, so a platform without the settings is
+  unchanged: `text_scale_factor` (WinUI's `UISettings.TextScaleFactor`, 1), `text_scale(font_size)`
+  (the size text is drawn with, a function so that Android's non-linear curve and iOS's curves
+  per text style are exact; by default WinUI's curve `scaled_font_size`), `text_scale_changed`
+  (raised for the scale and for bold text), `bold_text_enabled` and `contrast` (`PlatformContrast`:
+  normal, more, forced colors). Reduced motion is the existing `animations_enabled`;
+  `DefaultPlatformSettings::on_text_scale_changed` raises the event for the backends.
+- **Controls.** `IsTextScaleFactorEnabled` (inherited, `true`) on `TextElement`, `TextBlock`,
+  `RichTextBlock`, `Control` (`TemplatedControl`, so `TextBox` and the icons), `ContentPresenter`
+  and `FontIconSource`. Where it is `true`, text is drawn at `text_scale(FontSize)` and, with bold
+  text, one weight heavier. As in WinUI the glyph of `FontIcon` and `SymbolIcon` keeps its size.
+- **Changes.** Each top level reads the settings when it is made and lays its text out again on
+  `text_scale_changed`; nothing re-creates the tree.
+- **Cost.** At the normal size without bold text a text path loads one process-wide flag and does
+  nothing else; no platform call, property read or allocation is added.
+- **Override.** An application overrides a setting by registering its own `IPlatformSettings`
+  (wrapping the platform's) before its windows are made.
+- **Later.** The platform readers (#1830 to #1833); `RichEditBox` documents keep the sizes of their
+  character formats; contrast `More` is reported but no theme reacts to it yet.
+
 ### 3.4 Haptic and sound feedback (#1834)
 
 Platform controls give small haptic confirmations: a toggle switch, a picker wheel ticking, a slider snapping, a long press, a pull to refresh reaching its threshold. iOS plays them by default for toggles, sliders and pickers; Android recommends them for the same moments and needs no permission for them. FerroUI's controls are silent, which is one of the most noticeable differences on a phone.

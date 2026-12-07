@@ -17,8 +17,9 @@ const TOUCH_DOUBLE_TAP_SIZE: f64 = 50.0;
 /// platform backends are built on: a backend embeds one, delegates what it
 /// does not replace and raises the change events through
 /// [`on_color_values_changed`](Self::on_color_values_changed),
-/// [`on_preferred_application_language_changed`](Self::on_preferred_application_language_changed) and
-/// [`on_accessibility_settings_changed`](Self::on_accessibility_settings_changed).
+/// [`on_preferred_application_language_changed`](Self::on_preferred_application_language_changed),
+/// [`on_accessibility_settings_changed`](Self::on_accessibility_settings_changed) and
+/// [`on_text_scale_changed`](Self::on_text_scale_changed).
 ///
 /// Its colour values are the defaults (light, no contrast preference) until
 /// [`set_color_values`](Self::set_color_values) simulates others: the platform-neutral setting
@@ -31,6 +32,7 @@ pub struct DefaultPlatformSettings {
     preferred_application_language_changed: Rc<HandlerList<dyn Fn()>>,
     accessibility_settings_changed: Rc<HandlerList<dyn Fn()>>,
     energy_saver_changed: Rc<HandlerList<dyn Fn()>>,
+    text_scale_changed: Rc<HandlerList<dyn Fn()>>,
 }
 
 impl DefaultPlatformSettings {
@@ -91,6 +93,15 @@ impl DefaultPlatformSettings {
     /// permits a handler to unsubscribe itself.
     pub fn on_energy_saver_changed(&self) {
         for (_, handler) in self.energy_saver_changed.snapshot().iter() {
+            handler();
+        }
+    }
+
+    /// Raises [`IPlatformSettings::text_scale_changed`] on the UI thread, for a backend whose
+    /// text scale factor, text scale curve or bold text setting changed. Snapshot dispatch
+    /// permits a handler to unsubscribe itself.
+    pub fn on_text_scale_changed(&self) {
+        for (_, handler) in self.text_scale_changed.snapshot().iter() {
             handler();
         }
     }
@@ -179,6 +190,14 @@ impl IPlatformSettings for DefaultPlatformSettings {
     fn energy_saver_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
         let token = self.energy_saver_changed.add(handler);
         let handlers = self.energy_saver_changed.clone();
+        Disposable::create(move || {
+            handlers.remove(token);
+        })
+    }
+
+    fn text_scale_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        let token = self.text_scale_changed.add(handler);
+        let handlers = self.text_scale_changed.clone();
         Disposable::create(move || {
             handlers.remove(token);
         })
@@ -320,6 +339,59 @@ mod tests {
         settings.on_accessibility_settings_changed();
         settings.on_accessibility_settings_changed();
         assert_eq!(count.get(), 1);
+    }
+
+    #[test]
+    fn text_settings_default_to_normal_text_and_follow_the_high_contrast_preference() {
+        use super::super::{ColorContrastPreference, PlatformContrast};
+        let settings = DefaultPlatformSettings::new();
+        let as_contract: &dyn IPlatformSettings = &settings;
+        assert_eq!(as_contract.text_scale_factor(), 1.0);
+        assert_eq!(as_contract.text_scale(14.0), 14.0);
+        assert!(!as_contract.bold_text_enabled());
+        assert_eq!(as_contract.contrast(), PlatformContrast::Normal);
+        settings.set_color_values(PlatformColorValues::new().with_contrast_preference(ColorContrastPreference::High));
+        assert_eq!(as_contract.contrast(), PlatformContrast::ForcedColors);
+    }
+
+    #[test]
+    fn text_scale_changes_reach_subscribers_until_disposed() {
+        use std::cell::Cell;
+        let settings = DefaultPlatformSettings::new();
+        let count = Rc::new(Cell::new(0));
+        let subscription = {
+            let count = count.clone();
+            settings.text_scale_changed(Rc::new(move || count.set(count.get() + 1)))
+        };
+        settings.on_text_scale_changed();
+        settings.on_accessibility_settings_changed();
+        assert_eq!(count.get(), 1);
+        subscription.dispose();
+        settings.on_text_scale_changed();
+        assert_eq!(count.get(), 1);
+    }
+
+    #[test]
+    fn the_winui_text_scale_curve_grows_small_text_more_than_large_text() {
+        use super::super::scaled_font_size;
+        // A factor of 1 and sizes of 0 or less are left alone.
+        assert_eq!(scaled_font_size(14.0, 1.0), 14.0);
+        assert_eq!(scaled_font_size(0.0, 2.0), 0.0);
+        assert_eq!(scaled_font_size(-3.0, 2.0), -3.0);
+        // s + max(18 - e ln s, 0) (f - 1), as TextFormatting::GetScaledFontSize.
+        let expected = |size: f64, factor: f64| size + (18.0 - std::f64::consts::E * size.ln()).max(0.0) * (factor - 1.0);
+        for (size, factor) in [(12.0, 1.5), (14.0, 2.0), (28.0, 2.25), (68.0, 1.25)] {
+            assert!((scaled_font_size(size, factor) - expected(size, factor)).abs() < 1e-9);
+        }
+        // Body text at the largest Windows factor grows by more than half, and less than the factor.
+        let body = scaled_font_size(14.0, 2.25);
+        assert!(body > 14.0 * 1.5 && body < 14.0 * 2.25, "{body}");
+        let ratio = |size: f64| scaled_font_size(size, 2.0) / size;
+        assert!(ratio(12.0) > ratio(24.0) && ratio(24.0) > ratio(48.0));
+        // Text of about 750 pixels and more keeps its size.
+        assert_eq!(scaled_font_size(800.0, 2.0), 800.0);
+        // Below 1 the size is scaled as a size of 1.
+        assert_eq!(scaled_font_size(0.5, 2.0), scaled_font_size(1.0, 2.0));
     }
 
     #[test]

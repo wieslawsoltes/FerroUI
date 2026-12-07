@@ -145,6 +145,10 @@ impl FerroObjectImpl for TextPresenter {
             | "SelectionForegroundBrush" | "ShowSelectionHighlight" => {
                 this.invalidate_text_layout();
             }
+            // The text size and bold text settings of the system (#1829).
+            "IsTextScaleFactorEnabled" if crate::text_scaling::is_active() => {
+                this.invalidate_text_layout();
+            }
             // Properties that do not affect shaping: preserve the run cache.
             "TextAlignment" | "TextWrapping" | "LineHeight" => {
                 this.invalidate_text_layout_keep_cache();
@@ -314,15 +318,16 @@ impl TextPresenterImpl for TextPresenter {
         let preedit_text = this.preedit_text().filter(|preedit_text| !preedit_text.is_empty());
         let preedit_text = preedit_text.map(|preedit_text| ReadOnlyMemory::<u16>::from_str(&preedit_text));
         let text = Self::get_combined_text(this.utf16_text(), caret_index, preedit_text.as_ref());
-        let typeface =
-            Typeface::with_style(this.font_family(), this.font_style(), this.font_weight(), this.font_stretch());
+        // The text size and bold text settings of the system (#1829).
+        let (font_size, font_weight) = crate::text_scaling::apply(this, this.font_size(), this.font_weight());
+        let typeface = Typeface::with_style(this.font_family(), this.font_style(), font_weight, this.font_stretch());
         let selection_start = this.selection_start();
         let selection_end = this.selection_end();
         let start = selection_start.min(selection_end);
         let length = selection_start.max(selection_end) - start;
 
         let defaults: Rc<dyn TextRunProperties> = Rc::new(GenericTextRunProperties::with_all(
-            typeface.clone(), this.font_size(), None, this.foreground(), None,
+            typeface.clone(), font_size, None, this.foreground(), None,
             BaselineAlignment::Baseline, None, Typography::effective_font_features(this),
         ));
         let styles = this.text_style_overrides();
@@ -925,7 +930,7 @@ impl TextPresenter {
             text.unwrap_or_default(),
             typeface,
             TextLayoutOptions {
-                font_size: self.font_size(),
+                font_size: crate::text_scaling::font_size(self, self.font_size()),
                 foreground: self.foreground(),
                 text_alignment: self.text_alignment(),
                 text_wrapping: self.text_wrapping(),

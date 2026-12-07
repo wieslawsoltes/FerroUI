@@ -1,0 +1,192 @@
+//! The text size and bold text settings of the system, applied to the text FerroUI draws (#1829,
+//! docs/porting/native-os-integration.md, section 3.3).
+//!
+//! The platform reports the settings ([`IPlatformSettings::text_scale_factor`],
+//! [`IPlatformSettings::text_scale`], [`IPlatformSettings::bold_text_enabled`]) and raises
+//! [`IPlatformSettings::text_scale_changed`]. Each top level reads them when it is made and on
+//! each change into the text settings of the UI thread, and lays its text out again when they
+//! change: nothing re-creates the tree. The text elements apply them where they make the run
+//! properties of their text, as WinUI applies `TextFormatting::GetScaledFontSize`: the size of
+//! the text through the curve of the platform, and bold text one weight heavier, both where
+//! `IsTextScaleFactorEnabled` is `true` (the default, inherited).
+//!
+//! Text at the normal size without bold text costs one load of a process-wide flag: the flag is
+//! raised the first time a thread of the process has text scaling or bold text on, and until
+//! then the text paths ask nothing else (no thread-local read, no property read, no call to the
+//! platform).
+
+use crate::documents::TextElement;
+use crate::presenters::TextPresenter;
+use crate::{RichTextBlock, TextBlock, TextBox};
+use ferroui_base::media::FontWeight;
+use ferroui_base::platform::IPlatformSettings;
+use ferroui_base::reactive::Subscription;
+use ferroui_base::{FerroObject, Ref, Visual};
+use std::cell::{Cell, RefCell};
+use std::rc::{Rc, Weak};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+/// Raised the first time a thread of the process has text scaling or bold text on, and never
+/// lowered: until then text is drawn at its own size and weight without asking more.
+static EVER_ACTIVE: AtomicBool = AtomicBool::new(false);
+
+/// The text settings of the UI thread, as the top levels of the thread last read them.
+struct TextSettings {
+    /// Whether text is scaled or made bolder: a factor other than 1, or bold text.
+    active: Cell<bool>,
+    /// The text scale factor, 1 for the normal size.
+    factor: Cell<f64>,
+    /// Whether bold text is on.
+    bold: Cell<bool>,
+    /// The settings that scale text, while the factor is not 1.
+    settings: RefCell<Option<Rc<dyn IPlatformSettings>>>,
+}
+
+ferroui_base::ferro_thread_local! {
+    static TEXT_SETTINGS: TextSettings = const {
+        TextSettings {
+            active: Cell::new(false),
+            factor: Cell::new(1.0),
+            bold: Cell::new(false),
+            settings: RefCell::new(None),
+        }
+    };
+}
+
+/// Whether text was ever scaled or made bolder in the process: until then nothing the text
+/// elements keep can be stale.
+#[inline]
+pub(crate) fn was_ever_active() -> bool {
+    EVER_ACTIVE.load(Ordering::Relaxed)
+}
+
+/// Whether text of this thread is scaled or made bolder now.
+#[inline]
+pub(crate) fn is_active() -> bool {
+    EVER_ACTIVE.load(Ordering::Relaxed) && TEXT_SETTINGS.with(|settings| settings.active.get())
+}
+
+/// The font size and weight text of `element` is drawn with, for the `font_size` and
+/// `font_weight` it has: scaled by the text size of the system and one weight heavier with
+/// bold text, where the element has `IsTextScaleFactorEnabled`. The size and weight themselves
+/// at the normal text size without bold text.
+#[inline]
+pub(crate) fn apply(element: &FerroObject, font_size: f64, font_weight: FontWeight) -> (f64, FontWeight) {
+    if !EVER_ACTIVE.load(Ordering::Relaxed) {
+        return (font_size, font_weight);
+    }
+    apply_active(element, font_size, font_weight)
+}
+
+/// The font size text of `element` is drawn with ([`apply`] without the weight).
+#[inline]
+pub(crate) fn font_size(element: &FerroObject, font_size: f64) -> f64 {
+    if !EVER_ACTIVE.load(Ordering::Relaxed) {
+        return font_size;
+    }
+    apply_active(element, font_size, FontWeight::Normal).0
+}
+
+#[inline(never)]
+fn apply_active(element: &FerroObject, font_size: f64, font_weight: FontWeight) -> (f64, FontWeight) {
+    let (factor, bold, settings) = TEXT_SETTINGS.with(|settings| {
+        if !settings.active.get() {
+            return (1.0, false, None);
+        }
+        let factor = settings.factor.get();
+        (factor, settings.bold.get(), (factor != 1.0).then(|| settings.settings.borrow().clone()).flatten())
+    });
+    if factor == 1.0 && !bold {
+        return (font_size, font_weight);
+    }
+    if !element.get_value(TextElement::is_text_scale_factor_enabled_property()) {
+        return (font_size, font_weight);
+    }
+    let font_size = match settings {
+        Some(settings) => {
+            let scaled = settings.text_scale(font_size);
+            // A size the platform cannot scale is drawn as it is.
+            if scaled.is_finite() && scaled > 0.0 {
+                scaled
+            } else {
+                font_size
+            }
+        }
+        None => font_size,
+    };
+    (font_size, if bold { bolder(font_weight) } else { font_weight })
+}
+
+/// The weight one step heavier than `weight`, for bold text: the next of the weights 100, 200,
+/// 300, 400, 600, 700, 800, 900 and 950 (a FerroUI choice, DEVIATIONS.md, WinUI additions to
+/// upstream controls: normal text becomes semibold, as the bold text setting of iOS draws it,
+/// and a weight between two of them takes the next). The heaviest weights stay.
+pub(crate) fn bolder(weight: FontWeight) -> FontWeight {
+    const STEPS: [i32; 9] = [100, 200, 300, 400, 600, 700, 800, 900, 950];
+    STEPS.iter().copied().find(|step| *step > weight.0).map_or(weight, FontWeight)
+}
+
+/// Reads the text settings of `settings` into the text settings of the thread and answers
+/// whether text is scaled or made bolder now.
+fn refresh(settings: Option<Rc<dyn IPlatformSettings>>) -> bool {
+    let (factor, bold) = settings.as_ref().map_or((1.0, false), |settings| {
+        let factor = settings.text_scale_factor();
+        // A factor the platform cannot report is the normal size.
+        (if factor.is_finite() && factor > 0.0 { factor } else { 1.0 }, settings.bold_text_enabled())
+    });
+    let active = factor != 1.0 || bold;
+    if !active && !EVER_ACTIVE.load(Ordering::Relaxed) {
+        return false;
+    }
+    EVER_ACTIVE.store(true, Ordering::Relaxed);
+    TEXT_SETTINGS.with(|state| {
+        state.active.set(active);
+        state.factor.set(factor);
+        state.bold.set(bold);
+        *state.settings.borrow_mut() = if factor != 1.0 { settings } else { None };
+    });
+    active
+}
+
+/// Reads the text settings for a top level that is being made and follows their changes: on
+/// each [`text_scale_changed`](IPlatformSettings::text_scale_changed) the top level lays its
+/// text out again when text was or is scaled or made bolder (WinUI's
+/// `CCoreServices::UpdateFontScale`, which invalidates the font size of the whole tree). The
+/// subscription holds the top level weakly.
+pub(crate) fn subscribe(top_level: &Visual, settings: &Rc<dyn IPlatformSettings>) -> Subscription {
+    let applied = Cell::new(refresh(Some(settings.clone())));
+    let top_level = top_level.to_ref().downgrade();
+    let weak_settings: Weak<dyn IPlatformSettings> = Rc::downgrade(settings);
+    Subscription::new(settings.text_scale_changed(Rc::new(move || {
+        let Some(top_level) = top_level.upgrade() else { return };
+        let active = refresh(weak_settings.upgrade());
+        let was_active = applied.replace(active);
+        if active || was_active {
+            invalidate_text(&top_level);
+        }
+    })))
+}
+
+/// Lays out again the text of `root` and of the visuals under it, for new text settings.
+pub(crate) fn invalidate_text(root: &Visual) {
+    for visual in root.get_self_and_visual_descendants() {
+        invalidate_visual_text(&visual);
+    }
+}
+
+fn invalidate_visual_text(visual: &Ref<Visual>) {
+    if let Some(text_block) = visual.clone().cast::<TextBlock>() {
+        text_block.invalidate_text_layout();
+    } else if let Some(presenter) = visual.clone().cast::<TextPresenter>() {
+        presenter.invalidate_text_layout();
+    } else if let Some(rich_text_block) = visual.clone().cast::<RichTextBlock>() {
+        rich_text_block.invalidate_document_layout();
+    } else if let Some(text_box) = visual.clone().cast::<TextBox>() {
+        // The height of its lines (`MinLines`, `MaxLines`) is measured in its font.
+        text_box.invalidate_measure();
+    }
+}
+
+#[cfg(test)]
+#[path = "text_scaling_tests.rs"]
+mod tests;

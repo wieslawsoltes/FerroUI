@@ -243,6 +243,15 @@ ferroui_base::ferro_properties! { impl ContentPresenter {
     );
 
     ferro_property!(
+        /// Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text
+        /// size and bold text settings of the system (WinUI's `ContentPresenter.IsTextScaleFactorEnabled`,
+        /// [`TextElement::is_text_scale_factor_enabled_property`]).
+        pub fn is_text_scale_factor_enabled_property() -> StyledProperty<bool> {
+            TextElement::is_text_scale_factor_enabled_property().add_owner::<ContentPresenter>()
+        }
+    );
+
+    ferro_property!(
         /// Defines the `MaxLines` property.
         pub fn max_lines_property() -> StyledProperty<i32> {
             TextBlock::max_lines_property().add_owner::<ContentPresenter>()
@@ -496,6 +505,17 @@ impl ContentPresenter {
 
     pub fn set_letter_spacing(&self, value: f64) {
         self.set_value(Self::letter_spacing_property(), value)
+    }
+
+    /// Whether the text follows the text size and bold text settings of the system (WinUI's
+    /// `IsTextScaleFactorEnabled`): `true` by default, inherited.
+    pub fn is_text_scale_factor_enabled(&self) -> bool {
+        self.get_value(Self::is_text_scale_factor_enabled_property())
+    }
+
+    /// Sets whether the text follows the text size and bold text settings of the system.
+    pub fn set_is_text_scale_factor_enabled(&self, value: bool) {
+        self.set_value(Self::is_text_scale_factor_enabled_property(), value)
     }
 
     /// The max lines.

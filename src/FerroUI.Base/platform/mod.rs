@@ -116,10 +116,11 @@ pub use i_cursor_factory::ICursorFactory;
 pub use i_cursor_impl::ICursorImpl;
 pub use i_mac_os_top_level_platform_handle::IMacOSTopLevelPlatformHandle;
 pub use i_platform_handle::IPlatformHandle;
-pub use i_platform_settings::IPlatformSettings;
+pub use i_platform_settings::{scaled_font_size, IPlatformSettings};
 pub use leased_platform_handle::LeasedPlatformHandle;
 pub use platform_color_values::{
-    AccentColorShades, ColorContrastPreference, PlatformColorValues, PlatformThemeVariant, SystemColors,
+    AccentColorShades, ColorContrastPreference, PlatformColorValues, PlatformContrast, PlatformThemeVariant,
+    SystemColors,
 };
 pub use platform_handle::PlatformHandle;
 

@@ -243,6 +243,15 @@ ferroui_base::ferro_properties! { impl TemplatedControl {
     );
 
     ferro_property!(
+        /// Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text
+        /// size and bold text settings of the system (WinUI's `Control.IsTextScaleFactorEnabled`,
+        /// [`TextElement::is_text_scale_factor_enabled_property`]).
+        pub fn is_text_scale_factor_enabled_property() -> StyledProperty<bool> {
+            TextElement::is_text_scale_factor_enabled_property().add_owner::<TemplatedControl>()
+        }
+    );
+
+    ferro_property!(
         /// Defines the `Padding` property.
         pub fn padding_property() -> StyledProperty<Thickness> {
             Decorator::padding_property().add_owner::<TemplatedControl>()
@@ -410,6 +419,17 @@ impl TemplatedControl {
 
     pub fn set_letter_spacing(&self, value: f64) {
         self.set_value(Self::letter_spacing_property(), value)
+    }
+
+    /// Whether the text follows the text size and bold text settings of the system (WinUI's
+    /// `IsTextScaleFactorEnabled`): `true` by default, inherited.
+    pub fn is_text_scale_factor_enabled(&self) -> bool {
+        self.get_value(Self::is_text_scale_factor_enabled_property())
+    }
+
+    /// Sets whether the text follows the text size and bold text settings of the system.
+    pub fn set_is_text_scale_factor_enabled(&self, value: bool) {
+        self.set_value(Self::is_text_scale_factor_enabled_property(), value)
     }
 
     /// The padding placed between the border of the control and its content.

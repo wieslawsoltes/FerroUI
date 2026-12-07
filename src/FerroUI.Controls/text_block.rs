@@ -131,6 +131,7 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextBlock {
                     | "TextLineBounds"
                     | "LayoutRoundingPlacement"
                     | "Inlines"
+                    | "IsTextScaleFactorEnabled"
             ))
         .into()
     });
@@ -191,6 +192,13 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextBlock {
                 this.invalidate_visual();
                 this.invalidate_arrange();
             }
+            // The text size and bold text settings of the system apply to the text or no longer
+            // do (#1829); at the normal size without bold text nothing changes.
+            "IsTextScaleFactorEnabled" => {
+                if crate::text_scaling::is_active() {
+                    this.invalidate_text_layout();
+                }
+            }
             "Inlines" => {
                 let (old_value, new_value) = change.get_old_and_new_value::<Option<InlineCollection>>();
                 this.on_inlines_changed(old_value, new_value);
@@ -241,6 +249,21 @@ impl VisualImpl for TextBlock {
 
     fn bypass_flow_direction_policies(_this: &Self) -> bool {
         true
+    }
+
+    fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
+        Self::parent_on_attached_to_visual_tree(this, e);
+
+        // A block out of the tree is not laid out again when the text settings of the system
+        // change (#1829): the run properties it kept are made again when they no longer match.
+        if crate::text_scaling::was_ever_active() {
+            if let Some(properties) = this.run_properties.get() {
+                let (font_size, font_weight) = crate::text_scaling::apply(this, this.font_size(), this.font_weight());
+                if properties.font_rendering_em_size() != font_size || properties.typeface().weight() != font_weight {
+                    this.invalidate_text_layout();
+                }
+            }
+        }
     }
 
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
@@ -766,6 +789,15 @@ ferroui_base::ferro_properties! { impl TextBlock {
     );
 
     ferro_property!(
+        /// Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text
+        /// size and bold text settings of the system (WinUI's `TextBlock.IsTextScaleFactorEnabled`,
+        /// [`TextElement::is_text_scale_factor_enabled_property`]).
+        pub fn is_text_scale_factor_enabled_property() -> StyledProperty<bool> {
+            TextElement::is_text_scale_factor_enabled_property().add_owner::<TextBlock>()
+        }
+    );
+
+    ferro_property!(
         /// Defines the `MaxLines` property.
         pub fn max_lines_property() -> AttachedProperty<i32> {
             FerroProperty::register_attached_with::<TextBlock, Control, _>(
@@ -1138,6 +1170,17 @@ impl TextBlock {
         self.set_value(Self::letter_spacing_property(), value)
     }
 
+    /// Whether the text follows the text size and bold text settings of the system (WinUI's
+    /// `IsTextScaleFactorEnabled`): `true` by default, inherited.
+    pub fn is_text_scale_factor_enabled(&self) -> bool {
+        self.get_value(Self::is_text_scale_factor_enabled_property())
+    }
+
+    /// Sets whether the text follows the text size and bold text settings of the system.
+    pub fn set_is_text_scale_factor_enabled(&self, value: bool) {
+        self.set_value(Self::is_text_scale_factor_enabled_property(), value)
+    }
+
     /// The maximum number of text lines.
     pub fn max_lines(&self) -> i32 {
         self.get_value(Self::max_lines_property())
@@ -1438,11 +1481,12 @@ impl TextBlock {
         if let Some(properties) = self.run_properties.get() {
             return properties;
         }
-        let typeface =
-            Typeface::with_style(self.font_family(), self.font_style(), self.font_weight(), self.font_stretch());
+        // The text size and bold text settings of the system (#1829).
+        let (font_size, font_weight) = crate::text_scaling::apply(self, self.font_size(), self.font_weight());
+        let typeface = Typeface::with_style(self.font_family(), self.font_style(), font_weight, self.font_stretch());
         let properties = shared_run_properties(
             typeface,
-            self.font_size(),
+            font_size,
             self.text_decorations(),
             self.foreground(),
             Typography::effective_font_features(self),

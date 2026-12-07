@@ -3053,9 +3053,9 @@ impl TextBox {
 
     /// The layout of `lines` empty lines in the font of the text box.
     fn create_lines_text_layout(&self, lines: i32) -> TextLayout {
-        let font_size = self.font_size();
-        let typeface =
-            Typeface::with_style(self.font_family(), self.font_style(), self.font_weight(), self.font_stretch());
+        // The text size and bold text settings of the system (#1829), as the presenter's text.
+        let (font_size, font_weight) = crate::text_scaling::apply(self, self.font_size(), self.font_weight());
+        let typeface = Typeface::with_style(self.font_family(), self.font_style(), font_weight, self.font_stretch());
 
         let text_run_style: Rc<dyn TextRunProperties> = Rc::new(GenericTextRunProperties::with_all(
             typeface,

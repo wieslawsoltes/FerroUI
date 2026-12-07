@@ -72,6 +72,10 @@ impl FerroObjectImpl for TextElement {
             | "FontStretch" | "Foreground" | "FontFeatures" | "LetterSpacing" | "Language" => {
                 this.invalidate_format_change(change);
             }
+            // The text size and bold text settings of the system (#1829).
+            "IsTextScaleFactorEnabled" if crate::text_scaling::is_active() => {
+                this.invalidate_format_change(change);
+            }
             _ => {}
         }
     }
@@ -187,6 +191,24 @@ ferroui_base::ferro_properties! { impl TextElement {
             FerroProperty::register_attached_with::<TextElement, Control, _>(
                 "LetterSpacing",
                 StyledPropertyOptions::new(0.0).inherits(true),
+            )
+        }
+    );
+
+    ferro_property!(
+        /// Defines the `IsTextScaleFactorEnabled` property (WinUI's
+        /// `TextElement.IsTextScaleFactorEnabled`, `Control.IsTextScaleFactorEnabled`, ...): whether
+        /// text follows the text size of the system ([`IPlatformSettings::text_scale`]) and its
+        /// bold text setting ([`IPlatformSettings::bold_text_enabled`]). `true` by default and
+        /// inherited, as WinUI's (it inherits through `TextFormatting`), so `False` on a page or a
+        /// control keeps the text under it at the sizes and weights it sets (#1829).
+        ///
+        /// [`IPlatformSettings::text_scale`]: ferroui_base::platform::IPlatformSettings::text_scale
+        /// [`IPlatformSettings::bold_text_enabled`]: ferroui_base::platform::IPlatformSettings::bold_text_enabled
+        pub fn is_text_scale_factor_enabled_property() -> AttachedProperty<bool> {
+            FerroProperty::register_attached_with::<TextElement, TextElement, _>(
+                "IsTextScaleFactorEnabled",
+                StyledPropertyOptions::new(true).inherits(true),
             )
         }
     );
@@ -408,6 +430,17 @@ impl TextElement {
 
     pub fn set_letter_spacing(&self, value: f64) {
         self.set_value(Self::letter_spacing_property(), value)
+    }
+
+    /// Whether the text follows the text size and bold text settings of the system (WinUI's
+    /// `IsTextScaleFactorEnabled`): `true` by default, inherited.
+    pub fn is_text_scale_factor_enabled(&self) -> bool {
+        self.get_value(Self::is_text_scale_factor_enabled_property())
+    }
+
+    /// Sets whether the text follows the text size and bold text settings of the system.
+    pub fn set_is_text_scale_factor_enabled(&self, value: bool) {
+        self.set_value(Self::is_text_scale_factor_enabled_property(), value)
     }
 
     /// Gets the value of the attached `FontFamily` property on a control.
