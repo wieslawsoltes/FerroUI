@@ -17,28 +17,28 @@ import ferroui::*
 fn button(attrs, children) = Element { elementType: 33, elementAttrs: attrs, elementChildren: children }
 // stackPanel(attrs: List<Attr<M>>, children: List<Element<M>>) -> Element<M>: an element of
 // the class StackPanel. A panel which lays out its children horizontally or vertically.
-fn stackPanel(attrs, children) = Element { elementType: 405, elementAttrs: attrs, elementChildren: children }
+fn stackPanel(attrs, children) = Element { elementType: 408, elementAttrs: attrs, elementChildren: children }
 // textBlock(attrs: List<Attr<M>>) -> Element<M>: an element of the class TextBlock. A control
 // that displays a block of text.
-fn textBlock(attrs) = Element { elementType: 459, elementAttrs: attrs, elementChildren: [] }
+fn textBlock(attrs) = Element { elementType: 463, elementAttrs: attrs, elementChildren: [] }
 // window(attrs: List<Attr<M>>, children: List<Element<M>>) -> Element<M>: an element of the
 // class Window. A top-level window.
-fn window(attrs, children) = Element { elementType: 527, elementAttrs: attrs, elementChildren: children }
+fn window(attrs, children) = Element { elementType: 531, elementAttrs: attrs, elementChildren: children }
 
 // ---- attributes of properties ----------------------------------------------------------------
 
 // actualThemeVariant(value: string) -> Attr<M>: sets ActualThemeVariant (Application,
 // StyledElement).
-fn actualThemeVariant(value) = AttrText { attrTextProperty: 9, attrTextValue: value }
+fn actualThemeVariant(value) = AttrText { attrTextProperty: 10, attrTextValue: value }
 // allowFocusOnInteraction(value: bool) -> Attr<M>: sets AllowFocusOnInteraction
 // (InputElement).
-fn allowFocusOnInteraction(value) = AttrBool { attrBoolProperty: 23, attrBoolValue: value }
+fn allowFocusOnInteraction(value) = AttrBool { attrBoolProperty: 24, attrBoolValue: value }
 // areHorizontalSnapPointsRegular(value: bool) -> Attr<M>: sets AreHorizontalSnapPointsRegular
 // (StackPanel, VirtualizingStackPanel).
-fn areHorizontalSnapPointsRegular(value) = AttrBool { attrBoolProperty: 34, attrBoolValue: value }
+fn areHorizontalSnapPointsRegular(value) = AttrBool { attrBoolProperty: 36, attrBoolValue: value }
 // areVerticalSnapPointsRegular(value: bool) -> Attr<M>: sets AreVerticalSnapPointsRegular
 // (StackPanel, VirtualizingStackPanel).
-fn areVerticalSnapPointsRegular(value) = AttrBool { attrBoolProperty: 36, attrBoolValue: value }
+fn areVerticalSnapPointsRegular(value) = AttrBool { attrBoolProperty: 38, attrBoolValue: value }
 // background(value: string) -> Attr<M>: sets Background (Border, ContentPresenter, Panel,
 // RichTextBlock, ScrollPresenter, SwipeItem, TemplatedControl, TextBlock, TextElement,
 // TextHighlighter, TextPresenter).
@@ -132,8 +132,8 @@ fn isActive(value) = AttrBool { attrBoolProperty: 420, attrBoolValue: value }
 fn isCancel(value) = AttrBool { attrBoolProperty: 427, attrBoolValue: value }
 // isDefault(value: bool) -> Attr<M>: sets IsDefault (Button).
 fn isDefault(value) = AttrBool { attrBoolProperty: 435, attrBoolValue: value }
-// isEnabled(value: bool) -> Attr<M>: sets IsEnabled (Hyperlink, InputElement, NativeMenuItem,
-// SwipeGestureRecognizer).
+// isEnabled(value: bool) -> Attr<M>: sets IsEnabled (Hyperlink, InputElement,
+// KeyboardAccelerator, NativeMenuItem, SwipeGestureRecognizer).
 fn isEnabled(value) = AttrBool { attrBoolProperty: 442, attrBoolValue: value }
 // isHitTestVisible(value: bool) -> Attr<M>: sets IsHitTestVisible (InputElement).
 fn isHitTestVisible(value) = AttrBool { attrBoolProperty: 452, attrBoolValue: value }
@@ -156,38 +156,38 @@ fn minHeight(value) = AttrNumber { attrNumberProperty: 609, attrNumberValue: val
 // minWidth(value: float) -> Attr<M>: sets MinWidth (ColumnDefinition, Layoutable).
 fn minWidth(value) = AttrNumber { attrNumberProperty: 611, attrNumberValue: value }
 // name(value: string) -> Attr<M>: sets Name (Application, StyledElement).
-fn name(value) = AttrText { attrTextProperty: 626, attrTextValue: value }
+fn name(value) = AttrText { attrTextProperty: 627, attrTextValue: value }
 // opacity(value: float) -> Attr<M>: sets Opacity (Brush, DrawingGroup, DropShadowEffectBase,
 // Visual).
-fn opacity(value) = AttrNumber { attrNumberProperty: 663, attrNumberValue: value }
+fn opacity(value) = AttrNumber { attrNumberProperty: 664, attrNumberValue: value }
 // opacityMask(value: string) -> Attr<M>: sets OpacityMask (DrawingGroup, Visual).
-fn opacityMask(value) = AttrText { attrTextProperty: 664, attrTextValue: value }
+fn opacityMask(value) = AttrText { attrTextProperty: 665, attrTextValue: value }
 // orientation(value: Orientation) -> Attr<M>: sets Orientation (PipsPager, ProgressBar,
 // RefreshVisualizer, ScrollBar, Slider, StackPanel, TickBar, Track, VirtualizingStackPanel,
 // WrapPanel).
-fn orientation(value) = AttrText { attrTextProperty: 666, attrTextValue: orientationName(value: value) }
+fn orientation(value) = AttrText { attrTextProperty: 667, attrTextValue: orientationName(value: value) }
 // orientationRefreshVisualizerOrientation(value: RefreshVisualizerOrientation) -> Attr<M>:
 // sets Orientation (PipsPager, ProgressBar, RefreshVisualizer, ScrollBar, Slider, StackPanel,
 // TickBar, Track, VirtualizingStackPanel, WrapPanel).
-fn orientationRefreshVisualizerOrientation(value) = AttrText { attrTextProperty: 666, attrTextValue: refreshVisualizerOrientationName(value: value) }
+fn orientationRefreshVisualizerOrientation(value) = AttrText { attrTextProperty: 667, attrTextValue: refreshVisualizerOrientationName(value: value) }
 // padding(value: string) -> Attr<M>: sets Padding (ContentPresenter, Decorator, Grid,
 // RichTextBlock, TemplatedControl, TextBlock).
-fn padding(value) = AttrText { attrTextProperty: 673, attrTextValue: value }
+fn padding(value) = AttrText { attrTextProperty: 674, attrTextValue: value }
 // renderTransform(value: string) -> Attr<M>: sets RenderTransform (Visual).
-fn renderTransform(value) = AttrText { attrTextProperty: 771, attrTextValue: value }
+fn renderTransform(value) = AttrText { attrTextProperty: 772, attrTextValue: value }
 // renderTransformOrigin(value: string) -> Attr<M>: sets RenderTransformOrigin (Visual).
-fn renderTransformOrigin(value) = AttrText { attrTextProperty: 772, attrTextValue: value }
+fn renderTransformOrigin(value) = AttrText { attrTextProperty: 773, attrTextValue: value }
 // requestedThemeVariant(value: string) -> Attr<M>: sets RequestedThemeVariant (Application,
 // StyledElement).
-fn requestedThemeVariant(value) = AttrText { attrTextProperty: 775, attrTextValue: value }
+fn requestedThemeVariant(value) = AttrText { attrTextProperty: 776, attrTextValue: value }
 // showActivated(value: bool) -> Attr<M>: sets ShowActivated (Window).
-fn showActivated(value) = AttrBool { attrBoolProperty: 856, attrBoolValue: value }
+fn showActivated(value) = AttrBool { attrBoolProperty: 857, attrBoolValue: value }
 // showInTaskbar(value: bool) -> Attr<M>: sets ShowInTaskbar (Window).
-fn showInTaskbar(value) = AttrBool { attrBoolProperty: 861, attrBoolValue: value }
+fn showInTaskbar(value) = AttrBool { attrBoolProperty: 862, attrBoolValue: value }
 // sizeToContent(value: string) -> Attr<M>: sets SizeToContent (Window).
-fn sizeToContent(value) = AttrText { attrTextProperty: 870, attrTextValue: value }
+fn sizeToContent(value) = AttrText { attrTextProperty: 871, attrTextValue: value }
 // spacing(value: float) -> Attr<M>: sets Spacing (StackPanel).
-fn spacing(value) = AttrNumber { attrNumberProperty: 883, attrNumberValue: value }
+fn spacing(value) = AttrNumber { attrNumberProperty: 884, attrNumberValue: value }
 // tabIndex(value: int) -> Attr<M>: sets TabIndex (Hyperlink, InputElement).
 fn tabIndex(value) = AttrInteger { attrIntegerProperty: 914, attrIntegerValue: value }
 // tag(value: string) -> Attr<M>: sets Tag (Control).
@@ -347,45 +347,45 @@ fn onPullGesture(message) = AttrOn { attrOnEvent: 64, attrOnMessage: message }
 fn onPullGestureEnded(message) = AttrOn { attrOnEvent: 65, attrOnMessage: message }
 // onRequestBringIntoView(message: M) -> Attr<M>: sends the message on every
 // RequestBringIntoView (Control).
-fn onRequestBringIntoView(message) = AttrOn { attrOnEvent: 71, attrOnMessage: message }
+fn onRequestBringIntoView(message) = AttrOn { attrOnEvent: 70, attrOnMessage: message }
 // onRightTapped(message: M) -> Attr<M>: sends the message on every RightTapped (InputElement).
-fn onRightTapped(message) = AttrOn { attrOnEvent: 72, attrOnMessage: message }
+fn onRightTapped(message) = AttrOn { attrOnEvent: 71, attrOnMessage: message }
 // onScrollGesture(message: M) -> Attr<M>: sends the message on every ScrollGesture
 // (InputElement).
-fn onScrollGesture(message) = AttrOn { attrOnEvent: 74, attrOnMessage: message }
+fn onScrollGesture(message) = AttrOn { attrOnEvent: 73, attrOnMessage: message }
 // onScrollGestureEnded(message: M) -> Attr<M>: sends the message on every ScrollGestureEnded
 // (InputElement).
-fn onScrollGestureEnded(message) = AttrOn { attrOnEvent: 75, attrOnMessage: message }
+fn onScrollGestureEnded(message) = AttrOn { attrOnEvent: 74, attrOnMessage: message }
 // onScrollGestureInertiaStarting(message: M) -> Attr<M>: sends the message on every
 // ScrollGestureInertiaStarting (InputElement).
-fn onScrollGestureInertiaStarting(message) = AttrOn { attrOnEvent: 76, attrOnMessage: message }
+fn onScrollGestureInertiaStarting(message) = AttrOn { attrOnEvent: 75, attrOnMessage: message }
 // onSizeChanged(message: M) -> Attr<M>: sends the message on every SizeChanged (Control).
-fn onSizeChanged(message) = AttrOn { attrOnEvent: 80, attrOnMessage: message }
+fn onSizeChanged(message) = AttrOn { attrOnEvent: 79, attrOnMessage: message }
 // onSwipeGesture(message: M) -> Attr<M>: sends the message on every SwipeGesture
 // (InputElement).
-fn onSwipeGesture(message) = AttrOn { attrOnEvent: 84, attrOnMessage: message }
+fn onSwipeGesture(message) = AttrOn { attrOnEvent: 83, attrOnMessage: message }
 // onSwipeGestureEnded(message: M) -> Attr<M>: sends the message on every SwipeGestureEnded
 // (InputElement).
-fn onSwipeGestureEnded(message) = AttrOn { attrOnEvent: 85, attrOnMessage: message }
+fn onSwipeGestureEnded(message) = AttrOn { attrOnEvent: 84, attrOnMessage: message }
 // onTapped(message: M) -> Attr<M>: sends the message on every Tapped (InputElement).
-fn onTapped(message) = AttrOn { attrOnEvent: 86, attrOnMessage: message }
+fn onTapped(message) = AttrOn { attrOnEvent: 85, attrOnMessage: message }
 // onTemplateApplied(message: M) -> Attr<M>: sends the message on every TemplateApplied
 // (TemplatedControl).
-fn onTemplateApplied(message) = AttrOn { attrOnEvent: 87, attrOnMessage: message }
+fn onTemplateApplied(message) = AttrOn { attrOnEvent: 86, attrOnMessage: message }
 // onTextInput(message: M) -> Attr<M>: sends the message on every TextInput (InputElement).
-fn onTextInput(message) = AttrOn { attrOnEvent: 93, attrOnMessage: message }
+fn onTextInput(message) = AttrOn { attrOnEvent: 92, attrOnMessage: message }
 // onTextInputMethodClientRequested(message: M) -> Attr<M>: sends the message on every
 // TextInputMethodClientRequested (InputElement).
-fn onTextInputMethodClientRequested(message) = AttrOn { attrOnEvent: 94, attrOnMessage: message }
+fn onTextInputMethodClientRequested(message) = AttrOn { attrOnEvent: 93, attrOnMessage: message }
 // onUnloaded(message: M) -> Attr<M>: sends the message on every Unloaded (Control).
-fn onUnloaded(message) = AttrOn { attrOnEvent: 99, attrOnMessage: message }
+fn onUnloaded(message) = AttrOn { attrOnEvent: 98, attrOnMessage: message }
 // onVerticalSnapPointsChanged(message: M) -> Attr<M>: sends the message on every
 // VerticalSnapPointsChanged (PivotPanel, StackPanel, VirtualizingStackPanel).
-fn onVerticalSnapPointsChanged(message) = AttrOn { attrOnEvent: 101, attrOnMessage: message }
+fn onVerticalSnapPointsChanged(message) = AttrOn { attrOnEvent: 100, attrOnMessage: message }
 // onWindowClosed(message: M) -> Attr<M>: sends the message on every WindowClosed (Window).
-fn onWindowClosed(message) = AttrOn { attrOnEvent: 102, attrOnMessage: message }
+fn onWindowClosed(message) = AttrOn { attrOnEvent: 101, attrOnMessage: message }
 // onWindowOpened(message: M) -> Attr<M>: sends the message on every WindowOpened (Window).
-fn onWindowOpened(message) = AttrOn { attrOnEvent: 103, attrOnMessage: message }
+fn onWindowOpened(message) = AttrOn { attrOnEvent: 102, attrOnMessage: message }
 
 // ---- driving an interface from a script --------------------------------------------------
 
@@ -409,13 +409,13 @@ fn raiseIsTextTrimmedChangedAt(key) = toInt(ferro_raise(object: findKey(key: key
 fn raiseLoadedAt(key) = toInt(ferro_raise(object: findKey(key: key), event: 37))
 // raiseUnloadedAt(key: int) -> int: raises Unloaded on the control of the element with the key
 // `key`, as the control does.
-fn raiseUnloadedAt(key) = toInt(ferro_raise(object: findKey(key: key), event: 99))
+fn raiseUnloadedAt(key) = toInt(ferro_raise(object: findKey(key: key), event: 98))
 // raiseVerticalSnapPointsChangedAt(key: int) -> int: raises VerticalSnapPointsChanged on the
 // control of the element with the key `key`, as the control does.
-fn raiseVerticalSnapPointsChangedAt(key) = toInt(ferro_raise(object: findKey(key: key), event: 101))
+fn raiseVerticalSnapPointsChangedAt(key) = toInt(ferro_raise(object: findKey(key: key), event: 100))
 // raiseWindowClosedAt(key: int) -> int: raises WindowClosed on the control of the element with
 // the key `key`, as the control does.
-fn raiseWindowClosedAt(key) = toInt(ferro_raise(object: findKey(key: key), event: 102))
+fn raiseWindowClosedAt(key) = toInt(ferro_raise(object: findKey(key: key), event: 101))
 // raiseWindowOpenedAt(key: int) -> int: raises WindowOpened on the control of the element with
 // the key `key`, as the control does.
-fn raiseWindowOpenedAt(key) = toInt(ferro_raise(object: findKey(key: key), event: 103))
+fn raiseWindowOpenedAt(key) = toInt(ferro_raise(object: findKey(key: key), event: 102))

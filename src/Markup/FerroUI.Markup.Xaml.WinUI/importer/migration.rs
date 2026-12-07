@@ -295,6 +295,7 @@ impl Migration<'_, '_> {
                     && matches!(
                         name,
                         "InfoBarPanel"
+                            | "CommandBarFlyoutCommandBar"
                             | "InfoBarTemplateSettings"
                             | "InfoBadgeTemplateSettings"
                             | "ProgressRingTemplateSettings"
@@ -361,6 +362,13 @@ impl Migration<'_, '_> {
                             | "FontIconSource"
                             | "SymbolIconSource"
                             | "PathIconSource"
+                            | "XamlUICommand"
+                            | "StandardUICommand"
+                            | "StandardUICommandKind"
+                            | "KeyboardAccelerator"
+                            | "ExecuteRequestedEventArgs"
+                            | "CanExecuteRequestedEventArgs"
+                            | "CommandBarFlyout"
                             | "AutoSuggestBox"
                             | "AutoSuggestionBoxTextChangeReason"
                             | "AutoSuggestBoxTextChangedEventArgs"
