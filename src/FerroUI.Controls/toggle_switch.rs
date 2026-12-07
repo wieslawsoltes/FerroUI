@@ -1,7 +1,8 @@
 use crate::presenters::ContentPresenter;
-use crate::primitives::{TemplateAppliedEventArgs, TemplatedControlImpl, TemplatedControlImplExt, ToggleButton, ToggleButtonImpl};
+use crate::primitives::{TemplateAppliedEventArgs, TemplatedControlImpl, TemplatedControlImplExt, ToggleButton, ToggleButtonImpl, ToggleButtonImplExt};
 use crate::templates::IDataTemplate;
-use crate::{ButtonImpl, Canvas, ContentControlImpl, ContentControlImplExt, Control, ControlImpl, ControlImplExt, Panel};
+use crate::platform::{FeedbackType, PlatformFeedback};
+use crate::{ButtonImpl, Canvas, HapticFeedback, HapticFeedbackType, ContentControlImpl, ContentControlImplExt, Control, ControlImpl, ControlImplExt, Panel};
 use ferroui_base::animation::Transitions;
 use ferroui_base::input::{
     InputElement, InputElementImpl, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs,
@@ -57,9 +58,16 @@ ferro_impl_classes!(
     LayoutableImpl,
     InteractiveImpl,
     InputElementImpl,
-    ButtonImpl,
-    ToggleButtonImpl
+    ButtonImpl
 );
+
+impl ToggleButtonImpl for ToggleSwitch {
+    fn toggle(this: &Self) {
+        let was_checked = this.is_checked();
+        Self::parent_toggle(this);
+        this.toggled_by_user(was_checked);
+    }
+}
 
 impl ControlImpl for ToggleSwitch {
     fn on_loaded(this: &Self, e: &RoutedEventArgs) {
@@ -157,6 +165,9 @@ ferro_properties! {
 
 impl ToggleSwitch {
     fn static_constructor() {
+        // Not upstream (#1835): the click of a switch is its sound; its haptic is the toggle of
+        // `HapticFeedback`.
+        PlatformFeedback::feedback_type_property().override_default_value::<ToggleSwitch>(FeedbackType::Sound);
         Self::off_content_property().changed().add_class_handler::<ToggleSwitch>(|x, e| x.off_content_changed(e)).detach();
         Self::on_content_property().changed().add_class_handler::<ToggleSwitch>(|x, e| x.on_content_changed(e)).detach();
         ToggleButton::is_checked_property().changed().add_class_handler::<ToggleSwitch>(|x, e| {
@@ -300,10 +311,12 @@ impl ToggleSwitch {
 
             self.pseudo_classes().set(PC_DRAGGING, false);
 
-            if Some(should_become_checked) == self.is_checked() {
+            let was_checked = self.is_checked();
+            if Some(should_become_checked) == was_checked {
                 self.update_knob_pos(should_become_checked);
             } else {
                 self.set_current_value(ToggleButton::is_checked_property(), Some(should_become_checked));
+                self.toggled_by_user(was_checked);
             }
             self.update_knob_transitions();
         }
@@ -336,6 +349,16 @@ impl ToggleSwitch {
                     min(switch_knob.bounds().width, max(0.0, self.init_left.get() + difference.x)),
                 );
             }
+        }
+    }
+
+    /// The haptic feedback of a switch the user turned on or off (#1835).
+    fn toggled_by_user(&self, was_checked: Option<bool>) {
+        let is_checked = self.is_checked();
+        if is_checked != was_checked {
+            let feedback_type =
+                if is_checked == Some(true) { HapticFeedbackType::ToggleOn } else { HapticFeedbackType::ToggleOff };
+            HapticFeedback::perform(self, feedback_type);
         }
     }
 

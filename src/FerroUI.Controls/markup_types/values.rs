@@ -113,6 +113,8 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <NumberBoxSpinButtonPlacementMode as MarkupTyped>::MARKUP,
     // The keyboard accelerator of a tooltip (WinUI's KeyboardAcceleratorPlacementMode, #1262).
     <crate::KeyboardAcceleratorPlacementMode as MarkupTyped>::MARKUP,
+    // The kinds of `HapticFeedback.Perform` (#1835), declared next to the type.
+    <crate::HapticFeedbackType as MarkupTyped>::MARKUP,
     <NumberBoxValidationMode as MarkupTyped>::MARKUP,
     <NumberBoxValueChangedEventArgs as MarkupTyped>::MARKUP,
     <AutoSuggestionBoxTextChangeReason as MarkupTyped>::MARKUP,
@@ -222,6 +224,7 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<InfoBarCloseReason>();
     ValueTypes::register_used::<NumberBoxSpinButtonPlacementMode>();
     ValueTypes::register_used::<crate::KeyboardAcceleratorPlacementMode>();
+    ValueTypes::register_used::<crate::HapticFeedbackType>();
     ValueTypes::register_used::<NumberBoxValidationMode>();
     ValueTypes::register_used::<AutoSuggestionBoxTextChangeReason>();
     ValueTypes::register_used::<crate::PagerControlDisplayMode>();
@@ -385,6 +388,12 @@ impl ferroui_base::data::core::ValueTypeRegistration for InfoBarCloseReason {
 impl ferroui_base::data::core::ValueTypeRegistration for crate::KeyboardAcceleratorPlacementMode {
     fn register_value_conversions() {
         ValueTypes::register_nullable::<crate::KeyboardAcceleratorPlacementMode>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for crate::HapticFeedbackType {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::HapticFeedbackType>();
     }
 }
 

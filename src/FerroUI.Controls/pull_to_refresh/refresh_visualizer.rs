@@ -1,6 +1,6 @@
 use super::{RefreshInfoProvider, RefreshRequestedEventArgs, RefreshVisualizerOrientation, RefreshVisualizerState};
 use crate::primitives::{TemplateAppliedEventArgs, TemplatedControlImpl, TemplatedControlImplExt};
-use crate::{ContentControl, ContentControlImpl, Control, ControlImpl, Grid};
+use crate::{ContentControl, ContentControlImpl, Control, ControlImpl, Grid, HapticFeedback, HapticFeedbackType};
 use ferroui_base::input::{InputElementImpl, PullDirection};
 use ferroui_base::interactivity::{Interactive, InteractiveImpl, RoutedEvent, RoutedEventHandlerToken, RoutingStrategies};
 use ferroui_base::layout::{HorizontalAlignment, LayoutableImpl, VerticalAlignment};
@@ -558,6 +558,7 @@ impl RefreshVisualizer {
                     if was_at_zero {
                         if interaction_ratio > executing_ratio {
                             self.set_refresh_visualizer_state(RefreshVisualizerState::Pending);
+                            self.threshold_reached();
                         } else if interaction_ratio > 0.0 {
                             self.set_refresh_visualizer_state(RefreshVisualizerState::Interacting);
                         }
@@ -570,6 +571,7 @@ impl RefreshVisualizer {
                         self.set_refresh_visualizer_state(RefreshVisualizerState::Idle);
                     } else if interaction_ratio > executing_ratio {
                         self.set_refresh_visualizer_state(RefreshVisualizerState::Pending);
+                        self.threshold_reached();
                     } else {
                         self.update_content();
                     }
@@ -592,6 +594,12 @@ impl RefreshVisualizer {
                 self.set_refresh_visualizer_state(RefreshVisualizerState::Idle);
             }
         }
+    }
+
+    /// Not upstream (#1835): the haptic feedback of a pull that passed the distance at which it
+    /// refreshes when released.
+    fn threshold_reached(&self) {
+        HapticFeedback::perform(self, HapticFeedbackType::ThresholdReached);
     }
 
     fn interacting_for_refresh_observer(&self, obj: bool) {

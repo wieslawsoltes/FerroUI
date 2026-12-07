@@ -1,6 +1,7 @@
 use crate::primitives::{TemplatedControlImpl, ToggleButton, ToggleButtonImpl};
-use crate::{ButtonImpl, ContentControlImpl, ControlImpl};
-use ferroui_base::input::InputElementImpl;
+use crate::platform::{FeedbackType, PlatformFeedback};
+use crate::{ButtonImpl, ContentControlImpl, ControlImpl, HapticFeedback};
+use ferroui_base::input::{InputElementImpl, InputElementImplExt, PointerPressedEventArgs, PointerReleasedEventArgs};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::{
@@ -21,7 +22,6 @@ ferro_impl_classes!(
     VisualImpl,
     LayoutableImpl,
     InteractiveImpl,
-    InputElementImpl,
     ControlImpl,
     TemplatedControlImpl,
     ContentControlImpl,
@@ -29,8 +29,25 @@ ferro_impl_classes!(
     ToggleButtonImpl
 );
 
+impl InputElementImpl for CheckBox {
+    fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
+        let was_checked = this.is_checked();
+        Self::parent_on_pointer_pressed(this, e);
+        HapticFeedback::touch_toggled(this, e.pointer().type_(), was_checked, this.is_checked());
+    }
+
+    fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
+        let was_checked = this.is_checked();
+        Self::parent_on_pointer_released(this, e);
+        HapticFeedback::touch_toggled(this, e.pointer().type_(), was_checked, this.is_checked());
+    }
+}
+
 impl CheckBox {
     fn static_constructor() {
+        // Not upstream (#1835): the click of a check box is its sound; its haptic is the touch
+        // click of `HapticFeedback`.
+        PlatformFeedback::feedback_type_property().override_default_value::<CheckBox>(FeedbackType::Sound);
         crate::visual_state::state_mappers::register::<CheckBox>(crate::visual_state::state_mappers::check_box);
         crate::automation::AutomationProperties::control_type_override_property()
             .override_default_value::<CheckBox>(Some(crate::automation::peers::AutomationControlType::CheckBox));

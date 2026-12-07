@@ -94,6 +94,35 @@ Platform controls give small haptic confirmations: a toggle switch, a picker whe
 1. #1837 Haptics on iOS and macOS: feedback generators and NSHapticFeedbackManager
 1. #1838 Haptics in the browser: navigator.vibrate where supported
 
+Core (#1835). `HapticFeedback::perform(element, HapticFeedbackType)` plays one of `Click`,
+`LongPress`, `SelectionChanged`, `ToggleOn`, `ToggleOff`, `Confirm`, `Reject`, `ThresholdReached`,
+`Alignment`, `LevelChanged` and `TextHandleMove` through the existing platform feedback contract:
+each kind is a `FeedbackAction` of `IPlatformFeedback` (an optional feature of the platform
+implementation of the top level), performed as `FeedbackType::Haptic`; a platform without a
+feedback for a kind performs nothing and answers `false`. `HapticFeedback.IsEnabled` (attached,
+inherited, `true`) turns it off for a control, a page or a window, together with the haptic part of
+`PlatformFeedback.FeedbackType`. The controls ask for the feedback only at the moment it plays, so
+nothing is looked up before and nothing at all where the platform has no feedback:
+
+| Control | Moment | Kind |
+|---|---|---|
+| `ToggleSwitch` | turned on or off by a click or a drag of the knob | `ToggleOn`, `ToggleOff` |
+| `CheckBox`, `RadioButton` | touched into another state | `Click` |
+| `Slider` | the thumb stops at another tick or step value (only while it snaps) | `SelectionChanged` |
+| date and time pickers (`DateTimePickerPanel`, the looping selector) | the wheel moves to another item, scrolled or tapped | `SelectionChanged` |
+| any control whose hold opens a menu or a flyout | the hold feedback (`PerformFeedback(Hold)`) | `LongPress` |
+| `RefreshVisualizer` (`RefreshContainer`) | the pull passes the refresh threshold | `ThresholdReached` |
+| `GridSplitter` | the drag reaches a limit of its definitions, or moves by a `DragIncrement` greater than one | `Alignment` |
+| `DrawerPage` (its `SplitView` pane) | a swipe snaps the pane open or closed | `Alignment` |
+
+The click of `ToggleSwitch`, `CheckBox` and `RadioButton` is their sound (`FeedbackType` `Sound`
+by default) so the haptic is not played twice. The platform parts map the kinds: Android to
+`HapticFeedbackConstants` (#1836), iOS to the selection, impact and notification generators and
+macOS to the `NSHapticFeedbackManager` patterns, `SelectionChanged` and `Alignment` to `alignment`
+(#1837), the browser to `navigator.vibrate` (#1838). The drag reorder of a list view plays its
+threshold and selection changes once reordering is ported (`CanReorderItems` is accepted and not
+yet implemented).
+
 ### 3.5 Platform scrolling physics and overscroll (#1839)
 
 How a list moves under the finger is what users notice first in a self-drawn app. Android 12 stretches content at the edge (before, it glows), with documented rules for pulling, releasing and absorbing a fling; iOS and macOS rubber-band past the edge and decelerate with their own rates; Windows and macOS let the user choose overlay or always-visible scroll bars. FerroUI has one inertia curve and a rubber band in the composition interaction tracker, but no per-platform overscroll in `ScrollViewer`.

@@ -9,8 +9,8 @@ use crate::presenters::ContentPresenter;
 use crate::primitives::{TemplateAppliedEventArgs, TemplatedControlImpl, TemplatedControlImplExt, ToggleButton};
 use crate::templates::IDataTemplate;
 use crate::{
-    Border, ContentControl, Control, ControlImpl, ControlImplExt, SplitView, SplitViewDisplayMode,
-    SplitViewPanePlacement,
+    Border, ContentControl, Control, ControlImpl, ControlImplExt, HapticFeedback, HapticFeedbackType, SplitView,
+    SplitViewDisplayMode, SplitViewPanePlacement,
 };
 use ferroui_base::input::gesture_recognizers::SwipeGestureRecognizer;
 use ferroui_base::input::{
@@ -1083,10 +1083,20 @@ impl DrawerPage {
             if toward_pane && in_edge {
                 self.set_current_value(Self::is_open_property(), true);
                 e.set_handled(true);
+                self.pane_snapped(false);
             }
         } else if !toward_pane {
             self.set_current_value(Self::is_open_property(), false);
             e.set_handled(true);
+            self.pane_snapped(true);
+        }
+    }
+
+    /// Not upstream (#1835): the haptic feedback of a swipe that snapped the pane of the split
+    /// view open or closed (`was_open` is the state before; a canceled change plays nothing).
+    fn pane_snapped(&self, was_open: bool) {
+        if self.is_open() != was_open {
+            HapticFeedback::perform(self, HapticFeedbackType::Alignment);
         }
     }
 
