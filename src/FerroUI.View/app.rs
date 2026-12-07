@@ -65,7 +65,38 @@ pub fn launch_themed(
     started: impl FnOnce(&Ref<Window>) + 'static,
 ) {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    AppBuilder::configure::<Application>().use_platform_detect().start(
+    let renderer = std::env::var("FERROUI_RENDERER").ok();
+    let renderer = renderer.as_deref().map(str::trim);
+    let builder = AppBuilder::configure::<Application>().use_platform_detect();
+    #[cfg(feature = "progpu")]
+    let builder = if renderer == Some("progpu") {
+        use ferroui_progpu::ProGpuApplicationExtensions;
+        builder.use_progpu()
+    } else {
+        builder
+    };
+    #[cfg(feature = "progpu-rust")]
+    let builder = if renderer == Some("progpu-rust") {
+        use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+        builder.use_progpu_rust()
+    } else {
+        builder
+    };
+    #[cfg(all(target_os = "macos", feature = "quartz"))]
+    let builder = if matches!(renderer, Some("quartz" | "quartz-metal")) {
+        use ferroui_quartz::QuartzApplicationExtensions;
+        builder.use_quartz()
+    } else {
+        builder
+    };
+    #[cfg(feature = "vello")]
+    let builder = if matches!(renderer, Some("vello" | "vello-hybrid" | "vello-gpu")) {
+        use ferroui_vello::VelloApplicationExtensions;
+        builder.use_vello()
+    } else {
+        builder
+    };
+    builder.start(
         move |app, _| {
             app.styles().add(theme());
             let window = mount_window(view);

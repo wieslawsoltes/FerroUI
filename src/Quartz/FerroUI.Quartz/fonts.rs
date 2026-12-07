@@ -326,13 +326,18 @@ impl FontManager {
 }
 impl IFontManagerImpl for FontManager {
     fn get_default_font_family_name(&self) -> String {
-        Self::system(
-            "",
-            FontWeight::Normal,
-            FontStyle::Normal,
-            FontStretch::Normal,
-        )
-        .map_or_else(|| "Helvetica".to_owned(), |font| font.name.clone())
+        static DEFAULT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        DEFAULT
+            .get_or_init(|| {
+                Self::system(
+                    "",
+                    FontWeight::Normal,
+                    FontStyle::Normal,
+                    FontStretch::Normal,
+                )
+                .map_or_else(|| "Helvetica".to_owned(), |font| font.name.clone())
+            })
+            .clone()
     }
     fn get_installed_font_family_names(&self, _: bool) -> Vec<String> {
         unsafe {
