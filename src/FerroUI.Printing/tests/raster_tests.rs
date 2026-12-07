@@ -1,11 +1,16 @@
-//! Raster page output: bands of bounded size, drawn by the backend's render target bitmaps.
+//! Raster page output: bands of bounded size, drawn on the GPU into offscreen targets of the backend.
 
 use crate::{
     plan_bands, BandRect, PageMediaSizeName, PageOrientation, PageRasterizer, PageResolution, PrintPage,
     PrintPageRoot, PrintTicket, RasterLimits,
 };
+use ferroui_base::platform::{IOptionalFeatureProvider, IPlatformGraphics, IPlatformGraphicsContext};
+use ferroui_base::reactive::{Disposable, IDisposable};
 use ferroui_base::rendering::testing::{DrawingLog, MockPlatformRenderInterface};
-use ferroui_base::{Size, Thickness};
+use ferroui_base::{FerroLocator, Size, Thickness};
+use std::any::{Any, TypeId};
+use std::rc::Rc;
+use std::sync::Arc;
 use ferroui_controls::testing::{TestServices, UnitTestApplication};
 use ferroui_controls::Border;
 
@@ -67,22 +72,74 @@ fn tiny_limits_still_make_progress() {
     assert!(plan_bands(0, 10, limits).is_empty());
 }
 
-#[test]
-fn a_page_is_drawn_band_by_band_into_render_target_bitmaps() {
-    let log = DrawingLog::new();
-    let render_interface = MockPlatformRenderInterface::new(log.clone());
-    let _app = UnitTestApplication::start(TestServices::styled_window().with_render_interface(render_interface.clone()));
+/// A graphics device for the tests: its contexts are never lost and need nothing to be current.
+pub(crate) struct TestGraphics;
+
+struct TestGraphicsContext;
+
+impl IOptionalFeatureProvider for TestGraphicsContext {
+    fn try_get_feature(&self, _feature_type: TypeId) -> Option<Rc<dyn Any>> {
+        None
+    }
+}
+
+impl IPlatformGraphicsContext for TestGraphicsContext {
+    fn is_lost(&self) -> bool {
+        false
+    }
+
+    fn ensure_current(&self) -> Rc<dyn IDisposable> {
+        Disposable::empty()
+    }
+
+    fn dispose(&self) {}
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl IPlatformGraphics for TestGraphics {
+    fn uses_shared_context(&self) -> bool {
+        false
+    }
+
+    fn create_context(&self) -> Rc<dyn IPlatformGraphicsContext> {
+        Rc::new(TestGraphicsContext)
+    }
+
+    fn get_shared_context(&self) -> Rc<dyn IPlatformGraphicsContext> {
+        Rc::new(TestGraphicsContext)
+    }
+}
+
+/// Registers [`TestGraphics`] as the graphics device of the platform.
+pub(crate) fn register_test_graphics() {
+    let graphics: Arc<dyn IPlatformGraphics> = Arc::new(TestGraphics);
+    FerroLocator::current_mutable().bind::<Arc<dyn IPlatformGraphics>>().to_constant(Rc::new(graphics));
+}
+
+fn small_page() -> (PrintPage, PrintTicket) {
     let mut ticket = PrintTicket::new()
         .with_page_media_size(crate::PageMediaSize::custom(96.0, 48.0))
         .with_page_margins(Thickness::uniform(8.0));
     // 2 pixels a DIP.
     ticket.page_resolution = PageResolution::uniform(192);
     let root = PrintPageRoot::with_content(Border::new(), ticket.printable_area().size());
-    let page = PrintPage::for_ticket(root.upcast(), &ticket);
+    (PrintPage::for_ticket(root.upcast(), &ticket), ticket)
+}
+
+#[test]
+fn a_page_is_drawn_band_by_band_into_gpu_targets() {
+    let log = DrawingLog::new();
+    let render_interface = MockPlatformRenderInterface::new(log.clone());
+    let _app = UnitTestApplication::start(TestServices::styled_window().with_render_interface(render_interface.clone()));
+    register_test_graphics();
+    let (page, ticket) = small_page();
     assert_eq!((192, 96), PageRasterizer::page_pixel_size(&page, &ticket));
 
     let limits = RasterLimits { max_texture_size: 128, max_band_bytes: 128 * 40 * 4 };
-    let before = render_interface.pixel_bitmap_count();
+    let bitmaps = render_interface.pixel_bitmap_count();
     let mut bands = Vec::new();
     PageRasterizer::with_limits(limits)
         .render_page(&page, &ticket, &mut |band| {
@@ -93,15 +150,40 @@ fn a_page_is_drawn_band_by_band_into_render_target_bitmaps() {
         })
         .unwrap();
     assert_eq!(plan_bands(192, 96, limits), bands);
-    // Bands of the same size share a bitmap: 128x40, 64x40, 128x16, 64x16.
-    assert_eq!(4, render_interface.pixel_bitmap_count() - before);
     assert!(!log.entries().is_empty(), "the bands are drawn by the backend");
+    // No render target bitmap: the bands are offscreen targets of the backend context.
+    assert_eq!(bitmaps, render_interface.pixel_bitmap_count());
     assert_eq!(Size::new(80.0, 32.0), page.visual.bounds().size());
+}
+
+#[test]
+fn without_a_gpu_device_a_raster_page_fails_and_nothing_is_drawn() {
+    let log = DrawingLog::new();
+    let render_interface = MockPlatformRenderInterface::new(log.clone());
+    let _app = UnitTestApplication::start(TestServices::styled_window().with_render_interface(render_interface.clone()));
+    let (page, ticket) = small_page();
+    let bitmaps = render_interface.pixel_bitmap_count();
+    log.take();
+    let mut calls = 0;
+    let result = PageRasterizer::new().render_page(&page, &ticket, &mut |_| {
+        calls += 1;
+        Ok(())
+    });
+    assert_eq!(Err(crate::PrintError::NoGpuDevice), result);
+    assert_eq!(0, calls);
+    assert_eq!(bitmaps, render_interface.pixel_bitmap_count(), "no bitmap is drawn on the CPU");
+    assert!(log.entries().is_empty(), "{:?}", log.entries());
+
+    // A device given to the rasterizer is used.
+    let graphics: Arc<dyn IPlatformGraphics> = Arc::new(TestGraphics);
+    let result = PageRasterizer::new().with_graphics(graphics).render_page(&page, &ticket, &mut |_| Ok(()));
+    assert_eq!(Ok(()), result);
 }
 
 #[test]
 fn an_error_of_the_sink_stops_the_page() {
     let _app = UnitTestApplication::start(TestServices::styled_window());
+    register_test_graphics();
     let ticket = PrintTicket::new().with_page_media_size(crate::PageMediaSize::custom(96.0, 96.0));
     let root = PrintPageRoot::with_content(Border::new(), ticket.printable_area().size());
     let page = PrintPage::for_ticket(root.upcast(), &ticket);
