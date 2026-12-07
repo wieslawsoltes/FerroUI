@@ -104,7 +104,8 @@ mod imp {
     use ferroui_base::threading::Dispatcher;
     use ferroui_base::{FerroLocator, LocatorExtensions};
     use ferroui_controls::application_lifetimes::IActivatableLifetime;
-    use ferroui_controls::platform::{IPlatformIconLoader, IWindowingPlatform};
+    use crate::platform::android_notifications::{AndroidNotifications, ApplicationNotificationHost};
+    use ferroui_controls::platform::{INotificationImpl, IPlatformIconLoader, IWindowingPlatform};
     use ferroui_controls::AppBuilder;
     use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
     use ferroui_skia::SkiaApplicationExtensions;
@@ -203,7 +204,16 @@ mod imp {
                 .bind::<dyn IActivatableLifetime>()
                 .to_constant(activatable)
                 // With its concrete type, for the activities of this backend.
-                .bind_to_self(activatable_lifetime);
+                .bind_to_self(activatable_lifetime)
+                // The notifications of the system (#1867), created on first use.
+                .bind::<dyn INotificationImpl>()
+                .to_lazy(|| {
+                    let context = FerroAndroidApplication::try_context()?;
+                    let host = Box::new(ApplicationNotificationHost::new(context));
+                    let notifications: Rc<dyn INotificationImpl> =
+                        AndroidNotifications::new(host, Box::new(std::time::SystemTime::now));
+                    Some(notifications)
+                });
 
             let graphics = Self::initialize_graphics(&options);
             if let Some(graphics) = &graphics {
