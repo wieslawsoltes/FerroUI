@@ -489,6 +489,20 @@ impl FerroView {
         self.ivars().cursor_rect.get()
     }
 
+    /// The text content type of the focused field of a form in the autofill of the platform
+    /// (#1819), once a text box of the view took part in it.
+    pub(crate) fn autofill_content_type(&self) -> Option<crate::text_input_responder::AutofillTextContentType> {
+        self.ivars().state.get()?.top_level_impl.autofill.get()?.content_type()
+    }
+
+    /// Ends the editing of the keyboard of this view, as `set_client(None)` does: the view takes
+    /// the first responder back from the text input responder (#1819, a committed form).
+    pub(crate) fn end_text_input(&self) {
+        if self.is_driving_text() {
+            self.becomeFirstResponder();
+        }
+    }
+
     /// The text input options the text input method was given.
     pub(crate) fn text_input_options(&self) -> Option<TextInputOptions> {
         self.ivars().options.borrow().clone()
@@ -661,6 +675,8 @@ pub struct TopLevelImpl {
     feedback: Rc<dyn IPlatformFeedback>,
     /// The edit menu of the system (#1795).
     text_menu: Rc<crate::ios_text_menu::IosTextMenu>,
+    /// The password AutoFill of the system (#1819), created when a text box first takes part.
+    autofill: OnceCell<Rc<crate::ios_autofill::IosAutofill>>,
     text_input_method: Rc<dyn ITextInputMethodImpl>,
     input_pane: Rc<dyn IInputPane>,
     storage_provider: Rc<dyn IStorageProvider>,
@@ -691,6 +707,7 @@ impl TopLevelImpl {
             insets_manager: insets_manager.clone(),
             feedback: Rc::new(IosPlatformFeedback::new(Weak::from_retained(view))),
             text_menu: Rc::new(crate::ios_text_menu::IosTextMenu::new(Weak::from_retained(view))),
+            autofill: OnceCell::new(),
             text_input_method: Rc::new(ViewTextInputMethod { view: Weak::from_retained(view) }),
             input_pane: UIKitInputPane::instance(),
             storage_provider: IosStorageProvider::new(Weak::from_retained(view)),
@@ -820,6 +837,15 @@ impl IOptionalFeatureProvider for TopLevelImpl {
         if feature_type == TypeId::of::<dyn ferroui_base::platform::ITextMenuImpl>() {
             let text_menu: Rc<dyn ferroui_base::platform::ITextMenuImpl> = self.text_menu.clone();
             return Some(Rc::new(text_menu));
+        }
+
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IAutofillImpl>() {
+            let autofill = self
+                .autofill
+                .get_or_init(|| Rc::new(crate::ios_autofill::IosAutofill::new(self.view.clone())))
+                .clone();
+            let autofill: Rc<dyn ferroui_base::platform::IAutofillImpl> = autofill;
+            return Some(Rc::new(autofill));
         }
 
         None

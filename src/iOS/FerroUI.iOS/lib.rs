@@ -27,6 +27,7 @@ pub mod input_handler;
 pub mod insets_manager;
 pub mod native_control_host_impl;
 pub mod ios_platform_feedback;
+#[cfg(target_os = "ios")]
 mod ios_text_menu;
 pub mod ios_screens;
 pub mod platform;
@@ -52,6 +53,8 @@ pub mod eagl;
 pub mod ferro_scene_delegate;
 #[cfg(target_os = "ios")]
 pub mod ferro_view;
+#[cfg(target_os = "ios")]
+mod ios_autofill;
 #[cfg(target_os = "ios")]
 pub mod ios_launcher;
 #[cfg(target_os = "ios")]
