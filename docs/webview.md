@@ -42,7 +42,7 @@ What each platform supports today, before an engine is made
 | Windows | `Embedded`, `GpuSurface` | `GpuSurface` hosts the page with a composition controller in a DirectComposition visual of the host window, and the window forwards the mouse to it. The visual is composed by the system beside FerroUI's swap chain, not inside FerroUI's scene. An engine made where DirectComposition is not available reports `Embedded` only. |
 | macOS | `Embedded` | `WKWebView` has no public API that hands out its frames as GPU textures. Capturing the web view's window with ScreenCaptureKit is under investigation (#1755); it needs the Screen Recording permission. |
 | iOS | `Embedded` | No public API gives the frames of a `WKWebView` as GPU textures, and the private layer-sharing interfaces are not used. |
-| Linux | `Embedded` | WebKitGTK draws through GTK and gives out no frames. A WPE WebKit engine with DMA-BUF frames is planned (#1753). |
+| Linux | `Embedded`; `GpuSurface`, `Offscreen` with WPE WebKit | WebKitGTK draws through GTK and gives out no frames. Built with the `wpe` feature and with WPE WebKit installed, the frame modes use a WPE WebKit engine with DMA-BUF frames (section 2.2), on X11. |
 | Android | `Embedded` | Rendering the web view into a `Surface` imported as an external texture is planned (#1754). |
 | Browser | `Embedded` | The page of a cross-origin frame cannot be read by the application, so no WebGL or WebGPU texture path exists. A same-origin frame could only be read on the CPU. Drawing an element into a canvas (the HTML-in-Canvas proposal) is behind flags in one browser and is not used until it is a web standard. |
 
@@ -84,6 +84,50 @@ importer of its handle type (#1752 Windows, #1753 Linux, #1754 Android, #1755 ma
   A mode it does not support falls back to `Embedded`, and `effective_airspace_mode` says so. The
   Windows `GpuSurface` above, a DirectComposition visual beside FerroUI's swap chain, is moved onto
   this path by #1752.
+
+### 2.2 Linux: WPE WebKit (#1753)
+
+WebKitGTK renders through GTK and has no supported way to hand out its frames. WPE WebKit is the
+port of WebKit made for embedding without a toolkit, and its view backend of WPEBackend-fdo hands
+out every frame the web process rendered (`engines/linux_wpe.rs`, the `wpe` feature).
+
+- **Libraries.** Opened at run time when a web view asks for `GpuSurface` or `Offscreen`:
+  `libWPEWebKit-2.0.so.1` (or the 1.1 and 1.0 API), `libwpe-1.0.so.1`,
+  `libWPEBackend-fdo-1.0.so.1` (1.6 or later), GLib, `libEGL.so.1` and `libX11.so.6`. WebKit is
+  opened with `RTLD_LOCAL | RTLD_DEEPBIND`, so it never meets the symbols of WebKitGTK, which the
+  `Embedded` engine opens. On Debian and Ubuntu the packages are `libwpewebkit-*` (one of the
+  three APIs), `libwpe-1.0-1` and `libwpebackend-fdo-1.0-1`. Without them the factory reports
+  `Embedded` only, and WebKitGTK embeds the page.
+- **Thread.** WPE runs on a thread of its own with a GLib main context. The backend is initialized
+  once there (`wpe_loader_init` with WPEBackend-fdo, `wpe_fdo_initialize_for_egl_display` with a
+  surfaceless EGL display where Mesa has it), and every call of WPE is made there; what WebKit
+  reports comes back to the UI thread as for WebKitGTK.
+- **Frames.** The exportable of each view takes the buffers of the web process through
+  `export_dmabuf_resource`: the planes of a DMA-BUF with their DRM format and modifier. Each is
+  published as a frame (its descriptors duplicated for the frame) and imported by the renderer as
+  `DMA_BUF_FILE_DESCRIPTOR` with all its planes: EGL for Skia and Vello on OpenGL, the Vulkan and
+  wgpu imports for Vello and ProGPU. The buffer goes back to the web process
+  (`dispatch_release_buffer`) when the frame is retired. WebKit renders the next frame after
+  `dispatch_frame_complete`, which the engine gives every 16 ms while it publishes, about 60
+  frames a second. A wl_drm buffer or a buffer in shared memory is given back and not shown: no
+  CPU image of the page is displayed. The formats are ARGB, XRGB, ABGR and XBGR with 8 bits a
+  channel.
+- **Size and visibility.** `resize` sets the device scale factor and the size of the view in
+  device-independent pixels; hidden, the view leaves the visible activity state, and focus maps to
+  the focused state.
+- **Input.** Pointer events, the wheel (40 pixels a line) and keys (key symbols of X, with the key
+  codes of the X server) go through the input events of libwpe. Committed text of an input method
+  is inserted (`InsertText`); the text input that follows a key WebKit typed is not inserted
+  twice. The cursor follows the link or editable text under the pointer
+  (`mouse-target-changed`).
+- **Native view.** The control's native control host holds an unmapped X window of the engine's
+  own, hidden in the frame modes; WPE never draws into it.
+- **Left.** The composition of an input method and the caret rectangle for its candidates;
+  snapshots, a proxy and a profile of the view's own, and requests for new windows (WebKitGTK has
+  them); accessibility (WPE exposes the page in an AT-SPI tree of its own, not yet attached to
+  the window's); Wayland, where the control has no native control host to start an engine from;
+  pacing the frames by the presentation instead of a timer; the latency and GPU time of the
+  frames, to be recorded in the Linux virtual machine.
 
 ## 3. The browser engine
 

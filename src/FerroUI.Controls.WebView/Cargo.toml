@@ -18,6 +18,12 @@ autoexamples = false
 [lib]
 path = "lib.rs"
 
+[features]
+# WPE WebKit on Linux for the `GpuSurface` and `Offscreen` modes (#1753, docs/webview.md): its
+# libraries are opened at run time (`libWPEWebKit-2.0`, `-1.1` or `-1.0`, `libwpe-1.0`,
+# `libWPEBackend-fdo-1.0`, EGL), and without them WebKitGTK embeds the page as before.
+wpe = []
+
 [dependencies]
 ferroui-base = { workspace = true, features = ["markup-functions"] }
 ferroui-controls.workspace = true
