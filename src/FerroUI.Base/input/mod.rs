@@ -93,6 +93,7 @@ mod pointer_point;
 mod pointer_wheel_event_args;
 mod pull_gesture_event_args;
 mod scroll_gesture_event_args;
+mod scroll_physics;
 mod swipe_direction;
 mod swipe_gesture_event_args;
 mod sync_to_async_data_transfer;
@@ -187,6 +188,10 @@ pub use pointer_wheel_event_args::PointerWheelEventArgs;
 pub use pull_gesture_event_args::{PullDirection, PullGestureEndedEventArgs, PullGestureEventArgs};
 pub use scroll_gesture_event_args::{
     ScrollGestureEndedEventArgs, ScrollGestureEventArgs, ScrollGestureInertiaStartingEventArgs,
+};
+pub use scroll_physics::{
+    rubber_band_distance, rubber_band_pull, AndroidScrollPhysics, AppleScrollPhysics, OverscrollEffect,
+    OverscrollMotion, ScrollPhysics, ScrollPhysicsKind, StandardScrollPhysics,
 };
 pub use swipe_direction::SwipeDirection;
 pub use swipe_gesture_event_args::{SwipeGestureEndedEventArgs, SwipeGestureEventArgs};

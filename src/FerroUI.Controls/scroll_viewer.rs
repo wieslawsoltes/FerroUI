@@ -10,7 +10,8 @@ use crate::{
     ContentControlImplExt, Control, ControlImpl, IScrollAnchorProvider, ScrollChangedEventArgs,
 };
 use ferroui_base::input::{
-    FocusChangedEventArgs, IScrollable, InputElementImpl, InputElementImplExt, Key, KeyEventArgs,
+    FocusChangedEventArgs, IScrollable, InputElementImpl, InputElementImplExt, Key, KeyEventArgs, OverscrollEffect,
+    ScrollPhysicsKind,
 };
 use ferroui_base::interactivity::{
     Interactive, InteractiveImpl, RoutedEvent, RoutedEventHandlerToken, RoutingStrategies,
@@ -514,6 +515,28 @@ ferroui_base::ferro_properties! { impl ScrollViewer {
         /// Defines the `IsDeferredScrollingEnabled` property.
         pub fn is_deferred_scrolling_enabled_property() -> AttachedProperty<bool> {
             FerroProperty::register_attached::<ScrollViewer, Control, _>("IsDeferredScrollingEnabled", false)
+        }
+    );
+
+    ferro_property!(
+        /// Defines the `OverscrollEffect` attached property: what a scroll viewer shows when its
+        /// content is pulled or flung past an edge by touch (not upstream, #1840). Inherited.
+        pub fn overscroll_effect_property() -> AttachedProperty<OverscrollEffect> {
+            FerroProperty::register_attached_with::<ScrollViewer, Control, _>(
+                "OverscrollEffect",
+                StyledPropertyOptions::new(OverscrollEffect::Platform).inherits(true),
+            )
+        }
+    );
+
+    ferro_property!(
+        /// Defines the `ScrollPhysics` attached property: the fling and the overscroll physics of
+        /// the touch scrolling of a scroll viewer (not upstream, #1840). Inherited.
+        pub fn scroll_physics_property() -> AttachedProperty<ScrollPhysicsKind> {
+            FerroProperty::register_attached_with::<ScrollViewer, Control, _>(
+                "ScrollPhysics",
+                StyledPropertyOptions::new(ScrollPhysicsKind::Platform).inherits(true),
+            )
         }
     );
 } }
@@ -1071,6 +1094,36 @@ impl ScrollViewer {
     /// and value.
     pub fn get_is_scroll_inertia_enabled(control: &Control) -> bool {
         control.get_value(Self::is_scroll_inertia_enabled_property())
+    }
+
+    /// Gets the value of the `OverscrollEffect` attached property of `control`: what the scroll
+    /// viewers at `control` and below show when their content is pulled or flung past an edge by
+    /// touch. `Platform` (the default) is the platform's own: the stretch on Android 12 and
+    /// later, the glow before, the rubber band on iOS and macOS, none on Windows, Linux and in
+    /// the browser (not upstream, #1840).
+    pub fn get_overscroll_effect(control: &Control) -> OverscrollEffect {
+        control.get_value(Self::overscroll_effect_property())
+    }
+
+    /// Sets the value of the `OverscrollEffect` attached property on `control`; inherited by
+    /// the scroll viewers below it.
+    pub fn set_overscroll_effect_on(control: &Control, value: OverscrollEffect) {
+        control.set_value(Self::overscroll_effect_property(), value);
+    }
+
+    /// Gets the value of the `ScrollPhysics` attached property of `control`: the fling curve and
+    /// the overscroll physics of the touch scrolling of the scroll viewers at `control` and below.
+    /// `Platform` (the default) is the platform's own: Android's `OverScroller` fling, the
+    /// deceleration of iOS and macOS, FerroUI's standard inertia on the desktop (not upstream,
+    /// #1840).
+    pub fn get_scroll_physics(control: &Control) -> ScrollPhysicsKind {
+        control.get_value(Self::scroll_physics_property())
+    }
+
+    /// Sets the value of the `ScrollPhysics` attached property on `control`; inherited by the
+    /// scroll viewers below it.
+    pub fn set_scroll_physics_on(control: &Control, value: ScrollPhysicsKind) {
+        control.set_value(Self::scroll_physics_property(), value);
     }
 
     /// Sets whether scroll gestures should include inertia in their behavior

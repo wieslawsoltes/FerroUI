@@ -346,9 +346,11 @@ fn clamp_vector(value: Vector3, min: Vector3, max: Vector3) -> Vector3 {
 }
 
 /// The rubber band of an overpan: the displayed distance past a boundary
-/// for a pulled distance `x`, approaching [`OVERPAN_LIMIT`].
+/// for a pulled distance `x`, approaching [`OVERPAN_LIMIT`]. The rubber band of
+/// the scroll physics ([`rubber_band_distance`](crate::input::rubber_band_distance)),
+/// which the scroll viewers of iOS and macOS show against their viewport.
 fn rubber_band(x: f32) -> f32 {
-    OVERPAN_LIMIT * (1.0 - 1.0 / (1.0 + 0.55 * x / OVERPAN_LIMIT))
+    crate::input::rubber_band_distance(f64::from(x), f64::from(OVERPAN_LIMIT)) as f32
 }
 
 fn rubber_band_scalar(raw: f32, min: f32, max: f32) -> f32 {

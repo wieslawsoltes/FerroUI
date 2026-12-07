@@ -183,3 +183,41 @@ platform part is checked by hand where it runs: the Android emulator (oldest sup
 API levels), the iOS simulator (iPhone and iPad), macOS, the Windows and Ubuntu VMs, and Chrome,
 Safari and Firefox on desktop and phone. Hello world size and start-up are measured for each core
 part.
+
+## 5. Scrolling physics and overscroll: the core (#1840)
+
+`ScrollViewer` takes the fling and the edge of the platform. Two inherited attached properties
+choose them, on a scroll viewer, a page, a window or in an application style:
+
+- `ScrollViewer.ScrollPhysics`: `Platform` (default), `Standard`, `Android`, `Apple`. The physics
+  is a `ScrollPhysics` (fling velocity, offset and step, end of the fling, the whole distance for
+  the snap points, resistance past an edge, edge absorption, the return of an overscroll):
+  - `StandardScrollPhysics`: FerroUI's inertia (15 % of the velocity kept each second, end under
+    5 pixels per second), frame for frame as before; past an edge, the rubber band of the
+    composition `InteractionTracker` (approaching 120 pixels) and a critically damped return.
+  - `AndroidScrollPhysics`: the spline of `OverScroller` (`SPLINE_POSITION`, deceleration rate
+    `ln 0.78 / ln 0.9`, inflexion 0.35, the physical coefficient at 160 dpi) with the friction of
+    `ViewConfiguration.getScrollFriction` (0.015); a pull moves the edge linearly up to the
+    viewport; a fling at the edge starts the overscroll at 13 times its velocity
+    (`EdgeEffect.onAbsorb`); the release spring of `EdgeEffect.updateSpring` (24.657, 0.98,
+    linear for the last 8 pixels at 200 pixels per second).
+  - `AppleScrollPhysics`: deceleration 0.998 (`normal`) or 0.99 (`fast`) per millisecond; the
+    rubber band `(1 - 1 / (x 0.55 / d + 1)) d` against the viewport; a fling at the edge carries
+    its velocity into the band; a critically damped return.
+- `ScrollViewer.OverscrollEffect`: `Platform` (default), `Stretch`, `Glow`, `RubberBand`, `None`.
+  The stretch scales the content about the edge by 1 plus `EdgeEffect.dampStretchVector` (at most
+  3.2 %), the rubber band moves it, both as the manipulation transform of the content (a
+  composition transform, with the zoom); the glow is a composition shape visual over the content
+  (the cap of a circle in the accent colour, with the opacity and height of `EdgeEffect.onPull`).
+
+`Platform` is what the platform settings report: `IPlatformSettings::scroll_physics` and
+`overscroll_effect`, by default `Standard` and `None` (Windows, Linux, the browser and, until
+#1842, macOS). The platform parts set them: #1841 (Android: stretch, glow before Android 12),
+#1842 (iOS and macOS: rubber band, trackpad momentum), #1844 (browser).
+
+Cost: nothing changes while the content is within its edges. The presenter reads the attached
+properties only when a touch gesture could not be taken whole by the offsets, the recognizer only
+for a drag that starts at an edge and once per fling. The overscroll state is created by the first
+pull past an edge and dropped when the content is back, and animation frames are requested only
+while an overscroll returns. Tests: `scroll_physics_tests.rs` (each curve against the published
+values) and `scroll_content_presenter_tests_overscroll.rs`.
