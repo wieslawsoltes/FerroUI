@@ -123,6 +123,22 @@ macOS to the `NSHapticFeedbackManager` patterns, `SelectionChanged` and `Alignme
 threshold and selection changes once reordering is ported (`CanReorderItems` is accepted and not
 yet implemented).
 
+#### Haptics in the browser (#1838)
+
+The browser top level answers `IPlatformFeedback` with `BrowserPlatformFeedback`
+(`src/Browser/FerroUI.Browser/browser_platform_feedback.rs`, `webapp/modules/ferroui/feedback.ts`),
+made when a control plays a feedback; it keeps nothing.
+
+- **Moments.** Only the strong moments vibrate, each with one short pattern: `LongPress` (the
+  hold) 25 ms, `Confirm` 15 ms, `Reject` 20, 60 and 20 ms, `ThresholdReached` 12 ms, for a haptic
+  or automatic feedback type. Clicks, toggles, selection ticks, alignment and text handle moves
+  vibrate never: they repeat while a finger moves, and a vibration motor is too coarse for them.
+- **Support.** `navigator.vibrate`, feature-detected: Chromium on Android vibrates; Safari has no
+  `vibrate` and desktop Firefox removed it, so the feedback performs nothing and answers `false`.
+  The browser accepts a vibration only after the user has interacted with the page; where the
+  page tells (`navigator.userActivation.hasBeenActive`), nothing is asked before.
+- **Option.** `HapticFeedback.IsEnabled="False"` turns it off as on every platform.
+
 ### 3.5 Platform scrolling physics and overscroll (#1839)
 
 How a list moves under the finger is what users notice first in a self-drawn app. Android 12 stretches content at the edge (before, it glows), with documented rules for pulling, releasing and absorbing a fling; iOS and macOS rubber-band past the edge and decelerate with their own rates; Windows and macOS let the user choose overlay or always-visible scroll bars. FerroUI has one inertia curve and a rubber band in the composition interaction tracker, but no per-platform overscroll in `ScrollViewer`.

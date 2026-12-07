@@ -2,6 +2,7 @@ use crate::browser_app_builder::BrowserPlatformOptions;
 use crate::browser_input_handler::{BrowserInputHandler, IInputTopLevel};
 use crate::browser_insets_manager::BrowserInsetsManager;
 use crate::browser_native_control_host::BrowserNativeControlHost;
+use crate::browser_platform_feedback::BrowserPlatformFeedback;
 use crate::clipboard_impl::ClipboardImpl;
 use crate::cursor::CssCursor;
 use crate::interop::{dom_helper, input_helper, JsObject};
@@ -22,8 +23,8 @@ use ferroui_base::media::MediaContext;
 use ferroui_base::rendering::composition::Compositor;
 use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, Point, Rect, Size};
 use ferroui_controls::platform::{
-    IInputPane, IInsetsManager, INativeControlHostImpl, IPlatformHandle, IPopupImpl, IScreenImpl, ITopLevelImpl,
-    PlatformThemeVariant,
+    IInputPane, IInsetsManager, INativeControlHostImpl, IPlatformFeedback, IPlatformHandle, IPopupImpl, IScreenImpl,
+    ITopLevelImpl, PlatformThemeVariant,
 };
 use ferroui_controls::{AcrylicPlatformCompensationLevels, WindowResizeReason, WindowTransparencyLevel};
 use std::any::{Any, TypeId};
@@ -312,6 +313,13 @@ impl IOptionalFeatureProvider for BrowserTopLevelImpl {
         if feature_type == TypeId::of::<dyn ILauncher>() {
             let launcher: Rc<dyn ILauncher> = Rc::new(BrowserLauncher::new());
             return Some(Rc::new(launcher));
+        }
+
+        // Not in the original: the haptic feedback of the browser (#1838), made when a control
+        // plays one; it keeps nothing.
+        if feature_type == TypeId::of::<dyn IPlatformFeedback>() {
+            let feedback: Rc<dyn IPlatformFeedback> = Rc::new(BrowserPlatformFeedback::new());
+            return Some(Rc::new(feedback));
         }
 
         None
