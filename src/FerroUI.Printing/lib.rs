@@ -99,6 +99,11 @@ mod rich_text_paginator;
 mod rust_paths;
 mod spooler;
 mod themes;
+mod win32_print_mapping;
+#[cfg(windows)]
+mod win32_print_provider;
+#[cfg(windows)]
+mod win32_print_ui;
 mod windows_mapping;
 #[cfg(windows)]
 mod windows_spooler;

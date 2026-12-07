@@ -69,8 +69,22 @@ fn create_provider(top_level: &Ref<TopLevel>) -> Rc<dyn IPrintProvider> {
                 return provider;
             }
         }
+        if let Some(provider) = native_provider(top_level) {
+            return provider;
+        }
     }
     Rc::new(ManagedPrintProvider::new(Some(top_level)))
+}
+
+/// The native provider of this crate for a top level of a platform whose crate cannot depend on
+/// printing: the system's print dialogs of a Win32 window (#1887).
+#[allow(unused_variables)]
+fn native_provider(top_level: &Ref<TopLevel>) -> Option<Rc<dyn IPrintProvider>> {
+    #[cfg(windows)]
+    if top_level.try_get_platform_handle().is_some_and(|handle| handle.handle_descriptor() == Some("HWND")) {
+        return Some(crate::win32_print_provider::create(top_level));
+    }
+    None
 }
 
 /// The factory of managed print providers.

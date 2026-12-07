@@ -323,3 +323,46 @@ use.
   deterministic.
 - The mappings (paper ids, status bits, `DEVMODE` fields, the capabilities of a device report,
   the unprintable border) are kept apart from the calls and tested on every host.
+
+### 5.8 Native printing on Windows (#1887)
+
+- `Win32PrintProvider` (`win32_print_provider.rs`) is the print provider of a top level whose
+  platform handle is a Win32 window (`HWND`): `TopLevelPrintExtensions` picks it after a
+  registered factory, the managed preference and a platform feature, so the system dialogs are
+  the default on Windows and `use_managed_print_provider` or the managed system dialogs keep the
+  FerroUI-drawn ones. Its printers, capabilities and jobs with a printer are those of the managed
+  provider over the Windows spooler (5.7): XPS documents through the XPS print path, and print
+  to PDF.
+- **The system print UI.** `print_async` of a job that names no printer shows the print UI of
+  Windows 10 and later over the window (`win32_print_ui.rs`): `PrintManager` of the window
+  through `IPrintManagerInterop`, a print task with the copies, orientation, media size,
+  collation, duplex, color and custom page range options (the copies and orientation of the
+  job's ticket preset), and a document source that is `IPrintDocumentSource` and
+  `IPrintDocumentPageSource`. The preview paginates the document for the options of the UI
+  (each page description gives the page size, its imageable area and the resolution; the
+  margins become at least the unprintable border) and draws the pages the pane asks for at its
+  resolution with the page rasterizer on the GPU, handed over as Direct3D 11 textures
+  (`IPrintPreviewDxgiPackageTarget::DrawPage`). `MakeDocument` writes the job with the crate's
+  XPS writer from the recorded pages and adds its pages to the XPS package writer of the
+  system's package target (`ID_DOCUMENTPACKAGETARGET_MSXPS`); the system prints them with the
+  settings of the UI. The print system calls the source on its own threads: each FerroUI part
+  (pagination, a preview page, the document) runs on the UI thread and the call waits for it.
+  The job completes as the print task does (submitted, canceled, failed, abandoned).
+- **Classic dialogs.** `show_print_dialog_async` is `PrintDlgEx` (the system print UI prints
+  rather than returning settings): it starts with the job's printer and ticket (a `DEVNAMES`
+  and a `DEVMODE` merged by the driver), the copies, collation and page ranges, and returns the
+  printer, the driver's `DEVMODE` fields as a ticket, and the page ranges (all, the current page
+  when the application gives one, or the ranges typed). `show_page_setup_async` is
+  `PageSetupDlg` in thousandths of an inch: the paper, the orientation and the margins. Both are
+  modal to the window and run on a thread of their own with a single-threaded apartment, as the
+  file dialogs do. Where the system print UI cannot be shown (before Windows 10, or a second
+  print UI), `print_async` asks with the classic print dialog and spools the job.
+- **Direct2D.** The output is the recorded pages written as XPS, the same vector content on
+  every backend, so the Direct2D print control (`ID2D1PrintControl`, which prints Direct2D
+  command lists) is not used: the Direct2D backend draws pages through the page recorder like
+  the others, and a command-list path would print the same paths, text and images.
+- The mappings (a `DEVMODE` to a ticket, the dialog's page ranges both ways, the page setup
+  result, a page description of the print UI with its options, the resolution of a preview
+  page) are in `win32_print_mapping.rs` and tested on every host.
+- Dependencies: the `windows` crate at the version the workspace already locks (WinRT printing,
+  the XPS object model and Direct3D 11), on Windows only.
