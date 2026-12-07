@@ -10,6 +10,7 @@ use crate::cursor::FerroNativeCursor;
 use crate::deferred_framebuffer::DeferredFramebuffer;
 use crate::ferro_native_drag_source::{data_transfer_from_handle, free_data_transfer_handle};
 use crate::ferro_native_text_input_method::FerroNativeTextInputMethod;
+use crate::mac_os_platform_pickers::MacPlatformPickers;
 use crate::frn_automation_peer::FrnAutomationPeer;
 use crate::helpers::*;
 use crate::interop::*;
@@ -33,7 +34,7 @@ use ferroui_base::platform::surfaces::{
 };
 use ferroui_base::platform::{
     ICursorFactory, ICursorImpl, ILockedFramebuffer, IMacOSTopLevelPlatformHandle, IPlatformBehaviorInhibition,
-    RenderTargetSceneInfo,
+    IPlatformPickerImpl, RenderTargetSceneInfo,
 };
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
@@ -167,6 +168,8 @@ pub struct TopLevelImpl {
     native_control_host: RefCell<Option<Rc<NativeControlHostImpl>>>,
     platform_behavior_inhibition: RefCell<Option<Rc<PlatformBehaviorInhibition>>>,
     input_method: RefCell<Option<Rc<FerroNativeTextInputMethod>>>,
+    /// The color and font panels as pickers (#1855), made when a control first asks for them.
+    pickers: RefCell<Option<Rc<MacPlatformPickers>>>,
 
     mouse: Rc<MouseDevice>,
     pen: Rc<PenDevice>,
@@ -208,6 +211,7 @@ impl TopLevelImpl {
             native_control_host: RefCell::new(None),
             platform_behavior_inhibition: RefCell::new(None),
             input_method: RefCell::new(None),
+            pickers: RefCell::new(None),
             mouse: MouseDevice::primary(),
             pen: PenDevice::new(false),
             keyboard: locator.get_service::<dyn IKeyboardDevice>(),
@@ -781,7 +785,24 @@ impl TopLevelImpl {
             return Some(Rc::new(screens));
         }
 
+        if feature_type == TypeId::of::<dyn IPlatformPickerImpl>() {
+            let pickers: Rc<dyn IPlatformPickerImpl> = self.pickers()?;
+            return Some(Rc::new(pickers));
+        }
+
         None
+    }
+
+    /// The color and font panels as the pickers of the controls of the top-level (#1855);
+    /// `None` once it is disposed or for a native library without them.
+    fn pickers(&self) -> Option<Rc<MacPlatformPickers>> {
+        if let Some(pickers) = self.pickers.borrow().clone() {
+            return Some(pickers);
+        }
+        let native = self.native()?.cast::<IFrnPickerPanels>().ok()?;
+        let pickers = MacPlatformPickers::for_native(native);
+        *self.pickers.borrow_mut() = Some(pickers.clone());
+        Some(pickers)
     }
 
     /// The screens service, as the top-level feature.
@@ -813,6 +834,12 @@ impl TopLevelImpl {
         let native_control_host = self.native_control_host.borrow_mut().take();
         if let Some(native_control_host) = native_control_host {
             native_control_host.dispose();
+        }
+
+        // The pickers hold the native top-level; an open panel is dismissed.
+        let pickers = self.pickers.borrow_mut().take();
+        if let Some(pickers) = pickers {
+            pickers.dismiss();
         }
     }
 

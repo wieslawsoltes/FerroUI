@@ -6,6 +6,7 @@
 #include "TopLevelImpl.h"
 #include "FrnTextInputMethod.h"
 #include "FrnView.h"
+#include "FrnPickerPanels.h"
 #include "common.h"
 #include "clipboard.h"
 
@@ -333,6 +334,41 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
                                   event:nsevent
                                  source:CreateDraggingSource((NSDragOperation) op, callback, sourceHandle)];
     return S_OK;
+}
+
+HRESULT TopLevelImpl::ShowColorPanel(unsigned int argb, bool showsAlpha, IFrnPickerPanelEvents* events) {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        if (events == nullptr)
+            return E_POINTER;
+        NSColor* color = [NSColor colorWithSRGBRed:((argb >> 16) & 0xFF) / 255.0
+                                             green:((argb >> 8) & 0xFF) / 255.0
+                                              blue:(argb & 0xFF) / 255.0
+                                             alpha:((argb >> 24) & 0xFF) / 255.0];
+        [[FrnPickerPanels shared] showColor:color showsAlpha:showsAlpha events:events];
+        return S_OK;
+    }
+}
+
+HRESULT TopLevelImpl::ShowFontPanel(const char* familyName, double size, IFrnPickerPanelEvents* events) {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        if (events == nullptr)
+            return E_POINTER;
+        NSString* family = familyName != nullptr ? [NSString stringWithUTF8String:familyName] : nil;
+        [[FrnPickerPanels shared] showFontFamily:family size:size events:events];
+        return S_OK;
+    }
+}
+
+void TopLevelImpl::ClosePickerPanel() {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        [[FrnPickerPanels shared] close];
+    }
 }
 
 void TopLevelImpl::SetClientSize(NSSize size){

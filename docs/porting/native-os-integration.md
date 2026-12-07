@@ -166,6 +166,27 @@ On a phone users expect the system date and time pickers, the system color picke
   and `CalendarClosed`, are raised for the picker of the platform as for the drawn popup.
 - **Tests.** `src/FerroUI.Controls/platform_picker_tests.rs`, against a fake platform.
 
+#### macOS (#1855)
+
+The top level of the macOS backend answers `IPlatformPickerImpl` with `MacPlatformPickers`
+(`src/FerroUI.Native/mac_os_platform_pickers.rs`), made at the first request, for `Color` and
+`Font` only, and `is_default` is `false` for both: the macOS theme draws pickers that look like
+the system's, so a control opens the shared `NSColorPanel` only with
+`PlatformPicker.UseSystemPicker="True"`, and an application opens the font panel with
+`PlatformPicker::get_system_picker(element, PlatformPickerKind::Font)`. Through the optional
+native interface `IFrnPickerPanels` of the top level (`FrnPickerPanels.mm`, patch `0015`):
+
+- **Color.** The panel shows the color of the request (sRGB) and its alpha slider when alpha can
+  change; it reports continuous changes to its target. When the user closes it, `completed` gets
+  the last color, or `None` when nothing was changed.
+- **Font.** The font manager selects the family and size of the request (the system font when the
+  family is unknown, the system size when none is given) and opens the font panel, which sends
+  `changeFont:` to the target of the font manager. When the user closes it, `completed` gets the
+  family and the size of the last font (points are device-independent pixels on macOS), or `None`.
+- **One at a time.** The panels belong to the application: a picker that opens a panel dismisses
+  the one before (it gets its last value), and `dismiss` closes the panel and completes with
+  `None`. The panels position themselves; the anchor is not used.
+
 ### 3.8 Native context menus, menu bar, keyboard shortcuts and pointer (#1856)
 
 Beyond text, context menus and menu flyouts are drawn by FerroUI on every platform. On macOS users expect real `NSMenu` context menus; on iPad, the context menu with a preview, the menu bar of iPadOS 26 and the keyboard shortcut list held with the Command key; on Android, the shortcuts helper with Meta+/; on iPad with a trackpad, the pointer that morphs to buttons. Windows keeps FerroUI's WinUI menus, which are the native look there.

@@ -16,12 +16,14 @@
 
 class TopLevelImpl : public virtual ComObject,
                      public virtual IFrnTopLevel,
+                     public virtual IFrnPickerPanels,
                      public INSViewHolder{
     
 public:
     FORWARD_IUNKNOWN()
     BEGIN_INTERFACE_MAP()
     INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
+    INTERFACE_MAP_ENTRY(IFrnPickerPanels, IID_IFrnPickerPanels)
     END_INTERFACE_MAP()
     
     virtual ~TopLevelImpl();
@@ -66,6 +68,11 @@ public:
         IFrnClipboardDataSource* source,
         IFrnDndResultCallback* callback,
         void* sourceHandle) override;
+
+    // IFrnPickerPanels: the color and font panels as pickers (FrnPickerPanels.mm, #1855).
+    virtual HRESULT ShowColorPanel(unsigned int argb, bool showsAlpha, IFrnPickerPanelEvents* events) override;
+    virtual HRESULT ShowFontPanel(const char* familyName, double size, IFrnPickerPanelEvents* events) override;
+    virtual void ClosePickerPanel() override;
 
 protected:
     NSCursor *cursor;
