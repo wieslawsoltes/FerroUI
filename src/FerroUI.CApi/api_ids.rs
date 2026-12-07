@@ -5,7 +5,7 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = -5456566146212750114;
+pub(crate) const API_FINGERPRINT: i64 = 2450381726337200525;
 
 /// The classes, by type ID.
 pub(crate) static TYPE_NAMES: [&str; 537] = [
@@ -549,7 +549,7 @@ pub(crate) static TYPE_NAMES: [&str; 537] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1143] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1146] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -599,6 +599,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1143] = [
     "AutomationProperties.AutomationId",
     "AutomationProperties.ClassNameOverride",
     "AutomationProperties.ControlTypeOverride",
+    "AutomationProperties.FullDescription",
     "AutomationProperties.HeadingLevel",
     "AutomationProperties.HelpText",
     "AutomationProperties.IsColumnHeader",
@@ -612,6 +613,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1143] = [
     "AutomationProperties.LabeledBy",
     "AutomationProperties.LandmarkType",
     "AutomationProperties.LiveSetting",
+    "AutomationProperties.LocalizedLandmarkType",
     "AutomationProperties.Name",
     "AutomationProperties.PositionInSet",
     "AutomationProperties.SizeOfSet",
@@ -1437,6 +1439,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1143] = [
     "Springiness",
     "StartAngle",
     "StartPoint",
+    "State",
     "StaysOpenOnClick",
     "StepFrequency",
     "Storyboard.TargetName",
@@ -1696,7 +1699,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1143] = [
 ];
 
 /// The routed events, by event ID.
-pub(crate) static EVENT_NAMES: [&str; 102] = [
+pub(crate) static EVENT_NAMES: [&str; 103] = [
     "AccessKey",
     "AccessKeyPressed",
     "BackRequested",
@@ -1766,6 +1769,7 @@ pub(crate) static EVENT_NAMES: [&str; 102] = [
     "RefreshCompleted",
     "RefreshRequested",
     "RefreshStarted",
+    "RefreshStateChanged",
     "RequestBringIntoView",
     "RightTapped",
     "ScrollChanged",
