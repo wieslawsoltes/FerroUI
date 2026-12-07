@@ -400,3 +400,55 @@ use.
   library without its desktop entry point (feature `desktop`, on by default).
 - The guide is docs/printing.md: the contract, the document model and pagination, tickets,
   providers, output, the preview, silent printing and print to file, and the platforms.
+
+### 5.11 Validation matrix and golden page tests (#1900)
+
+- Golden page tests (`tests/golden_tests.rs` of the crate): three reference documents (a card
+  through `PrintVisual` scaled to fit A5, rich text across small pages with page numbers, and a
+  `PrintDocument` of two landscape table pages added in `AddPages`) are paginated as a job
+  paginates them, recorded, and compared with their recordings in `tests/golden/` as text: every
+  group with its transform, clip and opacity, every fill and stroke with its brush and path, every
+  text run with its font, size, origin and characters, every image, with numbers rounded to
+  hundredths. The text is laid out with the deterministic text harness, so the files are the same
+  on every host. A missing file is written and the test fails until it is reviewed and committed;
+  `FERROUI_PRINTING_GOLDEN=update` writes every file again after a deliberate change of the output.
+- PDF text extraction: the same documents are printed to PDF and their text is read back through
+  the ToUnicode maps, page by page: the card's title; every word of the rich text exactly once,
+  in order, with "Page n of m" on each page; the rows of each table page in order.
+- GPU rasterization (`printing_tests.rs` of `ferroui-render-backends-comparison`, macOS): a page
+  of controls (text, bars, a rounded frame) is drawn by `PageRasterizer` on an offscreen Metal
+  device with the Skia backend (Graphite) at 192 dpi and compared with the same page drawn by the
+  reference, the Skia raster backend into a render target bitmap: the page has ink, and the share
+  of pixels beyond the tolerance stays under the bound of the test. The raster bitmap is the
+  reference only; the rasterizer draws on the GPU. A machine without a Metal device prints
+  `skipped: no Metal device`. The graphics devices of the other platforms are checked by hand with
+  print to image (section 6).
+
+## 6. Validation matrix
+
+The checks a release runs before printing is called done on a platform. Automated rows run in
+the tests of the workspace; the others are run by hand on the machines named in the plan of the
+platform work (the macOS host, the Windows and Ubuntu virtual machines, the iOS simulator, the
+Android emulator, a desktop browser). Each cell is the result of the last run with its date; a
+cell without one has not been run.
+
+| Check | How | Expected | macOS | Windows | Linux | iOS | Android | Browser |
+|---|---|---|---|---|---|---|---|---|
+| Unit tests | `cargo test -p ferroui-printing`, `cargo test -p print-report` | All pass | | | | | | |
+| Golden recordings | `golden_tests.rs` (part of the unit tests) | Identical files on every host | | | | | | |
+| PDF text extraction | `golden_tests.rs` | Every word once, in order | | | | | | |
+| GPU raster against the reference | `cargo test -p ferroui-render-backends-comparison printing` | Under the bound; skipped without a device | | - | - | - | - | - |
+| Print to image on the GPU | Catalog, Printing page, managed provider, Save as images | One PNG a page, sharp at the printer's resolution; `NoGpuDevice` on a host without a device | | | | | | |
+| No CPU rasterization | Run with no graphics device (headless) | Raster jobs fail with `NoGpuDevice`; PDF and XPS print | | | | - | - | - |
+| PDF output | Save as PDF from the catalog and `print-report`; open in the system viewer, a second viewer and a browser; `qpdf --check`; `pdftotext` | Opens everywhere, vector content, fonts embedded, text searchable and copyable | | | | | | |
+| XPS output | Save as XPS; open in the XPS Viewer | Opens, fonts embedded | - | | - | - | - | - |
+| Managed dialogs | Catalog, Printing page, managed provider, in the WinUI, Fluent and Simple themes | Options follow the printer, invalid ranges are refused, the preview follows the ticket, keyboard and screen reader work | | | | | | |
+| PrintPreview | Catalog, PrintPreview page | Zoom modes, layouts, papers, thumbnails, page navigation | | | | | | |
+| Managed spooling, PDF and XPS drivers | Microsoft Print to PDF, Microsoft XPS Document Writer | The job prints through the XPS print path with the ticket | - | | - | - | - | - |
+| Managed spooling, GDI driver | A driver without XPS support | Pages drawn on the GPU into the device context | - | | - | - | - | - |
+| Managed spooling over IPP | CUPS PDF queue; `ippeveprinter` as an IPP Everywhere printer taking PWG raster only | PDF job to CUPS; PWG raster pages drawn on the GPU to the driverless printer | | - | | - | - | - |
+| Silent printing and saved settings | Save the settings, restart, print without a dialog to the saved printer | Same printer and ticket | | | | | | |
+| Provider of the platform | The native dialogs of #1887 to #1892 | The system dialog, its printers and its preview | | | | | | |
+| Catalog and sample | Both catalog pages and `print-report` on each platform the catalog runs on | Pages load, print, set up pages and save PDF | | | | | | |
+
+Cells marked `-` do not apply to the platform.

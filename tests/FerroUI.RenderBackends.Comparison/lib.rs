@@ -215,6 +215,8 @@ mod codec_tests;
 mod custom_effect_tests;
 #[cfg(test)]
 mod effect_tests;
+#[cfg(all(test, target_os = "macos"))]
+mod printing_tests;
 #[cfg(test)]
 mod svg_tests;
 #[cfg(test)]

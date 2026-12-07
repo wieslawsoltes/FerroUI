@@ -9,6 +9,8 @@ mod capabilities_tests;
 mod dialog_tests;
 #[path = "tests/document_tests.rs"]
 mod document_tests;
+#[path = "tests/golden_tests.rs"]
+mod golden_tests;
 #[path = "tests/ipp_tests.rs"]
 mod ipp_tests;
 #[path = "tests/job_tests.rs"]
