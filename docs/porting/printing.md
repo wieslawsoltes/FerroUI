@@ -227,3 +227,32 @@ use.
   `print_to_pdf(document, ticket, title)` gives the bytes without a dialog or a file.
 - Tagged structure from the automation tree and JPEG pass-through are not done: the recordings
   keep pixels, not the encoded data of images.
+
+### 5.5 Print preview and print to image (#1885)
+
+- `PrintPreview` (a templated control of the default XML namespace) shows a `PrintDocument`
+  (`Document`) or any `IPrintDocumentSource` (`set_document_source`) with a ticket
+  (`set_print_ticket`): `Layout` (`SinglePage`, `TwoPages`, `Grid` of `GridColumns` by
+  `GridRows`), `ZoomMode` (`FitPage`, `FitWidth`, `Percent` with `Zoom`), `CurrentPage`,
+  `ShowThumbnails`, `PageSpacing` and `PageTextFormat`; the read-only `PageCount`, `PageText`,
+  `CanGoToPreviousPage` and `CanGoToNextPage`; `first_page`, `previous_page`, `next_page`,
+  `last_page`, `go_to_page`, `zoom_in` and `zoom_out`.
+- The document is paginated again when the ticket changes or a `PrintDocument` invalidates its
+  preview. An intermediate page count grows as the next pages are asked for.
+- The pages are the document's own page roots, laid out once and kept until the next
+  pagination, and drawn by `PrintPreviewPage` (paper, edge and the page at the preview's scale)
+  with the window's renderer at screen resolution, on the GPU where the window renders on it.
+  Only the pages shown are laid out; a thumbnail lays its page out when it is first measured.
+- Template parts, all optional: `PART_PagesPanel` (a `UniformGrid` gets the columns and rows of
+  the layout), `PART_ScrollViewer` (the view the zoom fits), `PART_Thumbnails` (a panel of
+  thumbnail buttons) and the buttons `PART_FirstPageButton`, `PART_PreviousPageButton`,
+  `PART_NextPageButton`, `PART_LastPageButton`, `PART_ZoomInButton`, `PART_ZoomOutButton`,
+  `PART_FitPageButton` and `PART_FitWidthButton`.
+- Control themes for the Fluent, Simple and WinUI themes, compiled by the build script of the
+  crate (`ferres://FerroUI.Printing/Themes/<Theme>/<Theme>.xaml`, or `PrintPreviewFluentTheme`,
+  `PrintPreviewSimpleTheme` and `PrintPreviewWinUITheme` in code). They are not part of the base
+  themes: an application that uses the control includes the styles for its theme.
+- `render_page_image(page, ticket, dpi)` and `PrintPreview::render_page_image(number, dpi)` print
+  a page to an image: a render target bitmap of the active backend, the page painted white
+  with its content on it, which `Bitmap::save` writes as PNG or JPEG.
+- The catalog page and the benchmark of scrolling a 200-page preview are part of #1899.

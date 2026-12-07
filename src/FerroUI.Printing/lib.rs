@@ -31,6 +31,13 @@
 //!   images, transparency, text with embedded subset fonts and ToUnicode maps); the
 //!   [`ManagedPrintProvider`] saves it through the storage provider, [`print_to_pdf`] gives the
 //!   bytes.
+//! - [`PrintPreview`]: a document as it prints with a ticket, with zoom, page navigation, one
+//!   or two pages or a grid, and thumbnails; [`render_page_image`] prints a page to an image.
+//!
+//! The control themes of [`PrintPreview`] are not part of the base themes: an application that
+//! uses the control includes the styles of the crate for its theme,
+//! `<StyleInclude Source="ferres://FerroUI.Printing/Themes/WinUI/WinUI.xaml" />`, or in code
+//! `styles.add(PrintPreviewWinUITheme::new().as_style())` (Fluent and Simple alike).
 //!
 //! Nothing of the framework depends on this crate: an application that does not print links
 //! none of it, and the provider of a top level is created on first use.
@@ -45,13 +52,21 @@
 //!
 //! The plan is docs/porting/printing.md.
 
-// The markup of other crates names the types of this crate by the name of the crate.
+// The compiled markup names the types of the crate by the name of the crate.
 extern crate self as ferroui_printing;
+
+// `compiled_xaml` (the compiled markup of the theme documents) and `compiled_markup` (the loader
+// table of the crate and `register()`), which the build script generates.
+ferroui_markup_xaml::include_compiled_xaml!();
+
+#[cfg(any(test, feature = "document-assets"))]
+mod assets;
 
 mod document_paginator;
 mod i_print_provider;
 mod managed_output;
 mod managed_print_provider;
+mod markup;
 mod page_rasterizer;
 mod page_recording;
 mod page_root;
@@ -61,6 +76,7 @@ mod print_capabilities;
 mod print_document;
 mod print_document_source;
 mod print_job;
+mod print_preview;
 mod print_provider_extensions;
 mod print_settings;
 mod print_ticket;
@@ -69,12 +85,13 @@ mod printer_info;
 mod register_types;
 mod rich_text_paginator;
 mod rust_paths;
+mod themes;
 
 pub use document_paginator::{DocumentPage, DocumentPaginator, PaginatorDocumentSource};
 pub use i_print_provider::{IPrintProvider, IPrintProviderFactory};
 pub use managed_output::print_to_pdf;
 pub use managed_print_provider::ManagedPrintProvider;
-pub use page_rasterizer::{plan_bands, BandRect, PageBand, PageRasterizer, RasterLimits};
+pub use page_rasterizer::{plan_bands, render_page_image, BandRect, PageBand, PageRasterizer, RasterLimits};
 pub use page_recording::{
     ellipse_path, page_content_transform, record_page, rounded_rect_path, PageBrush, PageClip, PageCommand,
     PageFont, PageGlyph, PageGlyphRun, PageGradientStop, PageGroup, PageImageData, PagePen, PageRecorder,
@@ -89,6 +106,7 @@ pub use print_document::{
 };
 pub use print_document_source::{IPrintDocumentSource, PageCount, PrintPage};
 pub use print_job::{PrintError, PrintJob, PrintJobProgress, PrintJobResult, PrintJobStatus};
+pub use print_preview::{PrintPreview, PrintPreviewLayout, PrintPreviewPage, PrintPreviewZoomMode};
 pub use print_provider_extensions::{PrintingAppBuilderExtensions, TopLevelPrintExtensions};
 pub use print_settings::{PageSetupOptions, PrintDialogOptions, PrintSettings, PrintTaskOption};
 pub use print_ticket::{
@@ -100,6 +118,7 @@ pub use print_visual::{PrintVisual, PrintVisualMode, PrintVisualPresenter};
 pub use printer_info::{PrinterInfo, PrinterStatus, SAVE_AS_PDF_PRINTER_ID};
 pub use register_types::{register_types, ASSEMBLY};
 pub use rich_text_paginator::{RichTextPaginator, MAX_RICH_TEXT_PAGES};
+pub use themes::{PrintPreviewFluentTheme, PrintPreviewSimpleTheme, PrintPreviewWinUITheme};
 
 #[cfg(test)]
 mod tests;

@@ -1,6 +1,6 @@
 [package]
 name = "ferroui-printing"
-description = "Printing for FerroUI: the print provider of a top level, print tickets and capabilities, print jobs, the document model, page rendering and print to PDF"
+description = "Printing for FerroUI: the print provider of a top level, print tickets and capabilities, print jobs, the document model, page rendering, print to PDF and the PrintPreview control with its control themes"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,8 +10,10 @@ homepage.workspace = true
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
-# The build script exports the type model of the crate; Cargo hands its path to the build
-# scripts of the crates that depend on this one (docs/porting/xaml.md, 9.5.13 and 9.6.3).
+build = "build.rs"
+# The build script compiles the theme documents of the crate and exports its type model with them;
+# Cargo hands the path of the file to the build scripts of the crates that depend on this one
+# (docs/porting/xaml.md, 9.5.13 and 9.6.3).
 links = "ferroui_printing_xaml"
 
 # Unit tests live next to the code (`tests/` modules of the library), not as
@@ -23,26 +25,37 @@ autoexamples = false
 [lib]
 path = "lib.rs"
 
+[features]
+# The theme documents are also embedded as assets, next to their compiled markup: for an
+# application that loads its own markup at run time and includes the styles of the crate.
+document-assets = []
+
 [dependencies]
-# The markup of an application names `PrintDocument`, whose typed functions exist with this
-# feature.
+# The compiled markup of the crate and of applications calls the typed functions of the declared
+# members (`PrintDocument`, `PrintPreview`), which exist with this feature.
 ferroui-base = { workspace = true, features = ["markup-functions"] }
 # The top level whose print provider the crate gives, the application builder and the storage
 # provider print to PDF saves through. `ferroui-controls` does not depend on this crate: hello world
 # links none of it.
 ferroui-controls = { workspace = true }
+# The runtime library of compiled markup (the control themes of `PrintPreview`). The crate does not
+# link the run-time XAML loader.
+ferroui-markup-xaml = { workspace = true }
 # The streams of the PDF writer (FlateDecode).
 flate2 = { workspace = true }
 
 [build-dependencies]
-ferroui-build-scan = { workspace = true }
+ferroui-build = { workspace = true }
 
 [dev-dependencies]
 ferroui-base = { workspace = true, features = ["testing"] }
 ferroui-controls = { workspace = true, features = ["testing"] }
-# The run-time loader, for the test that the types resolve with no XML prefix.
-ferroui-markup-xaml = { workspace = true }
+# The run-time loader, for the tests that the types resolve with no XML prefix and that the
+# control themes load.
 ferroui-markup-xaml-loader = { workspace = true, features = ["runtime", "testing", "emitter"] }
+ferroui-themes-fluent = { workspace = true }
+ferroui-themes-simple = { workspace = true }
+ferroui-themes-winui = { workspace = true }
 
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]

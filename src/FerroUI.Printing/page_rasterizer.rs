@@ -372,3 +372,22 @@ fn read_back(
     framebuffer.dispose();
     result
 }
+
+/// Renders a whole page into a bitmap of the active backend at `dpi` (print to image): the page
+/// painted white with its content on it. For previews and image export at moderate resolutions;
+/// printers get bands ([`PageRasterizer`]).
+///
+/// The size of the bitmap is the page size at `dpi`, at least one pixel a side.
+pub fn render_page_image(page: &PrintPage, ticket: &PrintTicket, dpi: f64) -> RenderTargetBitmap {
+    let dpi = if dpi.is_finite() && dpi > 0.0 { dpi } else { DIPS_PER_INCH };
+    let scale = dpi / DIPS_PER_INCH;
+    let width = (page.page_size.width * scale).ceil().clamp(1.0, f64::from(i32::MAX)) as i32;
+    let height = (page.page_size.height * scale).ceil().clamp(1.0, f64::from(i32::MAX)) as i32;
+    let bitmap = RenderTargetBitmap::with_dpi(PixelSize::new(width, height), Vector::new(dpi, dpi));
+    let white: Rc<dyn IBrush> = Rc::new(ImmutableSolidColorBrush::new(Colors::WHITE));
+    let mut context = bitmap.create_drawing_context();
+    context.fill_rectangle(&white, Rect::from_size(page.page_size), 0.0);
+    draw_page(&mut context, page, ticket);
+    context.dispose();
+    bitmap
+}

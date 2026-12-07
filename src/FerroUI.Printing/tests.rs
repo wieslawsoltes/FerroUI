@@ -13,6 +13,8 @@ mod job_tests;
 mod pdf_reader;
 #[path = "tests/pdf_tests.rs"]
 mod pdf_tests;
+#[path = "tests/preview_tests.rs"]
+mod preview_tests;
 #[path = "tests/provider_tests.rs"]
 mod provider_tests;
 #[path = "tests/raster_tests.rs"]
