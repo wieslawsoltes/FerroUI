@@ -1643,6 +1643,7 @@ dependencies = [
  "ferroui-controls",
  "ferroui-harfbuzz",
  "ferroui-opengl",
+ "ferroui-printing",
  "ferroui-skia",
  "ferroui-system",
  "ferroui-vulkan",
