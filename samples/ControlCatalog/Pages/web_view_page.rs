@@ -1,10 +1,13 @@
-//! Not from upstream: the page of the `WebView2` control. It shows a local document and passes a
-//! message each way between the page and the application.
+//! Not from upstream: the page of the `WebView2` control. It shows a local document, passes a
+//! message each way between the page and the application, and hosts the view again in another
+//! airspace mode (#1750), with a flyout to draw over the page.
 
 use crate::markup::{content_page_class, xaml_class};
 use ferroui_base::{ferro_class_info, instantiate, Ref};
-use ferroui_controls::{ContentPage, TextBlock};
-use ferroui_controls_webview::{CoreWebView2InitializedEventArgs, WebMessageReceivedEventArgs, WebView2};
+use ferroui_controls::{Button, ContentPage, Grid, TextBlock};
+use ferroui_controls_webview::{
+    CoreWebView2InitializedEventArgs, WebMessageReceivedEventArgs, WebView2, WebViewAirspaceMode,
+};
 use std::rc::Rc;
 
 const DOCUMENT: &str = "<!doctype html><html><head><title>FerroUI web view</title></head>\
@@ -36,15 +39,41 @@ impl WebViewPage {
         let view = this.get_control::<WebView2>("View");
 
         let weak_status = status.downgrade();
+        let weak_view = view.downgrade();
         view.core_web_view2_initialized().add(Rc::new(move |args: &CoreWebView2InitializedEventArgs| {
-            if let Some(status) = weak_status.upgrade() {
+            if let (Some(status), Some(view)) = (weak_status.upgrade(), weak_view.upgrade()) {
                 let text = match &args.exception {
-                    None => "The web engine is ready.".to_owned(),
+                    None => format!(
+                        "The web engine is ready ({:?} asked, {:?} used).",
+                        view.airspace_mode(),
+                        view.effective_airspace_mode()
+                    ),
                     Some(error) => format!("The web engine is not available: {error}"),
                 };
                 status.set_text(Some(text.as_str()));
             }
         }));
+        // A mode is used from the next attachment: the view is hosted again in it.
+        let root = this.get_control::<Grid>("LayoutRoot");
+        for (name, mode) in [
+            ("EmbeddedButton", WebViewAirspaceMode::Embedded),
+            ("GpuSurfaceButton", WebViewAirspaceMode::GpuSurface),
+            ("OffscreenButton", WebViewAirspaceMode::Offscreen),
+        ] {
+            let weak_view = view.downgrade();
+            let weak_root = root.downgrade();
+            this.get_control::<Button>(name).click(move |_, _| {
+                let (Some(view), Some(root)) = (weak_view.upgrade(), weak_root.upgrade()) else {
+                    return;
+                };
+                if view.airspace_mode() == mode {
+                    return;
+                }
+                root.children().remove(&view);
+                view.set_airspace_mode(mode);
+                root.children().add(view.clone());
+            });
+        }
         let weak_status = status.downgrade();
         let weak_view = view.downgrade();
         view.web_message_received().add(Rc::new(move |args: &WebMessageReceivedEventArgs| {
