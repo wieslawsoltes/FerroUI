@@ -210,6 +210,35 @@ are in the default XML namespace:
 </Button>
 ```
 
+#### Notifications in the browser (#1868)
+
+The browser binds `INotificationImpl` to `BrowserNotifications`
+(`src/Browser/FerroUI.Browser/browser_notifications.rs`, `webapp/modules/ferroui/notifications.ts`,
+`notificationData.ts`, the click handler of `ferroui-sw.ts`), made on first use where the page has
+the Notifications API.
+
+- **Showing.** Where a service worker controls the page the notification is shown by it
+  (`ServiceWorkerRegistration.showNotification`, with the buttons as actions, as many as the
+  browser shows); this is the only way on Android, and on iOS and iPadOS, where notifications are
+  for web apps on the Home Screen. Elsewhere it is a `new Notification` (no buttons). The first
+  line of the text is the title, the other lines and the attribution line the body; the logo is the
+  icon and the hero or inline image the image (an address the browser can load); a scenario other
+  than the default stays until the user closes it (`requireInteraction`); muted audio is
+  `silent`; the time stamp is `timestamp`. The tag of the browser is made from the tag and the
+  group (else the identifier), so showing a notification replaces the one it would replace on
+  Windows. Text boxes are not shown: the Notifications API has no text input.
+- **Permission.** `setting` follows `Notification.permission` (granted `Enabled`, denied
+  `DisabledForUser`, default `NotDetermined`); `show` fails until the user allowed notifications;
+  `request_permission` calls `Notification.requestPermission()` within the caller's call, so it
+  must run in a click or key handler, where browsers allow the prompt.
+- **Clicks.** A click focuses the page and raises `notification_invoked` with the arguments of the
+  notification or of its button. The FerroUI service worker sends the clicks of its notifications
+  to an open page of the application; with no page open it opens one with the arguments in the
+  fragment of its address (`#ferroui-notification=`, never sent to a server), which
+  `take_launch_activation` reads once and removes from the address.
+- **Removal.** By identifier, tag, tag and group, group or all, from the notifications of the page
+  and from those of the service worker.
+
 ### 3.11 Browser native element bridges (#1869)
 
 In the browser nearly every native feature needs a real DOM element and, often, a user gesture: input pickers, `<select>`, password autofill, the share sheet, and the text editing of Chromium's EditContext. FerroUI draws to a canvas and has one hidden text input today. One shared bridge serves every area of this program instead of a separate mechanism per feature.

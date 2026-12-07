@@ -150,6 +150,13 @@ export class FerroExports {
         });
     }
 
+    // Not in the original: the clicks of the system notifications (notifications.ts).
+    public static get NotificationHelper() {
+        return FerroExports.group("NotificationHelper", {
+            OnActivated: "NotificationHelper_OnActivated"
+        });
+    }
+
     public static get DomHelper() {
         return FerroExports.group("DomHelper", {
             DarkModeChanged: "DomHelper_DarkModeChanged",

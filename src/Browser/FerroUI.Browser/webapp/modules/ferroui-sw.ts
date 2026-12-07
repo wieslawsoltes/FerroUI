@@ -1,3 +1,5 @@
+import { ACTIVATED_MESSAGE, LAUNCH_PARAMETER, argumentOf } from "./ferroui/notificationData";
+
 const WRITE = 0;
 const PULL = 0;
 const ERROR = 1;
@@ -47,6 +49,28 @@ class MessagePortSource implements UnderlyingSource {
         }
     }
 }
+
+// Not in the original (#1868): a click of a notification the page showed through this worker
+// (notifications.ts) goes to an open page of the application, focused, with the arguments of what
+// was clicked; with no page open, one is opened with the arguments in the fragment of its address.
+self.addEventListener("notificationclick", (event: any) => {
+    const argument = argumentOf(event.notification?.data, event.action);
+    if (argument === null) return;
+    event.notification.close();
+    const clients = (self as any).clients;
+    event.waitUntil((async () => {
+        const windows = await clients.matchAll({ type: "window", includeUncontrolled: true });
+        const open = windows[0];
+        if (open) {
+            if (typeof open.focus === "function") await open.focus();
+            open.postMessage({ type: ACTIVATED_MESSAGE, argument });
+            return;
+        }
+        const url = new URL((self as any).registration.scope);
+        url.hash = LAUNCH_PARAMETER + "=" + encodeURIComponent(argument);
+        await clients.openWindow(url.href);
+    })());
+});
 
 self.addEventListener("install", () => {
     (self as any).skipWaiting();
