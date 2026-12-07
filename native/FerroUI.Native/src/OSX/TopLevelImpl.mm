@@ -6,10 +6,13 @@
 #include "TopLevelImpl.h"
 #include "FrnTextInputMethod.h"
 #include "FrnView.h"
+#include "FrnAlerts.h"
 #include "common.h"
 #include "clipboard.h"
 
 TopLevelImpl::~TopLevelImpl() {
+    [Alerts dismiss];
+    Alerts = nil;
     View = nullptr;
 }
 
@@ -333,6 +336,56 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
                                   event:nsevent
                                  source:CreateDraggingSource((NSDragOperation) op, callback, sourceHandle)];
     return S_OK;
+}
+
+static NSString* AlertString(const char* text)
+{
+    NSString* string = text != nullptr ? [NSString stringWithUTF8String:text] : nil;
+    return string;
+}
+
+HRESULT TopLevelImpl::BeginAlert(const char* title, const char* message) {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        if (View == nullptr)
+            return E_FAIL;
+        if (Alerts == nil)
+            Alerts = [[FrnAlerts alloc] initWithView:View];
+        [Alerts beginWithTitle:AlertString(title) message:AlertString(message)];
+        return S_OK;
+    }
+}
+
+HRESULT TopLevelImpl::AddAlertButton(const char* text, int flags) {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        NSString* title = AlertString(text);
+        if (Alerts == nil || title == nil)
+            return E_INVALIDARG;
+        return [Alerts addButton:title flags:flags] ? S_OK : E_FAIL;
+    }
+}
+
+HRESULT TopLevelImpl::ShowAlert(IFrnAlertEvents* events) {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        if (events == nullptr)
+            return E_POINTER;
+        if (Alerts == nil)
+            return E_FAIL;
+        return [Alerts showWithEvents:events] ? S_OK : E_FAIL;
+    }
+}
+
+void TopLevelImpl::DismissAlert() {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        [Alerts dismiss];
+    }
 }
 
 void TopLevelImpl::SetClientSize(NSSize size){

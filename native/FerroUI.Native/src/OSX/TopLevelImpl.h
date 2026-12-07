@@ -14,14 +14,18 @@
 #include "AutoFitContentView.h"
 #include <list>
 
+@class FrnAlerts;
+
 class TopLevelImpl : public virtual ComObject,
                      public virtual IFrnTopLevel,
+                     public virtual IFrnAlerts,
                      public INSViewHolder{
     
 public:
     FORWARD_IUNKNOWN()
     BEGIN_INTERFACE_MAP()
     INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
+    INTERFACE_MAP_ENTRY(IFrnAlerts, IID_IFrnAlerts)
     END_INTERFACE_MAP()
     
     virtual ~TopLevelImpl();
@@ -67,6 +71,12 @@ public:
         IFrnDndResultCallback* callback,
         void* sourceHandle) override;
 
+    // IFrnAlerts: an NSAlert as a sheet on the window (FrnAlerts.mm, #1864).
+    virtual HRESULT BeginAlert(const char* title, const char* message) override;
+    virtual HRESULT AddAlertButton(const char* text, int flags) override;
+    virtual HRESULT ShowAlert(IFrnAlertEvents* events) override;
+    virtual void DismissAlert() override;
+
 protected:
     NSCursor *cursor;
     virtual void UpdateAppearance();
@@ -76,6 +86,8 @@ public:
     ComPtr<FrnTextInputMethod> InputMethod;
     ComPtr<IFrnTopLevelEvents> TopLevelEvents;
     FrnView *View;
+    // The alerts of the top level, made by the first BeginAlert.
+    FrnAlerts *Alerts;
                          
     void UpdateCursor();
     virtual void SetClientSize(NSSize size);

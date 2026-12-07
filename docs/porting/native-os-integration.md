@@ -161,6 +161,22 @@ A short confirmation (title, message, two or three buttons) looks most at home a
 - **Divergence.** The alert closes when a button is pressed: `Cancel` in the click events and in `Closing` cannot keep it open (deferrals still hold the result back); a cancelled click skips its command and ends with `None` (docs/porting/DEVIATIONS.md, Platform dialogs).
 - **Cost.** No statics or registrations at start-up beyond the type table entry of `PlatformDialog`; a top level without the feature answers `None` and the dialog is drawn as before.
 
+#### macOS (#1864)
+
+The top level of the macOS backend answers `IPlatformDialogImpl` with `MacPlatformDialogs`
+(`src/FerroUI.Native/mac_os_platform_dialog.rs`), made at the first dialog. The alert is an
+`NSAlert` with the application's icon, the title as its message text and the message as its
+informative text, begun as a sheet on the window of the top level
+(`beginSheetModalForWindow:completionHandler:`) through the optional native interface `IFrnAlerts`
+(`FrnAlerts.mm`, patch `0016`). The buttons follow the layout of the alerts of macOS, right to
+left: the default button (Return), the close button (Escape, the cancel button), then the other
+one. A `DefaultButton` of `Close` makes no button the default, as `None` does, after Apple's
+guidance that Cancel is not the default; a disabled button is never the default. The button of
+`PlatformDialog.DestructiveButton` gets `hasDestructiveAction` (macOS 11 and later). A button
+without a text is not shown. A new alert or `dismiss` ends the sheet of the open one without a
+choice; a top level without a window gets the drawn dialog. macOS has no action sheet:
+`show_action_sheet` answers `None`.
+
 ### 3.10 System notifications (#1865)
 
 When the app is not in front, the only way to reach the user is the platform's notification center. FerroUI has in-app notifications (`WindowNotificationManager`, InfoBar) but no system notifications. Android's guidance moves anything the user must act on from the background to a notification; the GNOME guidance does the same for toasts.
