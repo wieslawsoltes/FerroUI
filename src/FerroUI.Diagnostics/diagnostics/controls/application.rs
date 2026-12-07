@@ -93,7 +93,7 @@ impl FerroObjectImpl for Application {
             if let Some(this) = weak.upgrade() {
                 this.application_on_property_changed(e);
             }
-        });
+        }).detach();
         *this.application_property_changed.borrow_mut() = Some(Subscription::new(subscription));
     }
 

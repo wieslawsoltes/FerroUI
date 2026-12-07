@@ -275,7 +275,7 @@ impl OverlayHost {
                     if let Some(host) = weak.upgrade() {
                         host.request_rebuild();
                     }
-                });
+                }).detach();
                 self.layer_subscriptions.borrow_mut().push((object, sub));
             }
         }

@@ -336,7 +336,7 @@ impl ItemDragHelper {
             if let Some(this) = weak.upgrade() {
                 this.on_auto_scroll_tick();
             }
-        });
+        }).detach();
         self.auto_scroll.replace(Some(AutoScroll {
             timer: timer.clone(),
             tick,

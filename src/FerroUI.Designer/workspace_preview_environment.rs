@@ -278,7 +278,7 @@ impl DesignerWorkspace {
                 }
             }
             invalidation.changed();
-        });
+        }).detach();
         self.preview_environment.borrow_mut().theme_subscription = Some(subscription);
         let button = self.root.get_control::<Button>("PreviewEnvironment");
         let flyout = Flyout::new();

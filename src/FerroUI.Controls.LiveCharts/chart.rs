@@ -613,11 +613,11 @@ impl Chart {
         for axes in [self.effective_x_axes(), self.effective_y_axes()] {
             for axis in axes.to_vec() {
                 let weak = self.to_ref().downgrade();
-                subscriptions.push(Subscription::new(axis.property_changed(move |_| {
+                subscriptions.push(axis.property_changed(move |_| {
                     if let Some(this) = weak.upgrade() {
                         this.invalidate_chart();
                     }
-                })));
+                }));
             }
         }
         for series in self.series().to_vec() {
@@ -689,20 +689,20 @@ impl Chart {
         })));
         for visual in visuals.to_vec() {
             let weak = self.to_ref().downgrade();
-            subscriptions.push(Subscription::new(visual.property_changed(move |_| {
+            subscriptions.push(visual.property_changed(move |_| {
                 if let Some(this) = weak.upgrade() {
                     this.invalidate_chart();
                 }
-            })));
+            }));
         }
         // The legend object (its padding, width and formatter).
         if let Some(legend) = self.legend() {
             let weak = self.to_ref().downgrade();
-            subscriptions.push(Subscription::new(legend.property_changed(move |_| {
+            subscriptions.push(legend.property_changed(move |_| {
                 if let Some(this) = weak.upgrade() {
                     this.invalidate_chart();
                 }
-            })));
+            }));
         }
         *self.source_subscriptions.borrow_mut() = subscriptions;
     }

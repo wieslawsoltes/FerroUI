@@ -325,7 +325,7 @@ impl CadPage {
                     {
                         flyout.hide();
                     }
-                });
+                }).detach();
                 active_subscription.replace(Some(Subscription::new(subscription)));
             })
             .detach();

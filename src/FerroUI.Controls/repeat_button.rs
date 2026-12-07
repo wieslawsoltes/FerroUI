@@ -141,7 +141,7 @@ impl RepeatButton {
                     if let Some(this) = weak.upgrade() {
                         this.repeat_timer_on_tick();
                     }
-                });
+                }).detach();
                 *self.repeat_timer.borrow_mut() = Some(repeat_timer.clone());
                 repeat_timer
             }

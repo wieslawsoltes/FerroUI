@@ -512,7 +512,7 @@ impl VirtualizingPanelImpl for VirtualizingStackPanel {
                 if let Some(this) = weak.upgrade() {
                     this.on_items_control_property_changed(e);
                 }
-            });
+            }).detach();
             *this.state.items_control_property_changed.borrow_mut() = Some(Subscription::new(subscription));
         }
 

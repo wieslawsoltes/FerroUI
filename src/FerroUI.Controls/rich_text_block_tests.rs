@@ -654,7 +654,7 @@ fn rich_is_text_trimmed_changed_is_raised_on_each_change() {
         if change.property() == RichTextBlock::is_text_trimmed_property().as_property() {
             counter.set(counter.get() + 1);
         }
-    });
+    }).detach();
 
     measure(&view, 65.0, 100.0);
     assert!(view.is_text_trimmed());

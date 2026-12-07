@@ -211,7 +211,7 @@ mod tests {
                             }
                             other => panic!("Unknown source action {other}"),
                         }
-                    }));
+                    }).detach());
                 }
                 let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     FocusNeutral::apply(&panel)

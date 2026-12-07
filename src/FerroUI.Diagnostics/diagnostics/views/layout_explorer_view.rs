@@ -80,7 +80,7 @@ impl LayoutExplorerView {
                         this.update_size_guidelines();
                     }
                 }
-            });
+            }).detach();
             visual = current.visual_parent();
         }
 

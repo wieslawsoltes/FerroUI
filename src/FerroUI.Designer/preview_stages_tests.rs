@@ -274,7 +274,7 @@ fn a_panicking_native_resize_hook_keeps_its_graph_without_claiming_the_new_layou
         {
             panic!("Application resize hook failed");
         }
-    });
+    }).detach();
     configuration.environment.width = 220.0;
     configuration.environment.height = 120.0;
     board.update(stage, configuration).unwrap();

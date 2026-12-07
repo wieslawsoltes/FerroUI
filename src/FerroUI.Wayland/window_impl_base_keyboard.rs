@@ -134,7 +134,7 @@ impl KeyRepeat {
             if let Some(sink) = sink.upgrade() {
                 sink.key_repeat.on_tick();
             }
-        });
+        }).detach();
         // Start with the initial delay, then switch to repeat interval on first tick
         timer.set_interval(Duration::from_millis(self.key_repeat_delay.get().max(0) as u64));
         timer.start();

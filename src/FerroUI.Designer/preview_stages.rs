@@ -1648,7 +1648,7 @@ impl PreviewStageBoard {
                     apply_stage_backing(&scope, &backing, prototype_overlay.get());
                 }
             }
-        });
+        }).detach();
         // Candidate inheritance and resource lookup see the same rooted logical tree
         // as the old graph, without detaching it before all native validation succeeds.
         stage

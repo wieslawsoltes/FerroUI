@@ -562,7 +562,7 @@ fn child_offset_callback_can_dismiss_without_restoring_an_interrupted_fling() {
                 sheet.hide();
             }
         }
-    });
+    }).detach();
     sheet.advance_for_test(0.02);
     assert!(!sheet.has_content_fling());
     assert_eq!(MaterialSheetState::Hidden, sheet.state());

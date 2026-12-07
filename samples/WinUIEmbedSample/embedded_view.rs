@@ -159,7 +159,7 @@ impl EmbeddedView {
                     slider_value.set_text(Some(&format!("Slider: {}", fixed_0(slider.value()))));
                 }
             }
-        });
+        }).detach();
         let hover_state = this.hover_state().downgrade();
         this.hover_panel().add_handler(&InputElement::pointer_entered_event(), move |_, _| {
             if let Some(hover_state) = hover_state.upgrade() {

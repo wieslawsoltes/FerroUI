@@ -496,7 +496,7 @@ fn direct_properties_raise_change_notifications() {
     let target = TestControl::new("target");
     let changes = log();
     let recorded = changes.clone();
-    target.property_changed(move |e| recorded.borrow_mut().push(e.property().name().to_string()));
+    target.property_changed(move |e| recorded.borrow_mut().push(e.property().name().to_string())).detach();
 
     target.set_is_pointer_over(true);
     target.set_is_keyboard_focus_within(true);

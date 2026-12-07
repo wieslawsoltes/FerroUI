@@ -1564,7 +1564,7 @@ impl LinedFlowLayout {
             } else {
                 timer.stop();
             }
-        });
+        }).detach();
         timer.start();
         *self.timer.borrow_mut() = Some((timer, subscription));
     }

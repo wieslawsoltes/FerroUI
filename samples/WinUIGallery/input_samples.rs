@@ -66,7 +66,7 @@ fn wire_password(root: &Ref<Control>) {
                 });
             }
         }
-    });
+    }).detach();
 }
 
 fn wire_checkboxes(root: &Ref<Control>) {
@@ -94,7 +94,7 @@ fn wire_checkboxes(root: &Ref<Control>) {
                     }));
                 }
             }
-        });
+        }).detach();
     }
     let options = ["Option1CheckBox", "Option2CheckBox", "Option3CheckBox"]
         .map(|name| root.get_control::<CheckBox>(name));
@@ -117,7 +117,7 @@ fn wire_checkboxes(root: &Ref<Control>) {
                 all.set_is_checked(aggregate(&options));
                 updating.set(false);
             }
-        });
+        }).detach();
     }
     let weak_all = all.downgrade();
     let weak_options = options.each_ref().map(|option| option.downgrade());
@@ -141,7 +141,7 @@ fn wire_checkboxes(root: &Ref<Control>) {
                 updating.set(false);
             }
         }
-    });
+    }).detach();
 }
 
 fn aggregate(options: &[Ref<CheckBox>; 3]) -> Option<bool> {

@@ -142,7 +142,7 @@ impl RibbonScreenTip {
         timer.tick(move |_| {
             this.stop_progressive_timer();
             this.set_is_extended(true);
-        });
+        }).detach();
         timer.start();
     }
     fn stop_progressive_timer(&self) {

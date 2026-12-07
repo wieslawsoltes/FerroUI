@@ -22,7 +22,7 @@ pub(crate) fn wire(page_id: &str, root: &Ref<Control>) {
                 show_selected(&root);
             }
         }
-    });
+    }).detach();
 }
 
 /// Binds the brush of `property` to a resource of the theme, so that it follows the theme.
@@ -55,7 +55,7 @@ fn tile(info: &ColorBrushInfo) -> Ref<StackPanel> {
                     value.set_text(sender.background().as_ref().map(value_text).as_deref());
                 }
             }
-        });
+        }).detach();
         bind_theme_brush(&swatch, Border::background_property(), key);
     }
 

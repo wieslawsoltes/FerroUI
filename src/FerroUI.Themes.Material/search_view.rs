@@ -198,7 +198,7 @@ impl TemplatedControlImpl for MaterialSearchView {
             let editor_weak = editor.downgrade();
             this.subscriptions
                 .borrow_mut()
-                .push(Subscription::new(editor.property_changed(move |change| {
+                .push(editor.property_changed(move |change| {
                     if change.property() != TextBox::text_property().as_property() {
                         return;
                     }
@@ -209,7 +209,7 @@ impl TemplatedControlImpl for MaterialSearchView {
                             this.synchronizing.set(false);
                         }
                     }
-                })));
+                }));
         }
         for (part, action) in [("PART_BackButton", false), ("PART_ClearButton", true)] {
             if let Some(button) = event.name_scope().find_as::<Button>(part) {

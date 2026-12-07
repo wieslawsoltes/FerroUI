@@ -349,7 +349,7 @@ fn animation_preview_reentrant_transform_user_retains_published_lease() {
             *capture.borrow_mut() =
                 Some(scale.apply_for_preview(&target, Some(other_clock.as_clock()), None));
         }
-    });
+    }).detach();
     let first = rotate.apply_for_preview(&target, Some(rotate_clock.as_clock()), None);
     assert!(second.borrow().is_some());
     first.dispose();

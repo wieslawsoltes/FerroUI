@@ -1205,7 +1205,7 @@ fn dispatcher_timer_ticks_when_due() {
     let ticks = Rc::new(Cell::new(0));
     let timer = DispatcherTimer::with_interval(Duration::from_millis(50), DispatcherPriority::NORMAL, &dispatcher);
     let c = ticks.clone();
-    timer.tick(move |_| c.set(c.get() + 1));
+    timer.tick(move |_| c.set(c.get() + 1)).detach();
     assert!(!timer.is_enabled());
     assert_eq!(DispatcherTimer::active_timers_count(), 0);
 
@@ -1252,6 +1252,34 @@ fn dispatcher_timer_ticks_when_due() {
     impl_.execute_timer();
     assert_eq!(impl_.next_timer(), None);
     assert_eq!(ticks.get(), 1);
+}
+
+#[test]
+fn dropping_the_tick_guard_removes_the_handler() {
+    // #1911: the guard of `tick` removes the handler when it is dropped.
+    let _t = DispatcherTests::new();
+    let impl_ = SimpleDispatcherImpl::new(SimpleKind::Simple);
+    Dispatcher::reset_for_unit_tests();
+    let dispatcher = Dispatcher::new(Some(impl_.clone()));
+    impl_.set_now(100);
+
+    let kept = Rc::new(Cell::new(0));
+    let dropped = Rc::new(Cell::new(0));
+    let timer = DispatcherTimer::with_interval(Duration::from_millis(50), DispatcherPriority::NORMAL, &dispatcher);
+    let c = kept.clone();
+    let _kept = timer.tick(move |_| c.set(c.get() + 1));
+    let c = dropped.clone();
+    drop(timer.tick(move |_| c.set(c.get() + 1)));
+
+    timer.start();
+    impl_.execute_timer();
+    dispatcher.run_jobs(None);
+    impl_.execute_timer();
+    assert!(impl_.asked_for_signal());
+    impl_.execute_signal();
+    assert_eq!(kept.get(), 1);
+    assert_eq!(dropped.get(), 0);
+    timer.stop();
 }
 
 #[test]

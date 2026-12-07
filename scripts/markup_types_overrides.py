@@ -239,7 +239,7 @@ BASE = {
                 let sender = this.downgrade();
                 this.property_changed(move |e: &FerroPropertyChangedEventArgs<'_>| {
                     handler.invoke(&[into_markup_value(sender.upgrade()), into_markup_value(e.to_owned_args())]);
-                })
+                }).detach()
             }""",
         ],
     },

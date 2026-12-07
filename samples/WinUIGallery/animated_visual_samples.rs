@@ -70,7 +70,7 @@ fn wire_animated_icon(root: &Ref<Control>) {
         if change.property() == SelectingItemsControl::selected_index_property().as_property() {
             update();
         }
-    });
+    }).detach();
     // Button_PointerEntered and Button_PointerExited.
     let button = root.get_control::<Button>("AnimatedIconButton");
     let weak = icon.downgrade();

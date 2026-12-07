@@ -74,7 +74,7 @@ fn on_selection(root: &Ref<Control>, name: &str, handler: impl Fn(&Ref<Control>,
         if let (Some(root), Some(combo)) = (weak_root.upgrade(), weak_combo.upgrade()) {
             handler(&root, combo.selected_index());
         }
-    });
+    }).detach();
 }
 
 /// `(ScrollingScrollMode)cmb.SelectedIndex`.

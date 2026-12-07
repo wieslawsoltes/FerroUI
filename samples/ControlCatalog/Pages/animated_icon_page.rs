@@ -46,7 +46,7 @@ impl AnimatedIconPage {
             if change.property() == SelectingItemsControl::selected_index_property().as_property() {
                 set_state();
             }
-        });
+        }).detach();
         this
     }
 }

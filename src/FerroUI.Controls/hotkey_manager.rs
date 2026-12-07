@@ -122,7 +122,7 @@ impl Manager {
             if e.property() == property {
                 this.on_hotkey_changed(e.get_new_value::<Option<KeyGesture>>());
             }
-        });
+        }).detach();
         *self.hotkey_sub.borrow_mut() = Some(Subscription::new(hotkey_sub));
         self.on_hotkey_changed(control.get_value(HotKeyManager::hot_key_property()));
 

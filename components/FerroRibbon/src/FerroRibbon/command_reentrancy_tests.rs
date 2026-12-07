@@ -130,7 +130,7 @@ fn compare(button: ferroui_base::Ref<Button>, expected: &Value) {
             out.borrow_mut()
                 .push(format!("enabled:{}", e.get_old_and_new_value::<bool>().1));
         }
-    });
+    }).detach();
     let a = Command::new("a", trace.clone(), true);
     let b = Command::new("b", trace.clone(), true);
     let c = Command::new("c", trace.clone(), false);

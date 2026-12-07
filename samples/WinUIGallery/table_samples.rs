@@ -186,7 +186,7 @@ fn on_checked(toggle: &ToggleButton, changed: impl Fn(bool) + 'static) {
         if let Some(toggle) = weak.upgrade() {
             changed(toggle.is_checked() == Some(true));
         }
-    });
+    }).detach();
 }
 
 /// Calls `changed` with the selected index of a combo box now and each time it changes.

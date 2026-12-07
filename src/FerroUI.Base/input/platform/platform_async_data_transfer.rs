@@ -1,7 +1,7 @@
 use super::ClipboardError;
 use crate::input::{DataFormat, IAsyncDataTransfer, IAsyncDataTransferItem};
 use crate::reactive::IDisposable;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 /// The members a platform backend provides for a
@@ -21,11 +21,14 @@ pub trait PlatformAsyncDataTransferImpl {
 }
 
 /// The base of the asynchronous data transfers of the platform backends:
-/// caches the formats and the items.
+/// caches the formats and the items. The platform resources are released
+/// when the data transfer is disposed, or when the last reference to it is
+/// dropped (#1911).
 pub struct PlatformAsyncDataTransfer {
     formats: RefCell<Option<Rc<[DataFormat]>>>,
     items: RefCell<Option<Rc<[Rc<dyn IAsyncDataTransferItem>]>>>,
     platform_impl: Box<dyn PlatformAsyncDataTransferImpl>,
+    disposed: Cell<bool>,
 }
 
 impl PlatformAsyncDataTransfer {
@@ -35,6 +38,7 @@ impl PlatformAsyncDataTransfer {
             formats: RefCell::new(None),
             items: RefCell::new(None),
             platform_impl: Box::new(platform_impl),
+            disposed: Cell::new(false),
         })
     }
 
@@ -102,8 +106,17 @@ impl PlatformAsyncDataTransfer {
 }
 
 impl IDisposable for PlatformAsyncDataTransfer {
+    /// Releases the platform resources, once.
     fn dispose(&self) {
-        self.platform_impl.dispose(self)
+        if !self.disposed.replace(true) {
+            self.platform_impl.dispose(self)
+        }
+    }
+}
+
+impl Drop for PlatformAsyncDataTransfer {
+    fn drop(&mut self) {
+        IDisposable::dispose(self);
     }
 }
 

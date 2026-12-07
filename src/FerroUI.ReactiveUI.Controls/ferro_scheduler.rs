@@ -205,7 +205,7 @@ impl FerroScheduler {
         let _ = timer.tick(move |timer: &DispatcherTimer| {
             timer.stop();
             item.run();
-        });
+        }).detach();
         timer.start();
         Disposable::create(move || timer.stop())
     }

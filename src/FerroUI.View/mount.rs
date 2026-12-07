@@ -975,7 +975,7 @@ fn start_prop(control: &Ref<Control>, property: &'static FerroProperty, value: &
                 if std::ptr::eq(e.property(), property) {
                     set(e.new_value());
                 }
-            });
+            }).detach();
             on_cleanup(move || subscription.dispose());
         }
         PropValue::Binding(binding) => {

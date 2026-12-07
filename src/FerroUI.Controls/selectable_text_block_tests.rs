@@ -419,7 +419,7 @@ fn inlines_changes_should_update_selection() {
         if e.property() == SelectableTextBlock::selected_text_property().as_property() {
             changed.set(true);
         }
-    });
+    }).detach();
 
     inlines.add(Run::with_text(Some("bar")));
 
@@ -454,7 +454,7 @@ fn text_changes_should_update_selection() {
         if e.property() == SelectableTextBlock::selected_text_property().as_property() {
             changed.set(true);
         }
-    });
+    }).detach();
 
     target.set_text(Some("a"));
 

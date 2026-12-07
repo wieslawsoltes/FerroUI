@@ -230,7 +230,7 @@ fn should_not_bind_old_child_to_new_data_context() {
         let new_value = e.new_value();
         assert_ne!(new_value.downcast_ref::<Option<String>>().and_then(|x| x.as_deref()), Some("42"));
         assert_ne!(new_value.downcast_ref::<String>().map(String::as_str), Some("42"));
-    });
+    }).detach();
 
     let content: BoxedValue = Rc::new(42_i32);
     target.set_content(Some(content));

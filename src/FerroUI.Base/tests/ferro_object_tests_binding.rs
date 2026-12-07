@@ -76,7 +76,7 @@ fn bind_raises_property_changed() {
         assert_eq!("newvalue", new_string(e));
         assert_eq!(BindingPriority::LocalValue, e.priority());
         r.increment();
-    });
+    }).detach();
 
     target.bind_value(Class1::foo_property(), source.observable(), LOCAL);
     source.on_next(bv("newvalue"));
@@ -91,7 +91,7 @@ fn property_changed_not_raised_when_value_unchanged() {
     let raised = Counter::new();
 
     let r = raised.clone();
-    target.property_changed(move |_| r.increment());
+    target.property_changed(move |_| r.increment()).detach();
     target.bind_value(Class1::foo_property(), source.observable(), LOCAL);
     source.on_next(bv("newvalue"));
     source.on_next(bv("newvalue"));
@@ -246,7 +246,7 @@ fn completing_local_value_binding_raises_property_changed() {
         assert_eq!(Some(s("foo")), old_string(e));
         assert_eq!("foodefault", new_string(e));
         r.increment();
-    });
+    }).detach();
 
     source.on_completed();
 
@@ -271,7 +271,7 @@ fn completing_style_binding_raises_property_changed() {
         assert_eq!(Some(s("foo")), old_string(e));
         assert_eq!("foodefault", new_string(e));
         r.increment();
-    });
+    }).detach();
 
     source.on_completed();
 
@@ -297,7 +297,7 @@ fn completing_local_value_binding_with_style_binding_raises_property_changed() {
         assert_eq!(Some(s("foo")), old_string(e));
         assert_eq!("bar", new_string(e));
         r.increment();
-    });
+    }).detach();
 
     source.on_completed();
 
@@ -322,7 +322,7 @@ fn disposing_local_value_binding_raises_property_changed() {
         assert_eq!(Some(s("foo")), old_string(e));
         assert_eq!("foodefault", new_string(e));
         r.increment();
-    });
+    }).detach();
 
     sub.dispose();
 
@@ -1019,7 +1019,7 @@ fn boxed_frame_disposes_the_subscription_returned_after_synchronous_completion_o
         let disposed = Counter::new();
         let changes = Recorder::new();
         let log = changes.clone();
-        target.property_changed(move |change| log.push(change.get_new_value::<f64>()));
+        target.property_changed(move |change| log.push(change.get_new_value::<f64>())).detach();
         let count = disposed.clone();
         let source = Observable::create(move |observer| {
             observer.on_next(boxed(12.5));

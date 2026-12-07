@@ -231,7 +231,7 @@ impl FerroObjectImpl for InkToolbarPenConfigurationControl {
                     }
                 }
             }
-        });
+        }).detach();
         this.children().add(colors_title);
         this.children().add(palette.clone());
         this.children().add(size_title);
@@ -463,7 +463,7 @@ impl InkToolbarPenConfigurationControl {
                     }
                     config.synchronize();
                 }
-            });
+            }).detach();
             *self.pen_subscription.borrow_mut() = Some(Subscription::new(subscription));
         }
         self.bind_palette();

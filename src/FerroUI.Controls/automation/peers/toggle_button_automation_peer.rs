@@ -32,7 +32,7 @@ impl FerroObjectImpl for ToggleButtonAutomationPeer {
                     Some(Rc::new(Self::to_state(new_value)) as BoxedValue),
                 );
             }
-        });
+        }).detach();
     }
 }
 

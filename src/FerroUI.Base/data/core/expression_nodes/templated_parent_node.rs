@@ -73,7 +73,7 @@ impl ExpressionNode for TemplatedParentNode {
                             }
                         }
                     }
-                });
+                }).detach();
                 self.subscription.replace(Some(Subscription::new(subscription)));
                 self.state.set_value(Self::read(&element), None);
             }

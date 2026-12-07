@@ -692,7 +692,7 @@ impl InkToolbar {
                     toolbar.set_is_ruler_button_checked(toggle.is_checked() == Some(true));
                 }
             }
-        });
+        }).detach();
         self.subscriptions
             .borrow_mut()
             .push((child.downgrade(), subscription));

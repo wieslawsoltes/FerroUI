@@ -1253,7 +1253,7 @@ fn setter_should_apply_value_without_activator_with_style_priority() {
     let target = Class1::new();
     let priority = Rc::new(Cell::new(BindingPriority::Unset));
     let p = priority.clone();
-    target.property_changed(move |e| p.set(e.priority()));
+    target.property_changed(move |e| p.set(e.priority())).detach();
 
     try_attach(&style, &target, None);
 
@@ -1268,7 +1268,7 @@ fn setter_should_apply_value_with_activator_with_style_trigger_priority() {
     target.classes().add("foo");
     let priority = Rc::new(Cell::new(BindingPriority::Unset));
     let p = priority.clone();
-    target.property_changed(move |e| p.set(e.priority()));
+    target.property_changed(move |e| p.set(e.priority())).detach();
 
     try_attach(&style, &target, None);
 
@@ -1284,7 +1284,7 @@ fn setter_should_apply_binding_without_activator_with_style_priority() {
     let target = Class1::new();
     let priority = Rc::new(Cell::new(BindingPriority::Unset));
     let p = priority.clone();
-    target.property_changed(move |e| p.set(e.priority()));
+    target.property_changed(move |e| p.set(e.priority())).detach();
 
     try_attach(&style, &target, None);
 
@@ -1301,7 +1301,7 @@ fn setter_should_apply_binding_with_activator_with_style_trigger_priority() {
     target.classes().add("foo");
     let priority = Rc::new(Cell::new(BindingPriority::Unset));
     let p = priority.clone();
-    target.property_changed(move |e| p.set(e.priority()));
+    target.property_changed(move |e| p.set(e.priority())).detach();
 
     try_attach(&style, &target, None);
 

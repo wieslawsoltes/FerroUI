@@ -94,11 +94,14 @@ impl WriteableBitmap {
 
     /// Locks the pixel data of the bitmap and returns a framebuffer that can
     /// be used to read and write the pixels. The changes are committed when
-    /// the framebuffer is disposed.
+    /// the framebuffer is disposed, or when the last reference to it is
+    /// dropped (#1911): a framebuffer that is never disposed does not keep
+    /// the bitmap locked.
     pub fn lock(&self) -> Rc<dyn ILockedFramebuffer> {
         let platform_impl = self.base.platform_impl().item();
         let Some(memory) = &self.pixel_format_memory else {
-            return platform_impl.as_readable_bitmap().expect("the platform bitmap is writeable").lock();
+            let inner = platform_impl.as_readable_bitmap().expect("the platform bitmap is writeable").lock();
+            return Rc::new(UnlockOnDrop { inner, disposed: Cell::new(false) });
         };
 
         let (size, row_bytes, format, alpha_format) = {
@@ -196,6 +199,61 @@ struct MemoryLockedFramebuffer {
     format: PixelFormat,
     alpha_format: AlphaFormat,
     disposed: Cell<bool>,
+}
+
+/// The framebuffer of the platform bitmap, disposed when it is dropped undisposed (#1911).
+struct UnlockOnDrop {
+    inner: Rc<dyn ILockedFramebuffer>,
+    disposed: Cell<bool>,
+}
+
+impl ILockedFramebuffer for UnlockOnDrop {
+    fn address(&self) -> *mut u8 {
+        self.inner.address()
+    }
+
+    fn with_data(&self, access: &mut dyn FnMut(&mut [u8])) {
+        self.inner.with_data(access)
+    }
+
+    fn size(&self) -> PixelSize {
+        self.inner.size()
+    }
+
+    fn row_bytes(&self) -> i32 {
+        self.inner.row_bytes()
+    }
+
+    fn dpi(&self) -> Vector {
+        self.inner.dpi()
+    }
+
+    fn format(&self) -> PixelFormat {
+        self.inner.format()
+    }
+
+    fn alpha_format(&self) -> AlphaFormat {
+        self.inner.alpha_format()
+    }
+
+    fn dispose(&self) {
+        if !self.disposed.replace(true) {
+            self.inner.dispose();
+        }
+    }
+}
+
+impl Drop for UnlockOnDrop {
+    fn drop(&mut self) {
+        self.dispose();
+    }
+}
+
+impl Drop for MemoryLockedFramebuffer {
+    /// A framebuffer dropped without being disposed commits its changes (#1911).
+    fn drop(&mut self) {
+        self.dispose();
+    }
 }
 
 impl ILockedFramebuffer for MemoryLockedFramebuffer {

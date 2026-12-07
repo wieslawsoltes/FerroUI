@@ -129,7 +129,7 @@ impl AncestorPropertyChangesSubscription {
         let mut current = this.visual.upgrade();
         while let Some(visual) = current {
             let handler = this.clone();
-            let subscription = visual.property_changed(move |e| handler.on_property_changed(e));
+            let subscription = visual.property_changed(move |e| handler.on_property_changed(e)).detach();
             this.subscriptions.borrow_mut().push(Subscription::new(subscription));
             current = visual.visual_parent();
         }

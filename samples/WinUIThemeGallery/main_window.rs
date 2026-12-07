@@ -121,7 +121,7 @@ impl MainWindow {
                         on_change(&this);
                     }
                 }
-            });
+            }).detach();
         }
 
         this.variant_choice().set_selected_index(0);

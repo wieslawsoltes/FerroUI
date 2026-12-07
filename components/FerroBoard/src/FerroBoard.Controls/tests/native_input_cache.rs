@@ -228,7 +228,7 @@ fn selection_coercion_callbacks_see_new_text_before_text_changing() {
                 {
                     log.borrow_mut().push(target.text());
                 }
-            });
+            }).detach();
             let (target, _owner) = adapter(field.clone(), password);
             *slot.borrow_mut() = Some(Rc::downgrade(&target));
             field.set_text(Some("tiny"));

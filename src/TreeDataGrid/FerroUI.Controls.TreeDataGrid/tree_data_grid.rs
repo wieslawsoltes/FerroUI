@@ -966,7 +966,7 @@ impl TreeDataGrid {
                 if let Some(this) = weak.upgrade() {
                     this.on_auto_scroll_tick();
                 }
-            });
+            }).detach();
             *self.auto_scroll_timer.borrow_mut() = Some((timer, tick));
         }
 

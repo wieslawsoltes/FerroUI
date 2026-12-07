@@ -208,7 +208,7 @@ fn independent_compiled_runtime_title_consumes_public_native_window_attachment()
             {
                 weak.upgrade().unwrap().detach_from_window();
             }
-        });
+        }).detach();
         assert_eq!(
             bar.attach_to_window(&window),
             Ok(RibbonTitleBarWindowState::Detached)
@@ -239,7 +239,7 @@ fn independent_compiled_runtime_title_consumes_public_native_window_attachment()
                     Ok(RibbonTitleBarWindowState::Pending)
                 );
             }
-        });
+        }).detach();
         bar.detach_from_window();
         token.dispose();
         assert!(called.get());

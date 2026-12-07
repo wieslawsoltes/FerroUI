@@ -172,7 +172,7 @@ impl Ribbon {
             {
                 r.size_backstage();
             }
-        });
+        }).detach();
         self.backstage_state.root_size.replace(Some(subscription));
         self.attach_popup_keyboard(Some(&backstage));
         popup.set_horizontal_offset(0.);

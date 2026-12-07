@@ -81,7 +81,7 @@ fn on_selection(control: &Ref<SelectingItemsControl>, handler: impl Fn(i32) + 's
         if let Some(control) = weak.upgrade() {
             handler(control.selected_index());
         }
-    });
+    }).detach();
 }
 
 /// Creates a window with `xaml` as its content, extended into the title bar

@@ -741,7 +741,7 @@ fn attached_refresh_allows_reentrant_culture_changes_and_unsetting_key_clears_er
         {
             update_source.set_culture(culture("en-US"));
         }
-    });
+    }).detach();
     source.set_culture(culture("ar-SA"));
     assert_eq!(target.text().as_deref(), Some("Hello"));
     assert_eq!(target.flow_direction(), FlowDirection::LeftToRight);

@@ -72,7 +72,7 @@ impl DrawerPageCustomFlyoutPage {
                     this.on_drawer_open_changed(args.get_new_value::<bool>());
                 }
             }
-        });
+        }).detach();
 
         drop(this.detail_nav().push_async_with_transition(Self::build_detail_page("Home"), None));
         this
@@ -131,7 +131,7 @@ impl DrawerPageCustomFlyoutPage {
             if let Some(this) = weak.upgrade() {
                 this.on_bubble_tick();
             }
-        });
+        }).detach();
         timer.start();
         *self.bubble_timer.borrow_mut() = Some((timer, tick));
     }

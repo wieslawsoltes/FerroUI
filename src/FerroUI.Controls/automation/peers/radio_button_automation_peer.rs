@@ -39,7 +39,7 @@ impl FerroObjectImpl for RadioButtonAutomationPeer {
                 let (old_value, new_value) = e.get_old_and_new_value::<Option<bool>>();
                 this.raise_toggle_state_property_changed_event(old_value, new_value);
             }
-        });
+        }).detach();
     }
 }
 

@@ -65,7 +65,7 @@ impl MainView {
                     this.create_selected_page();
                 }
             }
-        });
+        }).detach();
         tab_control.set_selected_index(0);
         this.create_selected_page();
         this

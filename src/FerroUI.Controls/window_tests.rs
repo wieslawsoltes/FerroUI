@@ -1379,7 +1379,7 @@ fn window_state_usable_getter_setter_raises_synthetic_notification_when_platform
                 raised.borrow_mut().push(e.get_new_value::<WindowState>());
             }
         }
-    });
+    }).detach();
 
     // Now try to go to FullScreen - platform refuses, stays Maximized
     target.set_window_state(WindowState::FullScreen);

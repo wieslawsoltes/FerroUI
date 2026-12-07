@@ -154,6 +154,6 @@ pub(super) fn watch_command(element: &Ref<Control>, bindings: &Rc<RibbonModelBin
         {
             target.set_command(Some(wrap(command, kind)));
         }
-    });
+    }).detach();
     bindings.add(Some(Rc::new(move || subscription.dispose())));
 }

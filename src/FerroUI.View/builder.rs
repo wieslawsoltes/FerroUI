@@ -597,7 +597,7 @@ impl<T> El<T> {
                         closure(value);
                     }
                 }
-            });
+            }).detach();
             crate::reactive::on_cleanup(move || subscription.dispose());
         });
         let identity = untyped as *const FerroProperty as usize;

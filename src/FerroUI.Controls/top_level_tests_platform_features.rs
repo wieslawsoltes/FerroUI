@@ -183,12 +183,19 @@ fn request_platform_inhibition_inhibits_app_sleep_until_disposed() {
     let inhibited = result_of(&mut task);
     assert_eq!(1, inhibition.calls.borrow().len());
 
-    inhibited.dispose();
+    // Dropping the guard lifts the inhibition, once.
+    drop(inhibited);
     assert_eq!(vec![(true, "Playing".to_string()), (false, "Playing".to_string())], *inhibition.calls.borrow());
-
-    // Disposing again does nothing.
-    inhibited.dispose();
     assert_eq!(2, inhibition.calls.borrow().len());
+
+    // A detached guard keeps the inhibition until its handle is disposed.
+    let mut task = target.request_platform_inhibition(PlatformInhibitionType::AppSleep, "Playing");
+    let kept = result_of(&mut task).detach();
+    assert_eq!(3, inhibition.calls.borrow().len());
+    kept.dispose();
+    assert_eq!(4, inhibition.calls.borrow().len());
+    kept.dispose();
+    assert_eq!(4, inhibition.calls.borrow().len());
 }
 
 #[test]

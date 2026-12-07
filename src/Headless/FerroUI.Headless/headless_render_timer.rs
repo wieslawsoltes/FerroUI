@@ -76,7 +76,7 @@ impl DefaultRenderTimerImpl for HeadlessRenderTimerImpl {
         let dispatcher_timer = DispatcherTimer::with_priority(DispatcherPriority::UI_THREAD_RENDER);
         dispatcher_timer.set_interval(Duration::from_secs_f64(1.0 / f64::from(timer.frames_per_second())));
         dispatcher_timer.set_tag(Some(Rc::new(String::from("HeadlessRenderTimer"))));
-        dispatcher_timer.tick(move |_| tick(st.elapsed()));
+        dispatcher_timer.tick(move |_| tick(st.elapsed())).detach();
         dispatcher_timer.start();
 
         let dispatcher = dispatcher_timer.dispatcher().clone();

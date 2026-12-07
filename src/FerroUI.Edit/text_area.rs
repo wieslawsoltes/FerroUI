@@ -268,7 +268,7 @@ impl FerroObjectImpl for TextArea {
                 area.caret_visible.set(!area.caret_visible.get());
                 area.invalidate_layer(crate::KnownLayer::Caret);
             }
-        });
+        }).detach();
         this.blink_timer.set(timer).ok();
         this.pointer_hover.set(this.attach_pointer_hover()).ok();
         this.connect_visual_line_extensions();

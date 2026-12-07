@@ -850,7 +850,7 @@ mod app {
                         timer.stop();
                     }
                 }
-            });
+            }).detach();
             timer.start();
             // The timer lives as long as the application.
             std::mem::forget(timer);

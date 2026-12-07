@@ -106,3 +106,32 @@ changed on purpose.
 - `CancellationToken` and its registrations (phase C4, [idiomatic-rust-async.md](idiomatic-rust-async.md), section 3.7).
 - The column disposal of TreeDataGrid (`IDisposableColumn`): an explicit release by the
   presentation, which is the upstream contract.
+
+## 5. The subscriptions that still kept on drop (#1911)
+
+D4 left five APIs whose handle kept the subscription when it was dropped; each now ends on drop:
+
+| API | Before | Now |
+|---|---|---|
+| `FerroObject::property_changed` | `Rc<dyn IDisposable>` | `Subscription`: dropping it removes the handler |
+| `DispatcherTimer::tick` | `Rc<dyn IDisposable>` | `Subscription`: dropping it removes the handler (the timer itself still runs until `stop`; `DispatcherTimer::run` and `run_once` stop it on drop) |
+| `TopLevel::request_platform_inhibition` | `JoinHandle<Rc<dyn IDisposable>>` | `JoinHandle<Subscription>`: dropping the guard lifts the inhibition |
+| `WriteableBitmap::lock` | the framebuffer stayed locked until `dispose` | the framebuffer is still an `Rc<dyn ILockedFramebuffer>`, and the last reference dropped undisposed unlocks it and commits the pixels (both the framebuffer of the platform bitmap and the bitmap's own memory) |
+| the clipboard data transfer (`PlatformAsyncDataTransfer`, behind `IClipboard::try_get_data_async`) | the platform resources stayed until `dispose` | released once, on `dispose` or when the last reference is dropped |
+
+`Subscription::detach` keeps the old behaviour: it gives the handle back without disposing it. Every
+caller in the workspace that relied on the handle keeping the subscription (451 calls of
+`property_changed` and 49 of `tick`, in the framework, the components, the samples and the tests)
+now calls `.detach()`, so nothing changes for them; the calls that wrapped the handle in
+`Subscription::new` (20) take the guard directly. Code outside the workspace that discards the
+result keeps compiling with a `must_use` warning, and its handler now ends at once: add `.detach()`
+where the handler is meant to live as long as the object or the timer.
+
+Breaking change (0.7.0): the return types of `FerroObject::property_changed`, `DispatcherTimer::tick`
+and `TopLevel::request_platform_inhibition`.
+
+Audited and left as they are: the reactive libraries (`Observable::create`, the Rx contract), the
+weak-event subscriber (`IWeakEventSubscriber::event`), and the trait methods implemented in other
+crates (`ICommand::can_execute_changed`, `IClickableControl::click`, `ICloseable::closed`,
+`IMainMenu::closed`), which D4 kept for the same reason; moving the traits is a follow-up with the
+platform crates that implement them.

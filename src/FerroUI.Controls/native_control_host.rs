@@ -69,7 +69,7 @@ impl VisualImpl for NativeControlHost {
                 if let Some(this) = weak.upgrade() {
                     this.property_changed_handler(e);
                 }
-            });
+            }).detach();
             this.property_changed_subscriptions.borrow_mut().push(Subscription::new(subscription));
 
             visual = current.get_visual_parent();

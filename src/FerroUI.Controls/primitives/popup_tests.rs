@@ -270,7 +270,7 @@ fn watch_host_position(popup: &Popup, expected: Option<PixelPoint>) -> Rc<Cell<b
                     }
                 }
             }
-        });
+        }).detach();
     }
     raised
 }

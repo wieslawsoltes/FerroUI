@@ -353,13 +353,13 @@ impl TemplatedControlImpl for AutoSuggestBox {
         let mut subscriptions = Vec::new();
         if let Some(text_box) = &parts.text_box {
             let weak = this.to_ref().downgrade();
-            subscriptions.push(Subscription::new(text_box.property_changed(move |change| {
+            subscriptions.push(text_box.property_changed(move |change| {
                 if change.property() == TextBox::text_property().as_property() {
                     if let Some(this) = weak.upgrade() {
                         this.on_text_box_text_changed();
                     }
                 }
-            })));
+            }));
         }
         if let Some(list) = &parts.suggestions_list {
             let weak = this.to_ref().downgrade();
@@ -734,7 +734,7 @@ impl AutoSuggestBox {
                 if let Some(this) = weak.upgrade() {
                     this.on_text_changed_event_timer_tick();
                 }
-            });
+            }).detach();
             *self.text_changed_event_timer.borrow_mut() = Some(timer.clone());
             timer
         });

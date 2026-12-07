@@ -1282,7 +1282,7 @@ impl TextPresenter {
                 if let Some(this) = weak.upgrade() {
                     this.caret_timer_tick();
                 }
-            });
+            }).detach();
 
             *self.editing.caret_timer_tick.borrow_mut() = Some(Subscription::new(subscription));
             *self.editing.caret_timer.borrow_mut() = Some(caret_timer.clone());

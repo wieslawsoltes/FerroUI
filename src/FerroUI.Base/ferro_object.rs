@@ -1111,19 +1111,21 @@ impl FerroObject {
 
     // --- change notification ----------------------------------------------
 
-    /// Subscribes to property changes on this object. Disposing the returned
-    /// handle unsubscribes.
+    /// Subscribes to property changes on this object. Dropping the returned
+    /// guard unsubscribes (#1911); [`Subscription::detach`](crate::reactive::Subscription::detach)
+    /// keeps the handler for the life of the object and gives a handle that
+    /// can still dispose it.
     pub fn property_changed(
         &self,
         handler: impl Fn(&FerroPropertyChangedEventArgs<'_>) + 'static,
-    ) -> Rc<dyn IDisposable> {
+    ) -> crate::reactive::Subscription {
         let token = self.property_changed.add(Rc::new(handler));
         let weak = self.to_weak();
-        Disposable::create(move || {
+        crate::reactive::Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
                 this.property_changed.remove(token);
             }
-        })
+        }))
     }
 
     /// Subscribes `handler` to property changes on this object and returns

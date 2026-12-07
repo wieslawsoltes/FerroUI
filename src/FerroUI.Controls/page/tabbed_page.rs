@@ -873,7 +873,7 @@ impl TabbedPage {
             if let (Some(this), Some(page)) = (weak.upgrade(), weak_page.upgrade()) {
                 this.on_page_property_changed(&page, e);
             }
-        });
+        }).detach();
 
         let replaced = self.container_page_map.borrow_mut().insert(
             tab_item_key(tab_item),

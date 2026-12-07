@@ -74,7 +74,7 @@ impl ControlImpl for DrawerPageBreakpointPage {
             if let Some(this) = weak.upgrade() {
                 this.on_drawer_property_changed(e);
             }
-        }));
+        }).detach());
         this.update_status();
     }
 

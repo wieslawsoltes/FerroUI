@@ -347,7 +347,7 @@ impl ParallaxView {
                     view.update_axis(&VERTICAL);
                 }
             }
-        });
+        }).detach();
         {
             let mut state = self.state.borrow_mut();
             state.target = Some(target);

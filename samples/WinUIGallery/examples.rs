@@ -289,7 +289,7 @@ fn wire(root: &Ref<Control>) {
             {
                 primary.set_is_enabled(disable.is_checked() != Some(true));
             }
-        });
+        }).detach();
     }
     output.set_margin(Thickness::new(0.0, 4.0, 0.0, 0.0));
 }
@@ -326,7 +326,7 @@ fn wire_radio_groups(root: &Ref<Control>) {
                     output.set_border_brush(brush);
                 }
             }
-        });
+        }).detach();
     }
     let text = root.get_control::<TextBlock>("Control1Output");
     for (name, label) in [
@@ -345,7 +345,7 @@ fn wire_radio_groups(root: &Ref<Control>) {
                     }
                 }
             }
-        });
+        }).detach();
     }
 }
 

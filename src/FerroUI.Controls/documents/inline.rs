@@ -133,12 +133,12 @@ impl Inline {
         }));
         for decoration in decorations.iter() {
             let weak = self.to_ref().downgrade();
-            subscriptions.push(Subscription::new(decoration.property_changed(move |_| {
+            subscriptions.push(decoration.property_changed(move |_| {
                 if let Some(inline) = weak.upgrade() {
                     inline.refresh_decoration_subscriptions();
                     inline.invalidate_decoration_change();
                 }
-            })));
+            }));
             if let Some(dashes) = decoration.stroke_dash_array() {
                 let weak = self.to_ref().downgrade();
                 subscriptions.push(dashes.collection_changed(move |_| {

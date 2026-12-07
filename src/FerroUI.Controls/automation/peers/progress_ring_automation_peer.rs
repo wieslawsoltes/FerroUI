@@ -43,7 +43,7 @@ impl FerroObjectImpl for ProgressRingAutomationPeer {
             if let Some(peer) = weak.upgrade() {
                 peer.owner_property_changed(change);
             }
-        });
+        }).detach();
     }
 }
 

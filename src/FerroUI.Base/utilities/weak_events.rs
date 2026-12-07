@@ -61,7 +61,7 @@ crate::ferro_thread_local! {
                 let handler = s.property_changed(move |e: &FerroPropertyChangedEventArgs<'_>| {
                     let s = sender.upgrade();
                     h(s.as_ref().map(|s| s as &dyn Any), e)
-                });
+                }).detach();
                 Box::new(move || handler.dispose())
             },
         );

@@ -163,5 +163,5 @@ fn wire_annotated_scroll_bar(root: &Ref<Control>) {
         if let (Some(bar), Some(slider)) = (weak_bar.upgrade(), weak_slider.upgrade()) {
             bar.set_max_height(slider.value());
         }
-    });
+    }).detach();
 }

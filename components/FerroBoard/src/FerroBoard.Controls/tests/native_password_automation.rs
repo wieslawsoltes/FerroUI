@@ -125,7 +125,7 @@ fn earlier_mask_change_observers_cannot_read_a_stale_public_provider() {
                     automation.cast::<TextBoxAutomationPeer>().unwrap().value(),
                 ));
             }
-        });
+        }).detach();
         let automation = peer(&field);
         *slot.borrow_mut() = Some(automation.downgrade());
         field.set_password_char('●');

@@ -912,7 +912,7 @@ impl ConnectedAnimation {
                     tcs.try_set(CompletionOutcome::Result(true));
                 }
             }
-        });
+        }).detach();
 
         let animation_cts = CancellationToken::new();
         let reg = animation_cts.register({

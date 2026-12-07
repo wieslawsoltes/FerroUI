@@ -197,7 +197,7 @@ fn wire_info_bars(root: &Ref<Control>) {
                 });
             }
         }
-    });
+    }).detach();
     let second = root.get_control::<InfoBar>("TestInfoBar2");
     second.set_message(LONG_MESSAGE);
     let message = root.get_control::<ComboBox>("MessageComboBox");
@@ -213,7 +213,7 @@ fn wire_info_bars(root: &Ref<Control>) {
                 });
             }
         }
-    });
+    }).detach();
     let action = root.get_control::<ComboBox>("ActionButtonComboBox");
     let weak_second = second.downgrade();
     let weak_action = action.downgrade();
@@ -240,7 +240,7 @@ fn wire_info_bars(root: &Ref<Control>) {
                 second.set_action_button(button);
             }
         }
-    });
+    }).detach();
 }
 
 /// The page's `FoldersString`, the items of the first BreadcrumbBar.

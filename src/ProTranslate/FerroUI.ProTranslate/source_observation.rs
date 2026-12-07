@@ -46,7 +46,7 @@ impl SourceObservation {
                             this.refresh();
                         }
                     }
-                });
+                }).detach();
                 this.target_subscription
                     .replace(Some(Subscription::new(subscription)));
             }

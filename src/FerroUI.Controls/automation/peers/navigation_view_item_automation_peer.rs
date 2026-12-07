@@ -68,7 +68,7 @@ impl FerroObjectImpl for NavigationViewItemAutomationPeer {
                     );
                 }
             }
-        });
+        }).detach();
         *this.subscription.borrow_mut() = Some(Subscription::new(subscription));
     }
 }

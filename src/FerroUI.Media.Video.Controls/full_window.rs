@@ -53,7 +53,7 @@ impl FullWindow {
                     host.set_height(bounds.height);
                 }
             }
-        });
+        }).detach();
         layer.children().add(&host);
         // Canvas measures its children with infinity. Arrange this panel against
         // the owning layer and let subsequent parent layouts update its bounds.

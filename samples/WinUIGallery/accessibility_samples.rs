@@ -159,7 +159,7 @@ fn wire_inline_color_picker(root: &Ref<Control>, prefix: &'static str, initial: 
             root.get_control::<Rectangle>(&format!("{prefix}ColorPreview")).set_fill(Some(solid(color)));
             recalculate_contrast_ratio(&root);
         }
-    });
+    }).detach();
     // InlineColorPicker_Loaded writes the color's hex.
     hex_box.set_text(Some(&hex(initial)));
 }

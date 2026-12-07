@@ -478,11 +478,11 @@ impl BindingController {
     fn start_core(&self, host: &dyn BindingHost) {
         let (Some(target), Some(_)) = (self.target.owner(), self.target.property.get()) else { return };
         let weak = host.weak_host();
-        let sub = Subscription::new(target.property_changed(move |e| {
+        let sub = target.property_changed(move |e| {
             if let Some(host) = weak.upgrade() {
                 host.controller().on_target_property_changed(&*host, e);
             }
-        }));
+        });
         self.target_subscription.replace(Some(sub));
         let data_context = target.downcast_ref::<StyledElement>().and_then(|e| e.data_context());
         host.refresh_source(data_context);

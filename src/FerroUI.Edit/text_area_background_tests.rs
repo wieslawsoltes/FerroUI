@@ -29,7 +29,7 @@ fn watermark_paints_only_when_empty_and_keeps_its_own_layout() {
                 changes.set(changes.get() + 1);
             }
         }
-    });
+    }).detach();
     let line = area.get_or_construct_visual_line(1).unwrap();
     let extent = area.extent();
     let paints_hint = || render_editor(&editor).iter().any(|entry| entry == "PushOpacity 0.5");

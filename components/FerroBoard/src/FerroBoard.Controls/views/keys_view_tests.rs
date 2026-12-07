@@ -591,7 +591,7 @@ fn reentrant_native_property_callback_invalidates_source_view_enumeration() {
                 engine.set_mode(KeyboardMode::Numeric).unwrap();
                 weak.upgrade().unwrap().refresh(true).unwrap();
             }
-        });
+        }).detach();
         f.engine.update_layout(777.25, 240.0, None).unwrap();
         assert!(matches!(
             f.view.refresh(true),

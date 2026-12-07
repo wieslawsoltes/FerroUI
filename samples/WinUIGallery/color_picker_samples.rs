@@ -72,7 +72,7 @@ pub(crate) fn wire(root: &Ref<Control>) {
                     update_options(&root, &updating);
                 }
             }
-        });
+        }).detach();
     }
 
     let more = root.get_control::<ToggleButton>("MoreButton");
@@ -84,7 +84,7 @@ pub(crate) fn wire(root: &Ref<Control>) {
                 update_options(&root, &changing);
             }
         }
-    });
+    }).detach();
 
     let shape = root.get_control::<RadioButtons>("ColorSpectrumShapeRadioButtons");
     let weak_shape = shape.downgrade();
@@ -273,7 +273,7 @@ fn wire_text_input(
             // here would move the caret and erase intermediate editing text.
             synchronize_color(&root, &changing, color, Some(name));
         }
-    });
+    }).detach();
 
     let previous = Rc::new(RefCell::new(input.text().unwrap_or_default()));
     let weak_input = input.downgrade();

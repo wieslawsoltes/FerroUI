@@ -186,7 +186,7 @@ fn a_closure_sets_its_property_typed_and_a_value_equal_to_the_one_before_changes
         if matches!(e.property().name(), "Text" | "Foreground") {
             counted.set(counted.get() + 1);
         }
-    });
+    }).detach();
     let address = || block.foreground().map(|brush| Rc::as_ptr(&brush) as *const ());
     let foreground = address();
     version.set(1);

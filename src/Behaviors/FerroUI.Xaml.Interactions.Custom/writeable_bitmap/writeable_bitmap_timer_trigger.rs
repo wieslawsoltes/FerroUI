@@ -104,7 +104,7 @@ impl WriteableBitmapTimerTrigger {
             if let Some(trigger) = trigger.upgrade() {
                 trigger.on_tick();
             }
-        });
+        }).detach();
         timer.start();
         *self.timer.borrow_mut() = Some((timer, tick));
     }

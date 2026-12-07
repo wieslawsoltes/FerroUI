@@ -420,7 +420,7 @@ impl PinnedDockControl {
         if let Some(native) = native {
             let owner = self.to_ref();
             let subscription =
-                native.property_changed(move |e| owner.on_dockable_ferro_property_changed(e));
+                native.property_changed(move |e| owner.on_dockable_ferro_property_changed(e)).detach();
             self.tracked_native_dockable
                 .replace(Some((native, subscription)));
         } else if let Some(notifier) = dockable.as_notify_property_changed() {

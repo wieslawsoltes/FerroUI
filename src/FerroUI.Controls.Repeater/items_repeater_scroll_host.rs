@@ -575,7 +575,7 @@ impl ItemsRepeaterScrollHost {
                 {
                     this.raise_configuration_changed();
                 }
-            });
+            }).detach();
             *self.viewer_subscription.borrow_mut() = Some(Subscription::new(subscription));
         }
         *self.pending_bring.borrow_mut() = initial_bring;

@@ -673,7 +673,7 @@ impl BindingExpression {
                     if let Some(this) = weak.upgrade() {
                         this.write_target_value_to_source();
                     }
-                });
+                }).detach();
                 uncommon.delay_tick.replace(Some(Subscription::new(tick)));
                 uncommon.delay_timer.replace(Some(timer.clone()));
                 timer
@@ -837,7 +837,7 @@ impl UntypedBindingExpression for BindingExpression {
                                 this.on_target_property_changed(e);
                             }
                         }
-                    });
+                    }).detach();
                     self.target_subscription.replace(Some(Subscription::new(subscription)));
                 } else if self.update_source_trigger() == UpdateSourceTrigger::LostFocus {
                     if let Some(element) = target.downcast_ref::<InputElement>() {

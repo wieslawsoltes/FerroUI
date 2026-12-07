@@ -850,7 +850,7 @@ fn source_preview_pick_notification_command_order_and_null_preview_suppression()
             if e.property() == RibbonGallery::selected_item_property().as_property() {
                 log.borrow_mut().push("selected".into());
             }
-        });
+        }).detach();
         let x = item("Heading", "chosen");
         trace.borrow_mut().clear();
         g.preview(None);

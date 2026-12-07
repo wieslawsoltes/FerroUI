@@ -549,7 +549,7 @@ impl TitleBar {
             {
                 bar.update_padding();
             }
-        });
+        }).detach();
         self.window_subscriptions.borrow_mut().push(Subscription::new(subscription));
         self.update_padding();
         self.update_title();

@@ -65,7 +65,7 @@ impl StyledElementImpl for TableViewColumnHeadersPresenter {
                             this.invalidate_arrange();
                         }
                     }
-                });
+                }).detach();
                 *this.scroll_subscription.borrow_mut() = Some((scroll.downgrade(), subscription));
             }
         }

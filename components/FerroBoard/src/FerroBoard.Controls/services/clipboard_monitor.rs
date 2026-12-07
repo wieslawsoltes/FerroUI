@@ -59,7 +59,7 @@ impl ClipboardMonitor {
             if let Some(state) = weak.upgrade() {
                 State::refresh(&state);
             }
-        });
+        }).detach();
         Self { state }
     }
     pub fn set_enabled(&self, enabled: bool) {
