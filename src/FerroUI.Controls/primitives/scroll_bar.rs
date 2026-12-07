@@ -12,6 +12,7 @@ use ferroui_base::input::{
 };
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventHandlerToken, RoutingStrategies};
 use ferroui_base::layout::{LayoutableImpl, Orientation};
+use ferroui_base::platform::IPlatformSettings;
 use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_base::utilities::{HandlerList, OptionCell};
@@ -22,7 +23,7 @@ use ferroui_base::{
     WeakRef,
 };
 use std::cell::Cell;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::time::Duration;
 
 const PC_VERTICAL: &str = ":vertical";
@@ -128,6 +129,10 @@ impl VisualImpl for ScrollBar {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         this.attach_to_scroll_viewer();
+        // Not upstream (#1832): the scroll bars of a platform that always shows them are expanded.
+        if platform_shows_scroll_bars() {
+            this.update_is_expanded_state();
+        }
     }
 }
 
@@ -240,7 +245,7 @@ impl InputElementImpl for ScrollBar {
     fn on_pointer_entered(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_entered(this, e);
 
-        if this.allow_auto_hide() {
+        if this.auto_hides() {
             this.expand_after_delay();
         }
     }
@@ -248,7 +253,7 @@ impl InputElementImpl for ScrollBar {
     fn on_pointer_exited(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_exited(this, e);
 
-        if this.allow_auto_hide() && !this.is_dragging.get() {
+        if this.auto_hides() && !this.is_dragging.get() {
             this.collapse_after_delay();
         }
     }
@@ -639,8 +644,14 @@ impl ScrollBar {
         timer.start();
     }
 
+    /// Whether the scroll bar collapses while it is not used: `AllowAutoHide`, unless the
+    /// platform asks for scroll bars that are always shown (not upstream, #1832).
+    fn auto_hides(&self) -> bool {
+        self.allow_auto_hide() && !platform_shows_scroll_bars()
+    }
+
     fn update_is_expanded_state(&self) {
-        if !self.allow_auto_hide() {
+        if !self.auto_hides() {
             let timer = self.timer.get();
             if let Some(timer) = timer {
                 timer.stop();
@@ -711,7 +722,7 @@ impl ScrollBar {
     fn on_thumb_drag_complete(&self, _e: &VectorEventArgs) {
         self.is_dragging.set(false);
 
-        if self.allow_auto_hide() && !self.is_pointer_over() {
+        if self.auto_hides() && !self.is_pointer_over() {
             self.collapse_after_delay();
         }
 
@@ -832,3 +843,54 @@ impl ScrollBar {
         self.get_template_descendants().into_iter().find_map(|visual| visual.cast::<Track>())
     }
 }
+
+ferroui_base::ferro_thread_local! {
+    /// Whether the platform asks for scroll bars that are always shown (not upstream, #1832:
+    /// `IPlatformSettings::auto_hide_scroll_bars` is `false`), as the top levels of the UI thread
+    /// last read it: the scroll bars then stay expanded as with `AllowAutoHide="False"`.
+    static PLATFORM_SHOWS_SCROLL_BARS: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Whether the platform asks for scroll bars that are always shown.
+#[inline]
+fn platform_shows_scroll_bars() -> bool {
+    PLATFORM_SHOWS_SCROLL_BARS.with(Cell::get)
+}
+
+/// Reads the scroll bar setting of the platform for a top level that is being made and follows
+/// its changes (WinUI's `UISettings.AutoHideScrollBarsChanged`): on each change the scroll bars of
+/// the top level expand or collapse again. The subscription holds the top level weakly.
+pub(crate) fn subscribe_platform_settings(top_level: &Visual, settings: &Rc<dyn IPlatformSettings>) -> Subscription {
+    let applied = Cell::new(refresh_platform_setting(settings.as_ref()));
+    let top_level = top_level.to_ref().downgrade();
+    let weak_settings: Weak<dyn IPlatformSettings> = Rc::downgrade(settings);
+    Subscription::new(settings.auto_hide_scroll_bars_changed(Rc::new(move || {
+        let Some(top_level) = top_level.upgrade() else { return };
+        let Some(settings) = weak_settings.upgrade() else { return };
+        let shows = refresh_platform_setting(settings.as_ref());
+        if applied.replace(shows) != shows {
+            update_scroll_bars(&top_level);
+        }
+    })))
+}
+
+/// Reads whether `settings` asks for scroll bars that are always shown into the flag of the
+/// thread, and answers it.
+fn refresh_platform_setting(settings: &dyn IPlatformSettings) -> bool {
+    let shows = !settings.auto_hide_scroll_bars();
+    PLATFORM_SHOWS_SCROLL_BARS.with(|flag| flag.set(shows));
+    shows
+}
+
+/// Expands or collapses the scroll bars of `root` and of the visuals under it for a new setting.
+fn update_scroll_bars(root: &Visual) {
+    for visual in root.get_self_and_visual_descendants() {
+        if let Some(scroll_bar) = visual.cast::<ScrollBar>() {
+            scroll_bar.update_is_expanded_state();
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "scroll_bar_platform_tests.rs"]
+mod platform_tests;

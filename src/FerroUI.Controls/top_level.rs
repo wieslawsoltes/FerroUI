@@ -1446,7 +1446,8 @@ impl TopLevel {
     /// of the theme change. The frame of a top level in the high contrast
     /// variant follows the window colour of the system colours (light for "High Contrast
     /// White"), which can change while the variant stays. It also follows the text size and
-    /// bold text settings of the platform (#1829, `text_scaling`).
+    /// bold text settings of the platform (#1829, `text_scaling`) and its scroll bar setting
+    /// (#1832, `ScrollBar`).
     fn subscribe_theme_settings(&self) {
         let weak = self.to_ref().downgrade();
         let on_change: Rc<dyn Fn()> = Rc::new(move || {
@@ -1461,7 +1462,7 @@ impl TopLevel {
                 }
             }
         });
-        let mut subscriptions = Vec::with_capacity(3);
+        let mut subscriptions = Vec::with_capacity(4);
         if let Some(platform_settings) = self.platform_settings() {
             let on_change = on_change.clone();
             let subscription = platform_settings.color_values_changed(Rc::new(move |_| on_change()));
@@ -1469,6 +1470,8 @@ impl TopLevel {
             // The text size and bold text settings of the system (#1829): read now, before the
             // first layout, and the text laid out again on each change.
             subscriptions.push(crate::text_scaling::subscribe(self, &platform_settings));
+            // The scroll bar setting of the system (#1832): scroll bars that are always shown.
+            subscriptions.push(crate::primitives::subscribe_scroll_bar_settings(self, &platform_settings));
         }
         subscriptions.push(Subscription::new(ThemeVariant::high_contrast_variant_changed(on_change)));
         *self.theme_settings_subscriptions.borrow_mut() = subscriptions;

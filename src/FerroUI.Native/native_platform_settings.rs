@@ -5,8 +5,8 @@ use ferroui_base::input::platform::PlatformHotkeyConfiguration;
 use ferroui_base::input::PointerType;
 use ferroui_base::media::Color;
 use ferroui_base::platform::{
-    ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformColorValues, PlatformThemeVariant,
-    SystemColors,
+    ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformColorValues, PlatformContrast,
+    PlatformThemeVariant, SystemColors,
 };
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::Size;
@@ -81,6 +81,9 @@ pub struct NativePlatformSettings {
     /// The optional contrast extension of the native library: "Increase contrast" and the
     /// system colours (#560).
     contrast_settings: Option<ComPtr<IFrnContrastSettings>>,
+    /// The optional scroller extension of the native library: overlay or legacy scrollers
+    /// (#1832).
+    scroller_settings: Option<ComPtr<IFrnScrollerSettings>>,
     color_values: Cell<Option<PlatformColorValues>>,
     last_language: RefCell<Option<String>>,
 }
@@ -121,6 +124,20 @@ impl IFrnActionCallbackImpl for PowerChangeCallback {
     }
 }
 
+struct ScrollerStyleChangeCallback {
+    settings: Weak<NativePlatformSettings>,
+}
+
+impl IFrnActionCallbackImpl for ScrollerStyleChangeCallback {
+    fn run(&self) {
+        crate::callback_base::guard((), || {
+            if let Some(settings) = self.settings.upgrade() {
+                settings.base.on_auto_hide_scroll_bars_changed();
+            }
+        })
+    }
+}
+
 impl IFrnActionCallbackImpl for AccessibilityChangeCallback {
     fn run(&self) {
         crate::callback_base::guard((), || {
@@ -149,12 +166,14 @@ impl NativePlatformSettings {
         let accessibility_settings = platform_settings.cast::<IFrnAccessibilitySettings>().ok();
         let power_settings = platform_settings.cast::<IFrnPowerSettings>().ok();
         let contrast_settings = platform_settings.cast::<IFrnContrastSettings>().ok();
+        let scroller_settings = platform_settings.cast::<IFrnScrollerSettings>().ok();
         let this = Rc::new(NativePlatformSettings {
             base: DefaultPlatformSettings::new(),
             platform_settings,
             accessibility_settings,
             power_settings,
             contrast_settings,
+            scroller_settings,
             color_values: Cell::new(None),
             last_language: RefCell::new(None),
         });
@@ -171,6 +190,11 @@ impl NativePlatformSettings {
         if let Some(settings) = &this.power_settings {
             let callback = IFrnActionCallback::from_impl(PowerChangeCallback { settings: Rc::downgrade(&this) });
             settings.register_power_change(Some(&callback));
+        }
+        if let Some(settings) = &this.scroller_settings {
+            let callback =
+                IFrnActionCallback::from_impl(ScrollerStyleChangeCallback { settings: Rc::downgrade(&this) });
+            settings.register_scroller_style_change(Some(&callback));
         }
         this
     }
@@ -231,6 +255,9 @@ impl Drop for NativePlatformSettings {
         }
         if let Some(settings) = &self.power_settings {
             settings.register_power_change(None);
+        }
+        if let Some(settings) = &self.scroller_settings {
+            settings.register_scroller_style_change(None);
         }
     }
 }
@@ -303,6 +330,29 @@ impl IPlatformSettings for NativePlatformSettings {
     fn preferred_application_language_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
         self.base.preferred_application_language_changed(handler)
     }
+
+    /// "Increase contrast" is more contrast (#1832); a high contrast appearance of the
+    /// application is forced colours. The colour values keep reporting both as high contrast
+    /// (#560).
+    fn contrast(&self) -> PlatformContrast {
+        if self.contrast_settings.as_ref().is_some_and(|settings| settings.get_increase_contrast()) {
+            return PlatformContrast::More;
+        }
+        match to_theme(self.platform_settings.get_platform_theme()) {
+            Some((_, ColorContrastPreference::High)) => PlatformContrast::ForcedColors,
+            _ => PlatformContrast::Normal,
+        }
+    }
+
+    /// The overlay scrollers of macOS hide while they are not used; the legacy ones are always
+    /// shown (#1832). A library without the scroller extension reports overlay scrollers.
+    fn auto_hide_scroll_bars(&self) -> bool {
+        self.scroller_settings.as_ref().is_none_or(|settings| settings.get_overlay_scrollers())
+    }
+
+    fn auto_hide_scroll_bars_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        self.base.auto_hide_scroll_bars_changed(handler)
+    }
 }
 
 #[cfg(test)]
@@ -319,6 +369,8 @@ mod tests {
         power_callback: RefCell<Option<ComPtr<IFrnActionCallback>>>,
         increase_contrast: Cell<bool>,
         system_colors: Cell<[u32; 8]>,
+        legacy_scrollers: Cell<bool>,
+        scroller_callback: RefCell<Option<ComPtr<IFrnActionCallback>>>,
     }
 
     struct FakePlatformSettings {
@@ -364,6 +416,16 @@ mod tests {
         }
     }
 
+    impl IFrnScrollerSettingsImpl for FakePlatformSettings {
+        fn get_overlay_scrollers(&self) -> bool {
+            !self.accessibility.legacy_scrollers.get()
+        }
+
+        fn register_scroller_style_change(&self, callback: Option<&IFrnActionCallback>) {
+            *self.accessibility.scroller_callback.borrow_mut() = callback.map(ComPtr::from_ref);
+        }
+    }
+
     impl IFrnAccessibilitySettingsImpl for FakePlatformSettings {
         fn get_reduce_motion(&self) -> bool {
             self.accessibility.reduce_motion.get()
@@ -394,6 +456,76 @@ mod tests {
         assert!(settings.animations_enabled());
         assert!(settings.transparency_enabled());
         assert!(state.callback.borrow().is_none());
+        // No scroller extension: overlay scrollers; no contrast extension: normal contrast.
+        assert!(settings.scroller_settings.is_none());
+        assert!(settings.auto_hide_scroll_bars());
+        assert_eq!(settings.contrast(), PlatformContrast::Normal);
+    }
+
+    #[test]
+    fn scroller_extension_reports_the_style_and_releases_its_subscription() {
+        let state = Rc::new(AccessibilityState::default());
+        let native = make_com_with::<IFrnPlatformSettings, _, 1>(
+            FakePlatformSettings { accessibility: state.clone() },
+            [InterfaceEntry::of::<IFrnScrollerSettings>()],
+        );
+        let settings = NativePlatformSettings::new(native);
+        assert!(settings.auto_hide_scroll_bars());
+        let seen = Rc::new(RefCell::new(Vec::new()));
+        let subscription = {
+            let seen = seen.clone();
+            let settings_weak = Rc::downgrade(&settings);
+            settings.auto_hide_scroll_bars_changed(Rc::new(move || {
+                if let Some(settings) = settings_weak.upgrade() {
+                    seen.borrow_mut().push(settings.auto_hide_scroll_bars());
+                }
+            }))
+        };
+        let callback = state.scroller_callback.borrow().clone().expect("native scroller callback");
+        // "Show scroll bars: Always": legacy scrollers.
+        state.legacy_scrollers.set(true);
+        callback.run();
+        assert!(!settings.auto_hide_scroll_bars());
+        state.legacy_scrollers.set(false);
+        callback.run();
+        assert_eq!(*seen.borrow(), [false, true]);
+
+        subscription.dispose();
+        callback.run();
+        assert_eq!(seen.borrow().len(), 2);
+        drop(settings);
+        assert!(state.scroller_callback.borrow().is_none(), "drop unregisters the native scroller observer");
+        callback.run();
+        assert_eq!(seen.borrow().len(), 2);
+    }
+
+    #[test]
+    fn increase_contrast_is_more_contrast() {
+        let state = Rc::new(AccessibilityState::default());
+        let native = make_com_with::<IFrnPlatformSettings, _, 2>(
+            FakePlatformSettings { accessibility: state.clone() },
+            [InterfaceEntry::of::<IFrnAccessibilitySettings>(), InterfaceEntry::of::<IFrnContrastSettings>()],
+        );
+        let settings = NativePlatformSettings::new(native);
+        assert_eq!(settings.contrast(), PlatformContrast::Normal);
+        let seen = Rc::new(RefCell::new(Vec::new()));
+        let _subscription = {
+            let seen = seen.clone();
+            let settings_weak = Rc::downgrade(&settings);
+            settings.accessibility_settings_changed(Rc::new(move || {
+                if let Some(settings) = settings_weak.upgrade() {
+                    seen.borrow_mut().push(settings.contrast());
+                }
+            }))
+        };
+        state.increase_contrast.set(true);
+        state.callback.borrow().clone().expect("native notification callback").run();
+        assert_eq!(settings.contrast(), PlatformContrast::More);
+        // The colour values keep the high contrast preference of #560.
+        assert!(settings.get_color_values().is_high_contrast());
+        state.increase_contrast.set(false);
+        state.callback.borrow().clone().expect("native notification callback").run();
+        assert_eq!(*seen.borrow(), [PlatformContrast::More, PlatformContrast::Normal]);
     }
 
     #[test]
@@ -552,5 +684,7 @@ mod tests {
         let accessibility = settings.accessibility_settings.as_ref().expect("current native accessibility interface");
         assert_eq!(settings.animations_enabled(), !accessibility.get_reduce_motion());
         assert_eq!(settings.transparency_enabled(), !accessibility.get_reduce_transparency());
+        let scrollers = settings.scroller_settings.as_ref().expect("current native scroller interface");
+        assert_eq!(settings.auto_hide_scroll_bars(), scrollers.get_overlay_scrollers());
     }
 }

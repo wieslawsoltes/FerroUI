@@ -18,8 +18,9 @@ const TOUCH_DOUBLE_TAP_SIZE: f64 = 50.0;
 /// does not replace and raises the change events through
 /// [`on_color_values_changed`](Self::on_color_values_changed),
 /// [`on_preferred_application_language_changed`](Self::on_preferred_application_language_changed),
-/// [`on_accessibility_settings_changed`](Self::on_accessibility_settings_changed) and
-/// [`on_text_scale_changed`](Self::on_text_scale_changed).
+/// [`on_accessibility_settings_changed`](Self::on_accessibility_settings_changed),
+/// [`on_text_scale_changed`](Self::on_text_scale_changed) and
+/// [`on_auto_hide_scroll_bars_changed`](Self::on_auto_hide_scroll_bars_changed).
 ///
 /// Its colour values are the defaults (light, no contrast preference) until
 /// [`set_color_values`](Self::set_color_values) simulates others: the platform-neutral setting
@@ -33,6 +34,7 @@ pub struct DefaultPlatformSettings {
     accessibility_settings_changed: Rc<HandlerList<dyn Fn()>>,
     energy_saver_changed: Rc<HandlerList<dyn Fn()>>,
     text_scale_changed: Rc<HandlerList<dyn Fn()>>,
+    auto_hide_scroll_bars_changed: Rc<HandlerList<dyn Fn()>>,
 }
 
 impl DefaultPlatformSettings {
@@ -102,6 +104,15 @@ impl DefaultPlatformSettings {
     /// permits a handler to unsubscribe itself.
     pub fn on_text_scale_changed(&self) {
         for (_, handler) in self.text_scale_changed.snapshot().iter() {
+            handler();
+        }
+    }
+
+    /// Raises [`IPlatformSettings::auto_hide_scroll_bars_changed`] on the UI thread, for a
+    /// backend whose scroll bar setting changed. Snapshot dispatch permits a handler to
+    /// unsubscribe itself.
+    pub fn on_auto_hide_scroll_bars_changed(&self) {
+        for (_, handler) in self.auto_hide_scroll_bars_changed.snapshot().iter() {
             handler();
         }
     }
@@ -198,6 +209,14 @@ impl IPlatformSettings for DefaultPlatformSettings {
     fn text_scale_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
         let token = self.text_scale_changed.add(handler);
         let handlers = self.text_scale_changed.clone();
+        Disposable::create(move || {
+            handlers.remove(token);
+        })
+    }
+
+    fn auto_hide_scroll_bars_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        let token = self.auto_hide_scroll_bars_changed.add(handler);
+        let handlers = self.auto_hide_scroll_bars_changed.clone();
         Disposable::create(move || {
             handlers.remove(token);
         })
@@ -368,6 +387,24 @@ mod tests {
         assert_eq!(count.get(), 1);
         subscription.dispose();
         settings.on_text_scale_changed();
+        assert_eq!(count.get(), 1);
+    }
+
+    #[test]
+    fn scroll_bars_auto_hide_by_default_and_their_changes_reach_subscribers_until_disposed() {
+        use std::cell::Cell;
+        let settings = DefaultPlatformSettings::new();
+        assert!((&settings as &dyn IPlatformSettings).auto_hide_scroll_bars());
+        let count = Rc::new(Cell::new(0));
+        let subscription = {
+            let count = count.clone();
+            settings.auto_hide_scroll_bars_changed(Rc::new(move || count.set(count.get() + 1)))
+        };
+        settings.on_auto_hide_scroll_bars_changed();
+        settings.on_accessibility_settings_changed();
+        assert_eq!(count.get(), 1);
+        subscription.dispose();
+        settings.on_auto_hide_scroll_bars_changed();
         assert_eq!(count.get(), 1);
     }
 

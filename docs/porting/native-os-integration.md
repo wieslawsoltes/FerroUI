@@ -104,6 +104,34 @@ The core (#1829) is in place:
 - **Later.** The platform readers (#1830 to #1833); `RichEditBox` documents keep the sizes of their
   character formats; contrast `More` is reported but no theme reacts to it yet.
 
+Scroll bars (#1832). `IPlatformSettings::auto_hide_scroll_bars` (WinUI's
+`UISettings.AutoHideScrollBars`, `true` by default) and `auto_hide_scroll_bars_changed`
+(`AutoHideScrollBarsChanged`; `DefaultPlatformSettings::on_auto_hide_scroll_bars_changed`)
+report whether the user wants scroll bars that hide while they are not used. Each top level reads
+it when it is made into a flag of the UI thread and, on a change, expands or collapses the scroll
+bars of its tree again; while the platform asks for scroll bars that are always shown, a
+`ScrollBar` stays expanded as with `AllowAutoHide="False"`. A scroll bar reads one thread-local
+flag when it is attached and on pointer enter and exit; nothing else is added.
+
+macOS (#1832). macOS has no system text size for applications (no Dynamic Type) and no bold
+text setting, so the text scale factor stays 1. `NativePlatformSettings` reads the rest from
+`NSWorkspace` and `NSScroller` through optional native interfaces of the platform settings
+(`PlatformSettings.mm`, patch `0012`; `IFrnPlatformSettings` keeps its vtable):
+
+| Setting | macOS | FerroUI |
+|---|---|---|
+| Reduce motion | `accessibilityDisplayShouldReduceMotion` (`IFrnAccessibilitySettings`) | `animations_enabled` `false` |
+| Reduce transparency | `accessibilityDisplayShouldReduceTransparency` (`IFrnAccessibilitySettings`) | `transparency_enabled` `false` |
+| Increase contrast | `accessibilityDisplayShouldIncreaseContrast` (`IFrnContrastSettings`) | `contrast` `More`; the colour values keep the high contrast preference and system colours of #560 |
+| A high contrast appearance of the application | `NSAppearanceNameAccessibilityHighContrast*` | `contrast` `ForcedColors` |
+| Show scroll bars | `NSScroller.preferredScrollerStyle` (`IFrnScrollerSettings`): overlay or legacy | `auto_hide_scroll_bars` `true` for overlay, `false` for legacy |
+
+The first four change with `NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification`
+(`accessibility_settings_changed`, and `color_values_changed` when the colours change), the
+scroller style with `NSPreferredScrollerStyleDidChangeNotification`
+(`auto_hide_scroll_bars_changed`), which macOS also posts when "Automatically based on mouse or
+trackpad" switches with the devices connected.
+
 ### 3.4 Haptic and sound feedback (#1834)
 
 Platform controls give small haptic confirmations: a toggle switch, a picker wheel ticking, a slider snapping, a long press, a pull to refresh reaching its threshold. iOS plays them by default for toggles, sliders and pickers; Android recommends them for the same moments and needs no permission for them. FerroUI's controls are silent, which is one of the most noticeable differences on a phone.
