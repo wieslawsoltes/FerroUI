@@ -1855,6 +1855,16 @@ Every public ribbon type is in the default XML namespace (#1062), so one name ha
 | The ribbon's `BitmapIcon` loads `ms-appx`, `ms-appdata`, `http`, scale-qualified and deferred URIs and exposes `load_error`. | The public `BitmapIcon` is the framework's, which loads `file:` and asset URIs. The ribbon's icon presenter and menus keep those forms through an internal element; a `BitmapIcon` placed outside them does not. `load_error` is no longer public. | Behaviour | One type per name in the default XML namespace. | #1062 |
 | `FontIcon.IsTextScaleFactorEnabled`, `FontIconSource.IsTextScaleFactorEnabled`. | Not available on the framework's icons. | Missing | FerroUI has no text scale factor (`winui-controls.md`). | #1062 |
 
+### Printing (`src/FerroUI.Printing/`)
+
+Printing follows the shapes of WinUI (`PrintManager`, `PrintDocument`) and WPF (`PrintTicket`, `PrintCapabilities`, `DocumentPaginator`), with one contract like the storage provider ([printing.md](printing.md)).
+
+| Reference | Port | Kind | Why | Since |
+|---|---|---|---|---|
+| WPF's `PrintTicket` is an XML document of the Print Schema with nullable properties; `PrintQueue.MergeAndValidatePrintTicket` merges and validates it. | `PrintTicket` is plain data with a value for every setting, in DIPs; `PrintCapabilities::validate` returns the validated ticket and the settings it changed. Margins and page scaling are settings of the ticket (WinUI has them as print task options). | API | One ticket that every platform maps to its own settings; no XML schema to carry. | #1881 |
+| `TopLevel.StorageProvider` is a member of the top level; WinUI prints through `PrintManager.GetForCurrentView`. | `TopLevelPrintExtensions::print_provider` is an extension of the top level in `ferroui-printing`, keeping one provider per top level. | API | The controls crate does not depend on printing, so hello world links none of it. | #1881 |
+| WinUI's `PrintTaskCompletion` comes with the `Completed` event of a `PrintTask` the system creates. | `PrintJob` is created by the application, prints through `IPrintProvider::print_async` and resolves to `PrintJobResult` as well as raising `completed`. | API | One job type for every provider, native and managed. | #1881 |
+
 ## Corrected divergences
 
 Places where the port did work that upstream does not do, or did it differently, and a later change made it match upstream again. They are kept here so a regression can be recognised. Extra allocations and copies on hot paths belong here too: `PORTING-GUIDE.md` rules out allocations on hot paths that upstream avoids.

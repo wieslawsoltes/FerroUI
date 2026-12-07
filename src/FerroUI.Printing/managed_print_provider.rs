@@ -1,0 +1,168 @@
+//! `ManagedPrintProvider`: the cross-platform print provider and the fallback.
+//!
+//! It prints to PDF through the storage provider of its top level. The managed print and page
+//! setup dialogs (#1894) and managed spooling to real printers (#1895, #1896) extend it.
+
+use crate::i_print_provider::IPrintProvider;
+use crate::print_capabilities::PrintCapabilities;
+use crate::print_job::{PrintError, PrintJob, PrintJobResult};
+use crate::print_settings::{PageSetupOptions, PrintDialogOptions, PrintSettings};
+use crate::print_ticket::PrintTicket;
+use crate::printer_info::PrinterInfo;
+use ferroui_base::input::LocalBoxFuture;
+use ferroui_base::platform::storage::{FilePickerFileTypes, FilePickerSaveOptions, IStorageFile};
+use ferroui_base::{Ref, WeakRef};
+use ferroui_controls::TopLevel;
+use std::io::{self, Write};
+use std::rc::Rc;
+
+/// The print provider that FerroUI implements itself, on every platform: the fallback where a
+/// platform has no print service, and the provider of every top level with
+/// `use_managed_system_dialogs` or [`use_managed_print_provider`].
+///
+/// Its one printer is [`PrinterInfo::save_as_pdf`]: a job is written as a PDF file that the user
+/// picks with the storage provider of the top level (or [`PrintSettings::output_file`]).
+///
+/// The top level is held weakly: the provider is usually the print provider of that top level.
+///
+/// [`use_managed_print_provider`]: crate::PrintingAppBuilderExtensions::use_managed_print_provider
+#[derive(Clone)]
+pub struct ManagedPrintProvider {
+    parent: Option<WeakRef<TopLevel>>,
+}
+
+impl ManagedPrintProvider {
+    /// The provider of `parent`; without a parent, a job needs its
+    /// [`output_file`](PrintSettings::output_file).
+    pub fn new(parent: Option<&Ref<TopLevel>>) -> Self {
+        Self { parent: parent.map(Ref::downgrade) }
+    }
+
+    fn parent(&self) -> Option<Ref<TopLevel>> {
+        self.parent.as_ref().and_then(WeakRef::upgrade)
+    }
+
+    /// The printers of the managed provider: print to PDF.
+    pub fn printers() -> Vec<PrinterInfo> {
+        let mut pdf = PrinterInfo::save_as_pdf();
+        pdf.is_default = true;
+        vec![pdf]
+    }
+
+    /// Asks the user where to save the PDF of `job`, with the save picker of the top level.
+    async fn pick_output_file(&self, job: &PrintJob) -> Result<Option<Rc<dyn IStorageFile>>, PrintError> {
+        let Some(parent) = self.parent() else {
+            return Err(PrintError::NotSupported(
+                "print to PDF needs a top level to ask for the file, or an output file in the settings".to_string(),
+            ));
+        };
+        let storage = parent.storage_provider();
+        if !storage.can_save() {
+            return Err(PrintError::NotSupported("the top level has no save file picker".to_string()));
+        }
+        let mut options = FilePickerSaveOptions::new();
+        let name = if job.name().trim().is_empty() { "Document" } else { job.name().trim() };
+        options.set_title(Some("Save as PDF".to_string()));
+        options.set_suggested_file_name(Some(format!("{name}.pdf")));
+        options.set_default_extension(Some("pdf".to_string()));
+        options.set_file_type_choices(Some(vec![FilePickerFileTypes::pdf()]));
+        options.set_show_overwrite_prompt(Some(true));
+        storage.save_file_picker_async(options).await.map_err(PrintError::from)
+    }
+
+    async fn print(self, job: PrintJob) -> PrintJobResult {
+        let mut settings = job.settings();
+        let printer = settings.printer.clone().unwrap_or_else(PrinterInfo::save_as_pdf);
+        if !printer.is_save_as_pdf() {
+            return job.complete(PrintJobResult::Failed(PrintError::Printer(format!(
+                "the managed print provider prints to PDF only, not to '{}'",
+                printer.display_name
+            ))));
+        }
+        let ticket = PrintCapabilities::pdf().validate(&settings.ticket).validated_print_ticket;
+        if job.is_cancellation_requested() {
+            return job.complete(PrintJobResult::Canceled);
+        }
+
+        let file = match settings.output_file.clone() {
+            Some(file) => file,
+            None => match self.pick_output_file(&job).await {
+                Ok(Some(file)) => file,
+                Ok(None) => return job.complete(PrintJobResult::Abandoned),
+                Err(error) => return job.complete(PrintJobResult::Failed(error)),
+            },
+        };
+        settings.printer = Some(printer);
+        settings.ticket = ticket.clone();
+        settings.output_file = Some(file.clone());
+        job.set_settings(settings);
+
+        let (bytes, page_count) = match crate::managed_output::write_pdf(&job, &ticket) {
+            Ok(output) => output,
+            Err(result) => return job.complete(result),
+        };
+        if job.is_cancellation_requested() {
+            return job.complete(PrintJobResult::Canceled);
+        }
+        let written = file
+            .write_with_async(Box::new(move |stream: &mut dyn Write| {
+                stream.write_all(&bytes)?;
+                stream.flush()
+            }))
+            .await;
+        match written {
+            Ok(()) => job.complete(PrintJobResult::Submitted { page_count }),
+            Err(error) => job.complete(PrintJobResult::Failed(error.into())),
+        }
+    }
+}
+
+impl IPrintProvider for ManagedPrintProvider {
+    fn can_print(&self) -> bool {
+        true
+    }
+
+    /// The managed print dialog is #1894: until then the provider prints with the settings of the
+    /// job alone.
+    fn can_show_print_dialog(&self) -> bool {
+        false
+    }
+
+    fn can_show_page_setup(&self) -> bool {
+        false
+    }
+
+    fn get_printers_async(&self) -> LocalBoxFuture<io::Result<Vec<PrinterInfo>>> {
+        Box::pin(std::future::ready(Ok(Self::printers())))
+    }
+
+    fn get_capabilities_async(&self, printer: Option<&PrinterInfo>) -> LocalBoxFuture<io::Result<PrintCapabilities>> {
+        let result = match printer {
+            None => Ok(PrintCapabilities::pdf()),
+            Some(printer) if printer.is_save_as_pdf() => Ok(PrintCapabilities::pdf()),
+            Some(printer) => Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                format!("the managed print provider has no printer '{}'", printer.display_name),
+            )),
+        };
+        Box::pin(std::future::ready(result))
+    }
+
+    fn show_print_dialog_async(&self, _options: PrintDialogOptions) -> LocalBoxFuture<io::Result<Option<PrintSettings>>> {
+        Box::pin(std::future::ready(Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "the managed print dialog is not available",
+        ))))
+    }
+
+    fn show_page_setup_async(&self, _options: PageSetupOptions) -> LocalBoxFuture<io::Result<Option<PrintTicket>>> {
+        Box::pin(std::future::ready(Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "the managed page setup dialog is not available",
+        ))))
+    }
+
+    fn print_async(&self, job: PrintJob) -> LocalBoxFuture<PrintJobResult> {
+        Box::pin(self.clone().print(job))
+    }
+}
