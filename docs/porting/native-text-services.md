@@ -71,12 +71,21 @@ pub struct TextMenuRequest {
 adds its own actions from `selected_text`. A platform action that replaces the selection
 (`PROCESS_TEXT` with a result, an autocorrection) comes back as `TextMenuCommand::Replace(text)`.
 
-The targets implement a small interface in ferroui-controls:
+The controls of ferroui-controls are handled inside `TextMenu`. A text control of another crate
+(the code editor, #1812) implements a small public interface of ferroui-controls and asks
+`TextMenu::try_show_for_target` (its touch selection) or
+`TextMenu::try_show_for_target_context_request` (its context requests); `TextMenu::hide_for`,
+`is_open_for` and `update_anchor_for` close and move its menu:
 
 ```rust
-pub(crate) trait ITextMenuTarget {
-    fn text_menu_request(&self, kind: TextMenuKind) -> Option<TextMenuRequest>;
-    fn text_menu_anchor(&self) -> Option<Rect>;
+pub trait ITextMenuTarget {
+    fn text_menu_commands(&self) -> TextMenuCommands;
+    fn text_menu_selected_text(&self) -> Option<String>;
+    fn text_menu_is_read_only(&self) -> bool;
+    /// The selection, or the caret, in the coordinates of the control.
+    fn text_menu_anchor(&self) -> Rect;
+    /// Runs the commands of the menu; holds the control weakly.
+    fn text_menu_invoker(&self) -> Rc<dyn Fn(TextMenuCommand)>;
 }
 ```
 
@@ -141,6 +150,8 @@ cover the text box, in every theme of the framework (Fluent, Simple, WinUI, macO
 8. #1799 Browser: the text menu of the input element on phone browsers (investigation and outcome).
 9. #1800 Other controls: SelectableTextBlock, RichTextBlock, RichEditBox, NumberBox, AutoSuggestBox, the
    editable ComboBox, PasswordBox and the code editor.
+13. #1812 The code editor (FerroEdit): its context requests and its touch selection through
+    `ITextMenuTarget`, its own menu the fallback.
 10. #1801 The port's menus on touch: opaque, no accelerator text, placement above the selection, in
     every theme.
 11. #1802 Catalog and docs: a page to try both menus; the text input docs.

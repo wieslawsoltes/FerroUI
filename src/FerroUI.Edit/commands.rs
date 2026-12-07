@@ -207,14 +207,13 @@ impl EditorCommand {
         editor.session().validate_document_edits(&edits).is_ok()
     }
 }
-impl ICommand for EditorCommand {
-    fn can_execute(&self, _parameter: Option<&BoxedValue>) -> bool {
-        let Some(editor) = self.editor.upgrade() else {
-            return false;
-        };
+impl EditorCommand {
+    /// Whether the command `kind` can run on `editor` now (also asked by the text menu of the
+    /// platform, #1812, without creating the command).
+    pub(crate) fn can_execute_on(editor: &TextEditor, kind: EditorCommandKind) -> bool {
         let document = editor.document();
         let writable = !editor.is_read_only() && !document.is_read_only();
-        match self.kind {
+        match kind {
             EditorCommandKind::Undo => writable && document.can_undo(),
             EditorCommandKind::Redo => writable && document.can_redo(),
             EditorCommandKind::ToggleOverstrike => editor.options().allow_toggle_overstrike_mode,
@@ -249,14 +248,13 @@ impl ICommand for EditorCommand {
             }
         }
     }
-    fn execute(&self, _parameter: Option<&BoxedValue>) {
-        if !self.can_execute(None) {
+
+    /// Runs the command `kind` on `editor` when it can run; an error is reported by the editor.
+    pub(crate) fn execute_on(editor: &TextEditor, kind: EditorCommandKind) {
+        if !Self::can_execute_on(editor, kind) {
             return;
         }
-        let Some(editor) = self.editor.upgrade() else {
-            return;
-        };
-        let result: Result<(), EditError> = match self.kind {
+        let result: Result<(), EditError> = match kind {
             EditorCommandKind::Undo => editor.undo().map(|_| ()),
             EditorCommandKind::Redo => editor.redo().map(|_| ()),
             EditorCommandKind::ToggleOverstrike => {
@@ -298,7 +296,7 @@ impl ICommand for EditorCommand {
             }
             EditorCommandKind::InsertTab => editor.indent(false, true),
             EditorCommandKind::Indent | EditorCommandKind::Unindent => {
-                editor.indent(self.kind == EditorCommandKind::Unindent, false)
+                editor.indent(kind == EditorCommandKind::Unindent, false)
             }
             EditorCommandKind::Reindent => editor.reindent_selection(),
             EditorCommandKind::Transform(transformation) => editor.transform_text(transformation),
@@ -316,7 +314,7 @@ impl ICommand for EditorCommand {
             | EditorCommandKind::ReplaceAll
             | EditorCommandKind::CloseSearchPanel => {
                 if let Some(panel) = editor.installed_search_panel() {
-                    panel.run_search_command(self.kind);
+                    panel.run_search_command(kind);
                 }
                 Ok(())
             }
@@ -324,6 +322,19 @@ impl ICommand for EditorCommand {
         if let Err(error) = result {
             editor.report_error(error.to_string());
         }
+    }
+}
+impl ICommand for EditorCommand {
+    fn can_execute(&self, _parameter: Option<&BoxedValue>) -> bool {
+        self.editor
+            .upgrade()
+            .is_some_and(|editor| Self::can_execute_on(&editor, self.kind))
+    }
+    fn execute(&self, _parameter: Option<&BoxedValue>) {
+        let Some(editor) = self.editor.upgrade() else {
+            return;
+        };
+        Self::execute_on(&editor, self.kind);
         self.refresh();
     }
     fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {

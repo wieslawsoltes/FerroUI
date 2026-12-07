@@ -357,6 +357,7 @@ impl InputElementImpl for TextArea {
         if let Some(timer) = this.blink_timer.get() {
             timer.stop();
         }
+        this.hide_text_menu();
         this.set_preedit(None, None);
         this.request_redraw();
     }
@@ -404,6 +405,9 @@ impl InputElementImpl for TextArea {
     }
     fn on_key_down(this: &Self, e: &KeyEventArgs) {
         this.update_hover_modifiers(e.key_modifiers);
+        if !this.is_hosted_child_event(e) {
+            this.hide_text_menu();
+        }
         if e.handled() || this.is_hosted_child_event(e) || !this.dispatch_primary_key(e, true) {
             return;
         }
@@ -603,9 +607,14 @@ impl InputElementImpl for TextArea {
         if !e.handled() && !this.is_hosted_child_event(e) {
             this.dispatch_primary_key(e, false);
         }
+        // The context menu key and Shift+F10 raise a context request (#1812).
+        Self::parent_on_key_up(this, e);
     }
 
     fn on_pointer_pressed(this: &Self, e: &PointerPressedEventArgs) {
+        if !this.is_hosted_child_event(e) {
+            this.hide_text_menu();
+        }
         if e.handled()
             || this.is_hosted_child_event(e)
             || this.pointer_selection.borrow().is_some()
@@ -721,6 +730,8 @@ impl InputElementImpl for TextArea {
     }
 
     fn on_pointer_released(this: &Self, e: &PointerReleasedEventArgs) {
+        // The secondary button raises a context request (#1812).
+        Self::parent_on_pointer_released(this, e);
         if !this.uses_default_editor_input() {
             return;
         }
@@ -736,6 +747,10 @@ impl InputElementImpl for TextArea {
                 e.pointer().capture(None);
                 this.update_hover_cursor(e, point, true);
                 e.set_handled(true);
+                // The end of a long-press selection: the text menu of the platform (#1812).
+                if e.pointer().type_() == PointerType::Touch {
+                    this.show_touch_text_menu();
+                }
             }
             None if !this.is_hosted_child_event(e) => {
                 if let Some((line, index)) = this.element_at_point(point) {
@@ -2163,6 +2178,7 @@ impl IScrollable for TextArea {
             if let Some(client) = self.im_client.get() {
                 client.raise_cursor_rectangle_changed();
             }
+            self.scroll_text_menu();
         }
     }
     fn can_horizontally_scroll(&self) -> bool {
