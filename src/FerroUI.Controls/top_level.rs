@@ -1472,7 +1472,7 @@ impl TopLevel {
             subscriptions.push(crate::text_scaling::subscribe(self, &platform_settings));
             // The scroll bar setting of the system (#1832): read when a scroll bar first asks,
             // the scroll bars updated on each change.
-            subscriptions.push(crate::primitives::follow_system_scroll_bars(self, &platform_settings));
+            subscriptions.push(crate::primitives::subscribe_scroll_bar_settings(self, &platform_settings));
         }
         subscriptions.push(Subscription::new(ThemeVariant::high_contrast_variant_changed(on_change)));
         *self.theme_settings_subscriptions.borrow_mut() = subscriptions;

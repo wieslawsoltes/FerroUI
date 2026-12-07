@@ -430,7 +430,7 @@ mod imp {
         /// A `UISettings` event was posted to the message window ([`WM_UI_SETTINGS_CHANGED`]):
         /// reads the setting again and raises its change event when it differs from the one
         /// kept: [`IPlatformSettings::text_scale_changed`] for the text size,
-        /// [`IPlatformSettings::accessibility_settings_changed`] for the scroll bar setting.
+        /// [`IPlatformSettings::auto_hide_scroll_bars_changed`] for the scroll bar setting.
         pub(crate) fn on_ui_settings_changed(&self, change: UISettingsChange) {
             match change {
                 UISettingsChange::TextScale => {
@@ -442,7 +442,7 @@ mod imp {
                 UISettingsChange::ScrollBars => {
                     let old = self.auto_hide_scroll_bars.take();
                     if old != Some(self.auto_hide_scroll_bars()) {
-                        self.base.on_accessibility_settings_changed();
+                        self.base.on_auto_hide_scroll_bars_changed();
                     }
                 }
             }
@@ -714,8 +714,6 @@ mod imp {
         }
 
         fn accessibility_settings_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-            // The scroll bar setting is announced through this event (#1832).
-            self.follows_ui_settings_events();
             self.base.accessibility_settings_changed(handler)
         }
 
@@ -748,6 +746,12 @@ mod imp {
                 self.auto_hide_scroll_bars.set(Some(auto_hide));
             }
             auto_hide
+        }
+
+        fn auto_hide_scroll_bars_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+            // Raised from `AutoHideScrollBarsChanged` (#1832), which is registered on first use.
+            self.follows_ui_settings_events();
+            self.base.auto_hide_scroll_bars_changed(handler)
         }
 
         fn energy_saver_enabled(&self) -> bool {
@@ -932,7 +936,7 @@ mod tests {
             let changes = changes.clone();
             move || changes.set(changes.get() + 1)
         }));
-        let _accessibility = settings.accessibility_settings_changed(Rc::new({
+        let _scroll_bars = settings.auto_hide_scroll_bars_changed(Rc::new({
             let changes = changes.clone();
             move || changes.set(changes.get() + 1)
         }));

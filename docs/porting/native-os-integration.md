@@ -104,20 +104,33 @@ The core (#1829) is in place:
 - **Later.** The platform readers (#1830 to #1833); `RichEditBox` documents keep the sizes of their
   character formats; contrast `More` is reported but no theme reacts to it yet.
 
+Scroll bars (#1832, in the core). `IPlatformSettings::auto_hide_scroll_bars` (WinUI's
+`UISettings.AutoHideScrollBars`, `true` by default) and `auto_hide_scroll_bars_changed`
+(`AutoHideScrollBarsChanged`; `DefaultPlatformSettings::on_auto_hide_scroll_bars_changed`)
+report whether the user wants scroll bars that hide while they are not used ("Always show
+scrollbars" on Windows, "Show scroll bars" on macOS). While the platform asks for scroll bars that
+are always shown, a `ScrollBar` that may hide stays expanded (`IsExpanded`) as with
+`AllowAutoHide="False"`, which every theme draws as the full scroll bar, as WinUI's `ScrollViewer`
+keeps its indicators expanded. The setting is read when the first scroll bar of the UI thread is
+attached and kept in one thread-local flag; each top level subscribes to the change event when it
+is made (reading nothing) and, on a change, expands or collapses the scroll bars of its tree again.
+A scroll bar reads the flag when it is attached, on pointer enter and exit and at the end of a
+thumb drag; nothing else is added. The platform parts implement the two members; a platform that
+does not keeps the defaults, and scroll bars hide as before.
+
 Windows (#1832):
 
 - **Text size.** `UISettings.TextScaleFactor` (`IUISettings2`, 1 to 2.25), read on first use and
   kept; `TextScaleFactorChanged` is registered then. Text follows WinUI's curve, the default of
   `text_scale`.
-- **Scroll bars.** `UISettings.AutoHideScrollBars` (`IUISettings5`) is
-  `IPlatformSettings::auto_hide_scroll_bars`, a defaulted member (`true`) whose change raises
-  `accessibility_settings_changed`. With "Always show scrollbars" a `ScrollBar` that may hide
-  stays expanded (`IsExpanded`), which every theme draws as the full scroll bar, as WinUI's
-  `ScrollViewer` keeps its indicators expanded. macOS reports its "Show scroll bars" choice through
-  the same member.
+- **Scroll bars.** `UISettings.AutoHideScrollBars` (`IUISettings5`) is the core's
+  `IPlatformSettings::auto_hide_scroll_bars`, read on first use and kept; its change raises
+  `auto_hide_scroll_bars_changed`. With "Always show scrollbars" the scroll bars stay expanded (the
+  core's scroll bar setting above). Before Windows 10 version 1903 there is no `IUISettings5`:
+  scroll bars hide.
 - **Events.** The system raises the `UISettings` events on a thread of its own; their handlers post
   `WM_UI_SETTINGS_CHANGED` to the message window, whose thread reads the setting again and raises
-  `text_scale_changed` or `accessibility_settings_changed` only when it changed.
+  `text_scale_changed` or `auto_hide_scroll_bars_changed` only when it changed.
 - **Motion and contrast.** `AnimationsEnabled` is read for each animation as before, and
   `SPI_SETCLIENTAREAANIMATION` now raises `accessibility_settings_changed`. High contrast is the
   contrast theme reading of #560, reported by `contrast` as forced colors.
