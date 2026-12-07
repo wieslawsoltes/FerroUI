@@ -37,6 +37,8 @@ pub mod shader;
 pub mod uniforms;
 #[cfg(feature = "wgpu")]
 pub mod wgpu_executor;
+#[cfg(feature = "wgpu31")]
+pub mod wgpu31_executor;
 
 #[cfg(test)]
 mod test_scenes;
