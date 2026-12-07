@@ -1155,6 +1155,7 @@ FerroUI.Controls.TextBox.TextParagraphStyles: Option<Rc<[ValueSpan<TextParagraph
 FerroUI.Controls.TextBox.TextStyleOverrides: Option<Rc<[ValueSpan<Rc<dyn TextRunProperties>>]>> = core::option::Option<alloc::rc::Rc<[ferroui_base::utilities::value_span::ValueSpan<alloc::rc::Rc<dyn ferroui_base::media::text_formatting::text_run_properties::TextRunProperties>>]>>; OneWay
 FerroUI.Controls.TextBox.UndoLimit: i32 = 10; OneWay
 FerroUI.Controls.TextBox.UseFloatingPlaceholder: bool = False; OneWay
+FerroUI.Controls.TextMenu.UseSystemMenu: bool = True; OneWay; inherits; attached
 FerroUI.Controls.TickBar.Fill: Option<Rc<dyn IBrush>> = (null); OneWay
 FerroUI.Controls.TickBar.IsDirectionReversed: bool = False; OneWay
 FerroUI.Controls.TickBar.Maximum: f64 = 0; OneWay
