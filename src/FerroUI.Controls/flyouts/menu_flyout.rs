@@ -9,7 +9,7 @@ use ferroui_base::controls::Classes;
 use ferroui_base::styling::ControlTheme;
 use ferroui_base::utilities::CancelEventArgs;
 use ferroui_base::{
-    ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, BoxedValue, FerroObjectImpl,
+    ferro_class, ferro_class_info, ferro_properties, instantiate, BoxedValue, FerroObjectImpl,
     FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Nullable, Ref, StyledElement, StyledProperty,
 };
 use std::cell::OnceCell;
@@ -35,7 +35,12 @@ ferro_class_info!(MenuFlyout {
         ],
     },
 });
-ferro_impl_classes!(MenuFlyout: FlyoutBaseImpl);
+impl FlyoutBaseImpl for MenuFlyout {
+    // A menu of radio items of one group is a list to pick from (#1852).
+    fn try_show_platform_picker(this: &Self, placement_target: &Control) -> bool {
+        crate::PlatformPicker::try_show_for_menu_flyout(placement_target, this)
+    }
+}
 
 impl FerroObjectImpl for MenuFlyout {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {

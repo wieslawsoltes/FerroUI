@@ -14,7 +14,8 @@ use ferroui_base::{
 };
 use ferroui_controls::metadata::TemplatePartAttribute;
 use ferroui_controls::primitives::{TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl, TemplatedControlImplExt};
-use ferroui_controls::{ControlImpl, TextBox};
+use ferroui_base::platform::{ColorPickRequest, IPlatformPickerImpl, PlatformPickerKind};
+use ferroui_controls::{Control, ControlImpl, PlatformPicker, TextBox};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -187,6 +188,27 @@ impl ColorView {
     /// The named parts expected in the control template.
     pub const TEMPLATE_PARTS: &'static [TemplatePartAttribute] =
         &[TemplatePartAttribute::new("PART_HexTextBox", <TextBox as StaticType>::TYPE)];
+
+    fn static_constructor() {
+        // The color picker of the platform in place of a color view in the flyout of a button, and
+        // of the flyout of a `ColorPicker` (`PlatformPicker.UseSystemPicker`, #1852).
+        PlatformPicker::register_flyout_content::<ColorView>(PlatformPickerKind::Color, Self::show_platform_picker);
+    }
+
+    /// Shows the color picker of the platform for the color of `view`, beside the button `host`.
+    fn show_platform_picker(view: &ColorView, host: &Control, pickers: &dyn IPlatformPickerImpl) -> bool {
+        let weak = view.to_ref().downgrade();
+        pickers.pick_color(ColorPickRequest {
+            anchor: PlatformPicker::anchor(host),
+            color: view.color(),
+            is_alpha_enabled: view.is_alpha_enabled(),
+            completed: Box::new(move |color| {
+                if let (Some(view), Some(color)) = (weak.upgrade(), color) {
+                    view.set_current_value(ColorView::color_property(), color);
+                }
+            }),
+        })
+    }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     pub fn construct() -> Self {

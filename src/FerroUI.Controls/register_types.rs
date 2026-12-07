@@ -327,6 +327,7 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::person_picture::PersonPicture,
     crate::contact::Contact,
     crate::pager_control::PagerControl,
+    crate::platform_picker::PlatformPicker,
     crate::rating_item_info::RatingItemFontInfo,
     crate::rating_item_info::RatingItemImageInfo,
     crate::rating_item_info::RatingItemInfo,

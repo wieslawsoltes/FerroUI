@@ -11,13 +11,13 @@
 
 use super::{CalendarDatePickerDateValidationErrorEventArgs, CalendarDatePickerFormat};
 use crate::calendar::{
-    Calendar, CalendarBlackoutDatesCollection, CalendarDateChangedEventArgs, CalendarMode, CalendarSelectionMode,
-    DateTimeHelper,
+    Calendar, CalendarBlackoutDatesCollection, CalendarDateChangedEventArgs, CalendarIdentifiers, CalendarMode,
+    CalendarSelectionMode, DateTimeHelper,
 };
 use crate::primitives::{
     Popup, SelectingItemsControl, TemplateAppliedEventArgs, TemplatedControl, TemplatedControlImpl,
 };
-use crate::{Button, ContentControl, ControlImpl, SelectionChangedEventArgs, TextBox};
+use crate::{Button, ContentControl, ControlImpl, PlatformPicker, SelectionChangedEventArgs, TextBox};
 use ferroui_base::data::converters::IValueConverter;
 use ferroui_base::data::core::ValueType;
 use ferroui_base::data::BindingMode;
@@ -32,7 +32,8 @@ use ferroui_base::layout::{HorizontalAlignment, LayoutableImpl, VerticalAlignmen
 use ferroui_base::media::IBrush;
 use ferroui_base::reactive::{CompositeDisposable, Disposable, IDisposable, ObservableExt, Subscription};
 use ferroui_base::threading::Dispatcher;
-use ferroui_base::utilities::{CalendarWeekRule, DateTime, DayOfWeek, FormatError, HandlerList};
+use ferroui_base::platform::{DatePickRequest, PlatformPickerKind};
+use ferroui_base::utilities::{CalendarWeekRule, CultureInfo, DateTime, DayOfWeek, FormatError, HandlerList};
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, BoxedValue, FerroObject,
     FerroObjectExtensions, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Ref,
@@ -1231,9 +1232,46 @@ impl CalendarDatePicker {
             self.set_current_value(Self::is_drop_down_open_property(), false);
         } else {
             self.set_selected_date_from_text();
+            if self.try_show_platform_picker() {
+                return;
+            }
             self.set_current_value(Self::is_drop_down_open_property(), true);
             self.calendar().expect("the date picker has a calendar").focus();
         }
+    }
+
+    /// Shows the date picker of the platform in place of the calendar (`PlatformPicker`, #1852):
+    /// the platform has one and is to be used, and no date is blacked out (a picker of the
+    /// platform takes a range only). `CalendarOpened` and `CalendarClosed` are raised as for the
+    /// calendar.
+    pub(crate) fn try_show_platform_picker(&self) -> bool {
+        let Some(pickers) = PlatformPicker::get_system_picker(self, PlatformPickerKind::Date) else {
+            return false;
+        };
+        if self.blackout_dates().is_some_and(|dates| !dates.is_empty()) {
+            return false;
+        }
+        let weak = self.to_ref().downgrade();
+        let shown = pickers.pick_date(DatePickRequest {
+            anchor: PlatformPicker::anchor(self),
+            date: self.selected_date().unwrap_or_else(|| self.display_date()).date(),
+            min_date: self.display_date_start(),
+            max_date: self.display_date_end(),
+            first_day_of_week: Some(self.first_day_of_week()),
+            calendar_identifier: CalendarIdentifiers::GREGORIAN.to_string(),
+            culture: CultureInfo::current_formatting(),
+            completed: Box::new(move |date| {
+                let Some(this) = weak.upgrade() else { return };
+                if let Some(date) = date {
+                    this.set_current_value(Self::selected_date_property(), Some(date.date()));
+                }
+                this.on_calendar_closed();
+            }),
+        });
+        if shown {
+            self.on_calendar_opened();
+        }
+        shown
     }
 
     fn open_drop_down(&self) {

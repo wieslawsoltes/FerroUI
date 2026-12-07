@@ -9,8 +9,8 @@ use crate::shapes::Rectangle;
 use crate::templates::{FuncTemplate, IDataTemplate, ITemplateOf};
 use crate::utils::BindingEvaluator;
 use crate::{
-    ComboBoxItem, ContentControl, Control, ControlImpl, ItemsControl, ItemsControlImpl, Panel, TextBlock, TextBox,
-    VirtualizingStackPanel,
+    ComboBoxItem, ContentControl, Control, ControlImpl, ItemsControl, ItemsControlImpl, Panel, PlatformPicker, TextBlock,
+    TextBox, VirtualizingStackPanel,
 };
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::BindingMode;
@@ -23,6 +23,7 @@ use ferroui_base::input::{
 use ferroui_base::interactivity::{IRoutedEventArgs, InteractiveImpl};
 use ferroui_base::layout::{HorizontalAlignment, LayoutableImpl, VerticalAlignment};
 use ferroui_base::media::{AlignmentX, FlowDirection, IBrush, Stretch, VisualBrush};
+use ferroui_base::platform::{ItemPickRequest, PlatformPickerItem, PlatformPickerKind};
 use ferroui_base::reactive::{CompositeDisposable, Disposable, IDisposable, ObservableExt, Subscription};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{
@@ -189,13 +190,13 @@ impl InputElementImpl for ComboBox {
         }
 
         if (e.key == Key::F4 && !alt) || ((e.key == Key::Down || e.key == Key::Up) && alt) {
-            this.set_current_value(Self::is_drop_down_open_property(), !this.is_drop_down_open());
+            this.toggle_drop_down();
             e.set_handled(true);
         } else if this.is_drop_down_open() && e.key == Key::Escape {
             this.set_current_value(Self::is_drop_down_open_property(), false);
             e.set_handled(true);
         } else if !this.is_drop_down_open() && !this.is_editable() && (e.key == Key::Enter || e.key == Key::Space) {
-            this.set_current_value(Self::is_drop_down_open_property(), true);
+            this.open_drop_down();
             e.set_handled(true);
         } else if this.is_drop_down_open() && e.key == Key::Tab {
             this.set_current_value(Self::is_drop_down_open_property(), false);
@@ -280,7 +281,7 @@ impl InputElementImpl for ComboBox {
         if !e.handled() {
             if let Some(source) = e.source().and_then(|source| source.cast::<Visual>()) {
                 if !this.is_inside_popup(&source) && this.pseudo_classes().contains(Self::PC_PRESSED) {
-                    this.set_current_value(Self::is_drop_down_open_property(), !this.is_drop_down_open());
+                    this.toggle_drop_down();
                     crate::platform::PlatformFeedbackExtensions::perform_feedback(
                         &**this as &InputElement,
                         crate::platform::FeedbackAction::click(),
@@ -950,6 +951,97 @@ impl ComboBox {
     fn get_item_text_value(&self, item: &Option<BoxedValue>) -> String {
         let evaluator = self.state.text_value_binding_evaluator.borrow().clone();
         TextSearch::get_effective_text(item, evaluator.as_ref())
+    }
+
+    /// Opens the drop-down closed by user input: the item picker of the platform when it is to be
+    /// used (#1852), else the drawn popup.
+    fn open_drop_down(&self) {
+        if !self.try_show_platform_picker() {
+            self.set_current_value(Self::is_drop_down_open_property(), true);
+        }
+    }
+
+    fn toggle_drop_down(&self) {
+        if self.is_drop_down_open() {
+            self.set_current_value(Self::is_drop_down_open_property(), false);
+        } else {
+            self.open_drop_down();
+        }
+    }
+
+    /// Shows the item picker of the platform in place of the drawn popup (`PlatformPicker`,
+    /// #1852): the box is not editable, the platform has a picker and it is to be used, and every
+    /// item has a text (an item presented by a template of its own stays drawn). The picked item
+    /// is selected; `DropDownOpened` and `DropDownClosed` are raised as for the popup.
+    fn try_show_platform_picker(&self) -> bool {
+        if self.is_editable() {
+            return false;
+        }
+        let Some(pickers) = PlatformPicker::get_system_picker(self, PlatformPickerKind::Item) else {
+            return false;
+        };
+        let evaluator = self.state.text_value_binding_evaluator.borrow().clone();
+        let has_template = self.item_template().is_some();
+        let source = self.items();
+        let mut items = Vec::with_capacity(source.count());
+        for index in 0..source.count() {
+            let item = source.get_at(index);
+            let Some(text) = Self::platform_item_text(&item, evaluator.as_ref(), has_template) else {
+                return false;
+            };
+            let is_enabled = item.as_ref().and_then(Control::from_boxed).is_none_or(|container| container.is_enabled());
+            items.push(PlatformPickerItem { text, is_enabled });
+        }
+        if items.is_empty() {
+            return false;
+        }
+        let weak = self.to_ref().downgrade();
+        let shown = pickers.pick_item(ItemPickRequest {
+            anchor: PlatformPicker::anchor(self),
+            title: self.placeholder_text().filter(|text| !text.is_empty()),
+            items,
+            selected_index: usize::try_from(self.selected_index()).ok(),
+            completed: Box::new(move |index| {
+                let Some(this) = weak.upgrade() else { return };
+                if let Some(index) = index.and_then(|index| i32::try_from(index).ok()) {
+                    this.set_selected_index(index);
+                }
+                for (_, handler) in this.state.drop_down_closed.snapshot().iter() {
+                    handler();
+                }
+            }),
+        });
+        if shown {
+            for (_, handler) in self.state.drop_down_opened.snapshot().iter() {
+                handler();
+            }
+        }
+        shown
+    }
+
+    /// The text of an item for the item picker of the platform, as the text search finds it;
+    /// `None` when only a template can present the item.
+    fn platform_item_text(
+        item: &Option<BoxedValue>,
+        evaluator: Option<&Ref<BindingEvaluator>>,
+        has_template: bool,
+    ) -> Option<String> {
+        let value = item.as_ref()?;
+        if let Some(object) = ValueTypes::as_object(&**value) {
+            if let Some(text) = TextSearch::get_text(&object).filter(|text| !text.is_empty()) {
+                return Some(text);
+            }
+        }
+        if let Some(evaluator) = evaluator {
+            return evaluator.evaluate_string(item);
+        }
+        if let Some(container) = Control::from_boxed(value).and_then(|control| control.cast::<ContentControl>()) {
+            return container.content().as_ref().and_then(PlatformPicker::text_of);
+        }
+        if has_template {
+            return None;
+        }
+        PlatformPicker::text_of(value)
     }
 }
 

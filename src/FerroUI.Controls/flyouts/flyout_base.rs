@@ -31,6 +31,10 @@ ferro_class! {
         fn on_opened(this);
         /// Raises the `Closed` event.
         fn on_closed(this);
+        /// Shows the picker of the platform in place of the flyout of the button
+        /// `placement_target` (`PlatformPicker.UseSystemPicker`, #1852); `false` when it does not,
+        /// and the flyout opens. Not in the original.
+        fn try_show_platform_picker(this, placement_target: &Control) -> bool;
     }
 }
 
@@ -55,6 +59,10 @@ impl FlyoutBaseImpl for FlyoutBase {
         for (_, handler) in this.closed.snapshot().iter() {
             handler();
         }
+    }
+
+    fn try_show_platform_picker(_this: &Self, _placement_target: &Control) -> bool {
+        false
     }
 }
 

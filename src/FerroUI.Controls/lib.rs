@@ -411,6 +411,11 @@ pub use pager_control::{
 };
 #[cfg(test)]
 mod pager_control_tests;
+// The pickers of the platform for the picker controls (#1852).
+mod platform_picker;
+pub use platform_picker::PlatformPicker;
+#[cfg(test)]
+mod platform_picker_tests;
 // WinUI's navigation: Frame, its pages and the navigation model in the namespace
 // FerroUI.Navigation (docs/porting/winui-controls.md, section 7).
 pub mod navigation;

@@ -710,6 +710,7 @@ FerroUI.Controls.Pivot.Title: Option<Rc<dyn AnyValue>> = (null); OneWay
 FerroUI.Controls.Pivot.TitleTemplate: Option<Rc<dyn IDataTemplate>> = (null); OneWay
 FerroUI.Controls.PivotItem.Header: Option<Rc<dyn AnyValue>> = (null); OneWay
 FerroUI.Controls.PlatformFeedback.FeedbackType: FeedbackType = None; OneWay; attached
+FerroUI.Controls.PlatformPicker.UseSystemPicker: Option<bool> = (null); OneWay; inherits; attached
 FerroUI.Controls.Presenters.ContentPresenter.RecognizesAccessKey: bool = False; OneWay
 FerroUI.Controls.Presenters.PanelContainerGenerator.ItemIsOwnContainer: bool = False; OneWay; attached
 FerroUI.Controls.Presenters.ScrollContentPresenter overrides FerroUI.Visual.ClipToBounds = True; OneWay

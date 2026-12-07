@@ -22,7 +22,14 @@ pub struct Flyout {
 
 ferro_class!(Flyout: PopupFlyoutBase);
 ferroui_base::ferro_class_info!(Flyout { new: Flyout::new });
-ferro_impl_classes!(Flyout: FerroObjectImpl, FlyoutBaseImpl);
+ferro_impl_classes!(Flyout: FerroObjectImpl);
+
+impl FlyoutBaseImpl for Flyout {
+    // A flyout whose content is a drawn picker (#1852).
+    fn try_show_platform_picker(this: &Self, placement_target: &Control) -> bool {
+        crate::PlatformPicker::try_show_for_flyout(placement_target, this)
+    }
+}
 
 impl PopupFlyoutBaseImpl for Flyout {
     fn create_presenter(this: &Self) -> Ref<Control> {

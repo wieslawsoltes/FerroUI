@@ -157,6 +157,15 @@ pub use standard_asset_loader::StandardAssetLoader;
 pub use standard_runtime_platform::StandardRuntimePlatform;
 pub use standard_runtime_platform_services::StandardRuntimePlatformServices;
 
+// --- pickers of the platform ---
+
+mod i_platform_picker_impl;
+
+pub use i_platform_picker_impl::{
+    ColorPickRequest, DatePickRequest, FontPickRequest, IPlatformPickerImpl, ItemPickRequest, PickedFont,
+    PlatformPickerItem, PlatformPickerKind, TimePickRequest,
+};
+
 // --- font and text contracts ---
 
 mod i_font_fallback_mapper;

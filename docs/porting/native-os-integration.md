@@ -132,6 +132,40 @@ On a phone users expect the system date and time pickers, the system color picke
 1. #1854 iOS: UIDatePicker, UIColorPickerViewController, UIFontPickerViewController and pop-up menus
 1. #1855 macOS color and font panels, and the browser's input pickers
 
+#### The core (#1852)
+
+- **Contract.** `IPlatformPickerImpl` (`ferroui_base::platform`), an optional feature of the
+  platform implementation of a top level: `is_supported(kind)` and `is_default(kind)` for the kinds
+  of `PlatformPickerKind` (`Date`, `Time`, `Color`, `Font`, `Item`), then `pick_date`,
+  `pick_time`, `pick_color`, `pick_font` and `pick_item`, `dismiss` and `is_open`. A request
+  carries the anchor (the control, in device-independent pixels of the top level), the current
+  value and its constraints: the date range, the first day of the week, the calendar identifier
+  and the culture (`DatePickRequest`); the 12- or 24-hour clock and the minute increment
+  (`TimePickRequest`); whether alpha can change (`ColorPickRequest`); the family and size
+  (`FontPickRequest`); the items with their enabled state, the selected index and a title
+  (`ItemPickRequest`). A `pick_*` returns whether the picker is shown; `false` drops the request
+  and the control opens its drawn flyout. The `completed` of a shown picker runs once, on the UI
+  thread, with the value or `None` when dismissed.
+- **Choice.** `PlatformPicker.UseSystemPicker` (`Option<bool>`, attached, inherited). `None`, the
+  default, lets the platform decide through `is_default`: Android and iOS say `true`, macOS says
+  `false` for its color and font panels. `PlatformPicker::get_system_picker(element, kind)` gives
+  an application the pickers for its own use, as the font picker, which no control uses.
+- **Controls.** `DatePicker` and `TimePicker` (the flyout button), `CalendarDatePicker` (the
+  drop-down button and Alt+Down), `ComboBox` when not editable (click, F4, Alt+Up or Down, Enter
+  and Space), a `DropDownButton` or `SplitButton` whose `MenuFlyout` holds radio items of one group
+  (the picked item is checked and clicked), and a `ColorView` in the `Flyout` of a
+  `DropDownButton` or `SplitButton` or the flyout of a `ColorPicker`. The buttons reach the flyout
+  through the virtual `FlyoutBase::try_show_platform_picker`, so a button links no picker code
+  unless it uses a `MenuFlyout` or a `Flyout`; a drawn picker class makes itself known with
+  `PlatformPicker::register_flyout_content` from its class initialisation.
+- **Stays drawn.** A `DatePicker` that hides the day, month or year; a `TimePicker` with seconds;
+  a `CalendarDatePicker` with blackout dates; an editable `ComboBox` or one whose items only a
+  template can present; a `MenuFlyout` with other items; and any control with
+  `UseSystemPicker="False"`. Setting `IsDropDownOpen` in code opens the drawn popup.
+- **Events.** `ComboBox.DropDownOpened` and `DropDownClosed`, and `CalendarDatePicker.CalendarOpened`
+  and `CalendarClosed`, are raised for the picker of the platform as for the drawn popup.
+- **Tests.** `src/FerroUI.Controls/platform_picker_tests.rs`, against a fake platform.
+
 ### 3.8 Native context menus, menu bar, keyboard shortcuts and pointer (#1856)
 
 Beyond text, context menus and menu flyouts are drawn by FerroUI on every platform. On macOS users expect real `NSMenu` context menus; on iPad, the context menu with a preview, the menu bar of iPadOS 26 and the keyboard shortcut list held with the Command key; on Android, the shortcuts helper with Meta+/; on iPad with a trackpad, the pointer that morphs to buttons. Windows keeps FerroUI's WinUI menus, which are the native look there.
