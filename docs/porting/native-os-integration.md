@@ -127,6 +127,29 @@ Sharing a link, text, an image or a file is a platform service everywhere: users
 - Nothing runs at start-up: the manager is created by `for_top_level`, the platform feature is looked up when the share UI is asked for, and `DataRequested` is not raised where there is no share UI. `DataTransferManager` is in the default XML namespace.
 - Differences from WinUI: docs/porting/DEVIATIONS.md, section Input (#1846).
 
+#### Share in the browser (#1848)
+
+The browser top level answers `IShareImpl` with `BrowserShare`
+(`src/Browser/FerroUI.Browser/browser_share.rs`, `webapp/modules/ferroui/share.ts`), made when
+the application shares; it keeps nothing.
+
+- **Data.** `navigator.share` gets the package's title, its text (or else its description), its
+  web link (or else its application link, or else the web link of its content source) and as
+  files its bitmap (encoded as PNG, `image.png`) and its storage items that are files of the page
+  (read with `getFile` first). Files the browser cannot share (`navigator.canShare({ files })`)
+  are left out; a share left with nothing fails.
+- **Gesture.** The browser shares only in a secure context and within the transient activation
+  of a user gesture. `DataTransferManager::show_share_ui` asks the platform within its call, so a
+  share started in a click or key handler is asked within that event; the activation is read
+  through the element bridge (`BrowserElementBridge::has_user_activation`: the page's
+  `navigator.userActivation`, or the pointer or key event being dispatched where the page cannot
+  tell). Without it the browser is not asked and the share fails with `ShareError::Platform`; a
+  `DataRequestDeferral` loses the gesture.
+- **Result.** A fulfilled promise is `Shared` (the browser does not tell the target), an
+  `AbortError` (the user closed the sheet) `Cancelled`, anything else `ShareError::Platform`.
+- **Support.** `is_supported` is `navigator.share` in a secure context: Chrome and Edge on
+  Android, Windows and ChromeOS, Safari on iOS, iPadOS and macOS; not desktop Firefox.
+
 ### 3.7 Native pickers and dropdowns on mobile (#1851)
 
 On a phone users expect the system date and time pickers, the system color picker with their saved colors, and the system menu or wheel for a dropdown. These are the platform's own dialogs and menus, each a separate surface, so FerroUI keeps drawing everything else. The pickers are also correctly localized and accessible by construction.

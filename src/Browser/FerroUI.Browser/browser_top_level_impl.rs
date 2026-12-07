@@ -3,6 +3,7 @@ use crate::browser_element_bridge::BrowserElementBridge;
 use crate::browser_input_handler::{BrowserInputHandler, IInputTopLevel};
 use crate::browser_insets_manager::BrowserInsetsManager;
 use crate::browser_native_control_host::BrowserNativeControlHost;
+use crate::browser_share::BrowserShare;
 use crate::clipboard_impl::ClipboardImpl;
 use crate::cursor::CssCursor;
 use crate::interop::{dom_helper, input_helper, JsObject};
@@ -17,7 +18,7 @@ use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::input::IInputRoot;
 use ferroui_base::platform::storage::{ILauncher, IStorageProvider};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl};
+use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider, IShareImpl, ISystemNavigationManagerImpl};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::media::MediaContext;
 use ferroui_base::rendering::composition::Compositor;
@@ -340,6 +341,13 @@ impl IOptionalFeatureProvider for BrowserTopLevelImpl {
         if feature_type == TypeId::of::<dyn ILauncher>() {
             let launcher: Rc<dyn ILauncher> = Rc::new(BrowserLauncher::new());
             return Some(Rc::new(launcher));
+        }
+
+        // Not in the original: the share UI of the browser, `navigator.share` (#1848), made when
+        // the application shares; it keeps nothing.
+        if feature_type == TypeId::of::<dyn IShareImpl>() {
+            let share: Rc<dyn IShareImpl> = Rc::new(BrowserShare::new(self.top_level_id));
+            return Some(Rc::new(share));
         }
 
         None

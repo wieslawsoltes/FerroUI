@@ -21,6 +21,7 @@ pub mod input_helper;
 pub mod native_control_host_helper;
 pub mod navigation_helper;
 pub mod screen_helper;
+pub mod share_helper;
 pub mod storage_helper;
 pub mod stream_helper;
 pub mod thread_proxy;
