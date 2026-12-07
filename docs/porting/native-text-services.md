@@ -137,6 +137,18 @@ cover the text box, in every theme of the framework (Fluent, Simple, WinUI, macO
 5. #1796 iOS: an investigation of the loupe and handles of `UITextInteraction` beside FerroUI's own
    handles; adopted only where it is exact, otherwise recorded.
 6. #1797 macOS: the text view context menu (`NSMenu`) with the standard items, Services and Look Up.
+   The native library gives every top level the optional `IFrnTextMenu` (FrnTextMenu.mm): an
+   `NSMenu` opened as a context menu of the view (`popUpContextMenu:withEvent:forView:`) at the
+   anchor, on the turn of the run loop after the input event, so that its tracking loop never runs
+   inside the framework's handling of that event. Its items: Look Up "<selection>" (the system's
+   Look Up panel, `showDefinitionForAttributedString:atPoint:`), Undo and Redo (the titles of
+   `NSUndoManager`), Cut, Copy, Paste, Delete, Select All (the titles of AppKit's own menu command
+   table) as the request allows, Share (`NSSharingServicePicker.standardShareMenuItem`, macOS 13 and
+   later), and the Services of the selected text, which AppKit adds to a context menu: the menu is
+   the `NSServicesMenuRequestor` of the view while it is open, and a service that returns text
+   replaces the selection (`TextMenuCommand::Replace`). A chosen item runs its command after the
+   menu closed. Not offered: Translate (no public AppKit API for a menu item), Spelling and Grammar
+   (with the spell check of the TextBox), Substitutions, Transformations and Speech.
 7. #1798 Windows: the edit control context menu.
 8. #1799 Browser: the text menu of the input element on phone browsers (investigation and outcome).
 9. #1800 Other controls: SelectableTextBlock, RichTextBlock, RichEditBox, NumberBox, AutoSuggestBox, the

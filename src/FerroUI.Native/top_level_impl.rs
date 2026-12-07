@@ -10,6 +10,7 @@ use crate::cursor::FerroNativeCursor;
 use crate::deferred_framebuffer::DeferredFramebuffer;
 use crate::ferro_native_drag_source::{data_transfer_from_handle, free_data_transfer_handle};
 use crate::ferro_native_text_input_method::FerroNativeTextInputMethod;
+use crate::mac_os_text_menu::MacTextMenu;
 use crate::frn_automation_peer::FrnAutomationPeer;
 use crate::helpers::*;
 use crate::interop::*;
@@ -33,7 +34,7 @@ use ferroui_base::platform::surfaces::{
 };
 use ferroui_base::platform::{
     ICursorFactory, ICursorImpl, ILockedFramebuffer, IMacOSTopLevelPlatformHandle, IPlatformBehaviorInhibition,
-    RenderTargetSceneInfo,
+    ITextMenuImpl, RenderTargetSceneInfo,
 };
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
@@ -167,6 +168,8 @@ pub struct TopLevelImpl {
     native_control_host: RefCell<Option<Rc<NativeControlHostImpl>>>,
     platform_behavior_inhibition: RefCell<Option<Rc<PlatformBehaviorInhibition>>>,
     input_method: RefCell<Option<Rc<FerroNativeTextInputMethod>>>,
+    /// The context menu of a text view (#1797), made when a text control first asks for it.
+    text_menu: RefCell<Option<Rc<MacTextMenu>>>,
 
     mouse: Rc<MouseDevice>,
     pen: Rc<PenDevice>,
@@ -208,6 +211,7 @@ impl TopLevelImpl {
             native_control_host: RefCell::new(None),
             platform_behavior_inhibition: RefCell::new(None),
             input_method: RefCell::new(None),
+            text_menu: RefCell::new(None),
             mouse: MouseDevice::primary(),
             pen: PenDevice::new(false),
             keyboard: locator.get_service::<dyn IKeyboardDevice>(),
@@ -781,7 +785,24 @@ impl TopLevelImpl {
             return Some(Rc::new(screens));
         }
 
+        if feature_type == TypeId::of::<dyn ITextMenuImpl>() {
+            let text_menu: Rc<dyn ITextMenuImpl> = self.text_menu()?;
+            return Some(Rc::new(text_menu));
+        }
+
         None
+    }
+
+    /// The context menu of a text view of the top-level (#1797); `None` once it is disposed or
+    /// for a native library without it.
+    fn text_menu(&self) -> Option<Rc<MacTextMenu>> {
+        if let Some(text_menu) = self.text_menu.borrow().clone() {
+            return Some(text_menu);
+        }
+        let native = self.native()?.cast::<IFrnTextMenu>().ok()?;
+        let text_menu = MacTextMenu::for_native(native);
+        *self.text_menu.borrow_mut() = Some(text_menu.clone());
+        Some(text_menu)
     }
 
     /// The screens service, as the top-level feature.
@@ -813,6 +834,12 @@ impl TopLevelImpl {
         let native_control_host = self.native_control_host.borrow_mut().take();
         if let Some(native_control_host) = native_control_host {
             native_control_host.dispose();
+        }
+
+        // The menu holds the native top-level.
+        let text_menu = self.text_menu.borrow_mut().take();
+        if let Some(text_menu) = text_menu {
+            text_menu.hide();
         }
     }
 

@@ -7,6 +7,7 @@
 #include "FrnTextInputDispatch.h"
 #endif
 #include "FrnView.h"
+#include "FrnTextMenu.h"
 #include "automation.h"
 #import "WindowInterfaces.h"
 #import "WindowImpl.h"
@@ -164,6 +165,20 @@
 - (BOOL)acceptsFirstResponder
 {
     return true;
+}
+
+// The Services of the selected text of an open text menu (FrnTextMenu, #1797): the menu is the
+// requestor, for the context menu and the application's Services menu alike.
+- (id)validRequestorForSendType:(NSPasteboardType)sendType returnType:(NSPasteboardType)returnType
+{
+    auto parent = _parent.tryGet();
+    if (parent != nullptr)
+    {
+        id requestor = [parent->TextMenu validRequestorForSendType:sendType returnType:returnType];
+        if (requestor != nil)
+            return requestor;
+    }
+    return [super validRequestorForSendType:sendType returnType:returnType];
 }
 
 - (BOOL)acceptsFirstMouse:(NSEvent *)event
