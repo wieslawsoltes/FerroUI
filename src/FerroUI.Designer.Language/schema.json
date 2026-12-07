@@ -26003,6 +26003,77 @@
         ],
         "attached": false
       },
+      "CanUserSortColumns": {
+        "name": "CanUserSortColumns",
+        "type_name": "bool",
+        "documentation": "TableView.CanUserSortColumns: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "GridLinesVisibility": {
+        "name": "GridLinesVisibility",
+        "type_name": "TableViewGridLinesVisibility",
+        "documentation": "TableView.GridLinesVisibility: TableViewGridLinesVisibility",
+        "values": [
+          "All",
+          "Horizontal",
+          "Vertical",
+          "None"
+        ],
+        "attached": false
+      },
+      "Density": {
+        "name": "Density",
+        "type_name": "TableViewDensity",
+        "documentation": "TableView.Density: TableViewDensity",
+        "values": [
+          "Standard",
+          "Compact",
+          "Comfortable"
+        ],
+        "attached": false
+      },
+      "RowBackground": {
+        "name": "RowBackground",
+        "type_name": "Option<Rc<dyn IBrush>>",
+        "documentation": "TableView.RowBackground: Option<Rc<dyn IBrush>>",
+        "values": [],
+        "attached": false
+      },
+      "AlternatingRowBackground": {
+        "name": "AlternatingRowBackground",
+        "type_name": "Option<Rc<dyn IBrush>>",
+        "documentation": "TableView.AlternatingRowBackground: Option<Rc<dyn IBrush>>",
+        "values": [],
+        "attached": false
+      },
+      "EmptyTemplate": {
+        "name": "EmptyTemplate",
+        "type_name": "Option<Rc<dyn IDataTemplate>>",
+        "documentation": "TableView.EmptyTemplate: Option<Rc<dyn IDataTemplate>>",
+        "values": [],
+        "attached": false
+      },
+      "IsReadOnly": {
+        "name": "IsReadOnly",
+        "type_name": "bool",
+        "documentation": "TableView.IsReadOnly: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "GroupHeaderTemplate": {
+        "name": "GroupHeaderTemplate",
+        "type_name": "Option<Rc<dyn IDataTemplate>>",
+        "documentation": "TableView.GroupHeaderTemplate: Option<Rc<dyn IDataTemplate>>",
+        "values": [],
+        "attached": false
+      },
       "DisplayMemberBinding": {
         "name": "DisplayMemberBinding",
         "type_name": "Option<AssignedBinding>",
@@ -26014,6 +26085,44 @@
         "type_name": "Option<Rc<dyn IDataTemplate>>",
         "documentation": "TableView.ItemTemplate: Option<Rc<dyn IDataTemplate>>",
         "values": []
+      },
+      "Sorted": {
+        "name": "Sorted",
+        "type_name": "TableViewSortedEventArgs",
+        "documentation": "TableView.Sorted routed event",
+        "event": true
+      },
+      "BeginningEdit": {
+        "name": "BeginningEdit",
+        "type_name": "TableViewBeginningEditEventArgs",
+        "documentation": "TableView.BeginningEdit routed event",
+        "event": true
+      },
+      "CellEditEnding": {
+        "name": "CellEditEnding",
+        "type_name": "TableViewCellEditEndingEventArgs",
+        "documentation": "TableView.CellEditEnding routed event",
+        "event": true
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "TableViewBindingProbe",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "TableViewBindingProbe",
+    "base": "StyledElement",
+    "constructible": true,
+    "properties": {
+      "Value": {
+        "name": "Value",
+        "type_name": "Option<BoxedValue>",
+        "documentation": "TableViewBindingProbe.Value: Option<BoxedValue>",
+        "values": [],
+        "attached": false
       }
     },
     "namespace_aliases": [
@@ -26118,6 +26227,85 @@
         "values": [],
         "attached": false
       },
+      "CanSort": {
+        "name": "CanSort",
+        "type_name": "Option<bool>",
+        "documentation": "TableViewColumn.CanSort: Option<bool>",
+        "values": [],
+        "attached": false
+      },
+      "SortCycle": {
+        "name": "SortCycle",
+        "type_name": "TableViewSortCycle",
+        "documentation": "TableViewColumn.SortCycle: TableViewSortCycle",
+        "values": [
+          "AscendingDescendingNone",
+          "DescendingAscendingNone",
+          "AscendingDescending",
+          "DescendingAscending"
+        ],
+        "attached": false
+      },
+      "SortDirection": {
+        "name": "SortDirection",
+        "type_name": "TableViewSortDirection",
+        "documentation": "TableViewColumn.SortDirection: TableViewSortDirection",
+        "values": [
+          "None",
+          "Ascending",
+          "Descending"
+        ],
+        "attached": false
+      },
+      "SortMemberPath": {
+        "name": "SortMemberPath",
+        "type_name": "Option<String>",
+        "documentation": "TableViewColumn.SortMemberPath: Option<String>",
+        "values": [],
+        "attached": false
+      },
+      "FrozenEdge": {
+        "name": "FrozenEdge",
+        "type_name": "TableViewFrozenEdge",
+        "documentation": "TableViewColumn.FrozenEdge: TableViewFrozenEdge",
+        "values": [
+          "None",
+          "Leading",
+          "Trailing"
+        ],
+        "attached": false
+      },
+      "HeaderToolTip": {
+        "name": "HeaderToolTip",
+        "type_name": "Option<BoxedValue>",
+        "documentation": "TableViewColumn.HeaderToolTip: Option<BoxedValue>",
+        "values": [],
+        "attached": false
+      },
+      "CellToolTipBinding": {
+        "name": "CellToolTipBinding",
+        "type_name": "Option<AssignedBinding>",
+        "documentation": "TableViewColumn.CellToolTipBinding: Option<AssignedBinding>",
+        "values": [],
+        "attached": false
+      },
+      "IsReadOnly": {
+        "name": "IsReadOnly",
+        "type_name": "bool",
+        "documentation": "TableViewColumn.IsReadOnly: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "CellEditingTemplate": {
+        "name": "CellEditingTemplate",
+        "type_name": "Option<Rc<dyn IDataTemplate>>",
+        "documentation": "TableViewColumn.CellEditingTemplate: Option<Rc<dyn IDataTemplate>>",
+        "values": [],
+        "attached": false
+      },
       "HorizontalContentAlignment": {
         "name": "HorizontalContentAlignment",
         "type_name": "HorizontalAlignment",
@@ -26161,10 +26349,85 @@
     ]
   },
   {
+    "name": "TableViewGroupHeader",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::TableViewGroupHeader",
+    "base": "ContentControl",
+    "constructible": true,
+    "properties": {
+      "IsExpanded": {
+        "name": "IsExpanded",
+        "type_name": "bool",
+        "documentation": "TableViewGroupHeader.IsExpanded: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "IsExpandable": {
+        "name": "IsExpandable",
+        "type_name": "bool",
+        "documentation": "TableViewGroupHeader.IsExpandable: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": false
+      },
+      "ToggleRequested": {
+        "name": "ToggleRequested",
+        "type_name": "TableViewGroupHeaderToggleRequestedEventArgs",
+        "documentation": "TableViewGroupHeader.ToggleRequested routed event",
+        "event": true
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "TableViewGroupInfo",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::TableViewGroupInfo",
+    "base": "FerroObject",
+    "constructible": false,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
     "name": "TableViewRow",
     "namespace": "https://github.com/ferroui",
     "documentation": "ferroui_controls::TableViewRow",
     "base": "ListBoxItem",
+    "constructible": true,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "TableViewTemplateColumn",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::TableViewTemplateColumn",
+    "base": "TableViewColumn",
+    "constructible": true,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "TableViewTextColumn",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::TableViewTextColumn",
+    "base": "TableViewColumn",
     "constructible": true,
     "properties": {},
     "namespace_aliases": [
