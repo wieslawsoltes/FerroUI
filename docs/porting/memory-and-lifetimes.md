@@ -59,6 +59,11 @@ Platform fetchers on the platforms' own HTTP stacks are follow-ups of the platfo
 `NSURLSession` (macOS, iOS), `HttpURLConnection` (Android), WinHTTP (Windows), `fetch()` (browser,
 where there are no worker threads), libsoup or curl where present (Linux).
 
+**Android.** The Android platform binds `AndroidImageFetcher` (created on the first fetch), so
+`http:` and `https:` images work without code in the application: `HttpURLConnection` through the
+Java helper `ImageFetch`, on at most four download threads, cancelled by disconnecting the
+connection when the sink is cancelled (docs/porting/android-platform.md, section 7.2).
+
 **When a load runs.** A load starts when something asks for the image: a load subscription of an
 `Image` control (`IImage::subscribe_load`) or a handler of one of the three events. It runs as a
 task of the UI dispatcher (`spawn_local_with_priority`, `Background`), so it never completes inside
