@@ -22,15 +22,12 @@
 //! belong to the UI thread, so each call does its FerroUI part there (`on_ui`) and waits for it.
 //! The job completes when the print task does (`PrintTaskCompletion`).
 
-use crate::page_rasterizer::PageRasterizer;
-use crate::page_recording::record_page;
-use crate::print_document_source::PageCount;
-use crate::print_job::{PrintError, PrintJob, PrintJobResult};
-use crate::print_settings::PrintSettings;
-use crate::print_ticket::{Collation, Duplexing, OutputColor, PrintTicket};
 use crate::win32_print_mapping::{preview_dpi, ticket_from_print_task, PrintTaskValues};
 use crate::win32_print_provider::hwnd_of;
-use crate::xps::{XpsDocumentWriter, XpsOptions};
+use ferroui_printing::{
+    record_page, Collation, Duplexing, OutputColor, PageCount, PageRasterizer, PrintError, PrintJob, PrintJobResult,
+    PrintSettings, PrintTicket, XpsDocumentWriter, XpsOptions,
+};
 use ferroui_base::input::LocalBoxFuture;
 use ferroui_base::platform::PixelFormat;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};

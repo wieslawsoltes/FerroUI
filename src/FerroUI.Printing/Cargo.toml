@@ -55,34 +55,7 @@ windows-sys = { workspace = true, features = [
     "Win32_Graphics_Printing",
     "Win32_Security",
     "Win32_Storage_Xps",
-    "Win32_System_Com",
-    "Win32_System_Memory",
-    "Win32_UI_Controls_Dialogs",
 ] }
-# The system print UI of the native provider (#1887): `PrintManager` through
-# `IPrintManagerInterop`, the document source and preview pages it calls, the XPS package
-# target, and the Direct3D textures of the preview pages. The version the workspace already
-# locks (the Vello backend uses it).
-windows = { version = "=0.62.2", features = [
-    "Foundation",
-    "Foundation_Collections",
-    "Graphics_Printing",
-    "Win32_Foundation",
-    "Win32_Graphics_Direct3D",
-    "Win32_Graphics_Direct3D11",
-    "Win32_Graphics_Dxgi",
-    "Win32_Graphics_Dxgi_Common",
-    "Win32_Graphics_Printing",
-    "Win32_Storage_Packaging_Opc",
-    "Win32_Storage_Xps",
-    "Win32_Storage_Xps_Printing",
-    "Win32_System_Com",
-    "Win32_System_WinRT",
-    "Win32_System_WinRT_Printing",
-    "Win32_UI_Shell",
-] }
-# `IAsyncOperation` of `ShowPrintUIForWindowAsync`, the version `windows` uses.
-windows-future = { version = "=0.3.2" }
 
 [build-dependencies]
 ferroui-build = { workspace = true }

@@ -99,11 +99,6 @@ mod rich_text_paginator;
 mod rust_paths;
 mod spooler;
 mod themes;
-mod win32_print_mapping;
-#[cfg(windows)]
-mod win32_print_provider;
-#[cfg(windows)]
-mod win32_print_ui;
 mod windows_mapping;
 #[cfg(windows)]
 mod windows_spooler;
@@ -147,6 +142,18 @@ pub use spooler::IPrintSpooler;
 pub use themes::{PrintPreviewFluentTheme, PrintPreviewSimpleTheme, PrintPreviewWinUITheme};
 
 pub use xps::{write_xps_document, XpsDocumentWriter, XpsOptions};
+
+/// The `DEVMODE` fields of a print ticket, shared by the Windows spooler of the managed provider
+/// and the native print provider of the Win32 platform crate (`ferroui-win32` with its feature
+/// `printing`, docs/porting/printing.md, section 5.8), which reads the `DEVMODE` its dialogs
+/// return back into a ticket. Plumbing for platform crates, not application API.
+#[doc(hidden)]
+pub mod devmode {
+    pub use crate::windows_mapping::{
+        devmode_settings, media_of_paper, DevModeSettings, DM_COLLATE, DM_COLOR, DM_COPIES, DM_DUPLEX, DM_ORIENTATION,
+        DM_PAPERLENGTH, DM_PAPERSIZE, DM_PAPERWIDTH, DM_PRINTQUALITY, DM_YRESOLUTION,
+    };
+}
 
 #[cfg(test)]
 mod tests;

@@ -15,19 +15,16 @@
 //! single-threaded apartment), as the file dialogs do; their result is read there into plain
 //! values and turned into settings on the UI thread.
 
-use crate::i_print_provider::IPrintProvider;
-use crate::managed_print_provider::ManagedPrintProvider;
-use crate::print_capabilities::PrintCapabilities;
-use crate::print_job::{PrintError, PrintJob, PrintJobResult};
-use crate::print_settings::{PageSetupOptions, PrintDialogOptions, PrintSettings};
-use crate::print_ticket::PrintTicket;
-use crate::printer_info::PrinterInfo;
 use crate::win32_print_mapping::print_dialog_flags::*;
 use crate::win32_print_mapping::{
     dialog_page_ranges, dips_to_thousandths, ticket_from_page_setup, ticket_from_print_dialog, PrintDialogResult,
     MAX_DIALOG_PAGE_RANGES, DIALOG_MAX_PAGE,
 };
-use crate::windows_mapping::{devmode_settings, DevModeSettings};
+use ferroui_printing::devmode::{devmode_settings, DevModeSettings};
+use ferroui_printing::{
+    IPrintProvider, ManagedPrintProvider, PageSetupOptions, PrintCapabilities, PrintDialogOptions, PrintError, PrintJob,
+    PrintJobResult, PrintSettings, PrintTicket, PrinterInfo,
+};
 use ferroui_base::input::LocalBoxFuture;
 use ferroui_base::{Ref, WeakRef};
 use ferroui_controls::TopLevel;
@@ -291,7 +288,7 @@ fn run_print_dialog(request: &PrintDialogRequest) -> io::Result<Option<PrintDial
     if !initial.is_empty() {
         flags |= PD_PAGENUMS;
     }
-    if request.ticket.collation == crate::print_ticket::Collation::Collated {
+    if request.ticket.collation == ferroui_printing::Collation::Collated {
         flags |= PD_COLLATE;
     }
     // SAFETY: a plain structure of the dialog, filled below.
@@ -511,7 +508,8 @@ impl IPrintProvider for Win32PrintProvider {
     }
 }
 
-/// The provider of a Windows top level, made on first use by `TopLevelPrintExtensions`.
+/// The provider of a Windows top level: the optional feature `dyn IPrintProvider` of its window
+/// (`WindowImpl::try_get_feature`), which `TopLevelPrintExtensions` asks for on first use.
 pub(crate) fn create(top_level: &Ref<TopLevel>) -> Rc<dyn IPrintProvider> {
     Rc::new(Win32PrintProvider::new(top_level))
 }
