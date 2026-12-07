@@ -1177,6 +1177,20 @@
         "values": [],
         "attached": true
       },
+      "LocalizedLandmarkType": {
+        "name": "LocalizedLandmarkType",
+        "type_name": "Option<String>",
+        "documentation": "AutomationProperties.LocalizedLandmarkType: Option<String>",
+        "values": [],
+        "attached": true
+      },
+      "FullDescription": {
+        "name": "FullDescription",
+        "type_name": "Option<String>",
+        "documentation": "AutomationProperties.FullDescription: Option<String>",
+        "values": [],
+        "attached": true
+      },
       "HeadingLevel": {
         "name": "HeadingLevel",
         "type_name": "i32",
@@ -20238,6 +20252,12 @@
         "name": "RefreshRequested",
         "type_name": "RefreshRequestedEventArgs",
         "documentation": "RefreshVisualizer.RefreshRequested routed event",
+        "event": true
+      },
+      "RefreshStateChanged": {
+        "name": "RefreshStateChanged",
+        "type_name": "RefreshStateChangedEventArgs",
+        "documentation": "RefreshVisualizer.RefreshStateChanged routed event",
         "event": true
       }
     },
