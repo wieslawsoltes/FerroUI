@@ -33,6 +33,7 @@ mod browser_input_pane;
 mod browser_mouse_device;
 mod browser_native_control_host;
 mod browser_navigation_history;
+mod browser_platform_picker;
 mod browser_platform_settings;
 mod browser_runtime_platform;
 mod browser_screens;

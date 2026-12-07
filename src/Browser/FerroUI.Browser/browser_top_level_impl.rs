@@ -3,6 +3,7 @@ use crate::browser_element_bridge::BrowserElementBridge;
 use crate::browser_input_handler::{BrowserInputHandler, IInputTopLevel};
 use crate::browser_insets_manager::BrowserInsetsManager;
 use crate::browser_native_control_host::BrowserNativeControlHost;
+use crate::browser_platform_picker::BrowserPlatformPicker;
 use crate::clipboard_impl::ClipboardImpl;
 use crate::cursor::CssCursor;
 use crate::interop::{dom_helper, input_helper, JsObject};
@@ -17,7 +18,7 @@ use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::input::IInputRoot;
 use ferroui_base::platform::storage::{ILauncher, IStorageProvider};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl};
+use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider, IPlatformPickerImpl, ISystemNavigationManagerImpl};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::media::MediaContext;
 use ferroui_base::rendering::composition::Compositor;
@@ -59,6 +60,8 @@ pub struct BrowserTopLevelImpl {
     acrylic_compensation_levels: AcrylicPlatformCompensationLevels,
     /// The element bridge of the view, created when a feature first asks for it.
     element_bridge: OnceCell<Rc<BrowserElementBridge>>,
+    /// The pickers of the view, created when a control first asks for one.
+    platform_picker: OnceCell<Rc<BrowserPlatformPicker>>,
 
     input: Callback<dyn Fn(Rc<dyn IRawInputEventArgs>)>,
     paint: Callback<dyn Fn(Rect)>,
@@ -124,6 +127,7 @@ impl BrowserTopLevelImpl {
                 compositor,
                 acrylic_compensation_levels: AcrylicPlatformCompensationLevels::new(1.0, 1.0, 1.0),
                 element_bridge: OnceCell::new(),
+                platform_picker: OnceCell::new(),
                 input: RefCell::new(None),
                 paint: RefCell::new(None),
                 resized: RefCell::new(None),
@@ -286,6 +290,11 @@ impl IDisposable for BrowserTopLevelImpl {
         // The surface is gone: the renderer is handed no surfaces from here on.
         self.publish_render_surfaces();
 
+        // The open picker closes with the view, before the elements of the bridge.
+        if let Some(picker) = self.platform_picker.get() {
+            picker.dismiss();
+        }
+
         // The elements of the bridge go with the view; their requests end as released.
         if let Some(bridge) = self.element_bridge.get() {
             bridge.dispose();
@@ -340,6 +349,15 @@ impl IOptionalFeatureProvider for BrowserTopLevelImpl {
         if feature_type == TypeId::of::<dyn ILauncher>() {
             let launcher: Rc<dyn ILauncher> = Rc::new(BrowserLauncher::new());
             return Some(Rc::new(launcher));
+        }
+
+        // Not in the original: the pickers of the input elements and of `<select>` (#1855), made
+        // when a control first asks for one.
+        if feature_type == TypeId::of::<dyn IPlatformPickerImpl>() {
+            self.surface()?;
+            let picker: Rc<dyn IPlatformPickerImpl> =
+                self.platform_picker.get_or_init(|| BrowserPlatformPicker::new(self.top_level_id)).clone();
+            return Some(Rc::new(picker));
         }
 
         None

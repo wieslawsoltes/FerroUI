@@ -510,6 +510,9 @@ struct Slot {
     generation: u32,
     held: bool,
     control: Option<WeakRef<Control>>,
+    /// The rectangle of the view the element lies over, and the size of the view, for an element
+    /// held without a control ([`BrowserElementBridge::acquire_at`]).
+    anchor: Option<(Rect, Size)>,
     request: Option<PendingRequest>,
     subscriptions: Vec<Subscription>,
     /// What the page was last told.
@@ -576,54 +579,7 @@ impl BrowserElementBridge {
     /// and the control stays in the visual tree. `None` once the view is
     /// disposed.
     pub fn acquire(&self, control: &Control, options: &BrowserElementOptions) -> Option<BrowserElement> {
-        if self.disposed.get() {
-            return None;
-        }
-        let this = self.this.upgrade()?;
-        let tag = options.kind.tag();
-        let (id, created, generation) = {
-            let mut slots = self.slots.borrow_mut();
-            let free = slots.iter().position(|slot| !slot.held && slot.tag == tag);
-            let (index, created) = match free {
-                Some(index) => (index, false),
-                None => {
-                    slots.push(Slot {
-                        tag,
-                        generation: 0,
-                        held: false,
-                        control: None,
-                        request: None,
-                        subscriptions: Vec::new(),
-                        active: false,
-                        bounds: None,
-                    });
-                    (slots.len() - 1, true)
-                }
-            };
-            let slot = &mut slots[index];
-            slot.generation = slot.generation.wrapping_add(1);
-            slot.held = true;
-            slot.control = Some(control.to_ref().downgrade());
-            (index as u32 + 1, created, slot.generation)
-        };
-        if created {
-            self.page.create_element(id, tag);
-        }
-        if let BrowserElementKind::Input(input_type) = &options.kind {
-            self.page.set_attribute(id, "type", Some(input_type));
-        }
-        if matches!(options.kind, BrowserElementKind::Button) {
-            self.page.set_attribute(id, "type", Some("button"));
-        }
-        for (name, value) in &options.attributes {
-            self.page.set_attribute(id, name, Some(value));
-        }
-        if matches!(options.kind, BrowserElementKind::Select) {
-            self.page.set_select_options(id, &options.select_options);
-        }
-        if let Some(value) = &options.value {
-            self.page.set_value(id, value);
-        }
+        let (element, id, generation) = self.take_slot(Some(control), None, options)?;
         self.update_name(id, control);
 
         let weak = self.this.clone();
@@ -644,7 +600,79 @@ impl BrowserElementBridge {
             slot.subscriptions = vec![layout, detached];
         }
         self.place(id);
-        Some(BrowserElement { bridge: this, id, generation })
+        Some(element)
+    }
+
+    /// Takes an element as [`acquire`](Self::acquire) does, placed over `rect` of the view
+    /// (device-independent pixels of the top level, in a view of size `view`) instead of over a
+    /// control: for a feature that knows only where its control is, as a picker of the platform
+    /// does (`IPlatformPickerImpl`). The element stays where it is put until
+    /// [`BrowserElement::move_to`] and has no accessible name but the `aria-label` of `options`.
+    /// `None` once the view is disposed.
+    pub fn acquire_at(&self, rect: Rect, view: Size, options: &BrowserElementOptions) -> Option<BrowserElement> {
+        let (element, id, _) = self.take_slot(None, Some((rect, view)), options)?;
+        self.place(id);
+        Some(element)
+    }
+
+    /// Takes a slot for a control or an anchor and makes its element after `options`.
+    fn take_slot(
+        &self,
+        control: Option<&Control>,
+        anchor: Option<(Rect, Size)>,
+        options: &BrowserElementOptions,
+    ) -> Option<(BrowserElement, u32, u32)> {
+        if self.disposed.get() {
+            return None;
+        }
+        let this = self.this.upgrade()?;
+        let tag = options.kind.tag();
+        let (id, created, generation) = {
+            let mut slots = self.slots.borrow_mut();
+            let free = slots.iter().position(|slot| !slot.held && slot.tag == tag);
+            let (index, created) = match free {
+                Some(index) => (index, false),
+                None => {
+                    slots.push(Slot {
+                        tag,
+                        generation: 0,
+                        held: false,
+                        control: None,
+                        anchor: None,
+                        request: None,
+                        subscriptions: Vec::new(),
+                        active: false,
+                        bounds: None,
+                    });
+                    (slots.len() - 1, true)
+                }
+            };
+            let slot = &mut slots[index];
+            slot.generation = slot.generation.wrapping_add(1);
+            slot.held = true;
+            slot.control = control.map(|control| control.to_ref().downgrade());
+            slot.anchor = anchor;
+            (index as u32 + 1, created, slot.generation)
+        };
+        if created {
+            self.page.create_element(id, tag);
+        }
+        if let BrowserElementKind::Input(input_type) = &options.kind {
+            self.page.set_attribute(id, "type", Some(input_type));
+        }
+        if matches!(options.kind, BrowserElementKind::Button) {
+            self.page.set_attribute(id, "type", Some("button"));
+        }
+        for (name, value) in &options.attributes {
+            self.page.set_attribute(id, name, Some(value));
+        }
+        if matches!(options.kind, BrowserElementKind::Select) {
+            self.page.set_select_options(id, &options.select_options);
+        }
+        if let Some(value) = &options.value {
+            self.page.set_value(id, value);
+        }
+        Some((BrowserElement { bridge: this, id, generation }, id, generation))
     }
 
     /// The index of element `id`; out of range for 0, so that a lookup finds nothing.
@@ -665,14 +693,18 @@ impl BrowserElementBridge {
         self.slots.borrow().get(Self::slot_index(id))?.control.as_ref()?.upgrade()
     }
 
-    /// Places element `id` over its control, or hides it while the control
-    /// is not in the view.
+    /// Places element `id` over its control (or its anchor), or hides it
+    /// while the control is not in the view.
     fn place(&self, id: u32) {
-        let bounds = self
-            .control_of(id)
-            .filter(|control| control.is_effectively_visible())
-            .and_then(|control| control_rect(&control))
-            .and_then(|(rect, view)| self.page.measure()?.place(rect, view));
+        let anchor = self.slots.borrow().get(Self::slot_index(id)).and_then(|slot| slot.anchor);
+        let target = match anchor {
+            Some(anchor) => Some(anchor),
+            None => self
+                .control_of(id)
+                .filter(|control| control.is_effectively_visible())
+                .and_then(|control| control_rect(&control)),
+        };
+        let bounds = target.and_then(|(rect, view)| self.page.measure()?.place(rect, view));
         let changed = {
             let mut slots = self.slots.borrow_mut();
             match slots.get_mut(Self::slot_index(id)) {
@@ -874,6 +906,7 @@ impl BrowserElementBridge {
             let slot = &mut slots[Self::slot_index(id)];
             slot.held = false;
             slot.control = None;
+            slot.anchor = None;
             slot.bounds = None;
             slot.active = false;
             std::mem::take(&mut slot.subscriptions)
@@ -945,6 +978,24 @@ impl BrowserElement {
     pub fn set_attribute(&self, name: &str, value: Option<&str>) {
         if self.is_held() {
             self.bridge.page.set_attribute(self.id, name, value);
+        }
+    }
+
+    /// Moves an element held without a control ([`BrowserElementBridge::acquire_at`]) over
+    /// `rect` of a view of size `view`; nothing for an element over a control.
+    pub fn move_to(&self, rect: Rect, view: Size) {
+        if !self.is_held() {
+            return;
+        }
+        let moved = match self.bridge.slots.borrow_mut().get_mut(BrowserElementBridge::slot_index(self.id)) {
+            Some(slot) if slot.anchor.is_some() => {
+                slot.anchor = Some((rect, view));
+                true
+            }
+            _ => false,
+        };
+        if moved {
+            self.bridge.place(self.id);
         }
     }
 

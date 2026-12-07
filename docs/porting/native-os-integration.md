@@ -164,6 +164,32 @@ On a phone users expect the system date and time pickers, the system color picke
   and `CalendarClosed`, are raised for the picker of the platform as for the drawn popup.
 - **Tests.** `src/FerroUI.Controls/platform_picker_tests.rs`, against a fake platform.
 
+#### The browser's input pickers (#1855)
+
+The browser top level answers `IPlatformPickerImpl` with `BrowserPlatformPicker`
+(`src/Browser/FerroUI.Browser/browser_platform_picker.rs`, `webapp/modules/ferroui/pickers.ts`),
+made when a control first asks for a picker.
+
+- **Elements.** A date, a time and a color are picked with the picker of an
+  `<input type=date|time|color>`, an item with a `<select>`: on a phone the system's own picker
+  (the wheels of iOS, the dialogs of Android), on a desktop the browser's. The element is an
+  element of the element bridge held over the anchor of the request
+  (`BrowserElementBridge::acquire_at`, added to the bridge for features that know a rectangle
+  rather than a control, with `BrowserElement::move_to`).
+- **Values.** The date as `yyyy-mm-dd` with `min` and `max` from the date range; the time as
+  `hh:mm` with `step` from the minute increment (the 12- or 24-hour display is the browser's);
+  the color as `#rrggbb`, the alpha of the request kept; the enabled items as the options of the
+  `<select>` (their index as the value, the title as its `aria-label`), the selected one chosen.
+- **Gesture.** `showPicker()` runs within the pointer or key event that opened the control; where
+  the browser has no `showPicker()` for the element (or the event gave no activation) the element
+  is armed and the picker opens with the next press over the control.
+- **End.** The `change` of the element completes the request with its value; a press elsewhere in
+  the view, `dismiss`, a newer picker or a `cancel` of the element complete it with `None`. A
+  picker closed without a change ends with the next press in the view.
+- **Default.** `is_default` is `true` where the primary pointer is coarse (`(pointer: coarse)`, a
+  phone or a tablet), asked once, and `false` on desktops; `PlatformPicker.UseSystemPicker`
+  chooses otherwise. There is no font picker in a browser (`is_supported(Font)` is `false`).
+
 ### 3.8 Native context menus, menu bar, keyboard shortcuts and pointer (#1856)
 
 Beyond text, context menus and menu flyouts are drawn by FerroUI on every platform. On macOS users expect real `NSMenu` context menus; on iPad, the context menu with a preview, the menu bar of iPadOS 26 and the keyboard shortcut list held with the Command key; on Android, the shortcuts helper with Meta+/; on iPad with a trackpad, the pointer that morphs to buttons. Windows keeps FerroUI's WinUI menus, which are the native look there.
