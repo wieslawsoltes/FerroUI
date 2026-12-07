@@ -221,3 +221,15 @@ for a drag that starts at an edge and once per fling. The overscroll state is cr
 pull past an edge and dropped when the content is back, and animation frames are requested only
 while an overscroll returns. Tests: `scroll_physics_tests.rs` (each curve against the published
 values) and `scroll_content_presenter_tests_overscroll.rs`.
+
+Android (#1841). `AndroidPlatformSettings` reports `scroll_physics` `Android` (the fling of
+`OverScroller`) and `overscroll_effect` `Stretch` from API 31 (Android 12), `Glow` before, so
+`Platform` scroll viewers move and end like the lists of the system. The view configuration gives
+the rest: the scaled touch slop is the start distance of a scroll gesture (half the tap size, as
+before), and `getScaledMinimumFlingVelocity` and `getScaledMaximumFlingVelocity`, divided by the
+density, are `IPlatformSettings::fling_velocity_range`, which the scroll gesture recognizer clamps
+a released fling to (a defaulted member: other platforms keep the 50 to 8000 of the velocity
+tracker). `ViewConfiguration.getScrollFriction` is the fixed 0.015 of `AndroidScrollPhysics`, so it
+is not read. Tests: `android_platform_settings.rs` (the effect by API level, the fling range in
+device-independent pixels). Left: a catalog page that shows a list of the system beside a FerroUI
+list for the side-by-side check.
