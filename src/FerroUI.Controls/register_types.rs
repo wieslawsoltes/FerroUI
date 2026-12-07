@@ -611,6 +611,8 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::templates::XamlBindingHelper,
     // --- template selectors (WinUI, docs/porting/winui-controls.md, section 10.18) ---
     crate::templates::DataTemplateSelector,
+    // --- share through the platform (#1846) ---
+    crate::data_transfer_manager::DataTransferManager,
     // --- leftovers ---
 ];
 

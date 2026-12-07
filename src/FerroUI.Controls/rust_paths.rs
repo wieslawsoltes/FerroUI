@@ -37,6 +37,7 @@ ferroui_base::ferro_rust_paths! {
         crate::ContentPage,
         crate::ContextMenu,
         crate::Control,
+        crate::DataTransferManager,
         crate::DataValidationErrors,
         crate::DatePicker,
         crate::DatePickerPresenter,

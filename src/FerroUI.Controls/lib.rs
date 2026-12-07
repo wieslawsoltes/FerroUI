@@ -582,6 +582,12 @@ mod top_level_tests;
 #[cfg(test)]
 mod top_level_tests_platform_features;
 
+// --- share through the platform (#1846) ---
+mod data_transfer_manager;
+pub use data_transfer_manager::{DataRequest, DataRequestDeferral, DataRequestedEventArgs, DataTransferManager};
+#[cfg(test)]
+mod data_transfer_manager_tests;
+
 mod window;
 mod window_icon;
 pub use window::{Window, WindowClosingBehavior, WindowImpl, WindowImplExt, WindowVTable};

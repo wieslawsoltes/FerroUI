@@ -17,6 +17,7 @@ mod cursor;
 mod data_format;
 mod data_format_kind;
 mod data_format_of_t;
+mod data_package;
 mod data_package_operation;
 mod data_transfer;
 mod data_transfer_extensions;
@@ -110,6 +111,7 @@ pub use context_requested_event_args::ContextRequestedEventArgs;
 pub use data_format::DataFormat;
 pub use data_format_kind::DataFormatKind;
 pub use data_format_of_t::DataFormatOf;
+pub use data_package::{DataPackage, DataPackagePropertySet};
 pub use data_package_operation::DataPackageOperation;
 pub use data_transfer::DataTransfer;
 pub use data_transfer_extensions::{DataTransferExtensions, DataTransferItems};
@@ -195,6 +197,8 @@ pub use text_input_event_args::TextInputEventArgs;
 pub use vector_event_args::VectorEventArgs;
 pub use window_decorations_element_role::WindowDecorationsElementRole;
 
+#[cfg(test)]
+mod data_package_tests;
 #[cfg(test)]
 mod data_transfer_tests;
 #[cfg(test)]

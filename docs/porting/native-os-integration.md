@@ -120,6 +120,15 @@ Sharing a link, text, an image or a file, and printing a document, are platform 
 1. #1849 Print core: PrintManager, PrintDocument and GPU page rendering
 1. #1850 Print on Android, iOS, macOS, Windows, Linux and the browser
 
+#### Share core (#1846)
+
+`DataTransferManager::for_top_level(top_level)` is the manager of a top level, created on first use and kept on the top level. `show_share_ui(ShareUIOptions)` raises `DataRequested`, whose handlers fill the `DataPackage` of the `DataRequest` (title, description, text, web and application links, a bitmap, storage items of the storage API, values of any clipboard format) or fail it with `fail_with_display_text`; a handler that needs time takes a `DataRequestDeferral`. The package then goes to `IShareImpl::show_share_ui`, an optional feature of the platform implementation of the top level, with the options (the anchor in device-independent pixels of the top level, `ShareUIOptions::selection_rect`, from `DataTransferManager::selection_rect_of(element)`, and the theme). The result is a future: shared (with the target where the platform tells), cancelled, or an error (`NotSupported`, `NoData`, `Failed`, `Platform`).
+
+- Without a deferral the platform is asked within the call to `show_share_ui`, inside the user's gesture; the browser part (#1848) relies on it, and a deferral there loses the gesture.
+- `DataPackage` keeps its values in a `DataTransferItem` under the clipboard's formats, so the platform parts reuse the clipboard conversions, and `to_data_transfer` puts the same package on the clipboard. `encoded_bitmap` reads and encodes the bitmap once (PNG) for the platforms that share an image as bytes or a file.
+- Nothing runs at start-up: the manager is created by `for_top_level`, the platform feature is looked up when the share UI is asked for, and `DataRequested` is not raised where there is no share UI. `DataTransferManager` is in the default XML namespace.
+- Differences from WinUI: docs/porting/DEVIATIONS.md, section Input (#1846).
+
 ### 3.7 Native pickers and dropdowns on mobile (#1851)
 
 On a phone users expect the system date and time pickers, the system color picker with their saved colors, and the system menu or wheel for a dropdown. These are the platform's own dialogs and menus, each a separate surface, so FerroUI keeps drawing everything else. The pickers are also correctly localized and accessible by construction.

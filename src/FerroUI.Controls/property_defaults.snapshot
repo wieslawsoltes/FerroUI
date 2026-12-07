@@ -253,6 +253,7 @@ FerroUI.Controls.Control.ContextFlyout: Option<Ref<FlyoutBase>> = (null); OneWay
 FerroUI.Controls.Control.ContextMenu: Option<Ref<ContextMenu>> = (null); OneWay
 FerroUI.Controls.Control.FocusAdorner: Option<Rc<dyn ITemplateOf<Option<Ref<Control>>>>> = (null); OneWay
 FerroUI.Controls.Control.Tag: Option<Rc<dyn AnyValue>> = (null); OneWay
+FerroUI.Controls.DataTransferManager.PrivateManager: Option<Rc<DataTransferManager>> = core::option::Option<alloc::rc::Rc<ferroui_controls::data_transfer_manager::DataTransferManager>>; OneWay; attached
 FerroUI.Controls.DataValidationErrors.ErrorConverter: Option<ErrorConverter> = (null); OneWay; attached
 FerroUI.Controls.DataValidationErrors.ErrorTemplate: Option<Rc<dyn IDataTemplate>> = (null); OneWay
 FerroUI.Controls.DataValidationErrors.Errors: Option<Vec<Rc<dyn AnyValue>>> = (null); OneWay; attached
