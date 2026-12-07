@@ -91,9 +91,9 @@
           "index": 5,
           "documents": ["Controls/CommandBar.xaml"],
           "keys": [],
-          "type_keys": ["CommandBar", "CommandBarButton", "CommandBarSeparator", "CommandBarToggleButton"],
+          "type_keys": ["CommandBar", "CommandBarButton", "CommandBarFlyoutCommandBar", "CommandBarSeparator", "CommandBarToggleButton"],
           "references": ["CommandBarButtonCompactWidth", "CommandBarButtonIsInOverflowMinHeight", "CommandBarButtonLabelRightMinWidth", "CommandBarButtonMinHeight", "CommandBarButtonPadding", "CommandBarButtonWidth", "CommandBarMinHeight", "CommandBarOverflowButtonPadding", "CommandBarPadding", "CommandBarSeparatorMargin", "CommandBarSeparatorMinHeight", "CommandBarSeparatorOverflowHeight", "CommandBarSeparatorOverflowMargin", "CommandBarSeparatorWidth", "CommandBarToggleButtonPadding", "OverlayCornerRadius", "SystemControlBackgroundChromeMediumBrush", "SystemControlBackgroundChromeMediumLowBrush", "SystemControlForegroundBaseMediumLowBrush", "SystemControlHighlightAccentBrush", "SystemControlHighlightListLowBrush", "SystemControlHighlightListMediumBrush"],
-          "types": ["Border", "Button", "CommandBar", "CommandBarButton", "CommandBarSeparator", "CommandBarToggleButton", "ContentPresenter", "ControlTemplate", "ControlTheme", "DockPanel", "ItemsControl", "ItemsPanelTemplate", "Panel", "PathIcon", "Popup", "ResourceDictionary", "Setter", "StackPanel", "Style", "TextBlock"]
+          "types": ["Border", "Button", "CommandBar", "CommandBarButton", "CommandBarFlyoutCommandBar", "CommandBarSeparator", "CommandBarToggleButton", "ContentPresenter", "ControlTemplate", "ControlTheme", "DockPanel", "ItemsControl", "ItemsPanelTemplate", "Panel", "PathIcon", "Popup", "ResourceDictionary", "Setter", "StackPanel", "Style", "TextBlock"]
         },
         {
           "name": "Controls/CarouselPage.xaml",
@@ -514,9 +514,9 @@
           "index": 52,
           "documents": ["Controls/TableView.xaml"],
           "keys": ["TableViewScrollViewerTheme"],
-          "type_keys": ["TableView"],
+          "type_keys": ["TableView", "TableViewGroupHeader"],
           "references": ["ListBoxBorderThemeThickness", "ScrollViewerScrollBarsSeparatorBackground", "SystemControlBackgroundChromeMediumBrush", "SystemControlBackgroundChromeMediumLowBrush", "SystemControlForegroundBaseHighBrush", "TableViewRowPadding", "TableViewScrollViewerTheme"],
-          "types": ["Border", "ControlTemplate", "ControlTheme", "DockPanel", "DoubleTransition", "Grid", "ItemsPresenter", "Panel", "ResourceDictionary", "ScrollBar", "ScrollContentPresenter", "ScrollGestureRecognizer", "ScrollViewer", "Setter", "Style", "TableView", "TableViewColumnHeadersPresenter", "Transitions"]
+          "types": ["Border", "ContentPresenter", "ControlTemplate", "ControlTheme", "DockPanel", "DoubleTransition", "Grid", "ItemsPresenter", "Panel", "Path", "ResourceDictionary", "ScrollBar", "ScrollContentPresenter", "ScrollGestureRecognizer", "ScrollViewer", "Setter", "Style", "TableView", "TableViewColumnHeadersPresenter", "TableViewGroupHeader", "Transitions"]
         },
         {
           "name": "Controls/TableViewCell.xaml",
@@ -524,8 +524,8 @@
           "documents": ["Controls/TableViewCell.xaml"],
           "keys": ["TableViewCellPadding"],
           "type_keys": ["TableViewCell"],
-          "references": ["TableViewCellPadding"],
-          "types": ["ControlTheme", "ResourceDictionary", "Setter", "TableViewCell", "Thickness"]
+          "references": ["SystemControlBackgroundAltHighBrush", "TableViewCellPadding"],
+          "types": ["ControlTheme", "ResourceDictionary", "Setter", "Style", "TableViewCell", "Thickness"]
         },
         {
           "name": "Controls/TableViewColumnHeader.xaml",
@@ -533,8 +533,8 @@
           "documents": ["Controls/TableViewColumnHeader.xaml"],
           "keys": ["TableViewColumnHeaderResizerTemplate", "TableViewColumnResizerMargin", "TableViewColumnResizerWidth"],
           "type_keys": ["TableViewColumnHeader"],
-          "references": ["TableViewCellPadding", "TableViewColumnHeaderResizerTemplate", "TableViewColumnHeaderSeparatorBackground", "TableViewColumnResizerMargin", "TableViewColumnResizerWidth"],
-          "types": ["Border", "ContentPresenter", "ControlTemplate", "ControlTheme", "Panel", "Rectangle", "ResourceDictionary", "Setter", "TableViewColumnHeader", "Thickness", "Thumb"]
+          "references": ["SystemControlBackgroundChromeMediumBrush", "TableViewCellPadding", "TableViewColumnHeaderResizerTemplate", "TableViewColumnHeaderSeparatorBackground", "TableViewColumnResizerMargin", "TableViewColumnResizerWidth"],
+          "types": ["Border", "ContentPresenter", "ControlTemplate", "ControlTheme", "Panel", "Path", "Rectangle", "ResourceDictionary", "Setter", "Style", "TableViewColumnHeader", "Thickness", "Thumb"]
         },
         {
           "name": "Controls/TableViewRow.xaml",

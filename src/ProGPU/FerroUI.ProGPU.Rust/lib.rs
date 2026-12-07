@@ -1,5 +1,11 @@
 //! Parallel pure-Rust ProGPU render backend powered directly by `ProGPU.Rust` (`progpu`) and
-//! `wgpu 30`, running side-by-side with C++ `ferroui-progpu` with zero C/C++ FFI.
+//! `wgpu 31`, running side-by-side with C++ `ferroui-progpu` with zero C/C++ FFI and full
+//! multi-tier ray tracing support.
+
+extern crate wgpu31 as wgpu;
+
+pub use progpu;
+pub use progpu::ray_tracing;
 
 mod app;
 mod bitmap;
@@ -16,6 +22,7 @@ mod glyph_run;
 mod gpu;
 mod groups;
 mod layer;
+mod metal_libraries;
 pub(crate) mod native_abi;
 mod notes;
 mod outline_log;
@@ -46,6 +53,7 @@ pub use geometry::{
 };
 pub use glyph_run::{ProGpuGlyphRun, RunGlyph};
 pub use layer::ProGpuLayer;
+pub use metal_libraries::register_metal_libraries;
 pub use platform::ProGpuPlatformRenderInterface;
 pub use region::ProGpuRegion;
 pub use scene::{SceneBuildError, SceneBuilder};

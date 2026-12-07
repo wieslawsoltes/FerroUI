@@ -106,7 +106,15 @@ impl FerroObjectImpl for Button {
 
         let property = change.property();
 
-        if property == Self::command_property().as_property() && this.uses_default_command_enablement() {
+        // The Command property is compared once: for an `XamlUICommand`, which describes the button
+        // (WinUI's ButtonBase::OnCommandChanged; nothing is read without commands), and for the
+        // default enablement.
+        let is_command = property == Self::command_property().as_property();
+        if is_command {
+            crate::ui_command::command_property_changed(this, crate::ui_command::UICommandSource::Button, change);
+        }
+
+        if is_command && this.uses_default_command_enablement() {
             let (old_value, new_value) = change.get_old_and_new_value::<Option<Rc<dyn ICommand>>>();
             if this.is_subscribed_to_command.get() {
                 if old_value.is_some() {

@@ -1,4 +1,4 @@
-use crate::{Controls, TableViewColumn};
+use crate::{TableViewFrozenEdge, Controls, TableViewColumn};
 use ferroui_base::collections::FerroList;
 use ferroui_base::layout::LayoutHelper;
 use ferroui_base::utilities::math_utilities::max;
@@ -249,5 +249,65 @@ impl TableViewLayoutHelper {
         }
 
         final_size
+    }
+
+    /// [`arrange_row`](Self::arrange_row) with frozen columns (WinUI's `FrozenEdge`): `viewport`
+    /// is where the visible part of the table is in the coordinates of the row (its left edge and
+    /// its width). A leading column stays at the left of the viewport after the leading columns
+    /// before it, and a trailing column at its right before the trailing columns after it; but
+    /// never further than its own place, so a frozen column at the edge it is frozen to is where
+    /// it would be anyway.
+    pub(crate) fn arrange_row_frozen(
+        columns: &FerroList<Ref<TableViewColumn>>,
+        cells: &Controls,
+        final_size: Size,
+        offset: f64,
+        viewport: (f64, f64),
+    ) -> Size {
+        let columns = columns.snapshot();
+        let cells = cells.snapshot();
+
+        if cells.len() != columns.len() {
+            return final_size;
+        }
+
+        let (viewport_left, viewport_width) = viewport;
+        let trailing_total: f64 = columns
+            .iter()
+            .filter(|c| c.is_visible() && c.frozen_edge() == TableViewFrozenEdge::Trailing)
+            .map(|c| c.actual_width())
+            .sum();
+        let mut x = offset;
+        let mut leading = 0.0;
+        let mut trailing = 0.0;
+        for (column, cell) in columns.iter().zip(cells.iter()) {
+            if !column.is_visible() {
+                continue;
+            }
+
+            let width = column.actual_width();
+            let left = match column.frozen_edge() {
+                TableViewFrozenEdge::None => x,
+                TableViewFrozenEdge::Leading => {
+                    let left = max(x, viewport_left + leading);
+                    leading += width;
+                    left
+                }
+                TableViewFrozenEdge::Trailing => {
+                    let pinned = viewport_left + viewport_width - trailing_total + trailing;
+                    trailing += width;
+                    x.min(pinned)
+                }
+            };
+            cell.arrange(Rect::new(left, 0.0, width, final_size.height));
+            x += width;
+        }
+
+        final_size
+    }
+
+    /// Whether a column of `columns` is frozen to an edge.
+    pub(crate) fn has_frozen(columns: &FerroList<Ref<TableViewColumn>>) -> bool {
+        columns.snapshot().iter().any(|c| c.frozen_edge() != TableViewFrozenEdge::None)
     }
 }
