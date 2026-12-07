@@ -1118,9 +1118,9 @@
           "index": 120,
           "documents": ["Controls/TableView.xaml"],
           "keys": ["TableViewScrollViewerStyle"],
-          "type_keys": ["TableView"],
-          "references": ["ControlCornerRadius", "DefaultScrollViewerStyle", "MacOSMotionFastDuration", "ScrollViewerScrollBarMargin", "ScrollViewerScrollBarSeparatorBackground", "TableViewScrollViewerStyle", "TabularSurfaceGridLineBrush", "TabularSurfaceHeaderBackgroundBrush", "TabularSurfaceRowBackgroundBrush", "TabularSurfaceRowForegroundBrush"],
-          "types": ["Border", "ControlTemplate", "ControlTheme", "DoubleTransition", "Grid", "ItemsPresenter", "ResourceDictionary", "ScrollBar", "ScrollContentPresenter", "ScrollGestureRecognizer", "ScrollViewer", "Setter", "TableView", "TableViewColumnHeadersPresenter", "Transitions"]
+          "type_keys": ["TableView", "TableViewGroupHeader"],
+          "references": ["ControlCornerRadius", "DefaultScrollViewerStyle", "MacOSMotionFastDuration", "ScrollViewerScrollBarMargin", "ScrollViewerScrollBarSeparatorBackground", "TableViewScrollViewerStyle", "TabularSurfaceGridLineBrush", "TabularSurfaceGroupHeaderBackgroundBrush", "TabularSurfaceGroupHeaderBorderBrush", "TabularSurfaceGroupHeaderBorderThickness", "TabularSurfaceGroupHeaderForegroundBrush", "TabularSurfaceHeaderBackgroundBrush", "TabularSurfaceRowBackgroundBrush", "TabularSurfaceRowForegroundBrush"],
+          "types": ["Border", "ContentPresenter", "ControlTemplate", "ControlTheme", "DockPanel", "DoubleTransition", "Grid", "ItemsPresenter", "Panel", "Path", "ResourceDictionary", "ScrollBar", "ScrollContentPresenter", "ScrollGestureRecognizer", "ScrollViewer", "Setter", "Style", "TableView", "TableViewColumnHeadersPresenter", "TableViewGroupHeader", "Transitions"]
         },
         {
           "name": "Controls/TableViewCell.xaml",
@@ -1128,7 +1128,7 @@
           "documents": ["Controls/TableViewCell.xaml"],
           "keys": [],
           "type_keys": ["TableViewCell"],
-          "references": ["TableViewCellFontSize", "TableViewCellPadding", "TableViewRowMinHeight", "TabularSurfaceGridLineBrush"],
+          "references": ["TableViewCellFontSize", "TableViewCellPadding", "TableViewCellPaddingComfortable", "TableViewCellPaddingCompact", "TableViewRowMinHeight", "TableViewRowMinHeightComfortable", "TableViewRowMinHeightCompact", "TabularSurfaceGridLineBrush"],
           "types": ["Border", "ContentPresenter", "ControlTemplate", "ControlTheme", "ResourceDictionary", "Setter", "Style", "TableViewCell"]
         },
         {
@@ -1137,8 +1137,8 @@
           "documents": ["Controls/TableViewColumnHeader.xaml"],
           "keys": ["TableViewColumnHeaderResizerStyle"],
           "type_keys": ["TableViewColumnHeader"],
-          "references": ["ResizeGripperSeparatorBrush", "ResizeGripperSeparatorThickness", "TableViewColumnHeaderResizerStyle", "TableViewHeaderCellPadding", "TableViewHeaderFontSize", "TableViewHeaderFontWeight", "TableViewResizeGripperWidth", "TableViewRowMinHeight", "TabularSurfaceGridLineBrush"],
-          "types": ["Border", "ContentPresenter", "ControlTemplate", "ControlTheme", "Panel", "ResourceDictionary", "Setter", "Style", "TableViewColumnHeader", "Thumb"]
+          "references": ["ResizeGripperSeparatorBrush", "ResizeGripperSeparatorThickness", "TableViewColumnHeaderResizerStyle", "TableViewHeaderCellPadding", "TableViewHeaderCellPaddingComfortable", "TableViewHeaderCellPaddingCompact", "TableViewHeaderFontSize", "TableViewHeaderFontWeight", "TableViewResizeGripperWidth", "TableViewRowMinHeight", "TableViewRowMinHeightComfortable", "TableViewRowMinHeightCompact", "TabularSurfaceGridLineBrush", "TabularSurfaceHeaderBackgroundPointerOverBrush", "TabularSurfaceHeaderBackgroundPressedBrush", "TabularSurfaceHeaderForegroundPointerOverBrush", "TabularSurfaceHeaderForegroundPressedBrush"],
+          "types": ["Border", "ContentPresenter", "ControlTemplate", "ControlTheme", "Panel", "Path", "ResourceDictionary", "Setter", "Style", "TableViewColumnHeader", "Thumb"]
         },
         {
           "name": "Controls/TableViewRow.xaml",
@@ -1146,7 +1146,7 @@
           "documents": ["Controls/TableViewRow.xaml"],
           "keys": [],
           "type_keys": ["TableViewRow"],
-          "references": ["MacOSMotionFastDuration", "TableViewRowMinHeight", "TabularSurfaceGridLineBrush", "TabularSurfaceRowBackgroundBrush", "TabularSurfaceRowBackgroundDisabledBrush", "TabularSurfaceRowBackgroundPointerOverBrush", "TabularSurfaceRowBackgroundPressedBrush", "TabularSurfaceRowBackgroundSelectedBrush", "TabularSurfaceRowBackgroundSelectedPointerOverBrush", "TabularSurfaceRowBackgroundSelectedPressedBrush", "TabularSurfaceRowForegroundDisabledBrush", "TabularSurfaceRowForegroundPointerOverBrush", "TabularSurfaceRowForegroundPressedBrush", "TabularSurfaceRowForegroundSelectedBrush", "TabularSurfaceRowForegroundSelectedPointerOverBrush", "TabularSurfaceRowForegroundSelectedPressedBrush", "TabularSurfaceSelectionIndicatorBrush", "TabularSurfaceSelectionIndicatorDisabledBrush"],
+          "references": ["MacOSMotionFastDuration", "TableViewRowMinHeight", "TableViewRowMinHeightComfortable", "TableViewRowMinHeightCompact", "TabularSurfaceGridLineBrush", "TabularSurfaceRowBackgroundBrush", "TabularSurfaceRowBackgroundDisabledBrush", "TabularSurfaceRowBackgroundPointerOverBrush", "TabularSurfaceRowBackgroundPressedBrush", "TabularSurfaceRowBackgroundSelectedBrush", "TabularSurfaceRowBackgroundSelectedPointerOverBrush", "TabularSurfaceRowBackgroundSelectedPressedBrush", "TabularSurfaceRowForegroundDisabledBrush", "TabularSurfaceRowForegroundPointerOverBrush", "TabularSurfaceRowForegroundPressedBrush", "TabularSurfaceRowForegroundSelectedBrush", "TabularSurfaceRowForegroundSelectedPointerOverBrush", "TabularSurfaceRowForegroundSelectedPressedBrush", "TabularSurfaceSelectionIndicatorBrush", "TabularSurfaceSelectionIndicatorDisabledBrush"],
           "types": ["Border", "ControlTemplate", "ControlTheme", "DoubleTransition", "Panel", "Rectangle", "ResourceDictionary", "Setter", "Style", "TableViewCellsPresenter", "TableViewRow", "Transitions"]
         },
         {
