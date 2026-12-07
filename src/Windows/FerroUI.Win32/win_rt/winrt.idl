@@ -1040,6 +1040,9 @@ interface IToastNotificationManagerStatics : IInspectable
 interface IToastNotificationManagerStatics2 : IInspectable
 {
     HRESULT GetHistory([out, retval] IToastNotificationHistory** value);
+}
+
+
 // The clipboard history of Windows (Windows.ApplicationModel.DataTransfer.Clipboard), #1264.
 // The identifiers of the parameterized interfaces are those of their WinRT signatures; only the
 // members the backend calls are declared, in the order of the vtable.
