@@ -20,8 +20,7 @@
 //! it names a local of the body other than the context and one dictionary, or when a local it
 //! declares is named after it. The markers never reach the generated file.
 //!
-//! **The plan of the runs (#853), an experiment that is off by default.** [`ThemeUnitPlan`]
-//! has two switches. With `keys_in_runs`, the key that a merged theme dictionary assigns
+//! **The plan of the runs (#853), on by default.** [`ThemeUnitPlan`] has two switches. With `keys_in_runs`, the key that a merged theme dictionary assigns
 //! again to the theme dictionary it was merged into (`<ResourceDictionary x:Key="Default">` of
 //! every `*_themeresources.xaml`) is an entry of the unit of its document, when the build has
 //! assigned the dictionary a key outside every unit before: the merge joins only dictionaries
@@ -64,9 +63,9 @@ pub(crate) const ACTIVE: &str = "active_theme_units";
 /// The function of the runtime that applies a region of runs (#853).
 const APPLY_REGION: &str = "rt::apply_theme_region";
 
-/// The experiment of #853: how the runs of the units of a theme are applied. Both switches are
-/// off by default ([`DEFAULT_THEME_UNIT_PLAN`]), and then the generated files are what they were
-/// before the experiment, byte for byte.
+/// How the runs of the units of a theme are applied (#853). Both switches are on by default
+/// ([`DEFAULT_THEME_UNIT_PLAN`]); with both off ([`ThemeUnitPlan::OFF`]) the generated files are
+/// what they were before #853, byte for byte.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ThemeUnitPlan {
     regions: bool,
@@ -110,10 +109,12 @@ impl ThemeUnitPlan {
     }
 }
 
-/// The plan the build and the reference tests of the themes emit with. The experiment of #853
-/// is turned on here (`ThemeUnitPlan::ON`); the checked-in generated files of the themes and of
-/// the emitter tests are then regenerated.
-pub const DEFAULT_THEME_UNIT_PLAN: ThemeUnitPlan = ThemeUnitPlan::OFF;
+/// The plan the build and the reference tests of the themes emit with: both switches on (#853).
+/// A change here regenerates the checked-in generated files of the themes and of the emitter
+/// tests. Each run a document merges is otherwise an inline call in the population function of
+/// the theme, in every application, whether its unit is trimmed or not (the dist hello world of
+/// macOS: 5,928 bytes less of code with the plan on).
+pub const DEFAULT_THEME_UNIT_PLAN: ThemeUnitPlan = ThemeUnitPlan::ON;
 
 ferroui_base::ferro_thread_local! {
     /// The plan [`with_theme_unit_plan`] chose for the emission on this thread.
