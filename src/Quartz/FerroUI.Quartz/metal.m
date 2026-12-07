@@ -477,12 +477,24 @@ static QMetalRenderer *renderer(void) {
           (forceSeparate && !strcmp(forceSeparate, "1"));
       r.queue = [r.device newCommandQueueWithMaxCommandBufferCount:4096];
       NSError *error = nil;
-      MTLCompileOptions *options = [MTLCompileOptions new];
-      if (r.separateDestination)
-        options.preprocessorMacros = @{@"QUARTZ_SEPARATE_DESTINATION" : @1};
-      r.library = [r.device newLibraryWithSource:@(q_metal_source)
-                                         options:options
-                                           error:&error];
+      const unsigned char *aotBytes =
+          r.separateDestination ? q_metal_metallib_sep : q_metal_metallib_rw;
+      size_t aotLen =
+          r.separateDestination ? q_metal_metallib_sep_len : q_metal_metallib_rw_len;
+      if (aotLen > 0) {
+        dispatch_data_t data = dispatch_data_create(
+            aotBytes, aotLen, dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{});
+        r.library = [r.device newLibraryWithData:data error:&error];
+      }
+      if (!r.library) {
+        error = nil;
+        MTLCompileOptions *options = [MTLCompileOptions new];
+        if (r.separateDestination)
+          options.preprocessorMacros = @{@"QUARTZ_SEPARATE_DESTINATION" : @1};
+        r.library = [r.device newLibraryWithSource:@(q_metal_source)
+                                           options:options
+                                             error:&error];
+      }
       if (!r.library) {
         NSLog(@"Quartz shader compilation failed: %@", error);
         r = nil;
