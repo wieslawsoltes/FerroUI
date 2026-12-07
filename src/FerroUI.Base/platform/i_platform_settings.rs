@@ -152,12 +152,17 @@ pub trait IPlatformSettings {
         }
     }
 
-    /// Whether scroll bars hide while they are not used (WinUI's `UISettings.AutoHideScrollBars`):
-    /// `false` when the user asks for scroll bars that are always shown (Windows "Always show
-    /// scrollbars", the legacy scroller style of macOS), and FerroUI's scroll bars then stay
-    /// expanded as with `ScrollViewer.AllowAutoHide="False"`. A platform that does not report it
-    /// answers `true` (the default). Backends query the current value rather than cache it for
-    /// the process lifetime. A FerroUI addition (#1832).
+    /// Whether scroll bars hide while the user does not use them, as the system settings ask
+    /// (WinUI's `UISettings.AutoHideScrollBars`): `false` when the user asks for scroll bars
+    /// that are always shown ("Always show scrollbars" on Windows, "Show scroll bars: Always",
+    /// the legacy scroller style, on macOS). With `false`, scroll bars that would hide
+    /// (`ScrollBar.AllowAutoHide`) stay expanded as with `ScrollViewer.AllowAutoHide="False"`,
+    /// as WinUI's `ScrollViewer` keeps its indicators expanded in the mouse mode. A change
+    /// raises [`auto_hide_scroll_bars_changed`](Self::auto_hide_scroll_bars_changed).
+    ///
+    /// A platform that does not report it answers `true` (the default): scroll bars hide as
+    /// before. Backends query the current value rather than cache it for the process lifetime.
+    /// A FerroUI addition (#1832).
     fn auto_hide_scroll_bars(&self) -> bool {
         true
     }

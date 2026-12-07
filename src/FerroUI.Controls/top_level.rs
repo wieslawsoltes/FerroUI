@@ -1470,7 +1470,8 @@ impl TopLevel {
             // The text size and bold text settings of the system (#1829): read now, before the
             // first layout, and the text laid out again on each change.
             subscriptions.push(crate::text_scaling::subscribe(self, &platform_settings));
-            // The scroll bar setting of the system (#1832): scroll bars that are always shown.
+            // The scroll bar setting of the system (#1832): read when a scroll bar first asks,
+            // the scroll bars updated on each change.
             subscriptions.push(crate::primitives::subscribe_scroll_bar_settings(self, &platform_settings));
         }
         subscriptions.push(Subscription::new(ThemeVariant::high_contrast_variant_changed(on_change)));

@@ -110,3 +110,21 @@ fn scroll_bars_the_platform_always_shows_are_expanded_and_follow_its_changes() {
     settings.set(true);
     assert!(target.is_expanded());
 }
+
+#[test]
+fn every_top_level_follows_a_change_of_the_setting() {
+    let settings = FakeScrollBarSettings::new(false);
+    let _app = start(&settings);
+    let first = ScrollBar::new();
+    let second = ScrollBar::new();
+    let _first_window = show(first.clone());
+    let _second_window = show(second.clone());
+    assert!(first.is_expanded());
+    assert!(second.is_expanded());
+
+    // The first top level to hear of the change reads it for the thread; the second updates its
+    // scroll bar too.
+    settings.set(true);
+    assert!(!first.is_expanded());
+    assert!(!second.is_expanded());
+}
