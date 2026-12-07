@@ -20,6 +20,7 @@ use crate::helpers::ComResultExt;
 use crate::icon_loader::IconLoader;
 use crate::interop::*;
 use crate::mac_os_activatable_lifetime::MacOSActivatableLifetime;
+use crate::mac_os_image_fetcher::MacImageFetcher;
 use crate::mac_os_mounted_volume_info_provider::MacOSMountedVolumeInfoProvider;
 use crate::mac_os_native_menu_commands::MacOSNativeMenuCommands;
 use crate::metal::MetalPlatformGraphics;
@@ -32,6 +33,7 @@ use ferroui_base::input::platform::{
     Clipboard, IClipboard, IClipboardImpl, IPlatformDragSource, KeyGestureFormatInfo, PlatformHotkeyConfiguration,
 };
 use ferroui_base::input::{IKeyboardDevice, Key, KeyboardDevice};
+use ferroui_base::media::imaging::IImageFetcher;
 use ferroui_base::platform::{
     render_interface_supports_open_gl, ICursorFactory, IPlatformGraphics, IPlatformGraphicsContext,
     IPlatformSettings,
@@ -284,6 +286,16 @@ impl FerroNativePlatform {
             .to_constant(application_commands)
             .bind::<dyn IActivatableLifetime>()
             .to_constant(activatable_lifetime.clone())
+            // The URL session of the `http:` and `https:` images, made by the first one (#1906).
+            .bind::<dyn IImageFetcher>()
+            .to_lazy({
+                // Weakly: the binding does not keep the factory of a disposed platform alive.
+                let platform = Rc::downgrade(self);
+                move || {
+                    let factory = platform.upgrade()?.factory.borrow().clone()?;
+                    MacImageFetcher::for_factory(&factory).map(|fetcher| Rc::new(fetcher) as Rc<dyn IImageFetcher>)
+                }
+            })
             // With its concrete type, for the application events of the
             // native side: they only go to the lifetime of this backend.
             .bind_to_self(activatable_lifetime);
