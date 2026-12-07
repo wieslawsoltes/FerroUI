@@ -284,16 +284,14 @@ pub fn library_for(text: &[u8], language_version: u32, plain_options: bool, flag
         let map = libraries().read().unwrap_or_else(PoisonError::into_inner);
         match map.get(&lookup) {
             Some((text_length, library)) if *text_length as usize == text.len() => Some(*library),
-            _ => {
-                // Apple Metal AIR libraries are forward-compatible across newer language versions:
-                // when the exact version misses (e.g. running on a newer macOS/iOS SDK than the
-                // bundled table), pick the highest compatible entry with matching hash and flags.
+            _ if language_version == 0 => {
+                // When the caller leaves `MTLCompileOptions.languageVersion` at OS default (0),
+                // pick the highest bundled entry matching hash, length, and flags.
                 let mut best: Option<(u32, &'static [u8])> = None;
                 for (entry_key, (text_length, library)) in map.iter() {
                     if entry_key.hash == hash
                         && entry_key.flags == flags
                         && *text_length as usize == text.len()
-                        && (language_version == 0 || entry_key.language_version <= language_version)
                         && best.is_none_or(|(v, _)| entry_key.language_version > v)
                     {
                         best = Some((entry_key.language_version, *library));
@@ -301,6 +299,7 @@ pub fn library_for(text: &[u8], language_version: u32, plain_options: bool, flag
                 }
                 best.map(|(_, library)| library)
             }
+            _ => None,
         }
     } else {
         None
