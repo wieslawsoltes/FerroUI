@@ -85,6 +85,15 @@ pub type MemoryCounterSource = fn() -> Vec<MemoryCounter>;
 
 static SOURCES: Mutex<Vec<MemoryCounterSource>> = Mutex::new(Vec::new());
 
+/// A subsystem that reports memory counters of its own: a type whose state lives in statics or
+/// thread-locals of its crate (the shared image cache of #1907, `ImageCache`) implements it and
+/// is registered with [`MemoryDiagnostics::register_provider`] when it is first used.
+pub trait MemoryCounterProvider {
+    /// The counters of the subsystem now, read on the thread that reads the counters (the UI
+    /// thread for the developer tools).
+    fn memory_counters() -> Vec<MemoryCounter>;
+}
+
 /// The live platform bitmaps and the bytes of their pixels (`Bitmap`, `WriteableBitmap`,
 /// `RenderTargetBitmap`): counted when a bitmap takes its platform bitmap and when the last
 /// reference to it is released.
@@ -121,6 +130,12 @@ impl MemoryDiagnostics {
         if !sources.iter().any(|known| std::ptr::fn_addr_eq(*known, source)) {
             sources.push(source);
         }
+    }
+
+    /// Adds the counters of a [`MemoryCounterProvider`]: [`register_source`](Self::register_source)
+    /// with its `memory_counters`. Adding the same provider again does nothing.
+    pub fn register_provider<P: MemoryCounterProvider + ?Sized>() {
+        Self::register_source(P::memory_counters);
     }
 
     /// Every counter now: the framework's, then those of the registered sources in the order
@@ -193,6 +208,23 @@ mod tests {
         assert!(snapshot.iter().any(|counter| counter.key() == "Bitmaps.Live bitmaps"));
         let report = MemoryDiagnostics::report();
         assert!(report.contains("Test\n  Things: 3\n  Bytes: 2.0 KiB\n"), "{report}");
+    }
+
+    struct TestProvider;
+
+    impl MemoryCounterProvider for TestProvider {
+        fn memory_counters() -> Vec<MemoryCounter> {
+            vec![MemoryCounter::bytes("Test provider", "Used bytes", 4096)]
+        }
+    }
+
+    #[test]
+    fn providers_add_their_counters_once() {
+        MemoryDiagnostics::register_provider::<TestProvider>();
+        MemoryDiagnostics::register_provider::<TestProvider>();
+        let snapshot = MemoryDiagnostics::snapshot();
+        assert_eq!(1, snapshot.iter().filter(|counter| counter.key() == "Test provider.Used bytes").count());
+        assert_eq!(Some(4096), MemoryDiagnostics::value("Test provider.Used bytes"));
     }
 
     #[test]

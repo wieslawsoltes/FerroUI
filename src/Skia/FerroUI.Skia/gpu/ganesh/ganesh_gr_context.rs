@@ -20,6 +20,9 @@ pub struct GaneshGrContext {
     /// The flushes so far: what tells a texture a recording not yet submitted reads (the outputs
     /// of the 3D scenes, #608 D8).
     flushes: std::cell::Cell<u64>,
+    /// The resource cache of the context in the memory diagnostics (#1909), reported with every
+    /// flush.
+    memory: crate::memory_counters::CounterShare<4>,
 }
 impl Drop for GaneshGrContext {
     fn drop(&mut self) {
@@ -36,6 +39,7 @@ impl GaneshGrContext {
             frame_completion: RefCell::new(GpuCompletion::new()),
             frame_completion_handler: RefCell::new(None),
             flushes: std::cell::Cell::new(0),
+            memory: crate::memory_counters::CounterShare::new(&crate::memory_counters::GANESH),
         }
     }
     pub(crate) fn set_frame_completion_handler(&self, handler: Rc<dyn Fn(GpuCompletion)>) {
@@ -89,6 +93,7 @@ impl GaneshGrContext {
         // After the flush: what the context recorded may sample the outputs of the 3D scenes.
         #[cfg(all(feature = "media3d", ferro_skia_vulkan))]
         crate::scene3d::release_vulkan_context(self.frame_context_id, release_resources);
+        self.memory.report([0; 4]);
         if let Some(mut context) = self.context.borrow_mut().take() {
             if release_resources {
                 context.release_resources_and_abandon();
@@ -147,6 +152,13 @@ impl ISkiaGrContext for GaneshGrContext {
     fn flush(&self) {
         if let Some(context) = self.context.borrow_mut().as_mut() {
             context.flush_and_submit();
+            let usage = context.resource_cache_usage();
+            self.memory.report([
+                usage.resource_count as u64,
+                usage.resource_bytes as u64,
+                context.resource_cache_purgeable_bytes() as u64,
+                context.resource_cache_limit() as u64,
+            ]);
         }
         self.flushes.set(self.flushes.get() + 1);
         self.finish_frame_submission();

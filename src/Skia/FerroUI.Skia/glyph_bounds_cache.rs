@@ -36,6 +36,7 @@ struct Page {
 
 impl Page {
     fn new() -> Box<Self> {
+        crate::memory_counters::glyph_bounds_page(true);
         Box::new(Self { known: [0; PAGE / 64], bounds: [Rect::default(); PAGE] })
     }
 
@@ -46,6 +47,13 @@ impl Page {
     fn set(&mut self, slot: usize, bounds: Rect) {
         self.known[slot / 64] |= 1 << (slot % 64);
         self.bounds[slot] = bounds;
+    }
+}
+
+/// The pages kept are counted in the memory diagnostics (#1909).
+impl Drop for Page {
+    fn drop(&mut self) {
+        crate::memory_counters::glyph_bounds_page(false);
     }
 }
 

@@ -30,6 +30,8 @@ pub fn statistics() -> [u64; 12] {
     }
     counters
 }
+/// The statistics as labelled counters of the memory diagnostics (#1909).
+mod memory_counters;
 /// Optional CPU instrumentation, enabled with FERROUI_D3D_PROFILE at process start.
 /// Slots: end draw, frame acquisition, snapshot, kernel, layer end, fill rule,
 /// clip, glyph draw, glyph outline, glyph metrics, shaping, device check,
@@ -77,6 +79,7 @@ impl Direct2DApplicationExtensions for AppBuilder {
         self.use_rendering_subsystem(
             || {
                 assert!(unsafe { ffi::d2_supported() } != 0, "Native rendering requires Windows 10 1709 or later and hardware D3D11 feature level 11.0 or later");
+                memory_counters::register();
                 FerroLocator::current_mutable()
                     .bind::<dyn IPlatformRenderInterface>()
                     .to_constant(Rc::new(Direct2DRenderInterface) as Rc<dyn IPlatformRenderInterface>)

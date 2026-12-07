@@ -55,6 +55,30 @@ fn frame_submit_info(frame_id: u64) -> graphite::SubmitInfo {
     info
 }
 
+/// The bytes of the pixels of a texture image, for the memory diagnostics (#1909).
+fn texture_bytes(texture: &Image) -> u64 {
+    texture.image_info().compute_min_byte_size() as u64
+}
+
+/// The budgeted bytes and the budget of the context and of the recorder (`currentBudgetedBytes`,
+/// `maxBudgetedBytes`, which skia-safe does not have), for the memory diagnostics (#1909).
+fn budgets(context: &graphite::Context, recorder: &graphite::Recorder) -> [u64; 4] {
+    // SAFETY: `RefHandle` is `repr(transparent)` over the pointer to the native object, which both
+    // handles own and which is alive for the calls; the context is behind its lock and the
+    // recorder is used on its thread. The calls only read the sizes of the caches.
+    unsafe {
+        let context = &**(context as *const graphite::Context).cast::<*const skia_bindings::skgpu_graphite_Context>();
+        let recorder =
+            &**(recorder as *const graphite::Recorder).cast::<*const skia_bindings::skgpu_graphite_Recorder>();
+        [
+            context.currentBudgetedBytes() as u64,
+            context.maxBudgetedBytes() as u64,
+            recorder.currentBudgetedBytes() as u64,
+            recorder.maxBudgetedBytes() as u64,
+        ]
+    }
+}
+
 /// Asks the context and the recorder to free the resources they have not used for
 /// DEFERRED_CLEANUP_AGE_MS (`performDeferredCleanup`, which skia-safe does not have). It frees
 /// on the CPU what the GPU no longer uses and waits for nothing.
@@ -88,6 +112,8 @@ struct UploadedImage {
     /// The texture with mipmaps, made when a draw first samples the image
     /// with mipmaps; the inner `None` when it could not be made.
     mipmapped_texture: Option<Option<Image>>,
+    /// The bytes of the textures, for the memory diagnostics (#1909).
+    bytes: u64,
 }
 
 impl UploadedImage {
@@ -139,6 +165,8 @@ struct GraphiteState {
     /// The textures of the raster images that were drawn, by the unique id
     /// of the image.
     uploaded_images: HashMap<u32, UploadedImage>,
+    /// The bytes of the textures of `uploaded_images`.
+    uploaded_bytes: u64,
     recorder: graphite::Recorder,
     context: Arc<SharedContext>,
     frame_completion: GpuCompletion,
@@ -152,6 +180,9 @@ struct GraphiteState {
     /// every later recording of the recorder, so the context reports itself lost and is made
     /// again, as after a lost device.
     recording_failed: bool,
+    /// The uploaded images and the budgets in the memory diagnostics (#1909), reported with every
+    /// flush and taken away when the state goes.
+    memory: crate::memory_counters::CounterShare<6>,
 }
 
 impl Drop for GraphiteState {
@@ -251,6 +282,7 @@ impl GraphiteGrContext {
             state: RefCell::new(Some(GraphiteState {
                 bands: BandPool::default(),
                 uploaded_images: HashMap::new(),
+                uploaded_bytes: 0,
                 recorder,
                 context: Arc::new(SharedContext(Mutex::new(context))),
                 frame_completion: GpuCompletion::new(),
@@ -258,6 +290,7 @@ impl GraphiteGrContext {
                 flushes: 0,
                 last_upload_flush: 0,
                 recording_failed: false,
+                memory: crate::memory_counters::CounterShare::new(&crate::memory_counters::GRAPHITE),
             })),
             frame_context_id: crate::gpu::next_frame_context_id(),
             uploads: Cell::new(0),
@@ -468,6 +501,7 @@ impl GraphiteGrContext {
         // Every flush ends a frame of the window (or a read-back): Graphite is told where, with the frame's id.
         let submit_info = frame_submit_info(flush);
         let completion = std::mem::take(&mut state.frame_completion);
+        let budget;
         if let Some(mut recording) = state.recorder.snap() {
             let mut info = InsertRecordingInfo::new(&mut recording);
             if let Some(target) = target {
@@ -482,6 +516,7 @@ impl GraphiteGrContext {
                 if flush % DEFERRED_CLEANUP_INTERVAL == 0 {
                     perform_deferred_cleanup(&mut context, &mut state.recorder);
                 }
+                budget = budgets(&context, &state.recorder);
                 (inserted, submitted)
             };
             state.recording_failed |= !inserted;
@@ -505,6 +540,7 @@ impl GraphiteGrContext {
             if flush % DEFERRED_CLEANUP_INTERVAL == 0 {
                 perform_deferred_cleanup(&mut context, &mut state.recorder);
             }
+            budget = budgets(&context, &state.recorder);
             drop(context);
             // A fully clipped draw can retain a lease without recording a GPU
             // read. No recording means no read was submitted, so no fence is
@@ -525,10 +561,25 @@ impl GraphiteGrContext {
         // fast as the new ones come), and every UPLOADED_IMAGE_SWEEP_INTERVAL
         // flushes once nothing was uploaded for that long.
         if uploaded_image_sweep_due(flush, state.last_upload_flush) {
-            state
-                .uploaded_images
-                .retain(|_, uploaded| uploaded.is_source_in_use());
+            let mut released_bytes = 0;
+            state.uploaded_images.retain(|_, uploaded| {
+                let in_use = uploaded.is_source_in_use();
+                if !in_use {
+                    released_bytes += uploaded.bytes;
+                }
+                in_use
+            });
+            state.uploaded_bytes -= released_bytes;
         }
+        let [context_bytes, context_budget, recorder_bytes, recorder_budget] = budget;
+        state.memory.report([
+            state.uploaded_images.len() as u64,
+            state.uploaded_bytes,
+            context_bytes,
+            context_budget,
+            recorder_bytes,
+            recorder_budget,
+        ]);
     }
 
     /// Makes a copy of a texture image that has mipmaps.
@@ -666,6 +717,7 @@ impl ISkiaGrContext for GraphiteGrContext {
         let mut state = self.state.borrow_mut();
         let Some(GraphiteState {
             uploaded_images,
+            uploaded_bytes,
             recorder,
             flushes,
             last_upload_flush,
@@ -687,10 +739,13 @@ impl ISkiaGrContext for GraphiteGrContext {
                     "Unable to upload a {Width}x{Height} image to the GPU; it is not drawn.",
                 );
             }
+            let bytes = texture.as_ref().map_or(0, texture_bytes);
+            *uploaded_bytes += bytes;
             UploadedImage {
                 source: image.clone(),
                 texture,
                 mipmapped_texture: None,
+                bytes,
             }
         });
 
@@ -703,6 +758,10 @@ impl ISkiaGrContext for GraphiteGrContext {
 
         let mipmapped_texture = uploaded.mipmapped_texture.get_or_insert_with(|| {
             let mipmapped_texture = Self::make_mipmapped_texture(recorder, texture);
+            // A full chain of mipmaps adds a third of the bytes of its first level.
+            let bytes = mipmapped_texture.as_ref().map_or(0, |texture| texture_bytes(texture) * 4 / 3);
+            uploaded.bytes += bytes;
+            *uploaded_bytes += bytes;
             if mipmapped_texture.is_none() {
                 Self::log_upload_failure(
                     image,
