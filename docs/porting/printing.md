@@ -270,3 +270,47 @@ use.
   `PrintError::NoGpuDevice`; an image larger than one target fails as not supported (bands are
   for that).
 - The catalog page and the benchmark of scrolling a 200-page preview are part of #1899.
+
+### 5.6 The browser: window.print with a print-only page document (#1892)
+
+- `ferroui_browser::printing::BrowserPrintProvider`, with the cargo feature `printing` of
+  `ferroui-browser` (off by default: the feature links this crate, so a browser application that
+  does not print links none of printing). With the feature, the browser top level answers the
+  optional feature `dyn IPrintProvider` with it, created when `print_provider()` is first called;
+  without it the top level has none and the `ManagedPrintProvider` prints to PDF through the
+  browser's storage provider.
+- Its printers are the browser's print dialog (`BROWSER_PRINTER_ID`, the default) and
+  `PrinterInfo::save_as_pdf()`. The browser's dialog chooses the real printer, the copies, the
+  sides and the pages per sheet, so `can_show_print_dialog` and `can_show_page_setup` are `false`
+  and the capabilities of the browser printer are those of PDF with one copy, collated, one-sided.
+- A job is validated against them and spooled: each page is recorded (`record_page`) and written
+  as SVG (`printing/svg_page.rs`): paths with their fill rules, solid colors and linear and radial
+  gradients (an elliptical radius through a `gradientTransform`), pens with caps, joins, miter
+  limits and dashes, groups with their transforms, clip paths, opacity and alpha masks, images as
+  inline PNGs cropped to their source rectangle, and text runs as the outlines of their glyphs
+  (`GlyphRun::try_build_geometry` of a run rebuilt at the recorded positions). A page SVG cannot
+  express (what the recording left out, glyphs without outlines, an image that cannot be encoded)
+  is rendered on the GPU as a PNG at 300 DPI, or 150 when one render target cannot hold it
+  (`PageRasterizer::render_page_image` on the device of the top level's compositor); where that
+  fails too, the SVG is written without what it cannot express, as the PDF writer does.
+- The page side (`Printing` in `webapp/modules/ferroui/printing.ts`) builds a document element of
+  the body, hidden on screen (`@media screen`), with one element per page of its size in inches,
+  an `@page` rule per distinct page size (named pages, `margin: 0`: the margins are part of the
+  recorded page), and `filter: grayscale(1)` for grayscale and monochrome tickets. Printing sets a
+  class on the root element that hides everything else of the page in print media (also in
+  `beforeprint`), waits for the images to decode, calls `window.print()`, and removes the
+  document, its style and its image URLs after `afterprint` (or when the print media query ends,
+  or the page has the focus again, for browsers without the event). The job is `Submitted` then:
+  the browser does not tell whether the user printed.
+- The "Save as PDF" printer writes the crate's PDF (`PdfDocumentWriter`, text selectable) to
+  `PrintSettings::output_file` when set, else downloads it (`<a download>` of a Blob).
+- Limits: named pages need a browser with the `page` property (Chrome 85 and later); elsewhere
+  every page takes the size of the first. Printed text is outlines. Where the device of the
+  compositor cannot render from the UI thread (a module built with threads, whose device belongs
+  to the render thread), the rendering fails and such pages use the lenient SVG; the build Mac
+  checks which case a threaded module is.
+- Tests: `printing/svg_page.rs` (numbers, base64, paths, groups, gradients, pens, images, refusal
+  and the lenient mode), `printing/browser_print_provider.rs` (printers, capabilities, file
+  names) and `webapp/tests/printing.test.mjs` (the style, the pages, printing with a blocking and
+  a returning `print()`, the download). Checked by hand: the print preview and Save as PDF of
+  Chrome, Safari and Firefox with the catalog's sample document.

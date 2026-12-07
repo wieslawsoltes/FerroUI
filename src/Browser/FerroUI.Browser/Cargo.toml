@@ -26,6 +26,9 @@ url.workspace = true
 # The second render backend (feature `vello`): its CPU mode, and its hybrid mode over the WebGL2
 # context of a canvas.
 ferroui-vello = { workspace = true, optional = true, features = ["hybrid-webgl"] }
+# Printing with the browser's print dialog (feature `printing`, #1892): the print provider of the
+# top level. Off by default, so an application that does not print links none of printing.
+ferroui-printing = { workspace = true, optional = true }
 
 # Backends can be selected independently, chosen at start with `BrowserPlatformOptions::renderer`
 # (docs/porting/vello-backend.md, section 12). Off by default: it adds the renderers of the Vello
@@ -39,6 +42,7 @@ harfbuzz = ["dep:ferroui-harfbuzz"]
 skia = ["dep:ferroui-skia", "harfbuzz"]
 vello = ["dep:ferroui-vello", "harfbuzz"]
 progpu = []
+printing = ["dep:ferroui-printing"]
 
 [dev-dependencies]
 # The tests of the textarea protocol run a RichEditBox in a test application.
