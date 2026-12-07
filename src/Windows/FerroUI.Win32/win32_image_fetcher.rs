@@ -4,7 +4,8 @@
 //!
 //! One WinHTTP session serves every fetch: it is opened when the locator is first asked for the
 //! fetcher (the platform binds it lazily), with the proxy settings of the system and HTTP/2 where
-//! the system has it. A fetch is a connection and a `GET` request on that session; WinHTTP runs it
+//! the system has it. `winhttp.dll` is loaded then, from the system directory, and is not in the
+//! import table: a process that shows no web image does not load it. A fetch is a connection and a `GET` request on that session; WinHTTP runs it
 //! on its own threads and reports each step to `status_callback`, which sends the request, reads
 //! the headers, reads the body in chunks of `CHUNK_BYTES` and completes the sink. Nothing blocks the
 //! UI thread, and no thread of the process waits for the network.
@@ -128,11 +129,12 @@ mod imp {
     use std::ffi::c_void;
     use std::ptr::{null, null_mut};
     use std::sync::Arc;
+    use std::sync::OnceLock;
+    use windows_sys::core::{BOOL, PCWSTR};
     use windows_sys::Win32::Foundation::GetLastError;
+    use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32};
     use windows_sys::Win32::Networking::WinHttp::{
-        WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryHeaders, WinHttpReadData,
-        WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetOption, WinHttpSetStatusCallback,
-        WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_ASYNC_RESULT,
+        WINHTTP_STATUS_CALLBACK, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_ASYNC_RESULT,
         WINHTTP_CALLBACK_FLAG_HEADERS_AVAILABLE, WINHTTP_CALLBACK_FLAG_READ_COMPLETE,
         WINHTTP_CALLBACK_FLAG_REQUEST_ERROR, WINHTTP_CALLBACK_FLAG_SENDREQUEST_COMPLETE,
         WINHTTP_CALLBACK_STATUS_HANDLE_CLOSING, WINHTTP_CALLBACK_STATUS_HEADERS_AVAILABLE,
@@ -154,6 +156,96 @@ mod imp {
 
     fn wide(text: &str) -> Vec<u16> {
         text.encode_utf16().chain(Some(0)).collect()
+    }
+
+    /// The functions of `winhttp.dll`, loaded from the system directory when the fetcher is first
+    /// made: a process that shows no web image never loads the library. Each wrapper has the name
+    /// and the signature of the function of `winhttp.h`; it fails as the function does when the
+    /// library is missing, which `WinHttpImageFetcher::new` checks first.
+    macro_rules! winhttp_functions {
+        ($($name:ident($($argument:ident: $type:ty),*) -> $result:ty = $failure:expr;)*) => {
+            #[allow(non_snake_case)]
+            struct WinHttpApi {
+                $($name: unsafe extern "system" fn($($type),*) -> $result,)*
+            }
+
+            impl WinHttpApi {
+                fn get() -> Option<&'static WinHttpApi> {
+                    static API: OnceLock<Option<WinHttpApi>> = OnceLock::new();
+                    API.get_or_init(WinHttpApi::load).as_ref()
+                }
+
+                fn load() -> Option<WinHttpApi> {
+                    let name = wide("winhttp.dll");
+                    // SAFETY: a null-terminated name; the module stays loaded for the process.
+                    let module = unsafe { LoadLibraryExW(name.as_ptr(), null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32) };
+                    if module.is_null() {
+                        return None;
+                    }
+                    Some(WinHttpApi {
+                        $($name: {
+                            // SAFETY: the export of `winhttp.dll` has the signature of `winhttp.h`.
+                            let address = unsafe { GetProcAddress(module, concat!(stringify!($name), "\0").as_ptr()) }?;
+                            unsafe {
+                                std::mem::transmute::<unsafe extern "system" fn() -> isize, unsafe extern "system" fn($($type),*) -> $result>(address)
+                            }
+                        },)*
+                    })
+                }
+            }
+
+            $(
+                #[allow(non_snake_case)]
+                unsafe fn $name($($argument: $type),*) -> $result {
+                    match WinHttpApi::get() {
+                        // SAFETY: the caller keeps the contract of the function.
+                        Some(api) => unsafe { (api.$name)($($argument),*) },
+                        None => $failure,
+                    }
+                }
+            )*
+        };
+    }
+
+    winhttp_functions! {
+        WinHttpCloseHandle(handle: *mut c_void) -> BOOL = 0;
+        WinHttpConnect(session: *mut c_void, server: PCWSTR, port: u16, reserved: u32) -> *mut c_void = null_mut();
+        WinHttpOpen(agent: PCWSTR, access: u32, proxy: PCWSTR, bypass: PCWSTR, flags: u32) -> *mut c_void = null_mut();
+        WinHttpOpenRequest(
+            connect: *mut c_void,
+            verb: PCWSTR,
+            object_name: PCWSTR,
+            version: PCWSTR,
+            referrer: PCWSTR,
+            accept_types: *const PCWSTR,
+            flags: u32
+        ) -> *mut c_void = null_mut();
+        WinHttpQueryHeaders(
+            request: *mut c_void,
+            level: u32,
+            name: PCWSTR,
+            buffer: *mut c_void,
+            length: *mut u32,
+            index: *mut u32
+        ) -> BOOL = 0;
+        WinHttpReadData(request: *mut c_void, buffer: *mut c_void, length: u32, read: *mut u32) -> BOOL = 0;
+        WinHttpReceiveResponse(request: *mut c_void, reserved: *mut c_void) -> BOOL = 0;
+        WinHttpSendRequest(
+            request: *mut c_void,
+            headers: PCWSTR,
+            headers_length: u32,
+            optional: *const c_void,
+            optional_length: u32,
+            total_length: u32,
+            context: usize
+        ) -> BOOL = 0;
+        WinHttpSetOption(handle: *const c_void, option: u32, buffer: *const c_void, length: u32) -> BOOL = 0;
+        WinHttpSetStatusCallback(
+            handle: *mut c_void,
+            callback: WINHTTP_STATUS_CALLBACK,
+            flags: u32,
+            reserved: usize
+        ) -> WINHTTP_STATUS_CALLBACK = None;
     }
 
     fn last_error() -> ImageFetchError {
@@ -181,6 +273,10 @@ mod imp {
     impl WinHttpImageFetcher {
         /// Opens the asynchronous session, or `None` (logged) when WinHTTP refuses it.
         pub(crate) fn new() -> Option<WinHttpImageFetcher> {
+            if WinHttpApi::get().is_none() {
+                log_warning("winhttp.dll could not be loaded: no fetcher for http and https images");
+                return None;
+            }
             let agent = wide("FerroUI");
             // The automatic proxy (Windows 8.1 and later) finds the proxy the way the system does;
             // older systems take the default one.

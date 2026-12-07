@@ -60,8 +60,9 @@ Platform fetchers on the platforms' own HTTP stacks are follow-ups of the platfo
 where there are no worker threads), libsoup or curl where present (Linux).
 
 **Windows.** The Win32 platform binds `WinHttpImageFetcher` lazily: the first lookup of
-`IImageFetcher` opens one asynchronous WinHTTP session (`WINHTTP_FLAG_ASYNC`, the proxy of the
-system, HTTP/2 where available). A fetch is a `GET` on that session driven by the status callback on
+`IImageFetcher` loads `winhttp.dll` from the system directory and opens one asynchronous WinHTTP
+session (`WINHTTP_FLAG_ASYNC`, the proxy of the system, HTTP/2 where available); start-up loads
+nothing of it. A fetch is a `GET` on that session driven by the status callback on
 the threads of WinHTTP: send, headers (status 404 and 410 are `NotFound`, 401, 403, 407 and 451
 `Forbidden`, other failures `Network`), then the body in 64 KiB chunks with `DownloadProgress`
 from `Content-Length`. Each step checks `ImageFetchSink::is_cancelled` and closes the request
