@@ -322,7 +322,7 @@ fn dock_control_enums_keep_original_handles_names_signed_values_and_compiler_mod
 }
 
 #[test]
-fn model_assembly_owns_split_view_enum_metadata_and_keeps_original_signed_values() {
+fn model_assembly_owns_its_grid_resize_direction_and_uses_the_framework_split_view_enums() {
     use ferroui_base::{
         data::core::ValueType,
         metadata::{MarkupAssembly, MarkupType},
@@ -339,40 +339,40 @@ fn model_assembly_owns_split_view_enum_metadata_and_keeps_original_signed_values
     )))
     .unwrap();
     assert_eq!(model.name, "FerroDock.Model");
-    for (metadata, handle, names) in [
-        (
-            crate::SplitViewDisplayModeMetadata::MARKUP,
-            ValueType::of::<ferrodock_model::core::SplitViewDisplayMode>(),
-            ["Inline", "CompactInline", "Overlay", "CompactOverlay"],
-        ),
-        (
-            crate::SplitViewPanePlacementMetadata::MARKUP,
-            ValueType::of::<ferrodock_model::core::SplitViewPanePlacement>(),
-            ["Left", "Right", "Top", "Bottom"],
-        ),
-    ] {
-        assert!(std::ptr::eq(
-            MarkupType::find_by_handle(handle.id()).unwrap(),
-            metadata
-        ));
-        let exported = model
-            .types
+    // Dock's own resize direction differs from the framework's (no `Auto`), so it keeps its own
+    // type, with a Dock prefix (decision 5 of docs/porting/default-xml-namespace.md).
+    let metadata = crate::DockGridResizeDirectionMetadata::MARKUP;
+    let handle = ValueType::of::<ferrodock_model::core::DockGridResizeDirection>();
+    assert!(std::ptr::eq(
+        MarkupType::find_by_handle(handle.id()).unwrap(),
+        metadata
+    ));
+    let exported = model
+        .types
+        .iter()
+        .find(|value| value.name == metadata.name)
+        .unwrap();
+    assert_eq!(metadata.name, "DockGridResizeDirection");
+    assert_eq!(metadata.namespace(), "FerroDock.Model.Core");
+    assert_eq!(
+        metadata
+            .enum_members
             .iter()
-            .find(|value| value.name == metadata.name)
-            .unwrap();
-        assert_eq!(metadata.namespace(), "FerroDock.Model.Core");
-        assert_eq!(
-            metadata
-                .enum_members
-                .iter()
-                .map(|value| value.name)
-                .collect::<Vec<_>>(),
-            names
+            .map(|value| value.name)
+            .collect::<Vec<_>>(),
+        ["Columns", "Rows"]
+    );
+    for (i, member) in metadata.enum_members.iter().enumerate() {
+        assert_eq!(member.value, i as i64);
+        assert_eq!(exported.enum_members[i].value, Some(i as i64));
+    }
+    assert!((metadata.enum_from_value.unwrap())(-1).is_none());
+    // The split view enumerations and the orientation are the framework's: the model exports
+    // no type of these names.
+    for name in ["Orientation", "SplitViewDisplayMode", "SplitViewPanePlacement", "GridResizeDirection"] {
+        assert!(
+            model.types.iter().all(|value| value.name != name),
+            "the model assembly still exports {name}"
         );
-        for (i, member) in metadata.enum_members.iter().enumerate() {
-            assert_eq!(member.value, i as i64);
-            assert_eq!(exported.enum_members[i].value, Some(i as i64));
-        }
-        assert!((metadata.enum_from_value.unwrap())(-1).is_none());
     }
 }

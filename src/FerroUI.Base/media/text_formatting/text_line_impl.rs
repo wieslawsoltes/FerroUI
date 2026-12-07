@@ -1738,13 +1738,9 @@ impl TextLine for TextLineImpl {
     }
 
     fn dispose(&self) {
-        // The runs are released: ink that was not asked for is not measured any more.
+        // Ink that was not asked for is not measured any more. The runs are released with the
+        // last handle of the line or of the lines and breaks that share them.
         self.ink_pending.set(false);
-        for text_run in self.text_runs.borrow().iter() {
-            if let Some(shaped_text_run) = text_run.downcast_ref::<ShapedTextRun>() {
-                shaped_text_run.dispose();
-            }
-        }
     }
 
     fn as_any(&self) -> &dyn Any {
