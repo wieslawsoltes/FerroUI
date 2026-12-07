@@ -6,13 +6,11 @@
 //! test starts from a freshly shaped buffer (so the glyph and cluster arrays
 //! are shared) and checks that:
 //!
-//! * aliases keep working after their source is disposed,
-//! * `ShapedBuffer::dispose` is idempotent,
+//! * aliases keep working after their source is dropped,
 //! * indexer mutations propagate to siblings via the generation bump (i.e.
 //!   nobody is left with a stale cluster cache).
 //!
-//! Upstream's `using var` declarations are explicit `dispose` calls at the end
-//! of the scope, in reverse declaration order.
+//! Upstream's `using var` declarations are the drops at the end of the scope.
 
 use crate::unit_tests::media::CustomFontManagerImpl;
 use crate::unit_tests::mock_platform_render_interface;
@@ -26,19 +24,7 @@ use std::rc::Rc;
 const ASCII_TEXT: &str = "The quick brown fox";
 
 #[test]
-fn dispose_is_idempotent() {
-    let _scope = start();
-
-    let buffer = shape_ascii(ASCII_TEXT);
-    let _ = buffer.total_glyph_advance(); // prime cluster cache so refs are non-null.
-
-    buffer.dispose();
-    buffer.dispose();
-    buffer.dispose();
-}
-
-#[test]
-fn split_children_survive_parent_disposal() {
+fn split_children_survive_the_parent() {
     let _scope = start();
 
     let parent = shape_ascii(ASCII_TEXT);
@@ -53,38 +39,33 @@ fn split_children_survive_parent_disposal() {
     let _ = first.total_glyph_advance();
     let _ = second.total_glyph_advance();
 
-    // Release the parent's references first; the shared holders
-    // must keep the arrays alive for the surviving children.
-    parent.dispose();
+    // Drop the parent first; the shared holders must keep the arrays alive for the surviving
+    // children.
+    let parent_length = parent.text().len();
+    drop(parent);
 
     assert_equal_precision(total_before, first.total_glyph_advance() + second.total_glyph_advance(), 3);
-    assert_eq!(parent.text().len() / 2, first.text().len());
+    assert_eq!(parent_length / 2, first.text().len());
     assert!(first.length() > 0);
     assert!(second.length() > 0);
-
-    first.dispose();
-    second.dispose();
 }
 
 #[test]
-fn split_parent_survives_children_disposal() {
+fn split_parent_survives_the_children() {
     let _scope = start();
 
     let parent = shape_ascii(ASCII_TEXT);
     let total_before = parent.total_glyph_advance();
 
     let split = parent.split(parent.text().len() as i32 / 2);
-    split.first.unwrap().dispose();
-    split.second.unwrap().dispose();
+    drop(split);
 
     // Parent's own refs must still hold the arrays alive.
     assert_equal_precision(total_before, parent.total_glyph_advance(), 6);
-
-    parent.dispose();
 }
 
 #[test]
-fn with_bidi_level_alias_survives_original_disposal() {
+fn with_bidi_level_alias_survives_the_original() {
     let _scope = start();
 
     let original = shape_ascii(ASCII_TEXT);
@@ -92,14 +73,13 @@ fn with_bidi_level_alias_survives_original_disposal() {
     assert_eq!(0, original.bidi_level());
 
     let alias = original.with_bidi_level(2);
+    let original_length = original.text().len();
 
-    original.dispose();
+    drop(original);
 
     assert_equal_precision(total_before, alias.total_glyph_advance(), 6);
     assert_eq!(2, alias.bidi_level());
-    assert_eq!(original.text().len(), alias.text().len());
-
-    alias.dispose();
+    assert_eq!(original_length, alias.text().len());
 }
 
 #[test]
@@ -109,8 +89,6 @@ fn with_bidi_level_returns_same_instance_when_level_matches() {
     let original = shape_ascii(ASCII_TEXT);
     let alias = original.with_bidi_level(original.bidi_level());
     assert!(Rc::ptr_eq(&original, &alias));
-
-    original.dispose();
 }
 
 #[test]
@@ -136,8 +114,6 @@ fn indexer_mutation_invalidates_own_cluster_cache() {
 
     // The cache must be rebuilt against the new glyph data.
     assert_equal_precision(advance_before + DELTA, buffer.total_glyph_advance(), 3);
-
-    buffer.dispose();
 }
 
 #[test]
@@ -169,10 +145,6 @@ fn indexer_mutation_on_parent_invalidates_sibling_caches_after_split() {
     // Second child's range doesn't include glyph 0 so its advance is unchanged,
     // but its cache must still have been invalidated/rebuilt without error.
     assert_equal_precision(second_before, second.total_glyph_advance(), 3);
-
-    second.dispose();
-    first.dispose();
-    parent.dispose();
 }
 
 #[test]
@@ -198,10 +170,6 @@ fn indexer_mutation_on_child_invalidates_parent_and_sibling() {
     );
 
     assert_equal_precision(parent_before + DELTA, parent.total_glyph_advance(), 3);
-
-    second.dispose();
-    first.dispose();
-    parent.dispose();
 }
 
 #[test]
@@ -221,9 +189,6 @@ fn indexer_mutation_invalidates_with_bidi_level_alias_cache() {
     );
 
     assert_equal_precision(alias_before + DELTA, alias.total_glyph_advance(), 3);
-
-    alias.dispose();
-    original.dispose();
 }
 
 // Regression: when a buffer is mutated *before* it is Split / aliased,
@@ -264,10 +229,6 @@ fn split_children_share_parent_cluster_cache_when_parent_was_mutated_before_spli
 
     assert!(first.cluster_prefix().is_some_and(|prefix| Rc::ptr_eq(&parent_prefix, &prefix)));
     assert!(second.cluster_prefix().is_some_and(|prefix| Rc::ptr_eq(&parent_prefix, &prefix)));
-
-    second.dispose();
-    first.dispose();
-    parent.dispose();
 }
 
 #[test]
@@ -292,9 +253,6 @@ fn with_bidi_level_alias_shares_cluster_cache_when_original_was_mutated_before_a
     let _ = alias.total_glyph_advance();
 
     assert!(alias.cluster_prefix().is_some_and(|prefix| Rc::ptr_eq(&original_prefix, &prefix)));
-
-    alias.dispose();
-    original.dispose();
 }
 
 fn shape_ascii(text: &str) -> Rc<ShapedBuffer> {
