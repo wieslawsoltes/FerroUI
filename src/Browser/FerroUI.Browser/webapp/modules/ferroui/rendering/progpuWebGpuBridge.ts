@@ -397,15 +397,29 @@ export class ProGpuWebGpuBridge {
         this.preferredCanvasFormat = gpu.getPreferredCanvasFormat() === "rgba8unorm" ? "rgba8unorm" : "bgra8unorm";
         this.initPromise = (async () => {
             try {
-                let adapter = await gpu.requestAdapter({ powerPreference: "high-performance" });
-                if (adapter == null) {
-                    adapter = await gpu.requestAdapter({ forceFallbackAdapter: true });
+                let device: GpuDeviceLike | null = null;
+                const earlyPromise = (globalThis as Record<string, unknown>).__ferrouiEarlyWebGpuDevice as
+                    | Promise<GpuDeviceLike | null>
+                    | undefined;
+                if (earlyPromise != null) {
+                    delete (globalThis as Record<string, unknown>).__ferrouiEarlyWebGpuDevice;
+                    try {
+                        device = await earlyPromise;
+                    } catch {
+                        device = null;
+                    }
                 }
-                if (adapter == null) {
-                    console.error("[ProGPU.WebGPU] navigator.gpu.requestAdapter returned null");
-                    return false;
+                if (device == null) {
+                    let adapter = await gpu.requestAdapter({ powerPreference: "high-performance" });
+                    if (adapter == null) {
+                        adapter = await gpu.requestAdapter({ forceFallbackAdapter: true });
+                    }
+                    if (adapter == null) {
+                        console.error("[ProGPU.WebGPU] navigator.gpu.requestAdapter returned null");
+                        return false;
+                    }
+                    device = await adapter.requestDevice();
                 }
-                const device = await adapter.requestDevice();
                 if (device == null) {
                     console.error("[ProGPU.WebGPU] adapter.requestDevice returned null");
                     return false;
