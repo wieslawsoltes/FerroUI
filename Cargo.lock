@@ -3654,8 +3654,6 @@ dependencies = [
  "ferroui-markup",
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
- "ferroui-progpu",
- "ferroui-progpu-rust",
  "ferroui-quartz",
  "ferroui-reactiveui",
  "ferroui-reactiveui-controls",

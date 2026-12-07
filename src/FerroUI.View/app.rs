@@ -64,24 +64,9 @@ pub fn launch_themed(
     view: impl FnOnce() -> crate::Element + 'static,
     started: impl FnOnce(&Ref<Window>) + 'static,
 ) {
-    let args: Vec<String> = std::env::args().skip(1).collect();
     let renderer = std::env::var("FERROUI_RENDERER").ok();
     let renderer = renderer.as_deref().map(str::trim);
     let builder = AppBuilder::configure::<Application>().use_platform_detect();
-    #[cfg(feature = "progpu")]
-    let builder = if renderer == Some("progpu") {
-        use ferroui_progpu::ProGpuApplicationExtensions;
-        builder.use_progpu()
-    } else {
-        builder
-    };
-    #[cfg(feature = "progpu-rust")]
-    let builder = if renderer == Some("progpu-rust") {
-        use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
-        builder.use_progpu_rust()
-    } else {
-        builder
-    };
     #[cfg(all(target_os = "macos", feature = "quartz"))]
     let builder = if matches!(renderer, Some("quartz" | "quartz-metal")) {
         use ferroui_quartz::QuartzApplicationExtensions;
@@ -96,6 +81,18 @@ pub fn launch_themed(
     } else {
         builder
     };
+    launch_themed_with_builder(builder, theme, view, started);
+}
+
+/// Like [`launch_themed`], using a caller-configured [`AppBuilder`] (for example to attach an
+/// optional rendering backend such as ProGPU).
+pub fn launch_themed_with_builder(
+    builder: AppBuilder,
+    theme: impl FnOnce() -> Rc<dyn IStyle> + 'static,
+    view: impl FnOnce() -> crate::Element + 'static,
+    started: impl FnOnce(&Ref<Window>) + 'static,
+) {
+    let args: Vec<String> = std::env::args().skip(1).collect();
     builder.start(
         move |app, _| {
             app.styles().add(theme());

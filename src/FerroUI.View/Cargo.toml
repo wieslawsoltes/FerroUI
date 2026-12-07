@@ -40,9 +40,6 @@ desktop-platform = ["dep:ferroui-desktop", "dep:ferroui-themes-fluent"]
 vello = ["desktop-platform", "ferroui-desktop/vello", "dep:ferroui-vello"]
 vello-hybrid = ["vello", "ferroui-desktop/vello-hybrid", "ferroui-vello/hybrid"]
 vello-gpu = ["vello", "ferroui-desktop/vello-gpu", "ferroui-vello/gpu"]
-# Optional ProGPU backends (C++ and pure-Rust in parallel, selected via FERROUI_RENDERER).
-progpu = ["dep:ferroui-progpu"]
-progpu-rust = ["dep:ferroui-progpu-rust"]
 # Optional Quartz backend beside Skia on macOS (selected via FERROUI_RENDERER=quartz|quartz-metal).
 quartz = ["dep:ferroui-quartz"]
 quartz-metal = ["quartz", "ferroui-quartz/metal"]
@@ -67,8 +64,6 @@ ferroui-markup = { workspace = true }
 ferroui-view-macros = { workspace = true }
 # Without its default backend, so that `vello` leaves Skia out; `desktop` adds Skia.
 ferroui-desktop = { path = "../FerroUI.Desktop", version = "=0.7.0-preview.1", default-features = false, optional = true }
-ferroui-progpu = { workspace = true, optional = true }
-ferroui-progpu-rust = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true }
 ferroui-themes-fluent = { workspace = true, optional = true }
 ferroui-markup-xaml = { workspace = true, optional = true }
