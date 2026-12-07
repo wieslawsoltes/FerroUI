@@ -570,6 +570,9 @@ Phase G4 completes the pages that had native examples for a reviewed subset only
 | AppBarToggleButton | 3 ported, 1 partial: no BitmapIcon (an Image) | partial | `command_samples.rs` | `command_samples_tests.rs` |
 | AppBarSeparator | 1 of 1 | ported | `Pages/AppBarSeparator.xaml` (no code-behind upstream) | `command_samples_tests.rs` |
 | CommandBar | 1 of 1 | ported | `command_samples.rs` | `command_samples_tests.rs` |
+| XamlUICommand | 1 of 1 | ported | `command_samples.rs` | `command_samples_tests.rs` |
+| StandardUICommand | 1 of 1 | ported | `command_samples.rs` | `command_samples_tests.rs` |
+| CommandBarFlyout | 1 of 1 | ported | `command_samples.rs` | `command_samples_tests.rs` |
 | Flyout | 1 of 1 | ported | `menu_samples.rs` | `menu_samples_tests.rs` |
 | MenuFlyout | 6 ported, 1 partial: no SplitMenuFlyoutItem | partial | `menu_samples.rs` | `menu_samples_tests.rs` |
 | MenuBar | 3 of 3 | ported | `menu_samples.rs` | `menu_samples_tests.rs` |
@@ -736,6 +739,60 @@ of the calendar (`calendar/calendar_system.rs`); the dates stay `DateTime` value
 | The week numbers (none in WinUI). | `IsWeekNumberVisible` counts the Gregorian weeks of the days. | A FerroUI addition, left as it is. |
 | `IsGroupLabelVisible` (false by default) shows the abbreviated month name on the first day of each month (`CalendarViewGeneratorMonthViewHost::UpdateLabel`); the chrome creates the label text block the first time it is needed (`CalendarViewBaseItemChrome::UpdateLabelText`). | `Calendar.IsGroupLabelVisible`: the calendar gives the first day of each month of the month view the name of its calendar system (`month_abbreviation`, the name of the year view) and the `:grouplabel` pseudo-class. The theme style of that pseudo-class sets a template with the text block `PART_GroupLabel` (in the WinUI, macOS and Material themes 8 px with the margin 0,2,0,0 from `CalendarViewFirstOfMonthLabelFontSize` and `CalendarViewFirstOfMonthLabelMargin`, centred at the top, in the foreground of the day; the same in Fluent; above the day in Simple, whose cells are too small to draw over the day). | A style cannot add an element on demand; only the labelled days swap their template, so a calendar without labels formats no name and creates no element. |
 | `IsGroupLabelVisible` also labels the first month of each year in the scrolling year view with the year (`CalendarViewGeneratorYearViewHost::UpdateLabel`, `FirstOfYearDecadeLabel*`); the decade view has no label. | Not shown. | FerroUI's year view shows the months of one year under a header with that year, so the label would repeat the header (CLB-5 of the theme deviations). |
+
+### 10.16 XamlUICommand and StandardUICommand (#1270)
+
+`src/FerroUI.Controls/ui_command/`: `XamlUICommand`, `ExecuteRequestedEventArgs` and
+`CanExecuteRequestedEventArgs` from `dxaml/xcp/dxaml/lib/XamlUICommand_Partial.cpp`,
+`StandardUICommand` and `StandardUICommandKind` from `StandardUICommand_Partial.cpp` with the
+English texts of `Microsoft.UI.Xaml.Common.rc`, `KeyboardAccelerator`, and the binding of a
+command's properties to its sources from `CommandingHelpers.cpp` and the `OnCommandChanged` of
+`ButtonBase_Partial.cpp`, `AppBarButtonHelpers.h`, `MenuFlyoutItem_Partial.cpp` and
+`SwipeItem.cpp`. A source takes the label (the content of a `Button`, the `Label` of a
+`CommandBarButton` or `CommandBarToggleButton`, the header of a `MenuItem`, the text of a
+`SwipeItem`), the icon (a new icon element of the `IconSource`; the icon source of a swipe item),
+the gesture of the first enabled accelerator as its `HotKey` (and a menu item's `InputGesture`),
+the access key and the description (`AutomationProperties.HelpText` and the tool tip) that it has
+not set; setting another command gives them back. The tests are in `ui_command_tests.rs`, the
+gallery pages XamlUICommand and StandardUICommand in `command_samples_tests.rs` and the importer
+mapping in `importer_tests.rs`.
+
+The sources reach the commanding code through a hook that the first `XamlUICommand` sets
+(`commanding_helpers::install`), so an application that creates none links none of it; the only
+cost to every command source is a read of a thread-local cell when its command changes. A command
+property holds the command as an `Rc<dyn ICommand>` (`XamlUICommand::as_command`, one value while
+a property holds it), and `ICommand::as_any` (a default method that returns `None`) lets a source
+find the `XamlUICommand` behind it.
+
+| WinUI | FerroUI | Why |
+|---|---|---|
+| A source binds a property when its local value is unset (`ReadLocalValue`). | When its current value is unset or empty, whatever its priority. | The value store has no public test of the local value alone; a style that sets the label of a command source is not a case of the gallery or the tests. |
+| `UIElement.KeyboardAccelerators` of the source gets a copy of the command's accelerators, each bound to its original. | The gesture of the first enabled accelerator is set as the source's `HotKey`, read when the command is set. | FerroUI's controls are invoked by their `HotKey` (section 10.7); a later change of an accelerator is not seen by sources that already have the command. |
+| `UIElement.AccessKey`. | `AutomationProperties.AccessKey`. | FerroUI's access keys are the underscores of the text; the automation property is what it exposes. |
+| `CanExecuteRequestedEventArgs.CommandTarget` and `ListCommandTarget` (`Feature_CommandingImprovements`). | Not ported. | An experimental feature of the source. |
+| `StandardUICommand` reports an error when it enters the tree with the kind `None`. | A command of the kind `None` describes nothing. | A command is not an element of the tree. |
+
+### 10.17 CommandBarFlyout (#1270)
+
+`src/FerroUI.Controls/command_bar_flyout/`: `CommandBarFlyout` from
+`controls/dev/CommandBarFlyout/CommandBarFlyout.cpp` and `CommandBarFlyoutCommandBar`
+(`primitives::CommandBarFlyoutCommandBar`, a `CommandBar`) from `CommandBarFlyoutCommandBar.cpp`.
+The flyout creates a flyout presenter without chrome around a new command bar with its primary and
+secondary commands, and changes of its lists reach the bar. In the standard show mode the bar
+opens once the popup is shown (the secondary commands are shown); in the transient mode it shows
+the primary commands until the "more" button opens it, which makes the flyout a standard one.
+`AlwaysExpanded` hides the "more" button and opens the bar. A click of a secondary command closes
+the flyout, unless the command has a flyout of its own. The bar closes with the flyout. The theme
+of the bar is in the WinUI theme and its derived themes (the setters of
+`DefaultCommandBarFlyoutCommandBarStyle` over the command bar's template) and in the Fluent and
+Simple themes (the setters that are not colors). The tests are in `command_bar_flyout_tests.rs` and
+the gallery page in `command_samples_tests.rs`.
+
+| WinUI | FerroUI | Why |
+|---|---|---|
+| The template of `CommandBarFlyoutCommandBar` (`CommandBarFlyout_themeresources.xaml`): the secondary commands attached below the row, the expand, collapse, open and close animations and their template settings, the drop shadow. | The template of the theme's command bar with the style's setters; the secondary commands are the bar's overflow. | The command bar of FerroUI owns its overflow (section 6); the animations of the flyout are a follow-up. |
+| A secondary toggle button closes the flyout on `Checked` and `Unchecked`. | On its click (which toggles it). | A toggle button changed by code leaves the flyout open. |
+| The keyboard navigation of `CommandBarFlyoutCommandBar` between the row and the menu. | The command bar's own. | As above. |
 
 ### 10.18 DataTemplateSelector (#1393)
 

@@ -231,6 +231,11 @@ mod imp {
             }
 
             let compositor = Compositor::new(graphics, false);
+            if ferroui_base::rendering::FirstFramePipelines::current()
+                == ferroui_base::rendering::FirstFramePipelines::Prewarm
+            {
+                compositor.prepare_render_interface();
+            }
             COMPOSITOR.with(|slot| *slot.borrow_mut() = Some(compositor.clone()));
             locator.bind_to_self(compositor);
         }
