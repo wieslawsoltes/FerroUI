@@ -104,6 +104,19 @@ The core (#1829) is in place:
 - **Later.** The platform readers (#1830 to #1833); `RichEditBox` documents keep the sizes of their
   character formats; contrast `More` is reported but no theme reacts to it yet.
 
+iOS (#1831). `PlatformSettings` of `ferroui-ios` reads the preferred content size category of the
+application and scales text on the curve of the iOS text styles: the sizes of caption 2, caption 1,
+footnote, subheadline, callout, body, title 3, title 2, title 1 and large title at the default
+category (11 to 34 points) and at the user's (`UIFontMetrics.scaledValue(for:compatibleWith:)`),
+joined by straight lines, so FerroUI's 14-pixel body text scales between footnote and
+subheadline and large text as the titles do. `text_scale_factor` is the scale of the body style.
+At the default category (`Large`) no curve is made and text keeps its size. The curve is read
+when first asked for and again on `UIContentSizeCategory.didChangeNotification`, which raises
+`text_scale_changed` when it changed. Bold text (`isBoldTextEnabled`, its notification raises
+`text_scale_changed`), reduce motion (`animations_enabled`), reduce transparency
+(`transparency_enabled`) and increase contrast (`contrast` `More`; iOS has no forced colours) are
+read from UIAccessibility when asked; their notifications raise `accessibility_settings_changed`.
+
 ### 3.4 Haptic and sound feedback (#1834)
 
 Platform controls give small haptic confirmations: a toggle switch, a picker wheel ticking, a slider snapping, a long press, a pull to refresh reaching its threshold. iOS plays them by default for toggles, sliders and pickers; Android recommends them for the same moments and needs no permission for them. FerroUI's controls are silent, which is one of the most noticeable differences on a phone.
