@@ -104,6 +104,20 @@ The core (#1829) is in place:
 - **Later.** The platform readers (#1830 to #1833); `RichEditBox` documents keep the sizes of their
   character formats; contrast `More` is reported but no theme reacts to it yet.
 
+Linux (#1832), through the settings portal the backend already reads (`DBusPlatformSettings`,
+namespace `org.freedesktop.appearance`):
+
+- **Motion.** `reduced-motion` (1 is reduced) is `animations_enabled`, read at start and on
+  `SettingChanged`.
+- **Contrast.** `contrast` (1 is higher contrast) was already the contrast preference of the colour
+  values (#560); `contrast` reports it as forced colours. A change of either now also raises
+  `accessibility_settings_changed`, as does a first read that differs from the defaults.
+- **Accent colour.** `accent-color`, as before.
+- **Text size and scroll bars.** Not in the portal namespace. GNOME folds `text-scaling-factor`
+  into `Xft.dpi`, which the X11 backend can take as its scaling; reading it again could scale text
+  twice. The scroll bar setting stays the default (scroll bars hide).
+- **Cost.** One more read in the task that reads the colour values at start; no new connection.
+
 ### 3.4 Haptic and sound feedback (#1834)
 
 Platform controls give small haptic confirmations: a toggle switch, a picker wheel ticking, a slider snapping, a long press, a pull to refresh reaching its threshold. iOS plays them by default for toggles, sliders and pickers; Android recommends them for the same moments and needs no permission for them. FerroUI's controls are silent, which is one of the most noticeable differences on a phone.

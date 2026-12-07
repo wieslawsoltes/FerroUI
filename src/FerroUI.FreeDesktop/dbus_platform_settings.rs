@@ -1,6 +1,6 @@
-//! The colour scheme, the accent colour and the contrast of the desktop, from the
-//! settings portal (the port of `DBusPlatformSettings.cs`; the contrast is a FerroUI
-//! addition, #560).
+//! The colour scheme, the accent colour, the contrast and the motion preference of the desktop,
+//! from the settings portal (the port of `DBusPlatformSettings.cs`; the contrast is a FerroUI
+//! addition, #560, and the motion preference, #1832).
 
 use crate::dbus_helper::DBusHelper;
 use crate::signal_watch::watch_stream;
@@ -77,6 +77,30 @@ pub(crate) fn to_contrast(value: &Variant<'_>) -> Option<ColorContrastPreference
     Some(if *value == 1 { ColorContrastPreference::High } else { ColorContrastPreference::NoPreference })
 }
 
+/// Whether the value of `reduced-motion` of `org.freedesktop.appearance` asks for reduced motion;
+/// `None` when the value is not a number. A FerroUI addition (#1832): the reference reads only the
+/// colour scheme and the accent colour.
+pub(crate) fn to_reduced_motion(value: &Variant<'_>) -> Option<bool> {
+    /*
+    0: No preference
+    1: Reduced motion
+    */
+    let Variant::U32(value) = unwrap_variant(value) else {
+        return None;
+    };
+    Some(*value == 1)
+}
+
+/// Whether what the portal told differs from what the platform settings report before it told
+/// anything (normal contrast, animations on): the first read then raises
+/// `accessibility_settings_changed`.
+pub(crate) fn first_accessibility_read_changes(
+    contrast: Option<ColorContrastPreference>,
+    reduced_motion: Option<bool>,
+) -> bool {
+    contrast == Some(ColorContrastPreference::High) || reduced_motion == Some(true)
+}
+
 /// The colour of the value of `accent-color` (`ToAccentColor`).
 pub(crate) fn to_accent_color(value: &Variant<'_>) -> Option<Color> {
     /*
@@ -121,7 +145,10 @@ pub(crate) fn build_platform_color_values(
 }
 
 /// The platform settings of a FreeDesktop session: the defaults of the
-/// framework, with the colour values of the settings portal.
+/// framework, with the colour values, the contrast and the motion preference of the settings
+/// portal (`org.freedesktop.appearance`: `color-scheme`, `accent-color`, `contrast`,
+/// `reduced-motion`). A change of the contrast or of the motion preference raises
+/// [`IPlatformSettings::accessibility_settings_changed`].
 ///
 /// The reference class derives from the default platform settings; here
 /// it holds them and answers the other members of the contract with them.
@@ -133,6 +160,7 @@ pub struct DBusPlatformSettings {
     theme_variant: Cell<Option<PlatformThemeVariant>>,
     accent_color: Cell<Option<Color>>,
     contrast: Cell<Option<ColorContrastPreference>>,
+    reduced_motion: Cell<Option<bool>>,
 }
 
 impl DBusPlatformSettings {
@@ -157,6 +185,7 @@ impl DBusPlatformSettings {
             theme_variant: Cell::new(None),
             accent_color: Cell::new(None),
             contrast: Cell::new(None),
+            reduced_motion: Cell::new(None),
         });
 
         let Some(conn) = connection else {
@@ -198,11 +227,16 @@ impl DBusPlatformSettings {
                 let theme_variant = Self::try_get_theme_variant_async(&settings).await;
                 let accent_color = Self::try_get_accent_color_async(&settings).await;
                 let contrast = Self::try_get_contrast_async(&settings).await;
+                let reduced_motion = Self::try_get_reduced_motion_async(&settings).await;
                 if let Some(this) = weak.upgrade() {
                     this.theme_variant.set(theme_variant);
                     this.accent_color.set(accent_color);
                     this.contrast.set(contrast);
+                    this.reduced_motion.set(reduced_motion);
                     this.update_color_values();
+                    if first_accessibility_read_changes(contrast, reduced_motion) {
+                        this.base.on_accessibility_settings_changed();
+                    }
                 }
             },
             DispatcherPriority::DEFAULT,
@@ -236,6 +270,11 @@ impl DBusPlatformSettings {
         to_contrast(&value)
     }
 
+    async fn try_get_reduced_motion_async(settings: &SettingsProxy<'static>) -> Option<bool> {
+        let value = Self::read(settings, "reduced-motion").await.ok()?;
+        to_reduced_motion(&value)
+    }
+
     fn update_color_values(&self) {
         let old_color_values = self.color_values.get();
         let color_values =
@@ -265,8 +304,20 @@ impl DBusPlatformSettings {
             (APPEARANCE, "contrast") => {
                 // As the colour scheme: a value that is not a number is passed over.
                 if let Some(contrast) = to_contrast(value) {
-                    self.contrast.set(Some(contrast));
+                    let old = self.contrast.replace(Some(contrast)).unwrap_or_default();
                     self.update_color_values();
+                    if old != contrast {
+                        self.base.on_accessibility_settings_changed();
+                    }
+                }
+            }
+            (APPEARANCE, "reduced-motion") => {
+                // As the colour scheme: a value that is not a number is passed over.
+                if let Some(reduced_motion) = to_reduced_motion(value) {
+                    let old = self.reduced_motion.replace(Some(reduced_motion)).unwrap_or(false);
+                    if old != reduced_motion {
+                        self.base.on_accessibility_settings_changed();
+                    }
                 }
             }
             _ => {}
@@ -309,6 +360,15 @@ impl IPlatformSettings for DBusPlatformSettings {
 
     fn preferred_application_language_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
         self.base.preferred_application_language_changed(handler)
+    }
+
+    fn animations_enabled(&self) -> bool {
+        // `reduced-motion` of the portal (#1832); animations play while it has not told.
+        !self.reduced_motion.get().unwrap_or(false)
+    }
+
+    fn accessibility_settings_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        self.base.accessibility_settings_changed(handler)
     }
 }
 
@@ -384,6 +444,23 @@ mod tests {
         assert_eq!(to_contrast(&Variant::U32(5)), Some(ColorContrastPreference::NoPreference));
         assert_eq!(to_contrast(&Variant::Variant(Box::new(Variant::U32(1)))), Some(ColorContrastPreference::High));
         assert_eq!(to_contrast(&Variant::from("high")), None);
+    }
+
+    #[test]
+    fn reduced_motion_is_asked_for_only_when_the_portal_says_reduced() {
+        assert_eq!(to_reduced_motion(&Variant::U32(0)), Some(false));
+        assert_eq!(to_reduced_motion(&Variant::U32(1)), Some(true));
+        assert_eq!(to_reduced_motion(&Variant::U32(2)), Some(false));
+        assert_eq!(to_reduced_motion(&Variant::Variant(Box::new(Variant::U32(1)))), Some(true));
+        assert_eq!(to_reduced_motion(&Variant::from("reduce")), None);
+    }
+
+    #[test]
+    fn the_first_read_announces_only_settings_that_differ_from_the_defaults() {
+        assert!(!first_accessibility_read_changes(None, None));
+        assert!(!first_accessibility_read_changes(Some(ColorContrastPreference::NoPreference), Some(false)));
+        assert!(first_accessibility_read_changes(Some(ColorContrastPreference::High), None));
+        assert!(first_accessibility_read_changes(None, Some(true)));
     }
 
     /// A double of the settings portal.
@@ -483,6 +560,7 @@ mod tests {
                 "ReadOne(org.freedesktop.appearance, color-scheme)",
                 "ReadOne(org.freedesktop.appearance, accent-color)",
                 "ReadOne(org.freedesktop.appearance, contrast)",
+                "ReadOne(org.freedesktop.appearance, reduced-motion)",
             ]
         );
 
@@ -533,6 +611,37 @@ mod tests {
     }
 
     #[test]
+    fn the_motion_preference_and_the_contrast_follow_the_portal() {
+        use ferroui_base::platform::PlatformContrast;
+        let _scope = scope();
+        let f = fixture(2, vec![("color-scheme", Variant::U32(0)), ("reduced-motion", Variant::U32(1))]);
+        let settings = DBusPlatformSettings::with_connection(Some(f.connections.client.clone()));
+        let announced = Rc::new(Cell::new(0));
+        let _subscription = settings.accessibility_settings_changed(Rc::new({
+            let announced = announced.clone();
+            move || announced.set(announced.get() + 1)
+        }));
+        // Before the portal answered: animations play.
+        assert!(settings.animations_enabled());
+        pump_until(|| !settings.animations_enabled());
+        assert_eq!(announced.get(), 1);
+        assert_eq!(settings.contrast(), PlatformContrast::Normal);
+
+        // The user turns animations on again, then the same value once more: one change.
+        f.connections.emit(PATH, INTERFACE, "SettingChanged", &(APPEARANCE, "reduced-motion", Variant::U32(0)));
+        pump_until(|| settings.animations_enabled());
+        f.connections.emit(PATH, INTERFACE, "SettingChanged", &(APPEARANCE, "reduced-motion", Variant::U32(0)));
+        f.connections.settle();
+        assert_eq!(announced.get(), 2);
+
+        // High contrast: forced colours, announced with the colour values.
+        f.connections.emit(PATH, INTERFACE, "SettingChanged", &(APPEARANCE, "contrast", Variant::U32(1)));
+        pump_until(|| settings.contrast() == PlatformContrast::ForcedColors);
+        assert_eq!(announced.get(), 3);
+        let _ = &f.values;
+    }
+
+    #[test]
     fn an_old_portal_is_read_with_the_deprecated_call() {
         let _scope = scope();
         let f = fixture(1, vec![("color-scheme", Variant::U32(1))]);
@@ -548,6 +657,7 @@ mod tests {
                 "Read(org.freedesktop.appearance, color-scheme)",
                 "Read(org.freedesktop.appearance, accent-color)",
                 "Read(org.freedesktop.appearance, contrast)",
+                "Read(org.freedesktop.appearance, reduced-motion)",
             ]
         );
     }
