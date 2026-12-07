@@ -431,11 +431,19 @@ chart_props = [
  # The TooltipFormatter of a map (IGeoMapView, code only): the line of each series value in the
  # tooltip of a land (#624).
  ('tooltip_formatter','TooltipFormatter','Option<GeoTooltipFormatter>','None'),
+ # The TooltipTextSize (None or a size that is not positive is the native 12), TooltipTextPaint
+ # (None is the TextColor of the chart) and TooltipBackgroundPaint (None is the native box with
+ # the shadow of the source's default paint) of IChartView, which the default tooltip reads, and
+ # the EasingFunction of the scene transitions (code only; None is the native cubic out) (#1491).
+ ('tooltip_text_size','TooltipTextSize','Option<f64>','None'),
+ ('tooltip_text_paint','TooltipTextPaint','Option<Color>','None'),
+ ('tooltip_background_paint','TooltipBackgroundPaint','Option<Color>','None'),
+ ('easing_function','EasingFunction','Option<ChartEasing>','None'),
 ]
 chart_properties=HEADER+'''use crate::{Chart,ChartKind,ChartLegend,ChartSeriesCollection,ChartVisualElements,Axes,GeoMarkers,LegendPosition,MapInteractionMode,TooltipPosition,ZoomAndPanMode};
 use ferroui_base::{ferro_properties,FerroProperty,Ref,StyledProperty,Rect};
 use ferroui_base::media::Color;
-use ferroui_livecharts::{DrawnMap,FindingStrategy,GeoTooltipFormatter,MapProjection,Section};
+use ferroui_livecharts::{ChartEasing,DrawnMap,FindingStrategy,GeoTooltipFormatter,MapProjection,Section};
 use std::rc::Rc;
 '''+properties('Chart',chart_props)
 

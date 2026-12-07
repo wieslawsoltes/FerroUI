@@ -111,6 +111,8 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <InfoBarOpenedEventArgs as MarkupTyped>::MARKUP,
     // WinUI's input controls, declared next to the types (docs/porting/winui-controls.md).
     <NumberBoxSpinButtonPlacementMode as MarkupTyped>::MARKUP,
+    // The keyboard accelerator of a tooltip (WinUI's KeyboardAcceleratorPlacementMode, #1262).
+    <crate::KeyboardAcceleratorPlacementMode as MarkupTyped>::MARKUP,
     <NumberBoxValidationMode as MarkupTyped>::MARKUP,
     <NumberBoxValueChangedEventArgs as MarkupTyped>::MARKUP,
     <AutoSuggestionBoxTextChangeReason as MarkupTyped>::MARKUP,
@@ -121,6 +123,13 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <crate::PagerControlDisplayMode as MarkupTyped>::MARKUP,
     <crate::PagerControlButtonVisibility as MarkupTyped>::MARKUP,
     <crate::PagerControlSelectedIndexChangedEventArgs as MarkupTyped>::MARKUP,
+    // The WinUI additions of TableView (docs/porting/winui-controls.md, section 10.21).
+    <crate::TableViewGridLinesVisibility as MarkupTyped>::MARKUP,
+    <crate::TableViewDensity as MarkupTyped>::MARKUP,
+    <crate::TableViewSortDirection as MarkupTyped>::MARKUP,
+    <crate::TableViewSortCycle as MarkupTyped>::MARKUP,
+    <crate::TableViewFrozenEdge as MarkupTyped>::MARKUP,
+    <crate::TableViewEditAction as MarkupTyped>::MARKUP,
     // The WinUI materials (winui-materials.md), declared next to the types.
     <crate::media::ApplicationTheme as MarkupTyped>::MARKUP,
     <crate::media::RevealBrushState as MarkupTyped>::MARKUP,
@@ -145,10 +154,16 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <crate::PivotHeaderFocusVisualPlacement as MarkupTyped>::MARKUP,
     <crate::PivotSlideInAnimationGroup as MarkupTyped>::MARKUP,
     <crate::PivotItemEventArgs as MarkupTyped>::MARKUP,
+    // WinUI's BreadcrumbBar (docs/porting/winui-controls.md, section 10.11).
+    <crate::BreadcrumbBarItemClickedEventArgs as MarkupTyped>::MARKUP,
     // WinUI's SwipeControl (docs/porting/winui-calculator-gaps.md, SW-1).
     <crate::SwipeMode as MarkupTyped>::MARKUP,
     <crate::SwipeBehaviorOnInvoked as MarkupTyped>::MARKUP,
     <crate::SwipeItemInvokedEventArgs as MarkupTyped>::MARKUP,
+    // WinUI's XamlUICommand and StandardUICommand (docs/porting/winui-controls.md, section 10.16).
+    <crate::StandardUICommandKind as MarkupTyped>::MARKUP,
+    <crate::ExecuteRequestedEventArgs as MarkupTyped>::MARKUP,
+    <crate::CanExecuteRequestedEventArgs as MarkupTyped>::MARKUP,
     // WinUI's EasingMode of the storyboard easing functions (docs/porting/winui-calculator-gaps.md).
     <crate::animation::EasingMode as MarkupTyped>::MARKUP,
     // WinUI's ScrollView and ScrollPresenter (docs/porting/winui-controls.md, section 10.12).
@@ -207,9 +222,11 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<crate::PivotSlideInAnimationGroup>();
     ValueTypes::register_used::<crate::SwipeMode>();
     ValueTypes::register_used::<crate::SwipeBehaviorOnInvoked>();
+    ValueTypes::register_used::<crate::StandardUICommandKind>();
     ValueTypes::register_used::<crate::animation::EasingMode>();
     ValueTypes::register_used::<InfoBarCloseReason>();
     ValueTypes::register_used::<NumberBoxSpinButtonPlacementMode>();
+    ValueTypes::register_used::<crate::KeyboardAcceleratorPlacementMode>();
     ValueTypes::register_used::<NumberBoxValidationMode>();
     ValueTypes::register_used::<AutoSuggestionBoxTextChangeReason>();
     ValueTypes::register_used::<crate::PagerControlDisplayMode>();
@@ -225,6 +242,12 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<crate::ScrollingSnapPointsMode>();
     ValueTypes::register_used::<crate::AnnotatedScrollBarScrollingEventKind>();
     ValueTypes::register_used::<crate::PagerControlButtonVisibility>();
+    ValueTypes::register_used::<crate::TableViewGridLinesVisibility>();
+    ValueTypes::register_used::<crate::TableViewDensity>();
+    ValueTypes::register_used::<crate::TableViewSortDirection>();
+    ValueTypes::register_used::<crate::TableViewSortCycle>();
+    ValueTypes::register_used::<crate::TableViewFrozenEdge>();
+    ValueTypes::register_used::<crate::TableViewEditAction>();
     ValueTypes::register_used::<crate::media::ApplicationTheme>();
     ValueTypes::register_used::<crate::media::RevealBrushState>();
     ValueTypes::register_used::<crate::media::FocusVisualKind>();
@@ -334,6 +357,12 @@ impl ferroui_base::data::core::ValueTypeRegistration for crate::PivotSlideInAnim
     }
 }
 
+impl ferroui_base::data::core::ValueTypeRegistration for crate::StandardUICommandKind {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::StandardUICommandKind>();
+    }
+}
+
 impl ferroui_base::data::core::ValueTypeRegistration for crate::SwipeMode {
     fn register_value_conversions() {
         ValueTypes::register_nullable::<crate::SwipeMode>();
@@ -364,6 +393,12 @@ impl ferroui_base::data::core::ValueTypeRegistration for InfoBarCloseReason {
     }
 }
 
+impl ferroui_base::data::core::ValueTypeRegistration for crate::KeyboardAcceleratorPlacementMode {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::KeyboardAcceleratorPlacementMode>();
+    }
+}
+
 impl ferroui_base::data::core::ValueTypeRegistration for NumberBoxSpinButtonPlacementMode {
     fn register_value_conversions() {
         ValueTypes::register_nullable::<NumberBoxSpinButtonPlacementMode>();
@@ -385,6 +420,42 @@ impl ferroui_base::data::core::ValueTypeRegistration for AutoSuggestionBoxTextCh
 impl ferroui_base::data::core::ValueTypeRegistration for crate::PagerControlDisplayMode {
     fn register_value_conversions() {
         ValueTypes::register_nullable::<crate::PagerControlDisplayMode>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for crate::TableViewGridLinesVisibility {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::TableViewGridLinesVisibility>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for crate::TableViewFrozenEdge {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::TableViewFrozenEdge>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for crate::TableViewEditAction {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::TableViewEditAction>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for crate::TableViewDensity {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::TableViewDensity>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for crate::TableViewSortDirection {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::TableViewSortDirection>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for crate::TableViewSortCycle {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::TableViewSortCycle>();
     }
 }
 

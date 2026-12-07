@@ -538,3 +538,60 @@ fn color_emoji_glyphs_render_visible_colored_pixels() {
         assert!(colored > 100, "Apple Color Emoji sbix glyph should render in color, got {colored} colored pixels");
     }
 }
+
+#[test]
+fn try_build_glyph_run_geometry_returns_monochrome_outlines_and_rejects_color_fonts() {
+    use ferroui_base::media::{FontStretch, FontStyle, FontWeight, GlyphInfoList, GlyphRun};
+    use ferroui_base::platform::IPlatformRenderInterface;
+
+    let scope = FerroLocator::enter_scope();
+    let render_interface: Rc<dyn IPlatformRenderInterface> = Rc::new(crate::ProGpuPlatformRenderInterface);
+    let font_manager: Rc<dyn IFontManagerImpl> = Rc::new(ProGpuFontManager::new());
+    let shaper: Rc<dyn ITextShaperImpl> = Rc::new(ProGpuTextShaper::new());
+    FerroLocator::current_mutable().bind::<dyn IPlatformRenderInterface>().to_constant(render_interface.clone());
+    FerroLocator::current_mutable().bind::<dyn IFontManagerImpl>().to_constant(font_manager.clone());
+    FerroLocator::current_mutable().bind::<dyn ITextShaperImpl>().to_constant(shaper.clone());
+
+    let mono_typeface = font_manager
+        .try_create_glyph_typeface(
+            &font_manager.get_default_font_family_name(),
+            FontStyle::Normal,
+            FontWeight::Normal,
+            FontStretch::Normal,
+        )
+        .expect("default monochrome typeface");
+    let mono_gt = GlyphTypeface::new(mono_typeface, FontSimulations::None).expect("monochrome glyph typeface");
+    let units = ReadOnlyMemory::from_vec("office FerroUI".encode_utf16().collect());
+    let options = TextShaperOptions::with_all(mono_gt.clone(), 32.0, 0, None, 0.0, 0.0, None);
+    let glyphs: Vec<GlyphInfo> = shaper.shape_text(&units, &options).glyph_infos().to_vec();
+    let run = GlyphRun::new(mono_gt.clone(), 32.0, units, GlyphInfoList::from(glyphs), Some(Point::new(0.0, 32.0)), 0);
+    let geometry = render_interface
+        .try_build_glyph_run_geometry(&run)
+        .expect("monochrome run must expose complete outline geometry");
+    let path_data = geometry.try_get_path_data().expect("ProGPU outline geometry exposes path data");
+    assert!(path_data.fill.is_some(), "monochrome glyph outlines must contain filled contours");
+    mono_gt.dispose();
+
+    if let Some(emoji_typeface) = font_manager.try_match_character(
+        0x1F600,
+        FontStyle::Normal,
+        FontWeight::Normal,
+        FontStretch::Normal,
+        None,
+        None,
+    ) {
+        let emoji_gt = GlyphTypeface::new(emoji_typeface, FontSimulations::None).expect("emoji glyph typeface");
+        let emoji_units = ReadOnlyMemory::from_vec("😀".encode_utf16().collect());
+        let emoji_options = TextShaperOptions::with_all(emoji_gt.clone(), 32.0, 0, None, 0.0, 0.0, None);
+        let emoji_glyphs: Vec<GlyphInfo> = shaper.shape_text(&emoji_units, &emoji_options).glyph_infos().to_vec();
+        let emoji_run =
+            GlyphRun::new(emoji_gt.clone(), 32.0, emoji_units, GlyphInfoList::from(emoji_glyphs), Some(Point::new(0.0, 32.0)), 0);
+        assert!(
+            render_interface.try_build_glyph_run_geometry(&emoji_run).is_none(),
+            "color/bitmap emoji font must return None from try_build_glyph_run_geometry"
+        );
+        emoji_gt.dispose();
+    }
+
+    scope.dispose();
+}
