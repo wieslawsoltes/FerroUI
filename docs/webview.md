@@ -31,8 +31,8 @@ does not support falls back to `Embedded`; `WebViewDiagnostics` lists the modes 
 | Mode | Meaning |
 |---|---|
 | `Embedded` | The engine's native view is a child of the window, above FerroUI's content in its rectangle. FerroUI's popups, flyouts and transitions inside that rectangle draw under the page. |
-| `GpuSurface` | The engine renders into a GPU surface that is composed with FerroUI's content. |
-| `Offscreen` | The engine renders off screen, and FerroUI draws its frames. |
+| `GpuSurface` | The engine renders into textures of the platform, and FerroUI shows them in its scene (the frame path below). |
+| `Offscreen` | The same frame path; the engine's view is never on screen. |
 
 What each platform supports today, before an engine is made
 (`IWebViewEngineFactory::capabilities`):
@@ -47,10 +47,43 @@ What each platform supports today, before an engine is made
 | Browser | `Embedded` | The page of a cross-origin frame cannot be read by the application, so no WebGL or WebGPU texture path exists. A same-origin frame could only be read on the CPU. Drawing an element into a canvas (the HTML-in-Canvas proposal) is behind flags in one browser and is not used until it is a web standard. |
 
 No mode shows a CPU image of the page. A snapshot (`capture_preview_async`) is a PNG of the
-visible page for the application to keep, never a display path. The GPU frame path for
-`GpuSurface` and `Offscreen` on the frame contracts of the media stack is planned in #1750: the
-common part is #1751 and the Windows part is #1752. When it lands, the page is composed inside
-FerroUI's scene, so FerroUI content can draw above it.
+visible page for the application to keep, never a display path.
+
+### 2.1 The GPU frame path
+
+`GpuSurface` and `Offscreen` share one frame path, built on the frame contracts of the media
+stack (docs/media/README.md). An engine that has one returns an `IWebViewFrameProducer` from
+`IWebViewEngine::frame_producer`; each platform engine supplies only its native frames and the
+importer of its handle type (#1752 Windows, #1753 Linux, #1754 Android, #1755 macOS and iOS).
+
+- **Frames.** The engine renders the page into textures of the platform and publishes each one,
+  once the GPU has written it, as a leased frame in one `FrameMailbox` (latest-frame
+  publication). Its `FrameBudget` bounds the frames, bytes and reads it holds.
+- **Presentation.** `WebView2` shows the frames with a `TexturePresenter` (ferroui-media-controls)
+  through `CompositionDrawingSurface::update_shared_frame_async`. The page is part of FerroUI's
+  scene: popups, flyouts, clips, transforms and opacity apply to it, and FerroUI content draws
+  above it.
+- **Size.** The control gives the producer the size of the page in device pixels and the scale
+  of the window (`resize`) when its bounds or the scale change. A frame is shown at its own size
+  in device pixels until the engine publishes one of the new size, so a frame is never stretched.
+- **Visibility.** Hidden or detached, the control suspends the producer (`set_active(false)`): the
+  engine stops rendering and clears its mailbox, and its frames go back to its budget. Shown
+  again, the engine renders the page anew.
+- **Input.** Pointer events (enter, leave, move, press, release, wheel, lost capture), keys, text,
+  focus and the composition of the input method go to the engine, at their position on the page
+  in device-independent pixels. The control takes the focus and captures the pointer on a press,
+  as a native view would. The engine reports the cursor the page asks for
+  (`IWebViewEngineEvents::cursor_changed`) and the caret of the focused editable element
+  (`text_input_rect_changed`); the control offers the input method of the platform only while an
+  editable element has the focus, and places its candidates at that caret.
+- **Native view.** The engine's view stays attached to the window and hidden
+  (`NativeControlHostImpl::is_native_control_shown`). Each platform records how the page stays
+  reachable by its accessibility tools while its view is not on screen: a hidden native view that
+  keeps its accessibility parent, or the remote element interfaces of the platform.
+- **Capabilities.** An engine reports `GpuSurface` and `Offscreen` only where it has a producer.
+  A mode it does not support falls back to `Embedded`, and `effective_airspace_mode` says so. The
+  Windows `GpuSurface` above, a DirectComposition visual beside FerroUI's swap chain, is moved onto
+  this path by #1752.
 
 ## 3. The browser engine
 

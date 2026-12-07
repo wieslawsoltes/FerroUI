@@ -2039,6 +2039,8 @@ dependencies = [
  "ferroui-build-scan",
  "ferroui-controls",
  "ferroui-markup-xaml-loader",
+ "ferroui-media",
+ "ferroui-media-controls",
  "ferroui-system",
  "ferroui-x11",
  "libc",
