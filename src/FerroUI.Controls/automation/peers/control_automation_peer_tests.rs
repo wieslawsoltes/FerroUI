@@ -681,6 +681,8 @@ mod upstream_12_2 {
         target.clear_value(Expander::is_expanded_property());
         assert!(target.is_expanded());
         drop(style_value);
+    }
+}
 
 /// The name of a control whose text content is shown through an `AccessText` has no access-key
 /// marker, as the text on screen has none (#1509); the access key itself still works.
