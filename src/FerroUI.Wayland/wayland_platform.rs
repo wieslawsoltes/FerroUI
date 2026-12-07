@@ -139,7 +139,14 @@ impl WaylandPlatform {
             // Not in the reference: the client and the screens under their own types, for
             // code that asks the backend about itself (the example does).
             .bind_to_self(client)
-            .bind_to_self(screens);
+            .bind_to_self(screens)
+            // The system notifications (#1868), made on first use.
+            .bind::<dyn ferroui_controls::platform::INotificationImpl>()
+            .to_lazy(|| {
+                let notifications: Rc<dyn ferroui_controls::platform::INotificationImpl> =
+                    ferroui_freedesktop::DBusNotifications::new();
+                Some(notifications)
+            });
 
         None
     }

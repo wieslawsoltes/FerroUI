@@ -210,6 +210,27 @@ are in the default XML namespace:
 </Button>
 ```
 
+#### Notifications on Linux (#1868)
+
+`DBusNotifications` (`src/FerroUI.FreeDesktop/dbus_notifications.rs`) is bound with `to_lazy` by
+the X11 and Wayland platforms and made on first use:
+
+- **Service.** In a Flatpak or Snap sandbox the notification portal (`AddNotification`,
+  `RemoveNotification`, `ActionInvoked`); outside of one the notification server of the desktop
+  (`Notify`, `CloseNotification`, `ActionInvoked`, `NotificationClosed`, and KDE's
+  `NotificationReplied`), where the portal would not know the application.
+- **Content.** The first line of text is the summary; the other lines and the attribution are the
+  body (escaped where the server takes markup). The hero or inline image is `image-path` on the
+  server and, with the logo, the icon of the portal (as bytes). Alarms, calls and urgent
+  notifications are critical; reminders, alarms and calls stay until closed.
+- **Activation.** The body and the buttons are actions; the first button that names a text box is
+  the reply (`inline-reply` on servers that have it, `im.reply-with-text` on version 2 of the
+  portal), and its text arrives in `user_input`. A button with an invoke URI opens it with the
+  launcher. Only the notifications shown in this run are activated; an application that is not
+  running is started by the desktop through its desktop file, without a launch activation.
+- **Order and replacement.** Calls go out one at a time (`DBusCallQueue`); a notification with the
+  tag and group of one that is shown replaces it (the same portal ID, `replaces_id` on the server).
+
 ### 3.11 Browser native element bridges (#1869)
 
 In the browser nearly every native feature needs a real DOM element and, often, a user gesture: input pickers, `<select>`, password autofill, the share sheet, and the text editing of Chromium's EditContext. FerroUI draws to a canvas and has one hidden text input today. One shared bridge serves every area of this program instead of a separate mechanism per feature.

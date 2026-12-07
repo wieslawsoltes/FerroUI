@@ -2,7 +2,7 @@
 //!
 //! The services of a FreeDesktop session that the Linux platforms of
 //! FerroUI share: the input methods that are reached over D-Bus (IBus,
-//! Fcitx), the platform settings of the settings portal, the mounted
+//! Fcitx), the platform settings of the settings portal, the system notifications, the mounted
 //! volumes, the file chooser portal, the menu exporter, the tray icon, and
 //! accessibility over AT-SPI (`at_spi`, `docs/porting/atspi.md`). `docs/porting/x11-platform.md` has the design (section 3 for
 //! D-Bus) and the stages.
@@ -27,6 +27,8 @@ pub mod dbus_helper;
 pub mod dbus_ime;
 #[cfg(unix)]
 pub mod dbus_menu_exporter;
+#[cfg(unix)]
+pub mod dbus_notifications;
 #[cfg(unix)]
 pub mod dbus_platform_settings;
 #[cfg(unix)]
@@ -54,6 +56,8 @@ pub use dbus_call_queue::{DBusCallError, DBusCallQueue, DBusResult};
 pub use dbus_helper::DBusHelper;
 #[cfg(unix)]
 pub use dbus_menu_exporter::{DBusMenuExporter, DBusMenuExporterImpl};
+#[cfg(unix)]
+pub use dbus_notifications::DBusNotifications;
 #[cfg(unix)]
 pub use dbus_platform_settings::DBusPlatformSettings;
 #[cfg(unix)]

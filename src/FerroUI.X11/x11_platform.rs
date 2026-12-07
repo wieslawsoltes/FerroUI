@@ -364,7 +364,14 @@ impl FerroX11Platform {
             .bind::<dyn IMountedVolumeInfoProvider>()
             .to_constant(mounted_volumes)
             .bind::<dyn IPlatformLifetimeEventsImpl>()
-            .to_constant(lifetime_events);
+            .to_constant(lifetime_events)
+            // The system notifications (#1868), made on first use.
+            .bind::<dyn ferroui_controls::platform::INotificationImpl>()
+            .to_lazy(|| {
+                let notifications: Rc<dyn ferroui_controls::platform::INotificationImpl> =
+                    ferroui_freedesktop::DBusNotifications::new();
+                Some(notifications)
+            });
 
         let x11_screens = X11Screens::new(self);
         let _ = self.x11_screens.set(x11_screens.clone());
