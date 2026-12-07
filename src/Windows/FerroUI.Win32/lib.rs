@@ -68,6 +68,8 @@ mod badge_notification_manager;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod jump_list;
 #[cfg(windows)]
+mod clipboard_history;
+#[cfg(windows)]
 mod web_clipboard;
 #[cfg(windows)]
 mod clipboard_impl;
