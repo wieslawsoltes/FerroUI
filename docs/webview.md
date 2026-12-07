@@ -42,7 +42,7 @@ What each platform supports today, before an engine is made
 | Windows | `Embedded`, `GpuSurface` | `GpuSurface` hosts the page with a composition controller in a DirectComposition visual of the host window, and the window forwards the mouse to it. The visual is composed by the system beside FerroUI's swap chain, not inside FerroUI's scene. An engine made where DirectComposition is not available reports `Embedded` only. |
 | macOS | `Embedded` | `WKWebView` has no public API that hands out its frames as GPU textures. Capturing the web view's window with ScreenCaptureKit is under investigation (#1755); it needs the Screen Recording permission. |
 | iOS | `Embedded` | No public API gives the frames of a `WKWebView` as GPU textures, and the private layer-sharing interfaces are not used. |
-| Linux | `Embedded`; `GpuSurface`, `Offscreen` with WPE WebKit | WebKitGTK draws through GTK and gives out no frames. Built with the `wpe` feature and with WPE WebKit installed, the frame modes use a WPE WebKit engine with DMA-BUF frames (section 2.2), on X11. |
+| Linux | `Embedded`; `GpuSurface`, `Offscreen` with WPE WebKit | WebKitGTK draws through GTK and gives out no frames. Built with the `wpe` feature and with WPE WebKit installed, the frame modes use a WPE WebKit engine with DMA-BUF frames (section 2.2), on X11 and Wayland. |
 | Android | `Embedded` | Rendering the web view into a `Surface` imported as an external texture is planned (#1754). |
 | Browser | `Embedded` | The page of a cross-origin frame cannot be read by the application, so no WebGL or WebGPU texture path exists. A same-origin frame could only be read on the CPU. Drawing an element into a canvas (the HTML-in-Canvas proposal) is behind flags in one browser and is not used until it is a web standard. |
 
@@ -120,14 +120,31 @@ out every frame the web process rendered (`engines/linux_wpe.rs`, the `wpe` feat
   is inserted (`InsertText`); the text input that follows a key WebKit typed is not inserted
   twice. The cursor follows the link or editable text under the pointer
   (`mouse-target-changed`).
-- **Native view.** The control's native control host holds an unmapped X window of the engine's
-  own, hidden in the frame modes; WPE never draws into it.
-- **Left.** The composition of an input method and the caret rectangle for its candidates;
-  snapshots, a proxy and a profile of the view's own, and requests for new windows (WebKitGTK has
-  them); accessibility (WPE exposes the page in an AT-SPI tree of its own, not yet attached to
-  the window's); Wayland, where the control has no native control host to start an engine from;
-  pacing the frames by the presentation instead of a timer; the latency and GPU time of the
-  frames, to be recorded in the Linux virtual machine.
+- **Native view.** On X11 the control's native control host holds an unmapped X window of the
+  engine's own, hidden in the frame modes; WPE never draws into it. On Wayland, where no surface
+  of another client can be put inside a window, the window has a native control host for controls
+  drawn from frames (`wayland_native_control_host.rs`): the parent it gives is the window itself
+  (`FerroUI.WaylandFrameHost`), the engine's control is a handle with nothing behind it
+  (`FerroUI.FrameOnly`), and the host neither shows nor hides it. The frame modes work there as on
+  X11; an `Embedded` web view still needs X11 (WebKitGTK embeds into an X window).
+- **Caret.** A script of the top document reports the caret of the focused editable element to a
+  handler of its own (`ferrouiCaret`), once a frame at most and only when it changed: the caret's
+  rectangle in an element with `contenteditable`, the left edge of a text field or text area with
+  its height (their selection has no geometry). The engine reports it as
+  `text_input_rect_changed`, so the control offers the input method while an editable element has
+  the focus and places the candidates there; `null` withdraws it.
+- **Left.** The composition of an input method shown in the page: committed text is inserted,
+  but the preedit stays in the input method's own window until then. Showing it needs a
+  `WebKitInputMethodContext` of the engine's own (a GObject subclass whose `get_preedit` gives
+  the composition and whose `notify_cursor_area` gives the caret), registered at run time against
+  the class layout of the WebKit version loaded. Snapshots, a proxy and a profile of the view's
+  own, and requests for new windows (WebKitGTK has them). Accessibility: WPE exposes the page in
+  an AT-SPI tree of the web process; attaching it under the control's node of the window's tree
+  needs a reference from that node to the web process's root (its bus name and object path, which
+  the WPE API does not hand out yet). Pacing the frames by the presentation: the frame mailbox
+  tells a producer when a frame is published, not when the window presented it, so WebKit is let
+  render the next frame on a 16 ms timer; a presented notification of the frame path would replace
+  it. The latency and GPU time of the frames, to be recorded in the Linux virtual machine.
 
 ## 3. The browser engine
 

@@ -14,10 +14,16 @@
 //! order, and what WebKit reports comes back to the UI thread addressed by the number of the
 //! engine. Built with the `wpe` feature of the crate.
 //!
-//! Left for later (recorded in docs/webview.md): the composition of an input method (committed
-//! text is inserted), the caret rectangle for the candidates, snapshots, a proxy and a profile of
-//! the view's own, accessibility (WPE has its own AT-SPI tree, not attached to the window's), and
-//! Wayland, where the control has no native control host to start an engine from.
+//! On X11 the native control host holds an unmapped window of the engine's own; on Wayland the
+//! window's host gives the window itself as the parent (`FerroUI.WaylandFrameHost`) and the
+//! engine's control is a handle with nothing behind it (`FerroUI.FrameOnly`). The caret of the
+//! focused editable element is reported by a script of the top document (`CARET_SCRIPT`), so the
+//! control offers the input method and places its candidates there.
+//!
+//! Left for later (recorded in docs/webview.md): the composition of an input method shown in the
+//! page (committed text is inserted), snapshots, a proxy and a profile of the view's own,
+//! accessibility (WPE has its own AT-SPI tree, not attached to the window's), and frames paced by
+//! the presentation rather than a timer.
 
 use super::bridge;
 use super::wpe_input::{self, WpePointer};
@@ -52,9 +58,17 @@ use std::time::Instant;
 
 const MESSAGE_HANDLER: &CStr = c"ferrouiWebView";
 const MESSAGE_SIGNAL: &CStr = c"script-message-received::ferrouiWebView";
+/// The handler of the caret reports of the top document.
+const CARET_HANDLER: &CStr = c"ferrouiCaret";
+const CARET_SIGNAL: &CStr = c"script-message-received::ferrouiCaret";
+/// The descriptor of the parent the native control host of a Wayland window gives.
+const WAYLAND_FRAME_HOST: &str = "FerroUI.WaylandFrameHost";
+/// The descriptor of a control with no native surface, which that host holds.
+const FRAME_ONLY: &str = "FerroUI.FrameOnly";
 const POST_MESSAGE: &str = "function(text){window.webkit.messageHandlers.ferrouiWebView.postMessage(text);}";
 
 const INJECT_ALL_FRAMES: c_int = 0;
+const INJECT_TOP_FRAME: c_int = 1;
 const INJECT_AT_DOCUMENT_START: c_int = 0;
 const POLICY_NAVIGATION_ACTION: c_int = 0;
 const NAVIGATION_TYPE_LINK: c_int = 0;
@@ -680,6 +694,7 @@ enum Report {
     Script { id: u64, result: Result<String, String> },
     Status(String),
     Cursor(StandardCursorType),
+    Caret(Option<ferroui_base::Rect>),
 }
 
 ferroui_base::ferro_thread_local! {
@@ -747,6 +762,7 @@ fn deliver(engine: u64, report: Report) {
         }
         Report::Status(text) => state.events.status_text_changed(&text),
         Report::Cursor(cursor) => state.events.cursor_changed(cursor),
+        Report::Caret(rect) => state.events.text_input_rect_changed(rect),
     }
 }
 
@@ -872,6 +888,21 @@ unsafe extern "C" fn on_message(_manager: *mut c_void, result: *mut c_void, data
     report(data.engine, Report::Message { source, json });
 }
 
+/// A caret report of the top document: `[left, top, width, height]` in CSS pixels of the
+/// viewport, or `null` when no editable element has the focus.
+unsafe extern "C" fn on_caret_message(_manager: *mut c_void, result: *mut c_void, data: *mut c_void) {
+    let Ok(libraries) = libraries() else { return };
+    let engine = data as usize as u64;
+    let value = match libraries.javascript_result_value {
+        Some(get) => get(result),
+        None => result,
+    };
+    let text = (libraries.jsc_value_to_string)(value);
+    let report_text = text_of(text);
+    (libraries.g_free)(text.cast());
+    report(engine, Report::Caret(wpe_input::caret_rect(&report_text)));
+}
+
 unsafe extern "C" fn free_message_data(data: *mut c_void, _closure: *mut c_void) {
     drop(Box::from_raw(data as *mut MessageData));
 }
@@ -910,6 +941,7 @@ struct View {
     web_view: usize,
     manager: usize,
     message_signal: c_ulong,
+    caret_signal: c_ulong,
     /// The `wpe_view_backend` of the exportable.
     backend: usize,
 }
@@ -959,6 +991,19 @@ unsafe fn create_view(libraries: &WpeLibraries, engine: u64, frames: &Arc<ViewFr
     (libraries.webkit_user_content_manager_add_script)(manager, user_script);
     (libraries.webkit_user_script_unref)(user_script);
     (libraries.webkit_user_content_manager_register_script_message_handler)(manager, MESSAGE_HANDLER.as_ptr(), std::ptr::null());
+    // The caret of the focused editable element, for the input method (top document only: its
+    // coordinates are the view's).
+    let caret_script = c_text(wpe_input::CARET_SCRIPT);
+    let caret_user_script = (libraries.webkit_user_script_new)(
+        caret_script.as_ptr(),
+        INJECT_TOP_FRAME,
+        INJECT_AT_DOCUMENT_START,
+        std::ptr::null(),
+        std::ptr::null(),
+    );
+    (libraries.webkit_user_content_manager_add_script)(manager, caret_user_script);
+    (libraries.webkit_user_script_unref)(caret_user_script);
+    (libraries.webkit_user_content_manager_register_script_message_handler)(manager, CARET_HANDLER.as_ptr(), std::ptr::null());
     // The backend and the content manager are construct properties.
     let web_view = (libraries.g_object_new)(
         (libraries.webkit_web_view_get_type)(),
@@ -991,8 +1036,42 @@ unsafe fn create_view(libraries: &WpeLibraries, engine: u64, frames: &Arc<ViewFr
         free_message_data as *const c_void,
         0,
     );
+    // The caret reports carry the number of the engine; nothing to free.
+    let caret_signal = connect(manager, CARET_SIGNAL, on_caret_message as *const c_void);
     (libraries.wpe_view_backend_add_activity_state)(backend, ACTIVITY_IN_WINDOW);
-    Some(View { web_view: web_view as usize, manager: manager as usize, message_signal, backend: backend as usize })
+    Some(View {
+        web_view: web_view as usize,
+        manager: manager as usize,
+        message_signal,
+        caret_signal,
+        backend: backend as usize,
+    })
+}
+
+/// The control of a view started from the native control host of a Wayland window: no native
+/// surface, the page is drawn from its frames alone.
+struct FrameOnlyControl;
+
+impl IPlatformHandle for FrameOnlyControl {
+    fn handle(&self) -> isize {
+        0
+    }
+
+    fn handle_descriptor(&self) -> Option<&str> {
+        Some(FRAME_ONLY)
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_native_control_host_destroyable_control_handle(&self) -> Option<&dyn INativeControlHostDestroyableControlHandle> {
+        Some(self)
+    }
+}
+
+impl INativeControlHostDestroyableControlHandle for FrameOnlyControl {
+    fn destroy(&self) {}
 }
 
 /// The window the native control host holds for the view: an unmapped X window of its own. In the
@@ -1083,7 +1162,8 @@ struct Inner {
     state: Rc<EngineState>,
     view: View,
     frames: Arc<ViewFrames>,
-    control: Rc<PlaceholderWindow>,
+    /// The control the native control host holds: an X placeholder window, or nothing native.
+    control: Rc<dyn IPlatformHandle>,
     is_closed: Cell<bool>,
     /// The text of the last key that was given to the page as a key: the text input of that key
     /// that follows is not inserted a second time.
@@ -1152,9 +1232,15 @@ impl Inner {
             unsafe {
                 let manager = view.manager as *mut c_void;
                 (libraries.g_signal_handler_disconnect)(manager, view.message_signal);
+                (libraries.g_signal_handler_disconnect)(manager, view.caret_signal);
                 (libraries.webkit_user_content_manager_unregister_script_message_handler)(
                     manager,
                     MESSAGE_HANDLER.as_ptr(),
+                    std::ptr::null(),
+                );
+                (libraries.webkit_user_content_manager_unregister_script_message_handler)(
+                    manager,
+                    CARET_HANDLER.as_ptr(),
                     std::ptr::null(),
                 );
                 (libraries.webkit_web_view_stop_loading)(view.web_view as *mut c_void);
@@ -1393,11 +1479,15 @@ fn is_available() -> bool {
     libraries().is_ok() && wpe_thread().is_ok()
 }
 
-fn create_engine(events: Rc<dyn IWebViewEngineEvents>) -> Result<Rc<dyn IWebViewEngine>, WebViewError> {
+fn create_engine(events: Rc<dyn IWebViewEngineEvents>, x11: bool) -> Result<Rc<dyn IWebViewEngine>, WebViewError> {
     let libraries = libraries()?;
     wpe_thread()?;
-    let control = PlaceholderWindow::create(libraries)
-        .ok_or_else(|| WebViewError::Unavailable("no X display for the window of the web view".to_owned()))?;
+    let control: Rc<dyn IPlatformHandle> = if x11 {
+        PlaceholderWindow::create(libraries)
+            .ok_or_else(|| WebViewError::Unavailable("no X display for the window of the web view".to_owned()))?
+    } else {
+        Rc::new(FrameOnlyControl)
+    };
     let id = NEXT_ENGINE.fetch_add(1, Ordering::Relaxed);
     let frames = ViewFrames::new();
     let view_frames = frames.clone();
@@ -1474,8 +1564,10 @@ impl IWebViewEngineFactory for LinuxFrameEngineFactory {
         events: Rc<dyn IWebViewEngineEvents>,
         options: &CoreWebView2EnvironmentOptions,
     ) -> Result<Rc<dyn IWebViewEngine>, WebViewError> {
-        if options.airspace_mode != WebViewAirspaceMode::Embedded && parent.handle_descriptor() == Some("XID") {
-            match create_engine(events.clone()) {
+        let descriptor = parent.handle_descriptor();
+        let x11 = descriptor == Some("XID");
+        if options.airspace_mode != WebViewAirspaceMode::Embedded && (x11 || descriptor == Some(WAYLAND_FRAME_HOST)) {
+            match create_engine(events.clone(), x11) {
                 Ok(engine) => return Ok(engine),
                 Err(error) => {
                     if let Some(logger) =

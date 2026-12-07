@@ -73,6 +73,7 @@ pub struct WindowImpl {
     app_id: RefCell<Option<String>>,
     text_input_method: RefCell<Option<Rc<WaylandTextInputMethod>>>,
     storage_provider: RefCell<Option<Rc<FallbackStorageProvider>>>,
+    native_control_host: RefCell<Option<Rc<crate::wayland_native_control_host::WaylandNativeControlHost>>>,
     server_reported_mode: Cell<DecorationMode>,
     app_requested_decoration_extension: Cell<bool>,
     resize_stack_depth: Cell<i32>,
@@ -210,6 +211,7 @@ impl WindowImpl {
             app_id: RefCell::new(None),
             text_input_method: RefCell::new(None),
             storage_provider: RefCell::new(None),
+            native_control_host: RefCell::new(None),
             server_reported_mode: Cell::new(DecorationMode::ClientSide),
             app_requested_decoration_extension: Cell::new(false),
             resize_stack_depth: Cell::new(0),
@@ -517,6 +519,17 @@ impl IOptionalFeatureProvider for WindowImpl {
                 .get_or_insert_with(|| Rc::new(FallbackStorageProvider::new(self.build_storage_factories())))
                 .clone();
             return Some(Rc::new(storage_provider));
+        }
+
+        if feature_type == TypeId::of::<dyn ferroui_controls::platform::INativeControlHostImpl>() {
+            // Controls drawn from frames (a web view in the frame modes) start from the window;
+            // nothing is embedded (#1753).
+            let host: Rc<dyn ferroui_controls::platform::INativeControlHostImpl> = self
+                .native_control_host
+                .borrow_mut()
+                .get_or_insert_with(crate::wayland_native_control_host::WaylandNativeControlHost::new)
+                .clone();
+            return Some(Rc::new(host));
         }
 
         if feature_type == TypeId::of::<dyn IWaylandOptionsToplevelImplFeature>() {

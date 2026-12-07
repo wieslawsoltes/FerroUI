@@ -195,6 +195,42 @@ pub(crate) fn logical_size(width: u32, height: u32, scale: f64) -> (u32, u32) {
     (side(width), side(height))
 }
 
+/// The script of the top document that reports the caret of the focused editable element (a text
+/// field, a text area, an element with `contenteditable`) to the `ferrouiCaret` handler, once a
+/// frame at most and only when it changed: `[left, top, width, height]` in CSS pixels of the
+/// viewport, or `null` without one. In a contenteditable element the rectangle is the caret's own
+/// (the collapsed selection); in a field, whose selection has no geometry, the left edge of the
+/// field with its height.
+pub(crate) const CARET_SCRIPT: &str = "(function(){\
+if(window.__ferrouiCaret||!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.ferrouiCaret))return;\
+window.__ferrouiCaret=true;\
+var handler=window.webkit.messageHandlers.ferrouiCaret,last='',pending=false;\
+var editable=function(e){return !!e&&(e.isContentEditable||e.tagName==='TEXTAREA'||\
+(e.tagName==='INPUT'&&/^(text|search|url|tel|email|password|number|)$/i.test(e.type||'')));};\
+var measure=function(){pending=false;var e=document.activeElement,text='null';\
+if(editable(e)){var r=null,s=window.getSelection();\
+if(e.isContentEditable&&s&&s.rangeCount){var range=s.getRangeAt(0).cloneRange();range.collapse(true);\
+var rects=range.getClientRects();r=rects.length?rects[0]:range.getBoundingClientRect();}\
+if(!r||(r.width===0&&r.height===0)){var b=e.getBoundingClientRect();r={left:b.left,top:b.top,width:1,height:b.height};}\
+text=JSON.stringify([r.left,r.top,Math.max(r.width,1),r.height]);}\
+if(text!==last){last=text;handler.postMessage(text);}};\
+var schedule=function(){if(!pending){pending=true;requestAnimationFrame(measure);}};\
+['selectionchange','focusin','focusout','input','keyup','mouseup','scroll'].forEach(function(t){document.addEventListener(t,schedule,true);});\
+window.addEventListener('resize',schedule);\
+})();";
+
+/// The caret rectangle of a report of `CARET_SCRIPT`, in device-independent pixels of the view;
+/// `None` for `null` and for anything that is not four finite numbers with a height.
+pub(crate) fn caret_rect(report: &str) -> Option<ferroui_base::Rect> {
+    let inner = report.trim().strip_prefix('[')?.strip_suffix(']')?;
+    let values: Vec<f64> = inner.split(',').map(|value| value.trim().parse::<f64>()).collect::<Result<_, _>>().ok()?;
+    let [left, top, width, height] = values[..] else { return None };
+    if !(left.is_finite() && top.is_finite() && width.is_finite() && height.is_finite()) || height <= 0.0 {
+        return None;
+    }
+    Some(ferroui_base::Rect::new(left, top, width.max(1.0), height))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -283,5 +319,17 @@ mod tests {
         assert_eq!(logical_size(1001, 1, 1.5), (667, 1));
         assert_eq!(logical_size(0, 0, 1.0), (1, 1));
         assert_eq!(logical_size(100, 100, f64::NAN), (100, 100));
+    }
+
+    #[test]
+    fn caret_reports() {
+        assert_eq!(caret_rect("[10,20.5,1,16]"), Some(ferroui_base::Rect::new(10.0, 20.5, 1.0, 16.0)));
+        assert_eq!(caret_rect(" [ -3 , 4 , 0 , 12 ] "), Some(ferroui_base::Rect::new(-3.0, 4.0, 1.0, 12.0)));
+        assert_eq!(caret_rect("null"), None);
+        assert_eq!(caret_rect("[1,2,3]"), None);
+        assert_eq!(caret_rect("[1,2,3,0]"), None);
+        assert_eq!(caret_rect("[1,x,3,4]"), None);
+        assert!(CARET_SCRIPT.contains("messageHandlers.ferrouiCaret"));
+        assert!(!CARET_SCRIPT.contains('\n'));
     }
 }
