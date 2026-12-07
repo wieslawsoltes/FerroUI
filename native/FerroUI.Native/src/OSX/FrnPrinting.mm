@@ -175,7 +175,7 @@ static NSMutableSet<FrnPrintSession*>* s_printSessions;
     [s_printSessions removeObject:self];
 }
 
-- (void)dialogDidEnd:(id)dialog returnCode:(NSInteger)returnCode contextInfo:(void*)contextInfo
+- (void)dialogDidEnd:(id)dialog returnCode:(int)returnCode contextInfo:(void*)contextInfo
 {
     NSPrintInfo* info = (__bridge_transfer NSPrintInfo*)contextInfo;
     ComPtr<IFrnPrintEvents> events = _events;
@@ -241,7 +241,7 @@ HRESULT FrnShowPageLayout(IFrnTopLevel* topLevel, FrnPrintSettings settings, IFr
         else
         {
             NSInteger result = [layout runModalWithPrintInfo:info];
-            [session dialogDidEnd:layout returnCode:result contextInfo:(__bridge_retained void*)info];
+            [session dialogDidEnd:layout returnCode:(int)result contextInfo:(__bridge_retained void*)info];
         }
         return S_OK;
     }
@@ -272,7 +272,7 @@ HRESULT FrnShowPrintPanel(IFrnTopLevel* topLevel, FrnPrintSettings settings, con
         else
         {
             NSInteger result = [panel runModalWithPrintInfo:info];
-            [session dialogDidEnd:panel returnCode:result contextInfo:(__bridge_retained void*)info];
+            [session dialogDidEnd:panel returnCode:(int)result contextInfo:(__bridge_retained void*)info];
         }
         // The panel of AppKit validates the range itself; the job name and the page count are for a
         // panel with an operation.

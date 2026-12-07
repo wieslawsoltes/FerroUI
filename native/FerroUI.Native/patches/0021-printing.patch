@@ -1,6 +1,6 @@
 diff --git a/native/FerroUI.Native/src/OSX/FrnPrinting.mm b/native/FerroUI.Native/src/OSX/FrnPrinting.mm
 new file mode 100644
-index 0000000000..efd3dede7c
+index 000000000..41b0bd226
 --- /dev/null
 +++ b/native/FerroUI.Native/src/OSX/FrnPrinting.mm
 @@ -0,0 +1,337 @@
@@ -181,7 +181,7 @@ index 0000000000..efd3dede7c
 +    [s_printSessions removeObject:self];
 +}
 +
-+- (void)dialogDidEnd:(id)dialog returnCode:(NSInteger)returnCode contextInfo:(void*)contextInfo
++- (void)dialogDidEnd:(id)dialog returnCode:(int)returnCode contextInfo:(void*)contextInfo
 +{
 +    NSPrintInfo* info = (__bridge_transfer NSPrintInfo*)contextInfo;
 +    ComPtr<IFrnPrintEvents> events = _events;
@@ -247,7 +247,7 @@ index 0000000000..efd3dede7c
 +        else
 +        {
 +            NSInteger result = [layout runModalWithPrintInfo:info];
-+            [session dialogDidEnd:layout returnCode:result contextInfo:(__bridge_retained void*)info];
++            [session dialogDidEnd:layout returnCode:(int)result contextInfo:(__bridge_retained void*)info];
 +        }
 +        return S_OK;
 +    }
@@ -278,7 +278,7 @@ index 0000000000..efd3dede7c
 +        else
 +        {
 +            NSInteger result = [panel runModalWithPrintInfo:info];
-+            [session dialogDidEnd:panel returnCode:result contextInfo:(__bridge_retained void*)info];
++            [session dialogDidEnd:panel returnCode:(int)result contextInfo:(__bridge_retained void*)info];
 +        }
 +        // The panel of AppKit validates the range itself; the job name and the page count are for a
 +        // panel with an operation.
@@ -342,7 +342,7 @@ index 0000000000..efd3dede7c
 +
 +#endif // FRN_PRINTING
 diff --git a/native/FerroUI.Native/src/OSX/main.mm b/native/FerroUI.Native/src/OSX/main.mm
-index 22337d8d5e..07cc87a240 100644
+index 22337d8d5..07cc87a24 100644
 --- a/native/FerroUI.Native/src/OSX/main.mm
 +++ b/native/FerroUI.Native/src/OSX/main.mm
 @@ -201,11 +201,30 @@ public:
@@ -429,7 +429,7 @@ index 22337d8d5e..07cc87a240 100644
  
  extern "C" __attribute__((visibility("default"))) IFerroNativeFactory* CreateFerroNative()
 diff --git a/src/FerroUI.Native/frn.idl b/src/FerroUI.Native/frn.idl
-index 6c5b70d0ab..ddcd1742d0 100644
+index 6c5b70d0a..ddcd1742d 100644
 --- a/src/FerroUI.Native/frn.idl
 +++ b/src/FerroUI.Native/frn.idl
 @@ -1540,3 +1540,52 @@ interface IFrnPlatformRenderTimer : IUnknown
