@@ -1,5 +1,11 @@
 //! Parallel pure-Rust ProGPU render backend powered directly by `ProGPU.Rust` (`progpu`) and
-//! `wgpu 30`, running side-by-side with C++ `ferroui-progpu` with zero C/C++ FFI.
+//! `wgpu 31`, running side-by-side with C++ `ferroui-progpu` with zero C/C++ FFI and full
+//! multi-tier ray tracing support.
+
+extern crate wgpu31 as wgpu;
+
+pub use progpu;
+pub use progpu::ray_tracing;
 
 mod app;
 mod bitmap;
