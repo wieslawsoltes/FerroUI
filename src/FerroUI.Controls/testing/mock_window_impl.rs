@@ -225,7 +225,11 @@ impl MockWindowImpl {
         window_impl.setup_feature::<dyn IScreenImpl>(Self::create_screen_mock());
         window_impl.setup_create_popup(|window_impl| {
             let parent: Rc<dyn ITopLevelImpl> = window_impl.rc();
-            let popup: Rc<dyn IPopupImpl> = Self::popup(parent);
+            let popup_impl = Self::popup(parent);
+            // As on the platforms, a popup renders through the compositor of
+            // its parent (a compositor test sets one on the window).
+            popup_impl.setup_compositor(window_impl.compositor.borrow().clone());
+            let popup: Rc<dyn IPopupImpl> = popup_impl;
             Some(popup)
         });
         window_impl.setup_dispose(|window_impl| {
