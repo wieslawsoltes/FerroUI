@@ -9,10 +9,10 @@
 namespace ferroui;
 
 // apiFingerprint() -> int: the fingerprint of the API model (ferro_api_fingerprint), format 1.
-fn apiFingerprint() = -5456566146212750114
+fn apiFingerprint() = -4341639978080184435
 // selectionFingerprint() -> int: the fingerprint of the selection of these bindings, which a
 // library built for the same manifest returns (ferro_selection_fingerprint); 0 for every class.
-fn selectionFingerprint() = -7217829578056889393
+fn selectionFingerprint() = 2118382654722061999
 // abiVersion() -> int: the version of the ABI the bindings were generated for.
 fn abiVersion() = 1
 
@@ -125,17 +125,17 @@ fn textBlockTextLineBoundsPropertyId() = 942
 fn textBlockTextTrimmingPropertyId() = 943
 fn textBlockTextWrappingPropertyId() = 944
 fn textDecorationsPropertyId() = 949
-fn themePropertyId() = 984
-fn transitionsPropertyId() = 1028
-fn translationPropertyId() = 1029
-fn useLayoutRoundingPropertyId() = 1083
-fn useWinUiMeasureRoundingPropertyId() = 1087
-fn verticalAlignmentPropertyId() = 1092
-fn verticalContentAlignmentPropertyId() = 1094
-fn visualFlowDirectionPropertyId() = 1108
-fn visualParentPropertyId() = 1109
-fn widthPropertyId() = 1115
-fn zIndexPropertyId() = 1138
+fn themePropertyId() = 985
+fn transitionsPropertyId() = 1029
+fn translationPropertyId() = 1030
+fn useLayoutRoundingPropertyId() = 1084
+fn useWinUiMeasureRoundingPropertyId() = 1088
+fn verticalAlignmentPropertyId() = 1093
+fn verticalContentAlignmentPropertyId() = 1095
+fn visualFlowDirectionPropertyId() = 1109
+fn visualParentPropertyId() = 1110
+fn widthPropertyId() = 1116
+fn zIndexPropertyId() = 1139
 fn clickEventId() = 6
 fn contextCanceledEventId() = 11
 fn contextRequestedEventId() = 13
