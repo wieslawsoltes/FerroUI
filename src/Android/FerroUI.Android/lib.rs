@@ -64,7 +64,9 @@ pub use i_activity_result_handler::{
     ActivityResultHandler, IActivityResultHandler, Intent, RequestPermissionsResultHandler, PERMISSION_DENIED,
     PERMISSION_GRANTED, RESULT_CANCELED, RESULT_FIRST_USER, RESULT_OK,
 };
-pub use i_android_navigation_service::{AndroidBackRequestedEventArgs, IActivityNavigationService};
+pub use i_android_navigation_service::{
+    AndroidBackEvent, AndroidBackGesturePhase, AndroidBackRequestedEventArgs, IActivityNavigationService,
+};
 pub use i_ferro_activity::IFerroActivity;
 pub use platform_icon_loader::PlatformIconLoader;
 pub use stubs::{PlatformIconLoaderStub, WindowingPlatformStub};

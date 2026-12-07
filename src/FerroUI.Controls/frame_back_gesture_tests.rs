@@ -75,6 +75,11 @@ struct FakeSystemNavigation {
     cancelled: Handlers<BackGestureEventArgs>,
     enabled: Cell<Option<bool>>,
     transition: Cell<BackGestureTransition>,
+    /// Whether the platform asks whether the application can take a back (#1825).
+    needs_can_go_back: bool,
+    /// What the top level reported last, and how many reports there were.
+    can_go_back: Cell<Option<bool>>,
+    can_go_back_reports: Cell<u32>,
 }
 
 impl FakeSystemNavigation {
@@ -122,6 +127,13 @@ impl ISystemNavigationManagerImpl for FakeSystemNavigation {
     fn back_gesture_transition(&self) -> BackGestureTransition {
         self.transition.get()
     }
+    fn needs_can_go_back(&self) -> bool {
+        self.needs_can_go_back
+    }
+    fn set_can_go_back(&self, can_go_back: bool) {
+        self.can_go_back.set(Some(can_go_back));
+        self.can_go_back_reports.set(self.can_go_back_reports.get() + 1);
+    }
 }
 
 fn frame_template() -> Option<Rc<dyn IControlTemplate>> {
@@ -153,7 +165,11 @@ impl Fixture {
 
     /// A window with a frame that shows the detail page over the home page.
     fn with_input_manager(input_manager: Rc<dyn IInputManager>) -> Self {
-        let navigation = Rc::new(FakeSystemNavigation::default());
+        Self::with_navigation(input_manager, Rc::new(FakeSystemNavigation::default()))
+    }
+
+    /// The window and frame of [`with_input_manager`](Self::with_input_manager) on `navigation`.
+    fn with_navigation(input_manager: Rc<dyn IInputManager>, navigation: Rc<FakeSystemNavigation>) -> Self {
         let window_impl = MockWindowingPlatform::create_window_mock();
         window_impl.setup_feature::<dyn ISystemNavigationManagerImpl>(navigation.clone());
         let window = Window::with_impl(window_impl);
@@ -603,4 +619,46 @@ fn an_application_wires_the_back_keys_to_the_frame() {
     assert!(fixture.alt_left());
 
     assert_eq!(Some(HOME), fixture.frame.current_source_page_type());
+}
+
+#[test]
+fn the_platform_hears_after_each_layout_whether_the_application_can_take_a_back() {
+    let input_manager: Rc<dyn IInputManager> = Rc::new(InputManager::new());
+    let _app = UnitTestApplication::start(Fixture::services(&input_manager));
+    let navigation = Rc::new(FakeSystemNavigation { needs_can_go_back: true, ..Default::default() });
+    let fixture = Fixture::with_navigation(input_manager, navigation);
+
+    // The frame shows the detail page over the home page.
+    assert_eq!(fixture.navigation.can_go_back.get(), Some(true));
+
+    // Back on the home page nothing takes a back: the platform shows its own back to home.
+    assert!(fixture.navigation.back().handled());
+    fixture.layout();
+    assert_eq!(fixture.navigation.can_go_back.get(), Some(false));
+    let reports = fixture.navigation.can_go_back_reports.get();
+
+    // A layout pass without a change reports nothing new.
+    fixture.window.invalidate_measure();
+    fixture.layout();
+    assert_eq!(fixture.navigation.can_go_back_reports.get(), reports);
+
+    // A BackRequested handler of the top level takes every back, even with nothing to go back to.
+    fixture.window.back_requested(|_, _| {});
+    fixture.window.invalidate_measure();
+    fixture.layout();
+    assert_eq!(fixture.navigation.can_go_back.get(), Some(true));
+    assert_eq!(fixture.navigation.can_go_back_reports.get(), reports + 1);
+}
+
+#[test]
+fn a_platform_that_does_not_ask_hears_nothing() {
+    let input_manager: Rc<dyn IInputManager> = Rc::new(InputManager::new());
+    let _app = UnitTestApplication::start(Fixture::services(&input_manager));
+    let fixture = Fixture::with_input_manager(input_manager);
+
+    fixture.navigation.back();
+    fixture.layout();
+
+    assert_eq!(fixture.navigation.can_go_back.get(), None);
+    assert_eq!(fixture.navigation.can_go_back_reports.get(), 0);
 }

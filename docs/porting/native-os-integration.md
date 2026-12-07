@@ -108,6 +108,31 @@ Left for the platform issues: Android registers its `OnBackAnimationCallback` (#
 needs to know when nothing can go back, so the system shows back to home), iOS adds the edge pan
 recognizer (#1827).
 
+#### Predictive back on Android (#1825)
+
+The activity registers a back callback with the `OnBackInvokedDispatcher` of its window only while
+the application takes a back, so otherwise the system plays its own back to home (or the
+cross-activity animation). The top level tells the platform after each layout pass (a navigation
+lays it out) whether it takes one: it has a `BackRequested` handler, or a navigation control that
+follows the back of the platform can go back (`ISystemNavigationManagerImpl::needs_can_go_back`
+and `set_can_go_back`, defaulted members that cost nothing on the other platforms). The rule
+(`back_callback_kind`):
+
+| API level | Started, application takes a back | Callback |
+|---|---|---|
+| below 33 | (any) | none; the back arrives through `onBackPressed` as before |
+| 33 | yes | `OnBackInvokedCallback`: the completion only |
+| 34 and later | yes, `IsBackGestureEnabled` `true` | `OnBackAnimationCallback`: `onBackStarted`, `onBackProgressed` and `onBackCancelled` become `BackGestureStarted`, `BackGestureProgressed` and `BackGestureCancelled` (the touch in device-independent pixels of the window, `EDGE_LEFT`, `EDGE_RIGHT`, `EDGE_NONE` for a button), `onBackInvoked` becomes `BackRequested` |
+| 34 and later | yes, `IsBackGestureEnabled` `false` | `OnBackInvokedCallback` |
+| any | no, or the activity is stopped | none: the system takes the back |
+
+The transition is `ScaleAndSlide`. A back the application leaves unhandled although the callback
+was registered still does the default action of the activity. The manifest that
+`scripts/android/apk.sh` writes sets `android:enableOnBackInvokedCallback="true"`, which is the
+default at target SDK 36, where `onBackPressed` is no longer called. Tests: the registration rule
+(`i_android_navigation_service.rs`), the gesture and the reports (`android_system_navigation_manager.rs`),
+the report after each layout (`frame_back_gesture_tests.rs`).
+
 ### 3.3 Text size, contrast and motion settings from the os (#1828)
 
 Users set a larger text size, bold text, higher contrast or reduced motion in the OS, and expect every app to follow. FerroUI draws its own text, so it has to read these settings and apply them itself. Windows says it directly: DirectWrite and custom frameworks do not get text scaling for free. Apple's guidance asks custom fonts to follow Dynamic Type and Bold Text; Android 14 scales text non-linearly up to 200 %.

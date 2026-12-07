@@ -24,6 +24,7 @@ use crate::automation::NodeActionArguments;
 use crate::explore_by_touch_helper::{IExploreByTouchCallbacks, INVALID_ID};
 use crate::ferro_access_helper::{populate_host_node, write_node_info};
 use crate::ferro_view::FerroView;
+use crate::i_android_navigation_service::{AndroidBackEvent, AndroidBackGesturePhase};
 use crate::log::{self, LogPriority};
 use crate::platform::skia_platform::{SurfaceProperties, TopLevelImpl};
 use crate::platform::android_insets_manager::AnimationEasing;
@@ -204,6 +205,21 @@ fn register_all() {
                     c"nativeHandleOnBackPressed",
                     c"(J)Z",
                     activity_handle_on_back_pressed as unsafe extern "system" fn(_, _, _) -> _
+                ),
+                native!(
+                    c"nativeOnBackStarted",
+                    c"(JFFFI)V",
+                    activity_on_back_started as unsafe extern "system" fn(_, _, _, _, _, _, _)
+                ),
+                native!(
+                    c"nativeOnBackProgressed",
+                    c"(JFFFI)V",
+                    activity_on_back_progressed as unsafe extern "system" fn(_, _, _, _, _, _, _)
+                ),
+                native!(
+                    c"nativeOnBackCancelled",
+                    c"(J)V",
+                    activity_on_back_cancelled as unsafe extern "system" fn(_, _, _)
                 ),
                 native!(c"nativeOnStart", c"(J)V", activity_on_start as unsafe extern "system" fn(_, _, _)),
                 native!(c"nativeOnStop", c"(J)V", activity_on_stop as unsafe extern "system" fn(_, _, _)),
@@ -539,6 +555,45 @@ unsafe extern "system" fn activity_handle_on_back_pressed(
         Some(activity) => activity.handle_on_back_pressed() as JBoolean,
         None => 1,
     })
+}
+
+/// A sample of the predictive back gesture to the activity of `handle` (#1825).
+fn activity_back_gesture(handle: jlong, phase: AndroidBackGesturePhase, event: AndroidBackEvent) {
+    guard((), || {
+        if let Some(activity) = FerroActivity::from_handle(handle) {
+            activity.on_back_gesture(phase, event);
+        }
+    })
+}
+
+unsafe extern "system" fn activity_on_back_started(
+    _env: *mut JNIEnv,
+    _class: jobject,
+    handle: jlong,
+    progress: jfloat,
+    x: jfloat,
+    y: jfloat,
+    edge: jint,
+) {
+    let event = AndroidBackEvent { progress, touch_x: x, touch_y: y, swipe_edge: edge };
+    activity_back_gesture(handle, AndroidBackGesturePhase::Started, event);
+}
+
+unsafe extern "system" fn activity_on_back_progressed(
+    _env: *mut JNIEnv,
+    _class: jobject,
+    handle: jlong,
+    progress: jfloat,
+    x: jfloat,
+    y: jfloat,
+    edge: jint,
+) {
+    let event = AndroidBackEvent { progress, touch_x: x, touch_y: y, swipe_edge: edge };
+    activity_back_gesture(handle, AndroidBackGesturePhase::Progressed, event);
+}
+
+unsafe extern "system" fn activity_on_back_cancelled(_env: *mut JNIEnv, _class: jobject, handle: jlong) {
+    activity_back_gesture(handle, AndroidBackGesturePhase::Cancelled, AndroidBackEvent::default());
 }
 
 unsafe extern "system" fn activity_on_start(_env: *mut JNIEnv, _class: jobject, handle: jlong) {
