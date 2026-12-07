@@ -161,3 +161,36 @@ use.
 - `PrintPageTemplate` composes a header and a footer around the body of each page (a dock
   panel); the decorations are made again with the final page count once pagination ends, and
   `PrintPageTemplate::page_numbers()` is the common "Page 3 of 12" footer.
+
+### 5.3 Page rendering and recording (#1883)
+
+- `record_page(page, ticket)` draws a page with the immediate renderer into `PageRecorder`, a
+  drawing context core that keeps every call as backend-neutral commands (`RecordedPage`): a tree
+  of `PageGroup`s for the pushed states (transform, clip path, opacity, opacity mask), and
+  `Fill`, `Stroke`, `Glyphs` and `Image` commands. Rectangles, rounded rectangles, ellipses and
+  lines become Bezier paths; geometries give their path data (`IGeometryImpl::try_get_path_data`);
+  brushes are resolved for the shape they paint (solid colors and linear and radial gradients,
+  with the brush opacity in their colors); text runs keep their typeface, size, origin, glyph
+  ids, positions and the characters of each cluster (for ToUnicode maps); images keep their
+  pixels as RGBA. The page is clipped to its content rectangle and placed there, scaled by the
+  ticket's page scaling (`page_content_transform`). Nothing is rasterized.
+- What cannot be kept as vectors is listed once per page in `RecordedPage::unsupported` and left
+  out of the vector output: effects, custom drawing operations, 3D scenes, box shadows, tile
+  brushes, conic gradients (their first color), brush transforms, geometries of a backend without
+  path data and images whose pixels cannot be read.
+- `PageRasterizer::render_page` renders a page at the ticket's resolution in bands
+  (`plan_bands`): a band is at most `RasterLimits::max_texture_size` pixels a side (8192 by
+  default, lowered to the backend's `max_offscreen_render_target_pixel_size`) and
+  `max_band_bytes` (64 MB by default); at most two band targets exist at a time, and each band
+  is read back once and handed to a sink (`PageBand`, with `to_rgb` for raster printers). A letter
+  page at 600 DPI is three bands; an A3 landscape page at 1200 DPI is 21 bands of at most 64 MB.
+- The bands are drawn by the active backend. Where the platform registers its graphics device
+  (`Arc<dyn IPlatformGraphics>` in the locator, as the desktop, mobile and framebuffer platforms
+  do), the bands are drawn on the GPU into offscreen render targets of a backend context made for
+  that device (`create_backend_context`, `create_offscreen_render_target`) and read back from
+  their snapshots. Otherwise, or when the backend cannot read such a target back, they are drawn
+  into the backend's render target bitmaps (`RenderTargetBitmap`). No rasterizer is added and
+  on-screen rendering is unchanged.
+- Backend change: the Skia geometries now give their path data (`try_get_path_data` in
+  `src/Skia/FerroUI.Skia/geometry_impl.rs`), as the Vello, Direct2D, Quartz and ProGPU ones
+  already did; a conic becomes the cubic that approximates it.

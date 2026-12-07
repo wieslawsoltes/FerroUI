@@ -255,6 +255,56 @@ pub(crate) fn try_get_segment(
     }
 }
 
+/// The path data of a geometry: its fill and stroke paths as backend-neutral Bezier paths (the
+/// vector output of printing reads them). A conic becomes the cubic that approximates it.
+pub(crate) fn path_data(geometry: &dyn GeometryImpl) -> ferroui_base::media::GeometryPathData {
+    ferroui_base::media::GeometryPathData {
+        fill: geometry.fill_path().as_ref().map(geometry_path),
+        stroke: geometry.stroke_path().as_ref().map(geometry_path),
+    }
+}
+
+fn geometry_path(path: &Path) -> ferroui_base::media::GeometryPath {
+    use ferroui_base::media::{FillRule, GeometryPathSegment};
+
+    let point = |p: skia_safe::Point| Point::new(f64::from(p.x), f64::from(p.y));
+    let fill_rule = match path.fill_type() {
+        skia_safe::PathFillType::EvenOdd | skia_safe::PathFillType::InverseEvenOdd => FillRule::EvenOdd,
+        _ => FillRule::NonZero,
+    };
+    let mut segments = Vec::new();
+    // Conic weights are stored in verb order.
+    let mut weights = path.conic_weights().iter();
+    for (verb, points) in skia_safe::path::Iter::new(path, false) {
+        match verb {
+            Verb::Move => segments.push(GeometryPathSegment::MoveTo(point(points[0]))),
+            Verb::Line => segments.push(GeometryPathSegment::LineTo(point(points[1]))),
+            Verb::Quad => segments.push(GeometryPathSegment::QuadraticTo { control: point(points[1]), point: point(points[2]) }),
+            Verb::Conic => {
+                let weight = f64::from(weights.next().copied().unwrap_or(1.0));
+                let (p0, p1, p2) = (point(points[0]), point(points[1]), point(points[2]));
+                // The cubic through the ends whose handles point at the control point: exact for a
+                // weight of 1 (a quadratic), within a fraction of a pixel for the arcs of
+                // circles and ellipses Skia makes conics of.
+                let k = 4.0 * weight / (3.0 * (1.0 + weight));
+                segments.push(GeometryPathSegment::CubicTo {
+                    control1: Point::new(p0.x + k * (p1.x - p0.x), p0.y + k * (p1.y - p0.y)),
+                    control2: Point::new(p2.x + k * (p1.x - p2.x), p2.y + k * (p1.y - p2.y)),
+                    point: p2,
+                });
+            }
+            Verb::Cubic => segments.push(GeometryPathSegment::CubicTo {
+                control1: point(points[1]),
+                control2: point(points[2]),
+                point: point(points[3]),
+            }),
+            Verb::Close => segments.push(GeometryPathSegment::Close),
+            _ => {}
+        }
+    }
+    ferroui_base::media::GeometryPath { fill_rule, segments }
+}
+
 pub(crate) fn get_fill_intersection_result(
     geometry: &dyn GeometryImpl,
     other: &dyn IGeometryImpl,
@@ -608,6 +658,10 @@ macro_rules! impl_geometry_impl {
 
             fn as_any(&self) -> &dyn std::any::Any {
                 self
+            }
+
+            fn try_get_path_data(&self) -> Option<ferroui_base::media::GeometryPathData> {
+                Some($crate::geometry_impl::path_data(self))
             }
 
             fn contour_length(&self) -> f64 {

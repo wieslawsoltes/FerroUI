@@ -11,6 +11,10 @@ mod document_tests;
 mod job_tests;
 #[path = "tests/provider_tests.rs"]
 mod provider_tests;
+#[path = "tests/raster_tests.rs"]
+mod raster_tests;
+#[path = "tests/recording_tests.rs"]
+mod recording_tests;
 #[path = "tests/rich_text_tests.rs"]
 mod rich_text_tests;
 #[path = "tests/ticket_tests.rs"]

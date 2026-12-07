@@ -23,6 +23,10 @@
 //!
 //!   Pages are laid out off screen in a [`PrintPageRoot`] at the printable size of the ticket,
 //!   with the application's styles and resources.
+//! - Page output: [`record_page`] keeps the drawing of a page as backend-neutral commands
+//!   ([`RecordedPage`]: paths, text runs with their fonts, images, gradients, clips, opacity), the
+//!   input of the vector writers; [`PageRasterizer`] renders a page with the active backend at
+//!   the printer's resolution, in bands of bounded size.
 //!
 //! Nothing of the framework depends on this crate: an application that does not print links
 //! none of it, and the provider of a top level is created on first use.
@@ -44,6 +48,8 @@ mod document_paginator;
 mod i_print_provider;
 mod managed_output;
 mod managed_print_provider;
+mod page_rasterizer;
+mod page_recording;
 mod page_root;
 mod page_template;
 mod print_capabilities;
@@ -62,6 +68,12 @@ mod rust_paths;
 pub use document_paginator::{DocumentPage, DocumentPaginator, PaginatorDocumentSource};
 pub use i_print_provider::{IPrintProvider, IPrintProviderFactory};
 pub use managed_print_provider::ManagedPrintProvider;
+pub use page_rasterizer::{plan_bands, BandRect, PageBand, PageRasterizer, RasterLimits};
+pub use page_recording::{
+    ellipse_path, page_content_transform, record_page, rounded_rect_path, PageBrush, PageClip, PageCommand,
+    PageFont, PageGlyph, PageGlyphRun, PageGradientStop, PageGroup, PageImageData, PagePen, PageRecorder,
+    RecordedPage,
+};
 pub use page_root::PrintPageRoot;
 pub use page_template::{PageDecorationFactory, PrintPageInfo, PrintPageTemplate};
 pub use print_capabilities::{ConflictStatus, PrintCapabilities, PrintTicketSetting, ValidationResult};
