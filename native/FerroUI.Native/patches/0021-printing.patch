@@ -1,0 +1,487 @@
+diff --git a/native/FerroUI.Native/src/OSX/FrnPrinting.mm b/native/FerroUI.Native/src/OSX/FrnPrinting.mm
+new file mode 100644
+index 0000000000..efd3dede7c
+--- /dev/null
++++ b/native/FerroUI.Native/src/OSX/FrnPrinting.mm
+@@ -0,0 +1,337 @@
++#include "common.h"
++
++// Compiled with the `printing` feature of the crate only (build.rs defines FRN_PRINTING).
++#ifdef FRN_PRINTING
++#include "TopLevelImpl.h"
++#include "FrnString.h"
++
++// Printing through AppKit (IFrnPrinting, #1888, docs/porting/printing.md): NSPageLayout and
++// NSPrintPanel as sheets for the page setup and print dialogs, and an NSPrintOperation whose view
++// draws the pages of the job (a PDF document the framework wrote from its recorded pages) into the
++// graphics context of the printer, vector. The panel's preview, its PDF menu and the printers work
++// as for any document. A FerroUI addition.
++
++// The PMPrintSettings key of the duplex mode in the print settings of NSPrintInfo, and its values
++// (kPMDuplexNone, kPMDuplexNoTumble, kPMDuplexTumble), named by value: the library does not link
++// the print core.
++static NSString* const DuplexKey = @"com_apple_print_PrintSettings_PMDuplexing";
++
++static NSWindow* PrintWindowOf(IFrnTopLevel* topLevel)
++{
++    auto impl = dynamic_cast<TopLevelImpl*>(topLevel);
++    return impl != nullptr ? impl->View.window : nil;
++}
++
++static NSPrintInfo* PrintInfoFor(const FrnPrintSettings& settings, const char* printerName)
++{
++    NSPrintInfo* info = [[NSPrintInfo sharedPrintInfo] copy];
++    if (printerName != nullptr)
++    {
++        NSPrinter* printer = [NSPrinter printerWithName:[NSString stringWithUTF8String:printerName]];
++        if (printer != nil)
++            info.printer = printer;
++    }
++    if (settings.PaperWidth > 0 && settings.PaperHeight > 0)
++        info.paperSize = settings.Landscape ? NSMakeSize(settings.PaperHeight, settings.PaperWidth)
++                                            : NSMakeSize(settings.PaperWidth, settings.PaperHeight);
++    info.orientation = settings.Landscape ? NSPaperOrientationLandscape : NSPaperOrientationPortrait;
++    info.leftMargin = settings.MarginLeft;
++    info.topMargin = settings.MarginTop;
++    info.rightMargin = settings.MarginRight;
++    info.bottomMargin = settings.MarginBottom;
++    NSMutableDictionary* dictionary = info.dictionary;
++    dictionary[NSPrintCopies] = @(MAX(settings.Copies, 1));
++    dictionary[NSPrintMustCollate] = @(settings.Collate);
++    dictionary[NSPrintAllPages] = @(settings.AllPages);
++    if (!settings.AllPages)
++    {
++        dictionary[NSPrintFirstPage] = @(MAX(settings.FirstPage, 1));
++        dictionary[NSPrintLastPage] = @(MAX(settings.LastPage, settings.FirstPage));
++    }
++    info.printSettings[DuplexKey] = @(settings.Duplex == 1 ? 2 : settings.Duplex == 2 ? 3 : 1);
++    return info;
++}
++
++static FrnPrintSettings SettingsOf(NSPrintInfo* info)
++{
++    FrnPrintSettings settings = {};
++    NSSize paper = info.paperSize;
++    settings.Landscape = info.orientation == NSPaperOrientationLandscape;
++    // The paper upright.
++    settings.PaperWidth = MIN(paper.width, paper.height);
++    settings.PaperHeight = MAX(paper.width, paper.height);
++    settings.MarginLeft = info.leftMargin;
++    settings.MarginTop = info.topMargin;
++    settings.MarginRight = info.rightMargin;
++    settings.MarginBottom = info.bottomMargin;
++    NSDictionary* dictionary = info.dictionary;
++    settings.Copies = MAX([dictionary[NSPrintCopies] intValue], 1);
++    settings.Collate = dictionary[NSPrintMustCollate] == nil || [dictionary[NSPrintMustCollate] boolValue];
++    settings.AllPages = dictionary[NSPrintAllPages] == nil || [dictionary[NSPrintAllPages] boolValue];
++    settings.FirstPage = [dictionary[NSPrintFirstPage] intValue];
++    settings.LastPage = [dictionary[NSPrintLastPage] intValue];
++    int duplex = [info.printSettings[DuplexKey] intValue];
++    settings.Duplex = duplex == 2 ? 1 : duplex == 3 ? 2 : 0;
++    return settings;
++}
++
++// The view of a print operation: one page of the PDF document per sheet, stacked from the top.
++@interface FrnPrintView : NSView
++- (instancetype)initWithDocument:(CGPDFDocumentRef)document;
++@end
++
++@implementation FrnPrintView
++{
++    CGPDFDocumentRef _document;
++    NSSize _pageSize;
++    size_t _pageCount;
++}
++
++- (instancetype)initWithDocument:(CGPDFDocumentRef)document
++{
++    size_t pageCount = CGPDFDocumentGetNumberOfPages(document);
++    CGPDFPageRef first = pageCount > 0 ? CGPDFDocumentGetPage(document, 1) : NULL;
++    CGRect box = first != NULL ? CGPDFPageGetBoxRect(first, kCGPDFMediaBox) : CGRectMake(0, 0, 612, 792);
++    NSSize pageSize = NSMakeSize(box.size.width, box.size.height);
++    self = [super initWithFrame:NSMakeRect(0, 0, pageSize.width, pageSize.height * MAX(pageCount, (size_t)1))];
++    if (self != nil)
++    {
++        _document = CGPDFDocumentRetain(document);
++        _pageCount = pageCount;
++        _pageSize = pageSize;
++    }
++    return self;
++}
++
++- (void)dealloc
++{
++    CGPDFDocumentRelease(_document);
++}
++
++- (BOOL)isFlipped
++{
++    return YES;
++}
++
++- (BOOL)knowsPageRange:(NSRangePointer)range
++{
++    *range = NSMakeRange(1, _pageCount);
++    return YES;
++}
++
++- (NSRect)rectForPage:(NSInteger)page
++{
++    return NSMakeRect(0, (page - 1) * _pageSize.height, _pageSize.width, _pageSize.height);
++}
++
++- (void)drawRect:(NSRect)dirtyRect
++{
++    NSInteger number = [NSPrintOperation currentOperation].currentPage;
++    CGPDFPageRef page = number >= 1 && (size_t)number <= _pageCount ? CGPDFDocumentGetPage(_document, number) : NULL;
++    CGContextRef context = [NSGraphicsContext currentContext].CGContext;
++    if (page == NULL || context == NULL)
++        return;
++    NSRect rect = [self rectForPage:number];
++    CGRect box = CGPDFPageGetBoxRect(page, kCGPDFMediaBox);
++    CGContextSaveGState(context);
++    // The view is flipped; a PDF page is not.
++    CGContextTranslateCTM(context, rect.origin.x, rect.origin.y + rect.size.height);
++    CGContextScaleCTM(context, rect.size.width / box.size.width, -rect.size.height / box.size.height);
++    CGContextTranslateCTM(context, -box.origin.x, -box.origin.y);
++    CGContextDrawPDFPage(context, page);
++    CGContextRestoreGState(context);
++}
++
++@end
++
++// One dialog or operation: its events, kept alive until it ends.
++@interface FrnPrintSession : NSObject
++- (instancetype)initWithEvents:(IFrnPrintEvents*)events;
++@end
++
++static NSMutableSet<FrnPrintSession*>* s_printSessions;
++
++@implementation FrnPrintSession
++{
++    ComPtr<IFrnPrintEvents> _events;
++}
++
++- (instancetype)initWithEvents:(IFrnPrintEvents*)events
++{
++    self = [super init];
++    if (self != nil)
++    {
++        _events = events;
++        if (s_printSessions == nil)
++            s_printSessions = [NSMutableSet new];
++        [s_printSessions addObject:self];
++    }
++    return self;
++}
++
++- (void)end
++{
++    _events = nullptr;
++    [s_printSessions removeObject:self];
++}
++
++- (void)dialogDidEnd:(id)dialog returnCode:(NSInteger)returnCode contextInfo:(void*)contextInfo
++{
++    NSPrintInfo* info = (__bridge_transfer NSPrintInfo*)contextInfo;
++    ComPtr<IFrnPrintEvents> events = _events;
++    [self end];
++    if (events == nullptr)
++        return;
++    bool accepted = returnCode == NSModalResponseOK;
++    NSString* printer = info.printer.name;
++    events->DialogClosed(accepted, SettingsOf(info), accepted && printer != nil ? printer.UTF8String : nullptr);
++}
++
++- (void)printOperationDidRun:(NSPrintOperation*)operation success:(BOOL)success contextInfo:(void*)contextInfo
++{
++    ComPtr<IFrnPrintEvents> events = _events;
++    [self end];
++    if (events == nullptr)
++        return;
++    FrnPrintSettings settings = SettingsOf(operation.printInfo);
++    NSRange pages = operation.pageRange;
++    int first = settings.AllPages ? (int)pages.location : MAX(settings.FirstPage, (int)pages.location);
++    int last = settings.AllPages ? (int)NSMaxRange(pages) - 1 : MIN(settings.LastPage, (int)NSMaxRange(pages) - 1);
++    events->OperationEnded(success, first, last, settings.Copies);
++}
++
++@end
++
++HRESULT FrnGetPrinterNames(IFrnStringArray** ppv)
++{
++    @autoreleasepool
++    {
++        if (ppv == nullptr)
++            return E_INVALIDARG;
++        NSMutableArray<NSString*>* names = [[NSPrinter printerNames] mutableCopy];
++        NSString* defaultName = [NSPrintInfo defaultPrinter].name;
++        if (defaultName != nil && [names containsObject:defaultName])
++        {
++            [names removeObject:defaultName];
++            [names insertObject:defaultName atIndex:0];
++        }
++        *ppv = CreateFrnStringArray(names);
++        return S_OK;
++    }
++}
++
++HRESULT FrnShowPageLayout(IFrnTopLevel* topLevel, FrnPrintSettings settings, IFrnPrintEvents* events)
++{
++    @autoreleasepool
++    {
++        if (events == nullptr)
++            return E_INVALIDARG;
++        NSPrintInfo* info = PrintInfoFor(settings, nullptr);
++        FrnPrintSession* session = [[FrnPrintSession alloc] initWithEvents:events];
++        NSPageLayout* layout = [NSPageLayout pageLayout];
++        NSWindow* window = PrintWindowOf(topLevel);
++        if (window != nil)
++        {
++            [layout beginSheetWithPrintInfo:info
++                             modalForWindow:window
++                                   delegate:session
++                             didEndSelector:@selector(dialogDidEnd:returnCode:contextInfo:)
++                                contextInfo:(__bridge_retained void*)info];
++        }
++        else
++        {
++            NSInteger result = [layout runModalWithPrintInfo:info];
++            [session dialogDidEnd:layout returnCode:result contextInfo:(__bridge_retained void*)info];
++        }
++        return S_OK;
++    }
++}
++
++HRESULT FrnShowPrintPanel(IFrnTopLevel* topLevel, FrnPrintSettings settings, const char* printerName,
++                          const char* jobName, int pageCount, IFrnPrintEvents* events)
++{
++    @autoreleasepool
++    {
++        if (events == nullptr)
++            return E_INVALIDARG;
++        NSPrintInfo* info = PrintInfoFor(settings, printerName);
++        FrnPrintSession* session = [[FrnPrintSession alloc] initWithEvents:events];
++        NSPrintPanel* panel = [NSPrintPanel printPanel];
++        // The paper and its orientation are set up with the page layout; the panel has no
++        // operation, so no preview.
++        panel.options = NSPrintPanelShowsCopies | NSPrintPanelShowsPageRange;
++        NSWindow* window = PrintWindowOf(topLevel);
++        if (window != nil)
++        {
++            [panel beginSheetWithPrintInfo:info
++                            modalForWindow:window
++                                  delegate:session
++                            didEndSelector:@selector(dialogDidEnd:returnCode:contextInfo:)
++                               contextInfo:(__bridge_retained void*)info];
++        }
++        else
++        {
++            NSInteger result = [panel runModalWithPrintInfo:info];
++            [session dialogDidEnd:panel returnCode:result contextInfo:(__bridge_retained void*)info];
++        }
++        // The panel of AppKit validates the range itself; the job name and the page count are for a
++        // panel with an operation.
++        (void)jobName;
++        (void)pageCount;
++        return S_OK;
++    }
++}
++
++HRESULT FrnRunPrintOperation(IFrnTopLevel* topLevel, const void* pdf, int length, FrnPrintSettings settings,
++                             const char* printerName, const char* jobName, bool showPanel, IFrnPrintEvents* events)
++{
++    @autoreleasepool
++    {
++        if (events == nullptr || pdf == nullptr || length <= 0)
++            return E_INVALIDARG;
++        NSData* data = [NSData dataWithBytes:pdf length:length];
++        CGDataProviderRef provider = CGDataProviderCreateWithCFData((__bridge CFDataRef)data);
++        CGPDFDocumentRef document = provider != NULL ? CGPDFDocumentCreateWithProvider(provider) : NULL;
++        CGDataProviderRelease(provider);
++        if (document == NULL || CGPDFDocumentGetNumberOfPages(document) == 0)
++        {
++            CGPDFDocumentRelease(document);
++            return E_INVALIDARG;
++        }
++        FrnPrintView* view = [[FrnPrintView alloc] initWithDocument:document];
++        CGPDFDocumentRelease(document);
++
++        NSPrintInfo* info = PrintInfoFor(settings, printerName);
++        // Each sheet is one page of the document, which has the paper's size and its margins.
++        info.leftMargin = info.topMargin = info.rightMargin = info.bottomMargin = 0;
++        info.horizontalPagination = NSPrintingPaginationModeClip;
++        info.verticalPagination = NSPrintingPaginationModeClip;
++        info.horizontallyCentered = NO;
++        info.verticallyCentered = NO;
++
++        NSPrintOperation* operation = [NSPrintOperation printOperationWithView:view printInfo:info];
++        if (jobName != nullptr)
++            operation.jobTitle = [NSString stringWithUTF8String:jobName];
++        operation.showsPrintPanel = showPanel;
++        operation.showsProgressPanel = YES;
++        operation.printPanel.options = NSPrintPanelShowsCopies | NSPrintPanelShowsPageRange | NSPrintPanelShowsPreview;
++
++        FrnPrintSession* session = [[FrnPrintSession alloc] initWithEvents:events];
++        NSWindow* window = PrintWindowOf(topLevel);
++        if (window != nil)
++        {
++            [operation runOperationModalForWindow:window
++                                         delegate:session
++                                   didRunSelector:@selector(printOperationDidRun:success:contextInfo:)
++                                      contextInfo:NULL];
++        }
++        else
++        {
++            BOOL success = [operation runOperation];
++            [session printOperationDidRun:operation success:success contextInfo:NULL];
++        }
++        return S_OK;
++    }
++}
++
++#endif // FRN_PRINTING
+diff --git a/native/FerroUI.Native/src/OSX/main.mm b/native/FerroUI.Native/src/OSX/main.mm
+index 22337d8d5e..07cc87a240 100644
+--- a/native/FerroUI.Native/src/OSX/main.mm
++++ b/native/FerroUI.Native/src/OSX/main.mm
+@@ -201,11 +201,30 @@ public:
+ 
+ static ComPtr<IFrnGCHandleDeallocatorCallback> _deallocator;
+ static ComPtr<IFrnDispatcher> _dispatcher;
+-class FerroNative : public ComSingleObject<IFerroNativeFactory, &IID_IFerroNativeFactory>
++// FrnPrinting.mm (#1888), with the `printing` feature: without it the factory does not answer
++// IFrnPrinting.
++extern HRESULT FrnGetPrinterNames(IFrnStringArray** ppv);
++extern HRESULT FrnShowPageLayout(IFrnTopLevel* topLevel, FrnPrintSettings settings, IFrnPrintEvents* events);
++extern HRESULT FrnShowPrintPanel(IFrnTopLevel* topLevel, FrnPrintSettings settings, const char* printerName,
++                                 const char* jobName, int pageCount, IFrnPrintEvents* events);
++extern HRESULT FrnRunPrintOperation(IFrnTopLevel* topLevel, const void* pdf, int length, FrnPrintSettings settings,
++                                    const char* printerName, const char* jobName, bool showPanel,
++                                    IFrnPrintEvents* events);
++// The factory, and the optional extensions queried from it (their vtables are their own, so the
++// one of IFerroNativeFactory stays unchanged).
++class FerroNative : public ComObject,
++                    public virtual IFerroNativeFactory,
++                    public virtual IFrnPrinting
+ {
+     
+ public:
+     FORWARD_IUNKNOWN()
++    BEGIN_INTERFACE_MAP()
++    INTERFACE_MAP_ENTRY(IFerroNativeFactory, IID_IFerroNativeFactory)
++#ifdef FRN_PRINTING
++    INTERFACE_MAP_ENTRY(IFrnPrinting, IID_IFrnPrinting)
++#endif
++    END_INTERFACE_MAP()
+     
+     virtual ~FerroNative() override
+     {
+@@ -494,6 +513,50 @@ public:
+         }
+     }
+ 
++    // IFrnPrinting: the print panel, the page layout and the print operation (FrnPrinting.mm).
++    virtual HRESULT GetPrinterNames(IFrnStringArray** ppv) override
++    {
++        START_COM_CALL;
++#ifdef FRN_PRINTING
++        return FrnGetPrinterNames(ppv);
++#else
++        return E_NOTIMPL;
++#endif
++    }
++
++    virtual HRESULT ShowPageLayout(IFrnTopLevel* topLevel, FrnPrintSettings settings, IFrnPrintEvents* events) override
++    {
++        START_COM_CALL;
++#ifdef FRN_PRINTING
++        return FrnShowPageLayout(topLevel, settings, events);
++#else
++        return E_NOTIMPL;
++#endif
++    }
++
++    virtual HRESULT ShowPrintPanel(IFrnTopLevel* topLevel, FrnPrintSettings settings, const char* printerName,
++                                   const char* jobName, int pageCount, IFrnPrintEvents* events) override
++    {
++        START_COM_CALL;
++#ifdef FRN_PRINTING
++        return FrnShowPrintPanel(topLevel, settings, printerName, jobName, pageCount, events);
++#else
++        return E_NOTIMPL;
++#endif
++    }
++
++    virtual HRESULT RunPrintOperation(IFrnTopLevel* topLevel, const void* pdf, int length, FrnPrintSettings settings,
++                                      const char* printerName, const char* jobName, bool showPanel,
++                                      IFrnPrintEvents* events) override
++    {
++        START_COM_CALL;
++#ifdef FRN_PRINTING
++        return FrnRunPrintOperation(topLevel, pdf, length, settings, printerName, jobName, showPanel, events);
++#else
++        return E_NOTIMPL;
++#endif
++    }
++
+ };
+ 
+ extern "C" __attribute__((visibility("default"))) IFerroNativeFactory* CreateFerroNative()
+diff --git a/src/FerroUI.Native/frn.idl b/src/FerroUI.Native/frn.idl
+index 6c5b70d0ab..ddcd1742d0 100644
+--- a/src/FerroUI.Native/frn.idl
++++ b/src/FerroUI.Native/frn.idl
+@@ -1540,3 +1540,52 @@ interface IFrnPlatformRenderTimer : IUnknown
+     void Stop();
+     bool RunsInBackground();
+ }
++
++// The settings of a print (IFrnPrinting), in points (1/72 inch): the paper upright and its
++// orientation, the margins, the copies and the pages (1-based, inclusive; AllPages for all), the
++// duplex (0 one-sided, 1 long edge, 2 short edge) and the printer (null for the default printer). A
++// FerroUI addition (#1888, docs/porting/printing.md).
++struct FrnPrintSettings
++{
++    double PaperWidth, PaperHeight;
++    bool Landscape;
++    double MarginLeft, MarginTop, MarginRight, MarginBottom;
++    int Copies;
++    bool Collate;
++    bool AllPages;
++    int FirstPage, LastPage;
++    int Duplex;
++}
++
++// What a print dialog or operation of IFrnPrinting reports, on the main thread.
++[uuid(2af18027-202c-452e-8cc3-f18a02b4eb3a)]
++interface IFrnPrintEvents : IUnknown
++{
++    // The page layout or print panel sheet closed: `accepted` with the settings the user chose and
++    // the printer's name (null for the default printer), else cancelled.
++    void DialogClosed(bool accepted, FrnPrintSettings settings, [const] char* printerName);
++    // The print operation ended: `success` when the pages went to the printer or to the file the
++    // panel chose, with the pages it printed (first and last, 1-based) and the copies.
++    void OperationEnded(bool success, int firstPage, int lastPage, int copies);
++}
++
++// Optional extension of the factory (IFerroNativeFactory), queried from it: the print panel, the
++// page layout and the print operation of AppKit, run as sheets on the window of `topLevel`
++// (application-modal without one). A FerroUI addition (#1888, docs/porting/printing.md).
++[uuid(1e5f3dd3-10b1-4d93-a4d7-5a7a3267c009)]
++interface IFrnPrinting : IUnknown
++{
++    // The printers: the names of NSPrinter, the default printer first.
++    HRESULT GetPrinterNames(IFrnStringArray** ppv);
++    // NSPageLayout as a sheet, starting from `settings`.
++    HRESULT ShowPageLayout(IFrnTopLevel* topLevel, FrnPrintSettings settings, IFrnPrintEvents* events);
++    // NSPrintPanel as a sheet (no operation), starting from `settings`; `pageCount` bounds the range.
++    HRESULT ShowPrintPanel(IFrnTopLevel* topLevel, FrnPrintSettings settings, [const] char* printerName,
++                           [const] char* jobName, int pageCount, IFrnPrintEvents* events);
++    // An NSPrintOperation whose view draws the pages of the PDF document `pdf` (the pages of the
++    // job, one per sheet, each the size of the paper) into the graphics context of the printer, with
++    // the print panel first when `showPanel`; the panel shows the copies, the range and the preview.
++    HRESULT RunPrintOperation(IFrnTopLevel* topLevel, [const] void* pdf, int length, FrnPrintSettings settings,
++                              [const] char* printerName, [const] char* jobName, bool showPanel,
++                              IFrnPrintEvents* events);
++}

@@ -270,3 +270,34 @@ use.
   `PrintError::NoGpuDevice`; an image larger than one target fails as not supported (bands are
   for that).
 - The catalog page and the benchmark of scrolling a 200-page preview are part of #1899.
+
+### 5.6 macOS: NSPrintOperation, NSPrintPanel and NSPageLayout (#1888)
+
+- `ferroui-native` with its feature `printing` gives every top level the print provider
+  `MacPrintProvider` (`mac_os_print_provider.rs`, the optional feature `dyn IPrintProvider` of its
+  platform implementation, created when the print provider of the top level is first asked for)
+  over `IFrnPrinting` of the native library (`FrnPrinting.mm`, native patch `0021`), an optional
+  extension queried from the factory. The native file is compiled with the feature only
+  (`FRN_PRINTING`); without it the factory does not answer `IFrnPrinting` and the managed provider
+  prints to PDF files.
+- `show_page_setup_async`: `NSPageLayout` as a sheet on the window of the top level
+  (application-modal without one), starting from the ticket; it sets the paper and its
+  orientation, and the ticket keeps its margins. `show_print_dialog_async`: `NSPrintPanel` as a
+  sheet with the copies and the page range; it returns the printer chosen, the copies, the
+  collation, the range (AppKit has one range: a ticket with several starts at all pages) and the
+  duplex (the `PMDuplexing` print setting).
+- `print_async` lays the document out for the job's ticket and writes its pages as one PDF with
+  `PdfDocumentWriter` (vector, text with embedded fonts, never rasterized). An `NSPrintOperation`
+  prints it: its view (`FrnPrintView`) knows the page range and draws one page of the PDF per
+  sheet into the printer's graphics context (`CGContextDrawPDFPage`, vector), with zero margins
+  of its own (the pages carry the ticket's margins). The print panel is shown first, as a sheet,
+  with the copies, the range and the preview (its PDF menu saves or opens the pages), unless the
+  job's settings name a printer chosen in the print dialog: then the job's range is written and
+  printed at once. Paper sizes are points in AppKit and DIPs in the ticket (72 to 96).
+- The operation ends the job: printed is `Submitted` with the pages of the range printed, a
+  closed panel is `Abandoned` (`Canceled` when the application canceled). `get_printers_async`
+  lists `NSPrinter.printerNames`, the default printer first; `get_capabilities_async` gives
+  capabilities that report nothing (the panel shows the printer's).
+- Tests: `mac_os_print_provider.rs` (the ticket in points and back, a kept paper name, one range,
+  duplex and collation, the end of an operation). The macOS check prints a multi-page document
+  through the panel's preview, Save as PDF, and a real printer.

@@ -201,11 +201,30 @@ public:
 
 static ComPtr<IFrnGCHandleDeallocatorCallback> _deallocator;
 static ComPtr<IFrnDispatcher> _dispatcher;
-class FerroNative : public ComSingleObject<IFerroNativeFactory, &IID_IFerroNativeFactory>
+// FrnPrinting.mm (#1888), with the `printing` feature: without it the factory does not answer
+// IFrnPrinting.
+extern HRESULT FrnGetPrinterNames(IFrnStringArray** ppv);
+extern HRESULT FrnShowPageLayout(IFrnTopLevel* topLevel, FrnPrintSettings settings, IFrnPrintEvents* events);
+extern HRESULT FrnShowPrintPanel(IFrnTopLevel* topLevel, FrnPrintSettings settings, const char* printerName,
+                                 const char* jobName, int pageCount, IFrnPrintEvents* events);
+extern HRESULT FrnRunPrintOperation(IFrnTopLevel* topLevel, const void* pdf, int length, FrnPrintSettings settings,
+                                    const char* printerName, const char* jobName, bool showPanel,
+                                    IFrnPrintEvents* events);
+// The factory, and the optional extensions queried from it (their vtables are their own, so the
+// one of IFerroNativeFactory stays unchanged).
+class FerroNative : public ComObject,
+                    public virtual IFerroNativeFactory,
+                    public virtual IFrnPrinting
 {
     
 public:
     FORWARD_IUNKNOWN()
+    BEGIN_INTERFACE_MAP()
+    INTERFACE_MAP_ENTRY(IFerroNativeFactory, IID_IFerroNativeFactory)
+#ifdef FRN_PRINTING
+    INTERFACE_MAP_ENTRY(IFrnPrinting, IID_IFrnPrinting)
+#endif
+    END_INTERFACE_MAP()
     
     virtual ~FerroNative() override
     {
@@ -492,6 +511,50 @@ public:
             ::SetDockMenu(nativeMenu != nullptr ? nativeMenu->GetNative() : nil);
             return S_OK;
         }
+    }
+
+    // IFrnPrinting: the print panel, the page layout and the print operation (FrnPrinting.mm).
+    virtual HRESULT GetPrinterNames(IFrnStringArray** ppv) override
+    {
+        START_COM_CALL;
+#ifdef FRN_PRINTING
+        return FrnGetPrinterNames(ppv);
+#else
+        return E_NOTIMPL;
+#endif
+    }
+
+    virtual HRESULT ShowPageLayout(IFrnTopLevel* topLevel, FrnPrintSettings settings, IFrnPrintEvents* events) override
+    {
+        START_COM_CALL;
+#ifdef FRN_PRINTING
+        return FrnShowPageLayout(topLevel, settings, events);
+#else
+        return E_NOTIMPL;
+#endif
+    }
+
+    virtual HRESULT ShowPrintPanel(IFrnTopLevel* topLevel, FrnPrintSettings settings, const char* printerName,
+                                   const char* jobName, int pageCount, IFrnPrintEvents* events) override
+    {
+        START_COM_CALL;
+#ifdef FRN_PRINTING
+        return FrnShowPrintPanel(topLevel, settings, printerName, jobName, pageCount, events);
+#else
+        return E_NOTIMPL;
+#endif
+    }
+
+    virtual HRESULT RunPrintOperation(IFrnTopLevel* topLevel, const void* pdf, int length, FrnPrintSettings settings,
+                                      const char* printerName, const char* jobName, bool showPanel,
+                                      IFrnPrintEvents* events) override
+    {
+        START_COM_CALL;
+#ifdef FRN_PRINTING
+        return FrnRunPrintOperation(topLevel, pdf, length, settings, printerName, jobName, showPanel, events);
+#else
+        return E_NOTIMPL;
+#endif
     }
 
 };
