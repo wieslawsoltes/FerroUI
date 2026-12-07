@@ -104,6 +104,20 @@ The core (#1829) is in place:
 - **Later.** The platform readers (#1830 to #1833); `RichEditBox` documents keep the sizes of their
   character formats; contrast `More` is reported but no theme reacts to it yet.
 
+Scroll bars (#1832, in the core). `IPlatformSettings::auto_hide_scroll_bars` (WinUI's
+`UISettings.AutoHideScrollBars`, `true` by default) and `auto_hide_scroll_bars_changed`
+(`AutoHideScrollBarsChanged`; `DefaultPlatformSettings::on_auto_hide_scroll_bars_changed`)
+report whether the user wants scroll bars that hide while they are not used ("Always show
+scrollbars" on Windows, "Show scroll bars" on macOS). While the platform asks for scroll bars that
+are always shown, a `ScrollBar` that may hide stays expanded (`IsExpanded`) as with
+`AllowAutoHide="False"`, which every theme draws as the full scroll bar, as WinUI's `ScrollViewer`
+keeps its indicators expanded. The setting is read when the first scroll bar of the UI thread is
+attached and kept in one thread-local flag; each top level subscribes to the change event when it
+is made (reading nothing) and, on a change, expands or collapses the scroll bars of its tree again.
+A scroll bar reads the flag when it is attached, on pointer enter and exit and at the end of a
+thumb drag; nothing else is added. The platform parts implement the two members; a platform that
+does not keeps the defaults, and scroll bars hide as before.
+
 Linux (#1832), through the settings portal the backend already reads (`DBusPlatformSettings`,
 namespace `org.freedesktop.appearance`):
 
