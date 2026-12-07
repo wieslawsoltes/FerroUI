@@ -50,6 +50,7 @@ pub(crate) const FERRO_APPLICATION: &str = "org/ferroui/android/FerroApplication
 pub(crate) const FERRO_ACTIVITY: &str = "org/ferroui/android/FerroActivity";
 pub(crate) const FERRO_VIEW: &str = "org/ferroui/android/FerroView";
 pub(crate) const FERRO_ACCESS_HELPER: &str = "org/ferroui/android/FerroAccessHelper";
+pub(crate) const FERRO_TEXT_MENU: &str = "org/ferroui/android/FerroTextMenu";
 pub(crate) const FERRO_SURFACE_VIEW: &str = "org/ferroui/android/FerroSurfaceView";
 pub(crate) const MAIN_LOOPER_BRIDGE: &str = "org/ferroui/android/MainLooperBridge";
 pub(crate) const FERRO_INPUT_CONNECTION: &str = "org/ferroui/android/FerroInputConnection";
@@ -248,6 +249,15 @@ fn register_all() {
                     c"(JJIIIIII[I[FFF)I",
                     view_motion_event as unsafe extern "system" fn(_, _, _, _, _, _, _, _, _, _, _, _, _, _) -> _
                 ),
+            ],
+        );
+    }
+    unsafe {
+        register_natives(
+            &JavaClass::find(FERRO_TEXT_MENU),
+            &[
+                native!(c"nativeTextMenuItem", c"(JI)V", text_menu_item as unsafe extern "system" fn(_, _, _, _)),
+                native!(c"nativeTextMenuClosed", c"(J)V", text_menu_closed as unsafe extern "system" fn(_, _, _)),
             ],
         );
     }
@@ -599,6 +609,24 @@ unsafe extern "system" fn view_global_layout(_env: *mut JNIEnv, _class: jobject,
     guard((), || {
         if let Some(view) = FerroView::from_handle(handle) {
             view.on_global_layout();
+        }
+    });
+}
+
+/// An item of the floating text toolbar was clicked (#1793).
+unsafe extern "system" fn text_menu_item(_env: *mut JNIEnv, _class: jobject, handle: jlong, item: jint) {
+    guard((), || {
+        if let Some(view) = FerroView::from_handle(handle) {
+            view.top_level_impl().text_menu().item_clicked(item);
+        }
+    });
+}
+
+/// The floating text toolbar ended (#1793).
+unsafe extern "system" fn text_menu_closed(_env: *mut JNIEnv, _class: jobject, handle: jlong) {
+    guard((), || {
+        if let Some(view) = FerroView::from_handle(handle) {
+            view.top_level_impl().text_menu().closed();
         }
     });
 }

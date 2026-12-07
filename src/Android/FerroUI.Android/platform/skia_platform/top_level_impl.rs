@@ -25,6 +25,7 @@ use crate::ferro_activity::FerroActivity;
 use crate::i_android_navigation_service::IActivityNavigationService;
 use crate::platform::android_launcher::AndroidLauncher;
 use crate::platform::android_platform_feedback::{AndroidPlatformFeedback, ViewFeedback};
+use crate::platform::android_text_menu::{AndroidTextMenu, ViewTextMenu};
 use crate::platform::clipboard_impl::ClipboardImpl;
 use crate::platform::storage::android_storage_provider::AndroidStorageProvider;
 use ferroui_base::input::platform::{Clipboard, IClipboard};
@@ -37,6 +38,7 @@ use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::input::{IInputDevice, IInputRoot, NavigationDirection};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{
+    ITextMenuImpl,
     ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl, PlatformThemeVariant,
 };
 use ferroui_base::reactive::IDisposable;
@@ -140,6 +142,8 @@ pub struct TopLevelImpl {
     system_navigation_manager: Rc<AndroidSystemNavigationManagerImpl>,
     native_control_host: Rc<AndroidNativeControlHostImpl>,
     feedback: Rc<AndroidPlatformFeedback>,
+    /// The floating text toolbar of the system (#1793).
+    text_menu: Rc<AndroidTextMenu>,
     clipboard: Rc<Clipboard>,
     storage_provider: Option<Rc<dyn IStorageProvider>>,
     launcher: Option<Rc<AndroidLauncher>>,
@@ -166,6 +170,11 @@ pub struct TopLevelImpl {
 }
 
 impl TopLevelImpl {
+    /// The floating text toolbar of this top level (#1793).
+    pub(crate) fn text_menu(&self) -> &Rc<AndroidTextMenu> {
+        &self.text_menu
+    }
+
     /// Creates the top-level of the Java view `ferro_view` in `context`,
     /// with its surface view.
     pub(crate) fn new(ferro_view: &JavaObject, context: &JavaObject, place_on_top: bool) -> Rc<TopLevelImpl> {
@@ -185,6 +194,7 @@ impl TopLevelImpl {
         };
 
         let feedback = Rc::new(AndroidPlatformFeedback::new(Box::new(ViewFeedback::new(ferro_view.clone()))));
+        let text_menu = Rc::new(AndroidTextMenu::new(Box::new(ViewTextMenu::new(ferro_view.clone()))));
         let clipboard = Clipboard::new(ClipboardImpl::new(context));
         let storage_provider: Option<Rc<dyn IStorageProvider>> =
             is_activity.then(|| AndroidStorageProvider::new(context.clone()) as Rc<dyn IStorageProvider>);
@@ -227,6 +237,7 @@ impl TopLevelImpl {
                 system_navigation_manager,
                 native_control_host,
                 feedback,
+                text_menu,
                 clipboard,
                 storage_provider,
                 launcher,
@@ -577,6 +588,11 @@ impl IOptionalFeatureProvider for TopLevelImpl {
         if feature_type == TypeId::of::<dyn INativeControlHostImpl>() {
             let native_control_host: Rc<dyn INativeControlHostImpl> = self.native_control_host.clone();
             return Some(Rc::new(native_control_host));
+        }
+
+        if feature_type == TypeId::of::<dyn ITextMenuImpl>() {
+            let text_menu: Rc<dyn ITextMenuImpl> = self.text_menu.clone();
+            return Some(Rc::new(text_menu));
         }
 
         if feature_type == TypeId::of::<dyn IPlatformFeedback>() {

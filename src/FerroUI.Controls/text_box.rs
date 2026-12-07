@@ -2848,7 +2848,19 @@ impl TextBox {
                     TextMenuCommand::Cut => text_box.cut(),
                     TextMenuCommand::Copy => text_box.copy(),
                     TextMenuCommand::Paste => text_box.paste(),
-                    TextMenuCommand::SelectAll => text_box.select_all(),
+                    TextMenuCommand::SelectAll => {
+                        text_box.select_all();
+                        // A platform's menu stays open after Select All (Android's toolbar does):
+                        // shown again at the new selection, with its items.
+                        if text_box.is_system_text_menu_open() {
+                            if let Some(canvas) =
+                                text_box.presenter().and_then(|presenter| presenter.text_selection_handle_canvas())
+                            {
+                                canvas.move_handles_to_selection();
+                                canvas.show_flyout();
+                            }
+                        }
+                    }
                     TextMenuCommand::Undo => text_box.undo(),
                     TextMenuCommand::Redo => text_box.redo(),
                     TextMenuCommand::Delete if !text_box.is_read_only() => text_box.set_selected_text(None),

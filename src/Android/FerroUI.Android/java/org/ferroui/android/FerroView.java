@@ -227,6 +227,33 @@ public final class FerroView extends FrameLayout implements ViewTreeObserver.OnG
                 e.getAxisValue(MotionEvent.AXIS_VSCROLL));
     }
 
+    private FerroTextMenu textMenu;
+
+    /**
+     * Shows the system's floating text toolbar for the selection of a text control of the
+     * framework (#1793): the anchor in device-independent pixels of the view, the items as bits.
+     */
+    public boolean showTextMenu(float left, float top, float right, float bottom, int items, String selectedText) {
+        if (textMenu == null) {
+            textMenu = new FerroTextMenu(this);
+        }
+        return textMenu.show(left, top, right, bottom, items, selectedText);
+    }
+
+    /** Moves the open text toolbar to a new anchor. */
+    public void updateTextMenu(float left, float top, float right, float bottom) {
+        if (textMenu != null) {
+            textMenu.update(left, top, right, bottom);
+        }
+    }
+
+    /** Ends the open text toolbar. */
+    public void hideTextMenu() {
+        if (textMenu != null) {
+            textMenu.hide();
+        }
+    }
+
     private native long nativeCreate(Context context);
 
     private static native void nativeDispose(long handle);
