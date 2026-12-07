@@ -65,30 +65,63 @@
                 IsChecked="True"
                 Margin="8" />
 
+      <!-- Not from upstream: the WinUI additions of TableView (#558), wired in table_view_page.rs. -->
+      <CheckBox Name="SortColumns"
+                Content="Sort by a click on a header"
+                IsChecked="True"
+                Margin="8" />
+
+      <CheckBox Name="FreezeNameColumn"
+                Content="Freeze the name column"
+                Margin="8" />
+
+      <CheckBox Name="EditCells"
+                Content="Edit names and regions (double click or F2)"
+                Margin="8" />
+
+      <CheckBox Name="GroupByRegion"
+                Content="Group by region"
+                Margin="8" />
+
+      <TextBox Name="FilterBox"
+               Width="220"
+               PlaceholderText="Filter by name"
+               AutomationProperties.Name="Filter by name"
+               Margin="8" />
+
     </WrapPanel>
 
-    <TableView ItemsSource="{Binding Countries}"
+    <!-- The items source is a TableViewSource over the countries of the view model, set in
+         table_view_page.rs, so that the page can filter and group the rows; the columns state
+         the type of the rows for their compiled bindings. -->
+    <TableView Name="Table"
                CanUserResizeColumns="{Binding #CanUserResizeColumns.IsChecked}"
+               CanUserSortColumns="{Binding #SortColumns.IsChecked}"
                Classes.responsive="{Binding #HideColumnsWhenNarrow.IsChecked}">
       <TableView.Columns>
-        <TableViewColumn Header="Name"
+        <TableViewTextColumn Header="Name"
+                         x:DataType="viewModels:TableViewPageViewModel+Country"
                          Binding="{Binding Name}"
                          Width="{Binding #UseStarSizes.IsChecked, Converter={StaticResource TableViewColumnWidthConverter}, ConverterParameter=3}" />
-        <TableViewColumn Header="Region"
+        <TableViewTextColumn Header="Region"
+                         x:DataType="viewModels:TableViewPageViewModel+Country"
                          Binding="{Binding Region}"
                          IsVisible="{Binding #ShowRegionColumn.IsChecked}"
                          Width="{Binding #UseStarSizes.IsChecked, Converter={StaticResource TableViewColumnWidthConverter}, ConverterParameter=2}" />
         <TableViewColumn Header="Population"
+                         x:DataType="viewModels:TableViewPageViewModel+Country"
                          Classes="secondary"
                          Binding="{Binding Population, StringFormat=N0}"
                          Width="{Binding #UseStarSizes.IsChecked, Converter={StaticResource TableViewColumnWidthConverter}, ConverterParameter=1.5}"
                          HorizontalContentAlignment="Right" />
         <TableViewColumn Header="Area"
+                         x:DataType="viewModels:TableViewPageViewModel+Country"
                          Classes="tertiary"
                          Binding="{Binding Area, StringFormat=N0}"
                          Width="{Binding #UseStarSizes.IsChecked, Converter={StaticResource TableViewColumnWidthConverter}, ConverterParameter=1}"
                          HorizontalContentAlignment="Right" />
         <TableViewColumn Header="GDP"
+                         x:DataType="viewModels:TableViewPageViewModel+Country"
                          Classes="tertiary"
                          Binding="{Binding GDP, StringFormat=N0}"
                          Width="{Binding #UseStarSizes.IsChecked, Converter={StaticResource TableViewColumnWidthConverter}, ConverterParameter=1}"
