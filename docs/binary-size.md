@@ -2389,6 +2389,23 @@ job); its list of known cases, each with its reason, is `scripts/conventions/siz
    Performance workflow; the hello world `dist` does not grow without the owner's approval, and
    start-up, gated on the first frame, does not get slower (docs/porting/desktop-performance.md).
 
+10. **Do not add a member that few applications call to the trait of an object the platform
+    creates at start-up; reach it through one accessor, and keep the platform's part to a query.**
+    Every member of a trait object's vtable is in every application that creates the object,
+    called or not, with all the code it reaches: Rust removes no unused vtable entry. Declare
+    the member on the extension trait (`ClipboardExtensions`), reach the framework's object
+    through an accessor of the trait that returns it (`IClipboard::as_clipboard`), and give the
+    platform a query the framework's on-demand code builds on (`IClipboardImpl::change_count`)
+    rather than the behaviour. Keep the common path free of the feature: no hook in its
+    operations and no field in the start-up object; the feature's state lives beside it (the
+    listeners of `content_changed` in a table of the thread), and a platform that needs extra work
+    for it does it in its own implementation (`OwnClipboardChanges` on Android and headless). Where
+    the common path must call optional code, it goes through a function stored when the feature is
+    first used (`CONTEXT_MENU_OPENER` of `Control`). Case: `Clipboard.ContentChanged` declared on
+    `IClipboard`, with the polling timer of macOS behind `IClipboardImpl`, added 8,384 bytes of code
+    to the hello world `dist` of macOS, which never listens (#1264); with a hook in its operations
+    and two fields in `Clipboard` it still added 272.
+
 ### 10.1 The audit of #1549
 
 Each pattern was searched for in the whole repository. What was fixed is in the pull requests of
