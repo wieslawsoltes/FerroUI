@@ -104,6 +104,27 @@ The core (#1829) is in place:
 - **Later.** The platform readers (#1830 to #1833); `RichEditBox` documents keep the sizes of their
   character formats; contrast `More` is reported but no theme reacts to it yet.
 
+Windows (#1832):
+
+- **Text size.** `UISettings.TextScaleFactor` (`IUISettings2`, 1 to 2.25), read on first use and
+  kept; `TextScaleFactorChanged` is registered then. Text follows WinUI's curve, the default of
+  `text_scale`.
+- **Scroll bars.** `UISettings.AutoHideScrollBars` (`IUISettings5`) is
+  `IPlatformSettings::auto_hide_scroll_bars`, a defaulted member (`true`) whose change raises
+  `accessibility_settings_changed`. With "Always show scrollbars" a `ScrollBar` that may hide
+  stays expanded (`IsExpanded`), which every theme draws as the full scroll bar, as WinUI's
+  `ScrollViewer` keeps its indicators expanded. macOS reports its "Show scroll bars" choice through
+  the same member.
+- **Events.** The system raises the `UISettings` events on a thread of its own; their handlers post
+  `WM_UI_SETTINGS_CHANGED` to the message window, whose thread reads the setting again and raises
+  `text_scale_changed` or `accessibility_settings_changed` only when it changed.
+- **Motion and contrast.** `AnimationsEnabled` is read for each animation as before, and
+  `SPI_SETCLIENTAREAANIMATION` now raises `accessibility_settings_changed`. High contrast is the
+  contrast theme reading of #560, reported by `contrast` as forced colors.
+- **Cost.** Nothing at start-up: the factor is read when the first window is made (one
+  `UISettings` activation, which also registers the events) and the scroll bar setting when the
+  first scroll bar is attached.
+
 ### 3.4 Haptic and sound feedback (#1834)
 
 Platform controls give small haptic confirmations: a toggle switch, a picker wheel ticking, a slider snapping, a long press, a pull to refresh reaching its threshold. iOS plays them by default for toggles, sliders and pickers; Android recommends them for the same moments and needs no permission for them. FerroUI's controls are silent, which is one of the most noticeable differences on a phone.

@@ -151,6 +151,19 @@ pub trait IPlatformSettings {
             ColorContrastPreference::NoPreference => PlatformContrast::Normal,
         }
     }
+
+    /// Whether scroll bars hide while the user does not use them, as the system settings ask
+    /// (WinUI's `UISettings.AutoHideScrollBars`, the inverse of "Always show scrollbars" on
+    /// Windows; "Show scroll bars: When scrolling" on macOS). With `false`, scroll bars that
+    /// would hide (`ScrollBar.AllowAutoHide`) stay expanded, as WinUI's `ScrollViewer` keeps its
+    /// indicators in the mouse mode. A change raises
+    /// [`accessibility_settings_changed`](Self::accessibility_settings_changed).
+    ///
+    /// A platform that does not report it answers `true` (the default): scroll bars hide as
+    /// before. A FerroUI addition (#1832).
+    fn auto_hide_scroll_bars(&self) -> bool {
+        true
+    }
 }
 
 /// WinUI's text scale curve (`TextFormatting::GetScaledFontSize`, microsoft-ui-xaml commit

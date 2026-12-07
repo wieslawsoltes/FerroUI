@@ -101,6 +101,7 @@ pub use i_scroll_controller::{
     ScrollToRequestedHandler,
 };
 pub use scroll_bar::{ScrollBar, ScrollEventArgs};
+pub(crate) use scroll_bar::follow_system_scroll_bars;
 pub use scroll_presenter::ScrollPresenter;
 #[cfg(test)]
 pub(crate) use scroll_presenter::sample_key_frames as scroll_presenter_sample;

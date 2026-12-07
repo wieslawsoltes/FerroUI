@@ -12,6 +12,7 @@ use ferroui_base::input::{
 };
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventHandlerToken, RoutingStrategies};
 use ferroui_base::layout::{LayoutableImpl, Orientation};
+use ferroui_base::platform::IPlatformSettings;
 use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_base::utilities::{HandlerList, OptionCell};
@@ -21,8 +22,9 @@ use ferroui_base::{
     StyledElementImpl, StyledProperty, Vector, Visual, VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs,
     WeakRef,
 };
+use ferroui_base::{FerroLocator, LocatorExtensions};
 use std::cell::Cell;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::time::Duration;
 
 const PC_VERTICAL: &str = ":vertical";
@@ -49,6 +51,68 @@ impl ScrollEventArgs {
     pub fn scroll_event_type(&self) -> ScrollEventType {
         self.scroll_event_type
     }
+}
+
+/// The scroll bar setting of the system as the scroll bars of the UI thread follow it (#1832,
+/// [`IPlatformSettings::auto_hide_scroll_bars`]): read when a scroll bar first asks, and again on
+/// each [`accessibility_settings_changed`](IPlatformSettings::accessibility_settings_changed);
+/// each change counts a generation, which the top levels compare to update their scroll bars.
+struct SystemScrollBars {
+    auto_hide: Cell<Option<bool>>,
+    generation: Cell<u32>,
+}
+
+ferroui_base::ferro_thread_local! {
+    static SYSTEM_SCROLL_BARS: SystemScrollBars = const {
+        SystemScrollBars { auto_hide: Cell::new(None), generation: Cell::new(0) }
+    };
+}
+
+fn read_system_auto_hide(settings: Option<Rc<dyn IPlatformSettings>>) -> bool {
+    match settings {
+        Some(settings) => settings.auto_hide_scroll_bars(),
+        None => true,
+    }
+}
+
+/// Whether the system lets scroll bars hide (`true` where it does not say).
+fn system_auto_hide() -> bool {
+    if let Some(auto_hide) = SYSTEM_SCROLL_BARS.with(|state| state.auto_hide.get()) {
+        return auto_hide;
+    }
+    let auto_hide = read_system_auto_hide(FerroLocator::current().get_service::<dyn IPlatformSettings>());
+    SYSTEM_SCROLL_BARS.with(|state| state.auto_hide.set(Some(auto_hide)));
+    auto_hide
+}
+
+/// Follows the scroll bar setting of the system for the scroll bars of `top_level`: on a change
+/// of the setting each of them expands, or hides again, as `AllowAutoHide` and the setting say
+/// (WinUI's `ScrollViewer` on `UISettings.AutoHideScrollBarsChanged`). Until a scroll bar of the
+/// thread has asked for the setting nothing is read. The subscription holds the top level weakly.
+pub(crate) fn follow_system_scroll_bars(top_level: &Visual, settings: &Rc<dyn IPlatformSettings>) -> Subscription {
+    let seen = Cell::new(SYSTEM_SCROLL_BARS.with(|state| state.generation.get()));
+    let top_level = top_level.to_ref().downgrade();
+    let weak_settings: Weak<dyn IPlatformSettings> = Rc::downgrade(settings);
+    Subscription::new(settings.accessibility_settings_changed(Rc::new(move || {
+        let Some(top_level) = top_level.upgrade() else { return };
+        if let Some(old) = SYSTEM_SCROLL_BARS.with(|state| state.auto_hide.get()) {
+            let auto_hide = read_system_auto_hide(weak_settings.upgrade());
+            if auto_hide != old {
+                SYSTEM_SCROLL_BARS.with(|state| {
+                    state.auto_hide.set(Some(auto_hide));
+                    state.generation.set(state.generation.get().wrapping_add(1));
+                });
+            }
+        }
+        let generation = SYSTEM_SCROLL_BARS.with(|state| state.generation.get());
+        if seen.replace(generation) != generation {
+            for visual in top_level.get_self_and_visual_descendants() {
+                if let Some(scroll_bar) = visual.cast::<ScrollBar>() {
+                    scroll_bar.update_is_expanded_state();
+                }
+            }
+        }
+    })))
 }
 
 /// The action invoked when the expand/collapse timer elapses.
@@ -128,6 +192,10 @@ impl VisualImpl for ScrollBar {
     fn on_attached_to_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_attached_to_visual_tree(this, e);
         this.attach_to_scroll_viewer();
+        // A system that keeps scroll bars shown (#1832): expanded from the start.
+        if this.allow_auto_hide() && !system_auto_hide() {
+            this.update_is_expanded_state();
+        }
     }
 }
 
@@ -240,7 +308,7 @@ impl InputElementImpl for ScrollBar {
     fn on_pointer_entered(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_entered(this, e);
 
-        if this.allow_auto_hide() {
+        if this.auto_hides() {
             this.expand_after_delay();
         }
     }
@@ -248,7 +316,7 @@ impl InputElementImpl for ScrollBar {
     fn on_pointer_exited(this: &Self, e: &PointerEventArgs) {
         Self::parent_on_pointer_exited(this, e);
 
-        if this.allow_auto_hide() && !this.is_dragging.get() {
+        if this.auto_hides() && !this.is_dragging.get() {
             this.collapse_after_delay();
         }
     }
@@ -639,8 +707,14 @@ impl ScrollBar {
         timer.start();
     }
 
+    /// Whether the scroll bar hides while it is not used: `AllowAutoHide`, unless the system keeps
+    /// scroll bars shown (#1832, [`IPlatformSettings::auto_hide_scroll_bars`]).
+    fn auto_hides(&self) -> bool {
+        self.allow_auto_hide() && system_auto_hide()
+    }
+
     fn update_is_expanded_state(&self) {
-        if !self.allow_auto_hide() {
+        if !self.auto_hides() {
             let timer = self.timer.get();
             if let Some(timer) = timer {
                 timer.stop();
