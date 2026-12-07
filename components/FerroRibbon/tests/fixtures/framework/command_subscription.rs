@@ -10,7 +10,7 @@ use ferroui_base::{
     input::{ICommand, InputElementImpl},
     interactivity::InteractiveImpl,
     layout::LayoutableImpl,
-    reactive::{Disposable, IDisposable},
+    reactive::{Disposable, IDisposable, Subscription},
     threading::{CancellationToken, Dispatcher},
 };
 use ferroui_controls::{
@@ -111,10 +111,10 @@ impl ICommand for Command {
     fn execute(&self, _: Option<&ferroui_base::BoxedValue>) {
         panic!("fixture command not invoked")
     }
-    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
         let token = self.insert(handler);
         self.finish_add();
-        token
+        Subscription::new(token)
     }
     fn register_can_execute_changed(
         &self,
@@ -133,7 +133,7 @@ impl CoreCommand for Command {
         panic!("fixture command not invoked")
     }
     fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        ICommand::can_execute_changed(self, handler)
+        ICommand::can_execute_changed(self, handler).detach()
     }
     fn register_can_execute_changed(
         &self,
@@ -152,7 +152,7 @@ impl ICommand for LegacyCommand {
     fn execute(&self, parameter: Option<&ferroui_base::BoxedValue>) {
         ICommand::execute(self.0.as_ref(), parameter)
     }
-    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
         ICommand::can_execute_changed(self.0.as_ref(), handler)
     }
 }

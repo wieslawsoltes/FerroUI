@@ -18,7 +18,7 @@ use ferroui_base::input::{IKeyboardDevice, InputElement, KeyModifiers, KeyboardD
 use ferroui_base::platform::{
     DefaultPlatformSettings, ICursorFactory, IPlatformGraphics, IPlatformSettings, PixelFormat, SharedBitmapImpl,
 };
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::rendering::composition::Compositor;
 use ferroui_base::rendering::{IRenderLoop, IRenderTimer, RenderLoop, SleepLoopRenderTimer, UiThreadRenderTimer};
 use ferroui_base::threading::{CancellationToken, Dispatcher};
@@ -288,12 +288,12 @@ impl IApplicationLifetime for LinuxFramebufferLifetime {
 }
 
 impl IControlledApplicationLifetime for LinuxFramebufferLifetime {
-    fn startup(&self, handler: Rc<dyn Fn(&ControlledApplicationLifetimeStartupEventArgs)>) -> Rc<dyn IDisposable> {
-        self.subscribe(|this| &this.startup, handler)
+    fn startup(&self, handler: Rc<dyn Fn(&ControlledApplicationLifetimeStartupEventArgs)>) -> Subscription {
+        Subscription::new(self.subscribe(|this| &this.startup, handler))
     }
 
-    fn exit(&self, handler: Rc<dyn Fn(&ControlledApplicationLifetimeExitEventArgs)>) -> Rc<dyn IDisposable> {
-        self.subscribe(|this| &this.exit, handler)
+    fn exit(&self, handler: Rc<dyn Fn(&ControlledApplicationLifetimeExitEventArgs)>) -> Subscription {
+        Subscription::new(self.subscribe(|this| &this.exit, handler))
     }
 
     fn shutdown(&self, exit_code: i32) {

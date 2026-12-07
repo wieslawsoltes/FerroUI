@@ -19,7 +19,7 @@ use ferroui_base::input::{
 };
 use ferroui_base::interactivity::{Interactive, RoutedEvent};
 use ferroui_base::platform::storage::{IStorageFolder, IStorageItem, StorageItemProperties};
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::utilities::{HandlerList, UriRef};
 use ferroui_base::{BoxedValue, FerroObject, ObjectType, Point, Ref, Upcast, Visual};
@@ -325,16 +325,16 @@ impl ICommand for ObservableCommand {
         *self.last_execute_parameter.borrow_mut() = parameter.cloned();
     }
 
-    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
         let token = self.can_execute_changed.add(handler);
         self.subscription_count.set(self.subscription_count.get() + 1);
         let this = self.this.clone();
-        Disposable::create(move || {
+        Subscription::new(Disposable::create(move || {
             if let Some(this) = this.upgrade() {
                 this.can_execute_changed.remove(token);
                 this.subscription_count.set(this.subscription_count.get() - 1);
             }
-        })
+        }))
     }
 }
 

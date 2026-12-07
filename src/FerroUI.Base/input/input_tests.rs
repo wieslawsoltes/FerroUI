@@ -3405,8 +3405,8 @@ impl ICommand for TestCommand {
         }
     }
 
-    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Rc<dyn crate::reactive::IDisposable> {
-        crate::reactive::Disposable::empty()
+    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> crate::reactive::Subscription {
+        crate::reactive::Subscription::new(crate::reactive::Disposable::empty())
     }
 }
 
@@ -3955,9 +3955,9 @@ impl IMainMenu for FakeMenu {
         self.times_open_called.set(self.times_open_called.get() + 1);
     }
 
-    fn closed(&self, handler: Rc<dyn Fn(&RoutedEventArgs)>) -> Rc<dyn crate::reactive::IDisposable> {
+    fn closed(&self, handler: Rc<dyn Fn(&RoutedEventArgs)>) -> crate::reactive::Subscription {
         self.closed.add(handler);
-        crate::reactive::Disposable::empty()
+        crate::reactive::Subscription::new(crate::reactive::Disposable::empty())
     }
 }
 

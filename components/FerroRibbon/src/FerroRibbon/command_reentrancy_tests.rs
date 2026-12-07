@@ -3,7 +3,7 @@
 use ferroui_base::{
     BoxedValue,
     input::{ICommand, InputElement},
-    reactive::{Disposable, IDisposable},
+    reactive::{Disposable, Subscription},
 };
 use ferroui_controls::Button;
 use serde_json::{Value, json};
@@ -72,7 +72,7 @@ impl ICommand for Command {
     fn execute(&self, _: Option<&BoxedValue>) {
         panic!("state-only probe")
     }
-    fn can_execute_changed(&self, handler: Action) -> Rc<dyn IDisposable> {
+    fn can_execute_changed(&self, handler: Action) -> Subscription {
         let id = self.next.get();
         self.next.set(id + 1);
         self.handlers.borrow_mut().insert(id, handler);
@@ -85,14 +85,14 @@ impl ICommand for Command {
         let trace = self.trace.clone();
         let name = self.name;
         let on_remove = self.on_remove.clone();
-        Disposable::create(move || {
+        Subscription::new(Disposable::create(move || {
             handlers.borrow_mut().remove(&id);
             trace.borrow_mut().push(format!("{name}:remove"));
             let f = on_remove.borrow().clone();
             if let Some(f) = f {
                 f();
             }
-        })
+        }))
     }
 }
 fn once(action: impl Fn() + 'static) -> Action {

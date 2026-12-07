@@ -9,7 +9,7 @@ use super::support::{holds_object, start_application, TemporaryDirectory};
 use crate::services::{BrowserMachineMetricsService, LocalMachineMetricsService, ShowcaseSession};
 use crate::views::{MainView, MainWindow};
 use crate::App;
-use ferroui_base::reactive::IDisposable;
+use ferroui_base::reactive::Subscription;
 use ferroui_base::Ref;
 use ferroui_controls::application_lifetimes::{
     ControlledApplicationLifetimeExitEventArgs, ControlledApplicationLifetimeStartupEventArgs, IApplicationLifetime,
@@ -78,12 +78,12 @@ impl IApplicationLifetime for DesktopLifetimeProxy {
 }
 
 impl IControlledApplicationLifetime for DesktopLifetimeProxy {
-    fn startup(&self, _handler: Rc<dyn Fn(&ControlledApplicationLifetimeStartupEventArgs)>) -> Rc<dyn IDisposable> {
+    fn startup(&self, _handler: Rc<dyn Fn(&ControlledApplicationLifetimeStartupEventArgs)>) -> Subscription {
         Self::not_supported("add_Startup")
     }
 
     /// `add_Exit` and `remove_Exit`.
-    fn exit(&self, handler: Rc<dyn Fn(&ControlledApplicationLifetimeExitEventArgs)>) -> Rc<dyn IDisposable> {
+    fn exit(&self, handler: Rc<dyn Fn(&ControlledApplicationLifetimeExitEventArgs)>) -> Subscription {
         let token = {
             let mut next_token = self.next_token.borrow_mut();
             *next_token += 1;
@@ -91,7 +91,7 @@ impl IControlledApplicationLifetime for DesktopLifetimeProxy {
         };
         self.exit.borrow_mut().push((token, handler));
         let handlers = self.exit.clone();
-        Disposable::create(move || handlers.borrow_mut().retain(|(registered, _)| *registered != token))
+        Subscription::new(Disposable::create(move || handlers.borrow_mut().retain(|(registered, _)| *registered != token)))
     }
 
     fn shutdown(&self, _exit_code: i32) {
@@ -130,7 +130,7 @@ impl IClassicDesktopStyleApplicationLifetime for DesktopLifetimeProxy {
         Self::not_supported("get_Windows")
     }
 
-    fn shutdown_requested(&self, _handler: Rc<dyn Fn(&ShutdownRequestedEventArgs)>) -> Rc<dyn IDisposable> {
+    fn shutdown_requested(&self, _handler: Rc<dyn Fn(&ShutdownRequestedEventArgs)>) -> Subscription {
         Self::not_supported("add_ShutdownRequested")
     }
 }

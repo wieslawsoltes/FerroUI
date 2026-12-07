@@ -4,7 +4,7 @@ use ferroribbon_core::model::RibbonObject;
 use ferroui_base::BoxedValue;
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::input::ICommand as NativeCommand;
-use ferroui_base::reactive::IDisposable;
+use ferroui_base::reactive::{IDisposable, Subscription};
 use std::{
     any::Any,
     cell::RefCell,
@@ -34,8 +34,8 @@ impl NativeCommand for CoreAdapter {
         let value = command_parameter(parameter);
         self.source.execute(value.as_deref());
     }
-    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        self.source.can_execute_changed(handler)
+    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(self.source.can_execute_changed(handler))
     }
     fn register_can_execute_changed(
         &self,

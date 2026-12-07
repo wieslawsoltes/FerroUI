@@ -1,6 +1,6 @@
 use super::{IControlledApplicationLifetime, ShutdownRequestedEventArgs};
 use crate::{ShutdownMode, Window};
-use ferroui_base::reactive::IDisposable;
+use ferroui_base::reactive::Subscription;
 use ferroui_base::Ref;
 use std::rc::Rc;
 
@@ -40,7 +40,8 @@ pub trait IClassicDesktopStyleApplicationLifetime: IControlledApplicationLifetim
     fn windows(&self) -> Vec<Ref<Window>>;
 
     /// Raised by the platform when an application shutdown is requested.
-    /// Disposing the returned handle unsubscribes.
+    /// Dropping or disposing the returned guard unsubscribes;
+    /// [`Subscription::detach`] keeps the handler for the life of the lifetime (#1911).
     ///
     /// Application shutdown can be requested for various reasons like an
     /// operating system shutdown: the end of the session (logout or
@@ -54,5 +55,5 @@ pub trait IClassicDesktopStyleApplicationLifetime: IControlledApplicationLifetim
     /// [`Window::closing`] event on each and allowing each window to cancel
     /// the shutdown of the application. Windows cannot however prevent the
     /// shutdown of the operating system.
-    fn shutdown_requested(&self, handler: Rc<dyn Fn(&ShutdownRequestedEventArgs)>) -> Rc<dyn IDisposable>;
+    fn shutdown_requested(&self, handler: Rc<dyn Fn(&ShutdownRequestedEventArgs)>) -> Subscription;
 }

@@ -1,7 +1,7 @@
 use crate::text_editor::EditTarget;
 use crate::{EditorClipboard, TextEditor};
 use ferroui_base::input::ICommand;
-use ferroui_base::reactive::{Disposable, Subscription, IDisposable};
+use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::{BoxedValue, Ref, WeakRef};
 use ferroui_edit_core::document::{DocumentEdit, DocumentSubscription, TextDocument};
@@ -326,12 +326,12 @@ impl ICommand for EditorCommand {
         }
         self.refresh();
     }
-    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
         let handlers = self.changed.clone();
         let token = handlers.add(handler);
-        Disposable::create(move || {
+        Subscription::new(Disposable::create(move || {
             handlers.remove(token);
-        })
+        }))
     }
 }
 impl Drop for EditorCommand {

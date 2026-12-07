@@ -130,8 +130,38 @@ where the handler is meant to live as long as the object or the timer.
 Breaking change (0.7.0): the return types of `FerroObject::property_changed`, `DispatcherTimer::tick`
 and `TopLevel::request_platform_inhibition`.
 
-Audited and left as they are: the reactive libraries (`Observable::create`, the Rx contract), the
-weak-event subscriber (`IWeakEventSubscriber::event`), and the trait methods implemented in other
-crates (`ICommand::can_execute_changed`, `IClickableControl::click`, `ICloseable::closed`,
-`IMainMenu::closed`), which D4 kept for the same reason; moving the traits is a follow-up with the
-platform crates that implement them.
+The event methods of the application-facing traits followed in a second step; each returns
+`Subscription`, and an implementation wraps the handle it made (`Subscription::new`):
+
+| Trait method | Implementations updated |
+|---|---|
+| `ICommand::can_execute_changed` (`ferroui-base`) | the commands of the framework (`MethodToCommandConverter`, the markup method commands, `XamlUICommand`, the hot key wrapper), the editor commands, the ReactiveUI adapter, the dock's scroll command, the ribbon's adapters, the samples and the test commands |
+| `IClickableControl::click` | `Button`, `MenuItem`, `SplitButton` |
+| `ICloseable::closed` | `TopLevel::as_closeable`, the application of the developer tools |
+| `IMainMenu::closed` | `Menu` |
+| `IControlledApplicationLifetime::startup`, `exit` | `ClassicDesktopStyleApplicationLifetime`, the Linux framebuffer lifetime, the test lifetimes |
+| `IClassicDesktopStyleApplicationLifetime::shutdown_requested` | `ClassicDesktopStyleApplicationLifetime`, the test lifetimes |
+
+`ICommand::register_can_execute_changed` keeps publishing an `Rc<dyn IDisposable>` (the source
+stores it and disposes it when it unsubscribes); its default takes the handle out of the guard with
+`detach()`. `Application::closed` of the developer tools returns `Subscription` too. The callers that
+dropped the handle and meant the handler to stay (the hot key tests, `run` of the desktop
+extensions, the VNC server's startup handler, the exit handlers of the samples) call `.detach()`.
+
+Breaking change (0.7.0): the return types of these trait methods. An implementation outside the
+workspace returns `Subscription::new(handle)`; a caller that discarded the handle adds `.detach()`.
+
+Audited and left as they are: the reactive libraries (`Observable::create`, the Rx contract, and
+the `ICommand` of `ferroui-reactiveui`, which mirrors the base class library's interface for
+UI-independent view models and is bridged by `ReactiveCommandAdapter`), the weak-event subscriber
+(`IWeakEventSubscriber::event`), the binding contracts (`bind`, `TypedProperty` routes: they return
+the binding, which the owner disposes), the transitions and animations (`ITransition::apply`,
+`IAnimation::apply`: a running animation, not a subscription), and the traits implemented by the
+platform crates (`IPlatformSettings`, `ISystemNavigationManagerImpl`, `IPlatformLifetimeEventsImpl`,
+`IInsetsManager`, `IInputPane`, `ITopLevelNativeMenuExporter`, `IMountedVolumeInfoProvider`,
+`IActivatableApplicationLifetime`, the automation root providers) or used only inside the framework
+by an owner that keeps the handle in a field (`IResourceProvider::owner_changed`,
+`IResourceHost::resources_changed`, `IThemeVariantHost`, `IGlobalStyles`, `IRenderer`,
+`IAffectsRender`, `IMutableTransform`, `IChildIndexProvider`, `ILogicalScrollable`,
+`IScrollSnapPointsInfo`, `ISelectionAdapter`, `ISelectionModel`, `IPopupHost`,
+`IPopupHostProvider`); moving them is a follow-up with the platform crates that implement them.

@@ -9,7 +9,7 @@ use crate::presenters::ContentPresenter;
 use crate::{CommandBarButton, Grid, StackPanel};
 use ferroui_base::input::ICommand;
 use ferroui_base::numerics::Vector3;
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::{BoxedValue, Ref};
 use std::cell::Cell;
 use std::rc::Rc;
@@ -69,8 +69,8 @@ impl ICommand for CountingCommand {
         self.0.set(self.0.get() + 1);
     }
 
-    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        Disposable::empty()
+    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(Disposable::empty())
     }
 }
 

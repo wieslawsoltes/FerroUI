@@ -1,7 +1,7 @@
 use super::{append_member, ExpressionNode, NodeState};
 use crate::data::core::WeakValue;
 use crate::data::model::{Event, ICommand, INotifyPropertyChanged};
-use crate::reactive::{Disposable, IDisposable};
+use crate::reactive::{Disposable, Subscription};
 use crate::data::BindingError;
 use crate::threading::{Dispatcher, DispatcherPriority};
 use crate::{AnyValue, BoxedValue};
@@ -161,13 +161,13 @@ impl ICommand for MethodCommand {
         }
     }
 
-    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
         let token = self.can_execute_changed.add(Rc::new(move |_: &()| handler()));
         let weak = self.this.clone();
-        Disposable::create(move || {
+        Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
                 this.can_execute_changed.remove(token);
             }
-        })
+        }))
     }
 }

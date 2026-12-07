@@ -27,7 +27,7 @@ use ferroui_base::media::{Brushes, IBrush, MediaContext, SolidColorBrush};
 use ferroui_base::platform::{
     IOptionalFeatureProvider, IPlatformBehaviorInhibition, IPlatformSettings, ISystemNavigationManagerImpl,
 };
-use ferroui_base::reactive::{AnonymousObserver, Disposable, IDisposable, Subscription};
+use ferroui_base::reactive::{AnonymousObserver, Disposable, Subscription};
 use ferroui_base::rendering::composition::CompositionTransparencyLevel;
 use ferroui_base::rendering::{IHitTester, IRenderer, RendererDiagnostics};
 use ferroui_base::styling::{
@@ -1544,8 +1544,8 @@ fn to_composition_transparency_level(level: WindowTransparencyLevel) -> Composit
 struct TopLevelCloseable(Ref<TopLevel>);
 
 impl ferroui_base::input::ICloseable for TopLevelCloseable {
-    fn closed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        self.0.closed(move || handler()).detach()
+    fn closed(&self, handler: Rc<dyn Fn()>) -> Subscription {
+        self.0.closed(move || handler())
     }
 }
 

@@ -73,7 +73,7 @@ crate::ferro_thread_local! {
                 if let Some(s) = sender.upgrade() {
                     h(Some(&s as &dyn Any), &EventArgs::EMPTY)
                 }
-            }));
+            })).detach();
             Box::new(move || handler.dispose())
         });
 }
@@ -134,7 +134,7 @@ impl WeakEvents {
                 }
             }
         }));
-        *subscription.inner.borrow_mut() = Some(Subscription::new(inner));
+        *subscription.inner.borrow_mut() = Some(inner);
 
         subscription
     }
@@ -200,16 +200,16 @@ mod tests {
 
         fn execute(&self, _parameter: Option<&BoxedValue>) {}
 
-        fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
             let token = self.next_token.get();
             self.next_token.set(token + 1);
             self.handlers.borrow_mut().push((token, handler));
             let weak = self.this.clone();
-            Disposable::create(move || {
+            Subscription::new(Disposable::create(move || {
                 if let Some(this) = weak.upgrade() {
                     this.handlers.borrow_mut().retain(|(t, _)| *t != token);
                 }
-            })
+            }))
         }
     }
 

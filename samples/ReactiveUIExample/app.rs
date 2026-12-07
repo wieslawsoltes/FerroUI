@@ -128,7 +128,7 @@ impl App {
             let shell = Self::create_shell_or_panic();
             let session = ShowcaseSession::new(lifetime, shell.clone(), ShowcaseSession::default_path());
             let on_exit = session.clone();
-            let _ = desktop.exit(Rc::new(move |_: &ControlledApplicationLifetimeExitEventArgs| on_exit.dispose()));
+            desktop.exit(Rc::new(move |_: &ControlledApplicationLifetimeExitEventArgs| on_exit.dispose())).detach();
             session.start();
             let window = MainWindow::new();
             MainWindow::typed(&window).set_view_model(Some(shell));

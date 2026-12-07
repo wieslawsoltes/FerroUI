@@ -4,7 +4,7 @@ use crate::utils::AncestorFinder;
 use crate::{Control, TopLevel};
 use ferroui_base::input::{ICommand, KeyBinding, KeyGesture};
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::reactive::{Disposable, IDisposable, ObservableExt, Subscription};
+use ferroui_base::reactive::{Disposable, ObservableExt, Subscription};
 use ferroui_base::{
     ferro_property, AttachedProperty, BoxedValue, FerroObject, FerroProperty, Ref, WeakRef,
 };
@@ -80,9 +80,9 @@ impl ICommand for HotkeyCommandWrapper {
         }
     }
 
-    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Subscription {
         // The event is never raised.
-        Disposable::empty()
+        Subscription::new(Disposable::empty())
     }
 }
 

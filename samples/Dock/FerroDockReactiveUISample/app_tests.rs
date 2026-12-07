@@ -803,8 +803,8 @@ impl ferroui_controls::application_lifetimes::IControlledApplicationLifetime
     fn startup(
         &self,
         handler:Rc<dyn Fn(&ferroui_controls::application_lifetimes::ControlledApplicationLifetimeStartupEventArgs)>,
-    ) -> Rc<dyn ferroui_base::reactive::IDisposable> {
-        self.inner.startup(move |e| handler(e)).detach()
+    ) -> ferroui_base::reactive::Subscription {
+        self.inner.startup(move |e| handler(e))
     }
     fn exit(
         &self,
@@ -813,12 +813,12 @@ impl ferroui_controls::application_lifetimes::IControlledApplicationLifetime
                 &ferroui_controls::application_lifetimes::ControlledApplicationLifetimeExitEventArgs,
             ),
         >,
-    ) -> Rc<dyn ferroui_base::reactive::IDisposable> {
+    ) -> ferroui_base::reactive::Subscription {
         let token = self.exits.add(handler);
         let event = self.exits.clone();
-        ferroui_base::reactive::Disposable::create(move || {
+        ferroui_base::reactive::Subscription::new(ferroui_base::reactive::Disposable::create(move || {
             event.remove(token);
-        })
+        }))
     }
     fn shutdown(&self, code: i32) {
         self.inner.shutdown(code)
@@ -851,8 +851,8 @@ impl ferroui_controls::application_lifetimes::IClassicDesktopStyleApplicationLif
     fn shutdown_requested(
         &self,
         handler: Rc<dyn Fn(&ferroui_controls::application_lifetimes::ShutdownRequestedEventArgs)>,
-    ) -> Rc<dyn ferroui_base::reactive::IDisposable> {
-        self.inner.shutdown_requested(move |e| handler(e)).detach()
+    ) -> ferroui_base::reactive::Subscription {
+        self.inner.shutdown_requested(move |e| handler(e))
     }
 }
 

@@ -5,7 +5,7 @@ use ferroui_base::{
     BoxedValue, Ref,
     input::ICommand,
     interactivity::RoutedEventArgs,
-    reactive::{Disposable, IDisposable},
+    reactive::{Disposable, IDisposable, Subscription},
 };
 use ferroui_controls::{Application, Button, Control, Window};
 use std::{
@@ -34,8 +34,8 @@ impl ICommand for Command {
             .borrow_mut()
             .push(format!("command:{}", self.label));
     }
-    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        Disposable::empty()
+    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(Disposable::empty())
     }
 }
 fn run(test: impl FnOnce() + Send + 'static) {

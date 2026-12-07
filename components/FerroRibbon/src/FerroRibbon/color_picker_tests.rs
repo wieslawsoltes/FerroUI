@@ -4,7 +4,7 @@ use ferroui_base::input::ICommand;
 use ferroui_base::{
     media::Color,
     metadata::from_markup_value,
-    reactive::{Disposable, IDisposable},
+    reactive::{Disposable, IDisposable, Subscription},
 };
 use serde_json::{Value, json};
 fn item(c: &RibbonColorPicker) -> Rc<dyn IRibbonItem> {
@@ -53,8 +53,8 @@ impl ICommand for Cmd {
             .borrow_mut()
             .push(format!("{}execute:{}", self.0, param(p)));
     }
-    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        Disposable::empty()
+    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(Disposable::empty())
     }
 }
 fn watch(p: &RibbonColorPicker, id: &'static str) -> (Ref<Ribbon>, Rc<RefCell<Vec<String>>>) {

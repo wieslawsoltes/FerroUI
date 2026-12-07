@@ -6,7 +6,7 @@ use super::view_support::{start, ControlledLifetime};
 use crate::AutoSuspendHelper;
 use ferroui_controls::application_lifetimes::{ControlledApplicationLifetimeExitEventArgs, IControlledApplicationLifetime};
 use ferroui_controls::Design;
-use ferroui_system::IDisposable;
+use ferroui_system::Subscription;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -30,7 +30,7 @@ impl Drop for DesignModeScope {
 }
 
 /// Records the exit of `fixture` (`fixture.Lifetime.Exit += (_, _) => exited = true`).
-fn on_exit(fixture: &ControlledLifetime, exited: &Rc<Cell<bool>>) -> Rc<dyn IDisposable> {
+fn on_exit(fixture: &ControlledLifetime, exited: &Rc<Cell<bool>>) -> Subscription {
     let exited = exited.clone();
     fixture.exit(Rc::new(move |_: &ControlledApplicationLifetimeExitEventArgs| exited.set(true)))
 }

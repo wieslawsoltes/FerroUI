@@ -70,7 +70,7 @@ impl AutoSuspendHelper {
                     helper.on_controlled_application_lifetime_exit();
                 }
             }));
-            *helper.controlled_lifetime_exit.borrow_mut() = Some(Subscription::new(exit));
+            *helper.controlled_lifetime_exit.borrow_mut() = Some(exit);
             host.set_should_persist_state(helper.should_persist_state.as_observable());
         } else if lifetime.is_some() {
             panic!("NotSupportedException: Don't know how to detect app exit event for the application lifetime.");

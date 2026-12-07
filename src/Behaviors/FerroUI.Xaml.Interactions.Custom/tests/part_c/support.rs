@@ -11,7 +11,7 @@
 
 use ferroui_base::animation::{IClock, IGlobalClock, PlayState, SignedDuration};
 use ferroui_base::input::ICommand;
-use ferroui_base::reactive::{Disposable, IDisposable, IObservable, IObserver, LightweightSubject};
+use ferroui_base::reactive::{Disposable, IDisposable, IObservable, IObserver, LightweightSubject, Subscription};
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{BoxedValue, FerroObject, ObjectType, Ref, Upcast};
 use ferroui_controls::testing::{
@@ -168,7 +168,7 @@ impl ICommand for Command {
         (self.execute)(parameter);
     }
 
-    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        Disposable::empty()
+    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(Disposable::empty())
     }
 }

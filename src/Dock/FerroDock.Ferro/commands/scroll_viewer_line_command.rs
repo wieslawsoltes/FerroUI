@@ -3,7 +3,7 @@
 use ferroui_base::{
     data::core::ValueTypes,
     input::ICommand,
-    reactive::{Disposable, IDisposable},
+    reactive::{Disposable, Subscription},
     BoxedValue, Ref,
 };
 use ferroui_controls::ScrollViewer;
@@ -75,8 +75,8 @@ impl ICommand for ScrollViewerLineCommand {
             ScrollViewerLineDirection::Down => viewer.line_down(),
         }
     }
-    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        Disposable::empty()
+    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(Disposable::empty())
     }
 }
 ferroui_base::ferro_markup_type!(class ScrollViewerLineCommand {

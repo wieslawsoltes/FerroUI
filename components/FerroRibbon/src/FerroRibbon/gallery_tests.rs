@@ -5,6 +5,7 @@ use ferroui_base::{
     Rect, Size,
     media::{Color, SolidColorBrush},
 };
+use ferroui_base::reactive::Subscription;
 use ferroui_controls::Window;
 fn run(test: impl FnOnce() + Send + 'static) {
     use ferroui_headless::FerroHeadlessPlatformExtensions;
@@ -802,8 +803,8 @@ impl ICommand for Command {
             .borrow_mut()
             .push(format!("{}:execute:{}", self.name, display(p)));
     }
-    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        Disposable::empty()
+    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(Disposable::empty())
     }
 }
 fn display(p: Option<&BoxedValue>) -> String {
@@ -1303,8 +1304,8 @@ impl ICommand for LoadedCommand {
         true
     }
     fn execute(&self, _: Option<&BoxedValue>) {}
-    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        Disposable::empty()
+    fn can_execute_changed(&self, _: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(Disposable::empty())
     }
 }
 #[test]

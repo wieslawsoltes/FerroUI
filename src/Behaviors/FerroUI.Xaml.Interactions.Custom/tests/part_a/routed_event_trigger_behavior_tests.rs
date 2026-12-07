@@ -11,7 +11,7 @@ use ferroui_base::data::core::Value;
 use ferroui_base::data::model::Model as FerroModel;
 use ferroui_base::input::ICommand;
 use ferroui_base::interactivity::RoutedEventArgs;
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::{ferro_class, ferro_model, instantiate, BoxedValue, FerroObjectImpl, Ref};
 use ferroui_controls::{Button, Control, Panel, Window};
 use ferroui_xaml_interactivity::{Action, ActionImpl, Interaction};
@@ -38,8 +38,8 @@ impl ICommand for CountingCommand {
         self.execution_count.set(self.execution_count.get() + 1);
     }
 
-    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        Disposable::empty()
+    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(Disposable::empty())
     }
 }
 

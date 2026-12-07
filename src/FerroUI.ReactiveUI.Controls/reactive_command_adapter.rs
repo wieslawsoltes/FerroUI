@@ -11,7 +11,7 @@
 use ferroui_base::input::ICommand;
 use ferroui_base::{AnyValue, BoxedValue};
 use ferroui_reactiveui::CommandParameter;
-use ferroui_system::IDisposable;
+use ferroui_system::Subscription;
 use std::any::Any;
 use std::fmt;
 use std::rc::Rc;
@@ -62,8 +62,8 @@ impl ICommand for ReactiveCommandAdapter {
         self.command.execute(parameter.map(parameter_as_any));
     }
 
-    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        self.command.can_execute_changed(handler)
+    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(self.command.can_execute_changed(handler))
     }
 }
 

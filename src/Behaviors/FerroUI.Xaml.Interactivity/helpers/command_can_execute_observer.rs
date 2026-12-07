@@ -180,7 +180,7 @@ impl WeakCanExecuteChangedHandler {
         // handler holds the observer weakly.
         let handler = self.clone();
         let subscription = command.can_execute_changed(Rc::new(move || handler.on_can_execute_changed()));
-        let previous = self.subscription.borrow_mut().replace(Subscription::new(subscription));
+        let previous = self.subscription.borrow_mut().replace(subscription);
         if let Some(previous) = previous {
             previous.dispose();
         }

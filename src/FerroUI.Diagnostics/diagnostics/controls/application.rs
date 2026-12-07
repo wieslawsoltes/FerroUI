@@ -65,7 +65,7 @@ impl FerroObjectImpl for Application {
                     this.raise_closed();
                 }
             }));
-            *subscription.borrow_mut() = Some(exit);
+            *subscription.borrow_mut() = Some(exit.detach());
         }
 
         let renderer_root = match lifetime.as_ref() {
@@ -131,15 +131,16 @@ impl Application {
         instantiate(Self::construct(group, application))
     }
 
-    /// Raised when the application exits. Disposing the returned handle unsubscribes.
-    pub fn closed(&self, handler: impl Fn() + 'static) -> Rc<dyn IDisposable> {
+    /// Raised when the application exits. Dropping or disposing the returned guard unsubscribes;
+    /// [`Subscription::detach`] keeps the handler for the life of the application (#1911).
+    pub fn closed(&self, handler: impl Fn() + 'static) -> Subscription {
         let token = self.closed.add(Rc::new(handler));
         let weak = self.to_ref().downgrade();
-        Disposable::create(move || {
+        Subscription::new(Disposable::create(move || {
             if let Some(this) = weak.upgrade() {
                 this.closed.remove(token);
             }
-        })
+        }))
     }
 
     fn raise_closed(&self) {
@@ -241,7 +242,7 @@ impl Application {
 struct ApplicationHandle(Ref<Application>);
 
 impl ICloseable for ApplicationHandle {
-    fn closed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+    fn closed(&self, handler: Rc<dyn Fn()>) -> Subscription {
         self.0.closed(move || handler())
     }
 }

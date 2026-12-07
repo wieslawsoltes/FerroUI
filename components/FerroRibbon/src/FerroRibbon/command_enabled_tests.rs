@@ -65,16 +65,16 @@ impl ferroui_base::input::ICommand for ProbeCommand {
     fn can_execute_changed(
         &self,
         handler: Rc<dyn Fn()>,
-    ) -> Rc<dyn ferroui_base::reactive::IDisposable> {
+    ) -> ferroui_base::reactive::Subscription {
         let token = self.next.get();
         self.next.set(token + 1);
         self.handlers.borrow_mut().insert(token, handler);
         let weak = Rc::downgrade(&self.handlers);
-        ferroui_base::reactive::Disposable::create(move || {
+        ferroui_base::reactive::Subscription::new(ferroui_base::reactive::Disposable::create(move || {
             if let Some(handlers) = weak.upgrade() {
                 handlers.borrow_mut().remove(&token);
             }
-        })
+        }))
     }
 }
 

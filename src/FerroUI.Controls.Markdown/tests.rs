@@ -7,7 +7,7 @@ use ferroui_base::input::ICommand;
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::{Color, FontVariants, IBrush, TextWrapping};
 use ferroui_base::metadata::from_markup_value;
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::styling::{IStyle, Styles};
 use ferroui_base::{BoxedValue, Ref};
 use ferroui_controls::automation::peers::{AutomationControlType, ControlAutomationPeer};
@@ -384,8 +384,8 @@ impl ICommand for RecordingCommand {
         let address = parameter.and_then(|value| value.as_any().downcast_ref::<String>().cloned());
         self.0.borrow_mut().push(address.unwrap_or_default());
     }
-    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        Disposable::empty()
+    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(Disposable::empty())
     }
 }
 

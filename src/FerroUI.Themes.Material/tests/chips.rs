@@ -13,7 +13,7 @@ use ferroui_base::layout::{HorizontalAlignment, VerticalAlignment};
 use ferroui_base::media::{BoxShadows, Color, EllipseGeometry, FlowDirection};
 use ferroui_base::metadata::from_markup_value;
 use ferroui_base::reactive::{
-    AnonymousObserver, IDisposable, IObservable, IObserver, LightweightSubject,
+    AnonymousObserver, IDisposable, IObservable, IObserver, LightweightSubject, Subscription,
 };
 use ferroui_base::styling::ControlTheme;
 use ferroui_base::{AnyValue, BoxedValue, ObjectType, Point, Ref, Visual};
@@ -381,9 +381,8 @@ impl ICommand for Command {
         );
         self.calls.set(self.calls.get() + 1);
     }
-    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        self.changed
-            .subscribe(Rc::new(AnonymousObserver::new(move |_| handler())))
+    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(self.changed.subscribe(Rc::new(AnonymousObserver::new(move |_| handler()))))
     }
 }
 #[test]

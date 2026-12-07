@@ -32,7 +32,7 @@ use ferroui_base::interactivity::{
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::logical_tree::LogicalTreeAttachmentEventArgs;
 use ferroui_base::utilities::WeakEvents;
-use ferroui_base::reactive::{Disposable, IDisposable, IObserver, LightweightSubject, ObservableExt, Subscription};
+use ferroui_base::reactive::{Disposable, IObserver, LightweightSubject, ObservableExt, Subscription};
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, ferro_routed_event, instantiate, BoxedValue,
     FerroLocator, FerroObjectExtensions, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
@@ -514,14 +514,14 @@ impl ICommandSource for MenuItemHandle {
 }
 
 impl IClickableControl for MenuItemHandle {
-    fn click(&self, handler: Rc<dyn Fn(&RoutedEventArgs)>) -> Rc<dyn IDisposable> {
+    fn click(&self, handler: Rc<dyn Fn(&RoutedEventArgs)>) -> Subscription {
         let token = self.0.click(move |_, e| handler(e));
         let menu_item = self.0.downgrade();
-        Disposable::create(move || {
+        Subscription::new(Disposable::create(move || {
             if let Some(menu_item) = menu_item.upgrade() {
                 menu_item.remove_handler(MenuItem::click_event(), token);
             }
-        })
+        }))
     }
 
     fn raise_click(&self) {

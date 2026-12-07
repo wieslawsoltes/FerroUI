@@ -1,6 +1,6 @@
 //! The selected SDK predates ReactiveUI.Controls. Bridge existing two ICommand
 //! contracts; no dependency or vendor patch is copied from the Dock sample.
-use ferroui_base::{BoxedValue, input::ICommand, reactive::IDisposable};
+use ferroui_base::{BoxedValue, input::ICommand, reactive::Subscription};
 use ferroui_reactiveui::ICommand as ReactiveCommand;
 use std::{
     cell::RefCell,
@@ -16,8 +16,8 @@ impl ICommand for Adapter {
         let p = ferroribbon::commands::command_parameter(parameter);
         self.0.execute(p.as_deref());
     }
-    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        self.0.can_execute_changed(handler)
+    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(self.0.can_execute_changed(handler))
     }
 }
 type Entry = (Weak<dyn ReactiveCommand>, Weak<dyn ICommand>);
@@ -61,8 +61,8 @@ impl ICommand for ColorAdapter {
         let c = color_parameter(p);
         self.0.execute(Some(&c));
     }
-    fn can_execute_changed(&self, h: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        self.0.can_execute_changed(h)
+    fn can_execute_changed(&self, h: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(self.0.can_execute_changed(h))
     }
 }
 ferroui_base::ferro_thread_local! {static COLOR_ADAPTERS:RefCell<Vec<Entry>>=RefCell::default();}

@@ -2,7 +2,7 @@
 //! Xaml.Behaviors.
 
 use ferroui_base::input::ICommand;
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::BoxedValue;
 use std::cell::{Cell, RefCell};
@@ -84,16 +84,16 @@ impl ICommand for ObservableCommand {
 
     fn execute(&self, _parameter: Option<&BoxedValue>) {}
 
-    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+    fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
         let token = self.can_execute_changed.add(handler);
         self.subscription_count.set(self.subscription_count.get() + 1);
         let this = self.this.clone();
-        Disposable::create(move || {
+        Subscription::new(Disposable::create(move || {
             if let Some(this) = this.upgrade() {
                 this.can_execute_changed.remove(token);
                 this.subscription_count.set(this.subscription_count.get() - 1);
             }
-        })
+        }))
     }
 }
 
