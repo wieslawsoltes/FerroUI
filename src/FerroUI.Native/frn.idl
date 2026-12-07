@@ -1584,3 +1584,50 @@ interface IFrnTextMenu : IUnknown
     // Closes the menu, or drops the one about to open; its Closed is not sent.
     void HideTextMenu();
 }
+
+// The state of an item of a menu of the platform (IFrnPlatformMenu), as bits.
+enum FrnPlatformMenuItemFlags
+{
+    FrnPlatformMenuItemFlagsNone = 0,
+    FrnPlatformMenuItemFlagsEnabled = 1,
+    FrnPlatformMenuItemFlagsCheckBox = 2,
+    FrnPlatformMenuItemFlagsRadio = 4,
+    FrnPlatformMenuItemFlagsChecked = 8
+}
+
+// What a menu of the platform tells the menu of the framework it shows.
+[uuid(5d9db988-dd02-4208-8ec5-40be72aaeafa)]
+interface IFrnPlatformMenuEvents : IUnknown
+{
+    // The menu closed (chosen, dismissed, or it could not open); HidePlatformMenu is not reported.
+    void Closed();
+    // The item `id` was chosen: after Closed.
+    void ItemInvoked(int id);
+}
+
+// Optional extension of a top level, as IFrnTextMenu: an NSMenu for a MenuFlyout or a
+// ContextMenu of the framework (#1858, docs/porting/native-os-integration.md, section 3.8). The
+// framework builds the model of the next menu (BeginPlatformMenu, then the entries and the
+// images), then shows it. `parent` is -1 for the menu itself, else the id of the item whose
+// sub-menu the entry goes into; ids are unique in the menu. The anchor is in points of the view
+// (the device-independent pixels of the top level): a point opens a context menu there, a
+// rectangle a menu below it. The menu opens on the next turn of the run loop, so that it never
+// runs its tracking loop inside the caller. A FerroUI addition.
+[uuid(5547673e-ab59-461a-87b1-ce4b752b245f)]
+interface IFrnPlatformMenu : IUnknown
+{
+    // Drops the menu about to open or open (its Closed is not sent) and starts a new model;
+    // fails when the view has no window.
+    HRESULT BeginPlatformMenu();
+    HRESULT AddPlatformMenuItem(int parent, int id, [const] char* title, int flags, FrnKey key,
+                                FrnInputModifiers modifiers);
+    HRESULT AddPlatformMenuSeparator(int parent);
+    // The icon of an item: `pixels` is 8-bit RGBA with premultiplied alpha, rows of
+    // 4 * pixelWidth bytes, shown at width by height points; a template is tinted as the menu's
+    // own icons.
+    HRESULT SetPlatformMenuItemImage(int id, int pixelWidth, int pixelHeight, double width, double height,
+                                     bool isTemplate, void* pixels, int length);
+    HRESULT ShowPlatformMenu(FrnRect anchor, IFrnPlatformMenuEvents* events);
+    // Closes the menu, or drops the one about to open; its Closed is not sent.
+    void HidePlatformMenu();
+}

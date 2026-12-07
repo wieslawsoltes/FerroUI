@@ -3,6 +3,7 @@
 #include "common.h"
 #include "menu.h"
 #include "KeyTransform.h"
+#include "FrnMenuPresenter.h"
 #include <CoreFoundation/CoreFoundation.h>
 #include <Carbon/Carbon.h> /* For kVK_ constants, and TIS functions. */
 
@@ -164,36 +165,8 @@ HRESULT FrnAppMenuItem::SetGesture (FrnKey key, FrnInputModifiers modifiers)
     
     @autoreleasepool
     {
-        if(key != FrnKeyNone)
-        {
-            NSEventModifierFlags flags = 0;
-            
-            if (modifiers & Control)
-                flags |= NSEventModifierFlagControl;
-            if (modifiers & Shift)
-                flags |= NSEventModifierFlagShift;
-            if (modifiers & Alt)
-                flags |= NSEventModifierFlagOption;
-            if (modifiers & Windows)
-                flags |= NSEventModifierFlagCommand;
-            
-            auto menuChar = MenuCharFromVirtualKey(key);
-            
-            if (menuChar != 0)
-            {
-                auto keyString = [NSString stringWithCharacters:&menuChar length:1];
-                
-                [_native setKeyEquivalent: keyString];
-                [_native setKeyEquivalentModifierMask:flags];
-                
-                return S_OK;
-            }
-        }
-        
-        // Nothing matched... clear.
-        [_native setKeyEquivalent: @""];
-        [_native setKeyEquivalentModifierMask: 0];
-        
+        // Shared with the menus of the framework (FrnMenuPresenter.mm, #1858).
+        FrnSetMenuItemKeyEquivalent(_native, key, modifiers);
         return S_OK;
     }
 }

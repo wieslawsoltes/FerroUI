@@ -1,5 +1,6 @@
 #import <AppKit/AppKit.h>
 #include "FrnTextMenu.h"
+#include "FrnMenuPresenter.h"
 #include "FrnView.h"
 
 // The title of a standard item of the menus of AppKit's text views, in the language of the
@@ -129,23 +130,13 @@ static bool IsText(NSPasteboardType type)
     }
 
     NSMenu* menu = [self buildMenu];
-    // The view is flipped: the anchor, in device-independent pixels of the top level, is in
-    // points of the view.
-    NSPoint location = [view convertPoint:NSMakePoint(_anchor.X, _anchor.Y) toView:nil];
-    NSEvent* event = [NSEvent mouseEventWithType:NSEventTypeRightMouseDown
-                                        location:location
-                                   modifierFlags:0
-                                       timestamp:[[NSProcessInfo processInfo] systemUptime]
-                                    windowNumber:[window windowNumber]
-                                         context:nil
-                                     eventNumber:0
-                                      clickCount:1
-                                        pressure:1.0];
     _menu = menu;
     _chosen = FrnTextMenuCommandNone;
-    // As a context menu of the view, AppKit adds the Services of the selected text to it (the
-    // requestor is this object, through the view's validRequestorForSendType:returnType:).
-    [NSMenu popUpContextMenu:menu withEvent:event forView:view];
+    // As a context menu of the view at the anchor's point, AppKit adds the Services of the
+    // selected text to it (the requestor is this object, through the view's
+    // validRequestorForSendType:returnType:).
+    FrnRect point = { _anchor.X, _anchor.Y, 0, 0 };
+    FrnPopUpMenu(menu, view, point);
     _menu = nil;
     [self closed:generation];
 }

@@ -1,0 +1,578 @@
+diff --git a/native/FerroUI.Native/src/OSX/FrnMenuPresenter.h b/native/FerroUI.Native/src/OSX/FrnMenuPresenter.h
+new file mode 100644
+index 0000000000..02f4bb8d9c
+--- /dev/null
++++ b/native/FerroUI.Native/src/OSX/FrnMenuPresenter.h
+@@ -0,0 +1,19 @@
++#pragma once
++#import <AppKit/AppKit.h>
++#include "common.h"
++
++@class FrnView;
++
++// What the menus of the platform that FerroUI shows over its view share (#1858): the text menu
++// (FrnTextMenu.mm, #1797), the menus of MenuFlyout and ContextMenu (FrnPlatformMenu.mm) and the
++// application menu (menu.mm). A FerroUI addition (docs/porting/native-os-integration.md, 3.8).
++
++// Opens `menu` over `view` and returns when it closed. A point anchor (a rectangle of zero size)
++// opens it as a context menu at the point (the menus of a pointer, a long press and the menu
++// key); a rectangle opens it below its bottom-left corner (popUpMenuPositioningItem). The anchor
++// is in points of the flipped view, the device-independent pixels of the top level.
++void FrnPopUpMenu(NSMenu* _Nonnull menu, FrnView* _Nonnull view, FrnRect anchor);
++
++// Sets the key equivalent of `item` for a key and modifiers of the framework: Control, Shift,
++// Alt (Option) and Meta (Command); no key, or a key without a character, clears it.
++void FrnSetMenuItemKeyEquivalent(NSMenuItem* _Nonnull item, FrnKey key, FrnInputModifiers modifiers);
+diff --git a/native/FerroUI.Native/src/OSX/FrnMenuPresenter.mm b/native/FerroUI.Native/src/OSX/FrnMenuPresenter.mm
+new file mode 100644
+index 0000000000..be3850098c
+--- /dev/null
++++ b/native/FerroUI.Native/src/OSX/FrnMenuPresenter.mm
+@@ -0,0 +1,54 @@
++#import <AppKit/AppKit.h>
++#include "FrnMenuPresenter.h"
++#include "FrnView.h"
++#include "KeyTransform.h"
++
++void FrnPopUpMenu(NSMenu* menu, FrnView* view, FrnRect anchor)
++{
++    if (anchor.Width > 0 || anchor.Height > 0)
++    {
++        // Below the rectangle, its left edge aligned (the view is flipped).
++        [menu popUpMenuPositioningItem:nil
++                            atLocation:NSMakePoint(anchor.X, anchor.Y + anchor.Height)
++                                inView:view];
++        return;
++    }
++
++    NSWindow* window = [view window];
++    NSPoint location = [view convertPoint:NSMakePoint(anchor.X, anchor.Y) toView:nil];
++    NSEvent* event = [NSEvent mouseEventWithType:NSEventTypeRightMouseDown
++                                        location:location
++                                   modifierFlags:0
++                                       timestamp:[[NSProcessInfo processInfo] systemUptime]
++                                    windowNumber:[window windowNumber]
++                                         context:nil
++                                     eventNumber:0
++                                      clickCount:1
++                                        pressure:1.0];
++    [NSMenu popUpContextMenu:menu withEvent:event forView:view];
++}
++
++void FrnSetMenuItemKeyEquivalent(NSMenuItem* item, FrnKey key, FrnInputModifiers modifiers)
++{
++    if (key != FrnKeyNone)
++    {
++        uint16_t menuChar = MenuCharFromVirtualKey(key);
++        if (menuChar != 0)
++        {
++            NSEventModifierFlags flags = 0;
++            if (modifiers & Control)
++                flags |= NSEventModifierFlagControl;
++            if (modifiers & Shift)
++                flags |= NSEventModifierFlagShift;
++            if (modifiers & Alt)
++                flags |= NSEventModifierFlagOption;
++            if (modifiers & Windows)
++                flags |= NSEventModifierFlagCommand;
++            [item setKeyEquivalent:[NSString stringWithCharacters:&menuChar length:1]];
++            [item setKeyEquivalentModifierMask:flags];
++            return;
++        }
++    }
++    [item setKeyEquivalent:@""];
++    [item setKeyEquivalentModifierMask:0];
++}
+diff --git a/native/FerroUI.Native/src/OSX/FrnPlatformMenu.h b/native/FerroUI.Native/src/OSX/FrnPlatformMenu.h
+new file mode 100644
+index 0000000000..8c14f462d4
+--- /dev/null
++++ b/native/FerroUI.Native/src/OSX/FrnPlatformMenu.h
+@@ -0,0 +1,27 @@
++#pragma once
++#import <AppKit/AppKit.h>
++#include "common.h"
++
++@class FrnView;
++
++// The NSMenu of a MenuFlyout or a ContextMenu of the framework for a top level (IFrnPlatformMenu,
++// #1858, docs/porting/native-os-integration.md, section 3.8): the framework builds the model of
++// the menu (items with their key equivalents, check and radio states and icons, separators and
++// sub-menus), the object shows it over the view and reports the chosen item through
++// IFrnPlatformMenuEvents. A FerroUI addition.
++@interface FrnPlatformMenu : NSObject <NSMenuItemValidation>
++-(nonnull instancetype) initWithView:(nonnull FrnView*)view;
++// Drops the menu about to open or open and starts a new model; NO when the view has no window.
++-(BOOL) begin;
++-(BOOL) addItem:(int)itemId
++         parent:(int)parent
++          title:(nonnull NSString*)title
++          flags:(int)flags
++            key:(FrnKey)key
++      modifiers:(FrnInputModifiers)modifiers;
++-(BOOL) addSeparator:(int)parent;
++-(BOOL) setImage:(nonnull NSImage*)image forItem:(int)itemId;
++// Opens the model on the next turn of the run loop; NO when the view has no window.
++-(BOOL) showAt:(FrnRect)anchor events:(nonnull IFrnPlatformMenuEvents*)events;
++-(void) hide;
++@end
+diff --git a/native/FerroUI.Native/src/OSX/FrnPlatformMenu.mm b/native/FerroUI.Native/src/OSX/FrnPlatformMenu.mm
+new file mode 100644
+index 0000000000..269824f97f
+--- /dev/null
++++ b/native/FerroUI.Native/src/OSX/FrnPlatformMenu.mm
+@@ -0,0 +1,197 @@
++#import <AppKit/AppKit.h>
++#include "FrnPlatformMenu.h"
++#include "FrnMenuPresenter.h"
++#include "FrnView.h"
++
++@implementation FrnPlatformMenu
++{
++    __weak FrnView* _view;
++    // The model being built or shown: the menu and its items by id.
++    NSMenu* _root;
++    NSMutableDictionary<NSNumber*, NSMenuItem*>* _items;
++    // The menu about to open or open: its number (a new model and hide change it), its events
++    // (null once it closed) and its anchor.
++    NSUInteger _generation;
++    ComPtr<IFrnPlatformMenuEvents> _events;
++    FrnRect _anchor;
++    // While the menu tracks: the menu, and the item chosen in it, sent after Closed.
++    NSMenu* _tracking;
++    int _chosen;
++    bool _hasChosen;
++    // The events of the menu that last closed: an item chosen after its tracking ended.
++    ComPtr<IFrnPlatformMenuEvents> _lastEvents;
++}
++
++- (instancetype)initWithView:(FrnView*)view
++{
++    self = [super init];
++    if (self != nil)
++    {
++        _view = view;
++        _items = [NSMutableDictionary dictionary];
++    }
++    return self;
++}
++
++- (BOOL)begin
++{
++    FrnView* view = _view;
++    if (view == nil || [view window] == nil)
++        return NO;
++    [self hide];
++    _root = [[NSMenu alloc] initWithTitle:@""];
++    [_root setAutoenablesItems:NO];
++    [_root setAllowsContextMenuPlugIns:NO];
++    [_items removeAllObjects];
++    return YES;
++}
++
++// The menu the entries of `parent` go into: the model, or the sub-menu of an item (made by its
++// first entry).
++- (NSMenu*)menuOf:(int)parent
++{
++    if (parent < 0)
++        return _root;
++    NSMenuItem* item = _items[@(parent)];
++    if (item == nil)
++        return nil;
++    if ([item submenu] == nil)
++    {
++        NSMenu* submenu = [[NSMenu alloc] initWithTitle:[item title]];
++        [submenu setAutoenablesItems:NO];
++        [item setSubmenu:submenu];
++        // An item with a sub-menu opens it; it runs nothing of its own.
++        [item setAction:nil];
++    }
++    return [item submenu];
++}
++
++- (BOOL)addItem:(int)itemId
++         parent:(int)parent
++          title:(NSString*)title
++          flags:(int)flags
++            key:(FrnKey)key
++      modifiers:(FrnInputModifiers)modifiers
++{
++    NSMenu* menu = [self menuOf:parent];
++    if (menu == nil || _items[@(itemId)] != nil)
++        return NO;
++    NSMenuItem* item = [[NSMenuItem alloc] initWithTitle:title action:@selector(itemChosen:) keyEquivalent:@""];
++    [item setTarget:self];
++    [item setTag:itemId];
++    [item setEnabled:(flags & FrnPlatformMenuItemFlagsEnabled) != 0];
++    // A radio item shows a bullet when it is checked, a check box item a check mark, as the
++    // application menu (menu.mm).
++    if ((flags & FrnPlatformMenuItemFlagsRadio) != 0)
++        [item setOnStateImage:[NSImage imageNamed:@"NSMenuItemBullet"]];
++    bool checkable = (flags & (FrnPlatformMenuItemFlagsCheckBox | FrnPlatformMenuItemFlagsRadio)) != 0;
++    bool checked = checkable && (flags & FrnPlatformMenuItemFlagsChecked) != 0;
++    [item setState:checked ? NSControlStateValueOn : NSControlStateValueOff];
++    FrnSetMenuItemKeyEquivalent(item, key, modifiers);
++    [menu addItem:item];
++    _items[@(itemId)] = item;
++    return YES;
++}
++
++- (BOOL)addSeparator:(int)parent
++{
++    NSMenu* menu = [self menuOf:parent];
++    if (menu == nil)
++        return NO;
++    [menu addItem:[NSMenuItem separatorItem]];
++    return YES;
++}
++
++- (BOOL)setImage:(NSImage*)image forItem:(int)itemId
++{
++    NSMenuItem* item = _items[@(itemId)];
++    if (item == nil)
++        return NO;
++    [item setImage:image];
++    return YES;
++}
++
++- (BOOL)showAt:(FrnRect)anchor events:(IFrnPlatformMenuEvents*)events
++{
++    FrnView* view = _view;
++    if (view == nil || [view window] == nil || _root == nil)
++        return NO;
++    _generation++;
++    NSUInteger generation = _generation;
++    _events = events;
++    _anchor = anchor;
++    // The menu runs a tracking loop until it closes: it opens after the input event that asked
++    // for it, outside the framework's handling of that event.
++    __weak FrnPlatformMenu* weakSelf = self;
++    dispatch_async(dispatch_get_main_queue(), ^{
++        [weakSelf popUp:generation];
++    });
++    return YES;
++}
++
++- (void)hide
++{
++    _generation++;
++    _events = nullptr;
++    _lastEvents = nullptr;
++    if (_tracking != nil)
++        [_tracking cancelTrackingWithoutAnimation];
++}
++
++- (void)popUp:(NSUInteger)generation
++{
++    if (generation != _generation || _events == nullptr)
++        return;
++    FrnView* view = _view;
++    NSMenu* menu = _root;
++    if (view == nil || [view window] == nil || menu == nil)
++    {
++        [self closed:generation];
++        return;
++    }
++    _tracking = menu;
++    _hasChosen = false;
++    FrnPopUpMenu(menu, view, _anchor);
++    _tracking = nil;
++    [self closed:generation];
++}
++
++- (void)closed:(NSUInteger)generation
++{
++    // Hidden or replaced while it was open: not reported.
++    if (generation != _generation || _events == nullptr)
++        return;
++    ComPtr<IFrnPlatformMenuEvents> events = _events;
++    _events = nullptr;
++    _lastEvents = events;
++    bool hasChosen = _hasChosen;
++    int chosen = _chosen;
++    _hasChosen = false;
++    events->Closed();
++    if (hasChosen)
++        events->ItemInvoked(chosen);
++}
++
++// An item was chosen: while the menu tracks, it is sent after Closed; an action AppKit sends
++// once the tracking ended goes to the menu that closed.
++- (void)itemChosen:(NSMenuItem*)sender
++{
++    int itemId = (int)[sender tag];
++    if (_tracking != nil && _events != nullptr)
++    {
++        _chosen = itemId;
++        _hasChosen = true;
++        return;
++    }
++    ComPtr<IFrnPlatformMenuEvents> events = _lastEvents;
++    _lastEvents = nullptr;
++    if (events != nullptr)
++        events->ItemInvoked(itemId);
++}
++
++- (BOOL)validateMenuItem:(NSMenuItem*)menuItem
++{
++    return [menuItem isEnabled];
++}
++
++@end
+diff --git a/native/FerroUI.Native/src/OSX/FrnTextMenu.mm b/native/FerroUI.Native/src/OSX/FrnTextMenu.mm
+index 62c4c546a6..04e36a347a 100644
+--- a/native/FerroUI.Native/src/OSX/FrnTextMenu.mm
++++ b/native/FerroUI.Native/src/OSX/FrnTextMenu.mm
+@@ -1,5 +1,6 @@
+ #import <AppKit/AppKit.h>
+ #include "FrnTextMenu.h"
++#include "FrnMenuPresenter.h"
+ #include "FrnView.h"
+ 
+ // The title of a standard item of the menus of AppKit's text views, in the language of the
+@@ -129,23 +130,13 @@ static bool IsText(NSPasteboardType type)
+     }
+ 
+     NSMenu* menu = [self buildMenu];
+-    // The view is flipped: the anchor, in device-independent pixels of the top level, is in
+-    // points of the view.
+-    NSPoint location = [view convertPoint:NSMakePoint(_anchor.X, _anchor.Y) toView:nil];
+-    NSEvent* event = [NSEvent mouseEventWithType:NSEventTypeRightMouseDown
+-                                        location:location
+-                                   modifierFlags:0
+-                                       timestamp:[[NSProcessInfo processInfo] systemUptime]
+-                                    windowNumber:[window windowNumber]
+-                                         context:nil
+-                                     eventNumber:0
+-                                      clickCount:1
+-                                        pressure:1.0];
+     _menu = menu;
+     _chosen = FrnTextMenuCommandNone;
+-    // As a context menu of the view, AppKit adds the Services of the selected text to it (the
+-    // requestor is this object, through the view's validRequestorForSendType:returnType:).
+-    [NSMenu popUpContextMenu:menu withEvent:event forView:view];
++    // As a context menu of the view at the anchor's point, AppKit adds the Services of the
++    // selected text to it (the requestor is this object, through the view's
++    // validRequestorForSendType:returnType:).
++    FrnRect point = { _anchor.X, _anchor.Y, 0, 0 };
++    FrnPopUpMenu(menu, view, point);
+     _menu = nil;
+     [self closed:generation];
+ }
+diff --git a/native/FerroUI.Native/src/OSX/TopLevelImpl.h b/native/FerroUI.Native/src/OSX/TopLevelImpl.h
+index d489ecdfe2..435fc8699c 100644
+--- a/native/FerroUI.Native/src/OSX/TopLevelImpl.h
++++ b/native/FerroUI.Native/src/OSX/TopLevelImpl.h
+@@ -15,10 +15,12 @@
+ #include <list>
+ 
+ @class FrnTextMenu;
++@class FrnPlatformMenu;
+ 
+ class TopLevelImpl : public virtual ComObject,
+                      public virtual IFrnTopLevel,
+                      public virtual IFrnTextMenu,
++                     public virtual IFrnPlatformMenu,
+                      public INSViewHolder{
+     
+ public:
+@@ -26,6 +28,7 @@ public:
+     BEGIN_INTERFACE_MAP()
+     INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
+     INTERFACE_MAP_ENTRY(IFrnTextMenu, IID_IFrnTextMenu)
++    INTERFACE_MAP_ENTRY(IFrnPlatformMenu, IID_IFrnPlatformMenu)
+     END_INTERFACE_MAP()
+     
+     virtual ~TopLevelImpl();
+@@ -77,6 +80,16 @@ public:
+     virtual void MoveTextMenu(FrnRect anchor) override;
+     virtual void HideTextMenu() override;
+ 
++    // IFrnPlatformMenu: the NSMenu of a MenuFlyout or a ContextMenu (FrnPlatformMenu.mm, #1858).
++    virtual HRESULT BeginPlatformMenu() override;
++    virtual HRESULT AddPlatformMenuItem(int parent, int id, const char* title, int flags, FrnKey key,
++                                        FrnInputModifiers modifiers) override;
++    virtual HRESULT AddPlatformMenuSeparator(int parent) override;
++    virtual HRESULT SetPlatformMenuItemImage(int id, int pixelWidth, int pixelHeight, double width, double height,
++                                             bool isTemplate, void* pixels, int length) override;
++    virtual HRESULT ShowPlatformMenu(FrnRect anchor, IFrnPlatformMenuEvents* events) override;
++    virtual void HidePlatformMenu() override;
++
+ protected:
+     NSCursor *cursor;
+     virtual void UpdateAppearance();
+@@ -88,6 +101,8 @@ public:
+     FrnView *View;
+     // The context menu of a text view, made by the first ShowTextMenu.
+     FrnTextMenu *TextMenu;
++    // The menu of a MenuFlyout or a ContextMenu, made by the first BeginPlatformMenu.
++    FrnPlatformMenu *PlatformMenu;
+                          
+     void UpdateCursor();
+     virtual void SetClientSize(NSSize size);
+diff --git a/native/FerroUI.Native/src/OSX/TopLevelImpl.mm b/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
+index 227584d2f9..9b729755cf 100644
+--- a/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
++++ b/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
+@@ -7,12 +7,15 @@
+ #include "FrnTextInputMethod.h"
+ #include "FrnView.h"
+ #include "FrnTextMenu.h"
++#include "FrnPlatformMenu.h"
+ #include "common.h"
+ #include "clipboard.h"
+ 
+ TopLevelImpl::~TopLevelImpl() {
+     [TextMenu hide];
+     TextMenu = nil;
++    [PlatformMenu hide];
++    PlatformMenu = nil;
+     View = nullptr;
+ }
+ 
+@@ -365,6 +368,94 @@ void TopLevelImpl::HideTextMenu() {
+     [TextMenu hide];
+ }
+ 
++HRESULT TopLevelImpl::BeginPlatformMenu() {
++    START_COM_CALL;
++
++    @autoreleasepool {
++        if (View == nullptr)
++            return E_FAIL;
++        if (PlatformMenu == nil)
++            PlatformMenu = [[FrnPlatformMenu alloc] initWithView:View];
++        return [PlatformMenu begin] ? S_OK : E_FAIL;
++    }
++}
++
++HRESULT TopLevelImpl::AddPlatformMenuItem(int parent, int id, const char* title, int flags, FrnKey key,
++                                          FrnInputModifiers modifiers) {
++    START_COM_CALL;
++
++    @autoreleasepool {
++        if (PlatformMenu == nil)
++            return E_FAIL;
++        NSString* text = title != nullptr ? [NSString stringWithUTF8String:title] : @"";
++        if (text == nil)
++            text = @"";
++        bool added = [PlatformMenu addItem:id parent:parent title:text flags:flags key:key modifiers:modifiers];
++        return added ? S_OK : E_INVALIDARG;
++    }
++}
++
++HRESULT TopLevelImpl::AddPlatformMenuSeparator(int parent) {
++    START_COM_CALL;
++
++    @autoreleasepool {
++        if (PlatformMenu == nil)
++            return E_FAIL;
++        return [PlatformMenu addSeparator:parent] ? S_OK : E_INVALIDARG;
++    }
++}
++
++HRESULT TopLevelImpl::SetPlatformMenuItemImage(int id, int pixelWidth, int pixelHeight, double width, double height,
++                                               bool isTemplate, void* pixels, int length) {
++    START_COM_CALL;
++
++    @autoreleasepool {
++        if (PlatformMenu == nil)
++            return E_FAIL;
++        if (pixels == nullptr || pixelWidth <= 0 || pixelHeight <= 0 || length < pixelWidth * pixelHeight * 4)
++            return E_INVALIDARG;
++        // 8-bit RGBA with premultiplied alpha (the bitmap format 0), in sRGB.
++        NSBitmapImageRep* rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:nullptr
++                                                                        pixelsWide:pixelWidth
++                                                                        pixelsHigh:pixelHeight
++                                                                     bitsPerSample:8
++                                                                   samplesPerPixel:4
++                                                                          hasAlpha:YES
++                                                                          isPlanar:NO
++                                                                    colorSpaceName:NSDeviceRGBColorSpace
++                                                                      bitmapFormat:0
++                                                                       bytesPerRow:pixelWidth * 4
++                                                                      bitsPerPixel:32];
++        if (rep == nil)
++            return E_FAIL;
++        memcpy([rep bitmapData], pixels, (size_t)pixelWidth * pixelHeight * 4);
++        rep = [rep bitmapImageRepByRetaggingWithColorSpace:[NSColorSpace sRGBColorSpace]];
++        NSSize size = NSMakeSize(width, height);
++        [rep setSize:size];
++        NSImage* image = [[NSImage alloc] initWithSize:size];
++        [image addRepresentation:rep];
++        [image setTemplate:isTemplate];
++        return [PlatformMenu setImage:image forItem:id] ? S_OK : E_INVALIDARG;
++    }
++}
++
++HRESULT TopLevelImpl::ShowPlatformMenu(FrnRect anchor, IFrnPlatformMenuEvents* events) {
++    START_COM_CALL;
++
++    @autoreleasepool {
++        if (events == nullptr)
++            return E_POINTER;
++        if (PlatformMenu == nil)
++            return E_FAIL;
++        return [PlatformMenu showAt:anchor events:events] ? S_OK : E_FAIL;
++    }
++}
++
++void TopLevelImpl::HidePlatformMenu() {
++    START_COM_CALL;
++    [PlatformMenu hide];
++}
++
+ void TopLevelImpl::SetClientSize(NSSize size){
+     [View setFrameSize:size];
+ }
+diff --git a/native/FerroUI.Native/src/OSX/menu.mm b/native/FerroUI.Native/src/OSX/menu.mm
+index 1a4e26a098..d44cc3e53a 100644
+--- a/native/FerroUI.Native/src/OSX/menu.mm
++++ b/native/FerroUI.Native/src/OSX/menu.mm
+@@ -3,6 +3,7 @@
+ #include "common.h"
+ #include "menu.h"
+ #include "KeyTransform.h"
++#include "FrnMenuPresenter.h"
+ #include <CoreFoundation/CoreFoundation.h>
+ #include <Carbon/Carbon.h> /* For kVK_ constants, and TIS functions. */
+ 
+@@ -164,36 +165,8 @@ HRESULT FrnAppMenuItem::SetGesture (FrnKey key, FrnInputModifiers modifiers)
+     
+     @autoreleasepool
+     {
+-        if(key != FrnKeyNone)
+-        {
+-            NSEventModifierFlags flags = 0;
+-            
+-            if (modifiers & Control)
+-                flags |= NSEventModifierFlagControl;
+-            if (modifiers & Shift)
+-                flags |= NSEventModifierFlagShift;
+-            if (modifiers & Alt)
+-                flags |= NSEventModifierFlagOption;
+-            if (modifiers & Windows)
+-                flags |= NSEventModifierFlagCommand;
+-            
+-            auto menuChar = MenuCharFromVirtualKey(key);
+-            
+-            if (menuChar != 0)
+-            {
+-                auto keyString = [NSString stringWithCharacters:&menuChar length:1];
+-                
+-                [_native setKeyEquivalent: keyString];
+-                [_native setKeyEquivalentModifierMask:flags];
+-                
+-                return S_OK;
+-            }
+-        }
+-        
+-        // Nothing matched... clear.
+-        [_native setKeyEquivalent: @""];
+-        [_native setKeyEquivalentModifierMask: 0];
+-        
++        // Shared with the menus of the framework (FrnMenuPresenter.mm, #1858).
++        FrnSetMenuItemKeyEquivalent(_native, key, modifiers);
+         return S_OK;
+     }
+ }

@@ -197,6 +197,24 @@ that use it, in ferroui-controls.
   `PopupMenu` (#1860) implement the contract; a backend snapshot without GPU readback returns no
   image rather than drawing on the CPU.
 
+macOS (#1858). The top level of the macOS backend answers `IPlatformMenuImpl` with
+`MacPlatformMenu` (`src/FerroUI.Native/mac_os_platform_menu.rs`), made at the first request. It
+builds the model in the native menu of the top level (`IFrnPlatformMenu`, `FrnPlatformMenu.mm`,
+patch `0014`): one `NSMenuItem` per item, depth first, with its sub-menu, its key equivalent
+(`MenuItem.InputGesture`: Meta is Command, Alt is Option), its state (a check mark for a check
+box item, a bullet for a radio item, as the application menu), whether it is enabled, and its
+icon; separators at the start or the end of a menu, or doubled, are left out. The access key is
+not shown, as in every menu of macOS. A point anchor (a pointer, a long press, the menu key or
+Shift+F10 at the focused element) opens the menu as a context menu there
+(`popUpContextMenu:withEvent:forView:`), a rectangle below its bottom-left corner
+(`popUpMenuPositioningItem:atLocation:inView:`), both on the next turn of the run loop. An icon is
+drawn by the framework on the GPU at the scale of the window and given to the menu as an
+`NSImage` (a template for the glyph icons, which the menu tints for light, dark and the selected
+row); a menu with icons opens once they are drawn, which is one frame for an icon drawn the first
+time. A chosen item is reported after the menu closed; a new menu, `hide` and the disposal of the
+top level drop the events of the old one. The opening and the key equivalents are shared with the
+text menu (#1797) and the application menu (`FrnMenuPresenter.mm`).
+
 ### 3.9 Native alerts and action sheets (#1862)
 
 A short confirmation (title, message, two or three buttons) looks most at home as the platform's alert: users recognize it, it is localized and accessible, and on iOS a choice tied to an action is an action sheet. FerroUI draws `ContentDialog` everywhere today.

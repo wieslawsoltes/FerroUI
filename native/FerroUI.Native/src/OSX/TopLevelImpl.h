@@ -15,10 +15,12 @@
 #include <list>
 
 @class FrnTextMenu;
+@class FrnPlatformMenu;
 
 class TopLevelImpl : public virtual ComObject,
                      public virtual IFrnTopLevel,
                      public virtual IFrnTextMenu,
+                     public virtual IFrnPlatformMenu,
                      public INSViewHolder{
     
 public:
@@ -26,6 +28,7 @@ public:
     BEGIN_INTERFACE_MAP()
     INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
     INTERFACE_MAP_ENTRY(IFrnTextMenu, IID_IFrnTextMenu)
+    INTERFACE_MAP_ENTRY(IFrnPlatformMenu, IID_IFrnPlatformMenu)
     END_INTERFACE_MAP()
     
     virtual ~TopLevelImpl();
@@ -77,6 +80,16 @@ public:
     virtual void MoveTextMenu(FrnRect anchor) override;
     virtual void HideTextMenu() override;
 
+    // IFrnPlatformMenu: the NSMenu of a MenuFlyout or a ContextMenu (FrnPlatformMenu.mm, #1858).
+    virtual HRESULT BeginPlatformMenu() override;
+    virtual HRESULT AddPlatformMenuItem(int parent, int id, const char* title, int flags, FrnKey key,
+                                        FrnInputModifiers modifiers) override;
+    virtual HRESULT AddPlatformMenuSeparator(int parent) override;
+    virtual HRESULT SetPlatformMenuItemImage(int id, int pixelWidth, int pixelHeight, double width, double height,
+                                             bool isTemplate, void* pixels, int length) override;
+    virtual HRESULT ShowPlatformMenu(FrnRect anchor, IFrnPlatformMenuEvents* events) override;
+    virtual void HidePlatformMenu() override;
+
 protected:
     NSCursor *cursor;
     virtual void UpdateAppearance();
@@ -88,6 +101,8 @@ public:
     FrnView *View;
     // The context menu of a text view, made by the first ShowTextMenu.
     FrnTextMenu *TextMenu;
+    // The menu of a MenuFlyout or a ContextMenu, made by the first BeginPlatformMenu.
+    FrnPlatformMenu *PlatformMenu;
                          
     void UpdateCursor();
     virtual void SetClientSize(NSSize size);
