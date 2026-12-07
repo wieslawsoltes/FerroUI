@@ -5,10 +5,10 @@ use ferroui_base::interactivity::{
     RoutedEventHandlerToken, RoutingStrategies,
 };
 use ferroui_base::layout::{Layoutable, LayoutableImpl};
-use ferroui_base::media::imaging::BitmapBlendingMode;
+use ferroui_base::media::imaging::{BitmapBlendingMode, BitmapImage};
 use ferroui_base::media::{
-    DrawingContext, DrawingImage, IImage, ImageLoadResult, ImageScaleVariant, ImageVariantContext, MediaExtensions,
-    RenderOptions, Stretch, StretchDirection,
+    DrawingContext, IImage, ImageLoadResult, ImageScaleVariant, ImageVariantContext, MediaExtensions, RenderOptions,
+    Stretch, StretchDirection,
 };
 use ferroui_base::metadata::{MarkupType, MarkupTyped};
 use ferroui_base::platform::IPlatformSettings;
@@ -68,8 +68,11 @@ pub(crate) const MARKUP_TYPES: &[&MarkupType] = &[<ImageFailedEventArgs as Marku
 #[repr(C)]
 pub struct Image {
     base: Control,
+    /// The size of the source when the image subscribed to its changes.
     current_drawing_size: Cell<Size>,
-    subscribed_to_drawing_image_source: Cell<bool>,
+    /// Whether the image is subscribed to the changes of its source (a drawing image, a bitmap
+    /// image that loads, any source that can change), to measure again when its size changes.
+    subscribed_to_source: Cell<bool>,
     source_invalidated_subscription: RefCell<Option<Subscription>>,
     source_load: RefCell<Option<ImageLoadWatch>>,
     // Not upstream (docs/porting/desktop-performance.md, section 9.107): what an image whose
@@ -182,9 +185,9 @@ impl VisualImpl for Image {
             this.watch_displayed_source();
             this.invalidate_measure();
             this.invalidate_visual();
-        } else if !this.subscribed_to_drawing_image_source.get() {
-            if let Some(drawing_image) = Self::as_drawing_image(this.displayed_source().as_ref()) {
-                this.subscribe_to_source(&drawing_image);
+        } else if !this.subscribed_to_source.get() {
+            if let Some(source) = Self::changing_source(this.displayed_source()) {
+                this.subscribe_to_source(&source);
             }
         }
         this.watch_variant_context();
@@ -194,15 +197,17 @@ impl VisualImpl for Image {
         if let Some((lease, result)) = pending {
             Self::queue_source_load(this.to_ref().downgrade(), lease, result);
         }
+        this.resume_source_load();
     }
 
     fn on_detached_from_visual_tree(this: &Self, e: &VisualTreeAttachmentEventArgs) {
         Self::parent_on_detached_from_visual_tree(this, e);
 
         this.drop_variant_context_subscriptions();
-        if this.subscribed_to_drawing_image_source.get() {
+        if this.subscribed_to_source.get() {
             this.unsubscribe_from_source();
         }
+        this.suspend_source_load();
     }
 }
 
@@ -282,6 +287,9 @@ impl Image {
     );
 
     fn static_constructor() {
+        // Text and URIs bound to an image source become bitmap images (#1906): registered with the
+        // first image, so that an application without one links none of the loading.
+        BitmapImage::register_value_conversions();
         Visual::affects_render::<Image>(&[
             Self::source_property().as_property(),
             Self::stretch_property().as_property(),
@@ -302,7 +310,7 @@ impl Image {
         Self {
             base: Control::construct(),
             current_drawing_size: Cell::new(Size::default()),
-            subscribed_to_drawing_image_source: Cell::new(false),
+            subscribed_to_source: Cell::new(false),
             source_invalidated_subscription: RefCell::new(None),
             source_load: RefCell::new(None),
             variants: std::cell::OnceCell::new(),
@@ -366,14 +374,40 @@ impl Image {
         let Some(source) = source.filter(|source| source.reports_load()) else { return };
         let lease = Rc::new(());
         self.source_load.replace(Some(ImageLoadWatch { lease: lease.clone(), subscription: None, pending: None }));
-        let active = Rc::downgrade(&lease);
+        self.subscribe_source_load(source, &lease);
+    }
+
+    /// Subscribes to the loads of `source` for the watch of `lease`, when it is still the current
+    /// one.
+    fn subscribe_source_load(&self, source: &Rc<dyn IImage>, lease: &Rc<()>) {
+        let active = Rc::downgrade(lease);
         let target = self.to_ref().downgrade();
         let subscription = source.subscribe_load(Rc::new(move |result| {
             Self::queue_source_load(target.clone(), active.clone(), result.clone());
         }));
         let mut current = self.source_load.borrow_mut();
-        if let Some(watch) = current.as_mut().filter(|watch| Rc::ptr_eq(&watch.lease, &lease)) {
+        if let Some(watch) = current.as_mut().filter(|watch| Rc::ptr_eq(&watch.lease, lease)) {
             watch.subscription = subscription;
+        }
+    }
+
+    /// Not upstream (#1906): an image that leaves the tree stops asking its source to load, so
+    /// that a bitmap image that downloads is cancelled when the last image showing it unloads
+    /// (a page navigated away from, a recycled row). A result that already arrived stays pending.
+    fn suspend_source_load(&self) {
+        let subscription = self.source_load.borrow_mut().as_mut().and_then(|watch| watch.subscription.take());
+        drop(subscription);
+    }
+
+    /// Subscribes again to the loads of the source when the image returns to the tree: a load
+    /// that was cancelled starts again; a source that has loaded reports nothing.
+    fn resume_source_load(&self) {
+        let lease = match self.source_load.borrow().as_ref() {
+            Some(watch) if watch.subscription.is_none() => watch.lease.clone(),
+            _ => return,
+        };
+        if let Some(source) = self.displayed_source().filter(|source| source.reports_load()) {
+            self.subscribe_source_load(&source, &lease);
         }
     }
 
@@ -476,8 +510,8 @@ impl Image {
         self.current_drawing_size.set(Size::default());
         let source = self.displayed_source();
         if self.is_attached_to_visual_tree() {
-            if let Some(drawing_image) = Self::as_drawing_image(source.as_ref()) {
-                self.subscribe_to_source(&drawing_image);
+            if let Some(changing) = Self::changing_source(source.clone()) {
+                self.subscribe_to_source(&changing);
             }
         }
         self.watch_source_load(source.as_ref());
@@ -515,21 +549,23 @@ impl Image {
         self.set_value(Self::stretch_direction_property(), value)
     }
 
-    /// The image as a drawing image, when it is one.
-    fn as_drawing_image(image: Option<&Rc<dyn IImage>>) -> Option<Ref<DrawingImage>> {
-        image?.as_object()?.downcast_ref::<DrawingImage>().map(DrawingImage::to_ref)
+    /// The image when it can change (a drawing image, a bitmap image that loads): its size is
+    /// watched to measure again.
+    fn changing_source(image: Option<Rc<dyn IImage>>) -> Option<Rc<dyn IImage>> {
+        image.filter(|image| image.as_affects_render().is_some())
     }
 
-    fn subscribe_to_source(&self, drawing_image: &Ref<DrawingImage>) {
-        self.subscribed_to_drawing_image_source.set(true);
-        self.current_drawing_size.set(drawing_image.size());
+    fn subscribe_to_source(&self, source: &Rc<dyn IImage>) {
+        let Some(changes) = source.as_affects_render() else { return };
+        self.subscribed_to_source.set(true);
+        self.current_drawing_size.set(source.size());
 
         let weak = self.to_ref().downgrade();
-        let subscription = drawing_image.invalidated(move || {
+        let subscription = Subscription::new(changes.invalidated(Rc::new(move || {
             if let Some(this) = weak.upgrade() {
                 this.on_source_invalidated();
             }
-        });
+        })));
 
         let previous = self.source_invalidated_subscription.replace(Some(subscription));
         if let Some(previous) = previous {
@@ -538,7 +574,7 @@ impl Image {
     }
 
     fn unsubscribe_from_source(&self) {
-        self.subscribed_to_drawing_image_source.set(false);
+        self.subscribed_to_source.set(false);
 
         let subscription = self.source_invalidated_subscription.take();
         if let Some(subscription) = subscription {
@@ -551,11 +587,11 @@ impl Image {
             return;
         }
 
-        let Some(drawing_image) = Self::as_drawing_image(self.displayed_source().as_ref()) else {
+        let Some(source) = self.displayed_source() else {
             return;
         };
 
-        let size = drawing_image.size();
+        let size = source.size();
         if self.current_drawing_size.replace(size) != size {
             self.invalidate_measure();
         }

@@ -5,9 +5,10 @@ use super::{ITypeDescriptorContext, TypeConverter};
 use crate::{ServiceProviderExtensions, XamlLoadError};
 use ferroui_base::data::core::ValueType;
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::media::imaging::Bitmap;
+use ferroui_base::media::imaging::{Bitmap, BitmapImage};
+use ferroui_base::media::IImage;
 use ferroui_base::platform::IAssetLoader;
-use ferroui_base::utilities::{CultureInfo, UriExtensions, UriRef};
+use ferroui_base::utilities::{CultureInfo, Uri, UriExtensions, UriRef};
 use ferroui_base::{BoxedValue, FerroLocator, LocatorExtensions};
 use std::rc::Rc;
 
@@ -46,6 +47,13 @@ pub(crate) fn log_undecoded(what: &str, source: &str, error: &std::io::Error) {
     }
 }
 
+/// Whether `s` is an `http:` or `https:` URL: an image the network gives, loaded asynchronously
+/// by a bitmap image (#1906) rather than read while the document loads.
+pub(crate) fn is_web_url(s: &str) -> bool {
+    let starts_with = |prefix: &[u8]| s.as_bytes().get(..prefix.len()).is_some_and(|head| head.eq_ignore_ascii_case(prefix));
+    starts_with(b"http://") || starts_with(b"https://")
+}
+
 impl BitmapTypeConverter {
     /// The bitmap of `s`, or `None` (logged) when its bytes do not decode.
     pub(crate) fn load(context: Option<&Rc<dyn ITypeDescriptorContext>>, s: &str) -> Result<Option<Bitmap>, XamlLoadError> {
@@ -81,13 +89,23 @@ impl TypeConverter for BitmapTypeConverter {
     /// (`Rc<dyn IImageBrushSource>`), as the bitmap class of the managed original
     /// implements both. An image whose bytes do not decode converts to null, with a warning in
     /// the log: the property keeps no image.
+    ///
+    /// An `http:` or `https:` URL converts to a bitmap image (`Rc<dyn IImage>`) that loads it
+    /// asynchronously when it is shown (#1906); it is an image source only, not the source of an
+    /// image brush.
     fn convert_from(
         &self,
         context: Option<&Rc<dyn ITypeDescriptorContext>>,
         _culture: Option<&CultureInfo>,
         value: Option<&BoxedValue>,
     ) -> Result<Option<BoxedValue>, XamlLoadError> {
-        let Some(bitmap) = Self::load(context, text_of(value)?)? else { return Ok(None) };
+        let text = text_of(value)?;
+        if is_web_url(text) {
+            let uri = Uri::absolute(text).map_err(|e| XamlLoadError::with_inner(e.to_string(), e))?;
+            let image: Rc<dyn IImage> = BitmapImage::with_uri_source(uri).into();
+            return Ok(Some(Rc::new(image)));
+        }
+        let Some(bitmap) = Self::load(context, text)? else { return Ok(None) };
         let bitmap: Rc<Bitmap> = Rc::new(bitmap);
         Ok(Some(Rc::new(bitmap)))
     }

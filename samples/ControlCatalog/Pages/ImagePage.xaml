@@ -7,6 +7,16 @@
       <TextBlock Classes="h2">Displays an image</TextBlock>
     </StackPanel>
 
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Vertical" Spacing="8" Margin="80 0 80 32">
+      <TextBlock Classes="h3">BitmapImage</TextBlock>
+      <TextBlock TextWrapping="Wrap">Loaded asynchronously when the image is shown and decoded to 160 pixels wide (DecodePixelWidth). An http or https URI is fetched by the IImageFetcher the application binds.</TextBlock>
+      <Image Width="160" HorizontalAlignment="Left">
+        <Image.Source>
+          <BitmapImage UriSource="ferres://ControlCatalog/Assets/delicate-arch-896885_640.jpg" DecodePixelWidth="160"/>
+        </Image.Source>
+      </Image>
+    </StackPanel>
+
     <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,*" Margin="64">
       
       <DockPanel Grid.Column="0" Grid.Row="1" Margin="16">
