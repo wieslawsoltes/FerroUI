@@ -7,10 +7,13 @@ use crate::interop::java::{
     JavaRef, JavaValue,
 };
 use crate::interop::natives::sdk_int;
-use ferroui_base::input::platform::{ClipboardError, IClipboardImpl, PlatformDataTransfer};
+use ferroui_base::input::platform::{
+    ClipboardError, IClipboardChangeImpl, IClipboardImpl, OwnClipboardChanges, PlatformDataTransfer,
+};
 use ferroui_base::input::{DataFormat, DataFormatKind, IAsyncDataTransfer, IAsyncDataTransferItem, LocalBoxFuture};
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
 use ferroui_base::platform::storage::IStorageItem;
+use ferroui_base::reactive::Subscription;
 use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::rc::Rc;
 
@@ -34,6 +37,9 @@ fn completed<T: 'static>(
 pub(crate) struct ClipboardImpl {
     clipboard_manager: Option<JavaObject>,
     context: Option<JavaObject>,
+    /// The changes this clipboard makes, reported while the application listens: the platform
+    /// does not tell this one of the changes of other applications.
+    own_changes: OwnClipboardChanges,
 }
 
 impl ClipboardImpl {
@@ -46,7 +52,11 @@ impl ClipboardImpl {
             &[JavaValue::String("clipboard")],
         )
         .map(|manager| manager.to_global());
-        Rc::new(ClipboardImpl { clipboard_manager, context: Some(context.clone()) })
+        Rc::new(ClipboardImpl {
+            clipboard_manager,
+            context: Some(context.clone()),
+            own_changes: OwnClipboardChanges::default(),
+        })
     }
 
     fn try_get_data(&self) -> Option<Rc<PlatformDataTransfer>> {
@@ -228,13 +238,27 @@ impl IClipboardImpl for ClipboardImpl {
     }
 
     fn set_data_async(&self, data_transfer: Rc<dyn IAsyncDataTransfer>) -> LocalBoxFuture<Result<(), ClipboardError>> {
-        Box::pin(Self::set_data(self.clipboard_manager.clone(), data_transfer))
+        self.own_changes.report(Box::pin(Self::set_data(self.clipboard_manager.clone(), data_transfer)))
     }
 
     fn clear_async(&self) -> LocalBoxFuture<Result<(), ClipboardError>> {
-        completed(|| {
+        self.own_changes.report(completed(|| {
             Self::clear(self.clipboard_manager.as_ref());
             Ok(())
-        })
+        }))
+    }
+
+    fn as_clipboard_change_impl(&self) -> Option<&dyn IClipboardChangeImpl> {
+        Some(self)
+    }
+}
+
+impl IClipboardChangeImpl for ClipboardImpl {
+    fn subscribe_content_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
+        self.own_changes.subscribe(handler)
+    }
+
+    fn reports_other_applications(&self) -> bool {
+        false
     }
 }

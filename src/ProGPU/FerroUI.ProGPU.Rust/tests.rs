@@ -207,3 +207,47 @@ fn frame_counters_and_prewarm_leave_first_frame_zero_pipelines() {
     let after_b = engine_b.read_frame_counters().expect("frame counters on prewarmed engine");
     assert_eq!(after_b.render_pipelines_created, 0, "prewarmed first frame creates zero pipelines on thread");
 }
+
+#[test]
+fn ray_tracing_renderer_runs_best_supported_tier_on_live_device() {
+    let device = ProGpuDevice::new().expect("WebGPU device");
+    let caps = device.ray_tracing_capabilities();
+    eprintln!(
+        "FerroUI.ProGPU.Rust RT caps: adapter={} best_tier={:?} hw_pipeline={} hw_query={} compute_bvh={}",
+        caps.adapter_summary,
+        caps.best_tier,
+        caps.supports_ray_tracing_pipelines,
+        caps.supports_ray_query,
+        caps.supports_compute_bvh,
+    );
+
+    let mut renderer = device
+        .create_ray_tracing_renderer()
+        .expect("RayTracingRenderer::new");
+    let scene = crate::ray_tracing::RayTracingPresetScene::CornellBox.build();
+    renderer.set_scene(scene).expect("set_scene");
+
+    let settings = crate::ray_tracing::RayTracingRenderSettings {
+        width: 96,
+        height: 64,
+        samples_per_frame: 2,
+        max_bounces: 4,
+        frame_index: 0,
+        backend_preference: crate::ray_tracing::RayTracingBackendPreference::Auto,
+        ..Default::default()
+    };
+    let stats = renderer.render_frame(&settings).expect("render_frame");
+    assert_eq!(stats.active_tier, caps.best_tier);
+    assert!(stats.triangle_count > 0);
+    let (w, h, rgba) = renderer.read_rgba8_blocking().expect("read_rgba8_blocking");
+    assert_eq!((w, h), (96, 64));
+    let lit_pixels = rgba
+        .chunks_exact(4)
+        .filter(|px| u16::from(px[0]) + u16::from(px[1]) + u16::from(px[2]) > 30)
+        .count();
+    assert!(
+        lit_pixels > (96 * 64) / 2,
+        "expected lit Cornell Box pixels on {:?}, got {lit_pixels}",
+        stats.active_tier
+    );
+}
