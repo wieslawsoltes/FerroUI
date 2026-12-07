@@ -126,3 +126,38 @@ use.
   against the PDF capabilities, asks for the file with the save picker of the top level's storage
   provider (or takes `PrintSettings::output_file`) and writes the PDF (#1884). Its dialogs come
   with #1894; until then `show_print_dialog_async` and `show_page_setup_async` fail as unsupported.
+
+### 5.2 Document model (#1882)
+
+- `PrintDocument` is WinUI's: `paginate`, `get_preview_page` and `add_pages` events (Rust handlers
+  that return a `Subscription`), `set_preview_page_count` with `PreviewPageCountType`,
+  `set_preview_page`, `add_page`, `add_pages_complete` and `invalidate_preview` (which raises
+  `preview_invalidated` for previews). `document_source()` is its `IPrintDocumentSource`. It is a
+  class of the default XML namespace (`<PrintDocument>`, no prefix; `register_types`,
+  `rust_paths.rs`, and the type model exported by the build script with `links =
+  "ferroui_printing_xaml"`). The handlers run synchronously; WinUI's deferrals have no
+  counterpart. The pages added in `AddPages` are laid out one at a time as the job prints them
+  and leave their root afterwards, so the same control can be added again.
+- `DocumentPaginator` is WPF's (`is_page_count_valid`, `page_count`, `page_size`,
+  `set_page_size`, `get_page` with 0-based numbers, `compute_page_count`) with `&self` members,
+  and `DocumentPage` (visual, size, content box). `PaginatorDocumentSource` prints one: the page
+  size of the paginator is the printable area of the ticket, and the pages are placed inside the
+  margins.
+- Pages are laid out off screen in a `PrintPageRoot`: a decorator that is a logical and visual
+  root with its own layout manager and a presentation source that renders nothing. Its styling
+  parent is the application's global styles (`IGlobalStyles`), so the controls of a page get the
+  application's styles, control themes and resources; its theme variant is the light one unless
+  `set_theme_variant` changes it. A control that is shown in a window (it has another parent) is
+  printed as it is laid out there, through `PrintVisualPresenter`.
+- `PrintVisual` is WPF's `PrintVisual` as a paginator: `ScaleToFit`, `ShrinkToFit`, `ActualSize`
+  or `Tile { scale }` (pages left to right, then top to bottom). The visual is drawn where it is
+  with the immediate renderer (`PrintVisualPresenter`), never moved; a control in no tree is laid
+  out at its own size first.
+- `RichTextPaginator` flows the text of a `RichTextBlock` across pages: the block is the body of
+  the first page, each further page has a `RichTextBlockOverflow` linked to the body before,
+  until the text ends. Pages are laid out on demand; pagination stops (and `is_truncated` says
+  so) at a page that fits nothing, at `MAX_RICH_TEXT_PAGES`, at an empty page size or for a
+  block shown elsewhere.
+- `PrintPageTemplate` composes a header and a footer around the body of each page (a dock
+  panel); the decorations are made again with the final page count once pagination ends, and
+  `PrintPageTemplate::page_numbers()` is the common "Page 3 of 12" footer.

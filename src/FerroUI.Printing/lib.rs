@@ -13,7 +13,16 @@
 //!   American names with their PWG names, or custom), orientation, margins, copies, collation,
 //!   duplexing, color, resolution, page ranges, scaling and pages per sheet, validated against
 //!   [`PrintCapabilities`].
-//! - [`IPrintDocumentSource`]: what a job prints, page by page, as FerroUI visuals.
+//! - [`IPrintDocumentSource`]: what a job prints, page by page, as FerroUI visuals:
+//!   - [`PrintDocument`], WinUI's document with its `Paginate`, `GetPreviewPage` and `AddPages`
+//!     events, usable in XAML as `<PrintDocument>` with no XML prefix;
+//!   - a [`DocumentPaginator`] (WPF's) through [`PaginatorDocumentSource`]: [`PrintVisual`] scales
+//!     one visual onto a page or tiles it across pages, [`RichTextPaginator`] flows the text of a
+//!     `RichTextBlock` across pages through `RichTextBlockOverflow`, with the headers, footers and
+//!     page numbers of a [`PrintPageTemplate`].
+//!
+//!   Pages are laid out off screen in a [`PrintPageRoot`] at the printable size of the ticket,
+//!   with the application's styles and resources.
 //!
 //! Nothing of the framework depends on this crate: an application that does not print links
 //! none of it, and the provider of a top level is created on first use.
@@ -28,20 +37,37 @@
 //!
 //! The plan is docs/porting/printing.md.
 
+// The markup of other crates names the types of this crate by the name of the crate.
+extern crate self as ferroui_printing;
+
+mod document_paginator;
 mod i_print_provider;
 mod managed_output;
 mod managed_print_provider;
+mod page_root;
+mod page_template;
 mod print_capabilities;
+mod print_document;
 mod print_document_source;
 mod print_job;
 mod print_provider_extensions;
 mod print_settings;
 mod print_ticket;
+mod print_visual;
 mod printer_info;
+mod register_types;
+mod rich_text_paginator;
+mod rust_paths;
 
+pub use document_paginator::{DocumentPage, DocumentPaginator, PaginatorDocumentSource};
 pub use i_print_provider::{IPrintProvider, IPrintProviderFactory};
 pub use managed_print_provider::ManagedPrintProvider;
+pub use page_root::PrintPageRoot;
+pub use page_template::{PageDecorationFactory, PrintPageInfo, PrintPageTemplate};
 pub use print_capabilities::{ConflictStatus, PrintCapabilities, PrintTicketSetting, ValidationResult};
+pub use print_document::{
+    AddPagesEventArgs, GetPreviewPageEventArgs, PaginateEventArgs, PreviewPageCountType, PrintDocument,
+};
 pub use print_document_source::{IPrintDocumentSource, PageCount, PrintPage};
 pub use print_job::{PrintError, PrintJob, PrintJobProgress, PrintJobResult, PrintJobStatus};
 pub use print_provider_extensions::{PrintingAppBuilderExtensions, TopLevelPrintExtensions};
@@ -51,7 +77,10 @@ pub use print_ticket::{
     PageOrientation, PageRange, PageRangeParseError, PageResolution, PageScaling, PrintTicket, DEFAULT_PAGE_MARGIN,
     DIPS_PER_INCH, DIPS_PER_MILLIMETER,
 };
+pub use print_visual::{PrintVisual, PrintVisualMode, PrintVisualPresenter};
 pub use printer_info::{PrinterInfo, PrinterStatus, SAVE_AS_PDF_PRINTER_ID};
+pub use register_types::{register_types, ASSEMBLY};
+pub use rich_text_paginator::{RichTextPaginator, MAX_RICH_TEXT_PAGES};
 
 #[cfg(test)]
 mod tests;

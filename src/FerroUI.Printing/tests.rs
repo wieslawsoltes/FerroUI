@@ -5,9 +5,13 @@ mod support;
 
 #[path = "tests/capabilities_tests.rs"]
 mod capabilities_tests;
+#[path = "tests/document_tests.rs"]
+mod document_tests;
 #[path = "tests/job_tests.rs"]
 mod job_tests;
 #[path = "tests/provider_tests.rs"]
 mod provider_tests;
+#[path = "tests/rich_text_tests.rs"]
+mod rich_text_tests;
 #[path = "tests/ticket_tests.rs"]
 mod ticket_tests;
