@@ -123,6 +123,23 @@ macOS to the `NSHapticFeedbackManager` patterns, `SelectionChanged` and `Alignme
 threshold and selection changes once reordering is ported (`CanReorderItems` is accepted and not
 yet implemented).
 
+iOS (#1837). `IosPlatformFeedback` keeps one UIKit generator per kind, created the first time the
+kind plays (nothing at start-up), from the view on iOS 17.5 and later
+(`feedbackGeneratorForView:`) and from the application before:
+
+| Kind | Generator |
+|---|---|
+| `SelectionChanged`, `LevelChanged`, `TextHandleMove` | `UISelectionFeedbackGenerator.selectionChanged` |
+| `Click`, `ToggleOn`, `ToggleOff` | `UIImpactFeedbackGenerator` light |
+| `LongPress` (`Hold`), `ThresholdReached` | `UIImpactFeedbackGenerator` medium |
+| `Alignment` | `UIImpactFeedbackGenerator` rigid |
+| `Confirm`, `Reject` | `UINotificationFeedbackGenerator` success, error |
+
+`touchesBegan:withEvent:` of the view calls `prepare()` on the generators that exist, so the
+feedback of the interaction that begins plays without the start-up latency of the Taptic Engine.
+The sound of a click (`FeedbackType` `Sound` or `Auto`) stays the system click sound. The user's
+System Haptics setting is honoured by UIKit; the simulator plays no haptics.
+
 ### 3.5 Platform scrolling physics and overscroll (#1839)
 
 How a list moves under the finger is what users notice first in a self-drawn app. Android 12 stretches content at the edge (before, it glows), with documented rules for pulling, releasing and absorbing a fling; iOS and macOS rubber-band past the edge and decelerate with their own rates; Windows and macOS let the user choose overlay or always-visible scroll bars. FerroUI has one inertia curve and a rubber band in the composition interaction tracker, but no per-platform overscroll in `ScrollViewer`.
