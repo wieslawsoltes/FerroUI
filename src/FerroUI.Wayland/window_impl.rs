@@ -19,7 +19,7 @@ use crate::i_wayland_xdg_top_level_export::IWaylandXdgTopLevelExport;
 use crate::window_impl_sink::WindowImplSink;
 use ferroui_base::input::LocalBoxFuture;
 use ferroui_freedesktop::dbus_system_dialog::{DBusSystemDialog, ParentLeaseProvider};
-use ferroui_freedesktop::i_portal_parent_lease::IPortalParentLease;
+use ferroui_freedesktop::i_portal_parent_lease::{IPortalParentLease, IPortalParentWindow};
 use crate::window_impl_text_input::WaylandTextInputMethod;
 use ferroui_base::input::platform::IClipboard;
 use ferroui_base::input::text_input::ITextInputMethodImpl;
@@ -494,6 +494,16 @@ impl ISinkOwner for WindowImpl {
     }
 }
 
+/// The parent of the portal dialogs of a Wayland window: an export of its surface through
+/// `zxdg_exporter_v2` (`wayland:HANDLE`), made for each lease.
+struct WaylandPortalParentWindow(Weak<WindowImpl>);
+
+impl IPortalParentWindow for WaylandPortalParentWindow {
+    fn acquire_portal_parent_lease(&self) -> LocalBoxFuture<Option<Rc<dyn IPortalParentLease>>> {
+        WindowImpl::acquire_portal_parent_lease_async(self.0.clone())
+    }
+}
+
 impl IOptionalFeatureProvider for WindowImpl {
     fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
         if feature_type == TypeId::of::<dyn IClipboard>() {
@@ -522,6 +532,12 @@ impl IOptionalFeatureProvider for WindowImpl {
         if feature_type == TypeId::of::<dyn IWaylandOptionsToplevelImplFeature>() {
             let this: Rc<dyn IWaylandOptionsToplevelImplFeature> = self.this.upgrade()?;
             return Some(Rc::new(this));
+        }
+
+        if feature_type == TypeId::of::<dyn IPortalParentWindow>() {
+            // The parent of portal dialogs outside this crate (the print portal, #1891).
+            let parent: Rc<dyn IPortalParentWindow> = Rc::new(WaylandPortalParentWindow(self.this.clone()));
+            return Some(Rc::new(parent));
         }
 
         if feature_type == TypeId::of::<dyn IScreenImpl>() {

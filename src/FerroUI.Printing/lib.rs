@@ -82,6 +82,9 @@ mod page_recording;
 mod page_root;
 mod page_template;
 mod pdf;
+mod portal_print_mapping;
+#[cfg(target_os = "linux")]
+mod portal_print_provider;
 mod print_capabilities;
 mod print_document;
 mod print_dialog_model;

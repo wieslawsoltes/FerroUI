@@ -84,6 +84,13 @@ windows = { version = "=0.62.2", features = [
 # `IAsyncOperation` of `ShowPrintUIForWindowAsync`, the version `windows` uses.
 windows-future = { version = "=0.3.2" }
 
+# The print portal of the native provider on Linux (#1891): the D-Bus connection, the request
+# object of portal calls and the parent window of the X11 and Wayland windows.
+[target.'cfg(target_os = "linux")'.dependencies]
+ferroui-freedesktop = { workspace = true }
+zbus = { workspace = true }
+futures-util = { workspace = true }
+
 [build-dependencies]
 ferroui-build = { workspace = true }
 

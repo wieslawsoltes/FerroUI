@@ -61,7 +61,7 @@ pub use dbus_tray_icon_impl::DBusTrayIconImpl;
 #[cfg(unix)]
 pub use dbus_system_dialog::DBusSystemDialog;
 #[cfg(unix)]
-pub use i_portal_parent_lease::{IPortalParentLease, TrivialPortalParentLease};
+pub use i_portal_parent_lease::{IPortalParentLease, IPortalParentWindow, TrivialPortalParentLease};
 #[cfg(unix)]
 pub use linux_mounted_volume_info_provider::LinuxMountedVolumeInfoProvider;
 pub use event::Event;

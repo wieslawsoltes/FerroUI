@@ -2,6 +2,7 @@
 //! (the port of `IPortalParentLease.cs`).
 
 use ferroui_base::input::LocalBoxFuture;
+use std::rc::Rc;
 
 /// Backend-provided lease on a `parent_window` handle string suitable for passing
 /// to `org.freedesktop.portal.FileChooser` et al.
@@ -39,4 +40,14 @@ impl IPortalParentLease for TrivialPortalParentLease {
     fn dispose_async(&self) -> LocalBoxFuture<()> {
         Box::pin(std::future::ready(()))
     }
+}
+
+/// The parent window of the portal dialogs of a top level: an optional feature of the platform
+/// implementation of an X11 or Wayland window, for portal clients outside the platform crates
+/// (the print portal of `ferroui-printing`, #1891), which name the window as `parent_window`.
+pub trait IPortalParentWindow {
+    /// A lease on the handle of the window (`x11:HEX` or `wayland:HANDLE`), held until the portal
+    /// call completes; `None` while the window has none (not shown, or a compositor without
+    /// `zxdg_exporter_v2`).
+    fn acquire_portal_parent_lease(&self) -> LocalBoxFuture<Option<Rc<dyn IPortalParentLease>>>;
 }

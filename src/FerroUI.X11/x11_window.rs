@@ -33,8 +33,8 @@ use ferroui_base::input::raw::{
     RawTextInputEventArgs,
 };
 use ferroui_base::input::{
-    IInputDevice, IInputRoot, IKeyboardDevice, MouseDevice, PenDevice, PointerPressedEventArgs, TouchDevice,
-    WindowDecorationsElementRole,
+    IInputDevice, IInputRoot, IKeyboardDevice, LocalBoxFuture, MouseDevice, PenDevice, PointerPressedEventArgs,
+    TouchDevice, WindowDecorationsElementRole,
 };
 use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::platform::storage::file_io::BclLauncher;
@@ -64,7 +64,7 @@ use ferroui_controls::platform::managed_storage_fallback;
 use ferroui_freedesktop::dbus_system_dialog::ParentLeaseProvider;
 use ferroui_controls::platform::ITopLevelNativeMenuExporter;
 use ferroui_freedesktop::{
-    DBusHelper, DBusMenuExporterImpl, DBusSystemDialog, IPortalParentLease, IX11InputMethodControl,
+    DBusHelper, DBusMenuExporterImpl, DBusSystemDialog, IPortalParentLease, IPortalParentWindow, IX11InputMethodControl,
     TrivialPortalParentLease,
 };
 use ferroui_opengl::egl::{EglGlPlatformSurface, IEglWindowGlPlatformSurfaceInfo};
@@ -1972,6 +1972,19 @@ pub(crate) fn encode_ascii(text: &str) -> Vec<u8> {
     text.chars().map(|c| if c.is_ascii() { c as u8 } else { b'?' }).collect()
 }
 
+/// The parent of the portal dialogs of an X11 window: its XID (`x11:HEX`).
+struct X11PortalParentWindow {
+    handle: XID,
+}
+
+impl IPortalParentWindow for X11PortalParentWindow {
+    fn acquire_portal_parent_lease(&self) -> LocalBoxFuture<Option<Rc<dyn IPortalParentLease>>> {
+        let handle = self.handle;
+        let lease: Rc<dyn IPortalParentLease> = Rc::new(TrivialPortalParentLease::new(format!("x11:{handle:X}")));
+        Box::pin(std::future::ready(Some(lease)))
+    }
+}
+
 impl IOptionalFeatureProvider for X11Window {
     fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
         if feature_type == TypeId::of::<dyn ITopLevelNativeMenuExporter>() {
@@ -2011,6 +2024,12 @@ impl IOptionalFeatureProvider for X11Window {
         if feature_type == TypeId::of::<dyn IX11OptionsToplevelImplFeature>() {
             let this: Rc<dyn IX11OptionsToplevelImplFeature> = self.this.upgrade()?;
             return Some(Rc::new(this));
+        }
+
+        if feature_type == TypeId::of::<dyn IPortalParentWindow>() {
+            // The parent of portal dialogs outside this crate (the print portal, #1891).
+            let parent: Rc<dyn IPortalParentWindow> = Rc::new(X11PortalParentWindow { handle: self.handle.get() });
+            return Some(Rc::new(parent));
         }
 
         if feature_type == TypeId::of::<dyn IScreenImpl>() {

@@ -366,3 +366,37 @@ use.
   page) are in `win32_print_mapping.rs` and tested on every host.
 - Dependencies: the `windows` crate at the version the workspace already locks (WinRT printing,
   the XPS object model and Direct3D 11), on Windows only.
+
+### 5.9 Native printing on Linux: the print portal (#1891)
+
+- `PortalPrintProvider` (`portal_print_provider.rs`, Linux only) is the print provider of a top
+  level whose platform implementation has the optional feature `IPortalParentWindow` of
+  `ferroui-freedesktop`: the X11 window (`x11:XID`) and the Wayland window (an export of its
+  surface through `zxdg_exporter_v2`, `wayland:HANDLE`, held for the duration of each call). The
+  headless platform has none and keeps the managed provider.
+- `print_async` of a job that names no printer calls `PreparePrint` of
+  `org.freedesktop.portal.Print` (modal, over the window) with the job's ticket as
+  `GtkPrintSettings` keys (orientation, paper format and size, copies, collation, color, duplex,
+  resolution, pages per sheet, 0-based page ranges) and a `GtkPageSetup` (paper in millimetres,
+  margins, orientation). The desktop shows its own print dialog (GNOME's or KDE's portal, inside
+  and outside a sandbox); the settings and page setup it returns become the ticket, which is
+  validated against print to PDF's capabilities. The document is written as PDF by the crate's
+  writer (vector, embedded fonts) into an unlinked temporary file created with mode `0600`, and
+  `Print` hands its descriptor to the portal with the token of the prepared print, so the dialog
+  is not shown twice. The job completes as `Submitted`, `Canceled` (the dialog or the print
+  canceled) or `Failed`.
+- `show_print_dialog_async` is `PreparePrint` alone: it returns the ticket and a printer whose id
+  keeps the token (`ferroui:portal:<token>`, named after the printer the dialog chose), and
+  `print_async` of a job with that printer prints without a dialog. The portal has no page setup
+  alone and lists no printers: page setup, the printer list, the capabilities of other printers
+  and jobs with another printer (print to PDF, the managed spooler's printers) are the managed
+  provider's.
+- Without the portal (no session bus, or no portal implementing the interface: the version
+  property does not answer) every call goes to the managed provider: the dialogs FerroUI draws
+  and its spooler.
+- The mappings (settings and page setup of a ticket, page ranges both ways, the ticket of a
+  response, the printer and its token, response codes) are in `portal_print_mapping.rs` and
+  tested on every host.
+- Platform change: `IPortalParentWindow` in `ferroui-freedesktop`, implemented by the X11 and
+  Wayland windows (their optional features), so that a portal client outside the platform crates
+  names the window as the file chooser does.
