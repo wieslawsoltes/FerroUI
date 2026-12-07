@@ -22,7 +22,7 @@ use std::time::Duration;
 /// The insets of the root window, in pixels.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct RootInsets {
-    /// The status bars, the navigation bars and the display cutout together.
+    /// The system bars (status, navigation and caption bars) and the display cutout together.
     pub left: i32,
     pub top: i32,
     pub right: i32,
@@ -34,6 +34,20 @@ pub(crate) struct RootInsets {
     pub ime_visible: bool,
     /// Whether the status and navigation bars are visible.
     pub system_bars_visible: bool,
+    /// The system gesture insets, mandatory ones included (API 29; #1826).
+    pub gestures: GestureInsets,
+    /// The bottom of the tappable element insets: the navigation bar of three-button navigation,
+    /// 0 with gesture navigation (API 29; the navigation bar below).
+    pub tappable_bottom: i32,
+}
+
+/// The insets of the system gestures, in pixels.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct GestureInsets {
+    pub left: i32,
+    pub top: i32,
+    pub right: i32,
+    pub bottom: i32,
 }
 
 impl RootInsets {
@@ -41,7 +55,21 @@ impl RootInsets {
     #[cfg_attr(not(target_os = "android"), allow(dead_code))]
     pub fn from_array(values: &[i32]) -> Option<RootInsets> {
         match values {
-            [left, top, right, bottom, navigation_bars_bottom, ime_bottom, ime_visible, system_bars_visible] => {
+            [
+                left,
+                top,
+                right,
+                bottom,
+                navigation_bars_bottom,
+                ime_bottom,
+                ime_visible,
+                system_bars_visible,
+                gesture_left,
+                gesture_top,
+                gesture_right,
+                gesture_bottom,
+                tappable_bottom,
+            ] => {
                 Some(RootInsets {
                     left: *left,
                     top: *top,
@@ -51,6 +79,13 @@ impl RootInsets {
                     ime_bottom: *ime_bottom,
                     ime_visible: *ime_visible != 0,
                     system_bars_visible: *system_bars_visible != 0,
+                    gestures: GestureInsets {
+                        left: *gesture_left,
+                        top: *gesture_top,
+                        right: *gesture_right,
+                        bottom: *gesture_bottom,
+                    },
+                    tappable_bottom: *tappable_bottom,
                 })
             }
             _ => None,
@@ -227,7 +262,20 @@ impl AndroidInsetsManager {
     }
 
     pub(crate) fn set_default_system_light_mode(&self, is_light_mode: bool) {
-        self.is_default_system_bar_light_theme.set(Some(is_light_mode));
+        let old = self.is_default_system_bar_light_theme.replace(Some(is_light_mode));
+        // Bars that follow the system (no theme of the application) follow a change of the night
+        // mode at once (#1826).
+        if old.is_some() && old != Some(is_light_mode) && self.status_bar_theme.get().is_none() {
+            self.set_system_bar_theme(None);
+        }
+    }
+
+    /// Whether the system navigates with gestures (a gesture handle at the bottom) rather than
+    /// with the three buttons of a navigation bar: the navigation bar is there but has no tappable
+    /// part. `None` before the window has insets, or without a navigation bar (hidden, or a
+    /// device without one). Not from the reference (#1826).
+    pub fn uses_gesture_navigation(&self) -> Option<bool> {
+        self.window.root_insets().and_then(|insets| gesture_navigation_of(&insets))
     }
 
     fn notify_safe_area_changed(&self, safe_area_padding: Thickness) {
@@ -346,6 +394,31 @@ pub(crate) fn safe_area_padding_of(insets: &RootInsets, displays_edge_to_edge: b
     )
 }
 
+/// The system gesture insets at a scaling, in the client area: what of them the system bars
+/// already take out of a window that is not displayed edge to edge is left out.
+pub(crate) fn system_gesture_insets_of(
+    insets: &RootInsets,
+    displays_edge_to_edge: bool,
+    render_scaling: f64,
+) -> Thickness {
+    let outside = |gesture: i32, bar: i32| {
+        let inside = if displays_edge_to_edge { gesture } else { (gesture - bar).max(0) };
+        f64::from(inside.max(0)) / render_scaling
+    };
+    Thickness::new(
+        outside(insets.gestures.left, insets.left),
+        outside(insets.gestures.top, insets.top),
+        outside(insets.gestures.right, insets.right),
+        outside(insets.gestures.bottom, insets.bottom),
+    )
+}
+
+/// Whether insets are those of gesture navigation: a navigation bar at the bottom with no
+/// tappable part; `None` without a navigation bar at the bottom.
+pub(crate) fn gesture_navigation_of(insets: &RootInsets) -> Option<bool> {
+    (insets.navigation_bars_bottom > 0).then_some(insets.tappable_bottom == 0)
+}
+
 /// The rectangle of the client area the input method covers.
 pub(crate) fn occluded_rect_of(
     insets: &RootInsets,
@@ -422,6 +495,13 @@ impl IInsetsManager for AndroidInsetsManager {
 
     fn safe_area_changed(&self, handler: Rc<dyn Fn(&SafeAreaChangedArgs)>) -> Rc<dyn IDisposable> {
         self.safe_area_changed.safe_area_changed(handler)
+    }
+
+    fn system_gesture_insets(&self) -> Thickness {
+        match self.window.root_insets() {
+            Some(insets) => system_gesture_insets_of(&insets, self.displays_edge_to_edge(), self.render_scaling()),
+            None => Thickness::default(),
+        }
     }
 }
 
@@ -675,6 +755,7 @@ mod tests {
         (manager, state, top_level)
     }
 
+    /// Gesture navigation: a handle of 48 pixels, back gesture zones of 60 pixels at the sides.
     const BARS: RootInsets = RootInsets {
         left: 0,
         top: 100,
@@ -684,12 +765,87 @@ mod tests {
         ime_bottom: 0,
         ime_visible: false,
         system_bars_visible: true,
+        gestures: GestureInsets { left: 60, top: 100, right: 60, bottom: 64 },
+        tappable_bottom: 0,
+    };
+
+    /// Three-button navigation: a navigation bar of 126 pixels, all of it tappable.
+    const BUTTONS: RootInsets = RootInsets {
+        left: 0,
+        top: 100,
+        right: 0,
+        bottom: 126,
+        navigation_bars_bottom: 126,
+        ime_bottom: 0,
+        ime_visible: false,
+        system_bars_visible: true,
+        gestures: GestureInsets { left: 0, top: 100, right: 0, bottom: 126 },
+        tappable_bottom: 126,
     };
 
     #[test]
     fn the_values_of_the_java_layer_are_read() {
-        assert_eq!(RootInsets::from_array(&[0, 100, 0, 48, 48, 0, 0, 1]), Some(BARS));
+        assert_eq!(RootInsets::from_array(&[0, 100, 0, 48, 48, 0, 0, 1, 60, 100, 60, 64, 0]), Some(BARS));
+        assert_eq!(RootInsets::from_array(&[0, 100, 0, 48, 48, 0, 0, 1]), None);
         assert_eq!(RootInsets::from_array(&[0, 100]), None);
+    }
+
+    #[test]
+    fn the_system_gesture_insets_are_the_zones_of_the_system_in_the_client_area() {
+        // Edge to edge, the zones are the gesture insets: the back gesture at the sides.
+        let (manager, state, _top_level) = manager(35, true);
+        state.insets.set(Some(BARS));
+        assert_eq!(manager.system_gesture_insets(), Thickness::new(30.0, 50.0, 30.0, 32.0));
+        assert_eq!(manager.uses_gesture_navigation(), Some(true));
+
+        // Three buttons: no back gesture zones, the bar is the bottom zone.
+        state.insets.set(Some(BUTTONS));
+        assert_eq!(manager.system_gesture_insets(), Thickness::new(0.0, 50.0, 0.0, 63.0));
+        assert_eq!(manager.uses_gesture_navigation(), Some(false));
+
+        // No insets yet.
+        state.insets.set(None);
+        assert_eq!(manager.system_gesture_insets(), Thickness::default());
+        assert_eq!(manager.uses_gesture_navigation(), None);
+    }
+
+    #[test]
+    fn a_window_that_is_not_edge_to_edge_leaves_out_what_the_bars_take() {
+        let (manager, state, _top_level) = manager(34, false);
+        state.insets.set(Some(BARS));
+        // The status bar takes the top zone, the navigation bar 48 of the 64 at the bottom.
+        assert_eq!(manager.system_gesture_insets(), Thickness::new(30.0, 0.0, 30.0, 8.0));
+
+        state.insets.set(Some(BUTTONS));
+        assert_eq!(manager.system_gesture_insets(), Thickness::default());
+    }
+
+    #[test]
+    fn without_a_navigation_bar_the_navigation_mode_is_unknown() {
+        let hidden = RootInsets { navigation_bars_bottom: 0, tappable_bottom: 0, ..BARS };
+        assert_eq!(gesture_navigation_of(&hidden), None);
+        assert_eq!(gesture_navigation_of(&BARS), Some(true));
+        assert_eq!(gesture_navigation_of(&BUTTONS), Some(false));
+    }
+
+    #[test]
+    fn bars_that_follow_the_system_follow_a_change_of_the_night_mode() {
+        let (manager, state, _top_level) = manager(34, false);
+        manager.set_default_system_light_mode(true);
+        manager.set_system_bar_theme(None);
+        assert_eq!(manager.system_bar_theme(), Some(SystemBarTheme::Light));
+        state.calls.borrow_mut().clear();
+
+        manager.set_default_system_light_mode(false);
+        assert_eq!(manager.system_bar_theme(), Some(SystemBarTheme::Dark));
+        assert_eq!(*state.calls.borrow(), ["light false"]);
+
+        // A theme of the application stays.
+        manager.set_system_bar_theme(Some(SystemBarTheme::Light));
+        state.calls.borrow_mut().clear();
+        manager.set_default_system_light_mode(true);
+        manager.set_default_system_light_mode(false);
+        assert!(state.calls.borrow().is_empty());
     }
 
     #[test]
@@ -941,6 +1097,8 @@ mod input_pane_tests {
             ime_bottom,
             ime_visible,
             system_bars_visible: true,
+            gestures: GestureInsets::default(),
+            tappable_bottom: 0,
         }
     }
 

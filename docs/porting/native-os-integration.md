@@ -69,6 +69,26 @@ Android 16 turns predictive back on by default for apps that target API 36 and i
 1. #1826 Edge-to-edge on Android 15 and 16: system bar, cutout and gesture insets
 1. #1827 Interactive edge swipe back on iOS for Frame and NavigationView
 
+Edge-to-edge on Android (#1826). The insets manager was checked against the edge-to-edge guidance
+of Android 15 and 16 (edge-to-edge enforced at target 35, the opt-out removed at 36):
+
+- The safe area is `systemBars() | displayCutout()` (the caption bar of a desktop window
+  included; before, the status and navigation bars and the cutout), in both navigation modes; the
+  input pane is the `ime()` insets above the navigation bar, as before.
+- `IInsetsManager::system_gesture_insets` (a defaulted member, zero on the other platforms) is
+  `systemGestures() | mandatorySystemGestures()` in device-independent pixels of the top level
+  (API 29; what the bars already take is left out of a window that is not edge to edge): the back
+  gesture zones at the sides with gesture navigation, the navigation bar with three buttons. It
+  changes with the navigation mode and the orientation and raises `safe_area_changed` with the
+  safe area. Controls with an edge swipe can start their drag outside these zones.
+- `AndroidInsetsManager::uses_gesture_navigation` tells the modes apart: a navigation bar with no
+  `tappableElement()` part is gesture navigation.
+- The light or dark appearance of the status and navigation bars follows the frame theme variant
+  (as before) and, while the application sets none, the night mode of the system at once.
+
+Tests: `android_insets_manager.rs` (the gesture zones in both modes, edge to edge or not, the
+navigation mode, the bars that follow the night mode).
+
 ### 3.3 Text size, contrast and motion settings from the os (#1828)
 
 Users set a larger text size, bold text, higher contrast or reduced motion in the OS, and expect every app to follow. FerroUI draws its own text, so it has to read these settings and apply them itself. Windows says it directly: DirectWrite and custom frameworks do not get text scaling for free. Apple's guidance asks custom fonts to follow Dynamic Type and Bold Text; Android 14 scales text non-linearly up to 200 %.

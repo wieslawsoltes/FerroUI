@@ -38,6 +38,17 @@ pub trait IInsetsManager {
     ///
     /// Disposing the returned value removes the handler.
     fn safe_area_changed(&self, handler: Rc<dyn Fn(&SafeAreaChangedArgs)>) -> Rc<dyn IDisposable>;
+
+    /// The edges of the top level where the system takes drags for its own gestures (Android's
+    /// back gesture at the left and right edges and the home gesture at the bottom), in
+    /// device-independent pixels of the top level: an edge swipe of a control (a `SplitView`
+    /// pane, a carousel) starts inside them only where the platform lets it. They change with
+    /// the navigation mode and the orientation, which raises
+    /// [`safe_area_changed`](Self::safe_area_changed). None by default, for platforms without
+    /// such gestures. A FerroUI addition (#1826).
+    fn system_gesture_insets(&self) -> Thickness {
+        Thickness::default()
+    }
 }
 
 /// A base implementation of [`IInsetsManager`] for platform backends: keeps
