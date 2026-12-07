@@ -256,6 +256,7 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::grid::GridLinesRenderer,
     crate::grid_splitter::GridSplitter,
     crate::group_box::GroupBox,
+    crate::haptic_feedback::HapticFeedback,
     crate::hotkey_manager::HotKeyManager,
     crate::hyperlink_button::HyperlinkButton,
     crate::icon_element::IconElement,

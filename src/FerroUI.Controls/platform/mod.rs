@@ -79,6 +79,7 @@ pub use i_wayland_options_toplevel_impl_feature::IWaylandOptionsToplevelImplFeat
 pub use i_x11_options_toplevel_impl_feature::{IX11OptionsToplevelImplFeature, X11NetWmWindowType};
 pub use platform_allowed_window_actions::PlatformAllowedWindowActions;
 pub use platform_feedback::{PlatformFeedback, PlatformFeedbackExtensions};
+pub(crate) use platform_feedback::platform_feedback_of;
 pub use ferroui_base::platform::{ColorContrastPreference, PlatformThemeVariant};
 pub use platform_handle::PlatformHandle;
 pub use platform_manager::PlatformManager;
