@@ -129,6 +129,20 @@ Sharing a link, text, an image or a file, and printing a document, are platform 
 - Nothing runs at start-up: the manager is created by `for_top_level`, the platform feature is looked up when the share UI is asked for, and `DataRequested` is not raised where there is no share UI. `DataTransferManager` is in the default XML namespace.
 - Differences from WinUI: docs/porting/DEVIATIONS.md, section Input (#1846).
 
+#### iOS (#1847)
+
+`IosShare` (`ferroui-ios`, `ios_share.rs`) is created the first time the share UI is asked for. It
+shows a `UIActivityViewController` with the activity items of the package: the text (a string), the
+web link and the application link (URLs), the bitmap as a `UIImage` of `encoded_bitmap` (so the
+targets get a picture, with no temporary file), and the storage items as their URLs (the files and
+folders of the iOS storage provider, or their `file:` paths). The sheet is presented from the top of
+the presented controllers of the view's window; on the iPad it is a popover whose source rectangle
+is `ShareUIOptions::selection_rect`, or the middle of the view without one. `ShareUITheme` sets
+the controller's interface style. `completionWithItemsHandler` resolves the share: `Shared` with
+the activity type as the target, `Cancelled`, or `ShareError::Platform` with the error's
+description; a sheet released without calling it is a cancellation. A package without any of these
+items is `NoData`. Tests: the items of a package and the result mapping.
+
 ### 3.7 Native pickers and dropdowns on mobile (#1851)
 
 On a phone users expect the system date and time pickers, the system color picker with their saved colors, and the system menu or wheel for a dropdown. These are the platform's own dialogs and menus, each a separate surface, so FerroUI keeps drawing everything else. The pickers are also correctly localized and accessible by construction.

@@ -624,6 +624,8 @@ pub struct TopLevelImpl {
     view: Weak<FerroView>,
     pub(crate) insets_manager: Rc<InsetsManager>,
     feedback: Rc<dyn IPlatformFeedback>,
+    /// The share sheet (#1847), created on first use.
+    share: OnceCell<Rc<crate::ios_share::IosShare>>,
     text_input_method: Rc<dyn ITextInputMethodImpl>,
     input_pane: Rc<dyn IInputPane>,
     storage_provider: Rc<dyn IStorageProvider>,
@@ -653,6 +655,7 @@ impl TopLevelImpl {
             view: Weak::from_retained(view),
             insets_manager: insets_manager.clone(),
             feedback: Rc::new(IosPlatformFeedback::new(Weak::from_retained(view))),
+            share: OnceCell::new(),
             text_input_method: Rc::new(ViewTextInputMethod { view: Weak::from_retained(view) }),
             input_pane: UIKitInputPane::instance(),
             storage_provider: IosStorageProvider::new(Weak::from_retained(view)),
@@ -773,6 +776,12 @@ impl IOptionalFeatureProvider for TopLevelImpl {
         if feature_type == TypeId::of::<dyn IScreenImpl>() {
             let service = FerroLocator::current().get_required_service::<dyn IScreenImpl>();
             return Some(Rc::new(service));
+        }
+
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IShareImpl>() {
+            let share = self.share.get_or_init(|| crate::ios_share::IosShare::new(self.view.clone()));
+            let share: Rc<dyn ferroui_base::platform::IShareImpl> = share.clone();
+            return Some(Rc::new(share));
         }
 
         if feature_type == TypeId::of::<dyn IPlatformFeedback>() {
