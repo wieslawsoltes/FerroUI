@@ -180,6 +180,24 @@ impl FerroActivity {
         }
     }
 
+    /// The keyboard shortcuts of the top level of the activity, as `onProvideKeyboardShortcuts`
+    /// of the Java activity reads them (#1860).
+    pub(crate) fn keyboard_shortcuts(&self) -> Vec<String> {
+        let Some(top_level) = self.view().and_then(|view| view.top_level()) else {
+            return Vec::new();
+        };
+        crate::platform::android_platform_menu::keyboard_shortcuts(&top_level)
+            .iter()
+            .map(|shortcut| shortcut.encode())
+            .collect()
+    }
+
+    /// Shows the keyboard shortcuts helper of the system (`requestShowKeyboardShortcuts`), as
+    /// Meta+/ does. Not from the reference (#1860).
+    pub fn request_show_keyboard_shortcuts(&self) {
+        call_void(&self.java, "requestShowKeyboardShortcuts", "()V", &[]);
+    }
+
     /// The activity of the system.
     pub fn java_object(&self) -> &JavaObject {
         &self.java

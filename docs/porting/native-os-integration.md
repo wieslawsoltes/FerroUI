@@ -197,6 +197,32 @@ that use it, in ferroui-controls.
   `PopupMenu` (#1860) implement the contract; a backend snapshot without GPU readback returns no
   image rather than drawing on the CPU.
 
+#### Android (#1860)
+
+`AndroidPlatformMenu`, created by the top level on first use, shows a menu of the framework as a
+`PopupMenu` anchored to a transparent view placed over the anchor of the request inside the FerroUI
+view (a point for a pointer or a long press, the target's bounds otherwise), in the light or dark
+theme of the frame (`org.ferroui.android.FerroMenu`):
+
+- Sub-menus are sub-menus of the popup; a separator between items starts a new group, and the
+  groups are separated by dividers (`setGroupDividerEnabled`, API 28; separators at the ends or
+  next to each other are dropped).
+- Check box items are checkable; a group whose items are all radio items is an exclusive group;
+  disabled items are disabled.
+- An accelerator whose key has a character (letters, digits, `=`, `-`, `,`, `.`, `/`, space) is
+  the alphabetic shortcut of the item with its modifiers (API 26), which the menu shows with a
+  hardware keyboard; function keys and arrows are not shown.
+- Icons are asked of the framework at the density of the display after the menu is shown and set
+  when their pixels arrive (`setForceShowIcon`, API 29); template icons are tinted with the text
+  colour of the theme.
+- A chosen item runs `invoked`; the dismissal runs `closed` once. A new menu closes the open one.
+
+The keyboard shortcuts helper of the system (Meta+/, `requestShowKeyboardShortcuts`, which
+`FerroActivity::request_show_keyboard_shortcuts` also calls) lists a group named after the
+activity with the hot keys of the top level: the `HotKey` of each enabled, visible element and the
+`HotKey` or `InputGesture` of each enabled menu item, each gesture once, labelled with the
+automation name or the text of the header or content. Tests: `android_platform_menu.rs`.
+
 ### 3.9 Native alerts and action sheets (#1862)
 
 A short confirmation (title, message, two or three buttons) looks most at home as the platform's alert: users recognize it, it is localized and accessible, and on iOS a choice tied to an action is an action sheet. FerroUI draws `ContentDialog` everywhere today.
