@@ -10,6 +10,7 @@ use crate::cursor::FerroNativeCursor;
 use crate::deferred_framebuffer::DeferredFramebuffer;
 use crate::ferro_native_drag_source::{data_transfer_from_handle, free_data_transfer_handle};
 use crate::ferro_native_text_input_method::FerroNativeTextInputMethod;
+use crate::mac_os_platform_feedback::MacPlatformFeedback;
 use crate::frn_automation_peer::FrnAutomationPeer;
 use crate::helpers::*;
 use crate::interop::*;
@@ -41,7 +42,8 @@ use ferroui_base::utilities::ThreadBound;
 use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, Point, Rect, Ref, Size, Vector, Visual};
 use ferroui_controls::automation::peers::{AutomationPeer, ControlAutomationPeer};
 use ferroui_controls::platform::{
-    INativeControlHostImpl, IPlatformHandle, IPopupImpl, IScreenImpl, ITopLevelImpl, PlatformThemeVariant,
+    INativeControlHostImpl, IPlatformFeedback, IPlatformHandle, IPopupImpl, IScreenImpl, ITopLevelImpl,
+    PlatformThemeVariant,
 };
 use ferroui_controls::{
     AcrylicPlatformCompensationLevels, Control, TopLevel, WindowResizeReason, WindowTransparencyLevel,
@@ -167,6 +169,8 @@ pub struct TopLevelImpl {
     native_control_host: RefCell<Option<Rc<NativeControlHostImpl>>>,
     platform_behavior_inhibition: RefCell<Option<Rc<PlatformBehaviorInhibition>>>,
     input_method: RefCell<Option<Rc<FerroNativeTextInputMethod>>>,
+    /// The haptic feedback of the trackpad (#1837), made when a control first asks for it.
+    feedback: RefCell<Option<Rc<MacPlatformFeedback>>>,
 
     mouse: Rc<MouseDevice>,
     pen: Rc<PenDevice>,
@@ -208,6 +212,7 @@ impl TopLevelImpl {
             native_control_host: RefCell::new(None),
             platform_behavior_inhibition: RefCell::new(None),
             input_method: RefCell::new(None),
+            feedback: RefCell::new(None),
             mouse: MouseDevice::primary(),
             pen: PenDevice::new(false),
             keyboard: locator.get_service::<dyn IKeyboardDevice>(),
@@ -781,7 +786,24 @@ impl TopLevelImpl {
             return Some(Rc::new(screens));
         }
 
+        if feature_type == TypeId::of::<dyn IPlatformFeedback>() {
+            let feedback: Rc<dyn IPlatformFeedback> = self.feedback()?;
+            return Some(Rc::new(feedback));
+        }
+
         None
+    }
+
+    /// The haptic feedback of the trackpad for the controls of the top-level (#1837); `None` once
+    /// it is disposed or for a native library without it.
+    fn feedback(&self) -> Option<Rc<MacPlatformFeedback>> {
+        if let Some(feedback) = self.feedback.borrow().clone() {
+            return Some(feedback);
+        }
+        let native = self.native()?.cast::<IFrnHapticFeedback>().ok()?;
+        let feedback = Rc::new(MacPlatformFeedback::new(Box::new(native)));
+        *self.feedback.borrow_mut() = Some(feedback.clone());
+        Some(feedback)
     }
 
     /// The screens service, as the top-level feature.
@@ -814,6 +836,10 @@ impl TopLevelImpl {
         if let Some(native_control_host) = native_control_host {
             native_control_host.dispose();
         }
+
+        // The feedback holds the native top-level.
+        let feedback = self.feedback.borrow_mut().take();
+        drop(feedback);
     }
 
     /// The host of native controls of the top-level; `None` once it is

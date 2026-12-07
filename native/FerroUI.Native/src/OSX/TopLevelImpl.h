@@ -16,12 +16,14 @@
 
 class TopLevelImpl : public virtual ComObject,
                      public virtual IFrnTopLevel,
+                     public virtual IFrnHapticFeedback,
                      public INSViewHolder{
     
 public:
     FORWARD_IUNKNOWN()
     BEGIN_INTERFACE_MAP()
     INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
+    INTERFACE_MAP_ENTRY(IFrnHapticFeedback, IID_IFrnHapticFeedback)
     END_INTERFACE_MAP()
     
     virtual ~TopLevelImpl();
@@ -66,6 +68,9 @@ public:
         IFrnClipboardDataSource* source,
         IFrnDndResultCallback* callback,
         void* sourceHandle) override;
+
+    // IFrnHapticFeedback: the haptic feedback of the Force Touch trackpad (#1837).
+    virtual HRESULT PerformHapticFeedback(FrnHapticFeedbackPattern pattern) override;
 
 protected:
     NSCursor *cursor;

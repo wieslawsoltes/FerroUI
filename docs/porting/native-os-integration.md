@@ -123,6 +123,16 @@ macOS to the `NSHapticFeedbackManager` patterns, `SelectionChanged` and `Alignme
 threshold and selection changes once reordering is ported (`CanReorderItems` is accepted and not
 yet implemented).
 
+macOS (#1837). The top level of the macOS backend answers `IPlatformFeedback` with
+`MacPlatformFeedback` (`src/FerroUI.Native/mac_os_platform_feedback.rs`), made at the first
+request, which plays the patterns of the default performer of `NSHapticFeedbackManager` through
+the optional native interface `IFrnHapticFeedback` of the top level (`TopLevelImpl.mm`, patch
+`0011`): `SelectionChanged` and `Alignment` play `alignment`, `LevelChanged` plays `levelChange`,
+at the default performance time. macOS has no click sound, and the kinds of a phone (`Click`,
+`LongPress`, `ToggleOn`, `ToggleOff`, `Confirm`, `Reject`, `ThresholdReached`,
+`TextHandleMove`) perform nothing and answer `false`. The system plays a pattern only on a Force
+Touch trackpad that the user is touching.
+
 ### 3.5 Platform scrolling physics and overscroll (#1839)
 
 How a list moves under the finger is what users notice first in a self-drawn app. Android 12 stretches content at the edge (before, it glows), with documented rules for pulling, releasing and absorbing a fling; iOS and macOS rubber-band past the edge and decelerate with their own rates; Windows and macOS let the user choose overlay or always-visible scroll bars. FerroUI has one inertia curve and a rubber band in the composition interaction tracker, but no per-platform overscroll in `ScrollViewer`.

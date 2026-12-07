@@ -1537,3 +1537,21 @@ interface IFrnPlatformRenderTimer : IUnknown
     void Stop();
     bool RunsInBackground();
 }
+
+// The patterns of NSHapticFeedbackManager (NSHapticFeedbackPattern) that IFrnHapticFeedback plays.
+enum FrnHapticFeedbackPattern
+{
+    FrnHapticFeedbackPatternGeneric = 0,
+    FrnHapticFeedbackPatternAlignment = 1,
+    FrnHapticFeedbackPatternLevelChange = 2
+}
+
+// Optional extension of a top level, as IFrnTextMenu: the haptic feedback of the Force Touch
+// trackpad (the default performer of NSHapticFeedbackManager, at the default performance time).
+// The system plays nothing where the trackpad has no haptics or the user is not touching it.
+// A FerroUI addition (#1837, docs/porting/native-os-integration.md, section 3.4).
+[uuid(43a7daeb-b5e7-48d5-a764-a21db9e12e6a)]
+interface IFrnHapticFeedback : IUnknown
+{
+    HRESULT PerformHapticFeedback(FrnHapticFeedbackPattern pattern);
+}

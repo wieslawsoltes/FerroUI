@@ -1,0 +1,66 @@
+diff --git a/native/FerroUI.Native/src/OSX/TopLevelImpl.h b/native/FerroUI.Native/src/OSX/TopLevelImpl.h
+index 98900d0a08..627ec72d81 100644
+--- a/native/FerroUI.Native/src/OSX/TopLevelImpl.h
++++ b/native/FerroUI.Native/src/OSX/TopLevelImpl.h
+@@ -16,12 +16,14 @@
+ 
+ class TopLevelImpl : public virtual ComObject,
+                      public virtual IFrnTopLevel,
++                     public virtual IFrnHapticFeedback,
+                      public INSViewHolder{
+     
+ public:
+     FORWARD_IUNKNOWN()
+     BEGIN_INTERFACE_MAP()
+     INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
++    INTERFACE_MAP_ENTRY(IFrnHapticFeedback, IID_IFrnHapticFeedback)
+     END_INTERFACE_MAP()
+     
+     virtual ~TopLevelImpl();
+@@ -67,6 +69,9 @@ public:
+         IFrnDndResultCallback* callback,
+         void* sourceHandle) override;
+ 
++    // IFrnHapticFeedback: the haptic feedback of the Force Touch trackpad (#1837).
++    virtual HRESULT PerformHapticFeedback(FrnHapticFeedbackPattern pattern) override;
++
+ protected:
+     NSCursor *cursor;
+     virtual void UpdateAppearance();
+diff --git a/native/FerroUI.Native/src/OSX/TopLevelImpl.mm b/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
+index 14bd397799..d0c61841d1 100644
+--- a/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
++++ b/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
+@@ -335,6 +335,32 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
+     return S_OK;
+ }
+ 
++HRESULT TopLevelImpl::PerformHapticFeedback(FrnHapticFeedbackPattern pattern) {
++    START_COM_CALL;
++
++    @autoreleasepool {
++        NSHapticFeedbackPattern nsPattern;
++        switch (pattern)
++        {
++            case FrnHapticFeedbackPatternGeneric:
++                nsPattern = NSHapticFeedbackPatternGeneric;
++                break;
++            case FrnHapticFeedbackPatternAlignment:
++                nsPattern = NSHapticFeedbackPatternAlignment;
++                break;
++            case FrnHapticFeedbackPatternLevelChange:
++                nsPattern = NSHapticFeedbackPatternLevelChange;
++                break;
++            default:
++                return E_INVALIDARG;
++        }
++        // The system plays it only on a Force Touch trackpad the user is touching.
++        [[NSHapticFeedbackManager defaultPerformer] performFeedbackPattern:nsPattern
++                                                           performanceTime:NSHapticFeedbackPerformanceTimeDefault];
++        return S_OK;
++    }
++}
++
+ void TopLevelImpl::SetClientSize(NSSize size){
+     [View setFrameSize:size];
+ }
