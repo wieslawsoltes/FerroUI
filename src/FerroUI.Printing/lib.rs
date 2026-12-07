@@ -35,6 +35,10 @@
 //!   [`PrintDialogModel`] that edits a ticket against the capabilities of the chosen printer,
 //!   with a preview; the managed provider shows them in a window, or over the content of a top
 //!   level that has no windows.
+//! - Managed spooling ([`IPrintSpooler`]): the managed provider prints to the printers of the
+//!   system; on Windows through the print spooler as XPS documents ([`XpsDocumentWriter`], with
+//!   the ticket in the Print Schema, [`to_print_schema`]) or, for drivers that do not take XPS,
+//!   through a printer device context with the pages drawn on the GPU.
 //! - [`PrintPreview`]: a document as it prints with a ticket, with zoom, page navigation, one
 //!   or two pages or a grid, and thumbnails; [`render_page_image`] prints a page to an image.
 //!
@@ -84,6 +88,7 @@ mod print_dialog_model;
 mod print_document_source;
 mod print_job;
 mod print_preview;
+mod print_schema;
 mod print_provider_extensions;
 mod print_settings;
 mod print_ticket;
@@ -92,7 +97,12 @@ mod printer_info;
 mod register_types;
 mod rich_text_paginator;
 mod rust_paths;
+mod spooler;
 mod themes;
+mod windows_mapping;
+#[cfg(windows)]
+mod windows_spooler;
+mod xps;
 
 pub use document_paginator::{DocumentPage, DocumentPaginator, PaginatorDocumentSource};
 pub use i_print_provider::{IPrintProvider, IPrintProviderFactory};
@@ -115,6 +125,7 @@ pub use print_document::{
 pub use print_dialog_model::{PrintDialogError, PrintDialogModel, PrintPageRangeMode};
 pub use print_document_source::{IPrintDocumentSource, PageCount, PrintPage};
 pub use print_job::{PrintError, PrintJob, PrintJobProgress, PrintJobResult, PrintJobStatus};
+pub use print_schema::to_print_schema;
 pub use print_preview::{PrintPreview, PrintPreviewLayout, PrintPreviewPage, PrintPreviewZoomMode};
 pub use print_provider_extensions::{PrintingAppBuilderExtensions, TopLevelPrintExtensions};
 pub use print_settings::{PageSetupOptions, PrintDialogOptions, PrintSettings, PrintTaskOption};
@@ -127,7 +138,10 @@ pub use print_visual::{PrintVisual, PrintVisualMode, PrintVisualPresenter};
 pub use printer_info::{PrinterInfo, PrinterStatus, SAVE_AS_PDF_PRINTER_ID};
 pub use register_types::{register_types, ASSEMBLY};
 pub use rich_text_paginator::{RichTextPaginator, MAX_RICH_TEXT_PAGES};
+pub use spooler::IPrintSpooler;
 pub use themes::{PrintPreviewFluentTheme, PrintPreviewSimpleTheme, PrintPreviewWinUITheme};
+
+pub use xps::{write_xps_document, XpsDocumentWriter, XpsOptions};
 
 #[cfg(test)]
 mod tests;

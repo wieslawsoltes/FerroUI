@@ -292,3 +292,34 @@ use.
   `PrintDialogOptions::document` for the preview) and `show_page_setup_async`, in a window owned
   by the top level, or in a popup over the content of a top level that has no windows (mobile,
   the browser), as the managed file chooser is shown. Closing the dialog cancels it.
+
+### 5.7 Managed spooling on Windows (#1895)
+
+- `IPrintSpooler` is the spooler of the managed provider: printers, capabilities and jobs.
+  `ManagedPrintProvider` offers print to PDF and the printers of the platform's spooler (the
+  spooler's default printer is the default), validates a ticket against the printer's
+  capabilities and hands the job to the spooler; `ManagedPrintProvider::with_spooler` takes
+  another one.
+- On Windows the spooler lists the printers of the print spooler (`EnumPrintersW`, level 2:
+  name, driver, port, comment, location, status bits; the default from `GetDefaultPrinterW`)
+  and reads their capabilities with `DeviceCapabilitiesW` (papers and their sizes, landscape,
+  duplex, color, copies, collation, resolutions) and the information context of the device
+  (`GetDeviceCaps`: the unprintable border).
+- A job is sent as an XPS document through the XPS print path (`StartDocPrinterW` with the
+  `XPS_PASS` data type, `WritePrinter`), which XPS and version 4 drivers take, Microsoft Print to
+  PDF and the XPS Document Writer among them; the ticket is the document's job print ticket in
+  the Print Schema (`to_print_schema`). A driver that does not take XPS gets the pages through a
+  printer device context: the ticket as a `DEVMODE` merged by the driver
+  (`DocumentPropertiesW`), and each page drawn on the GPU in bands at the printer's resolution
+  (`PageRasterizer`) and sent with `StretchDIBits`, between `StartPage` and `EndPage`. A
+  canceled or failed job is aborted (`AbortPrinter`, `AbortDoc`). Progress is the job's, page by
+  page.
+- `XpsDocumentWriter` (`write_xps_document`) writes recorded pages as XPS: fixed pages in DIPs,
+  canvases for groups (render transform, clip, opacity), paths with solid, linear and radial
+  gradient brushes and the pen's caps, joins and dashes, `Glyphs` with the embedded font (the
+  TrueType subset of the PDF writer, or the CFF outlines) and the characters when each glyph
+  stands for one, simulated bold and italic as style simulations, images as PNG parts (written
+  by the crate's own PNG and ZIP writers on `flate2`), and the job's print ticket. The output is
+  deterministic.
+- The mappings (paper ids, status bits, `DEVMODE` fields, the capabilities of a device report,
+  the unprintable border) are kept apart from the calls and tested on every host.
