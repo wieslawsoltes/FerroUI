@@ -3,7 +3,7 @@ use crate::skia_sharp_extensions::slant_to_font_style;
 use ferroui_base::media::fonts::OpenTypeTag;
 use ferroui_base::media::{
     FontSimulations, FontStretch, FontStyle, FontVariation, FontVariationAxis, FontVariationDesign,
-    FontVariationSettings, FontWeight, IFontMemory, IPlatformTypeface,
+    FontVariationSettings, FontWeight, IFontMemory, IPlatformTypeface, IPlatformTypefaceSimulator,
 };
 use ferroui_base::utilities::ReadOnlyMemory;
 use skia_safe::font_arguments::{VariationPosition, variation_position::Coordinate};
@@ -33,7 +33,8 @@ pub struct SkiaTypeface {
 
 impl SkiaTypeface {
     /// Wraps a Skia typeface, applying the given style simulations when
-    /// fonts are created from it.
+    /// fonts are created from it. Out of line: the font manager and the simulated variants share it.
+    #[inline(never)]
     pub fn new(typeface: Typeface, font_simulations: FontSimulations) -> Rc<Self> {
         let font_style = typeface.font_style();
 
@@ -88,6 +89,38 @@ impl IFontMemory for SkiaTypeface {
     fn dispose(&self) {
         // The Skia typeface is reference counted and released with the last
         // handle to this object.
+    }
+}
+
+/// The simulator of a typeface of this backend, for `register_typeface_simulator`. A feature that
+/// makes simulated faces registers it (the desktop feature `simulated-typefaces`), not the
+/// backend: an application without one links no simulator.
+pub fn typeface_simulator_of(typeface: &dyn IPlatformTypeface) -> Option<&dyn IPlatformTypefaceSimulator> {
+    typeface.as_any().downcast_ref::<SkiaTypeface>().map(|typeface| typeface as &dyn IPlatformTypefaceSimulator)
+}
+
+/// Skia applies the simulations of a typeface when it draws (`create_sk_font`), so every variant
+/// can be made.
+impl IPlatformTypefaceSimulator for SkiaTypeface {
+    fn try_create_simulated_typeface(
+        &self,
+        font_simulations: FontSimulations,
+        style: FontStyle,
+        weight: FontWeight,
+        stretch: FontStretch,
+    ) -> Option<Rc<dyn IPlatformTypeface>> {
+        // The Skia typeface is shared, not copied. Its index in a font collection is read again
+        // when the variant is first asked for one (a variable face only). The variant is made by
+        // the one constructor, `new`, and takes its attributes in place: no other handle to it
+        // exists yet.
+        let mut variant = Self::new(self.sk_typeface.clone(), font_simulations);
+        if let Some(typeface) = Rc::get_mut(&mut variant) {
+            typeface.style = style;
+            typeface.weight = weight;
+            typeface.stretch = stretch;
+        }
+        let typeface: Rc<dyn IPlatformTypeface> = variant;
+        Some(typeface)
     }
 }
 
