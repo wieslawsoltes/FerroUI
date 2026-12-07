@@ -1,11 +1,14 @@
 //! The back navigation of a top level (#1824, docs/porting/native-os-integration.md, section
-//! 3.2): the back request of the platform (`BackRequested`) and its back gesture
-//! (`BackGestureStarted`, `BackGestureProgressed`, `BackGestureCancelled`), followed by the
-//! navigation controls of the top level. A `Frame` that can go back goes back when the
-//! application does not handle the request, and shows the page below while the gesture runs; a
-//! `NavigationView` with `IsBackEnabled` takes the request as a click of its back button.
+//! 3.2): the system back of the platform (its `back_requested`, the Android back button and
+//! predictive back gesture, the iOS edge swipe) and its back gesture (`BackGestureStarted`,
+//! `BackGestureProgressed`, `BackGestureCancelled`), followed by the navigation controls of the
+//! top level. A `Frame` that can go back goes back when the application does not handle a system
+//! back, and shows the page below while the gesture runs; a `NavigationView` with `IsBackEnabled`
+//! takes the request as a click of its back button.
 //!
-//! Not in WinUI, where the application handles `SystemNavigationManager.BackRequested` itself.
+//! A back request from input (the back keys, the back mouse button) raises `BackRequested` only,
+//! as in WinUI, where the application wires it to `Frame.GoBack`. Following the system back is not
+//! in WinUI, where the application handles `SystemNavigationManager.BackRequested` itself;
 //! `SystemNavigationManager.IsBackGestureEnabled="False"` keeps that behaviour.
 
 use crate::{Control, TopLevel};
@@ -268,14 +271,29 @@ impl BackNavigation {
     }
 }
 
+/// Where a back request of a top level comes from. Internal: WinUI's `BackRequestedEventArgs`
+/// carries only `Handled`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum BackRequestOrigin {
+    /// The system back of the platform (`ISystemNavigationManagerImpl::back_requested`): the
+    /// back button or the back gesture of a phone, the completion of a back gesture.
+    SystemNavigation,
+    /// A back key of the hotkey configuration (Alt+Left, BrowserBack).
+    Keyboard,
+    /// The back button of a mouse (XButton1).
+    Pointer,
+}
+
 impl TopLevel {
-    /// Raises `BackRequested` with `e` (from the platform, a key or a mouse button) and, when
-    /// the application did not handle it, goes back in the navigation controls of the top
-    /// level; ends a running back gesture.
-    pub(crate) fn raise_back_requested(&self, e: &RoutedEventArgs) {
+    /// Raises `BackRequested` with `e`. For the system back of the platform, when the
+    /// application did not handle it, goes back in the navigation controls of the top level and
+    /// ends a running back gesture; a back from input raises the event only, as in WinUI.
+    pub(crate) fn raise_back_requested(&self, e: &RoutedEventArgs, origin: BackRequestOrigin) {
         e.set_routed_event(Some(Self::back_requested_event()));
         self.raise_event(e);
-        self.back_navigation().complete(self, e);
+        if origin == BackRequestOrigin::SystemNavigation {
+            self.back_navigation().complete(self, e);
+        }
     }
 
     /// Follows the back gesture of the platform's system navigation (#1824). The handlers stay

@@ -11,7 +11,12 @@ use crate::{
     PageType, SystemNavigationManager, TopLevel, Window,
 };
 use ferroui_base::data::TemplateBinding;
-use ferroui_base::input::InputElementImpl;
+use ferroui_base::input::raw::{
+    IRawInputEventArgs, RawInputModifiers, RawKeyEventArgs, RawKeyEventType, RawPointerEventArgs, RawPointerEventType,
+};
+use ferroui_base::input::{
+    IInputManager, InputElementImpl, InputManager, Key, KeyDeviceType, KeyboardDevice, MouseDevice, PhysicalKey,
+};
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventArgs};
 use ferroui_base::layout::{ILayoutManager, LayoutableImpl};
 use ferroui_base::numerics::Vector3;
@@ -134,14 +139,20 @@ fn frame_template() -> Option<Rc<dyn IControlTemplate>> {
 }
 
 struct Fixture {
+    input_manager: Rc<dyn IInputManager>,
     navigation: Rc<FakeSystemNavigation>,
     window: Ref<Window>,
     frame: Ref<Frame>,
 }
 
 impl Fixture {
+    /// The services of a test with `input_manager`, which the window uses for its back keys.
+    fn services(input_manager: &Rc<dyn IInputManager>) -> TestServices {
+        TestServices::styled_window().with_input_manager(input_manager.clone())
+    }
+
     /// A window with a frame that shows the detail page over the home page.
-    fn new() -> Self {
+    fn with_input_manager(input_manager: Rc<dyn IInputManager>) -> Self {
         let navigation = Rc::new(FakeSystemNavigation::default());
         let window_impl = MockWindowingPlatform::create_window_mock();
         window_impl.setup_feature::<dyn ISystemNavigationManagerImpl>(navigation.clone());
@@ -152,9 +163,40 @@ impl Fixture {
         window.show();
         frame.navigate(HOME, None).unwrap();
         frame.navigate(DETAIL, None).unwrap();
-        let fixture = Self { navigation, window, frame };
+        let fixture = Self { input_manager, navigation, window, frame };
         fixture.layout();
         fixture
+    }
+
+    /// Sends a raw input event to the window; returns whether it was handled.
+    fn input(&self, args: Rc<dyn IRawInputEventArgs>) -> bool {
+        self.input_manager.process_input(args.clone());
+        args.handled()
+    }
+
+    fn alt_left(&self) -> bool {
+        self.input(Rc::new(RawKeyEventArgs::new(
+            KeyboardDevice::new(),
+            0,
+            self.window.input_root(),
+            RawKeyEventType::KeyDown,
+            Key::Left,
+            RawInputModifiers::ALT,
+            PhysicalKey::None,
+            None,
+            KeyDeviceType::Keyboard,
+        )))
+    }
+
+    fn mouse_back(&self) -> bool {
+        self.input(Rc::new(RawPointerEventArgs::new(
+            MouseDevice::new(),
+            0,
+            self.window.input_root(),
+            RawPointerEventType::XButton1Down,
+            Point::new(10.0, 10.0),
+            RawInputModifiers::NONE,
+        )))
     }
 
     fn layout(&self) {
@@ -173,8 +215,9 @@ impl Fixture {
 
 #[test]
 fn an_unhandled_back_request_goes_back_in_the_frame() {
-    let _app = UnitTestApplication::start(TestServices::styled_window());
-    let fixture = Fixture::new();
+    let input_manager: Rc<dyn IInputManager> = Rc::new(InputManager::new());
+    let _app = UnitTestApplication::start(Fixture::services(&input_manager));
+    let fixture = Fixture::with_input_manager(input_manager);
 
     let e = fixture.navigation.back();
 
@@ -187,8 +230,9 @@ fn an_unhandled_back_request_goes_back_in_the_frame() {
 
 #[test]
 fn a_back_request_the_application_handles_leaves_the_frame() {
-    let _app = UnitTestApplication::start(TestServices::styled_window());
-    let fixture = Fixture::new();
+    let input_manager: Rc<dyn IInputManager> = Rc::new(InputManager::new());
+    let _app = UnitTestApplication::start(Fixture::services(&input_manager));
+    let fixture = Fixture::with_input_manager(input_manager);
     fixture.window.back_requested(|_, e| e.set_handled(true));
 
     let e = fixture.navigation.back();
@@ -199,8 +243,9 @@ fn a_back_request_the_application_handles_leaves_the_frame() {
 
 #[test]
 fn is_back_gesture_enabled_false_keeps_the_previous_behaviour() {
-    let _app = UnitTestApplication::start(TestServices::styled_window());
-    let fixture = Fixture::new();
+    let input_manager: Rc<dyn IInputManager> = Rc::new(InputManager::new());
+    let _app = UnitTestApplication::start(Fixture::services(&input_manager));
+    let fixture = Fixture::with_input_manager(input_manager);
     assert_eq!(Some(true), fixture.navigation.enabled.get());
 
     SystemNavigationManager::set_is_back_gesture_enabled(&fixture.window, false);
@@ -214,8 +259,9 @@ fn is_back_gesture_enabled_false_keeps_the_previous_behaviour() {
 
 #[test]
 fn a_frame_with_is_back_gesture_enabled_false_stays_out() {
-    let _app = UnitTestApplication::start(TestServices::styled_window());
-    let fixture = Fixture::new();
+    let input_manager: Rc<dyn IInputManager> = Rc::new(InputManager::new());
+    let _app = UnitTestApplication::start(Fixture::services(&input_manager));
+    let fixture = Fixture::with_input_manager(input_manager);
 
     SystemNavigationManager::set_is_back_gesture_enabled(&fixture.frame, false);
 
@@ -225,8 +271,9 @@ fn a_frame_with_is_back_gesture_enabled_false_stays_out() {
 
 #[test]
 fn the_gesture_raises_its_routed_events_on_the_top_level() {
-    let _app = UnitTestApplication::start(TestServices::styled_window());
-    let fixture = Fixture::new();
+    let input_manager: Rc<dyn IInputManager> = Rc::new(InputManager::new());
+    let _app = UnitTestApplication::start(Fixture::services(&input_manager));
+    let fixture = Fixture::with_input_manager(input_manager);
     let seen = Rc::new(RefCell::new(Vec::new()));
     for (name, event) in [
         ("started", TopLevel::back_gesture_started_event()),
@@ -255,8 +302,9 @@ fn the_gesture_raises_its_routed_events_on_the_top_level() {
 
 #[test]
 fn a_started_gesture_shows_the_previous_page_below_the_current_one() {
-    let _app = UnitTestApplication::start(TestServices::styled_window());
-    let fixture = Fixture::new();
+    let input_manager: Rc<dyn IInputManager> = Rc::new(InputManager::new());
+    let _app = UnitTestApplication::start(Fixture::services(&input_manager));
+    let fixture = Fixture::with_input_manager(input_manager);
 
     let e = fixture.navigation.start(BackGestureEdge::Left);
 
@@ -273,8 +321,9 @@ fn a_started_gesture_shows_the_previous_page_below_the_current_one() {
 
 #[test]
 fn a_gesture_the_application_handles_shows_nothing() {
-    let _app = UnitTestApplication::start(TestServices::styled_window());
-    let fixture = Fixture::new();
+    let input_manager: Rc<dyn IInputManager> = Rc::new(InputManager::new());
+    let _app = UnitTestApplication::start(Fixture::services(&input_manager));
+    let fixture = Fixture::with_input_manager(input_manager);
     fixture.window.back_gesture_started(|_, e| e.set_handled(true));
 
     fixture.navigation.start(BackGestureEdge::Left);
@@ -285,8 +334,9 @@ fn a_gesture_the_application_handles_shows_nothing() {
 
 #[test]
 fn the_slide_follows_the_progress() {
-    let _app = UnitTestApplication::start(TestServices::styled_window());
-    let fixture = Fixture::new();
+    let input_manager: Rc<dyn IInputManager> = Rc::new(InputManager::new());
+    let _app = UnitTestApplication::start(Fixture::services(&input_manager));
+    let fixture = Fixture::with_input_manager(input_manager);
     let width = fixture.width();
 
     fixture.navigation.start(BackGestureEdge::Left);
@@ -301,8 +351,9 @@ fn the_slide_follows_the_progress() {
 
 #[test]
 fn a_gesture_from_the_right_edge_slides_to_the_left() {
-    let _app = UnitTestApplication::start(TestServices::styled_window());
-    let fixture = Fixture::new();
+    let input_manager: Rc<dyn IInputManager> = Rc::new(InputManager::new());
+    let _app = UnitTestApplication::start(Fixture::services(&input_manager));
+    let fixture = Fixture::with_input_manager(input_manager);
     let width = fixture.width();
 
     fixture.navigation.start(BackGestureEdge::Right);
@@ -314,8 +365,9 @@ fn a_gesture_from_the_right_edge_slides_to_the_left() {
 
 #[test]
 fn the_scale_and_slide_shrinks_the_page() {
-    let _app = UnitTestApplication::start(TestServices::styled_window());
-    let fixture = Fixture::new();
+    let input_manager: Rc<dyn IInputManager> = Rc::new(InputManager::new());
+    let _app = UnitTestApplication::start(Fixture::services(&input_manager));
+    let fixture = Fixture::with_input_manager(input_manager);
     fixture.navigation.transition.set(BackGestureTransition::ScaleAndSlide);
     let width = fixture.width();
 
@@ -331,8 +383,9 @@ fn the_scale_and_slide_shrinks_the_page() {
 
 #[test]
 fn a_cancelled_gesture_springs_back() {
-    let _app = UnitTestApplication::start(TestServices::styled_window());
-    let fixture = Fixture::new();
+    let input_manager: Rc<dyn IInputManager> = Rc::new(InputManager::new());
+    let _app = UnitTestApplication::start(Fixture::services(&input_manager));
+    let fixture = Fixture::with_input_manager(input_manager);
     fixture.navigation.start(BackGestureEdge::Left);
     fixture.navigation.progress(0.5, BackGestureEdge::Left);
 
@@ -352,8 +405,9 @@ fn a_cancelled_gesture_springs_back() {
 
 #[test]
 fn a_completed_gesture_goes_back_to_the_page_it_showed() {
-    let _app = UnitTestApplication::start(TestServices::styled_window());
-    let fixture = Fixture::new();
+    let input_manager: Rc<dyn IInputManager> = Rc::new(InputManager::new());
+    let _app = UnitTestApplication::start(Fixture::services(&input_manager));
+    let fixture = Fixture::with_input_manager(input_manager);
     fixture.navigation.start(BackGestureEdge::Left);
     fixture.navigation.progress(0.8, BackGestureEdge::Left);
     let home = fixture.held_page().unwrap();
@@ -377,8 +431,9 @@ fn a_completed_gesture_goes_back_to_the_page_it_showed() {
 
 #[test]
 fn a_completed_gesture_the_application_handles_springs_back() {
-    let _app = UnitTestApplication::start(TestServices::styled_window());
-    let fixture = Fixture::new();
+    let input_manager: Rc<dyn IInputManager> = Rc::new(InputManager::new());
+    let _app = UnitTestApplication::start(Fixture::services(&input_manager));
+    let fixture = Fixture::with_input_manager(input_manager);
     fixture.window.back_requested(|_, e| e.set_handled(true));
     fixture.navigation.start(BackGestureEdge::Left);
     fixture.navigation.progress(0.8, BackGestureEdge::Left);
@@ -393,8 +448,9 @@ fn a_completed_gesture_the_application_handles_springs_back() {
 
 #[test]
 fn going_back_in_a_handler_commits_the_gesture() {
-    let _app = UnitTestApplication::start(TestServices::styled_window());
-    let fixture = Fixture::new();
+    let input_manager: Rc<dyn IInputManager> = Rc::new(InputManager::new());
+    let _app = UnitTestApplication::start(Fixture::services(&input_manager));
+    let fixture = Fixture::with_input_manager(input_manager);
     let frame = fixture.frame.downgrade();
     fixture.window.back_requested(move |_, e| {
         frame.upgrade().unwrap().go_back().unwrap();
@@ -412,8 +468,9 @@ fn going_back_in_a_handler_commits_the_gesture() {
 
 #[test]
 fn a_cancelled_navigation_springs_back() {
-    let _app = UnitTestApplication::start(TestServices::styled_window());
-    let fixture = Fixture::new();
+    let input_manager: Rc<dyn IInputManager> = Rc::new(InputManager::new());
+    let _app = UnitTestApplication::start(Fixture::services(&input_manager));
+    let fixture = Fixture::with_input_manager(input_manager);
     fixture.frame.navigating(|e| e.set_cancel(true)).detach();
     fixture.navigation.start(BackGestureEdge::Left);
 
@@ -426,8 +483,9 @@ fn a_cancelled_navigation_springs_back() {
 
 #[test]
 fn another_navigation_ends_the_gesture() {
-    let _app = UnitTestApplication::start(TestServices::styled_window());
-    let fixture = Fixture::new();
+    let input_manager: Rc<dyn IInputManager> = Rc::new(InputManager::new());
+    let _app = UnitTestApplication::start(Fixture::services(&input_manager));
+    let fixture = Fixture::with_input_manager(input_manager);
     fixture.navigation.start(BackGestureEdge::Left);
     fixture.navigation.progress(0.5, BackGestureEdge::Left);
     let detail = fixture.frame.current_page().unwrap();
@@ -444,8 +502,9 @@ fn another_navigation_ends_the_gesture() {
 
 #[test]
 fn no_gesture_without_a_page_to_go_back_to() {
-    let _app = UnitTestApplication::start(TestServices::styled_window());
-    let fixture = Fixture::new();
+    let input_manager: Rc<dyn IInputManager> = Rc::new(InputManager::new());
+    let _app = UnitTestApplication::start(Fixture::services(&input_manager));
+    let fixture = Fixture::with_input_manager(input_manager);
     fixture.frame.go_back().unwrap();
 
     let e = fixture.navigation.start(BackGestureEdge::Left);
@@ -475,4 +534,73 @@ fn a_navigation_view_with_back_enabled_takes_the_back() {
     view.set_is_back_enabled(true);
     assert!(navigation.back().handled());
     assert_eq!(1, count.get());
+}
+
+#[test]
+fn the_back_keys_raise_back_requested_and_leave_the_frame() {
+    let input_manager: Rc<dyn IInputManager> = Rc::new(InputManager::new());
+    let _app = UnitTestApplication::start(Fixture::services(&input_manager));
+    let fixture = Fixture::with_input_manager(input_manager);
+    let raised = Rc::new(Cell::new(0));
+    fixture.window.back_requested({
+        let raised = raised.clone();
+        move |_, _| raised.set(raised.get() + 1)
+    });
+
+    // As in WinUI: the application wires the back keys to `Frame.GoBack` itself.
+    assert!(!fixture.alt_left());
+
+    assert_eq!(1, raised.get());
+    assert_eq!(Some(DETAIL), fixture.frame.current_source_page_type());
+}
+
+#[test]
+fn the_back_mouse_button_raises_back_requested_and_leaves_the_frame() {
+    let input_manager: Rc<dyn IInputManager> = Rc::new(InputManager::new());
+    let _app = UnitTestApplication::start(Fixture::services(&input_manager));
+    let fixture = Fixture::with_input_manager(input_manager);
+    let raised = Rc::new(Cell::new(0));
+    fixture.window.back_requested({
+        let raised = raised.clone();
+        move |_, _| raised.set(raised.get() + 1)
+    });
+
+    assert!(!fixture.mouse_back());
+
+    assert_eq!(1, raised.get());
+    assert_eq!(Some(DETAIL), fixture.frame.current_source_page_type());
+}
+
+#[test]
+fn the_back_keys_do_not_end_a_running_gesture() {
+    let input_manager: Rc<dyn IInputManager> = Rc::new(InputManager::new());
+    let _app = UnitTestApplication::start(Fixture::services(&input_manager));
+    let fixture = Fixture::with_input_manager(input_manager);
+    fixture.navigation.start(BackGestureEdge::Left);
+
+    fixture.alt_left();
+
+    assert!(fixture.frame.is_back_preview_active());
+    // The system back completes it.
+    assert!(fixture.navigation.back().handled());
+    assert_eq!(Some(HOME), fixture.frame.current_source_page_type());
+}
+
+#[test]
+fn an_application_wires_the_back_keys_to_the_frame() {
+    let input_manager: Rc<dyn IInputManager> = Rc::new(InputManager::new());
+    let _app = UnitTestApplication::start(Fixture::services(&input_manager));
+    let fixture = Fixture::with_input_manager(input_manager);
+    let frame = fixture.frame.downgrade();
+    fixture.window.back_requested(move |_, e| {
+        let frame = frame.upgrade().unwrap();
+        if frame.can_go_back() {
+            frame.go_back().unwrap();
+            e.set_handled(true);
+        }
+    });
+
+    assert!(fixture.alt_left());
+
+    assert_eq!(Some(HOME), fixture.frame.current_source_page_type());
 }

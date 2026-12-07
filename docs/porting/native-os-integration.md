@@ -83,9 +83,12 @@ transition (`back_gesture_transition`: `Slide` for iOS, `ScaleAndSlide` for Andr
 of the gesture have defaults, so the existing platforms compile unchanged.
 
 The top level raises the routed events `BackGestureStarted`, `BackGestureProgressed` and
-`BackGestureCancelled` and then `BackRequested`. What the application leaves unhandled goes to the
-navigation controls of the top level, which register themselves when they are attached (nothing
-runs for a top level without them):
+`BackGestureCancelled` and then `BackRequested`. A system back the application leaves unhandled
+goes to the navigation controls of the top level, which register themselves when they are
+attached (nothing runs for a top level without them). A back from input on the desktop (Alt+Left,
+BrowserBack, the back mouse button) raises `BackRequested` only and navigates nothing, as in WinUI,
+where the application wires it to `Frame.GoBack`; the top level carries the origin of a request
+(system navigation, keyboard, pointer) internally, since WinUI's arguments have only `Handled`.
 
 - The target is the deepest `Frame` that can go back; a `NavigationView` with `IsBackEnabled`
   and a `BackRequested` handler around it (or alone) takes the back as a click of its back

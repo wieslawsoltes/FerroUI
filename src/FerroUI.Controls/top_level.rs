@@ -819,7 +819,9 @@ impl TopLevel {
                     if let Some(this) = weak.upgrade() {
                         e.set_routed_event(Some(Self::back_requested_event()));
                         let e = e.clone();
-                        let _ = Dispatcher::ui_thread().invoke_local(move || this.raise_back_requested(&e));
+                        let _ = Dispatcher::ui_thread().invoke_local(move || {
+                            this.raise_back_requested(&e, crate::back_navigation::BackRequestOrigin::SystemNavigation)
+                        });
                     }
                 }
             }));
@@ -845,7 +847,7 @@ impl TopLevel {
             return;
         }
 
-        let mut back_requested = false;
+        let mut back_requested = None;
 
         if let Some(raw_key_event_args) = e.downcast_ref::<RawKeyEventArgs>() {
             if raw_key_event_args.type_() == RawKeyEventType::KeyDown {
@@ -859,18 +861,22 @@ impl TopLevel {
                     key_event.key_device_type = raw_key_event_args.key_device_type();
                     key_event.key_symbol = raw_key_event_args.key_symbol();
 
-                    back_requested = hotkeys.back.iter().any(|key| key.matches(Some(&key_event)));
+                    if hotkeys.back.iter().any(|key| key.matches(Some(&key_event))) {
+                        back_requested = Some(crate::back_navigation::BackRequestOrigin::Keyboard);
+                    }
                 }
             }
         } else if let Some(pointer_event_args) = e.downcast_ref::<RawPointerEventArgs>() {
-            back_requested = pointer_event_args.type_() == RawPointerEventType::XButton1Down;
+            if pointer_event_args.type_() == RawPointerEventType::XButton1Down {
+                back_requested = Some(crate::back_navigation::BackRequestOrigin::Pointer);
+            }
         }
 
-        if back_requested {
+        if let Some(origin) = back_requested {
             let back_requested_event_args = Rc::new(RoutedEventArgs::with_event(Self::back_requested_event()));
             let this = self.to_ref();
             let args = back_requested_event_args.clone();
-            let _ = Dispatcher::ui_thread().invoke_local(move || this.raise_back_requested(&args));
+            let _ = Dispatcher::ui_thread().invoke_local(move || this.raise_back_requested(&args, origin));
 
             e.set_handled(back_requested_event_args.handled());
         }
