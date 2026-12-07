@@ -715,6 +715,10 @@ pub use content_dialog::{
 };
 #[cfg(test)]
 mod content_dialog_tests;
+mod platform_dialog;
+pub use platform_dialog::PlatformDialog;
+#[cfg(test)]
+mod platform_dialog_tests;
 mod selector_bar;
 pub use selector_bar::{SelectorBar, SelectorBarItem};
 #[cfg(test)]
