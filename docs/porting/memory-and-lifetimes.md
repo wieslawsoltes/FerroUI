@@ -70,7 +70,7 @@ recycled row cancels its download; a later subscription loads again. A result th
 older load (its generation) is ignored. The subscriptions hold the control weakly: nothing in the
 load keeps a control alive.
 
-**Decoding.** The bytes are decoded on the UI thread (#1908 moves the decoding to a worker): `Bitmap::from_stream`, `decode_to_width` or `decode_to_height` when one decode size is
+**Decoding.** The bytes are decoded off the UI thread where the backend allows it (section 3): `Bitmap::from_stream`, `decode_to_width` or `decode_to_height` when one decode size is
 set (aspect ratio kept), and a decode followed by `create_scaled_bitmap` when both are. With
 `DecodePixelType::Logical` the sizes are multiplied by the render scaling of the `Image` that shows
 the image, which the image takes through `IImage::resolve_for_context` (a logical decode size makes
@@ -98,3 +98,40 @@ the worker pool, decode sizes and the logical scaling, the binding conversions),
 `ferroui-controls` `image_tests.rs` (download cancelled when the image unloads, restarted when it
 returns, cancelled when the source is cleared; text bound to the source), and
 `ferroui-markup-xaml` `converters_tests.rs` (web URLs).
+
+## 3. Decoding off the UI thread (#1908)
+
+`Bitmap::from_*` and `decode_to_*` ask the render interface of the UI thread's locator, so they
+decode where they are called. Two additions take the decoding off the UI thread:
+
+- **The backend's decoder.** `IPlatformRenderInterface::bitmap_decoder()` (default `None`) gives an
+  `IBitmapDecoder` (`Send + Sync`) whose `decode(bytes, width, height, interpolation_mode)` runs on
+  any thread and makes a bitmap of the backend directly (`Arc<SharedBitmapImpl>`), so the pixels
+  are not copied again on the UI thread. Skia and Vello return one: their codecs and their CPU
+  scaling keep no state of their own and their immutable bitmaps are shared between threads
+  already (the render thread draws them). `Bitmap::decode_async(bytes, width, height, mode)`,
+  called on the UI thread, takes the decoder there, runs it on the image worker pool
+  (`image_workers.rs`), and gives the `Bitmap` when the future is awaited; a worker that finds the
+  future gone skips the decoding. A backend without a decoder (Direct2D, Quartz, ProGPU, the
+  headless platform) or a target without threads (the browser) decodes on the UI thread when the
+  future is polled, as before. Decoders for Direct2D (WIC on a worker), Quartz (ImageIO) and the
+  browser (`createImageBitmap`) are follow-ups of those crates.
+- **A decoded image that belongs to no backend.** `DecodedImage` (pixels, size, stride, pixel and
+  alpha format, DPI; `Send`) is what an application's own decoder makes on a worker;
+  `Bitmap::from_decoded` turns it into a bitmap on the UI thread through
+  `IPlatformRenderInterface::load_bitmap_from_decoded`, whose default copies the pixels once
+  (`load_bitmap_from_pixels`) and which a backend can override to take them over. A format the
+  backend does not hold is converted to RGBA8888 as `from_pixels` does.
+
+`BitmapImage` decodes with `decode_async`, so an image read from a file or fetched from the network
+is decoded on a worker with Skia and Vello; `Bitmap::decode_to_size` is the decode on the calling
+thread with the same size rules.
+
+**Tests.** `media/imaging/imaging_tests.rs`: a mock backend with a decoder that records its threads
+(three decodes, none on the UI thread, no bitmap made by the UI thread's render interface), the
+fallback on the UI thread without a decoder, `decode_to_size`, and `from_decoded` with a supported
+and an unsupported format.
+
+**Validation.** A 24 MP JPEG through `BitmapImage` on every backend: no UI-thread stall with Skia and
+Vello (frame times of the UI thread while it decodes); the other backends decode on the UI thread
+until their decoders land.

@@ -64,6 +64,83 @@ impl Bitmap {
         ))
     }
 
+    /// Decodes `bytes` to `width` and `height` in device pixels on this thread: 0 for both is the
+    /// image's own size, one of them keeps the aspect ratio ([`decode_to_width`](Self::decode_to_width),
+    /// [`decode_to_height`](Self::decode_to_height)), and both is exactly that size.
+    pub fn decode_to_size(
+        bytes: &[u8],
+        width: i32,
+        height: i32,
+        interpolation_mode: BitmapInterpolationMode,
+    ) -> std::io::Result<Bitmap> {
+        let mut stream = std::io::Cursor::new(bytes);
+        match (width.max(0), height.max(0)) {
+            (0, 0) => Bitmap::from_stream(&mut stream),
+            (width, 0) => Bitmap::decode_to_width(&mut stream, width, interpolation_mode),
+            (0, height) => Bitmap::decode_to_height(&mut stream, height, interpolation_mode),
+            (width, height) => {
+                let bitmap = Bitmap::from_stream(&mut stream)?;
+                if bitmap.pixel_size() == PixelSize::new(width, height) {
+                    return Ok(bitmap);
+                }
+                Ok(bitmap.create_scaled_bitmap(PixelSize::new(width, height), interpolation_mode))
+            }
+        }
+    }
+
+    /// Decodes `bytes` without stalling the thread that awaits it (#1908), to the size of
+    /// [`decode_to_size`](Self::decode_to_size). Called on the UI thread; the future is awaited
+    /// there.
+    ///
+    /// When the backend has a decoder that runs on any thread
+    /// ([`IPlatformRenderInterface::bitmap_decoder`](crate::platform::IPlatformRenderInterface::bitmap_decoder):
+    /// Skia and Vello), the bytes are decoded on a worker thread straight into a bitmap of the
+    /// backend, and the UI thread only takes the result. Otherwise (a backend without one, or a
+    /// target without threads) the image is decoded on the UI thread when the future is polled.
+    /// Dropping the future before the worker starts skips the decoding.
+    pub fn decode_async(
+        bytes: Vec<u8>,
+        width: i32,
+        height: i32,
+        interpolation_mode: BitmapInterpolationMode,
+    ) -> impl std::future::Future<Output = std::io::Result<Bitmap>> + 'static {
+        let decoder = platform::render_interface().bitmap_decoder();
+        let bytes = std::sync::Arc::new(bytes);
+        async move {
+            if let Some(decoder) = decoder {
+                let (sender, receiver) = ferroui_system::task::oneshot::channel();
+                let job_bytes = bytes.clone();
+                let job = move || {
+                    // The image no longer wants the bitmap: nothing to decode.
+                    if sender.is_closed() {
+                        return;
+                    }
+                    let _ = sender.send(decoder.decode(&job_bytes, width, height, interpolation_mode));
+                };
+                if super::image_workers::run(job).is_ok() {
+                    return match receiver.await {
+                        Ok(result) => result.map(Bitmap::from_impl),
+                        Err(_) => Err(std::io::Error::other("the decoder stopped without a result")),
+                    };
+                }
+            }
+            Bitmap::decode_to_size(&bytes, width, height, interpolation_mode)
+        }
+    }
+
+    /// Creates a bitmap of an image decoded elsewhere (#1908): by the application's own decoder on
+    /// a worker thread. Called on the UI thread. The backend takes the pixels over when it can
+    /// ([`IPlatformRenderInterface::load_bitmap_from_decoded`](crate::platform::IPlatformRenderInterface::load_bitmap_from_decoded));
+    /// a format it cannot hold is converted to RGBA8888, as [`from_pixels`](Self::from_pixels) does.
+    pub fn from_decoded(image: crate::platform::DecodedImage) -> Bitmap {
+        let factory = platform::render_interface();
+        if factory.is_supported_bitmap_pixel_format(image.format) {
+            Bitmap::from_impl(factory.load_bitmap_from_decoded(image))
+        } else {
+            Bitmap::from_pixels(image.format, image.alpha_format, &image.pixels, image.size, image.dpi, image.stride)
+        }
+    }
+
     /// Loads a bitmap from a file.
     pub fn from_file(file_name: &str) -> std::io::Result<Bitmap> {
         Ok(Bitmap::from_impl(platform::render_interface().load_bitmap_from_file(file_name)?))

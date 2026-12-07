@@ -12,7 +12,7 @@ use crate::threading::{Dispatcher, DispatcherPriority, JoinHandle};
 use crate::utilities::{HandlerList, Uri, UriKind, UriRef};
 use crate::{
     ferro_class, ferro_property, instantiate, FerroLocator, FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
-    FerroPropertyChangedEventArgs, LocatorExtensions, PixelSize, Rect, Ref, Size, StyledProperty, WeakRef,
+    FerroPropertyChangedEventArgs, LocatorExtensions, Rect, Ref, Size, StyledProperty, WeakRef,
 };
 use std::any::Any;
 use std::cell::{Cell, RefCell};
@@ -617,23 +617,10 @@ async fn read_location(
     }
 }
 
-/// Decodes `bytes` to the decode size, on the UI thread: the platform's decoder is a service of
-/// the render interface of the UI thread.
-pub(crate) fn decode_bytes(bytes: &[u8], decode: DecodeSize) -> std::io::Result<Bitmap> {
-    let mut stream = std::io::Cursor::new(bytes);
-    let quality = BitmapInterpolationMode::HighQuality;
-    match (decode.width, decode.height) {
-        (0, 0) => Bitmap::from_stream(&mut stream),
-        (width, 0) => Bitmap::decode_to_width(&mut stream, width, quality),
-        (0, height) => Bitmap::decode_to_height(&mut stream, height, quality),
-        (width, height) => {
-            let bitmap = Bitmap::from_stream(&mut stream)?;
-            if bitmap.pixel_size() == PixelSize::new(width, height) {
-                return Ok(bitmap);
-            }
-            Ok(bitmap.create_scaled_bitmap(PixelSize::new(width, height), quality))
-        }
-    }
+/// Decodes `bytes` to the decode size: on a worker thread with the backend's decoder, the bitmap
+/// taken on the UI thread (#1908); on the UI thread with a backend that has none.
+pub(crate) async fn decode_bytes(bytes: Vec<u8>, decode: DecodeSize) -> std::io::Result<Bitmap> {
+    Bitmap::decode_async(bytes, decode.width, decode.height, BitmapInterpolationMode::HighQuality).await
 }
 
 /// The load of the image `target`: the bytes, then the bitmap, published on the UI thread when
@@ -653,7 +640,7 @@ async fn load(target: WeakRef<BitmapImage>, generation: u64, request: LoadReques
                     if let Some(target) = target.upgrade() {
                         target.report_progress(generation, 100);
                     }
-                    decode_bytes(&bytes, request.decode).map(Rc::new).map_err(|error| Rc::new(error) as Rc<dyn Error>)
+                    decode_bytes(bytes, request.decode).await.map(Rc::new).map_err(|error| Rc::new(error) as Rc<dyn Error>)
                 }
                 Err(error) => Err(Rc::new(error) as Rc<dyn Error>),
             }
