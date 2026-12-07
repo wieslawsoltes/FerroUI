@@ -21,7 +21,7 @@ impl IBusInputOptions {
     /// wins over the content type.
     pub(crate) fn from_options(options: &TextInputOptions, scope: Option<Scope>) -> Self {
         let purpose = scope.map_or_else(
-            || match options.content_type {
+            || match options.content_type.keyboard_content_type() {
                 TextInputContentType::Normal | TextInputContentType::Social | TextInputContentType::Search => {
                     Purpose::FreeForm
                 }
@@ -38,7 +38,7 @@ impl IBusInputOptions {
         );
         // An input scope for the keyboard does not take away privacy asked for otherwise.
         let private = options.is_sensitive
-            || matches!(options.content_type, TextInputContentType::Password | TextInputContentType::Pin)
+            || matches!(options.content_type.keyboard_content_type(), TextInputContentType::Password | TextInputContentType::Pin)
             || matches!(scope, Some(Scope::Password | Scope::NumericPassword | Scope::NumericPin | Scope::AlphanumericPin));
         let mut hints = Hints::empty();
         if private {
@@ -62,7 +62,7 @@ impl IBusInputOptions {
         match scope {
             Some(Scope::Chat) => hints |= Hints::EMOJI,
             Some(Scope::ChatWithoutEmoji) => hints |= Hints::NO_EMOJI,
-            None if options.content_type == TextInputContentType::Social => hints |= Hints::EMOJI,
+            None if options.content_type.keyboard_content_type() == TextInputContentType::Social => hints |= Hints::EMOJI,
             _ => {}
         }
         Self { purpose, hints }

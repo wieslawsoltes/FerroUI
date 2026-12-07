@@ -64,7 +64,7 @@ pub fn convert_with_input_scope(options: &TextInputOptions, scope: Option<InputS
     if let Some(scope) = scope {
         (hint, purpose) = convert_scope(scope);
     } else {
-        match options.content_type {
+        match options.content_type.keyboard_content_type() {
             TextInputContentType::Normal => {}
             TextInputContentType::Alpha => hint |= ContentHint::LATIN,
             TextInputContentType::Digits => purpose = ContentPurpose::Digits,
@@ -114,7 +114,7 @@ pub fn convert_with_input_scope(options: &TextInputOptions, scope: Option<InputS
                 | InputScopeNameValue::AlphanumericPin
         )
     );
-    if secret_scope || options.content_type == TextInputContentType::Password {
+    if secret_scope || options.content_type.keyboard_content_type() == TextInputContentType::Password {
         hint &= !(ContentHint::COMPLETION | ContentHint::SPELLCHECK);
         hint |= ContentHint::HIDDEN_TEXT | ContentHint::SENSITIVE_DATA;
     }

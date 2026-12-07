@@ -28,7 +28,7 @@ pub(crate) enum NativeTextContentType {
 /// Whether the options ask for a secure entry.
 pub(crate) fn is_secure_entry(options: &TextInputOptions) -> bool {
     options.is_sensitive
-        || matches!(options.content_type, TextInputContentType::Password | TextInputContentType::Pin)
+        || matches!(options.content_type.keyboard_content_type(), TextInputContentType::Password | TextInputContentType::Pin)
 }
 
 impl NativeTextContentType {
@@ -38,7 +38,7 @@ impl NativeTextContentType {
         use InputScopeNameValue as Scope;
         let sensitive = options.is_sensitive
             || matches!(
-                options.content_type,
+                options.content_type.keyboard_content_type(),
                 TextInputContentType::Password | TextInputContentType::Pin
             )
             || matches!(

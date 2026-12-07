@@ -187,7 +187,7 @@ pub fn marked_text_range(marked_text: Option<&[u16]>, selection: TextSelection) 
 pub fn keyboard_type_of(options: Option<&TextInputOptions>) -> isize {
     match options {
         None => keyboard_type::DEFAULT,
-        Some(options) => match options.content_type {
+        Some(options) => match options.content_type.keyboard_content_type() {
             TextInputContentType::Alpha => keyboard_type::ASCII_CAPABLE,
             TextInputContentType::Digits => keyboard_type::PHONE_PAD,
             TextInputContentType::Pin => keyboard_type::NUMBER_PAD,
@@ -308,7 +308,7 @@ pub fn return_key_type_of(options: Option<&TextInputOptions>) -> isize {
 /// Whether the entry is secure: a password, a PIN, or sensitive content.
 pub fn is_secure_entry(options: Option<&TextInputOptions>) -> bool {
     options.is_some_and(|options| {
-        matches!(options.content_type, TextInputContentType::Password | TextInputContentType::Pin)
+        matches!(options.content_type.keyboard_content_type(), TextInputContentType::Password | TextInputContentType::Pin)
             || options.is_sensitive
     })
 }
