@@ -182,6 +182,10 @@ pub(crate) struct InvokedMacros {
     pub site: Site,
 }
 
+/// The entries of the items of a crate, by the module of the item and its name, each entry a name
+/// with its value.
+pub(crate) type ByModuleAndName<T> = BTreeMap<(usize, String), Vec<(String, T)>>;
+
 /// What the files of a crate state, before anything is resolved.
 pub(crate) struct Source {
     pub modules: Modules,
@@ -189,7 +193,7 @@ pub(crate) struct Source {
     pub diagnostics: Vec<Diagnostic>,
     pub declarations: Vec<Located<Declaration>>,
     /// The variants of the plain enumerations, by module and name, with their values.
-    pub enums: BTreeMap<(usize, String), Vec<(String, Option<i64>)>>,
+    pub enums: ByModuleAndName<Option<i64>>,
     /// The constants of the `bitflags!` types, by module and name, with their expressions.
     pub flags: BTreeMap<(usize, String), Vec<(String, Tokens)>>,
     /// The associated constants of the inherent `impl` blocks, by the module of the block

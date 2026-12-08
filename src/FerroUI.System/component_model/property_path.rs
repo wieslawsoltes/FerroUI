@@ -23,6 +23,9 @@ use std::rc::Rc;
 /// have changed.
 type Observe<S> = Rc<dyn Fn(&S, Rc<dyn Fn()>) -> Rc<dyn IDisposable>>;
 
+/// The getter of a property of an object of type `M`, with its value of type `V`.
+type Getter<M, V> = Rc<dyn Fn(&Rc<M>) -> V>;
+
 /// A typed path from an object to a value through its properties (`Expression<Func<S, V>>`).
 pub struct PropertyPath<S, V> {
     names: Rc<[String]>,
@@ -168,7 +171,7 @@ impl<M: INotifyPropertyChanged + 'static, V: 'static> PropertyPath<Rc<M>, V> {
     pub fn property(name: impl Into<String>, get: impl Fn(&Rc<M>) -> V + 'static) -> Self {
         let name: String = name.into();
         let watched = name.clone();
-        let get: Rc<dyn Fn(&Rc<M>) -> V> = Rc::new(get);
+        let get: Getter<M, V> = Rc::new(get);
         let step_get = get.clone();
         let step_name = name.clone();
         let owner_name = name.clone();
@@ -195,7 +198,7 @@ impl<M: INotifyPropertyChanged + 'static, V: 'static> PropertyPath<Option<Rc<M>>
     pub fn optional_property(name: impl Into<String>, get: impl Fn(&Rc<M>) -> V + 'static) -> Self {
         let name: String = name.into();
         let watched = name.clone();
-        let get: Rc<dyn Fn(&Rc<M>) -> V> = Rc::new(get);
+        let get: Getter<M, V> = Rc::new(get);
         let path_get = get.clone();
         let step_name = name.clone();
         let owner_name = name.clone();
@@ -229,7 +232,7 @@ impl<M: INotifyPropertyChanged + 'static, V: 'static> PropertyPath<Option<Rc<M>>
     pub fn optional_property_and_then(name: impl Into<String>, get: impl Fn(&Rc<M>) -> Option<V> + 'static) -> Self {
         let name: String = name.into();
         let watched = name.clone();
-        let get: Rc<dyn Fn(&Rc<M>) -> Option<V>> = Rc::new(get);
+        let get: Getter<M, Option<V>> = Rc::new(get);
         let path_get = get.clone();
         let step_name = name.clone();
         let owner_name = name.clone();

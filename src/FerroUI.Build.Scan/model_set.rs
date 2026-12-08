@@ -15,6 +15,10 @@ use std::path::{Path, PathBuf};
 
 use crate::model::{AssemblyModel, RegisteredModel, RegistrationModel, TypeModel};
 
+/// What [`ModelSet::read_with_direct`] reads: the models, every file that was read, and the
+/// names of the crates of the files it was given (the direct dependencies).
+pub type ModelsRead = (Vec<AssemblyModel>, Vec<PathBuf>, Vec<String>);
+
 /// How many times a path is followed through export tables (a crate exports a type of
 /// another crate again) and an accessor through the accessors it is an owner or an alias of.
 const MAX_HOPS: usize = 8;
@@ -316,7 +320,7 @@ impl ModelSet {
 
     /// [`read`](Self::read), with the names of the crates (`crate_name`) of the files of `paths`
     /// themselves (#846): the direct dependencies, which the Rust code of the crate can name.
-    pub fn read_with_direct(paths: &[PathBuf]) -> Result<(Vec<AssemblyModel>, Vec<PathBuf>, Vec<String>), String> {
+    pub fn read_with_direct(paths: &[PathBuf]) -> Result<ModelsRead, String> {
         // Each model comes after the models it depends on, as each crate registers its
         // dependencies before itself at run time: the two type systems then list the assemblies,
         // and the namespaces of an XML namespace, in the same order (the compiled markup of the
