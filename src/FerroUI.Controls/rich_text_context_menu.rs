@@ -288,6 +288,31 @@ impl RichTextBlock {
         request.set_handled(true);
     }
 
+    /// The text menu of the platform for a context request on `control` when it is a rich text
+    /// block (#1800): Copy of the selection and Select All, read-only
+    /// ([`TextMenu::register_text_control`](crate::TextMenu::register_text_control)).
+    pub(super) fn show_text_menu_for(
+        control: &Control,
+        e: &ContextRequestedEventArgs,
+        kind: ferroui_base::platform::TextMenuKind,
+    ) -> Option<bool> {
+        use ferroui_base::platform::TextMenuCommand;
+        let block = control.downcast_ref::<RichTextBlock>()?;
+        let whole = ferroui_base::Rect::from_size(control.bounds().size());
+        let target = crate::TextMenu::read_only_target(block.can_copy(), block.selected_text(), {
+            let weak = block.to_ref().downgrade();
+            move |command| {
+                let Some(block) = weak.upgrade() else { return };
+                match command {
+                    TextMenuCommand::Copy => block.copy(),
+                    TextMenuCommand::SelectAll => block.select_all(),
+                    _ => {}
+                }
+            }
+        });
+        Some(crate::TextMenu::show(control, kind, crate::TextMenu::anchor(control, e, whole), target))
+    }
+
     pub(super) fn on_context_canceled(&self, request: &RoutedEventArgs) {
         // The text menu of the platform closes with the request (#1800).
         crate::TextMenu::hide_for(self);
