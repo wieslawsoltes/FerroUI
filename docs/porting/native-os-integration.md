@@ -188,6 +188,21 @@ hour. A picker closed without a change reports `None`. An item that cannot be pi
 back to the last one that could. UIKit has no public way to show a pop-up `UIMenu` except from a
 tap on its own button, so lists use the wheel; the request's title is not shown. Tests: the
 conversions (dates, times, colors, intervals, calendars, locales, rows) in `ios_platform_picker.rs`.
+#### Android (#1853)
+
+`AndroidPlatformPickers`, created by the top level on first use, shows the pickers of the system
+through `org.ferroui.android.FerroPickers`:
+
+| Kind | Android | Notes |
+|---|---|---|
+| `Date` | `DatePickerDialog` | the range with `DatePicker.setMinDate` and `setMaxDate` (an empty range shows its minimum), a date outside it opens at the nearest end, the first day of the week of the request; only `GregorianCalendar` (other calendars keep the drawn flyout) |
+| `Time` | `TimePickerDialog` | the 12- or 24-hour clock of the control; the dialog shows every minute, so a picked time snaps down to `MinuteIncrement` |
+| `Item` | `ListPopupWindow` | anchored to a transparent view placed over the control inside the FerroUI view (a `FrameLayout`), as wide as the control, scrolled to the selected item, disabled items not pickable, long lists scroll |
+| `Color`, `Font` | none | the drawn pickers |
+
+The dialogs and the list follow the theme variant of the frame (`set_frame_theme_variant`), else
+the night mode of the system. A new picker closes the open one as dismissed; the result of an
+earlier picker is never read. Tests: `android_platform_pickers.rs`.
 
 ### 3.8 Native context menus, menu bar, keyboard shortcuts and pointer (#1856)
 
