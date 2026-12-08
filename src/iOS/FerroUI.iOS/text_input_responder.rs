@@ -187,7 +187,7 @@ pub fn marked_text_range(marked_text: Option<&[u16]>, selection: TextSelection) 
 pub fn keyboard_type_of(options: Option<&TextInputOptions>) -> isize {
     match options {
         None => keyboard_type::DEFAULT,
-        Some(options) => match options.content_type {
+        Some(options) => match options.content_type.keyboard_content_type() {
             TextInputContentType::Alpha => keyboard_type::ASCII_CAPABLE,
             TextInputContentType::Digits => keyboard_type::PHONE_PAD,
             TextInputContentType::Pin => keyboard_type::NUMBER_PAD,
@@ -282,6 +282,71 @@ fn content_type_for_scope(scope: Option<InputScopeNameValue>) -> Option<InputSco
     }
 }
 
+/// The text content types of UIKit (`UITextContentType`) the fields of the autofill of the
+/// platform advertise (#1819): what the QuickType bar offers for the field (a saved user name and
+/// password, a new strong password, a one-time code from a message, a contact or an address).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AutofillTextContentType {
+    Username,
+    Password,
+    NewPassword,
+    OneTimeCode,
+    EmailAddress,
+    TelephoneNumber,
+    Url,
+    Name,
+    GivenName,
+    MiddleName,
+    FamilyName,
+    FullStreetAddress,
+    StreetAddressLine1,
+    StreetAddressLine2,
+    AddressCity,
+    AddressState,
+    PostalCode,
+    CountryName,
+}
+
+/// The text content type of a field of an autofill session (`AutofillField`): its content type
+/// (`TextInputOptions.ContentType`) and whether it masks its text. A masked field is a password
+/// unless it holds a one-time code, or digits (a PIN is not the password of an account); a field
+/// whose content type says nothing to autofill (`Normal`, the keyboard kinds without a meaning
+/// of their own) has none.
+pub fn autofill_text_content_type(content_type: TextInputContentType, is_password: bool) -> Option<AutofillTextContentType> {
+    use AutofillTextContentType as Content;
+    use TextInputContentType as Type;
+    if is_password && !content_type.is_password() {
+        return match content_type {
+            Type::OneTimeCode => Some(Content::OneTimeCode),
+            _ => match content_type.keyboard_content_type() {
+                Type::Digits | Type::Number | Type::Pin => None,
+                _ => Some(Content::Password),
+            },
+        };
+    }
+    match content_type {
+        Type::UserName => Some(Content::Username),
+        Type::Password => Some(Content::Password),
+        Type::NewPassword => Some(Content::NewPassword),
+        Type::OneTimeCode => Some(Content::OneTimeCode),
+        Type::Email => Some(Content::EmailAddress),
+        Type::TelephoneNumber => Some(Content::TelephoneNumber),
+        Type::Url => Some(Content::Url),
+        Type::Name => Some(Content::Name),
+        Type::GivenName => Some(Content::GivenName),
+        Type::MiddleName => Some(Content::MiddleName),
+        Type::FamilyName => Some(Content::FamilyName),
+        Type::StreetAddress => Some(Content::FullStreetAddress),
+        Type::AddressLine1 => Some(Content::StreetAddressLine1),
+        Type::AddressLine2 => Some(Content::StreetAddressLine2),
+        Type::AddressCity => Some(Content::AddressCity),
+        Type::AddressState => Some(Content::AddressState),
+        Type::PostalCode => Some(Content::PostalCode),
+        Type::CountryName => Some(Content::CountryName),
+        Type::Normal | Type::Alpha | Type::Digits | Type::Pin | Type::Number | Type::Social | Type::Search => None,
+    }
+}
+
 /// The return key of the options: the one they name, else "done" for a
 /// single line and the default for several.
 pub fn return_key_type_of(options: Option<&TextInputOptions>) -> isize {
@@ -308,7 +373,7 @@ pub fn return_key_type_of(options: Option<&TextInputOptions>) -> isize {
 /// Whether the entry is secure: a password, a PIN, or sensitive content.
 pub fn is_secure_entry(options: Option<&TextInputOptions>) -> bool {
     options.is_some_and(|options| {
-        matches!(options.content_type, TextInputContentType::Password | TextInputContentType::Pin)
+        matches!(options.content_type.keyboard_content_type(), TextInputContentType::Password | TextInputContentType::Pin)
             || options.is_sensitive
     })
 }
@@ -403,9 +468,13 @@ mod uikit {
     };
     use objc2_ui_kit::{
         NSWritingDirection, UIEditingInteractionConfiguration, UIKeyInput, UIKeyboardType, UIResponder,
-        UIReturnKeyType, UITextAutocapitalizationType, UITextAutocorrectionType, UITextContentTypeEmailAddress,
-        UITextContentTypeName, UITextContentTypePassword, UITextContentTypeTelephoneNumber, UITextContentTypeURL,
-        UITextInput, UITextInputDelegate,
+        UIReturnKeyType, UITextAutocapitalizationType, UITextAutocorrectionType, UITextContentType,
+        UITextContentTypeAddressCity, UITextContentTypeAddressState, UITextContentTypeCountryName,
+        UITextContentTypeEmailAddress, UITextContentTypeFamilyName, UITextContentTypeFullStreetAddress,
+        UITextContentTypeGivenName, UITextContentTypeMiddleName, UITextContentTypeName, UITextContentTypeNewPassword,
+        UITextContentTypeOneTimeCode, UITextContentTypePassword, UITextContentTypePostalCode,
+        UITextContentTypeStreetAddressLine1, UITextContentTypeStreetAddressLine2, UITextContentTypeTelephoneNumber,
+        UITextContentTypeURL, UITextContentTypeUsername, UITextInput, UITextInputDelegate,
         UITextInputMode, UITextInputPasswordRules, UITextInputStringTokenizer, UITextInputTokenizer,
         UITextInputTraits, UITextLayoutDirection, UITextPosition, UITextRange, UITextSelectionRect,
         UITextSmartDashesType, UITextSmartInsertDeleteType, UITextSmartQuotesType, UITextSpellCheckingType,
@@ -678,6 +747,41 @@ mod uikit {
                 true
             }
 
+            #[unsafe(method(canPerformAction:withSender:))]
+            fn can_perform_action(&self, action: objc2::runtime::Sel, sender: Option<&objc2::runtime::AnyObject>) -> bool {
+                // The standard edit actions of the open text menu of the platform (#1795).
+                crate::ios_text_menu::responder_can_perform(
+                    // SAFETY: the method of the superclass this one overrides.
+                    || unsafe { msg_send![super(self), canPerformAction: action, withSender: sender] },
+                    action,
+                )
+            }
+
+            #[unsafe(method(cut:))]
+            fn text_menu_cut(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+                crate::ios_text_menu::perform(objc2::sel!(cut:));
+            }
+
+            #[unsafe(method(copy:))]
+            fn text_menu_copy(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+                crate::ios_text_menu::perform(objc2::sel!(copy:));
+            }
+
+            #[unsafe(method(paste:))]
+            fn text_menu_paste(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+                crate::ios_text_menu::perform(objc2::sel!(paste:));
+            }
+
+            #[unsafe(method(selectAll:))]
+            fn text_menu_select_all(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+                crate::ios_text_menu::perform(objc2::sel!(selectAll:));
+            }
+
+            #[unsafe(method(delete:))]
+            fn text_menu_delete(&self, _sender: Option<&objc2::runtime::AnyObject>) {
+                crate::ios_text_menu::perform(objc2::sel!(delete:));
+            }
+
             #[unsafe(method(canBecomeFirstResponder))]
             fn can_become_first_responder(&self) -> bool {
                 true
@@ -812,6 +916,11 @@ mod uikit {
 
             #[unsafe(method_id(textContentType))]
             fn text_content_type(&self) -> Option<Retained<NSString>> {
+                // The focused field of a form in the autofill of the platform (#1819): what the
+                // QuickType bar offers for it.
+                if let Some(content_type) = self.autofill_content_type() {
+                    return Some(ui_text_content_type(content_type).retain());
+                }
                 // The input scope of a connection client (R12 of winui-rich-text.md); a
                 // legacy client has none and keeps the stored value.
                 if let Some(content_type) = content_type_for_scope(self.input_scope()) {
@@ -1236,6 +1345,35 @@ mod uikit {
         }
     );
 
+    /// The constant of UIKit of an autofill text content type (#1819). All exist from iOS 12,
+    /// below the oldest system the port supports.
+    fn ui_text_content_type(content_type: AutofillTextContentType) -> &'static UITextContentType {
+        use AutofillTextContentType as Content;
+        // SAFETY: immutable NSString constants exported by UIKit.
+        unsafe {
+            match content_type {
+                Content::Username => UITextContentTypeUsername,
+                Content::Password => UITextContentTypePassword,
+                Content::NewPassword => UITextContentTypeNewPassword,
+                Content::OneTimeCode => UITextContentTypeOneTimeCode,
+                Content::EmailAddress => UITextContentTypeEmailAddress,
+                Content::TelephoneNumber => UITextContentTypeTelephoneNumber,
+                Content::Url => UITextContentTypeURL,
+                Content::Name => UITextContentTypeName,
+                Content::GivenName => UITextContentTypeGivenName,
+                Content::MiddleName => UITextContentTypeMiddleName,
+                Content::FamilyName => UITextContentTypeFamilyName,
+                Content::FullStreetAddress => UITextContentTypeFullStreetAddress,
+                Content::StreetAddressLine1 => UITextContentTypeStreetAddressLine1,
+                Content::StreetAddressLine2 => UITextContentTypeStreetAddressLine2,
+                Content::AddressCity => UITextContentTypeAddressCity,
+                Content::AddressState => UITextContentTypeAddressState,
+                Content::PostalCode => UITextContentTypePostalCode,
+                Content::CountryName => UITextContentTypeCountryName,
+            }
+        }
+    }
+
     impl TextInputResponder {
         /// Creates the responder of a client of a view.
         pub(crate) fn new(view: &FerroView, client: Rc<dyn TextInputMethodClient>) -> Retained<Self> {
@@ -1282,6 +1420,13 @@ mod uikit {
 
         fn options(&self) -> Option<TextInputOptions> {
             self.ivars().view.load().and_then(|view| view.text_input_options())
+        }
+
+        /// The text content type of the focused field of a form in the autofill of the platform
+        /// (#1819); `None` outside autofill (no form, `Autofill.IsEnabled` false, a control that
+        /// is not a field) and for a field whose content type says nothing to autofill.
+        fn autofill_content_type(&self) -> Option<AutofillTextContentType> {
+            self.ivars().view.load().and_then(|view| view.autofill_content_type())
         }
 
         /// Whether the client is a client of the exact-edit connection: only such a
@@ -1659,5 +1804,66 @@ mod tests {
         assert!(!language_matches_locale("en", "en-US"));
         assert!(!language_matches_locale("enx-US", "en"));
         assert!(!language_matches_locale("de-DE", "en"));
+    }
+
+    #[test]
+    fn every_autofill_kind_has_its_text_content_type() {
+        use AutofillTextContentType as Content;
+        use TextInputContentType as Type;
+        let expected = [
+            (Type::UserName, Content::Username),
+            (Type::Password, Content::Password),
+            (Type::NewPassword, Content::NewPassword),
+            (Type::OneTimeCode, Content::OneTimeCode),
+            (Type::Email, Content::EmailAddress),
+            (Type::TelephoneNumber, Content::TelephoneNumber),
+            (Type::Url, Content::Url),
+            (Type::Name, Content::Name),
+            (Type::GivenName, Content::GivenName),
+            (Type::MiddleName, Content::MiddleName),
+            (Type::FamilyName, Content::FamilyName),
+            (Type::StreetAddress, Content::FullStreetAddress),
+            (Type::AddressLine1, Content::StreetAddressLine1),
+            (Type::AddressLine2, Content::StreetAddressLine2),
+            (Type::AddressCity, Content::AddressCity),
+            (Type::AddressState, Content::AddressState),
+            (Type::PostalCode, Content::PostalCode),
+            (Type::CountryName, Content::CountryName),
+        ];
+        for (content_type, content) in expected {
+            assert_eq!(Some(content), autofill_text_content_type(content_type, false), "{content_type:?}");
+        }
+        for content_type in [Type::Normal, Type::Alpha, Type::Digits, Type::Pin, Type::Number, Type::Social, Type::Search] {
+            assert_eq!(None, autofill_text_content_type(content_type, false), "{content_type:?}");
+        }
+    }
+
+    #[test]
+    fn a_masked_field_is_a_password_unless_it_holds_a_code_or_digits() {
+        use AutofillTextContentType as Content;
+        use TextInputContentType as Type;
+        // A password box without a content type, or with one of a visible kind.
+        for content_type in [Type::Normal, Type::UserName, Type::Email, Type::Alpha, Type::Search] {
+            assert_eq!(Some(Content::Password), autofill_text_content_type(content_type, true), "{content_type:?}");
+        }
+        // A new password stays one: the QuickType bar suggests a strong password for it.
+        assert_eq!(Some(Content::NewPassword), autofill_text_content_type(Type::NewPassword, true));
+        assert_eq!(Some(Content::Password), autofill_text_content_type(Type::Password, true));
+        assert_eq!(Some(Content::OneTimeCode), autofill_text_content_type(Type::OneTimeCode, true));
+        // A masked PIN is not the password of an account.
+        for content_type in [Type::Digits, Type::Number, Type::Pin, Type::TelephoneNumber] {
+            assert_eq!(None, autofill_text_content_type(content_type, true), "{content_type:?}");
+        }
+    }
+
+    #[test]
+    fn the_password_kinds_are_secure_entries() {
+        // What the text box of a password field gives its input method: secure text entry.
+        for content_type in [TextInputContentType::Password, TextInputContentType::NewPassword] {
+            assert!(is_secure_entry(Some(&options(content_type))), "{content_type:?}");
+        }
+        for content_type in [TextInputContentType::UserName, TextInputContentType::OneTimeCode, TextInputContentType::Email] {
+            assert!(!is_secure_entry(Some(&options(content_type))), "{content_type:?}");
+        }
     }
 }
