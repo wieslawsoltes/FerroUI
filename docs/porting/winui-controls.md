@@ -631,6 +631,7 @@ Phase G4 completes the pages that had native examples for a reviewed subset only
 | ProgressRing | 2 of 2 | ported | `feedback_samples.rs` | `feedback_samples_tests.rs`, `x_bind_tests.rs` |
 | RatingControl | 2 of 2 | ported | `feedback_samples.rs` | `feedback_samples_tests.rs`, `x_bind_tests.rs` |
 | ToolTip | 3 of 3 | ported | `status_samples.rs` (no code-behind upstream) | `status_samples_tests.rs` |
+| VariableSizedWrapGrid | 1 of 1 | ported | `layout_samples.rs` | `layout_samples_tests.rs` |
 | Viewbox | 1 of 1 | ported | `layout_samples.rs` | `layout_samples_tests.rs`, `x_bind_tests.rs` |
 | WrapPanel | 1 ported, 1 partial: no ItemsStretch (and no Padding: the host Border's) | partial | `layout_samples.rs` | `layout_samples_tests.rs` |
 | TabView | 7 ported, 3 pending: no TabItemsSource example, no BitmapIconSource, no windowing (tear-out) | partial | `tab_view_samples.rs` | `tab_view_samples_tests.rs`, `src/Markup/FerroUI.Markup.Xaml.WinUI/compiled_tests.rs` |
@@ -864,6 +865,27 @@ The WinUI Gallery's NavigationView page sets `MenuItemTemplateSelector` to a
 `a_template_selector_selects_by_item_and_by_container_in_both_back_ends` of
 `ferroui-markup-xaml-tests`, which loads a selector subclass of markup by the run-time loader
 and by the compiled (Rust) form of the document.
+
+### 10.19 VariableSizedWrapGrid (#1271)
+
+`src/FerroUI.Controls/variable_sized_wrap_grid/` (`VariableSizedWrapGrid` and its occupancy map),
+from `dxaml/xcp/dxaml/lib/VariableSizedWrapGrid_Partial.cpp` and
+`VariableSizedWrapGrid_OccupancyMap.cpp`, with `WrapGrid::ComputeAlignmentOffsets` of
+`WrapGrid_Partial.cpp`. The tests are WinUI's integration tests
+(`dxaml/test/native/external/controls/variablesizedwrapgrid`: the horizontal and vertical
+wrapping and the row and column spans of eight items in a 300 by 300 panel), the layout of the
+gallery example, the children alignments, a tile longer than a line and the arrow-key
+navigation over the map. The panel has no template, so it is the same in every theme; the
+gallery page and a ControlCatalog page (`VariableSizedWrapGridPage`) use it.
+
+| WinUI | FerroUI | Why |
+|---|---|---|
+| The occupancy map allocates its columns in blocks of 50 (`OccupancyBlock`) as the fill reaches them. | Each column of cells is allocated when an element is first written to it; a column never written reads as free. | The same cells with one allocation per used column. |
+| The cells of a line are `available / cell` (or the tiles' cells along the line when it is infinite), so a zero cell size gives an unbounded cast. | The cells of a line are also capped by the tiles' cells along the line. | Every child fits in that many cells, so no placement changes, and the map stays bounded. |
+| `ComputeHorizontalAndVerticalAlignment` reads `Orientation` after it decides which counts go with which axis, so it uses the counts of a vertical grid in both orientations; the arrange step counts the justification lines by child index. | The same. | The same layout as WinUI. |
+| The children the map could not place (the panel is full) are not arranged. | The same: a child that never fitted is not shown. | |
+| `ISupportsKeyNavigationAction` / `GetTargetIndexFromNavigationAction` give the selector the arrow-key targets over the map; Next and Previous are left to the selector. | `INavigableContainer`: the arrow keys and First and Last over the map of the last measure, Next and Previous by the order of the children; the panel registers itself as a navigable container when its class is first used. | FerroUI's directional navigation of panels. |
+| `LogicalOrientation` and `PhysicalOrientation` of the items host. | Left out. | FerroUI's items hosts have no such properties. |
 
 ### 10.20 SemanticZoom (#1271)
 
