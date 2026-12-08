@@ -113,7 +113,7 @@
       </controls:SampleSection>
 
       <controls:SampleSection Header="Text menus"
-                              Description="A double tap, a long press or a secondary click shows the text menu of the platform where it has one: the floating toolbar on Android, the edit menu on iOS, the text context menu on macOS and Windows. Where the platform has none (Linux, the browser), and with TextMenu.UseSystemMenu=&quot;False&quot;, the menu of the framework opens instead, as a one-row touch menu on a phone. A ContextFlyout set on the control itself always wins.">
+                              Description="A double tap, a long press or a secondary click shows the text menu of the platform where it has one: the floating toolbar on Android and the edit menu on iOS by default, the text context menu on macOS and Windows in an application built with the Cargo feature text-menu (as this catalog is). Where the platform has none (Linux, the browser), and with TextMenu.UseSystemMenu=&quot;False&quot;, the menu of the framework opens instead, as a one-row touch menu on a phone. A ContextFlyout set on the control itself always wins.">
         <StackPanel Spacing="8" HorizontalAlignment="Left">
           <TextBlock Text="Text boxes" Classes="sample-caption" />
           <TextBox Name="SystemMenuBox" Width="280" Text="The text menu of the platform" />
@@ -126,7 +126,8 @@
           <SelectableTextBlock Name="FrameworkMenuText" Width="280" TextWrapping="Wrap" TextMenu.UseSystemMenu="False"
                                Text="Selectable text with the menu of the framework." />
         </StackPanel>
-        <controls:SampleSection.Code><x:String xml:space="preserve"><![CDATA[<!-- The platform's text menu (the default). -->
+        <controls:SampleSection.Code><x:String xml:space="preserve"><![CDATA[<!-- The platform's text menu (the default; on macOS and Windows with
+     features = ["text-menu"] in Cargo.toml). -->
 <TextBox />
 <SelectableTextBlock Text="..." />
 

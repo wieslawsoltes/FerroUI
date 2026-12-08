@@ -253,10 +253,23 @@ in this order:
 
 1. the `ContextFlyout` set on the control itself (in markup or code, not by the theme): an
    application's own menu always wins;
-2. the platform's text menu, when `TextMenu.UseSystemMenu` is `true` (the default) and the top
-   level has one (`ITextMenuImpl`) that accepts the request;
+2. the platform's text menu, when `TextMenu.UseSystemMenu` is `true` (the default), the top level
+   has one (`ITextMenuImpl`: always on Android and iOS, with the feature `text-menu` on macOS and
+   Windows) and it accepts the request;
 3. the menu of the port: the theme's `ContextFlyout` (a desktop menu, or on a phone the one-row
    touch menu) and the `SelectionFlyout`.
+
+**Turning it on.** On Android and iOS the platform's menu is on by default; nothing is to be done.
+On macOS and Windows it is opt-in, one line in the application's `Cargo.toml` on the FerroUI crate
+it depends on (`ferroui-desktop`, `ferroui`, `ferroui-view` or `ferroui-capi`; section 3.1):
+
+```toml
+ferroui-desktop = { version = "=0.7.0", features = ["text-menu"] }
+```
+
+Without the feature the text controls on the desktop show the menu of the port, with no error and
+no change to the markup; with it every text control shows the platform's menu unless
+`TextMenu.UseSystemMenu` says otherwise.
 
 **What each platform shows.**
 
@@ -264,9 +277,9 @@ in this order:
 |---|---|---|
 | Android | the floating text toolbar above the selection | Cut, Copy, Paste, Select All, and the `PROCESS_TEXT` actions of other applications (Translate and others) |
 | iOS, iPadOS | the edit menu above or below the selection | the system's items in its language: Cut, Copy, Paste, Select All, Look Up, Translate, Share |
-| macOS | the context menu of a text view at the pointer | the edit items, Spelling, Substitutions, Transformations, Speech, Services and Look Up |
-| Windows | the context menu of an edit control at the pointer | Undo, Cut, Copy, Paste, Delete, Select All |
-| Linux, the framebuffer, the browser on a desktop | the menu of the port | the theme's menu |
+| macOS (with `text-menu`) | the context menu of a text view at the pointer | the edit items, Spelling, Substitutions, Transformations, Speech, Services and Look Up |
+| Windows (with `text-menu`) | the context menu of an edit control at the pointer | Undo, Cut, Copy, Paste, Delete, Select All |
+| Linux, the framebuffer, the browser on a desktop; macOS and Windows without `text-menu` | the menu of the port | the theme's menu |
 
 A read-only control offers Copy and Select All; a password box offers neither Cut nor Copy and
 never gives its text to the platform; a selectable text block and a rich text block offer Copy and
@@ -274,7 +287,8 @@ Select All. FerroUI keeps drawing the text, the selection and the handles; the p
 its menu.
 
 **Keeping the port's menus.** `TextMenu.UseSystemMenu` is an inherited attached property, usable in
-XAML without a prefix:
+XAML without a prefix; it turns the platform's menu off per window, page or control at run time,
+on a phone and on a desktop built with `text-menu`:
 
 ```xml
 <!-- One control. -->
@@ -291,5 +305,7 @@ or in code, `TextMenu::set_use_system_menu(&control, false)`. A custom menu is a
 set on the control; it replaces both the platform's menu and the theme's.
 
 **Trying it.** The Text menus section of the TextBox editing page of the ControlCatalog has a text
-box with each menu, a read-only box, a password box, and selectable text with each menu.
+box with each menu, a read-only box, a password box, and selectable text with each menu. The
+desktop catalog (`samples/ControlCatalog.Desktop`) is built with `text-menu`, as are WinUIGallery,
+EditorDemo and WinUIThemeGallery.
 
