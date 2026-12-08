@@ -6,6 +6,7 @@ use crate::windowing_platform::BrowserWindowingPlatform;
 use ferroui_base::{FerroLocator, LocatorExtensions};
 use ferroui_controls::application_lifetimes::IApplicationLifetime;
 use ferroui_controls::AppBuilder;
+#[cfg(feature = "harfbuzz")]
 use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
 #[cfg(feature = "skia")]
 use ferroui_skia::SkiaApplicationExtensions;
@@ -245,6 +246,18 @@ pub trait BrowserAppBuilder {
     /// windowing subsystem, the enabled renderer and HarfBuzz for text
     /// shaping.
     fn use_browser(&self) -> AppBuilder;
+
+    /// Registers the Notification API of the page as the notification service of the
+    /// application once the platform services are set up, so that `AppNotificationManager`
+    /// shows the application's notifications (#1276). Without this call
+    /// `AppNotificationManager::is_supported()` is `false`.
+    fn use_platform_app_notifications(&self) -> AppBuilder;
+
+    /// Registers the Badging API of the page as the badge service of the application once the
+    /// platform services are set up, so that `BadgeNotificationManager` shows the badge on the
+    /// icon of the installed web application (#1276). Without this call
+    /// `BadgeNotificationManager::is_supported()` is `false`.
+    fn use_platform_badge_notifications(&self) -> AppBuilder;
 }
 
 fn pre_setup_browser(builder: &AppBuilder, options: Option<BrowserPlatformOptions>) -> AppBuilder {
@@ -366,13 +379,22 @@ impl BrowserAppBuilder for AppBuilder {
 
     fn use_browser(&self) -> AppBuilder {
         let builder = BrowserRuntimePlatformServices::use_browser_runtime_platform_subsystem(self)
-            .use_windowing_subsystem(BrowserWindowingPlatform::register, "")
-            .use_harfbuzz();
+            .use_windowing_subsystem(BrowserWindowingPlatform::register, "");
+        #[cfg(feature = "harfbuzz")]
+        let builder = builder.use_harfbuzz();
         match BrowserRenderer::default() {
             BrowserRenderer::Skia => use_skia_renderer(&builder),
             BrowserRenderer::Vello => use_vello_renderer(&builder),
             BrowserRenderer::ProGpu => use_progpu_renderer(&builder),
         }
+    }
+
+    fn use_platform_app_notifications(&self) -> AppBuilder {
+        self.after_platform_services_setup(|_| crate::BrowserAppNotificationManager::register())
+    }
+
+    fn use_platform_badge_notifications(&self) -> AppBuilder {
+        self.after_platform_services_setup(|_| crate::BrowserBadgeNotificationManager::register())
     }
 }
 
@@ -422,6 +444,17 @@ mod tests {
         assert_eq!(BrowserRenderer::Vello, BrowserPlatformOptions::default().renderer);
         assert!(BrowserRenderer::Vello.is_available());
         assert!(!BrowserRenderer::Skia.is_available());
+    }
+
+    #[test]
+    #[cfg(all(feature = "progpu", not(feature = "skia"), not(feature = "vello")))]
+    fn a_progpu_only_module_defaults_to_progpu() {
+        let options = BrowserPlatformOptions::default();
+        assert_eq!(BrowserRenderer::ProGpu, options.renderer);
+        assert_eq!(vec![BrowserRenderingMode::WebGPU], options.rendering_mode);
+        assert!(BrowserRenderer::ProGpu.is_available());
+        assert!(!BrowserRenderer::Skia.is_available());
+        assert!(!BrowserRenderer::Vello.is_available());
     }
 
     #[test]

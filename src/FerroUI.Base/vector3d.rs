@@ -1,7 +1,8 @@
-//! 3D vector with double-precision components.
+//! 3D vector with double-precision components: the vector of the composition API and of the 3D
+//! scene model (WPF's `System.Windows.Media.Media3D.Vector3D`, re-exported by `ferroui-media3d`).
 
 use std::fmt;
-use std::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign};
+use std::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 use std::str::FromStr;
 
 use crate::utilities::math_utilities;
@@ -117,10 +118,61 @@ impl Vector3D {
         Vector3D::dot(*self, *self).sqrt()
     }
 
-    /// Returns a normalized version of this vector.
+    /// The square of the length of the vector.
     #[inline]
-    pub fn normalize(value: Vector3D) -> Vector3D {
-        Vector3D::divide_scalar(value, value.length())
+    pub fn length_squared(&self) -> f64 {
+        self.x * self.x + self.y * self.y + self.z * self.z
+    }
+
+    /// Makes the vector a unit vector of the same direction (WPF's `Normalize`). The components
+    /// are first divided by the largest of their magnitudes, so the length does not overflow. The
+    /// zero vector becomes `NaN` components, as in WPF.
+    pub fn normalize(&mut self) {
+        let largest = self.x.abs().max(self.y.abs()).max(self.z.abs());
+        self.x /= largest;
+        self.y /= largest;
+        self.z /= largest;
+        let length = self.length();
+        *self /= length;
+    }
+
+    /// Reverses the direction of the vector.
+    #[inline]
+    pub fn negate(&mut self) {
+        *self = -*self;
+    }
+
+    /// The dot product of two vectors (WPF's name for [`dot`](Self::dot)).
+    #[inline]
+    pub fn dot_product(vector1: Vector3D, vector2: Vector3D) -> f64 {
+        Vector3D::dot(vector1, vector2)
+    }
+
+    /// The cross product of two vectors: perpendicular to both, in the right-handed sense.
+    #[inline]
+    pub fn cross_product(vector1: Vector3D, vector2: Vector3D) -> Vector3D {
+        Vector3D::new(
+            vector1.y * vector2.z - vector1.z * vector2.y,
+            vector1.z * vector2.x - vector1.x * vector2.z,
+            vector1.x * vector2.y - vector1.y * vector2.x,
+        )
+    }
+
+    /// The angle between two vectors, in degrees, from 0 to 180. The angle is computed from the
+    /// length of the difference of the unit vectors, which is precise also near 0 and 180 degrees
+    /// where the arc cosine of the dot product is not.
+    pub fn angle_between(vector1: Vector3D, vector2: Vector3D) -> f64 {
+        let mut vector1 = vector1;
+        let mut vector2 = vector2;
+        vector1.normalize();
+        vector2.normalize();
+        let ratio = Vector3D::dot(vector1, vector2);
+        let theta = if ratio < 0.0 {
+            std::f64::consts::PI - 2.0 * ((-vector1 - vector2).length() / 2.0).asin()
+        } else {
+            2.0 * ((vector1 - vector2).length() / 2.0).asin()
+        };
+        theta.to_degrees()
     }
 
     /// Computes the squared Euclidean distance between the two given points.
@@ -203,6 +255,29 @@ impl MulAssign<f64> for Vector3D {
     }
 }
 
+impl Mul<Vector3D> for f64 {
+    type Output = Vector3D;
+    #[inline]
+    fn mul(self, vector: Vector3D) -> Vector3D {
+        vector * self
+    }
+}
+
+impl Div<f64> for Vector3D {
+    type Output = Vector3D;
+    #[inline]
+    fn div(self, scalar: f64) -> Vector3D {
+        self * (1.0 / scalar)
+    }
+}
+
+impl DivAssign<f64> for Vector3D {
+    #[inline]
+    fn div_assign(&mut self, scalar: f64) {
+        *self = *self / scalar;
+    }
+}
+
 impl FromStr for Vector3D {
     type Err = FormatError;
     #[inline]
@@ -211,15 +286,11 @@ impl FromStr for Vector3D {
     }
 }
 
+/// The text form `"x,y,z"` in the invariant culture, which [`Vector3D::parse`] reads back (WPF's
+/// `ConvertToString`).
 impl fmt::Display for Vector3D {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "Vector3D {{ X = {}, Y = {}, Z = {} }}",
-            InvariantF64(self.x),
-            InvariantF64(self.y),
-            InvariantF64(self.z)
-        )
+        write!(f, "{},{},{}", InvariantF64(self.x), InvariantF64(self.y), InvariantF64(self.z))
     }
 }
 
@@ -240,7 +311,7 @@ mod tests {
         );
         assert_eq!(
             Vector3D::new(1.0, 2.5, -3.0).to_string(),
-            "Vector3D { X = 1, Y = 2.5, Z = -3 }"
+            "1,2.5,-3"
         );
     }
 
@@ -256,10 +327,9 @@ mod tests {
         assert_eq!(Vector3D::multiply(a, b), Vector3D::new(4.0, 10.0, 18.0));
         assert_eq!(Vector3D::divide(b, a), Vector3D::new(4.0, 2.5, 2.0));
         assert_eq!(Vector3D::new(2.0, 3.0, 6.0).length(), 7.0);
-        assert_eq!(
-            Vector3D::normalize(Vector3D::new(0.0, 0.0, 5.0)),
-            Vector3D::new(0.0, 0.0, 1.0)
-        );
+        let mut unit = Vector3D::new(0.0, 0.0, 5.0);
+        unit.normalize();
+        assert_eq!(unit, Vector3D::new(0.0, 0.0, 1.0));
         assert_eq!(Vector3D::distance(a, Vector3D::new(1.0, 2.0, 5.0)), 2.0);
         assert_eq!(
             Vector3D::clamp(

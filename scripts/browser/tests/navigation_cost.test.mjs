@@ -38,13 +38,17 @@ const switches = async () => {
 };
 
 await run([
-    ["the frames of a page switch are drawn with WebGL on the thread of the page, where they are counted", async () => {
+    ["the frames of a page switch are drawn with GPU acceleration on the thread of the page, where they are counted", async () => {
         const { rendering, navigations } = await switches();
-        assert(rendering.kind === "webgl", `the site renders with ${JSON.stringify(rendering)}`);
+        assert(rendering.kind === "webgl" || rendering.kind === "webgpu", `the site renders with ${JSON.stringify(rendering)}`);
         assert(navigations.length === 3 * ROUTE.length, `${navigations.length} switches were measured`);
         for (const navigation of navigations) {
             assert(navigation.frames >= 1 && navigation.draws >= 1,
                 `the switch to ${navigation.page} drew nothing: ${JSON.stringify(navigation)}`);
+            if (rendering.kind === "webgpu") {
+                assert((navigation.validationErrors ?? 0) === 0,
+                    `WebGPU validation errors during switch to ${navigation.page}: ${JSON.stringify(navigation)}`);
+            }
         }
     }],
     ["a page switch uploads the masks of its paths and glyphs, not one for every draw", async () => {

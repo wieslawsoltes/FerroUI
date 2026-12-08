@@ -107,7 +107,7 @@ pub struct FactoryBase {
     dockable_hidden: Rc<Event<DockableHiddenEventArgs>>,
     dockable_restored: Rc<Event<DockableRestoredEventArgs>>,
     window_opened: Rc<Event<WindowOpenedEventArgs>>,
-    window_closing: Rc<Event<WindowClosingEventArgs>>,
+    window_closing: Rc<Event<DockWindowClosingEventArgs>>,
     window_closed: Rc<Event<WindowClosedEventArgs>>,
     window_added: Rc<Event<WindowAddedEventArgs>>,
     window_removed: Rc<Event<WindowRemovedEventArgs>>,
