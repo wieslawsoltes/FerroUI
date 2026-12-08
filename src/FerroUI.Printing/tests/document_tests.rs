@@ -107,6 +107,7 @@ fn print_visual_tiles_a_large_visual_across_pages() {
     // At half the size the visual fits two pages side by side.
     let half = PrintVisual::with_mode(tiled.visual().clone(), PrintVisualMode::Tile { scale: 0.5 });
     half.set_page_size(Size::new(400.0, 300.0));
+    half.compute_page_count();
     assert_eq!(Some((2, 1)), half.page_grid());
 }
 
@@ -122,6 +123,7 @@ fn a_visual_shown_in_a_window_is_printed_where_it_is() {
     let visual: Ref<Visual> = content.clone().upcast();
     let print = PrintVisual::new(visual);
     print.set_page_size(Size::new(400.0, 400.0));
+    print.compute_page_count();
     assert_eq!(Some(2.0), print.scale());
     // The visual stays in its window.
     assert!(content.parent().is_some_and(|parent| parent.cast::<PrintPageRoot>().is_none()));
