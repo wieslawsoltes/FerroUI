@@ -11227,6 +11227,11 @@ pub trait TopLevelProps: ElementBuilder {
         self.prop(<ferroui_controls::TopLevel>::system_bar_color_property(), value)
     }
 
+    /// Sets [`TopLevel::auto_input_pane_padding_property`](ferroui_controls::TopLevel::auto_input_pane_padding_property).
+    fn auto_input_pane_padding<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TopLevel>::auto_input_pane_padding_property(), value)
+    }
+
     /// Sets [`TopLevel::auto_safe_area_padding_property`](ferroui_controls::TopLevel::auto_safe_area_padding_property).
     fn auto_safe_area_padding<M>(self, value: impl IntoProp<bool, M>) -> Self {
         self.prop(<ferroui_controls::TopLevel>::auto_safe_area_padding_property(), value)
@@ -12643,6 +12648,11 @@ pub trait AttachedProps: ElementBuilder {
     /// Sets the attached [`TopLevel::system_bar_color_property`](ferroui_controls::TopLevel::system_bar_color_property).
     fn top_level_system_bar_color<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_base::media::SolidColorBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::TopLevel>::system_bar_color_property(), value)
+    }
+
+    /// Sets the attached [`TopLevel::auto_input_pane_padding_property`](ferroui_controls::TopLevel::auto_input_pane_padding_property).
+    fn top_level_auto_input_pane_padding<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TopLevel>::auto_input_pane_padding_property(), value)
     }
 
     /// Sets the attached [`TopLevel::auto_safe_area_padding_property`](ferroui_controls::TopLevel::auto_safe_area_padding_property).
