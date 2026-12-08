@@ -135,3 +135,106 @@ fn command_bar_options_open_close_and_change_the_secondary_commands() {
     click(&root.get_control::<Button>("RemoveSecondaryCommandsButton"));
     assert_eq!(bar.secondary_commands().count(), 1);
 }
+
+/// The XamlUICommand page: the AppBarButton takes the label, icon, accelerator and description of
+/// the page's command, and running it writes the output of `CustomXamlUICommand_ExecuteRequested`.
+#[test]
+fn xaml_ui_command_gives_the_button_its_ui_and_writes_the_output() {
+    use ferroui_controls::{SymbolIcon, ToolTip, XamlUICommand};
+    let _application = start();
+    let root = page("XamlUICommand");
+    let button = root.get_control::<CommandBarButton>("CustomButton");
+    assert_eq!(button.label().as_deref(), Some("Custom XamlUICommand"));
+    assert_eq!(button.hot_key(), Some(KeyGesture::new(Key::D, KeyModifiers::CONTROL)));
+    let icon = button.icon().as_ref().and_then(Control::from_boxed).and_then(|icon| icon.cast::<SymbolIcon>());
+    assert_eq!(icon.map(|icon| icon.symbol()), Some(ferroui_controls::Symbol::Favorite));
+    let tip = ToolTip::get_tip(&button).and_then(|tip| tip.downcast_ref::<String>().cloned());
+    assert_eq!(tip.as_deref(), Some("This is a custom command"));
+    assert!(button.command().as_ref().and_then(XamlUICommand::from_command).is_some());
+    assert_eq!(text(&root, "XamlUICommandOutput"), None);
+    // A click runs the command of the button (Button.OnClick).
+    button.on_click();
+    assert_eq!(text(&root, "XamlUICommandOutput").as_deref(), Some("You fired the custom command"));
+}
+
+/// The StandardUICommand page: the Delete command gives the Edit menu's item its label and
+/// accelerator, and deletes the item of its parameter (the swipe item and the hover button), or
+/// else the selected item (the menu item).
+#[test]
+fn standard_ui_command_deletes_the_item_of_the_parameter_or_the_selection() {
+    use ferroui_base::BoxedValue;
+    use ferroui_controls::{ListBox, MenuItem};
+    use std::rc::Rc;
+    let _application = start();
+    let root = page("StandardUICommand");
+    let menu_item = root.get_control::<MenuItem>("DeleteFlyoutItem");
+    let header = menu_item.header().and_then(|header| header.downcast_ref::<String>().cloned());
+    assert_eq!(header.as_deref(), Some("Delete"));
+    assert_eq!(menu_item.input_gesture(), Some(KeyGesture::from_key(Key::Delete)));
+    let list = root.get_control::<ListBox>("ListViewRight");
+    let items = || -> Vec<String> {
+        let view = list.items().view().clone();
+        (0..view.count()).filter_map(|index| view.get_at(index)?.downcast_ref::<String>().cloned()).collect()
+    };
+    assert_eq!(items().len(), 15);
+    let command = menu_item.command().expect("the delete command");
+    let parameter: BoxedValue = Rc::new("List item 3".to_string());
+    command.execute(Some(&parameter));
+    assert_eq!(items().len(), 14);
+    assert!(!items().contains(&"List item 3".to_string()));
+    list.set_selected_index(0);
+    command.execute(None);
+    assert_eq!(items().first().map(String::as_str), Some("List item 1"));
+}
+
+/// The CommandBarFlyout page: a click of the image opens the flyout transient (the bar stays
+/// closed), a context request opens it standard (the bar opens with it), both at
+/// RightEdgeAlignedTop; a click of a command writes its label, and a secondary command closes the
+/// flyout.
+#[test]
+fn command_bar_flyout_opens_transient_on_click_and_standard_on_context_request() {
+    use ferroui_base::controls::ResourceKey;
+    use ferroui_base::input::{ContextRequestedEventArgs, InputElement};
+    use ferroui_base::threading::Dispatcher;
+    use ferroui_controls::{CommandBarFlyout, FlyoutShowMode, PlacementMode, Window};
+    let _application = start();
+    let root = page("CommandBarFlyout");
+    let window = Window::new();
+    window.set_content(Some(Control::boxed(root.clone())));
+    window.show();
+    window.update_layout();
+    let flyout = root
+        .try_find_resource(&ResourceKey::from("CommandBarFlyout1"), None)
+        .flatten()
+        .and_then(|value| value.downcast_ref::<Ref<CommandBarFlyout>>().cloned())
+        .expect("the flyout resource");
+    assert_eq!(flyout.primary_commands().count(), 3);
+    assert_eq!(flyout.secondary_commands().count(), 2);
+    let image_button = root.get_control::<Button>("myImageButton");
+    click(&image_button);
+    Dispatcher::ui_thread().run_jobs(None);
+    assert!(flyout.is_open());
+    assert_eq!(flyout.show_mode(), FlyoutShowMode::Transient);
+    assert_eq!(flyout.placement(), PlacementMode::RightEdgeAlignedTop);
+    let bar = flyout.command_bar().expect("the bar");
+    assert!(!bar.is_open());
+    let command = |list: &ferroui_controls::CommandBarElementList, index: usize| {
+        list.get(index).as_object().and_then(|object| object.to_ref().cast::<Button>()).expect("a button")
+    };
+    click(&command(&flyout.primary_commands(), 1));
+    assert_eq!(text(&root, "SelectedOptionText").as_deref(), Some("You clicked: Save"));
+    assert!(flyout.is_open());
+    flyout.hide();
+
+    let mut args = ContextRequestedEventArgs::new();
+    args.set_routed_event(Some(InputElement::context_requested_event()));
+    image_button.raise_event(&args);
+    Dispatcher::ui_thread().run_jobs(None);
+    assert!(flyout.is_open());
+    assert_eq!(flyout.show_mode(), FlyoutShowMode::Standard);
+    assert!(bar.is_open());
+    click(&command(&flyout.secondary_commands(), 0));
+    assert_eq!(text(&root, "SelectedOptionText").as_deref(), Some("You clicked: Resize"));
+    assert!(!flyout.is_open());
+    window.close();
+}
