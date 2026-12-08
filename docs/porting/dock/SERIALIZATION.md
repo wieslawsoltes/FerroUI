@@ -558,9 +558,9 @@ Seven original C# constructor/type/identity assertions have matching Rust tests.
 Applications can declare the source-generation request at crate scope:
 
 ```rust,ignore
-ferrodock_serializer_system_text_json::dock_json_source_generation!();
-ferrodock_serializer_system_text_json::dock_json_serializable!(MyDocument);
-ferrodock_serializer_system_text_json::dock_json_serializable!(MyPayload<i32>);
+ferrodock_serializer_json::dock_json_source_generation!();
+ferrodock_serializer_json::dock_json_serializable!(MyDocument);
+ferrodock_serializer_json::dock_json_serializable!(MyPayload<i32>);
 ```
 
 These macros retain typed attribute constructor references without constructing registered
@@ -740,7 +740,7 @@ replace/extend those only where needed for the accepted persistence path.
 
 ## Standard ReactiveUI core catalog
 
-Add the local `ferrodock-serializer-system-text-json-reactiveui` package. Its public
+Add `ferrodock-serializer-json` with its feature `reactiveui` (the crate `ferrodock-serializer-system-text-json-reactiveui` before #1578). Its public
 `create_serializer()` returns the existing `Rc<DockSerializer>` configured with the standard
 ReactiveUI model catalog and observable lists. `create_serializer_with_list_type` accepts
 an explicit `JsonListType`; `model_type_metadata` exposes descriptors for deliberate
@@ -751,7 +751,7 @@ application-level resolver composition. Serialize/Deserialize/Save/Load retain t
 use ferrodock_model::{controls::IRootDock, core::IDockSerializer};
 use std::rc::Rc;
 
-let serializer = ferrodock_serializer_system_text_json_reactiveui::create_serializer()?;
+let serializer = ferrodock_serializer_json::reactiveui::create_serializer()?;
 let json = serializer.serialize(layout.clone())?; // layout: Rc<dyn IRootDock>
 let restored = serializer.deserialize::<Rc<dyn IRootDock>>(Some(&json))?;
 if let Some(restored) = restored {

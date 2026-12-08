@@ -402,29 +402,12 @@ Upstream unit tests are ported next to the code (`#[cfg(test)] mod tests` or `<f
 | `src/Behaviors/FerroUI.Xaml.Interactions.Responsive` | `src/Xaml.Behaviors.Interactions.Responsive` (Xaml.Behaviors: [Xaml.Behaviors.Interactions.Responsive](tracking/behaviors/Xaml.Behaviors.Interactions.Responsive.md)) |
 | `src/Behaviors/FerroUI.Xaml.Interactivity` | `src/Xaml.Behaviors.Interactivity` (Xaml.Behaviors: [Xaml.Behaviors.Interactivity](tracking/behaviors/Xaml.Behaviors.Interactivity.md)) |
 | `src/Browser/FerroUI.Browser` | `src/Browser/Avalonia.Browser` |
-| `src/Dock/FerroDock/controls/deferred_content_control` | none (FerroUI only) |
-| `src/Dock/FerroDock/controls/proportional_stack_panel` | none (FerroUI only) |
-| `src/Dock/FerroDock/controls/recycling` | none (FerroUI only) |
-| `src/Dock/FerroDock.Model/recycling` | none (FerroUI only) |
-| `src/Dock/FerroDock/model/recycling` | none (FerroUI only) |
 | `src/Dock/FerroDock` | none (FerroUI only) |
-| `src/Dock/FerroDock/diagnostics` | none (FerroUI only) |
-| `src/Dock/FerroDock/themes/browser` | none (FerroUI only) |
-| `src/Dock/FerroDock/themes/fluent` | none (FerroUI only) |
-| `src/Dock/FerroDock/themes/simple` | none (FerroUI only) |
-| `src/Dock/FerroDock.Model/markup_extension` | none (FerroUI only) |
 | `src/Dock/FerroDock.Model` | none (FerroUI only) |
-| `src/Dock/FerroDock/model` | none (FerroUI only) |
 | `src/Dock/FerroDock.Model.ReactiveUI` | none (FerroUI only) |
-| `src/Dock/FerroDock/reactiveui` | none (FerroUI only) |
-| `src/Dock/FerroDock.Model.ReactiveUI/services` | none (FerroUI only) |
-| `src/Dock/FerroDock/reactiveui/services` | none (FerroUI only) |
-| `src/Dock/FerroDock.Model/runtime` | none (FerroUI only) |
 | `src/Dock/FerroDock.Serializer.Json` | none (FerroUI only) |
 | `src/Dock/FerroDock.Serializer.SystemTextJson.Generators` | none (FerroUI only) |
 | `src/Dock/FerroDock.Serializer.SystemTextJson.Generators.Rust` | none (FerroUI only) |
-| `src/Dock/FerroDock.Serializer.Json/reactiveui` | none (FerroUI only) |
-| `src/Dock/FerroDock/settings` | none (FerroUI only) |
 | `src/FerroUI` | none (FerroUI only) |
 | `src/FerroUI.Base` | `src/Avalonia.Base` |
 | `src/FerroUI.Build.Scan` | none (FerroUI only) |

@@ -4040,7 +4040,7 @@ This turn: PROGRESS. The full faithful-port goal remains unchanged and incomplet
 The latest goal read reports ACTIVE; no implementation blocker exists. The prior
 blocked-status discrepancy below is historical and does not apply to this checkpoint.
 
-The class-reference metadata formerly under src/Dock/FerroDock/reactive_metadata
+The class-reference metadata formerly under src/Dock/FerroDock.Ferro/reactive_metadata
 now belongs to src/Dock/FerroDock/reactiveui, package
 ferrodock-model-reactiveui-ferro. It exports the logical original model assembly
 FerroDock.Model.ReactiveUI and concrete constructors for Document, Tool, DocumentDock

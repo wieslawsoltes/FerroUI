@@ -7,7 +7,7 @@
     "control-catalog": {
       "Random": 1
     },
-    "ferrodock-ferro": {
+    "ferrodock": {
       "Environment": 1
     },
     "ferrodock-markup-tests": {
@@ -21,7 +21,7 @@
       "MemoryStream": 1,
       "Stream": 1
     },
-    "ferrodock-model-reactiveui-services": {
+    "ferrodock-model-reactiveui": {
       "Environment": 2
     },
     "ferroui-android": {

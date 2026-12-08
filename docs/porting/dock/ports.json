@@ -5294,7 +5294,7 @@
       "notes": "Original domain enum values/default and checked integer conversions. UI-owned Settings metadata bridge exports the original enum handle through the shared compiler model/runtime descriptor; tests verify native handles, namespace and all members without a duplicate UI enum.",
       "targets": [
         "src/Dock/FerroDock.Model/command_bars/dock_command_bar_kind.rs",
-        "src/Dock/FerroDock/model/foreign_enum_build.rs",
+        "src/Dock/FerroDock/build/foreign_enum_build.rs",
         "src/Dock/FerroDock/settings/register_types.rs",
         "src/Dock/FerroDock/settings/enum_metadata_tests.rs",
         "src/Dock/FerroDock/model/enum_text.rs",
@@ -5312,7 +5312,7 @@
       "notes": "Original domain enum values/default and checked integer conversions. UI-owned Settings metadata bridge exports the original enum handle through the shared compiler model/runtime descriptor; tests verify native handles, namespace and all members without a duplicate UI enum.",
       "targets": [
         "src/Dock/FerroDock.Model/command_bars/dock_command_bar_merge_mode.rs",
-        "src/Dock/FerroDock/model/foreign_enum_build.rs",
+        "src/Dock/FerroDock/build/foreign_enum_build.rs",
         "src/Dock/FerroDock/settings/register_types.rs",
         "src/Dock/FerroDock/settings/enum_metadata_tests.rs",
         "src/Dock/FerroDock/model/enum_text.rs",
@@ -5785,7 +5785,7 @@
       "notes": "Numeric values and default values preserved. Checked integer conversion rejects unknown enum values; flag masks retain unknown bits. Source-driven native enum metadata/nullable registration is exported from Settings without UI dependencies in Domain. Compiler/runtime tests verify all names and numeric values, including Alignment.Unset=-1; the generator now accepts signed integer declarations.",
       "targets": [
         "src/Dock/FerroDock.Model/core/alignment.rs",
-        "src/Dock/FerroDock/model/foreign_enum_build.rs",
+        "src/Dock/FerroDock/build/foreign_enum_build.rs",
         "src/Dock/FerroDock/settings/enum_metadata_tests.rs",
         "src/Dock/FerroDock/model/enum_text.rs",
         "src/Dock/FerroDock/model/enum_metadata_tests.rs"
@@ -5805,7 +5805,7 @@
       "notes": "Numeric values and default values preserved. Checked integer conversion rejects unknown enum values; flag masks retain unknown bits. Source-driven native enum metadata/nullable registration is exported from Settings without UI dependencies in Domain. Compiler/runtime tests verify all names and numeric values, including Alignment.Unset=-1; the generator now accepts signed integer declarations.",
       "targets": [
         "src/Dock/FerroDock.Model/core/dock_capability.rs",
-        "src/Dock/FerroDock/model/foreign_enum_build.rs",
+        "src/Dock/FerroDock/build/foreign_enum_build.rs",
         "src/Dock/FerroDock/settings/enum_metadata_tests.rs",
         "src/Dock/FerroDock/model/enum_text.rs",
         "src/Dock/FerroDock/model/enum_metadata_tests.rs"
@@ -5931,7 +5931,7 @@
       "notes": "Numeric values and default values preserved. Checked integer conversion rejects unknown enum values; flag masks retain unknown bits. A hidden immutable declaration-source constant supplies native Settings metadata through the packaged build dependency, without UI dependencies in Domain. Shared generated runtime/build descriptors retain this original type and its nullable form; standalone compiled options exercise conversion from source enum text. The generated payload compiler host now constructs five actual enum semantic headers from original native declarations in fresh slots, retaining source enum inheritance/interface closure and remapping nullable/property links. Open numeric factory signatures are verified against actual shared scanner function facts. The original header/property poison regression now discards all twelve rebuilt types. This does not establish automatic catalog discovery, named-value APIs/codecs or full native system symbols. Completion audit corrects this entry to partial: the current closed Rust enum and checked TryFrom retain only declared values. Native semantic-header construction does not resolve that runtime/API gap. The actual domain type now uses safe transparent Int32 storage with original named constants/default, from_raw/to_raw, value equality/hash and signed storage. Checked TryFrom remains named-member validation. Display and numeric JSON match 423 original seeded value/name/wire rows; 102 original read cases cover all three nullable/nonnullable codecs. Native compiled root/options consumers retain unknown values, and original host-mode precedence/converter fallback are checked. No full inherited APIs or default/backend catalogs are claimed. Supplied actual-model and emitted JSON contexts now persist original Dock, nullable PinnedDockDisplayModeOverride, root PinnedDockDisplayMode and FloatingWindowHostMode. Their exact property order follows compiled original serializer wire output, including root pinned mode before Window/Windows. Six new original checks preserve unknown values, signed endpoints, null/defined overrides and original factory initialization; all 44 earlier checks remain. Original model root/list goldens expand only these scalar properties, retaining all prior property values/order/reference IDs; 43 other source outputs are unchanged. This remains the limited four-model projection, not a full default/backend catalog or sample persistence implementation.",
       "targets": [
         "src/Dock/FerroDock.Model/core/dock_floating_window_host_mode.rs",
-        "src/Dock/FerroDock/model/foreign_enum_build.rs",
+        "src/Dock/FerroDock/build/foreign_enum_build.rs",
         "src/Dock/FerroDock/settings/enum_metadata_tests.rs",
         "tests/Dock/FerroDock.Settings.Markup.Tests/SettingsConsumer.xaml",
         "tests/Dock/FerroDock.Settings.Markup.Tests/settings_tests.rs",
@@ -6029,7 +6029,7 @@
       "notes": "Numeric values and default values preserved. Checked integer conversion rejects unknown enum values; flag masks retain unknown bits. The generated payload compiler host now constructs five actual enum semantic headers from original native declarations in fresh slots, retaining source enum inheritance/interface closure and remapping nullable/property links. Open numeric factory signatures are verified against actual shared scanner function facts. The original header/property poison regression now discards all twelve rebuilt types. This does not establish automatic catalog discovery, named-value APIs/codecs or full native system symbols. Completion audit corrects this entry to partial: the current closed Rust enum and checked TryFrom retain only declared values. Native semantic-header construction does not resolve that runtime/API gap. The actual domain type now uses safe transparent Int32 storage with original named constants/default, from_raw/to_raw, value equality/hash and signed storage. Checked TryFrom remains named-member validation. Display and numeric JSON match 423 original seeded value/name/wire rows; 102 original read cases cover all three nullable/nonnullable codecs. Native compiled root/options consumers retain unknown values, and original host-mode precedence/converter fallback are checked. No full inherited APIs or default/backend catalogs are claimed. Supplied actual-model and emitted JSON contexts now persist original Dock, nullable PinnedDockDisplayModeOverride, root PinnedDockDisplayMode and FloatingWindowHostMode. Their exact property order follows compiled original serializer wire output, including root pinned mode before Window/Windows. Six new original checks preserve unknown values, signed endpoints, null/defined overrides and original factory initialization; all 44 earlier checks remain. Original model root/list goldens expand only these scalar properties, retaining all prior property values/order/reference IDs; 43 other source outputs are unchanged. This remains the limited four-model projection, not a full default/backend catalog or sample persistence implementation.",
       "targets": [
         "src/Dock/FerroDock.Model/core/dock_mode.rs",
-        "src/Dock/FerroDock/model/foreign_enum_build.rs",
+        "src/Dock/FerroDock/build/foreign_enum_build.rs",
         "src/Dock/FerroDock/model/enum_text.rs",
         "src/Dock/FerroDock/settings/enum_metadata_tests.rs",
         "src/Dock/FerroDock/diagnostics/inspector_view_tests.rs",
@@ -6082,7 +6082,7 @@
       "notes": "Numeric values and default values preserved. Checked integer conversion rejects unknown enum values; flag masks retain unknown bits. UI-owned enum metadata is now generated from this original native enum declaration, using its actual type and variant values. A hidden immutable declaration-source constant supports packaged build dependencies without adding UI to Domain or relying on a sibling checkout. Compile-time assertions, runtime/build-model parity tests and a separate compiled resource consumer cover every defined value. Shared TypeModel/Model compiler and runtime descriptors are used; no replacement enum or UI parser. The original descriptor now belongs to the lower native Settings dependency, which supports standalone settings XAML; Ferro re-exports the earlier hidden alias. The build model names the original Rust enum as its declaration and the carrier only as metadata access, preserving Option<original enum> conversion.",
       "targets": [
         "src/Dock/FerroDock.Model/core/dock_operation.rs",
-        "src/Dock/FerroDock/model/foreign_enum_build.rs",
+        "src/Dock/FerroDock/build/foreign_enum_build.rs",
         "src/Dock/FerroDock/enum_metadata_tests.rs",
         "src/Dock/FerroDock/settings/enum_metadata_tests.rs",
         "src/Dock/FerroDock/model/enum_text.rs",
@@ -6206,7 +6206,7 @@
       "notes": "Numeric values and default values preserved. Checked integer conversion rejects unknown enum values; flag masks retain unknown bits. The original declaration also drives the Core SDK enum descriptor and compiler export; no copied enum type or converter is introduced.",
       "targets": [
         "src/Dock/FerroDock.Model/core/dock_tracking_change_reason.rs",
-        "src/Dock/FerroDock/model/foreign_enum_build.rs",
+        "src/Dock/FerroDock/build/foreign_enum_build.rs",
         "src/Dock/FerroDock/model/register_types.rs",
         "tests/Dock/FerroDock.Markup.Tests/FactoryTrackingEventBindings.xaml"
       ]
@@ -6258,7 +6258,7 @@
       "notes": "Numeric values and default values preserved. Checked integer conversion rejects unknown enum values; flag masks retain unknown bits. A hidden immutable declaration-source constant supplies native Settings metadata through the packaged build dependency, without UI dependencies in Domain. Shared generated runtime/build descriptors retain this original type and its nullable form; standalone compiled options exercise conversion from source enum text. Window owner/state values now retain any signed Int32 through safe transparent original types, named source constants, from_raw/to_raw, Display, compiled enum descriptors and numeric JSON. Checked TryFrom remains available for named-member validation. Original probes cover seven assertions, 282 source value/name/wire rows, 50 read cases and options/shared-parent goldens. All four original window-option properties use actual accessors and ApplyTo. Actual-model projections now serialize all 13 persisted DockWindow properties, including unknown state/owner, parent aliases and presentation flags. These supplied contexts do not establish default/backend catalogs. Shared native model/runtime Rust emission now uses an explicit compiled Int32 factory for unnamed values; known constants keep their original path. Original compiled XAML tests include nullable values, exact signed endpoints and original narrowing of overrange literals. The factory is declared by actual Core SDK source; missing factories still fail explicitly. Runtime Int32/JSON range rules remain distinct from compiled XAML narrowing. Native semantic source reading now records actual single-field transparent storage; explicit shared factory metadata and signed i32 source storage jointly validate the logical enum representation. Tests read both original Rust model declarations and reject unsupported layouts/factories atomically. The generated payload compiler host now constructs five actual enum semantic headers from original native declarations in fresh slots, retaining source enum inheritance/interface closure and remapping nullable/property links. Open numeric factory signatures are verified against actual shared scanner function facts. The original header/property poison regression now discards all twelve rebuilt types. This does not establish automatic catalog discovery, named-value APIs/codecs or full native system symbols.",
       "targets": [
         "src/Dock/FerroDock.Model/core/dock_window_owner_mode.rs",
-        "src/Dock/FerroDock/model/foreign_enum_build.rs",
+        "src/Dock/FerroDock/build/foreign_enum_build.rs",
         "src/Dock/FerroDock/settings/enum_metadata_tests.rs",
         "tests/Dock/FerroDock.Settings.Markup.Tests/SettingsConsumer.xaml",
         "tests/Dock/FerroDock.Settings.Markup.Tests/settings_tests.rs",
@@ -6310,7 +6310,7 @@
       "notes": "Numeric values and default values preserved. Checked integer conversion rejects unknown enum values; flag masks retain unknown bits. Original declaration drives native foreign-enum metadata; all four values and exact model handle roundtrip are checked. Window owner/state values now retain any signed Int32 through safe transparent original types, named source constants, from_raw/to_raw, Display, compiled enum descriptors and numeric JSON. Checked TryFrom remains available for named-member validation. Original probes cover seven assertions, 282 source value/name/wire rows, 50 read cases and options/shared-parent goldens. All four original window-option properties use actual accessors and ApplyTo. Actual-model projections now serialize all 13 persisted DockWindow properties, including unknown state/owner, parent aliases and presentation flags. These supplied contexts do not establish default/backend catalogs. Shared native model/runtime Rust emission now uses an explicit compiled Int32 factory for unnamed values; known constants keep their original path. Original compiled XAML tests include nullable values, exact signed endpoints and original narrowing of overrange literals. The factory is declared by actual Core SDK source; missing factories still fail explicitly. Runtime Int32/JSON range rules remain distinct from compiled XAML narrowing. Native semantic source reading now records actual single-field transparent storage; explicit shared factory metadata and signed i32 source storage jointly validate the logical enum representation. Tests read both original Rust model declarations and reject unsupported layouts/factories atomically. The generated payload compiler host now constructs five actual enum semantic headers from original native declarations in fresh slots, retaining source enum inheritance/interface closure and remapping nullable/property links. Open numeric factory signatures are verified against actual shared scanner function facts. The original header/property poison regression now discards all twelve rebuilt types. This does not establish automatic catalog discovery, named-value APIs/codecs or full native system symbols.",
       "targets": [
         "src/Dock/FerroDock.Model/core/dock_window_state.rs",
-        "src/Dock/FerroDock/model/foreign_enum_build.rs",
+        "src/Dock/FerroDock/build/foreign_enum_build.rs",
         "src/Dock/FerroDock/settings/register_types.rs",
         "src/Dock/FerroDock/settings/mod.rs",
         "src/Dock/FerroDock/settings/enum_metadata_tests.rs",
@@ -6370,7 +6370,7 @@
         "scripts/dock/enum-reference/README.md",
         "scripts/dock/enum-reference/NOTICE.md",
         "tests/Dock/data/docking-window-state-display.tsv",
-        "src/Dock/FerroDock/model/foreign_flag_build.rs",
+        "src/Dock/FerroDock/build/foreign_flag_build.rs",
         "src/Dock/FerroDock/settings/enum_metadata_tests.rs",
         "tests/Dock/FerroDock.Settings.Markup.Tests/DockingStateConsumer.xaml",
         "tests/Dock/FerroDock.Settings.Markup.Tests/settings_tests.rs",
@@ -6415,7 +6415,7 @@
       "notes": "Numeric values and default values preserved. Checked integer conversion rejects unknown enum values; flag masks retain unknown bits. Source-driven native enum metadata/nullable registration is exported from Settings without UI dependencies in Domain. Compiler/runtime tests verify all names and numeric values, including Alignment.Unset=-1; the generator now accepts signed integer declarations.",
       "targets": [
         "src/Dock/FerroDock.Model/core/document_close_button_show_mode.rs",
-        "src/Dock/FerroDock/model/foreign_enum_build.rs",
+        "src/Dock/FerroDock/build/foreign_enum_build.rs",
         "src/Dock/FerroDock/settings/enum_metadata_tests.rs",
         "src/Dock/FerroDock/model/enum_text.rs",
         "src/Dock/FerroDock/model/enum_metadata_tests.rs"
@@ -6431,7 +6431,7 @@
       "notes": "Numeric values and default values preserved. Checked integer conversion rejects unknown enum values; flag masks retain unknown bits. Source-driven native enum metadata/nullable registration is exported from Settings without UI dependencies in Domain. Compiler/runtime tests verify all names and numeric values, including Alignment.Unset=-1; the generator now accepts signed integer declarations.",
       "targets": [
         "src/Dock/FerroDock.Model/core/document_layout_mode.rs",
-        "src/Dock/FerroDock/model/foreign_enum_build.rs",
+        "src/Dock/FerroDock/build/foreign_enum_build.rs",
         "src/Dock/FerroDock/settings/enum_metadata_tests.rs",
         "src/Dock/FerroDock/model/enum_text.rs",
         "src/Dock/FerroDock/model/enum_metadata_tests.rs"
@@ -6448,7 +6448,7 @@
       "notes": "Numeric values and default values preserved. Checked integer conversion rejects unknown enum values; flag masks retain unknown bits. Source-driven native enum metadata/nullable registration is exported from Settings without UI dependencies in Domain. Compiler/runtime tests verify all names and numeric values, including Alignment.Unset=-1; the generator now accepts signed integer declarations.",
       "targets": [
         "src/Dock/FerroDock.Model/core/document_tab_layout.rs",
-        "src/Dock/FerroDock/model/foreign_enum_build.rs",
+        "src/Dock/FerroDock/build/foreign_enum_build.rs",
         "src/Dock/FerroDock/settings/enum_metadata_tests.rs",
         "src/Dock/FerroDock/model/enum_text.rs",
         "src/Dock/FerroDock/model/enum_metadata_tests.rs"
@@ -6961,7 +6961,7 @@
       "notes": "Numeric values and default values preserved. Checked integer conversion rejects unknown enum values; flag masks retain unknown bits. The Rust type is DockGridResizeDirection: it differs from the framework's GridResizeDirection (no Auto, other numbers), so it takes a Dock prefix (decision 5 of docs/porting/default-xml-namespace.md).",
       "targets": [
         "src/Dock/FerroDock.Model/core/dock_grid_resize_direction.rs",
-        "src/Dock/FerroDock/model/foreign_enum_build.rs",
+        "src/Dock/FerroDock/build/foreign_enum_build.rs",
         "src/Dock/FerroDock/model/enum_text.rs",
         "src/Dock/FerroDock/settings/enum_metadata_tests.rs",
         "src/Dock/FerroDock/diagnostics/inspector_view_tests.rs",
@@ -6980,7 +6980,7 @@
       "notes": "Numeric values and default values preserved. Checked integer conversion rejects unknown enum values; flag masks retain unknown bits. Source-driven native enum metadata/nullable registration is exported from Settings without UI dependencies in Domain. Compiler/runtime tests verify all names and numeric values, including Alignment.Unset=-1; the generator now accepts signed integer declarations.",
       "targets": [
         "src/Dock/FerroDock.Model/core/grip_mode.rs",
-        "src/Dock/FerroDock/model/foreign_enum_build.rs",
+        "src/Dock/FerroDock/build/foreign_enum_build.rs",
         "src/Dock/FerroDock/settings/enum_metadata_tests.rs",
         "src/Dock/FerroDock/model/enum_text.rs",
         "src/Dock/FerroDock/model/enum_metadata_tests.rs"
@@ -7974,7 +7974,7 @@
       "notes": "Numeric values and default values preserved. Checked integer conversion rejects unknown enum values; flag masks retain unknown bits. The existing source-driven Settings enum generator now provides its actual original native handle, nullable metadata and names to runtime/compiled XAML. Downstream two-way MdiState and live automation help verify the native use.",
       "targets": [
         "src/Dock/FerroDock.Model/core/mdi_window_state.rs",
-        "src/Dock/FerroDock/model/foreign_enum_build.rs",
+        "src/Dock/FerroDock/build/foreign_enum_build.rs",
         "src/Dock/FerroDock/settings/enum_metadata_tests.rs",
         "tests/Dock/FerroDock.Markup.Tests/ManagedDocumentConsumer.xaml",
         "tests/Dock/FerroDock.Markup.Tests/managed_document_tests.rs",
@@ -7993,7 +7993,7 @@
       "targets": [
         "src/FerroUI.Base/layout/orientation.rs",
         "src/Dock/FerroDock.Model/core/mod.rs",
-        "src/Dock/FerroDock/model/foreign_enum_build.rs",
+        "src/Dock/FerroDock/build/foreign_enum_build.rs",
         "src/Dock/FerroDock/model/enum_text.rs",
         "src/Dock/FerroDock/settings/enum_metadata_tests.rs",
         "src/Dock/FerroDock/diagnostics/inspector_view_tests.rs",
@@ -8010,7 +8010,7 @@
       "notes": "Numeric values and default values preserved. Checked integer conversion rejects unknown enum values; flag masks retain unknown bits. Source-generated Settings native enum descriptor and nullable handle registration retain both original values without a UI dependency in Domain; compiler/runtime metadata tests verify the original names and values. The generated payload compiler host now constructs five actual enum semantic headers from original native declarations in fresh slots, retaining source enum inheritance/interface closure and remapping nullable/property links. Open numeric factory signatures are verified against actual shared scanner function facts. The original header/property poison regression now discards all twelve rebuilt types. This does not establish automatic catalog discovery, named-value APIs/codecs or full native system symbols. Completion audit corrects this entry to partial: the current closed Rust enum and checked TryFrom retain only declared values. Native semantic-header construction does not resolve that runtime/API gap. The actual domain type now uses safe transparent Int32 storage with original named constants/default, from_raw/to_raw, value equality/hash and signed storage. Checked TryFrom remains named-member validation. Display and numeric JSON match 423 original seeded value/name/wire rows; 102 original read cases cover all three nullable/nonnullable codecs. Native compiled root/options consumers retain unknown values, and original host-mode precedence/converter fallback are checked. No full inherited APIs or default/backend catalogs are claimed. Supplied actual-model and emitted JSON contexts now persist original Dock, nullable PinnedDockDisplayModeOverride, root PinnedDockDisplayMode and FloatingWindowHostMode. Their exact property order follows compiled original serializer wire output, including root pinned mode before Window/Windows. Six new original checks preserve unknown values, signed endpoints, null/defined overrides and original factory initialization; all 44 earlier checks remain. Original model root/list goldens expand only these scalar properties, retaining all prior property values/order/reference IDs; 43 other source outputs are unchanged. This remains the limited four-model projection, not a full default/backend catalog or sample persistence implementation.",
       "targets": [
         "src/Dock/FerroDock.Model/core/pinned_dock_display_mode.rs",
-        "src/Dock/FerroDock/model/foreign_enum_build.rs",
+        "src/Dock/FerroDock/build/foreign_enum_build.rs",
         "src/Dock/FerroDock/settings/register_types.rs",
         "src/Dock/FerroDock/settings/enum_metadata_tests.rs",
         "src/Dock/FerroDock/model/enum_text.rs",
@@ -8057,7 +8057,7 @@
       "targets": [
         "src/FerroUI.Controls/split_view/split_view_display_mode.rs",
         "src/Dock/FerroDock.Model/core/mod.rs",
-        "src/Dock/FerroDock/model/foreign_enum_build.rs",
+        "src/Dock/FerroDock/build/foreign_enum_build.rs",
         "src/Dock/FerroDock/model/register_types.rs",
         "src/Dock/FerroDock/model/enum_metadata_tests.rs",
         "tests/Dock/FerroDock.Markup.Tests/CoreModelEnumAssembly.xaml"
@@ -8076,7 +8076,7 @@
       "targets": [
         "src/FerroUI.Controls/split_view/split_view_pane_placement.rs",
         "src/Dock/FerroDock.Model/core/mod.rs",
-        "src/Dock/FerroDock/model/foreign_enum_build.rs",
+        "src/Dock/FerroDock/build/foreign_enum_build.rs",
         "src/Dock/FerroDock/model/register_types.rs",
         "src/Dock/FerroDock/model/enum_metadata_tests.rs",
         "tests/Dock/FerroDock.Markup.Tests/CoreModelEnumAssembly.xaml"
@@ -11176,7 +11176,7 @@
         "tests/Dock/FerroDock.Markup.Tests/full_theme_tests.rs",
         "tests/Dock/FerroDock.Markup.Tests/docking_graph_tests.rs",
         "src/Dock/FerroDock/themes/fluent/theme_manager_tests.rs",
-        "src/Dock/FerroDock/themes/fluent/bindings_without_type_tables_tests.rs"
+        "tests/Dock/FerroDock.Bindings.Tests/bindings_without_type_tables_tests.rs"
       ],
       "status": "partial",
       "members": [
@@ -12301,7 +12301,7 @@
       "source": "src/Dock.Model/Dock.Model.csproj",
       "targets": [
         "src/Dock/FerroDock.Model/source_string.rs",
-        "src/Dock/FerroDock/model/Cargo.toml",
+        "src/Dock/FerroDock/Cargo.toml",
         "src/Dock/FerroDock/build.rs",
         "src/Dock/FerroDock/model/mod.rs",
         "src/Dock/FerroDock/model/register_types.rs",
@@ -13847,7 +13847,7 @@
     {
       "source": "src/Dock.MarkupExtension/Properties/AssemblyInfo.cs",
       "targets": [
-        "src/Dock/FerroDock.Model/markup_extension/register_types.rs",
+        "src/Dock/FerroDock.Model/register_types.rs",
         "tests/Dock/FerroDock.Markup.Tests/markup_extension_tests.rs"
       ],
       "status": "partial",
@@ -13862,7 +13862,7 @@
       "targets": [
         "src/Dock/FerroDock.Model/Cargo.toml",
         "src/Dock/FerroDock.Model/build.rs",
-        "src/Dock/FerroDock.Model/markup_extension/register_types.rs",
+        "src/Dock/FerroDock.Model/register_types.rs",
         "src/Dock/FerroDock.Model/markup_extension/NOTICE.md",
         "Cargo.toml",
         "Cargo.lock",
