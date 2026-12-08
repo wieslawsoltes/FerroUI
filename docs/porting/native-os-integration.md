@@ -176,6 +176,37 @@ guidance that Cancel is not the default; a disabled button is never the default.
 without a text is not shown. A new alert or `dismiss` ends the sheet of the open one without a
 choice; a top level without a window gets the drawn dialog. macOS has no action sheet:
 `show_action_sheet` answers `None`.
+#### iOS (#1864)
+
+`IosPlatformDialog` (`ferroui-ios`, `ios_platform_dialog.rs`) is created the first time a dialog
+asks the top level for it. An alert is a `UIAlertController` with the `.alert` style: the title and
+the message, then an action per button in the dialog's order (primary, secondary, close). The close
+button is the `.cancel` action, the destructive button has the `.destructive` style, and the default
+button is the `preferredAction` unless it is the close button. A disabled button is a disabled
+action, and a button without text is left out. An action sheet is the `.actionSheet` style with its
+items (destructive and enabled as asked) and the cancel item; on the iPad it is a popover whose
+source is the element's rectangle, and a tap outside is its cancel. Each action completes the
+operation with its result. `dismiss`, and a new dialog, close the open one with no choice (`None`).
+Controllers are presented from the top of the presented controllers of the view's window. Tests:
+the button and item mapping.
+#### Android (#1864)
+
+`AndroidPlatformDialog`, created by the top level on first use, shows the alert as an
+`AlertDialog` (`org.ferroui.android.FerroAlert`) in the light or dark theme of the frame:
+
+| ContentDialog | AlertDialog |
+|---|---|
+| primary button | positive button (`Primary`) |
+| secondary button | neutral button (`Secondary`) |
+| close button | negative button, the cancel button (`None`) |
+| back key, a tap outside, `dismiss` | `None` |
+| a button that is not enabled | the button disabled |
+| `PlatformDialog.DestructiveButton` | the button in the error colour of the theme (API 26) |
+| `DefaultButton` | the button focused, so Enter on a keyboard presses it; never the close button |
+
+A button without a text is not shown; the dialog reads Secondary, Close, Primary from left to
+right. Android has no action sheet: `show_action_sheet` answers `None` and the sheet stays drawn.
+Tests: `android_platform_dialog.rs`.
 
 ### 3.10 System notifications (#1865)
 
