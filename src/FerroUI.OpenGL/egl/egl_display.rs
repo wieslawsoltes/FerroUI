@@ -319,10 +319,14 @@ mod tests {
         // SAFETY: the interface passes a valid count pointer and a buffer of `config_size`
         // configurations or null.
         unsafe {
-            *num_configs = 2;
-            if !configs.is_null() && config_size >= 2 {
+            if !configs.is_null() && config_size >= 1 {
                 *configs = 11;
-                *configs.add(1) = 22;
+                if config_size >= 2 {
+                    *configs.add(1) = 22;
+                }
+                *num_configs = config_size.min(2);
+            } else {
+                *num_configs = 2;
             }
         }
         1

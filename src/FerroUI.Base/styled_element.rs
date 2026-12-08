@@ -938,6 +938,15 @@ impl StyledElement {
     }
 
     fn on_attached_to_logical_tree_core(&self, e: &LogicalTreeAttachmentEventArgs) {
+        let mut ctx = AttachStylingContext::for_parent_of(self);
+        self.on_attached_to_logical_tree_with_ctx(e, &mut ctx);
+    }
+
+    fn on_attached_to_logical_tree_with_ctx(
+        &self,
+        e: &LogicalTreeAttachmentEventArgs,
+        ctx: &mut AttachStylingContext,
+    ) {
         if self.parent().is_none() && !self.is_logical_root() {
             panic!(
                 "AttachedToLogicalTreeCore called for '{}' but control has no logical parent.",
@@ -952,11 +961,14 @@ impl StyledElement {
         // - ListBox template gets applied; making its Panel get attached to
         //   the logical tree
         // - That AttachedToLogicalTree signal travels down to the ListBoxItem
+        let mut own_resources = self.has_resources();
         if !self.logical_root.is_some() {
             crate::perf_count!(LogicalTreeAttachments);
             self.logical_root.set(Some(e.root().downgrade()));
-            self.reevaluate_implicit_theme();
-            self.apply_styling();
+            self.reevaluate_implicit_theme_with_ctx(ctx, own_resources);
+            if let Err(error) = self.try_apply_styling_with_ctx(ctx) {
+                panic!("{error}");
+            }
             // One notification for the subtree, numbered when it was attached.
             self.notify_resources_changed(e.resources_changed(), false);
             self.on_attached_to_logical_tree(e);
@@ -965,17 +977,112 @@ impl StyledElement {
                     handler(e);
                 }
             }
+            own_resources = own_resources || self.has_resources();
         }
 
         if let Some(children) = self.logical_children.get() {
+            let pushed_host = if self.is_styles_initialized() && self.styles().has_any_rules() {
+                ctx.style_hosts.push(StyleHostRef::Element(self.to_ref()));
+                true
+            } else {
+                false
+            };
+            let saved_themes = if own_resources {
+                Some(std::mem::take(&mut ctx.implicit_themes))
+            } else {
+                None
+            };
             // An event handler may have modified the children while we're
             // enumerating a snapshot of the collection.
             for child in children.snapshot().iter() {
                 let attached_to_root = child.logical_root().is_some_and(|r| r == *e.root());
                 if !attached_to_root && (child.parent().is_some() || !child.removed_from_logical_parent.get()) {
-                    child.on_attached_to_logical_tree_core(e);
+                    child.on_attached_to_logical_tree_with_ctx(e, ctx);
                 }
             }
+            if let Some(saved) = saved_themes {
+                ctx.implicit_themes = saved;
+            }
+            if pushed_host {
+                ctx.style_hosts.pop();
+            }
+        }
+    }
+
+    fn try_apply_styling_with_ctx(&self, ctx: &AttachStylingContext) -> Result<bool, DuplicateSetterError> {
+        if self.init_count.get() != 0 {
+            return Ok(self.styles_applied.get());
+        }
+        if self.styles_applied.get() && self.theme_applied.get() && self.templated_parent_theme_applied.get() {
+            return Ok(true);
+        }
+        let has_own_styles = self.is_styles_initialized() && self.styles().has_any_rules();
+        if !has_own_styles
+            && ctx.style_hosts.is_empty()
+            && !self.templated_parent.is_some()
+            && self.theme().is_none()
+            && self.implicit_theme_known.get()
+            && self.implicit_theme.get().is_none()
+        {
+            self.theme_applied.set(true);
+            self.templated_parent_theme_applied.set(true);
+            self.styles_applied.set(true);
+            return Ok(true);
+        }
+
+        let values = self.values();
+        values.begin_styling();
+        let _end_styling = EndStyling(self);
+        if !self.theme_applied.get() {
+            self.apply_control_theme()?;
+            self.theme_applied.set(true);
+        }
+        if !self.templated_parent_theme_applied.get() {
+            self.apply_templated_parent_control_theme()?;
+            self.templated_parent_theme_applied.set(true);
+        }
+        if !self.styles_applied.get() {
+            for host in &ctx.style_hosts {
+                crate::perf_count!(StyleHostsWalked);
+                self.apply_style_candidates(host.styles().candidates(self), Some(host), FrameType::Style)?;
+            }
+            if has_own_styles {
+                crate::perf_count!(StyleHostsWalked);
+                let host = StyleHostRef::Element(self.to_ref());
+                self.apply_style_candidates(self.styles().candidates(self), Some(&host), FrameType::Style)?;
+            }
+            self.styles_applied.set(true);
+        }
+        Ok(self.styles_applied.get())
+    }
+
+    fn reevaluate_implicit_theme_with_ctx(&self, ctx: &mut AttachStylingContext, has_own_resources: bool) {
+        if self.theme().is_some() {
+            return;
+        }
+        if has_own_resources {
+            self.reevaluate_implicit_theme();
+            return;
+        }
+        let old_implicit_theme = self.implicit_theme.take();
+        let key_ptr = self.style_key() as *const TypeInfo as usize;
+        let new_implicit_theme = if let Some(cached) = ctx.implicit_themes.get(&key_ptr) {
+            cached.clone()
+        } else {
+            crate::perf_count!(ImplicitThemeLookups);
+            let key = ResourceKey::Type(self.style_key());
+            let found = self.try_find_resource(&key, None).flatten().and_then(|value| {
+                let value: &dyn AnyValue = &*value;
+                value.downcast_ref::<Ref<ControlTheme>>().cloned()
+            });
+            ctx.implicit_themes.insert(key_ptr, found.clone());
+            found
+        };
+        self.implicit_theme.set(new_implicit_theme.clone());
+        self.implicit_theme_known.set(true);
+        if new_implicit_theme != old_implicit_theme {
+            self.on_control_theme_changed();
+            self.theme_applied.set(false);
         }
     }
 
@@ -1410,5 +1517,28 @@ impl IThemeVariantHost for StyledElement {
 
     fn actual_theme_variant_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
         self.subscribe_actual_theme_variant_changed(handler)
+    }
+}
+
+/// Context carried top-down across `StyledElement::on_attached_to_logical_tree_core` so a
+/// newly attached subtree collects non-empty ancestor style hosts once and shares implicit
+/// `ControlTheme` resource lookups by `style_key()` type across siblings.
+struct AttachStylingContext {
+    style_hosts: Vec<StyleHostRef>,
+    implicit_themes: rustc_hash::FxHashMap<usize, Option<Ref<ControlTheme>>>,
+}
+
+impl AttachStylingContext {
+    fn for_parent_of(element: &StyledElement) -> Self {
+        let mut style_hosts = Vec::new();
+        let mut current = element.styling_parent();
+        while let Some(host) = current {
+            if host.is_styles_initialized() && host.styles().has_any_rules() {
+                style_hosts.push(host.clone());
+            }
+            current = host.styling_parent();
+        }
+        style_hosts.reverse();
+        Self { style_hosts, implicit_themes: rustc_hash::FxHashMap::default() }
     }
 }
