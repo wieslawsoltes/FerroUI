@@ -86,6 +86,17 @@ The context flyout handler of every control and the top level (which keeps a foc
 above the input pane through `TopLevel::set_input_pane_focus_rect`, also stated by the text box
 class) go through these, so an application without text controls does not link them.
 
+The platform side is reached through the optional feature of every top level, which each
+application creates at start-up, so Rust keeps it whether a text control asks or not. On the
+desktop it is therefore a Cargo feature, as the other optional capabilities of the backends are
+(docs/binary-size.md, section 10, rule 4): `text-menu` of `ferroui-native` (the text view menu of
+macOS, Rust and Objective-C, `FRN_TEXT_MENU`) and of `ferroui-win32` (the edit control menu of
+Windows), both off in the backend crates and on through the default feature `text-menu` of
+`ferroui-desktop`. An application that turns the defaults of `ferroui-desktop` off to choose its
+backend names `text-menu` beside it when it has text controls; a hello world does not, and links
+no text menu. Without the feature the text controls show the menus of the port, as on main. The
+phone platforms (Android, iOS) keep their menus linked: there the menu is how text is edited.
+
 A text control of another crate (the code editor, #1812) implements a small public interface of
 ferroui-controls and asks `TextMenu::try_show_for_target` (its touch selection) or
 `TextMenu::try_show_for_target_context_request` (its context requests); `TextMenu::hide_for`,
@@ -173,6 +184,9 @@ cover the text box, in every theme of the framework (Fluent, Simple, WinUI, macO
     pane covers (`TopLevel.AutoInputPanePadding`, inherited by the main view, on by default; off
     while an `InputPaneAwareDecorator` makes room itself), and the focused text box
     (whole when single-line, the caret line when multi-line) is then scrolled into view above the keyboard.
+    The padding is turned on by the platform's input pane when it is created (`InputPaneBase`, or
+    `TopLevel::enable_input_pane_padding` for another implementation), so a desktop application
+    without an input pane does not link it.
 
 ## 8. Checks
 
