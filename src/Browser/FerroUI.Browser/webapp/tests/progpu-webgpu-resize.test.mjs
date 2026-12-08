@@ -277,10 +277,12 @@ test("PGPU_FLAG_ASYNC_PIPELINES compiles pipelines asynchronously and falls back
     assert.equal(bridge.submitPacket(1, 0, asyncPkt.byteLength, asyncPkt), true);
     assert.equal(asyncCreates, 2);
     assert.equal(syncCreates, 0);
+    assert.equal(bridge.pendingAsyncPipelineCount(), 2);
 
     // Resolving handle 10 completes asynchronously without invoking sync compilation.
     resolvers[0](makePipeline("async-10"));
     await Promise.resolve();
+    assert.equal(bridge.pendingAsyncPipelineCount(), 1);
     const useResolvedPkt = buildPacket(0, [buildGetBindGroupLayoutCmd(20, 10, 0)]);
     assert.equal(bridge.submitPacket(1, 0, useResolvedPkt.byteLength, useResolvedPkt), true);
     assert.equal(syncCreates, 0);
@@ -291,8 +293,27 @@ test("PGPU_FLAG_ASYNC_PIPELINES compiles pipelines asynchronously and falls back
     assert.equal(bridge.submitPacket(1, 0, usePendingPkt.byteLength, usePendingPkt), true);
     assert.equal(syncCreates, 1);
     assert.equal(bglCalls, 2);
+    assert.equal(bridge.pendingAsyncPipelineCount(), 0);
 
     // Late resolution of handle 11's promise must not throw or overwrite the resolved pipeline.
     resolvers[1](makePipeline("async-11-late"));
     await Promise.resolve();
+    assert.equal(bridge.pendingAsyncPipelineCount(), 0);
+});
+
+test("SwiftShader software adapter is detected as a fallback adapter", async () => {
+    const fake = createFakeGpu({ maxDim: 8192 });
+    const swAdapter = {
+        limits: { maxTextureDimension2D: 8192 },
+        info: { vendor: "google", architecture: "swiftshader", description: "SwiftShader Device (Subzero)" },
+        requestDevice: async () => fake.device
+    };
+    installNavigatorGpu({
+        getPreferredCanvasFormat: () => "bgra8unorm",
+        requestAdapter: async () => swAdapter
+    });
+
+    const bridge = new ProGpuWebGpuBridge();
+    assert.equal(await bridge.ensureInitialized(), true);
+    assert.equal(bridge.isFallbackAdapter(), true);
 });

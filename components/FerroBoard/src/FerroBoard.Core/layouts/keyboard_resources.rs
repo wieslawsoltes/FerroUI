@@ -201,7 +201,8 @@ impl KeyboardResources {
                     Subtype::CORE_CURRENCY_SETS,
                 ] {
                     let root = format!("keyboard/{extension}");
-                    let Some(json) = EmbeddedResources::read_utf8(&format!("{root}/extension.json"))?
+                    let Some(json) =
+                        EmbeddedResources::read_utf8(&format!("{root}/extension.json"))?
                     else {
                         continue;
                     };
@@ -210,7 +211,9 @@ impl KeyboardResources {
                     for meta in manifest.layouts.borrow().iter() {
                         let id = required(&meta.id, "null layout id")?;
                         let relative = path(&[
-                            &format!("layouts/{}/", meta.layout_type.to_id()?).as_str().into(),
+                            &format!("layouts/{}/", meta.layout_type.to_id()?)
+                                .as_str()
+                                .into(),
                             &id,
                             &".json".into(),
                         ]);
@@ -274,7 +277,10 @@ impl KeyboardResources {
                             layout_type: meta.layout_type,
                             id: meta.id.clone(),
                             label: meta.label.clone(),
-                            authors: meta.authors.as_ref().map(|a| ResourceTexts::from_nullable(a.snapshot())),
+                            authors: meta
+                                .authors
+                                .as_ref()
+                                .map(|a| ResourceTexts::from_nullable(a.snapshot())),
                             direction: meta.direction,
                             modifier: meta.modifier.clone(),
                         })
@@ -283,7 +289,9 @@ impl KeyboardResources {
                 let popup_list: Vec<(Option<Utf16Text>, ResourceTexts)> = tpl
                     .popup_mappings
                     .iter()
-                    .map(|(id, authors)| (id.clone(), ResourceTexts::from_nullable(authors.clone())))
+                    .map(|(id, authors)| {
+                        (id.clone(), ResourceTexts::from_nullable(authors.clone()))
+                    })
                     .collect();
                 let currency_sets: Vec<Rc<CurrencySet>> = tpl
                     .currency_sets
@@ -316,7 +324,10 @@ impl KeyboardResources {
                         None => Ok(Some(LayoutArrangement::empty())),
                     });
                     state.layouts.insert(
-                        (meta.layout_type, ComponentName::new(manifest.id.clone(), id.clone())),
+                        (
+                            meta.layout_type,
+                            ComponentName::new(manifest.id.clone(), id.clone()),
+                        ),
                         Rc::new(LayoutEntry {
                             metadata: meta,
                             extension_id: Some(manifest.id.clone()),

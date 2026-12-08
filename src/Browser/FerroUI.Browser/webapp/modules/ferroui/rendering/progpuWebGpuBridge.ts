@@ -436,7 +436,15 @@ export class ProGpuWebGpuBridge {
                         console.error("[ProGPU.WebGPU] navigator.gpu.requestAdapter returned null");
                         return false;
                     }
-                    this.fallbackAdapter = usedFallback || Boolean((adapter as any).info?.isFallbackAdapter);
+                    const info = (adapter as any).info as
+                        | { vendor?: string; architecture?: string; device?: string; description?: string; isFallbackAdapter?: boolean }
+                        | undefined;
+                    const adapterDesc = [info?.vendor, info?.architecture, info?.device, info?.description]
+                        .filter((part): part is string => typeof part === "string" && part.length > 0)
+                        .join(" ");
+                    this.fallbackAdapter = usedFallback ||
+                        Boolean(info?.isFallbackAdapter) ||
+                        /swiftshader|llvmpipe|lavapipe|software|microsoft basic render|warp/i.test(adapterDesc);
                     const adapterMaxDim = adapter.limits?.maxTextureDimension2D;
                     if (typeof adapterMaxDim === "number" && adapterMaxDim > 8192) {
                         try {
@@ -512,6 +520,10 @@ export class ProGpuWebGpuBridge {
 
     public isFallbackAdapter(): boolean {
         return this.fallbackAdapter;
+    }
+
+    public pendingAsyncPipelineCount(): number {
+        return this.pendingAsyncPipelines.size;
     }
 
     public preferredFormat(): number {

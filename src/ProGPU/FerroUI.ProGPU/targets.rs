@@ -224,6 +224,16 @@ export function progpuJsIsDeviceLost() {
     const bridge = globalThis.__ferrouiProGpuBridge;
     return (bridge && typeof bridge.isDeviceLost === 'function' && bridge.isDeviceLost()) ? 1 : 0;
 }
+export function progpuJsIsFallbackAdapter() {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.isFallbackAdapter === 'function' && bridge.isFallbackAdapter()) ? 1 : 0;
+}
+export function progpuJsPendingAsyncPipelineCount() {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.pendingAsyncPipelineCount === 'function')
+        ? (bridge.pendingAsyncPipelineCount() >>> 0)
+        : 0;
+}
 ")]
     extern "C" {
         #[wasm_bindgen(js_name = progpuSubmitPacket)]
@@ -244,6 +254,10 @@ export function progpuJsIsDeviceLost() {
         fn js_read_texture_rgba8(texture_handle: u32, width: u32, height: u32, dst_ptr: u32) -> i32;
         #[wasm_bindgen(js_name = progpuJsIsDeviceLost)]
         fn js_is_device_lost() -> i32;
+        #[wasm_bindgen(js_name = progpuJsIsFallbackAdapter)]
+        fn js_is_fallback_adapter() -> i32;
+        #[wasm_bindgen(js_name = progpuJsPendingAsyncPipelineCount)]
+        fn js_pending_async_pipeline_count() -> u32;
     }
 
     pub(crate) fn is_device_lost() -> bool {
@@ -297,6 +311,7 @@ export function progpuJsIsDeviceLost() {
         builtin_done: Cell<bool>,
         offscreen_done: Cell<bool>,
         timer_running: Cell<bool>,
+        disposed: Cell<bool>,
         seen_effect_generation: Cell<u64>,
         pending_custom_effects: RefCell<VecDeque<ImmutableCustomEffect>>,
     }
@@ -307,6 +322,7 @@ export function progpuJsIsDeviceLost() {
                 builtin_done: Cell::new(false),
                 offscreen_done: Cell::new(false),
                 timer_running: Cell::new(false),
+                disposed: Cell::new(false),
                 seen_effect_generation: Cell::new(0),
                 pending_custom_effects: RefCell::new(VecDeque::new()),
             }
@@ -357,7 +373,14 @@ export function progpuJsIsDeviceLost() {
             engine: &Rc<ProGpuEngine>,
             target_id: u32,
         ) {
-            if prewarm.timer_running.get() || !prewarm.has_work() {
+            // Skip speculative background prewarming on software/fallback WebGPU adapters
+            // (e.g. SwiftShader/llvmpipe/WARP), where CPU shader JIT competes directly with
+            // frame rendering and can stall the GPU process for tens of seconds.
+            if prewarm.disposed.get()
+                || prewarm.timer_running.get()
+                || js_is_fallback_adapter() != 0
+                || !prewarm.has_work()
+            {
                 return;
             }
             prewarm.timer_running.set(true);
@@ -365,12 +388,21 @@ export function progpuJsIsDeviceLost() {
             let gpu_cb = gpu.clone();
             let engine_cb = engine.clone();
             let _timer = DispatcherTimer::with_callback(
-                Duration::from_millis(20),
+                Duration::from_millis(25),
                 DispatcherPriority::BACKGROUND,
                 move |timer| {
-                    if is_device_lost() || unsafe { progpu_native_browser_bridge_is_ready() } == 0 {
+                    if prewarm_cb.disposed.get()
+                        || is_device_lost()
+                        || js_is_fallback_adapter() != 0
+                        || unsafe { progpu_native_browser_bridge_is_ready() } == 0
+                    {
                         prewarm_cb.timer_running.set(false);
                         timer.stop();
+                        return;
+                    }
+                    // Backpressure: wait for in-flight async pipeline compilations to finish
+                    // before dispatching the next batch so slower GPUs never build a backlog.
+                    if js_pending_async_pipeline_count() > 0 {
                         return;
                     }
                     prewarm_cb.enqueue_new_custom_effects();
@@ -380,14 +412,14 @@ export function progpuJsIsDeviceLost() {
                         progpu_native_browser_bridge_set_async_pipelines(1);
                     }
                     if !prewarm_cb.builtin_done.get() {
-                        match engine_cb.prewarm_step(3) {
+                        match engine_cb.prewarm_step(2) {
                             Some(0) | None => prewarm_cb.builtin_done.set(true),
                             Some(_) => {}
                         }
                     } else if !prewarm_cb.offscreen_done.get() {
                         match gpu_cb.offscreen() {
                             Some(offscreen) if !Rc::ptr_eq(offscreen, &engine_cb) => {
-                                match offscreen.prewarm_step(3) {
+                                match offscreen.prewarm_step(2) {
                                     Some(0) | None => prewarm_cb.offscreen_done.set(true),
                                     Some(_) => {}
                                 }
@@ -553,6 +585,7 @@ export function progpuJsIsDeviceLost() {
         }
 
         fn dispose(&self) {
+            self.prewarm.disposed.set(true);
             *self.scene.borrow_mut() = None;
             *self.engine.borrow_mut() = None;
             self.surface.borrow_mut().take();

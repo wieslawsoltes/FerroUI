@@ -234,7 +234,8 @@ struct Pruner {
 impl Pruner {
     fn new(words: &[(Utf16Text, i32)], keys: &HashMap<u16, KeyRect>) -> GlideResult<Self> {
         let estimated_buckets = keys.len().min(32).saturating_mul(keys.len().min(32));
-        let mut tree: HashMap<(u16, u16), Vec<Utf16Text>> = HashMap::with_capacity(estimated_buckets);
+        let mut tree: HashMap<(u16, u16), Vec<Utf16Text>> =
+            HashMap::with_capacity(estimated_buckets);
         for (word, _) in words {
             let units = word.units();
             let a = TextUtils::base_char(units[0])?;

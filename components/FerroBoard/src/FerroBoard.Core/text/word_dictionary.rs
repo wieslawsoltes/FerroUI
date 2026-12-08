@@ -166,7 +166,9 @@ fn load_bundled_english_state() -> Option<(Arc<State>, i32)> {
             f.write_str("a JSON object mapping words to frequencies")
         }
         fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<(), A::Error> {
-            while let Some((raw_word, value)) = map.next_entry::<std::borrow::Cow<'de, str>, serde_json::Value>()? {
+            while let Some((raw_word, value)) =
+                map.next_entry::<std::borrow::Cow<'de, str>, serde_json::Value>()?
+            {
                 let Some(frequency) = value.as_i64().and_then(|v| i32::try_from(v).ok()) else {
                     continue;
                 };
@@ -218,7 +220,8 @@ fn load_bundled_english_state() -> Option<(Arc<State>, i32)> {
     Some((Arc::new(visitor.state), visitor.max_frequency))
 }
 
-static BUNDLED_ENGLISH: LazyLock<Option<(Arc<State>, i32)>> = LazyLock::new(load_bundled_english_state);
+static BUNDLED_ENGLISH: LazyLock<Option<(Arc<State>, i32)>> =
+    LazyLock::new(load_bundled_english_state);
 
 /// Shared, synchronous dictionary. Callbacks execute under a reentrant lock, like the source Monitor.
 /// Interior borrows are never retained while invoking extension callbacks.
@@ -422,7 +425,11 @@ impl WordDictionary {
         let key = Self::normalize(word)?;
         let state = guard.borrow();
         Ok(state.find(key.units()).map_or_else(Vec::new, |i| {
-            state.nodes[i].entries.iter().map(|&idx| state.order[idx].pair()).collect()
+            state.nodes[i]
+                .entries
+                .iter()
+                .map(|&idx| state.order[idx].pair())
+                .collect()
         }))
     }
     pub fn complete(
