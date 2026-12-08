@@ -14,7 +14,7 @@
 use super::pdf_reader::PdfFile;
 use crate::{
     print_to_pdf, record_page, IPrintDocumentSource, PageBrush, PageClip, PageCommand, PageGroup, PageMediaSize,
-    PageMediaSizeName, PageOrientation, PaginatorDocumentSource, PreviewPageCountType, PrintDocument, PrintPage,
+    PageMediaSizeName, PageOrientation, PaginatorDocumentSource, PreviewPageCountType, PrintDocument,
     PrintPageTemplate, PrintTicket, PrintVisual, PrintVisualMode, RecordedPage, RichTextPaginator,
 };
 use ferroui_base::layout::Orientation;
@@ -122,12 +122,14 @@ fn table_document() -> (Rc<dyn IPrintDocumentSource>, PrintTicket) {
     (document.document_source(), ticket)
 }
 
-/// The pages of `document` for `ticket`, as a job gets them.
-fn pages(document: &Rc<dyn IPrintDocumentSource>, ticket: &PrintTicket) -> Vec<PrintPage> {
+/// The pages of `document` for `ticket`, recorded as a job records them: each in the call that
+/// gives it, as a page is only valid there (a `PrintDocument` takes the content of a page out of
+/// its root once the call returns, so that it can be added again).
+fn recorded_pages(document: &Rc<dyn IPrintDocumentSource>, ticket: &PrintTicket) -> Vec<RecordedPage> {
     document.paginate(ticket);
     let mut pages = Vec::new();
     document.add_pages(ticket, &mut |page| {
-        pages.push(page);
+        pages.push(record_page(&page, ticket));
         ControlFlow::Continue(())
     });
     pages
@@ -311,7 +313,7 @@ fn check_golden(name: &str, actual: &str) {
 
 /// Records the pages of a reference document and compares them with its golden file.
 fn golden(name: &str, (document, ticket): (Rc<dyn IPrintDocumentSource>, PrintTicket)) -> usize {
-    let recorded: Vec<RecordedPage> = pages(&document, &ticket).iter().map(|page| record_page(page, &ticket)).collect();
+    let recorded = recorded_pages(&document, &ticket);
     assert!(!recorded.is_empty(), "{name} has pages");
     check_golden(name, &describe(name, &ticket, &recorded));
     recorded.len()
