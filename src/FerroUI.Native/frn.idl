@@ -1537,3 +1537,28 @@ interface IFrnPlatformRenderTimer : IUnknown
     void Stop();
     bool RunsInBackground();
 }
+
+// What the color and font panels tell the picker of the framework that opened them.
+[uuid(97650804-e372-4c5d-88e4-e7c049a8041d)]
+interface IFrnPickerPanelEvents : IUnknown
+{
+    // The color panel closed: `changed` when the user set a color in it, `argb` the last one.
+    void ColorPanelClosed(bool changed, uint argb);
+    // The font panel closed: `changed` when the user picked a font in it, the family and the
+    // size (in points, the device-independent pixels of the framework) of the last one.
+    void FontPanelClosed(bool changed, [const] char* familyName, double size);
+}
+
+// Optional extension of a top level, as IFrnTextMenu: the shared color panel (NSColorPanel,
+// continuous changes through its target and action) and the font panel (NSFontManager and
+// NSFontPanel, through the target of the font manager) as the color and font pickers of the
+// framework. One panel is the picker at a time; the panel reports its last value when the user
+// closes it. A FerroUI addition (#1855, docs/porting/native-os-integration.md, section 3.7).
+[uuid(71e5cf04-2fe8-4da8-a4a4-2266ad5036b8)]
+interface IFrnPickerPanels : IUnknown
+{
+    HRESULT ShowColorPanel(uint argb, bool showsAlpha, IFrnPickerPanelEvents* events);
+    HRESULT ShowFontPanel([const] char* familyName, double size, IFrnPickerPanelEvents* events);
+    // Closes the panel of the picker; its event is not sent.
+    void ClosePickerPanel();
+}
