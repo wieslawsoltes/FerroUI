@@ -237,12 +237,13 @@ cover the text box, in every theme of the framework (Fluent, Simple, WinUI, macO
 ## 9. Windows: the edit control context menu (#1798)
 
 `Win32TextMenu` (`src/Windows/FerroUI.Win32/win32_text_menu.rs`) is the `ITextMenuImpl` of a
-Win32 window and of a popup, which is one. It is the default on Windows, as on the other
-platforms: a context request in a text box (the secondary button, the menu key, Shift+F10) opens
-the context menu of a Windows edit control, and
+Win32 window and of a popup, which is one. It is opt-in on Windows, as on macOS: in an
+application built with the feature `text-menu` (section 3.1), a context request in a text box (the
+secondary button, the menu key, Shift+F10) opens the context menu of a Windows edit control, and
 `TextMenu.UseSystemMenu="False"` (or a local `ContextFlyout`) keeps the menu of the theme, the
 command bar flyout of the WinUI theme included. The menu is the `text-menu` feature of
-`ferroui-win32`, on through the defaults of `ferroui-desktop` (section 2): the plain data and the
+`ferroui-win32`, turned on through the feature `text-menu` of `ferroui-desktop` and the other crates
+an application depends on (section 3.1): the plain data and the
 decisions are compiled and tested on every host, the menu and the window's feature only with it.
 
 - The menu is a popup menu of the system (`CreatePopupMenu`, `TrackPopupMenuEx` with

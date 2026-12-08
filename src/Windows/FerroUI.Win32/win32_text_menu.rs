@@ -13,9 +13,9 @@
 //!
 //! The plain data and the decisions (the items, the titles, the placement, the chosen command)
 //! are compiled and tested on every host; the menu itself is compiled for Windows only, with the
-//! `text-menu` feature of the crate (on through the defaults of `ferroui-desktop`): without it the
-//! window does not offer the menu and the text controls show the menus of the framework, so an
-//! application without text controls does not link it.
+//! `text-menu` feature of the crate (opt-in, also through `ferroui-desktop/text-menu`): without
+//! it the window does not offer the menu and the text controls show the menus of the framework,
+//! so an application that does not ask for it does not link it.
 
 // Without the menu the plain data has no caller but the tests.
 #![cfg_attr(not(feature = "text-menu"), allow(dead_code))]
