@@ -2,7 +2,7 @@
 mod dock_fluent_theme;
 mod register_types;
 pub use dock_fluent_theme::DockFluentTheme;
-pub use register_types::register_types;
+pub(crate) use register_types::register_types;
 mod dock_fluent_theme_manager;
 pub use dock_fluent_theme_manager::DockFluentThemeManager;
 #[cfg(test)]

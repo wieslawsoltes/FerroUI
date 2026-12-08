@@ -63,7 +63,7 @@ fn check_tool_menu(scene: &Scene) {
 }
 
 fn check(document: &str) {
-    ferrodock::themes::browser::register_types();
+    ferrodock::register_types();
     let scene = Scene::from_document(false, document);
     scene.tools.set_alignment(Alignment::Left);
     let serializer = ferrodock_serializer_json::reactiveui::create_serializer().unwrap();

@@ -7,7 +7,7 @@ pub use scheduling::DeferredContentScheduling;
 mod timeline;
 mod timeline_queue;
 pub use presentation::IDeferredContentPresentation;
-pub use register_types::register_types;
+pub(crate) use register_types::register_types;
 pub use settings::DeferredContentPresentationSettings;
 pub use timeline::{DeferredContentPresentationBudgetMode, DeferredContentPresentationTimeline};
 

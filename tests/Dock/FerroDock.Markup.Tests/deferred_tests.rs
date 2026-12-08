@@ -65,7 +65,7 @@ fn external_compiled_deferred_scope_realizes_native_children_and_replaces_conten
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch_task(
             || async {
-                ferrodock::controls::deferred_content_control::register_types();
+                ferrodock::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 let value = crate::compiled_xaml::try_load(
@@ -169,7 +169,6 @@ fn run_on_session(test: impl FnOnce() + Send + 'static) {
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             move || {
-                ferrodock::controls::deferred_content_control::register_types();
                 ferrodock::register_types();
                 ferroui_markup_xaml::register_types();
                 test();

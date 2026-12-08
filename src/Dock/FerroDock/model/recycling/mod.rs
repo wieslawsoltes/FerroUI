@@ -10,7 +10,7 @@ use ferroui_base::{
 use std::rc::Rc;
 ferroui_base::ferro_rust_paths! {classes:[],types:[],contracts:[crate::model::recycling::IControlRecyclingMetadata,crate::model::recycling::IControlRecyclingIdProviderMetadata],generics:[],generic_contracts:[]}
 /// Registers source contract metadata and identities without importing UI controls.
-pub fn register_types() {
+pub(crate) fn register_types() {
     ferroui_base::register_types();
     register_rust_paths();
     MarkupAssembly::register_table(&crate::ASSEMBLY);

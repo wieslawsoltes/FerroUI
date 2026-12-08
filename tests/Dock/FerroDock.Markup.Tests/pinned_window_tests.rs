@@ -46,7 +46,7 @@ fn original_pinned_window_theme_keeps_all_setters_and_peer_invokes_hidden_and_vi
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             || {
-                ferrodock::themes::fluent::register_types();
+                ferrodock::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 let value = crate::compiled_xaml::try_load(

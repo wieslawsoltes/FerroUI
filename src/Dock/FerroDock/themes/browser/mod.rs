@@ -5,6 +5,6 @@ mod platform_metadata;
 pub use platform_metadata::{OnPlatformDoubleMetadata, OnPlatformThicknessMetadata};
 mod register_types;
 pub use browser_tab_theme::BrowserTabTheme;
-pub use register_types::register_types;
+pub(crate) use register_types::register_types;
 #[cfg(test)]
 mod theme_tests;

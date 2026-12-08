@@ -41,11 +41,7 @@ ferroui_base::ferro_rust_paths! {classes:[crate::App,crate::views::MainView,crat
 /// Registers original sample model metadata and its compiled resources.
 pub fn register_types() {
     ferrodock::register_types();
-    ferrodock::reactiveui::register_types();
-    ferrodock::diagnostics::register_types();
     ferroui_themes_fluent::register_types();
-    ferrodock::themes::fluent::register_types();
-    ferrodock::themes::browser::register_types();
     <crate::behaviors::MainViewThemeBehavior as ferroui_base::StaticType>::TYPE.ensure_class_init();
     ferroui_base::metadata::MarkupType::register(
         <crate::behaviors::MainViewThemeBehavior as ferroui_base::metadata::MarkupTyped>::MARKUP,

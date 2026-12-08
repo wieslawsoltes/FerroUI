@@ -11,7 +11,7 @@ pub use proportional_stack_panel_splitter::ProportionalStackPanelSplitter;
 mod splitter_preview_adorner;
 
 mod register_types;
-pub use register_types::register_types;
+pub(crate) use register_types::register_types;
 #[cfg(test)]
 mod binding_tests;
 #[cfg(test)]

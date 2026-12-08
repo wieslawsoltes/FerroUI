@@ -70,7 +70,7 @@ fn original_overlay_templates_compile_bind_and_follow_live_services_in_a_downstr
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             || {
-                ferrodock::themes::fluent::register_types();
+                ferrodock::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 let _environment = Environment::new();

@@ -28,8 +28,7 @@ fn exported_targets_use_original_fluent_templates_images_bindings_and_window_the
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             || {
-                ferrodock::themes::fluent::register_types();
-                ferrodock::controls::proportional_stack_panel::register_types();
+                ferrodock::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 let value = crate::compiled_xaml::try_load(

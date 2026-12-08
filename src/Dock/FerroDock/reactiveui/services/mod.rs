@@ -3,7 +3,7 @@
 pub mod controls;
 
 mod register_types;
-pub use register_types::register_types;
+pub(crate) use register_types::register_types;
 
 #[cfg(test)]
 mod activation_tests;

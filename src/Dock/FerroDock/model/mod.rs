@@ -16,7 +16,7 @@ pub use foreign_enums::{
     DocumentTabLayoutMetadata, DockGridResizeDirectionMetadata, GripModeMetadata,
     MdiWindowStateMetadata, PinnedDockDisplayModeMetadata, TrackingModeMetadata,
 };
-pub use register_types::register_types;
+pub(crate) use register_types::register_types;
 
 #[cfg(test)]
 mod enum_metadata_tests;

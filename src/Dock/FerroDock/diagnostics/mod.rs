@@ -12,7 +12,7 @@ mod helpers;
 #[cfg(feature = "diagnostics")]
 mod register_types;
 #[cfg(feature = "diagnostics")]
-pub use register_types::register_types;
+pub(crate) use register_types::register_types;
 #[cfg(feature = "diagnostics")]
 mod dock_debug_overlay_extensions;
 #[cfg(feature = "diagnostics")]

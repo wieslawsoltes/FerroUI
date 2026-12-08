@@ -36,7 +36,7 @@ fn run(test: impl FnOnce() + Send + 'static) {
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             move || {
-                ferrodock::themes::simple::register_types();
+                ferrodock::register_types();
                 crate::compiled_markup::register();
                 test();
             },

@@ -10,7 +10,7 @@ pub use dock_properties::DockProperties;
 pub use dock_settings::{DiagnosticsLogHandler, DockSettings};
 pub use dock_settings_options::DockSettingsOptions;
 pub use enums::*;
-pub use register_types::register_types;
+pub(crate) use register_types::register_types;
 // Existing helper paths remain aliases of the single model-owned descriptors.
 #[doc(hidden)]
 pub use crate::model::{

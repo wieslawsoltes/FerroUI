@@ -82,7 +82,7 @@ fn model(control: &Control) -> Option<Rc<dyn IDockable>> {
 fn check_selector_split_and_resize(document: &str) {
     use ferrodock::controls::proportional_stack_panel::ProportionalStackPanelSplitter;
     use ferrodock::controls::{DockTarget, ToolDockControl};
-    ferrodock::themes::browser::register_types();
+    ferrodock::register_types();
     let scene = Scene::from_document(false, document);
     let serializer = ferrodock_serializer_json::reactiveui::create_serializer().unwrap();
     let wire = serializer
@@ -306,7 +306,7 @@ fn reorder_tabs(scene: &Scene, strip: &ferroui_controls::ItemsControl, dock: Rc<
 }
 fn check_tools(document: &str) {
     use ferrodock::controls::ToolPinItemControl;
-    ferrodock::themes::browser::register_types();
+    ferrodock::register_types();
     let scene = Scene::from_document(false, document);
     scene.tools.set_alignment(Alignment::Left);
     let serializer = ferrodock_serializer_json::reactiveui::create_serializer().unwrap();
@@ -444,7 +444,7 @@ fn browser_restored_tool_controls_pin_preview_unpin_hide_restore_and_close_the_o
     run(|| check_tools("BrowserDockingGraphConsumer.xaml"));
 }
 fn check_move(document: &str) {
-    ferrodock::themes::browser::register_types();
+    ferrodock::register_types();
     let browser = document.starts_with("Browser");
     let scene = Scene::from_document(false, document);
     let split = scene
