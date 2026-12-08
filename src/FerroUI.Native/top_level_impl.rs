@@ -848,7 +848,7 @@ impl TopLevelImpl {
         {
             let text_menu = self.text_menu.borrow_mut().take();
             if let Some(text_menu) = text_menu {
-                text_menu.hide();
+                ferroui_base::platform::ITextMenuImpl::hide(&*text_menu);
             }
         }
     }
