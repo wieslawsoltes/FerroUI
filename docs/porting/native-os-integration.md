@@ -243,6 +243,41 @@ are in the default XML namespace:
 </Button>
 ```
 
+#### Android (#1867)
+
+`AndroidNotifications` is bound as the application's `INotificationImpl` with `to_lazy`, so it is
+created on first use (`org.ferroui.android.FerroNotifications`):
+
+- **Channels.** `register` creates three channels (API 26): default, important (high importance:
+  `High` priority and the `Reminder`, `Alarm`, `IncomingCall` and `Urgent` scenarios, which also
+  set the category `reminder`, `alarm`, `call` or `msg`) and silent (low importance:
+  `suppress_display`). `unregister_all` deletes them.
+- **Content.** The first line of text is the title, the others the body (big text style); the
+  attribution is the sub text; the time stamp is shown; the expiration is `setTimeoutAfter`; a
+  muted notification is silent (API 31); a logo and a hero image of a `file:` or `content:` URI are
+  the large icon and the big picture. The small icon is a drawable named `ferroui_notification`
+  when the application has one, else the application icon.
+- **Buttons.** Each button is an action; a button with an `input_id` sends the text box of that
+  id as a `RemoteInput` reply. Text boxes no button sends are not shown. The system shows up to
+  three actions; button styles are not shown.
+- **Activation.** A notification and each button carry a `PendingIntent` to the launch activity
+  (`NEW_TASK`, `CLEAR_TOP`, `SINGLE_TOP`) with the encoded arguments. `FerroActivity` hands its
+  intent to `FerroNotifications.handleIntent` in `onCreate` (a cold start: the activation waits
+  for `take_launch_activation`) and in `onNewIntent` (delivered to the registered callback). A
+  button closes its notification; a tap on the notification closes it (auto cancel).
+- **Tags.** A notification with a tag is posted with the tag and group of the framework as the
+  tag of the system and id 0, so it replaces the one with the same tag and group; without a tag
+  it is replaced by its id. Removals by id, tag, tag and group, or group look through the active
+  notifications.
+- **Permission.** `setting` is `Enabled` while notifications are on, `NotDetermined` on API 33
+  before the permission was asked, else `DisabledForApplication`; `request_permission` asks for
+  `POST_NOTIFICATIONS` through the activity on API 33 and answers whether notifications are on
+  below. The application declares the permission (the catalog's manifest in
+  `scripts/android/apk.sh` does).
+
+Tests: `android_notifications.rs` (the content, the channels and flags, removals, the settings,
+the activation with text boxes, the service).
+
 ### 3.11 Browser native element bridges (#1869)
 
 In the browser nearly every native feature needs a real DOM element and, often, a user gesture: input pickers, `<select>`, password autofill, the share sheet, and the text editing of Chromium's EditContext. FerroUI draws to a canvas and has one hidden text input today. One shared bridge serves every area of this program instead of a separate mechanism per feature.
