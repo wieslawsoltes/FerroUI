@@ -71,14 +71,20 @@ pub struct TextMenuRequest {
 adds its own actions from `selected_text`. A platform action that replaces the selection
 (`PROCESS_TEXT` with a result, an autocorrection) comes back as `TextMenuCommand::Replace(text)`.
 
-The targets implement a small interface in ferroui-controls:
+`TextMenu` in ferroui-controls names no text control. Each text control class states, when it is
+initialised, how a control of it shows the platform's menu for a context request and, for a text
+box, how it closes the menu it keeps:
 
 ```rust
-pub(crate) trait ITextMenuTarget {
-    fn text_menu_request(&self, kind: TextMenuKind) -> Option<TextMenuRequest>;
-    fn text_menu_anchor(&self) -> Option<Rect>;
-}
+pub(crate) type ShowTextMenu = fn(&Control, &ContextRequestedEventArgs, TextMenuKind) -> Option<bool>;
+pub(crate) type HideTextMenu = fn(&Control) -> bool;
+
+TextMenu::register_text_control(show, hide);
 ```
+
+The context flyout handler of every control and the top level (which keeps a focused text box
+above the input pane through `TopLevel::set_input_pane_focus_rect`, also stated by the text box
+class) go through these, so an application without text controls does not link them.
 
 ## 3. Choosing the platform's menu or the port's
 
@@ -113,7 +119,7 @@ or when `show` returns `false`, the menu of the port opens as before.
 TextBox (and PasswordBox, a TextBox with a password character: no Cut or Copy, and no selected
 text for the platform), SelectableTextBlock and RichTextBlock (Copy, Select All), RichEditBox,
 NumberBox, AutoSuggestBox and the editable ComboBox (through their text box), and the code editor
-(FerroEdit). Each gets the system menu through `ITextMenuTarget`, with the same opt-out.
+(FerroEdit). Each gets the system menu through the registration of its class, with the same opt-out.
 
 ## 6. The port's menus, kept
 
@@ -146,8 +152,8 @@ cover the text box, in every theme of the framework (Fluent, Simple, WinUI, macO
 11. #1802 Catalog and docs: a page to try both menus; the text input docs.
 12. #1810 The soft keyboard: the main view of a top level is padded for the part of it the input
     pane covers (`TopLevel.AutoInputPanePadding`, inherited by the main view, on by default; off
-    while an `InputPaneAwareDecorator` makes room itself), and the caret of the focused text box
-    is then scrolled into view above the keyboard.
+    while an `InputPaneAwareDecorator` makes room itself), and the focused text box
+    (whole when single-line, the caret line when multi-line) is then scrolled into view above the keyboard.
 
 ## 8. Checks
 
