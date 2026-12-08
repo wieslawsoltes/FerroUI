@@ -109,4 +109,13 @@ pub trait IPlatformSettings {
     fn overscroll_effect(&self) -> OverscrollEffect {
         OverscrollEffect::None
     }
+
+    /// The slowest and the fastest fling of touch scrolling, in device-independent pixels per
+    /// second: the velocity of a released scroll gesture is clamped to this range (Android's
+    /// `ViewConfiguration.getScaledMinimumFlingVelocity` and `getScaledMaximumFlingVelocity`,
+    /// which a device configures). `None`, the default, keeps the range of the velocity tracker
+    /// (50 to 8000). A FerroUI addition (#1841).
+    fn fling_velocity_range(&self) -> Option<(f64, f64)> {
+        None
+    }
 }
