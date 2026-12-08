@@ -154,3 +154,52 @@ impl RichEditBox {
             .map_or(point, |transform| point.transform(transform))
     }
 }
+
+impl RichEditBox {
+    /// The text menu of the platform for a context request on `control` when it is a rich edit
+    /// box (#1800): Cut, Copy, Paste, Select All, Undo and Redo; a platform action replaces the
+    /// selection ([`TextMenu::register_text_control`](crate::TextMenu::register_text_control)).
+    pub(super) fn show_text_menu_for(
+        control: &Control,
+        e: &ContextRequestedEventArgs,
+        kind: ferroui_base::platform::TextMenuKind,
+    ) -> Option<bool> {
+        use ferroui_base::platform::{TextMenuCommand, TextMenuCommands};
+        let editor = control.downcast_ref::<RichEditBox>()?;
+        let whole = ferroui_base::Rect::from_size(control.bounds().size());
+        let has_selection = editor.can_copy();
+        let commands = TextMenuCommands::NONE
+            .with(TextMenuCommands::CUT, editor.can_cut())
+            .with(TextMenuCommands::COPY, editor.can_copy())
+            .with(TextMenuCommands::PASTE, editor.can_paste())
+            .with(TextMenuCommands::SELECT_ALL, !editor.text().is_empty())
+            .with(TextMenuCommands::UNDO, editor.can_undo())
+            .with(TextMenuCommands::REDO, editor.can_redo());
+        let weak = editor.to_ref().downgrade();
+        let target = crate::text_menu::TextMenuTarget {
+            commands,
+            selected_text: has_selection.then(|| editor.selected_text()),
+            is_read_only: editor.is_read_only(),
+            invoked: Rc::new(move |command| {
+                let Some(editor) = weak.upgrade() else { return };
+                match command {
+                    TextMenuCommand::Cut => editor.cut(),
+                    TextMenuCommand::Copy => editor.copy(),
+                    TextMenuCommand::Paste => editor.paste(),
+                    TextMenuCommand::SelectAll => editor.select_all(),
+                    TextMenuCommand::Undo => {
+                        let _ = editor.undo();
+                    }
+                    TextMenuCommand::Redo => {
+                        let _ = editor.redo();
+                    }
+                    TextMenuCommand::Replace(text) if !editor.is_read_only() => {
+                        let _ = editor.insert_text(&text);
+                    }
+                    _ => {}
+                }
+            }),
+        };
+        Some(crate::TextMenu::show(control, kind, crate::TextMenu::anchor(control, e, whole), target))
+    }
+}

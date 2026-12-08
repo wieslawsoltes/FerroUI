@@ -5279,6 +5279,11 @@ pub trait ImageProps: ElementBuilder {
     fn on_image_opened(self, handler: impl Fn(&ferroui_base::interactivity::RoutedEventArgs) + 'static) -> Self {
         self.routed(<ferroui_controls::Image>::image_opened_event(), move |_, e| handler(e))
     }
+
+    /// Handles [`Image::image_failed_event`](ferroui_controls::Image::image_failed_event).
+    fn on_image_failed(self, handler: impl Fn(&ferroui_controls::ImageFailedEventArgs) + 'static) -> Self {
+        self.routed(<ferroui_controls::Image>::image_failed_event(), move |_, e| handler(e))
+    }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::Image>> ImageProps for El<T> {}
 
@@ -11231,6 +11236,11 @@ pub trait ToolTipProps: ElementBuilder {
         self.prop(<ferroui_controls::ToolTip>::should_use_overlay_layer_property(), value)
     }
 
+    /// Sets [`ToolTip::keyboard_accelerator_placement_mode_property`](ferroui_controls::ToolTip::keyboard_accelerator_placement_mode_property).
+    fn keyboard_accelerator_placement_mode<M>(self, value: impl IntoProp<ferroui_controls::KeyboardAcceleratorPlacementMode, M>) -> Self {
+        self.prop(<ferroui_controls::ToolTip>::keyboard_accelerator_placement_mode_property(), value)
+    }
+
     /// Sets [`ToolTip::tool_tip_property`](ferroui_controls::ToolTip::tool_tip_property).
     fn tool_tip<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_controls::ToolTip>>, M>) -> Self {
         self.prop(<ferroui_controls::ToolTip>::tool_tip_property(), value)
@@ -11260,6 +11270,11 @@ pub trait TopLevelProps: ElementBuilder {
     /// Sets [`TopLevel::system_bar_color_property`](ferroui_controls::TopLevel::system_bar_color_property).
     fn system_bar_color<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_base::media::SolidColorBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::TopLevel>::system_bar_color_property(), value)
+    }
+
+    /// Sets [`TopLevel::auto_input_pane_padding_property`](ferroui_controls::TopLevel::auto_input_pane_padding_property).
+    fn auto_input_pane_padding<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TopLevel>::auto_input_pane_padding_property(), value)
     }
 
     /// Sets [`TopLevel::auto_safe_area_padding_property`](ferroui_controls::TopLevel::auto_safe_area_padding_property).
@@ -11894,6 +11909,16 @@ pub trait AttachedProps: ElementBuilder {
     /// Sets the attached [`AdornerLayer::adorner_property`](ferroui_controls::primitives::AdornerLayer::adorner_property).
     fn adorner_layer_adorner<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_controls::Control>>, M>) -> Self {
         self.prop(<ferroui_controls::primitives::AdornerLayer>::adorner_property(), value)
+    }
+
+    /// Sets the attached [`Autofill::is_enabled_property`](ferroui_controls::Autofill::is_enabled_property).
+    fn autofill_is_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::Autofill>::is_enabled_property(), value)
+    }
+
+    /// Sets the attached [`Autofill::group_property`](ferroui_controls::Autofill::group_property).
+    fn autofill_group<M>(self, value: impl IntoProp<Option<String>, M>) -> Self {
+        self.prop(<ferroui_controls::Autofill>::group_property(), value)
     }
 
     /// Sets the attached [`AutomationProperties::accelerator_key_property`](ferroui_controls::automation::AutomationProperties::accelerator_key_property).
@@ -12614,6 +12639,11 @@ pub trait AttachedProps: ElementBuilder {
         self.prop(<ferroui_base::input::text_input::TextInputOptions>::locale_hints_property(), value)
     }
 
+    /// Sets the attached [`TextMenu::use_system_menu_property`](ferroui_controls::TextMenu::use_system_menu_property).
+    fn text_menu_use_system_menu<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TextMenu>::use_system_menu_property(), value)
+    }
+
     /// Sets the attached [`TextPresenter::text_alignment_property`](ferroui_controls::presenters::TextPresenter::text_alignment_property).
     fn text_presenter_text_alignment<M>(self, value: impl IntoProp<ferroui_base::media::TextAlignment, M>) -> Self {
         self.prop(<ferroui_controls::presenters::TextPresenter>::text_alignment_property(), value)
@@ -12699,6 +12729,11 @@ pub trait AttachedProps: ElementBuilder {
         self.prop(<ferroui_controls::ToolTip>::should_use_overlay_layer_property(), value)
     }
 
+    /// Sets the attached [`ToolTip::keyboard_accelerator_placement_mode_property`](ferroui_controls::ToolTip::keyboard_accelerator_placement_mode_property).
+    fn tool_tip_keyboard_accelerator_placement_mode<M>(self, value: impl IntoProp<ferroui_controls::KeyboardAcceleratorPlacementMode, M>) -> Self {
+        self.prop(<ferroui_controls::ToolTip>::keyboard_accelerator_placement_mode_property(), value)
+    }
+
     /// Sets the attached [`ToolTip::tool_tip_property`](ferroui_controls::ToolTip::tool_tip_property).
     fn tool_tip_tool_tip<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_controls::ToolTip>>, M>) -> Self {
         self.prop(<ferroui_controls::ToolTip>::tool_tip_property(), value)
@@ -12707,6 +12742,11 @@ pub trait AttachedProps: ElementBuilder {
     /// Sets the attached [`TopLevel::system_bar_color_property`](ferroui_controls::TopLevel::system_bar_color_property).
     fn top_level_system_bar_color<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_base::media::SolidColorBrush>>, M>) -> Self {
         self.prop(<ferroui_controls::TopLevel>::system_bar_color_property(), value)
+    }
+
+    /// Sets the attached [`TopLevel::auto_input_pane_padding_property`](ferroui_controls::TopLevel::auto_input_pane_padding_property).
+    fn top_level_auto_input_pane_padding<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TopLevel>::auto_input_pane_padding_property(), value)
     }
 
     /// Sets the attached [`TopLevel::auto_safe_area_padding_property`](ferroui_controls::TopLevel::auto_safe_area_padding_property).

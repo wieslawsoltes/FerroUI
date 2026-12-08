@@ -2,6 +2,7 @@
 //! reference).
 
 pub(crate) mod android_activatable_lifetime;
+pub(crate) mod android_autofill;
 pub(crate) mod android_credentials;
 pub(crate) mod android_data_format_helper;
 pub(crate) mod android_insets_manager;
@@ -10,6 +11,7 @@ pub(crate) mod android_launcher;
 #[cfg(target_os = "android")]
 pub(crate) mod android_native_control_host_impl;
 pub(crate) mod android_platform_feedback;
+pub(crate) mod android_text_menu;
 pub(crate) mod android_platform_settings;
 pub(crate) mod android_screens;
 pub(crate) mod android_system_navigation_manager;

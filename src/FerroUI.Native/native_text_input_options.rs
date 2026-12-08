@@ -1,7 +1,8 @@
 //! Semantic input hints supported by AppKit's NSTextContent protocol, for a
 //! client of the exact-edit connection only (`docs/porting/winui-rich-text.md`,
 //! decisions D5 and D8). Upstream's `SetOptions` is a no-op, which every other
-//! client keeps: no hint is ever sent for it.
+//! client keeps: no hint is ever sent for it, unless it is a secure entry or the focused
+//! field of a form in the autofill of the platform (#1819, `from_autofill`).
 //!
 //! AppKit exposes content meaning, not a WinUI keyboard type for every scope.
 //! https://developer.apple.com/documentation/appkit/nstextcontent/contenttype
@@ -23,22 +24,77 @@ pub(crate) enum NativeTextContentType {
     /// A masked field: the view offers only Roman input sources, so no composing input
     /// method sees its keys.
     Secure,
+    // The fields of a form in the autofill of the platform (#1819): `NSTextContentType` from
+    // macOS 11 (the password kinds) or 14 (the others). The password kinds are secure entries.
+    Username,
+    Password,
+    NewPassword,
+    OneTimeCode,
+    GivenName,
+    MiddleName,
+    FamilyName,
+    FullStreetAddress,
+    StreetAddressLine1,
+    StreetAddressLine2,
+    AddressCity,
+    AddressState,
+    PostalCode,
+    CountryName,
 }
 
 /// Whether the options ask for a secure entry.
 pub(crate) fn is_secure_entry(options: &TextInputOptions) -> bool {
     options.is_sensitive
-        || matches!(options.content_type, TextInputContentType::Password | TextInputContentType::Pin)
+        || matches!(options.content_type.keyboard_content_type(), TextInputContentType::Password | TextInputContentType::Pin)
 }
 
 impl NativeTextContentType {
+    /// The content type of a field of an autofill session (`AutofillField`, #1819): its content
+    /// type (`TextInputOptions.ContentType`) and whether it masks its text. A masked field is a
+    /// password unless it holds a one-time code, or digits (a PIN is not the password of an
+    /// account), which stay a plain secure entry; a field whose content type says nothing to
+    /// autofill has none (`None`: the options decide, as without autofill).
+    pub(crate) fn from_autofill(content_type: TextInputContentType, is_password: bool) -> Option<Self> {
+        use TextInputContentType as Type;
+        if is_password && !content_type.is_password() {
+            return Some(match content_type {
+                Type::OneTimeCode => Self::OneTimeCode,
+                _ => match content_type.keyboard_content_type() {
+                    Type::Digits | Type::Number | Type::Pin => Self::Secure,
+                    _ => Self::Password,
+                },
+            });
+        }
+        match content_type {
+            Type::UserName => Some(Self::Username),
+            Type::Password => Some(Self::Password),
+            Type::NewPassword => Some(Self::NewPassword),
+            Type::OneTimeCode => Some(Self::OneTimeCode),
+            Type::Email => Some(Self::EmailAddress),
+            Type::TelephoneNumber => Some(Self::TelephoneNumber),
+            Type::Url => Some(Self::Url),
+            Type::Name => Some(Self::Name),
+            Type::GivenName => Some(Self::GivenName),
+            Type::MiddleName => Some(Self::MiddleName),
+            Type::FamilyName => Some(Self::FamilyName),
+            Type::StreetAddress => Some(Self::FullStreetAddress),
+            Type::AddressLine1 => Some(Self::StreetAddressLine1),
+            Type::AddressLine2 => Some(Self::StreetAddressLine2),
+            Type::AddressCity => Some(Self::AddressCity),
+            Type::AddressState => Some(Self::AddressState),
+            Type::PostalCode => Some(Self::PostalCode),
+            Type::CountryName => Some(Self::CountryName),
+            Type::Normal | Type::Alpha | Type::Digits | Type::Pin | Type::Number | Type::Social | Type::Search => None,
+        }
+    }
+
     /// The hint of the options and the first input scope of the owner of a
     /// connection client (`TextInputMethodConnection::effective_input_scope`).
     pub(crate) fn from_options(options: &TextInputOptions, scope: Option<InputScopeNameValue>) -> Self {
         use InputScopeNameValue as Scope;
         let sensitive = options.is_sensitive
             || matches!(
-                options.content_type,
+                options.content_type.keyboard_content_type(),
                 TextInputContentType::Password | TextInputContentType::Pin
             )
             || matches!(
@@ -250,6 +306,52 @@ mod tests {
                 ..Default::default()
             };
             assert_eq!(of(&options, Some(secret)), NativeTextContentType::None);
+        }
+    }
+
+    #[test]
+    fn every_autofill_kind_has_its_native_content_type() {
+        use NativeTextContentType as Content;
+        use TextInputContentType as Type;
+        let expected = [
+            (Type::UserName, Content::Username),
+            (Type::Password, Content::Password),
+            (Type::NewPassword, Content::NewPassword),
+            (Type::OneTimeCode, Content::OneTimeCode),
+            (Type::Email, Content::EmailAddress),
+            (Type::TelephoneNumber, Content::TelephoneNumber),
+            (Type::Url, Content::Url),
+            (Type::Name, Content::Name),
+            (Type::GivenName, Content::GivenName),
+            (Type::MiddleName, Content::MiddleName),
+            (Type::FamilyName, Content::FamilyName),
+            (Type::StreetAddress, Content::FullStreetAddress),
+            (Type::AddressLine1, Content::StreetAddressLine1),
+            (Type::AddressLine2, Content::StreetAddressLine2),
+            (Type::AddressCity, Content::AddressCity),
+            (Type::AddressState, Content::AddressState),
+            (Type::PostalCode, Content::PostalCode),
+            (Type::CountryName, Content::CountryName),
+        ];
+        for (content_type, content) in expected {
+            assert_eq!(Some(content), NativeTextContentType::from_autofill(content_type, false), "{content_type:?}");
+        }
+        for content_type in [Type::Normal, Type::Alpha, Type::Digits, Type::Pin, Type::Number, Type::Social, Type::Search] {
+            assert_eq!(None, NativeTextContentType::from_autofill(content_type, false), "{content_type:?}");
+        }
+    }
+
+    #[test]
+    fn a_masked_autofill_field_is_a_password_unless_it_holds_a_code_or_digits() {
+        use NativeTextContentType as Content;
+        use TextInputContentType as Type;
+        for content_type in [Type::Normal, Type::UserName, Type::Email, Type::Alpha] {
+            assert_eq!(Some(Content::Password), Content::from_autofill(content_type, true), "{content_type:?}");
+        }
+        assert_eq!(Some(Content::NewPassword), Content::from_autofill(Type::NewPassword, true));
+        assert_eq!(Some(Content::OneTimeCode), Content::from_autofill(Type::OneTimeCode, true));
+        for content_type in [Type::Digits, Type::Number, Type::Pin, Type::TelephoneNumber] {
+            assert_eq!(Some(Content::Secure), Content::from_autofill(content_type, true), "{content_type:?}");
         }
     }
 

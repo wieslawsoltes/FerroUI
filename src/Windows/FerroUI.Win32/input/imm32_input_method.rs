@@ -687,7 +687,7 @@ impl ITextInputMethodImpl for Imm32InputMethod {
         // scopes reach the system; for every other client nothing is set.
         self.input_options.update(Some(options.clone()));
         let secure = options.is_sensitive
-            || matches!(options.content_type, TextInputContentType::Password | TextInputContentType::Pin);
+            || matches!(options.content_type.keyboard_content_type(), TextInputContentType::Password | TextInputContentType::Pin);
         if secure != self.secure_entry.replace(secure)
             && !self.managed_input.get()
             && self.connection.borrow().is_none()

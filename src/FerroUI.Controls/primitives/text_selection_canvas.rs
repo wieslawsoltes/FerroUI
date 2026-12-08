@@ -13,7 +13,7 @@ use ferroui_base::layout::{Layoutable, LayoutableImpl, LayoutableImplExt};
 use ferroui_base::media::text_formatting::ShapedTextRun;
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
-use ferroui_base::{
+use ferroui_base::{Rect, 
     ferro_class, ferro_class_info, ferro_impl_classes, instantiate, FerroObjectImpl, FerroObjectImplExt,
     FerroPropertyChangedEventArgs, Point, Ref, Size, StyledElementImpl, Thickness, Visual, VisualImpl, WeakRef,
 };
@@ -255,6 +255,7 @@ impl TextSelectionHandleCanvas {
 
     fn close_flyout(&self) {
         if let Some(text_box) = self.text_box() {
+            text_box.hide_system_text_menu();
             text_box.raise_event(&RoutedEventArgs::with_event(InputElement::context_canceled_event()));
         }
     }
@@ -565,6 +566,22 @@ impl TextSelectionHandleCanvas {
         }
 
         self.ensure_visible();
+        self.follow_system_menu();
+    }
+
+    /// Keeps the open text menu of the platform beside the selection as it moves or scrolls, and
+    /// closes it when the selection is no longer shown (#1792).
+    fn follow_system_menu(&self) {
+        let Some(text_box) = self.text_box() else {
+            return;
+        };
+        if !text_box.is_system_text_menu_open() {
+            return;
+        }
+        match self.menu_anchor(&text_box) {
+            Some(anchor) => text_box.update_system_text_menu_anchor(anchor),
+            None => text_box.hide_system_text_menu(),
+        }
     }
 
     /// The position of a handle for the character at `index` and whether the
@@ -739,6 +756,11 @@ impl TextSelectionHandleCanvas {
     }
 
     fn text_box_scrolling(&self) {
+        // The text menu of the platform follows the selection (`follow_system_menu`); the menu
+        // of the framework closes.
+        if self.text_box().is_some_and(|text_box| text_box.is_system_text_menu_open()) {
+            return;
+        }
         self.close_flyout();
     }
 
@@ -770,6 +792,12 @@ impl TextSelectionHandleCanvas {
         let Some(text_box) = self.text_box() else {
             return false;
         };
+        // The text menu of the platform first (#1792): anchored to the selection, or the caret.
+        if let Some(anchor) = self.menu_anchor(&text_box) {
+            if text_box.try_show_system_text_menu(ferroui_base::platform::TextMenuKind::Touch, anchor) {
+                return true;
+            }
+        }
         let Some(flyout) = text_box.context_flyout().and_then(|flyout| flyout.cast::<PopupFlyoutBase>()) else {
             return false;
         };
@@ -823,6 +851,31 @@ impl TextSelectionHandleCanvas {
         flyout.set_show_mode(old_show_mode);
 
         true
+    }
+
+    /// The selection (between the indicators of the two handles, one line high) or the caret, in
+    /// the coordinates of the text box: what the text menu of the platform keeps visible.
+    fn menu_anchor(&self, text_box: &TextBox) -> Option<Rect> {
+        let line_height = text_box.line_height();
+        let line_height = if line_height.is_nan() { text_box.font_size() } else { line_height };
+        let (first, last) = if text_box.selection_start() != text_box.selection_end() {
+            match (self.handle1.is_effectively_visible(), self.handle2.is_effectively_visible()) {
+                (true, true) => (self.handle1.indicator_position(), self.handle2.indicator_position()),
+                (true, false) => (self.handle1.indicator_position(), self.handle1.indicator_position()),
+                (false, true) => (self.handle2.indicator_position(), self.handle2.indicator_position()),
+                (false, false) => return None,
+            }
+        } else if self.caret_handle.is_effectively_visible() {
+            (self.caret_handle.indicator_position(), self.caret_handle.indicator_position())
+        } else {
+            return None;
+        };
+        let first = self.to_text_box(first);
+        let last = self.to_text_box(last);
+        // The indicators are at the bottom of their lines.
+        let top = first.y.min(last.y) - line_height;
+        let bottom = first.y.max(last.y);
+        Some(Rect::new(first.x.min(last.x), top, (first.x - last.x).abs(), bottom - top))
     }
 
     fn text_box_property_changed(&self, e: &FerroPropertyChangedEventArgs<'_>) {
