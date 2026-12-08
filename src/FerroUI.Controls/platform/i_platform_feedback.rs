@@ -36,6 +36,12 @@ impl FeedbackAction {
     pub const fn hold() -> Self {
         Self { key: "Hold" }
     }
+
+    /// The feedback of a dragged text selection or caret handle that moved to another character
+    /// (#1794). Platforms without such a feedback perform none.
+    pub const fn text_handle_move() -> Self {
+        Self { key: "TextHandleMove" }
+    }
 }
 
 #[cfg(test)]

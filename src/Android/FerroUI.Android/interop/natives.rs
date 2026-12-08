@@ -258,6 +258,11 @@ fn register_all() {
             &[
                 native!(c"nativeTextMenuItem", c"(JI)V", text_menu_item as unsafe extern "system" fn(_, _, _, _)),
                 native!(c"nativeTextMenuClosed", c"(J)V", text_menu_closed as unsafe extern "system" fn(_, _, _)),
+                native!(
+                    c"nativeTextMenuProcessText",
+                    c"(J)I",
+                    text_menu_process_text as unsafe extern "system" fn(_, _, _) -> _
+                ),
             ],
         );
     }
@@ -620,6 +625,12 @@ unsafe extern "system" fn text_menu_item(_env: *mut JNIEnv, _class: jobject, han
             view.top_level_impl().text_menu().item_clicked(item);
         }
     });
+}
+
+/// A text action of another application starts from the floating text toolbar (#1808): the
+/// request code to start it for a result with, or `0` to start it read-only.
+unsafe extern "system" fn text_menu_process_text(_env: *mut JNIEnv, _class: jobject, handle: jlong) -> jint {
+    guard(0, || FerroView::from_handle(handle).map_or(0, |view| view.top_level_impl().begin_process_text()))
 }
 
 /// The floating text toolbar ended (#1793).
