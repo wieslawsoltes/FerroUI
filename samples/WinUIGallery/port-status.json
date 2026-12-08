@@ -3367,6 +3367,309 @@
         }
       ]
     },
+    "AppNotification": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/AppNotification.xaml",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/notification_samples.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/notification_samples_tests.rs",
+          "name": "app_notification_cards_lay_out_the_source_notifications"
+        },
+        {
+          "path": "samples/WinUIGallery/notification_samples_tests.rs",
+          "name": "app_notification_buttons_show_the_source_notifications_in_the_window"
+        },
+        {
+          "path": "samples/WinUIGallery/notification_samples_tests.rs",
+          "name": "app_notification_page_keeps_the_source_options_and_says_where_it_shows"
+        },
+        {
+          "path": "samples/WinUIGallery/notification_samples_tests.rs",
+          "name": "app_notification_handlers_build_the_source_notifications"
+        },
+        {
+          "path": "samples/WinUIGallery/notification_samples_tests.rs",
+          "name": "app_notification_buttons_show_through_the_notification_service_when_there_is_one"
+        }
+      ],
+      "notes": "All five source examples with the handlers of AppNotificationPage.xaml.cs in Rust (notification_samples.rs): ShowNotificationButton_Click, ShowInformationalNotificationWithLogoButton_Click with the selected AppNotificationSoundEvent, ShowVisualNotificationWithHeroImageButton_Click, ShowNotificationWithControlsButton_Click and ShowNotificationWithProgressBarButton_Click build their notifications with the source's AppNotificationBuilder calls (FerroUI's AppNotificationBuilder of ferroui_base::platform::notifications, #1276), and AppNotificationManager.Default.Show is FerroUI's AppNotificationManager: the gallery registers the notification service of its platform (use_platform_app_notifications), and where that service can serve the app (macOS in an application bundle, Windows with an application user model id, Linux with a notification server; the app registers once, as the source's app does at start) the notification center of the system shows the notification, with what each platform shows of it (docs/porting/winui-controls.md, section G3). Elsewhere the window's WindowNotificationManager shows each notification as a card in the bottom right corner of the window (NotificationCard, the InfoBar of the WinUI theme), and the second InfoBar says so where the first speaks of Do Not Disturb and the notification center. In a card the texts are the title and body, the app logo override a circle of the PersonPicture image, the hero image above the texts with the attribution text below them, the time stamp the short time of DateTime.Now, the ComboBox, the TextBox and the Submit button real controls (the button's arguments action=submit_survey are its command parameter; a click closes the card, the source's app handles no activation), and the progress bar its title, value, value text and status. A card plays no sound: it names its sound event. A card with inputs stays until it is closed or submitted, the others close after five seconds. The sound event ComboBox lists the source's six events (SelectedItem is the index); its Header is composed.",
+      "examples": [
+        {
+          "source": "WinUIGallery/Samples/AppNotification/AppNotificationBasicNotification.txt",
+          "source_sha256": "2d024a38923540e860d5074fd241aa1334c20c9d4250ad1f17b8a8d678f958ab",
+          "status": "ported",
+          "notes": "The two texts of the source as the title and the body of the notification (or of a card of the window's notification manager).",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/notification_samples_tests.rs",
+              "name": "app_notification_buttons_show_the_source_notifications_in_the_window"
+            },
+            {
+              "path": "samples/WinUIGallery/notification_samples_tests.rs",
+              "name": "app_notification_handlers_build_the_source_notifications"
+            },
+            {
+              "path": "samples/WinUIGallery/notification_samples_tests.rs",
+              "name": "app_notification_buttons_show_through_the_notification_service_when_there_is_one"
+            }
+          ]
+        },
+        {
+          "source": "WinUIGallery/Samples/AppNotification/AppNotificationInformationalNotificationLogoCustom.txt",
+          "source_sha256": "7adeb18da484f12745db60c9d5825e6ebc3e9a52d4e661374c2d655a16b9fa2b",
+          "status": "ported",
+          "notes": "The texts, the PersonPicture image as a circular logo (AppNotificationImageCrop.Circle), the short time of DateTime.Now as the time stamp and the selected sound event; a card names its sound event (it plays no sound), and the notification center shows the logo where it can load the image.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/notification_samples_tests.rs",
+              "name": "app_notification_cards_lay_out_the_source_notifications"
+            },
+            {
+              "path": "samples/WinUIGallery/notification_samples_tests.rs",
+              "name": "app_notification_buttons_show_the_source_notifications_in_the_window"
+            },
+            {
+              "path": "samples/WinUIGallery/notification_samples_tests.rs",
+              "name": "app_notification_handlers_build_the_source_notifications"
+            },
+            {
+              "path": "samples/WinUIGallery/notification_samples_tests.rs",
+              "name": "app_notification_buttons_show_through_the_notification_service_when_there_is_one"
+            }
+          ]
+        },
+        {
+          "source": "WinUIGallery/Samples/AppNotification/AppNotificationVisualNotificationHeroImage.txt",
+          "source_sha256": "b269894b6910dce02c64cc7b0b34c182ad30324ab69ab07a7f402d1f8fa93c4a",
+          "status": "ported",
+          "notes": "The source's LandscapeImage5.jpg as the hero image above the texts and the attribution text below them (the notification center shows the image where it can load it).",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/notification_samples_tests.rs",
+              "name": "app_notification_cards_lay_out_the_source_notifications"
+            },
+            {
+              "path": "samples/WinUIGallery/notification_samples_tests.rs",
+              "name": "app_notification_handlers_build_the_source_notifications"
+            }
+          ]
+        },
+        {
+          "source": "WinUIGallery/Samples/AppNotification/NotificationAppnotificationControls.txt",
+          "source_sha256": "37deb5bf8797028d368d26b5721a27316d561fb0bcd0c73e592876a60743ae81",
+          "status": "ported",
+          "notes": "The satisfaction ComboBox with its five items and Neutral selected, the comment TextBox with its placeholder and the Submit button with the arguments action=submit_survey; the notification stays until it is closed or submitted, and Submit closes it.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/notification_samples_tests.rs",
+              "name": "app_notification_cards_lay_out_the_source_notifications"
+            },
+            {
+              "path": "samples/WinUIGallery/notification_samples_tests.rs",
+              "name": "app_notification_buttons_show_the_source_notifications_in_the_window"
+            },
+            {
+              "path": "samples/WinUIGallery/notification_samples_tests.rs",
+              "name": "app_notification_handlers_build_the_source_notifications"
+            },
+            {
+              "path": "samples/WinUIGallery/notification_samples_tests.rs",
+              "name": "app_notification_buttons_show_through_the_notification_service_when_there_is_one"
+            }
+          ]
+        },
+        {
+          "source": "WinUIGallery/Samples/AppNotification/AppNotificationNotificationProgressbar.txt",
+          "source_sha256": "257f3e436e854c674367b72bd348011d8f4db5e527a49c4449bb516dd455fa36",
+          "status": "ported",
+          "notes": "The progress bar with the title Demo Progress, the value 0.6, the value text 60% and the status In progress....",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/notification_samples_tests.rs",
+              "name": "app_notification_cards_lay_out_the_source_notifications"
+            },
+            {
+              "path": "samples/WinUIGallery/notification_samples_tests.rs",
+              "name": "app_notification_handlers_build_the_source_notifications"
+            }
+          ]
+        }
+      ]
+    },
+    "BadgeNotificationManager": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/BadgeNotificationManager.xaml",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/notification_samples.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/notification_samples_tests.rs",
+          "name": "badge_buttons_set_the_count_and_clear_it_on_the_preview"
+        },
+        {
+          "path": "samples/WinUIGallery/notification_samples_tests.rs",
+          "name": "badge_buttons_set_the_glyph_and_the_selection_follows_once_set"
+        },
+        {
+          "path": "samples/WinUIGallery/notification_samples_tests.rs",
+          "name": "badge_buttons_set_the_badge_of_the_system_when_there_is_a_badge_service"
+        }
+      ],
+      "notes": "Both source examples with the handlers of BadgeNotificationManagerPage.xaml.cs in Rust (notification_samples.rs): SetBadgeCountButton_Click, SetBadgeGlyphButton_Click, ClearBadgeButton_Click (both Clear badge buttons), BadgeCountBox_ValueChanged and BadgeNotificationGlyphsCombo_SelectionChanged with the source's isBadgeSetted. BadgeNotificationManager.Current is FerroUI's BadgeNotificationManager (ferroui_base::platform::notifications, #1276): the gallery registers the badge service of its platform (use_platform_badge_notifications), and where that service can serve the app (the Dock tile on macOS, the taskbar button and Start tile of an app with a package identity on Windows, the home screen icon on iOS, the icon of an installed web app in a browser) the system shows the badge, with what each platform shows of it (docs/porting/winui-controls.md, section G3), and the first InfoBar says so. In any case an InfoBadge on a preview of the app's icon beside each example's buttons shows the badge the page set, kept when the page opens again (a count is its value, a glyph a Segoe Fluent Icons glyph of the same meaning, the glyph None and a count of 0 no badge); where the app has no badge service (Android, Linux, Windows without a package identity) the second InfoBar says that only the preview shows it, where the source asks for a packaged app. The NumberBox keeps the source's Header, Value 5, Minimum 1, inline spin buttons and changes; the glyph ComboBox lists the thirteen BadgeNotificationGlyph members (SelectedItem is the index, Activity selected); its Header is composed. The glyphs of the preview need the platform's symbol font.",
+      "examples": [
+        {
+          "source": "WinUIGallery/Samples/BadgeNotificationManager/BadgeNotificationManagerSettingBadgeNotificationsCount.txt",
+          "source_sha256": "ea0d1f461a996b42dc749d3427d9e2e0932dec0210e2957df859e3aecced0543",
+          "status": "ported",
+          "notes": "SetBadgeAsCount with the NumberBox's value and ClearBadge through BadgeNotificationManager: on the app's icon where the platform's badge service serves the app, and on the preview's InfoBadge; the value changes the badge once it is set.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/notification_samples_tests.rs",
+              "name": "badge_buttons_set_the_count_and_clear_it_on_the_preview"
+            },
+            {
+              "path": "samples/WinUIGallery/notification_samples_tests.rs",
+              "name": "badge_buttons_set_the_badge_of_the_system_when_there_is_a_badge_service"
+            }
+          ]
+        },
+        {
+          "source": "WinUIGallery/Samples/BadgeNotificationManager/BadgeNotificationManagerSettingBadgeNotificationsGlyph.txt",
+          "source_sha256": "4571ddf647129ba9e5fdc7c707be2a744fa329752b35806817a3cbd2bedfb5ae",
+          "status": "ported",
+          "notes": "SetBadgeAsGlyph with the selected BadgeNotificationGlyph (None clears the badge) and ClearBadge through BadgeNotificationManager: the glyph on Windows, a text symbol of the same meaning on the Dock tile of macOS, the flag badge of the Badging API in a browser and no badge on iOS, whose badge is a number; the preview's InfoBadge shows a Segoe Fluent Icons glyph of the same meaning. The selection changes the badge once it is set.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/notification_samples_tests.rs",
+              "name": "badge_buttons_set_the_glyph_and_the_selection_follows_once_set"
+            },
+            {
+              "path": "samples/WinUIGallery/notification_samples_tests.rs",
+              "name": "badge_buttons_set_the_badge_of_the_system_when_there_is_a_badge_service"
+            }
+          ]
+        }
+      ]
+    },
+    "JumpList": {
+      "status": "ported",
+      "implementation": [
+        "samples/WinUIGallery/Pages/JumpList.xaml",
+        "samples/WinUIGallery/examples.rs",
+        "samples/WinUIGallery/notification_samples.rs"
+      ],
+      "tests": [
+        {
+          "path": "samples/WinUIGallery/tests.rs",
+          "name": "all_reviewed_native_adaptations_load_real_controls"
+        },
+        {
+          "path": "samples/WinUIGallery/notification_samples_tests.rs",
+          "name": "jump_list_tasks_are_saved_and_clear_empties_the_list"
+        },
+        {
+          "path": "samples/WinUIGallery/notification_samples_tests.rs",
+          "name": "jump_list_group_items_are_in_their_group"
+        },
+        {
+          "path": "samples/WinUIGallery/notification_samples_tests.rs",
+          "name": "jump_list_item_reports_its_arguments_when_invoked"
+        },
+        {
+          "path": "samples/WinUIGallery/notification_samples_tests.rs",
+          "name": "jump_list_item_that_started_the_app_is_reported_when_the_page_opens"
+        },
+        {
+          "path": "samples/WinUIGallery/notification_samples_tests.rs",
+          "name": "jump_list_page_says_where_the_jump_list_is_shown"
+        },
+        {
+          "path": "samples/WinUIGallery/notification_samples_tests.rs",
+          "name": "jump_list_buttons_do_nothing_without_a_jump_list_service"
+        }
+      ],
+      "notes": "Both source examples with the handlers of JumpListPage.xaml.cs in Rust (notification_samples.rs): AddTasksButton_Click, ClearTasksButton_Click and AddCustomGroupButton_Click load the app's JumpList (#1276), change its items (JumpListItem::create_with_arguments with the source's arguments, names, descriptions and group) and save it, and return when JumpList.IsSupported is false, as the source's do for an app without a package. The platform shows the saved list where it shows the shortcuts of an app: the jump list of the taskbar button on Windows (the tasks and a Projects category), the dock menu on macOS (the group below a disabled header, the tasks after a separator), the launcher's dynamic shortcuts on Android and the quick actions on iOS. Linux and the browser have no list an app changes while it runs: the InfoBar says so there. An item chosen while the app runs (macOS, Android, iOS) reports its arguments on the page, the item that started the app when the page opens; on Windows an item starts WinUI Gallery with its arguments. The source's logo is not in the gallery's assets, and JumpListItem has no logo: the items show the app's icon. The intro text describes where the platforms show the list, where the source describes its recent and favourite items.",
+      "examples": [
+        {
+          "source": "WinUIGallery/Samples/JumpList/AddingTasksJumpList.txt",
+          "source_sha256": "9468ba024bcea2b3e821bd2fbff5ebbc95a1ca50b4db31f5e41f6c482fdc4984",
+          "status": "ported",
+          "notes": "The two tasks /compose (New Message) and /search (Search) with their descriptions saved in the app's jump list, and Clear all items; shown where the platform has a jump list.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/notification_samples_tests.rs",
+              "name": "jump_list_tasks_are_saved_and_clear_empties_the_list"
+            },
+            {
+              "path": "samples/WinUIGallery/notification_samples_tests.rs",
+              "name": "jump_list_item_reports_its_arguments_when_invoked"
+            }
+          ]
+        },
+        {
+          "source": "WinUIGallery/Samples/JumpList/JumpListAddingItemsCustomGroup.txt",
+          "source_sha256": "4633e38920454b15d9e3675de66b3d9c008a05717dbe985b7fe79c19dccf155d",
+          "status": "ported",
+          "notes": "The two items of the Projects group saved with the group's name: a category of the Windows jump list, a header of the macOS dock menu, shown before the tasks.",
+          "tests": [
+            {
+              "path": "samples/WinUIGallery/tests.rs",
+              "name": "all_reviewed_native_adaptations_load_real_controls"
+            },
+            {
+              "path": "samples/WinUIGallery/notification_samples_tests.rs",
+              "name": "jump_list_group_items_are_in_their_group"
+            }
+          ]
+        }
+      ]
+    },
     "NavigationView": {
       "status": "partial",
       "implementation": [

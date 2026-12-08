@@ -246,6 +246,18 @@ pub trait BrowserAppBuilder {
     /// windowing subsystem, the enabled renderer and HarfBuzz for text
     /// shaping.
     fn use_browser(&self) -> AppBuilder;
+
+    /// Registers the Notification API of the page as the notification service of the
+    /// application once the platform services are set up, so that `AppNotificationManager`
+    /// shows the application's notifications (#1276). Without this call
+    /// `AppNotificationManager::is_supported()` is `false`.
+    fn use_platform_app_notifications(&self) -> AppBuilder;
+
+    /// Registers the Badging API of the page as the badge service of the application once the
+    /// platform services are set up, so that `BadgeNotificationManager` shows the badge on the
+    /// icon of the installed web application (#1276). Without this call
+    /// `BadgeNotificationManager::is_supported()` is `false`.
+    fn use_platform_badge_notifications(&self) -> AppBuilder;
 }
 
 fn pre_setup_browser(builder: &AppBuilder, options: Option<BrowserPlatformOptions>) -> AppBuilder {
@@ -375,6 +387,14 @@ impl BrowserAppBuilder for AppBuilder {
             BrowserRenderer::Vello => use_vello_renderer(&builder),
             BrowserRenderer::ProGpu => use_progpu_renderer(&builder),
         }
+    }
+
+    fn use_platform_app_notifications(&self) -> AppBuilder {
+        self.after_platform_services_setup(|_| crate::BrowserAppNotificationManager::register())
+    }
+
+    fn use_platform_badge_notifications(&self) -> AppBuilder {
+        self.after_platform_services_setup(|_| crate::BrowserBadgeNotificationManager::register())
     }
 }
 
