@@ -224,7 +224,8 @@ cover the text box, in every theme of the framework (Fluent, Simple, WinUI, macO
    (with the spell check of the TextBox), Substitutions, Transformations and Speech. All of it, the
    Rust side (`mac_os_text_menu.rs`) and the Objective-C side (`FRN_TEXT_MENU`: FrnTextMenu.mm,
    the `IFrnTextMenu` of the top level and the Services requestor of the view), is the `text-menu`
-   feature of `ferroui-native`, on through the defaults of `ferroui-desktop` (section 2).
+   feature of `ferroui-native`, opt-in through the feature `text-menu` of `ferroui-desktop` and the
+   other crates an application depends on (section 3.1).
 7. #1798 Windows: the edit control context menu.
 8. #1799 Browser: the text menu of the input element on phone browsers (investigation and outcome).
 9. #1800 Other controls: SelectableTextBlock, RichTextBlock, RichEditBox, NumberBox, AutoSuggestBox, the
