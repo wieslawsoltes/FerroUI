@@ -275,6 +275,11 @@ mod uikit {
                     window.makeKeyAndVisible();
                 }
 
+                // The response to a notification that launched the
+                // application is delivered after the launch, to the
+                // delegate of the center set by then (#1867).
+                crate::ios_notifications::install_center_delegate(MainThreadMarker::from(self), true);
+
                 true
             }
 
