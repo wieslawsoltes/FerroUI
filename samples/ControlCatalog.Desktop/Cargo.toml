@@ -48,7 +48,8 @@ ferroui-media-windows = {workspace=true,features=["controls"]}
 ferroui-media-video-windows.workspace=true
 ferroui-media-camera-windows.workspace=true
 ferroui-media-opengl.workspace=true
-ferroui-win32 = { workspace = true, default-features = false }
+# The edit control menu as the text menu of the platform (`text-menu`), with every backend.
+ferroui-win32 = { workspace = true, default-features = false, features = ["text-menu"] }
 ferroui-direct2d = { workspace = true, optional = true, features = ["media-controls"] }
 
 # The options of a smoke run on macOS (`FERROUI_SMOKE_RENDERING`).
@@ -57,7 +58,8 @@ ferroui-media-apple = { workspace=true, features=["controls"] }
 ferroui-media-video-apple.workspace=true
 ferroui-media-camera-apple.workspace=true
 ferroui-media-qr-apple.workspace=true
-ferroui-native = { workspace = true }
+# The text view menu as the text menu of the platform (`text-menu`), with every backend.
+ferroui-native = { workspace = true, features = ["text-menu"] }
 ferroui-quartz = { workspace = true, optional = true }
 
 # The native control demo of Linux: a window of the X server and a file chooser of GTK.
