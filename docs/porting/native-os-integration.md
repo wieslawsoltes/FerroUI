@@ -149,6 +149,72 @@ the application shares; it keeps nothing.
   `AbortError` (the user closed the sheet) `Cancelled`, anything else `ShareError::Platform`.
 - **Support.** `is_supported` is `navigator.share` in a secure context: Chrome and Edge on
   Android, Windows and ChromeOS, Safari on iOS, iPadOS and macOS; not desktop Firefox.
+#### Share on Windows and Linux (#1848)
+
+- **Windows.** Each window answers `IShareImpl` (`win32_share.rs`), made when it is asked for:
+  `IDataTransferManagerInterop::GetForWindow` and `ShowShareUIForWindow`. The package is turned into
+  values of the Windows Runtime on the UI thread first (title, description, application name, text,
+  web and application links, the bitmap as a PNG stream, files as `StorageFile`), so `DataRequested`,
+  on whatever thread the system raises it, only fills the system's package. A title is always given,
+  since the share UI of Windows shows nothing without one. `ShareCompleted` resolves to shared with
+  the target's application user model ID; `ShareCanceled` (Windows 10 version 2004 and later), or
+  before it the destruction of the package, to cancelled. The desktop interop takes no anchor and no
+  theme, so `ShareUIOptions` is not used; folders are not shared. `is_supported` is `true` where
+  `DataTransferManager` and its interop interface are present.
+- **Linux.** There is no share portal: the X11 and Wayland top levels have no `IShareImpl`, so
+  `DataTransferManager::is_supported` is `false` and `show_share_ui` fails with `NotSupported`
+  without raising `DataRequested`. An application offers its own targets there (the Email portal is
+  reached through the launcher).
+#### macOS (#1848)
+
+The top level of the macOS backend answers `IShareImpl` with `MacShare`
+(`src/FerroUI.Native/mac_os_share.rs`), made at the first share. It shows the sharing service
+picker (`NSSharingServicePicker`, `showRelativeToRect:ofView:preferredEdge:`) at
+`ShareUIOptions::selection_rect`, or at the top of the view without one, through the optional
+native interface `IFrnSharePicker` of the top level (`FrnSharePicker.mm`, patch `0017`). The items
+are the text of the package as a string, its web and application links as URLs, its storage items
+of the local file system as file URLs and its bitmap as an image (`encoded_bitmap`, PNG); a package
+with none of them fails with `NoData`. The title of the package is the subject of the services
+that take one (mail). The share resolves `Shared` with the title of the service when the user
+chooses one (the end of the share for the framework, as not every service reports when it is
+done), `Cancelled` when the picker closes without one; a new share cancels an open one. The picker
+follows the appearance of the window; the theme of the options is not used.
+#### iOS (#1847)
+
+`IosShare` (`ferroui-ios`, `ios_share.rs`) is created the first time the share UI is asked for. It
+shows a `UIActivityViewController` with the activity items of the package: the text (a string), the
+web link and the application link (URLs), the bitmap as a `UIImage` of `encoded_bitmap` (so the
+targets get a picture, with no temporary file), and the storage items as their URLs (the files and
+folders of the iOS storage provider, or their `file:` paths). The sheet is presented from the top of
+the presented controllers of the view's window; on the iPad it is a popover whose source rectangle
+is `ShareUIOptions::selection_rect`, or the middle of the view without one. `ShareUITheme` sets
+the controller's interface style. `completionWithItemsHandler` resolves the share: `Shared` with
+the activity type as the target, `Cancelled`, or `ShareError::Platform` with the error's
+description; a sheet released without calling it is a cancellation. A package without any of these
+items is `NoData`. Tests: the items of a package and the result mapping.
+#### Android (#1847)
+
+`AndroidShare`, created by the top level of an activity on first use, shows the Sharesheet:
+`ACTION_SEND` (one stream or none) or `ACTION_SEND_MULTIPLE` through `Intent.createChooser`
+(`org.ferroui.android.FerroShare`).
+
+| DataPackage | Intent |
+|---|---|
+| text, web link, application link | `EXTRA_TEXT`, one per line (a link the text holds is not repeated) |
+| `Properties.Title` | `EXTRA_SUBJECT` and `EXTRA_TITLE` (the title of the preview) |
+| bitmap | a PNG file in the share folder of the cache, as a content URI of `FerroShareProvider` |
+| storage items | `file:` items copied to the share folder and handed over as content URIs; `content:` items as they are; folders left out |
+
+Streams get `FLAG_GRANT_READ_URI_PERMISSION` and a `ClipData` with their URIs, which gives the
+Sharesheet its preview. The type is the type of the streams (`text/plain` for text only, the
+common major type, else `*/*`). The chooser reports the chosen target through its
+`IntentSender` (`ShareResult::Shared` with `package/activity`); when the chooser closes without
+one, the share is `Cancelled`. A new share cancels the running one and removes the files of the
+earlier shares; the files of the last share stay until the next one, since a target may read them
+after the Sharesheet closed. `FerroShareProvider` (read only, not exported, files directly in the
+share folder only) is declared by the manifest of `scripts/android/apk.sh`; an application with
+its own manifest declares it the same way. The theme of `ShareUIOptions` is not applied: the
+Sharesheet follows the system. Tests: `android_share.rs`.
 
 ### 3.7 Native pickers and dropdowns on mobile (#1851)
 

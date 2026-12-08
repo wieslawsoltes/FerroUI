@@ -6,6 +6,7 @@
 #include "TopLevelImpl.h"
 #include "FrnTextInputMethod.h"
 #include "FrnView.h"
+#include "FrnSharePicker.h"
 #include "common.h"
 #include "clipboard.h"
 
@@ -333,6 +334,82 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
                                   event:nsevent
                                  source:CreateDraggingSource((NSDragOperation) op, callback, sourceHandle)];
     return S_OK;
+}
+
+HRESULT TopLevelImpl::BeginShare(const char* subject) {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        if (View == nullptr)
+            return E_FAIL;
+        if (SharePicker == nil)
+            SharePicker = [[FrnSharePicker alloc] initWithView:View];
+        [SharePicker beginWithSubject:subject != nullptr ? [NSString stringWithUTF8String:subject] : nil];
+        return S_OK;
+    }
+}
+
+HRESULT TopLevelImpl::AddShareText(const char* text) {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        NSString* string = text != nullptr ? [NSString stringWithUTF8String:text] : nil;
+        if (SharePicker == nil || string == nil)
+            return E_INVALIDARG;
+        [SharePicker addItem:string];
+        return S_OK;
+    }
+}
+
+HRESULT TopLevelImpl::AddShareUrl(const char* url) {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        NSString* string = url != nullptr ? [NSString stringWithUTF8String:url] : nil;
+        NSURL* value = string != nil ? [NSURL URLWithString:string] : nil;
+        if (SharePicker == nil || value == nil)
+            return E_INVALIDARG;
+        [SharePicker addItem:value];
+        return S_OK;
+    }
+}
+
+HRESULT TopLevelImpl::AddShareFile(const char* path) {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        NSString* string = path != nullptr ? [NSString stringWithUTF8String:path] : nil;
+        if (SharePicker == nil || [string length] == 0)
+            return E_INVALIDARG;
+        [SharePicker addItem:[NSURL fileURLWithPath:string]];
+        return S_OK;
+    }
+}
+
+HRESULT TopLevelImpl::AddShareImage(void* data, int length) {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        if (SharePicker == nil || data == nullptr || length <= 0)
+            return E_INVALIDARG;
+        NSImage* image = [[NSImage alloc] initWithData:[NSData dataWithBytes:data length:(NSUInteger)length]];
+        if (image == nil)
+            return E_INVALIDARG;
+        [SharePicker addItem:image];
+        return S_OK;
+    }
+}
+
+HRESULT TopLevelImpl::ShowSharePicker(FrnRect anchor, bool hasAnchor, IFrnShareEvents* events) {
+    START_COM_CALL;
+
+    @autoreleasepool {
+        if (events == nullptr)
+            return E_POINTER;
+        if (SharePicker == nil)
+            return E_FAIL;
+        return [SharePicker showAt:anchor hasAnchor:hasAnchor events:events] ? S_OK : E_FAIL;
+    }
 }
 
 void TopLevelImpl::SetClientSize(NSSize size){

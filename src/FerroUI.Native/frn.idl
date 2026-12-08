@@ -1540,3 +1540,33 @@ interface IFrnPlatformRenderTimer : IUnknown
     void Stop();
     bool RunsInBackground();
 }
+
+// What the sharing service picker tells the share of the framework that showed it.
+[uuid(4abdedb3-1535-4a32-bbfb-3ea6f550c996)]
+interface IFrnShareEvents : IUnknown
+{
+    // The picker closed: `shared` when the user chose a service, with its title; not shared when
+    // the user closed it without one.
+    void Completed(bool shared, [const] char* serviceTitle);
+}
+
+// Optional extension of a top level, as IFrnTextMenu: the sharing service picker of macOS
+// (NSSharingServicePicker, showRelativeToRect:ofView:preferredEdge:) for the share UI of the
+// framework. The framework adds the items of the share (BeginShare, then text, URLs, files and
+// images), then shows the picker at the anchor, in points of the view (the device-independent
+// pixels of the top level), or at the top of the view without one. The subject is given to the
+// services that take one (mail). ShowSharePicker fails when the view has no window or no item was
+// added. A FerroUI addition (#1848, docs/porting/native-os-integration.md, section 3.6).
+[uuid(79340a27-b7e1-47d4-8d3d-6bc791a1a185)]
+interface IFrnSharePicker : IUnknown
+{
+    HRESULT BeginShare([const] char* subject);
+    HRESULT AddShareText([const] char* text);
+    // A web or application link.
+    HRESULT AddShareUrl([const] char* url);
+    // A file of the local file system, by its path.
+    HRESULT AddShareFile([const] char* path);
+    // An image, encoded (PNG).
+    HRESULT AddShareImage(void* data, int length);
+    HRESULT ShowSharePicker(FrnRect anchor, bool hasAnchor, IFrnShareEvents* events);
+}

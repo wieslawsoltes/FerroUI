@@ -10,6 +10,7 @@ use crate::cursor::FerroNativeCursor;
 use crate::deferred_framebuffer::DeferredFramebuffer;
 use crate::ferro_native_drag_source::{data_transfer_from_handle, free_data_transfer_handle};
 use crate::ferro_native_text_input_method::FerroNativeTextInputMethod;
+use crate::mac_os_share::MacShare;
 use crate::frn_automation_peer::FrnAutomationPeer;
 use crate::helpers::*;
 use crate::interop::*;
@@ -33,7 +34,7 @@ use ferroui_base::platform::surfaces::{
 };
 use ferroui_base::platform::{
     ICursorFactory, ICursorImpl, ILockedFramebuffer, IMacOSTopLevelPlatformHandle, IPlatformBehaviorInhibition,
-    RenderTargetSceneInfo,
+    IShareImpl, RenderTargetSceneInfo,
 };
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
@@ -167,6 +168,8 @@ pub struct TopLevelImpl {
     native_control_host: RefCell<Option<Rc<NativeControlHostImpl>>>,
     platform_behavior_inhibition: RefCell<Option<Rc<PlatformBehaviorInhibition>>>,
     input_method: RefCell<Option<Rc<FerroNativeTextInputMethod>>>,
+    /// The sharing service picker (#1848), made when the share UI is first asked for.
+    share: RefCell<Option<Rc<MacShare>>>,
 
     mouse: Rc<MouseDevice>,
     pen: Rc<PenDevice>,
@@ -208,6 +211,7 @@ impl TopLevelImpl {
             native_control_host: RefCell::new(None),
             platform_behavior_inhibition: RefCell::new(None),
             input_method: RefCell::new(None),
+            share: RefCell::new(None),
             mouse: MouseDevice::primary(),
             pen: PenDevice::new(false),
             keyboard: locator.get_service::<dyn IKeyboardDevice>(),
@@ -781,7 +785,24 @@ impl TopLevelImpl {
             return Some(Rc::new(screens));
         }
 
+        if feature_type == TypeId::of::<dyn IShareImpl>() {
+            let share: Rc<dyn IShareImpl> = self.share()?;
+            return Some(Rc::new(share));
+        }
+
         None
+    }
+
+    /// The share UI of the top-level (#1848); `None` once it is disposed or for a native library
+    /// without the picker.
+    fn share(&self) -> Option<Rc<MacShare>> {
+        if let Some(share) = self.share.borrow().clone() {
+            return Some(share);
+        }
+        let native = self.native()?.cast::<IFrnSharePicker>().ok()?;
+        let share = MacShare::for_native(native);
+        *self.share.borrow_mut() = Some(share.clone());
+        Some(share)
     }
 
     /// The screens service, as the top-level feature.
@@ -814,6 +835,10 @@ impl TopLevelImpl {
         if let Some(native_control_host) = native_control_host {
             native_control_host.dispose();
         }
+
+        // The share UI holds the native top-level.
+        let share = self.share.borrow_mut().take();
+        drop(share);
     }
 
     /// The host of native controls of the top-level; `None` once it is
