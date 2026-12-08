@@ -877,7 +877,7 @@ each in `nullable_state_tests.rs`, `document_dock_tests.rs`, `nullable_mutation_
 `nullable_move_tests.rs`, `nullable_hidden_tests.rs`, `factory_init_tests.rs`,
 `factory_split_tests.rs`, `factory_float_tests.rs`.
 
-### ferrodock-model-reactiveui-services (`src/Dock/FerroDock.Model.ReactiveUI.Services`)
+### ferrodock-model-reactiveui, module `services` (`src/Dock/FerroDock.Model.ReactiveUI/services`)
 
 These catches reproduce the C# rule that an exception of an `async` method, synchronous or not,
 faults the returned task: a panic of the application code becomes an `ObservableError`

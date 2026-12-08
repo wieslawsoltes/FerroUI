@@ -39,7 +39,6 @@ ferroui-themes-fluent.workspace = true
 ferrodock-model-reactiveui = { path = "../FerroDock.Model.ReactiveUI" }
 ferroui-build-scan.workspace = true
 ferroui-reactive.workspace = true
-ferrodock-model-reactiveui-services = { path = "../FerroDock.Model.ReactiveUI.Services" }
 ferroui-headless = { workspace = true, features = ["testing"] }
 
 [lints.rust]

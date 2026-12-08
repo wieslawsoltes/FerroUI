@@ -1,5 +1,5 @@
 use crate::controls::{DockReactiveUserControl, DockReactiveUserControlBase};
-use ferrodock_model_reactiveui_services::lifecycle::IActivationBridge;
+use ferrodock_model_reactiveui::services::lifecycle::IActivationBridge;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;

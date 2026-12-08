@@ -115,7 +115,8 @@ mod dock_workspace_tests;
 #[cfg(test)]
 mod fluent_tests;
 
-/// UI-independent service contracts for reactive docking applications.
+/// The services of reactive docking applications: the dispatcher contract of the models, window
+/// lifecycle, navigation, overlays and dispatchers.
 pub mod services;
 
 #[cfg(test)]

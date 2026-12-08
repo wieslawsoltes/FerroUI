@@ -417,7 +417,7 @@ Upstream unit tests are ported next to the code (`#[cfg(test)] mod tests` or `<f
 | `src/Dock/FerroDock.Model.Ferro` | none (FerroUI only) |
 | `src/Dock/FerroDock.Model.ReactiveUI` | none (FerroUI only) |
 | `src/Dock/FerroDock.Model.ReactiveUI.Ferro` | none (FerroUI only) |
-| `src/Dock/FerroDock.Model.ReactiveUI.Services` | none (FerroUI only) |
+| `src/Dock/FerroDock.Model.ReactiveUI/services` | none (FerroUI only) |
 | `src/Dock/FerroDock.Model.ReactiveUI.Services.Ferro` | none (FerroUI only) |
 | `src/Dock/FerroDock.Model/runtime` | none (FerroUI only) |
 | `src/Dock/FerroDock.Serializer.SystemTextJson` | none (FerroUI only) |

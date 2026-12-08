@@ -13,7 +13,7 @@ links = "ferrodock_model_reactiveui_services_ferro_xaml"
 path = "lib.rs"
 
 [dependencies]
-ferrodock-model-reactiveui-services = { path = "../FerroDock.Model.ReactiveUI.Services" }
+ferrodock-model-reactiveui = { path = "../FerroDock.Model.ReactiveUI" }
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
 ferroui-reactiveui-controls.workspace = true

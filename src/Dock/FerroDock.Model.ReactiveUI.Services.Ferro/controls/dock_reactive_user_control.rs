@@ -1,7 +1,7 @@
 // Copyright (c) Wiesław Šoltés. All rights reserved.
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
-use ferrodock_model_reactiveui_services::lifecycle::IActivationBridge;
-use ferrodock_model_reactiveui_services::overlays::hosting::HostTypeRegistry;
+use ferrodock_model_reactiveui::services::lifecycle::IActivationBridge;
+use ferrodock_model_reactiveui::services::overlays::hosting::HostTypeRegistry;
 use ferroui_base::input::InputElementImpl;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;

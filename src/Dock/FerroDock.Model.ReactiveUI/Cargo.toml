@@ -1,11 +1,15 @@
 [package]
 name = "ferrodock-model-reactiveui"
-description = "ReactiveUI docking models for FerroDock"
+description = "The ReactiveUI docking models of FerroDock, with their lifecycle, navigation and overlay services"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-publish = false
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [lib]
 path = "lib.rs"
@@ -15,9 +19,13 @@ ferrodock-model.workspace = true
 ferroui-system.workspace = true
 ferroui-reactiveui.workspace = true
 ferroui-reactive.workspace = true
-
-
+# The service locator of the overlay and navigation services.
+ferroui-splat.workspace = true
 
 [lints.rust]
 unsafe_code = "forbid"
 missing_docs = "deny"
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "controls"

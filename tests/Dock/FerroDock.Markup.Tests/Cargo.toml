@@ -44,7 +44,6 @@ ferrodock-serializer-system-text-json = { path = "../../../src/Dock/FerroDock.Se
 ferroui-markup-xaml-loader = { workspace = true, features = ["emitter"] }
 ferroui-themes-simple.workspace = true
 ferroui-themes-fluent.workspace = true
-ferrodock-model-reactiveui-services = { path = "../../../src/Dock/FerroDock.Model.ReactiveUI.Services" }
 ferroui-reactive.workspace = true
 ferroui-reactiveui.workspace = true
 ferroui-headless = { workspace = true, features = ["testing"] }

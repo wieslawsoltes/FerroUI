@@ -4019,8 +4019,8 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Lifecycle/DockActivationBridge.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/lifecycle/dock_activation_bridge.rs",
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/lifecycle/dock_activation_bridge_tests.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/lifecycle/dock_activation_bridge.rs",
+        "src/Dock/FerroDock.Model.ReactiveUI/services/lifecycle/dock_activation_bridge_tests.rs"
       ],
       "status": "partial",
       "members": [
@@ -4035,7 +4035,7 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Lifecycle/DockWindowLifecycleService.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/lifecycle/dock_window_lifecycle_service.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/lifecycle/dock_window_lifecycle_service.rs"
       ],
       "status": "partial",
       "members": [
@@ -4056,7 +4056,7 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Lifecycle/IActivationBridge.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/lifecycle/i_activation_bridge.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/lifecycle/i_activation_bridge.rs"
       ],
       "status": "ported",
       "members": [
@@ -4067,8 +4067,8 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Navigation/Controls/RoutableDocument.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/navigation/controls/routable_document.rs",
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/navigation/model_contracts.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/navigation/controls/routable_document.rs",
+        "src/Dock/FerroDock.Model.ReactiveUI/services/navigation/model_contracts.rs"
       ],
       "status": "partial",
       "members": [
@@ -4087,7 +4087,7 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Navigation/Controls/RoutableDocumentBase.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/navigation/controls/routable_document_base.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/navigation/controls/routable_document_base.rs"
       ],
       "status": "partial",
       "members": [
@@ -4108,8 +4108,8 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Navigation/Controls/RoutableRootDock.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/navigation/controls/routable_root_dock.rs",
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/navigation/model_contracts.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/navigation/controls/routable_root_dock.rs",
+        "src/Dock/FerroDock.Model.ReactiveUI/services/navigation/model_contracts.rs"
       ],
       "status": "partial",
       "members": [
@@ -4128,8 +4128,8 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Navigation/Controls/RoutableTool.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/navigation/controls/routable_tool.rs",
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/navigation/model_contracts.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/navigation/controls/routable_tool.rs",
+        "src/Dock/FerroDock.Model.ReactiveUI/services/navigation/model_contracts.rs"
       ],
       "status": "partial",
       "members": [
@@ -4148,7 +4148,7 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Navigation/Controls/RoutableToolBase.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/navigation/controls/routable_tool_base.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/navigation/controls/routable_tool_base.rs"
       ],
       "status": "partial",
       "members": [
@@ -4169,7 +4169,7 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Navigation/Core/RoutableDockBase.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/navigation/core/routable_dock_base.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/navigation/core/routable_dock_base.rs"
       ],
       "status": "partial",
       "members": [
@@ -4186,7 +4186,7 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Navigation/Services/DockNavigationHelpers.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/navigation/services/dock_navigation_helpers.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/navigation/services/dock_navigation_helpers.rs"
       ],
       "status": "ported",
       "members": [
@@ -4203,7 +4203,7 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Navigation/Services/DockNavigationService.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/navigation/services/dock_navigation_service.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/navigation/services/dock_navigation_service.rs"
       ],
       "status": "partial",
       "members": [
@@ -4222,7 +4222,7 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Navigation/Services/IDockNavigationService.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/navigation/services/i_dock_navigation_service.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/navigation/services/i_dock_navigation_service.rs"
       ],
       "status": "ported",
       "members": [
@@ -4234,7 +4234,7 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Navigation/ViewModels/DockViewModel.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/navigation/view_models/dock_view_model.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/navigation/view_models/dock_view_model.rs"
       ],
       "status": "partial",
       "members": [
@@ -4259,8 +4259,8 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Overlays/Controls/BusyRootDock.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/controls/busy_root_dock.rs",
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/controls/busy_root_dock_tests.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/controls/busy_root_dock.rs",
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/controls/busy_root_dock_tests.rs"
       ],
       "status": "partial",
       "members": [
@@ -4285,8 +4285,8 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Overlays/DependencyInjection/DependencyResolverExtensions.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/dependency_injection/dependency_resolver_extensions.rs",
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/dependency_injection/dependency_resolver_extensions_tests.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/dependency_injection/dependency_resolver_extensions.rs",
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/dependency_injection/dependency_resolver_extensions_tests.rs"
       ],
       "status": "partial",
       "members": [
@@ -4304,7 +4304,7 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Overlays/Hosting/HostOverlayServicesAdapter.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/hosting/host_overlay_services_adapter.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/hosting/host_overlay_services_adapter.rs"
       ],
       "status": "ported",
       "members": [
@@ -4321,7 +4321,7 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Overlays/Hosting/HostOverlayServicesProvider.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/hosting/host_overlay_services_provider.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/hosting/host_overlay_services_provider.rs"
       ],
       "status": "partial",
       "members": [
@@ -4341,7 +4341,7 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Overlays/Hosting/IHostOverlayServicesProvider.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/hosting/i_host_overlay_services_provider.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/hosting/i_host_overlay_services_provider.rs"
       ],
       "status": "ported",
       "members": [
@@ -4353,8 +4353,8 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Overlays/Hosting/IHostServiceResolver.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/hosting/i_host_service_resolver.rs",
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/hosting/host_type_registry.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/hosting/i_host_service_resolver.rs",
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/hosting/host_type_registry.rs"
       ],
       "status": "partial",
       "members": [
@@ -4368,9 +4368,9 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Overlays/Hosting/OwnerChainHostServiceResolver.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/hosting/owner_chain_host_service_resolver.rs",
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/hosting/hosting_tests.rs",
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/hosting/hosting_test_support.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/hosting/owner_chain_host_service_resolver.rs",
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/hosting/hosting_tests.rs",
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/hosting/hosting_test_support.rs"
       ],
       "status": "partial",
       "members": [
@@ -4395,10 +4395,10 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Overlays/Services/DockBusyService.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/services/dock_busy_service.rs",
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/threading/task_action.rs",
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/services/dock_busy_service_tests.rs",
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/test_environment.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/services/dock_busy_service.rs",
+        "src/Dock/FerroDock.Model.ReactiveUI/services/threading/task_action.rs",
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/services/dock_busy_service_tests.rs",
+        "src/Dock/FerroDock.Model.ReactiveUI/services/test_environment.rs"
       ],
       "status": "partial",
       "members": [
@@ -4427,8 +4427,8 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Overlays/Services/DockConfirmationService.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/services/dock_confirmation_service.rs",
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/services/overlay_stack_tests.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/services/dock_confirmation_service.rs",
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/services/overlay_stack_tests.rs"
       ],
       "status": "partial",
       "members": [
@@ -4451,8 +4451,8 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Overlays/Services/DockDialogService.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/services/dock_dialog_service.rs",
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/services/overlay_stack_tests.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/services/dock_dialog_service.rs",
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/services/overlay_stack_tests.rs"
       ],
       "status": "partial",
       "members": [
@@ -4476,7 +4476,7 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Overlays/Services/DockGlobalBusyService.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/services/dock_global_busy_service.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/services/dock_global_busy_service.rs"
       ],
       "status": "partial",
       "members": [
@@ -4494,9 +4494,9 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Overlays/Services/DockGlobalConfirmationService.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/services/dock_global_confirmation_service.rs",
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/services/global_scope_tests.rs",
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/test_environment.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/services/dock_global_confirmation_service.rs",
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/services/global_scope_tests.rs",
+        "src/Dock/FerroDock.Model.ReactiveUI/services/test_environment.rs"
       ],
       "status": "partial",
       "members": [
@@ -4515,9 +4515,9 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Overlays/Services/DockGlobalDialogService.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/services/dock_global_dialog_service.rs",
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/services/global_scope_tests.rs",
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/test_environment.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/services/dock_global_dialog_service.rs",
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/services/global_scope_tests.rs",
+        "src/Dock/FerroDock.Model.ReactiveUI/services/test_environment.rs"
       ],
       "status": "partial",
       "members": [
@@ -4536,7 +4536,7 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Threading/ActionDisposable.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/threading/action_disposable.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/threading/action_disposable.rs"
       ],
       "status": "ported",
       "members": [
@@ -4548,8 +4548,8 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Threading/MainThreadDispatcher.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/threading/main_thread_dispatcher.rs",
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/threading/main_thread_dispatcher_tests.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/threading/main_thread_dispatcher.rs",
+        "src/Dock/FerroDock.Model.ReactiveUI/services/threading/main_thread_dispatcher_tests.rs"
       ],
       "status": "partial",
       "members": [
@@ -4564,9 +4564,9 @@
     {
       "source": "src/Dock.Model.ReactiveUI.Services/Threading/ServiceDispatcher.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/threading/service_dispatcher.rs",
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/threading/dispatcher_invocation.rs",
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/threading/task_action.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/threading/service_dispatcher.rs",
+        "src/Dock/FerroDock.Model.ReactiveUI/services/threading/dispatcher_invocation.rs",
+        "src/Dock/FerroDock.Model.ReactiveUI/services/threading/task_action.rs"
       ],
       "status": "partial",
       "members": [
@@ -9630,7 +9630,7 @@
     {
       "source": "tests/Dock.Model.ReactiveUI.UnitTests/DockNavigationHelpersTests.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/navigation/navigation_tests.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/navigation/navigation_tests.rs"
       ],
       "status": "partial",
       "members": [
@@ -9650,8 +9650,8 @@
     {
       "source": "tests/Dock.Model.ReactiveUI.UnitTests/DockWindowLifecycleServiceTests.cs",
       "targets": [
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/hosting/hosting_tests.rs",
-        "src/Dock/FerroDock.Model.ReactiveUI.Services/overlays/hosting/hosting_test_support.rs"
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/hosting/hosting_tests.rs",
+        "src/Dock/FerroDock.Model.ReactiveUI/services/overlays/hosting/hosting_test_support.rs"
       ],
       "status": "partial",
       "members": [

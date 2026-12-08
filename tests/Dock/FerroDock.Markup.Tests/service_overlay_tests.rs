@@ -2,7 +2,7 @@ use ferrodock_ferro::controls::overlays::{
     BusyOverlayControl, ConfirmationOverlayControl, DialogOverlayControl,
 };
 use ferrodock_model::services::*;
-use ferrodock_model_reactiveui_services::overlays::services::*;
+use ferrodock_model_reactiveui::services::overlays::services::*;
 use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_base::{Ref, Visual};
 use ferroui_controls::presenters::ContentPresenter;

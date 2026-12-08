@@ -1,7 +1,7 @@
 use super::tests::{run, update, window};
 use super::*;
 use ferrodock_model::services::*;
-use ferrodock_model_reactiveui_services::overlays::services::*;
+use ferrodock_model_reactiveui::services::overlays::services::*;
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::BoxedValue;
 use ferroui_controls::{Border, Control};
