@@ -38,10 +38,10 @@ native-d3d11 = []
 # passed over with a warning, because the Skia backend would have no GPU for its graphics.
 vulkan = ["dep:ferroui-skia", "ferroui-skia/vulkan"]
 # The context menu of an edit control as the text menu of the platform (`ITextMenuImpl`, #1798).
-# Off here, on through the default feature `text-menu` of `ferroui-desktop`, so an application that
-# turns the defaults of `ferroui-desktop` off and has no text control (a hello world) links none of
-# it. Without it the text controls show the menus of the framework, as on main
-# (docs/porting/native-text-services.md).
+# Off by default, here and in `ferroui-desktop`: an application turns it on with the feature
+# `text-menu` of the crate it depends on (`ferroui-desktop`, `ferroui`, `ferroui-view`,
+# `ferroui-capi`), so an application without it (a hello world) links none of it. Without it the
+# text controls show the menus of the framework (docs/porting/native-text-services.md).
 text-menu = []
 
 [dependencies]
