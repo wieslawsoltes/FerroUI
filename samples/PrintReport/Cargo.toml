@@ -28,7 +28,9 @@ required-features = ["desktop"]
 default = ["desktop"]
 # The desktop entry point and the WinUI theme it applies. The control catalog uses the report
 # without them (`default-features = false`), on every platform it runs on.
-desktop = ["dep:ferroui-desktop", "dep:ferroui-themes-winui"]
+# `printing` of `ferroui-desktop`: the system's print dialogs and the vector paths of the Skia
+# geometries of the pages.
+desktop = ["dep:ferroui-desktop", "ferroui-desktop/printing", "dep:ferroui-themes-winui"]
 
 [dependencies]
 ferroui-base = { workspace = true }

@@ -78,8 +78,10 @@ animation-probe = []
 startup-probe-allocations = ["animation-probe"]
 default = ["progpu"]
 # With the 3D scenes of the pages of the section "3D" (`media3d`: the CPU reference of the scene
-# drawn as an image until the GPU executors of the Skia backend, docs/porting/media3d.md).
-skia = ["dep:ferroui-desktop", "ferroui-desktop/skia", "ferroui-headless-vnc/harfbuzz", "dep:ferroui-skia", "ferroui-skia/media3d"]
+# drawn as an image until the GPU executors of the Skia backend, docs/porting/media3d.md), and the
+# printing of the section "Printing" (`printing` of `ferroui-desktop`: the system's print dialogs and
+# the vector paths of the Skia geometries).
+skia = ["dep:ferroui-desktop", "ferroui-desktop/skia", "ferroui-desktop/printing", "ferroui-headless-vnc/harfbuzz", "dep:ferroui-skia", "ferroui-skia/media3d", "ferroui-skia/printing"]
 direct2d = ["dep:ferroui-desktop", "ferroui-desktop/direct2d", "dep:ferroui-direct2d", "ferroui-media-windows/direct2d"]
 direct2d-media-test-fixtures = ["direct2d", "synthetic-camera"]
 direct2d-runtime-shaders = ["direct2d", "ferroui-direct2d/runtime-shaders"]
