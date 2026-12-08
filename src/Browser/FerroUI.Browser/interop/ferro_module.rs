@@ -11,6 +11,11 @@ extern "C" {
     #[wasm_bindgen(js_namespace = Caniuse, js_name = isMobile)]
     pub fn is_mobile() -> bool;
 
+    /// The platform of the user agent: 1 Android, 2 iOS or iPadOS, 3 macOS, 0 anything else
+    /// (not in the original, #1844).
+    #[wasm_bindgen(js_namespace = Caniuse, js_name = userAgentPlatform)]
+    pub fn user_agent_platform() -> i32;
+
     /// Whether the page runs on a television.
     #[wasm_bindgen(js_namespace = Caniuse, js_name = isTv)]
     pub fn is_tv() -> bool;

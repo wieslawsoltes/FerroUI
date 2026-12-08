@@ -845,6 +845,20 @@ interface IFrnTopLevelWheelEvents : IUnknown
                             FrnVector platformDelta, bool isPrecise);
 }
 
+// Optional extension of the top-level events, as IFrnTopLevelWheelEvents, which it takes the
+// place of: every wheel event with the phases of the scroll gesture of a trackpad (the bits of
+// NSEvent.phase and momentumPhase; both 0 for the wheel of a mouse). An event that ends a phase
+// is sent even when it scrolls by nothing. A FerroUI addition (#1842,
+// docs/porting/native-os-integration.md, section 5).
+[uuid(a460b954-b7b1-48f6-88cf-bd6e88bd5f57)]
+interface IFrnTopLevelScrollPhaseEvents : IUnknown
+{
+    void RawScrollWheelEvent(u_int64_t timeStamp, FrnInputModifiers modifiers,
+                             FrnPoint point, FrnVector delta,
+                             FrnVector platformDelta, bool isPrecise,
+                             int phase, int momentumPhase);
+}
+
 [uuid(fda9c1b3-69e0-43d7-9459-8cc97cb41f6a)]
 interface IFrnTopLevelEvents : IUnknown
 {

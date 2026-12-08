@@ -11,8 +11,8 @@ use ferroui_base::data::BindingPriority;
 use super::scroll_content_presenter_overscroll::Overscroll;
 use ferroui_base::input::{
     IScrollable, InputElement, InputElementImpl, KeyModifiers, OverscrollEffect, PointerWheelEventArgs,
-    ScrollGestureEndedEventArgs, ScrollGestureEventArgs, ScrollGestureInertiaStartingEventArgs, ScrollPhysics,
-    StandardScrollPhysics,
+    PointerWheelGesture, ScrollGestureEndedEventArgs, ScrollGestureEventArgs, ScrollGestureInertiaStartingEventArgs,
+    ScrollPhysics, StandardScrollPhysics,
 };
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{LayoutHelper, Layoutable, LayoutableImpl, LayoutableImplExt, Orientation};
@@ -273,14 +273,34 @@ impl InputElementImpl for ScrollContentPresenter {
                 delta = Self::adjust_delta_for_flow_direction(delta, this.flow_direction());
             }
 
+            // Not upstream (#1842): the scroll gesture of a trackpad (its contact, and the
+            // momentum of the system, scrolled as it comes) goes past the edges as a touch
+            // gesture does, where an edge effect is chosen. Not for logical scrolling.
+            let gesture = e
+                .gesture()
+                .filter(|gesture| logical.is_none() && (gesture.phase.is_contact() || gesture.phase.is_momentum()))
+                .map(|gesture| this.wheel_gesture_args(gesture, delta));
+            let mut took_back = false;
+            if let Some(args) = gesture.as_ref().filter(|args| !args.is_inertial() && this.has_overscroll()) {
+                // A contact moving back first takes back its overscroll (in pixels, which are
+                // 50 wheel units).
+                let (rest, taken) = this.take_back_pull(args, Vector::new(-delta.x * 50.0, -delta.y * 50.0));
+                delta = Vector::new(-rest.x / 50.0, -rest.y / 50.0);
+                took_back = taken;
+            }
+            // What the offsets cannot take: the overscroll of a trackpad gesture.
+            let mut excess = Vector::default();
+
             if extent.height > viewport.height {
                 let height = match logical {
                     Some(scrollable) => scrollable.scroll_size().height,
                     None => 50.0,
                 };
                 y += -delta.y * height;
+                let unclamped = y;
                 y = y.max(0.0);
                 y = y.min(extent.height - viewport.height);
+                excess = excess.with_y(unclamped - y);
             }
 
             if extent.width > viewport.width {
@@ -289,8 +309,10 @@ impl InputElementImpl for ScrollContentPresenter {
                     None => 50.0,
                 };
                 x += -delta.x * width;
+                let unclamped = x;
                 x = x.max(0.0);
                 x = x.min(extent.width - viewport.width);
+                excess = excess.with_x(unclamped - x);
             }
 
             let new_offset = this.snap_offset(Vector::new(x, y), delta, true);
@@ -298,7 +320,17 @@ impl InputElementImpl for ScrollContentPresenter {
             let offset_changed = new_offset != this.offset();
             this.set_current_value(Self::offset_property(), new_offset);
 
-            e.set_handled(!this.is_scroll_chaining_enabled() || offset_changed);
+            // Not upstream (#1842): the contact pulls past the edge; the momentum is absorbed at
+            // the edge in the frame that reaches it (not when it runs on against the edge).
+            let pulled = took_back
+                || match &gesture {
+                    Some(args) if excess != Vector::default() && (!args.is_inertial() || offset_changed) => {
+                        this.overscroll(args, excess)
+                    }
+                    _ => false,
+                };
+
+            e.set_handled(!this.is_scroll_chaining_enabled() || offset_changed || pulled);
         }
     }
 
@@ -1698,6 +1730,22 @@ impl ScrollContentPresenter {
         }
 
         snap_points_info
+    }
+
+    /// The scroll gesture event of a wheel event of a trackpad gesture (not upstream, #1842), for
+    /// the overscroll: the delta and the velocity in offsets (pixels), the velocity for the
+    /// momentum of the system.
+    fn wheel_gesture_args(&self, gesture: PointerWheelGesture, delta: Vector) -> ScrollGestureEventArgs {
+        let delta = Vector::new(-delta.x * 50.0, -delta.y * 50.0);
+        if gesture.phase.is_momentum() {
+            let velocity = Self::adjust_delta_for_flow_direction(
+                Vector::new(-gesture.velocity.x, -gesture.velocity.y),
+                self.flow_direction(),
+            );
+            ScrollGestureEventArgs::new_inertial(gesture.id, delta, velocity)
+        } else {
+            ScrollGestureEventArgs::new(gesture.id, delta)
+        }
     }
 
     fn adjust_delta_for_flow_direction(delta: Vector, flow_direction: FlowDirection) -> Vector {

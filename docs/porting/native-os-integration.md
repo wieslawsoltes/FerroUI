@@ -280,3 +280,68 @@ Cost: three small subtrees in the content of a visualizer, two of them hidden; n
 haptic crossing and recrossing the execution ratio, none with haptics turned off). Checks: the Android
 emulator and the iOS simulator, the catalog's pull to refresh page with the Material and WinUI
 themes, side by side with a platform list.
+### 5.1 The browser (#1844)
+
+- **The page.** The element of a view has `overscroll-behavior: none` beside its `touch-action:
+  none`: a scroll that reaches the edge of the view never moves on to the page, so the browser's
+  pull-to-refresh, its bounce of the page and the swipe navigation of a trackpad never start from
+  the view. A page that embeds a view keeps its own behaviour elsewhere.
+- **The platform.** `BrowserPlatformSettings::scroll_physics` and `overscroll_effect` follow the
+  platform of the user agent (`Caniuse.userAgentPlatform`: `userAgentData.platform` where the
+  browser has it, else the user agent; an iPad reports a Mac and is told apart by its touch
+  points), asked once, when scrolling first needs it:
+
+  | User agent | Physics | Effect |
+  |---|---|---|
+  | Android | `Android` | `Stretch` |
+  | iOS, iPadOS | `Apple` | `RubberBand` |
+  | macOS | `Apple` | `RubberBand` |
+  | Windows, Linux, ChromeOS, other | `Standard` | `None` |
+
+  Chrome draws the stretch on Android 12 and later; its reduced user agent reports Android 10 on
+  every version, so the glow of older versions is not chosen in the browser.
+macOS (#1842). The platform settings of the macOS backend report `Apple` physics and the
+`RubberBand` effect. A trackpad (or a Magic Mouse) scrolls with wheel events whose phases the view
+sends (`NSEvent.phase` and `momentumPhase`, through the optional `IFrnTopLevelScrollPhaseEvents`
+of the top-level events, patch `0013`); the top level turns them into the gesture of the wheel
+event (`PointerWheelEventArgs::gesture`, a `PointerWheelGesture` of `ferroui-base`:
+`mac_os_scroll_phase.rs`):
+
+| AppKit | `PointerWheelPhase` | What the scroll viewer does |
+|---|---|---|
+| `phase` began, changed (stationary) | `Began`, `Changed` | scrolls by the delta; past an edge the contact pulls the rubber band, and moving back takes it back first |
+| `phase` ended, cancelled | `Ended`, `Cancelled` | the mouse device raises `ScrollGestureEnded`, which releases the band (it springs back) |
+| `momentumPhase` began, changed | `MomentumBegan`, `MomentumChanged` | scrolls by the delta of the system's momentum, with no inertia of FerroUI's own; the frame that reaches an edge carries its velocity into the band |
+| `momentumPhase` ended | `MomentumEnded` | `ScrollGestureEnded` |
+| none (a mouse wheel) | no gesture | scrolls by the wheel and stops at the edge, as before |
+
+The contact and the momentum are two gestures with their own identifiers; the velocity of an
+event is its delta over the time since the previous event of the gesture (a frame for the first,
+at most 100 ms). An event that ends a phase and scrolls by nothing raises only
+`ScrollGestureEnded`, never a wheel event of zero. Logical scrolling and scroll viewers without an
+edge effect stop at the edge as before. Tests: `mac_os_scroll_phase.rs`, `top_level_impl.rs`
+(`scroll_phase_events_carry_the_gesture_of_the_trackpad`) and
+`scroll_content_presenter_tests_overscroll.rs` (the trackpad tests). The overlay or legacy scroll
+bars follow `NSScroller.preferredScrollerStyle` (#1832).
+iOS (#1842). The platform settings of `ferroui-ios` report `ScrollPhysicsKind::Apple` and
+`OverscrollEffect::RubberBand`, so a `ScrollViewer` with the defaults flings with UIKit's normal
+deceleration rate (0.998 per millisecond) and rubber-bands past its edges against the viewport,
+with no code of its own in the platform. The inertia of the scroll wheel of an iPad (a trackpad or
+a mouse, through the pan gesture recognizer of scroll events) follows the same rate for the time of
+each frame of its display link, so it glides as far at 120 Hz as at 60 Hz. Paging snaps are the
+snap points of the scroll viewer (`fling_distance` of the physics).
+Android (#1841). `AndroidPlatformSettings` reports `scroll_physics` `Android` (the fling of
+`OverScroller`) and `overscroll_effect` `Stretch` from API 31 (Android 12), `Glow` before, so
+`Platform` scroll viewers move and end like the lists of the system. The view configuration gives
+the rest: the scaled touch slop is the start distance of a scroll gesture (half the tap size, as
+before), and `getScaledMinimumFlingVelocity` and `getScaledMaximumFlingVelocity`, divided by the
+density, are `IPlatformSettings::fling_velocity_range`, which the scroll gesture recognizer clamps
+a released fling to (a defaulted member: other platforms keep the 50 to 8000 of the velocity
+tracker). `ViewConfiguration.getScrollFriction` is the fixed 0.015 of `AndroidScrollPhysics`, so it
+is not read. Tests: `android_platform_settings.rs` (the effect by API level, the fling range in
+device-independent pixels). The catalog page "Scroll physics" (section "Window & Platform",
+`samples/ControlCatalog/Pages/scroll_physics_page.rs`) shows a list of the platform beside a
+FerroUI list of the same 200 items, with the physics, the effect and the fling range the platform
+reports: on Android the list of the platform is an `android.widget.ListView` in the system theme
+that matches the catalog's (`samples/ControlCatalog.Android/platform_list_android.rs`, through the
+`PlatformListSample` native control host); elsewhere the page says the list is shown on Android.

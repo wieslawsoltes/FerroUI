@@ -1262,6 +1262,47 @@ fn platform_wheel_delta_survives_routing_capture_and_clone() {
 }
 
 #[test]
+fn the_end_of_a_trackpad_gesture_raises_scroll_gesture_ended_and_no_wheel_of_zero() {
+    let device = MouseDevice::new();
+    let tree = pointer_tree();
+    let wheels = Rc::new(RefCell::new(Vec::new()));
+    let ended = Rc::new(RefCell::new(Vec::new()));
+    let sink = wheels.clone();
+    // Under the pointer is the decorator in the border, in the panel.
+    tree.panel.pointer_wheel_changed(move |_, e| sink.borrow_mut().push((e.delta(), e.gesture())));
+    let sink = ended.clone();
+    tree.panel.add_handler(InputElement::scroll_gesture_ended_event(), move |_, e| sink.borrow_mut().push(e.id()));
+    let send = |delta: Vector, phase: PointerWheelPhase| {
+        let gesture = PointerWheelGesture { id: 5, phase, velocity: Vector::new(0.0, 100.0) };
+        tree.root.host.input(Rc::new(
+            RawMouseWheelEventArgs::new(
+                device.clone(),
+                0,
+                tree.root.host.as_input_root(),
+                OVER_DECORATOR,
+                delta,
+                RawInputModifiers::NONE,
+            )
+            .with_gesture(gesture),
+        ));
+    };
+    send(Vector::new(0.0, 0.2), PointerWheelPhase::Changed);
+    // An end that still scrolls: the wheel event, then the end.
+    send(Vector::new(0.0, 0.1), PointerWheelPhase::Ended);
+    // An end that scrolls by nothing: only the end.
+    send(Vector::default(), PointerWheelPhase::MomentumEnded);
+    let gesture = |phase| Some(PointerWheelGesture { id: 5, phase, velocity: Vector::new(0.0, 100.0) });
+    assert_eq!(
+        *wheels.borrow(),
+        [
+            (Vector::new(0.0, 0.2), gesture(PointerWheelPhase::Changed)),
+            (Vector::new(0.0, 0.1), gesture(PointerWheelPhase::Ended)),
+        ]
+    );
+    assert_eq!(*ended.borrow(), [5, 5]);
+}
+
+#[test]
 fn win32_wheel_data_retains_protocol_scalar_through_device_routing() {
     let device = MouseDevice::new();
     let tree = pointer_tree();

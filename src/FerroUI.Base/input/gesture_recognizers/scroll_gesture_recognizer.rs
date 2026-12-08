@@ -209,12 +209,22 @@ impl GestureRecognizerImpl for ScrollGestureRecognizer {
             return;
         }
 
+        // The range of the platform's flings (#1841), asked once per release.
+        let fling_range = FerroLocator::current()
+            .get_service::<dyn IPlatformSettings>()
+            .and_then(|settings| settings.fling_velocity_range())
+            .filter(|(minimum, maximum)| *minimum >= 0.0 && maximum >= minimum);
         let inertia = this
             .velocity_tracker
             .borrow()
             .as_ref()
             .map_or(Vector::default(), |tracker| {
-                tracker.get_fling_velocity(Duration::from_millis(e.timestamp())).pixels_per_second
+                let now = Duration::from_millis(e.timestamp());
+                let velocity = match fling_range {
+                    Some((minimum, maximum)) => tracker.get_velocity(now).clamp_magnitude(minimum, maximum),
+                    None => tracker.get_fling_velocity(now),
+                };
+                velocity.pixels_per_second
             });
         this.inertia.set(Some(inertia));
 

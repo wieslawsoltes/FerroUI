@@ -5,7 +5,7 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = -8504210571799802472;
+pub(crate) const API_FINGERPRINT: i64 = -5504171350379087244;
 
 /// The classes, by type ID.
 pub(crate) static TYPE_NAMES: [&str; 542] = [
@@ -554,7 +554,7 @@ pub(crate) static TYPE_NAMES: [&str; 542] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1146] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1148] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -1368,6 +1368,8 @@ pub(crate) static PROPERTY_NAMES: [&str; 1146] = [
     "ScrollViewer.IsDeferredScrollingEnabled",
     "ScrollViewer.IsScrollChainingEnabled",
     "ScrollViewer.IsScrollInertiaEnabled",
+    "ScrollViewer.OverscrollEffect",
+    "ScrollViewer.ScrollPhysics",
     "ScrollViewer.VerticalScrollBarVisibility",
     "ScrollViewer.VerticalSnapPointsAlignment",
     "ScrollViewer.VerticalSnapPointsType",

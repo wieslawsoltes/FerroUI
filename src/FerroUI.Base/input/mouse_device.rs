@@ -1,4 +1,4 @@
-use super::PlatformWheelDelta;
+use super::{PlatformWheelDelta, PointerWheelGesture, ScrollGestureEndedEventArgs};
 use super::raw::{
     IRawInputEventArgs, RawMouseWheelEventArgs, RawPointerEventArgs, RawPointerEventType, RawPointerGestureEventArgs,
 };
@@ -167,7 +167,15 @@ impl MouseDevice {
                     .downcast_ref::<RawMouseWheelEventArgs>()
                     .expect("a raw wheel event must be a RawMouseWheelEventArgs");
                 let handled = self.mouse_wheel(
-                    e.timestamp(), root, e.position(), props, wheel.delta(), wheel.platform_delta(), key_modifiers, hit_test,
+                    e.timestamp(),
+                    root,
+                    e.position(),
+                    props,
+                    wheel.delta(),
+                    wheel.platform_delta(),
+                    wheel.gesture(),
+                    key_modifiers,
+                    hit_test,
                 );
                 e.set_handled(handled);
             }
@@ -350,10 +358,23 @@ impl MouseDevice {
         props: PointerPointProperties,
         delta: Vector,
         platform_delta: Option<PlatformWheelDelta>,
+        gesture: Option<PointerWheelGesture>,
         input_modifiers: KeyModifiers,
         hit_test: Option<Ref<InputElement>>,
     ) -> bool {
         let Some(source) = self.pointer.captured().or(hit_test) else { return false };
+
+        // Not upstream (#1842): the end of the contact or the momentum of a trackpad gesture is
+        // `ScrollGestureEnded`, which releases a scroll viewer pulled past its edge; an end that
+        // scrolls by nothing raises no wheel event, which would scroll by nothing.
+        let ended = gesture.filter(|gesture| gesture.phase.is_end()).map(|gesture| gesture.id);
+        if ended.is_some() && delta == Vector::default() {
+            if let Some(id) = ended {
+                source.raise_event(&ScrollGestureEndedEventArgs::new(id));
+            }
+            return false;
+        }
+
         let root_element = root.root_element();
 
         let e = PointerWheelEventArgs::new(
@@ -371,7 +392,14 @@ impl MouseDevice {
             Some(delta) => e.with_platform_delta(delta),
             None => e,
         };
+        let e = match gesture {
+            Some(gesture) => e.with_gesture(gesture),
+            None => e,
+        };
         source.raise_event(&e);
+        if let Some(id) = ended {
+            source.raise_event(&ScrollGestureEndedEventArgs::new(id));
+        }
         e.handled()
     }
 
