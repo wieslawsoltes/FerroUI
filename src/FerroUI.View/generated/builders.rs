@@ -5279,6 +5279,11 @@ pub trait ImageProps: ElementBuilder {
     fn on_image_opened(self, handler: impl Fn(&ferroui_base::interactivity::RoutedEventArgs) + 'static) -> Self {
         self.routed(<ferroui_controls::Image>::image_opened_event(), move |_, e| handler(e))
     }
+
+    /// Handles [`Image::image_failed_event`](ferroui_controls::Image::image_failed_event).
+    fn on_image_failed(self, handler: impl Fn(&ferroui_controls::ImageFailedEventArgs) + 'static) -> Self {
+        self.routed(<ferroui_controls::Image>::image_failed_event(), move |_, e| handler(e))
+    }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::Image>> ImageProps for El<T> {}
 
@@ -11231,6 +11236,11 @@ pub trait ToolTipProps: ElementBuilder {
         self.prop(<ferroui_controls::ToolTip>::should_use_overlay_layer_property(), value)
     }
 
+    /// Sets [`ToolTip::keyboard_accelerator_placement_mode_property`](ferroui_controls::ToolTip::keyboard_accelerator_placement_mode_property).
+    fn keyboard_accelerator_placement_mode<M>(self, value: impl IntoProp<ferroui_controls::KeyboardAcceleratorPlacementMode, M>) -> Self {
+        self.prop(<ferroui_controls::ToolTip>::keyboard_accelerator_placement_mode_property(), value)
+    }
+
     /// Sets [`ToolTip::tool_tip_property`](ferroui_controls::ToolTip::tool_tip_property).
     fn tool_tip<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_controls::ToolTip>>, M>) -> Self {
         self.prop(<ferroui_controls::ToolTip>::tool_tip_property(), value)
@@ -12247,6 +12257,11 @@ pub trait AttachedProps: ElementBuilder {
         self.prop(<ferroui_controls::PlatformFeedback>::feedback_type_property(), value)
     }
 
+    /// Sets the attached [`PlatformPicker::use_system_picker_property`](ferroui_controls::PlatformPicker::use_system_picker_property).
+    fn platform_picker_use_system_picker<M>(self, value: impl IntoProp<Option<bool>, M>) -> Self {
+        self.prop(<ferroui_controls::PlatformPicker>::use_system_picker_property(), value)
+    }
+
     /// Sets the attached [`Popup::takes_focus_from_native_control_property`](ferroui_controls::primitives::Popup::takes_focus_from_native_control_property).
     fn popup_takes_focus_from_native_control<M>(self, value: impl IntoProp<bool, M>) -> Self {
         self.prop(<ferroui_controls::primitives::Popup>::takes_focus_from_native_control_property(), value)
@@ -12687,6 +12702,11 @@ pub trait AttachedProps: ElementBuilder {
     /// Sets the attached [`ToolTip::should_use_overlay_layer_property`](ferroui_controls::ToolTip::should_use_overlay_layer_property).
     fn tool_tip_should_use_overlay_layer<M>(self, value: impl IntoProp<bool, M>) -> Self {
         self.prop(<ferroui_controls::ToolTip>::should_use_overlay_layer_property(), value)
+    }
+
+    /// Sets the attached [`ToolTip::keyboard_accelerator_placement_mode_property`](ferroui_controls::ToolTip::keyboard_accelerator_placement_mode_property).
+    fn tool_tip_keyboard_accelerator_placement_mode<M>(self, value: impl IntoProp<ferroui_controls::KeyboardAcceleratorPlacementMode, M>) -> Self {
+        self.prop(<ferroui_controls::ToolTip>::keyboard_accelerator_placement_mode_property(), value)
     }
 
     /// Sets the attached [`ToolTip::tool_tip_property`](ferroui_controls::ToolTip::tool_tip_property).

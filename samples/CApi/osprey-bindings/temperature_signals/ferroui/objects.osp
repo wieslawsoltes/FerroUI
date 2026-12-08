@@ -791,219 +791,219 @@ fn getPlaceholderText(object) = "${ferro_get_cstr_or(object: object, property: 7
 // renderTransform(object: int, value: string) -> int: sets RenderTransform (Visual). Defines
 // the `RenderTransform` property.
 fn renderTransform(object, value) = {
-    let _ = ferro_set_str(object: object, property: 772, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 773, text: value, length: -1)
     object
 }
 // getRenderTransform(object: int) -> string: reads RenderTransform (Visual); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRenderTransform(object) = "${ferro_get_cstr_or(object: object, property: 772, fallback: "")}"
+fn getRenderTransform(object) = "${ferro_get_cstr_or(object: object, property: 773, fallback: "")}"
 // renderTransformOrigin(object: int, value: string) -> int: sets RenderTransformOrigin
 // (Visual). Defines the `RenderTransformOrigin` property.
 fn renderTransformOrigin(object, value) = {
-    let _ = ferro_set_str(object: object, property: 773, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 774, text: value, length: -1)
     object
 }
 // getRenderTransformOrigin(object: int) -> string: reads RenderTransformOrigin (Visual); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRenderTransformOrigin(object) = "${ferro_get_cstr_or(object: object, property: 773, fallback: "")}"
+fn getRenderTransformOrigin(object) = "${ferro_get_cstr_or(object: object, property: 774, fallback: "")}"
 // requestedThemeVariant(object: int, value: string) -> int: sets RequestedThemeVariant
 // (Application, StyledElement). Defines the `RequestedThemeVariant` property: the UI theme
 // variant that is requested for the application.
 fn requestedThemeVariant(object, value) = {
-    let _ = ferro_set_str(object: object, property: 776, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 777, text: value, length: -1)
     object
 }
 // getRequestedThemeVariant(object: int) -> string: reads RequestedThemeVariant (Application,
 // StyledElement); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getRequestedThemeVariant(object) = "${ferro_get_cstr_or(object: object, property: 776, fallback: "")}"
+fn getRequestedThemeVariant(object) = "${ferro_get_cstr_or(object: object, property: 777, fallback: "")}"
 // revealPassword(object: int, value: bool) -> int: sets RevealPassword (TextBox,
 // TextPresenter). Defines the `RevealPassword` property.
 fn revealPassword(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 784, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 785, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getRevealPassword(object: int) -> bool: reads RevealPassword (TextBox, TextPresenter); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRevealPassword(object) = ferro_get_bool_or(object: object, property: 784, fallback: toInt8(0)) != toInt8(0)
+fn getRevealPassword(object) = ferro_get_bool_or(object: object, property: 785, fallback: toInt8(0)) != toInt8(0)
 // selectionBrush(object: int, value: string) -> int: sets SelectionBrush (SelectableTextBlock,
 // TextBox, TextPresenter). Defines the `SelectionBrush` property.
 fn selectionBrush(object, value) = {
-    let _ = ferro_set_str(object: object, property: 841, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 842, text: value, length: -1)
     object
 }
 // getSelectionBrush(object: int) -> string: reads SelectionBrush (SelectableTextBlock,
 // TextBox, TextPresenter); the fallback of its kind when the read fails (`failure()` tells): a
 // plain value, no Result.
-fn getSelectionBrush(object) = "${ferro_get_cstr_or(object: object, property: 841, fallback: "")}"
+fn getSelectionBrush(object) = "${ferro_get_cstr_or(object: object, property: 842, fallback: "")}"
 // selectionEnd(object: int, value: int) -> int: sets SelectionEnd (RichEditBox, RichTextBlock,
 // SelectableTextBlock, TextBox, TextPresenter). Defines the `SelectionEnd` property.
 fn selectionEnd(object, value) = {
-    let _ = ferro_set_i64(object: object, property: 842, value: value)
+    let _ = ferro_set_i64(object: object, property: 843, value: value)
     object
 }
 // getSelectionEnd(object: int) -> int: reads SelectionEnd (RichEditBox, RichTextBlock,
 // SelectableTextBlock, TextBox, TextPresenter); the fallback of its kind when the read fails
 // (`failure()` tells): a plain value, no Result.
-fn getSelectionEnd(object) = ferro_get_i64_or(object: object, property: 842, fallback: 0)
+fn getSelectionEnd(object) = ferro_get_i64_or(object: object, property: 843, fallback: 0)
 // selectionForegroundBrush(object: int, value: string) -> int: sets SelectionForegroundBrush
 // (RichEditBox, RichTextBlock, SelectableTextBlock, TextBox, TextPresenter). Defines the
 // `SelectionForegroundBrush` property.
 fn selectionForegroundBrush(object, value) = {
-    let _ = ferro_set_str(object: object, property: 844, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 845, text: value, length: -1)
     object
 }
 // getSelectionForegroundBrush(object: int) -> string: reads SelectionForegroundBrush
 // (RichEditBox, RichTextBlock, SelectableTextBlock, TextBox, TextPresenter); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getSelectionForegroundBrush(object) = "${ferro_get_cstr_or(object: object, property: 844, fallback: "")}"
+fn getSelectionForegroundBrush(object) = "${ferro_get_cstr_or(object: object, property: 845, fallback: "")}"
 // selectionStart(object: int, value: int) -> int: sets SelectionStart (RichEditBox,
 // RichTextBlock, SelectableTextBlock, TextBox, TextPresenter). Defines the `SelectionStart`
 // property.
 fn selectionStart(object, value) = {
-    let _ = ferro_set_i64(object: object, property: 848, value: value)
+    let _ = ferro_set_i64(object: object, property: 849, value: value)
     object
 }
 // getSelectionStart(object: int) -> int: reads SelectionStart (RichEditBox, RichTextBlock,
 // SelectableTextBlock, TextBox, TextPresenter); the fallback of its kind when the read fails
 // (`failure()` tells): a plain value, no Result.
-fn getSelectionStart(object) = ferro_get_i64_or(object: object, property: 848, fallback: 0)
+fn getSelectionStart(object) = ferro_get_i64_or(object: object, property: 849, fallback: 0)
 // showActivated(object: int, value: bool) -> int: sets ShowActivated (Window). Defines the
 // `ShowActivated` property.
 fn showActivated(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 857, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 858, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getShowActivated(object: int) -> bool: reads ShowActivated (Window); the fallback of its
 // kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getShowActivated(object) = ferro_get_bool_or(object: object, property: 857, fallback: toInt8(0)) != toInt8(0)
+fn getShowActivated(object) = ferro_get_bool_or(object: object, property: 858, fallback: toInt8(0)) != toInt8(0)
 // showInTaskbar(object: int, value: bool) -> int: sets ShowInTaskbar (Window). Enables or
 // disables the taskbar icon.
 fn showInTaskbar(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 862, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 863, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getShowInTaskbar(object: int) -> bool: reads ShowInTaskbar (Window); the fallback of its
 // kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getShowInTaskbar(object) = ferro_get_bool_or(object: object, property: 862, fallback: toInt8(0)) != toInt8(0)
+fn getShowInTaskbar(object) = ferro_get_bool_or(object: object, property: 863, fallback: toInt8(0)) != toInt8(0)
 // sizeToContent(object: int, value: string) -> int: sets SizeToContent (Window). Defines the
 // `SizeToContent` property.
 fn sizeToContent(object, value) = {
-    let _ = ferro_set_str(object: object, property: 871, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 872, text: value, length: -1)
     object
 }
 // getSizeToContent(object: int) -> string: reads SizeToContent (Window); the fallback of its
 // kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getSizeToContent(object) = "${ferro_get_cstr_or(object: object, property: 871, fallback: "")}"
+fn getSizeToContent(object) = "${ferro_get_cstr_or(object: object, property: 872, fallback: "")}"
 // spacing(object: int, value: float) -> int: sets Spacing (StackPanel). Defines the `Spacing`
 // property.
 fn spacing(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 884, value: value)
+    let _ = ferro_set_f64(object: object, property: 885, value: value)
     object
 }
 // getSpacing(object: int) -> float: reads Spacing (StackPanel); the fallback of its kind when
 // the read fails (`failure()` tells): a plain value, no Result.
-fn getSpacing(object) = ferro_get_f64_or(object: object, property: 884, fallback: 0.0)
+fn getSpacing(object) = ferro_get_f64_or(object: object, property: 885, fallback: 0.0)
 // systemBackdropObject(object: int, value: int) -> int: sets SystemBackdrop (ContextMenu,
 // SystemBackdropElement, TopLevel) to an object; 0 is null.
 fn systemBackdropObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 912, value: value)
+    let _ = ferro_set_handle(object: object, property: 913, value: value)
     object
 }
 // tabIndex(object: int, value: int) -> int: sets TabIndex (Hyperlink, InputElement). Defines
 // the `TabIndex` property.
 fn tabIndex(object, value) = {
-    let _ = ferro_set_i64(object: object, property: 914, value: value)
+    let _ = ferro_set_i64(object: object, property: 915, value: value)
     object
 }
 // getTabIndex(object: int) -> int: reads TabIndex (Hyperlink, InputElement); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getTabIndex(object) = ferro_get_i64_or(object: object, property: 914, fallback: 0)
+fn getTabIndex(object) = ferro_get_i64_or(object: object, property: 915, fallback: 0)
 // tag(object: int, value: string) -> int: sets Tag (Control). Defines the `Tag` property.
 fn tag(object, value) = {
-    let _ = ferro_set_str(object: object, property: 929, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 930, text: value, length: -1)
     object
 }
 // tagObject(object: int, value: int) -> int: sets Tag (Control) to an object; 0 is null.
 fn tagObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 929, value: value)
+    let _ = ferro_set_handle(object: object, property: 930, value: value)
     object
 }
 // getTag(object: int) -> string: reads Tag (Control); the fallback of its kind when the read
 // fails (`failure()` tells): a plain value, no Result.
-fn getTag(object) = "${ferro_get_cstr_or(object: object, property: 929, fallback: "")}"
+fn getTag(object) = "${ferro_get_cstr_or(object: object, property: 930, fallback: "")}"
 // templatedControlIsTemplateFocusTarget(object: int, value: bool) -> int: sets
 // TemplatedControl.IsTemplateFocusTarget (TemplatedControl). Defines the
 // `IsTemplateFocusTarget` attached property.
 fn templatedControlIsTemplateFocusTarget(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 935, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 936, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getTemplatedControlIsTemplateFocusTarget(object: int) -> bool: reads
 // TemplatedControl.IsTemplateFocusTarget (TemplatedControl); the fallback of its kind when the
 // read fails (`failure()` tells): a plain value, no Result.
-fn getTemplatedControlIsTemplateFocusTarget(object) = ferro_get_bool_or(object: object, property: 935, fallback: toInt8(0)) != toInt8(0)
+fn getTemplatedControlIsTemplateFocusTarget(object) = ferro_get_bool_or(object: object, property: 936, fallback: toInt8(0)) != toInt8(0)
 // text(object: int, value: string) -> int: sets Text (AutoCompleteBox, AutoSuggestBox,
 // CalendarDatePicker, ComboBox, NumberBox, NumericUpDown, RichEditBox, Run, SelectorBarItem,
 // SwipeItem, TextBlock, TextBox, TextPresenter). Identifies the `Text` property.
 fn text(object, value) = {
-    let _ = ferro_set_str(object: object, property: 937, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 938, text: value, length: -1)
     object
 }
 // getText(object: int) -> string: reads Text (AutoCompleteBox, AutoSuggestBox,
 // CalendarDatePicker, ComboBox, NumberBox, NumericUpDown, RichEditBox, Run, SelectorBarItem,
 // SwipeItem, TextBlock, TextBox, TextPresenter); the fallback of its kind when the read fails
 // (`failure()` tells): a plain value, no Result.
-fn getText(object) = "${ferro_get_cstr_or(object: object, property: 937, fallback: "")}"
+fn getText(object) = "${ferro_get_cstr_or(object: object, property: 938, fallback: "")}"
 // textBlockBaselineOffset(object: int, value: float) -> int: sets TextBlock.BaselineOffset
 // (TextBlock). Defines the `BaselineOffset` attached property.
 fn textBlockBaselineOffset(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 939, value: value)
+    let _ = ferro_set_f64(object: object, property: 940, value: value)
     object
 }
 // getTextBlockBaselineOffset(object: int) -> float: reads TextBlock.BaselineOffset
 // (TextBlock); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getTextBlockBaselineOffset(object) = ferro_get_f64_or(object: object, property: 939, fallback: 0.0)
+fn getTextBlockBaselineOffset(object) = ferro_get_f64_or(object: object, property: 940, fallback: 0.0)
 // textBlockLayoutRoundingPlacement(object: int, value: TextLayoutRoundingPlacement) -> int:
 // sets TextBlock.LayoutRoundingPlacement (TextBlock). Defines the `LayoutRoundingPlacement`
 // attached property: where a text block puts the height layout rounding adds to it (a FerroUI
 // addition). Inherited, so that a theme sets it once on the top-level.
 fn textBlockLayoutRoundingPlacement(object, value) = {
-    let _ = ferro_set_str(object: object, property: 940, text: textLayoutRoundingPlacementName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 941, text: textLayoutRoundingPlacementName(value: value), length: -1)
     object
 }
 // textBlockLineHeight(object: int, value: float) -> int: sets TextBlock.LineHeight
 // (TextBlock). Defines the `LineHeight` property.
 fn textBlockLineHeight(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 941, value: value)
+    let _ = ferro_set_f64(object: object, property: 942, value: value)
     object
 }
 // getTextBlockLineHeight(object: int) -> float: reads TextBlock.LineHeight (TextBlock); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getTextBlockLineHeight(object) = ferro_get_f64_or(object: object, property: 941, fallback: 0.0)
+fn getTextBlockLineHeight(object) = ferro_get_f64_or(object: object, property: 942, fallback: 0.0)
 // textBlockLineSpacing(object: int, value: float) -> int: sets TextBlock.LineSpacing
 // (TextBlock). Defines the `LineSpacing` property.
 fn textBlockLineSpacing(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 942, value: value)
+    let _ = ferro_set_f64(object: object, property: 943, value: value)
     object
 }
 // getTextBlockLineSpacing(object: int) -> float: reads TextBlock.LineSpacing (TextBlock); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getTextBlockLineSpacing(object) = ferro_get_f64_or(object: object, property: 942, fallback: 0.0)
+fn getTextBlockLineSpacing(object) = ferro_get_f64_or(object: object, property: 943, fallback: 0.0)
 // textBlockMaxLines(object: int, value: int) -> int: sets TextBlock.MaxLines (TextBlock).
 // Defines the `MaxLines` property.
 fn textBlockMaxLines(object, value) = {
-    let _ = ferro_set_i64(object: object, property: 943, value: value)
+    let _ = ferro_set_i64(object: object, property: 944, value: value)
     object
 }
 // getTextBlockMaxLines(object: int) -> int: reads TextBlock.MaxLines (TextBlock); the fallback
 // of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getTextBlockMaxLines(object) = ferro_get_i64_or(object: object, property: 943, fallback: 0)
+fn getTextBlockMaxLines(object) = ferro_get_i64_or(object: object, property: 944, fallback: 0)
 // textBlockTextAlignment(object: int, value: TextAlignment) -> int: sets
 // TextBlock.TextAlignment (TextBlock). Defines the `TextAlignment` property.
 fn textBlockTextAlignment(object, value) = {
-    let _ = ferro_set_str(object: object, property: 944, text: textAlignmentName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 945, text: textAlignmentName(value: value), length: -1)
     object
 }
 // textBlockTextLineBounds(object: int, value: TextLineBounds) -> int: sets
@@ -1012,187 +1012,187 @@ fn textBlockTextAlignment(object, value) = {
 // `TextBlock.TextLineBounds`, DEVIATIONS.md, Text block). Inherited, as the other attached
 // text properties, so that a content presenter sets it for the text of its content.
 fn textBlockTextLineBounds(object, value) = {
-    let _ = ferro_set_str(object: object, property: 945, text: textLineBoundsName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 946, text: textLineBoundsName(value: value), length: -1)
     object
 }
 // textBlockTextWrapping(object: int, value: TextWrapping) -> int: sets TextBlock.TextWrapping
 // (TextBlock). Defines the `TextWrapping` property.
 fn textBlockTextWrapping(object, value) = {
-    let _ = ferro_set_str(object: object, property: 947, text: textWrappingName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 948, text: textWrappingName(value: value), length: -1)
     object
 }
 // textBoxLineHeight(object: int, value: float) -> int: sets TextBox.LineHeight (TextBox).
 // Defines the `LineHeight` property.
 fn textBoxLineHeight(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 948, value: value)
+    let _ = ferro_set_f64(object: object, property: 949, value: value)
     object
 }
 // getTextBoxLineHeight(object: int) -> float: reads TextBox.LineHeight (TextBox); the fallback
 // of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getTextBoxLineHeight(object) = ferro_get_f64_or(object: object, property: 948, fallback: 0.0)
+fn getTextBoxLineHeight(object) = ferro_get_f64_or(object: object, property: 949, fallback: 0.0)
 // textBoxTextAlignment(object: int, value: TextAlignment) -> int: sets TextBox.TextAlignment
 // (TextBox). Defines the `TextAlignment` property.
 fn textBoxTextAlignment(object, value) = {
-    let _ = ferro_set_str(object: object, property: 949, text: textAlignmentName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 950, text: textAlignmentName(value: value), length: -1)
     object
 }
 // textBoxTextWrapping(object: int, value: TextWrapping) -> int: sets TextBox.TextWrapping
 // (TextBox). Defines the `TextWrapping` property.
 fn textBoxTextWrapping(object, value) = {
-    let _ = ferro_set_str(object: object, property: 950, text: textWrappingName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 951, text: textWrappingName(value: value), length: -1)
     object
 }
 // textDecorations(object: int, value: string) -> int: sets TextDecorations (RichEditBox,
 // RichTextBlock, TextBlock). Defines the `TextDecorations` property.
 fn textDecorations(object, value) = {
-    let _ = ferro_set_str(object: object, property: 952, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 953, text: value, length: -1)
     object
 }
 // getTextDecorations(object: int) -> string: reads TextDecorations (RichEditBox,
 // RichTextBlock, TextBlock); the fallback of its kind when the read fails (`failure()` tells):
 // a plain value, no Result.
-fn getTextDecorations(object) = "${ferro_get_cstr_or(object: object, property: 952, fallback: "")}"
+fn getTextDecorations(object) = "${ferro_get_cstr_or(object: object, property: 953, fallback: "")}"
 // textParagraphStyles(object: int, value: string) -> int: sets TextParagraphStyles (TextBox,
 // TextPresenter). Defines immutable UTF-16 paragraph formatting. Templates bind this to
 // TextPresenter, keeping rendering, IME and caret geometry shared.
 fn textParagraphStyles(object, value) = {
-    let _ = ferro_set_str(object: object, property: 976, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 977, text: value, length: -1)
     object
 }
 // getTextParagraphStyles(object: int) -> string: reads TextParagraphStyles (TextBox,
 // TextPresenter); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getTextParagraphStyles(object) = "${ferro_get_cstr_or(object: object, property: 976, fallback: "")}"
+fn getTextParagraphStyles(object) = "${ferro_get_cstr_or(object: object, property: 977, fallback: "")}"
 // textStyleOverrides(object: int, value: string) -> int: sets TextStyleOverrides (TextBox,
 // TextPresenter). Defines the `TextStyleOverrides` property. Control templates bind this to
 // the presenter's property, just like `Text` and `TextWrapping`.
 fn textStyleOverrides(object, value) = {
-    let _ = ferro_set_str(object: object, property: 984, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 985, text: value, length: -1)
     object
 }
 // getTextStyleOverrides(object: int) -> string: reads TextStyleOverrides (TextBox,
 // TextPresenter); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getTextStyleOverrides(object) = "${ferro_get_cstr_or(object: object, property: 984, fallback: "")}"
+fn getTextStyleOverrides(object) = "${ferro_get_cstr_or(object: object, property: 985, fallback: "")}"
 // themeObject(object: int, value: int) -> int: sets Theme (StyledElement) to an object; 0 is
 // null.
 fn themeObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 987, value: value)
+    let _ = ferro_set_handle(object: object, property: 988, value: value)
     object
 }
 // title(object: int, value: string) -> int: sets Title (ContentDialog, InfoBar, Pivot,
 // TitleBar, Window, WindowDrawnDecorations). Defines the `Title` property.
 fn title(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1001, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1002, text: value, length: -1)
     object
 }
 // titleObject(object: int, value: int) -> int: sets Title (ContentDialog, InfoBar, Pivot,
 // TitleBar, Window, WindowDrawnDecorations) to an object; 0 is null.
 fn titleObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 1001, value: value)
+    let _ = ferro_set_handle(object: object, property: 1002, value: value)
     object
 }
 // getTitle(object: int) -> string: reads Title (ContentDialog, InfoBar, Pivot, TitleBar,
 // Window, WindowDrawnDecorations); the fallback of its kind when the read fails (`failure()`
 // tells): a plain value, no Result.
-fn getTitle(object) = "${ferro_get_cstr_or(object: object, property: 1001, fallback: "")}"
+fn getTitle(object) = "${ferro_get_cstr_or(object: object, property: 1002, fallback: "")}"
 // topLevelAutoSafeAreaPadding(object: int, value: bool) -> int: sets
 // TopLevel.AutoSafeAreaPadding (TopLevel). Defines the AutoSafeAreaPadding attached property.
 fn topLevelAutoSafeAreaPadding(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 1024, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 1025, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getTopLevelAutoSafeAreaPadding(object: int) -> bool: reads TopLevel.AutoSafeAreaPadding
 // (TopLevel); the fallback of its kind when the read fails (`failure()` tells): a plain value,
 // no Result.
-fn getTopLevelAutoSafeAreaPadding(object) = ferro_get_bool_or(object: object, property: 1024, fallback: toInt8(0)) != toInt8(0)
+fn getTopLevelAutoSafeAreaPadding(object) = ferro_get_bool_or(object: object, property: 1025, fallback: toInt8(0)) != toInt8(0)
 // topLevelSystemBarColorObject(object: int, value: int) -> int: sets TopLevel.SystemBarColor
 // (TopLevel) to an object; 0 is null.
 fn topLevelSystemBarColorObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 1025, value: value)
+    let _ = ferro_set_handle(object: object, property: 1026, value: value)
     object
 }
 // topmost(object: int, value: bool) -> int: sets Topmost (Popup, WindowBase). Defines the
 // `Topmost` property.
 fn topmost(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 1028, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 1029, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getTopmost(object: int) -> bool: reads Topmost (Popup, WindowBase); the fallback of its kind
 // when the read fails (`failure()` tells): a plain value, no Result.
-fn getTopmost(object) = ferro_get_bool_or(object: object, property: 1028, fallback: toInt8(0)) != toInt8(0)
+fn getTopmost(object) = ferro_get_bool_or(object: object, property: 1029, fallback: toInt8(0)) != toInt8(0)
 // transitions(object: int, value: string) -> int: sets Transitions (Animatable). Defines the
 // `Transitions` property.
 fn transitions(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1031, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1032, text: value, length: -1)
     object
 }
 // getTransitions(object: int) -> string: reads Transitions (Animatable); the fallback of its
 // kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getTransitions(object) = "${ferro_get_cstr_or(object: object, property: 1031, fallback: "")}"
+fn getTransitions(object) = "${ferro_get_cstr_or(object: object, property: 1032, fallback: "")}"
 // transparencyBackgroundFallback(object: int, value: string) -> int: sets
 // TransparencyBackgroundFallback (TopLevel). Defines the `TransparencyBackgroundFallback`
 // property.
 fn transparencyBackgroundFallback(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1033, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1034, text: value, length: -1)
     object
 }
 // getTransparencyBackgroundFallback(object: int) -> string: reads
 // TransparencyBackgroundFallback (TopLevel); the fallback of its kind when the read fails
 // (`failure()` tells): a plain value, no Result.
-fn getTransparencyBackgroundFallback(object) = "${ferro_get_cstr_or(object: object, property: 1033, fallback: "")}"
+fn getTransparencyBackgroundFallback(object) = "${ferro_get_cstr_or(object: object, property: 1034, fallback: "")}"
 // transparencyLevelHint(object: int, value: string) -> int: sets TransparencyLevelHint
 // (TopLevel). Defines the `TransparencyLevelHint` property.
 fn transparencyLevelHint(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1034, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1035, text: value, length: -1)
     object
 }
 // getTransparencyLevelHint(object: int) -> string: reads TransparencyLevelHint (TopLevel); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getTransparencyLevelHint(object) = "${ferro_get_cstr_or(object: object, property: 1034, fallback: "")}"
+fn getTransparencyLevelHint(object) = "${ferro_get_cstr_or(object: object, property: 1035, fallback: "")}"
 // undoLimit(object: int, value: int) -> int: sets UndoLimit (RichEditBox, TextBox). Defines
 // the `UndoLimit` property.
 fn undoLimit(object, value) = {
-    let _ = ferro_set_i64(object: object, property: 1081, value: value)
+    let _ = ferro_set_i64(object: object, property: 1082, value: value)
     object
 }
 // getUndoLimit(object: int) -> int: reads UndoLimit (RichEditBox, TextBox); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getUndoLimit(object) = ferro_get_i64_or(object: object, property: 1081, fallback: 0)
+fn getUndoLimit(object) = ferro_get_i64_or(object: object, property: 1082, fallback: 0)
 // useFloatingPlaceholder(object: int, value: bool) -> int: sets UseFloatingPlaceholder
 // (CalendarDatePicker, TextBox). Defines the `UseFloatingPlaceholder` property.
 fn useFloatingPlaceholder(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 1085, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 1086, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getUseFloatingPlaceholder(object: int) -> bool: reads UseFloatingPlaceholder
 // (CalendarDatePicker, TextBox); the fallback of its kind when the read fails (`failure()`
 // tells): a plain value, no Result.
-fn getUseFloatingPlaceholder(object) = ferro_get_bool_or(object: object, property: 1085, fallback: toInt8(0)) != toInt8(0)
+fn getUseFloatingPlaceholder(object) = ferro_get_bool_or(object: object, property: 1086, fallback: toInt8(0)) != toInt8(0)
 // useLayoutRounding(object: int, value: bool) -> int: sets UseLayoutRounding (Layoutable).
 // Defines the `UseLayoutRounding` property.
 fn useLayoutRounding(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 1086, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 1087, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getUseLayoutRounding(object: int) -> bool: reads UseLayoutRounding (Layoutable); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getUseLayoutRounding(object) = ferro_get_bool_or(object: object, property: 1086, fallback: toInt8(0)) != toInt8(0)
+fn getUseLayoutRounding(object) = ferro_get_bool_or(object: object, property: 1087, fallback: toInt8(0)) != toInt8(0)
 // useWinUiMeasureRounding(object: int, value: bool) -> int: sets UseWinUiMeasureRounding
 // (Layoutable). Defines the inherited `UseWinUiMeasureRounding` property. When layout rounding
 // is enabled, this uses WinUI's physical-pixel rounding for layout sizes, offsets and border
 // insets.
 fn useWinUiMeasureRounding(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 1090, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 1091, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getUseWinUiMeasureRounding(object: int) -> bool: reads UseWinUiMeasureRounding (Layoutable);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getUseWinUiMeasureRounding(object) = ferro_get_bool_or(object: object, property: 1090, fallback: toInt8(0)) != toInt8(0)
+fn getUseWinUiMeasureRounding(object) = ferro_get_bool_or(object: object, property: 1091, fallback: toInt8(0)) != toInt8(0)
 // verticalAlignment(object: int, value: VerticalAlignment) -> int: sets VerticalAlignment
 // (Layoutable). Defines the `VerticalAlignment` property.
 fn verticalAlignment(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1095, text: verticalAlignmentName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1096, text: verticalAlignmentName(value: value), length: -1)
     object
 }
 // verticalContentAlignment(object: int, value: VerticalAlignment) -> int: sets
@@ -1200,65 +1200,65 @@ fn verticalAlignment(object, value) = {
 // ContentPresenter, DatePicker, DrawerPage, NumericUpDown, TabControl, TextBox, TimePicker).
 // Defines the `VerticalContentAlignment` property.
 fn verticalContentAlignment(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1097, text: verticalAlignmentName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1098, text: verticalAlignmentName(value: value), length: -1)
     object
 }
 // visualFlowDirection(object: int, value: FlowDirection) -> int: sets Visual.FlowDirection
 // (Visual). Defines the `FlowDirection` attached property.
 fn visualFlowDirection(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1111, text: flowDirectionName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1112, text: flowDirectionName(value: value), length: -1)
     object
 }
 // width(object: int, value: float) -> int: sets Width (ColumnDefinition, Layoutable,
 // TableViewColumn). Defines the `Width` property.
 fn width(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 1118, value: value)
+    let _ = ferro_set_f64(object: object, property: 1119, value: value)
     object
 }
 // widthText(object: int, value: string) -> int: sets Width (ColumnDefinition, Layoutable,
 // TableViewColumn). Defines the `Width` property.
 fn widthText(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1118, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1119, text: value, length: -1)
     object
 }
 // getWidth(object: int) -> float: reads Width (ColumnDefinition, Layoutable, TableViewColumn);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getWidth(object) = ferro_get_f64_or(object: object, property: 1118, fallback: 0.0)
+fn getWidth(object) = ferro_get_f64_or(object: object, property: 1119, fallback: 0.0)
 // getWindowDecorationMargin(object: int) -> string: reads WindowDecorationMargin (Window); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getWindowDecorationMargin(object) = "${ferro_get_cstr_or(object: object, property: 1121, fallback: "")}"
+fn getWindowDecorationMargin(object) = "${ferro_get_cstr_or(object: object, property: 1122, fallback: "")}"
 // windowDecorations(object: int, value: WindowDecorations) -> int: sets WindowDecorations
 // (Window). Defines the `WindowDecorations` property.
 fn windowDecorations(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1123, text: windowDecorationsName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1124, text: windowDecorationsName(value: value), length: -1)
     object
 }
 // windowDecorationsThemeObject(object: int, value: int) -> int: sets WindowDecorationsTheme
 // (Window) to an object; 0 is null.
 fn windowDecorationsThemeObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 1124, value: value)
+    let _ = ferro_set_handle(object: object, property: 1125, value: value)
     object
 }
 // windowStartupLocation(object: int, value: WindowStartupLocation) -> int: sets
 // WindowStartupLocation (Window). Defines the `WindowStartupLocation` property.
 fn windowStartupLocation(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1127, text: windowStartupLocationName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1128, text: windowStartupLocationName(value: value), length: -1)
     object
 }
 // windowState(object: int, value: WindowState) -> int: sets WindowState (Window). Represents
 // the currently effective window state (normal, minimized, maximized).
 fn windowState(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1128, text: windowStateName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1129, text: windowStateName(value: value), length: -1)
     object
 }
 // zIndex(object: int, value: int) -> int: sets ZIndex (Visual). Defines the `ZIndex` property.
 fn zIndex(object, value) = {
-    let _ = ferro_set_i64(object: object, property: 1141, value: value)
+    let _ = ferro_set_i64(object: object, property: 1142, value: value)
     object
 }
 // getZIndex(object: int) -> int: reads ZIndex (Visual); the fallback of its kind when the read
 // fails (`failure()` tells): a plain value, no Result.
-fn getZIndex(object) = ferro_get_i64_or(object: object, property: 1141, fallback: 0)
+fn getZIndex(object) = ferro_get_i64_or(object: object, property: 1142, fallback: 0)
 
 // ---- events --------------------------------------------------------------------------------
 
