@@ -1337,6 +1337,36 @@ fn heat_legend_takes_the_legend_text_size_and_background_of_the_chart() {
         .any(|p| p.id.is_none() && p.style.fill == background));
 }
 
+/// `TooltipTextSize`, `TooltipTextPaint` and `TooltipBackgroundPaint` of a chart (`IChartView`)
+/// from markup, and the code-only `EasingFunction` of its scene transitions.
+#[test]
+fn tooltip_paints_and_easing_function_of_a_chart() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    register_types();
+    let loaded = FerroRuntimeXamlLoader::parse(
+        r##"<lc:CartesianChart xmlns:lc="https://ferroui.dev/livecharts" TooltipTextSize="18"
+              TooltipTextPaint="#FF112233" TooltipBackgroundPaint="#FFEEEEEE" />"##,
+        Some(&ASSEMBLY),
+    )
+    .unwrap_or_else(|error| panic!("{}; {:?}", error.message(), error.inner_exception()));
+    let chart = from_markup_value::<Ref<CartesianChart>>(&Some(loaded)).unwrap();
+    assert_eq!(chart.tooltip_text_size(), Some(18.0));
+    assert_eq!(
+        chart.tooltip_text_paint(),
+        Some(ferroui_base::media::Color::from_rgb(0x11, 0x22, 0x33))
+    );
+    assert_eq!(
+        chart.tooltip_background_paint(),
+        Some(ferroui_base::media::Color::from_rgb(0xEE, 0xEE, 0xEE))
+    );
+    assert_eq!(chart.easing_function(), None);
+    let easing = ferroui_controls_livecharts::ChartEasing::new(
+        ferroui_controls_livecharts::EasingFunctions::lineal,
+    );
+    chart.set_easing_function(Some(easing.clone()));
+    assert_eq!(chart.easing_function(), Some(easing));
+}
+
 /// SKChartingVisualsTests.SKHeatLegend_IsDrawnWhenAttachedToCartesianChartWithHeatSeries and
 /// SKHeatLegend_HorizontalPositionExercisesBottomBranch, from markup: a `HeatLegend` at the right
 /// of a 400 by 400 chart draws the gradient of its heat series beside the plot with its lowest

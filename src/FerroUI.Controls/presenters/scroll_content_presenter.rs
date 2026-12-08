@@ -53,6 +53,7 @@ pub struct ScrollContentPresenter {
 /// (`ScrollContentPresenter::state`).
 struct ScrollPresenterState {
     logical_scroll_subscription: RefCell<Option<Subscription>>,
+    updating_logical_scroll: Cell<bool>,
     active_logical_gesture_scrolls: RefCell<Option<HashMap<i32, Vector>>>,
     scroll_gesture_snap_points: RefCell<Option<HashMap<i32, Vector>>>,
     anchor_candidates: RefCell<Option<AnchorCandidates>>,
@@ -179,6 +180,44 @@ impl VisualImpl for ScrollContentPresenter {
 }
 
 impl LayoutableImpl for ScrollContentPresenter {
+    fn measure_hold_override(this: &Self, constraint: Size) -> Option<ferroui_base::layout::MeasureHold> {
+        let child = match this.child() {
+            Some(child) if this.state.logical_scroll_subscription.borrow().is_none() => child,
+            _ => return Self::parent_measure_hold_override(this, constraint),
+        };
+        let padding = this.get_child_padding();
+        let child_hold = child.measure_hold()?;
+        let hold = if this.can_horizontally_scroll() && this.can_vertically_scroll() {
+            ferroui_base::layout::MeasureHold::ANY
+        } else if this.can_vertically_scroll() {
+            ferroui_base::layout::MeasureHold::new(
+                (child_hold.width.0 + padding.left + padding.right, child_hold.width.1 + padding.left + padding.right),
+                (0.0, f64::INFINITY),
+            )
+        } else if this.can_horizontally_scroll() {
+            ferroui_base::layout::MeasureHold::new(
+                (0.0, f64::INFINITY),
+                (child_hold.height.0 + padding.top + padding.bottom, child_hold.height.1 + padding.top + padding.bottom),
+            )
+        } else {
+            child_hold.inflate(padding.left + padding.right, padding.top + padding.bottom)
+        };
+        // Desired size is clamped by `available_size` at line 212, so hold only while `available_size`
+        // stays at or above the unconstrained child+padding size along non-scrolling axes.
+        let desired = child.desired_size().inflate(padding);
+        let w = if this.can_horizontally_scroll() {
+            (desired.width.max(hold.width.0), f64::INFINITY)
+        } else {
+            (desired.width.max(hold.width.0), hold.width.1)
+        };
+        let h = if this.can_vertically_scroll() {
+            (desired.height.max(hold.height.0), f64::INFINITY)
+        } else {
+            (desired.height.max(hold.height.0), hold.height.1)
+        };
+        Some(ferroui_base::layout::MeasureHold::new(w, h))
+    }
+
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let child = match this.child() {
             Some(child) if this.state.logical_scroll_subscription.borrow().is_none() => child,
@@ -448,6 +487,7 @@ impl ScrollContentPresenter {
             base: ContentPresenter::construct(),
             state: Box::new(ScrollPresenterState {
                 logical_scroll_subscription: RefCell::new(None),
+                updating_logical_scroll: Cell::new(false),
                 active_logical_gesture_scrolls: RefCell::new(None),
                 scroll_gesture_snap_points: RefCell::new(None),
                 anchor_candidates: RefCell::new(None),
@@ -1264,13 +1304,24 @@ impl ScrollContentPresenter {
 
             let target = child.clone();
             let skipped = Cell::new(false);
+            let weak_this = self.to_ref().downgrade();
             let offset =
                 FerroObjectExtensions::get_observable(fo(&self), Self::offset_property()).subscribe_fn(move |x| {
                     if !skipped.replace(true) {
                         return;
                     }
+                    let Some(this) = weak_this.upgrade() else {
+                        return;
+                    };
+                    if this.state.updating_logical_scroll.get()
+                        || this.child().as_ref().is_none_or(|current| !current.ptr_eq(&target))
+                    {
+                        return;
+                    }
                     if let Some(scrollable) = as_logical_scrollable(&target) {
-                        scrollable.set_offset(x);
+                        if scrollable.offset() != x {
+                            scrollable.set_offset(x);
+                        }
                     }
                 });
 
@@ -1286,6 +1337,15 @@ impl ScrollContentPresenter {
     }
 
     fn update_from_scrollable(&self, child: &Ref<Control>) {
+        if self.child().as_ref().is_none_or(|current| !current.ptr_eq(child)) {
+            return;
+        }
+        if self.state.updating_logical_scroll.get() {
+            // The active publication rechecks its source snapshot. A nested
+            // invalidation must not feed a partially updated range back into
+            // the child or let older metrics overwrite newer child state.
+            return;
+        }
         let Some(scrollable) = as_logical_scrollable(child) else {
             return;
         };
@@ -1296,9 +1356,62 @@ impl ScrollContentPresenter {
             self.set_current_value(Self::offset_property(), Vector::default());
             self.invalidate_measure();
         } else if scrollable.is_logical_scroll_enabled() {
-            self.set_viewport(scrollable.viewport());
-            self.set_extent(scrollable.extent());
-            self.set_current_value(Self::offset_property(), scrollable.offset());
+            // Compare snapshots without making a stable NaN loop forever;
+            // the final offset still passes through normal finite coercion.
+            let state_bits = |viewport: Size, extent: Size, offset: Vector| {
+                [
+                    viewport.width.to_bits(),
+                    viewport.height.to_bits(),
+                    extent.width.to_bits(),
+                    extent.height.to_bits(),
+                    offset.x.to_bits(),
+                    offset.y.to_bits(),
+                ]
+            };
+            let original_offset = self.offset();
+            let was_updating = self.state.updating_logical_scroll.replace(true);
+            let offset = loop {
+                let viewport = scrollable.viewport();
+                let extent = scrollable.extent();
+                let offset = scrollable.offset();
+
+                // Both setters coerce Offset and propagate metrics to the
+                // owning ScrollViewer, whose binding can coerce it again.
+                // Suppress that transient feedback until the range is whole.
+                self.set_viewport(viewport);
+                self.set_extent(extent);
+                self.set_current_value(Self::offset_property(), offset);
+
+                if self.child().as_ref().is_none_or(|current| !current.ptr_eq(child))
+                    || !scrollable.is_logical_scroll_enabled()
+                {
+                    break None;
+                }
+                if state_bits(viewport, extent, offset)
+                    == state_bits(scrollable.viewport(), scrollable.extent(), scrollable.offset())
+                {
+                    break Some(self.offset());
+                }
+            };
+            self.state.updating_logical_scroll.set(was_updating);
+
+            let Some(offset) = offset else {
+                if let Some(current) = self.child() {
+                    self.update_from_scrollable(&current);
+                }
+                return;
+            };
+            // A changed range can already have coerced Offset while feedback
+            // was suppressed, so its final assignment need not raise a change.
+            // If the effective offset is unchanged, preserve the child's
+            // transient wrap/overscroll position: no property change would
+            // normally have sent a scroll request back to the child.
+            if self.child().as_ref().is_some_and(|current| current.ptr_eq(child))
+                && original_offset != offset
+                && offset != scrollable.offset()
+            {
+                scrollable.set_offset(offset);
+            }
         }
     }
 

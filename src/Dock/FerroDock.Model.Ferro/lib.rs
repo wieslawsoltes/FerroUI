@@ -12,9 +12,8 @@ pub use foreign_enums::{
     DockFloatingWindowHostModeMetadata, DockModeMetadata, DockOperationMetadata,
     DockTrackingChangeReasonMetadata, DockWindowOwnerModeMetadata, DockWindowStateMetadata,
     DockingWindowStateMetadata, DocumentCloseButtonShowModeMetadata, DocumentLayoutModeMetadata,
-    DocumentTabLayoutMetadata, GridResizeDirectionMetadata, GripModeMetadata,
-    MdiWindowStateMetadata, OrientationMetadata, PinnedDockDisplayModeMetadata,
-    SplitViewDisplayModeMetadata, SplitViewPanePlacementMetadata, TrackingModeMetadata,
+    DocumentTabLayoutMetadata, DockGridResizeDirectionMetadata, GripModeMetadata,
+    MdiWindowStateMetadata, PinnedDockDisplayModeMetadata, TrackingModeMetadata,
 };
 pub use register_types::{register_types, ASSEMBLY};
 
