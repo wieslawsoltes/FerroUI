@@ -22,6 +22,7 @@ use crate::interop::*;
 use crate::mac_os_activatable_lifetime::MacOSActivatableLifetime;
 use crate::mac_os_mounted_volume_info_provider::MacOSMountedVolumeInfoProvider;
 use crate::mac_os_native_menu_commands::MacOSNativeMenuCommands;
+use crate::mac_os_notifications::MacNotifications;
 use crate::metal::MetalPlatformGraphics;
 use crate::native_platform_settings::NativePlatformSettings;
 use crate::screen_impl::ScreenImpl;
@@ -42,8 +43,9 @@ use ferroui_base::{FerroLocator, LocatorExtensions};
 use ferroui_controls::application_lifetimes::IActivatableLifetime;
 use ferroui_controls::Application;
 use ferroui_controls::platform::{
-    IMountedVolumeInfoProvider, INativeApplicationCommands, IPlatformIconLoader, IPlatformLifetimeEventsImpl,
-    IScreenImpl, IStorageProviderFactory, ITopLevelImpl, ITrayIconImpl, IWindowImpl, IWindowingPlatform,
+    IMountedVolumeInfoProvider, INativeApplicationCommands, INotificationImpl, IPlatformIconLoader,
+    IPlatformLifetimeEventsImpl, IScreenImpl, IStorageProviderFactory, ITopLevelImpl, ITrayIconImpl, IWindowImpl,
+    IWindowingPlatform,
 };
 use ferroui_microcom::ComPtr;
 use std::cell::{Cell, RefCell};
@@ -240,8 +242,10 @@ impl FerroNativePlatform {
             ScreenImpl::new(move |events| factory.create_screens(Some(events)).check())
         };
         let keyboard_device: Rc<dyn IKeyboardDevice> = Self::keyboard_device();
-        let platform_settings: Rc<dyn IPlatformSettings> =
-            NativePlatformSettings::new(factory.create_platform_settings().check().expect("the native settings"));
+        let native_settings = factory.create_platform_settings().check().expect("the native settings");
+        // The notification center (#1868): an extension of the native settings, made on first use.
+        let notification_center = native_settings.clone();
+        let platform_settings: Rc<dyn IPlatformSettings> = NativePlatformSettings::new(native_settings);
         let windowing_platform: Rc<dyn IWindowingPlatform> = self.clone();
         let render_timer = Arc::new(FerroNativeRenderTimer::new(
             factory.create_platform_render_timer().check().expect("the native render timer"),
@@ -283,6 +287,12 @@ impl FerroNativePlatform {
             .to_constant(application_commands)
             .bind::<dyn IActivatableLifetime>()
             .to_constant(activatable_lifetime.clone())
+            .bind::<dyn INotificationImpl>()
+            .to_lazy(move || {
+                let native = notification_center.cast::<IFrnNotifications>().ok()?;
+                let notifications: Rc<dyn INotificationImpl> = Rc::new(MacNotifications::for_native(native));
+                Some(notifications)
+            })
             // With its concrete type, for the application events of the
             // native side: they only go to the lifetime of this backend.
             .bind_to_self(activatable_lifetime);

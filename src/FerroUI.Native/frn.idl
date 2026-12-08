@@ -1540,3 +1540,76 @@ interface IFrnPlatformRenderTimer : IUnknown
     void Stop();
     bool RunsInBackground();
 }
+
+// What the notification center tells the notification service of the framework.
+[uuid(40f19e19-bd89-4bfe-b0cc-b377e1df3c10)]
+interface IFrnNotificationEvents : IUnknown
+{
+    // The user activated a notification (its body) or one of its buttons: the encoded arguments
+    // of what was activated, and the id and text of the text field of a reply button (null for
+    // none). A notification dismissed by the user is not reported.
+    void Activated([const] char* argument, [const] char* inputId, [const] char* inputText);
+}
+
+[uuid(96aab8d5-69ec-47f1-b94f-9be78380fc08)]
+interface IFrnNotificationPermissionCallback : IUnknown
+{
+    // Whether the application may show notifications after the request.
+    void Completed(bool granted);
+}
+
+// The flags of a notification of IFrnNotifications, as bits.
+enum FrnNotificationFlags
+{
+    FrnNotificationFlagsNone = 0,
+    // No sound.
+    FrnNotificationFlagsMuted = 1,
+    // Breaks through Focus (UNNotificationInterruptionLevelTimeSensitive, macOS 12 and later).
+    FrnNotificationFlagsTimeSensitive = 2,
+    // Delivered without a banner or a sound (UNNotificationInterruptionLevelPassive).
+    FrnNotificationFlagsPassive = 4
+}
+
+// The flags of a button of a notification of IFrnNotifications, as bits.
+enum FrnNotificationButtonFlags
+{
+    FrnNotificationButtonFlagsNone = 0,
+    // Its action destroys data (UNNotificationActionOptionDestructive).
+    FrnNotificationButtonFlagsDestructive = 1,
+    // A reply button with a text field (UNTextInputNotificationAction).
+    FrnNotificationButtonFlagsTextInput = 2
+}
+
+// Optional extension of the platform settings, as IFrnAccessibilitySettings: the notification
+// center of the application (UNUserNotificationCenter), for the notification service of the
+// framework. Nothing of the notification center is loaded until the first call, and the
+// framework UserNotifications is loaded then (dlopen), so an application that shows no
+// notification does not load it. The notification center needs an application bundle;
+// IsNotificationCenterAvailable says whether there is one. The framework builds a notification
+// (BeginNotification, then its buttons and attachments) and shows it. A FerroUI addition
+// (#1868, docs/porting/native-os-integration.md, section 3.10).
+[uuid(e76e2abb-da10-40e5-ba10-4ac744a98d35)]
+interface IFrnNotifications : IUnknown
+{
+    bool IsNotificationCenterAvailable();
+    // Becomes the delegate of the notification center: activations go to `events`, and a
+    // notification arriving while the application is active is shown as a banner. Called before
+    // the application finished launching, it receives the activation that launched it.
+    HRESULT RegisterNotifications(IFrnNotificationEvents* events);
+    void UnregisterNotifications();
+    // The authorization status of the notification center (UNAuthorizationStatus), -1 without a
+    // notification center.
+    int GetNotificationAuthorization();
+    HRESULT RequestNotificationPermission(IFrnNotificationPermissionCallback* callback);
+    HRESULT BeginNotification([const] char* identifier, [const] char* title, [const] char* subtitle,
+                              [const] char* body, [const] char* argument, [const] char* tag,
+                              [const] char* group, int flags);
+    HRESULT AddNotificationButton([const] char* title, [const] char* argument, int flags,
+                                  [const] char* inputId, [const] char* inputPlaceholder);
+    // An image of the local file system, by its path; the notification center keeps a copy.
+    HRESULT AddNotificationAttachment([const] char* path);
+    HRESULT ShowNotification();
+    // Removes the delivered and the pending notifications: the one with `identifier`, the ones
+    // with `tag` and `group` (a null one matches any), or all of them.
+    HRESULT RemoveNotifications([const] char* identifier, [const] char* tag, [const] char* group, bool all);
+}

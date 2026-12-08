@@ -49,6 +49,7 @@ mod win32_platform_options;
 mod win32_platform_settings;
 mod tray_icon_impl;
 mod win32_native_control_host;
+mod win32_notifications;
 mod win32_storage_provider;
 mod windows_mounted_volume_info_listener;
 #[cfg(windows)]
