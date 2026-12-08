@@ -161,6 +161,38 @@ impl Bitmap {
             Ok(bitmap)
         }
     }
+    /// Decodes `bytes` at a decode size on the calling thread, which can be a worker (#1908):
+    /// ImageIO decodes at once, a thumbnail just large enough for a smaller decode size, and the
+    /// pixels go to the surface in one upload. `width` and `height` are device pixels: 0 for both
+    /// is the image's own size, one of them keeps the aspect ratio, both is exactly that size.
+    pub fn decode_at_size(
+        bytes: &[u8],
+        width: i32,
+        height: i32,
+        mode: ferroui_base::media::imaging::BitmapInterpolationMode,
+    ) -> io::Result<Self> {
+        let undecodable = || io::Error::new(io::ErrorKind::InvalidData, "ImageIO could not decode this image");
+        let (mut w, mut h) = (0usize, 0usize);
+        // SAFETY: the bytes and the two outputs are valid for the call.
+        let p = unsafe {
+            ffi::q_decode_at_size(bytes.as_ptr(), bytes.len(), width.max(0), height.max(0), &mut w, &mut h)
+        };
+        if p.is_null() {
+            return Err(undecodable());
+        }
+        // SAFETY: `q_decode_at_size` returns a +1 image.
+        let image = unsafe { Owned::new(p) };
+        let (Ok(pixel_width), Ok(pixel_height)) = (i32::try_from(w), i32::try_from(h)) else {
+            return Err(undecodable());
+        };
+        // The native side bounds the size by the surface limit (16384 pixels a side).
+        let mut pixels = vec![0u8; w * h * 4];
+        // SAFETY: `pixels` holds `h` rows of `w * 4` bytes.
+        unsafe { ffi::q_render_image(image.0, pixels.as_mut_ptr(), w, h, interpolation_quality(mode)) };
+        let bitmap = Self::try_new(PixelSize::new(pixel_width, pixel_height), Vector::new(96., 96.))?;
+        bitmap.write(&pixels);
+        Ok(bitmap)
+    }
     pub fn resized(
         source: &dyn IBitmapImpl,
         size: PixelSize,
@@ -192,6 +224,17 @@ impl Bitmap {
         let bitmap = Self::new(size, dpi);
         bitmap.write(&convert(data, stride as usize, size, format, alpha));
         bitmap
+    }
+}
+/// The `CGInterpolationQuality` of an interpolation mode.
+pub fn interpolation_quality(mode: ferroui_base::media::imaging::BitmapInterpolationMode) -> i32 {
+    use ferroui_base::media::imaging::BitmapInterpolationMode;
+    match mode {
+        BitmapInterpolationMode::Unspecified => 0,   // kCGInterpolationDefault
+        BitmapInterpolationMode::None => 1,          // kCGInterpolationNone
+        BitmapInterpolationMode::LowQuality => 2,    // kCGInterpolationLow
+        BitmapInterpolationMode::MediumQuality => 4, // kCGInterpolationMedium
+        BitmapInterpolationMode::HighQuality => 3,   // kCGInterpolationHigh
     }
 }
 /// Framebuffers and Quartz surfaces use premultiplied BGRA; conversion never retains a borrowed address.

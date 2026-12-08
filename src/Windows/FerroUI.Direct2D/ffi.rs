@@ -201,6 +201,13 @@ extern "C" {
     pub fn d2_image_width(image: Ptr) -> usize;
     pub fn d2_image_height(image: Ptr) -> usize;
     pub fn d2_encode(image: Ptr, jpeg: i32, quality: f64) -> Ptr;
+    /// Decoding on the calling thread with its own WIC factory, without the native lock (#1908):
+    /// opens the image and gives its size, or null.
+    pub fn d2_wic_open(bytes: *const u8, n: usize, width: *mut u32, height: *mut u32) -> Ptr;
+    /// Decodes the opened image to `width` x `height` premultiplied BGRA (rows of `width * 4`
+    /// bytes), scaled with the WIC interpolation mode `mode`; 0 on failure.
+    pub fn d2_wic_copy(opened: Ptr, width: u32, height: u32, mode: i32, pixels: *mut u8, length: usize) -> i32;
+    pub fn d2_wic_close(opened: Ptr);
 }
 /// An owned native bridge reference. Its thread rules are enforced by its container:
 /// fonts/paths/images are immutable; bitmap contexts are only used under Surface's mutex.

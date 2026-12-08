@@ -1,5 +1,6 @@
 use crate::browser_activatable_lifetime::BrowserActivatableLifetime;
 use crate::browser_app_builder::BrowserPlatformOptions;
+use crate::browser_bitmap_decoder::BrowserBitmapDecoder;
 use crate::browser_platform_settings::BrowserPlatformSettings;
 use crate::browser_runtime_platform::BrowserRuntimePlatform;
 use crate::browser_screens::BrowserScreens;
@@ -11,7 +12,9 @@ use crate::rendering::BrowserSharedRenderLoop;
 use crate::win_stubs::IconLoaderStub;
 use ferroui_base::input::platform::{KeyGestureFormatInfo, PlatformHotkeyConfiguration};
 use ferroui_base::input::{IKeyboardDevice, KeyboardDevice};
-use ferroui_base::platform::{ICursorFactory, IPlatformSettings, IRuntimePlatform, ISystemNavigationManagerImpl};
+use ferroui_base::platform::{
+    IAsyncBitmapDecoder, ICursorFactory, IPlatformSettings, IRuntimePlatform, ISystemNavigationManagerImpl,
+};
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{FerroLocator, LocatorExtensions};
 use ferroui_controls::application_lifetimes::IActivatableLifetime;
@@ -109,6 +112,10 @@ impl BrowserWindowingPlatform {
             .to_func(|| Some(BrowserScreens::instance() as Rc<dyn IScreenImpl>))
             .bind::<BrowserScreens>()
             .to_func(|| Some(BrowserScreens::instance()))
+            // The decoder of images in a web worker, created by the first image decoded without
+            // threads (#1908).
+            .bind::<dyn IAsyncBitmapDecoder>()
+            .to_lazy(|| Some(Rc::new(BrowserBitmapDecoder) as Rc<dyn IAsyncBitmapDecoder>))
             .bind::<dyn IWindowingPlatform>()
             .to_constant(instance)
             .bind::<dyn IPlatformIconLoader>()
