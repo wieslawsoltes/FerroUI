@@ -225,7 +225,11 @@ mod metal {
             gpu: Rc<Gpu>,
             target: Rc<dyn IMetalPlatformSurfaceRenderTarget>,
         ) -> Option<Self> {
-            let engine = gpu.engine(TargetFormat::Bgra8)?;
+            let engine = if groups_on() {
+                gpu.engine(TargetFormat::Bgra8)?
+            } else {
+                gpu.bgra_layer().cloned()?
+            };
             Some(Self {
                 gpu,
                 engine,

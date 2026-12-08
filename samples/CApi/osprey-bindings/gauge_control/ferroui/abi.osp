@@ -9,10 +9,10 @@
 namespace ferroui;
 
 // apiFingerprint() -> int: the fingerprint of the API model (ferro_api_fingerprint), format 1.
-fn apiFingerprint() = -5456566146212750114
+fn apiFingerprint() = -8730870673941374644
 // selectionFingerprint() -> int: the fingerprint of the selection of these bindings, which a
 // library built for the same manifest returns (ferro_selection_fingerprint); 0 for every class.
-fn selectionFingerprint() = -7972008183322649449
+fn selectionFingerprint() = 5387144123318001399
 // abiVersion() -> int: the version of the ABI the bindings were generated for.
 fn abiVersion() = 1
 
@@ -133,28 +133,29 @@ fn textBlockTextLineBoundsPropertyId() = 942
 fn textBlockTextTrimmingPropertyId() = 943
 fn textBlockTextWrappingPropertyId() = 944
 fn textDecorationsPropertyId() = 949
-fn themePropertyId() = 984
-fn titlePropertyId() = 998
-fn topLevelAutoSafeAreaPaddingPropertyId() = 1021
-fn topLevelSystemBarColorPropertyId() = 1022
-fn topmostPropertyId() = 1025
-fn transitionsPropertyId() = 1028
-fn translationPropertyId() = 1029
-fn transparencyBackgroundFallbackPropertyId() = 1030
-fn transparencyLevelHintPropertyId() = 1031
-fn useLayoutRoundingPropertyId() = 1083
-fn useWinUiMeasureRoundingPropertyId() = 1087
-fn verticalAlignmentPropertyId() = 1092
-fn verticalContentAlignmentPropertyId() = 1094
-fn visualFlowDirectionPropertyId() = 1108
-fn visualParentPropertyId() = 1109
-fn widthPropertyId() = 1115
-fn windowDecorationMarginPropertyId() = 1118
-fn windowDecorationsPropertyId() = 1120
-fn windowDecorationsThemePropertyId() = 1121
-fn windowStartupLocationPropertyId() = 1124
-fn windowStatePropertyId() = 1125
-fn zIndexPropertyId() = 1138
+fn themePropertyId() = 985
+fn titlePropertyId() = 999
+fn topLevelAutoInputPanePaddingPropertyId() = 1022
+fn topLevelAutoSafeAreaPaddingPropertyId() = 1023
+fn topLevelSystemBarColorPropertyId() = 1024
+fn topmostPropertyId() = 1027
+fn transitionsPropertyId() = 1030
+fn translationPropertyId() = 1031
+fn transparencyBackgroundFallbackPropertyId() = 1032
+fn transparencyLevelHintPropertyId() = 1033
+fn useLayoutRoundingPropertyId() = 1085
+fn useWinUiMeasureRoundingPropertyId() = 1089
+fn verticalAlignmentPropertyId() = 1094
+fn verticalContentAlignmentPropertyId() = 1096
+fn visualFlowDirectionPropertyId() = 1110
+fn visualParentPropertyId() = 1111
+fn widthPropertyId() = 1117
+fn windowDecorationMarginPropertyId() = 1120
+fn windowDecorationsPropertyId() = 1122
+fn windowDecorationsThemePropertyId() = 1123
+fn windowStartupLocationPropertyId() = 1126
+fn windowStatePropertyId() = 1127
+fn zIndexPropertyId() = 1140
 fn backRequestedEventId() = 3
 fn contextCanceledEventId() = 11
 fn contextRequestedEventId() = 13
