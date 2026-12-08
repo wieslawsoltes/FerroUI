@@ -184,7 +184,8 @@ impl TopLevelImpl {
             AndroidInputMethod::new(host, sdk_int())
         };
 
-        let feedback = Rc::new(AndroidPlatformFeedback::new(Box::new(ViewFeedback::new(ferro_view.clone()))));
+        let feedback =
+            Rc::new(AndroidPlatformFeedback::new(Box::new(ViewFeedback::new(ferro_view.clone())), sdk_int()));
         let clipboard = Clipboard::new(ClipboardImpl::new(context));
         let storage_provider: Option<Rc<dyn IStorageProvider>> =
             is_activity.then(|| AndroidStorageProvider::new(context.clone()) as Rc<dyn IStorageProvider>);
