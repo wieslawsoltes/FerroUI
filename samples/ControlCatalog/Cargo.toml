@@ -162,8 +162,9 @@ ferroui-themes-fluent = { workspace = true }
 ferroui-controls = { workspace = true, features = ["testing"] }
 # The render interface, font manager and text shaper of the tests: the pages decode bitmaps and
 # lay out text, which the mock services of the framework tests do not.
-# With the 3D scenes of the pages of the section "3D" (`media3d`).
-ferroui-skia = { workspace = true, features = ["media3d"] }
+# With the 3D scenes of the pages of the section "3D" (`media3d`) and the vector paths of the
+# printed pages (`printing`).
+ferroui-skia = { workspace = true, features = ["media3d", "printing"] }
 ferroui-harfbuzz = { workspace = true }
 # The Vello render backend, for the frame benchmarks: they are run once a backend and rendering mode
 # (`FERROUI_TEST_RENDERER`, tests/support.rs), on a raster framebuffer or on a Metal surface that is
