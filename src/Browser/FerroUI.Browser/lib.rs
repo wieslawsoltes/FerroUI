@@ -14,6 +14,8 @@
 //! invokes.
 
 pub mod interop;
+#[cfg(feature = "printing")]
+pub mod printing;
 pub mod rendering;
 pub mod storage;
 
