@@ -12,7 +12,13 @@
 //! which an application can translate), and from English when the theme has none.
 //!
 //! The plain data and the decisions (the items, the titles, the placement, the chosen command)
-//! are compiled and tested on every host; the menu itself is compiled for Windows only.
+//! are compiled and tested on every host; the menu itself is compiled for Windows only, with the
+//! `text-menu` feature of the crate (on through the defaults of `ferroui-desktop`): without it the
+//! window does not offer the menu and the text controls show the menus of the framework, so an
+//! application without text controls does not link it.
+
+// Without the menu the plain data has no caller but the tests.
+#![cfg_attr(not(feature = "text-menu"), allow(dead_code))]
 
 use ferroui_base::platform::{TextMenuCommand, TextMenuCommands};
 use ferroui_base::Rect;
@@ -159,10 +165,10 @@ pub(crate) fn menu_placement(anchor: Rect, scaling: f64) -> MenuPlacement {
     MenuPlacement { point: (left, bottom), exclude: (left, top, right, bottom) }
 }
 
-#[cfg(windows)]
+#[cfg(all(windows, feature = "text-menu"))]
 pub(crate) use native::Win32TextMenu;
 
-#[cfg(windows)]
+#[cfg(all(windows, feature = "text-menu"))]
 mod native {
     use super::{command_for_id, menu_entries, menu_placement, menu_titles, MenuEntry, EDIT_MENU_ITEMS};
     use crate::window_impl::WindowImpl;

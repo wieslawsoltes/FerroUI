@@ -185,7 +185,9 @@ Win32 window and of a popup, which is one. It is the default on Windows, as on t
 platforms: a context request in a text box (the secondary button, the menu key, Shift+F10) opens
 the context menu of a Windows edit control, and
 `TextMenu.UseSystemMenu="False"` (or a local `ContextFlyout`) keeps the menu of the theme, the
-command bar flyout of the WinUI theme included.
+command bar flyout of the WinUI theme included. The menu is the `text-menu` feature of
+`ferroui-win32`, on through the defaults of `ferroui-desktop` (section 2): the plain data and the
+decisions are compiled and tested on every host, the menu and the window's feature only with it.
 
 - The menu is a popup menu of the system (`CreatePopupMenu`, `TrackPopupMenuEx` with
   `TPM_RETURNCMD` and `TPM_NONOTIFY`) with the items and the order of an edit control's: Undo, a
