@@ -140,6 +140,14 @@ ferro_properties! {
 }
 
 impl MenuFlyout {
+    fn static_constructor() {
+        // The context request a menu flyout is shown for, for a menu of the platform (#1857).
+        PopupFlyoutBase::set_context_request_handlers(
+            crate::platform_menu::ContextRequestScope::begin,
+            crate::platform_menu::ContextRequestScope::end,
+        );
+    }
+
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     pub fn construct() -> Self {
         let items = ItemCollection::new();
