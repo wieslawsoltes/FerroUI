@@ -285,9 +285,14 @@ pub(crate) struct ContextRequestScope {
 
 impl ContextRequestScope {
     pub(crate) fn new(control: &Control, e: &ContextRequestedEventArgs) -> Self {
+        Self { active: Self::begin(control, e) }
+    }
+
+    /// Keeps the request until [`end`](Self::end); `false` when nothing is kept.
+    pub(crate) fn begin(control: &Control, e: &ContextRequestedEventArgs) -> bool {
         // Nothing is read from the request unless the top level has menus of the platform.
         if top_level_feature::<dyn IPlatformMenuImpl>(control).is_none() {
-            return Self { active: false };
+            return false;
         }
         let bounds = Rect::from_size(control.bounds().size());
         let has_anchor = e.try_get_position(None).is_some() || e.try_get_placement_rect(control).is_some();
@@ -299,14 +304,19 @@ impl ContextRequestScope {
         };
         let request = PendingRequest { control: control.to_ref().downgrade(), anchor, kind };
         PENDING.with(|pending| *pending.borrow_mut() = Some(request));
-        Self { active: true }
+        true
+    }
+
+    /// Ends the keeping of the request.
+    pub(crate) fn end() {
+        PENDING.with(|pending| pending.borrow_mut().take());
     }
 }
 
 impl Drop for ContextRequestScope {
     fn drop(&mut self) {
         if self.active {
-            PENDING.with(|pending| pending.borrow_mut().take());
+            Self::end();
         }
     }
 }

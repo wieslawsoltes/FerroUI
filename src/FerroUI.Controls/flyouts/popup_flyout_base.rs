@@ -87,6 +87,25 @@ impl Drop for TargetLifetime {
     }
 }
 
+ferroui_base::ferro_thread_local! {
+    /// What keeps the context request a flyout is shown for, while it shows, for a menu of the
+    /// platform (#1857): it begins (`true` when kept) and ends. Stated by the menu flyout class
+    /// when it is initialised ([`PopupFlyoutBase::set_context_request_handlers`]).
+    static CONTEXT_REQUEST: Cell<Option<(fn(&Control, &ContextRequestedEventArgs) -> bool, fn())>> =
+        const { Cell::new(None) };
+}
+
+/// Ends the keeping of a context request ([`CONTEXT_REQUEST`]) when dropped.
+struct ContextRequestGuard(Option<fn()>);
+
+impl Drop for ContextRequestGuard {
+    fn drop(&mut self) {
+        if let Some(end) = self.0 {
+            end();
+        }
+    }
+}
+
 /// The base class of flyouts that are shown in a [`Popup`].
 ///
 /// This class is abstract: only its subclasses can be created.
@@ -249,6 +268,16 @@ impl PopupFlyoutBaseImpl for PopupFlyoutBase {
 }
 
 impl PopupFlyoutBase {
+    /// States how the context request a flyout is shown for is kept while it shows: the menu
+    /// flyout class does when it is initialised, which is before a flyout can use it, so that the
+    /// context flyout of every control names nothing of the menus of the platform (#1857).
+    pub(crate) fn set_context_request_handlers(
+        begin: fn(&Control, &ContextRequestedEventArgs) -> bool,
+        end: fn(),
+    ) {
+        CONTEXT_REQUEST.set(Some((begin, end)));
+    }
+
     fn show_at_with_placement(
         this: &Self,
         placement_target: &Control,
@@ -1119,7 +1148,9 @@ impl PopupFlyoutBase {
                 return;
             }
             // What a menu of the platform needs of the request, while the flyout shows (#1857).
-            let _request = crate::platform_menu::ContextRequestScope::new(control, e);
+            let _request = ContextRequestGuard(
+                CONTEXT_REQUEST.get().and_then(|(begin, end)| begin(control, e).then_some(end)),
+            );
             let handled = if let Some(rect) = placement_rect {
                 popup_flyout.show_at_rect_core(control, rect)
             } else {
