@@ -349,7 +349,8 @@ The job `packaging` of `ci.yml` runs `publish.sh --dry-run --no-verify` on Linux
 
 1. Runs `publish.sh --publish --no-verify` with `CARGO_REGISTRY_TOKEN` taken from the repository secret into the environment of that one step. The token is never printed or passed on a command line. `--no-verify` because `verify` has just built every crate from the same packages; building them again on the runner that waits for crates.io adds nothing.
 2. Creates the GitHub release `v<version>` with generated notes (marked as a pre-release for a preview), unless it exists.
-3. Attaches the patched Skia binding and the C ABI archives of `capi-binaries` to the release.
+3. Attaches the patched Skia binding and the C ABI archives of `capi-binaries`, `capi-universal` and `capi-ios` to
+   the release.
 
 **The C ABI** (docs/release-components.md, sections 1.2 to 1.7), after `verify`, on a dry run as on a release:
 
@@ -363,10 +364,18 @@ The job `packaging` of `ci.yml` runs `publish.sh --dry-run --no-verify` on Linux
   - builds its samples with its CMake package config (and, on Linux, the hello world with its pkg-config files);
   - runs the C tests of the ABI against the dynamic and the static library;
   - shows the hello world for three seconds where there is a display.
+- **`capi-universal`**, after `capi-binaries`, runs `capi_package.py --universal` with the two macOS archives: the
+  universal macOS archive, whose dynamic library and static library with the type tables are each a `lipo` of the
+  two, checked for both architectures. It has no library by use. `capi-test` tests it like the others, with its
+  samples built for both architectures and the C tests of the ABI also run as x86_64.
+- **`capi-ios`**, after `verify`, runs `capi_package.py --xcframework`: the static library with the type tables for
+  `aarch64-apple-ios`, `aarch64-apple-ios-sim` and `x86_64-apple-ios`, built without the desktop platform, as
+  `FerroUI.xcframework` in `ferroui-capi-<version>-apple-ios.zip`. The script checks the slices of the xcframework.
+- **`capi-test-ios`** links the C tests of the ABI against each slice and runs them in an iOS simulator.
 - **`capi-abi`** compares the header with the one of the last release that has it
   (`scripts/release/capi_abi_check.py`); a change other than an addition needs a raised `FERRO_ABI_VERSION`.
 
-`publish` waits for all three.
+`publish` waits for `capi-test`, `capi-test-ios` and `capi-abi`.
 
 **Order and waiting.** The crates are published one at a time in the order of section 1.3 with `cargo publish -p <crate>`. Cargo waits after an upload until the index has the new version before it returns (since Cargo 1.66; the toolchain of the workflow is the current stable, and the dry run requires 1.90 anyway). Because that wait has a timeout, the script also asks the index itself before it goes on to the next crate.
 

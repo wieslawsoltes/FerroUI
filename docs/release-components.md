@@ -99,7 +99,7 @@ ferroui-capi-0.7.0-aarch64-apple-darwin/
 | `aarch64-unknown-linux-gnu` | ubuntu-24.04-arm | `.tar.gz` | yes |
 | `x86_64-pc-windows-msvc` | windows-2025 | `.zip` (`ferroui_capi.dll` with `ferroui_capi.dll.lib`, `ferroui_capi.lib`) | yes |
 | `aarch64-pc-windows-msvc` | windows-11-arm | `.zip` | yes |
-| iOS (`aarch64-apple-ios`, `aarch64-apple-ios-sim`, `x86_64-apple-ios`) | macos-15 | `FerroUI.xcframework` of the static libraries (an iOS application links statically), `.zip` | yes |
+| iOS (`aarch64-apple-ios`, `aarch64-apple-ios-sim`, `x86_64-apple-ios`) | macos-15 | `ferroui-capi-<version>-apple-ios.zip`: `FerroUI.xcframework` of the static library with the type tables (an iOS application links statically), the two simulators one slice | yes |
 | Android (`aarch64`, `armv7`, `x86_64`) | ubuntu-24.04 with the NDK | per-ABI `libferroui.so`, later an AAR | 0.8 |
 
 `ferro_app_run` starts the desktop platform, so the macOS, Linux and Windows libraries are complete applications.
@@ -286,6 +286,9 @@ Each archive holds:
   licence), and the libraries Skia builds in (libpng, zlib, libjpeg-turbo, libwebp, expat, FreeType on Linux), with
   their licence texts.
 
+The iOS library is built without `desktop`, so it has neither Skia nor HarfBuzz: its `THIRD-PARTY.md` lists the
+crates alone, and the native notices follow the crates the library links.
+
 No font is bundled, so no font licence is needed. FerroBoard is not in the C ABI library.
 
 ### 1.7 Tests against the artifacts
@@ -300,8 +303,14 @@ A job of the release workflow per target, after the archives are built:
 3. Runs the C tests of the ABI (`abi_test.c`, no window) against each.
 4. Runs the hello world for three seconds where a display exists (macOS; Linux under Xvfb; Windows).
 
-iOS builds the xcframework into a test application for the simulator (`xcodebuild build`); running it needs the host
-entry (section 1.2).
+The universal macOS archive builds its samples for both architectures (`CMAKE_OSX_ARCHITECTURES`) and runs the C tests
+of the ABI as each, x86_64 under Rosetta.
+
+iOS links the C tests of the ABI (`abi_test.c`, which needs no window) against each slice of the xcframework and runs
+them in a simulator (`xcrun simctl spawn`); the x86_64 simulator program is linked, not run. A program that shows a
+window needs the host entry (section 1.2). This replaces a test application built with `xcodebuild build`: it needs no
+Xcode project in the repository, and it runs the checks of the ABI, which an application could not do without the host
+entry.
 
 The continuous integration does the same for macOS arm64 and Linux x86_64 on pull requests that change the ABI
 (`capi.yml`), from archives built in the job.
@@ -409,7 +418,7 @@ FerroBoard is Apache-2.0, and that stays: it is the licence its code was contrib
 | `scripts/release/publish.sh` | Nothing new: it publishes the members of the workspace that are not `publish = false`. The 12 new crates join its order. |
 | `scripts/release/capi_package.py` (new) | Builds the libraries of a target. It renames them (section 1.2), sets the install name or SONAME, and writes the pkg-config and CMake files, `THIRD-PARTY.md` and the archive with its SHA-256. |
 | `scripts/release/capi_abi_check.py` (new) | Compares two headers (section 1.4). |
-| `.github/workflows/release.yml` | Two new jobs. `capi-binaries`: a matrix over the targets of section 1.2; it builds the archive with `capi_package.py` and uploads it as a workflow artifact. `capi-test`: a matrix over the same targets; it tests each archive as section 1.7 says, and on a release uploads it to the GitHub release (`gh release upload`, like the Skia binding archive). The `publish` job waits for both. |
+| `.github/workflows/release.yml` | Two new jobs. `capi-binaries`: a matrix over the targets of section 1.2; it builds the archive with `capi_package.py` and uploads it as a workflow artifact. `capi-test`: a matrix over the same targets; it tests each archive as section 1.7 says, and on a release uploads it to the GitHub release (`gh release upload`, like the Skia binding archive). The `publish` job waits for both. For the Apple archives: `capi-universal` makes the universal macOS archive from the two macOS archives (`capi_package.py --universal`), which `capi-test` tests with the others; `capi-ios` builds the xcframework (`capi_package.py --xcframework`) and `capi-test-ios` tests it. |
 | `.github/workflows/capi.yml` | The header check against `main` (`capi_abi_check.py`); the archive of macOS arm64 and Linux x86_64 built and tested as in the release. |
 | `README.md` | The crate table (`readme-crates-table.sh`) lists the new crates in their groups: `tools` for the C ABI, `controls` for Dock, Ribbon and FerroBoard. A new section "From C and other languages" links the archives and docs/c-abi.md. |
 | Website and docs | docs/getting-started.md and the site get the C ABI archive, the Go module and the three components. docs/c-abi.md, section 1 gets "Getting the library" (archive, pkg-config, CMake). docs/release.md gets the new jobs and the licence list. |
@@ -432,10 +441,25 @@ full library and 17.9 MB by use. Its dynamic library is stripped by the linker (
 programs link against it, and the C tests of the ABI (243 checks) and the hello world run with the dynamic, the
 static and the by-use library.
 
+The Apple archives are in a second draft pull request:
+- `capi_package.py --universal`: the universal macOS archive from the two macOS archives, the dynamic library and the
+  static library with the type tables each a `lipo` of both, checked for both architectures, with pkg-config and
+  CMake files without the library by use;
+- `capi_package.py --xcframework`: the static library with the type tables for the three iOS targets, built without
+  `desktop`, the two simulators one slice, `FerroUI.xcframework` made with `xcodebuild -create-xcframework`, its
+  `Info.plist` checked (one device and one simulator slice, their architectures, the library and the headers of
+  each), and the archive `ferroui-capi-<version>-apple-ios.zip`;
+- the `capi-universal`, `capi-ios` and `capi-test-ios` jobs, and the universal entry of `capi-test` (section 1.7);
+- the unit tests of the packaging logic (`scripts/release/test_capi_package.py`);
+- docs/c-abi.md, section 1.1.
+
+It is not built or run yet: the build Mac runs the unit tests, the packaging of both archives and the C tests against
+them before the first dry run.
+
 Left for later pull requests:
-- the iOS xcframework;
-- the universal macOS archive;
-- the first dry run of the matrix, which measures `dist` and the other targets.
+- the first dry run of the matrix, which measures `dist` and the other targets, the Apple archives among them;
+- the library by use for iOS (the xcframework has the library with every class), which waits for the host entry
+  of section 1.2.
 
 1. This note.
 2. The C ABI: the crates published; `capi_package.py` with the pkg-config and CMake files; `capi_abi_check.py`; the

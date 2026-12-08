@@ -199,13 +199,43 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # The universal macOS archive (docs/release-components.md, section 1.2): the dynamic library and the
+  # static library with the tables of types of the two macOS archives above, each a `lipo` of both.
+  # Nothing is built: the script checks the architectures of each library and the string table of
+  # each dynamic library it merges.
+  capi-universal:
+    name: C ABI (universal-apple-darwin)
+    needs: capi-binaries
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: capi-*-apple-darwin
+          path: capi-in
+          merge-multiple: true
+      - name: The universal archive
+        run: |
+          python3 scripts/release/capi_package.py --out capi-out --universal \
+            capi-in/ferroui-capi-*-aarch64-apple-darwin.tar.gz capi-in/ferroui-capi-*-x86_64-apple-darwin.tar.gz
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: capi-universal-apple-darwin
+          path: |
+            capi-out/*.tar.gz
+            capi-out/*.sha256
+          if-no-files-found: error
+          retention-days: 14
+
   # Each archive as a user has it (docs/release-components.md, section 1.7): unpacked, its C samples
   # built with its CMake package config (and on Linux with its pkg-config files), the C tests of
   # the ABI run against the dynamic and the static library, and the hello world shown for three
-  # seconds where there is a display. The x86_64 macOS archive runs under Rosetta.
+  # seconds where there is a display. The x86_64 macOS archive runs under Rosetta; the samples of
+  # the universal archive are built for both architectures and run as each.
   capi-test:
     name: C ABI test (${{ matrix.target }})
-    needs: capi-binaries
+    needs: [capi-binaries, capi-universal]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
@@ -214,6 +244,7 @@ jobs:
         include:
           - { target: aarch64-apple-darwin, runner: macos-15, architectures: arm64 }
           - { target: x86_64-apple-darwin, runner: macos-15, architectures: x86_64 }
+          - { target: universal-apple-darwin, runner: macos-15, architectures: 'arm64;x86_64' }
           - { target: x86_64-unknown-linux-gnu, runner: ubuntu-24.04 }
           - { target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm }
           - { target: x86_64-pc-windows-msvc, runner: windows-2025 }
@@ -232,13 +263,16 @@ jobs:
             libx11-6 libxi6 libxrandr2 libxcursor1 libxfixes3 libxext6 libgl1 libglx-mesa0 libegl1
       - name: Unpack and build the samples
         shell: bash
+        env:
+          # A list of CMake (`arm64;x86_64` for the universal archive): quoted below.
+          ARCHITECTURES: ${{ matrix.architectures }}
         run: |
           cd capi-in
           if ls *.zip > /dev/null 2>&1; then unzip -q *.zip; else tar -xzf *.tar.gz; fi
           root="$(pwd)/$(ls -d ferroui-capi-*/ | head -1)"
           echo "FERROUI_ROOT=$root" >> "$GITHUB_ENV"
           options=(-DCMAKE_PREFIX_PATH="$root" -DCMAKE_BUILD_TYPE=Release)
-          if [ -n "${{ matrix.architectures }}" ]; then options+=(-DCMAKE_OSX_ARCHITECTURES=${{ matrix.architectures }}); fi
+          if [ -n "$ARCHITECTURES" ]; then options+=("-DCMAKE_OSX_ARCHITECTURES=$ARCHITECTURES"); fi
           cmake -S "$root/share/ferroui/samples" -B build "${options[@]}"
           cmake --build build --config Release
       - name: The C tests of the ABI, dynamic and static
@@ -253,6 +287,14 @@ jobs:
             ./abi_test
             ./abi_test_static
           fi
+      # The other slice of the universal archive: the same programs as x86_64, under Rosetta.
+      - name: The C tests of the ABI, dynamic and static, as x86_64
+        if: matrix.target == 'universal-apple-darwin'
+        run: |
+          cd capi-in/build
+          lipo -archs abi_test | grep -q x86_64
+          arch -x86_64 ./abi_test
+          arch -x86_64 ./abi_test_static
       - name: The hello world from the pkg-config files
         if: runner.os == 'Linux'
         run: |
@@ -269,6 +311,80 @@ jobs:
         run: |
           cd capi-in/build
           if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a ./hello_world_static; else ./hello_world_static; fi
+
+  # The iOS xcframework (docs/release-components.md, section 1.2): the static library with the tables
+  # of types for the device (aarch64-apple-ios) and the two simulators (aarch64-apple-ios-sim and
+  # x86_64-apple-ios, one slice), built without the desktop platform: an iOS application starts
+  # through its host, and the ABI has no entry for it yet (ferro_app_run returns
+  # FERRO_NOT_SUPPORTED). The script checks the slices of the xcframework and their architectures.
+  capi-ios:
+    name: C ABI (iOS xcframework)
+    needs: verify
+    runs-on: macos-15
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
+      - name: The xcframework
+        run: python3 scripts/release/capi_package.py --out capi-out --xcframework
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: capi-apple-ios
+          path: |
+            capi-out/*.zip
+            capi-out/*.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  # The xcframework as a user has it (docs/release-components.md, section 1.7): the C tests of the
+  # ABI (no window) linked against each slice, and run in an iOS simulator. The x86_64 simulator
+  # program is linked, not run.
+  capi-test-ios:
+    name: C ABI test (iOS xcframework)
+    needs: capi-ios
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: capi-apple-ios
+          path: capi-in
+      - name: Unpack and link the C tests of the ABI against each slice
+        run: |
+          cd capi-in
+          shasum -a 256 -c ./*.sha256
+          unzip -q ./*.zip
+          root="$(pwd)/$(ls -d ferroui-capi-*/ | head -1)"
+          xcframework="$root/FerroUI.xcframework"
+          samples="$root/share/ferroui/samples"
+          read -r -a native < "$root/share/ferroui/native-libs.txt"
+          link() {  # <SDK> <clang target> <slice> <program>
+            xcrun --sdk "$1" clang -std=c11 -O1 -Wall -target "$2" -I"$xcframework/$3/Headers" \
+              "$samples/abi_test.c" "$xcframework/$3/libferroui.a" "${native[@]}" -o "$4"
+          }
+          link iphoneos arm64-apple-ios15.0 ios-arm64 abi_test_device
+          link iphonesimulator arm64-apple-ios15.0-simulator ios-arm64_x86_64-simulator abi_test_simulator
+          link iphonesimulator x86_64-apple-ios15.0-simulator ios-arm64_x86_64-simulator abi_test_simulator_x86_64
+      - name: The C tests of the ABI in a simulator
+        run: |
+          cd capi-in
+          device="$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          for runtime in sorted(devices, reverse=True):
+              if ".iOS-" in runtime:
+                  for device in devices[runtime]:
+                      if device["name"].startswith("iPhone"):
+                          print(device["udid"])
+                          sys.exit(0)
+          sys.exit("no iPhone simulator")')"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl spawn "$device" "$(pwd)/abi_test_simulator" | tee abi_test.log
+          grep -q '^abi_test: [0-9]* checks passed$' abi_test.log
+          xcrun simctl shutdown "$device"
 
   # The C surface against the last release (docs/release-components.md, section 1.4): only additions
   # keep FERRO_ABI_VERSION.
@@ -297,7 +413,7 @@ jobs:
   # crates.io imposes between new crates is hours for a first release (docs/release.md, "Rate limits").
   publish:
     name: Publish to crates.io
-    needs: [verify, capi-test, capi-abi]
+    needs: [verify, capi-test, capi-test-ios, capi-abi]
     if: needs.verify.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -337,7 +453,9 @@ jobs:
         run: |
           python3 scripts/release/skia_bindings_archive.py --write "$RUNNER_TEMP/skia-bindings"
           gh release upload "v$VERSION" "$RUNNER_TEMP"/skia-bindings/* --repo "$GITHUB_REPOSITORY" --clobber
-      # The prebuilt C ABI of every target (docs/release-components.md, section 1.2), tested by capi-test.
+      # The prebuilt C ABI of every target (docs/release-components.md, section 1.2), tested by capi-test
+      # and capi-test-ios: the archives of the six desktop targets, the universal macOS archive and the
+      # iOS xcframework.
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: capi-*

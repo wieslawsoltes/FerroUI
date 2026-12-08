@@ -77,6 +77,27 @@ cc app.c $(pkg-config --cflags --libs ferroui-static)   # static, with the nativ
 The dynamic library's name carries the ABI version (`FERRO_ABI_VERSION`, section 7): its install
 name is `@rpath/libferroui.1.dylib`, its SONAME `libferroui.so.1`.
 
+**macOS, both architectures.** `ferroui-capi-<version>-universal-apple-darwin.tar.gz` has the
+dynamic library and the static library with every class, each for arm64 and x86_64 (a `lipo` of the
+two macOS archives), with the same header, bindings, samples, pkg-config and CMake files. It has no
+library by use: `FerroUI::ferroui_by_use` is not defined, and a program by use links the archive of
+its architecture.
+
+**iOS.** `ferroui-capi-<version>-apple-ios.zip` has `FerroUI.xcframework`: the static library with
+every class (`libferroui.a`) for the device (arm64) and for the simulators (arm64 and x86_64), with
+`ferroui.h` and `ferroui.hpp` as its headers. An iOS application links statically.
+
+- It is built without the desktop platform. An iOS application starts through its host, and the ABI
+  has no entry for that host yet (section 10), so `ferro_app_run` returns `FERRO_NOT_SUPPORTED`.
+  Everything that runs on a thread the host drives works (`ferro_init`, `ferro_run_jobs`), as the C
+  tests of the ABI do.
+- An Xcode target adds the xcframework to the libraries it links; Xcode puts the headers on the
+  search path, and Swift code reaches `ferroui.h` through a bridging header.
+- The program also links the system libraries in `share/ferroui/native-libs.txt` (what `rustc`
+  names for a static link of the library).
+- The archive also has the C tests of the ABI (`share/ferroui/samples/abi_test.c`), the API model,
+  `LICENSE`, `NOTICE.md` and `THIRD-PARTY.md`.
+
 ## 2. Handles and lifetime
 
 - A `FerroHandle` is a `uint64_t`: the index of a slot of the handle table of the UI thread
@@ -380,7 +401,7 @@ machine: the numbers say how large the overhead is, not its exact value.
   serves languages without arrays across their FFI (#950); a frame is the batch (section 13).
 - Mobile and the browser start through their hosts, not `ferro_app_run`; a host that owns its
   loop uses the host-driven mode (section 19). iOS and the browser have no host-driven mode in
-  the ABI yet.
+  the ABI yet, so the prebuilt iOS library (section 1.1) is built without the desktop platform.
 
 ## 11. Phase 2 and later
 

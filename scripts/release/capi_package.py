@@ -4,6 +4,8 @@
 
     python3 scripts/release/capi_package.py --out <dir> [--target <triple>] [--profile dist]
     python3 scripts/release/capi_package.py --out <dir> --libs-from <stage>  # package the libraries of an earlier run
+    python3 scripts/release/capi_package.py --out <dir> --universal <arm64 archive> <x86_64 archive>
+    python3 scripts/release/capi_package.py --out <dir> --xcframework [--profile dist] [--libs-from <dir>]
 
 Builds `ferroui-capi` twice with the profile:
 - the full library (the default features: the desktop platform and the tables of types), whose dynamic
@@ -28,12 +30,27 @@ which is what Apple's `strip` leaves (docs/release-components.md, section 1.2).
 On Windows the libraries keep the crate's names (`ferroui_capi.dll`, its import library
 `ferroui_capi.dll.lib` and `ferroui_capi.lib`): an import library names its DLL, so the DLL cannot be
 renamed afterwards. The pkg-config and CMake files name the right files on every target.
+
+`--universal` makes `ferroui-capi-<version>-universal-apple-darwin.tar.gz` from the archives of the two
+macOS targets (a `.tar.gz` or its unpacked folder): the dynamic library and the static library with the
+tables of types, each a `lipo` of the two, with the files of the arm64 archive and pkg-config and
+CMake files without the library by use. It builds nothing.
+
+`--xcframework` builds the static library with the tables of types for the iOS device and the two
+simulators, without the feature `desktop` (iOS starts through its host, and the ABI has no entry for
+it yet: `ferro_app_run` returns `FERRO_NOT_SUPPORTED`), and makes `FerroUI.xcframework` of them with
+the headers (`xcodebuild -create-xcframework`; the two simulators are one slice, a `lipo` of both). It
+ends with `ferroui-capi-<version>-apple-ios.zip`, which also holds the system libraries a program
+links with the library (`share/ferroui/native-libs.txt`), the C tests of the ABI, the API model and
+the notices. With `--libs-from` it packages the `stage-<target>` folders of an earlier run in that
+folder.
 """
 
 import argparse
 import hashlib
 import json
 import os
+import plistlib
 import re
 import shutil
 import subprocess
@@ -47,6 +64,22 @@ NOTICES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "capi-notices
 ABI_RE = re.compile(r"^#define FERRO_ABI_VERSION (\d+)$", re.M)
 SAMPLES = ("hello_world.c", "gauge.c", "gauge.h", "abi_test.c")
 BY_USE = ["--no-default-features", "--features", "desktop"]
+MACOS_TARGETS = ("aarch64-apple-darwin", "x86_64-apple-darwin")
+UNIVERSAL = "universal-apple-darwin"
+IOS = "apple-ios"
+IOS_TARGETS = ("aarch64-apple-ios", "aarch64-apple-ios-sim", "x86_64-apple-ios")
+# Without `desktop`: an iOS application starts through its host, not `ferro_app_run`
+# (docs/release-components.md, section 1.2).
+IOS_FEATURES = ["--no-default-features", "--features", "type-tables"]
+# The C tests of the ABI need no window; the other samples call `ferro_app_run`.
+IOS_SAMPLES = ("abi_test.c", "gauge.h")
+# The crates whose native libraries are compiled into the library, with the notice of each.
+NATIVE_NOTICES = (
+    ("skia-bindings", "Skia", "skia-LICENSE",
+     "Skia (through `skia-bindings`, with the libraries it builds in: libpng, zlib, libjpeg-turbo, expat, and FreeType "
+     "on Linux)"),
+    ("harfbuzz-sys", "HarfBuzz", "harfbuzz-COPYING", "HarfBuzz (through `harfbuzz-sys`)"),
+)
 
 
 def run(command, **kwargs):
@@ -83,10 +116,12 @@ def kind(target):
     return "linux"
 
 
-def build(target, explicit_target, profile, features, link_args, rustc_args=()):
+def build(target, explicit_target, profile, features, link_args, rustc_args=(), crate_type=None):
     """Builds the library with `features`; returns the native libraries rustc names for a static link."""
     cargo = os.environ.get("CARGO", "cargo")
     command = [cargo, "rustc", "--locked", "-p", CRATE, "--profile", profile, "--lib", *features]
+    if crate_type:
+        command += ["--crate-type", crate_type]
     if explicit_target:
         command += ["--target", target]
     command += ["--", "--print", "native-static-libs", *rustc_args]
@@ -127,6 +162,22 @@ def dynamic_link_args(system, abi):
     if system == "linux":
         return [f"-Wl,-soname,libferroui.so.{abi}"], []
     return [], []
+
+
+def lipo_arch(target):
+    """The name `lipo` gives the architecture of a target."""
+    return {"aarch64": "arm64", "x86_64": "x86_64"}[target.split("-")[0]]
+
+
+def lipo_archs(path):
+    return subprocess.run(["lipo", "-archs", path], capture_output=True, text=True, check=True).stdout.split()
+
+
+def architecture_problems(name, found, expected):
+    """What is wrong with the architectures `lipo` finds in a library, as a list of messages."""
+    if sorted(found) == sorted(expected):
+        return []
+    return [f"{name} has the architectures {' '.join(sorted(found)) or '(none)'}, not {' '.join(sorted(expected))}"]
 
 
 def macho_string_table_aligned(path):
@@ -236,6 +287,9 @@ def write_cmake(directory, version, system, names, native):
                       f'    IMPORTED_SONAME "{soname}")']
         lines += ["endif()", ""]
     for target, key in (("ferroui_static", "static"), ("ferroui_by_use", "by_use")):
+        if key not in names:
+            # The universal macOS archive has no library by use (docs/release-components.md, section 1.2).
+            continue
         lines += [
             f"if(NOT TARGET FerroUI::{target})",
             f"  add_library(FerroUI::{target} STATIC IMPORTED)",
@@ -287,17 +341,16 @@ if(TARGET FerroUI::ferroui)
 endif()
 ferroui_sample(hello_world_static hello_world.c FerroUI::ferroui_static)
 ferroui_sample(abi_test_static abi_test.c FerroUI::ferroui_static)
-# By use: the program registers the classes it uses (docs/c-abi.md, section 16).
-ferroui_sample(hello_world_by_use hello_world.c FerroUI::ferroui_by_use)
+# By use: the program registers the classes it uses (docs/c-abi.md, section 16). The universal macOS
+# archive has no library by use.
+if(TARGET FerroUI::ferroui_by_use)
+  ferroui_sample(hello_world_by_use hello_world.c FerroUI::ferroui_by_use)
+endif()
 """
 
 
-def write_third_party(path, target, explicit_target):
-    # `cargo tree` builds nothing: the plain cargo, not a wrapper of builds that `$CARGO` may name.
-    command = ["cargo", "tree", "--locked", "-p", CRATE, "-e", "normal", "--prefix", "none", "-f", "{p}\t{l}"]
-    if explicit_target:
-        command += ["--target", target]
-    output = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=True).stdout
+def parse_tree(output):
+    """{(crate, version): licence} from the lines of `cargo tree` (`<crate> v<version> ...<tab><licence>`)."""
     crates = {}
     for line in output.splitlines():
         if "\t" not in line:
@@ -306,6 +359,31 @@ def write_third_party(path, target, explicit_target):
         parts = package.split()
         if len(parts) >= 2:
             crates[(parts[0], parts[1].lstrip("v"))] = licence.strip() or "(none stated)"
+    return crates
+
+
+def third_party_crates(target, explicit_target, features=()):
+    """The crates the library links with their licences, for the target and the features of the build."""
+    # `cargo tree` builds nothing: the plain cargo, not a wrapper of builds that `$CARGO` may name.
+    command = ["cargo", "tree", "--locked", "-p", CRATE, "-e", "normal", "--prefix", "none", "-f", "{p}\t{l}",
+               *features]
+    if explicit_target:
+        command += ["--target", target]
+    return parse_tree(subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=True).stdout)
+
+
+ROW_RE = re.compile(r"^\| `([^`]+)` \| (\S+) \| (.*) \|$")
+
+
+def crates_from_third_party(text):
+    """The crates of the table of a `THIRD-PARTY.md` that `third_party_text` wrote."""
+    return {(match.group(1), match.group(2)): match.group(3)
+            for match in map(ROW_RE.match, text.splitlines()) if match}
+
+
+def third_party_text(crates):
+    """`THIRD-PARTY.md`: the crates with their licences, and the licence texts of the native libraries
+    that are compiled in (Skia and HarfBuzz with the desktop platform; none without it)."""
     lines = [
         "# Third-party software in the prebuilt C ABI of FerroUI",
         "",
@@ -317,19 +395,26 @@ def write_third_party(path, target, explicit_target):
         "| --- | --- | --- |",
     ]
     lines += [f"| `{name}` | {version} | {licence} |" for (name, version), licence in sorted(crates.items())]
-    lines += ["", "## Native libraries", "",
-              "Skia (through `skia-bindings`, with the libraries it builds in: libpng, zlib, libjpeg-turbo, expat,",
-              "and FreeType on Linux) and HarfBuzz (through `harfbuzz-sys`) are compiled into the library. Their",
-              "licence texts follow.", ""]
-    for title, name in (("Skia", "skia-LICENSE"), ("HarfBuzz", "harfbuzz-COPYING")):
-        text = open(os.path.join(NOTICES, name), encoding="utf-8").read().rstrip()
-        lines += [f"### {title}", "", "```text", text, "```", ""]
+    names = {name for name, _ in crates}
+    native = [notice for notice in NATIVE_NOTICES if notice[0] in names]
+    if native:
+        what = " and ".join(description for _, _, _, description in native)
+        verb, texts = ("are", "Their licence texts follow.") if len(native) > 1 else ("is", "Its licence text follows.")
+        lines += ["", "## Native libraries", "", f"{what} {verb} compiled into the library. {texts}", ""]
+        for _, title, name, _ in native:
+            text = open(os.path.join(NOTICES, name), encoding="utf-8").read().rstrip()
+            lines += [f"### {title}", "", "```text", text, "```", ""]
+    return "\n".join(lines)
+
+
+def write_third_party(path, target, explicit_target):
     with open(path, "w", encoding="utf-8") as file:
-        file.write("\n".join(lines))
+        file.write(third_party_text(third_party_crates(target, explicit_target)))
 
 
 def write_archive(out, folder, name, system):
-    if system == "windows":
+    """`.zip` for Windows and for the iOS xcframework, `.tar.gz` for the others; with its SHA-256 file."""
+    if system in ("windows", "ios"):
         archive = os.path.join(out, name + ".zip")
         with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as packed:
             for directory, _, files in os.walk(folder):
@@ -346,17 +431,273 @@ def write_archive(out, folder, name, system):
     return archive
 
 
+def report(lib, archive):
+    """Prints the size of each library of `lib` and of the archive."""
+    for entry in sorted(os.listdir(lib)):
+        path = os.path.join(lib, entry)
+        if os.path.isfile(path) and not os.path.islink(path):
+            print(f"{entry}: {os.path.getsize(path) / 1e6:.1f} MB")
+    print(f"{os.path.basename(archive)}: {os.path.getsize(archive) / 1e6:.1f} MB")
+
+
+def fresh(path):
+    if os.path.exists(path):
+        shutil.rmtree(path)
+    os.makedirs(path)
+    return path
+
+
+ARCHIVE_RE = re.compile(r"ferroui-capi-(.+)-(" + "|".join(re.escape(target) for target in MACOS_TARGETS) + ")")
+
+
+def universal_inputs(paths):
+    """The version and {target: path} of the archives of the two macOS targets, given in any order."""
+    found = {}
+    for path in paths:
+        base = os.path.basename(os.path.normpath(path))
+        if base.endswith(".tar.gz"):
+            base = base[:-len(".tar.gz")]
+        match = ARCHIVE_RE.fullmatch(base)
+        if match is None:
+            raise SystemExit(f"{path}: not the archive of a macOS target (ferroui-capi-<version>-<target>)")
+        found[match.group(2)] = (match.group(1), path)
+    if sorted(found) != sorted(MACOS_TARGETS):
+        raise SystemExit("--universal takes the archives of " + " and ".join(MACOS_TARGETS))
+    versions = sorted({version for version, _ in found.values()})
+    if len(versions) != 1:
+        raise SystemExit("the macOS archives have different versions: " + ", ".join(versions))
+    return versions[0], {target: path for target, (_, path) in found.items()}
+
+
+def unpack(path, into):
+    """The folder of an archive: `path` itself when it is a folder, else the archive unpacked into `into`."""
+    if os.path.isdir(path):
+        return path
+    with tarfile.open(path) as packed:
+        if hasattr(tarfile, "data_filter"):
+            packed.extractall(into, filter="data")
+        else:
+            packed.extractall(into)
+    return os.path.join(into, os.path.basename(path)[:-len(".tar.gz")])
+
+
+def native_from_pkgconfig(text):
+    """The native libraries of a `ferroui-static.pc` (its `Libs` line after the library itself)."""
+    for line in text.splitlines():
+        if line.startswith("Libs: "):
+            return line[len("Libs: "):].split()[1:]
+    return []
+
+
+def universal_names(abi):
+    """The libraries of the universal macOS archive: the dynamic one and the static one with the tables of
+    types, no library by use (docs/release-components.md, section 1.2)."""
+    return {"shared": f"libferroui.{abi}.dylib", "shared_link": "libferroui.dylib", "static": "libferroui.a"}
+
+
+def package_universal(out, paths):
+    """`ferroui-capi-<version>-universal-apple-darwin.tar.gz` from the archives of the two macOS targets."""
+    version, inputs = universal_inputs(paths)
+    abi = abi_version()
+    name = f"ferroui-capi-{version}-{UNIVERSAL}"
+    out = os.path.abspath(out)
+    folder = fresh(os.path.join(out, name))
+    stage = fresh(os.path.join(out, "stage-" + UNIVERSAL))
+    folders = {target: unpack(path, stage) for target, path in inputs.items()}
+    names = universal_names(abi)
+
+    lib = os.path.join(folder, "lib")
+    os.makedirs(lib)
+    for key in ("shared", "static"):
+        parts = [os.path.join(folders[target], "lib", names[key]) for target in MACOS_TARGETS]
+        for part in parts:
+            if not os.path.isfile(part):
+                raise SystemExit(f"{part}: missing from the archive")
+            if key == "shared" and macho_string_table_aligned(part) is False:
+                raise SystemExit(f"{part}: the string table is not 8-byte aligned (docs/release-components.md, "
+                                 "section 1.2)")
+        merged = os.path.join(lib, names[key])
+        run(["lipo", "-create", *parts, "-output", merged])
+        problems = architecture_problems(names[key], lipo_archs(merged), [lipo_arch(t) for t in MACOS_TARGETS])
+        if problems:
+            raise SystemExit("\n".join(problems))
+    os.symlink(names["shared"], os.path.join(lib, names["shared_link"]))
+
+    # The header, the bindings, the samples and the licence of the arm64 archive: the same files in both.
+    base = folders[MACOS_TARGETS[0]]
+    for entry in ("include", "share"):
+        shutil.copytree(os.path.join(base, entry), os.path.join(folder, entry), symlinks=True)
+    for entry in ("LICENSE", "NOTICE.md"):
+        shutil.copy2(os.path.join(base, entry), folder)
+    with open(os.path.join(folder, "share", "ferroui", "samples", "CMakeLists.txt"), "w", encoding="utf-8") as file:
+        file.write(SAMPLE_CMAKE)
+
+    native, crates = [], {}
+    for target in MACOS_TARGETS:
+        with open(os.path.join(folders[target], "lib", "pkgconfig", "ferroui-static.pc"), encoding="utf-8") as file:
+            native += native_from_pkgconfig(file.read())
+        with open(os.path.join(folders[target], "THIRD-PARTY.md"), encoding="utf-8") as file:
+            crates.update(crates_from_third_party(file.read()))
+    write_pkgconfig(os.path.join(lib, "pkgconfig"), version, "macos", names, native)
+    write_cmake(os.path.join(lib, "cmake", "FerroUI"), version, "macos", names, native)
+    with open(os.path.join(folder, "THIRD-PARTY.md"), "w", encoding="utf-8") as file:
+        file.write(third_party_text(crates))
+    report(lib, write_archive(out, folder, name, "macos"))
+    return 0
+
+
+def ios_slices(targets):
+    """The slices of the xcframework: {"device": [targets], "simulator": [targets]}. A simulator target
+    ends in `-sim`, or is x86_64 (an Intel iOS target is a simulator)."""
+    slices = {"device": [], "simulator": []}
+    for target in targets:
+        simulator = target.endswith("-sim") or target.startswith("x86_64-")
+        slices["simulator" if simulator else "device"].append(target)
+    return slices
+
+
+def expected_xcframework(slices):
+    """{platform variant ("" for a device): architectures} of the libraries of the xcframework."""
+    return {("" if slice_name == "device" else slice_name): sorted(lipo_arch(target) for target in targets)
+            for slice_name, targets in slices.items() if targets}
+
+
+def create_xcframework_command(libraries, headers, output):
+    command = ["xcodebuild", "-create-xcframework"]
+    for library in libraries:
+        command += ["-library", library, "-headers", headers]
+    return command + ["-output", output]
+
+
+def xcframework_problems(info, expected):
+    """What does not match in the `Info.plist` of the xcframework, as a list of messages: an iOS library
+    named `libferroui.a` with its headers per slice, and the architectures of each slice."""
+    problems = []
+    if info.get("CFBundlePackageType") != "XFWK":
+        problems.append(f"the package type is {info.get('CFBundlePackageType')}, not XFWK")
+    found = {}
+    for library in info.get("AvailableLibraries", []):
+        identifier = library.get("LibraryIdentifier", "?")
+        if library.get("SupportedPlatform") != "ios":
+            problems.append(f"{identifier}: the platform is {library.get('SupportedPlatform')}, not ios")
+        if library.get("LibraryPath") != "libferroui.a":
+            problems.append(f"{identifier}: the library is {library.get('LibraryPath')}, not libferroui.a")
+        if library.get("HeadersPath") != "Headers":
+            problems.append(f"{identifier}: no headers")
+        found[library.get("SupportedPlatformVariant", "")] = sorted(library.get("SupportedArchitectures", []))
+    for variant, architectures in sorted(expected.items()):
+        slice_name = variant or "device"
+        if variant not in found:
+            problems.append(f"no {slice_name} slice")
+        elif found[variant] != sorted(architectures):
+            problems.append(f"the {slice_name} slice has {' '.join(found[variant])}, not {' '.join(sorted(architectures))}")
+    for variant in sorted(found.keys() - expected.keys()):
+        problems.append(f"an unexpected slice: {variant or 'device'}")
+    return problems
+
+
+def package_xcframework(out, profile, libs_from):
+    """`ferroui-capi-<version>-apple-ios.zip` with `FerroUI.xcframework` of the static libraries."""
+    version = framework_version()
+    name = f"ferroui-capi-{version}-{IOS}"
+    out = os.path.abspath(out)
+    folder = fresh(os.path.join(out, name))
+    static = file_names("ios")[0]
+    staged, native, crates = {}, [], {}
+    for target in IOS_TARGETS:
+        stage = os.path.join(os.path.abspath(libs_from or out), "stage-" + target)
+        library = os.path.join(stage, "full", static)
+        if libs_from:
+            with open(os.path.join(stage, "native-libs.json"), encoding="utf-8") as file:
+                libs = json.load(file)
+        else:
+            os.makedirs(os.path.join(stage, "full"), exist_ok=True)
+            # The static library alone: an iOS application links statically.
+            libs = build(target, True, profile, IOS_FEATURES, [], crate_type="staticlib")
+            shutil.copy2(os.path.join(output_dir(target, True, profile), static), library)
+            with open(os.path.join(stage, "native-libs.json"), "w", encoding="utf-8") as file:
+                json.dump(libs, file)
+        staged[target] = library
+        native += libs
+        crates.update(third_party_crates(target, True, IOS_FEATURES))
+    if any(crate == "ferroui-desktop" for crate, _ in crates):
+        raise SystemExit("the iOS library links ferroui-desktop; it is built without the feature desktop")
+
+    work = fresh(os.path.join(out, "stage-" + IOS))
+    headers = os.path.join(work, "Headers")
+    os.makedirs(headers)
+    shutil.copy2(os.path.join(ROOT, "src", "FerroUI.CApi", "include", "ferroui.h"), headers)
+    shutil.copy2(os.path.join(ROOT, "bindings", "cpp", "full", "ferroui.hpp"), headers)
+    slices = ios_slices(IOS_TARGETS)
+    libraries = []
+    for slice_name, targets in slices.items():
+        library = os.path.join(work, slice_name, "libferroui.a")
+        os.makedirs(os.path.dirname(library))
+        if len(targets) == 1:
+            shutil.copy2(staged[targets[0]], library)
+        else:
+            run(["lipo", "-create", *[staged[target] for target in targets], "-output", library])
+        problems = architecture_problems(f"the {slice_name} library", lipo_archs(library),
+                                         [lipo_arch(target) for target in targets])
+        if problems:
+            raise SystemExit("\n".join(problems))
+        libraries.append(library)
+    xcframework = os.path.join(folder, "FerroUI.xcframework")
+    run(create_xcframework_command(libraries, headers, xcframework))
+    with open(os.path.join(xcframework, "Info.plist"), "rb") as file:
+        info = plistlib.load(file)
+    problems = xcframework_problems(info, expected_xcframework(slices))
+    for library in info.get("AvailableLibraries", []):
+        directory = os.path.join(xcframework, library.get("LibraryIdentifier", "?"))
+        for entry in ("libferroui.a", os.path.join("Headers", "ferroui.h"), os.path.join("Headers", "ferroui.hpp")):
+            if not os.path.isfile(os.path.join(directory, entry)):
+                problems.append(f"{library.get('LibraryIdentifier')}: {entry} is missing")
+    if problems:
+        raise SystemExit("FerroUI.xcframework:\n  " + "\n  ".join(problems))
+
+    share = os.path.join(folder, "share", "ferroui")
+    os.makedirs(os.path.join(share, "model"))
+    shutil.copy2(os.path.join(ROOT, "bindings", "model", "ferroui-api.json"), os.path.join(share, "model"))
+    samples = os.path.join(share, "samples")
+    os.makedirs(samples)
+    for sample in IOS_SAMPLES:
+        shutil.copy2(os.path.join(ROOT, "samples", "CApi", sample), samples)
+    # The system libraries a program that links the library links too (rustc's native-static-libs).
+    with open(os.path.join(share, "native-libs.txt"), "w", encoding="utf-8") as file:
+        file.write(" ".join(link_flags(native)) + "\n")
+    shutil.copy2(os.path.join(ROOT, "LICENSE"), folder)
+    shutil.copy2(os.path.join(ROOT, "NOTICE.md"), folder)
+    with open(os.path.join(folder, "THIRD-PARTY.md"), "w", encoding="utf-8") as file:
+        file.write(third_party_text(crates))
+    archive = write_archive(out, folder, name, "ios")
+    for slice_name in slices:
+        library = os.path.join(work, slice_name, "libferroui.a")
+        print(f"{slice_name} libferroui.a: {os.path.getsize(library) / 1e6:.1f} MB")
+    print(f"{os.path.basename(archive)}: {os.path.getsize(archive) / 1e6:.1f} MB")
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", required=True, help="where the folder and the archive go")
     parser.add_argument("--target", help="the target triple (default: the host, built without --target)")
     parser.add_argument("--profile", default="dist")
-    parser.add_argument("--libs-from", help="the stage folder of an earlier run (full/, by-use-<static library>, native-libs.json)")
+    parser.add_argument("--libs-from", help="the stage folder of an earlier run (full/, by-use-<static library>, native-libs.json); "
+                                            "with --xcframework the folder of its stage-<target> folders")
+    parser.add_argument("--universal", nargs=2, metavar="ARCHIVE",
+                        help="make the universal macOS archive from the archives (or their folders) of the two macOS targets")
+    parser.add_argument("--xcframework", action="store_true", help="build the iOS targets and make the xcframework")
     options = parser.parse_args()
+    if options.universal:
+        return package_universal(options.out, options.universal)
+    if options.xcframework:
+        return package_xcframework(options.out, options.profile, options.libs_from)
 
     target = options.target or host_triple()
     explicit = options.target is not None
     system = kind(target)
+    if system == "ios":
+        raise SystemExit("the iOS targets are packaged together: --xcframework")
     version, abi = framework_version(), abi_version()
     name = f"ferroui-capi-{version}-{target}"
     out = os.path.abspath(options.out)
@@ -418,13 +759,7 @@ def main():
     shutil.copy2(os.path.join(ROOT, "LICENSE"), folder)
     shutil.copy2(os.path.join(ROOT, "NOTICE.md"), folder)
     write_third_party(os.path.join(folder, "THIRD-PARTY.md"), target, explicit)
-    archive = write_archive(out, folder, name, system)
-    sizes = {entry: os.path.getsize(os.path.join(folder, "lib", entry))
-             for entry in sorted(os.listdir(os.path.join(folder, "lib")))
-             if os.path.isfile(os.path.join(folder, "lib", entry)) and not os.path.islink(os.path.join(folder, "lib", entry))}
-    for entry, size in sizes.items():
-        print(f"{entry}: {size / 1e6:.1f} MB")
-    print(f"{os.path.basename(archive)}: {os.path.getsize(archive) / 1e6:.1f} MB")
+    report(os.path.join(folder, "lib"), write_archive(out, folder, name, system))
     return 0
 
 
