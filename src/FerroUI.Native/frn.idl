@@ -1540,3 +1540,52 @@ interface IFrnPlatformRenderTimer : IUnknown
     void Stop();
     bool RunsInBackground();
 }
+
+// The settings of a print (IFrnPrinting), in points (1/72 inch): the paper upright and its
+// orientation, the margins, the copies and the pages (1-based, inclusive; AllPages for all), the
+// duplex (0 one-sided, 1 long edge, 2 short edge) and the printer (null for the default printer). A
+// FerroUI addition (#1888, docs/porting/printing.md).
+struct FrnPrintSettings
+{
+    double PaperWidth, PaperHeight;
+    bool Landscape;
+    double MarginLeft, MarginTop, MarginRight, MarginBottom;
+    int Copies;
+    bool Collate;
+    bool AllPages;
+    int FirstPage, LastPage;
+    int Duplex;
+}
+
+// What a print dialog or operation of IFrnPrinting reports, on the main thread.
+[uuid(2af18027-202c-452e-8cc3-f18a02b4eb3a)]
+interface IFrnPrintEvents : IUnknown
+{
+    // The page layout or print panel sheet closed: `accepted` with the settings the user chose and
+    // the printer's name (null for the default printer), else cancelled.
+    void DialogClosed(bool accepted, FrnPrintSettings settings, [const] char* printerName);
+    // The print operation ended: `success` when the pages went to the printer or to the file the
+    // panel chose, with the pages it printed (first and last, 1-based) and the copies.
+    void OperationEnded(bool success, int firstPage, int lastPage, int copies);
+}
+
+// Optional extension of the factory (IFerroNativeFactory), queried from it: the print panel, the
+// page layout and the print operation of AppKit, run as sheets on the window of `topLevel`
+// (application-modal without one). A FerroUI addition (#1888, docs/porting/printing.md).
+[uuid(1e5f3dd3-10b1-4d93-a4d7-5a7a3267c009)]
+interface IFrnPrinting : IUnknown
+{
+    // The printers: the names of NSPrinter, the default printer first.
+    HRESULT GetPrinterNames(IFrnStringArray** ppv);
+    // NSPageLayout as a sheet, starting from `settings`.
+    HRESULT ShowPageLayout(IFrnTopLevel* topLevel, FrnPrintSettings settings, IFrnPrintEvents* events);
+    // NSPrintPanel as a sheet (no operation), starting from `settings`; `pageCount` bounds the range.
+    HRESULT ShowPrintPanel(IFrnTopLevel* topLevel, FrnPrintSettings settings, [const] char* printerName,
+                           [const] char* jobName, int pageCount, IFrnPrintEvents* events);
+    // An NSPrintOperation whose view draws the pages of the PDF document `pdf` (the pages of the
+    // job, one per sheet, each the size of the paper) into the graphics context of the printer, with
+    // the print panel first when `showPanel`; the panel shows the copies, the range and the preview.
+    HRESULT RunPrintOperation(IFrnTopLevel* topLevel, [const] void* pdf, int length, FrnPrintSettings settings,
+                              [const] char* printerName, [const] char* jobName, bool showPanel,
+                              IFrnPrintEvents* events);
+}

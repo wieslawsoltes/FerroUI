@@ -1617,6 +1617,7 @@ dependencies = [
  "ferroui-pretext",
  "ferroui-pretext-layout",
  "ferroui-pretext-media",
+ "ferroui-printing",
  "ferroui-reactive",
  "ferroui-reactiveui",
  "ferroui-reactiveui-controls",
@@ -1643,6 +1644,7 @@ dependencies = [
  "ferroui-controls",
  "ferroui-harfbuzz",
  "ferroui-opengl",
+ "ferroui-printing",
  "ferroui-skia",
  "ferroui-system",
  "ferroui-vulkan",
@@ -1707,6 +1709,7 @@ dependencies = [
  "ferroui-fonts-inter",
  "ferroui-harfbuzz",
  "ferroui-opengl",
+ "ferroui-printing",
  "ferroui-progpu",
  "ferroui-skia",
  "ferroui-themes-fluent",
@@ -2551,6 +2554,7 @@ dependencies = [
  "ferroui-harfbuzz",
  "ferroui-metal",
  "ferroui-opengl",
+ "ferroui-printing",
  "ferroui-quartz",
  "ferroui-skia",
  "ferroui-system",
@@ -3021,6 +3025,7 @@ dependencies = [
  "ferroui-metal",
  "ferroui-microcom",
  "ferroui-opengl",
+ "ferroui-printing",
  "ferroui-skia",
  "microcom-codegen",
  "url",
@@ -3079,6 +3084,21 @@ version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-pretext",
+]
+
+[[package]]
+name = "ferroui-printing"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-themes-fluent",
+ "ferroui-themes-simple",
+ "ferroui-themes-winui",
+ "flate2",
 ]
 
 [[package]]
