@@ -194,10 +194,10 @@ impl IRenderTarget for FramebufferRenderTarget {
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 pub(crate) use metal::MetalRenderTarget;
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 mod metal {
     use super::*;
     use crate::device::TargetFormat;

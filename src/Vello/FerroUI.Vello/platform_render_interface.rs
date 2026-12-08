@@ -259,12 +259,13 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
             // through its context.
             #[cfg(any(feature = "hybrid", feature = "gpu"))]
             Some(graphics_context) => {
-                let gl_windows = crate::gl_window::VelloGlWindows::try_new(&graphics_context);
-                let context = match crate::gpu::create_gpu(&graphics_context) {
-                    Some(gpu) => VelloContext::with_gpu(gpu, self.rendering_modes.clone()),
-                    None => VelloContext::new(self.rendering_modes.clone()),
-                };
-                Rc::new(context.with_gl_windows(gl_windows))
+                match crate::gpu::create_gpu(&graphics_context) {
+                    Some(gpu) => Rc::new(VelloContext::with_gpu(gpu, self.rendering_modes.clone())),
+                    None => {
+                        let gl_windows = crate::gl_window::VelloGlWindows::try_new(&graphics_context);
+                        Rc::new(VelloContext::new(self.rendering_modes.clone()).with_gl_windows(gl_windows))
+                    }
+                }
             }
             #[cfg(all(not(any(feature = "hybrid", feature = "gpu")), not(target_family = "wasm")))]
             Some(graphics_context) => Rc::new(
