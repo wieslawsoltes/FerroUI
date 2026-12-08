@@ -80,6 +80,31 @@ Printing is only done when it is shown, documented and checked on every platform
 | Linux | Print portal | CUPS and IPP Everywhere over IPP | PDF, PWG raster |
 | Browser | `window.print()` with a print-only page document | - | SVG or PNG pages, PDF download |
 
+### 4.1 Turning on the platform's print dialogs
+
+Every native print provider follows one pattern. It lives in the platform crate whose window it
+serves, behind that crate's opt-in feature `printing`, and it is the optional feature
+`dyn IPrintProvider` of the crate's top level implementation (`try_get_feature`), created when
+`TopLevelPrintExtensions::print_provider` first asks for it. `ferroui-printing` itself has no
+dependency on a platform crate or a platform API, except the managed spoolers it owns (the Windows
+spooler of 5.7 and IPP to CUPS of #1896), which are the managed provider's.
+
+| Platform | Feature | Provider |
+|---|---|---|
+| Windows | `ferroui-win32/printing` | `Win32PrintProvider`: the system print UI, `PrintDlgEx`, `PageSetupDlg` (5.8) |
+| macOS | `ferroui-native/printing` | `MacPrintProvider`: `NSPrintOperation`, `NSPrintPanel`, `NSPageLayout` |
+| Linux (X11, Wayland) | `ferroui-x11/printing`, `ferroui-wayland/printing` | `PortalPrintProvider` of `ferroui-freedesktop` (its feature `printing`, which the window crates turn on): the print portal (5.9) |
+| iOS and iPadOS | `ferroui-ios/printing` | `IosPrintProvider`: `UIPrintInteractionController` |
+| Android | `ferroui-android/printing` | `AndroidPrintProvider`: `PrintManager` |
+| Browser | `ferroui-browser/printing` | `BrowserPrintProvider`: `window.print()` |
+
+An application gets the native dialogs by turning on `printing` of its platform crate beside its
+dependency on `ferroui-printing`; a desktop application turns on `printing` of `ferroui-desktop`,
+which forwards it to the platform crates it uses. Without the feature `ferroui-printing` uses the
+`ManagedPrintProvider` (its FerroUI-drawn dialogs and, where it has one, its managed spooler), and
+the application links none of the platform's print code. `use_managed_print_provider` and the
+managed system dialogs choose the managed provider even with the feature on.
+
 ## 5. Implementation
 
 The core lives in `ferroui-printing` (`src/FerroUI.Printing`). Nothing of the framework depends on
@@ -458,3 +483,219 @@ cell without one has not been run.
 | Catalog and sample | Both catalog pages and `print-report` on each platform the catalog runs on | Pages load, print, set up pages and save PDF | | | | | | |
 
 Cells marked `-` do not apply to the platform.
+### 5.8 Native printing on Windows (#1887)
+
+- `Win32PrintProvider` (`win32_print_provider.rs` of `ferroui-win32`, its feature `printing`,
+  4.1) is the optional feature `dyn IPrintProvider` of a Win32 window (`WindowImpl`), made with
+  the window's top level (the focus root of its input root) when `TopLevelPrintExtensions` first
+  asks for it. With the feature the system dialogs are the default on Windows, and
+  `use_managed_print_provider` or the managed system dialogs keep the FerroUI-drawn ones; without
+  it the managed provider prints through the Windows spooler of 5.7. Its printers, capabilities and jobs with a printer are those of the managed
+  provider over the Windows spooler (5.7): XPS documents through the XPS print path, and print
+  to PDF.
+- **The system print UI.** `print_async` of a job that names no printer shows the print UI of
+  Windows 10 and later over the window (`win32_print_ui.rs`): `PrintManager` of the window
+  through `IPrintManagerInterop`, a print task with the copies, orientation, media size,
+  collation, duplex, color and custom page range options (the copies and orientation of the
+  job's ticket preset), and a document source that is `IPrintDocumentSource` and
+  `IPrintDocumentPageSource`. The preview paginates the document for the options of the UI
+  (each page description gives the page size, its imageable area and the resolution; the
+  margins become at least the unprintable border) and draws the pages the pane asks for at its
+  resolution with the page rasterizer on the GPU, handed over as Direct3D 11 textures
+  (`IPrintPreviewDxgiPackageTarget::DrawPage`). `MakeDocument` writes the job with the crate's
+  XPS writer from the recorded pages and adds its pages to the XPS package writer of the
+  system's package target (`ID_DOCUMENTPACKAGETARGET_MSXPS`); the system prints them with the
+  settings of the UI. The print system calls the source on its own threads: each FerroUI part
+  (pagination, a preview page, the document) runs on the UI thread and the call waits for it.
+  The job completes as the print task does (submitted, canceled, failed, abandoned).
+- **Classic dialogs.** `show_print_dialog_async` is `PrintDlgEx` (the system print UI prints
+  rather than returning settings): it starts with the job's printer and ticket (a `DEVNAMES`
+  and a `DEVMODE` merged by the driver), the copies, collation and page ranges, and returns the
+  printer, the driver's `DEVMODE` fields as a ticket, and the page ranges (all, the current page
+  when the application gives one, or the ranges typed). `show_page_setup_async` is
+  `PageSetupDlg` in thousandths of an inch: the paper, the orientation and the margins. Both are
+  modal to the window and run on a thread of their own with a single-threaded apartment, as the
+  file dialogs do. Where the system print UI cannot be shown (before Windows 10, or a second
+  print UI), `print_async` asks with the classic print dialog and spools the job.
+- **Direct2D.** The output is the recorded pages written as XPS, the same vector content on
+  every backend, so the Direct2D print control (`ID2D1PrintControl`, which prints Direct2D
+  command lists) is not used: the Direct2D backend draws pages through the page recorder like
+  the others, and a command-list path would print the same paths, text and images.
+- The mappings (a `DEVMODE` to a ticket, the dialog's page ranges both ways, the page setup
+  result, a page description of the print UI with its options, the resolution of a preview
+  page) are in `win32_print_mapping.rs` of `ferroui-win32` and tested on every host with the
+  feature. The `DEVMODE` fields of a ticket are the Windows spooler's (`ferroui_printing::devmode`,
+  shared, not application API).
+- Dependencies, all behind the feature `printing` of `ferroui-win32`: `ferroui-printing`, and on
+  Windows the `windows` crate at the version the workspace already locks (WinRT printing, the XPS
+  object model and Direct3D 11) with `windows-future`. `ferroui-printing` keeps only the
+  `windows-sys` features of its spooler.
+
+### 5.9 Native printing on Linux: the print portal (#1891)
+
+- `PortalPrintProvider` (`portal_print_provider.rs` of `ferroui-freedesktop`, its feature
+  `printing`, on Unix; 4.1) is the optional feature `dyn IPrintProvider` of the X11 and Wayland
+  windows, registered by `ferroui-x11` and `ferroui-wayland` with their features `printing` (which
+  turn on the FreeDesktop one). The window gives the provider its top level (the focus root of its
+  input root) and its `IPortalParentWindow`: the X11 window its XID (`x11:XID`), the Wayland
+  window an export of its surface through `zxdg_exporter_v2` (`wayland:HANDLE`, held for the
+  duration of each call). The headless platform has none and keeps the managed provider, as does
+  an application without the feature.
+- `print_async` of a job that names no printer calls `PreparePrint` of
+  `org.freedesktop.portal.Print` (modal, over the window) with the job's ticket as
+  `GtkPrintSettings` keys (orientation, paper format and size, copies, collation, color, duplex,
+  resolution, pages per sheet, 0-based page ranges) and a `GtkPageSetup` (paper in millimetres,
+  margins, orientation). The desktop shows its own print dialog (GNOME's or KDE's portal, inside
+  and outside a sandbox); the settings and page setup it returns become the ticket, which is
+  validated against print to PDF's capabilities. The document is written as PDF by the PDF
+  writer of `ferroui-printing` (vector, embedded fonts) into an unlinked temporary file created
+  with mode `0600`, and `Print` hands its descriptor to the portal with the token of the prepared
+  print, so the dialog is not shown twice. The job completes as `Submitted`, `Canceled` (the dialog or the print
+  canceled) or `Failed`.
+- `show_print_dialog_async` is `PreparePrint` alone: it returns the ticket and a printer whose id
+  keeps the token (`ferroui:portal:<token>`, named after the printer the dialog chose), and
+  `print_async` of a job with that printer prints without a dialog. The portal has no page setup
+  alone and lists no printers: page setup, the printer list, the capabilities of other printers
+  and jobs with another printer (print to PDF, the managed spooler's printers) are the managed
+  provider's.
+- Without the portal (no session bus, or no portal implementing the interface: the version
+  property does not answer) every call goes to the managed provider: the dialogs FerroUI draws
+  and its spooler.
+- The mappings (settings and page setup of a ticket, page ranges both ways, the ticket of a
+  response, the printer and its token, response codes) are in `portal_print_mapping.rs` of
+  `ferroui-freedesktop` and tested on every host with the feature.
+- Platform change: `IPortalParentWindow` in `ferroui-freedesktop`, implemented by the X11 and
+  Wayland windows with their feature `printing`, so that the provider names the window as the file
+  chooser does. `ferroui-printing` depends on no Linux crate: the portal's D-Bus connection and
+  request objects are `ferroui-freedesktop`'s own.
+### 5.6 The browser: window.print with a print-only page document (#1892)
+
+- `ferroui_browser::printing::BrowserPrintProvider`, with the cargo feature `printing` of
+  `ferroui-browser` (off by default: the feature links this crate, so a browser application that
+  does not print links none of printing). With the feature, the browser top level answers the
+  optional feature `dyn IPrintProvider` with it, created when `print_provider()` is first called;
+  without it the top level has none and the `ManagedPrintProvider` prints to PDF through the
+  browser's storage provider.
+- Its printers are the browser's print dialog (`BROWSER_PRINTER_ID`, the default) and
+  `PrinterInfo::save_as_pdf()`. The browser's dialog chooses the real printer, the copies, the
+  sides and the pages per sheet, so `can_show_print_dialog` and `can_show_page_setup` are `false`
+  and the capabilities of the browser printer are those of PDF with one copy, collated, one-sided.
+- A job is validated against them and spooled: each page is recorded (`record_page`) and written
+  as SVG (`printing/svg_page.rs`): paths with their fill rules, solid colors and linear and radial
+  gradients (an elliptical radius through a `gradientTransform`), pens with caps, joins, miter
+  limits and dashes, groups with their transforms, clip paths, opacity and alpha masks, images as
+  inline PNGs cropped to their source rectangle, and text runs as the outlines of their glyphs
+  (`GlyphRun::try_build_geometry` of a run rebuilt at the recorded positions). A page SVG cannot
+  express (what the recording left out, glyphs without outlines, an image that cannot be encoded)
+  is rendered on the GPU as a PNG at 300 DPI, or 150 when one render target cannot hold it
+  (`PageRasterizer::render_page_image` on the device of the top level's compositor); where that
+  fails too, the SVG is written without what it cannot express, as the PDF writer does.
+- The page side (`Printing` in `webapp/modules/ferroui/printing.ts`) builds a document element of
+  the body, hidden on screen (`@media screen`), with one element per page of its size in inches,
+  an `@page` rule per distinct page size (named pages, `margin: 0`: the margins are part of the
+  recorded page), and `filter: grayscale(1)` for grayscale and monochrome tickets. Printing sets a
+  class on the root element that hides everything else of the page in print media (also in
+  `beforeprint`), waits for the images to decode, calls `window.print()`, and removes the
+  document, its style and its image URLs after `afterprint` (or when the print media query ends,
+  or the page has the focus again, for browsers without the event). The job is `Submitted` then:
+  the browser does not tell whether the user printed.
+- The "Save as PDF" printer writes the crate's PDF (`PdfDocumentWriter`, text selectable) to
+  `PrintSettings::output_file` when set, else downloads it (`<a download>` of a Blob).
+- Limits: named pages need a browser with the `page` property (Chrome 85 and later); elsewhere
+  every page takes the size of the first. Printed text is outlines. Where the device of the
+  compositor cannot render from the UI thread (a module built with threads, whose device belongs
+  to the render thread), the rendering fails and such pages use the lenient SVG; the build Mac
+  checks which case a threaded module is.
+- Tests: `printing/svg_page.rs` (numbers, base64, paths, groups, gradients, pens, images, refusal
+  and the lenient mode), `printing/browser_print_provider.rs` (printers, capabilities, file
+  names) and `webapp/tests/printing.test.mjs` (the style, the pages, printing with a blocking and
+  a returning `print()`, the download). Checked by hand: the print preview and Save as PDF of
+  Chrome, Safari and Firefox with the catalog's sample document.
+### 5.6 macOS: NSPrintOperation, NSPrintPanel and NSPageLayout (#1888)
+
+- `ferroui-native` with its feature `printing` gives every top level the print provider
+  `MacPrintProvider` (`mac_os_print_provider.rs`, the optional feature `dyn IPrintProvider` of its
+  platform implementation, created when the print provider of the top level is first asked for)
+  over `IFrnPrinting` of the native library (`FrnPrinting.mm`, native patch `0021`), an optional
+  extension queried from the factory. The native file is compiled with the feature only
+  (`FRN_PRINTING`); without it the factory does not answer `IFrnPrinting` and the managed provider
+  prints to PDF files.
+- `show_page_setup_async`: `NSPageLayout` as a sheet on the window of the top level
+  (application-modal without one), starting from the ticket; it sets the paper and its
+  orientation, and the ticket keeps its margins. `show_print_dialog_async`: `NSPrintPanel` as a
+  sheet with the copies and the page range; it returns the printer chosen, the copies, the
+  collation, the range (AppKit has one range: a ticket with several starts at all pages) and the
+  duplex (the `PMDuplexing` print setting).
+- `print_async` lays the document out for the job's ticket and writes its pages as one PDF with
+  `PdfDocumentWriter` (vector, text with embedded fonts, never rasterized). An `NSPrintOperation`
+  prints it: its view (`FrnPrintView`) knows the page range and draws one page of the PDF per
+  sheet into the printer's graphics context (`CGContextDrawPDFPage`, vector), with zero margins
+  of its own (the pages carry the ticket's margins). The print panel is shown first, as a sheet,
+  with the copies, the range and the preview (its PDF menu saves or opens the pages), unless the
+  job's settings name a printer chosen in the print dialog: then the job's range is written and
+  printed at once. Paper sizes are points in AppKit and DIPs in the ticket (72 to 96).
+- The operation ends the job: printed is `Submitted` with the pages of the range printed, a
+  closed panel is `Abandoned` (`Canceled` when the application canceled). `get_printers_async`
+  lists `NSPrinter.printerNames`, the default printer first; `get_capabilities_async` gives
+  capabilities that report nothing (the panel shows the printer's).
+- Tests: `mac_os_print_provider.rs` (the ticket in points and back, a kept paper name, one range,
+  duplex and collation, the end of an operation). The macOS check prints a multi-page document
+  through the panel's preview, Save as PDF, and a real printer.
+### 5.6 iOS and iPadOS: UIPrintInteractionController (#1889)
+
+- `ferroui-ios` with its feature `printing` gives every top level the print provider
+  `IosPrintProvider` (`ios_print_provider.rs`, the optional feature `dyn IPrintProvider` of its
+  platform implementation, created when the print provider of the top level is first asked for).
+  An application that prints turns the feature on beside its dependency on this crate; without it
+  the managed provider prints to PDF files.
+- `print_async` lays the document out for the job's ticket, records the pages of its ranges and
+  writes them as one PDF with `PdfDocumentWriter` (vector, text with embedded fonts, never
+  rasterized), then hands the PDF data to `UIPrintInteractionController.sharedPrintController`
+  as its printing item with a `UIPrintInfo`: the job's name, `General` or `Grayscale` from the
+  ticket's color, its orientation and duplex. The sheet shows the copies and the page range and
+  hides the paper orientation (the pages are laid out for the ticket). On iPad it is a popover
+  from the top of the top level's view; on iPhone it slides up.
+- The sheet is the dialog and the job in one: `can_show_print_dialog` and `can_show_page_setup`
+  are `false`, `show_print_dialog_async` and `show_page_setup_async` fail as unsupported,
+  `get_printers_async` gives none and `get_capabilities_async` capabilities that report nothing.
+- The completion handler ends the job: completed is `Submitted` with the pages written, an error
+  is `Failed` with the system's message, and a closed sheet is `Abandoned` (`Canceled` when the
+  application canceled the job). `can_print` is `UIPrintInteractionController.isPrintingAvailable`.
+- Tests: `ios_print_provider.rs` (the print info of a ticket, the end of a job, job names). The
+  simulator check prints a multi-page document through the Printer Simulator, on an iPhone and an
+  iPad simulator, and to PDF through the sheet's share action.
+### 5.6 Android: PrintManager and PrintDocumentAdapter (#1890)
+
+- `ferroui-android` with its feature `printing` gives a top level whose context is an activity the
+  print provider `AndroidPrintProvider` (`platform/android_print_provider.rs`, the optional
+  feature `dyn IPrintProvider` of its platform implementation, created when the print provider of
+  the top level is first asked for). An application that prints turns the feature on beside its
+  dependency on this crate; without it the managed provider prints to PDF files.
+- `print_async` opens the print UI of the system (`PrintManager.print`) with the adapter
+  `FerroPrintAdapter` of the Java layer, starting with the ticket's media size (matched to a media
+  size of the system), orientation, color and duplex. The UI is the dialog and the job in one: it
+  chooses the printer (or Save as PDF), the pages and the copies. `can_show_print_dialog` and
+  `can_show_page_setup` are `false`, `get_printers_async` gives none and
+  `get_capabilities_async` capabilities that report nothing: the system tells the printer's
+  capabilities to the layout of the document.
+- `onLayout` paginates the document again for the ticket the attributes make: the media size and
+  orientation, the resolution, the color (monochrome is grayscale unless the ticket asked for
+  monochrome) and the duplex, one copy, and the ticket's margins raised to the printer's minimum
+  margins with `PrintCapabilities::validate` (turned with the orientation). It reports the page
+  count (unknown for an intermediate count) and whether the layout changed.
+- `onWrite` records the pages the system asks for and writes them with `PdfDocumentWriter` into a
+  descriptor duplicated from the destination, then reports the pages written (the preview asks for
+  some, the job for the user's selection). Pages are vectors and text with embedded fonts, never
+  rasterized.
+- `onFinish` ends the job from the state of the system's print job (read again for up to three
+  seconds while the spooler still has it as created): queued, started, blocked or completed is
+  `Submitted` with the pages of the last write, failed is `Failed`, anything else `Abandoned`, or
+  `Canceled` when the application canceled the job.
+- Layout and write run on the UI thread inside the calls of the system, where the pages are laid
+  out. A cancellation signal of the system and `PrintJob::cancel` are honoured before each layout
+  and write and between the pages of a write (`spool_pages`); a cancellation by the application
+  also cancels the system's print job. A job whose future is dropped ends its callback, and the
+  system's next layout or write fails.
+- Tests: `android_print_provider.rs` (the attributes to the ticket, the margins and orientation,
+  color and duplex, the page ranges both ways, the page counts and the job states). The emulator
+  check prints a multi-page document to Save as PDF and to a print service, through the preview.
