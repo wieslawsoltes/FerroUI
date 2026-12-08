@@ -57,7 +57,15 @@ ferroui_base::ferro_thread_local! {
     /// What of a focused control is kept above the input pane, as the text box class states when
     /// it is initialised ([`TopLevel::set_input_pane_focus_rect`]).
     static INPUT_PANE_FOCUS_RECT: Cell<Option<fn(&Control) -> Option<Rect>>> = const { Cell::new(None) };
+    /// Pads the main view of a top level for the input pane (`AutoInputPanePadding`, #1810): set
+    /// by [`TopLevel::enable_input_pane_padding`] when a platform creates its input pane, so that
+    /// an application of a platform without one (a desktop application) does not keep it.
+    static INPUT_PANE_PADDING: Cell<Option<InputPanePadding>> = const { Cell::new(None) };
 }
+
+/// Adds the padding of the main view `child` for the input pane to `padding` (the safe area
+/// padding, if any) and observes the input pane ([`TopLevel::enable_input_pane_padding`]).
+type InputPanePadding = fn(&TopLevel, &Control, Option<ferroui_base::Thickness>) -> Option<ferroui_base::Thickness>;
 
 /// Base class for top-level widgets.
 ///
@@ -486,6 +494,29 @@ impl TopLevel {
                 top_level.invalidate_child_insets_padding();
             }
         }).detach();
+    }
+
+    /// Makes the top levels of the thread pad their main view for the input pane (the soft
+    /// keyboard) while `AutoInputPanePadding` is on, and scroll the focused element above it
+    /// (#1810). The platforms that have an input pane call it when they create it
+    /// ([`InputPaneBase`](crate::platform::InputPaneBase) does); another implementation of
+    /// [`IInputPane`] calls it itself. Only an application of such a platform keeps the padding:
+    /// a desktop application without an input pane does not.
+    pub fn enable_input_pane_padding() {
+        if INPUT_PANE_PADDING.get().is_none() {
+            INPUT_PANE_PADDING.set(Some(Self::start_input_pane_padding));
+        }
+    }
+
+    /// The first padding for the input pane on the thread ([`INPUT_PANE_PADDING`]): from now on the
+    /// main views follow `AutoInputPanePadding`, as the property is registered then and not when
+    /// the platform creates its input pane.
+    fn start_input_pane_padding(
+        &self,
+        child: &Control,
+        padding: Option<ferroui_base::Thickness>,
+    ) -> Option<ferroui_base::Thickness> {
+        INPUT_PANE_PADDING.set(Some(Self::pad_for_input_pane));
         Self::auto_input_pane_padding_property().changed().add_class_handler::<Control>(|view, _| {
             let top_level = view
                 .to_ref()
@@ -495,6 +526,7 @@ impl TopLevel {
                 top_level.invalidate_child_insets_padding();
             }
         }).detach();
+        self.pad_for_input_pane(child, padding)
     }
 
     /// States what runs when a top level closes: the autofill does when its first form opens
@@ -1331,52 +1363,33 @@ impl TopLevel {
     fn invalidate_child_insets_padding(&self) {
         let Some(child) = self.content().and_then(|content| Control::from_boxed(&content)) else { return };
         let insets_manager = self.insets_manager();
-        let input_pane = self.input_pane();
+        let input_pane_padding = INPUT_PANE_PADDING.get();
+        if insets_manager.is_none() && input_pane_padding.is_none() {
+            return;
+        }
 
         if let Some(subscription) = self.insets_subscription.borrow_mut().take() {
-            subscription.dispose();
-        }
-        if let Some(subscription) = self.input_pane_subscription.borrow_mut().take() {
             subscription.dispose();
         }
         if let Some(insets_paddings) = self.insets_paddings.borrow_mut().take() {
             insets_paddings.dispose();
         }
 
-        let safe_area = child.get_value(Self::auto_safe_area_padding_property());
-        let pads_for_input_pane = child.get_value(Self::auto_input_pane_padding_property());
         let mut padding = None;
-        if let (true, Some(insets_manager)) = (safe_area, insets_manager.as_ref()) {
-            let weak = self.to_ref().downgrade();
-            let subscription = insets_manager.safe_area_changed(Rc::new(move |_: &SafeAreaChangedArgs| {
-                if let Some(this) = weak.upgrade() {
-                    this.invalidate_child_insets_padding();
-                }
-            }));
-            *self.insets_subscription.borrow_mut() = Some(Subscription::new(subscription));
-            padding = Some(insets_manager.safe_area_padding());
-        }
-        if let (true, Some(input_pane)) = (pads_for_input_pane, input_pane.as_ref()) {
-            let weak = self.to_ref().downgrade();
-            let subscription = input_pane.state_changed(Rc::new(move |_: &InputPaneStateEventArgs| {
-                if let Some(this) = weak.upgrade() {
-                    this.invalidate_child_insets_padding();
-                    this.bring_focus_above_input_pane();
-                }
-            }));
-            *self.input_pane_subscription.borrow_mut() = Some(Subscription::new(subscription));
-            // The part of the client area the pane covers, from its top to the bottom.
-            let covered = if input_pane.state() == InputPaneState::Open && self.input_pane_aware_views.get() == 0 {
-                let occluded = input_pane.occluded_rect();
-                let height = self.client_size().height;
-                if occluded.height > 0.0 { (height - occluded.y).clamp(0.0, occluded.height) } else { 0.0 }
-            } else {
-                0.0
-            };
-            if covered > 0.0 {
-                let base = padding.unwrap_or_default();
-                padding = Some(ferroui_base::Thickness::new(base.left, base.top, base.right, base.bottom.max(covered)));
+        if let Some(insets_manager) = insets_manager {
+            if child.get_value(Self::auto_safe_area_padding_property()) {
+                let weak = self.to_ref().downgrade();
+                let subscription = insets_manager.safe_area_changed(Rc::new(move |_: &SafeAreaChangedArgs| {
+                    if let Some(this) = weak.upgrade() {
+                        this.invalidate_child_insets_padding();
+                    }
+                }));
+                *self.insets_subscription.borrow_mut() = Some(Subscription::new(subscription));
+                padding = Some(insets_manager.safe_area_padding());
             }
+        }
+        if let Some(input_pane_padding) = input_pane_padding {
+            padding = input_pane_padding(self, &child, padding);
         }
         if let Some(padding) = padding {
             // lower priority, so it can be redefined by user
@@ -1384,6 +1397,44 @@ impl TopLevel {
                 child.set_value_with_priority(TemplatedControl::padding_property(), padding, BindingPriority::Style);
             *self.insets_paddings.borrow_mut() = insets_paddings.map(Subscription::new);
         }
+    }
+
+    /// The padding of the main view for the input pane ([`INPUT_PANE_PADDING`]): observes the
+    /// pane while `AutoInputPanePadding` is on and adds the part of the client area it covers to
+    /// the bottom of `padding`.
+    fn pad_for_input_pane(
+        &self,
+        child: &Control,
+        mut padding: Option<ferroui_base::Thickness>,
+    ) -> Option<ferroui_base::Thickness> {
+        if let Some(subscription) = self.input_pane_subscription.borrow_mut().take() {
+            subscription.dispose();
+        }
+        if !child.get_value(Self::auto_input_pane_padding_property()) {
+            return padding;
+        }
+        let Some(input_pane) = self.input_pane() else { return padding };
+        let weak = self.to_ref().downgrade();
+        let subscription = input_pane.state_changed(Rc::new(move |_: &InputPaneStateEventArgs| {
+            if let Some(this) = weak.upgrade() {
+                this.invalidate_child_insets_padding();
+                this.bring_focus_above_input_pane();
+            }
+        }));
+        *self.input_pane_subscription.borrow_mut() = Some(Subscription::new(subscription));
+        // The part of the client area the pane covers, from its top to the bottom.
+        let covered = if input_pane.state() == InputPaneState::Open && self.input_pane_aware_views.get() == 0 {
+            let occluded = input_pane.occluded_rect();
+            let height = self.client_size().height;
+            if occluded.height > 0.0 { (height - occluded.y).clamp(0.0, occluded.height) } else { 0.0 }
+        } else {
+            0.0
+        };
+        if covered > 0.0 {
+            let base = padding.unwrap_or_default();
+            padding = Some(ferroui_base::Thickness::new(base.left, base.top, base.right, base.bottom.max(covered)));
+        }
+        padding
     }
 
     /// An `InputPaneAwareDecorator` was attached to (`true`) or detached from (`false`) this

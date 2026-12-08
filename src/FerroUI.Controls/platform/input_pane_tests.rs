@@ -69,6 +69,8 @@ struct TestInputPane {
 
 impl TestInputPane {
     fn new(open_rect: Rect) -> Rc<Self> {
+        // As the input pane of a platform does when it is created (#1810).
+        TopLevel::enable_input_pane_padding();
         Rc::new(Self {
             open_rect,
             state: Cell::new(InputPaneState::Closed),
