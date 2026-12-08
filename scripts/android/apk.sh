@@ -111,8 +111,10 @@ case "$app" in
         library_dir=""
         application_id="org.ferroui.controlcatalog"
         label="ControlCatalog"
-        # The web view of the embed page loads a page of the network.
+        # The web view of the embed page loads a page of the network; the notification samples
+        # post notifications (API 33).
         permissions='    <uses-permission android:name="android.permission.INTERNET" />'
+        permissions+=$'\n''    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />'
         ;;
     safearea)
         cargo_args=(-p safe-area-demo-android --lib)

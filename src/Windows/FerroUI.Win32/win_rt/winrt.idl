@@ -1009,3 +1009,124 @@ interface IClipboardStatics2 : IInspectable
     HRESULT IsHistoryEnabled([out, retval] boolean* result);
     HRESULT IsRoamingEnabled([out, retval] boolean* result);
 }
+
+// The app notifications of Windows for a desktop application (Windows.UI.Notifications, #1868):
+// the toast notifier of the application's user model ID, the toast made from its XML, and the
+// history that removes toasts. Only the members the backend calls are declared, with the members
+// before them in the order of the vtable. A WinRT boolean is one byte; `NotificationSetting` and
+// `ToastNotificationPriority` are INT32; a `DateTime` is one INT64.
+[uuid(50AC103F-D235-4598-BBEF-98FE4D1A3AD4)]
+interface IToastNotificationManagerStatics : IInspectable
+{
+    HRESULT CreateToastNotifier([out][retval] IToastNotifier** result);
+    HRESULT CreateToastNotifierWithId([in] HSTRING applicationId, [out][retval] IToastNotifier** result);
+}
+
+[uuid(7AB93C52-0E48-4750-BA9D-1A4113981847)]
+interface IToastNotificationManagerStatics2 : IInspectable
+{
+    [propget] HRESULT History([out][retval] IToastNotificationHistory** value);
+}
+
+[uuid(75927B93-03F3-41EC-91D3-6E5BAC1B38E7)]
+interface IToastNotifier : IInspectable
+{
+    HRESULT Show([in] IToastNotification* notification);
+    HRESULT Hide([in] IToastNotification* notification);
+    [propget] HRESULT Setting([out][retval] INT32* value);
+}
+
+[uuid(04124B20-82C6-4229-B109-FD9ED4662B53)]
+interface IToastNotificationFactory : IInspectable
+{
+    HRESULT CreateToastNotification([in] IXmlDocument* content, [out][retval] IToastNotification** value);
+}
+
+[uuid(997E2675-059E-4E60-8B06-1760917C8B80)]
+interface IToastNotification : IInspectable
+{
+    [propget] HRESULT Content([out][retval] IXmlDocument** value);
+    [propput] HRESULT ExpirationTime([in] IReferenceDateTime* value);
+}
+
+[uuid(9DFB9FD1-143A-490E-90BF-B9FBA7132DE7)]
+interface IToastNotification2 : IInspectable
+{
+    [propput] HRESULT Tag([in] HSTRING value);
+    [propget] HRESULT Tag([out][retval] HSTRING* value);
+    [propput] HRESULT Group([in] HSTRING value);
+    [propget] HRESULT Group([out][retval] HSTRING* value);
+    [propput] HRESULT SuppressPopup([in] BYTE value);
+}
+
+// `Priority`, Windows 10 version 1709 and later.
+[uuid(15154935-28EA-4727-88E9-C58680E2D118)]
+interface IToastNotification4 : IInspectable
+{
+    [propget] HRESULT Data([out][retval] IInspectable** value);
+    [propput] HRESULT Data([in] IInspectable* value);
+    [propget] HRESULT Priority([out][retval] INT32* value);
+    [propput] HRESULT Priority([in] INT32 value);
+}
+
+// `ExpiresOnReboot`, Windows 10 version 1903 and later.
+[uuid(43EBFE53-89AE-5C1E-A279-3AECFE9B6F54)]
+interface IToastNotification6 : IInspectable
+{
+    [propget] HRESULT ExpiresOnReboot([out][retval] BYTE* value);
+    [propput] HRESULT ExpiresOnReboot([in] BYTE value);
+}
+
+[uuid(5CADDC63-01D3-4C97-986F-0533483FEE14)]
+interface IToastNotificationHistory : IInspectable
+{
+    HRESULT RemoveGroup([in] HSTRING group);
+    HRESULT RemoveGroupWithId([in] HSTRING group, [in] HSTRING applicationId);
+    HRESULT RemoveGroupedTagWithId([in] HSTRING tag, [in] HSTRING group, [in] HSTRING applicationId);
+    HRESULT RemoveGroupedTag([in] HSTRING tag, [in] HSTRING group);
+    HRESULT Remove([in] HSTRING tag);
+    HRESULT Clear();
+    HRESULT ClearWithId([in] HSTRING applicationId);
+}
+
+// Windows.Data.Xml.Dom.XmlDocument: the content of a toast.
+[uuid(F7F3A506-1E87-42D6-BCFB-B8C809FA5494)]
+interface IXmlDocument : IInspectable
+{
+}
+
+[uuid(6CD0E74E-EE65-4489-9EBF-CA43E87BA637)]
+interface IXmlDocumentIO : IInspectable
+{
+    HRESULT LoadXml([in] HSTRING xml);
+}
+
+// Windows.Foundation.PropertyValue, up to `CreateDateTime`: the expiration time of a toast.
+[uuid(629BDBC8-D932-4FF4-96B9-8D96C5C1E858)]
+interface IPropertyValueStatics : IInspectable
+{
+    HRESULT CreateEmpty([out][retval] IInspectable** propertyValue);
+    HRESULT CreateUInt8([in] BYTE value, [out][retval] IInspectable** propertyValue);
+    HRESULT CreateInt16([in] INT16 value, [out][retval] IInspectable** propertyValue);
+    HRESULT CreateUInt16([in] UINT16 value, [out][retval] IInspectable** propertyValue);
+    HRESULT CreateInt32([in] INT32 value, [out][retval] IInspectable** propertyValue);
+    HRESULT CreateUInt32([in] UINT32 value, [out][retval] IInspectable** propertyValue);
+    HRESULT CreateInt64([in] INT64 value, [out][retval] IInspectable** propertyValue);
+    HRESULT CreateUInt64([in] UINT64 value, [out][retval] IInspectable** propertyValue);
+    HRESULT CreateSingle([in] FLOAT value, [out][retval] IInspectable** propertyValue);
+    HRESULT CreateDouble([in] DOUBLE value, [out][retval] IInspectable** propertyValue);
+    HRESULT CreateChar16([in] WCHAR value, [out][retval] IInspectable** propertyValue);
+    HRESULT CreateBoolean([in] BYTE value, [out][retval] IInspectable** propertyValue);
+    HRESULT CreateString([in] HSTRING value, [out][retval] IInspectable** propertyValue);
+    HRESULT CreateInspectable([in] IInspectable* value, [out][retval] IInspectable** propertyValue);
+    HRESULT CreateGuid([in] GUID value, [out][retval] IInspectable** propertyValue);
+    HRESULT CreateDateTime([in] INT64 value, [out][retval] IInspectable** propertyValue);
+}
+
+// Windows.Foundation.IReference`1<Windows.Foundation.DateTime>: pinterface({61c17706-2d65-11e0-9ae8-d48564015472};struct(Windows.Foundation.DateTime;i8))
+[uuid(5541D8A7-497C-5AA4-86FC-7713ADBF2A2C)]
+interface IReferenceDateTime : IInspectable
+{
+    [propget] HRESULT Value([out][retval] INT64* value);
+}
+

@@ -337,6 +337,14 @@ impl Win32Platform {
         // The helper of the non-pumping wait is bound here by the
         // reference: the base library has no contract for it.
 
+        // The app notifications of the system (#1868), made on first use.
+        let message_window = instance.handle();
+        locator.bind::<dyn ferroui_controls::platform::INotificationImpl>().to_lazy(move || {
+            let notifications: Rc<dyn ferroui_controls::platform::INotificationImpl> =
+                crate::win32_notifications::Win32Notifications::new(message_window);
+            Some(notifications)
+        });
+
         let platform_graphics: Option<Arc<dyn IPlatformGraphics>> = match &options.custom_platform_graphics {
             Some(custom_platform_graphics) => {
                 if !options.custom_platform_graphics_is_compatible() {
@@ -449,6 +457,11 @@ impl Win32Platform {
             if let Some(win32_platform_settings) = win32_platform_settings {
                 win32_platform_settings.on_color_values_changed();
             }
+        }
+
+        if msg == crate::win32_notifications::WM_NOTIFICATION_ACTIVATED {
+            // The user activated an app notification (#1868); the activator queued it.
+            crate::win32_notifications::deliver_pending_activations();
         }
 
         if msg == WindowsMessage::WM_POWERBROADCAST {
