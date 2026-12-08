@@ -313,6 +313,11 @@ impl ProGpuDevice {
 
     /// Whether this device has been marked lost.
     pub fn is_lost(&self) -> bool {
+        #[cfg(target_os = "emscripten")]
+        if crate::targets::browser_is_device_lost() {
+            self.mark_lost();
+            return true;
+        }
         self.lost.load(Ordering::Acquire)
     }
 
@@ -789,11 +794,15 @@ impl ProGpuDevice {
         height: u32,
         flip_y: bool,
     ) -> bool {
-        if dst_texture.is_null() || frame_id == 0 || width == 0 || height == 0 {
+        if dst_texture.is_null() || frame_id == 0 || width == 0 || height == 0 || self.is_lost() {
             return false;
         }
-        // SAFETY: `dst_texture` is a synthetic browser bridge texture handle owned by this device.
+        // SAFETY: queries JS WebGPU readiness and copies `frame_id` into a bridge texture handle
+        // owned by this device. Never enqueue opcode 74 before `device` is ready.
         unsafe {
+            if progpu_native_sys::browser::progpu_native_browser_bridge_is_ready() == 0 {
+                return false;
+            }
             progpu_native_sys::browser::progpu_native_browser_bridge_copy_external_video_frame(
                 0,
                 dst_texture as usize,
@@ -803,6 +812,21 @@ impl ProGpuDevice {
                 u32::from(flip_y),
             ) != 0
         }
+    }
+
+    #[cfg(all(not(target_os = "emscripten"), test))]
+    pub(crate) fn copy_external_video_frame(
+        &self,
+        dst_texture: WGPUTexture,
+        frame_id: u32,
+        width: u32,
+        height: u32,
+        flip_y: bool,
+    ) -> bool {
+        if dst_texture.is_null() || frame_id == 0 || width == 0 || height == 0 || self.is_lost() {
+            return false;
+        }
+        crate::browser_external_objects::invoke_test_copy_hook(self, dst_texture, frame_id, width, height, flip_y)
     }
 
     /// The WebGPU instance.

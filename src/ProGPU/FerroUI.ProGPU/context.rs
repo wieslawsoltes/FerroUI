@@ -275,6 +275,7 @@ impl IPlatformRenderInterfaceContext for ProGpuContext {
 
     fn is_lost(&self) -> bool {
         self.graphics.as_ref().is_some_and(|graphics| graphics.is_lost())
+            || self.gpu.as_ref().is_some_and(|gpu| gpu.device().is_lost())
     }
 
     fn max_offscreen_render_target_pixel_size(&self) -> Option<PixelSize> {
