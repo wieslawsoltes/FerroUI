@@ -162,6 +162,41 @@ When the app is not in front, the only way to reach the user is the platform's n
 
 1. #1866 Notifications core: AppNotificationManager, AppNotificationBuilder and activation
 1. #1867 Notifications on Android and iOS
+
+#### iOS (#1867)
+
+`IosNotifications` (`ferroui-ios`, `ios_notifications.rs`) is bound as `dyn INotificationImpl` with
+`to_lazy`. It drives `UNUserNotificationCenter`, whose classes it finds at run time (the
+UserNotifications framework is opened if no one has loaded it).
+
+- **Show.** A request with no trigger. The title is the first line of text, the subtitle the
+  attribution, the body the other lines. The thread identifier is the group, the request
+  identifier the tag and group (so a notification with the same tag and group replaces it), or
+  the identifier in the session of the process. The sound is the default one unless muted, and
+  the alarm, incoming call and urgent scenarios are time sensitive on iOS 15 and later.
+- **Buttons.** Each set of buttons is a category registered with the center the first time it is
+  used. Each button is an action that brings the application to the front: destructive for
+  `Critical`, a text input action for a button with an input (its text box's placeholder). The
+  arguments of the notification and of its buttons, and the input ids, are in the user info.
+- **Activation.** A delegate of the center presents notifications while the application is in
+  front (banner, list, sound). It turns a response into `AppNotificationActivatedEventArgs`: the
+  notification's arguments for a tap, the button's for a button, the typed text under the
+  button's input id.
+- **Cold start.** The service records in the user defaults that the application uses
+  notifications. From then on `FerroAppDelegate` sets the center's delegate at the end of
+  `didFinishLaunching`, so a response that launched the application is delivered and kept for
+  `take_launch_activation` until `register`. An application that never used notifications does
+  nothing more at launch than read that flag.
+- **Permission.** `request_permission` asks for alerts, sounds and badges. `setting` maps the last
+  authorization status the center reported (not determined, denied: `DisabledForApplication`,
+  authorized, provisional or ephemeral: `Enabled`) and asks for it again.
+- **Removal.** By identifier or tag and group, through the request identifiers. By tag alone or by
+  group, through the shown notifications, which the center lists in the background. `All`
+  removes every delivered and pending notification.
+- **Not used.** Images (the center moves attachment files), the time stamp, the expiration and
+  the priority.
+- **Tests.** The text, identifiers, actions and categories, activations, settings, removals and
+  the encoding of the button values in the user info.
 1. #1868 Notifications on Windows, macOS, Linux and the browser
 
 The core (#1866) is `ferroui_controls::app_notifications`. `AppNotificationBuilder` builds an
@@ -238,6 +273,40 @@ button; a dismissal is not reported) raises `notification_invoked` on the UI thr
 launched the application, through `notification_invoked`; `take_launch_activation` is always
 `None` on macOS. Not mapped: the logo override (macOS always shows the application's icon), the
 time stamp, the expiration, a text box without a reply button and the `invoke_uri` of a button.
+#### Android (#1867)
+
+`AndroidNotifications` is bound as the application's `INotificationImpl` with `to_lazy`, so it is
+created on first use (`org.ferroui.android.FerroNotifications`):
+
+- **Channels.** `register` creates three channels (API 26): default, important (high importance:
+  `High` priority and the `Reminder`, `Alarm`, `IncomingCall` and `Urgent` scenarios, which also
+  set the category `reminder`, `alarm`, `call` or `msg`) and silent (low importance:
+  `suppress_display`). `unregister_all` deletes them.
+- **Content.** The first line of text is the title, the others the body (big text style); the
+  attribution is the sub text; the time stamp is shown; the expiration is `setTimeoutAfter`; a
+  muted notification is silent (API 31); a logo and a hero image of a `file:` or `content:` URI are
+  the large icon and the big picture. The small icon is a drawable named `ferroui_notification`
+  when the application has one, else the application icon.
+- **Buttons.** Each button is an action; a button with an `input_id` sends the text box of that
+  id as a `RemoteInput` reply. Text boxes no button sends are not shown. The system shows up to
+  three actions; button styles are not shown.
+- **Activation.** A notification and each button carry a `PendingIntent` to the launch activity
+  (`NEW_TASK`, `CLEAR_TOP`, `SINGLE_TOP`) with the encoded arguments. `FerroActivity` hands its
+  intent to `FerroNotifications.handleIntent` in `onCreate` (a cold start: the activation waits
+  for `take_launch_activation`) and in `onNewIntent` (delivered to the registered callback). A
+  button closes its notification; a tap on the notification closes it (auto cancel).
+- **Tags.** A notification with a tag is posted with the tag and group of the framework as the
+  tag of the system and id 0, so it replaces the one with the same tag and group; without a tag
+  it is replaced by its id. Removals by id, tag, tag and group, or group look through the active
+  notifications.
+- **Permission.** `setting` is `Enabled` while notifications are on, `NotDetermined` on API 33
+  before the permission was asked, else `DisabledForApplication`; `request_permission` asks for
+  `POST_NOTIFICATIONS` through the activity on API 33 and answers whether notifications are on
+  below. The application declares the permission (the catalog's manifest in
+  `scripts/android/apk.sh` does).
+
+Tests: `android_notifications.rs` (the content, the channels and flags, removals, the settings,
+the activation with text boxes, the service).
 
 ### 3.11 Browser native element bridges (#1869)
 
