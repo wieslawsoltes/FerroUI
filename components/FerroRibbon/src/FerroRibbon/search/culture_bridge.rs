@@ -101,8 +101,11 @@ mod tests {
     }
     struct Provider;
     impl ICultureDataProvider for Provider {
-        fn get_compare_rules(&self, culture: &str) -> Option<Rc<dyn ICompareRules>> {
-            match culture {
+        fn get_compare_rules_by_locale(
+            &self,
+            locale: &ferroui_base::utilities::Locale,
+        ) -> Option<Rc<dyn ICompareRules>> {
+            match locale.to_string().as_str() {
                 "xx" => Some(Rc::new(Rules(true))),
                 "yy" => Some(Rc::new(Rules(false))),
                 _ => None,

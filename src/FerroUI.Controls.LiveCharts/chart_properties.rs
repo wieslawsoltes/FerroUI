@@ -5,7 +5,9 @@ use crate::{
 };
 use ferroui_base::media::Color;
 use ferroui_base::{ferro_properties, FerroProperty, Rect, Ref, StyledProperty};
-use ferroui_livecharts::{DrawnMap, FindingStrategy, GeoTooltipFormatter, MapProjection, Section};
+use ferroui_livecharts::{
+    ChartEasing, DrawnMap, FindingStrategy, GeoTooltipFormatter, MapProjection, Section,
+};
 use std::rc::Rc;
 ferro_properties! { impl LiveChart {
     pub fn chart_kind_property() -> StyledProperty<ChartKind> {
@@ -133,6 +135,18 @@ ferro_properties! { impl LiveChart {
     }
     pub fn tooltip_formatter_property() -> StyledProperty<Option<GeoTooltipFormatter>> {
         FerroProperty::register::<LiveChart, _>("TooltipFormatter", None)
+    }
+    pub fn tooltip_text_size_property() -> StyledProperty<Option<f64>> {
+        FerroProperty::register::<Chart, _>("TooltipTextSize", None)
+    }
+    pub fn tooltip_text_paint_property() -> StyledProperty<Option<Color>> {
+        FerroProperty::register::<Chart, _>("TooltipTextPaint", None)
+    }
+    pub fn tooltip_background_paint_property() -> StyledProperty<Option<Color>> {
+        FerroProperty::register::<Chart, _>("TooltipBackgroundPaint", None)
+    }
+    pub fn easing_function_property() -> StyledProperty<Option<ChartEasing>> {
+        FerroProperty::register::<Chart, _>("EasingFunction", None)
     }
 } }
 impl LiveChart {
@@ -387,5 +401,29 @@ impl LiveChart {
     }
     pub fn set_tooltip_formatter(&self, value: Option<GeoTooltipFormatter>) {
         self.set_value(Self::tooltip_formatter_property(), value);
+    }
+    pub fn tooltip_text_size(&self) -> Option<f64> {
+        self.get_value(Self::tooltip_text_size_property())
+    }
+    pub fn set_tooltip_text_size(&self, value: Option<f64>) {
+        self.set_value(Self::tooltip_text_size_property(), value);
+    }
+    pub fn tooltip_text_paint(&self) -> Option<Color> {
+        self.get_value(Self::tooltip_text_paint_property())
+    }
+    pub fn set_tooltip_text_paint(&self, value: Option<Color>) {
+        self.set_value(Self::tooltip_text_paint_property(), value);
+    }
+    pub fn tooltip_background_paint(&self) -> Option<Color> {
+        self.get_value(Self::tooltip_background_paint_property())
+    }
+    pub fn set_tooltip_background_paint(&self, value: Option<Color>) {
+        self.set_value(Self::tooltip_background_paint_property(), value);
+    }
+    pub fn easing_function(&self) -> Option<ChartEasing> {
+        self.get_value(Self::easing_function_property())
+    }
+    pub fn set_easing_function(&self, value: Option<ChartEasing>) {
+        self.set_value(Self::easing_function_property(), value);
     }
 }

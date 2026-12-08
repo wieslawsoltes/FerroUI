@@ -77,12 +77,17 @@ def enum_members(source: str) -> tuple[str, dict[str, int], bool] | None:
     return name, members, flags
 
 
-def verify_enum(source: str, target: str, listed_members: list[str]) -> list[str]:
-    """Compare explicit Rust enum/bitflag constants with all source members."""
+def verify_enum(source: str, target: str, listed_members: list[str], rust_name: str | None = None) -> list[str]:
+    """Compare explicit Rust enum/bitflag constants with all source members.
+
+    `rust_name` is the Rust name of a type renamed to avoid a framework name (a `Dock` prefix,
+    decision 5 of docs/porting/default-xml-namespace.md); the source name is the default.
+    """
     parsed = enum_members(source)
     if parsed is None:
         return []
-    name, members, flags = parsed
+    source_name, members, flags = parsed
+    name = rust_name or source_name
     errors = []
     if listed_members != list(members):
         errors.append(f"{name}: inventory members do not match the source enum")
@@ -169,16 +174,18 @@ def audit(port_root: Path, source_root: Path, require_complete: bool = False) ->
             parsed = enum_members(source_text)
             if parsed is not None and Path(source).stem == parsed[0]:
                 # Adding a descriptor/test target must not bypass the declaration audit.
-                name = parsed[0]
+                name = record.get("rust_name", parsed[0])
                 candidates = [target for target in targets if target.endswith(".rs")
                               and (port_root / target).is_file()
                               and re.search(rf"pub enum {name}\b|pub struct {name}\s*[:(]", (port_root / target).read_text())]
                 if len(candidates) != 1:
                     errors.append(f"{name}: expected one actual Rust enum declaration target")
                 else:
-                    errors.extend(verify_enum(source_text, (port_root / candidates[0]).read_text(), record.get("members", [])))
+                    errors.extend(verify_enum(source_text, (port_root / candidates[0]).read_text(), record.get("members", []),
+                                              record.get("rust_name")))
             elif len(targets) == 1 and (port_root / targets[0]).is_file():
-                errors.extend(verify_enum(source_text, (port_root / targets[0]).read_text(), record.get("members", [])))
+                errors.extend(verify_enum(source_text, (port_root / targets[0]).read_text(), record.get("members", []),
+                                          record.get("rust_name")))
 
     counts["pending"] = len(expected - seen)
     # The Rust sources of the Dock port, not the rest of the repository they are in.

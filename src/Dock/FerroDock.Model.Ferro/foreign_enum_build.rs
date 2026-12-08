@@ -148,14 +148,6 @@ pub(crate) fn dock_operation(out: &Path, model: &mut AssemblyModel) {
         &mut code,
     );
     append_enum(
-        ferrodock_model::core::Orientation::DECLARATION_SOURCE,
-        "Orientation",
-        "core",
-        "FerroDock.Model.Core",
-        model,
-        &mut code,
-    );
-    append_enum(
         ferrodock_model::core::DockMode::DECLARATION_SOURCE,
         "DockMode",
         "core",
@@ -164,24 +156,8 @@ pub(crate) fn dock_operation(out: &Path, model: &mut AssemblyModel) {
         &mut code,
     );
     append_enum(
-        ferrodock_model::core::GridResizeDirection::DECLARATION_SOURCE,
-        "GridResizeDirection",
-        "core",
-        "FerroDock.Model.Core",
-        model,
-        &mut code,
-    );
-    append_enum(
-        ferrodock_model::core::SplitViewDisplayMode::DECLARATION_SOURCE,
-        "SplitViewDisplayMode",
-        "core",
-        "FerroDock.Model.Core",
-        model,
-        &mut code,
-    );
-    append_enum(
-        ferrodock_model::core::SplitViewPanePlacement::DECLARATION_SOURCE,
-        "SplitViewPanePlacement",
+        ferrodock_model::core::DockGridResizeDirection::DECLARATION_SOURCE,
+        "DockGridResizeDirection",
         "core",
         "FerroDock.Model.Core",
         model,
