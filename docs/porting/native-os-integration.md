@@ -131,6 +131,72 @@ namespace `org.freedesktop.appearance`):
   into `Xft.dpi`, which the X11 backend can take as its scaling; reading it again could scale text
   twice. The scroll bar setting stays the default (scroll bars hide).
 - **Cost.** One more read in the task that reads the colour values at start; no new connection.
+Windows (#1832):
+
+- **Text size.** `UISettings.TextScaleFactor` (`IUISettings2`, 1 to 2.25), read on first use and
+  kept; `TextScaleFactorChanged` is registered then. Text follows WinUI's curve, the default of
+  `text_scale`.
+- **Scroll bars.** `UISettings.AutoHideScrollBars` (`IUISettings5`) is the core's
+  `IPlatformSettings::auto_hide_scroll_bars`, read on first use and kept; its change raises
+  `auto_hide_scroll_bars_changed`. With "Always show scrollbars" the scroll bars stay expanded (the
+  core's scroll bar setting above). Before Windows 10 version 1903 there is no `IUISettings5`:
+  scroll bars hide.
+- **Events.** The system raises the `UISettings` events on a thread of its own; their handlers post
+  `WM_UI_SETTINGS_CHANGED` to the message window, whose thread reads the setting again and raises
+  `text_scale_changed` or `auto_hide_scroll_bars_changed` only when it changed.
+- **Motion and contrast.** `AnimationsEnabled` is read for each animation as before, and
+  `SPI_SETCLIENTAREAANIMATION` now raises `accessibility_settings_changed`. High contrast is the
+  contrast theme reading of #560, reported by `contrast` as forced colors.
+- **Cost.** Nothing at start-up: the factor is read when the first window is made (one
+  `UISettings` activation, which also registers the events) and the scroll bar setting when the
+  first scroll bar is attached.
+macOS (#1832). macOS has no system text size for applications (no Dynamic Type) and no bold
+text setting, so the text scale factor stays 1. `NativePlatformSettings` reads the rest from
+`NSWorkspace` and `NSScroller` through optional native interfaces of the platform settings
+(`PlatformSettings.mm`, patch `0012`; `IFrnPlatformSettings` keeps its vtable):
+
+| Setting | macOS | FerroUI |
+|---|---|---|
+| Reduce motion | `accessibilityDisplayShouldReduceMotion` (`IFrnAccessibilitySettings`) | `animations_enabled` `false` |
+| Reduce transparency | `accessibilityDisplayShouldReduceTransparency` (`IFrnAccessibilitySettings`) | `transparency_enabled` `false` |
+| Increase contrast | `accessibilityDisplayShouldIncreaseContrast` (`IFrnContrastSettings`) | `contrast` `More`; the colour values keep the high contrast preference and system colours of #560 |
+| A high contrast appearance of the application | `NSAppearanceNameAccessibilityHighContrast*` | `contrast` `ForcedColors` |
+| Show scroll bars | `NSScroller.preferredScrollerStyle` (`IFrnScrollerSettings`): overlay or legacy | `auto_hide_scroll_bars` `true` for overlay, `false` for legacy |
+
+The first four change with `NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification`
+(`accessibility_settings_changed`, and `color_values_changed` when the colours change), the
+scroller style with `NSPreferredScrollerStyleDidChangeNotification`
+(`auto_hide_scroll_bars_changed`), which macOS also posts when "Automatically based on mouse or
+trackpad" switches with the devices connected.
+iOS (#1831). `PlatformSettings` of `ferroui-ios` reads the preferred content size category of the
+application and scales text on the curve of the iOS text styles: the sizes of caption 2, caption 1,
+footnote, subheadline, callout, body, title 3, title 2, title 1 and large title at the default
+category (11 to 34 points) and at the user's (`UIFontMetrics.scaledValue(for:compatibleWith:)`),
+joined by straight lines, so FerroUI's 14-pixel body text scales between footnote and
+subheadline and large text as the titles do. `text_scale_factor` is the scale of the body style.
+At the default category (`Large`) no curve is made and text keeps its size. The curve is read
+when first asked for and again on `UIContentSizeCategory.didChangeNotification`, which raises
+`text_scale_changed` when it changed. Bold text (`isBoldTextEnabled`, its notification raises
+`text_scale_changed`), reduce motion (`animations_enabled`), reduce transparency
+(`transparency_enabled`) and increase contrast (`contrast` `More`; iOS has no forced colours) are
+read from UIAccessibility when asked; their notifications raise `accessibility_settings_changed`.
+Android (#1830). `AndroidPlatformSettings` reads the font scale and the font weight adjustment of
+the configuration, the high contrast text and whether animators play, at start and again when the
+configuration changes (the existing receiver) or the high contrast text or the animator duration
+scale changes (a `HighContrastTextStateChangeListener` from API 36, content observers of the
+settings below and for the animator scale):
+
+| Member | Android |
+|---|---|
+| `text_scale_factor` | `Configuration.fontScale` (0.85 to 2 in the system settings) |
+| `text_scale(size)` | below API 34 the size times the font scale; from API 34 `TypedValue.applyDimension(COMPLEX_UNIT_SP, size, metrics) / density`, the non-linear curve, one JNI call per size, kept until the font scale changes (at most 256 sizes) |
+| `bold_text_enabled` | `Configuration.fontWeightAdjustment` positive (API 31) |
+| `contrast` | `More` while the high contrast text is on (`AccessibilityManager.isHighContrastTextEnabled` from API 36, the secure setting below); Android has no forced colours |
+| `animations_enabled` | `ValueAnimator.areAnimatorsEnabled()`: false with "remove animations" (an animator duration scale of 0) |
+
+A font scale or weight change raises `text_scale_changed`; a contrast or animator change raises
+`accessibility_settings_changed`. Tests: `android_platform_settings.rs` (the linear and the
+non-linear curve, the cache and its bound, the events).
 
 ### 3.4 Haptic and sound feedback (#1834)
 

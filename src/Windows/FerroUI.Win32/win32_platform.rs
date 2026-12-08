@@ -13,7 +13,9 @@ use crate::screen_impl::ScreenImpl;
 use crate::win32_dispatcher_impl::{Win32DispatcherImpl, SIGNAL_L, SIGNAL_W};
 use crate::win32_gl_manager::Win32GlManager;
 use crate::win32_platform_options::{Win32DpiAwareness, Win32PlatformOptions};
-use crate::win32_platform_settings::{setting_change_of, SettingChange, Win32PlatformSettings};
+use crate::win32_platform_settings::{
+    setting_change_of, ui_settings_change_of, SettingChange, Win32PlatformSettings, WM_UI_SETTINGS_CHANGED,
+};
 use crate::win_screen::WinScreen;
 use crate::window_impl::WindowImpl;
 use crate::wnd_proc_guard;
@@ -430,6 +432,7 @@ impl Win32Platform {
                         win32_platform_settings.on_accessibility_settings_changed();
                     }
                     Some(SettingChange::Language) => win32_platform_settings.on_language_changed(),
+                    Some(SettingChange::Accessibility) => win32_platform_settings.on_accessibility_settings_changed(),
                     None => {}
                 }
             }
@@ -448,6 +451,14 @@ impl Win32Platform {
             let win32_platform_settings = self.win32_platform_settings.borrow().clone();
             if let Some(win32_platform_settings) = win32_platform_settings {
                 win32_platform_settings.on_color_values_changed();
+            }
+        }
+
+        if msg == WM_UI_SETTINGS_CHANGED {
+            // A `UISettings` event, posted from the thread the system raised it on (#1832).
+            let win32_platform_settings = self.win32_platform_settings.borrow().clone();
+            if let (Some(win32_platform_settings), Some(change)) = (win32_platform_settings, ui_settings_change_of(w_param)) {
+                win32_platform_settings.on_ui_settings_changed(change);
             }
         }
 

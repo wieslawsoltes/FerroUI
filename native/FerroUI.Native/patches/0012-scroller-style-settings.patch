@@ -1,0 +1,123 @@
+diff --git a/native/FerroUI.Native/src/OSX/PlatformSettings.mm b/native/FerroUI.Native/src/OSX/PlatformSettings.mm
+index 84c92149f7..2494da7180 100644
+--- a/native/FerroUI.Native/src/OSX/PlatformSettings.mm
++++ b/native/FerroUI.Native/src/OSX/PlatformSettings.mm
+@@ -22,24 +22,33 @@
+ -(void)invalidate;
+ @end
+ 
++@interface CocoaScrollerStyleObserver : NSObject
++-(id)initWithCallback:(IFrnActionCallback *)callback;
++-(void)scrollerStyleDidChange:(NSNotification *)notification;
++-(void)invalidate;
++@end
++
+ // Keep IFrnPlatformSettings' original vtable intact. New runtimes discover the
+ // optional interface with QueryInterface and can still load an older native lib.
+ class PlatformSettings : public ComObject,
+                          public virtual IFrnPlatformSettings,
+                          public virtual IFrnAccessibilitySettings,
+                          public virtual IFrnPowerSettings,
+-                         public virtual IFrnContrastSettings
++                         public virtual IFrnContrastSettings,
++                         public virtual IFrnScrollerSettings
+ {
+     CocoaThemeObserver* observer = nil;
+     CocoaLocaleObserver* localeObserver = nil;
+     CocoaAccessibilityObserver* accessibilityObserver = nil;
+     CocoaPowerObserver* powerObserver = nil;
++    CocoaScrollerStyleObserver* scrollerStyleObserver = nil;
+ 
+     BEGIN_INTERFACE_MAP()
+     INTERFACE_MAP_ENTRY(IFrnPlatformSettings, IID_IFrnPlatformSettings)
+     INTERFACE_MAP_ENTRY(IFrnAccessibilitySettings, IID_IFrnAccessibilitySettings)
+     INTERFACE_MAP_ENTRY(IFrnPowerSettings, IID_IFrnPowerSettings)
+     INTERFACE_MAP_ENTRY(IFrnContrastSettings, IID_IFrnContrastSettings)
++    INTERFACE_MAP_ENTRY(IFrnScrollerSettings, IID_IFrnScrollerSettings)
+     END_INTERFACE_MAP()
+ 
+ public:
+@@ -51,6 +60,7 @@ public:
+         RegisterLanguageChange(nullptr);
+         RegisterAccessibilityChange(nullptr);
+         RegisterPowerChange(nullptr);
++        RegisterScrollerStyleChange(nullptr);
+     }
+ 
+     virtual FrnPlatformThemeVariant GetPlatformTheme() override
+@@ -211,6 +221,30 @@ public:
+         }
+     }
+ 
++    virtual bool GetOverlayScrollers() override
++    {
++        return [NSScroller preferredScrollerStyle] == NSScrollerStyleOverlay;
++    }
++
++    virtual void RegisterScrollerStyleChange(IFrnActionCallback *callback) override
++    {
++        auto center = NSNotificationCenter.defaultCenter;
++        if (scrollerStyleObserver != nil)
++        {
++            [scrollerStyleObserver invalidate];
++            [center removeObserver:scrollerStyleObserver];
++            scrollerStyleObserver = nil;
++        }
++        if (callback != nullptr)
++        {
++            scrollerStyleObserver = [[CocoaScrollerStyleObserver alloc] initWithCallback:callback];
++            [center addObserver:scrollerStyleObserver
++                       selector:@selector(scrollerStyleDidChange:)
++                           name:NSPreferredScrollerStyleDidChangeNotification
++                         object:nil];
++        }
++    }
++
+     virtual bool GetIncreaseContrast() override
+     {
+         return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldIncreaseContrast;
+@@ -406,6 +440,44 @@ private:
+ }
+ @end
+ 
++@implementation CocoaScrollerStyleObserver
++{
++    ComPtr<IFrnActionCallback> _callback;
++}
++
++- (id)initWithCallback:(IFrnActionCallback *)callback {
++    self = [super init];
++    if (self) {
++        _callback = callback;
++    }
++    return self;
++}
++
++- (void)invalidate {
++    _callback = nullptr;
++}
++
++- (void)invokeCallback {
++    // Keep the COM callback alive even when a subscriber unregisters during the call.
++    auto callback = _callback;
++    if (callback != nullptr) {
++        callback->Run();
++    }
++}
++
++// The style changes when the user changes "Show scroll bars", or with the pointing devices
++// connected while it is "Automatically based on mouse or trackpad".
++- (void)scrollerStyleDidChange:(NSNotification *)notification {
++    if ([NSThread isMainThread]) {
++        [self invokeCallback];
++    } else {
++        dispatch_async(dispatch_get_main_queue(), ^{
++            [self invokeCallback];
++        });
++    }
++}
++@end
++
+ extern IFrnPlatformSettings* CreatePlatformSettings()
+ {
+     return new PlatformSettings();

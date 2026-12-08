@@ -1,6 +1,7 @@
 //! The settings of the system the toolkit reads: the sizes and times of
 //! mouse gestures, the colours (the theme variant, the accent colour and its
-//! shades, high contrast and its system colours) and the preferred language of the user.
+//! shades, high contrast and its system colours), the preferred language of the user, and the
+//! text size and scroll bar settings (#1832).
 
 use ferroui_base::media::Color;
 use ferroui_base::platform::{
@@ -113,7 +114,17 @@ pub(crate) enum SettingChange {
     ColorValues,
     /// The language or the locale.
     Language,
+    /// A setting read each time it is asked for, whose change the platform announces through
+    /// [`IPlatformSettings::accessibility_settings_changed`]: the animation effects
+    /// (`SPI_SETCLIENTAREAANIMATION`, which "Animation effects" of the accessibility settings sets).
+    ///
+    /// [`IPlatformSettings::accessibility_settings_changed`]: ferroui_base::platform::IPlatformSettings::accessibility_settings_changed
+    Accessibility,
 }
+
+/// `SPI_SETCLIENTAREAANIMATION`: the `wParam` of the `WM_SETTINGCHANGE` that announces a change of
+/// the animation effects setting (`UISettings.AnimationsEnabled`).
+pub(crate) const SPI_SETCLIENTAREAANIMATION: usize = 0x1043;
 
 /// The change a `WM_SETTINGCHANGE` stands for, by its `wParam` (the action of
 /// `SystemParametersInfo`, `SPI_SETHIGHCONTRAST` for high contrast, which WinUI listens for)
@@ -121,6 +132,9 @@ pub(crate) enum SettingChange {
 pub(crate) fn setting_change_of(action: usize, changed_setting: Option<&str>) -> Option<SettingChange> {
     if action == SPI_SETHIGHCONTRAST {
         return Some(SettingChange::ColorValues);
+    }
+    if action == SPI_SETCLIENTAREAANIMATION {
+        return Some(SettingChange::Accessibility);
     }
     setting_change(changed_setting)
 }
@@ -138,16 +152,59 @@ pub(crate) fn setting_change(changed_setting: Option<&str>) -> Option<SettingCha
     }
 }
 
+/// The message the handlers of the `UISettings` events post to the message window of the
+/// platform (`WM_APP + 1`): the system raises the events on a thread of its own, and the
+/// platform settings are state of the UI thread. Its `wParam` is one of
+/// [`UI_SETTINGS_TEXT_SCALE`] and [`UI_SETTINGS_SCROLL_BARS`].
+pub(crate) const WM_UI_SETTINGS_CHANGED: u32 = 0x8000 + 1;
+
+/// The `wParam` of [`WM_UI_SETTINGS_CHANGED`] for `UISettings.TextScaleFactorChanged`.
+pub(crate) const UI_SETTINGS_TEXT_SCALE: usize = 1;
+
+/// The `wParam` of [`WM_UI_SETTINGS_CHANGED`] for `UISettings.AutoHideScrollBarsChanged`.
+pub(crate) const UI_SETTINGS_SCROLL_BARS: usize = 2;
+
+/// What a [`WM_UI_SETTINGS_CHANGED`] stands for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum UISettingsChange {
+    /// The text size ("Text size" of the accessibility settings).
+    TextScale,
+    /// Whether scroll bars hide ("Always show scrollbars" of the accessibility settings).
+    ScrollBars,
+}
+
+/// The change a [`WM_UI_SETTINGS_CHANGED`] with this `wParam` stands for.
+pub(crate) fn ui_settings_change_of(w_param: usize) -> Option<UISettingsChange> {
+    match w_param {
+        UI_SETTINGS_TEXT_SCALE => Some(UISettingsChange::TextScale),
+        UI_SETTINGS_SCROLL_BARS => Some(UISettingsChange::ScrollBars),
+        _ => None,
+    }
+}
+
+/// The text scale factor of `UISettings.TextScaleFactor`: 1 to 2.25 on Windows (the "Text size"
+/// slider, 100 % to 225 %). A value that is not finite or below 1 is the normal size, and a
+/// value above 2.25 is kept: the system documents the range, the toolkit scales what it reports.
+pub(crate) fn text_scale_factor_from(value: f64) -> f64 {
+    if value.is_finite() && value >= 1.0 {
+        value
+    } else {
+        1.0
+    }
+}
+
 #[cfg(windows)]
 pub use imp::Win32PlatformSettings;
 
 #[cfg(windows)]
 mod imp {
     use super::*;
-    use crate::interop::unmanaged_methods::{get_double_click_time, get_system_metrics, SystemMetric};
+    use crate::interop::unmanaged_methods::{get_double_click_time, get_system_metrics, post_message, SystemMetric};
     use crate::win_rt::{
-        HStringInterop, IAccessibilitySettings, IGlobalizationPreferencesStatics, IUISettings, IUISettings3,
-        IUISettings4, NativeWinRTMethods, UIColorType, WinRTApiInformation,
+        HStringInterop, IAccessibilitySettings, IGlobalizationPreferencesStatics, IInspectable, IUISettings,
+        IUISettings2, IUISettings3, IUISettings4, IUISettings5, NativeWinRTMethods,
+        TypedEventHandlerUISettingsAutoHideScrollBarsChanged, TypedEventHandlerUISettingsAutoHideScrollBarsChangedImpl,
+        TypedEventHandlerUISettingsObject, TypedEventHandlerUISettingsObjectImpl, UIColorType, WinRTApiInformation,
     };
     use ferroui_base::input::platform::PlatformHotkeyConfiguration;
     use ferroui_base::input::PointerType;
@@ -183,9 +240,9 @@ mod imp {
     /// The class of the Windows Runtime that reports the settings of the user interface. It is
     /// the one source of every setting the platform settings read from `UISettings`, each
     /// through the interface that declares it in `winrt.idl`: the colours (`IUISettings3`), the
-    /// motion preference (`IUISettings`) and the transparency effects (the advanced effects of
-    /// `IUISettings4`, which WinUI's material policy reads), read with `ui_settings` and
-    /// `read_ui_setting`.
+    /// motion preference (`IUISettings`), the transparency effects (the advanced effects of
+    /// `IUISettings4`, which WinUI's material policy reads), the text size (`IUISettings2`) and
+    /// the scroll bar setting (`IUISettings5`), read with `ui_settings` and `read_ui_setting`.
     const UI_SETTINGS: &str = "Windows.UI.ViewManagement.UISettings";
 
     /// A new `UISettings`, through its interface `I`.
@@ -216,6 +273,87 @@ mod imp {
         }
     }
 
+    /// The handler of a `UISettings` event: posts [`WM_UI_SETTINGS_CHANGED`] to the message
+    /// window, whose thread reads the setting again. The system raises the events on a thread of
+    /// its own; posting a message is all the handler does there.
+    struct PostUISettingsChange {
+        message_window: isize,
+        change: usize,
+    }
+
+    impl PostUISettingsChange {
+        fn post(&self) -> Result<(), HResult> {
+            post_message(self.message_window, WM_UI_SETTINGS_CHANGED, self.change, 0);
+            Ok(())
+        }
+    }
+
+    impl TypedEventHandlerUISettingsObjectImpl for PostUISettingsChange {
+        fn invoke(&self, _sender: Option<&IInspectable>, _args: Option<&IInspectable>) -> Result<(), HResult> {
+            self.post()
+        }
+    }
+
+    impl TypedEventHandlerUISettingsAutoHideScrollBarsChangedImpl for PostUISettingsChange {
+        fn invoke(&self, _sender: Option<&IInspectable>, _args: Option<&IInspectable>) -> Result<(), HResult> {
+            self.post()
+        }
+    }
+
+    /// The `UISettings` whose events the platform settings follow (`TextScaleFactorChanged`,
+    /// `AutoHideScrollBarsChanged`), with their registrations, which dropping it removes. A
+    /// system without `AutoHideScrollBars` (before Windows 10 version 1903) has the text size
+    /// event alone.
+    struct UISettingsEvents {
+        ui_settings: ComPtr<IUISettings2>,
+        text_scale_token: Option<i64>,
+        scroll_bars: Option<(ComPtr<IUISettings5>, i64)>,
+    }
+
+    impl UISettingsEvents {
+        /// Registers the handlers, which post to `message_window`. `None` when the system has no
+        /// `UISettings`.
+        fn register(message_window: isize) -> Option<UISettingsEvents> {
+            if !ui_settings_supported() {
+                return None;
+            }
+            let ui_settings = match ui_settings::<IUISettings2>() {
+                Ok(ui_settings) => ui_settings,
+                Err(error) => {
+                    if let Some(logger) = Logger::try_get(LogEventLevel::Warning, LogArea::WIN32_PLATFORM) {
+                        logger.log_with_values(None, "Unable to follow the text size of the system: {0}", &[&error]);
+                    }
+                    return None;
+                }
+            };
+            let handler = TypedEventHandlerUISettingsObject::from_impl(PostUISettingsChange {
+                message_window,
+                change: UI_SETTINGS_TEXT_SCALE,
+            });
+            let text_scale_token = ui_settings.add_text_scale_factor_changed(Some(&handler)).ok();
+            let scroll_bars = ui_settings.cast::<IUISettings5>().ok().and_then(|settings| {
+                let handler = TypedEventHandlerUISettingsAutoHideScrollBarsChanged::from_impl(PostUISettingsChange {
+                    message_window,
+                    change: UI_SETTINGS_SCROLL_BARS,
+                });
+                let token = settings.add_auto_hide_scroll_bars_changed(Some(&handler)).ok()?;
+                Some((settings, token))
+            });
+            Some(UISettingsEvents { ui_settings, text_scale_token, scroll_bars })
+        }
+    }
+
+    impl Drop for UISettingsEvents {
+        fn drop(&mut self) {
+            if let Some(token) = self.text_scale_token {
+                let _ = self.ui_settings.remove_text_scale_factor_changed(token);
+            }
+            if let Some((settings, token)) = &self.scroll_bars {
+                let _ = settings.remove_auto_hide_scroll_bars_changed(*token);
+            }
+        }
+    }
+
     /// The platform settings of the Windows backend.
     ///
     /// The gesture metrics of the mouse come from the system metrics. The
@@ -225,13 +363,21 @@ mod imp {
     /// settings that the system changed them (`WM_SETTINGCHANGE` of the
     /// message window). The motion preference and the transparency effects
     /// (`UISettings`) and the energy saver (the power status) are read each
-    /// time they are asked for.
+    /// time they are asked for. The text size and the scroll bar setting (#1832) are read on
+    /// first use and kept until their `UISettings` events say they changed; the events are
+    /// registered on that first use, on the thread of the platform's message window.
     pub struct Win32PlatformSettings {
         base: DefaultPlatformSettings,
         color_values: Cell<Option<PlatformColorValues>>,
         last_language: RefCell<Option<String>>,
         /// The state of the energy saver last reported, to raise its change once.
         energy_saver: Cell<Option<bool>>,
+        /// `UISettings.TextScaleFactor`, as last read.
+        text_scale_factor: Cell<Option<f64>>,
+        /// `UISettings.AutoHideScrollBars`, as last read.
+        auto_hide_scroll_bars: Cell<Option<bool>>,
+        /// The events that tell the settings above changed, registered on first use.
+        ui_settings_events: OnceCell<Option<UISettingsEvents>>,
     }
 
     impl Win32PlatformSettings {
@@ -242,7 +388,64 @@ mod imp {
                 color_values: Cell::new(None),
                 last_language: RefCell::new(None),
                 energy_saver: Cell::new(None),
+                text_scale_factor: Cell::new(None),
+                auto_hide_scroll_bars: Cell::new(None),
+                ui_settings_events: OnceCell::new(),
             })
+        }
+
+        /// Registers the `UISettings` events on first use, when the platform of this thread has
+        /// a message window to post them to. Until they are registered, the settings they
+        /// follow are read each time and not kept.
+        fn follows_ui_settings_events(&self) -> bool {
+            self.ui_settings_events
+                .get_or_init(|| {
+                    let message_window = crate::win32_platform::Win32Platform::try_instance()?.handle();
+                    UISettingsEvents::register(message_window)
+                })
+                .is_some()
+        }
+
+        fn read_text_scale_factor() -> f64 {
+            read_ui_setting(
+                "Unable to read the text size of the system: {0}",
+                || Ok(text_scale_factor_from(ui_settings::<IUISettings2>()?.text_scale_factor()?)),
+                || 1.0,
+            )
+        }
+
+        fn read_auto_hide_scroll_bars() -> bool {
+            // A system before Windows 10 version 1903 has no `IUISettings5`: scroll bars hide, as
+            // they did there. `AutoHideScrollBars` is a WinRT boolean, one byte.
+            if !ui_settings_supported() {
+                return true;
+            }
+            match ui_settings::<IUISettings5>() {
+                // A failed read keeps scroll bars hiding.
+                Ok(settings) => !matches!(settings.auto_hide_scroll_bars(), Ok(0)),
+                Err(_) => true,
+            }
+        }
+
+        /// A `UISettings` event was posted to the message window ([`WM_UI_SETTINGS_CHANGED`]):
+        /// reads the setting again and raises its change event when it differs from the one
+        /// kept: [`IPlatformSettings::text_scale_changed`] for the text size,
+        /// [`IPlatformSettings::auto_hide_scroll_bars_changed`] for the scroll bar setting.
+        pub(crate) fn on_ui_settings_changed(&self, change: UISettingsChange) {
+            match change {
+                UISettingsChange::TextScale => {
+                    let old = self.text_scale_factor.take();
+                    if old != Some(self.text_scale_factor()) {
+                        self.base.on_text_scale_changed();
+                    }
+                }
+                UISettingsChange::ScrollBars => {
+                    let old = self.auto_hide_scroll_bars.take();
+                    if old != Some(self.auto_hide_scroll_bars()) {
+                        self.base.on_auto_hide_scroll_bars_changed();
+                    }
+                }
+            }
         }
 
         fn read_energy_saver() -> bool {
@@ -514,6 +717,43 @@ mod imp {
             self.base.accessibility_settings_changed(handler)
         }
 
+        fn text_scale_factor(&self) -> f64 {
+            // `UISettings.TextScaleFactor` (#1832), kept while `TextScaleFactorChanged` is
+            // followed. The size of text follows WinUI's curve, the default of `text_scale`.
+            if let Some(factor) = self.text_scale_factor.get() {
+                return factor;
+            }
+            let factor = Self::read_text_scale_factor();
+            if self.follows_ui_settings_events() {
+                self.text_scale_factor.set(Some(factor));
+            }
+            factor
+        }
+
+        fn text_scale_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+            self.follows_ui_settings_events();
+            self.base.text_scale_changed(handler)
+        }
+
+        fn auto_hide_scroll_bars(&self) -> bool {
+            // `UISettings.AutoHideScrollBars` (#1832), the inverse of "Always show scrollbars",
+            // kept while `AutoHideScrollBarsChanged` is followed.
+            if let Some(auto_hide) = self.auto_hide_scroll_bars.get() {
+                return auto_hide;
+            }
+            let auto_hide = Self::read_auto_hide_scroll_bars();
+            if self.follows_ui_settings_events() {
+                self.auto_hide_scroll_bars.set(Some(auto_hide));
+            }
+            auto_hide
+        }
+
+        fn auto_hide_scroll_bars_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+            // Raised from `AutoHideScrollBarsChanged` (#1832), which is registered on first use.
+            self.follows_ui_settings_events();
+            self.base.auto_hide_scroll_bars_changed(handler)
+        }
+
         fn energy_saver_enabled(&self) -> bool {
             Self::read_energy_saver()
         }
@@ -646,6 +886,64 @@ mod tests {
         assert_eq!(named, Some(SettingChange::ColorValues));
         assert_eq!(setting_change_of(0, Some("intl")), Some(SettingChange::Language));
         assert_eq!(setting_change_of(0x002F, None), None);
+
+        // The animation effects (#1832): read each time, the change announced.
+        assert_eq!(setting_change_of(SPI_SETCLIENTAREAANIMATION, None), Some(SettingChange::Accessibility));
+    }
+
+    #[test]
+    fn the_ui_settings_events_are_posted_by_kind() {
+        assert_eq!(WM_UI_SETTINGS_CHANGED, 0x8001);
+        assert_eq!(ui_settings_change_of(UI_SETTINGS_TEXT_SCALE), Some(UISettingsChange::TextScale));
+        assert_eq!(ui_settings_change_of(UI_SETTINGS_SCROLL_BARS), Some(UISettingsChange::ScrollBars));
+        assert_eq!(ui_settings_change_of(0), None);
+        assert_eq!(ui_settings_change_of(3), None);
+    }
+
+    #[test]
+    fn the_text_scale_factor_is_the_reported_one_from_the_normal_size_up() {
+        // The "Text size" slider of Windows: 100 % to 225 %.
+        assert_eq!(text_scale_factor_from(1.0), 1.0);
+        assert_eq!(text_scale_factor_from(1.5), 1.5);
+        assert_eq!(text_scale_factor_from(2.25), 2.25);
+        // A value the system does not document is kept above 1 and is the normal size below.
+        assert_eq!(text_scale_factor_from(3.0), 3.0);
+        assert_eq!(text_scale_factor_from(0.5), 1.0);
+        assert_eq!(text_scale_factor_from(0.0), 1.0);
+        assert_eq!(text_scale_factor_from(f64::NAN), 1.0);
+        assert_eq!(text_scale_factor_from(f64::INFINITY), 1.0);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn the_platform_settings_report_the_text_size_and_scroll_bar_settings_of_the_system() {
+        use ferroui_base::platform::IPlatformSettings;
+        use std::cell::Cell;
+        use std::rc::Rc;
+
+        let _ui_settings = ui_settings_test_lock();
+        // The events are posted to the message window of the platform of the thread.
+        let _platform = crate::win32_platform::Win32Platform::instance();
+        let settings = Win32PlatformSettings::new();
+        let factor = settings.text_scale_factor();
+        println!("text scale factor {factor}, auto-hide scroll bars {}", settings.auto_hide_scroll_bars());
+        assert!((1.0..=2.25).contains(&factor), "{factor}");
+        assert_eq!(settings.text_scale(14.0), ferroui_base::platform::scaled_font_size(14.0, factor));
+
+        // An event with the settings unchanged raises nothing.
+        let changes = Rc::new(Cell::new(0));
+        let _text_scale = settings.text_scale_changed(Rc::new({
+            let changes = changes.clone();
+            move || changes.set(changes.get() + 1)
+        }));
+        let _scroll_bars = settings.auto_hide_scroll_bars_changed(Rc::new({
+            let changes = changes.clone();
+            move || changes.set(changes.get() + 1)
+        }));
+        settings.on_ui_settings_changed(UISettingsChange::TextScale);
+        settings.on_ui_settings_changed(UISettingsChange::ScrollBars);
+        assert_eq!(changes.get(), 0);
+        assert_eq!(settings.text_scale_factor(), factor);
     }
 
     #[test]

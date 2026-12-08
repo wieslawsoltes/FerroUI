@@ -54,6 +54,16 @@ fn winrt_idl_generates() {
     // WinRT boolean: one byte, not a Win32 `BOOL`.
     assert!(rs.contains("pub fn animations_enabled(&self) -> Result<u8, HResult>"));
     assert!(rs.contains("const IID: Guid = Guid::from_u128(0x853616001c634627bcb13a89e0bc9c55);"));
+    // The text size and scroll bar settings (#1832), and the delegates of their events, whose
+    // identifiers are those of the signatures of `TypedEventHandler<UISettings, ...>`.
+    assert!(rs.contains("pub fn text_scale_factor(&self) -> Result<f64, HResult>"));
+    assert!(rs.contains("pub fn auto_hide_scroll_bars(&self) -> Result<u8, HResult>"));
+    assert!(rs.contains("const IID: Guid = Guid::from_u128(0xbad82401272144f9bb912bb228be442f);"));
+    assert!(rs.contains("const IID: Guid = Guid::from_u128(0x5349d5880cb55f05bd34706b3231f0bd);"));
+    assert!(rs.contains("const IID: Guid = Guid::from_u128(0x2dbdba9d20da519d907809f835bc5bc7);"));
+    assert!(rs.contains("const IID: Guid = Guid::from_u128(0x808aef30266051b09c11f75dd42006b4);"));
+    assert!(rs.contains("pub trait TypedEventHandlerUISettingsObjectImpl: IUnknownImpl"));
+    assert!(rs.contains("pub trait TypedEventHandlerUISettingsAutoHideScrollBarsChangedImpl: IUnknownImpl"));
 }
 
 /// The provider interfaces of UI Automation, written from the C# declarations of the reference.
