@@ -29,17 +29,20 @@ pub struct MockGeometryImpl {
     bounds: Rect,
     source: Option<(Arc<MockGeometryImpl>, Matrix)>,
     edges: Option<Vec<Point>>,
+    /// The path data of a combined geometry whose two geometries have path data, for the vector
+    /// recordings of printing; `None` for every other geometry. Not from upstream.
+    path: Option<crate::media::GeometryPathData>,
 }
 
 impl MockGeometryImpl {
     pub fn new(bounds: Rect) -> Arc<MockGeometryImpl> {
-        Arc::new(MockGeometryImpl { bounds: bounds, source: None, edges: None })
+        Arc::new(MockGeometryImpl { bounds: bounds, source: None, edges: None, path: None })
     }
 
     /// A geometry with the given corner points
     /// (`HeadlessGeometryWithEdgesStub`).
     fn with_edges(bounds: Rect, points: Vec<Point>) -> Arc<MockGeometryImpl> {
-        Arc::new(MockGeometryImpl { bounds: bounds, source: None, edges: Some(points) })
+        Arc::new(MockGeometryImpl { bounds: bounds, source: None, edges: Some(points), path: None })
     }
 
     /// `HeadlessRectangleGeometryContextStub`.
@@ -148,6 +151,9 @@ impl IGeometryImpl for MockGeometryImpl {
     fn bounds(&self) -> Rect {
         self.bounds
     }
+    fn try_get_path_data(&self) -> Option<crate::media::GeometryPathData> {
+        self.path.clone()
+    }
     fn contour_length(&self) -> f64 {
         // A line knows its length; every other geometry is its bounds.
         if let Some((p1, p2)) = self.line_points() {
@@ -210,6 +216,7 @@ impl IGeometryImpl for MockGeometryImpl {
                     bounds: self.bounds,
                     source: None,
                     edges: self.edges.clone(),
+                    path: self.path.clone(),
                 }),
                 transform,
             ),
@@ -218,6 +225,7 @@ impl IGeometryImpl for MockGeometryImpl {
             bounds: source.bounds.transform_to_aabb(transform),
             source: Some((source, transform)),
             edges: None,
+            path: None,
         })
     }
     fn try_get_point_at_distance(&self, _distance: f64) -> Option<Point> {
@@ -722,7 +730,16 @@ impl IPlatformRenderInterface for MockPlatformRenderInterface {
         g1: Arc<dyn IGeometryImpl>,
         g2: Arc<dyn IGeometryImpl>,
     ) -> Arc<dyn IGeometryImpl> {
-        MockGeometryImpl::new(g1.bounds().union(g2.bounds()))
+        // The path data, when both geometries have it: their figures together, filled even-odd,
+        // which is the exclusion of a geometry inside the other (the outline of a border).
+        let fill = |geometry: &Arc<dyn IGeometryImpl>| geometry.try_get_path_data().and_then(|data| data.fill);
+        let path = fill(&g1).zip(fill(&g2)).map(|(outer, inner)| {
+            let mut segments = outer.segments;
+            segments.extend(inner.segments);
+            let path = crate::media::GeometryPath { fill_rule: FillRule::EvenOdd, segments };
+            crate::media::GeometryPathData { fill: Some(path.clone()), stroke: Some(path) }
+        });
+        Arc::new(MockGeometryImpl { bounds: g1.bounds().union(g2.bounds()), source: None, edges: None, path })
     }
     fn create_render_target_bitmap(&self, size: PixelSize, dpi: Vector) -> std::sync::Arc<dyn IRenderTargetBitmapImpl> {
         self.pixel_bitmaps.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
