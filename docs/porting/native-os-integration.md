@@ -141,6 +141,85 @@ Browsers fill and save only real inputs of a form and show their suggestions for
   pending; the form mirror is where it goes.
 - **Cost.** Nothing exists before a text box that takes part gets the focus; the bridge and the
   form are made with the first focused field that has a token.
+#### Autofill on iOS and macOS (#1819)
+
+Both platforms fill through the text input object of the focused field, so their
+`IAutofillImpl` follows the focus and does not describe the form. Both report
+`is_password_service()`: the values reach nothing but the text input object, which hands a
+password to the password AutoFill of the system only.
+
+- **Content types.** The focused field of a form states what it holds: `UserName` is
+  `username`, `Password` `password`, `NewPassword` `newPassword`, `OneTimeCode` `oneTimeCode`,
+  `Email` `emailAddress`, `TelephoneNumber` `telephoneNumber`, `Url` `URL`, `Name` `name`,
+  `GivenName`, `MiddleName` and `FamilyName` the parts of a name, `StreetAddress`
+  `fullStreetAddress`, `AddressLine1` and `AddressLine2` `streetAddressLine1` and `2`,
+  `AddressCity`, `AddressState`, `PostalCode` and `CountryName` the same names. A masked text
+  box is `password` unless its content type is `OneTimeCode` (a code) or a digits kind (a PIN is
+  not the password of an account); the other kinds (`Normal`, `Alpha`, `Digits`, `Pin`,
+  `Number`, `Social`, `Search`) state none. Outside a form (no focused field of a session:
+  `Autofill.IsEnabled="False"`, a read-only box, a text control that is not a `TextBox`) the
+  text input object answers as before.
+- **iOS.** The text input responder answers `textContentType` from the focused field, before the
+  input scope of an exact-edit client; `isSecureTextEntry` is true for the password kinds (their
+  keyboard kind is `Password`), so `NewPassword` gets the strong password of the QuickType bar.
+  `passwordRules` stays what UIKit sets: the core has no rule string yet. A value picked in the
+  QuickType bar arrives as `insertText:` or `replaceRange:withText:`, one text input event and so
+  one edit of the text box, which the core reports as a typed change; iOS fills the field that
+  has the keyboard. The feature (`IosAutofill`) is created when a text box first takes part. On
+  a commit of the form whose field has the keyboard, the view takes the first responder back from
+  the text input responder, as when the text box loses the focus: the editing of a submitted form
+  ends, which the heuristics of iOS that offer to save a password look for.
+- **macOS.** The text input method of the top level is its `IAutofillImpl`. The view
+  (`NSTextInputClient`, `NSTextContent`) gets the `contentType` of the focused field for any
+  client, not only an exact-edit one: `username`, `password` and `oneTimeCode` from macOS 11,
+  `newPassword` and the kinds of a name, an address, a URL and a telephone number from macOS 14,
+  each behind an availability check (before macOS 14 a new password is a `password`). The
+  password kinds stay secure entries (Roman keyboard layouts only). The native library carries the
+  change as patch `0010` of `native/FerroUI.Native/patches/`.
+- **Associated domains, for app developers.** iOS and macOS match saved passwords to an app
+  through its associated domains, and offer to save a new password for an app with one. The app
+  declares the entitlement `com.apple.developer.associated-domains` with one
+  `webcredentials:<domain>` entry per site (for example `webcredentials:example.com`) in the
+  entitlements it is signed with; the provisioning profile must allow it. Each site serves
+  `https://<domain>/.well-known/apple-app-site-association` (JSON, no redirect) with
+  `{"webcredentials": {"apps": ["<team id>.<bundle id>"]}}`. While developing, the entry
+  `webcredentials:<domain>?mode=developer` reaches the site directly instead of through Apple's
+  cache, on a simulator and on a device with associated domains development turned on in its
+  developer settings. Without an associated domain the QuickType bar and the AutoFill menu still
+  offer the passwords the user picks from the Passwords list, but none for the site of the app.
+#### Autofill on Android (#1818)
+
+The Android top level implements `IAutofillImpl` with the autofill framework of the system, for
+views that draw their own content (`src/Android/FerroUI.Android/platform/android_autofill.rs`,
+`org.ferroui.android.FerroAutofill`).
+
+- **Structure.** `FerroView.onProvideAutofillVirtualStructure` describes the active form (the
+  session that last had the focus) as one virtual child per field: its virtual id,
+  `AUTOFILL_TYPE_TEXT`, the class `android.widget.EditText`, its bounds in pixels (the
+  device-independent bounds of the field scaled by the display density), `setDataIsSensitive`,
+  and its text, except for a password or a PIN. The virtual ids are unique in the view across the
+  open forms, so two forms never share one.
+- **Hints.** The content type gives the autofill hint, as `View.AUTOFILL_HINT_*` and
+  `HintConstants` spell it: `UserName` `username`, `Password` `password`, `NewPassword`
+  `newPassword`, `OneTimeCode` `smsOTPCode`, `Email` `emailAddress`, `TelephoneNumber` `phone`,
+  `Name` `name`, the parts of a name `personGivenName`, `personMiddleName`, `personFamilyName`,
+  `StreetAddress` and `AddressLine1` `streetAddress`, `AddressLine2` `extendedAddress`,
+  `AddressCity` `addressLocality`, `AddressState` `addressRegion`, `PostalCode` `postalCode`,
+  `CountryName` `addressCountry`. A masked field without a kind is a `password`; a PIN has no
+  hint. The `inputType` of a password or a PIN is the password variation of its class.
+- **Notifications.** The focus of a field is `AutofillManager.notifyViewEntered(view, id,
+  bounds)` with its bounds on the screen, its loss `notifyViewExited`; typed text is
+  `notifyValueChanged` (a password too: the autofill framework is the password service of
+  Android, `is_password_service()` is `true`); the commit and the cancel of a form are
+  `commit()` and `cancel()`. `FerroView.autofill(SparseArray<AutofillValue>)` fills the fields
+  through the session's `fill` callback.
+- **Web domain.** `AndroidPlatformOptions::autofill_web_domain` (default `None`) is the
+  `setWebDomain` of the view's structure, for an application whose site shares its passwords
+  through Digital Asset Links.
+- **Cost.** The service exists from the first focus of a text box that takes part, on Android
+  8.0 (API 26) and later; below that the top level has no autofill feature. The Java side is
+  created then too and only then marks the view `IMPORTANT_FOR_AUTOFILL_YES`. The two natives are
+  registered with those of `FerroView`, so no class is added to the start-up.
 
 ### 3.2 System back gesture and edge-to-edge (#1823)
 

@@ -761,6 +761,12 @@ impl TopLevelImpl {
             return Some(Rc::new(input_method));
         }
 
+        // The autofill of the platform is the input method of the top level (#1819).
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IAutofillImpl>() {
+            let autofill: Rc<dyn ferroui_base::platform::IAutofillImpl> = self.input_method()?;
+            return Some(Rc::new(autofill));
+        }
+
         if feature_type == TypeId::of::<dyn INativeControlHostImpl>() {
             let native_control_host: Rc<dyn INativeControlHostImpl> = self.native_control_host.borrow().clone()?;
             return Some(Rc::new(native_control_host));

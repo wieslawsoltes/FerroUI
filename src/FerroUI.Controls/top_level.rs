@@ -61,6 +61,28 @@ ferroui_base::ferro_thread_local! {
     /// by [`TopLevel::enable_input_pane_padding`] when a platform creates its input pane, so that
     /// an application of a platform without one (a desktop application) does not keep it.
     static INPUT_PANE_PADDING: Cell<Option<InputPanePadding>> = const { Cell::new(None) };
+    /// Pads the main view of a top level for the safe area and the input pane: set by
+    /// [`TopLevel::enable_insets_padding`] when a platform creates its insets manager or its input
+    /// pane, so that an application of a platform with neither (a desktop application) does not
+    /// keep the padding.
+    static INSETS_PADDING: Cell<Option<fn(&TopLevel)>> = const { Cell::new(None) };
+}
+
+/// The padding of the main view of a top level for the safe area and the input pane, and what it
+/// observes: created by the padding of a platform that has insets or an input pane, so that a top
+/// level of a desktop application keeps one empty field for it.
+#[derive(Default)]
+struct InsetsPadding {
+    /// The padding set on the main view.
+    padding: Option<Subscription>,
+    /// The subscription to the safe area of the insets manager.
+    safe_area: Option<Subscription>,
+    /// The subscription to the state of the input pane, while the content pads itself for it
+    /// (`AutoInputPanePadding`, #1810).
+    input_pane: Option<Subscription>,
+    /// The attached `InputPaneAwareDecorator`s: while there is one, it makes room for the input
+    /// pane and the main view is not padded for it as well (#1810).
+    input_pane_aware_views: u32,
 }
 
 /// Adds the padding of the main view `child` for the input pane to `padding` (the safe area
@@ -107,14 +129,8 @@ pub struct TopLevel {
     source: OnceCell<Rc<PresentationSource>>,
     top_level_host: OnceCell<Ref<TopLevelHost>>,
     platform_impl: RefCell<Option<Rc<dyn ITopLevelImpl>>>,
-    insets_paddings: RefCell<Option<Subscription>>,
-    insets_subscription: RefCell<Option<Subscription>>,
-    /// The subscription to the state of the input pane, while the content pads itself for it
-    /// (`AutoInputPanePadding`, #1810).
-    input_pane_subscription: RefCell<Option<Subscription>>,
-    /// The attached `InputPaneAwareDecorator`s: while there is one, it makes room for the input
-    /// pane and the main view is not padded for it as well (#1810).
-    input_pane_aware_views: std::cell::Cell<u32>,
+    /// The padding of the main view for the safe area and the input pane ([`InsetsPadding`]).
+    insets_padding: RefCell<Option<Box<InsetsPadding>>>,
     opened: HandlerList<dyn Fn()>,
     closed: HandlerList<dyn Fn()>,
     scaling_changed: HandlerList<dyn Fn()>,
@@ -503,8 +519,21 @@ impl TopLevel {
     /// [`IInputPane`] calls it itself. Only an application of such a platform keeps the padding:
     /// a desktop application without an input pane does not.
     pub fn enable_input_pane_padding() {
+        Self::enable_insets_padding();
         if INPUT_PANE_PADDING.get().is_none() {
             INPUT_PANE_PADDING.set(Some(Self::start_input_pane_padding));
+        }
+    }
+
+    /// Makes the top levels of the thread pad their main view for the safe area
+    /// (`AutoSafeAreaPadding`) and, once [`enable_input_pane_padding`](Self::enable_input_pane_padding)
+    /// is called, for the input pane. The platforms that have insets call it when they create their
+    /// insets manager ([`InsetsManagerBase`](crate::platform::InsetsManagerBase) does); another
+    /// implementation of [`IInsetsManager`] calls it itself. Only an application of such a platform
+    /// keeps the padding: a desktop application without insets does not.
+    pub fn enable_insets_padding() {
+        if INSETS_PADDING.get().is_none() {
+            INSETS_PADDING.set(Some(Self::pad_child_for_insets));
         }
     }
 
@@ -620,10 +649,7 @@ impl TopLevel {
             source: OnceCell::new(),
             top_level_host: OnceCell::new(),
             platform_impl: RefCell::new(Some(platform_impl)),
-            insets_paddings: RefCell::new(None),
-            insets_subscription: RefCell::new(None),
-            input_pane_subscription: RefCell::new(None),
-            input_pane_aware_views: std::cell::Cell::new(0),
+            insets_padding: RefCell::new(None),
             opened: HandlerList::new(),
             closed: HandlerList::new(),
             scaling_changed: HandlerList::new(),
@@ -1361,6 +1387,32 @@ impl TopLevel {
     }
 
     fn invalidate_child_insets_padding(&self) {
+        if let Some(pad) = INSETS_PADDING.get() {
+            pad(self);
+        }
+    }
+
+    /// Takes a subscription of the padding of the main view out of [`InsetsPadding`] and disposes
+    /// of it.
+    fn dispose_insets_subscription(&self, subscription: fn(&mut InsetsPadding) -> &mut Option<Subscription>) {
+        let taken = self.insets_padding.borrow_mut().as_mut().and_then(|padding| subscription(padding).take());
+        if let Some(taken) = taken {
+            taken.dispose();
+        }
+    }
+
+    /// Stores a subscription of the padding of the main view in [`InsetsPadding`].
+    fn set_insets_subscription(
+        &self,
+        subscription: fn(&mut InsetsPadding) -> &mut Option<Subscription>,
+        value: Option<Subscription>,
+    ) {
+        let mut padding = self.insets_padding.borrow_mut();
+        *subscription(padding.get_or_insert_with(Default::default)) = value;
+    }
+
+    /// The padding of the main view for the safe area and the input pane ([`INSETS_PADDING`]).
+    fn pad_child_for_insets(&self) {
         let Some(child) = self.content().and_then(|content| Control::from_boxed(&content)) else { return };
         let insets_manager = self.insets_manager();
         let input_pane_padding = INPUT_PANE_PADDING.get();
@@ -1368,12 +1420,8 @@ impl TopLevel {
             return;
         }
 
-        if let Some(subscription) = self.insets_subscription.borrow_mut().take() {
-            subscription.dispose();
-        }
-        if let Some(insets_paddings) = self.insets_paddings.borrow_mut().take() {
-            insets_paddings.dispose();
-        }
+        self.dispose_insets_subscription(|padding| &mut padding.safe_area);
+        self.dispose_insets_subscription(|padding| &mut padding.padding);
 
         let mut padding = None;
         if let Some(insets_manager) = insets_manager {
@@ -1384,7 +1432,7 @@ impl TopLevel {
                         this.invalidate_child_insets_padding();
                     }
                 }));
-                *self.insets_subscription.borrow_mut() = Some(Subscription::new(subscription));
+                self.set_insets_subscription(|padding| &mut padding.safe_area, Some(Subscription::new(subscription)));
                 padding = Some(insets_manager.safe_area_padding());
             }
         }
@@ -1395,7 +1443,7 @@ impl TopLevel {
             // lower priority, so it can be redefined by user
             let insets_paddings =
                 child.set_value_with_priority(TemplatedControl::padding_property(), padding, BindingPriority::Style);
-            *self.insets_paddings.borrow_mut() = insets_paddings.map(Subscription::new);
+            self.set_insets_subscription(|padding| &mut padding.padding, insets_paddings.map(Subscription::new));
         }
     }
 
@@ -1407,9 +1455,7 @@ impl TopLevel {
         child: &Control,
         mut padding: Option<ferroui_base::Thickness>,
     ) -> Option<ferroui_base::Thickness> {
-        if let Some(subscription) = self.input_pane_subscription.borrow_mut().take() {
-            subscription.dispose();
-        }
+        self.dispose_insets_subscription(|padding| &mut padding.input_pane);
         if !child.get_value(Self::auto_input_pane_padding_property()) {
             return padding;
         }
@@ -1421,9 +1467,11 @@ impl TopLevel {
                 this.bring_focus_above_input_pane();
             }
         }));
-        *self.input_pane_subscription.borrow_mut() = Some(Subscription::new(subscription));
+        self.set_insets_subscription(|padding| &mut padding.input_pane, Some(Subscription::new(subscription)));
+        let input_pane_aware_views =
+            self.insets_padding.borrow().as_ref().map_or(0, |padding| padding.input_pane_aware_views);
         // The part of the client area the pane covers, from its top to the bottom.
-        let covered = if input_pane.state() == InputPaneState::Open && self.input_pane_aware_views.get() == 0 {
+        let covered = if input_pane.state() == InputPaneState::Open && input_pane_aware_views == 0 {
             let occluded = input_pane.occluded_rect();
             let height = self.client_size().height;
             if occluded.height > 0.0 { (height - occluded.y).clamp(0.0, occluded.height) } else { 0.0 }
@@ -1440,8 +1488,12 @@ impl TopLevel {
     /// An `InputPaneAwareDecorator` was attached to (`true`) or detached from (`false`) this
     /// top level: while one is attached it makes room for the input pane itself.
     pub(crate) fn input_pane_aware_view_attached(&self, attached: bool) {
-        let count = self.input_pane_aware_views.get();
-        self.input_pane_aware_views.set(if attached { count + 1 } else { count.saturating_sub(1) });
+        {
+            let mut padding = self.insets_padding.borrow_mut();
+            let padding = padding.get_or_insert_with(Default::default);
+            let count = padding.input_pane_aware_views;
+            padding.input_pane_aware_views = if attached { count + 1 } else { count.saturating_sub(1) };
+        }
         self.invalidate_child_insets_padding();
     }
 
