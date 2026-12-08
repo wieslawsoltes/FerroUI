@@ -3955,6 +3955,11 @@ pub trait ContentPresenterProps: ElementBuilder {
         self.prop(<ferroui_controls::presenters::ContentPresenter>::letter_spacing_property(), value)
     }
 
+    /// Sets [`ContentPresenter::is_text_scale_factor_enabled_property`](ferroui_controls::presenters::ContentPresenter::is_text_scale_factor_enabled_property).
+    fn is_text_scale_factor_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::presenters::ContentPresenter>::is_text_scale_factor_enabled_property(), value)
+    }
+
     /// Sets [`ContentPresenter::max_lines_property`](ferroui_controls::presenters::ContentPresenter::max_lines_property).
     fn max_lines<M>(self, value: impl IntoProp<i32, M>) -> Self {
         self.prop(<ferroui_controls::presenters::ContentPresenter>::max_lines_property(), value)
@@ -4912,6 +4917,11 @@ pub trait FontIconSourceProps: ElementBuilder {
     /// Sets [`FontIconSource::mirrored_when_right_to_left_property`](ferroui_controls::FontIconSource::mirrored_when_right_to_left_property).
     fn mirrored_when_right_to_left<M>(self, value: impl IntoProp<bool, M>) -> Self {
         self.prop(<ferroui_controls::FontIconSource>::mirrored_when_right_to_left_property(), value)
+    }
+
+    /// Sets [`FontIconSource::is_text_scale_factor_enabled_property`](ferroui_controls::FontIconSource::is_text_scale_factor_enabled_property).
+    fn is_text_scale_factor_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::FontIconSource>::is_text_scale_factor_enabled_property(), value)
     }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::FontIconSource>> FontIconSourceProps for El<T> {}
@@ -8512,6 +8522,11 @@ pub trait RichTextBlockProps: ElementBuilder {
         self.prop(<ferroui_controls::RichTextBlock>::letter_spacing_property(), value)
     }
 
+    /// Sets [`RichTextBlock::is_text_scale_factor_enabled_property`](ferroui_controls::RichTextBlock::is_text_scale_factor_enabled_property).
+    fn is_text_scale_factor_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::RichTextBlock>::is_text_scale_factor_enabled_property(), value)
+    }
+
     /// Sets [`RichTextBlock::text_alignment_property`](ferroui_controls::RichTextBlock::text_alignment_property).
     fn text_alignment<M>(self, value: impl IntoProp<ferroui_base::media::TextAlignment, M>) -> Self {
         self.prop(<ferroui_controls::RichTextBlock>::text_alignment_property(), value)
@@ -10243,6 +10258,11 @@ pub trait TemplatedControlProps: ElementBuilder {
         self.prop(<ferroui_controls::primitives::TemplatedControl>::letter_spacing_property(), value)
     }
 
+    /// Sets [`TemplatedControl::is_text_scale_factor_enabled_property`](ferroui_controls::primitives::TemplatedControl::is_text_scale_factor_enabled_property).
+    fn is_text_scale_factor_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::primitives::TemplatedControl>::is_text_scale_factor_enabled_property(), value)
+    }
+
     /// Sets [`TemplatedControl::padding_property`](ferroui_controls::primitives::TemplatedControl::padding_property).
     ///
     /// Takes `8.0`, `(8.0, 4.0)` or `(left, top, right, bottom)`.
@@ -10343,6 +10363,11 @@ pub trait TextBlockProps: ElementBuilder {
     /// Sets [`TextBlock::letter_spacing_property`](ferroui_controls::TextBlock::letter_spacing_property).
     fn letter_spacing<M>(self, value: impl IntoProp<f64, M>) -> Self {
         self.prop(<ferroui_controls::TextBlock>::letter_spacing_property(), value)
+    }
+
+    /// Sets [`TextBlock::is_text_scale_factor_enabled_property`](ferroui_controls::TextBlock::is_text_scale_factor_enabled_property).
+    fn is_text_scale_factor_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::TextBlock>::is_text_scale_factor_enabled_property(), value)
     }
 
     /// Sets [`TextBlock::max_lines_property`](ferroui_controls::TextBlock::max_lines_property).
@@ -10684,6 +10709,11 @@ pub trait TextElementProps: ElementBuilder {
     /// Sets [`TextElement::letter_spacing_property`](ferroui_controls::documents::TextElement::letter_spacing_property).
     fn letter_spacing<M>(self, value: impl IntoProp<f64, M>) -> Self {
         self.prop(<ferroui_controls::documents::TextElement>::letter_spacing_property(), value)
+    }
+
+    /// Sets [`TextElement::is_text_scale_factor_enabled_property`](ferroui_controls::documents::TextElement::is_text_scale_factor_enabled_property).
+    fn is_text_scale_factor_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::documents::TextElement>::is_text_scale_factor_enabled_property(), value)
     }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::documents::TextElement>> TextElementProps for El<T> {}
@@ -12478,6 +12508,11 @@ pub trait AttachedProps: ElementBuilder {
     /// Sets the attached [`TextElement::letter_spacing_property`](ferroui_controls::documents::TextElement::letter_spacing_property).
     fn text_element_letter_spacing<M>(self, value: impl IntoProp<f64, M>) -> Self {
         self.prop(<ferroui_controls::documents::TextElement>::letter_spacing_property(), value)
+    }
+
+    /// Sets the attached [`TextElement::is_text_scale_factor_enabled_property`](ferroui_controls::documents::TextElement::is_text_scale_factor_enabled_property).
+    fn text_element_is_text_scale_factor_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::documents::TextElement>::is_text_scale_factor_enabled_property(), value)
     }
 
     /// Sets the attached [`TextInputOptions::input_scope_names_property`](ferroui_base::input::text_input::TextInputOptions::input_scope_names_property).
