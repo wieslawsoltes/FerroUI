@@ -135,6 +135,9 @@ impl Autofill {
                     next_field: Cell::new(1),
                     gives_passwords: service.is_password_service(),
                 });
+                // The first form: a closing top level and a default button commit forms from now
+                // on (their handlers stay empty until then, so neither keeps the autofill).
+                Self::forms_in_use();
                 SESSIONS.with(|sessions| {
                     sessions.borrow_mut().push(OpenSession { id, service: service.clone(), form: form.clone() })
                 });
@@ -178,8 +181,14 @@ impl Autofill {
         }
     }
 
+    /// States the handlers of the top level and the button that commit the forms (#1817).
+    fn forms_in_use() {
+        TopLevel::set_closing_handler(Self::on_top_level_closing);
+        Button::set_default_click_handler(Self::on_default_button);
+    }
+
     /// A button with `IsDefault` runs: the forms of its group in its top level are committed.
-    pub(crate) fn on_default_button(button: &Button) {
+    fn on_default_button(button: &Button) {
         if SESSIONS.with(|sessions| sessions.borrow().is_empty()) {
             return;
         }
@@ -191,7 +200,7 @@ impl Autofill {
     }
 
     /// A top level closes: its open forms are committed.
-    pub(crate) fn on_top_level_closing(top_level: &TopLevel) {
+    fn on_top_level_closing(top_level: &TopLevel) {
         if SESSIONS.with(|sessions| sessions.borrow().is_empty()) {
             return;
         }
