@@ -320,3 +320,91 @@ use.
   names) and `webapp/tests/printing.test.mjs` (the style, the pages, printing with a blocking and
   a returning `print()`, the download). Checked by hand: the print preview and Save as PDF of
   Chrome, Safari and Firefox with the catalog's sample document.
+### 5.6 macOS: NSPrintOperation, NSPrintPanel and NSPageLayout (#1888)
+
+- `ferroui-native` with its feature `printing` gives every top level the print provider
+  `MacPrintProvider` (`mac_os_print_provider.rs`, the optional feature `dyn IPrintProvider` of its
+  platform implementation, created when the print provider of the top level is first asked for)
+  over `IFrnPrinting` of the native library (`FrnPrinting.mm`, native patch `0021`), an optional
+  extension queried from the factory. The native file is compiled with the feature only
+  (`FRN_PRINTING`); without it the factory does not answer `IFrnPrinting` and the managed provider
+  prints to PDF files.
+- `show_page_setup_async`: `NSPageLayout` as a sheet on the window of the top level
+  (application-modal without one), starting from the ticket; it sets the paper and its
+  orientation, and the ticket keeps its margins. `show_print_dialog_async`: `NSPrintPanel` as a
+  sheet with the copies and the page range; it returns the printer chosen, the copies, the
+  collation, the range (AppKit has one range: a ticket with several starts at all pages) and the
+  duplex (the `PMDuplexing` print setting).
+- `print_async` lays the document out for the job's ticket and writes its pages as one PDF with
+  `PdfDocumentWriter` (vector, text with embedded fonts, never rasterized). An `NSPrintOperation`
+  prints it: its view (`FrnPrintView`) knows the page range and draws one page of the PDF per
+  sheet into the printer's graphics context (`CGContextDrawPDFPage`, vector), with zero margins
+  of its own (the pages carry the ticket's margins). The print panel is shown first, as a sheet,
+  with the copies, the range and the preview (its PDF menu saves or opens the pages), unless the
+  job's settings name a printer chosen in the print dialog: then the job's range is written and
+  printed at once. Paper sizes are points in AppKit and DIPs in the ticket (72 to 96).
+- The operation ends the job: printed is `Submitted` with the pages of the range printed, a
+  closed panel is `Abandoned` (`Canceled` when the application canceled). `get_printers_async`
+  lists `NSPrinter.printerNames`, the default printer first; `get_capabilities_async` gives
+  capabilities that report nothing (the panel shows the printer's).
+- Tests: `mac_os_print_provider.rs` (the ticket in points and back, a kept paper name, one range,
+  duplex and collation, the end of an operation). The macOS check prints a multi-page document
+  through the panel's preview, Save as PDF, and a real printer.
+### 5.6 iOS and iPadOS: UIPrintInteractionController (#1889)
+
+- `ferroui-ios` with its feature `printing` gives every top level the print provider
+  `IosPrintProvider` (`ios_print_provider.rs`, the optional feature `dyn IPrintProvider` of its
+  platform implementation, created when the print provider of the top level is first asked for).
+  An application that prints turns the feature on beside its dependency on this crate; without it
+  the managed provider prints to PDF files.
+- `print_async` lays the document out for the job's ticket, records the pages of its ranges and
+  writes them as one PDF with `PdfDocumentWriter` (vector, text with embedded fonts, never
+  rasterized), then hands the PDF data to `UIPrintInteractionController.sharedPrintController`
+  as its printing item with a `UIPrintInfo`: the job's name, `General` or `Grayscale` from the
+  ticket's color, its orientation and duplex. The sheet shows the copies and the page range and
+  hides the paper orientation (the pages are laid out for the ticket). On iPad it is a popover
+  from the top of the top level's view; on iPhone it slides up.
+- The sheet is the dialog and the job in one: `can_show_print_dialog` and `can_show_page_setup`
+  are `false`, `show_print_dialog_async` and `show_page_setup_async` fail as unsupported,
+  `get_printers_async` gives none and `get_capabilities_async` capabilities that report nothing.
+- The completion handler ends the job: completed is `Submitted` with the pages written, an error
+  is `Failed` with the system's message, and a closed sheet is `Abandoned` (`Canceled` when the
+  application canceled the job). `can_print` is `UIPrintInteractionController.isPrintingAvailable`.
+- Tests: `ios_print_provider.rs` (the print info of a ticket, the end of a job, job names). The
+  simulator check prints a multi-page document through the Printer Simulator, on an iPhone and an
+  iPad simulator, and to PDF through the sheet's share action.
+### 5.6 Android: PrintManager and PrintDocumentAdapter (#1890)
+
+- `ferroui-android` with its feature `printing` gives a top level whose context is an activity the
+  print provider `AndroidPrintProvider` (`platform/android_print_provider.rs`, the optional
+  feature `dyn IPrintProvider` of its platform implementation, created when the print provider of
+  the top level is first asked for). An application that prints turns the feature on beside its
+  dependency on this crate; without it the managed provider prints to PDF files.
+- `print_async` opens the print UI of the system (`PrintManager.print`) with the adapter
+  `FerroPrintAdapter` of the Java layer, starting with the ticket's media size (matched to a media
+  size of the system), orientation, color and duplex. The UI is the dialog and the job in one: it
+  chooses the printer (or Save as PDF), the pages and the copies. `can_show_print_dialog` and
+  `can_show_page_setup` are `false`, `get_printers_async` gives none and
+  `get_capabilities_async` capabilities that report nothing: the system tells the printer's
+  capabilities to the layout of the document.
+- `onLayout` paginates the document again for the ticket the attributes make: the media size and
+  orientation, the resolution, the color (monochrome is grayscale unless the ticket asked for
+  monochrome) and the duplex, one copy, and the ticket's margins raised to the printer's minimum
+  margins with `PrintCapabilities::validate` (turned with the orientation). It reports the page
+  count (unknown for an intermediate count) and whether the layout changed.
+- `onWrite` records the pages the system asks for and writes them with `PdfDocumentWriter` into a
+  descriptor duplicated from the destination, then reports the pages written (the preview asks for
+  some, the job for the user's selection). Pages are vectors and text with embedded fonts, never
+  rasterized.
+- `onFinish` ends the job from the state of the system's print job (read again for up to three
+  seconds while the spooler still has it as created): queued, started, blocked or completed is
+  `Submitted` with the pages of the last write, failed is `Failed`, anything else `Abandoned`, or
+  `Canceled` when the application canceled the job.
+- Layout and write run on the UI thread inside the calls of the system, where the pages are laid
+  out. A cancellation signal of the system and `PrintJob::cancel` are honoured before each layout
+  and write and between the pages of a write (`spool_pages`); a cancellation by the application
+  also cancels the system's print job. A job whose future is dropped ends its callback, and the
+  system's next layout or write fails.
+- Tests: `android_print_provider.rs` (the attributes to the ticket, the margins and orientation,
+  color and duplex, the page ranges both ways, the page counts and the job states). The emulator
+  check prints a multi-page document to Save as PDF and to a print service, through the preview.

@@ -26,6 +26,9 @@ ferroui-system.workspace = true
 bitflags.workspace = true
 # The URLs of the launcher, the storage and the activation (C5 of #423).
 url.workspace = true
+# Printing through the print sheet of the system (`printing`, #1889): the print provider of a top
+# level and the PDF writer of its pages. Optional: an application that does not print links none of it.
+ferroui-printing = { workspace = true, optional = true }
 
 # What the example shows its content with. Optional, behind the feature the example requires.
 ferroui-themes-simple = { workspace = true, optional = true }
@@ -156,6 +159,8 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UIPresentationController",
     "UIPress",
     "UIPressesEvent",
+    "UIPrintInfo",
+    "UIPrintInteractionController",
     "UIResponder",
     "UIScene",
     "UISceneConfiguration",
@@ -183,6 +188,11 @@ skia = ["dep:ferroui-skia", "dep:ferroui-harfbuzz"]
 # Opt in with --no-default-features to exclude Skia and HarfBuzz entirely.
 quartz-metal = ["dep:ferroui-quartz", "ferroui-quartz/metal"]
 quartz-runtime-shaders = ["quartz-metal", "ferroui-quartz/runtime-shaders"]
+# Printing (#1889): the `IPrintProvider` of a top level on `UIPrintInteractionController`, with the
+# pages written by the PDF writer of `ferroui-printing`. An application that prints turns it on beside
+# its dependency on `ferroui-printing`; without it the managed print provider of that crate prints to
+# PDF files (docs/porting/printing.md).
+printing = ["dep:ferroui-printing"]
 # Builds `examples/ios_view.rs`: a view with the Simple theme and the smoke mode.
 example = ["dep:ferroui-themes-simple"]
 

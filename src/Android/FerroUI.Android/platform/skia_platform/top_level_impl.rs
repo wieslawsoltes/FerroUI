@@ -594,6 +594,19 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(input_pane));
         }
 
+        // Printing (#1890, the feature `printing`): the print UI of the system shows over an
+        // activity; created when the print provider of the top level is first asked for.
+        #[cfg(feature = "printing")]
+        if feature_type == TypeId::of::<dyn ferroui_printing::IPrintProvider>() {
+            if !is_instance_of(&self.context, "android/app/Activity") {
+                return None;
+            }
+            let provider: Rc<dyn ferroui_printing::IPrintProvider> = Rc::new(
+                crate::platform::android_print_provider::AndroidPrintProvider::new(self.context.clone()),
+            );
+            return Some(Rc::new(provider));
+        }
+
         if feature_type == TypeId::of::<dyn IScreenImpl>() {
             let screens: Rc<dyn IScreenImpl> = self.screens.clone();
             return Some(Rc::new(screens));
