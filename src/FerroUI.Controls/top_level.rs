@@ -51,6 +51,9 @@ use std::rc::Rc;
 type PlatformImplBindings = HashMap<usize, Vec<Rc<dyn Fn()>>>;
 
 ferroui_base::ferro_thread_local! {
+    /// What runs when a top level closes, as the autofill states when its first form opens
+    /// ([`TopLevel::set_closing_handler`]).
+    static TOP_LEVEL_CLOSING: Cell<Option<fn(&TopLevel)>> = const { Cell::new(None) };
     /// What of a focused control is kept above the input pane, as the text box class states when
     /// it is initialised ([`TopLevel::set_input_pane_focus_rect`]).
     static INPUT_PANE_FOCUS_RECT: Cell<Option<fn(&Control) -> Option<Rect>>> = const { Cell::new(None) };
@@ -203,7 +206,9 @@ impl TemplatedControlImpl for TopLevel {
 impl TopLevelImpl for TopLevel {
     fn handle_closed(this: &Self) {
         // The forms of the window are submitted with it (#1817), while their fields are there.
-        crate::Autofill::on_top_level_closing(this);
+        if let Some(closing) = TOP_LEVEL_CLOSING.get() {
+            closing(this);
+        }
         this.disconnect_system_backdrop();
         let source = this.presentation_source().clone();
         source.dispose();
@@ -490,6 +495,13 @@ impl TopLevel {
                 top_level.invalidate_child_insets_padding();
             }
         }).detach();
+    }
+
+    /// States what runs when a top level closes: the autofill does when its first form opens
+    /// (#1817), so that the top level names nothing of it and an application without one does
+    /// not keep it.
+    pub(crate) fn set_closing_handler(closing: fn(&TopLevel)) {
+        TOP_LEVEL_CLOSING.set(Some(closing));
     }
 
     /// States what of a focused control is kept above the input pane: the text box class does when
