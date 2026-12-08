@@ -160,6 +160,7 @@ Two names are not under the `ferroui-` prefix. The owner decided on 2026-10-10 t
   |---|---|---|---|
   | (none) | `ferroui-base`, `ferroui-controls`, `ferroui-markup` | `base`, `controls`, `markup` | always |
   | `desktop` | `ferroui-desktop` (platform detection) with Skia, HarfBuzz and the platform of the operating system: `ferroui-native` on macOS, `ferroui-win32` on Windows, `ferroui-x11` on Linux | `desktop`, `skia`, `harfbuzz`, `native` / `win32` / `x11` | yes |
+  | `text-menu` | with `desktop`, the text menus of the platform on macOS and Windows for the text controls (`ferroui-desktop/text-menu`, docs/porting/native-text-services.md; added for 0.7) | none | no |
   | `fluent` | `ferroui-themes-fluent` | `themes_fluent` | yes |
   | `simple` | `ferroui-themes-simple` | `themes_simple` | no |
   | `winui-theme` | `ferroui-themes-winui` | `themes_winui` | no |
