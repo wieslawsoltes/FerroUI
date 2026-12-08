@@ -539,8 +539,9 @@ impl<T: StyledValue> StyledPropertyMetadata<T> {
         self.storage.get_or_init(|| {
             let coerce = self.coerce.as_ref().map(|coerce| {
                 let callback = coerce.callback().clone();
+                // SAFETY: coercion is only invoked on values produced by `T::into_storage`.
                 let wrapped: CoerceValueCallback<T::Storage> =
-                    Rc::new(move |owner, value| T::into_storage(callback(owner, T::from_storage(value))));
+                    Rc::new(move |owner, value| T::into_storage(callback(owner, unsafe { T::from_storage_trusted(value) })));
                 Coercion::new(wrapped)
             });
             let copy = Rc::new(StyledPropertyMetadata::<T::Storage> {

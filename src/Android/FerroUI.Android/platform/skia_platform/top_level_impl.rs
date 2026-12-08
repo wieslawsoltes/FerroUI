@@ -25,6 +25,7 @@ use crate::ferro_activity::FerroActivity;
 use crate::i_android_navigation_service::IActivityNavigationService;
 use crate::platform::android_launcher::AndroidLauncher;
 use crate::platform::android_platform_feedback::{AndroidPlatformFeedback, ViewFeedback};
+use crate::platform::android_share::{ActivityShareHost, AndroidShare};
 use crate::platform::clipboard_impl::ClipboardImpl;
 use crate::platform::storage::android_storage_provider::AndroidStorageProvider;
 use ferroui_base::input::platform::{Clipboard, IClipboard};
@@ -37,7 +38,7 @@ use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::input::{IInputDevice, IInputRoot, NavigationDirection};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{
-    ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl, PlatformThemeVariant,
+    ICursorImpl, IOptionalFeatureProvider, IShareImpl, ISystemNavigationManagerImpl, PlatformThemeVariant,
 };
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::rendering::composition::Compositor;
@@ -51,7 +52,7 @@ use ferroui_opengl::egl::{
     EglGlPlatformSurface, IEglWindowGlPlatformSurfaceInfo, IEglWindowGlPlatformSurfaceInfoWithWaitPolicy,
 };
 use std::any::{Any, TypeId};
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -145,6 +146,8 @@ pub struct TopLevelImpl {
     launcher: Option<Rc<AndroidLauncher>>,
     pointer_helper: AndroidMotionEventsHelper,
     insets_manager: Option<Rc<AndroidInsetsManager>>,
+    /// The Sharesheet of the platform, created on first use (#1847).
+    share: OnceCell<Rc<AndroidShare>>,
     screens: Rc<AndroidScreens>,
     view: RefCell<Option<Rc<InvalidationAwareSurfaceView>>>,
     transparency_level: Cell<WindowTransparencyLevel>,
@@ -232,6 +235,7 @@ impl TopLevelImpl {
                 launcher,
                 pointer_helper: AndroidMotionEventsHelper::new(motion_top_level),
                 insets_manager,
+                share: OnceCell::new(),
                 screens: AndroidScreens::new(context),
                 handle: Rc::new(AndroidViewControlHandle::new(view.view().clone())),
                 view: RefCell::new(Some(view)),
@@ -597,6 +601,14 @@ impl IOptionalFeatureProvider for TopLevelImpl {
         if feature_type == TypeId::of::<dyn IScreenImpl>() {
             let screens: Rc<dyn IScreenImpl> = self.screens.clone();
             return Some(Rc::new(screens));
+        }
+
+        if feature_type == TypeId::of::<dyn IShareImpl>() {
+            let share: Rc<dyn IShareImpl> = self
+                .share
+                .get_or_init(|| AndroidShare::new(Box::new(ActivityShareHost::new(self.context.clone()))))
+                .clone();
+            return Some(Rc::new(share));
         }
 
         None

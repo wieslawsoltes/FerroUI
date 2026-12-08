@@ -4,6 +4,9 @@
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <application android:name="org.ferroui.android.FerroApplication" android:label="${ferroLabel}">
         <meta-data android:name="org.ferroui.android.library" android:value="${ferroLibrary}" />
+        <provider android:name="org.ferroui.android.FerroShareProvider"
+            android:authorities="${applicationId}.ferroui.share" android:exported="false"
+            android:grantUriPermissions="true" />
         <activity android:name="org.ferroui.android.FerroMainActivity" android:exported="true"
             android:configChanges="orientation|screenSize|uiMode" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>

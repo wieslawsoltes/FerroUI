@@ -239,6 +239,11 @@ pub trait FontCollectionBaseImpl: Sized + 'static {
     fn try_get_family_typefaces(this: &Self, family_name: &str) -> Option<Vec<Typeface>> {
         FontCollectionBase::try_get_family_typefaces(this, family_name)
     }
+
+    /// Ensures the collection's enumerated family list (`base.font_families`) is populated before
+    /// callers inspect `count()`, `get()`, or `font_families()`. Collections backed by an OS font
+    /// catalog keep this lazy so startup does not scan every installed system font.
+    fn ensure_families_loaded(_this: &Self) {}
 }
 
 /// A font collection deriving from [`FontCollectionBase`], as a trait object:
@@ -281,14 +286,17 @@ impl<T: FontCollectionBaseImpl> IFontCollection for T {
     }
 
     fn count(&self) -> usize {
+        T::ensure_families_loaded(self);
         T::base(self).count()
     }
 
     fn get(&self, index: usize) -> FontFamily {
+        T::ensure_families_loaded(self);
         T::base(self).get(index)
     }
 
     fn font_families(&self) -> Vec<FontFamily> {
+        T::ensure_families_loaded(self);
         T::base(self).font_families()
     }
 
