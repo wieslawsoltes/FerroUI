@@ -6,7 +6,7 @@ use super::view_support::{start, ControlledLifetime};
 use crate::AutoSuspendHelper;
 use ferroui_controls::application_lifetimes::{ControlledApplicationLifetimeExitEventArgs, IControlledApplicationLifetime};
 use ferroui_controls::Design;
-use ferroui_system::Subscription;
+use ferroui_system::{IDisposable, Subscription};
 use std::cell::Cell;
 use std::rc::Rc;
 
