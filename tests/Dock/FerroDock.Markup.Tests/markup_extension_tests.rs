@@ -1,5 +1,5 @@
 //! Source markup extension tests through a separate compiled library consumer.
-use ferrodock_markup_extension::{LoadExtension, ReferenceExtension};
+use ferrodock_model::markup_extension::{LoadExtension, ReferenceExtension};
 use ferrodock_model::core::IDockable;
 use ferroui_base::{
     controls::{INameScope, NameScope},
@@ -77,7 +77,7 @@ pub(super) fn run(test: impl FnOnce() + Send + 'static) {
         move || {
             ferrodock_ferro::register_types();
             ferrodock_model_reactiveui_ferro::register_types();
-            ferrodock_markup_extension::register_types();
+            ferrodock_model::register_types();
             crate::compiled_markup::register();
             test();
         },
@@ -232,13 +232,13 @@ fn reference_uses_immediate_find_and_reads_its_current_name_and_provider_each_ti
 }
 #[test]
 fn exported_constructor_properties_and_provide_value_methods_keep_source_names() {
-    ferrodock_markup_extension::register_types();
+    ferrodock_model::register_types();
     assert_eq!(
-        ferrodock_markup_extension::ASSEMBLY.name,
-        "FerroDock.MarkupExtension"
+        ferrodock_model::ASSEMBLY.name,
+        "FerroDock.Model"
     );
     assert_eq!(
-        ferrodock_markup_extension::ASSEMBLY.xmlns_definitions[0].namespace,
+        ferrodock_model::ASSEMBLY.xmlns_definitions[0].namespace,
         "FerroUI.MarkupExtension"
     );
     for metadata in [LoadExtension::MARKUP, ReferenceExtension::MARKUP] {

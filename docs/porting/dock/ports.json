@@ -3850,9 +3850,9 @@
     {
       "source": "src/Dock.Controls.Recycling.Model/IControlRecycling.cs",
       "targets": [
-        "src/Dock/FerroDock.Controls.Recycling.Model/i_control_recycling.rs",
-        "src/Dock/FerroDock.Runtime/value_bridge.rs",
-        "src/Dock/FerroDock.Runtime/value_bridge_tests.rs",
+        "src/Dock/FerroDock.Model/recycling/i_control_recycling.rs",
+        "src/Dock/FerroDock.Model/runtime/value_bridge.rs",
+        "src/Dock/FerroDock.Model/runtime/value_bridge_tests.rs",
         "src/Dock/FerroDock.Controls.Recycling.Model.Ferro/Cargo.toml",
         "src/Dock/FerroDock.Controls.Recycling.Model.Ferro/build.rs",
         "src/Dock/FerroDock.Controls.Recycling.Model.Ferro/lib.rs",
@@ -3873,7 +3873,7 @@
     {
       "source": "src/Dock.Controls.Recycling.Model/IControlRecyclingIdProvider.cs",
       "targets": [
-        "src/Dock/FerroDock.Controls.Recycling.Model/i_control_recycling_id_provider.rs",
+        "src/Dock/FerroDock.Model/recycling/i_control_recycling_id_provider.rs",
         "src/Dock/FerroDock.Controls.Recycling.Model.Ferro/contract_metadata.rs",
         "src/Dock/FerroDock.Controls.Recycling.Model.Ferro/metadata_tests.rs"
       ],
@@ -9513,7 +9513,7 @@
     {
       "source": "tests/Dock.Controls.Recycling.Model.UnitTests/ControlRecyclingTests.cs",
       "targets": [
-        "src/Dock/FerroDock.Controls.Recycling.Model/control_recycling_tests.rs"
+        "src/Dock/FerroDock.Model/recycling/control_recycling_tests.rs"
       ],
       "status": "ported",
       "members": [
@@ -9528,7 +9528,7 @@
     {
       "source": "tests/Dock.Controls.Recycling.Model.UnitTests/DummyControlRecycling.cs",
       "targets": [
-        "src/Dock/FerroDock.Controls.Recycling.Model/dummy_control_recycling.rs"
+        "src/Dock/FerroDock.Model/recycling/dummy_control_recycling.rs"
       ],
       "status": "ported",
       "members": [
@@ -13797,7 +13797,7 @@
     {
       "source": "src/Dock.MarkupExtension/LoadExtension.cs",
       "targets": [
-        "src/Dock/FerroDock.MarkupExtension/load_extension.rs",
+        "src/Dock/FerroDock.Model/markup_extension/load_extension.rs",
         "tests/Dock/FerroDock.Markup.Tests/markup_extension_tests.rs",
         "tests/Dock/FerroDock.Markup.Tests/MarkupExtensionConsumer.xaml",
         "scripts/dock/factory-markup-reference/Program.cs",
@@ -13824,7 +13824,7 @@
     {
       "source": "src/Dock.MarkupExtension/ReferenceExtension.cs",
       "targets": [
-        "src/Dock/FerroDock.MarkupExtension/reference_extension.rs",
+        "src/Dock/FerroDock.Model/markup_extension/reference_extension.rs",
         "tests/Dock/FerroDock.Markup.Tests/markup_extension_tests.rs",
         "tests/Dock/FerroDock.Markup.Tests/MarkupExtensionConsumer.xaml",
         "scripts/dock/factory-markup-reference/Program.cs",
@@ -13847,7 +13847,7 @@
     {
       "source": "src/Dock.MarkupExtension/Properties/AssemblyInfo.cs",
       "targets": [
-        "src/Dock/FerroDock.MarkupExtension/register_types.rs",
+        "src/Dock/FerroDock.Model/markup_extension/register_types.rs",
         "tests/Dock/FerroDock.Markup.Tests/markup_extension_tests.rs"
       ],
       "status": "partial",
@@ -13860,14 +13860,14 @@
     {
       "source": "src/Dock.MarkupExtension/Dock.MarkupExtension.csproj",
       "targets": [
-        "src/Dock/FerroDock.MarkupExtension/Cargo.toml",
-        "src/Dock/FerroDock.MarkupExtension/build.rs",
-        "src/Dock/FerroDock.MarkupExtension/register_types.rs",
-        "src/Dock/FerroDock.MarkupExtension/NOTICE.md",
+        "src/Dock/FerroDock.Model/Cargo.toml",
+        "src/Dock/FerroDock.Model/build.rs",
+        "src/Dock/FerroDock.Model/markup_extension/register_types.rs",
+        "src/Dock/FerroDock.Model/markup_extension/NOTICE.md",
         "Cargo.toml",
         "Cargo.lock",
         "tests/Dock/FerroDock.Markup.Tests/Cargo.toml",
-        "src/Dock/FerroDock.MarkupExtension/README.md"
+        "src/Dock/FerroDock.Model/markup_extension/README.md"
       ],
       "status": "partial",
       "members": [],

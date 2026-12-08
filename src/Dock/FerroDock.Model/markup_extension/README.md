@@ -1,12 +1,12 @@
-# FerroDock.MarkupExtension
+# The markup extensions of FerroDock
 
 The original Dock URI-loading and named-reference extensions, using FerroUI's shared
-markup loader, services and namescope. Add ferrodock-markup-extension and register its
-types with the normal application metadata registration. Its Cargo build exports
-both extensions for independent compiled consumers.
+markup loader, services and namescope. They are the module `markup_extension` of `ferrodock-model`;
+`ferrodock_model::register_types()` registers them. The build script of the crate exports
+both extensions for the crates that compile markup against them.
 
 The original framework namespace maps to https://github.com/ferroui, with the CLR
-namespace FerroUI.MarkupExtension and assembly FerroDock.MarkupExtension. Both default
+namespace FerroUI.MarkupExtension and assembly FerroDock.Model. Both default
 and explicit namespace forms are checked by the downstream consumer:
 
 ```xml

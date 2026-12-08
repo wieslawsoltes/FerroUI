@@ -68,7 +68,7 @@ pub(crate) fn register() {
     ValueTypes::register_cast::<Rc<dyn IHostWindowState>, Rc<dyn IDockManagerState>>(|value| {
         value.clone()
     });
-    ferrodock_runtime::register_value_type::<Rc<dyn IHostWindow>>();
-    ferrodock_runtime::register_value_type::<Rc<dyn IHostWindowState>>();
-    ferrodock_runtime::register_value_type::<Rc<dyn IDockManagerState>>();
+    ferrodock_model::runtime::register_value_type::<Rc<dyn IHostWindow>>();
+    ferrodock_model::runtime::register_value_type::<Rc<dyn IHostWindowState>>();
+    ferrodock_model::runtime::register_value_type::<Rc<dyn IDockManagerState>>();
 }

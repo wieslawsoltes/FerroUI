@@ -91,7 +91,7 @@ impl IControlRecycling for Cache {
 fn recycling_interface_metadata_forwards_properties_arguments_results_and_clear_without_a_cache_copy(
 ) {
     register_types();
-    ferrodock_runtime::register_value_type::<String>();
+    ferrodock_model::runtime::register_value_type::<String>();
     let metadata = <dyn IControlRecyclingMetadata>::MARKUP;
     assert_eq!(
         MarkupAssembly::of_module(metadata.module_path)

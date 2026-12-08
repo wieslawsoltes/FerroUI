@@ -1,4 +1,4 @@
-use crate::IControlRecycling;
+use crate::recycling::IControlRecycling;
 use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;

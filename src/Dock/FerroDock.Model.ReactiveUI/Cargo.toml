@@ -12,7 +12,6 @@ path = "lib.rs"
 
 [dependencies]
 ferrodock-model.workspace = true
-ferrodock-controls-recycling-model.workspace = true
 ferroui-system.workspace = true
 ferroui-reactiveui.workspace = true
 ferroui-reactive.workspace = true

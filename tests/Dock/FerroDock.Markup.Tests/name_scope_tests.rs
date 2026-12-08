@@ -5,7 +5,7 @@ use crate::{
     markup_extension_tests::{provider, run},
     named_document::NamedDocument,
 };
-use ferrodock_markup_extension::ReferenceExtension;
+use ferrodock_model::markup_extension::ReferenceExtension;
 use ferrodock_model::core::IDockable;
 use ferrodock_model_reactiveui::controls::Document;
 use ferroui_base::{

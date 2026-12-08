@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 use crate::detach::try_detach_from_parent;
 use crate::{from_recycling_value, to_recycling_value};
-use ferrodock_controls_recycling_model::IControlRecycling;
+use ferrodock_model::recycling::IControlRecycling;
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::data::BindingMode;
 use ferroui_base::{

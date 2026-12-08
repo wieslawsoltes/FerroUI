@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 //! Original engine roots behind stateless metadata carriers.
 use crate::markup_extension_tests::{context, provider, run};
-use ferrodock_markup_extension::{LoadExtension, ReferenceExtension};
+use ferrodock_model::markup_extension::{LoadExtension, ReferenceExtension};
 use ferrodock_model::{core::*, DockCapabilityResolver};
 use ferrodock_model_reactiveui::{
     controls::{Document, DocumentDock},

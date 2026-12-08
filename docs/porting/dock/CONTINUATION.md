@@ -4396,7 +4396,7 @@ checks nulls and actual returned model identity. GetCurrentHostWindow exposed a 
 native nullable host-handle registration, now registered through shared ValueTypes.
 Complete extension/CLR/custom-interface metadata remains partial.
 
-New normal workspace library: src/Dock/FerroDock.MarkupExtension,
+New normal workspace library: src/Dock/FerroDock.Model/markup_extension,
 ferrodock-markup-extension. The original LoadExtension and ReferenceExtension retain
 both constructors, optional Source/Name, ConstructorArgument attributes and ProvideValue.
 The real shared scanner exports them via Cargo links metadata; the original default

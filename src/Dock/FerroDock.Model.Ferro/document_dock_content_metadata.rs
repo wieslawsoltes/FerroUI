@@ -14,7 +14,7 @@ pub trait IDocumentDockContentMetadata {}
 ferroui_base::ferro_markup_type!(interface dyn IDocumentDockContentMetadata as "IDocumentDockContent" {
  namespace:"FerroDock.Model.Controls",this:Rc<dyn IDocumentDockContent>,handles:[Rc<dyn IDocumentDockContent>,Option<Rc<dyn IDocumentDockContent>>],base:Rc<dyn IDock>,interfaces:[Rc<dyn IDock>],
  properties:[DocumentTemplate:Option<Rc<dyn ferrodock_model::controls::IDocumentTemplate>>{get:|this:&Rc<dyn IDocumentDockContent>|this.document_template(),set:|this:&Rc<dyn IDocumentDockContent>,value:Option<Rc<dyn ferrodock_model::controls::IDocumentTemplate>>|this.set_document_template(value)},],
- methods:[fn CreateDocumentFromTemplate()->Option<ferroui_base::BoxedValue> => (|this:&Rc<dyn IDocumentDockContent>|this.create_document_from_template().as_ref().map(ferrodock_runtime::from_source_value))],
+ methods:[fn CreateDocumentFromTemplate()->Option<ferroui_base::BoxedValue> => (|this:&Rc<dyn IDocumentDockContent>|this.create_document_from_template().as_ref().map(ferrodock_model::runtime::from_source_value))],
 });
 static METADATA: MarkupType = MarkupType {
     notify_property_changed: Some(notifier),

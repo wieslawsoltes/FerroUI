@@ -26,5 +26,5 @@ pub(crate) fn register() {
             .clone()
             .as_dock_window_host_factory()
     });
-    ferrodock_runtime::register_value_type::<Rc<dyn IDockWindowHostFactory>>();
+    ferrodock_model::runtime::register_value_type::<Rc<dyn IDockWindowHostFactory>>();
 }

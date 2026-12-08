@@ -123,7 +123,7 @@ WindowDeactivated(Option<ferroui_base::BoxedValue>,WindowDeactivatedEventArgs) =
 DockableDeactivated(Option<ferroui_base::BoxedValue>,DockableDeactivatedEventArgs) => (|this:&FactoryBaseReference,handler:MarkupDelegate|crate::factory_events::dockable_deactivated(&this.model(),handler)),
 ],
 methods:[
-fn GetContext(String)->Option<ferroui_base::BoxedValue> => (|this:&FactoryBaseReference,id|this.get_context(id).as_ref().map(ferrodock_runtime::from_source_value)),
+fn GetContext(String)->Option<ferroui_base::BoxedValue> => (|this:&FactoryBaseReference,id|this.get_context(id).as_ref().map(ferrodock_model::runtime::from_source_value)),
  fn GetHostWindow(String)->Option<Rc<dyn IHostWindow>> => (|this:&FactoryBaseReference,id|this.get_host_window(id)),
 
 fn OnActiveDockableChanged(Option<Rc<dyn IDockable>>) => (|this:&FactoryBaseReference,dockable|this.on_active_dockable_changed(dockable)),

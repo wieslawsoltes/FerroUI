@@ -50,6 +50,16 @@ pub mod controls;
 pub mod core;
 /// Framework-independent application service contracts.
 pub mod services;
+/// The framework-independent contracts of cached and recycled control content (the original
+/// `Dock.Controls.Recycling.Model`).
+pub mod recycling;
+/// The conversion of model values to and from the values of the framework, one registry for the
+/// recycling contracts and the model metadata.
+pub mod runtime;
+/// The `Load` and `Reference` markup extensions of the original (`Dock.MarkupExtension`).
+pub mod markup_extension;
+mod register_types;
+pub use register_types::{register_types, ASSEMBLY};
 
 #[cfg(test)]
 mod test_support;

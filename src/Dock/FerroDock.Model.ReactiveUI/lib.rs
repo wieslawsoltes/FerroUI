@@ -13,7 +13,7 @@ pub use factory_impl::FactoryImpl;
 /// Types used by the inherited implementation macro.
 #[doc(hidden)]
 pub mod __private {
-    pub use ferrodock_controls_recycling_model::IControlRecyclingIdProvider;
+    pub use ferrodock_model::recycling::IControlRecyclingIdProvider;
     pub use ferrodock_model::collections::ListHandle;
     pub use ferrodock_model::controls::IRootDock;
     pub use ferrodock_model::controls::*;

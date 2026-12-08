@@ -163,7 +163,7 @@ fn Find(Option<Rc<dyn IDock>>,Option<DockablePredicateReference>)->DockableQuery
  fn SetActiveDockable(Option<Rc<dyn IDockable>>)=>(|this:&Rc<dyn IFactory>,value|this.set_active_dockable(value)),
  fn SetFocusedDockable(Option<Rc<dyn IDock>>,Option<Rc<dyn IDockable>>)=>(|this:&Rc<dyn IFactory>,dock,value|this.set_focused_dockable(dock,value)),
 
-fn GetContext(String)->Option<ferroui_base::BoxedValue> => (|this:&Rc<dyn IFactory>,id|this.get_context(id).as_ref().map(ferrodock_runtime::from_source_value)),
+fn GetContext(String)->Option<ferroui_base::BoxedValue> => (|this:&Rc<dyn IFactory>,id|this.get_context(id).as_ref().map(ferrodock_model::runtime::from_source_value)),
  fn GetHostWindow(String)->Option<Rc<dyn IHostWindow>> => (|this:&Rc<dyn IFactory>,id|this.get_host_window(id)),
 
 fn OnActiveDockableChanged(Option<Rc<dyn IDockable>>) => (|this:&Rc<dyn IFactory>,dockable|this.on_active_dockable_changed(dockable)),

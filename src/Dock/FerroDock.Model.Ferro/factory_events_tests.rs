@@ -426,7 +426,7 @@ fn metadata_handlers_mutate_the_same_cancel_and_context_arguments_used_by_the_en
         "OnDockableInit",
         &[Some(Rc::new(Some(doc.clone() as Rc<dyn IDockable>)))],
     );
-    let stored = ferrodock_runtime::from_source_value(&doc.context().unwrap());
+    let stored = ferrodock_model::runtime::from_source_value(&doc.context().unwrap());
     assert!(Rc::ptr_eq(&stored, &context));
     subscription.dispose();
 }

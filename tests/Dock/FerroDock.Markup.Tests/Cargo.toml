@@ -15,7 +15,6 @@ path = "lib.rs"
 ferrodock-controls-recycling-model-ferro.workspace = true
 ferrodock-model-ferro.workspace = true
 ferrodock-model-reactiveui-ferro = { path = "../../../src/Dock/FerroDock.Model.ReactiveUI.Ferro" }
-ferrodock-markup-extension = { path = "../../../src/Dock/FerroDock.MarkupExtension" }
 ferrodock-ferro-diagnostics = { path = "../../../src/Dock/FerroDock.Ferro.Diagnostics" }
 ferrodock-ferro-themes-browser = { path = "../../../src/Dock/FerroDock.Ferro.Themes.Browser" }
 ferrodock-ferro-themes-simple = { path = "../../../src/Dock/FerroDock.Ferro.Themes.Simple" }

@@ -14,7 +14,7 @@ pub trait IToolDockContentMetadata {}
 ferroui_base::ferro_markup_type!(interface dyn IToolDockContentMetadata as "IToolDockContent" {
  namespace:"FerroDock.Model.Controls",this:Rc<dyn IToolDockContent>,handles:[Rc<dyn IToolDockContent>,Option<Rc<dyn IToolDockContent>>],base:Rc<dyn IDock>,interfaces:[Rc<dyn IDock>],
  properties:[ToolTemplate:Option<Rc<dyn ferrodock_model::controls::IToolTemplate>>{get:|this:&Rc<dyn IToolDockContent>|this.tool_template(),set:|this:&Rc<dyn IToolDockContent>,value:Option<Rc<dyn ferrodock_model::controls::IToolTemplate>>|this.set_tool_template(value)},],
- methods:[fn CreateToolFromTemplate()->Option<ferroui_base::BoxedValue> => (|this:&Rc<dyn IToolDockContent>|this.create_tool_from_template().as_ref().map(ferrodock_runtime::from_source_value))],
+ methods:[fn CreateToolFromTemplate()->Option<ferroui_base::BoxedValue> => (|this:&Rc<dyn IToolDockContent>|this.create_tool_from_template().as_ref().map(ferrodock_model::runtime::from_source_value))],
 });
 static METADATA: MarkupType = MarkupType {
     notify_property_changed: Some(notifier),

@@ -13,7 +13,6 @@ path = "lib.rs"
 [dependencies]
 ferroui-reactiveui.workspace = true
 ferrodock-controls-recycling-model-ferro.workspace = true
-ferrodock-runtime.workspace = true
 ferrodock-model.workspace = true
 ferroui-base.workspace = true
 # The split view enumerations of the model are the framework's (decision 5).

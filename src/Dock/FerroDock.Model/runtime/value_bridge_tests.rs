@@ -1,5 +1,5 @@
 //! The shared object boundary retains actual values and reference identities.
-use crate::*;
+use crate::runtime::*;
 use ferroui_base::BoxedValue;
 use std::{any::Any, rc::Rc};
 #[test]

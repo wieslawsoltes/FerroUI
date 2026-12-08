@@ -84,7 +84,7 @@ Dockable:Option<Rc<dyn IDockable>>{get:|this:&DockableHiddenEventArgs|this.docka
 pub trait DockableInitEventArgsMetadata {}
 ferroui_base::ferro_markup_type!(class dyn DockableInitEventArgsMetadata as "DockableInitEventArgs" {namespace:"FerroDock.Model.Core.Events",this:DockableInitEventArgs,handles:[DockableInitEventArgs,Option<DockableInitEventArgs>],constructors:[(Option<Rc<dyn IDockable>>) => DockableInitEventArgs::new],properties:[
 Dockable:Option<Rc<dyn IDockable>>{get:|this:&DockableInitEventArgs|this.dockable()},
-Context:Option<BoxedValue>{get:|this:&DockableInitEventArgs|this.context().as_ref().map(ferrodock_runtime::from_source_value),set:|this:&DockableInitEventArgs,value:Option<BoxedValue>|this.set_context(value.map(ferrodock_runtime::to_source_value))},
+Context:Option<BoxedValue>{get:|this:&DockableInitEventArgs|this.context().as_ref().map(ferrodock_model::runtime::from_source_value),set:|this:&DockableInitEventArgs,value:Option<BoxedValue>|this.set_context(value.map(ferrodock_model::runtime::to_source_value))},
  ]});
 /// Descriptor of the original DockableMovedEventArgs class.
 #[doc(hidden)]

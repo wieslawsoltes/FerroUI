@@ -11,8 +11,7 @@ links = "ferrodock_controls_recycling_model_ferro_metadata"
 [lib]
 path = "lib.rs"
 [dependencies]
-ferrodock-runtime.workspace = true
-ferrodock-controls-recycling-model.workspace = true
+ferrodock-model.workspace = true
 ferroui-base.workspace = true
 [build-dependencies]
 ferroui-build-scan.workspace = true

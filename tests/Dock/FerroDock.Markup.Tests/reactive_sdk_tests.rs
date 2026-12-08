@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 //! Original model construction through a separately exported backend SDK.
 use crate::markup_extension_tests::{context, provider, run};
-use ferrodock_markup_extension::LoadExtension;
+use ferrodock_model::markup_extension::LoadExtension;
 use ferrodock_model::core::*;
 use ferrodock_model_reactiveui::{
     controls::{Document, DocumentDock, RootDock, Tool},

@@ -184,7 +184,7 @@ fn actual_docking_contract_supertraits_are_read_from_original_rust_engine_declar
     options.extern_crates = vec![
         "ferroui_system".into(),
         "ferroui_reactiveui".into(),
-        "ferrodock_controls_recycling_model".into(),
+        "ferrodock_model::recycling".into(),
     ];
     let scan = scan_crate(&options);
     let facts = read_source_declarations(&scan).unwrap();

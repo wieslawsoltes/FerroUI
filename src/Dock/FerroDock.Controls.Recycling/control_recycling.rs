@@ -3,7 +3,7 @@
 use crate::detach::try_detach_from_parent;
 use crate::value_key::ValueKey;
 use crate::{from_recycling_value, to_recycling_value};
-use ferrodock_controls_recycling_model::{IControlRecycling, IControlRecyclingIdProvider};
+use ferrodock_model::recycling::{IControlRecycling, IControlRecyclingIdProvider};
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_impl_classes, ferro_properties, instantiate, BoxedValue,

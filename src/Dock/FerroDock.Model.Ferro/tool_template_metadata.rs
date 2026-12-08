@@ -12,7 +12,7 @@ use std::rc::Rc;
 pub trait IToolTemplateMetadata {}
 ferroui_base::ferro_markup_type!(interface dyn IToolTemplateMetadata as "IToolTemplate" {
  namespace:"FerroDock.Model.Controls",this:Rc<dyn IToolTemplate>,handles:[Rc<dyn IToolTemplate>,Option<Rc<dyn IToolTemplate>>],
- properties:[Content:Option<ferroui_base::BoxedValue>{get:|this:&Rc<dyn IToolTemplate>|this.content().as_ref().map(ferrodock_runtime::from_source_value),set:|this:&Rc<dyn IToolTemplate>,value:Option<ferroui_base::BoxedValue>|this.set_content(value.and_then(ferroui_base::data::core::ValueTypes::normalize).map(ferrodock_runtime::to_source_value))},],
+ properties:[Content:Option<ferroui_base::BoxedValue>{get:|this:&Rc<dyn IToolTemplate>|this.content().as_ref().map(ferrodock_model::runtime::from_source_value),set:|this:&Rc<dyn IToolTemplate>,value:Option<ferroui_base::BoxedValue>|this.set_content(value.and_then(ferroui_base::data::core::ValueTypes::normalize).map(ferrodock_model::runtime::to_source_value))},],
 
 });
 static METADATA: MarkupType = MarkupType {

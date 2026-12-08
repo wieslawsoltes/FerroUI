@@ -154,5 +154,5 @@ pub(crate) fn register() {
         dockable(v)?.as_tool_dock()
     });
     ValueTypes::register_cast::<Rc<dyn IMdiDocument>, Rc<dyn ILocalTarget>>(|v| v.clone());
-    ferrodock_runtime::register_value_type::<Rc<dyn IRootDock>>();
+    ferrodock_model::runtime::register_value_type::<Rc<dyn IRootDock>>();
 }

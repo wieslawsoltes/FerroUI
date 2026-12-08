@@ -1,7 +1,7 @@
 // Copyright (c) Wiesław Šoltés. All rights reserved.
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 use crate::*;
-use ferrodock_controls_recycling_model::IControlRecyclingIdProvider;
+use ferrodock_model::recycling::IControlRecyclingIdProvider;
 use ferroui_base::data::core::plugins::PropertyInfoAccessorFactory;
 use ferroui_base::data::core::{ClrPropertyInfo, Untyped};
 use ferroui_base::data::model::{Event, INotifyPropertyChanged};
@@ -712,7 +712,7 @@ fn native_metadata_inheritance_direct_notifications_contract_identity_and_releas
         assert!(ValueTypes::as_object(&*value).unwrap().ptr_eq(&cache));
         assert!(ValueTypes::try_cast(
             &(Rc::new(cache.clone()) as BoxedValue),
-            ValueType::of::<Rc<dyn ferrodock_controls_recycling_model::IControlRecycling>>()
+            ValueType::of::<Rc<dyn ferrodock_model::recycling::IControlRecycling>>()
         )
         .is_some());
         let parent = StackPanel::new();

@@ -19,8 +19,8 @@ ferroui_base::ferro_markup_type!(interface dyn IDockableMetadata as "IDockable" 
         Id: String {get: |this: &Rc<dyn IDockable>| this.id(), set: |this: &Rc<dyn IDockable>, value| this.set_id(value)},
         Title: String {get: |this: &Rc<dyn IDockable>| this.title(), set: |this: &Rc<dyn IDockable>, value| this.set_title(value)},
         Context: Option<ferroui_base::BoxedValue> {
-            get: |this: &Rc<dyn IDockable>| this.context().as_ref().map(ferrodock_runtime::from_source_value),
-            set: |this: &Rc<dyn IDockable>, value: Option<ferroui_base::BoxedValue>| this.set_context(value.map(ferrodock_runtime::to_source_value))
+            get: |this: &Rc<dyn IDockable>| this.context().as_ref().map(ferrodock_model::runtime::from_source_value),
+            set: |this: &Rc<dyn IDockable>, value: Option<ferroui_base::BoxedValue>| this.set_context(value.map(ferrodock_model::runtime::to_source_value))
         },
         Owner: Option<Rc<dyn IDockable>> {get: |this: &Rc<dyn IDockable>| this.owner(), set: |this: &Rc<dyn IDockable>, value| this.set_owner(value)},
         OriginalOwner: Option<Rc<dyn IDockable>> {get: |this: &Rc<dyn IDockable>| this.original_owner(), set: |this: &Rc<dyn IDockable>, value| this.set_original_owner(value)},

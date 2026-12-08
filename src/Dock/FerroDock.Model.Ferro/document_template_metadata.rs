@@ -12,7 +12,7 @@ use std::rc::Rc;
 pub trait IDocumentTemplateMetadata {}
 ferroui_base::ferro_markup_type!(interface dyn IDocumentTemplateMetadata as "IDocumentTemplate" {
  namespace:"FerroDock.Model.Controls",this:Rc<dyn IDocumentTemplate>,handles:[Rc<dyn IDocumentTemplate>,Option<Rc<dyn IDocumentTemplate>>],
- properties:[Content:Option<ferroui_base::BoxedValue>{get:|this:&Rc<dyn IDocumentTemplate>|this.content().as_ref().map(ferrodock_runtime::from_source_value),set:|this:&Rc<dyn IDocumentTemplate>,value:Option<ferroui_base::BoxedValue>|this.set_content(value.and_then(ferroui_base::data::core::ValueTypes::normalize).map(ferrodock_runtime::to_source_value))},],
+ properties:[Content:Option<ferroui_base::BoxedValue>{get:|this:&Rc<dyn IDocumentTemplate>|this.content().as_ref().map(ferrodock_model::runtime::from_source_value),set:|this:&Rc<dyn IDocumentTemplate>,value:Option<ferroui_base::BoxedValue>|this.set_content(value.and_then(ferroui_base::data::core::ValueTypes::normalize).map(ferrodock_model::runtime::to_source_value))},],
 
 });
 static METADATA: MarkupType = MarkupType {

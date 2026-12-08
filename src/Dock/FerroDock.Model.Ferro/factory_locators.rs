@@ -29,7 +29,7 @@ impl ContextFactoryReference {
     pub fn invoke(&self) -> Option<BoxedValue> {
         (self.0)()
             .as_ref()
-            .map(ferrodock_runtime::from_source_value)
+            .map(ferrodock_model::runtime::from_source_value)
     }
     /// Adapts a native method delegate without invoking it during assignment.
     pub fn from_delegate(delegate: MarkupDelegate) -> Option<Self> {

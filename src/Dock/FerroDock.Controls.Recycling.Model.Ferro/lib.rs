@@ -2,7 +2,7 @@
 mod contract_metadata;
 #[doc(hidden)]
 pub use contract_metadata::{IControlRecyclingIdProviderMetadata, IControlRecyclingMetadata};
-pub use ferrodock_controls_recycling_model::{IControlRecycling, IControlRecyclingIdProvider};
+pub use ferrodock_model::recycling::{IControlRecycling, IControlRecyclingIdProvider};
 use ferroui_base::{
     data::core::ValueTypes,
     metadata::{MarkupAssembly, MarkupType, MarkupTyped, XmlnsDefinition, FERRO_XML_NAMESPACE},

@@ -17,7 +17,7 @@ pub(super) fn scan(root: &std::path::Path) -> Scan {
     let mut options = ScanOptions::new("ferrodock_model_ferro", root.join("lib.rs"));
     options.extern_crates = [
         "ferrodock_model",
-        "ferrodock_runtime",
+        "ferrodock_model::runtime",
         "ferrodock_controls_recycling_model_ferro",
         "ferroui_base",
         "ferroui_reactiveui",

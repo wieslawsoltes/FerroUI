@@ -3,7 +3,7 @@
 
 use crate::core::*;
 use crate::BoxedValue;
-use ferrodock_controls_recycling_model::IControlRecyclingIdProvider;
+use crate::recycling::IControlRecyclingIdProvider;
 use std::rc::Rc;
 
 /// The `IDockable` docking contract.

@@ -2,7 +2,7 @@
 //! The empty carrier traits have no runtime objects or behavioral role: their
 //! descriptors expose the ORIGINAL model trait handles. This keeps UI metadata
 //! out of the model crate and satisfies Rust's orphan rule for MarkupTyped.
-use ferrodock_controls_recycling_model::{IControlRecycling, IControlRecyclingIdProvider};
+use ferrodock_model::recycling::{IControlRecycling, IControlRecyclingIdProvider};
 use std::rc::Rc;
 
 /// Metadata carrier for the original IControlRecycling contract handles.
@@ -16,8 +16,8 @@ ferroui_base::ferro_markup_type!(interface dyn IControlRecyclingMetadata as "ICo
     this:Rc<dyn IControlRecycling>,handles:[Rc<dyn IControlRecycling>,Option<Rc<dyn IControlRecycling>>],
     properties:[TryToUseIdAsKey:bool{get:|this:&Rc<dyn IControlRecycling>|this.try_to_use_id_as_key(),set:|this:&Rc<dyn IControlRecycling>,value|this.set_try_to_use_id_as_key(value)}],
     methods:[
-        fn Add(ferroui_base::BoxedValue,ferroui_base::BoxedValue) => (|this:&Rc<dyn IControlRecycling>,data,control|this.add(ferrodock_runtime::to_source_value(data),ferrodock_runtime::to_source_value(control))),
-        fn Build(Option<ferroui_base::BoxedValue>,Option<ferroui_base::BoxedValue>,Option<ferroui_base::BoxedValue>)->Option<ferroui_base::BoxedValue> => (|this:&Rc<dyn IControlRecycling>,data:Option<ferroui_base::BoxedValue>,existing:Option<ferroui_base::BoxedValue>,parent:Option<ferroui_base::BoxedValue>|this.build(data.map(ferrodock_runtime::to_source_value),existing.map(ferrodock_runtime::to_source_value),parent.map(ferrodock_runtime::to_source_value)).as_ref().map(ferrodock_runtime::from_source_value)),
+        fn Add(ferroui_base::BoxedValue,ferroui_base::BoxedValue) => (|this:&Rc<dyn IControlRecycling>,data,control|this.add(ferrodock_model::runtime::to_source_value(data),ferrodock_model::runtime::to_source_value(control))),
+        fn Build(Option<ferroui_base::BoxedValue>,Option<ferroui_base::BoxedValue>,Option<ferroui_base::BoxedValue>)->Option<ferroui_base::BoxedValue> => (|this:&Rc<dyn IControlRecycling>,data:Option<ferroui_base::BoxedValue>,existing:Option<ferroui_base::BoxedValue>,parent:Option<ferroui_base::BoxedValue>|this.build(data.map(ferrodock_model::runtime::to_source_value),existing.map(ferrodock_model::runtime::to_source_value),parent.map(ferrodock_model::runtime::to_source_value)).as_ref().map(ferrodock_model::runtime::from_source_value)),
         fn Clear() => (|this:&Rc<dyn IControlRecycling>|this.clear()),
     ],
 });

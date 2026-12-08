@@ -1,11 +1,19 @@
 [package]
 name = "ferrodock-model"
-description = "The docking model and engine of FerroDock"
+description = "The docking model and engine of FerroDock: layouts, factories and their state, without controls"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-publish = false
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+# The build script exports the type model of the crate (the markup extensions); Cargo hands the
+# path of the file to the build scripts of the crates that depend on this one.
+build = "build.rs"
+links = "ferrodock_model_xaml"
 
 [lib]
 path = "lib.rs"
@@ -15,16 +23,24 @@ bitflags.workspace = true
 ryu.workspace = true
 ferroui-system.workspace = true
 ferroui-reactiveui.workspace = true
-ferrodock-controls-recycling-model.workspace = true
 # The framework's Orientation, SplitViewDisplayMode and SplitViewPanePlacement, which the model
 # uses instead of copies of its own, so markup has one type for each name (decision 5 of
 # docs/porting/default-xml-namespace.md).
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
+# The markup loader and its services, for the `Load` and `Reference` markup extensions.
+ferroui-markup-xaml.workspace = true
+
+[build-dependencies]
+ferroui-build-scan.workspace = true
+
+[dev-dependencies]
+ferroui-reactive.workspace = true
 
 [lints.rust]
 unsafe_code = "forbid"
 missing_docs = "deny"
 
-[dev-dependencies]
-ferroui-reactive.workspace = true
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "controls"

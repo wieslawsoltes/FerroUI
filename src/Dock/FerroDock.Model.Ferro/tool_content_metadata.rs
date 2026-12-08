@@ -14,7 +14,7 @@ ferroui_base::ferro_markup_type!(interface dyn IToolContentMetadata as "IToolCon
     namespace:"FerroDock.Model.Controls",this:Rc<dyn IToolContent>,handles:[Rc<dyn IToolContent>,Option<Rc<dyn IToolContent>>],base:Rc<dyn IDockable>,interfaces:[Rc<dyn IDockable>],
     attributes:[RequiresDataTemplate],
     properties:[
-        Content:Option<ferroui_base::BoxedValue>{get:|this:&Rc<dyn IToolContent>|this.content() .as_ref().map(ferrodock_runtime::from_source_value),try_set:|this:&Rc<dyn IToolContent>,value:Option<ferroui_base::BoxedValue>|{this.set_content(value.and_then(ferroui_base::data::core::ValueTypes::normalize).map(ferrodock_runtime::to_source_value));Ok::<(),ferroui_base::metadata::MarkupInvokeError>(())}},
+        Content:Option<ferroui_base::BoxedValue>{get:|this:&Rc<dyn IToolContent>|this.content() .as_ref().map(ferrodock_model::runtime::from_source_value),try_set:|this:&Rc<dyn IToolContent>,value:Option<ferroui_base::BoxedValue>|{this.set_content(value.and_then(ferroui_base::data::core::ValueTypes::normalize).map(ferrodock_model::runtime::to_source_value));Ok::<(),ferroui_base::metadata::MarkupInvokeError>(())}},
     ],
 });
 static METADATA: MarkupType = MarkupType {

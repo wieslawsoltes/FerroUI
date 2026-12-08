@@ -43,8 +43,8 @@ pub fn register_types() {
         >,
     >();
 
-    ferrodock_runtime::register_value_type::<std::rc::Rc<dyn ferrodock_model::core::IDockable>>();
-    ferrodock_runtime::register_value_type::<std::rc::Rc<dyn ferrodock_model::core::IDock>>();
+    ferrodock_model::runtime::register_value_type::<std::rc::Rc<dyn ferrodock_model::core::IDockable>>();
+    ferrodock_model::runtime::register_value_type::<std::rc::Rc<dyn ferrodock_model::core::IDock>>();
     crate::factory_metadata::register();
     crate::factory_locators::register();
     crate::factory_search::register();

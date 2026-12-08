@@ -48,7 +48,7 @@ fn fixture() -> (Compilation, Scan, ModelSet) {
     );
     options.extern_crates = [
         "ferrodock_model",
-        "ferrodock_runtime",
+        "ferrodock_model::runtime",
         "ferrodock_controls_recycling_model_ferro",
         "ferroui_base",
         "ferroui_reactiveui",
