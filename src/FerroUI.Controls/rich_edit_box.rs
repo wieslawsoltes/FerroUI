@@ -1236,7 +1236,7 @@ impl RichEditBox {
                             owner.refresh_flyout_focus_state();
                         }
                     }
-                }).detach());
+                }));
             }
         }
     }
