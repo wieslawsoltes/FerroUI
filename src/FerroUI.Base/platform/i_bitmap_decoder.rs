@@ -52,3 +52,24 @@ pub trait IBitmapDecoder: Send + Sync {
         interpolation_mode: BitmapInterpolationMode,
     ) -> std::io::Result<Arc<SharedBitmapImpl>>;
 }
+
+/// The future of an [`IAsyncBitmapDecoder`]: the decoded pixels, completed on the UI thread.
+pub type DecodedImageFuture = std::pin::Pin<Box<dyn std::future::Future<Output = std::io::Result<DecodedImage>>>>;
+
+/// A decoder of the platform that decodes without the time of the UI thread although it is called
+/// there (#1908): the browser's `createImageBitmap` in a web worker. Bound in the locator by a
+/// platform crate; [`Bitmap::decode_async`](crate::media::imaging::Bitmap::decode_async) uses it
+/// when the backend's [`IBitmapDecoder`] cannot run on a worker thread of the process (a target
+/// without threads), and decodes on the UI thread when it fails.
+pub trait IAsyncBitmapDecoder {
+    /// Starts decoding `bytes` to `width` and `height` in device pixels, with the size rules of
+    /// [`IBitmapDecoder::decode`]. The bytes are copied before this returns; the future is polled
+    /// on the UI thread. Dropping it drops the result.
+    fn decode(
+        &self,
+        bytes: &[u8],
+        width: i32,
+        height: i32,
+        interpolation_mode: BitmapInterpolationMode,
+    ) -> DecodedImageFuture;
+}

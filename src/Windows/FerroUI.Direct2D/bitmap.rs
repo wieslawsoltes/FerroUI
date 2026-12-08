@@ -23,6 +23,13 @@ struct Surface {
 }
 enum Recovery {
     Encoded(Vec<u8>),
+    /// An encoded image decoded on a worker (#1908) to a decode size: decoded again to it.
+    Decoded {
+        bytes: Vec<u8>,
+        width: i32,
+        height: i32,
+        interpolation_mode: ferroui_base::media::imaging::BitmapInterpolationMode,
+    },
     Pixels(Vec<u8>),
 }
 pub struct BitmapInner {
@@ -106,6 +113,22 @@ impl Bitmap {
                 Some(Recovery::Encoded(bytes)) => {
                     count_thread_transfer(UPLOADS);
                     Owned::try_new(ffi::d2_decode(bytes.as_ptr(), bytes.len()))
+                }
+                Some(Recovery::Decoded { bytes, width, height, interpolation_mode }) => {
+                    match crate::wic_decoder::decode_pixels(bytes, *width, *height, *interpolation_mode) {
+                        Ok(decoded) if decoded.size == self.size => {
+                            let replacement = Owned::try_new(ffi::d2_surface(
+                                self.size.width as usize,
+                                self.size.height as usize,
+                            ));
+                            if let Some(replacement) = &replacement {
+                                count_thread_transfer(UPLOADS);
+                                ffi::d2_write_pixels(replacement.0, decoded.pixels.as_ptr(), decoded.pixels.len());
+                            }
+                            replacement
+                        }
+                        _ => None,
+                    }
                 }
                 pixels => {
                     let replacement = Owned::try_new(ffi::d2_surface(
@@ -286,6 +309,27 @@ impl Bitmap {
             *lock(&bitmap.recovery) = Some(Recovery::Encoded(bytes));
             Ok(bitmap)
         }
+    }
+    /// Decodes `bytes` on the calling thread with its own WIC factory, scaled to the decode size
+    /// `width` x `height` by WIC (`wic_decoder::target_size`), and uploads the pixels: the
+    /// decoder of the backend on the image workers (#1908). Only the upload takes the lock of the
+    /// backend.
+    pub fn decode_to_size(
+        bytes: &[u8],
+        width: i32,
+        height: i32,
+        interpolation_mode: ferroui_base::media::imaging::BitmapInterpolationMode,
+    ) -> io::Result<Self> {
+        let decoded = crate::wic_decoder::decode_pixels(bytes, width, height, interpolation_mode)?;
+        let bitmap = Self::try_new(decoded.size, Vector::new(96., 96.))?;
+        bitmap.context(|p| {
+            count_thread_transfer(UPLOADS);
+            unsafe { ffi::d2_write_pixels(p, decoded.pixels.as_ptr(), decoded.pixels.len()) }
+        });
+        // The encoded image is kept to restore the surface after a device loss, as `decode` does:
+        // it is smaller than the pixels.
+        *lock(&bitmap.recovery) = Some(Recovery::Decoded { bytes: bytes.to_vec(), width, height, interpolation_mode });
+        Ok(bitmap)
     }
     pub fn resized(
         source: &dyn IBitmapImpl,
