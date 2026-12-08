@@ -23,8 +23,10 @@ default = ["desktop", "fluent"]
 # Windows or X11 on Linux), Skia for rendering and HarfBuzz for text shaping.
 desktop = ["dep:ferroui-desktop", "dep:ferroui-skia", "dep:ferroui-harfbuzz", "dep:ferroui-native", "dep:ferroui-win32", "dep:ferroui-x11"]
 # The themes.
-fluent = ["dep:ferroui-themes-fluent"]
-simple = ["dep:ferroui-themes-simple"]
+# The theme of the dock follows them: `fluent` and `simple` turn on the dock theme of the same name
+# when `dock` is on.
+fluent = ["dep:ferroui-themes-fluent", "ferrodock?/fluent"]
+simple = ["dep:ferroui-themes-simple", "ferrodock?/simple"]
 winui-theme = ["dep:ferroui-themes-winui"]
 macos-theme = ["dep:ferroui-themes-macos"]
 material-theme = ["dep:ferroui-themes-material"]
@@ -68,6 +70,12 @@ vello-gpu = ["vello", "ferroui-vello/gpu"]
 # scenes drawn by the render backends the application enables (`media3d` of `ferroui-skia` and
 # `ferroui-vello`: the CPU reference of `ferroui-render3d` until their GPU executors).
 media3d = ["dep:ferroui-media3d", "ferroui-skia?/media3d", "ferroui-vello?/media3d"]
+# Docking (docs/release-components.md, section 2): the dock controls and their model; with
+# `dock-reactiveui`, the ReactiveUI docking models and their metadata; with `dock-serializer`, the
+# JSON serializer of layouts (and the metadata of the ReactiveUI models with `dock-reactiveui`).
+dock = ["dep:ferrodock", "dep:ferrodock-model"]
+dock-reactiveui = ["dock", "reactiveui", "dep:ferrodock-model-reactiveui", "ferrodock/reactiveui", "ferrodock-serializer-json?/reactiveui"]
+dock-serializer = ["dock", "dep:ferrodock-serializer-json"]
 # The headless platform, for tests.
 headless = ["dep:ferroui-headless"]
 # The platform graphics contracts, for a control that draws with the graphics API itself.
@@ -115,6 +123,10 @@ ferroui-browser = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true }
 ferroui-headless = { workspace = true, optional = true }
 ferroui-media3d = { workspace = true, optional = true }
+ferrodock = { workspace = true, optional = true }
+ferrodock-model = { workspace = true, optional = true }
+ferrodock-model-reactiveui = { workspace = true, optional = true }
+ferrodock-serializer-json = { workspace = true, optional = true }
 ferroui-opengl = { workspace = true, optional = true }
 ferroui-metal = { workspace = true, optional = true }
 ferroui-vulkan = { workspace = true, optional = true }
@@ -137,7 +149,7 @@ required-features = ["desktop", "fluent"]
 # docs.rs documents the default features with the libraries that need no more than the host
 # (docs/release.md, section 7).
 [package.metadata.docs.rs]
-features = ["simple", "winui-theme", "xaml", "winui-xaml", "color-picker", "charts", "livecharts", "inking", "repeater", "treedatagrid", "dialogs", "diagnostics", "reactive", "dynamic-data", "reactiveui", "headless", "opengl", "metal", "vulkan"]
+features = ["simple", "winui-theme", "xaml", "winui-xaml", "color-picker", "charts", "livecharts", "inking", "repeater", "treedatagrid", "dialogs", "diagnostics", "reactive", "dynamic-data", "reactiveui", "headless", "opengl", "metal", "vulkan", "dock", "dock-reactiveui", "dock-serializer"]
 
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]

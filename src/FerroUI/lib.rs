@@ -12,6 +12,9 @@
 //! ferroui = "=0.1.0-preview.2"
 //! ```
 //!
+//! The crates of Dock are re-exported the same way without `ferro`
+//! (`ferrodock` is `dock`, `ferrodock-model` is `dock_model`).
+//!
 //! The crates of one release depend on one another at exactly that version,
 //! so the facade selects one consistent set of them.
 //!
@@ -46,6 +49,9 @@
 //! | `vello` | `ferroui-vello`; its GPU modes with `vello-hybrid` and `vello-gpu` | `vello` | no |
 //! | `headless` | `ferroui-headless` | `headless` | no |
 //! | `media3d` | `ferroui-media3d` (WPF-style 3D: `Viewport3D` and the Media3D scene model) | `media3d` | no |
+//! | `dock`, `dock_model` | `ferrodock` (the dock controls, with the dock theme of `fluent` and `simple`), `ferrodock-model` (layouts, factories and their state) | `dock` | no |
+//! | `dock_model_reactiveui` | `ferrodock-model-reactiveui` (the ReactiveUI docking models), and the module `reactiveui` of `dock` | `dock-reactiveui` | no |
+//! | `dock_serializer_json` | `ferrodock-serializer-json` (the JSON serializer of layouts) | `dock-serializer` | no |
 //! | `opengl`, `metal`, `vulkan` | the platform graphics contracts | `opengl`, `metal`, `vulkan` | no |
 //!
 //! An application for the browser turns the default features off and names
@@ -215,6 +221,14 @@ pub use ferroui_browser as browser;
 pub use ferroui_headless as headless;
 #[cfg(feature = "media3d")]
 pub use ferroui_media3d as media3d;
+#[cfg(feature = "dock")]
+pub use ferrodock as dock;
+#[cfg(feature = "dock")]
+pub use ferrodock_model as dock_model;
+#[cfg(feature = "dock-reactiveui")]
+pub use ferrodock_model_reactiveui as dock_model_reactiveui;
+#[cfg(feature = "dock-serializer")]
+pub use ferrodock_serializer_json as dock_serializer_json;
 #[cfg(feature = "vello")]
 pub use ferroui_vello as vello;
 
