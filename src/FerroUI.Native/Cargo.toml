@@ -31,10 +31,10 @@ chromium-clipboard-map = ["ferroui-base/chromium-clipboard-map"]
 # the ribbon turns it on. Without it the wheel events carry no platform data, as on main.
 platform-wheel-delta = []
 # The context menu of a text view as the text menu of the platform (`ITextMenuImpl`, #1797): the
-# Rust side and FrnTextMenu.mm. Off here, on through the default feature `text-menu` of
-# `ferroui-desktop`, so an application that turns the defaults of `ferroui-desktop` off and has no
-# text control (a hello world) links none of it. Without it the text controls show the menus of the
-# framework, as on main (docs/porting/native-text-services.md).
+# Rust side and FrnTextMenu.mm. Off by default, here and in `ferroui-desktop`: an application turns
+# it on with the feature `text-menu` of the crate it depends on (`ferroui-desktop`, `ferroui`,
+# `ferroui-view`, `ferroui-capi`), so an application without it (a hello world) links none of it.
+# Without it the text controls show the menus of the framework (docs/porting/native-text-services.md).
 text-menu = []
 
 [dependencies]

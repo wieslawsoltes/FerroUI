@@ -12188,6 +12188,11 @@ pub trait AttachedProps: ElementBuilder {
         self.prop(<ferroui_controls::PlatformFeedback>::feedback_type_property(), value)
     }
 
+    /// Sets the attached [`PlatformMenu::use_system_menu_property`](ferroui_controls::PlatformMenu::use_system_menu_property).
+    fn platform_menu_use_system_menu<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::PlatformMenu>::use_system_menu_property(), value)
+    }
+
     /// Sets the attached [`Popup::takes_focus_from_native_control_property`](ferroui_controls::primitives::Popup::takes_focus_from_native_control_property).
     fn popup_takes_focus_from_native_control<M>(self, value: impl IntoProp<bool, M>) -> Self {
         self.prop(<ferroui_controls::primitives::Popup>::takes_focus_from_native_control_property(), value)
