@@ -686,7 +686,7 @@ impl Inner {
                     deferred_resize_copy = Some((dst, dst_view, dw.min(tw), dh.min(th), dw > tw || dh > th));
                 }
             }
-            match recording.render(engine, texture.view(), Some(texture.raw()), tw, th, true) {
+            match recording.render(engine, texture.view(), Some(texture.raw()), tw, th, self.has_rendered_once.get()) {
                 Ok(()) => {
                     texture.changed();
                     self.has_rendered_once.set(true);

@@ -1,0 +1,257 @@
+diff --git a/native/FerroUI.Native/src/OSX/FrnSharePicker.h b/native/FerroUI.Native/src/OSX/FrnSharePicker.h
+new file mode 100644
+index 0000000000..977df0bf41
+--- /dev/null
++++ b/native/FerroUI.Native/src/OSX/FrnSharePicker.h
+@@ -0,0 +1,15 @@
++#pragma once
++#import <AppKit/AppKit.h>
++#include "common.h"
++
++@class FrnView;
++
++// The sharing service picker of a top level for the share UI of the framework (IFrnSharePicker,
++// #1848, docs/porting/native-os-integration.md, section 3.6). A FerroUI addition.
++@interface FrnSharePicker : NSObject <NSSharingServicePickerDelegate, NSSharingServiceDelegate>
++-(nonnull instancetype) initWithView:(nonnull FrnView*)view;
++-(void) beginWithSubject:(nullable NSString*)subject;
++-(void) addItem:(nonnull id)item;
++// Shows the picker; NO when the view has no window or there is nothing to share.
++-(BOOL) showAt:(FrnRect)anchor hasAnchor:(bool)hasAnchor events:(nonnull IFrnShareEvents*)events;
++@end
+diff --git a/native/FerroUI.Native/src/OSX/FrnSharePicker.mm b/native/FerroUI.Native/src/OSX/FrnSharePicker.mm
+new file mode 100644
+index 0000000000..59f19f8655
+--- /dev/null
++++ b/native/FerroUI.Native/src/OSX/FrnSharePicker.mm
+@@ -0,0 +1,88 @@
++#import <AppKit/AppKit.h>
++#include "FrnSharePicker.h"
++#include "FrnView.h"
++
++@implementation FrnSharePicker
++{
++    __weak FrnView* _view;
++    NSMutableArray* _items;
++    NSString* _subject;
++    // The picker shown, and the events of the share it belongs to (null once reported).
++    NSSharingServicePicker* _picker;
++    ComPtr<IFrnShareEvents> _events;
++}
++
++- (instancetype)initWithView:(FrnView*)view
++{
++    self = [super init];
++    if (self != nil)
++    {
++        _view = view;
++        _items = [NSMutableArray array];
++    }
++    return self;
++}
++
++- (void)beginWithSubject:(NSString*)subject
++{
++    [_items removeAllObjects];
++    _subject = [subject length] > 0 ? subject : nil;
++}
++
++- (void)addItem:(id)item
++{
++    [_items addObject:item];
++}
++
++- (BOOL)showAt:(FrnRect)anchor hasAnchor:(bool)hasAnchor events:(IFrnShareEvents*)events
++{
++    FrnView* view = _view;
++    if (view == nil || [view window] == nil || [_items count] == 0)
++        return NO;
++    // A share still open is told it was not shared.
++    [self report:nil];
++    NSRect rect = hasAnchor ? NSMakeRect(anchor.X, anchor.Y, anchor.Width, anchor.Height)
++                            : NSMakeRect(NSMidX([view bounds]), NSMinY([view bounds]), 0, 0);
++    _picker = [[NSSharingServicePicker alloc] initWithItems:[_items copy]];
++    [_picker setDelegate:self];
++    _events = events;
++    [_items removeAllObjects];
++    // The view is flipped: the bottom edge of the rectangle is its maximum Y.
++    [_picker showRelativeToRect:rect ofView:view preferredEdge:NSRectEdgeMaxY];
++    return YES;
++}
++
++// The share of the open picker ended: shared with `service`, or not shared.
++- (void)report:(NSSharingService*)service
++{
++    ComPtr<IFrnShareEvents> events = _events;
++    _events = nullptr;
++    _picker = nil;
++    if (events == nullptr)
++        return;
++    NSString* title = [service title];
++    events->Completed(service != nil, title != nil ? [title UTF8String] : nullptr);
++}
++
++// --- NSSharingServicePickerDelegate --------------------------------------------------------
++
++- (id<NSSharingServiceDelegate>)sharingServicePicker:(NSSharingServicePicker*)sharingServicePicker
++                           delegateForSharingService:(NSSharingService*)sharingService
++{
++    // The mail service takes the subject of the share.
++    if (_subject != nil)
++        [sharingService setSubject:_subject];
++    return self;
++}
++
++- (void)sharingServicePicker:(NSSharingServicePicker*)sharingServicePicker
++     didChooseSharingService:(NSSharingService*)service
++{
++    if (sharingServicePicker != _picker)
++        return;
++    // A chosen service is the end of the share for the framework (WinUI's ShareCompleted), as
++    // not every service reports when it is done; none means the picker was closed.
++    [self report:service];
++}
++
++@end
+diff --git a/native/FerroUI.Native/src/OSX/TopLevelImpl.h b/native/FerroUI.Native/src/OSX/TopLevelImpl.h
+index 98900d0a08..082e065c86 100644
+--- a/native/FerroUI.Native/src/OSX/TopLevelImpl.h
++++ b/native/FerroUI.Native/src/OSX/TopLevelImpl.h
+@@ -14,14 +14,18 @@
+ #include "AutoFitContentView.h"
+ #include <list>
+ 
++@class FrnSharePicker;
++
+ class TopLevelImpl : public virtual ComObject,
+                      public virtual IFrnTopLevel,
++                     public virtual IFrnSharePicker,
+                      public INSViewHolder{
+     
+ public:
+     FORWARD_IUNKNOWN()
+     BEGIN_INTERFACE_MAP()
+     INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
++    INTERFACE_MAP_ENTRY(IFrnSharePicker, IID_IFrnSharePicker)
+     END_INTERFACE_MAP()
+     
+     virtual ~TopLevelImpl();
+@@ -67,6 +71,14 @@ public:
+         IFrnDndResultCallback* callback,
+         void* sourceHandle) override;
+ 
++    // IFrnSharePicker: the sharing service picker (FrnSharePicker.mm, #1848).
++    virtual HRESULT BeginShare(const char* subject) override;
++    virtual HRESULT AddShareText(const char* text) override;
++    virtual HRESULT AddShareUrl(const char* url) override;
++    virtual HRESULT AddShareFile(const char* path) override;
++    virtual HRESULT AddShareImage(void* data, int length) override;
++    virtual HRESULT ShowSharePicker(FrnRect anchor, bool hasAnchor, IFrnShareEvents* events) override;
++
+ protected:
+     NSCursor *cursor;
+     virtual void UpdateAppearance();
+@@ -76,6 +88,8 @@ public:
+     ComPtr<FrnTextInputMethod> InputMethod;
+     ComPtr<IFrnTopLevelEvents> TopLevelEvents;
+     FrnView *View;
++    // The sharing service picker, made by the first BeginShare.
++    FrnSharePicker *SharePicker;
+                          
+     void UpdateCursor();
+     virtual void SetClientSize(NSSize size);
+diff --git a/native/FerroUI.Native/src/OSX/TopLevelImpl.mm b/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
+index 14bd397799..352d8c63cb 100644
+--- a/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
++++ b/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
+@@ -6,6 +6,7 @@
+ #include "TopLevelImpl.h"
+ #include "FrnTextInputMethod.h"
+ #include "FrnView.h"
++#include "FrnSharePicker.h"
+ #include "common.h"
+ #include "clipboard.h"
+ 
+@@ -335,6 +336,82 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
+     return S_OK;
+ }
+ 
++HRESULT TopLevelImpl::BeginShare(const char* subject) {
++    START_COM_CALL;
++
++    @autoreleasepool {
++        if (View == nullptr)
++            return E_FAIL;
++        if (SharePicker == nil)
++            SharePicker = [[FrnSharePicker alloc] initWithView:View];
++        [SharePicker beginWithSubject:subject != nullptr ? [NSString stringWithUTF8String:subject] : nil];
++        return S_OK;
++    }
++}
++
++HRESULT TopLevelImpl::AddShareText(const char* text) {
++    START_COM_CALL;
++
++    @autoreleasepool {
++        NSString* string = text != nullptr ? [NSString stringWithUTF8String:text] : nil;
++        if (SharePicker == nil || string == nil)
++            return E_INVALIDARG;
++        [SharePicker addItem:string];
++        return S_OK;
++    }
++}
++
++HRESULT TopLevelImpl::AddShareUrl(const char* url) {
++    START_COM_CALL;
++
++    @autoreleasepool {
++        NSString* string = url != nullptr ? [NSString stringWithUTF8String:url] : nil;
++        NSURL* value = string != nil ? [NSURL URLWithString:string] : nil;
++        if (SharePicker == nil || value == nil)
++            return E_INVALIDARG;
++        [SharePicker addItem:value];
++        return S_OK;
++    }
++}
++
++HRESULT TopLevelImpl::AddShareFile(const char* path) {
++    START_COM_CALL;
++
++    @autoreleasepool {
++        NSString* string = path != nullptr ? [NSString stringWithUTF8String:path] : nil;
++        if (SharePicker == nil || [string length] == 0)
++            return E_INVALIDARG;
++        [SharePicker addItem:[NSURL fileURLWithPath:string]];
++        return S_OK;
++    }
++}
++
++HRESULT TopLevelImpl::AddShareImage(void* data, int length) {
++    START_COM_CALL;
++
++    @autoreleasepool {
++        if (SharePicker == nil || data == nullptr || length <= 0)
++            return E_INVALIDARG;
++        NSImage* image = [[NSImage alloc] initWithData:[NSData dataWithBytes:data length:(NSUInteger)length]];
++        if (image == nil)
++            return E_INVALIDARG;
++        [SharePicker addItem:image];
++        return S_OK;
++    }
++}
++
++HRESULT TopLevelImpl::ShowSharePicker(FrnRect anchor, bool hasAnchor, IFrnShareEvents* events) {
++    START_COM_CALL;
++
++    @autoreleasepool {
++        if (events == nullptr)
++            return E_POINTER;
++        if (SharePicker == nil)
++            return E_FAIL;
++        return [SharePicker showAt:anchor hasAnchor:hasAnchor events:events] ? S_OK : E_FAIL;
++    }
++}
++
+ void TopLevelImpl::SetClientSize(NSSize size){
+     [View setFrameSize:size];
+ }

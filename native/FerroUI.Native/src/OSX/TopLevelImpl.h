@@ -14,14 +14,18 @@
 #include "AutoFitContentView.h"
 #include <list>
 
+@class FrnSharePicker;
+
 class TopLevelImpl : public virtual ComObject,
                      public virtual IFrnTopLevel,
+                     public virtual IFrnSharePicker,
                      public INSViewHolder{
     
 public:
     FORWARD_IUNKNOWN()
     BEGIN_INTERFACE_MAP()
     INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
+    INTERFACE_MAP_ENTRY(IFrnSharePicker, IID_IFrnSharePicker)
     END_INTERFACE_MAP()
     
     virtual ~TopLevelImpl();
@@ -67,6 +71,14 @@ public:
         IFrnDndResultCallback* callback,
         void* sourceHandle) override;
 
+    // IFrnSharePicker: the sharing service picker (FrnSharePicker.mm, #1848).
+    virtual HRESULT BeginShare(const char* subject) override;
+    virtual HRESULT AddShareText(const char* text) override;
+    virtual HRESULT AddShareUrl(const char* url) override;
+    virtual HRESULT AddShareFile(const char* path) override;
+    virtual HRESULT AddShareImage(void* data, int length) override;
+    virtual HRESULT ShowSharePicker(FrnRect anchor, bool hasAnchor, IFrnShareEvents* events) override;
+
 protected:
     NSCursor *cursor;
     virtual void UpdateAppearance();
@@ -76,6 +88,8 @@ public:
     ComPtr<FrnTextInputMethod> InputMethod;
     ComPtr<IFrnTopLevelEvents> TopLevelEvents;
     FrnView *View;
+    // The sharing service picker, made by the first BeginShare.
+    FrnSharePicker *SharePicker;
                          
     void UpdateCursor();
     virtual void SetClientSize(NSSize size);
