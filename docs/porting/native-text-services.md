@@ -154,6 +154,9 @@ cover the text box, in every theme of the framework (Fluent, Simple, WinUI, macO
     pane covers (`TopLevel.AutoInputPanePadding`, inherited by the main view, on by default; off
     while an `InputPaneAwareDecorator` makes room itself), and the focused text box
     (whole when single-line, the caret line when multi-line) is then scrolled into view above the keyboard.
+    The padding is turned on by the platform's input pane when it is created (`InputPaneBase`, or
+    `TopLevel::enable_input_pane_padding` for another implementation), so a desktop application
+    without an input pane does not link it.
 
 ## 8. Checks
 
