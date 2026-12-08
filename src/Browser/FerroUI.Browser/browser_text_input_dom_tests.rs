@@ -44,6 +44,9 @@ impl ITextInputPage for RecordingPage {
     fn set_surrounding_text(&self, text: &str, start: i32, end: i32) {
         self.0.legacy.borrow_mut().push(format!("text '{text}' {start} {end}"));
     }
+    fn set_selection(&self, start: i32, end: i32) {
+        self.0.legacy.borrow_mut().push(format!("selection {start} {end}"));
+    }
     fn set_input_masked(&self, _masked: bool) {}
     fn has_text_input_element(&self) -> bool {
         true
@@ -1087,4 +1090,16 @@ fn browser_dom_reset_keeps_a_client_installed_while_the_composition_ends() {
     assert!(Rc::ptr_eq(&f.method.client().unwrap(), &next));
     assert!(!f.method.is_composing());
     assert!(!f.owner.editor().is_composing());
+}
+
+#[test]
+fn browser_dom_a_connection_client_empties_the_input_element_and_dispose_empties_the_textarea() {
+    let f = Fixture::new();
+    // The RichEditBox took the textarea; the input element keeps no text of an earlier client.
+    assert!(f.page.uses_text_input.get());
+    assert!(f.page.legacy.borrow().iter().any(|call| call == "clear"));
+    f.assert_mirror();
+    f.method.dispose();
+    assert_eq!(f.page.text.borrow().as_str(), "");
+    assert!(f.method.client().is_none());
 }

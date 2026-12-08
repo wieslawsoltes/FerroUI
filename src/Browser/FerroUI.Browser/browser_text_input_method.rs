@@ -28,6 +28,9 @@ pub(crate) trait ITextInputPage {
     fn focus_container_element(&self);
     fn clear_input_element(&self);
     fn set_surrounding_text(&self, text: &str, start: i32, end: i32);
+    /// Moves the selection of the hidden input element without writing its value, resizing
+    /// it or focusing it (not in the original, which mirrors the selection only with the text).
+    fn set_selection(&self, start: i32, end: i32);
     /// Makes the hidden input element a password input, or a text input again.
     fn set_input_masked(&self, masked: bool);
     fn set_bounds(&self, x: i32, y: i32, width: i32, height: i32, caret: i32);
@@ -90,6 +93,10 @@ impl ITextInputPage for TextInputPage {
 
     fn set_surrounding_text(&self, text: &str, start: i32, end: i32) {
         input_helper::set_surrounding_text(&self.input_element, text, start, end);
+    }
+
+    fn set_selection(&self, start: i32, end: i32) {
+        input_helper::set_selection(&self.input_element, start, end);
     }
 
     fn set_input_masked(&self, masked: bool) {
@@ -168,6 +175,8 @@ pub struct BrowserTextInputMethod {
     /// The subscriptions to the events of the current client.
     subscriptions: RefCell<Vec<Rc<dyn IDisposable>>>,
     is_composing: Cell<bool>,
+    /// Set by `dispose` (not in the original): the view is closing and no client is taken.
+    disposed: Cell<bool>,
     /// Set while the page reports that the keyboard focus left the view.
     focus_is_leaving_view: Cell<bool>,
     // Not in the original: the state of a client of the exact-edit connection (decision D5 of
@@ -235,6 +244,7 @@ impl BrowserTextInputMethod {
             client: RefCell::new(None),
             subscriptions: RefCell::new(Vec::new()),
             is_composing: Cell::new(false),
+            disposed: Cell::new(false),
             focus_is_leaving_view: Cell::new(false),
             connection: RefCell::new(None),
             composition_session: RefCell::new(None),
@@ -341,6 +351,51 @@ impl BrowserTextInputMethod {
             let selection = client.selection();
             self.legacy_context_revision.set(revision);
             self.page.set_surrounding_text(&surrounding_text, selection.start, selection.end);
+        }
+    }
+
+    /// The selection of a client of the input element changed (not in the original, which
+    /// mirrors the selection only with the text): the input element gets the new selection,
+    /// without its text being read or written. A browser correction or a deletion of the input
+    /// method then starts from the caret of the client, not from where it was at the last change
+    /// of the text. A running composition keeps the element as the browser left it.
+    fn selection_changed(&self) {
+        if self.uses_connection() || self.is_composing.get() {
+            return;
+        }
+        if let Some(client) = self.client() {
+            let selection = client.selection();
+            self.page.set_selection(selection.start, selection.end);
+        }
+    }
+
+    /// Retires the input method of a view that is closing (not in the original): the client
+    /// and its subscriptions are dropped, a composition ends, the hidden elements are emptied
+    /// and hidden, and no later call takes a client or moves the focus of the page.
+    pub(crate) fn dispose(&self) {
+        if self.disposed.replace(true) {
+            return;
+        }
+        self.next_generation();
+        let was_connection = self.uses_connection();
+        let dom_revision = self.invalidate_dom();
+        self.composition_session.take();
+        self.connection.take();
+        let composing = self.is_composing.replace(false);
+        let old_client = self.client.take();
+        let subscriptions = self.subscriptions.take();
+        for subscription in subscriptions {
+            subscription.dispose();
+        }
+        self.page.clear_input_element();
+        if was_connection {
+            self.page.clear_text_input_element(dom_revision);
+        }
+        self.page.hide_input_element();
+        if composing {
+            if let Some(client) = &old_client {
+                client.set_preedit_text(None);
+            }
         }
     }
 
@@ -603,6 +658,8 @@ impl BrowserTextInputMethod {
             ];
             if connection.is_some() {
                 subscriptions.push(client.selection_changed(self.handler(Self::surrounding_text_changed)));
+            } else {
+                subscriptions.push(client.selection_changed(self.handler(Self::selection_changed)));
             }
             if self.generation.get() != generation {
                 for subscription in subscriptions {
@@ -615,9 +672,9 @@ impl BrowserTextInputMethod {
 
         self.page.clear_text_input_element(dom_revision);
         self.page.use_text_input_element(connection.is_some());
-        if connection.is_none() {
-            self.page.clear_input_element();
-        }
+        // The input element is emptied for a client of the textarea too (not in the original):
+        // it must not keep the text of the previous client, which page scripts can read.
+        self.page.clear_input_element();
         if self.generation.get() != generation {
             return;
         }
@@ -644,6 +701,9 @@ impl BrowserTextInputMethod {
 
 impl ITextInputMethodImpl for BrowserTextInputMethod {
     fn set_client(&self, client: Option<Rc<dyn TextInputMethodClient>>) {
+        if self.disposed.get() {
+            return;
+        }
         let generation = self.next_generation();
         // Only a client that opted in to the exact-edit connection takes the textarea and its
         // protocol (decision D5); the path of the original stays as it is for every other one.
@@ -671,6 +731,7 @@ impl ITextInputMethodImpl for BrowserTextInputMethod {
         if let Some(client) = &client {
             let subscriptions = vec![
                 client.surrounding_text_changed(self.handler(Self::surrounding_text_changed)),
+                client.selection_changed(self.handler(Self::selection_changed)),
                 client.input_pane_activation_requested(self.handler(Self::input_pane_activation_requested)),
             ];
             *self.subscriptions.borrow_mut() = subscriptions;
@@ -693,6 +754,9 @@ impl ITextInputMethodImpl for BrowserTextInputMethod {
     }
 
     fn set_cursor_rect(&self, rect: Rect) {
+        if self.disposed.get() {
+            return;
+        }
         self.focus_input_element();
         let caret = self.client().map_or(0, |client| client.selection().end);
         self.page.set_bounds(rect.x as i32, rect.y as i32, rect.width as i32, rect.height as i32, caret);
@@ -704,6 +768,9 @@ impl ITextInputMethodImpl for BrowserTextInputMethod {
     // the input element (`apply_input_options`); either way the element, its selection and a
     // running composition are kept.
     fn set_options(&self, options: &TextInputOptions) {
+        if self.disposed.get() {
+            return;
+        }
         self.options.replace(Some(options.clone()));
         self.options_revision.set(self.options_revision.get().wrapping_add(1));
         self.apply_input_options();
@@ -717,6 +784,9 @@ impl ITextInputMethodImpl for BrowserTextInputMethod {
     }
 
     fn reset(&self) {
+        if self.disposed.get() {
+            return;
+        }
         if self.uses_connection() {
             self.reset_connection_client();
             return;
@@ -811,6 +881,11 @@ mod tests {
 
         fn set_surrounding_text(&self, text: &str, start: i32, end: i32) {
             self.log(format!("text '{text}' {start} {end}"));
+        }
+
+        fn set_selection(&self, start: i32, end: i32) {
+            self.log(format!("selection {start} {end}"));
+            self.selection.set((start, end));
         }
 
         fn set_input_masked(&self, masked: bool) {
@@ -993,6 +1068,96 @@ mod tests {
         client.raise_surrounding_text_changed();
 
         assert_eq!(vec!["text 'hello world' 11 11"], fixture.take_calls());
+    }
+
+    // Not in the original: a change of the selection alone moves the selection of the input
+    // element, without writing the text.
+    #[test]
+    fn a_change_of_the_selection_alone_is_mirrored_without_the_text() {
+        let fixture = Fixture::new();
+        let client = TestClient::new("a\u{1F600}bc", 0, 0);
+        fixture.set_client(&client);
+        fixture.take_calls();
+
+        for (start, end) in [(1, 3), (5, 1), (0, 0), (5, 5)] {
+            client.selection.set(TextSelection::new(start, end));
+            client.raise_selection_changed();
+            assert_eq!(vec![format!("selection {start} {end}")], fixture.take_calls());
+            assert_eq!((start, end), fixture.selection.get());
+        }
+    }
+
+    #[test]
+    fn the_selection_after_a_change_of_the_text_reaches_the_input_element() {
+        let fixture = Fixture::new();
+        let client = TestClient::new("Qw", 2, 2);
+        fixture.set_client(&client);
+        fixture.take_calls();
+
+        // The client raises the change of its text before it moves its caret.
+        *client.text.borrow_mut() = "Qwe".to_string();
+        client.raise_surrounding_text_changed();
+        client.selection.set(TextSelection::new(3, 3));
+        client.raise_selection_changed();
+
+        assert_eq!(vec!["text 'Qwe' 2 2", "selection 3 3"], fixture.take_calls());
+    }
+
+    #[test]
+    fn a_composition_keeps_the_selection_of_the_input_element() {
+        let fixture = Fixture::new();
+        let client = TestClient::new("kana", 4, 4);
+        fixture.set_client(&client);
+        fixture.take_calls();
+
+        fixture.method.on_composition_start();
+        client.selection.set(TextSelection::new(1, 3));
+        client.raise_selection_changed();
+        assert!(fixture.take_calls().is_empty());
+        fixture.method.on_composition_end(None);
+
+        client.selection.set(TextSelection::new(2, 2));
+        client.raise_selection_changed();
+        assert_eq!(vec!["selection 2 2"], fixture.take_calls());
+    }
+
+    #[test]
+    fn the_selection_of_a_previous_client_is_not_mirrored() {
+        let fixture = Fixture::new();
+        let first = TestClient::new("one", 0, 0);
+        fixture.set_client(&first);
+        fixture.set_client(&TestClient::new("two", 1, 1));
+        fixture.take_calls();
+
+        first.selection.set(TextSelection::new(2, 2));
+        first.raise_selection_changed();
+        assert!(fixture.take_calls().is_empty());
+    }
+
+    // Not in the original: a disposed input method ends the composition, empties and hides the
+    // input element, and takes no client afterwards.
+    #[test]
+    fn a_disposed_input_method_retires_its_client_and_takes_no_other() {
+        let fixture = Fixture::new();
+        let client = TestClient::new("hello", 1, 3);
+        fixture.set_client(&client);
+        fixture.method.on_composition_start();
+        fixture.take_calls();
+        client.preedit.borrow_mut().clear();
+
+        fixture.method.dispose();
+        assert_eq!(vec!["clear", "hide"], fixture.take_calls());
+        assert_eq!(vec![None], *client.preedit.borrow());
+        assert!(!fixture.method.is_composing());
+
+        // Neither a late notification of the old client nor a new client reaches the page.
+        client.raise_surrounding_text_changed();
+        client.raise_selection_changed();
+        fixture.set_client(&TestClient::new("late", 0, 0));
+        fixture.method.set_cursor_rect(Rect::new(1.0, 2.0, 3.0, 4.0));
+        fixture.method.reset();
+        fixture.method.dispose();
+        assert!(fixture.take_calls().is_empty());
     }
 
     #[test]
