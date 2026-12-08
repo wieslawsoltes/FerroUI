@@ -1,10 +1,9 @@
 [package]
 name = "ferroboard-native-android"
-version = "0.7.0-preview.1"
+version.workspace = true
 edition = "2024"
 license = "Apache-2.0"
 publish = false
-[workspace]
 [lib]
 path = "lib.rs"
 crate-type = ["cdylib"]

@@ -394,7 +394,8 @@ jobs:
         run: |
           # shellcheck disable=SC2086
           xvfb-run -a python3 scripts/ci/parallel_tests.py --jobs 4 --workspace --locked --lib --tests \
-            --exclude ferroui-render-backends-comparison --exclude ferroui-vello $BENCHMARKS \
+            --exclude ferroui-render-backends-comparison --exclude ferroui-vello \
+            --exclude 'ferroboard*' --exclude 'ferroribbon*' $BENCHMARKS \
             -- --skip the_playground_realizes_what_is_in_view_and_recycles_its_containers \
             --skip text_layout_draws_mixed_direction_ligature_and_emoji_text \
             --skip watcher_revision_changed_during_preparation_discards_candidate_before_commit
@@ -416,7 +417,10 @@ jobs:
       - name: The size guards of the object and the elements (ferroui-base and ferroui-controls on their own)
         run: cargo test --locked -p ferroui-base -p ferroui-controls --lib -- element_size_tests instance_data_adds_nothing_to_an_object
 
-      - name: Test the detachable FerroBoard component
+      # The components are members of the workspace (docs/release-components.md, section 3.1) but
+      # are left out of the run of the workspace above: FerroBoard is tested here, Ribbon in
+      # ferroribbon.yml on Linux, macOS and Windows.
+      - name: Test the FerroBoard component
         env:
           CARGO_BUILD_JOBS: 1
         run: |
@@ -486,6 +490,7 @@ jobs:
         run: |
           python3 scripts/ci/parallel_tests.py --jobs 3 --workspace --locked --lib --tests \
             --exclude ferroui-render-backends-comparison --exclude ferroui-vello \
+            --exclude 'ferroboard*' --exclude 'ferroribbon*' \
             --features ferroui-web-fonts-platform-tests/skia,ferroui-web-fonts-platform-tests/vello
       # The executable is the one cargo reports for the selection of the step above (the same
       # arguments, so the same units, and nothing is built again): test executables are not under
@@ -495,6 +500,7 @@ jobs:
         run: |
           bin="$(cargo test --no-run --message-format=json --workspace --locked --lib --tests \
             --exclude ferroui-render-backends-comparison --exclude ferroui-vello \
+            --exclude 'ferroboard*' --exclude 'ferroribbon*' \
             --features ferroui-web-fonts-platform-tests/skia,ferroui-web-fonts-platform-tests/vello \
             | python3 -c '
           import json, sys

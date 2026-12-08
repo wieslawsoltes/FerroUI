@@ -1,13 +1,12 @@
 [package]
 name = "ferroboard-native-consumer"
-version = "0.7.0-preview.1"
+version.workspace = true
 edition = "2024"
 license = "Apache-2.0"
 publish = false
 build = "build.rs"
 
-# Separate downstream workspace; no dependency on the sample or its test helpers.
-[workspace]
+# A consumer of the libraries alone: no dependency on the sample or its test helpers.
 
 [lib]
 path = "lib.rs"

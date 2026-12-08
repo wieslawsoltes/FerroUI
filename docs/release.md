@@ -88,6 +88,13 @@ The first preview added the five other names of section 2.2 as placeholders (37 
 `ferroui-ident-macros` (`src/FerroUI.Ident.Macros`, Core; the procedural macro `ferro_idents!`, which joins identifiers inside the declarative macros of the framework) joined with #1026 for `0.6.0`, in place of the unmaintained `paste`. It has no dependencies, so `ferroui-base` does not compile `syn` for it, and it is published before `ferroui-system` and `ferroui-base`. It is a new name on crates.io: the token of the release has to be allowed to create crates, and the crate counts against the rate limit of new crates (section 8.3).
 `ferroui-svg` (`src/FerroUI.Svg`, Controls and themes; SVG images decoded into geometry and brushes and drawn as vectors by each backend, #1260).
 
+The two components joined the workspace for 0.7.0 (#1578, docs/release-components.md, section 3), each with its own licence (section 5), Controls and themes:
+
+- Ribbon (`components/FerroRibbon`): `ferroribbon-core` (`src/FerroRibbon.Core`; the models without controls: commands, adaptive layout, KeyTips, search, customization and state), `ferroribbon-platform` (`src/FerroRibbon.Platform`; collation and number formatting from ICU, Windows or the browser's `Intl`) and `ferroribbon` (`src/FerroRibbon`; the controls, their themes and markup metadata; `links = "ferroribbon_xaml"`). Edition 2024, Rust 1.93. Part of the facade as its feature `ribbon`.
+- FerroBoard (`components/FerroBoard`): `ferroboard-core` (`src/FerroBoard.Core`; the keyboard engine), `ferroboard-core-ferro` (`src/FerroBoard.Core.Ferro`; its FerroUI type metadata, `links = "ferroboard_core_ferro_xaml"`) and `ferroboard-controls` (`src/FerroBoard.Controls`; the controls, `links = "ferroboard_controls_xaml"`). Edition 2024. Part of the facade as its feature `board`.
+
+Their samples and consumer tests are members with `publish = false` (section 1.2). Their lock files and `[workspace]` sections are gone: they are resolved with the root `Cargo.lock`, and their dependencies are pinned in the root `[workspace.dependencies]`. The workspace runs of the continuous integration leave them out (`--exclude 'ferroboard*' --exclude 'ferroribbon*'`): FerroBoard is tested by its step of the Linux job (`components/FerroBoard/scripts/check_component.py`), Ribbon by `ferroribbon.yml` on Linux, macOS and Windows.
+
 Every crate was checked in the same way: packaged, and built from its package, by `scripts/release/publish.sh --dry-run` (section 8). `cargo publish --dry-run -p <crate>` cannot be used for this before the first release: it resolves the dependencies of the package in the registry, where the other crates of the workspace are not yet. `cargo package --workspace` (Cargo 1.90 and later) resolves them among the packages it has just assembled instead, which is what the dry run uses, and so every crate got the full check, not only the ones without dependencies in the workspace.
 
 ### 1.2 The crates that are never published
@@ -111,6 +118,10 @@ Each states `publish = false`.
 | `generated-rust-fixture-library`, `generated-rust-fixture-consumer` | `tests/GeneratedRustFixture/Library`, `tests/GeneratedRustFixture/Consumer` | Test fixture: the generated Rust of classes another crate constructs, and of names that collide (#849) |
 | `ferroui-render-backends-comparison` | `tests/FerroUI.RenderBackends.Comparison` | Comparison harness of the render backends |
 | `ferroui-render-tests` | `tests/FerroUI.RenderTests` | Upstream's render tests against its expected images |
+| `ferroribbon-sample`, `ferroribbon-native-probe`, `ferroribbon-browser` | `components/FerroRibbon/samples/FerroRibbon.Sample`, `.NativeProbe`, `.Browser` | The Ribbon gallery (desktop and browser) and the sample of its layout on native controls |
+| `ferroribbon-core-consumer`, `ferroribbon-markup-consumer`, `ferroribbon-search-consumer` | `components/FerroRibbon/tests/...` | Consumers of the Ribbon libraries, with the framework fixtures |
+| `ferroboard-sample`, `ferroboard-browser`, `ferroboard-ios`, `ferroboard-android` | `components/FerroBoard/samples/...` | The FerroBoard sample and its browser, iOS and Android hosts |
+| `ferroboard-native-consumer`, `ferroboard-native-android` | `components/FerroBoard/tests/...` | A consumer of the FerroBoard libraries alone, and its Android test host |
 
 ### 1.3 Dependency order
 
@@ -161,6 +172,8 @@ Two names are not under the `ferroui-` prefix. The owner decided on 2026-10-10 t
   | `xaml` | `ferroui-markup-xaml` and the run-time loader (`ferroui-markup-xaml-loader` with its feature `runtime`) | `markup_xaml`, `markup_xaml_loader` | no |
   | `winui-xaml` | `ferroui-markup-xaml-winui` (the WinUI XAML importer; turns on `xaml`, whose x:Bind core compiles its x:Bind) | `markup_xaml_winui` | no |
   | `color-picker`, `dialogs` | `ferroui-controls-color-picker`, `ferroui-dialogs` | `controls_color_picker`, `dialogs` | no |
+  | `ribbon` | `ferroribbon` and `ferroribbon-core` (the Ribbon, with `ferroribbon-platform` on the desktop and in the browser; MIT, with Apache-2.0 portions in `ferroribbon`; added for 0.7) | `ribbon`, `ribbon_core` | no |
+  | `board` | `ferroboard-controls`, `ferroboard-core` and `ferroboard-core-ferro` (the FerroBoard on-screen keyboard; **Apache-2.0**, section 5; added for 0.7) | `board`, `board_core`, `board_core_ferro` | no |
   | `charts` | `ferroui-controls-charts` (WinUI public-contract port) | `controls_charts` | no |
   | `inking` | `ferroui-controls-inking` (the port of WinUI's inking controls) | `controls_inking` | no |
   | `repeater` | `ferroui-controls-repeater` (the port of WinUI's Repeater) | `controls_repeater` | no |
@@ -173,7 +186,7 @@ Two names are not under the `ferroui-` prefix. The owner decided on 2026-10-10 t
   | `media3d` | `ferroui-media3d` (WPF-style 3D: `Viewport3D` and the Media3D scene model, #608, added for 0.5), and the feature `media3d` of `ferroui-skia` and `ferroui-vello` where they are enabled, which draws the scenes through `ferroui-render3d` (its wgpu executor in the GPU modes of Vello) | `media3d` | no |
   | `opengl`, `metal`, `vulkan` | the platform graphics contracts `ferroui-opengl`, `ferroui-metal`, `ferroui-vulkan` | `opengl`, `metal`, `vulkan` | no |
 
-  The last row was not in the proposal. The contracts are what an application names when a control of its own draws with the graphics API (an OpenGL control, the import of external objects), and upstream's meta package brings them; they are small and of Rust alone, so they are features and not defaults. An application for the browser turns the default features off and names `browser` and a theme.
+  The modules of the components are named after the component, not the crate (`ferroribbon` is `ribbon`, `ferroboard-controls` is `board`), as Dock's are (docs/release-components.md, section 2.3). The last row was not in the proposal. The contracts are what an application names when a control of its own draws with the graphics API (an OpenGL control, the import of external objects), and upstream's meta package brings them; they are small and of Rust alone, so they are features and not defaults. An application for the browser turns the default features off and names `browser` and a theme.
 - **The prelude** (`ferroui::prelude`) holds what a minimal application names, which is what the minimal applications of the repository import (`src/FerroUI.Desktop/examples/hello_window.rs`, `src/FerroUI.Themes.Simple/examples/themed_window.rs`, the `App` and `Program` of the small samples): the declaration of an application class (`ferro_class!`, `ferro_impl_classes!`, `instantiate`, `Ref`, `FerroObjectImpl`, `Application`, `ApplicationImpl`, `ApplicationImplExt`, `NewApplication`), starting it (`AppBuilder`, and `AppBuilderDesktopExtensions` with `desktop`), the window and the common controls and panels (`Window`, `Control`, `Border`, `Button`, `CheckBox`, `TextBlock`, `TextBox`, `StackPanel`, `Grid`), the values of a layout (`Thickness`, `CornerRadius`, `HorizontalAlignment`, `VerticalAlignment`, `Orientation`, `Color`) and the theme of the features that are on (`FluentTheme`, `SimpleTheme`). Nothing else: the rest is reached through the modules, so that a glob import of the prelude does not shadow the names of an application.
 - **Not in the facade.** The build-time crates (`ferroui-build`, `ferroui-build-scan`, `xamlx`): a build dependency cannot be re-exported, and the code the markup compiler writes names the crates it calls by their own names (`::ferroui_base::...`, `::ferroui_markup_xaml::...`), so a crate that compiles its markup depends on those crates directly. The tools and the designer support (`ferroui-designer-support`, `ferroui-remote-protocol`, `microcom-codegen`, `ferroui-mcp`), the interop runtime of the native platforms (`ferroui-microcom`), the font collection (`ferroui-fonts-inter`), the platforms that are opted into by name (`ferroui-wayland`, `ferroui-freedesktop`, `ferroui-linuxframebuffer`, `ferroui-ios`, `ferroui-android`), the WinUI integration (`ferroui-winui`) and the VNC server of the headless platform (`ferroui-headless-vnc`): an application names those crates beside the facade.
 - **Upstream's counterpart** is the meta package `Avalonia` (`packages/Avalonia/Avalonia.csproj`): it references the core libraries of `build/CoreLibraries.props` (base, controls, designer support, OpenGL, Metal, Vulkan, dialogs, markup, XAML, MicroCom), the remote protocol, the build tasks, the source generators and the analyzers, and carries the props and targets of the build and the previewer. The desktop entry point and the themes are separate packages there (`Avalonia.Desktop`, `Avalonia.Themes.Fluent`); here they are features of the facade, on by default, because the facade is the one dependency of an application. MSBuild props and targets have no counterpart (Cargo has no build integration a library can bring), and the build tasks and generators are the build script of an application.
@@ -207,7 +220,7 @@ After `0.1.0` the scheme repeats for the next minor version: its previews are `0
 
 The exact pins stay when `0.1.0` is released. They can be relaxed to caret requirements once the crates keep semantic versioning towards one another individually, which is a later decision.
 
-**Version updates.** All members inherit `[workspace.package].version` from the root manifest. Dependencies between members use the pins in `[workspace.dependencies]` or an explicit inline path pin where a member needs its own dependency options. The release script updates both forms. The component workspaces of the repository (`components/FerroBoard`, `components/FerroRibbon`) carry the same version: `scripts/release/set-version.sh` writes it into their `[workspace.package]` and into every member manifest that states a version of its own, refreshes their lock files, and fails if any of their crates is left at another version (owner decision, 2026-12-02: every crate is at the version of the release).
+**Version updates.** All members inherit `[workspace.package].version` from the root manifest. Dependencies between members use the pins in `[workspace.dependencies]` or an explicit inline path pin where a member needs its own dependency options. The release script updates both forms. The components (`components/FerroBoard`, `components/FerroRibbon`) are members of the workspace and inherit the version like every crate (owner decision, 2026-12-02: every crate is at the version of the release).
 
 ```sh
 scripts/release/set-version.sh 0.1.0-preview.2
@@ -242,7 +255,17 @@ No crate has a git dependency. The `links` keys (the crates that export a type m
 
 ## 5. Licence and notices
 
-Every crate is `license = "MIT"`. Cargo accepts that key alone, but the licence text and the attributions have to travel with the code: the project is a port, the notices of the upstream projects live in the `NOTICE` files, and the component-level notices refer to the notice at the root of the repository. A package holds only files of its own directory, so every published crate directory has two symbolic links, which `cargo package` follows:
+Every crate is `license = "MIT"`, with three exceptions that `crates.py check` takes from its list `LICENSES` (any other value fails):
+
+| Crate | `license` | Why |
+|---|---|---|
+| `ferroui-themes-material` | `MIT AND Apache-2.0 AND OFL-1.1` | the Material Design sources and icons (Apache-2.0) and the Roboto fonts (OFL-1.1) it embeds |
+| `ferroribbon` | `MIT AND Apache-2.0` | the Apache-2.0 portions its `NOTICE.md` names, with the licence in `LICENSE-APACHE-2.0.md` |
+| `ferroboard-*` | `Apache-2.0` | FerroBoard keeps the licence of the keyboard it derives from (docs/release-components.md, section 3.3) |
+
+The facade (`ferroui`) stays MIT; its features `ribbon` and `board` bring the crates above, which the documentation of the features says.
+
+Cargo accepts that key alone, but the licence text and the attributions have to travel with the code: the project is a port, the notices of the upstream projects live in the `NOTICE` files, and the component-level notices refer to the notice at the root of the repository. A package holds only files of its own directory, so every published crate directory has two symbolic links, which `cargo package` follows:
 
 | In the package | Is |
 |---|---|
@@ -251,6 +274,13 @@ Every crate is `license = "MIT"`. Cargo accepts that key alone, but the licence 
 | `NOTICE.md` | the notice of the crate itself, where it has one (and the notices next to the code they cover, in its subdirectories) |
 
 For `xamlx`, whose notice is at `external/XamlX/NOTICE.md`, above the package directory, `NOTICE.md` of the package is a link to it. The package of `ferroui-native` also holds `native/NOTICE.md`, the notice of the native library.
+
+The crates of the components link the files of their component instead of the repository's `LICENSE`:
+
+| Crates | `LICENSE` | Also in the package |
+|---|---|---|
+| `ferroribbon-core`, `ferroribbon`, `ferroribbon-platform` | `components/FerroRibbon/LICENSE` (MIT) | `NOTICE-COMPONENT.md`, a link to `components/FerroRibbon/NOTICE.md` (the attributions of the Ribbon), beside the `NOTICE.md` of each crate; `ferroribbon` holds `LICENSE-APACHE-2.0.md`, `ferroribbon-platform` the ICU and .NET licences it names |
+| `ferroboard-core`, `ferroboard-core-ferro`, `ferroboard-controls` | `components/FerroBoard/LICENSE` (Apache-2.0) | `NOTICE`, a link to `components/FerroBoard/NOTICE` (section 4 (d) of the Apache licence; `crates.py check` requires it of an Apache-2.0 crate), beside the `NOTICE.md` of the crate where it has one |
 
 The links are needed for packaging only. A checkout without symbolic links (Git for Windows without the permission to create them) builds and tests as before; packages are assembled on Linux and macOS.
 
@@ -443,8 +473,9 @@ Yank every crate of that version (the owner, with `cargo yank --version <version
 
 ## 11. What is not done yet
 
-The C ABI (with its prebuilt libraries and bindings), Dock, Ribbon and FerroBoard are not released yet. The design
-of their release in 0.7 is docs/release-components.md (#1578); each part moves into this document as it lands.
+The C ABI (with its prebuilt libraries and bindings) and Dock are not released yet; Ribbon and FerroBoard are crates
+of the workspace (section 1.1) and are released with 0.7.0. The design of their release is
+docs/release-components.md (#1578); each part moves into this document as it lands.
 
 - Per-crate README files: every package carries the README of the repository.
 - The site assembly scripts of the browser platform are not in a package (section 6.1).
