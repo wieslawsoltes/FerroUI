@@ -159,6 +159,9 @@ pub(crate) use browser_webgpu::BrowserWebGpuRenderTarget;
 pub(crate) use browser_webgpu::read_texture_rgba8 as browser_read_texture_rgba8;
 
 #[cfg(target_os = "emscripten")]
+pub(crate) use browser_webgpu::is_device_lost as browser_is_device_lost;
+
+#[cfg(target_os = "emscripten")]
 mod browser_webgpu {
     use super::*;
     use crate::device::TargetFormat;
@@ -208,6 +211,10 @@ export function progpuReadTextureRgba8(textureHandle, width, height, dstPtr) {
     return (bridge && typeof bridge.readTextureRgba8 === 'function'
         && bridge.readTextureRgba8(textureHandle >>> 0, width >>> 0, height >>> 0, dstPtr >>> 0)) ? 1 : 0;
 }
+export function progpuJsIsDeviceLost() {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.isDeviceLost === 'function' && bridge.isDeviceLost()) ? 1 : 0;
+}
 ")]
     extern "C" {
         #[wasm_bindgen(js_name = progpuSubmitPacket)]
@@ -226,6 +233,12 @@ export function progpuReadTextureRgba8(textureHandle, width, height, dstPtr) {
         fn js_max_bind_groups() -> u32;
         #[wasm_bindgen(js_name = progpuReadTextureRgba8)]
         fn js_read_texture_rgba8(texture_handle: u32, width: u32, height: u32, dst_ptr: u32) -> i32;
+        #[wasm_bindgen(js_name = progpuJsIsDeviceLost)]
+        fn js_is_device_lost() -> i32;
+    }
+
+    pub(crate) fn is_device_lost() -> bool {
+        js_is_device_lost() != 0
     }
 
     pub(crate) fn read_texture_rgba8(texture_handle: u32, width: u32, height: u32, out: &mut [u8]) -> bool {
