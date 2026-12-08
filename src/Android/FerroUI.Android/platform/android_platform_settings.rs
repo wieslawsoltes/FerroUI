@@ -1,5 +1,6 @@
 //! The settings of the platform: the theme, the accent colours and the
-//! contrast of the system, the sizes and times of taps, the language.
+//! contrast of the system, the sizes and times of taps, the language, the
+//! size and weight of text and whether animations play.
 //!
 //! The reference reads the values from the application context; here the
 //! context is behind [`ISettingsContext`], which the Java layer answers
@@ -10,11 +11,13 @@ use ferroui_base::input::platform::PlatformHotkeyConfiguration;
 use ferroui_base::input::PointerType;
 use ferroui_base::media::Color;
 use ferroui_base::platform::{
-    ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformColorValues, PlatformThemeVariant,
+    ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformColorValues, PlatformContrast,
+    PlatformThemeVariant,
 };
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::Size;
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -53,10 +56,55 @@ pub(crate) struct InputConfig {
     pub density: f32,
 }
 
+/// What the settings read of the configuration for the size and the weight of text, and of the
+/// animators (#1830).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct TextSettings {
+    /// `Configuration.fontScale`: 1 for the normal text size, from 0.85 to 2 in the system
+    /// settings.
+    pub font_scale: f32,
+    /// `Configuration.fontWeightAdjustment` (API 31): 300 while bold text is on; 0 when it is
+    /// undefined or the level is older.
+    pub font_weight_adjustment: i32,
+    /// Whether the font scale curve of the system is non-linear (API 34 and later): the size text
+    /// is drawn with is then asked of the system ([`ISettingsContext::scale_text_size`]) instead of
+    /// being the size times the font scale.
+    pub nonlinear_font_scale: bool,
+    /// `ValueAnimator.areAnimatorsEnabled()`: the animator duration scale is not 0 ("remove
+    /// animations" is off).
+    pub animators_enabled: bool,
+}
+
+impl Default for TextSettings {
+    fn default() -> Self {
+        Self { font_scale: 1.0, font_weight_adjustment: 0, nonlinear_font_scale: false, animators_enabled: true }
+    }
+}
+
+impl TextSettings {
+    /// The settings that change the size or the weight of text, which `text_scale_changed` is
+    /// raised for.
+    fn same_text(&self, other: &TextSettings) -> bool {
+        self.font_scale == other.font_scale
+            && self.font_weight_adjustment == other.font_weight_adjustment
+            && self.nonlinear_font_scale == other.nonlinear_font_scale
+    }
+}
+
+/// The number of sizes the curve of the font scale keeps; more distinct sizes (an animated font
+/// size) start the cache again rather than grow it.
+const TEXT_SIZE_CACHE_LIMIT: usize = 256;
+
 /// The application context, as far as the settings read it.
 pub(crate) trait ISettingsContext {
     fn color_inputs(&self) -> ColorInputs;
     fn input_config(&self) -> InputConfig;
+    /// The font scale, the font weight adjustment and the animators (#1830).
+    fn text_settings(&self) -> TextSettings;
+    /// `TypedValue.applyDimension(COMPLEX_UNIT_SP, size, metrics) / metrics.density`: the size,
+    /// in device-independent pixels, text of `size` scaled pixels is drawn with on the curve of
+    /// the system. Asked only on API 34 and later, once for each size.
+    fn scale_text_size(&self, size: f32) -> f32;
     /// The language tag of the first locale of the configuration.
     fn preferred_application_language(&self) -> Option<String>;
     /// Registers the receiver of the configuration changes
@@ -78,6 +126,10 @@ pub struct AndroidPlatformSettings {
     double_tap_size: Cell<Size>,
     tap_size: Cell<Size>,
     latest_language: RefCell<Option<String>>,
+    text_settings: Cell<TextSettings>,
+    /// The sizes text is drawn with on the non-linear curve of the font scale, by the bits of the
+    /// font size; emptied when the font scale changes.
+    text_sizes: RefCell<HashMap<u64, f64>>,
 }
 
 impl AndroidPlatformSettings {
@@ -94,12 +146,15 @@ impl AndroidPlatformSettings {
             double_tap_size: Cell::new(Size::new(16.0, 16.0)),
             tap_size: Cell::new(Size::new(10.0, 10.0)),
             latest_language: RefCell::new(None),
+            text_settings: Cell::new(TextSettings::default()),
+            text_sizes: RefCell::new(HashMap::new()),
         };
 
         if let Some(context) = &this.context {
             this.update_input_config_values(context.as_ref());
             this.color_values.set(Self::get_color_values_from_context(context.as_ref()));
             *this.latest_language.borrow_mut() = Self::query_preferred_application_language(Some(context.as_ref()));
+            this.text_settings.set(context.text_settings());
 
             context.register_configuration_changed_receiver();
         }
@@ -110,7 +165,8 @@ impl AndroidPlatformSettings {
         this
     }
 
-    fn update_color_values(&self, context: &dyn ISettingsContext) {
+    /// Reads the colour values again; answers whether the contrast changed.
+    fn update_color_values(&self, context: &dyn ISettingsContext) -> bool {
         let old_color_values = self.color_values.get();
         let color_values = Self::get_color_values_from_context(context);
 
@@ -118,6 +174,21 @@ impl AndroidPlatformSettings {
             self.color_values.set(color_values);
             self.base.on_color_values_changed(color_values);
         }
+        old_color_values.contrast_preference() != color_values.contrast_preference()
+    }
+
+    /// Reads the text settings again, raises `text_scale_changed` when the size or the weight of
+    /// text changed, and answers whether the animators were turned on or off.
+    fn update_text_settings(&self, context: &dyn ISettingsContext) -> bool {
+        let old = self.text_settings.get();
+        let new = context.text_settings();
+        self.text_settings.set(new);
+
+        if !old.same_text(&new) {
+            self.text_sizes.borrow_mut().clear();
+            self.base.on_text_scale_changed();
+        }
+        old.animators_enabled != new.animators_enabled
     }
 
     fn update_preferred_application_language(&self, context: &dyn ISettingsContext) {
@@ -199,8 +270,12 @@ impl AndroidPlatformSettings {
     pub(crate) fn update(&self) {
         if let Some(context) = &self.context {
             self.update_input_config_values(context.as_ref());
-            self.update_color_values(context.as_ref());
+            let contrast_changed = self.update_color_values(context.as_ref());
             self.update_preferred_application_language(context.as_ref());
+            let motion_changed = self.update_text_settings(context.as_ref());
+            if contrast_changed || motion_changed {
+                self.base.on_accessibility_settings_changed();
+            }
         }
     }
 }
@@ -255,6 +330,68 @@ impl IPlatformSettings for AndroidPlatformSettings {
 
     fn preferred_application_language_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
         self.base.preferred_application_language_changed(handler)
+    }
+
+    /// `ValueAnimator.areAnimatorsEnabled()`, read again when the animator duration scale changes.
+    fn animations_enabled(&self) -> bool {
+        self.text_settings.get().animators_enabled
+    }
+
+    fn accessibility_settings_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        self.base.accessibility_settings_changed(handler)
+    }
+
+    /// `Configuration.fontScale`.
+    fn text_scale_factor(&self) -> f64 {
+        let font_scale = self.text_settings.get().font_scale;
+        if font_scale > 0.0 {
+            f64::from(font_scale)
+        } else {
+            1.0
+        }
+    }
+
+    /// The size times the font scale; on API 34 and later the size the system draws text of
+    /// `font_size` scaled pixels with (the non-linear curve, which grows large text less than
+    /// small text), asked once for each size.
+    fn text_scale(&self, font_size: f64) -> f64 {
+        let settings = self.text_settings.get();
+        let factor = self.text_scale_factor();
+        let context = match &self.context {
+            Some(context) if settings.nonlinear_font_scale && factor != 1.0 && font_size > 0.0 => context,
+            _ => return font_size * factor,
+        };
+        let key = font_size.to_bits();
+        if let Some(size) = self.text_sizes.borrow().get(&key) {
+            return *size;
+        }
+        let scaled = f64::from(context.scale_text_size(font_size as f32));
+        // A size the system cannot scale keeps the linear curve.
+        let scaled = if scaled.is_finite() && scaled > 0.0 { scaled } else { font_size * factor };
+        let mut sizes = self.text_sizes.borrow_mut();
+        if sizes.len() >= TEXT_SIZE_CACHE_LIMIT {
+            sizes.clear();
+        }
+        sizes.insert(key, scaled);
+        scaled
+    }
+
+    fn text_scale_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        self.base.text_scale_changed(handler)
+    }
+
+    /// Whether the font weight adjustment of the configuration is positive (bold text, API 31).
+    fn bold_text_enabled(&self) -> bool {
+        self.text_settings.get().font_weight_adjustment > 0
+    }
+
+    /// The high contrast text of the system asks for more contrast in the colours of the
+    /// application; Android has no forced colours.
+    fn contrast(&self) -> PlatformContrast {
+        match self.color_values.get().contrast_preference() {
+            ColorContrastPreference::High => PlatformContrast::More,
+            ColorContrastPreference::NoPreference => PlatformContrast::Normal,
+        }
     }
 }
 
@@ -317,6 +454,31 @@ impl ISettingsContext for ApplicationSettingsContext {
         .map(|tag| string_of(&tag))
     }
 
+    fn text_settings(&self) -> TextSettings {
+        use crate::interop::java::{call_static_object, float_array_of, JavaValue};
+
+        let values = call_static_object(
+            &Self::helper(),
+            "getTextSettingsValues",
+            "(Landroid/content/Context;)[F",
+            &[JavaValue::Object(Some(&self.context))],
+        )
+        .map(|values| float_array_of(&values))
+        .unwrap_or_default();
+        text_settings_from_values(&values)
+    }
+
+    fn scale_text_size(&self, size: f32) -> f32 {
+        use crate::interop::java::{call_static_float, JavaValue};
+
+        call_static_float(
+            &Self::helper(),
+            "scaleTextSize",
+            "(Landroid/content/Context;F)F",
+            &[JavaValue::Object(Some(&self.context)), JavaValue::Float(size)],
+        )
+    }
+
     fn register_configuration_changed_receiver(&self) {
         use crate::interop::java::{call_static_void, JavaClass, JavaValue};
 
@@ -361,6 +523,21 @@ pub(crate) fn input_config_from_values(values: &[f32]) -> InputConfig {
     }
 }
 
+/// Reads what `PlatformHelper.getTextSettingsValues` answers: the font scale, the font weight
+/// adjustment, whether the font scale curve is non-linear, and whether animators play. Without an
+/// answer the text is normal and animations play.
+pub(crate) fn text_settings_from_values(values: &[f32]) -> TextSettings {
+    if values.len() < 4 {
+        return TextSettings::default();
+    }
+    TextSettings {
+        font_scale: if values[0] > 0.0 { values[0] } else { 1.0 },
+        font_weight_adjustment: values[1] as i32,
+        nonlinear_font_scale: values[2] != 0.0,
+        animators_enabled: values[3] != 0.0,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     // Not from the reference, which has no tests of the settings.
@@ -371,6 +548,8 @@ mod tests {
         input: Rc<Cell<InputConfig>>,
         language: Rc<RefCell<Option<String>>>,
         registered: Rc<Cell<u32>>,
+        text: Rc<Cell<TextSettings>>,
+        scaled: Rc<RefCell<Vec<f32>>>,
     }
 
     struct Fixture {
@@ -378,7 +557,20 @@ mod tests {
         input: Rc<Cell<InputConfig>>,
         language: Rc<RefCell<Option<String>>>,
         registered: Rc<Cell<u32>>,
+        text: Rc<Cell<TextSettings>>,
+        /// The sizes the system was asked to scale.
+        scaled: Rc<RefCell<Vec<f32>>>,
         settings: Rc<AndroidPlatformSettings>,
+    }
+
+    /// The curve of the system in the test: the font scale up to 12 scaled pixels, then half of
+    /// the growth (a stand-in for the non-linear tables of API 34).
+    fn test_curve(size: f32, font_scale: f32) -> f32 {
+        if size <= 12.0 {
+            size * font_scale
+        } else {
+            12.0 * font_scale + (size - 12.0) * (1.0 + (font_scale - 1.0) / 2.0)
+        }
     }
 
     impl ISettingsContext for TestContext {
@@ -397,6 +589,15 @@ mod tests {
         fn register_configuration_changed_receiver(&self) {
             self.registered.set(self.registered.get() + 1);
         }
+
+        fn text_settings(&self) -> TextSettings {
+            self.text.get()
+        }
+
+        fn scale_text_size(&self, size: f32) -> f32 {
+            self.scaled.borrow_mut().push(size);
+            test_curve(size, self.text.get().font_scale)
+        }
     }
 
     fn fixture() -> Fixture {
@@ -413,13 +614,26 @@ mod tests {
         }));
         let language = Rc::new(RefCell::new(Some("pl-PL".to_string())));
         let registered = Rc::new(Cell::new(0));
+        let text = Rc::new(Cell::new(TextSettings::default()));
+        let scaled = Rc::new(RefCell::new(Vec::new()));
         let settings = AndroidPlatformSettings::new(Some(Box::new(TestContext {
             colors: colors.clone(),
             input: input.clone(),
             language: language.clone(),
             registered: registered.clone(),
+            text: text.clone(),
+            scaled: scaled.clone(),
         })));
-        Fixture { colors, input, language, registered, settings }
+        Fixture { colors, input, language, registered, text, scaled, settings }
+    }
+
+    fn counter() -> (Rc<Cell<u32>>, Rc<dyn Fn()>) {
+        let count = Rc::new(Cell::new(0));
+        let handler: Rc<dyn Fn()> = Rc::new({
+            let count = count.clone();
+            move || count.set(count.get() + 1)
+        });
+        (count, handler)
     }
 
     #[test]
@@ -544,5 +758,163 @@ mod tests {
             input_config_from_values(&[400.0, -1.0, 0.0, 0.0, 0.0, 1.5]),
             InputConfig { long_press_timeout: 400, multi_press_timeout: None, slops: None, density: 1.5 }
         );
+    }
+
+    #[test]
+    fn normal_text_is_not_scaled_and_animations_play() {
+        let f = fixture();
+        assert_eq!(f.settings.text_scale_factor(), 1.0);
+        assert!(!f.settings.bold_text_enabled());
+        assert!(f.settings.animations_enabled());
+        assert_eq!(f.settings.contrast(), PlatformContrast::Normal);
+
+        let settings = AndroidPlatformSettings::new(None);
+        assert_eq!(settings.text_scale_factor(), 1.0);
+        assert_eq!(settings.text_scale(14.0), 14.0);
+        assert!(settings.animations_enabled());
+    }
+
+    #[test]
+    fn below_api_34_text_grows_by_the_font_scale() {
+        let f = fixture();
+        f.text.set(TextSettings { font_scale: 1.3, ..TextSettings::default() });
+        AndroidPlatformSettings::on_receive();
+
+        assert_eq!(f.settings.text_scale_factor(), f64::from(1.3f32));
+        assert_eq!(f.settings.text_scale(10.0), 10.0 * f64::from(1.3f32));
+        assert_eq!(f.settings.text_scale(40.0), 40.0 * f64::from(1.3f32));
+        assert!(f.scaled.borrow().is_empty(), "the linear curve asks nothing of the system");
+    }
+
+    #[test]
+    fn from_api_34_the_curve_of_the_system_is_asked_once_for_each_size() {
+        let f = fixture();
+        f.text.set(TextSettings { font_scale: 2.0, nonlinear_font_scale: true, ..TextSettings::default() });
+        AndroidPlatformSettings::on_receive();
+
+        assert_eq!(f.settings.text_scale_factor(), 2.0);
+        assert_eq!(f.settings.text_scale(10.0), 20.0);
+        // Large text grows less than small text.
+        assert_eq!(f.settings.text_scale(32.0), 24.0 + 20.0 * 1.5);
+        assert!(f.settings.text_scale(32.0) / 32.0 < f.settings.text_scale(10.0) / 10.0);
+        assert_eq!(f.settings.text_scale(10.0), 20.0);
+        assert_eq!(*f.scaled.borrow(), [10.0, 32.0]);
+
+        // A new font scale empties the cache.
+        f.text.set(TextSettings { font_scale: 1.5, nonlinear_font_scale: true, ..TextSettings::default() });
+        AndroidPlatformSettings::on_receive();
+        assert_eq!(f.settings.text_scale(10.0), 15.0);
+        assert_eq!(*f.scaled.borrow(), [10.0, 32.0, 10.0]);
+
+        // Sizes of 0 or less are not asked for.
+        assert_eq!(f.settings.text_scale(0.0), 0.0);
+        assert_eq!(f.scaled.borrow().len(), 3);
+    }
+
+    #[test]
+    fn the_cache_of_the_curve_is_bounded() {
+        let f = fixture();
+        f.text.set(TextSettings { font_scale: 2.0, nonlinear_font_scale: true, ..TextSettings::default() });
+        AndroidPlatformSettings::on_receive();
+        for size in 1..=TEXT_SIZE_CACHE_LIMIT + 10 {
+            f.settings.text_scale(size as f64);
+        }
+        assert!(f.settings.text_sizes.borrow().len() <= TEXT_SIZE_CACHE_LIMIT);
+        assert_eq!(f.scaled.borrow().len(), TEXT_SIZE_CACHE_LIMIT + 10);
+    }
+
+    #[test]
+    fn the_font_scale_and_bold_text_raise_text_scale_changed() {
+        let f = fixture();
+        let (text_changes, handler) = counter();
+        let _text = f.settings.text_scale_changed(handler);
+        let (accessibility_changes, handler) = counter();
+        let _accessibility = f.settings.accessibility_settings_changed(handler);
+
+        AndroidPlatformSettings::on_receive();
+        assert_eq!(text_changes.get(), 0);
+
+        f.text.set(TextSettings { font_scale: 1.15, ..TextSettings::default() });
+        AndroidPlatformSettings::on_receive();
+        assert_eq!(text_changes.get(), 1);
+
+        // Bold text: the font weight adjustment of the configuration (API 31).
+        f.text.set(TextSettings { font_scale: 1.15, font_weight_adjustment: 300, ..TextSettings::default() });
+        AndroidPlatformSettings::on_receive();
+        assert_eq!(text_changes.get(), 2);
+        assert!(f.settings.bold_text_enabled());
+        assert_eq!(accessibility_changes.get(), 0);
+
+        // A negative adjustment (lighter text) is not bold text.
+        f.text.set(TextSettings { font_scale: 1.15, font_weight_adjustment: -100, ..TextSettings::default() });
+        AndroidPlatformSettings::on_receive();
+        assert_eq!(text_changes.get(), 3);
+        assert!(!f.settings.bold_text_enabled());
+    }
+
+    #[test]
+    fn removing_animations_raises_the_accessibility_settings_change() {
+        let f = fixture();
+        let (text_changes, handler) = counter();
+        let _text = f.settings.text_scale_changed(handler);
+        let (accessibility_changes, handler) = counter();
+        let _accessibility = f.settings.accessibility_settings_changed(handler);
+
+        f.text.set(TextSettings { animators_enabled: false, ..TextSettings::default() });
+        AndroidPlatformSettings::on_receive();
+        assert!(!f.settings.animations_enabled());
+        assert_eq!(accessibility_changes.get(), 1);
+        assert_eq!(text_changes.get(), 0);
+
+        f.text.set(TextSettings::default());
+        AndroidPlatformSettings::on_receive();
+        assert!(f.settings.animations_enabled());
+        assert_eq!(accessibility_changes.get(), 2);
+    }
+
+    #[test]
+    fn high_contrast_text_is_more_contrast() {
+        let f = fixture();
+        let (accessibility_changes, handler) = counter();
+        let _accessibility = f.settings.accessibility_settings_changed(handler);
+
+        f.colors.set(ColorInputs { high_contrast: true, ..f.colors.get() });
+        AndroidPlatformSettings::on_receive();
+        assert_eq!(f.settings.contrast(), PlatformContrast::More);
+        assert_eq!(accessibility_changes.get(), 1);
+
+        // A change of another colour value alone is no contrast change.
+        f.colors.set(ColorInputs { night: true, ..f.colors.get() });
+        AndroidPlatformSettings::on_receive();
+        assert_eq!(accessibility_changes.get(), 1);
+
+        f.colors.set(ColorInputs { high_contrast: false, ..f.colors.get() });
+        AndroidPlatformSettings::on_receive();
+        assert_eq!(f.settings.contrast(), PlatformContrast::Normal);
+        assert_eq!(accessibility_changes.get(), 2);
+    }
+
+    #[test]
+    fn the_text_settings_of_the_java_layer_are_read() {
+        assert_eq!(
+            text_settings_from_values(&[1.3, 300.0, 1.0, 0.0]),
+            TextSettings {
+                font_scale: 1.3,
+                font_weight_adjustment: 300,
+                nonlinear_font_scale: true,
+                animators_enabled: false,
+            }
+        );
+        assert_eq!(
+            text_settings_from_values(&[0.85, 0.0, 0.0, 1.0]),
+            TextSettings {
+                font_scale: 0.85,
+                font_weight_adjustment: 0,
+                nonlinear_font_scale: false,
+                animators_enabled: true,
+            }
+        );
+        assert_eq!(text_settings_from_values(&[]), TextSettings::default());
+        assert_eq!(text_settings_from_values(&[0.0, 0.0, 0.0, 1.0]).font_scale, 1.0);
     }
 }

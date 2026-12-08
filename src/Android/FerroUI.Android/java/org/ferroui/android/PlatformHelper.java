@@ -1,5 +1,6 @@
 package org.ferroui.android;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -17,6 +18,7 @@ import android.os.FileUriExposedException;
 import android.os.LocaleList;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
+import android.util.TypedValue;
 import android.view.Display;
 import android.view.DisplayCutout;
 import android.view.View;
@@ -26,6 +28,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsAnimation;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityManager;
 import android.view.animation.Interpolator;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.ExtractedText;
@@ -561,12 +564,7 @@ final class PlatformHelper {
                 : Configuration.UI_MODE_NIGHT_NO;
         result[0] = uiMode == Configuration.UI_MODE_NIGHT_YES ? 1 : 0;
 
-        try {
-            result[1] = Settings.Secure.getInt(context.getContentResolver(), "high_text_contrast_enabled", 0) == 1
-                    ? 1 : 0;
-        } catch (RuntimeException e) {
-            result[1] = 0;
-        }
+        result[1] = isHighContrastTextEnabled(context) ? 1 : 0;
 
         if (Build.VERSION.SDK_INT >= 31) {
             if (resources != null) {
@@ -613,6 +611,66 @@ final class PlatformHelper {
         DisplayMetrics metrics = resources != null ? resources.getDisplayMetrics() : null;
         result[5] = metrics != null ? metrics.density : 1;
         return result;
+    }
+
+    /**
+     * Whether the high contrast text of the system is on: the public query from API 36, the secure
+     * setting below.
+     */
+    static boolean isHighContrastTextEnabled(Context context) {
+        if (Build.VERSION.SDK_INT >= 36) {
+            AccessibilityManager manager = context.getSystemService(AccessibilityManager.class);
+            if (manager != null) {
+                return manager.isHighContrastTextEnabled();
+            }
+        }
+        try {
+            return Settings.Secure.getInt(context.getContentResolver(), HIGH_TEXT_CONTRAST_ENABLED, 0) == 1;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** The secure setting of the high contrast text below API 36. */
+    static final String HIGH_TEXT_CONTRAST_ENABLED = "high_text_contrast_enabled";
+
+    /** The value of {@code Configuration.FONT_WEIGHT_ADJUSTMENT_UNDEFINED}. */
+    private static final int FONT_WEIGHT_ADJUSTMENT_UNDEFINED = Integer.MAX_VALUE;
+
+    /**
+     * What the platform settings read for the size and weight of text and for motion: the font
+     * scale of the configuration, its font weight adjustment (API 31; 0 when undefined or below),
+     * whether the font scale curve is non-linear ({@code TypedValue.applyDimension} follows the
+     * font scale converter of the configuration from API 34), and whether animators play
+     * ({@code ValueAnimator.areAnimatorsEnabled}: the animator duration scale is not 0).
+     */
+    static float[] getTextSettingsValues(Context context) {
+        float[] result = new float[4];
+        Resources resources = context.getResources();
+        Configuration configuration = resources != null ? resources.getConfiguration() : null;
+        result[0] = configuration != null && configuration.fontScale > 0 ? configuration.fontScale : 1;
+        if (Build.VERSION.SDK_INT >= 31 && configuration != null
+                && configuration.fontWeightAdjustment != FONT_WEIGHT_ADJUSTMENT_UNDEFINED) {
+            result[1] = configuration.fontWeightAdjustment;
+        }
+        result[2] = Build.VERSION.SDK_INT >= 34 ? 1 : 0;
+        result[3] = ValueAnimator.areAnimatorsEnabled() ? 1 : 0;
+        return result;
+    }
+
+    /**
+     * The size, in density-independent pixels, that text of {@code size} scaled pixels is drawn
+     * with at the font scale of the configuration: {@code TypedValue.applyDimension} in scaled
+     * pixels, which follows the non-linear curve of the system from API 34, divided by the
+     * density.
+     */
+    static float scaleTextSize(Context context, float size) {
+        Resources resources = context.getResources();
+        DisplayMetrics metrics = resources != null ? resources.getDisplayMetrics() : null;
+        if (metrics == null || metrics.density <= 0) {
+            return size;
+        }
+        return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size, metrics) / metrics.density;
     }
 
     /** The language tag of the first locale of the configuration of the context, or null. */

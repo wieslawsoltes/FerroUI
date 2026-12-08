@@ -130,6 +130,23 @@ when first asked for and again on `UIContentSizeCategory.didChangeNotification`,
 `text_scale_changed`), reduce motion (`animations_enabled`), reduce transparency
 (`transparency_enabled`) and increase contrast (`contrast` `More`; iOS has no forced colours) are
 read from UIAccessibility when asked; their notifications raise `accessibility_settings_changed`.
+Android (#1830). `AndroidPlatformSettings` reads the font scale and the font weight adjustment of
+the configuration, the high contrast text and whether animators play, at start and again when the
+configuration changes (the existing receiver) or the high contrast text or the animator duration
+scale changes (a `HighContrastTextStateChangeListener` from API 36, content observers of the
+settings below and for the animator scale):
+
+| Member | Android |
+|---|---|
+| `text_scale_factor` | `Configuration.fontScale` (0.85 to 2 in the system settings) |
+| `text_scale(size)` | below API 34 the size times the font scale; from API 34 `TypedValue.applyDimension(COMPLEX_UNIT_SP, size, metrics) / density`, the non-linear curve, one JNI call per size, kept until the font scale changes (at most 256 sizes) |
+| `bold_text_enabled` | `Configuration.fontWeightAdjustment` positive (API 31) |
+| `contrast` | `More` while the high contrast text is on (`AccessibilityManager.isHighContrastTextEnabled` from API 36, the secure setting below); Android has no forced colours |
+| `animations_enabled` | `ValueAnimator.areAnimatorsEnabled()`: false with "remove animations" (an animator duration scale of 0) |
+
+A font scale or weight change raises `text_scale_changed`; a contrast or animator change raises
+`accessibility_settings_changed`. Tests: `android_platform_settings.rs` (the linear and the
+non-linear curve, the cache and its bound, the events).
 
 ### 3.4 Haptic and sound feedback (#1834)
 
