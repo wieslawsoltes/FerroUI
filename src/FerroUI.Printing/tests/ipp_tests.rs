@@ -191,7 +191,8 @@ fn pwg_raster_lines_compress_and_decode() {
     let white = [255u8, 255, 255];
     let mut line = Vec::new();
     for x in 0..300 {
-        line.extend_from_slice(if (100..103).contains(&x) { &[x as u8, 0, 0] } else { &white });
+        let red = [x as u8, 0, 0];
+        line.extend_from_slice(if (100..103).contains(&x) { &red } else { &white });
     }
     let mut encoded = Vec::new();
     encode_line(&mut encoded, &line, 3);
