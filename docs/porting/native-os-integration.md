@@ -259,3 +259,67 @@ Tests (any host): the JSON reader, base64url, the reading of the builders' and o
 options, the options Windows cannot take, the client data, the option versions, the response JSON
 and the errors. The Windows VM with Windows Hello checks a registration and a sign-in against a
 local test relying party, cancelling the dialog, and an excluded credential.
+### Passkeys on iOS and macOS (#1821)
+
+The `ICredentialImpl` of an iOS top level (`ferroui_ios::ios_credentials::IosCredentials`) and of a
+macOS top level (`IFrnPasskeys` of the native library, `FrnPasskeys.mm`, behind
+`mac_os_credentials.rs` of `ferroui-native`) use AuthenticationServices: an
+`ASAuthorizationPlatformPublicKeyCredentialProvider` for the relying party (`rp.id` of the creation
+options, `rpId` of the request options, which Apple requires), a registration request
+(`challenge`, `user.name`, `user.id`, `user.displayName`, `authenticatorSelection.userVerification`,
+`attestation`, and `excludeCredentials` on iOS 17.4 and macOS 14.4 where the request has
+`excludedCredentials`) or an assertion request (`challenge`, `allowCredentials`,
+`userVerification`), performed by an `ASAuthorizationController` whose presentation anchor is the
+window of the top level. The system shows its own sheet; FerroUI draws nothing. Both are created
+for each request of the feature, so an application that never asks links and starts nothing.
+
+- **Results.** The credential is written as WebAuthn JSON with base64url members:
+  `RegistrationResponseJSON` with `clientDataJSON`, `attestationObject` and `transports`
+  (`hybrid`, `internal`); `AuthenticationResponseJSON` with `clientDataJSON`, `authenticatorData`,
+  `signature` and `userHandle`; `authenticatorAttachment` where the system reports it (iOS 16.6,
+  macOS 13.5). `authenticatorData`, `publicKey` and `publicKeyAlgorithm` of a registration are
+  not written separately: AuthenticationServices gives only the attestation object, which holds
+  them and which servers read.
+- **Errors.** `ASAuthorizationErrorCanceled` is `Cancelled`, `NotHandled` is `NoCredentials`,
+  `MatchedExcludedCredential` (iOS 18, macOS 15) is `AlreadyRegistered`; the others, among them
+  the failure of an application without the associated domain, are `Platform` with the system's
+  message. Options without the members Apple needs are `InvalidOptions`. Dropping the future
+  cancels the controller (`cancel`, iOS 16 and macOS 13).
+- **Application setup.** The application needs the associated domain `webcredentials:<rp id>` in
+  its entitlements and the relying party an `apple-app-site-association` file listing the
+  application; a macOS application must be signed with that entitlement.
+
+The JSON is read and written in Rust on iOS (`webauthn_json.rs`, host-tested) and with
+`NSJSONSerialization` in the native library on macOS, whose crate has no Objective-C bindings.
+## Passkeys on Android (#1821)
+
+`AndroidCredentials` (`src/Android/FerroUI.Android/platform/android_credentials.rs`, with
+`CredentialHelper` of the Java layer) is the `ICredentialImpl` of a top level whose context is an
+activity, created when `CredentialManager` asks for it:
+
+- The credential manager of the system, `android.credentials.CredentialManager` (API 34 and later):
+  `createCredential` with a `CreateCredentialRequest` and `getCredential` with a
+  `GetCredentialRequest` of one `CredentialOption`, both of the public key credential type. The
+  WebAuthn JSON goes to the providers as it is, in the bundle keys of that type
+  (`androidx.credentials.BUNDLE_KEY_REQUEST_JSON` and its subtype), with the user of the creation
+  options as the display information of the account chooser; the providers' registration and
+  authentication response JSON come back as they are, and the credential id and the user handle
+  are read from them.
+- The system shows its own UI over the activity; the outcome arrives on the main thread
+  (`NativeCallback`). Dropping the future before the outcome cancels the request
+  (`CancellationSignal`), which closes the UI.
+- Errors: a dismissed prompt and WebAuthn `NotAllowedError` are `Cancelled`, no matching passkey is
+  `NoCredentials`, `InvalidStateError` (a credential of the exclude list exists) is
+  `AlreadyRegistered`, `SecurityError` (the relying party is not associated with the application
+  through Digital Asset Links) and the other DOM errors of malformed options are `InvalidOptions`,
+  anything else `Platform` with the type and the message.
+- Before API 34 the system has no credential manager. The Jetpack library that reaches back to older
+  versions is an AndroidX dependency, which the Java layer does not take, so `is_supported` is
+  `false` there and `CredentialManager` answers `NotSupported` (a `DEVIATIONS.md` row).
+- The application's relying party needs a Digital Asset Links file that names the application's
+  package and signing certificate, as for any Android passkey.
+
+Tests: `android_credentials.rs` (the exception types and the provider DOM errors to
+`CredentialError`, the results delivered by the callback). The emulator check (API 34 or later with
+a Google account and a screen lock) creates a passkey and signs in with it against the local test
+relying party, and cancels both prompts.
