@@ -4,7 +4,10 @@ use ferroui_base::{
     data::core::ValueTypes,
     metadata::{MarkupType, MarkupTyped},
 };
-use ferroui_controls::templates::IDataTemplate;
+use ferroui_controls::{
+    Control,
+    templates::{DataTemplateSelector as FrameworkDataTemplateSelector, IDataTemplate},
+};
 use std::rc::Rc;
 
 /// Plain reference class, as in the source: it is not a DependencyObject.
@@ -57,6 +60,34 @@ ferroui_base::ferro_markup_type!(class DataTemplateSelector{
  constructors:[()=>DataTemplateSelector::new],
  methods:[fn SelectTemplate(Option<BoxedValue>)->Option<Rc<dyn IDataTemplate>> =>|s:&Rc<dyn DataTemplateSelectorImpl>,item|s.select_template(item),fn SelectTemplate(Option<BoxedValue>,Option<Ref<FerroObject>>)->Option<Rc<dyn IDataTemplate>> =>|s:&Rc<dyn DataTemplateSelectorImpl>,item,container|s.select_template_with_container(item,container)]
 });
+/// The framework's selector (`ferroui_controls::templates::DataTemplateSelector`, or a class
+/// derived from it) as a selector of the ribbon. The name `DataTemplateSelector` of the default XML
+/// namespace is the framework's class, whose assembly is registered before the ribbon's: markup
+/// that writes `<DataTemplateSelector />` creates one, and the ribbon takes it where it takes a
+/// selector (`RibbonElementFactory.ContentTemplateSelector`).
+struct FrameworkSelector(Ref<FrameworkDataTemplateSelector>);
+impl DataTemplateSelectorImpl for FrameworkSelector {
+    fn select_template_core(&self, item: Option<BoxedValue>) -> Option<Rc<dyn IDataTemplate>> {
+        FrameworkDataTemplateSelector::select_template(&self.0, item.as_ref())
+    }
+    fn select_template_core_with_container(
+        &self,
+        item: Option<BoxedValue>,
+        container: Option<Ref<FerroObject>>,
+    ) -> Option<Rc<dyn IDataTemplate>> {
+        let container = container.and_then(|container| container.cast::<Control>());
+        FrameworkDataTemplateSelector::select_template_with_container(
+            &self.0,
+            item.as_ref(),
+            container.as_ref(),
+        )
+    }
+}
+fn framework_selector(
+    selector: Ref<FrameworkDataTemplateSelector>,
+) -> Rc<dyn DataTemplateSelectorImpl> {
+    Rc::new(FrameworkSelector(selector))
+}
 pub(crate) fn register() {
     ValueTypes::register_reference::<DataTemplateSelector>();
     ValueTypes::register_erased_value::<DataTemplateSelector>();
@@ -69,6 +100,9 @@ pub(crate) fn register() {
     });
     ValueTypes::register_cast::<Rc<DataTemplateSelector>, Option<Rc<dyn DataTemplateSelectorImpl>>>(
         |v| Some(v.clone()),
+    );
+    ValueTypes::register_interface::<FrameworkDataTemplateSelector, Rc<dyn DataTemplateSelectorImpl>>(
+        framework_selector,
     );
     MarkupType::register_all(&[DataTemplateSelector::MARKUP]);
 }
