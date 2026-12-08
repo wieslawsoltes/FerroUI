@@ -8594,3 +8594,92 @@ hidden utility beside `HotValue`. The value store is not touched.
 **Tests.** `absent_cell.rs` (a cell holds none until a value is set, and after none is set, in
 the bytes of the value), `instance_data_adds_nothing_to_an_object` (`FerroObject` at 216 bytes),
 `element_size_tests.rs`. The base and control suites cover the rest.
+
+
+### 9.108 Cross-platform and all-backend startup optimization + Vello mega-scene chunking
+
+Startup latency across all rendering backends (`Skia`, `ProGPU C++`, `ProGPU Rust`, `Quartz Metal`,
+`Vello GPU`, `Vulkan`, `OpenGL/EGL`) and desktop/mobile hosts (`macOS`, `iOS`, `Win32`, `X11`) was
+profiled and optimized using the Cranpose desktop comparison harness (`gauntlet:12`, `wall:9`,
+`patchwork:17`), with visual rendering parity verified against Skia across all 5 macOS backends.
+
+**Changes by layer:**
+
+1. **Shared Metal PSO persistence & AOT shader lookup (`FerroUI.Metal`)**:
+   - Fixed `read_given()` lock race and language-version fallback in `shader_libraries.rs`.
+   - Swizzled `newLibraryWithSource:options:completionHandler:` in `shader_libraries.m` so Skia
+     Ganesh async library compilation hits bundled AOT `.fmz` tables.
+   - Added a persistent per-app, per-renderer `MTLBinaryArchive` PSO disk cache
+     (`~/Library/Caches/<exe_name>/metal-pso/pso-<renderer>-<registryID>-<osHash>.metallib`,
+     keyed by `arguments[0].lastPathComponent` so app cache state is cleanly isolated and reset on
+     fresh installs; disabled via `FERROUI_SHADER_CACHE=0`, `FERROUI_METAL_LIBRARIES=off`, or
+     `MTL_SHADER_CACHE_DISABLE=1`, overridable via `FERROUI_SHADER_CACHE_DIR`).
+2. **Core framework, declarative mount, and macOS host (`FerroUI.Base`, `FerroUI.View`, `FerroUI.Native`)**:
+   - Deferred system font enumeration (`SystemFontCollection::ensure_families_loaded`) and
+     `GlyphTypeface` `glyf`/localized-name/vertical-metric parsing until first access.
+   - Wired cross-platform `Compositor::prepare_render_interface()` (fixing a no-op on Win32, X11,
+     Wayland, Android, and LinuxFB) and immediate Frame-1 wake in `SleepLoopRenderTimer`.
+   - Batched `Host::Panel` child insertions via `add_range`/`insert_range` in `FerroUI.View/mount.rs`
+     and exposed optional multi-backend `FERROUI_RENDERER` selection (`skia`, `progpu`,
+     `progpu-rust`, `quartz-metal`, `vello-gpu`) in `FerroUI.View` and `benchmarks/comparison/compare.py`.
+   - Guarded `ThreadingInitializer`, removed macOS Dock activation bounce in `app.mm`/`main.mm`,
+     and reused the probed Metal device and CGL context in `FerroUI.Native`.
+3. **ProGPU C++ and Rust parity (`FerroUI.ProGPU`, `FerroUI.ProGPU.Rust`, `ProGPU#529`)**:
+   - Bypassed `wgpu-hal 31`'s unconditional 40–100 ms Metal ICB probe in `FerroUI.ProGPU.Rust`
+     (`InstanceFlags::STRICT_WEBGPU_COMPLIANCE` + direct `hal_adapter.open`) and enabled iOS Metal
+     parity.
+   - Replaced eager `FontCatalog::warm_system_async()` with fast multi-candidate default family lookup
+     (`FAST_DEFAULT_CANDIDATES`) and lazy per-character `cmap` `PlainAsciiTable` (eliminating 95×
+     eager `probe_native_ascii` per face) in both C++ and Rust backends.
+   - Enabled default per-app persistent `PGPR` pipeline records
+     (`~/Library/Caches/<exe_name>/progpu/{cpp,rust}-<fmt>-<exeHash>.pgpr`, hermetic under
+     `#[cfg(test)]`) with Frame-2/Frame-16 background async persistence and Frame-1 `LoadOp::Clear`
+     in `pipelined_layer.rs`.
+   - Split eager `ProGPU.Native` C++ pipeline bundles (`ensure_native_fast_pipelines`,
+     `ensure_native_text_clip_pipeline`, `Text.wgsl`, `Vector.wgsl`) into fine-grained lazy helpers
+     (`wieslawsoltes/ProGPU#529`).
+4. **Skia, Vulkan, Quartz Metal, Vello GPU, and other platform hosts**:
+   - **Skia**: Lazy `FontManagerImpl` with cached OS default family; moved Graphite Frame-2
+     `prewarm_runtime_effects()` off the live canvas into a background `GraphitePrewarmContext`;
+     enabled `skip_gl_error_checks` in release; removed duplicate `gr_context.flush()`; tried
+     `GL_DEPTH24_STENCIL8` first on desktop GL FBOs.
+   - **Vulkan**: Reused the probed `VulkanDevice` instead of disposing and recreating it; guarded
+     Frame-1 `vkDeviceWaitIdle` when no swapchain image has been acquired yet.
+   - **Quartz Metal**: Installed `ferroui_metal` PSO archive hooks; lazily compiled 8 of 11 Metal
+     pipelines and deferred 4096-slot `MTLCommandQueue` creation (removing a throwaway queue and
+     startup event sync); cached default font family name.
+   - **Vello GPU**: Fast-path OS default/common font lookup bypassing `fontique::Collection::new`
+     system disk scans; bypassed `wgpu-hal 31` Metal ICB probe + installed `ferroui_metal` PSO
+     archive hooks; skipped unused `VelloGlWindows` when GPU init succeeds; **fixed `patchwork:17`
+     GPU bump-allocator overflow** (`vello_encoding 0.11` fixed `bin_data`/`lines` limits caused a
+     blank white Frame 1 and huge white holes across subsequent dirty-rect frames, `MAE 111.99/255`)
+     by splitting oversized frames into automatic on-GPU `overflow_chunks` composited through a
+     scratch texture (`vello_gpu_scene_sink.rs`, zero overhead on normal frames).
+   - **X11 / OpenGL EGL / Win32 / iOS**: Lazy `XCreateFontSet` in `x11_info.rs`; single-config
+     `eglChooseConfig` fast path when `probe.is_none()` (with fallback when `single[0] == 0`);
+     skip monitor enumeration in `win32_platform.rs` when `sleep_loop_render_timer` is `None`;
+     guard Frame-1 `waitUntilCompleted()` in `FerroUI.iOS`.
+
+**Measured (macOS arm64, Cranpose comparison harness, diagnostic runs under background build load):**
+
+| Backend | Scenario | Baseline Cold / Warm First Frame | Optimized Cold / Warm First Frame | Baseline → Optimized Warm FPS | Visual Parity vs Skia (Frame 30 MAE) |
+|---|---|---:|---:|---:|---:|
+| Skia | `gauntlet:12` | 1.380s / 0.440s | 1.700s* / 0.510s* | 30.3 → 38.3 (+26%) | Reference |
+| Skia | `wall:9` | 1.210s / 0.470s | 1.210s / 0.480s | 50.7 → 50.7 | Reference |
+| Skia | `patchwork:17` | 1.560s / 0.840s | 1.700s* / 1.030s* | 6.3 → 9.7 (+54%) | Reference |
+| ProGPU (C++) | `gauntlet:12` | 2.600s / 0.570s | 1.900s (−27%) / 0.540s (−5%) | 30.7 → 45.3 (+48%) | 1.07 / 255 (`>64`: 0.02%) |
+| ProGPU (C++) | `wall:9` | 1.630s / 0.520s | 1.330s (−18%) / 0.480s (−8%) | 49.7 → 50.7 (+2%) | 0.79 / 255 (`>64`: 0.00%) |
+| ProGPU (C++) | `patchwork:17` | 2.450s / 0.990s | 1.840s (−25%) / 0.910s (−8%) | 21.0 → 29.7 (+41%) | 1.61 / 255 (`>64`: 0.35%) |
+| ProGPU (Rust) | `gauntlet:12` | 2.330s / 0.640s | 1.520s (−35%) / 0.440s (−31%) | 21.7 → 47.0 (+117%) | 1.07 / 255 (`>64`: 0.02%) |
+| ProGPU (Rust) | `wall:9` | 1.560s / 0.460s | 1.190s (−24%) / 0.440s (−4%) | 51.0 → 51.7 (+1%) | 0.79 / 255 (`>64`: 0.00%) |
+| ProGPU (Rust) | `patchwork:17` | 2.270s / 0.900s | 1.740s (−23%) / 0.850s (−6%) | 17.0 → 35.3 (+108%) | 1.56 / 255 (`>64`: 0.22%) |
+| Quartz Metal | `gauntlet:12` | 1.450s / 0.460s | 1.500s* / 0.540s* | 6.3 → 12.3 (+95%) | 1.70 / 255 |
+| Quartz Metal | `wall:9` | 1.460s / 0.540s | 1.300s (−11%) / 0.520s (−4%) | 49.0 → 49.7 (+1%) | 2.20 / 255 |
+| Quartz Metal | `patchwork:17` | 2.130s / 1.060s | 1.920s (−10%) / 1.150s* | 5.3 → 10.3 (+94%) | 3.03 / 255 |
+| Vello GPU | `gauntlet:12` | 2.320s / 0.510s | 2.600s* / 0.560s* | 12.3 → 21.7 (+76%) | 1.10 / 255 |
+| Vello GPU | `wall:9` | 2.250s / 0.550s | 2.380s* / 0.530s (−4%) | 48.0 → 49.3 (+3%) | 2.51 / 255 |
+| Vello GPU | `patchwork:17` | 2.800s / 1.450s | 2.860s* / 1.070s (−26%) | 4.0 → 8.3 (+108%) | 111.99 → **5.95 / 255** (white holes fixed) |
+
+*\*Measured while unrelated background builds held 8–10 CPU cores (`other_cores` 7.7–9.5 vs lighter baseline load).*
+
+**Tests.** 6,708 unit tests passed across all 9 modified crates (`ferroui-base`: 5,617, `ferroui-vello`: 548, `ferroui-view`: 146, `ferroui-progpu`: 103, `ferroui-progpu-rust`: 94, `ferroui-vulkan`: 88, `ferroui-opengl`: 78, `ferroui-quartz`: 31, `ferroui-metal`: 3); `private-references.py` and `size-rules.py --check --duplicates` pass.
