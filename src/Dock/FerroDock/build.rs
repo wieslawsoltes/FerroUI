@@ -125,7 +125,8 @@ fn main() {
         .export_metadata()
         .model_types(descriptors.types);
 
-    // The splitter of the proportional stack panel.
+    // The splitter of the proportional stack panel, before the themes: the Fluent and the Simple
+    // theme include it, and an include reaches the documents of the earlier groups of the crate.
     let splitter = "controls/proportional_stack_panel/ProportionalStackPanelSplitter.xaml";
     let splitter_text = std::fs::read_to_string(root.join(splitter)).expect("splitter document");
     build = build
