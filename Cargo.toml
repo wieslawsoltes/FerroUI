@@ -79,6 +79,7 @@ members = [
     "src/Dock/FerroDock.Settings",
     "tests/FerroUI.Controls.Markdown.DefaultNamespace.Tests",
     "tests/FerroUI.Controls.Pdf.DefaultNamespace.Tests",
+    "tests/FerroUI.Controls.Pdf.Comparison",
     "tests/FerroUI.Controls.DefaultNamespace.Tests",
     "tests/FerroUI.Controls.ItemsView.DefaultNamespace.Tests",
     "tests/Dock/FerroDock.Markup.Tests",
