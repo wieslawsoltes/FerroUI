@@ -25,7 +25,7 @@ selection too; tapping the selection brings the menu back.
 | Platform | Text menu | Selection affordances | Minimum |
 |---|---|---|---|
 | Android | Floating action mode (`View.startActionMode(Callback2, TYPE_FLOATING)`): the system toolbar above the selection, with the standard items, `PROCESS_TEXT` activities (Translate and others) and the text assistant (`android.R.id.textAssist`) | `Magnifier` (API 28) while a handle is dragged; haptic feedback (`TEXT_HANDLE_MOVE`, `LONG_PRESS`) | API 23 for the floating mode (below the minimum of the port) |
-| iOS, iPadOS | `UIEditMenuInteraction` (iOS 16): the system edit menu with the standard actions and the suggested ones (Look Up, Translate, Share); `UIMenuController` before iOS 16 | The loupe and the handles of `UITextInteraction` on a `UITextInput` view; haptics through the menu | `UIEditMenuInteraction` from iOS 16; `UIMenuController` for iOS 13 to 15 |
+| iOS, iPadOS | `UIEditMenuInteraction` (iOS 16): the system edit menu with the standard actions and the suggested ones; UIKit adds Look Up, Translate and Share only for its own text views, so the port adds Look Up and Share (section 9); `UIMenuController` before iOS 16 | The loupe and the handles of `UITextInteraction` on a `UITextInput` view; haptics through the menu | `UIEditMenuInteraction` from iOS 16; `UIMenuController` for iOS 13 to 15 |
 | macOS | The context menu of a text view: an `NSMenu` with the standard edit items, Spelling and Grammar, Substitutions, Transformations, Speech, Services and Look Up | none beyond the menu | - |
 | Windows | The context menu of an edit control: Undo, Cut, Copy, Paste, Delete, Select All, Right to left reading order, the input method items; drawn by the system (`TrackPopupMenuEx`) | none | - |
 | Linux (X11, Wayland), framebuffer | No text menu service | none | the menus of the port stay |
@@ -71,6 +71,25 @@ pub struct TextMenuRequest {
 `TextMenuCommands` is a set of Cut, Copy, Paste, Select All, Undo, Redo and Delete; the platform
 adds its own actions from `selected_text`. A platform action that replaces the selection
 (`PROCESS_TEXT` with a result, an autocorrection) comes back as `TextMenuCommand::Replace(text)`.
+A text box keeps the selection the menu was shown for: a replacement that arrives after the menu
+closed (the result of another application's activity) replaces that range while it still holds
+the same text, also when the selection was cleared meanwhile, and changes nothing otherwise.
+
+On Android (#1808) the `PROCESS_TEXT` actions of an editable target are started for a result from
+the FerroUI activity (`EXTRA_PROCESS_TEXT_READONLY` false, a request code of the backend's activity
+result handling); the `EXTRA_PROCESS_TEXT` of the result comes back as `Replace` through the
+request's `invoked`. Read-only targets, and views whose context is not a FerroUI activity, keep the
+read-only start.
+
+The selection affordances beside the menu are a second optional feature, `ITextMagnifierImpl`
+(`show(position)`, `hide()`): the selection handle canvas shows it over the caret while a handle
+is dragged and hides it on release. A dragged handle that moves to another character performs
+`FeedbackAction::text_handle_move()` on the text box; a platform without such a feedback performs
+none. On Android (#1794) the magnifier is `android.widget.Magnifier` on the FerroUI surface view
+(API 28 and later; the feature is absent below), the feedback `TEXT_HANDLE_MOVE` (API 27 and later),
+and the long press that selects a word is felt as `LONG_PRESS` (`FeedbackAction::hold()`). The
+Material theme's handles are already the platform's teardrops in the primary color; the other
+themes keep their own handles on Android.
 
 `TextMenu` in ferroui-controls names no text control. Each text control class states, when it is
 initialised, how a control of it shows the platform's menu for a context request and, for a text
@@ -211,6 +230,22 @@ cover the text box, in every theme of the framework (Fluent, Simple, WinUI, macO
 5. #1796 iOS: an investigation of the loupe and handles of `UITextInteraction` beside FerroUI's own
    handles; adopted only where it is exact, otherwise recorded.
 6. #1797 macOS: the text view context menu (`NSMenu`) with the standard items, Services and Look Up.
+   The native library gives every top level the optional `IFrnTextMenu` (FrnTextMenu.mm): an
+   `NSMenu` opened as a context menu of the view (`popUpContextMenu:withEvent:forView:`) at the
+   anchor, on the turn of the run loop after the input event, so that its tracking loop never runs
+   inside the framework's handling of that event. Its items: Look Up "<selection>" (the system's
+   Look Up panel, `showDefinitionForAttributedString:atPoint:`), Undo and Redo (the titles of
+   `NSUndoManager`), Cut, Copy, Paste, Delete, Select All (the titles of AppKit's own menu command
+   table) as the request allows, Share (`NSSharingServicePicker.standardShareMenuItem`, macOS 13 and
+   later), and the Services of the selected text, which AppKit adds to a context menu: the menu is
+   the `NSServicesMenuRequestor` of the view while it is open, and a service that returns text
+   replaces the selection (`TextMenuCommand::Replace`). A chosen item runs its command after the
+   menu closed. Not offered: Translate (no public AppKit API for a menu item), Spelling and Grammar
+   (with the spell check of the TextBox), Substitutions, Transformations and Speech. All of it, the
+   Rust side (`mac_os_text_menu.rs`) and the Objective-C side (`FRN_TEXT_MENU`: FrnTextMenu.mm,
+   the `IFrnTextMenu` of the top level and the Services requestor of the view), is the `text-menu`
+   feature of `ferroui-native`, opt-in through the feature `text-menu` of `ferroui-desktop` and the
+   other crates an application depends on (section 3.1).
 7. #1798 Windows: the edit control context menu.
 8. #1799 Browser: the text menu of the input element on phone browsers (investigation and outcome:
    no browser menu is possible; section 9).
@@ -331,3 +366,122 @@ MDN's compatibility data for `Clipboard.read` and `Clipboard.readText`; the Chro
 `core/html/forms/text_control_element.cc`; the WebKit sources
 `Source/WebKit/UIProcess/ios/WKContentViewInteraction.mm`,
 `Source/WebKit/WebProcess/WebPage/Cocoa/WebPageCocoa.mm` and `Source/WebCore/rendering/RenderLayer.cpp`.
+## 9. Windows: the edit control context menu (#1798)
+
+`Win32TextMenu` (`src/Windows/FerroUI.Win32/win32_text_menu.rs`) is the `ITextMenuImpl` of a
+Win32 window and of a popup, which is one. It is opt-in on Windows, as on macOS: in an
+application built with the feature `text-menu` (section 3.1), a context request in a text box (the
+secondary button, the menu key, Shift+F10) opens the context menu of a Windows edit control, and
+`TextMenu.UseSystemMenu="False"` (or a local `ContextFlyout`) keeps the menu of the theme, the
+command bar flyout of the WinUI theme included. The menu is the `text-menu` feature of
+`ferroui-win32`, turned on through the feature `text-menu` of `ferroui-desktop` and the other crates
+an application depends on (section 3.1): the plain data and the
+decisions are compiled and tested on every host, the menu and the window's feature only with it.
+
+- The menu is a popup menu of the system (`CreatePopupMenu`, `TrackPopupMenuEx` with
+  `TPM_RETURNCMD` and `TPM_NONOTIFY`) with the items and the order of an edit control's: Undo, a
+  separator, Cut, Copy, Paste, Delete, a separator, Select All. Every item is shown; the ones the
+  control cannot run now are greyed, as an edit control greys them. Redo is not an item of an
+  edit control's menu and stays a keyboard command (Ctrl+Y).
+- The titles are the system's: the edit control's menu is the menu resource 1 of `user32.dll`,
+  loaded in the language of the user interface, and each title is read by the command an edit
+  control gives its item (`WM_UNDO` or `EM_UNDO`, `WM_CUT`, `WM_COPY`, `WM_PASTE`, `WM_CLEAR`,
+  `EM_SETSEL`). The resource is not documented; when one of the six titles is missing, all of them
+  come from the string resources of the application's theme (`StringTextFlyoutUndoText`,
+  `StringTextFlyoutCutText`, `StringTextFlyoutCopyText`, `StringTextFlyoutPasteText`,
+  `StringTextFlyoutDeleteText`, `StringTextFlyoutSelectAllText`), which an application can
+  translate, and from English where the theme has none.
+- The menu opens at the pointer, or for the keyboard below the caret (the request's anchor, in
+  client pixels of the window converted to the screen), with the anchor as the rectangle the
+  system keeps the menu off when it moves it to fit the screen (`TPMPARAMS.rcExclude`,
+  `TPM_VERTICAL`), aligned as the system aligns drop-down menus (`SM_MENUDROPALIGNMENT`).
+- The system's menu loop is modal, so `show` records the request and opens the menu from the
+  dispatcher once the context request has returned; the chosen item runs through the request's
+  `invoked`, then `closed` runs. A newer request or `hide` while the menu is open ends the loop
+  (`EndMenu`) and closes the request without running a choice. An open menu does not move:
+  `update_anchor` moves only a menu that has not opened yet.
+- Left out, as recorded: the items an edit control adds for right-to-left reading order, the
+  Unicode control characters and the input method (Open IME, Reconversion), which need features
+  the text box does not have; the swap chain top level (`SwapChainTopLevelImpl`) of an embedding
+  host has no text menu of the platform and keeps the menus of the theme.
+- Divergence: a WinUI application's `TextBox` shows WinUI's `TextCommandBarFlyout`, drawn by the
+  framework, not the edit control's menu. The port follows the rule of this plan (the platform's
+  own service first), so a FerroUI text box with the WinUI theme shows the system's edit control
+  menu on Windows unless the application sets `TextMenu.UseSystemMenu="False"`.
+## 9. iOS: Look Up, Share and Translate (#1807), the loupe and handles (#1796)
+
+### 9.1 Look Up and Share
+
+UIKit puts Look Up, Translate and Share into the edit menu of its own text views (`UITextView`,
+`UITextField`) through actions that are private to UIKit; for a FerroUI text box the suggested
+actions it passes to `editMenuInteraction:menuForConfiguration:suggestedActions:` hold only the
+standard edit actions the FerroUI responders answer. For a selection (`selected_text` is `Some`,
+so never for a password box), the delegate returns the suggested actions followed by:
+
+| Item | What it does |
+|---|---|
+| Look Up | presents `UIReferenceLibraryViewController` with the selected text: a sheet on a phone, a popover at the selection on an iPad |
+| Share | presents `UIActivityViewController` with the selected text; on an iPad as a popover anchored at the selection |
+
+An item is added only when the suggested actions have no non-empty menu of UIKit for it
+(`UIMenuLookup`, `UIMenuShare`), so the items are never doubled if UIKit offers them for the
+FerroUI responder in a later version. Without a selection the delegate returns `nil`, the
+system's own menu, as before. The titles are UIKit's: `NSBundle` of `UIApplication`'s class,
+keys `Look Up` and `Share…` of UIKit's string table, so they are in the language UIKit uses for
+Cut and Copy beside them; the English title where the table has no such key. UIKit has no public
+API that returns these titles.
+
+On iOS 13 to 15 (`UIMenuController`) the menu has two `UIMenuItem`s with the same titles and the
+selectors `ferroLookUp:` and `ferroShare:`, implemented by the view and by the text input
+responder; `canPerformAction:withSender:` shows them only for a selection.
+
+### 9.2 Translate: not offered
+
+There is no public API that a UIKit view without a Swift layer can call to show the system's
+translation:
+
+- The Translation framework's presentation (`translationPresentation(isPresented:text:)`, iOS
+  17.4) is a SwiftUI view modifier, and its programmatic `TranslationSession` (iOS 18) is a Swift
+  type; neither is exposed to the Objective-C runtime that the iOS platform crate calls, and the
+  crate has no Swift build step. A Swift shim with a `UIHostingController` would be needed.
+- UIKit's own Translate item uses an action private to UIKit; calling it is not public API.
+
+Translate therefore stays out of the menu. An application with its own Swift code can add it on
+its side; the port does not.
+
+Writing Tools for a custom text engine (`UIWritingToolsCoordinator`, iOS 18.2) is public, but it
+needs the text control to give the coordinator its text storage, ranges and preview geometry;
+that is a separate piece of work and not part of the menu.
+
+### 9.3 The loupe and handles of UITextInteraction: not adopted
+
+`UITextInteraction(for: .editable)` was examined against the FerroUI responder
+(`FerroTextInputResponder`); it is not exact, so FerroUI's own handles stay:
+
+- The interaction is added to a view, and the only UIKit view of a top level is the FerroUI view
+  that covers all of it. Its gesture recognizers (tap to place the caret, double tap, long press,
+  the loupe pan) would take touches meant for other controls and double FerroUI's own touch
+  selection (double tap, long press, handle drags) in the text box. The interaction owns them and
+  has no public way to limit them to the text box's bounds (only `gesturesForFailureRequirements`
+  to order other recognizers after them).
+- It draws the caret, the selection highlight and the handles from the geometry of `UITextInput`,
+  which the responder does not answer exactly: `selectionRectsForRange:` returns no rectangles,
+  `caretRectForPosition:` and `firstRectForRange:` return the caret's rectangle for any position
+  or range, `closestPositionToPoint:withinRange:` returns the start and `characterRangeAtPoint:`
+  an empty range, and `closestPositionToPoint:` hit-tests the text layout with the view's point
+  untranslated (no offset or scroll of the text presenter). Making these exact needs the input
+  method client to give rectangles for any range, a change of the core contract.
+- FerroUI draws its caret, highlight and handles on the GPU; UIKit's would be drawn over them. Only
+  from iOS 17 can they be hidden (`UITextSelectionDisplayInteraction`), so iOS 13 to 16 would show
+  both.
+- From iOS 16 the interaction brings its own edit menu, beside the `UIEditMenuInteraction` of
+  section 9.1.
+
+The loupe alone is reachable without `UITextInteraction`: `UITextLoupeSession` (iOS 17, public)
+begins at a point in a view (`beginLoupeSessionAtPoint:fromSelectionWidgetView:inView:`), follows
+the finger and the caret (`moveToPoint:withCaretRect:trackingCaret:`) and ends
+(`invalidate`). It needs the start, the moves and the end of a handle drag from the text control,
+the same hook as the Android magnifier (#1794), which is in ferroui-controls and not in the
+platform crate. It is left to that hook: once the hook exists, the iOS side is the three calls
+above on iOS 17 and later, checked on the simulator for whether the loupe shows the Metal layer's
+content. Before iOS 17 there is no public loupe.

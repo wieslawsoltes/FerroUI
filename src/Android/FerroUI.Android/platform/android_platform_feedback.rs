@@ -7,8 +7,13 @@ use ferroui_controls::platform::{FeedbackAction, FeedbackType, IPlatformFeedback
 pub(crate) const SOUND_EFFECT_KEY_CLICK: i32 = 0;
 /// `HapticFeedbackConstants.CONTEXT_CLICK`.
 pub(crate) const FEEDBACK_CONTEXT_CLICK: i32 = 6;
-/// `HapticFeedbackConstants.LONG_PRESS`.
+/// `HapticFeedbackConstants.LONG_PRESS`: also what a long press that selects a word is felt as.
 pub(crate) const FEEDBACK_LONG_PRESS: i32 = 0;
+/// `HapticFeedbackConstants.TEXT_HANDLE_MOVE`, since API 27: a dragged text handle moved to
+/// another character (#1794).
+pub(crate) const FEEDBACK_TEXT_HANDLE_MOVE: i32 = 9;
+/// The API level of `TEXT_HANDLE_MOVE`.
+const TEXT_HANDLE_MOVE_SDK: i32 = 27;
 
 /// The view the feedback is performed on, and the audio manager of its
 /// context.
@@ -21,11 +26,13 @@ pub(crate) trait IFeedbackView {
 
 pub(crate) struct AndroidPlatformFeedback {
     view: Box<dyn IFeedbackView>,
+    /// `Build.VERSION.SDK_INT`.
+    sdk: i32,
 }
 
 impl AndroidPlatformFeedback {
-    pub fn new(view: Box<dyn IFeedbackView>) -> Self {
-        Self { view }
+    pub fn new(view: Box<dyn IFeedbackView>, sdk: i32) -> Self {
+        Self { view, sdk }
     }
 }
 
@@ -47,6 +54,10 @@ impl IPlatformFeedback for AndroidPlatformFeedback {
             }
         } else if feedback == FeedbackAction::hold() && vibrate {
             self.view.perform_haptic_feedback(FEEDBACK_LONG_PRESS);
+
+            return true;
+        } else if feedback == FeedbackAction::text_handle_move() && vibrate && self.sdk >= TEXT_HANDLE_MOVE_SDK {
+            self.view.perform_haptic_feedback(FEEDBACK_TEXT_HANDLE_MOVE);
 
             return true;
         }
@@ -118,7 +129,7 @@ mod tests {
     #[test]
     fn a_click_sounds_unless_it_is_haptic_and_a_hold_only_vibrates() {
         let calls = Rc::new(RefCell::new(Vec::new()));
-        let feedback = AndroidPlatformFeedback::new(Box::new(View(calls.clone())));
+        let feedback = AndroidPlatformFeedback::new(Box::new(View(calls.clone())), 34);
 
         assert!(feedback.perform(FeedbackAction::click(), FeedbackType::Auto));
         assert!(feedback.perform(FeedbackAction::click(), FeedbackType::Sound));
@@ -128,5 +139,21 @@ mod tests {
         assert!(!feedback.perform(FeedbackAction::hold(), FeedbackType::Sound));
 
         assert_eq!(*calls.borrow(), ["sound 0", "sound 0", "haptic 6", "haptic 0", "haptic 0"]);
+    }
+
+    #[test]
+    fn a_text_handle_that_moves_is_felt_from_api_27() {
+        let calls = Rc::new(RefCell::new(Vec::new()));
+        let feedback = AndroidPlatformFeedback::new(Box::new(View(calls.clone())), 27);
+        assert!(feedback.perform(FeedbackAction::text_handle_move(), FeedbackType::Auto));
+        assert!(feedback.perform(FeedbackAction::text_handle_move(), FeedbackType::Haptic));
+        assert!(!feedback.perform(FeedbackAction::text_handle_move(), FeedbackType::Sound));
+
+        let old = AndroidPlatformFeedback::new(Box::new(View(calls.clone())), 26);
+        assert!(!old.perform(FeedbackAction::text_handle_move(), FeedbackType::Auto));
+        // A long press that selects a word is felt as one on every level.
+        assert!(old.perform(FeedbackAction::hold(), FeedbackType::Auto));
+
+        assert_eq!(*calls.borrow(), ["haptic 9", "haptic 9", "haptic 0"]);
     }
 }

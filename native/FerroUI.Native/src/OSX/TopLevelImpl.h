@@ -14,14 +14,23 @@
 #include "AutoFitContentView.h"
 #include <list>
 
+@class FrnTextMenu;
+
+// IFrnTextMenu with the `text-menu` feature of ferroui-native (FRN_TEXT_MENU) only.
 class TopLevelImpl : public virtual ComObject,
                      public virtual IFrnTopLevel,
+#if FRN_TEXT_MENU
+                     public virtual IFrnTextMenu,
+#endif
                      public INSViewHolder{
     
 public:
     FORWARD_IUNKNOWN()
     BEGIN_INTERFACE_MAP()
     INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
+#if FRN_TEXT_MENU
+    INTERFACE_MAP_ENTRY(IFrnTextMenu, IID_IFrnTextMenu)
+#endif
     END_INTERFACE_MAP()
     
     virtual ~TopLevelImpl();
@@ -67,6 +76,14 @@ public:
         IFrnDndResultCallback* callback,
         void* sourceHandle) override;
 
+#if FRN_TEXT_MENU
+    // IFrnTextMenu: the context menu of a text view (FrnTextMenu.mm, #1797).
+    virtual HRESULT ShowTextMenu(FrnRect anchor, int commands, const char* selectedText, bool editable,
+                                 IFrnTextMenuEvents* events) override;
+    virtual void MoveTextMenu(FrnRect anchor) override;
+    virtual void HideTextMenu() override;
+#endif
+
 protected:
     NSCursor *cursor;
     virtual void UpdateAppearance();
@@ -76,6 +93,10 @@ public:
     ComPtr<FrnTextInputMethod> InputMethod;
     ComPtr<IFrnTopLevelEvents> TopLevelEvents;
     FrnView *View;
+#if FRN_TEXT_MENU
+    // The context menu of a text view, made by the first ShowTextMenu.
+    FrnTextMenu *TextMenu;
+#endif
                          
     void UpdateCursor();
     virtual void SetClientSize(NSSize size);

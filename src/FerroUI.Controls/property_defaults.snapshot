@@ -1126,6 +1126,7 @@ FerroUI.Controls.TextBlock.TextAlignment: TextAlignment = Start; OneWay; inherit
 FerroUI.Controls.TextBlock.TextLineBounds: TextLineBounds = Full; OneWay; inherits; attached
 FerroUI.Controls.TextBlock.TextTrimming: Rc<dyn TextTrimming> = None; OneWay; inherits; attached
 FerroUI.Controls.TextBlock.TextWrapping: TextWrapping = NoWrap; OneWay; inherits; attached
+FerroUI.Controls.TextBox overrides FerroUI.Controls.PlatformFeedback.FeedbackType = Auto; OneWay
 FerroUI.Controls.TextBox overrides FerroUI.Controls.TextBlock.Text = (null); TwoWay
 FerroUI.Controls.TextBox overrides FerroUI.Input.InputElement.Focusable = True; OneWay
 FerroUI.Controls.TextBox.AcceptsReturn: bool = False; OneWay
