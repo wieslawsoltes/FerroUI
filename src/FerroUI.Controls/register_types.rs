@@ -212,6 +212,7 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::automation::peers::UserControlAutomationPeer,
     // FerroUI.Controls
     crate::auto_suggest_box::AutoSuggestBox,
+    crate::autofill::Autofill,
     crate::border::Border,
     crate::button::Button,
     crate::button_spinner::ButtonSpinner,
@@ -359,6 +360,7 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::automation::peers::RichEditBoxTextPresenterAutomationPeer,
     crate::automation::peers::HyperlinkAutomationPeer,
     crate::text_box::TextBox,
+    crate::text_menu::TextMenu,
     crate::tick_bar::TickBar,
     crate::split_button::ToggleSplitButton,
     crate::tool_tip::ToolTip,

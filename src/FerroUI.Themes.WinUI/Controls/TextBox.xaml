@@ -231,6 +231,41 @@
               IsVisible="{Binding $parent[TextBox].Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
   </MenuFlyout>
 
+  <!-- The touch text menus of the framework (#1801), on a phone when TextMenu.UseSystemMenu is
+       false or the platform has no text menu: the commands of WinUI's TextCommandBarFlyout on
+       touch in one opaque row, without keyboard shortcuts. -->
+  <MenuFlyout x:Key="TouchTextBoxContextFlyout"
+              FlyoutPresenterTheme="{StaticResource TouchMenuFlyoutPresenter}"
+              ItemContainerTheme="{StaticResource TouchMenuItem}">
+    <MenuItem Header="{DynamicResource StringTextFlyoutCutText}"
+              Command="{Binding $parent[TextBox].Cut}"
+              IsEnabled="{Binding $parent[TextBox].CanCut}"
+              IsVisible="{Binding $parent[TextBox].CanCut}" />
+    <MenuItem Header="{DynamicResource StringTextFlyoutCopyText}"
+              Command="{Binding $parent[TextBox].Copy}"
+              IsEnabled="{Binding $parent[TextBox].CanCopy}"
+              IsVisible="{Binding $parent[TextBox].CanCopy}" />
+    <MenuItem Header="{DynamicResource StringTextFlyoutPasteText}"
+              Command="{Binding $parent[TextBox].Paste}"
+              IsEnabled="{Binding $parent[TextBox].CanPaste}"
+              IsVisible="{Binding $parent[TextBox].CanPaste}" />
+    <MenuItem Header="{DynamicResource StringTextFlyoutSelectAllText}"
+              Command="{Binding $parent[TextBox].SelectAll}"
+              IsVisible="{Binding $parent[TextBox].Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+  </MenuFlyout>
+
+  <MenuFlyout x:Key="TouchPasswordBoxContextFlyout"
+              FlyoutPresenterTheme="{StaticResource TouchMenuFlyoutPresenter}"
+              ItemContainerTheme="{StaticResource TouchMenuItem}">
+    <MenuItem Header="{DynamicResource StringTextFlyoutPasteText}"
+              Command="{Binding $parent[TextBox].Paste}"
+              IsEnabled="{Binding $parent[TextBox].CanPaste}"
+              IsVisible="{Binding $parent[TextBox].CanPaste}" />
+    <MenuItem Header="{DynamicResource StringTextFlyoutSelectAllText}"
+              Command="{Binding $parent[TextBox].SelectAll}"
+              IsVisible="{Binding $parent[TextBox].Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+  </MenuFlyout>
+
   <ControlTheme x:Key="DefaultTextBoxStyle" TargetType="TextBox">
     <!-- The line of a single-line box centred in its height. WinUI places it by the padding and
          the line height of Segoe UI, which fill MinHeight; with another font (macOS, Linux) the
@@ -255,7 +290,7 @@
     <Setter Property="FocusAdorner" Value="{x:Null}" />
     <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
     <Setter Property="BackgroundSizing" Value="InnerBorderEdge" />
-    <Setter Property="ContextFlyout" Value="{StaticResource TextBoxContextFlyout}" />
+    <Setter Property="ContextFlyout" Value="{OnFormFactor Default={StaticResource TextBoxContextFlyout}, Mobile={StaticResource TouchTextBoxContextFlyout}}" />
     <Setter Property="Template">
       <ControlTemplate>
         <DataValidationErrors>
@@ -430,7 +465,7 @@
        DefaultTextBoxStyle, as the source repeats them. -->
   <ControlTheme x:Key="DefaultPasswordBoxStyle" TargetType="TextBox" BasedOn="{StaticResource DefaultTextBoxStyle}">
     <Setter Property="PasswordChar" Value="&#x25CF;" />
-    <Setter Property="ContextFlyout" Value="{StaticResource PasswordBoxContextFlyout}" />
+    <Setter Property="ContextFlyout" Value="{OnFormFactor Default={StaticResource PasswordBoxContextFlyout}, Mobile={StaticResource TouchPasswordBoxContextFlyout}}" />
     <!-- ButtonCollapsed: a password box has no delete button. -->
     <Style Selector="^[AcceptsReturn=False][IsReadOnly=False][TextWrapping=NoWrap]:focus:not(TextBox:empty) /template/ Button#DeleteButton">
       <Setter Property="IsVisible" Value="False" />

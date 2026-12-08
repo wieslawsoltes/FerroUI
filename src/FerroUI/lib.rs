@@ -48,6 +48,12 @@
 //! | `media3d` | `ferroui-media3d` (WPF-style 3D: `Viewport3D` and the Media3D scene model) | `media3d` | no |
 //! | `opengl`, `metal`, `vulkan` | the platform graphics contracts | `opengl`, `metal`, `vulkan` | no |
 //!
+//! The feature `text-menu` adds no module: with `desktop` it links the text
+//! menus of the platform on macOS and Windows (the context menu of a text view
+//! and of an edit control), which the text controls then show instead of the
+//! menus of the framework, as chosen at run time by `TextMenu.UseSystemMenu`
+//! (default `true`). It is off by default; Android and iOS always link theirs.
+//!
 //! An application for the browser turns the default features off and names
 //! `browser` and a theme. The build-time crates (`ferroui-build`,
 //! `ferroui-build-scan`, `xamlx`) are not part of the facade: a crate that

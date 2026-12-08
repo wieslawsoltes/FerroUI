@@ -684,7 +684,7 @@ mod imp {
             let Some(edit_context) = self.edit_context.borrow().clone() else {
                 return;
             };
-            let _ = edit_context.set_input_scope(legacy_scope(options.content_type));
+            let _ = edit_context.set_input_scope(legacy_scope(options.content_type.keyboard_content_type()));
         }
 
         fn reset(&self) {

@@ -221,12 +221,6 @@ ferro_markup_enum!(
 // FerroUI.Input.TextInput
 ferro_markup_enum!(ContextMenuAction { Copy, Cut, Paste, SelectAll }, { namespace: "FerroUI.Input.TextInput" });
 ferro_markup_enum!(
-    TextInputContentType {
-        Normal, Alpha, Digits, Pin, Number, Email, Url, Name, Password, Social, Search,
-    },
-    { namespace: "FerroUI.Input.TextInput" }
-);
-ferro_markup_enum!(
     TextInputReturnKeyType {
         Default, Return, Done, Go, Send, Search, Next, Previous,
     },
@@ -440,7 +434,6 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <XYFocusNavigationModes as MarkupTyped>::MARKUP,
     <XYFocusNavigationStrategy as MarkupTyped>::MARKUP,
     <ContextMenuAction as MarkupTyped>::MARKUP,
-    <TextInputContentType as MarkupTyped>::MARKUP,
     <TextInputReturnKeyType as MarkupTyped>::MARKUP,
     <RoutingStrategies as MarkupTyped>::MARKUP,
     <HorizontalAlignment as MarkupTyped>::MARKUP,
@@ -531,7 +524,6 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<XYFocusNavigationModes>();
     ValueTypes::register_used::<XYFocusNavigationStrategy>();
     ValueTypes::register_used::<ContextMenuAction>();
-    ValueTypes::register_used::<TextInputContentType>();
     ValueTypes::register_used::<TextInputReturnKeyType>();
     ValueTypes::register_used::<RoutingStrategies>();
     ValueTypes::register_used::<HorizontalAlignment>();
@@ -801,12 +793,6 @@ impl crate::data::core::ValueTypeRegistration for XYFocusNavigationStrategy {
 impl crate::data::core::ValueTypeRegistration for ContextMenuAction {
     fn register_value_conversions() {
         ValueTypes::register_nullable::<ContextMenuAction>();
-    }
-}
-
-impl crate::data::core::ValueTypeRegistration for TextInputContentType {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable::<TextInputContentType>();
     }
 }
 

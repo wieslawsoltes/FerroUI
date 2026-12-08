@@ -150,6 +150,21 @@ export class FerroExports {
         });
     }
 
+    // Not in the original: the events of the elements of the element bridge (elementBridge.ts).
+    public static get ElementBridgeHelper() {
+        return FerroExports.group("ElementBridgeHelper", {
+            OnEvent: "ElementBridgeHelper_OnEvent"
+        });
+    }
+
+    // Not in the original: the autofill forms of the views (autofill.ts).
+    public static get AutofillHelper() {
+        return FerroExports.group("AutofillHelper", {
+            OnFill: "AutofillHelper_OnFill",
+            OnSubmit: "AutofillHelper_OnSubmit"
+        });
+    }
+
     public static get DomHelper() {
         return FerroExports.group("DomHelper", {
             DarkModeChanged: "DomHelper_DarkModeChanged",

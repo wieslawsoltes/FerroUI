@@ -233,6 +233,7 @@ mod app {
             } else {
                 AndroidPlatformOptions::default().rendering_mode
             },
+            ..AndroidPlatformOptions::default()
         };
         note(format!(
             "The library is loaded. Rendering modes asked for: {:?}; touch checks: {}",
