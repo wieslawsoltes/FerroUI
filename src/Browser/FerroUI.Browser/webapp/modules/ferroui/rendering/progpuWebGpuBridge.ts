@@ -43,6 +43,7 @@ interface GpuDeviceLike {
 }
 
 interface GpuAdapterLike {
+    limits?: GpuLimitsLike;
     requestDevice: (desc?: any) => Promise<GpuDeviceLike | null>;
 }
 
@@ -60,10 +61,13 @@ interface GpuCanvasContextLike {
 interface CanvasEntry {
     canvas: HTMLCanvasElement | OffscreenCanvas;
     context: GpuCanvasContextLike;
-    configuredWidth: number;
-    configuredHeight: number;
+    configuredDevice: GpuDeviceLike | undefined;
     configuredFormat: string;
+    lastSurfaceTexture: any | undefined;
 }
+
+// RENDER_ATTACHMENT (0x10) | COPY_DST (0x02) | COPY_SRC (0x01)
+const CANVAS_SURFACE_USAGE = 0x10 | 0x02 | 0x01;
 
 const PGPU_MAGIC = 0x55504750; // "PGPU"
 const PGPU_VERSION = 1;
@@ -366,6 +370,11 @@ export class ProGpuWebGpuBridge {
     private readbackGpuContext: GpuCanvasContextLike | undefined;
     private readback2dCanvas: HTMLCanvasElement | OffscreenCanvas | undefined;
     private readback2dContext: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | undefined;
+    private resizeSnapCanvas: OffscreenCanvas | undefined;
+    private resizeSnapContext: GpuCanvasContextLike | undefined;
+    private resizeSnapDevice: GpuDeviceLike | undefined;
+    private resizeSnapFormat = "";
+    private resizeSnapInFlight = false;
     private readonly canvases = new Map<number, CanvasEntry>();
     private readonly textDecoder = new TextDecoder("utf-8");
 
@@ -423,7 +432,18 @@ export class ProGpuWebGpuBridge {
                         return false;
                     }
                     this.fallbackAdapter = usedFallback || Boolean((adapter as any).info?.isFallbackAdapter);
-                    device = await adapter.requestDevice();
+                    const adapterMaxDim = adapter.limits?.maxTextureDimension2D;
+                    if (typeof adapterMaxDim === "number" && adapterMaxDim > 8192) {
+                        try {
+                            device = await adapter.requestDevice({
+                                requiredLimits: { maxTextureDimension2D: adapterMaxDim }
+                            });
+                        } catch {
+                            device = await adapter.requestDevice();
+                        }
+                    } else {
+                        device = await adapter.requestDevice();
+                    }
                 }
                 if (device == null) {
                     console.error("[ProGPU.WebGPU] adapter.requestDevice returned null");
@@ -446,6 +466,15 @@ export class ProGpuWebGpuBridge {
                         this.initPromise = undefined;
                         this.resources.clear();
                         this.pendingPackets = [];
+                        this.readbackPipeline = undefined;
+                        this.readbackGpuCanvas = undefined;
+                        this.readbackGpuContext = undefined;
+                        this.releaseResizeSnapshot();
+                        for (const entry of this.canvases.values()) {
+                            entry.configuredDevice = undefined;
+                            entry.configuredFormat = "";
+                            entry.lastSurfaceTexture = undefined;
+                        }
                     });
                 }
                 // Configure any canvases registered while the device was initializing.
@@ -506,9 +535,9 @@ export class ProGpuWebGpuBridge {
         const entry: CanvasEntry = {
             canvas,
             context,
-            configuredWidth: 0,
-            configuredHeight: 0,
-            configuredFormat: ""
+            configuredDevice: undefined,
+            configuredFormat: "",
+            lastSurfaceTexture: undefined
         };
         this.canvases.set(targetId, entry);
         void this.ensureInitialized();
@@ -520,6 +549,9 @@ export class ProGpuWebGpuBridge {
     public unregisterCanvas(targetId: number): void {
         const entry = this.canvases.get(targetId);
         if (entry != null) {
+            entry.lastSurfaceTexture = undefined;
+            entry.configuredDevice = undefined;
+            entry.configuredFormat = "";
             try {
                 entry.context.unconfigure();
             } catch {
@@ -527,21 +559,130 @@ export class ProGpuWebGpuBridge {
             }
             this.canvases.delete(targetId);
         }
+        if (this.canvases.size === 0) {
+            this.releaseResizeSnapshot();
+        }
+    }
+
+    public releaseResizeSnapshot(): void {
+        if (this.resizeSnapContext != null) {
+            try {
+                this.resizeSnapContext.unconfigure();
+            } catch {
+                // ignore unconfigure errors when releasing transient resize snapshot
+            }
+        }
+        this.resizeSnapCanvas = undefined;
+        this.resizeSnapContext = undefined;
+        this.resizeSnapDevice = undefined;
+        this.resizeSnapFormat = "";
+        this.resizeSnapInFlight = false;
+    }
+
+    /**
+     * Copies the target's most recently rendered swapchain texture into an isolated non-DOM
+     * `OffscreenCanvas` via `copyTextureToTexture` and captures an `ImageBitmap` from that
+     * isolated canvas for `CanvasPresenter`'s cooperative resize overlay.
+     *
+     * Calling `createImageBitmap()` directly on the DOM-transferred WebGPU `OffscreenCanvas`
+     * races with Chromium's `WebGPUSwapBufferProvider` mailbox presentation (`kDissociateMailboxForPresent`)
+     * during rapid resize and triggers fatal WebGPU device loss.
+     */
+    public createResizeBitmap(targetId: number, width: number, height: number): Promise<ImageBitmap> | undefined {
+        const device = this.device;
+        if (device == null || this.deviceLost || this.resizeSnapInFlight) {
+            return undefined;
+        }
+        if (typeof OffscreenCanvas === "undefined" || typeof createImageBitmap !== "function") {
+            return undefined;
+        }
+        const entry = this.canvases.get(targetId);
+        const srcTex = entry?.lastSurfaceTexture;
+        if (srcTex == null) {
+            return undefined;
+        }
+        const maxDim = this.maxTextureDimension2D();
+        const texW = Math.min(Number(srcTex.width ?? 0) >>> 0, maxDim);
+        const texH = Math.min(Number(srcTex.height ?? 0) >>> 0, maxDim);
+        const expectedW = Math.min(width >>> 0, maxDim);
+        const expectedH = Math.min(height >>> 0, maxDim);
+        if (texW === 0 || texH === 0 || texW !== expectedW || texH !== expectedH) {
+            return undefined;
+        }
+        try {
+            if (this.resizeSnapCanvas == null || this.resizeSnapContext == null) {
+                const snapCanvas = new OffscreenCanvas(texW, texH);
+                // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+                const snapContext = snapCanvas.getContext("webgpu") as GpuCanvasContextLike | null;
+                if (snapContext == null) {
+                    return undefined;
+                }
+                this.resizeSnapCanvas = snapCanvas;
+                this.resizeSnapContext = snapContext;
+                this.resizeSnapDevice = undefined;
+                this.resizeSnapFormat = "";
+            }
+            const snapCanvas = this.resizeSnapCanvas;
+            const snapContext = this.resizeSnapContext;
+            if (snapCanvas.width !== texW) {
+                snapCanvas.width = texW;
+            }
+            if (snapCanvas.height !== texH) {
+                snapCanvas.height = texH;
+            }
+            if (this.resizeSnapDevice !== device || this.resizeSnapFormat !== this.preferredCanvasFormat) {
+                snapContext.configure({
+                    device,
+                    format: this.preferredCanvasFormat,
+                    usage: CANVAS_SURFACE_USAGE,
+                    alphaMode: "premultiplied"
+                });
+                this.resizeSnapDevice = device;
+                this.resizeSnapFormat = this.preferredCanvasFormat;
+            }
+            const dstTex = snapContext.getCurrentTexture();
+            const encoder = device.createCommandEncoder();
+            encoder.copyTextureToTexture(
+                { texture: srcTex },
+                { texture: dstTex },
+                { width: texW, height: texH, depthOrArrayLayers: 1 }
+            );
+            device.queue.submit([encoder.finish()]);
+            this.resizeSnapInFlight = true;
+            return createImageBitmap(snapCanvas).then(
+                bitmap => {
+                    this.resizeSnapInFlight = false;
+                    return bitmap;
+                },
+                error => {
+                    this.resizeSnapInFlight = false;
+                    throw error;
+                }
+            );
+        } catch {
+            this.resizeSnapInFlight = false;
+            return undefined;
+        }
     }
 
     private configureCanvasEntry(entry: CanvasEntry, width: number, height: number): void {
-        if (this.device == null || width <= 0 || height <= 0) {
+        if (this.device == null || this.deviceLost || width <= 0 || height <= 0) {
             return;
         }
-        if (entry.canvas.width !== width) {
-            entry.canvas.width = width;
+        const maxDim = this.maxTextureDimension2D();
+        const clampedW = Math.min(width, maxDim);
+        const clampedH = Math.min(height, maxDim);
+        if (entry.canvas.width !== clampedW) {
+            entry.canvas.width = clampedW;
         }
-        if (entry.canvas.height !== height) {
-            entry.canvas.height = height;
+        if (entry.canvas.height !== clampedH) {
+            entry.canvas.height = clampedH;
         }
+        // Per WebGPU spec, `GPUCanvasContext.configure()` does not depend on canvas width/height:
+        // resizing `canvas.width`/`canvas.height` automatically resizes `getCurrentTexture()`.
+        // Re-calling `configure()` on every resize pixel tears down Chromium's swapchain provider.
         if (
-            entry.configuredWidth === width &&
-            entry.configuredHeight === height &&
+            entry.configuredDevice === this.device &&
             entry.configuredFormat === this.preferredCanvasFormat
         ) {
             return;
@@ -549,18 +690,16 @@ export class ProGpuWebGpuBridge {
         entry.context.configure({
             device: this.device,
             format: this.preferredCanvasFormat,
-            // RENDER_ATTACHMENT (0x10) | COPY_DST (0x02)
-            usage: 0x10 | 0x02,
+            usage: CANVAS_SURFACE_USAGE,
             alphaMode: "premultiplied"
         });
-        entry.configuredWidth = width;
-        entry.configuredHeight = height;
+        entry.configuredDevice = this.device;
         entry.configuredFormat = this.preferredCanvasFormat;
     }
 
     private flushPendingPackets(): void {
         const device = this.device;
-        if (device == null || this.pendingPackets.length === 0) {
+        if (device == null || this.deviceLost || this.pendingPackets.length === 0) {
             return;
         }
         const queued = this.pendingPackets.splice(0, this.pendingPackets.length);
@@ -571,7 +710,7 @@ export class ProGpuWebGpuBridge {
 
     public submitPacket(targetId: number, ptr: number, length: number, heapU8?: Uint8Array): boolean {
         const heap = heapU8 ?? FerroExports.heapU8();
-        if (length < 16) {
+        if (length < 16 || this.deviceLost) {
             return false;
         }
         const device = this.device;
@@ -1170,7 +1309,9 @@ export class ProGpuWebGpuBridge {
                 const entry = this.canvases.get(targetId);
                 if (entry != null) {
                     this.configureCanvasEntry(entry, width, height);
-                    this.resources.set(h, entry.context.getCurrentTexture());
+                    const surfaceTex = entry.context.getCurrentTexture();
+                    entry.lastSurfaceTexture = surfaceTex;
+                    this.resources.set(h, surfaceTex);
                 }
                 break;
             }
