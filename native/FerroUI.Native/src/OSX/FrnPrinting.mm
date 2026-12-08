@@ -3,6 +3,7 @@
 // Compiled with the `printing` feature of the crate only (build.rs defines FRN_PRINTING).
 #ifdef FRN_PRINTING
 #include "TopLevelImpl.h"
+#import "FrnView.h"
 #include "FrnString.h"
 
 // Printing through AppKit (IFrnPrinting, #1888, docs/porting/printing.md): NSPageLayout and
