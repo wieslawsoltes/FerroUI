@@ -743,7 +743,8 @@ impl ValueStore {
         {
             let values = self.effective_values.borrow();
             if let Some(index) = Self::find(&values, property.id()) {
-                return T::from_storage(cast_effective_value::<T::Storage>(&*values[index].1).value());
+                // SAFETY: effective value slot was created exclusively for `StyledProperty<T>`.
+                return unsafe { T::from_storage_trusted(cast_effective_value::<T::Storage>(&*values[index].1).value()) };
             }
         }
         if property.inherits() {
@@ -772,7 +773,9 @@ impl ValueStore {
             property.inherits().then(|| self.try_get_inherited_value(property)).flatten()
         });
         match value {
-            Some(value) => cast_effective_value::<T::Storage>(&*value).with_value(|value| T::with_storage(value, read)),
+            // SAFETY: effective value slot was created exclusively for `StyledProperty<T>`.
+            Some(value) => cast_effective_value::<T::Storage>(&*value)
+                .with_value(|value| unsafe { T::with_storage_trusted(value, read) }),
             None => read(property.get_metadata_for(owner).default_value()),
         }
     }
@@ -784,7 +787,8 @@ impl ValueStore {
         // The stored value converted where it is read, with no function of its own between: the
         // read of an inherited value of a type that is its own storage type is the read of main.
         match self.try_get_inherited_value(property) {
-            Some(value) => T::from_storage(cast_effective_value::<T::Storage>(&*value).value()),
+            // SAFETY: inherited effective value slot was created exclusively for `StyledProperty<T>`.
+            Some(value) => unsafe { T::from_storage_trusted(cast_effective_value::<T::Storage>(&*value).value()) },
             None => property.get_default_value_for(owner),
         }
     }
@@ -854,7 +858,8 @@ impl ValueStore {
     }
 
     pub fn get_base_value<T: StyledValue>(&self, property: &'static StyledProperty<T>) -> Option<T> {
-        self.get_stored_base_value::<T::Storage>(property).map(T::from_storage)
+        // SAFETY: effective value slot was created exclusively for `StyledProperty<T>`.
+        self.get_stored_base_value::<T::Storage>(property).map(|v| unsafe { T::from_storage_trusted(v) })
     }
 
     fn get_stored_base_value<S: StyledValue>(&self, property: &FerroProperty) -> Option<S> {
@@ -863,7 +868,8 @@ impl ValueStore {
     }
 
     pub fn get_local_value<T: StyledValue>(&self, property: &'static StyledProperty<T>) -> Option<T> {
-        self.get_stored_local_value::<T::Storage>(property).map(T::from_storage)
+        // SAFETY: effective value slot was created exclusively for `StyledProperty<T>`.
+        self.get_stored_local_value::<T::Storage>(property).map(|v| unsafe { T::from_storage_trusted(v) })
     }
 
     fn get_stored_local_value<S: StyledValue>(&self, property: &FerroProperty) -> Option<S> {
