@@ -6,7 +6,7 @@ use crate::primitives::{
 use crate::text_box_text_input_method_client::{PreeditSelectionError, TextBoxTextInputMethodClient};
 use crate::utils::{ClipboardHelper, IUndoRedoHost, PrimarySelectionHelper, StringUtils, UndoRedoHelper};
 use crate::{
-    Application, Border, ContentControl, ControlImpl, Decorator, PastingFromClipboardEventArgs, ScrollViewer,
+    Application, Border, ContentControl, Control, ControlImpl, Decorator, PastingFromClipboardEventArgs, ScrollViewer,
     SelectableTextBlock, TextBlock, TextBoxTextChange, TextChangedEventArgs, TextChangingEventArgs, TopLevel,
 };
 use ferroui_base::input::platform::{ClipboardError, ClipboardExtensions, ClipboardType, IClipboard};
@@ -1585,6 +1585,8 @@ impl TextBox {
         InputElement::context_canceled_event()
             .add_class_handler::<TextBox>(|text_box, _| crate::TextMenu::hide_for(text_box))
             .detach();
+        crate::TextMenu::register_text_control(Self::show_text_menu_for, Some(Self::hide_text_menu_for));
+        crate::TopLevel::set_input_pane_focus_rect(Self::input_pane_focus_rect);
         InputElement::text_input_method_client_requested_event().add_class_handler::<TextBox>(|tb, e| {
             if !tb.is_read_only() {
                 e.set_client(Some(tb.state.im_client.clone()));
@@ -2924,6 +2926,40 @@ impl TextBox {
         }
         *self.state.system_text_menu.borrow_mut() = Some(menu);
         true
+    }
+
+    /// The text menu of the platform for a context request on `control` when it is a text box
+    /// ([`TextMenu::register_text_control`](crate::TextMenu::register_text_control)): at the
+    /// pointer, at the placement the request gave, or at the caret.
+    fn show_text_menu_for(
+        control: &Control,
+        e: &ContextRequestedEventArgs,
+        kind: ferroui_base::platform::TextMenuKind,
+    ) -> Option<bool> {
+        let text_box = control.downcast_ref::<TextBox>()?;
+        Some(text_box.try_show_system_text_menu(kind, crate::TextMenu::anchor(control, e, text_box.caret_rect())))
+    }
+
+    /// Closes the text menu of the platform of `control` when it is a text box, which keeps its
+    /// own.
+    fn hide_text_menu_for(control: &Control) -> bool {
+        let Some(text_box) = control.downcast_ref::<TextBox>() else {
+            return false;
+        };
+        text_box.hide_system_text_menu();
+        true
+    }
+
+    /// What of a focused text box is kept above the input pane (#1810): a single-line box whole,
+    /// as platform text fields are; the line of the caret of a multi-line one (the whole box may
+    /// be taller than the room above the keyboard). `None` when `control` is not a text box.
+    fn input_pane_focus_rect(control: &Control) -> Option<Rect> {
+        let text_box = control.downcast_ref::<TextBox>()?;
+        Some(if text_box.accepts_return() {
+            text_box.caret_rect()
+        } else {
+            Rect::from_size(text_box.bounds().size())
+        })
     }
 
     /// The caret, in the text box's coordinates.
