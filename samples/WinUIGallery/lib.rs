@@ -30,6 +30,7 @@ mod feedback_samples;
 mod tab_view_samples;
 mod frame_sample;
 pub mod gallery;
+mod grid_view_samples;
 mod iconography_samples;
 mod icons_data;
 mod ink_samples;
@@ -47,8 +48,10 @@ pub mod playback_samples;
 #[path = "../media_desktop.rs"]
 mod desktop_media;
 pub mod navigation;
+mod app_window_samples;
 mod color_samples;
 mod color_sections;
+mod composition_interop_samples;
 mod motion_samples;
 mod navigation_view_samples;
 mod notification_samples;
@@ -64,6 +67,8 @@ mod content_dialog_samples;
 mod scratch_pad_samples;
 mod selector_bar_samples;
 mod status_samples;
+mod swipe_control_samples;
+mod storage_picker_samples;
 mod text_input_samples;
 mod text_samples;
 mod tree_samples;
@@ -120,6 +125,8 @@ mod materials_samples_tests;
 
 #[cfg(test)]
 mod window_samples_tests;
+#[cfg(all(test, feature = "theme"))]
+mod app_window_samples_tests;
 
 #[cfg(test)]
 mod text_samples_tests;
@@ -156,6 +163,10 @@ mod scratch_pad_samples_tests;
 mod selector_bar_samples_tests;
 #[cfg(test)]
 mod status_samples_tests;
+#[cfg(test)]
+mod composition_interop_samples_tests;
+#[cfg(test)]
+mod storage_picker_samples_tests;
 
 #[cfg(test)]
 mod command_samples_tests;
@@ -171,6 +182,12 @@ mod notification_samples_tests;
 
 #[cfg(test)]
 mod list_samples_tests;
+#[cfg(test)]
+mod swipe_control_samples_tests;
+
+// The GridView page is tested on the WinUI theme, which the `theme` feature brings.
+#[cfg(all(test, feature = "theme"))]
+mod grid_view_samples_tests;
 
 #[cfg(test)]
 mod semantic_zoom_samples_tests;
