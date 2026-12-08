@@ -5,10 +5,10 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = -8504210571799802472;
+pub(crate) const API_FINGERPRINT: i64 = -8730870673941374644;
 
 /// The classes, by type ID.
-pub(crate) static TYPE_NAMES: [&str; 542] = [
+pub(crate) static TYPE_NAMES: [&str; 537] = [
     "AccessText",
     "AcrylicBrush",
     "AdaptiveTrigger",
@@ -73,8 +73,6 @@ pub(crate) static TYPE_NAMES: [&str; 542] = [
     "ComboBoxItem",
     "CommandBar",
     "CommandBarButton",
-    "CommandBarFlyout",
-    "CommandBarFlyoutCommandBar",
     "CommandBarSeparator",
     "CommandBarToggleButton",
     "ConicGradientBrush",
@@ -203,7 +201,6 @@ pub(crate) static TYPE_NAMES: [&str; 542] = [
     "KeyBinding",
     "KeyFrame",
     "KeySpline",
-    "KeyboardAccelerator",
     "Label",
     "LabelAutomationPeer",
     "LayerWrapper",
@@ -417,7 +414,6 @@ pub(crate) static TYPE_NAMES: [&str; 542] = [
     "SplitView",
     "SplitViewTemplateSettings",
     "StackPanel",
-    "StandardUICommand",
     "StateTrigger",
     "StateTriggerBase",
     "Storyboard",
@@ -550,15 +546,13 @@ pub(crate) static TYPE_NAMES: [&str; 542] = [
     "XamlAmbientLight",
     "XamlCompositionBrushBase",
     "XamlLight",
-    "XamlUICommand",
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1146] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1145] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
-    "AccessKey",
     "AccessKeyHandler.ShowAccessKey",
     "AccessText.ShowAccessKey",
     "ActionButton",
@@ -582,7 +576,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1146] = [
     "AllowSpin",
     "AllowTapRangeSelection",
     "AlternatingRowBackground",
-    "AlwaysExpanded",
     "AlwaysShowHeader",
     "AlwaysUseFallback",
     "Amplitude",
@@ -1178,7 +1171,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1146] = [
     "MiterLimit",
     "ModalTransition",
     "Mode",
-    "Modifiers",
     "MonthFormat",
     "MonthVisible",
     "Name",
@@ -1530,6 +1522,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1146] = [
     "TextInputOptions.Uppercase",
     "TextLineBounds",
     "TextMemberPath",
+    "TextMenu.UseSystemMenu",
     "TextParagraphStyles",
     "TextPresenter.LetterSpacing",
     "TextPresenter.LineHeight",
@@ -1578,6 +1571,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1146] = [
     "ToolTipText",
     "TopCommandBar",
     "TopItems",
+    "TopLevel.AutoInputPanePadding",
     "TopLevel.AutoSafeAreaPadding",
     "TopLevel.SystemBarColor",
     "TopPadding",
