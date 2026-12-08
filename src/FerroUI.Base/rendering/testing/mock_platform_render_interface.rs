@@ -298,6 +298,17 @@ impl IGeometryImpl for MockStreamGeometryImpl {
     fn bounds(&self) -> Rect {
         self.as_rect().bounds()
     }
+    // The points as one closed polygon, for the vector recordings of printing: the builder keeps
+    // the points it was given, not its figures or curves. Not from upstream.
+    fn try_get_path_data(&self) -> Option<crate::media::GeometryPathData> {
+        use crate::media::{GeometryPath, GeometryPathData, GeometryPathSegment};
+        let (first, rest) = self.points.split_first()?;
+        let mut segments = vec![GeometryPathSegment::MoveTo(*first)];
+        segments.extend(rest.iter().map(|point| GeometryPathSegment::LineTo(*point)));
+        segments.push(GeometryPathSegment::Close);
+        let path = GeometryPath { fill_rule: FillRule::NonZero, segments };
+        Some(GeometryPathData { fill: Some(path.clone()), stroke: Some(path) })
+    }
     fn contour_length(&self) -> f64 {
         self.as_rect().contour_length()
     }
