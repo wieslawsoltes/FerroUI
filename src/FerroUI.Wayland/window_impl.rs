@@ -494,6 +494,19 @@ impl ISinkOwner for WindowImpl {
     }
 }
 
+/// The parent of the portal dialogs of a Wayland window: an export of its surface through
+/// `zxdg_exporter_v2` (`wayland:HANDLE`), made for each lease, for the print portal (#1891, the
+/// feature `printing`).
+#[cfg(feature = "printing")]
+struct WaylandPortalParentWindow(Weak<WindowImpl>);
+
+#[cfg(feature = "printing")]
+impl ferroui_freedesktop::IPortalParentWindow for WaylandPortalParentWindow {
+    fn acquire_portal_parent_lease(&self) -> LocalBoxFuture<Option<Rc<dyn IPortalParentLease>>> {
+        WindowImpl::acquire_portal_parent_lease_async(self.0.clone())
+    }
+}
+
 impl IOptionalFeatureProvider for WindowImpl {
     fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
         if feature_type == TypeId::of::<dyn IClipboard>() {
@@ -522,6 +535,20 @@ impl IOptionalFeatureProvider for WindowImpl {
         if feature_type == TypeId::of::<dyn IWaylandOptionsToplevelImplFeature>() {
             let this: Rc<dyn IWaylandOptionsToplevelImplFeature> = self.this.upgrade()?;
             return Some(Rc::new(this));
+        }
+
+        // Printing (#1891, the feature `printing`): the desktop's print dialog through the print
+        // portal of `ferroui-freedesktop`, parented by an export of this window's surface; created
+        // when the print provider of the top level is first asked for. The provider keeps the top
+        // level (the focus root of the input root) for its managed parts.
+        #[cfg(feature = "printing")]
+        if feature_type == TypeId::of::<dyn ferroui_printing::IPrintProvider>() {
+            let top_level = self.base.input_root()?.focus_root().cast::<TopLevel>()?;
+            let parent: Rc<dyn ferroui_freedesktop::IPortalParentWindow> =
+                Rc::new(WaylandPortalParentWindow(self.this.clone()));
+            let provider: Rc<dyn ferroui_printing::IPrintProvider> =
+                Rc::new(ferroui_freedesktop::PortalPrintProvider::new(&top_level, parent));
+            return Some(Rc::new(provider));
         }
 
         if feature_type == TypeId::of::<dyn IScreenImpl>() {
