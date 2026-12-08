@@ -167,7 +167,7 @@ pub use reactive::{
 };
 
 #[cfg(feature = "desktop-platform")]
-pub use app::{launch, launch_themed, launch_with, mount_window, open_window};
+pub use app::{launch, launch_themed, launch_themed_with_builder, launch_with, mount_window, open_window};
 
 pub use ferroui_view_macros::{component, path, rsx, Route, ViewModel};
 
@@ -233,5 +233,7 @@ pub mod prelude {
     pub use crate::{launch, launch_themed, launch_with, mount_window, open_window};
 }
 
+#[cfg(test)]
+mod default_xml_namespace_tests;
 #[cfg(test)]
 mod tests;

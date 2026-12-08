@@ -441,17 +441,17 @@ some_panel.children().add(host);
 **In XAML**, the `Component` property names a component registered with `register_component`:
 
 ```rust
-ferroui_view::register_types();                // XAML finds ComponentHost as using:FerroUI.View
+ferroui_view::register_types();                // XAML finds ComponentHost with no prefix
 register_component("Counter", || rsx! { Counter {} });
 ```
 
 ```xml
-<UserControl xmlns="https://github.com/ferroui" xmlns:view="using:FerroUI.View">
-  <view:ComponentHost Component="Counter" />
+<UserControl xmlns="https://github.com/ferroui">
+  <ComponentHost Component="Counter" />
 </UserControl>
 ```
 
-`register_types` registers the types of `ferroui-view` for markup: the namespace `FerroUI.View` and the assembly `FerroUI.View`, so both `using:FerroUI.View` and `clr-namespace:FerroUI.View;assembly=FerroUI.View` resolve.
+`register_types` registers the types of `ferroui-view` for markup: the namespace `FerroUI.View`, mapped to the default XML namespace, and the assembly `FerroUI.View`. A document names `ComponentHost` with no prefix; `using:FerroUI.View` and `clr-namespace:FerroUI.View;assembly=FerroUI.View` still resolve.
 
 ### 9.2 Data templates whose items are components
 

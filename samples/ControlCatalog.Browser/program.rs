@@ -66,7 +66,9 @@ use ferroui_base::rendering::composition::ElementComposition;
 #[cfg(all(feature = "cdp", target_arch = "wasm32"))]
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{FerroLocator, LocatorExtensions, Point, Ref, Visual};
-use ferroui_browser::interop::canvas_helper::{RENDER_TARGET_KIND_SOFTWARE, RENDER_TARGET_KIND_WEB_GL};
+use ferroui_browser::interop::canvas_helper::{
+    RENDER_TARGET_KIND_SOFTWARE, RENDER_TARGET_KIND_WEB_GL, RENDER_TARGET_KIND_WEB_GPU,
+};
 use ferroui_browser::interop::thread_proxy;
 use ferroui_browser::rendering::{BrowserSharedRenderLoop, RenderStatistics, RenderWorker};
 use ferroui_browser::{BrowserAppBuilder, BrowserPlatformOptions, BrowserRenderer, BrowserRenderingMode};
@@ -83,6 +85,12 @@ use wasm_bindgen::prelude::*;
 /// page (`args[0]` of the managed original).
 #[wasm_bindgen(js_name = runMain)]
 pub fn run_main(href: &str) {
+    #[cfg(feature = "progpu")]
+    {
+        use ferroui_progpu::ProGpuApplicationExtensions;
+        ferroui_browser::register_progpu_renderer(|b| b.use_progpu());
+    }
+
     let options = parse_args(&[href]).unwrap_or_default();
     let initial_theme = catalog_theme_of_uri(href);
 
@@ -256,6 +264,7 @@ pub fn catalog_rendering() -> String {
     let statistics = RenderStatistics::current();
     let page_thread = thread_proxy::current_thread();
     let kind = match statistics.frame_kind {
+        RENDER_TARGET_KIND_WEB_GPU => "webgpu",
         RENDER_TARGET_KIND_WEB_GL => "webgl",
         RENDER_TARGET_KIND_SOFTWARE => "software",
         _ => "none",
@@ -277,20 +286,32 @@ pub fn catalog_rendering() -> String {
         statistics.last_proxied_function,
         statistics.canvases_released,
         statistics.render_thread_panics,
-        FerroLocator::current().get_service::<BrowserPlatformOptions>().map_or(BrowserRenderer::Skia, |options| options.renderer).name(),
+        FerroLocator::current()
+            .get_service::<BrowserPlatformOptions>()
+            .map_or_else(BrowserRenderer::default, |options| options.renderer)
+            .name(),
     )
 }
 
 /// What drew the 3D scenes of the pages of the section "3D" (`Viewport3D`, #608), as a line of
-/// `name=value` pairs, for the behaviour tests: `gpu`, the scenes the Skia backend drew on the GPU
-/// (the GL executor on WebGL2, a 3D pass or a kept output) on the thread of the page, which renders
-/// in the module without threads; `cpu`, the scenes the CPU reference drew on a GPU surface; and
-/// `not_drawn`, the scenes handed to a drawing context that cannot draw them. Not a port.
+/// `name=value` pairs, for the behaviour tests: `gpu`, the scenes drawn on the GPU (ProGPU's
+/// WebGPU 3D executor or Skia's GL executor on WebGL2); `cpu`, the scenes the CPU reference drew
+/// on a GPU surface; and `not_drawn`, the scenes handed to a drawing context that cannot draw
+/// them. Not a port.
 #[wasm_bindgen(js_name = catalogScene3D)]
 pub fn catalog_scene_3d() -> String {
+    let mut gpu: u64 = 0;
+    #[cfg(feature = "progpu")]
+    {
+        gpu += ferroui_progpu::scene3d_scenes_drawn_on_gpu();
+    }
+    #[cfg(feature = "skia")]
+    {
+        gpu += ferroui_skia::scene3d_counters().scenes_drawn_on_gpu as u64;
+    }
     format!(
         "gpu={};cpu={};not_drawn={}",
-        ferroui_skia::scene3d_counters().scenes_drawn_on_gpu,
+        gpu,
         ferroui_render3d::scenes_drawn_on_cpu(),
         ferroui_base::rendering::scene3d::scenes_not_drawn(),
     )
@@ -648,11 +669,15 @@ mod tests {
     // Not from upstream: the render backend is an option of the port.
     #[test]
     fn the_renderer_is_read_from_the_query_string() {
-        assert_eq!(BrowserRenderer::Skia, parse_args(&["http://localhost/"]).unwrap().renderer);
-        assert_eq!(BrowserRenderer::Skia, parse_args(&["http://localhost/?Renderer=skia"]).unwrap().renderer);
-        // A module without the backend keeps Skia; one with it draws with it.
-        let expected = if BrowserRenderer::Vello.is_available() { BrowserRenderer::Vello } else { BrowserRenderer::Skia };
-        assert_eq!(expected, parse_args(&["http://localhost/?RenderingMode=WebGL2&renderer=VELLO"]).unwrap().renderer);
+        let default_renderer = BrowserRenderer::default();
+        assert_eq!(default_renderer, parse_args(&["http://localhost/"]).unwrap().renderer);
+        let expected_skia = if BrowserRenderer::Skia.is_available() { BrowserRenderer::Skia } else { default_renderer };
+        assert_eq!(expected_skia, parse_args(&["http://localhost/?Renderer=skia"]).unwrap().renderer);
+        let expected_progpu = if BrowserRenderer::ProGpu.is_available() { BrowserRenderer::ProGpu } else { default_renderer };
+        assert_eq!(expected_progpu, parse_args(&["http://localhost/?Renderer=progpu"]).unwrap().renderer);
+        // A module without the backend keeps the default; one with it draws with it.
+        let expected_vello = if BrowserRenderer::Vello.is_available() { BrowserRenderer::Vello } else { default_renderer };
+        assert_eq!(expected_vello, parse_args(&["http://localhost/?RenderingMode=WebGL2&renderer=VELLO"]).unwrap().renderer);
         assert_eq!(None, parse_args(&["http://localhost/?Renderer=Direct2D"]));
     }
 
