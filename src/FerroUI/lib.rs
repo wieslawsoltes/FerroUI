@@ -46,6 +46,7 @@
 //! | `vello` | `ferroui-vello`; its GPU modes with `vello-hybrid` and `vello-gpu` | `vello` | no |
 //! | `headless` | `ferroui-headless` | `headless` | no |
 //! | `media3d` | `ferroui-media3d` (WPF-style 3D: `Viewport3D` and the Media3D scene model) | `media3d` | no |
+//! | `printing` | `ferroui-printing` (print documents and visuals, the print dialogs, the preview and PDF output) | `printing` | no |
 //! | `opengl`, `metal`, `vulkan` | the platform graphics contracts | `opengl`, `metal`, `vulkan` | no |
 //!
 //! An application for the browser turns the default features off and names
@@ -215,6 +216,8 @@ pub use ferroui_browser as browser;
 pub use ferroui_headless as headless;
 #[cfg(feature = "media3d")]
 pub use ferroui_media3d as media3d;
+#[cfg(feature = "printing")]
+pub use ferroui_printing as printing;
 #[cfg(feature = "vello")]
 pub use ferroui_vello as vello;
 
