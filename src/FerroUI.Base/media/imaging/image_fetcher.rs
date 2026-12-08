@@ -67,8 +67,9 @@ pub type ImageFetchResult = Result<Vec<u8>, ImageFetchError>;
 pub trait IImageFetcher {
     /// Starts fetching `url`. Report the progress with [`ImageFetchSink::report_progress`] and the
     /// outcome once with [`ImageFetchSink::complete`]; stop early when
-    /// [`ImageFetchSink::is_cancelled`] turns true. Dropping every clone of the sink without
-    /// completing it fails the fetch.
+    /// [`ImageFetchSink::is_cancelled`] turns true, or register the stop of the request with
+    /// [`ImageFetchSink::on_cancelled`]. Dropping every clone of the sink without completing it
+    /// fails the fetch.
     fn fetch(&self, url: &url::Url, sink: ImageFetchSink);
 }
 
@@ -85,11 +86,16 @@ struct FetchState {
     waker: Option<Waker>,
 }
 
+/// What stops the request of a fetch when the image no longer wants the bytes.
+type CancelHandler = Box<dyn FnOnce() + Send>;
+
 struct FetchShared {
     state: Mutex<FetchState>,
     cancelled: AtomicBool,
     /// The clones of the sink that are alive.
     sinks: AtomicUsize,
+    /// Run once when the fetch is cancelled; dropped when it completes.
+    on_cancelled: Mutex<Option<CancelHandler>>,
 }
 
 impl FetchShared {
@@ -131,11 +137,30 @@ impl ImageFetchSink {
                 state.outcome = Some(result);
             }
         });
+        // A finished fetch has no request left to stop.
+        let handler = self.shared.on_cancelled.lock().unwrap_or_else(PoisonError::into_inner).take();
+        drop(handler);
     }
 
     /// Whether the image no longer wants the bytes: the fetch can stop.
     pub fn is_cancelled(&self) -> bool {
         self.shared.cancelled.load(Ordering::Acquire)
+    }
+
+    /// Registers what stops the request (for example the cancellation of a platform's HTTP task)
+    /// when the image no longer wants the bytes. It runs once, on the thread that cancels (the UI
+    /// thread), or here at once when the fetch is already cancelled; a later registration replaces
+    /// an earlier one, and it is dropped without running when the fetch completes.
+    pub fn on_cancelled(&self, handler: impl FnOnce() + Send + 'static) {
+        let mut slot = self.shared.on_cancelled.lock().unwrap_or_else(PoisonError::into_inner);
+        // Checked under the lock the cancellation takes the handler under: either the handler is
+        // stored before the cancellation takes it, or the cancellation is seen here.
+        if self.is_cancelled() {
+            drop(slot);
+            handler();
+        } else {
+            *slot = Some(Box::new(handler));
+        }
     }
 }
 
@@ -176,6 +201,7 @@ pub(crate) fn fetch_channel() -> (ImageFetchSink, ImageFetchReceiver) {
         state: Mutex::new(FetchState { progress: None, outcome: None, waker: None }),
         cancelled: AtomicBool::new(false),
         sinks: AtomicUsize::new(1),
+        on_cancelled: Mutex::new(None),
     });
     (ImageFetchSink { shared: shared.clone() }, ImageFetchReceiver { shared, done: false })
 }
@@ -192,6 +218,10 @@ impl Drop for ImageFetchReceiver {
     fn drop(&mut self) {
         if !self.done {
             self.shared.cancelled.store(true, Ordering::Release);
+            let handler = self.shared.on_cancelled.lock().unwrap_or_else(PoisonError::into_inner).take();
+            if let Some(handler) = handler {
+                handler();
+            }
         }
     }
 }
@@ -275,6 +305,41 @@ mod tests {
         assert!(sink.is_cancelled());
         // A cancelled fetch keeps no progress.
         sink.report_progress(1, None);
+    }
+
+    #[test]
+    fn the_cancel_handler_runs_once_when_the_receiver_is_dropped() {
+        let (sink, receiver) = fetch_channel();
+        let runs = Arc::new(AtomicUsize::new(0));
+        let counted = runs.clone();
+        sink.on_cancelled(move || {
+            counted.fetch_add(1, Ordering::SeqCst);
+        });
+        assert_eq!(runs.load(Ordering::SeqCst), 0);
+        drop(receiver);
+        assert_eq!(runs.load(Ordering::SeqCst), 1);
+        // Registered after the cancellation: it runs at once.
+        let counted = runs.clone();
+        sink.on_cancelled(move || {
+            counted.fetch_add(1, Ordering::SeqCst);
+        });
+        assert_eq!(runs.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
+    fn a_completed_fetch_drops_its_cancel_handler() {
+        let (sink, mut receiver) = fetch_channel();
+        let runs = Arc::new(AtomicUsize::new(0));
+        let counted = runs.clone();
+        sink.on_cancelled(move || {
+            counted.fetch_add(1, Ordering::SeqCst);
+        });
+        sink.complete(Ok(Vec::new()));
+        assert!(matches!(poll_now(&mut receiver), Some(ImageFetchEvent::Done(Ok(_)))));
+        drop(receiver);
+        assert_eq!(runs.load(Ordering::SeqCst), 0);
+        // Only the handler counts the runs: the closure was dropped.
+        assert_eq!(Arc::strong_count(&runs), 1);
     }
 
     #[test]

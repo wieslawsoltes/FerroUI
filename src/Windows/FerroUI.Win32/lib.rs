@@ -44,6 +44,7 @@ mod swap_chain_top_level_impl;
 mod sync_root;
 mod win32_dispatcher_impl;
 mod win32_gl_manager;
+mod win32_image_fetcher;
 mod platform_constants;
 mod win32_platform_options;
 mod win32_platform_settings;

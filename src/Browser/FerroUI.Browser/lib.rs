@@ -20,6 +20,7 @@ pub mod storage;
 mod browser_accessibility;
 mod browser_activatable_lifetime;
 mod browser_app_builder;
+mod browser_bitmap_decoder;
 mod browser_clipboard_data_transfer;
 mod browser_clipboard_data_transfer_item;
 mod browser_data_format_helper;
@@ -60,6 +61,7 @@ pub use browser_app_builder::{
     BrowserRenderingMode,
 };
 pub use browser_image_fetcher::BrowserImageFetcher;
+pub use browser_bitmap_decoder::BrowserBitmapDecoder;
 pub use browser_input_handler::BrowserInputHandler;
 pub use browser_insets_manager::BrowserInsetsManager;
 pub use browser_input_pane::BrowserInputPane;

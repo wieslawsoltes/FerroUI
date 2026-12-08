@@ -1072,6 +1072,128 @@ void *q_decode(const uint8_t *bytes, size_t n) {
     return NULL;
   }
 }
+// The size an image of `naturalWidth` x `naturalHeight` pixels is decoded to for a decode size of
+// `width` x `height` (#1908): 0 for both is the image's own size, one of them keeps the aspect
+// ratio (rounded down, at least 1), and both is exactly that size.
+static void q_decode_target(size_t naturalWidth, size_t naturalHeight, int32_t width,
+                            int32_t height, size_t *targetWidth,
+                            size_t *targetHeight) {
+  if (width > 0 && height > 0) {
+    *targetWidth = width;
+    *targetHeight = height;
+  } else if (width > 0) {
+    *targetWidth = width;
+    *targetHeight =
+        (size_t)fmax(1., floor((double)naturalHeight * width / naturalWidth));
+  } else if (height > 0) {
+    *targetHeight = height;
+    *targetWidth =
+        (size_t)fmax(1., floor((double)naturalWidth * height / naturalHeight));
+  } else {
+    *targetWidth = naturalWidth;
+    *targetHeight = naturalHeight;
+  }
+}
+// Decodes an image at once, on any thread (#1908): for a decode size smaller than the image,
+// ImageIO makes a thumbnail just large enough to cover it (a large image is never decoded
+// whole); otherwise the full image, decoded now rather than when it is first drawn. Returns the
+// image (+1) and, in `outWidth` and `outHeight`, the size to draw it at (q_render_image), or NULL
+// when the data is no image or that size exceeds the surface limit.
+void *q_decode_at_size(const uint8_t *bytes, size_t n, int32_t width,
+                       int32_t height, size_t *outWidth, size_t *outHeight) {
+  // The options are autoreleased, and a worker thread has no pool of its own.
+  @autoreleasepool {
+  @try {
+    if (!bytes || !n || !outWidth || !outHeight)
+      return NULL;
+    CFDataRef data = CFDataCreate(NULL, bytes, n);
+    if (!data)
+      return NULL;
+    CGImageSourceRef s = CGImageSourceCreateWithData(data, NULL);
+    CFRelease(data);
+    if (!s)
+      return NULL;
+    size_t naturalWidth = 0, naturalHeight = 0;
+    CFDictionaryRef properties = CGImageSourceCopyPropertiesAtIndex(s, 0, NULL);
+    if (properties) {
+      CFNumberRef w = CFDictionaryGetValue(properties, kCGImagePropertyPixelWidth);
+      CFNumberRef h = CFDictionaryGetValue(properties, kCGImagePropertyPixelHeight);
+      long long value = 0;
+      if (w && CFNumberGetValue(w, kCFNumberLongLongType, &value) && value > 0)
+        naturalWidth = (size_t)value;
+      if (h && CFNumberGetValue(h, kCFNumberLongLongType, &value) && value > 0)
+        naturalHeight = (size_t)value;
+      CFRelease(properties);
+    }
+    CGImageRef image = NULL;
+    if (naturalWidth && naturalHeight && (width > 0 || height > 0)) {
+      size_t targetWidth, targetHeight;
+      q_decode_target(naturalWidth, naturalHeight, width, height, &targetWidth,
+                      &targetHeight);
+      // The thumbnail covers the decode size on both axes.
+      double scale = fmax((double)targetWidth / naturalWidth,
+                          (double)targetHeight / naturalHeight);
+      if (scale < 1.) {
+        double longest = fmax((double)naturalWidth, (double)naturalHeight);
+        NSDictionary *options = @{
+          (__bridge id)kCGImageSourceCreateThumbnailFromImageAlways : @YES,
+          (__bridge id)kCGImageSourceThumbnailMaxPixelSize : @(ceil(longest * scale)),
+          (__bridge id)kCGImageSourceShouldCacheImmediately : @YES,
+          (__bridge id)kCGImageSourceCreateThumbnailWithTransform : @NO,
+        };
+        image = CGImageSourceCreateThumbnailAtIndex(
+            s, 0, (__bridge CFDictionaryRef)options);
+      }
+    }
+    if (!image) {
+      NSDictionary *options = @{(__bridge id)kCGImageSourceShouldCacheImmediately : @YES};
+      image = CGImageSourceCreateImageAtIndex(s, 0,
+                                              (__bridge CFDictionaryRef)options);
+    }
+    CFRelease(s);
+    if (!image)
+      return NULL;
+    if (!naturalWidth || !naturalHeight) {
+      naturalWidth = CGImageGetWidth(image);
+      naturalHeight = CGImageGetHeight(image);
+    }
+    q_decode_target(naturalWidth, naturalHeight, width, height, outWidth,
+                    outHeight);
+    if (!*outWidth || !*outHeight || *outWidth > 16384 || *outHeight > 16384) {
+      CGImageRelease(image);
+      return NULL;
+    }
+    return (void *)image;
+
+  } @catch (NSException *error) {
+    NSLog(@"Quartz native operation failed: %@", error);
+    return NULL;
+  }
+  }
+}
+// Draws `image` at `width` x `height` into `out`: premultiplied BGRA rows of width * 4 bytes, the
+// layout of the surfaces, with the interpolation quality `quality` (CGInterpolationQuality).
+void q_render_image(void *image, uint8_t *out, size_t width, size_t height,
+                    int32_t quality) {
+  @try {
+    if (!image || !out || !width || !height)
+      return;
+    CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGContextRef c = CGBitmapContextCreate(
+        out, width, height, 8, width * 4, cs,
+        kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little);
+    CGColorSpaceRelease(cs);
+    if (!c)
+      return;
+    CGContextSetInterpolationQuality(c, (CGInterpolationQuality)quality);
+    CGContextDrawImage(c, CGRectMake(0, 0, width, height), image);
+    CGContextRelease(c);
+
+  } @catch (NSException *error) {
+    NSLog(@"Quartz native operation failed: %@", error);
+    return;
+  }
+}
 size_t q_image_width(void *i) {
   @try {
     return i ? CGImageGetWidth(i) : 0;
