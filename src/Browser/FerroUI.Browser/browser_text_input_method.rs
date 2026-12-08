@@ -733,7 +733,7 @@ impl BrowserTextInputMethod {
     /// page, which assistive technology and page scripts can read.
     fn masks_mirrored_text(&self) -> bool {
         self.options.borrow().as_ref().is_some_and(|options| {
-            matches!(options.content_type, TextInputContentType::Password | TextInputContentType::Pin)
+            matches!(options.content_type.keyboard_content_type(), TextInputContentType::Password | TextInputContentType::Pin)
                 || options.is_sensitive
         })
     }

@@ -43,6 +43,13 @@ text-editor = ["ferroui-native/text-editor"]
 # The AppKit wheel axes of the wheel events on macOS (`ferroui-native/platform-wheel-delta`), for an
 # application that reads `PointerWheelEventArgs::platform_delta`.
 platform-wheel-delta = ["ferroui-native/platform-wheel-delta"]
+# The text menus of the platform for the text controls: the context menu of a text view on macOS
+# and of an edit control on Windows (`ferroui-native/text-menu`, `ferroui-win32/text-menu`, #1792).
+# Opt-in on the desktop: an application with text controls names it, `features = ["text-menu"]`,
+# and `TextMenu.UseSystemMenu` (default `true`) then chooses per window, page or control at run
+# time. Without it the text controls show the menus of the framework. Android and iOS always link
+# their text menus (docs/porting/native-text-services.md).
+text-menu = ["ferroui-native/text-menu", "ferroui-win32/text-menu"]
 
 [dependencies]
 ferroui-base.workspace = true

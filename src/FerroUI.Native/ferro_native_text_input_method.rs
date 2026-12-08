@@ -3,10 +3,11 @@ use crate::helpers::{to_frn_rect, ComResultExt};
 use crate::interop::*;
 use crate::native_text_input_options::{is_secure_entry, NativeTextContentType, NativeTextInputOptions};
 use ferroui_base::input::text_input::{ITextInputMethodImpl, TextInputMethodClient, TextInputOptions, TextSelection};
+use ferroui_base::platform::{AutofillField, AutofillSession, AutofillSessionId, IAutofillImpl};
 use ferroui_base::reactive::Subscription;
 use ferroui_base::Rect;
 use ferroui_microcom::ComPtr;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::ffi::CStr;
 use std::rc::{Rc, Weak};
 
@@ -24,6 +25,8 @@ pub struct FerroNativeTextInputMethod {
     /// The last options, read again with the scope of a connection client.
     options: RefCell<TextInputOptions>,
     content_hint: NativeTextInputOptions,
+    /// The content type of the focused field of a form in the autofill of the platform (#1819).
+    autofill: Cell<Option<NativeTextContentType>>,
 }
 
 impl FerroNativeTextInputMethod {
@@ -39,6 +42,7 @@ impl FerroNativeTextInputMethod {
             native_options: RefCell::new(native_options),
             options: RefCell::new(TextInputOptions::default()),
             content_hint: NativeTextInputOptions::default(),
+            autofill: Cell::new(None),
         })
     }
 
@@ -114,23 +118,30 @@ impl FerroNativeTextInputMethod {
 
     /// Sends the content hint of a client of the exact-edit connection to the view
     /// (`IFrnTextInputMethodOptions`). Any other client keeps upstream's no-op
-    /// `SetOptions` (decision D5) unless it is a secure entry: the hint is cleared when
-    /// such a client follows a connection client, and nothing else is ever sent.
+    /// `SetOptions` (decision D5) unless it is a secure entry or a field of a form in the
+    /// autofill of the platform: the hint is cleared when such a client follows a connection
+    /// client, and nothing else is ever sent.
     fn apply_options(&self) {
+        let has_client = self.client().is_some();
+        // The focused field of a form in the autofill of the platform states what it holds
+        // (#1819), whatever its client.
+        let autofill = self.autofill.get().filter(|_| has_client);
         let connection = self
             .client()
             .and_then(|client| client.input_method_connection())
             .filter(|connection| connection.is_current());
         // Deviation (DEVIATIONS.md, Input): a masked field of any client is a secure entry.
-        let secure = connection.is_none() && self.client().is_some() && is_secure_entry(&self.options.borrow());
-        let requested = if secure {
+        let secure = connection.is_none() && has_client && is_secure_entry(&self.options.borrow());
+        let requested = if let Some(autofill) = autofill {
+            autofill
+        } else if secure {
             NativeTextContentType::Secure
         } else {
             connection.as_ref().map_or(NativeTextContentType::None, |connection| {
                 NativeTextContentType::from_options(&self.options.borrow(), connection.effective_input_scope())
             })
         };
-        self.content_hint.set_active(connection.is_some() || secure);
+        self.content_hint.set_active(autofill.is_some() || connection.is_some() || secure);
         self.content_hint.set_requested(requested);
         self.send_content_hint();
     }
@@ -148,6 +159,20 @@ impl FerroNativeTextInputMethod {
                 NativeTextContentType::Name => FrnTextInputContentType::FrnTextInputContentName,
                 NativeTextContentType::TelephoneNumber => FrnTextInputContentType::FrnTextInputContentTelephoneNumber,
                 NativeTextContentType::Secure => FrnTextInputContentType::FrnTextInputContentSecure,
+                NativeTextContentType::Username => FrnTextInputContentType::FrnTextInputContentUsername,
+                NativeTextContentType::Password => FrnTextInputContentType::FrnTextInputContentPassword,
+                NativeTextContentType::NewPassword => FrnTextInputContentType::FrnTextInputContentNewPassword,
+                NativeTextContentType::OneTimeCode => FrnTextInputContentType::FrnTextInputContentOneTimeCode,
+                NativeTextContentType::GivenName => FrnTextInputContentType::FrnTextInputContentGivenName,
+                NativeTextContentType::MiddleName => FrnTextInputContentType::FrnTextInputContentMiddleName,
+                NativeTextContentType::FamilyName => FrnTextInputContentType::FrnTextInputContentFamilyName,
+                NativeTextContentType::FullStreetAddress => FrnTextInputContentType::FrnTextInputContentFullStreetAddress,
+                NativeTextContentType::StreetAddressLine1 => FrnTextInputContentType::FrnTextInputContentStreetAddressLine1,
+                NativeTextContentType::StreetAddressLine2 => FrnTextInputContentType::FrnTextInputContentStreetAddressLine2,
+                NativeTextContentType::AddressCity => FrnTextInputContentType::FrnTextInputContentAddressCity,
+                NativeTextContentType::AddressState => FrnTextInputContentType::FrnTextInputContentAddressState,
+                NativeTextContentType::PostalCode => FrnTextInputContentType::FrnTextInputContentPostalCode,
+                NativeTextContentType::CountryName => FrnTextInputContentType::FrnTextInputContentCountryName,
             };
             native_options.set_content_type(content);
         });
@@ -211,6 +236,44 @@ impl ITextInputMethodImpl for FerroNativeTextInputMethod {
     fn set_options(&self, options: &TextInputOptions) {
         *self.options.borrow_mut() = options.clone();
         self.apply_options();
+    }
+}
+
+/// The AutoFill of macOS (#1819, docs/porting/native-os-integration.md, section 3.1): the view
+/// states the content type of the focused field of a form (`NSTextContent`), and AppKit offers
+/// what fits it (saved passwords, one-time codes from messages, contacts and addresses from
+/// macOS 14). AppKit inserts a value it fills through the text input client of the view
+/// (`insertText:replacementRange:`), as typed text: one edit of the text box. The input method
+/// of a top level is its autofill, so the feature costs nothing more.
+impl IAutofillImpl for FerroNativeTextInputMethod {
+    fn begin_session(&self, _session: AutofillSession) {
+        // AppKit describes no form: it asks the view of the focused field only.
+    }
+
+    fn focus_changed(&self, _session: AutofillSessionId, field: Option<&AutofillField>) {
+        let autofill = field.and_then(|field| NativeTextContentType::from_autofill(field.content_type, field.is_password));
+        // The focus moves before the input method gets the client of the new field, which applies
+        // the hint again; a change without a new client is applied here.
+        if self.autofill.replace(autofill) != autofill && self.input_method.borrow().is_some() {
+            self.apply_options();
+        }
+    }
+
+    fn value_changed(&self, _session: AutofillSessionId, _field: &AutofillField) {
+        // AppKit reads the text through the view (`NSTextInputClient`).
+    }
+
+    fn commit(&self, _session: AutofillSessionId) {
+        // AppKit has no call for a submitted form: its own heuristics decide when to offer to
+        // save what was typed into a password field.
+    }
+
+    fn cancel(&self, _session: AutofillSessionId) {}
+
+    fn is_password_service(&self) -> bool {
+        // The values go nowhere but to the view, which hands passwords to the password AutoFill
+        // of the system only.
+        true
     }
 }
 

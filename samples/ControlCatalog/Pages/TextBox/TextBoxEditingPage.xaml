@@ -112,6 +112,18 @@
         <controls:SampleSection.Code><x:String xml:space="preserve"><![CDATA[<TextBox IsUndoEnabled="True" UndoLimit="10" />]]></x:String></controls:SampleSection.Code>
       </controls:SampleSection>
 
+      <controls:SampleSection Header="Text menus"
+                              Description="A double tap, a long press or a secondary click shows the text menu of the platform where it has one: the floating toolbar on Android, the edit menu on iOS, the text context menu on macOS and Windows. TextMenu.UseSystemMenu=&quot;False&quot; keeps the menu of the framework instead.">
+        <StackPanel Spacing="8" HorizontalAlignment="Left">
+          <TextBox Name="SystemMenuBox" Width="280" Text="The text menu of the platform" />
+          <TextBox Name="FrameworkMenuBox" Width="280" Text="The text menu of the framework" TextMenu.UseSystemMenu="False" />
+          <TextBox Width="280" Text="Read only: copy and select all" IsReadOnly="True" />
+          <TextBox Width="280" Text="secret" PasswordChar="*" />
+        </StackPanel>
+        <controls:SampleSection.Code><x:String xml:space="preserve"><![CDATA[<TextBox />
+<TextBox TextMenu.UseSystemMenu="False" />]]></x:String></controls:SampleSection.Code>
+      </controls:SampleSection>
+
     </StackPanel>
   </ScrollViewer>
 </UserControl>

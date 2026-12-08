@@ -28,4 +28,16 @@
       </ControlTemplate>
     </Setter>
   </ControlTheme>
+
+  <!-- The presenter of the touch text menus of the framework (#1801): the commands in one row,
+       with an opaque background. -->
+  <ControlTheme x:Key="TouchMenuFlyoutPresenter" TargetType="MenuFlyoutPresenter" BasedOn="{StaticResource {x:Type MenuFlyoutPresenter}}">
+    <Setter Property="Background" Value="{DynamicResource ThemeBackgroundBrush}" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <StackPanel Orientation="Horizontal" />
+      </ItemsPanelTemplate>
+    </Setter>
+  </ControlTheme>
 </ResourceDictionary>

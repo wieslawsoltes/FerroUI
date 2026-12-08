@@ -9449,7 +9449,7 @@
   {
     "name": "ImageFailedEventArgs",
     "namespace": "https://github.com/ferroui",
-    "documentation": "ImageFailedEventArgs",
+    "documentation": "ferroui_controls::ImageFailedEventArgs",
     "base": "IRoutedEventArgs",
     "constructible": false,
     "properties": {
@@ -28225,6 +28225,29 @@
     "namespace_aliases": [
       "using:FerroUI.Input.TextInput",
       "clr-namespace:FerroUI.Input.TextInput;assembly=FerroUI.Base"
+    ]
+  },
+  {
+    "name": "TextMenu",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::TextMenu",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "UseSystemMenu": {
+        "name": "UseSystemMenu",
+        "type_name": "bool",
+        "documentation": "TextMenu.UseSystemMenu: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": true
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
     ]
   },
   {

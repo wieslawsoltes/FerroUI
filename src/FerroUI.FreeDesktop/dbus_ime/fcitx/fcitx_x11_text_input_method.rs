@@ -62,6 +62,8 @@ pub(crate) fn option_flags_with_input_scope(
     scope: Option<InputScopeNameValue>,
 ) -> FcitxCapabilityFlags {
     let mut flags = FcitxCapabilityFlags::empty();
+    // An autofill kind has the flags of the keyboard it is typed with (#1817).
+    let content_type = options.content_type.keyboard_content_type();
     if options.lowercase {
         flags |= FcitxCapabilityFlags::CAPACITY_LOWERCASE;
     }
@@ -75,18 +77,18 @@ pub(crate) fn option_flags_with_input_scope(
         flags |= scope_flags(scope);
         // An input scope never takes away the privacy a Password content type asks for (as for
         // IBus and Wayland).
-        if options.content_type == TextInputContentType::Password {
+        if content_type == TextInputContentType::Password {
             flags |= FcitxCapabilityFlags::CAPACITY_PASSWORD;
         }
-    } else if options.content_type == TextInputContentType::Email {
+    } else if content_type == TextInputContentType::Email {
         flags |= FcitxCapabilityFlags::CAPACITY_EMAIL;
-    } else if options.content_type == TextInputContentType::Number {
+    } else if content_type == TextInputContentType::Number {
         flags |= FcitxCapabilityFlags::CAPACITY_NUMBER;
-    } else if options.content_type == TextInputContentType::Password {
+    } else if content_type == TextInputContentType::Password {
         flags |= FcitxCapabilityFlags::CAPACITY_PASSWORD;
-    } else if options.content_type == TextInputContentType::Digits {
+    } else if content_type == TextInputContentType::Digits {
         flags |= FcitxCapabilityFlags::CAPACITY_DIALABLE;
-    } else if options.content_type == TextInputContentType::Url {
+    } else if content_type == TextInputContentType::Url {
         flags |= FcitxCapabilityFlags::CAPACITY_URL;
     }
     flags
