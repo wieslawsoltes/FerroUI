@@ -25,6 +25,7 @@ pub mod extensions;
 pub mod ferro_app_delegate;
 pub mod input_handler;
 pub mod insets_manager;
+pub mod ios_credentials;
 pub mod native_control_host_impl;
 pub mod ios_platform_feedback;
 pub mod ios_screens;
@@ -35,6 +36,7 @@ pub mod stubs;
 pub mod text_input_responder;
 pub mod ui_kit_input_pane;
 pub mod view_controller;
+pub mod webauthn_json;
 
 #[cfg(target_vendor = "apple")]
 pub mod dispatcher_impl;
