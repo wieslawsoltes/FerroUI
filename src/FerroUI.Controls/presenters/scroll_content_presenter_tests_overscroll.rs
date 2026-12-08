@@ -5,10 +5,12 @@ use crate::presenters::ScrollContentPresenter;
 use crate::test_support::{test_scope, TestRoot};
 use crate::{Border, Control, ScrollViewer};
 use ferroui_base::input::{
-    rubber_band_distance, IScrollable, OverscrollEffect, ScrollGestureEndedEventArgs,
-    ScrollGestureEventArgs, ScrollPhysicsKind,
+    rubber_band_distance, IPointer, IScrollable, KeyModifiers, OverscrollEffect, Pointer, PointerPointProperties,
+    PointerType, PointerUpdateKind, PointerWheelEventArgs, PointerWheelGesture, PointerWheelPhase, RawInputModifiers,
+    ScrollGestureEndedEventArgs, ScrollGestureEventArgs, ScrollPhysicsKind,
 };
 use ferroui_base::{Matrix, Point, Ref, Vector};
+use std::rc::Rc;
 use std::time::Duration;
 
 fn border(width: f64, height: f64) -> Ref<Border> {
@@ -282,4 +284,102 @@ fn the_physics_of_the_flings_follows_the_attached_property() {
     ScrollViewer::set_scroll_physics_on(&target, ScrollPhysicsKind::Android);
     let physics = target.fling_physics().unwrap();
     assert!((physics.fling_distance(4000.0) - 2156.952).abs() < 1e-2);
+}
+
+/// A wheel event of a trackpad gesture on `target`: `pixels` is the platform delta (a positive
+/// vertical delta moves the content down), sent as wheel units of 50 pixels.
+fn trackpad(
+    target: &ScrollContentPresenter,
+    root: &TestRoot,
+    gesture: Option<(i32, PointerWheelPhase, f64)>,
+    pixels: f64,
+) -> PointerWheelEventArgs {
+    let pointer: Rc<dyn IPointer> = Pointer::new(Pointer::get_next_free_id(), PointerType::Mouse, true);
+    let e = PointerWheelEventArgs::new(
+        target.to_ref(),
+        pointer,
+        root,
+        Point::new(50.0, 50.0),
+        0,
+        PointerPointProperties::new(RawInputModifiers::NONE, PointerUpdateKind::Other),
+        KeyModifiers::NONE,
+        Vector::new(0.0, pixels / 50.0),
+    );
+    let e = match gesture {
+        Some((id, phase, velocity)) => e.with_gesture(PointerWheelGesture { id, phase, velocity: Vector::new(0.0, velocity) }),
+        None => e,
+    };
+    target.raise_event(&e);
+    e
+}
+
+#[test]
+fn a_trackpad_contact_rubber_bands_past_the_edge_and_its_end_releases_it() {
+    let _scope = test_scope();
+    let (target, content, root) = presenter();
+    ScrollViewer::set_overscroll_effect_on(&target, OverscrollEffect::RubberBand);
+    ScrollViewer::set_scroll_physics_on(&target, ScrollPhysicsKind::Apple);
+
+    // The fingers move down at the top: the content is pulled past the edge.
+    let e = trackpad(&target, &root, Some((7, PointerWheelPhase::Began, 0.0)), 50.0);
+    assert!(e.handled());
+    let shown = rubber_band_distance(50.0, 100.0);
+    let axis = axis_y(&target).unwrap();
+    assert_eq!((axis.edge, axis.pull, axis.motion.distance), (-1.0, 50.0, shown));
+    assert_eq!(content.manipulation_transform(), Some(Matrix::create_translation(0.0, shown)));
+    assert_eq!(target.offset(), Vector::default());
+
+    // Back up by 30: the pull goes to 20 and the offset stays.
+    trackpad(&target, &root, Some((7, PointerWheelPhase::Changed, 0.0)), -30.0);
+    assert_eq!(axis_y(&target).unwrap().pull, 20.0);
+    assert_eq!(target.offset(), Vector::default());
+
+    // The fingers lift (the mouse device raises `ScrollGestureEnded` for the end): it returns.
+    target.raise_event(&ScrollGestureEndedEventArgs::new(7));
+    let mut frames = 0;
+    while target.advance_overscroll(Duration::from_millis(16)) {
+        frames += 1;
+        assert!(frames < 200);
+    }
+    assert!(!target.has_overscroll());
+    assert_eq!(content.manipulation_transform(), None);
+}
+
+#[test]
+fn the_momentum_of_a_trackpad_is_absorbed_in_the_frame_that_reaches_the_edge() {
+    let _scope = test_scope();
+    let (target, _content, root) = presenter();
+    ScrollViewer::set_overscroll_effect_on(&target, OverscrollEffect::RubberBand);
+    ScrollViewer::set_scroll_physics_on(&target, ScrollPhysicsKind::Apple);
+    // Scrolled to 20 above the end (offset 180 of 200).
+    trackpad(&target, &root, None, -180.0);
+    assert_eq!(target.offset(), Vector::new(0.0, 180.0));
+
+    // The momentum scrolls up the content by 40: 20 reach the end, the rest is absorbed.
+    let e = trackpad(&target, &root, Some((8, PointerWheelPhase::MomentumChanged, -2400.0)), -40.0);
+    assert!(e.handled());
+    assert_eq!(target.offset(), Vector::new(0.0, 200.0));
+    let axis = axis_y(&target).expect("absorbed");
+    assert_eq!(axis.edge, 1.0);
+    assert!(axis.motion.velocity > 0.0, "{:?}", axis.motion);
+    while target.advance_overscroll(Duration::from_millis(16)) {}
+    assert!(!target.has_overscroll());
+
+    // More momentum against the edge it already reached is not absorbed again.
+    trackpad(&target, &root, Some((8, PointerWheelPhase::MomentumChanged, -600.0)), -10.0);
+    assert!(!target.has_overscroll());
+}
+
+#[test]
+fn a_mouse_wheel_and_a_trackpad_without_an_edge_effect_stop_at_the_edge() {
+    let _scope = test_scope();
+    let (target, content, root) = presenter();
+    trackpad(&target, &root, Some((9, PointerWheelPhase::Began, 0.0)), 50.0);
+    assert!(!target.has_overscroll(), "no edge effect: as before");
+
+    ScrollViewer::set_overscroll_effect_on(&target, OverscrollEffect::RubberBand);
+    trackpad(&target, &root, None, 50.0);
+    assert!(!target.has_overscroll(), "a mouse wheel does not rubber-band");
+    assert_eq!(content.manipulation_transform(), None);
+    assert_eq!(target.offset(), Vector::default());
 }

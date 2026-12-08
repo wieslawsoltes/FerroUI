@@ -223,9 +223,12 @@ define_class!(
 
         /// The tick of the display link of inertia scrolling.
         #[unsafe(method(ferroUpdateInertiaScrolling:))]
-        fn ferro_update_inertia_scrolling(&self, _link: &CADisplayLink) {
+        fn ferro_update_inertia_scrolling(&self, link: &CADisplayLink) {
             if let Some(state) = self.ivars().state.get() {
-                state.input.update_inertia_scrolling();
+                // The time of the frame the link is preparing (#1842).
+                let elapsed = std::time::Duration::try_from_secs_f64(link.targetTimestamp() - link.timestamp())
+                    .unwrap_or_default();
+                state.input.update_inertia_scrolling(elapsed);
             }
         }
 

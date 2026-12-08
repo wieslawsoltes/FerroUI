@@ -2,7 +2,7 @@ use crate::frn_string::frn_string_to_string;
 use crate::helpers::ComResultExt;
 use crate::interop::*;
 use ferroui_base::input::platform::PlatformHotkeyConfiguration;
-use ferroui_base::input::PointerType;
+use ferroui_base::input::{OverscrollEffect, PointerType, ScrollPhysicsKind};
 use ferroui_base::media::Color;
 use ferroui_base::platform::{
     ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformColorValues, PlatformThemeVariant,
@@ -303,6 +303,17 @@ impl IPlatformSettings for NativePlatformSettings {
     fn preferred_application_language_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
         self.base.preferred_application_language_changed(handler)
     }
+
+    /// The deceleration and the return of the scroll views of macOS (#1842).
+    fn scroll_physics(&self) -> ScrollPhysicsKind {
+        ScrollPhysicsKind::Apple
+    }
+
+    /// The elastic edges of the scroll views of macOS (#1842): the scroll gestures of a
+    /// trackpad rubber-band past the edges.
+    fn overscroll_effect(&self) -> OverscrollEffect {
+        OverscrollEffect::RubberBand
+    }
 }
 
 #[cfg(test)]
@@ -387,6 +398,9 @@ mod tests {
         // exactly as an older native library answers QueryInterface.
         let native = IFrnPlatformSettings::from_impl(FakePlatformSettings { accessibility: state.clone() });
         let settings = NativePlatformSettings::new(native);
+        // The scrolling of macOS (#1842), whatever the library.
+        assert_eq!(settings.scroll_physics(), ScrollPhysicsKind::Apple);
+        assert_eq!(settings.overscroll_effect(), OverscrollEffect::RubberBand);
         assert!(settings.accessibility_settings.is_none());
         assert!(settings.power_settings.is_none());
         assert!(!settings.energy_saver_enabled());

@@ -15,7 +15,8 @@
 //! activity is the main activity class of the Java layer of the backend.
 //!
 //! The native control demo of Android (`EmbedSampleAndroid`) is in
-//! [`embed_sample_android`].
+//! [`embed_sample_android`], the list of the system of the scroll physics page
+//! (`PlatformListAndroid`) in [`platform_list_android`].
 //!
 //! Not ported yet: the activity for the `OpenUri` activation
 //! (`DataSchemeActivity`: a second activity class and its manifest entry),
@@ -51,14 +52,18 @@ ferroui_android::android_application!(application::build);
 #[cfg(target_os = "android")]
 mod embed_sample_android;
 
+#[cfg(target_os = "android")]
+mod platform_list_android;
+
 #[cfg(all(target_os = "android", feature = "native-media"))]
 mod media_samples;
 
 #[cfg(target_os = "android")]
 mod application {
     use crate::embed_sample_android::EmbedSampleAndroid;
+    use crate::platform_list_android::PlatformListAndroid;
     use control_catalog::models::PageItem;
-    use control_catalog::pages::EmbedSample;
+    use control_catalog::pages::{EmbedSample, PlatformListSample};
     use control_catalog::view_models::MainWindowViewModel;
     use control_catalog::{App, MainView};
     use ferroui_android::interop::java::{call_int, call_object, string_of, JavaValue};
@@ -107,6 +112,8 @@ mod application {
         note(format!("ControlCatalog: rendering modes {:?}", options.rendering_mode));
 
         EmbedSample::set_implementation(Some(Rc::new(EmbedSampleAndroid)));
+        // The list of the system on the scroll physics page (#1841).
+        PlatformListSample::set_implementation(Some(Rc::new(PlatformListAndroid)));
 
         AppBuilder::configure::<App>()
             .with(Rc::new(options))

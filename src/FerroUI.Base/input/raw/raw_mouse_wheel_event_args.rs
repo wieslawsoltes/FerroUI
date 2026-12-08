@@ -1,4 +1,4 @@
-use crate::input::PlatformWheelDelta;
+use crate::input::{PlatformWheelDelta, PointerWheelGesture};
 use super::raw_input_event_args::raw_input_event_args;
 use super::{RawPointerEventArgs, RawPointerEventType};
 use crate::input::{IInputDevice, IInputRoot, RawInputModifiers};
@@ -10,6 +10,8 @@ pub struct RawMouseWheelEventArgs {
     base: RawPointerEventArgs,
     delta: Vector,
     platform_delta: Option<PlatformWheelDelta>,
+    /// The scroll gesture of a trackpad the event belongs to (not upstream, #1842).
+    gesture: Option<PointerWheelGesture>,
 }
 
 raw_input_event_args!(RawMouseWheelEventArgs: RawPointerEventArgs);
@@ -28,6 +30,7 @@ impl RawMouseWheelEventArgs {
             base: RawPointerEventArgs::new(device, timestamp, root, RawPointerEventType::Wheel, position, input_modifiers),
             delta,
             platform_delta: None,
+            gesture: None,
         }
     }
 
@@ -45,6 +48,19 @@ impl RawMouseWheelEventArgs {
     /// Adds original platform wheel data without changing the normalized delta.
     pub fn with_platform_delta(mut self, delta: PlatformWheelDelta) -> Self {
         self.platform_delta = Some(delta);
+        self
+    }
+
+    /// The scroll gesture of a trackpad the event belongs to, when the backend reports its
+    /// phases (macOS); `None` for the wheel of a mouse. Not upstream (#1842).
+    #[inline]
+    pub fn gesture(&self) -> Option<PointerWheelGesture> {
+        self.gesture
+    }
+
+    /// Adds the scroll gesture of a trackpad the event belongs to. Not upstream (#1842).
+    pub fn with_gesture(mut self, gesture: PointerWheelGesture) -> Self {
+        self.gesture = Some(gesture);
         self
     }
 

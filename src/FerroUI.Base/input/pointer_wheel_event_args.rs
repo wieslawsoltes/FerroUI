@@ -1,4 +1,4 @@
-use crate::input::PlatformWheelDelta;
+use crate::input::{PlatformWheelDelta, PointerWheelGesture};
 use super::{IPointer, InputElement, KeyModifiers, PointerEventArgs, PointerPointProperties};
 use crate::{ferro_routed_event_args, FerroObject, Nullable, Point, Vector, Visual};
 use std::rc::Rc;
@@ -9,6 +9,8 @@ pub struct PointerWheelEventArgs {
     base: PointerEventArgs,
     delta: Vector,
     platform_delta: Option<PlatformWheelDelta>,
+    /// The scroll gesture of a trackpad the event belongs to (not upstream, #1842).
+    gesture: Option<PointerWheelGesture>,
 }
 
 ferro_routed_event_args!(PointerWheelEventArgs: PointerEventArgs);
@@ -39,6 +41,7 @@ impl PointerWheelEventArgs {
             ),
             delta,
             platform_delta: None,
+            gesture: None,
         }
     }
 
@@ -56,6 +59,19 @@ impl PointerWheelEventArgs {
     /// Adds original platform wheel data without changing the normalized delta.
     pub fn with_platform_delta(mut self, delta: PlatformWheelDelta) -> Self {
         self.platform_delta = Some(delta);
+        self
+    }
+
+    /// The scroll gesture of a trackpad the event belongs to, when the backend reports its
+    /// phases (macOS); `None` for the wheel of a mouse. Not upstream (#1842).
+    #[inline]
+    pub fn gesture(&self) -> Option<PointerWheelGesture> {
+        self.gesture
+    }
+
+    /// Adds the scroll gesture of a trackpad the event belongs to. Not upstream (#1842).
+    pub fn with_gesture(mut self, gesture: PointerWheelGesture) -> Self {
+        self.gesture = Some(gesture);
         self
     }
 

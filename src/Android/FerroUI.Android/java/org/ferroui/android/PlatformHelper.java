@@ -597,10 +597,12 @@ final class PlatformHelper {
     /**
      * What the platform settings read of the view configuration: the long press timeout, the multi
      * press timeout (API 31) or a negative number, whether the context has a view configuration,
-     * its scaled double tap slop and scaled touch slop, and the density of the display metrics.
+     * its scaled double tap slop and scaled touch slop, the density of the display metrics, and
+     * the scaled minimum and maximum fling velocities of the view configuration (pixels per
+     * second).
      */
     static float[] getInputConfigValues(Context context) {
-        float[] result = new float[6];
+        float[] result = new float[8];
         result[0] = ViewConfiguration.getLongPressTimeout();
         result[1] = Build.VERSION.SDK_INT >= 31 ? ViewConfiguration.getMultiPressTimeout() : -1;
         ViewConfiguration config = ViewConfiguration.get(context);
@@ -608,6 +610,8 @@ final class PlatformHelper {
             result[2] = 1;
             result[3] = config.getScaledDoubleTapSlop();
             result[4] = config.getScaledTouchSlop();
+            result[6] = config.getScaledMinimumFlingVelocity();
+            result[7] = config.getScaledMaximumFlingVelocity();
         }
         Resources resources = context.getResources();
         DisplayMetrics metrics = resources != null ? resources.getDisplayMetrics() : null;
