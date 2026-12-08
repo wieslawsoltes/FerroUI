@@ -136,6 +136,10 @@ define_class!(
 
         #[unsafe(method(touchesBegan:withEvent:))]
         fn touches_began(&self, touches: &NSSet<UITouch>, evt: Option<&UIEvent>) {
+            // The haptics the interaction may play are prepared as it begins (#1837).
+            if let Some(state) = self.ivars().state.get() {
+                state.top_level_impl.feedback.prepare();
+            }
             self.handle_touches(touches, evt);
         }
 
@@ -623,7 +627,7 @@ impl ITextInputMethodImpl for ViewTextInputMethod {
 pub struct TopLevelImpl {
     view: Weak<FerroView>,
     pub(crate) insets_manager: Rc<InsetsManager>,
-    feedback: Rc<dyn IPlatformFeedback>,
+    feedback: Rc<IosPlatformFeedback>,
     text_input_method: Rc<dyn ITextInputMethodImpl>,
     input_pane: Rc<dyn IInputPane>,
     storage_provider: Rc<dyn IStorageProvider>,
@@ -776,7 +780,8 @@ impl IOptionalFeatureProvider for TopLevelImpl {
         }
 
         if feature_type == TypeId::of::<dyn IPlatformFeedback>() {
-            return Some(Rc::new(self.feedback.clone()));
+            let feedback: Rc<dyn IPlatformFeedback> = self.feedback.clone();
+            return Some(Rc::new(feedback));
         }
 
         None
