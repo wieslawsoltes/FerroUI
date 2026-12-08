@@ -87,6 +87,17 @@ The context flyout handler of every control and the top level (which keeps a foc
 above the input pane through `TopLevel::set_input_pane_focus_rect`, also stated by the text box
 class) go through these, so an application without text controls does not link them.
 
+The platform side is reached through the optional feature of every top level, which each
+application creates at start-up, so Rust keeps it whether a text control asks or not. On the
+desktop it is therefore a Cargo feature, as the other optional capabilities of the backends are
+(docs/binary-size.md, section 10, rule 4): `text-menu` of `ferroui-native` (the text view menu of
+macOS, Rust and Objective-C, `FRN_TEXT_MENU`) and of `ferroui-win32` (the edit control menu of
+Windows), both off in the backend crates and on through the default feature `text-menu` of
+`ferroui-desktop`. An application that turns the defaults of `ferroui-desktop` off to choose its
+backend names `text-menu` beside it when it has text controls; a hello world does not, and links
+no text menu. Without the feature the text controls show the menus of the port, as on main. The
+phone platforms (Android, iOS) keep their menus linked: there the menu is how text is edited.
+
 ## 3. Choosing the platform's menu or the port's
 
 An inherited attached property decides:
