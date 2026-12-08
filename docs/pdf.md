@@ -200,4 +200,58 @@ Pending. The unit tests of both crates and the default-namespace tests run every
 decisions of the page textures among them: `page_cache.rs`); the tests that open documents run
 where a PDFium is linked: after the first run of `pdfium.yml`, with
 `FERROUI_PDFIUM_DIR` on the validation machine. The comparison of every page with PDFium's own
-raster is the pixel harness of the stack's last part.
+raster is section 9.
+
+## 9. Test corpus and pixel comparison
+
+### 9.1 The harness
+
+`tests/FerroUI.Controls.Pdf.Comparison` (`ferroui-controls-pdf-comparison`, not published) draws every
+page of the corpus twice at 1.5 pixels a point: with PDFium's rasterizer (`FPDF_RenderPageBitmap`,
+with annotations, on white), the reference, and with the control's scene through the drawing context
+of each backend of the backend harness (`tests/FerroUI.RenderBackends.Comparison`: Skia's render
+target path and every built mode of Vello, CPU, hybrid and GPU). The pixels are compared as that
+harness compares backends: the share of pixels of which a channel differs by more than 32 of 255.
+A page passes within 3 % by default; the documents that need more are listed in `BOUNDS` with the
+reason (glyph edges of hinted against unhinted text, image filtering of tiny images scaled up).
+Bounds are only raised with a reason and lowered as the conversion improves.
+
+```sh
+FERROUI_PDFIUM_DIR=<unpacked archive> \
+FERROUI_PDF_COMPARISON_OUT=<folder for images and report.md> \
+cargo test -p ferroui-controls-pdf-comparison --features backends
+```
+
+Without the feature `backends` the crate builds no render backend (it is part of the workspace's
+tests) and checks the harness and PDFium's rasters of the generated documents. With
+`FERROUI_PDF_COMPARISON_OUT` it writes both images of every page as PPM files and the table as
+`report.md`, with the approximations the conversion made on each page.
+
+The comparison runs in the validation phase, on the validation machine and in the platform VMs,
+not on every pull request: it needs the PDFium archives and builds the render backends. On-screen
+GPU paths (Metal, Direct3D, Vulkan, WebGPU) are validated with the ControlCatalog page on each
+platform; the harness covers the render-target paths.
+
+### 9.2 Corpus
+
+The generated corpus (`ferroui_controls_pdf::testing::corpus()`) is written in code and downloads
+nothing. One document a feature: paths, strokes, clips, axial and radial shadings, shading patterns,
+the sixteen blend modes, alpha and transparency groups, alpha and luminosity soft masks, images
+(soft mask, gray, stencil, skewed), text of the standard fonts in three render modes, a text clip,
+nested forms, rotated pages, annotations and links, and a forty-page document.
+
+Real documents are compared from a folder named by `FERROUI_PDF_CORPUS` (every `.pdf` below it).
+Nothing is fetched without the owner's agreement; the proposed external corpus, to fetch once into
+a folder outside the repository:
+
+| Source | What it covers | License |
+|--------|----------------|---------|
+| PDFium's `testing/resources` (the pinned revision) | PDFium's own regression documents: fonts, shadings, transparency, annotations | BSD 3-Clause |
+| pdf.js `test/pdfs` (the files in the repository, not the linked ones) | Real-world rendering regressions: broken fonts, Type 3, CID, mesh shadings, blend modes | Apache 2.0 |
+| The Ghent Workgroup output suite (GWG 5.0) | Print-production transparency, overprint, blend modes, soft masks, spot colours | Its own terms, to check before use |
+| The PDF Association's `pdf-differences` | Constructs that renderers handle differently | Apache 2.0 |
+| A few large public documents (a manual of several hundred pages, a scanned book, a map) | Virtualization, image-heavy and vector-heavy pages, memory | Per document |
+
+Each external document joins the report without a bound at first; once a document's numbers are
+understood it gets a bound like the generated ones.
+
