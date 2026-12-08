@@ -1,0 +1,95 @@
+document table: A4 Landscape, margins 48 48 48 48, 2 page(s)
+page 1 1122.52x793.7
+  group [1 0 0 1 0 0] opacity 1 clip NonZero M48,48 L1074.52,48 L1074.52,745.7 L48,745.7 Z
+    group [1 0 0 1 48 48] opacity 1
+      group [1 0 0 1 0 0] opacity 1
+        group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L1027,0 L1027,698 L0,698 Z
+          group [1 0 0 1 0 0] opacity 1
+            group [1 0 0 1 0 0] opacity 1
+              group [1 0 0 1 0 0] opacity 1
+                group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L1027,0 L1027,14 L0,14 Z
+                  group [1 0 0 1 0 0] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 12 glyphs, last at 66,0: "Table page 1"
+              group [1 0 0 1 0 14] opacity 1
+                fill #FFC0C0C0 EvenOdd M0,0 L1027,0 L1027,0 L1027,15 L0,15 L0,0 Z M0,0 L1027,0 L1027,0 L1027,14 L0,14 L0,0 Z
+                group [1 0 0 1 0 0] opacity 1
+                  group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L1027,0 L1027,14 L0,14 Z
+                    group [1 0 0 1 0 0] opacity 1
+                      glyphs "Test Sans" 12 at 0,10.2 #FF000000 19 glyphs, last at 108,0: "Row1 Item1 Amount25"
+              group [1 0 0 1 0 29] opacity 1
+                fill #FFC0C0C0 EvenOdd M0,0 L1027,0 L1027,0 L1027,15 L0,15 L0,0 Z M0,0 L1027,0 L1027,0 L1027,14 L0,14 L0,0 Z
+                group [1 0 0 1 0 0] opacity 1
+                  group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L1027,0 L1027,14 L0,14 Z
+                    group [1 0 0 1 0 0] opacity 1
+                      glyphs "Test Sans" 12 at 0,10.2 #FF000000 19 glyphs, last at 108,0: "Row2 Item2 Amount50"
+              group [1 0 0 1 0 44] opacity 1
+                fill #FFC0C0C0 EvenOdd M0,0 L1027,0 L1027,0 L1027,15 L0,15 L0,0 Z M0,0 L1027,0 L1027,0 L1027,14 L0,14 L0,0 Z
+                group [1 0 0 1 0 0] opacity 1
+                  group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L1027,0 L1027,14 L0,14 Z
+                    group [1 0 0 1 0 0] opacity 1
+                      glyphs "Test Sans" 12 at 0,10.2 #FF000000 19 glyphs, last at 108,0: "Row3 Item3 Amount75"
+              group [1 0 0 1 0 59] opacity 1
+                fill #FFC0C0C0 EvenOdd M0,0 L1027,0 L1027,0 L1027,15 L0,15 L0,0 Z M0,0 L1027,0 L1027,0 L1027,14 L0,14 L0,0 Z
+                group [1 0 0 1 0 0] opacity 1
+                  group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L1027,0 L1027,14 L0,14 Z
+                    group [1 0 0 1 0 0] opacity 1
+                      glyphs "Test Sans" 12 at 0,10.2 #FF000000 20 glyphs, last at 114,0: "Row4 Item4 Amount100"
+              group [1 0 0 1 0 74] opacity 1
+                fill #FFC0C0C0 EvenOdd M0,0 L1027,0 L1027,0 L1027,15 L0,15 L0,0 Z M0,0 L1027,0 L1027,0 L1027,14 L0,14 L0,0 Z
+                group [1 0 0 1 0 0] opacity 1
+                  group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L1027,0 L1027,14 L0,14 Z
+                    group [1 0 0 1 0 0] opacity 1
+                      glyphs "Test Sans" 12 at 0,10.2 #FF000000 20 glyphs, last at 114,0: "Row5 Item5 Amount125"
+              group [1 0 0 1 0 89] opacity 1
+                fill #FFC0C0C0 EvenOdd M0,0 L1027,0 L1027,0 L1027,15 L0,15 L0,0 Z M0,0 L1027,0 L1027,0 L1027,14 L0,14 L0,0 Z
+                group [1 0 0 1 0 0] opacity 1
+                  group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L1027,0 L1027,14 L0,14 Z
+                    group [1 0 0 1 0 0] opacity 1
+                      glyphs "Test Sans" 12 at 0,10.2 #FF000000 20 glyphs, last at 114,0: "Row6 Item6 Amount150"
+page 2 1122.52x793.7
+  group [1 0 0 1 0 0] opacity 1 clip NonZero M48,48 L1074.52,48 L1074.52,745.7 L48,745.7 Z
+    group [1 0 0 1 48 48] opacity 1
+      group [1 0 0 1 0 0] opacity 1
+        group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L1027,0 L1027,698 L0,698 Z
+          group [1 0 0 1 0 0] opacity 1
+            group [1 0 0 1 0 0] opacity 1
+              group [1 0 0 1 0 0] opacity 1
+                group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L1027,0 L1027,14 L0,14 Z
+                  group [1 0 0 1 0 0] opacity 1
+                    glyphs "Test Sans" 12 at 0,10.2 #FF000000 12 glyphs, last at 66,0: "Table page 2"
+              group [1 0 0 1 0 14] opacity 1
+                fill #FFC0C0C0 EvenOdd M0,0 L1027,0 L1027,0 L1027,15 L0,15 L0,0 Z M0,0 L1027,0 L1027,0 L1027,14 L0,14 L0,0 Z
+                group [1 0 0 1 0 0] opacity 1
+                  group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L1027,0 L1027,14 L0,14 Z
+                    group [1 0 0 1 0 0] opacity 1
+                      glyphs "Test Sans" 12 at 0,10.2 #FF000000 20 glyphs, last at 114,0: "Row7 Item7 Amount175"
+              group [1 0 0 1 0 29] opacity 1
+                fill #FFC0C0C0 EvenOdd M0,0 L1027,0 L1027,0 L1027,15 L0,15 L0,0 Z M0,0 L1027,0 L1027,0 L1027,14 L0,14 L0,0 Z
+                group [1 0 0 1 0 0] opacity 1
+                  group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L1027,0 L1027,14 L0,14 Z
+                    group [1 0 0 1 0 0] opacity 1
+                      glyphs "Test Sans" 12 at 0,10.2 #FF000000 20 glyphs, last at 114,0: "Row8 Item8 Amount200"
+              group [1 0 0 1 0 44] opacity 1
+                fill #FFC0C0C0 EvenOdd M0,0 L1027,0 L1027,0 L1027,15 L0,15 L0,0 Z M0,0 L1027,0 L1027,0 L1027,14 L0,14 L0,0 Z
+                group [1 0 0 1 0 0] opacity 1
+                  group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L1027,0 L1027,14 L0,14 Z
+                    group [1 0 0 1 0 0] opacity 1
+                      glyphs "Test Sans" 12 at 0,10.2 #FF000000 20 glyphs, last at 114,0: "Row9 Item9 Amount225"
+              group [1 0 0 1 0 59] opacity 1
+                fill #FFC0C0C0 EvenOdd M0,0 L1027,0 L1027,0 L1027,15 L0,15 L0,0 Z M0,0 L1027,0 L1027,0 L1027,14 L0,14 L0,0 Z
+                group [1 0 0 1 0 0] opacity 1
+                  group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L1027,0 L1027,14 L0,14 Z
+                    group [1 0 0 1 0 0] opacity 1
+                      glyphs "Test Sans" 12 at 0,10.2 #FF000000 22 glyphs, last at 126,0: "Row10 Item10 Amount250"
+              group [1 0 0 1 0 74] opacity 1
+                fill #FFC0C0C0 EvenOdd M0,0 L1027,0 L1027,0 L1027,15 L0,15 L0,0 Z M0,0 L1027,0 L1027,0 L1027,14 L0,14 L0,0 Z
+                group [1 0 0 1 0 0] opacity 1
+                  group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L1027,0 L1027,14 L0,14 Z
+                    group [1 0 0 1 0 0] opacity 1
+                      glyphs "Test Sans" 12 at 0,10.2 #FF000000 22 glyphs, last at 126,0: "Row11 Item11 Amount275"
+              group [1 0 0 1 0 89] opacity 1
+                fill #FFC0C0C0 EvenOdd M0,0 L1027,0 L1027,0 L1027,15 L0,15 L0,0 Z M0,0 L1027,0 L1027,0 L1027,14 L0,14 L0,0 Z
+                group [1 0 0 1 0 0] opacity 1
+                  group [1 0 0 1 0 0] opacity 1 clip NonZero M0,0 L1027,0 L1027,14 L0,14 Z
+                    group [1 0 0 1 0 0] opacity 1
+                      glyphs "Test Sans" 12 at 0,10.2 #FF000000 22 glyphs, last at 126,0: "Row12 Item12 Amount300"
