@@ -154,6 +154,10 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         self.load_bitmap(&mut stream)
     }
 
+    fn bitmap_decoder(&self) -> Option<Arc<dyn ferroui_base::platform::IBitmapDecoder>> {
+        Some(Arc::new(BitmapDecoder))
+    }
+
     fn load_bitmap(&self, stream: &mut dyn Read) -> io::Result<Arc<ferroui_base::platform::SharedBitmapImpl>> {
         Ok(Arc::new(ImmutableBitmap::from_stream(stream)?))
     }
@@ -300,5 +304,37 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
 
     fn create_region(&self) -> Rc<dyn IPlatformRenderInterfaceRegion> {
         Rc::new(VelloRegionImpl::new())
+    }
+}
+
+/// The decoder of this backend on any thread (#1908): the codecs and the scaling of the bitmaps of
+/// the backend run on the CPU without state of their own, and its bitmaps are shared between
+/// threads, so an image is decoded on a worker straight into the bitmap the UI thread then takes.
+struct BitmapDecoder;
+
+impl ferroui_base::platform::IBitmapDecoder for BitmapDecoder {
+    fn decode(
+        &self,
+        bytes: &[u8],
+        width: i32,
+        height: i32,
+        interpolation_mode: BitmapInterpolationMode,
+    ) -> io::Result<Arc<ferroui_base::platform::SharedBitmapImpl>> {
+        let mut stream = bytes;
+        let bitmap = match (width.max(0), height.max(0)) {
+            (0, 0) => ImmutableBitmap::from_stream(&mut stream)?,
+            (width, 0) => ImmutableBitmap::from_stream_to_size(&mut stream, width, true, interpolation_mode)?,
+            (0, height) => ImmutableBitmap::from_stream_to_size(&mut stream, height, false, interpolation_mode)?,
+            (width, height) => {
+                let natural = ImmutableBitmap::from_stream(&mut stream)?;
+                let size = PixelSize::new(width, height);
+                if natural.pixel_size() == size {
+                    natural
+                } else {
+                    ImmutableBitmap::resized(&natural, size, interpolation_mode)?
+                }
+            }
+        };
+        Ok(Arc::new(bitmap))
     }
 }

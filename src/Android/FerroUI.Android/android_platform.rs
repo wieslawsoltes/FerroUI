@@ -91,13 +91,14 @@ mod imp {
     use crate::android_runtime_platform::AndroidRuntimePlatformServices;
     use crate::choreographer_timer::ChoreographerTimer;
     use crate::cursor_factory::CursorFactory;
-    use crate::platform::AndroidActivatableLifetime;
+    use crate::platform::{AndroidActivatableLifetime, AndroidImageFetcher};
     use crate::stubs::{PlatformIconLoaderStub, WindowingPlatformStub};
     use ferroui_base::input::platform::{KeyGestureFormatInfo, PlatformHotkeyConfiguration};
     use crate::ferro_android_application::FerroAndroidApplication;
     use crate::platform::android_platform_settings::ApplicationSettingsContext;
     use crate::platform::{AndroidKeyboardDevice, AndroidPlatformSettings};
     use ferroui_base::input::IKeyboardDevice;
+    use ferroui_base::media::imaging::IImageFetcher;
     use ferroui_base::platform::{ICursorFactory, IPlatformGraphics, IPlatformSettings};
     use ferroui_base::rendering::composition::Compositor;
     use ferroui_base::rendering::{IRenderLoop, IRenderTimer, RenderLoop};
@@ -202,6 +203,10 @@ mod imp {
                 .bind_to_self(Rc::new(KeyGestureFormatInfo::new(Some(HashMap::new()), "Cmd", "Ctrl", "Alt", "Shift")))
                 .bind::<dyn IActivatableLifetime>()
                 .to_constant(activatable)
+                // The http and https images of `BitmapImage`, on HttpURLConnection; created on the
+                // first image that is fetched, and replaced by a fetcher the application binds.
+                .bind::<dyn IImageFetcher>()
+                .to_singleton::<AndroidImageFetcher>(|instance| instance)
                 // With its concrete type, for the activities of this backend.
                 .bind_to_self(activatable_lifetime);
 

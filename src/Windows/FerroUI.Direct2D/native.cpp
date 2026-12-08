@@ -1911,6 +1911,66 @@ API Ptr d2_decode(const uint8_t* data,size_t n) try { std::lock_guard<std::recur
     auto result=std::make_unique<Surface>(w,h); ComPtr<ID2D1Bitmap1> image;
     check(result->frame().dc->CreateBitmapFromWicBitmap(converter.Get(),nullptr,&image)); replaceImage(*result,image.Get()); return result.release();
 } CATCH_PTR
+// Decoding on the image workers (#1908): WIC on the calling thread, without the native lock, so a
+// large image decodes while the UI thread and the renderer go on. Each thread that decodes has its
+// own imaging factory, created on its first image. A thread of the image workers has no apartment:
+// its first decode takes a usage of the MTA for the process (CoIncrementMTAUsage), which gives it the
+// implicit MTA. That usage is kept until the process ends: the workers live as long as it, and a
+// usage is not given back from the end of a thread.
+struct WicThreadFactory {
+    ComPtr<IWICImagingFactory> factory;
+    IWICImagingFactory* get() {
+        if(!factory) {
+            CO_MTA_USAGE_COOKIE cookie{}; check(CoIncrementMTAUsage(&cookie));
+            check(CoCreateInstance(CLSID_WICImagingFactory2,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&factory)));
+        }
+        return factory.Get();
+    }
+};
+static IWICImagingFactory* threadWic() { thread_local WicThreadFactory value; return value.get(); }
+// An image being decoded on a worker: the memory stream over the bytes of the caller (which stay
+// alive until d2_wic_close) and its first frame.
+struct WicDecode {
+    ComPtr<IWICImagingFactory> factory;
+    ComPtr<IWICStream> stream;
+    ComPtr<IWICBitmapDecoder> decoder;
+    ComPtr<IWICBitmapFrameDecode> frame;
+};
+// Opens the image in `data` and gives its size in pixels, or nullptr when WIC cannot read it.
+API void* d2_wic_open(const uint8_t* data,size_t n,uint32_t* width,uint32_t* height) try {
+    if(n>UINT32_MAX) return nullptr;
+    auto result=std::make_unique<WicDecode>(); result->factory=threadWic();
+    check(result->factory->CreateStream(&result->stream)); check(result->stream->InitializeFromMemory(const_cast<BYTE*>(data),(DWORD)n));
+    check(result->factory->CreateDecoderFromStream(result->stream.Get(),nullptr,WICDecodeMetadataCacheOnDemand,&result->decoder));
+    check(result->decoder->GetFrame(0,&result->frame)); UINT w=0,h=0; check(result->frame->GetSize(&w,&h));
+    if(!w||!h) return nullptr;
+    *width=w; *height=h; return result.release();
+} catch(const std::exception& e) { ++statistics[8]; fprintf(stderr,"Direct2D: %s\n",e.what()); return nullptr; }
+// Decodes the opened image to `width` x `height` premultiplied BGRA rows of `width * 4` bytes in
+// `pixels`, scaled with the WIC interpolation mode `mode` when the size differs from the image's
+// own. An image without transparency is scaled before it is converted, so a codec that scales
+// while it decodes (JPEG) does; one with transparency is premultiplied first, so the scaling does
+// not bleed the color of transparent pixels. 0 on failure.
+API int d2_wic_copy(void* opened,uint32_t width,uint32_t height,int mode,uint8_t* pixels,size_t length) try {
+    if(!opened||!width||!height||length!=(size_t)width*height*4||length>UINT32_MAX) return 0;
+    auto& image=*static_cast<WicDecode*>(opened); auto* factory=image.factory.Get();
+    UINT w=0,h=0; check(image.frame->GetSize(&w,&h));
+    bool scale=w!=width||h!=height;
+    BOOL transparent=TRUE; WICPixelFormatGUID format{}; check(image.frame->GetPixelFormat(&format));
+    ComPtr<IWICComponentInfo> info; ComPtr<IWICPixelFormatInfo2> formatInfo;
+    if(SUCCEEDED(factory->CreateComponentInfo(format,&info))&&SUCCEEDED(info.As(&formatInfo))) formatInfo->SupportsTransparency(&transparent);
+    auto interpolation=static_cast<WICBitmapInterpolationMode>(std::clamp(mode,0,4));
+    ComPtr<IWICBitmapSource> source=image.frame;
+    auto scaled=[&](IWICBitmapSource* input){ ComPtr<IWICBitmapScaler> scaler; check(factory->CreateBitmapScaler(&scaler));
+        check(scaler->Initialize(input,width,height,interpolation)); return ComPtr<IWICBitmapSource>(scaler); };
+    if(scale&&!transparent) source=scaled(source.Get());
+    ComPtr<IWICFormatConverter> converter; check(factory->CreateFormatConverter(&converter));
+    check(converter->Initialize(source.Get(),GUID_WICPixelFormat32bppPBGRA,WICBitmapDitherTypeNone,nullptr,0,WICBitmapPaletteTypeCustom));
+    source=converter;
+    if(scale&&transparent) source=scaled(source.Get());
+    check(source->CopyPixels(nullptr,width*4,(UINT)length,pixels)); return 1;
+} catch(const std::exception& e) { ++statistics[8]; fprintf(stderr,"Direct2D: %s\n",e.what()); return 0; }
+API void d2_wic_close(void* opened) { delete static_cast<WicDecode*>(opened); }
 API size_t d2_image_width(Ptr p) { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex); return p?static_cast<Surface*>(p)->width:0; }
 API size_t d2_image_height(Ptr p) { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex); return p?static_cast<Surface*>(p)->height:0; }
 API Ptr d2_encode(Ptr p,int jpeg,double quality) try { std::lock_guard<std::recursive_mutex> nativeGuard(nativeMutex);

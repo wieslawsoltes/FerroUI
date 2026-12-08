@@ -221,6 +221,36 @@ impl IDrawingContextImpl for MockDrawingContext {
 #[derive(Default)]
 pub(super) struct MockBackend {
     created: RefCell<Vec<std::sync::Arc<MockBitmap>>>,
+    /// The decoder that runs on any thread (#1908), when the test asks for one.
+    decoder: Option<Arc<MockDecoder>>,
+}
+
+/// A decoder of the mock's two-byte images that runs on any thread and records where it ran.
+#[derive(Default)]
+struct MockDecoder {
+    threads: std::sync::Mutex<Vec<std::thread::ThreadId>>,
+}
+
+impl crate::platform::IBitmapDecoder for MockDecoder {
+    fn decode(
+        &self,
+        bytes: &[u8],
+        width: i32,
+        height: i32,
+        _: BitmapInterpolationMode,
+    ) -> std::io::Result<Arc<crate::platform::SharedBitmapImpl>> {
+        self.threads.lock().unwrap().push(std::thread::current().id());
+        let [natural_width, natural_height] = bytes else {
+            return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "not a mock image"));
+        };
+        let size = match (width, height) {
+            (0, 0) => PixelSize::new(*natural_width as i32, *natural_height as i32),
+            (width, 0) => PixelSize::new(width, 1),
+            (0, height) => PixelSize::new(1, height),
+            (width, height) => PixelSize::new(width, height),
+        };
+        Ok(Arc::new(MockBitmap::new(size, DPI_96, Some(PixelFormats::RGBA8888), AlphaFormat::Premul)))
+    }
 }
 
 impl MockBackend {
@@ -367,6 +397,9 @@ impl IPlatformRenderInterface for MockBackend {
         }
         self.create(bitmap)
     }
+    fn bitmap_decoder(&self) -> Option<Arc<dyn crate::platform::IBitmapDecoder>> {
+        self.decoder.clone().map(|decoder| decoder as Arc<dyn crate::platform::IBitmapDecoder>)
+    }
     fn create_backend_context(
         &self,
         _: Option<Rc<dyn IPlatformGraphicsContext>>,
@@ -394,8 +427,17 @@ impl IPlatformRenderInterface for MockBackend {
 }
 
 pub(super) fn with_backend(f: impl FnOnce(&MockBackend)) {
+    with_mock_backend(MockBackend::default(), f);
+}
+
+/// The mock backend with a decoder that runs on any thread (#1908).
+pub(super) fn with_decoding_backend(f: impl FnOnce(&MockBackend)) {
+    with_mock_backend(MockBackend { decoder: Some(Arc::new(MockDecoder::default())), ..MockBackend::default() }, f);
+}
+
+fn with_mock_backend(backend: MockBackend, f: impl FnOnce(&MockBackend)) {
     let scope = FerroLocator::enter_scope();
-    let backend = Rc::new(MockBackend::default());
+    let backend = Rc::new(backend);
     FerroLocator::current_mutable().bind::<dyn IPlatformRenderInterface>().to_constant(backend.clone());
     f(&backend);
     scope.dispose();
@@ -771,4 +813,144 @@ fn cropped_bitmap_reports_the_cropped_size() {
 fn cropped_bitmap_needs_a_bitmap_source() {
     let drawing: Rc<dyn IImage> = crate::media::DrawingImage::new().into();
     CroppedBitmap::new().set_source(Some(drawing));
+}
+
+/// Runs `future` as a task of the dispatcher of the test until it ends.
+fn run_to_end<T: 'static>(future: impl std::future::Future<Output = T> + 'static) -> T {
+    let result = Rc::new(RefCell::new(None));
+    let slot = result.clone();
+    let _task = crate::threading::Dispatcher::ui_thread().spawn_local(async move {
+        *slot.borrow_mut() = Some(future.await);
+    });
+    for _ in 0..2000 {
+        crate::threading::Dispatcher::ui_thread().run_jobs(None);
+        if let Some(value) = result.borrow_mut().take() {
+            return value;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    panic!("the future did not end in time");
+}
+
+#[test]
+fn bitmaps_decode_on_a_worker_with_the_decoder_of_the_backend() {
+    let _dispatcher = crate::threading::Dispatcher::unit_test_scope();
+    with_decoding_backend(|backend| {
+        let bitmap = run_to_end(Bitmap::decode_async(vec![5, 3], 0, 0, BitmapInterpolationMode::HighQuality)).unwrap();
+        assert_eq!(PixelSize::new(5, 3), bitmap.pixel_size());
+        let bitmap = run_to_end(Bitmap::decode_async(vec![5, 3], 10, 0, BitmapInterpolationMode::HighQuality)).unwrap();
+        assert_eq!(10, bitmap.pixel_size().width);
+        assert!(run_to_end(Bitmap::decode_async(vec![1], 0, 0, BitmapInterpolationMode::HighQuality)).is_err());
+
+        let threads = backend.decoder.as_ref().unwrap().threads.lock().unwrap().clone();
+        assert_eq!(threads.len(), 3);
+        assert!(threads.iter().all(|thread| *thread != std::thread::current().id()));
+        // Nothing was decoded on the UI thread.
+        assert_eq!(0, backend.created.borrow().len());
+    });
+}
+
+#[test]
+fn bitmaps_decode_on_the_ui_thread_without_a_decoder() {
+    let _dispatcher = crate::threading::Dispatcher::unit_test_scope();
+    with_backend(|backend| {
+        let bitmap = run_to_end(Bitmap::decode_async(vec![4, 2], 0, 3, BitmapInterpolationMode::HighQuality)).unwrap();
+        assert_eq!(3, bitmap.pixel_size().height);
+        assert_eq!(1, backend.created.borrow().len());
+        // Both sizes: decoded, then scaled to exactly that size.
+        let bitmap = Bitmap::decode_to_size(&[4, 2], 8, 8, BitmapInterpolationMode::HighQuality).unwrap();
+        assert_eq!(PixelSize::new(8, 8), bitmap.pixel_size());
+        let bitmap = Bitmap::decode_to_size(&[4, 2], 4, 2, BitmapInterpolationMode::HighQuality).unwrap();
+        assert_eq!(PixelSize::new(4, 2), bitmap.pixel_size());
+    });
+}
+
+#[test]
+fn an_image_decoded_elsewhere_becomes_a_bitmap() {
+    with_backend(|backend| {
+        let image = crate::platform::DecodedImage::new(vec![7; 2 * 2 * 4], PixelSize::new(2, 2), PixelFormats::RGBA8888, AlphaFormat::Premul);
+        assert_eq!(8, image.stride);
+        // The pixels cross threads.
+        let image = std::thread::spawn(move || image).join().unwrap();
+        let bitmap = Bitmap::from_decoded(image);
+        assert_eq!(PixelSize::new(2, 2), bitmap.pixel_size());
+        assert_eq!(vec![7; 8], backend.last().row(0, 8));
+
+        // A format the backend does not hold is converted.
+        let gray = crate::platform::DecodedImage::new(vec![0; 4], PixelSize::new(2, 2), PixelFormats::GRAY8, AlphaFormat::Opaque);
+        let bitmap = Bitmap::from_decoded(gray);
+        assert_eq!(Some(PixelFormats::RGBA8888), bitmap.format());
+    });
+}
+
+/// A decoder of the platform (the browser's) that answers the mock's two-byte images when it is
+/// polled on the UI thread (#1908).
+#[derive(Default)]
+struct MockAsyncDecoder {
+    calls: Cell<usize>,
+}
+
+impl crate::platform::IAsyncBitmapDecoder for MockAsyncDecoder {
+    fn decode(
+        &self,
+        bytes: &[u8],
+        width: i32,
+        height: i32,
+        _: BitmapInterpolationMode,
+    ) -> crate::platform::DecodedImageFuture {
+        self.calls.set(self.calls.get() + 1);
+        let bytes = bytes.to_vec();
+        Box::pin(async move {
+            if bytes.len() != 2 {
+                return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "not an image"));
+            }
+            let size = PixelSize::new(
+                if width > 0 { width } else { bytes[0] as i32 },
+                if height > 0 { height } else { bytes[1] as i32 },
+            );
+            let pixels = vec![9; (size.width * size.height * 4) as usize];
+            Ok(crate::platform::DecodedImage::new(pixels, size, PixelFormats::RGBA8888, AlphaFormat::Unpremul))
+        })
+    }
+}
+
+#[test]
+fn bitmaps_decode_with_the_decoder_of_the_platform_when_the_backend_has_none() {
+    let _dispatcher = crate::threading::Dispatcher::unit_test_scope();
+    with_backend(|backend| {
+        let decoder = Rc::new(MockAsyncDecoder::default());
+        FerroLocator::current_mutable()
+            .bind::<dyn crate::platform::IAsyncBitmapDecoder>()
+            .to_constant(decoder.clone());
+
+        let bitmap = run_to_end(Bitmap::decode_async(vec![5, 3], 0, 0, BitmapInterpolationMode::HighQuality)).unwrap();
+        assert_eq!(PixelSize::new(5, 3), bitmap.pixel_size());
+        assert_eq!(1, decoder.calls.get());
+        // The pixels are the platform decoder's.
+        assert_eq!(vec![9; 20], backend.last().row(0, 20));
+        assert_eq!(Some(AlphaFormat::Unpremul), bitmap.alpha_format());
+
+        let bitmap = run_to_end(Bitmap::decode_async(vec![5, 3], 10, 0, BitmapInterpolationMode::HighQuality)).unwrap();
+        assert_eq!(10, bitmap.pixel_size().width);
+
+        // What the platform cannot decode is decoded on the UI thread, where it fails as well.
+        assert!(run_to_end(Bitmap::decode_async(vec![1], 0, 0, BitmapInterpolationMode::HighQuality)).is_err());
+        assert_eq!(3, decoder.calls.get());
+    });
+}
+
+#[test]
+fn the_decoder_of_the_backend_comes_before_the_decoder_of_the_platform() {
+    let _dispatcher = crate::threading::Dispatcher::unit_test_scope();
+    with_decoding_backend(|backend| {
+        let decoder = Rc::new(MockAsyncDecoder::default());
+        FerroLocator::current_mutable()
+            .bind::<dyn crate::platform::IAsyncBitmapDecoder>()
+            .to_constant(decoder.clone());
+
+        let bitmap = run_to_end(Bitmap::decode_async(vec![5, 3], 0, 0, BitmapInterpolationMode::HighQuality)).unwrap();
+        assert_eq!(PixelSize::new(5, 3), bitmap.pixel_size());
+        assert_eq!(0, decoder.calls.get());
+        assert_eq!(1, backend.decoder.as_ref().unwrap().threads.lock().unwrap().len());
+    });
 }
