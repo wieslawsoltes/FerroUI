@@ -50,7 +50,7 @@ const ELIDED_HAS_DEFERRED: u8 = 64;
 /// How many composition visuals, and how many visuals, the move of a visual without a
 /// composition visual re-positions below it before the visual gets a composition visual of
 /// its own instead.
-const ELIDED_MOVE_VISUALS: u32 = 16;
+pub(crate) const ELIDED_MOVE_VISUALS: u32 = 16;
 const ELIDED_MOVE_NODES: u32 = 48;
 
 /// Base class for controls that provides rendering and related visual
@@ -511,7 +511,10 @@ impl VisualImpl for Visual {
             if e.attachment_point().is_some_and(|ep| ep.ptr_eq(parent)) {
                 renderer.recalculate_children(parent);
             }
-            if Self::z_index_property().as_property().holders() != 0 && this.z_index() != 0 {
+            // `holders` counts the stores of inheriting properties only: ZIndex does not
+            // inherit, so the value itself says whether the parent sorts its children. A Z
+            // index set before the visual joined its parent is only seen here.
+            if this.z_index() != 0 {
                 parent.has_non_uniform_z_index_children.set(true);
             }
         }
