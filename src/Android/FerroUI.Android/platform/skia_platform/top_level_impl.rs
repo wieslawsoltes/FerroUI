@@ -25,6 +25,7 @@ use crate::ferro_activity::FerroActivity;
 use crate::i_android_navigation_service::IActivityNavigationService;
 use crate::platform::android_launcher::AndroidLauncher;
 use crate::platform::android_platform_feedback::{AndroidPlatformFeedback, ViewFeedback};
+use crate::platform::android_autofill::{AndroidAutofill, ViewAutofill};
 use crate::platform::android_text_menu::{AndroidTextMenu, ViewTextMenu};
 use crate::platform::clipboard_impl::ClipboardImpl;
 use crate::platform::storage::android_storage_provider::AndroidStorageProvider;
@@ -38,7 +39,7 @@ use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::input::{IInputDevice, IInputRoot, NavigationDirection};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{
-    ITextMenuImpl,
+    IAutofillImpl, ITextMenuImpl,
     ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl, PlatformThemeVariant,
 };
 use ferroui_base::reactive::IDisposable;
@@ -53,7 +54,7 @@ use ferroui_opengl::egl::{
     EglGlPlatformSurface, IEglWindowGlPlatformSurfaceInfo, IEglWindowGlPlatformSurfaceInfoWithWaitPolicy,
 };
 use std::any::{Any, TypeId};
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -144,6 +145,10 @@ pub struct TopLevelImpl {
     feedback: Rc<AndroidPlatformFeedback>,
     /// The floating text toolbar of the system (#1793).
     text_menu: Rc<AndroidTextMenu>,
+    /// The Java view, for the services created on first use.
+    ferro_view: JavaObject,
+    /// The autofill framework of the system (#1818), created when a text box first takes part.
+    autofill: OnceCell<Rc<AndroidAutofill>>,
     clipboard: Rc<Clipboard>,
     storage_provider: Option<Rc<dyn IStorageProvider>>,
     launcher: Option<Rc<AndroidLauncher>>,
@@ -173,6 +178,23 @@ impl TopLevelImpl {
     /// The floating text toolbar of this top level (#1793).
     pub(crate) fn text_menu(&self) -> &Rc<AndroidTextMenu> {
         &self.text_menu
+    }
+
+    /// The autofill of this top level (#1818), when a text box has taken part.
+    pub(crate) fn autofill_if_created(&self) -> Option<&Rc<AndroidAutofill>> {
+        self.autofill.get()
+    }
+
+    /// The autofill of this top level, created on first use; `None` below Android 8.0 (API 26),
+    /// which has no autofill framework.
+    fn autofill_service(&self) -> Option<&Rc<AndroidAutofill>> {
+        if sdk_int() < 26 {
+            return None;
+        }
+        Some(self.autofill.get_or_init(|| {
+            let web_domain = AndroidPlatform::options().and_then(|options| options.autofill_web_domain.clone());
+            Rc::new(AndroidAutofill::new(Box::new(ViewAutofill::new(self.ferro_view.clone())), web_domain))
+        }))
     }
 
     /// Creates the top-level of the Java view `ferro_view` in `context`,
@@ -238,6 +260,8 @@ impl TopLevelImpl {
                 native_control_host,
                 feedback,
                 text_menu,
+                ferro_view: ferro_view.clone(),
+                autofill: OnceCell::new(),
                 clipboard,
                 storage_provider,
                 launcher,
@@ -593,6 +617,11 @@ impl IOptionalFeatureProvider for TopLevelImpl {
         if feature_type == TypeId::of::<dyn ITextMenuImpl>() {
             let text_menu: Rc<dyn ITextMenuImpl> = self.text_menu.clone();
             return Some(Rc::new(text_menu));
+        }
+
+        if feature_type == TypeId::of::<dyn IAutofillImpl>() {
+            let autofill: Rc<dyn IAutofillImpl> = self.autofill_service()?.clone();
+            return Some(Rc::new(autofill));
         }
 
         if feature_type == TypeId::of::<dyn IPlatformFeedback>() {
