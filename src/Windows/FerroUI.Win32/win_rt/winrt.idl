@@ -905,6 +905,40 @@ interface IUISettings4 : IInspectable
     [propget] HRESULT AdvancedEffectsEnabled([out][retval] BYTE* value);
 }
 
+// `UISettings.TextScaleFactor` and `TextScaleFactorChanged`, the text size setting of the system
+// (#1832). An event registration token is one INT64 (`EventRegistrationToken`).
+[uuid(BAD82401-2721-44F9-BB91-2BB228BE442F)]
+interface IUISettings2 : IInspectable
+{
+    [propget] HRESULT TextScaleFactor([out][retval] DOUBLE* value);
+    HRESULT add_TextScaleFactorChanged([in] TypedEventHandlerUISettingsObject* handler, [out][retval] INT64* token);
+    HRESULT remove_TextScaleFactorChanged([in] INT64 token);
+}
+
+// `UISettings.AutoHideScrollBars` and `AutoHideScrollBarsChanged`, the "Always show scrollbars"
+// setting of the system, inverted (#1832). A WinRT boolean is one byte.
+[uuid(5349D588-0CB5-5F05-BD34-706B3231F0BD)]
+interface IUISettings5 : IInspectable
+{
+    [propget] HRESULT AutoHideScrollBars([out][retval] BYTE* value);
+    HRESULT add_AutoHideScrollBarsChanged([in] TypedEventHandlerUISettingsAutoHideScrollBarsChanged* handler, [out][retval] INT64* token);
+    HRESULT remove_AutoHideScrollBarsChanged([in] INT64 token);
+}
+
+// Windows.Foundation.TypedEventHandler`2<Windows.UI.ViewManagement.UISettings,Object>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.UI.ViewManagement.UISettings;{85361600-1c63-4627-bcb1-3a89e0bc9c55});cinterface(IInspectable))
+[uuid(2DBDBA9D-20DA-519D-9078-09F835BC5BC7)]
+interface TypedEventHandlerUISettingsObject : IUnknown
+{
+    HRESULT Invoke([in] IInspectable* sender, [in] IInspectable* args);
+}
+
+// Windows.Foundation.TypedEventHandler`2<Windows.UI.ViewManagement.UISettings,Windows.UI.ViewManagement.UISettingsAutoHideScrollBarsChangedEventArgs>: pinterface({9de1c534-6ae1-11e0-84e1-18a905bcc53f};rc(Windows.UI.ViewManagement.UISettings;{85361600-1c63-4627-bcb1-3a89e0bc9c55});rc(Windows.UI.ViewManagement.UISettingsAutoHideScrollBarsChangedEventArgs;{87afd4b2-9146-5f02-8f6b-06d454174c0f}))
+[uuid(808AEF30-2660-51B0-9C11-F75DD42006B4)]
+interface TypedEventHandlerUISettingsAutoHideScrollBarsChanged : IUnknown
+{
+    HRESULT Invoke([in] IInspectable* sender, [in] IInspectable* args);
+}
+
 [uuid(FE0E8147-C4C0-4562-B962-1327B52AD5B9)]
 interface IAccessibilitySettings : IInspectable
 {
