@@ -5322,3 +5322,124 @@ fn stale_layer_after_draw_ahead_performs_full_redraw_into_replacement() {
     assert_eq!(created_layers.load(Ordering::Relaxed), 2, "corrupted draw-ahead layer must be replaced");
     assert_eq!(replacement_draws.load(Ordering::Relaxed), 1, "replacement layer must receive a full redraw on the same tick");
 }
+
+#[test]
+fn reentrant_hit_test_first_on_indexed_container_does_not_panic() {
+    /// A visual whose custom hit test runs a re-entrant `hit_test_first` from the
+    /// visual root (excluding itself), matching `LightDismissOverlayLayer::hit_test`.
+    #[repr(C)]
+    struct ReentrantOverlay {
+        base: Visual,
+        renderer: RefCell<Option<Rc<CompositingRenderer>>>,
+        root: RefCell<Option<WeakRef<Visual>>>,
+        pass_through: RefCell<Option<WeakRef<Visual>>>,
+    }
+
+    ferro_class!(ReentrantOverlay: Visual);
+    ferro_impl_classes!(ReentrantOverlay: FerroObjectImpl, StyledElementImpl);
+
+    impl VisualImpl for ReentrantOverlay {
+        fn custom_hit_test(this: &Self, point: Point) -> Option<bool> {
+            if let (Some(renderer), Some(root), Some(pass_through)) = (
+                this.renderer.borrow().clone(),
+                this.root.borrow().as_ref().and_then(WeakRef::upgrade),
+                this.pass_through.borrow().as_ref().and_then(WeakRef::upgrade),
+            ) {
+                let this_visual: Ref<Visual> = this.to_ref().upcast();
+                if let Some(hit) =
+                    renderer.hit_test_first(point, &root, Some(&|v: &Visual| !v.to_ref().ptr_eq(&this_visual)))
+                {
+                    return Some(!hit.ptr_eq(&pass_through));
+                }
+            }
+            Some(true)
+        }
+    }
+
+    let s = CompositorCanvas::new();
+    let mut borders = Vec::new();
+    for i in 0..40 {
+        let border = TestBorder::layer((i % 10) as f64 * 50.0, (i / 10) as f64 * 50.0, 40.0, 40.0);
+        s.canvas.add(&border);
+        borders.push(border);
+    }
+
+    let overlay: Ref<ReentrantOverlay> = instantiate(ReentrantOverlay {
+        base: Visual::construct(),
+        renderer: RefCell::new(Some(s.renderer.clone())),
+        root: RefCell::new(Some(s.root.to_ref().upcast::<Visual>().downgrade())),
+        pass_through: RefCell::new(Some(borders[0].to_ref().upcast::<Visual>().downgrade())),
+    });
+    overlay.set_bounds(Rect::new(0.0, 0.0, 1000.0, 1000.0));
+    s.canvas.add(&overlay);
+    s.run_jobs();
+
+    // Ensure the container exceeds `HIT_TEST_AABB_TREE_THRESHOLD` so the AABB tree is used.
+    let holder = own_visual(&borders[0]).parent().expect("the composition visual of the root");
+    assert!(holder.children().count() >= super::container_visual::HIT_TEST_AABB_TREE_THRESHOLD);
+
+    // Over the pass-through child: the overlay delegates to a re-entrant `hit_test_first`,
+    // declines the hit, and the outer `hit_test_first` resolves to `borders[0]`.
+    assert_eq!(
+        s.renderer.hit_test_first(Point::new(10.0, 10.0), &s.root, None),
+        Some(borders[0].to_ref().upcast::<Visual>())
+    );
+
+    // Over a non-pass-through child: the overlay intercepts the hit.
+    assert_eq!(
+        s.renderer.hit_test_first(Point::new(60.0, 10.0), &s.root, None),
+        Some(overlay.to_ref().upcast::<Visual>())
+    );
+
+    // A subsequent child-list synchronization (`children().clear()`) must also succeed.
+    s.canvas.remove(&overlay);
+    s.run_jobs();
+    assert_eq!(
+        s.renderer.hit_test_first(Point::new(60.0, 10.0), &s.root, None),
+        Some(borders[1].to_ref().upcast::<Visual>())
+    );
+}
+
+#[test]
+fn has_custom_hit_test_avoids_calling_custom_hit_test_during_render_pass() {
+    #[repr(C)]
+    struct CountingCustomHitTestVisual {
+        base: Visual,
+        calls: Cell<usize>,
+    }
+
+    ferro_class!(CountingCustomHitTestVisual: Visual);
+    ferro_impl_classes!(CountingCustomHitTestVisual: FerroObjectImpl, StyledElementImpl);
+
+    impl VisualImpl for CountingCustomHitTestVisual {
+        fn has_custom_hit_test(_this: &Self) -> bool {
+            true
+        }
+
+        fn custom_hit_test(this: &Self, _point: Point) -> Option<bool> {
+            this.calls.set(this.calls.get() + 1);
+            Some(true)
+        }
+    }
+
+    let s = CompositorCanvas::new();
+    let visual: Ref<CountingCustomHitTestVisual> =
+        instantiate(CountingCustomHitTestVisual { base: Visual::construct(), calls: Cell::new(0) });
+    visual.set_bounds(Rect::new(10.0, 10.0, 20.0, 20.0));
+    s.canvas.add(&visual);
+    s.run_jobs();
+
+    // Composition update must detect custom hit testing via `has_custom_hit_test()` without
+    // executing `custom_hit_test(Point::default())` during the render pass.
+    assert_eq!(visual.calls.get(), 0, "custom_hit_test must not run during the composition render pass");
+    assert!(visual.has_composition_visual());
+    let comp = own_visual(&visual);
+    assert!(comp.disable_sub_tree_bounds_hit_test_optimization());
+
+    // Actual hit testing still invokes `custom_hit_test`, including outside the visual's bounds.
+    assert_eq!(
+        s.renderer.hit_test_first(Point::new(500.0, 500.0), &s.root, None),
+        Some(visual.to_ref().upcast::<Visual>())
+    );
+    assert!(visual.calls.get() > 0);
+}
