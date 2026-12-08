@@ -17,6 +17,7 @@ import { ScreenHelper } from "./ferroui/screens";
 import { NavigationHelper } from "./ferroui/navigationHelper";
 import { StreamHelper } from "./ferroui/stream";
 import { NativeControlHost } from "./ferroui/nativeControlHost";
+import { ImageDecoding } from "./ferroui/imageDecoding";
 import { FerroAccessibility } from "./ferroui/accessibility";
 
 function getModuleUrl(): string {
@@ -64,6 +65,7 @@ export {
     NavigationHelper,
     StreamHelper,
     NativeControlHost,
+    ImageDecoding,
     FerroAccessibility,
     StorageModule,
     registerServiceWorker,
