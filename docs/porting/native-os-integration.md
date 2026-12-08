@@ -253,3 +253,104 @@ credential without `toJSON`, the call before the promise returns, the browser's 
 rejections, the secure context). Checked by hand in Chrome against a local test relying party
 (`localhost` is a secure context): create, sign in with an allow list and a discoverable passkey,
 cancel, and an excluded credential.
+### Passkeys on Windows (#1821)
+
+`Win32Credentials` (`src/Windows/FerroUI.Win32/win32_credentials.rs`) is the `ICredentialImpl` of a
+Win32 window, made when the feature is asked for. It calls `WebAuthNAuthenticatorMakeCredential`
+and `WebAuthNAuthenticatorGetAssertion` of `webauthn.h` with the window as the owner of the system's
+dialog (Windows Hello, a security key, or a phone through hybrid transport). `webauthn.dll`
+(Windows 10 1903 and later) is loaded from the system directory on the first passkey call, so
+start-up does not load it; without it `is_supported` is `false`.
+
+- **Options.** The WebAuthn JSON (or a `{"publicKey": ...}` wrapper) is read by a small reader in
+  the module, so no JSON library is linked into Windows applications: the relying party, the user
+  (an id of 1 to 64 bytes), the challenge (at least 16 bytes), `pubKeyCredParams` (ES256 and RS256
+  when empty), `timeout`, the allow and exclude lists with their transports,
+  `authenticatorSelection` (attachment, `residentKey` or `requireResidentKey`, user verification)
+  and `attestation`. The request options must name `rpId`: an application has no origin to take it
+  from. Options Windows cannot take fail with `InvalidOptions` before any dialog.
+- **Client data.** The module writes `clientDataJSON` (`type`, the challenge, the origin
+  `https://<rp id>`, `crossOrigin: false`) and hands its bytes to Windows, which hashes them with
+  SHA-256. The relying party's server accepts that origin for the application.
+- **Results.** `RegistrationResponseJSON` (`id`, `rawId`, `clientDataJSON`, `attestationObject`,
+  `authenticatorData`, `transports`, `authenticatorAttachment` from the transport used) and
+  `AuthenticationResponseJSON` (`clientDataJSON`, `authenticatorData`, `signature`, `userHandle`
+  when the credential has one), base64url without padding.
+- **Threads.** Both calls block until the user closes the dialog, so each runs on a thread of its
+  own; the future completes on the UI thread. Dropping the future cancels the dialog with the
+  cancellation id of the call (`WebAuthNCancelCurrentOperation`). The option structures are filled
+  at the version the API of the system takes (`WebAuthNGetApiVersionNumber`: creation options 3 and
+  assertion options 4 on API 1 and 2, 4 and 5 from API 3 with `bPreferResidentKey`).
+- **Errors.** `NTE_USER_CANCELLED` and `ERROR_CANCELLED` are `Cancelled`, `NTE_EXISTS`
+  `AlreadyRegistered`, `NTE_NOT_FOUND` `NoCredentials`, `NTE_NOT_SUPPORTED` `NotSupported`,
+  `NTE_INVALID_PARAMETER` and `E_INVALIDARG` `InvalidOptions`; anything else is `Platform` with the
+  name `WebAuthNGetErrorName` gives.
+
+Tests (any host): the JSON reader, base64url, the reading of the builders' and of a server's
+options, the options Windows cannot take, the client data, the option versions, the response JSON
+and the errors. The Windows VM with Windows Hello checks a registration and a sign-in against a
+local test relying party, cancelling the dialog, and an excluded credential.
+### Passkeys on iOS and macOS (#1821)
+
+The `ICredentialImpl` of an iOS top level (`ferroui_ios::ios_credentials::IosCredentials`) and of a
+macOS top level (`IFrnPasskeys` of the native library, `FrnPasskeys.mm`, behind
+`mac_os_credentials.rs` of `ferroui-native`) use AuthenticationServices: an
+`ASAuthorizationPlatformPublicKeyCredentialProvider` for the relying party (`rp.id` of the creation
+options, `rpId` of the request options, which Apple requires), a registration request
+(`challenge`, `user.name`, `user.id`, `user.displayName`, `authenticatorSelection.userVerification`,
+`attestation`, and `excludeCredentials` on iOS 17.4 and macOS 14.4 where the request has
+`excludedCredentials`) or an assertion request (`challenge`, `allowCredentials`,
+`userVerification`), performed by an `ASAuthorizationController` whose presentation anchor is the
+window of the top level. The system shows its own sheet; FerroUI draws nothing. Both are created
+for each request of the feature, so an application that never asks links and starts nothing.
+
+- **Results.** The credential is written as WebAuthn JSON with base64url members:
+  `RegistrationResponseJSON` with `clientDataJSON`, `attestationObject` and `transports`
+  (`hybrid`, `internal`); `AuthenticationResponseJSON` with `clientDataJSON`, `authenticatorData`,
+  `signature` and `userHandle`; `authenticatorAttachment` where the system reports it (iOS 16.6,
+  macOS 13.5). `authenticatorData`, `publicKey` and `publicKeyAlgorithm` of a registration are
+  not written separately: AuthenticationServices gives only the attestation object, which holds
+  them and which servers read.
+- **Errors.** `ASAuthorizationErrorCanceled` is `Cancelled`, `NotHandled` is `NoCredentials`,
+  `MatchedExcludedCredential` (iOS 18, macOS 15) is `AlreadyRegistered`; the others, among them
+  the failure of an application without the associated domain, are `Platform` with the system's
+  message. Options without the members Apple needs are `InvalidOptions`. Dropping the future
+  cancels the controller (`cancel`, iOS 16 and macOS 13).
+- **Application setup.** The application needs the associated domain `webcredentials:<rp id>` in
+  its entitlements and the relying party an `apple-app-site-association` file listing the
+  application; a macOS application must be signed with that entitlement.
+
+The JSON is read and written in Rust on iOS (`webauthn_json.rs`, host-tested) and with
+`NSJSONSerialization` in the native library on macOS, whose crate has no Objective-C bindings.
+## Passkeys on Android (#1821)
+
+`AndroidCredentials` (`src/Android/FerroUI.Android/platform/android_credentials.rs`, with
+`CredentialHelper` of the Java layer) is the `ICredentialImpl` of a top level whose context is an
+activity, created when `CredentialManager` asks for it:
+
+- The credential manager of the system, `android.credentials.CredentialManager` (API 34 and later):
+  `createCredential` with a `CreateCredentialRequest` and `getCredential` with a
+  `GetCredentialRequest` of one `CredentialOption`, both of the public key credential type. The
+  WebAuthn JSON goes to the providers as it is, in the bundle keys of that type
+  (`androidx.credentials.BUNDLE_KEY_REQUEST_JSON` and its subtype), with the user of the creation
+  options as the display information of the account chooser; the providers' registration and
+  authentication response JSON come back as they are, and the credential id and the user handle
+  are read from them.
+- The system shows its own UI over the activity; the outcome arrives on the main thread
+  (`NativeCallback`). Dropping the future before the outcome cancels the request
+  (`CancellationSignal`), which closes the UI.
+- Errors: a dismissed prompt and WebAuthn `NotAllowedError` are `Cancelled`, no matching passkey is
+  `NoCredentials`, `InvalidStateError` (a credential of the exclude list exists) is
+  `AlreadyRegistered`, `SecurityError` (the relying party is not associated with the application
+  through Digital Asset Links) and the other DOM errors of malformed options are `InvalidOptions`,
+  anything else `Platform` with the type and the message.
+- Before API 34 the system has no credential manager. The Jetpack library that reaches back to older
+  versions is an AndroidX dependency, which the Java layer does not take, so `is_supported` is
+  `false` there and `CredentialManager` answers `NotSupported` (a `DEVIATIONS.md` row).
+- The application's relying party needs a Digital Asset Links file that names the application's
+  package and signing certificate, as for any Android passkey.
+
+Tests: `android_credentials.rs` (the exception types and the provider DOM errors to
+`CredentialError`, the results delivered by the callback). The emulator check (API 34 or later with
+a Google account and a screen lock) creates a passkey and signs in with it against the local test
+relying party, and cancels both prompts.

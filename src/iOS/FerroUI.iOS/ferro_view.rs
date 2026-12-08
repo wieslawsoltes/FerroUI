@@ -779,6 +779,13 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(self.feedback.clone()));
         }
 
+        // The passkeys of AuthenticationServices (#1821), made for each request of the feature.
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::ICredentialImpl>() {
+            let credentials: Rc<dyn ferroui_base::platform::ICredentialImpl> =
+                Rc::new(crate::ios_credentials::IosCredentials::new(self.view.clone()));
+            return Some(Rc::new(credentials));
+        }
+
         None
     }
 }
