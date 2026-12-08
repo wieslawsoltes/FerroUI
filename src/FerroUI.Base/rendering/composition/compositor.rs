@@ -157,6 +157,10 @@ struct RenderThreadLoopTask {
     /// Set by the compositor when it is dropped, where `confined`: the next
     /// tick releases the server graph instead of rendering.
     release_requested: AtomicBool,
+    /// Set by `Compositor::prepare_render_interface()` when `confined` so the
+    /// render thread creates its GPU context and triggers pipeline prewarm
+    /// while the UI thread builds the first screen.
+    prewarm_requested: AtomicBool,
     removal_posted: AtomicBool,
     render_loop: std::sync::Weak<dyn IRenderLoop>,
     dispatcher: Arc<Dispatcher>,
@@ -167,6 +171,12 @@ impl RenderThreadLoopTask {
     /// tick. From then on no frame is rendered.
     fn request_release(&self) {
         self.release_requested.store(true, Ordering::SeqCst);
+    }
+
+    /// Asks the render thread to eagerly create its graphics backend context
+    /// on the next tick.
+    fn request_prewarm(&self) {
+        self.prewarm_requested.store(true, Ordering::Release);
     }
 
     /// Takes the task out of the render loop once the graph is released. A
@@ -199,8 +209,16 @@ impl IRenderLoopTask for RenderThreadLoopTask {
         // it enters the lock to take its handles back, so a frame either
         // ends before that or does not start.
         let rendered = self.server.try_with(|server| {
-            (!self.release_requested.load(Ordering::SeqCst))
-                .then(|| (server.render(), server.take_late_batch_tick_request()))
+            if self.release_requested.load(Ordering::SeqCst) {
+                return None;
+            }
+            if self.prewarm_requested.swap(false, Ordering::AcqRel) {
+                let render_interface = server.render_interface();
+                if render_interface.is_ready() {
+                    render_interface.ensure_valid_backend_context();
+                }
+            }
+            Some((server.render(), server.take_late_batch_tick_request()))
         });
         match rendered {
             Some(Some((wants_next_tick, late_batch))) => {
@@ -296,6 +314,7 @@ impl Compositor {
             server: server.clone(),
             confined,
             release_requested: AtomicBool::new(false),
+            prewarm_requested: AtomicBool::new(false),
             removal_posted: AtomicBool::new(false),
             render_loop: Arc::downgrade(&render_loop),
             dispatcher: dispatcher.clone(),
@@ -569,8 +588,11 @@ impl Compositor {
     /// nothing is made when the platform graphics are not ready yet or when only the render
     /// thread may touch the context.
     pub fn prepare_render_interface(&self) -> bool {
-        if self.is_confined_to_render_thread() {
-            return false;
+        if let Some(task) = &self.confined_loop_task {
+            task.request_prewarm();
+            self.render_loop.request_frame_out_of_turn();
+            self.render_loop.wakeup();
+            return true;
         }
         self.server.with(|server| {
             let render_interface = server.render_interface();

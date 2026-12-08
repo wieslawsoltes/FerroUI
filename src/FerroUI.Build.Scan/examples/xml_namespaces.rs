@@ -65,13 +65,12 @@ fn tracked_files(repository: &Path) -> Result<Vec<String>, String> {
     Ok(text.split('\0').filter(|path| !path.is_empty()).map(str::to_owned).collect())
 }
 
-/// The library crates that state markup (a `register_types.rs` beside their root file), as the
-/// name of the crate and its root file.
+/// The library crates that state markup, as the name of the crate and its root file.
 fn markup_crates(repository: &Path, files: &[String]) -> Vec<(String, PathBuf)> {
     let mut crates = Vec::new();
     for file in files {
         let is_built_in = CRATE_FOLDERS.iter().any(|folder| file.starts_with(folder));
-        if !is_built_in || !file.ends_with("/Cargo.toml") || is_outside_product(file) {
+        if !is_built_in || !file.ends_with("/Cargo.toml") || is_outside_product(file) || is_sample(file) {
             continue;
         }
         let path = repository.join(file);
@@ -79,11 +78,42 @@ fn markup_crates(repository: &Path, files: &[String]) -> Vec<(String, PathBuf)> 
         let Some(name) = manifest_value(&manifest, "[package]", "name") else { continue };
         let library = manifest_value(&manifest, "[lib]", "path").unwrap_or_else(|| "src/lib.rs".to_owned());
         let root = path.with_file_name(library);
-        if root.is_file() && root.with_file_name("register_types.rs").is_file() {
+        if root.is_file() && states_markup(&root) {
             crates.push((name.replace('-', "_"), root));
         }
     }
     crates
+}
+
+/// Whether the crate of the root file `root` states markup: it has a `register_types.rs` beside
+/// its root file, or a file there declares its `MarkupAssembly` (`lib.rs`, `markup_types.rs` and
+/// the like). The second form was missed before, which left crates such as the web fonts, the
+/// media controls and Media3D out of the check.
+fn states_markup(root: &Path) -> bool {
+    let Some(folder) = root.parent() else { return false };
+    if folder.join("register_types.rs").is_file() {
+        return true;
+    }
+    let Ok(entries) = fs::read_dir(folder) else { return false };
+    entries.flatten().any(|entry| {
+        let path = entry.path();
+        path.extension().is_some_and(|extension| extension == "rs")
+            && fs::read_to_string(&path).is_ok_and(|text| declares_markup_assembly(&text))
+    })
+}
+
+/// Whether `text` declares a markup assembly (`MarkupAssembly { name: .. }`), as opposed to
+/// naming the type.
+fn declares_markup_assembly(text: &str) -> bool {
+    text.match_indices("MarkupAssembly").any(|(at, found)| {
+        let rest = text[at + found.len()..].trim_start();
+        rest.starts_with('{') && rest[1..].trim_start().starts_with("name")
+    })
+}
+
+/// An application of a component (`components/<name>/samples/..`), which is not built-in.
+fn is_sample(path: &str) -> bool {
+    path.contains("/samples/")
 }
 
 fn is_outside_product(path: &str) -> bool {
@@ -384,6 +414,33 @@ mod tests {
             other_uris: BTreeMap::new(),
             types: types.iter().map(|(namespace, names)| ((*namespace).to_owned(), set(names))).collect(),
         }
+    }
+
+    #[test]
+    fn a_markup_assembly_is_found_beside_the_root_file_and_in_any_file_there() {
+        let folder = std::env::temp_dir().join(format!("xml-namespaces-states-markup-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        fs::create_dir_all(&folder).expect("the folder");
+        let root = folder.join("lib.rs");
+        fs::write(&root, "mod markup_types;\n").expect("the root");
+        assert!(!states_markup(&root), "no assembly yet");
+        fs::write(folder.join("markup_types.rs"), "pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {\n    name: \"A\",\n};\n")
+            .expect("the assembly");
+        assert!(states_markup(&root), "an assembly in markup_types.rs");
+        fs::remove_file(folder.join("markup_types.rs")).expect("removed");
+        fs::write(folder.join("register_types.rs"), "pub fn register_types() {}\n").expect("the registration");
+        assert!(states_markup(&root), "a register_types.rs");
+        let _ = fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn naming_the_type_is_not_declaring_an_assembly() {
+        assert!(declares_markup_assembly("static A: MarkupAssembly = MarkupAssembly { name: \"A\", crate_name: \"a\" };"));
+        assert!(!declares_markup_assembly("use ferroui_base::metadata::MarkupAssembly;"));
+        assert!(!declares_markup_assembly("fn find() -> Option<&'static MarkupAssembly> { None }"));
+        assert!(!declares_markup_assembly("impl MarkupAssembly { pub fn find() {} }"));
+        assert!(is_sample("components/FerroBoard/samples/FerroBoard.Sample/Cargo.toml"));
+        assert!(!is_sample("components/FerroBoard/src/FerroBoard.Controls/Cargo.toml"));
     }
 
     #[test]

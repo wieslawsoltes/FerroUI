@@ -120,6 +120,18 @@ impl Host {
                 wrap,
             ));
         }
+        // A viewbox is a control, not a decorator, but holds one child in its `Child` (as the
+        // `Child` content property of the reference): the child of an element goes there.
+        if control.cast::<ferroui_controls::Viewbox>().is_some() {
+            fn wrap(child: Option<Ref<Control>>) -> BoxedValue {
+                Rc::new(child)
+            }
+            return Some(Host::Typed(
+                control.clone(),
+                ferroui_controls::Viewbox::child_property().as_property(),
+                wrap,
+            ));
+        }
         if let Some(panel) = control.cast::<Panel>() {
             return Some(Host::Panel(panel));
         }
@@ -318,10 +330,29 @@ impl Host {
                 for _ in 0..removed {
                     children.remove_at(start);
                 }
-                for (offset, item) in inserted.iter().enumerate() {
-                    match item {
-                        Placed::Control(control) => children.insert(start + offset, control.clone()),
-                        Placed::Value(_) => panic!("a panel holds controls; text is not a child of a panel (use a TextBlock)"),
+                if inserted.len() >= 2 {
+                    let batch: Vec<Ref<Control>> = inserted
+                        .iter()
+                        .map(|item| match item {
+                            Placed::Control(control) => control.clone(),
+                            Placed::Value(_) => {
+                                panic!("a panel holds controls; text is not a child of a panel (use a TextBlock)")
+                            }
+                        })
+                        .collect();
+                    if start == children.count() {
+                        children.add_range(batch);
+                    } else {
+                        children.insert_range(start, batch);
+                    }
+                } else {
+                    for (offset, item) in inserted.iter().enumerate() {
+                        match item {
+                            Placed::Control(control) => children.insert(start + offset, control.clone()),
+                            Placed::Value(_) => {
+                                panic!("a panel holds controls; text is not a child of a panel (use a TextBlock)")
+                            }
+                        }
                     }
                 }
             }

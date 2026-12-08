@@ -61,6 +61,8 @@ fn main() -> std::process::ExitCode {
     let builder = use_renderer_of_the_environment(builder);
     #[cfg(feature = "progpu")]
     let builder = use_progpu_of_the_environment(builder);
+    #[cfg(feature = "progpu-rust")]
+    let builder = use_progpu_rust_of_the_environment(builder);
     let exit_code = builder.start_with_classic_desktop_lifetime(&args);
     #[cfg(feature = "vello")]
     ferroui_vello::perf::print_summary();
@@ -91,6 +93,16 @@ fn use_progpu_of_the_environment(builder: AppBuilder) -> AppBuilder {
     use ferroui_progpu::ProGpuApplicationExtensions;
     match std::env::var("FERROUI_RENDERER").ok().as_deref() {
         Some("progpu") => builder.use_progpu(),
+        _ => builder,
+    }
+}
+
+/// The pure-Rust ProGPU backend when `FERROUI_RENDERER` is `progpu-rust`.
+#[cfg(feature = "progpu-rust")]
+fn use_progpu_rust_of_the_environment(builder: AppBuilder) -> AppBuilder {
+    use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+    match std::env::var("FERROUI_RENDERER").ok().as_deref() {
+        Some("progpu-rust") => builder.use_progpu_rust(),
         _ => builder,
     }
 }
