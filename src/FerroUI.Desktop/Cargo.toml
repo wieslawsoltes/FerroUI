@@ -15,7 +15,7 @@ categories.workspace = true
 path = "lib.rs"
 
 [features]
-default = ["skia", "text-menu"]
+default = ["skia"]
 skia = ["dep:ferroui-skia", "dep:ferroui-harfbuzz", "ferroui-win32/angle"]
 # Opt-in native Windows backend (Direct2D, DirectWrite, Direct3D 11): select it with
 # `--no-default-features --features direct2d`; it does not build beside `skia` on Windows.
@@ -41,8 +41,10 @@ text-editor = ["ferroui-native/text-editor"]
 platform-wheel-delta = ["ferroui-native/platform-wheel-delta"]
 # The text menus of the platform for the text controls: the context menu of a text view on macOS
 # and of an edit control on Windows (`ferroui-native/text-menu`, `ferroui-win32/text-menu`, #1792).
-# On by default. An application that turns the defaults off to choose its backend names it beside
-# the backend when it has text controls; without it they show the menus of the framework.
+# Opt-in on the desktop: an application with text controls names it, `features = ["text-menu"]`,
+# and `TextMenu.UseSystemMenu` (default `true`) then chooses per window, page or control at run
+# time. Without it the text controls show the menus of the framework. Android and iOS always link
+# their text menus (docs/porting/native-text-services.md).
 text-menu = ["ferroui-native/text-menu", "ferroui-win32/text-menu"]
 
 [dependencies]
