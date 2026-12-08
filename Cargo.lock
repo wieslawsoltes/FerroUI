@@ -3083,6 +3083,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-printing"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-themes-fluent",
+ "ferroui-themes-simple",
+ "ferroui-themes-winui",
+ "flate2",
+]
+
+[[package]]
 name = "ferroui-progpu"
 version = "0.7.0-preview.1"
 dependencies = [
