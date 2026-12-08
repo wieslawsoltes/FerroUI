@@ -10,7 +10,8 @@ shows the menus of the port instead: the `ContextFlyout` of the theme, a `MenuFl
 desktop, with keyboard shortcuts in its items, drawn by FerroUI over the text box. On a phone that
 looks foreign and can cover the text being edited.
 
-This plan makes the platform's text services the default wherever a platform has them, keeps the
+This plan makes the platform's text services the default on the phone platforms (Android, iOS)
+and one Cargo feature away on the desktop (macOS, Windows: `text-menu`, section 3), keeps the
 menus of the port as an option per control and for the whole application, and records each
 divergence from the original in DEVIATIONS.md.
 
