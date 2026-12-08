@@ -15,6 +15,7 @@ import { FerroExports } from "./ferroui/ferroExports";
 import { CompletionHelper } from "./ferroui/completionHelper";
 import { ScreenHelper } from "./ferroui/screens";
 import { NavigationHelper } from "./ferroui/navigationHelper";
+import { Printing } from "./ferroui/printing";
 import { StreamHelper } from "./ferroui/stream";
 import { NativeControlHost } from "./ferroui/nativeControlHost";
 import { FerroAccessibility } from "./ferroui/accessibility";
@@ -62,6 +63,7 @@ export {
     CompletionHelper,
     ScreenHelper,
     NavigationHelper,
+    Printing,
     StreamHelper,
     NativeControlHost,
     FerroAccessibility,
