@@ -489,6 +489,18 @@ impl ferroui_base::data::core::ValueTypeRegistration for crate::media::FocusVisu
     }
 }
 
+impl ferroui_base::data::core::ValueTypeRegistration for crate::app_notifications::AppNotificationScenario {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::app_notifications::AppNotificationScenario>();
+    }
+}
+
+impl ferroui_base::data::core::ValueTypeRegistration for crate::app_notifications::AppNotificationButtonStyle {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::app_notifications::AppNotificationButtonStyle>();
+    }
+}
+
 impl ferroui_base::data::core::ValueTypeRegistration for GridLength {
     fn register_value_conversions() {
         // The text of a value (its `ToString()` in the managed original).
