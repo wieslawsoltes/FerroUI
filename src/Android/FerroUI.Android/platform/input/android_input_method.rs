@@ -261,7 +261,7 @@ impl AndroidInputMethod {
     pub(crate) fn fill_editor_info(options: &TextInputOptions, out_attrs: &mut EditorInfo, api_level: i32) {
         use input_types::*;
 
-        out_attrs.input_type = match options.content_type {
+        out_attrs.input_type = match options.content_type.keyboard_content_type() {
             TextInputContentType::Email => CLASS_TEXT | TEXT_VARIATION_EMAIL_ADDRESS,
             TextInputContentType::Number => CLASS_NUMBER | NUMBER_FLAG_DECIMAL | NUMBER_FLAG_SIGNED,
             TextInputContentType::Password => CLASS_TEXT | TEXT_VARIATION_PASSWORD,
@@ -340,7 +340,7 @@ impl AndroidInputMethod {
 
         out_attrs.input_type = match scope {
             Some(scope) => input_type_for_scope(scope),
-            None => match options.content_type {
+            None => match options.content_type.keyboard_content_type() {
                 TextInputContentType::Email => CLASS_TEXT | TEXT_VARIATION_EMAIL_ADDRESS,
                 TextInputContentType::Number => CLASS_NUMBER | NUMBER_FLAG_DECIMAL | NUMBER_FLAG_SIGNED,
                 TextInputContentType::Password => CLASS_TEXT | TEXT_VARIATION_PASSWORD,
@@ -401,7 +401,7 @@ impl AndroidInputMethod {
             )
         );
         let content_is_secret =
-            matches!(options.content_type, TextInputContentType::Password | TextInputContentType::Pin);
+            matches!(options.content_type.keyboard_content_type(), TextInputContentType::Password | TextInputContentType::Pin);
         if options.is_sensitive || scope_is_secret || content_is_secret {
             if (scope.is_none() && options.is_sensitive) || (out_attrs.input_type & MASK_CLASS) == CLASS_TEXT {
                 out_attrs.input_type |= TEXT_FLAG_NO_SUGGESTIONS;

@@ -49,6 +49,10 @@ desktop = [
     "dep:ferroui-native",
     "dep:ferroui-x11",
 ]
+# The text menus of the platform on the desktop (`ferroui-desktop/text-menu`): the context menu of a
+# text view on macOS and of an edit control on Windows for the text controls, chosen at run time by
+# `TextMenu.UseSystemMenu`. Opt-in; with `desktop`.
+text-menu = ["ferroui-desktop?/text-menu"]
 # Android (#1490): the library as the native library of an Android application whose activity
 # owns the main looper (a Flutter application, an application with views of its own). The Java
 # application class of `ferroui-android` loads it and sets the platform up; the host then calls

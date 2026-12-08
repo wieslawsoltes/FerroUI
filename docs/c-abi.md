@@ -39,7 +39,9 @@ make -C samples/CApi test    # the C tests of the ABI (section 9)
 The feature `desktop` (on by default) is what `ferro_app_run` needs: `ferroui-desktop`, the
 platform of the operating system with Skia and HarfBuzz, and the Fluent theme. Without it
 everything else works on a thread the host drives (`ferro_init`, `ferro_run_jobs`), which is
-how the tests and the benchmark run.
+how the tests and the benchmark run. The feature `text-menu` (off by default) adds the text menus
+of the platform on macOS and Windows for the text controls (docs/porting/native-text-services.md,
+section 3); with `android` the text menu of Android is always linked.
 
 ### 1.1 Getting the library
 

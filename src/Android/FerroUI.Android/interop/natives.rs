@@ -50,6 +50,7 @@ pub(crate) const FERRO_APPLICATION: &str = "org/ferroui/android/FerroApplication
 pub(crate) const FERRO_ACTIVITY: &str = "org/ferroui/android/FerroActivity";
 pub(crate) const FERRO_VIEW: &str = "org/ferroui/android/FerroView";
 pub(crate) const FERRO_ACCESS_HELPER: &str = "org/ferroui/android/FerroAccessHelper";
+pub(crate) const FERRO_TEXT_MENU: &str = "org/ferroui/android/FerroTextMenu";
 pub(crate) const FERRO_SURFACE_VIEW: &str = "org/ferroui/android/FerroSurfaceView";
 pub(crate) const MAIN_LOOPER_BRIDGE: &str = "org/ferroui/android/MainLooperBridge";
 pub(crate) const FERRO_INPUT_CONNECTION: &str = "org/ferroui/android/FerroInputConnection";
@@ -248,6 +249,27 @@ fn register_all() {
                     c"(JJIIIIII[I[FFF)I",
                     view_motion_event as unsafe extern "system" fn(_, _, _, _, _, _, _, _, _, _, _, _, _, _) -> _
                 ),
+                // The autofill natives are on the view, whose class is registered anyway: the
+                // autofill adds no class to the start-up (#1818).
+                native!(
+                    c"nativeAutofillStructure",
+                    c"(JLorg/ferroui/android/FerroAutofill;)V",
+                    view_autofill_structure as unsafe extern "system" fn(_, _, _, _)
+                ),
+                native!(
+                    c"nativeAutofillFill",
+                    c"(JILjava/lang/String;)Z",
+                    view_autofill_fill as unsafe extern "system" fn(_, _, _, _, _) -> _
+                ),
+            ],
+        );
+    }
+    unsafe {
+        register_natives(
+            &JavaClass::find(FERRO_TEXT_MENU),
+            &[
+                native!(c"nativeTextMenuItem", c"(JI)V", text_menu_item as unsafe extern "system" fn(_, _, _, _)),
+                native!(c"nativeTextMenuClosed", c"(J)V", text_menu_closed as unsafe extern "system" fn(_, _, _)),
             ],
         );
     }
@@ -599,6 +621,57 @@ unsafe extern "system" fn view_global_layout(_env: *mut JNIEnv, _class: jobject,
     guard((), || {
         if let Some(view) = FerroView::from_handle(handle) {
             view.on_global_layout();
+        }
+    });
+}
+
+/// An item of the floating text toolbar was clicked (#1793).
+unsafe extern "system" fn text_menu_item(_env: *mut JNIEnv, _class: jobject, handle: jlong, item: jint) {
+    guard((), || {
+        if let Some(view) = FerroView::from_handle(handle) {
+            view.top_level_impl().text_menu().item_clicked(item);
+        }
+    });
+}
+
+/// The autofill framework asks for the virtual structure of the view (#1818): the fields of the
+/// active form go to `sink`, the `FerroAutofill` that builds the `ViewStructure`.
+unsafe extern "system" fn view_autofill_structure(_env: *mut JNIEnv, _class: jobject, handle: jlong, sink: jobject) {
+    guard((), || {
+        // SAFETY: `sink` is the argument of the method, a reference or null.
+        let sink = unsafe { JavaObject::from_raw(sink) };
+        let (Some(view), Some(sink)) = (FerroView::from_handle(handle), sink) else {
+            return;
+        };
+        if let Some(autofill) = view.top_level_impl().autofill_if_created() {
+            crate::platform::android_autofill::write_structure(autofill, &sink);
+        }
+    });
+}
+
+/// The autofill service fills a virtual child of the view (#1818).
+unsafe extern "system" fn view_autofill_fill(
+    _env: *mut JNIEnv,
+    _class: jobject,
+    handle: jlong,
+    virtual_id: jint,
+    value: jobject,
+) -> JBoolean {
+    guard(0, || {
+        // SAFETY: `value` is the `String` of the signature, or null.
+        let Some(value) = (unsafe { read_string(value) }) else {
+            return 0;
+        };
+        let autofill = FerroView::from_handle(handle).and_then(|view| view.top_level_impl().autofill_if_created().cloned());
+        autofill.is_some_and(|autofill| autofill.fill(virtual_id, &value)) as JBoolean
+    })
+}
+
+/// The floating text toolbar ended (#1793).
+unsafe extern "system" fn text_menu_closed(_env: *mut JNIEnv, _class: jobject, handle: jlong) {
+    guard((), || {
+        if let Some(view) = FerroView::from_handle(handle) {
+            view.top_level_impl().text_menu().closed();
         }
     });
 }

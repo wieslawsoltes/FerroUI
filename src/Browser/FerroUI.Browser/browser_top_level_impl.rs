@@ -1,4 +1,6 @@
 use crate::browser_app_builder::BrowserPlatformOptions;
+use crate::browser_autofill::BrowserAutofill;
+use crate::browser_element_bridge::BrowserElementBridge;
 use crate::browser_input_handler::{BrowserInputHandler, IInputTopLevel};
 use crate::browser_insets_manager::BrowserInsetsManager;
 use crate::browser_native_control_host::BrowserNativeControlHost;
@@ -16,7 +18,9 @@ use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::input::IInputRoot;
 use ferroui_base::platform::storage::{ILauncher, IStorageProvider};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{ICredentialImpl, ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl};
+use ferroui_base::platform::{
+    IAutofillImpl, ICredentialImpl, ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl,
+};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::media::MediaContext;
 use ferroui_base::rendering::composition::Compositor;
@@ -27,7 +31,7 @@ use ferroui_controls::platform::{
 };
 use ferroui_controls::{AcrylicPlatformCompensationLevels, WindowResizeReason, WindowTransparencyLevel};
 use std::any::{Any, TypeId};
-use std::cell::{Cell, RefCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -56,6 +60,10 @@ pub struct BrowserTopLevelImpl {
     compositor: Rc<Compositor>,
     handle: Rc<dyn IPlatformHandle>,
     acrylic_compensation_levels: AcrylicPlatformCompensationLevels,
+    /// The element bridge of the view, created when a feature first asks for it.
+    element_bridge: OnceCell<Rc<BrowserElementBridge>>,
+    /// The autofill of the view, created when a text box that takes part first gets the focus.
+    autofill: OnceCell<Rc<BrowserAutofill>>,
 
     input: Callback<dyn Fn(Rc<dyn IRawInputEventArgs>)>,
     paint: Callback<dyn Fn(Rect)>,
@@ -120,6 +128,8 @@ impl BrowserTopLevelImpl {
                 top_level_id,
                 compositor,
                 acrylic_compensation_levels: AcrylicPlatformCompensationLevels::new(1.0, 1.0, 1.0),
+                element_bridge: OnceCell::new(),
+                autofill: OnceCell::new(),
                 input: RefCell::new(None),
                 paint: RefCell::new(None),
                 resized: RefCell::new(None),
@@ -231,6 +241,30 @@ impl BrowserTopLevelImpl {
         self.input_handler.input_root()
     }
 
+    /// The element bridge of the view (`browser_element_bridge.rs`), created
+    /// on first use; `None` once the top-level is disposed.
+    pub fn element_bridge(&self) -> Option<Rc<BrowserElementBridge>> {
+        if let Some(bridge) = self.element_bridge.get() {
+            return Some(bridge.clone());
+        }
+        self.surface()?;
+        Some(
+            self.element_bridge
+                .get_or_init(|| BrowserElementBridge::new(self.container.clone(), self.top_level_id))
+                .clone(),
+        )
+    }
+
+    /// The element bridge of the view if a feature has created it.
+    pub(crate) fn created_element_bridge(&self) -> Option<Rc<BrowserElementBridge>> {
+        self.element_bridge.get().cloned()
+    }
+
+    /// The autofill of the view if a text box has asked for it (`browser_autofill.rs`).
+    pub(crate) fn created_autofill(&self) -> Option<Rc<BrowserAutofill>> {
+        self.autofill.get().cloned()
+    }
+
     /// The keyboard focus of the page left the element of the top-level.
     // Differs from the original, where the lost-focus notification is never raised.
     pub(crate) fn on_lost_focus(&self) {
@@ -262,6 +296,16 @@ impl IDisposable for BrowserTopLevelImpl {
         }
         // The surface is gone: the renderer is handed no surfaces from here on.
         self.publish_render_surfaces();
+
+        // The forms of the autofill go with the view, before the elements of the bridge they use.
+        if let Some(autofill) = self.autofill.get() {
+            autofill.dispose();
+        }
+
+        // The elements of the bridge go with the view; their requests end as released.
+        if let Some(bridge) = self.element_bridge.get() {
+            bridge.dispose();
+        }
 
         // Differs from the original, which leaves the listeners of the element in place: a
         // disposed top-level no longer receives the input of the page.
@@ -318,6 +362,17 @@ impl IOptionalFeatureProvider for BrowserTopLevelImpl {
         if feature_type == TypeId::of::<dyn ICredentialImpl>() {
             let credentials: Rc<dyn ICredentialImpl> = Rc::new(crate::BrowserCredentialImpl);
             return Some(Rc::new(credentials));
+        }
+
+        // Not in the original: the autofill of the browser (#1820), asked for when a text box that
+        // takes part first gets the focus, and made then.
+        if feature_type == TypeId::of::<dyn IAutofillImpl>() {
+            self.surface()?;
+            let autofill: Rc<dyn IAutofillImpl> = self
+                .autofill
+                .get_or_init(|| BrowserAutofill::new(self.container.clone(), self.top_level_id))
+                .clone();
+            return Some(Rc::new(autofill));
         }
 
         None
