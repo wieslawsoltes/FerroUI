@@ -1206,7 +1206,6 @@ FerroUI.Controls.ToolTip.ToolTip: Option<Ref<ToolTip>> = (null); OneWay; attache
 FerroUI.Controls.ToolTip.VerticalOffset: f64 = 20; OneWay; attached
 FerroUI.Controls.TopLevel overrides FerroUI.Input.KeyboardNavigation.TabNavigation = Cycle; OneWay
 FerroUI.Controls.TopLevel overrides FerroUI.Styling.Container.Sizing = WidthAndHeight; OneWay
-FerroUI.Controls.TopLevel.AutoInputPanePadding: bool = True; OneWay; attached
 FerroUI.Controls.TopLevel.AutoSafeAreaPadding: bool = True; OneWay; attached
 FerroUI.Controls.TopLevel.SystemBackdrop: Option<Ref<SystemBackdrop>> = (null); OneWay
 FerroUI.Controls.TopLevel.SystemBarColor: Option<Ref<SolidColorBrush>> = (null); OneWay; inherits; attached
