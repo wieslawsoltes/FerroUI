@@ -47,6 +47,14 @@ mod win32_gl_manager;
 mod platform_constants;
 mod win32_platform_options;
 mod win32_platform_settings;
+// Printing through the system's print dialogs (#1887), with the feature `printing`: the mappings
+// of the dialogs on every host, the calls on Windows.
+#[cfg(feature = "printing")]
+mod win32_print_mapping;
+#[cfg(all(windows, feature = "printing"))]
+mod win32_print_provider;
+#[cfg(all(windows, feature = "printing"))]
+mod win32_print_ui;
 mod tray_icon_impl;
 mod win32_native_control_host;
 mod win32_storage_provider;

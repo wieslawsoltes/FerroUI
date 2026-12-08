@@ -43,6 +43,12 @@ pub mod linux_mounted_volume_info_listener;
 pub mod linux_mounted_volume_info_provider;
 #[cfg(unix)]
 pub mod native_methods;
+// Printing through the print portal (#1891), with the feature `printing`: the mappings on every
+// host, the D-Bus calls on Unix.
+#[cfg(feature = "printing")]
+mod portal_print_mapping;
+#[cfg(all(unix, feature = "printing"))]
+mod portal_print_provider;
 #[cfg(unix)]
 pub mod signal_watch;
 #[cfg(unix)]
@@ -61,9 +67,11 @@ pub use dbus_tray_icon_impl::DBusTrayIconImpl;
 #[cfg(unix)]
 pub use dbus_system_dialog::DBusSystemDialog;
 #[cfg(unix)]
-pub use i_portal_parent_lease::{IPortalParentLease, TrivialPortalParentLease};
+pub use i_portal_parent_lease::{IPortalParentLease, IPortalParentWindow, TrivialPortalParentLease};
 #[cfg(unix)]
 pub use linux_mounted_volume_info_provider::LinuxMountedVolumeInfoProvider;
+#[cfg(all(unix, feature = "printing"))]
+pub use portal_print_provider::PortalPrintProvider;
 pub use event::Event;
 #[cfg(unix)]
 pub use ix11_input_method::{IX11InputMethodControl, IX11InputMethodFactory, X11InputMethodForwardedKey};

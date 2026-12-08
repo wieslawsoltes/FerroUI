@@ -37,6 +37,19 @@ native-d3d11 = []
 # section 2). The Vulkan files of the backend need nothing of it: without the feature the mode is
 # passed over with a warning, because the Skia backend would have no GPU for its graphics.
 vulkan = ["dep:ferroui-skia", "ferroui-skia/vulkan"]
+# Printing (#1887): the `IPrintProvider` of a window on the system's own print dialogs (the print
+# UI of Windows 10 and later, `PrintDlgEx` and `PageSetupDlg`), with the pages written by the XPS
+# writer of `ferroui-printing`. An application that prints turns it on beside its dependency on
+# `ferroui-printing` (or through `printing` of `ferroui-desktop`); without it the managed print
+# provider of that crate is used, which still prints through the Windows spooler
+# (docs/porting/printing.md, sections 5.7 and 5.8).
+printing = [
+    "dep:ferroui-printing",
+    "dep:windows",
+    "dep:windows-future",
+    "windows-sys/Win32_Graphics_Printing",
+    "windows-sys/Win32_UI_Controls_Dialogs",
+]
 
 [dependencies]
 ferroui-base.workspace = true
@@ -51,6 +64,10 @@ ferroui-vulkan.workspace = true
 bitflags.workspace = true
 # The URLs of the storage items of virtual files (C5 of #423).
 url.workspace = true
+# Printing through the system's print dialogs (`printing`, #1887): the print provider of a window,
+# its tickets and the XPS writer of its pages. Optional: an application that does not print links
+# none of it. On every target, so the mappings of the dialogs are tested on every host.
+ferroui-printing = { workspace = true, optional = true }
 
 # The bindings of the Windows API (docs/porting/win32-platform.md, section 2): declarations only,
 # linked through `windows-link` without import libraries, so the crate is checked for a Windows
@@ -83,6 +100,31 @@ windows-sys = { workspace = true, features = [
     "Win32_UI_TextServices",
     "Win32_UI_WindowsAndMessaging",
 ] }
+
+# The system print UI of the feature `printing` (#1887): `PrintManager` through
+# `IPrintManagerInterop`, the document source and preview pages it calls, the XPS package target,
+# and the Direct3D textures of the preview pages. The version the workspace already locks (the
+# Vello backend uses it).
+windows = { version = "=0.62.2", optional = true, features = [
+    "Foundation",
+    "Foundation_Collections",
+    "Graphics_Printing",
+    "Win32_Foundation",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Printing",
+    "Win32_Storage_Packaging_Opc",
+    "Win32_Storage_Xps",
+    "Win32_Storage_Xps_Printing",
+    "Win32_System_Com",
+    "Win32_System_WinRT",
+    "Win32_System_WinRT_Printing",
+    "Win32_UI_Shell",
+] }
+# `IAsyncOperation` of `ShowPrintUIForWindowAsync`, the version `windows` uses.
+windows-future = { version = "=0.3.2", optional = true }
 
 # ANGLE (BSD-3-Clause): Mozilla's fork as the Servo project packages it. Its `egl` feature builds
 # the EGL and OpenGL ES implementation on Direct3D 11 as static libraries.
