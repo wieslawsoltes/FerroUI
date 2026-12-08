@@ -153,6 +153,7 @@ pub fn classes() -> Vec<(&'static ::ferroui_base::TypeInfo, &'static str)> {
         (<::ferroui_controls::ContentPage as ::ferroui_base::StaticType>::TYPE, "ferroui_controls::ContentPage"),
         (<::ferroui_controls::ContextMenu as ::ferroui_base::StaticType>::TYPE, "ferroui_controls::ContextMenu"),
         (<::ferroui_controls::Control as ::ferroui_base::StaticType>::TYPE, "ferroui_controls::Control"),
+        (<::ferroui_controls::DataTransferManager as ::ferroui_base::StaticType>::TYPE, "ferroui_controls::DataTransferManager"),
         (<::ferroui_controls::DataValidationErrors as ::ferroui_base::StaticType>::TYPE, "ferroui_controls::DataValidationErrors"),
         (<::ferroui_controls::DatePicker as ::ferroui_base::StaticType>::TYPE, "ferroui_controls::DatePicker"),
         (<::ferroui_controls::DatePickerPresenter as ::ferroui_base::StaticType>::TYPE, "ferroui_controls::DatePickerPresenter"),
