@@ -50,6 +50,12 @@ use std::rc::Rc;
 
 type PlatformImplBindings = HashMap<usize, Vec<Rc<dyn Fn()>>>;
 
+ferroui_base::ferro_thread_local! {
+    /// What of a focused control is kept above the input pane, as the text box class states when
+    /// it is initialised ([`TopLevel::set_input_pane_focus_rect`]).
+    static INPUT_PANE_FOCUS_RECT: Cell<Option<fn(&Control) -> Option<Rect>>> = const { Cell::new(None) };
+}
+
 /// Base class for top-level widgets.
 ///
 /// This class acts as a base for top level widget. It handles scheduling
@@ -484,6 +490,13 @@ impl TopLevel {
                 top_level.invalidate_child_insets_padding();
             }
         }).detach();
+    }
+
+    /// States what of a focused control is kept above the input pane: the text box class does when
+    /// it is initialised, so that the top level names no text control and an application without
+    /// one does not keep them (#1810).
+    pub(crate) fn set_input_pane_focus_rect(rect: fn(&Control) -> Option<Rect>) {
+        INPUT_PANE_FOCUS_RECT.set(Some(rect));
     }
 
     /// Follows `ToolTip.ServiceEnabled`, from the initialisation of the tool tip class on the
@@ -1369,18 +1382,21 @@ impl TopLevel {
         self.invalidate_child_insets_padding();
     }
 
-    /// After the main view made room for the input pane, the focused element (the caret of a
-    /// text box) is scrolled into view above it, as a platform text field is (#1810).
+    /// After the main view made room for the input pane, the focused element is scrolled into view
+    /// above it, as a platform text field is (#1810): a single-line text box whole, the caret line
+    /// of a multi-line one, or the focused control.
     fn bring_focus_above_input_pane(&self) {
         let weak = self.to_ref().downgrade();
         Dispatcher::ui_thread().post_local(
             move || {
                 let Some(this) = weak.upgrade() else { return };
                 let Some(focused) = this.focus_manager().get_focused_element() else { return };
-                if let Some(text_box) = focused.cast::<crate::TextBox>() {
-                    text_box.bring_into_view_rect(text_box.caret_rect().inflate(8.0));
-                } else if let Some(control) = focused.cast::<Control>() {
-                    control.bring_into_view();
+                let Some(control) = focused.cast::<Control>() else { return };
+                // A single-line text box is shown whole, the caret line of a multi-line one
+                // (`set_input_pane_focus_rect`), another control whole.
+                match INPUT_PANE_FOCUS_RECT.get().and_then(|rect| rect(&control)) {
+                    Some(rect) => control.bring_into_view_rect(rect.inflate(8.0)),
+                    None => control.bring_into_view(),
                 }
             },
             ferroui_base::threading::DispatcherPriority::LOADED,
