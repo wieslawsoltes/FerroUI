@@ -20,17 +20,22 @@
 //! focused editable element is reported by a script of the top document (`CARET_SCRIPT`), so the
 //! control offers the input method and places its candidates there.
 //!
-//! Left for later (recorded in docs/webview.md): the composition of an input method shown in the
-//! page (committed text is inserted), snapshots, a proxy and a profile of the view's own,
-//! accessibility (WPE has its own AT-SPI tree, not attached to the window's), and frames paced by
-//! the presentation rather than a timer.
+//! The composition of the input method is shown in the page through a `WebKitInputMethodContext`
+//! of the engine's own, a subclass registered at run time against the class layout of the WebKit
+//! that is loaded (`input_method_type`; without a known layout committed text is inserted as
+//! before). Snapshots (`webkit_web_view_get_snapshot`, WebKit 2.52 and later), a proxy and a
+//! profile folder of the view's own (a network session of the 2.0 API, a web context of the 1.x
+//! APIs) and requests for new windows (`create`) are as in WebKitGTK.
+//!
+//! Left for later (recorded in docs/webview.md): accessibility (WPE has its own AT-SPI tree, not
+//! attached to the window's), and frames paced by the presentation rather than a timer.
 
 use super::bridge;
-use super::wpe_input::{self, WpePointer};
+use super::wpe_input::{self, Preedit, PreeditSignal, WpePointer};
 use crate::engine::{
     CoreWebView2EnvironmentOptions, CoreWebView2WebErrorStatus, IWebViewEngine, IWebViewEngineEvents,
-    IWebViewEngineFactory, ScriptCompletion, WebViewAirspaceMode, WebViewCapabilities, WebViewError,
-    WebViewNavigation,
+    IWebViewEngineFactory, ScriptCompletion, SnapshotCompletion, WebViewAirspaceMode, WebViewCapabilities,
+    WebViewError, WebViewNavigation,
 };
 use crate::frames::{IWebViewFrameProducer, WebViewKeyEvent, WebViewPointerEvent, WebViewViewport};
 use ferroui_base::input::StandardCursorType;
@@ -53,7 +58,7 @@ use std::ffi::{c_char, c_int, c_uint, c_ulong, c_void, CStr, CString};
 use std::os::fd::{AsRawFd, BorrowedFd, OwnedFd};
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Instant;
 
 const MESSAGE_HANDLER: &CStr = c"ferrouiWebView";
@@ -77,6 +82,11 @@ const LOAD_COMMITTED: c_int = 2;
 const LOAD_FINISHED: c_int = 3;
 const NETWORK_ERROR_CANCELLED: c_int = 302;
 const G_PRIORITY_DEFAULT: c_int = 0;
+/// `WEBKIT_SNAPSHOT_REGION_VISIBLE` and `WEBKIT_SNAPSHOT_OPTIONS_NONE`.
+const SNAPSHOT_REGION_VISIBLE: c_int = 0;
+const SNAPSHOT_OPTIONS_NONE: c_int = 0;
+/// `WEBKIT_NETWORK_PROXY_MODE_CUSTOM`.
+const NETWORK_PROXY_MODE_CUSTOM: c_int = 2;
 /// `wpe_view_activity_state_visible`, `_focused`, `_in_window`.
 const ACTIVITY_VISIBLE: u32 = 1 << 0;
 const ACTIVITY_FOCUSED: u32 = 1 << 1;
@@ -111,6 +121,14 @@ native_functions! {
         gobject::g_object_ref: unsafe extern "C" fn(*mut c_void) -> *mut c_void;
         gobject::g_object_unref: unsafe extern "C" fn(*mut c_void);
         gobject::g_object_new: unsafe extern "C" fn(usize, *const c_char, ...) -> *mut c_void;
+        gobject::g_object_get_type: unsafe extern "C" fn() -> usize;
+        gobject::g_type_query: unsafe extern "C" fn(usize, *mut GTypeQuery);
+        gobject::g_type_register_static_simple:
+            unsafe extern "C" fn(usize, *const c_char, c_uint, *const c_void, c_uint, *const c_void, c_int) -> usize;
+        gobject::g_signal_emit_by_name: unsafe extern "C" fn(*mut c_void, *const c_char, ...);
+        glib::g_strdup: unsafe extern "C" fn(*const c_char) -> *mut c_char;
+        glib::g_list_append: unsafe extern "C" fn(*mut c_void, *mut c_void) -> *mut c_void;
+        glib::g_bytes_get_data: unsafe extern "C" fn(*mut c_void, *mut usize) -> *const c_void;
         egl::eglGetDisplay: unsafe extern "C" fn(*mut c_void) -> *mut c_void;
         egl::eglInitialize: unsafe extern "C" fn(*mut c_void, *mut c_int, *mut c_int) -> c_uint;
         x11::XOpenDisplay: unsafe extern "C" fn(*const c_char) -> *mut c_void;
@@ -172,6 +190,10 @@ native_functions! {
         webkit::webkit_navigation_action_get_request: unsafe extern "C" fn(*mut c_void) -> *mut c_void;
         webkit::webkit_navigation_action_get_navigation_type: unsafe extern "C" fn(*mut c_void) -> c_int;
         webkit::webkit_navigation_action_is_redirect: unsafe extern "C" fn(*mut c_void) -> c_int;
+        webkit::webkit_navigation_action_is_user_gesture: unsafe extern "C" fn(*mut c_void) -> c_int;
+        webkit::webkit_network_proxy_settings_new:
+            unsafe extern "C" fn(*const c_char, *const *const c_char) -> *mut c_void;
+        webkit::webkit_network_proxy_settings_free: unsafe extern "C" fn(*mut c_void);
         webkit::webkit_uri_request_get_uri: unsafe extern "C" fn(*mut c_void) -> *const c_char;
         webkit::webkit_policy_decision_use: unsafe extern "C" fn(*mut c_void);
         webkit::webkit_policy_decision_ignore: unsafe extern "C" fn(*mut c_void);
@@ -185,6 +207,15 @@ pub(crate) struct GError {
     domain: c_uint,
     code: c_int,
     message: *mut c_char,
+}
+
+/// `GTypeQuery` of GObject.
+#[repr(C)]
+pub(crate) struct GTypeQuery {
+    _type: usize,
+    _type_name: *const c_char,
+    class_size: c_uint,
+    instance_size: c_uint,
 }
 
 /// `struct wpe_input_pointer_event` of libwpe 1.x.
@@ -263,6 +294,104 @@ pub(crate) struct WpeLibraries {
     javascript_result_value: Option<unsafe extern "C" fn(*mut c_void) -> *mut c_void>,
     /// `eglGetPlatformDisplay` of EGL 1.5, for a surfaceless display.
     get_platform_display: Option<unsafe extern "C" fn(c_uint, *mut c_void, *const isize) -> *mut c_void>,
+    /// `WebKitInputMethodContext` (WebKit 2.28 and later).
+    input_method: Option<InputMethodApi>,
+    /// Snapshots as `WebKitImage`s (the 2.0 API, WebKit 2.52 and later).
+    snapshot: Option<SnapshotApi>,
+    /// What a view of its own is made with: a proxy and a profile folder.
+    session: Option<SessionApi>,
+}
+
+/// The functions of `WebKitInputMethodContext`.
+pub(crate) struct InputMethodApi {
+    get_type: unsafe extern "C" fn() -> usize,
+    set_context: unsafe extern "C" fn(*mut c_void, *mut c_void),
+    underline_new: unsafe extern "C" fn(c_uint, c_uint) -> *mut c_void,
+}
+
+/// The functions of a snapshot of the 2.0 API.
+pub(crate) struct SnapshotApi {
+    get: unsafe extern "C" fn(*mut c_void, c_int, c_int, *mut c_void, *const c_void, *mut c_void),
+    finish: unsafe extern "C" fn(*mut c_void, *mut c_void, *mut *mut GError) -> *mut c_void,
+    width: unsafe extern "C" fn(*mut c_void) -> c_uint,
+    height: unsafe extern "C" fn(*mut c_void) -> c_uint,
+    stride: unsafe extern "C" fn(*mut c_void) -> c_uint,
+    as_bytes: unsafe extern "C" fn(*mut c_void) -> *mut c_void,
+}
+
+/// How a view of its own gets its proxy and its profile folder.
+pub(crate) enum SessionApi {
+    /// The 2.0 API: a `WebKitNetworkSession`, the `network-session` of the view.
+    Network {
+        new: unsafe extern "C" fn(*const c_char, *const c_char) -> *mut c_void,
+        set_proxy: unsafe extern "C" fn(*mut c_void, c_int, *mut c_void),
+    },
+    /// The 1.x APIs: a `WebKitWebContext` (with a `WebKitWebsiteDataManager` for a profile), the
+    /// `web-context` of the view.
+    Context {
+        data_manager_new: unsafe extern "C" fn(*const c_char, ...) -> *mut c_void,
+        new_with_data_manager: unsafe extern "C" fn(*mut c_void) -> *mut c_void,
+        new: unsafe extern "C" fn() -> *mut c_void,
+        set_proxy: unsafe extern "C" fn(*mut c_void, c_int, *mut c_void),
+    },
+}
+
+impl InputMethodApi {
+    /// # Safety
+    /// `webkit` is WPE WebKit.
+    unsafe fn load(webkit: &NativeLibrary) -> Option<Self> {
+        Some(Self {
+            get_type: optional(webkit, "webkit_input_method_context_get_type")?,
+            set_context: optional(webkit, "webkit_web_view_set_input_method_context")?,
+            underline_new: optional(webkit, "webkit_input_method_underline_new")?,
+        })
+    }
+}
+
+impl SnapshotApi {
+    /// # Safety
+    /// `webkit` is WPE WebKit.
+    unsafe fn load(webkit: &NativeLibrary) -> Option<Self> {
+        // `WebKitImage` came with the snapshots of the 2.0 API.
+        Some(Self {
+            get: optional(webkit, "webkit_web_view_get_snapshot")?,
+            finish: optional(webkit, "webkit_web_view_get_snapshot_finish")?,
+            width: optional(webkit, "webkit_image_get_width")?,
+            height: optional(webkit, "webkit_image_get_height")?,
+            stride: optional(webkit, "webkit_image_get_stride")?,
+            as_bytes: optional(webkit, "webkit_image_as_bytes")?,
+        })
+    }
+}
+
+impl SessionApi {
+    /// The network session where the API has it, else the web context.
+    ///
+    /// # Safety
+    /// `webkit` is WPE WebKit.
+    unsafe fn load(webkit: &NativeLibrary) -> Option<Self> {
+        if let (Some(new), Some(set_proxy)) = (
+            optional(webkit, "webkit_network_session_new"),
+            optional(webkit, "webkit_network_session_set_proxy_settings"),
+        ) {
+            return Some(Self::Network { new, set_proxy });
+        }
+        Some(Self::Context {
+            data_manager_new: optional(webkit, "webkit_website_data_manager_new")?,
+            new_with_data_manager: optional(webkit, "webkit_web_context_new_with_website_data_manager")?,
+            new: optional(webkit, "webkit_web_context_new")?,
+            set_proxy: optional(webkit, "webkit_web_context_set_network_proxy_settings")?,
+        })
+    }
+}
+
+/// A symbol of `library` that a version of the library may lack, as a function.
+///
+/// # Safety
+/// `F` is a function pointer type of the C declaration of the symbol.
+unsafe fn optional<F: Copy>(library: &NativeLibrary, name: &str) -> Option<F> {
+    let address = library.symbol(name).ok()?;
+    (!address.is_null()).then(|| std::mem::transmute_copy::<*const c_void, F>(&address))
 }
 
 impl std::ops::Deref for WpeLibraries {
@@ -309,7 +438,10 @@ fn libraries() -> Result<&'static WpeLibraries, WebViewError> {
                     address,
                 )
             });
-            Ok(WpeLibraries { api, javascript_result_value, get_platform_display })
+            // SAFETY: the function types are the C declarations of these symbols.
+            let (input_method, snapshot, session) =
+                unsafe { (InputMethodApi::load(&webkit), SnapshotApi::load(&webkit), SessionApi::load(&webkit)) };
+            Ok(WpeLibraries { api, javascript_result_value, get_platform_display, input_method, snapshot, session })
         })
         .as_ref()
         .map_err(|error| WebViewError::Unavailable(format!("WPE WebKit could not be loaded: {error}")))
@@ -695,6 +827,8 @@ enum Report {
     Status(String),
     Cursor(StandardCursorType),
     Caret(Option<ferroui_base::Rect>),
+    NewWindow { uri: String, is_user_initiated: bool },
+    Snapshot { id: u64, result: Result<Vec<u8>, String> },
 }
 
 ferroui_base::ferro_thread_local! {
@@ -763,6 +897,15 @@ fn deliver(engine: u64, report: Report) {
         Report::Status(text) => state.events.status_text_changed(&text),
         Report::Cursor(cursor) => state.events.cursor_changed(cursor),
         Report::Caret(rect) => state.events.text_input_rect_changed(rect),
+        Report::NewWindow { uri, is_user_initiated } => {
+            state.events.new_window_requested(&uri, is_user_initiated);
+        }
+        Report::Snapshot { id, result } => {
+            let completion = state.snapshots.borrow_mut().remove(&id);
+            if let Some(completion) = completion {
+                completion(result.map_err(WebViewError::Engine));
+            }
+        }
     }
 }
 
@@ -869,6 +1012,279 @@ unsafe extern "C" fn on_mouse_target(_web_view: *mut c_void, hit: *mut c_void, _
     report(engine_of(data), Report::Cursor(cursor));
 }
 
+/// A request for a new window: reported, and no view is made for it (the control decides).
+unsafe extern "C" fn on_create(_web_view: *mut c_void, action: *mut c_void, data: *mut c_void) -> *mut c_void {
+    let Ok(libraries) = libraries() else { return std::ptr::null_mut() };
+    let request = (libraries.webkit_navigation_action_get_request)(action);
+    let uri = text_of((libraries.webkit_uri_request_get_uri)(request));
+    let is_user_initiated = (libraries.webkit_navigation_action_is_user_gesture)(action) != 0;
+    report(engine_of(data), Report::NewWindow { uri, is_user_initiated });
+    std::ptr::null_mut()
+}
+
+struct SnapshotRequest {
+    engine: u64,
+    id: u64,
+}
+
+/// A snapshot of the visible part of the page: a `WebKitImage` (BGRA8888), written as a PNG.
+unsafe extern "C" fn on_snapshot_finished(source: *mut c_void, task: *mut c_void, data: *mut c_void) {
+    let request = Box::from_raw(data as *mut SnapshotRequest);
+    let Ok(libraries) = libraries() else { return };
+    let Some(snapshot) = libraries.snapshot.as_ref() else {
+        report(request.engine, Report::Snapshot { id: request.id, result: Err("no snapshots".to_owned()) });
+        return;
+    };
+    let mut error = std::ptr::null_mut::<GError>();
+    let image = (snapshot.finish)(source, task, &mut error);
+    let result = if image.is_null() {
+        let message = if error.is_null() {
+            "the snapshot failed".to_owned()
+        } else {
+            let message = text_of((*error).message);
+            (libraries.g_error_free)(error);
+            message
+        };
+        Err(message)
+    } else {
+        let (width, height, stride) = ((snapshot.width)(image), (snapshot.height)(image), (snapshot.stride)(image));
+        // The bytes belong to the image.
+        let bytes = (snapshot.as_bytes)(image);
+        let mut length = 0usize;
+        let pixels = if bytes.is_null() { std::ptr::null() } else { (libraries.g_bytes_get_data)(bytes, &mut length) };
+        let pixels: &[u8] =
+            if pixels.is_null() { &[] } else { std::slice::from_raw_parts(pixels as *const u8, length) };
+        let png = wpe_input::png_of_bgra(width, height, stride as usize, pixels)
+            .ok_or_else(|| "the snapshot has fewer pixels than its size".to_owned());
+        (libraries.g_object_unref)(image);
+        png
+    };
+    report(request.engine, Report::Snapshot { id: request.id, result });
+}
+
+// --- The input method context ----------------------------------------------------------------
+
+/// The compositions of the input method contexts of the views, by context; touched on the thread
+/// of WPE only.
+fn preedits() -> &'static Mutex<HashMap<usize, Preedit>> {
+    static PREEDITS: OnceLock<Mutex<HashMap<usize, Preedit>>> = OnceLock::new();
+    PREEDITS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// Runs `action` on the composition of `context`, if it is one of the engine's.
+fn with_preedit<T>(context: *mut c_void, action: impl FnOnce(&mut Preedit) -> T) -> Option<T> {
+    preedits().lock().unwrap_or_else(PoisonError::into_inner).get_mut(&(context as usize)).map(action)
+}
+
+/// The slots of `WebKitInputMethodContextClass` the class of the engine fills.
+static INPUT_METHOD_SLOTS: OnceLock<[usize; 13]> = OnceLock::new();
+
+/// The type of the input method context of the engine, registered once: a subclass of
+/// `WebKitInputMethodContext` whose virtual functions give WebKit the composition of the input
+/// method of the window. `None` without `WebKitInputMethodContext` or in a class layout the engine
+/// does not know.
+///
+/// # Safety
+/// On the thread of WPE.
+unsafe fn input_method_type(libraries: &WpeLibraries) -> Option<usize> {
+    static TYPE: OnceLock<Option<usize>> = OnceLock::new();
+    *TYPE.get_or_init(|| {
+        let api = libraries.input_method.as_ref()?;
+        let parent = (api.get_type)();
+        let query = |type_: usize| {
+            let mut query = GTypeQuery { _type: 0, _type_name: std::ptr::null(), class_size: 0, instance_size: 0 };
+            (libraries.g_type_query)(type_, &mut query);
+            query
+        };
+        let (object, context) = (query((libraries.g_object_get_type)()), query(parent));
+        let slots = wpe_input::input_method_class_slots(
+            object.class_size as usize,
+            context.class_size as usize,
+            std::mem::size_of::<usize>(),
+        )?;
+        if context.instance_size == 0 {
+            return None;
+        }
+        let _ = INPUT_METHOD_SLOTS.set(slots);
+        let type_ = (libraries.g_type_register_static_simple)(
+            parent,
+            c"FerroUIWpeInputMethodContext".as_ptr(),
+            context.class_size,
+            input_method_class_init as *const c_void,
+            context.instance_size,
+            std::ptr::null(),
+            0,
+        );
+        (type_ != 0).then_some(type_)
+    })
+}
+
+unsafe extern "C" fn input_method_class_init(class: *mut c_void, _data: *mut c_void) {
+    let Some(slots) = INPUT_METHOD_SLOTS.get() else { return };
+    // A slot of the class, whose size the type system reported and the layout check accepted.
+    let set = |slot: usize, function: *const c_void| {
+        *(class as *mut u8).add(slots[slot]).cast::<*const c_void>() = function;
+    };
+    set(wpe_input::IM_SET_ENABLE_PREEDIT, im_set_enable_preedit as *const c_void);
+    set(wpe_input::IM_GET_PREEDIT, im_get_preedit as *const c_void);
+    set(wpe_input::IM_FILTER_KEY_EVENT, im_filter_key_event as *const c_void);
+    set(wpe_input::IM_NOTIFY_FOCUS_IN, im_nothing as *const c_void);
+    set(wpe_input::IM_NOTIFY_FOCUS_OUT, im_nothing as *const c_void);
+    set(wpe_input::IM_NOTIFY_CURSOR_AREA, im_notify_cursor_area as *const c_void);
+    set(wpe_input::IM_NOTIFY_SURROUNDING, im_notify_surrounding as *const c_void);
+    set(wpe_input::IM_RESET, im_reset as *const c_void);
+}
+
+/// WebKit takes or refuses compositions; a refused one is dropped (WebKit ended it itself).
+unsafe extern "C" fn im_set_enable_preedit(context: *mut c_void, enabled: c_int) {
+    let _ = with_preedit(context, |preedit| preedit.set_enabled(enabled != 0));
+}
+
+/// The composition WebKit shows: its text, underlined as a whole, and the cursor in characters.
+unsafe extern "C" fn im_get_preedit(
+    context: *mut c_void,
+    text: *mut *mut c_char,
+    underlines: *mut *mut c_void,
+    cursor: *mut c_uint,
+) {
+    let (composition, offset) =
+        with_preedit(context, |preedit| (preedit.text().to_owned(), preedit.cursor())).unwrap_or_default();
+    let Ok(libraries) = libraries() else { return };
+    if !text.is_null() {
+        *text = (libraries.g_strdup)(c_text(&composition).as_ptr());
+    }
+    if !underlines.is_null() {
+        *underlines = std::ptr::null_mut();
+        if let (false, Some(api)) = (composition.is_empty(), libraries.input_method.as_ref()) {
+            let underline = (api.underline_new)(0, composition.chars().count() as c_uint);
+            *underlines = (libraries.g_list_append)(std::ptr::null_mut(), underline);
+        }
+    }
+    if !cursor.is_null() {
+        *cursor = offset;
+    }
+}
+
+/// The keys reach the page after the input method of the window took what it composes.
+unsafe extern "C" fn im_filter_key_event(_context: *mut c_void, _event: *mut c_void) -> c_int {
+    0
+}
+
+unsafe extern "C" fn im_nothing(_context: *mut c_void) {}
+
+/// The caret is reported by `CARET_SCRIPT`.
+unsafe extern "C" fn im_notify_cursor_area(
+    _context: *mut c_void,
+    _x: c_int,
+    _y: c_int,
+    _width: c_int,
+    _height: c_int,
+) {
+}
+
+/// The text of the page stays in the engine (`supports_surrounding_text` is `false`).
+unsafe extern "C" fn im_notify_surrounding(
+    _context: *mut c_void,
+    _text: *const c_char,
+    _length: c_uint,
+    _cursor: c_uint,
+    _selection: c_uint,
+) {
+}
+
+/// WebKit dropped the composition (the focus moved in the page).
+unsafe extern "C" fn im_reset(context: *mut c_void) {
+    let _ = with_preedit(context, Preedit::reset);
+}
+
+/// Emits the signals of a change of the composition of `context`.
+///
+/// # Safety
+/// On the thread of WPE; `context` is a live input method context of the engine. No lock of the
+/// compositions is held: WebKit reads the composition back within the signal.
+unsafe fn emit_preedit(libraries: &WpeLibraries, context: *mut c_void, signals: &[PreeditSignal]) {
+    for signal in signals {
+        let name = match signal {
+            PreeditSignal::Started => c"preedit-started",
+            PreeditSignal::Changed => c"preedit-changed",
+            PreeditSignal::Finished => c"preedit-finished",
+        };
+        (libraries.g_signal_emit_by_name)(context, name.as_ptr());
+    }
+}
+
+// --- A view of its own: proxy and profile ------------------------------------------------------
+
+/// What a view of its own is made with, sent to the thread of WPE.
+#[derive(Default)]
+struct ViewOptions {
+    /// The proxy address and the hosts that do not go through it.
+    proxy: Option<(CString, Vec<CString>)>,
+    /// The data and cache folders of the profile.
+    folders: Option<(CString, CString)>,
+}
+
+impl ViewOptions {
+    fn of(options: &CoreWebView2EnvironmentOptions) -> Self {
+        let proxy = options.proxy.as_ref().and_then(|proxy| {
+            let (uri, ignore) = wpe_input::proxy_settings(&proxy.server, &proxy.bypass_list)?;
+            Some((c_text(&uri), ignore.iter().map(|host| c_text(host)).collect()))
+        });
+        let folders = options.user_data_folder.as_deref().map(|folder| {
+            let (data, cache) = wpe_input::profile_folders(folder);
+            (c_text(&data), c_text(&cache))
+        });
+        Self { proxy, folders }
+    }
+
+    /// The network session (2.0 API) or web context (1.x APIs) of a view with these options, and
+    /// the construct property of the view it goes in; `None` for the defaults of WebKit or
+    /// without the functions. The caller owns the object.
+    ///
+    /// # Safety
+    /// On the thread of WPE.
+    unsafe fn create_session(&self, libraries: &WpeLibraries) -> Option<(&'static CStr, *mut c_void)> {
+        if self.proxy.is_none() && self.folders.is_none() {
+            return None;
+        }
+        let (data, cache) = match &self.folders {
+            Some((data, cache)) => (data.as_ptr(), cache.as_ptr()),
+            None => (std::ptr::null(), std::ptr::null()),
+        };
+        let (property, session, set_proxy) = match libraries.session.as_ref()? {
+            SessionApi::Network { new, set_proxy } => (c"network-session", (*new)(data, cache), *set_proxy),
+            SessionApi::Context { data_manager_new, new_with_data_manager, new, set_proxy } => {
+                let context = if data.is_null() {
+                    (*new)()
+                } else {
+                    let manager = (*data_manager_new)(
+                        c"base-data-directory".as_ptr(),
+                        data,
+                        c"base-cache-directory".as_ptr(),
+                        cache,
+                        std::ptr::null::<c_char>(),
+                    );
+                    let context = (*new_with_data_manager)(manager);
+                    (libraries.g_object_unref)(manager);
+                    context
+                };
+                (c"web-context", context, *set_proxy)
+            }
+        };
+        if session.is_null() {
+            return None;
+        }
+        if let Some((uri, ignore)) = &self.proxy {
+            let mut hosts: Vec<*const c_char> = ignore.iter().map(|host| host.as_ptr()).collect();
+            hosts.push(std::ptr::null());
+            let settings = (libraries.webkit_network_proxy_settings_new)(uri.as_ptr(), hosts.as_ptr());
+            set_proxy(session, NETWORK_PROXY_MODE_CUSTOM, settings);
+            (libraries.webkit_network_proxy_settings_free)(settings);
+        }
+        Some((property, session))
+    }
+}
+
 struct MessageData {
     engine: u64,
     web_view: usize,
@@ -944,6 +1360,8 @@ struct View {
     caret_signal: c_ulong,
     /// The `wpe_view_backend` of the exportable.
     backend: usize,
+    /// The input method context of the engine's own, 0 without one.
+    input_method: usize,
 }
 
 /// What the web view backend destroys with the view: the exportable, then its frames' reference.
@@ -966,7 +1384,12 @@ unsafe extern "C" fn destroy_backend(data: *mut c_void) {
 ///
 /// # Safety
 /// On the thread of WPE, which is initialized.
-unsafe fn create_view(libraries: &WpeLibraries, engine: u64, frames: &Arc<ViewFrames>) -> Option<View> {
+unsafe fn create_view(
+    libraries: &WpeLibraries,
+    engine: u64,
+    frames: &Arc<ViewFrames>,
+    options: &ViewOptions,
+) -> Option<View> {
     let frames_data = Arc::into_raw(frames.clone());
     let exportable = (libraries.wpe_view_backend_exportable_fdo_create)(&CLIENT, frames_data as *mut c_void, 1, 1);
     if exportable.is_null() {
@@ -1004,19 +1427,45 @@ unsafe fn create_view(libraries: &WpeLibraries, engine: u64, frames: &Arc<ViewFr
     (libraries.webkit_user_content_manager_add_script)(manager, caret_user_script);
     (libraries.webkit_user_script_unref)(caret_user_script);
     (libraries.webkit_user_content_manager_register_script_message_handler)(manager, CARET_HANDLER.as_ptr(), std::ptr::null());
-    // The backend and the content manager are construct properties.
+    // The backend, the content manager and the network session or web context of a view of its
+    // own are construct properties; without the last the list ends before it.
+    let session = options.create_session(libraries);
+    let (session_property, session_object) = match session {
+        Some((property, object)) => (property.as_ptr(), object),
+        None => (std::ptr::null(), std::ptr::null_mut()),
+    };
     let web_view = (libraries.g_object_new)(
         (libraries.webkit_web_view_get_type)(),
         c"backend".as_ptr(),
         view_backend,
         c"user-content-manager".as_ptr(),
         manager,
+        session_property,
+        session_object,
         std::ptr::null::<c_char>(),
     );
+    if !session_object.is_null() {
+        // The view holds it.
+        (libraries.g_object_unref)(session_object);
+    }
     if web_view.is_null() {
         (libraries.g_object_unref)(manager);
         return None;
     }
+    // The composition of the input method, shown in the page.
+    let input_method = match (input_method_type(libraries), libraries.input_method.as_ref()) {
+        (Some(type_), Some(api)) => {
+            let context = (libraries.g_object_new)(type_, std::ptr::null::<c_char>());
+            if !context.is_null() {
+                preedits().lock().unwrap_or_else(PoisonError::into_inner).insert(context as usize, Preedit::default());
+                (api.set_context)(web_view, context);
+                // The view holds it.
+                (libraries.g_object_unref)(context);
+            }
+            context as usize
+        }
+        _ => 0,
+    };
     let connect = |object: *mut c_void, signal: &CStr, callback: *const c_void| {
         (libraries.g_signal_connect_data)(object, signal.as_ptr(), callback, data, std::ptr::null(), 0)
     };
@@ -1027,6 +1476,7 @@ unsafe fn create_view(libraries: &WpeLibraries, engine: u64, frames: &Arc<ViewFr
     connect(web_view, c"notify::uri", on_uri as *const c_void);
     connect(web_view, c"notify::title", on_title as *const c_void);
     connect(web_view, c"mouse-target-changed", on_mouse_target as *const c_void);
+    connect(web_view, c"create", on_create as *const c_void);
     let message_data = Box::into_raw(Box::new(MessageData { engine, web_view: web_view as usize }));
     let message_signal = (libraries.g_signal_connect_data)(
         manager,
@@ -1045,6 +1495,7 @@ unsafe fn create_view(libraries: &WpeLibraries, engine: u64, frames: &Arc<ViewFr
         message_signal,
         caret_signal,
         backend: backend as usize,
+        input_method,
     })
 }
 
@@ -1143,6 +1594,8 @@ struct EngineState {
     events: Rc<dyn IWebViewEngineEvents>,
     scripts: RefCell<HashMap<u64, ScriptCompletion>>,
     next_script: Cell<u64>,
+    snapshots: RefCell<HashMap<u64, SnapshotCompletion>>,
+    next_snapshot: Cell<u64>,
     navigation: Cell<u64>,
     is_navigating: Cell<bool>,
 }
@@ -1244,12 +1697,18 @@ impl Inner {
                     std::ptr::null(),
                 );
                 (libraries.webkit_web_view_stop_loading)(view.web_view as *mut c_void);
+                // The context goes with the view; its composition goes now.
+                preedits().lock().unwrap_or_else(PoisonError::into_inner).remove(&view.input_method);
                 (libraries.g_object_unref)(view.web_view as *mut c_void);
                 (libraries.g_object_unref)(manager);
             }
         });
         let scripts = std::mem::take(&mut *self.state.scripts.borrow_mut());
         for (_, completion) in scripts {
+            completion(Err(WebViewError::Closed));
+        }
+        let snapshots = std::mem::take(&mut *self.state.snapshots.borrow_mut());
+        for (_, completion) in snapshots {
             completion(Err(WebViewError::Closed));
         }
     }
@@ -1364,20 +1823,40 @@ impl IWebViewFrameProducer for WpeFrameProducer {
         if typed.as_deref() == Some(text) {
             return;
         }
-        // Committed text of the input method.
+        // Committed text of the input method: it replaces the composition shown in the page, or
+        // is inserted.
         let text = c_text(text);
-        // SAFETY: a live web view, on its thread; the texts live for the call.
+        // SAFETY: a live web view and its input method context, on its thread; the texts live
+        // for the call.
         inner.on_view(move |libraries, view| unsafe {
-            (libraries.webkit_web_view_execute_editing_command_with_argument)(
-                view.web_view as *mut c_void,
-                c"InsertText".as_ptr(),
-                text.as_ptr(),
-            );
+            let context = view.input_method as *mut c_void;
+            if view.input_method != 0 && with_preedit(context, Preedit::commit) == Some(true) {
+                (libraries.g_signal_emit_by_name)(context, c"committed".as_ptr(), text.as_ptr());
+            } else {
+                (libraries.webkit_web_view_execute_editing_command_with_argument)(
+                    view.web_view as *mut c_void,
+                    c"InsertText".as_ptr(),
+                    text.as_ptr(),
+                );
+            }
         });
     }
 
-    fn set_composition(&self, _text: Option<&str>, _cursor: Option<i32>) {
-        // The composition stays in the input method until it is committed (docs/webview.md).
+    fn set_composition(&self, text: Option<&str>, cursor: Option<i32>) {
+        let Some(inner) = self.inner.upgrade() else { return };
+        if inner.view.input_method == 0 {
+            // Without a context of the engine's own the composition stays in the input method
+            // until it is committed.
+            return;
+        }
+        let text = text.map(str::to_owned);
+        // SAFETY: the input method context of a live view, on its thread. The lock is released
+        // before the signals, in which WebKit reads the composition.
+        inner.on_view(move |libraries, view| unsafe {
+            let context = view.input_method as *mut c_void;
+            let signals = with_preedit(context, |preedit| preedit.set(text.as_deref(), cursor)).unwrap_or_default();
+            emit_preedit(libraries, context, &signals);
+        });
     }
 
     fn focus_changed(&self, focused: bool) {
@@ -1457,6 +1936,38 @@ impl IWebViewEngine for WpeEngine {
     fn frame_producer(&self) -> Option<Rc<dyn IWebViewFrameProducer>> {
         Some(self.producer.clone())
     }
+
+    fn capture_preview(&self, completion: SnapshotCompletion) {
+        if self.inner.is_closed.get() {
+            completion(Err(WebViewError::Closed));
+            return;
+        }
+        if !libraries().is_ok_and(|libraries| libraries.snapshot.is_some()) {
+            completion(Err(WebViewError::Unavailable("snapshots need WPE WebKit 2.52 or later".to_owned())));
+            return;
+        }
+        let state = &self.inner.state;
+        let id = state.next_snapshot.get();
+        state.next_snapshot.set(id + 1);
+        state.snapshots.borrow_mut().insert(id, completion);
+        let request = SnapshotRequest { engine: self.inner.id, id };
+        self.inner.on_view(move |libraries, view| {
+            let Some(snapshot) = libraries.snapshot.as_ref() else { return };
+            let data = Box::into_raw(Box::new(request));
+            // SAFETY: a live web view on its thread; the callback takes the request back, once.
+            // WebKit renders the snapshot itself: the frames of the view stay on the GPU.
+            unsafe {
+                (snapshot.get)(
+                    view.web_view as *mut c_void,
+                    SNAPSHOT_REGION_VISIBLE,
+                    SNAPSHOT_OPTIONS_NONE,
+                    std::ptr::null_mut(),
+                    on_snapshot_finished as *const c_void,
+                    data.cast(),
+                );
+            }
+        });
+    }
 }
 
 impl Drop for WpeEngine {
@@ -1467,10 +1978,13 @@ impl Drop for WpeEngine {
 
 /// What a WPE engine can do.
 fn engine_capabilities() -> WebViewCapabilities {
+    let libraries = libraries().ok();
     WebViewCapabilities {
         airspace_modes: vec![WebViewAirspaceMode::GpuSurface, WebViewAirspaceMode::Offscreen],
+        snapshot: libraries.is_some_and(|libraries| libraries.snapshot.is_some()),
         status_text: true,
-        ..WebViewCapabilities::default()
+        proxy: libraries.is_some_and(|libraries| libraries.session.is_some()),
+        new_window_requests: true,
     }
 }
 
@@ -1479,7 +1993,11 @@ fn is_available() -> bool {
     libraries().is_ok() && wpe_thread().is_ok()
 }
 
-fn create_engine(events: Rc<dyn IWebViewEngineEvents>, x11: bool) -> Result<Rc<dyn IWebViewEngine>, WebViewError> {
+fn create_engine(
+    events: Rc<dyn IWebViewEngineEvents>,
+    x11: bool,
+    options: &CoreWebView2EnvironmentOptions,
+) -> Result<Rc<dyn IWebViewEngine>, WebViewError> {
     let libraries = libraries()?;
     wpe_thread()?;
     let control: Rc<dyn IPlatformHandle> = if x11 {
@@ -1491,15 +2009,18 @@ fn create_engine(events: Rc<dyn IWebViewEngineEvents>, x11: bool) -> Result<Rc<d
     let id = NEXT_ENGINE.fetch_add(1, Ordering::Relaxed);
     let frames = ViewFrames::new();
     let view_frames = frames.clone();
+    let view_options = ViewOptions::of(options);
     // SAFETY: on the thread of WPE, which is initialized. The view is numbers that only that
     // thread dereferences.
-    let view = on_wpe_and_wait(move |libraries| unsafe { create_view(libraries, id, &view_frames) })
+    let view = on_wpe_and_wait(move |libraries| unsafe { create_view(libraries, id, &view_frames, &view_options) })
         .flatten()
         .ok_or_else(|| WebViewError::Engine("the WPE view was not created".to_owned()))?;
     let state = Rc::new(EngineState {
         events: events.clone(),
         scripts: RefCell::new(HashMap::new()),
         next_script: Cell::new(1),
+        snapshots: RefCell::new(HashMap::new()),
+        next_snapshot: Cell::new(1),
         navigation: Cell::new(0),
         is_navigating: Cell::new(false),
     });
@@ -1567,7 +2088,7 @@ impl IWebViewEngineFactory for LinuxFrameEngineFactory {
         let descriptor = parent.handle_descriptor();
         let x11 = descriptor == Some("XID");
         if options.airspace_mode != WebViewAirspaceMode::Embedded && (x11 || descriptor == Some(WAYLAND_FRAME_HOST)) {
-            match create_engine(events.clone(), x11) {
+            match create_engine(events.clone(), x11, options) {
                 Ok(engine) => return Ok(engine),
                 Err(error) => {
                     if let Some(logger) =

@@ -116,10 +116,37 @@ out every frame the web process rendered (`engines/linux_wpe.rs`, the `wpe` feat
   device-independent pixels; hidden, the view leaves the visible activity state, and focus maps to
   the focused state.
 - **Input.** Pointer events, the wheel (40 pixels a line) and keys (key symbols of X, with the key
-  codes of the X server) go through the input events of libwpe. Committed text of an input method
-  is inserted (`InsertText`); the text input that follows a key WebKit typed is not inserted
-  twice. The cursor follows the link or editable text under the pointer
-  (`mouse-target-changed`).
+  codes of the X server) go through the input events of libwpe. The text input that follows a key
+  WebKit typed is not inserted twice. The cursor follows the link or editable text under the
+  pointer (`mouse-target-changed`).
+- **Composition.** The composition of the input method is shown in the page, underlined, with its
+  cursor. Each view has a `WebKitInputMethodContext` of the engine's own
+  (`webkit_web_view_set_input_method_context`, WebKit 2.28 and later): a GObject subclass
+  registered at run time, `FerroUIWpeInputMethodContext`. Its class is filled only when the class
+  size the type system reports is that of `GObjectClass` plus the 13 function slots of
+  `WebKitInputMethodContextClass` and its 8 reserved slots (the 1.x APIs) or 16 (the 2.0 API);
+  any other layout leaves the view without the context. The composition of the window's input
+  method (`set_composition`) is kept per context and emitted as `preedit-started`,
+  `preedit-changed` and `preedit-finished`; WebKit reads it through `get_preedit` (the text, one
+  underline over it, the cursor in characters from the UTF-16 cursor of the input method).
+  Committed text replaces a shown composition through `committed`, and is inserted
+  (`InsertText`) when none is shown. `filter_key_event` lets every key through (the window's input
+  method has filtered them), `set_enable_preedit` and `reset` follow WebKit, and the caret stays
+  the one of the caret script below. Without the context (older WebKit, an unknown layout) the
+  composition stays in the input method's own window until it is committed.
+- **Snapshots.** `CapturePreviewAsync` uses `webkit_web_view_get_snapshot` of the visible region
+  (the 2.0 API with `WebKitImage`, WebKit 2.52 and later); WebKit renders the snapshot itself and
+  the frames of the view stay on the GPU. The BGRA8888 image (premultiplied) is written as an
+  8-bit RGBA PNG with straight alpha in stored deflate blocks (`wpe_input::png_of_bgra`, no
+  library). Older WPE WebKit reports no snapshots in the capabilities and answers `Unavailable`.
+- **Proxy and profile.** A proxy (`CoreWebView2EnvironmentOptions.proxy`, `socks` as `socks5`, the
+  bypass list as the hosts to ignore) and a profile folder (`user_data_folder`: the data there and
+  the cache in its `cache` folder) give the view a session of its own: a `WebKitNetworkSession`
+  (`network-session` of the 2.0 API) or a `WebKitWebContext` with a `WebKitWebsiteDataManager`
+  (`web-context` of the 1.x APIs), with `WEBKIT_NETWORK_PROXY_MODE_CUSTOM`. As with WebKitGTK, a
+  proxy without a folder uses WebKit's default folders.
+- **New windows.** A link with a target and `window.open` raise `NewWindowRequested` (`create`,
+  with whether the user started it); no view is made for them.
 - **Native view.** On X11 the control's native control host holds an unmapped X window of the
   engine's own, hidden in the frame modes; WPE never draws into it. On Wayland, where no surface
   of another client can be put inside a window, the window has a native control host for controls
@@ -133,18 +160,16 @@ out every frame the web process rendered (`engines/linux_wpe.rs`, the `wpe` feat
   its height (their selection has no geometry). The engine reports it as
   `text_input_rect_changed`, so the control offers the input method while an editable element has
   the focus and places the candidates there; `null` withdraws it.
-- **Left.** The composition of an input method shown in the page: committed text is inserted,
-  but the preedit stays in the input method's own window until then. Showing it needs a
-  `WebKitInputMethodContext` of the engine's own (a GObject subclass whose `get_preedit` gives
-  the composition and whose `notify_cursor_area` gives the caret), registered at run time against
-  the class layout of the WebKit version loaded. Snapshots, a proxy and a profile of the view's
-  own, and requests for new windows (WebKitGTK has them). Accessibility: WPE exposes the page in
-  an AT-SPI tree of the web process; attaching it under the control's node of the window's tree
-  needs a reference from that node to the web process's root (its bus name and object path, which
-  the WPE API does not hand out yet). Pacing the frames by the presentation: the frame mailbox
-  tells a producer when a frame is published, not when the window presented it, so WebKit is let
-  render the next frame on a 16 ms timer; a presented notification of the frame path would replace
-  it. The latency and GPU time of the frames, to be recorded in the Linux virtual machine.
+- **Left.** Accessibility: WPE exposes the page in an AT-SPI tree of the web process, registered
+  on the accessibility bus as an application of its own; attaching it under the control's node of
+  the window's tree needs a reference from that node to the web process's root (its bus name and
+  object path), which neither the WPE WebKit API (no accessibility function of `WebKitWebView`)
+  nor libwpe hands out. Pacing the frames by the presentation: the frame mailbox tells a producer
+  when a frame is published, not when the window presented it, so WebKit is let render the next
+  frame on a 16 ms timer; a presented notification of the frame path would replace it. The
+  latency and GPU time of the frames, to be recorded in the Linux virtual machine. The caret of a
+  text field could come from `notify_cursor_area` of the input method context instead of the
+  field's left edge, once the Linux virtual machine shows in which coordinates WebKit gives it.
 
 ## 3. The browser engine
 
