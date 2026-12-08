@@ -5,14 +5,14 @@
   <Grid.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Accents/Fluent.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/BusyOverlayControl.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/DialogOverlayControl.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/ConfirmationOverlayControl.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/OverlayDataTemplates.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/DialogShellControl.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/ConfirmationDialogControl.xaml" />
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/DensityStyles/Compact.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Accents/Fluent.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/BusyOverlayControl.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/DialogOverlayControl.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/ConfirmationOverlayControl.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/OverlayDataTemplates.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/DialogShellControl.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/ConfirmationDialogControl.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/DensityStyles/Compact.xaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Grid.Resources>

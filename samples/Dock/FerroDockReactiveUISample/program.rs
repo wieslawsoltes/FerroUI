@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 //! Original sample desktop entry point and source builder configuration.
 use ferrodock_reactiveui_sample::App;
-use ferrodock_settings::AppBuilderExtensions as DockAppBuilderExtensions;
+use ferrodock::settings::AppBuilderExtensions as DockAppBuilderExtensions;
 use ferroui_base::logging::LogEventLevel;
 use ferroui_controls::AppBuilder;
 use ferroui_desktop::AppBuilderDesktopExtensions;

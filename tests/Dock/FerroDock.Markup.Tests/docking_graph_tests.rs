@@ -3,7 +3,7 @@
 //! Original compiled layout dictionaries and real engine/control graph integration.
 mod composed_drag_tests;
 mod persisted_layout_tests;
-use ferrodock_ferro::controls::{
+use ferrodock::controls::{
     DockControl, DocumentControl, DocumentTabStrip, PinnedDockControl, PinnedDockHostPanel,
     ProportionalDockControl, RootDockControl, ToolControl, ToolTabStrip,
 };
@@ -44,7 +44,7 @@ fn run(f: impl FnOnce() + Send + 'static) {
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             move || {
-                ferrodock_ferro_themes_fluent::register_types();
+                ferrodock::themes::fluent::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 f();
@@ -264,7 +264,7 @@ fn original_switch_inline_pinned_dockables_rebuilds_grid_after_alignment_change(
 #[test]
 fn full_source_theme_realizes_cached_documents_and_keeps_both_views_across_selection() {
     run(|| {
-        use ferrodock_ferro::controls::DockableControl;
+        use ferrodock::controls::DockableControl;
         use ferroui_controls::ItemsControl;
         let scene = Scene::from_document(true, "FullDockingGraphConsumer.xaml");
         let documents = scene

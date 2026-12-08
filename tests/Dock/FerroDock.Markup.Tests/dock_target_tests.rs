@@ -1,5 +1,5 @@
 //! Separate native markup consumer using the original docking-target themes.
-use ferrodock_ferro::controls::{DockAdornerWindow, DockTarget, GlobalDockTarget};
+use ferrodock::controls::{DockAdornerWindow, DockTarget, GlobalDockTarget};
 use ferrodock_model::core::{DockOperation, DragAction};
 use ferroui_base::threading::{CancellationToken, Dispatcher};
 use ferroui_base::{Point, Ref};
@@ -28,8 +28,8 @@ fn exported_targets_use_original_fluent_templates_images_bindings_and_window_the
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             || {
-                ferrodock_ferro_themes_fluent::register_types();
-                ferrodock_controls_proportional_stack_panel::register_types();
+                ferrodock::themes::fluent::register_types();
+                ferrodock::controls::proportional_stack_panel::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 let value = crate::compiled_xaml::try_load(

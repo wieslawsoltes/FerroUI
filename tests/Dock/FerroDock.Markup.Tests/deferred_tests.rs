@@ -1,8 +1,8 @@
 //! Actual downstream native scheduling, timeline and deferred control metadata.
-use ferrodock_controls_deferred_content_control::{
+use ferrodock::controls::deferred_content_control::{
     DeferredContentControl, DeferredContentPresentationBudgetMode, DeferredContentScheduling,
 };
-use ferrodock_ferro::controls::DelayedUniformTabPanel;
+use ferrodock::controls::DelayedUniformTabPanel;
 use ferroui_base::animation::SignedDuration;
 use ferroui_base::data::core::Value;
 use ferroui_base::data::model::{Event, INotifyPropertyChanged, Model};
@@ -65,7 +65,7 @@ fn external_compiled_deferred_scope_realizes_native_children_and_replaces_conten
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch_task(
             || async {
-                ferrodock_controls_deferred_content_control::register_types();
+                ferrodock::controls::deferred_content_control::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 let value = crate::compiled_xaml::try_load(
@@ -169,8 +169,8 @@ fn run_on_session(test: impl FnOnce() + Send + 'static) {
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             move || {
-                ferrodock_controls_deferred_content_control::register_types();
-                ferrodock_ferro::register_types();
+                ferrodock::controls::deferred_content_control::register_types();
+                ferrodock::register_types();
                 ferroui_markup_xaml::register_types();
                 test();
             },

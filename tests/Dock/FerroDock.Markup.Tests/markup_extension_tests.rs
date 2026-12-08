@@ -75,8 +75,8 @@ pub(super) fn run(test: impl FnOnce() + Send + 'static) {
     ))
     .dispatch(
         move || {
-            ferrodock_ferro::register_types();
-            ferrodock_model_reactiveui_ferro::register_types();
+            ferrodock::register_types();
+            ferrodock::reactiveui::register_types();
             ferrodock_model::register_types();
             crate::compiled_markup::register();
             test();

@@ -1,7 +1,7 @@
 //! Native lifecycle slots and compiled/runtime nullable Windows consumers use original shared models.
 use crate::markup_extension_tests::run;
 use ferrodock_model::{controls::IRootDock, core::*, FactoryBase, FactoryBaseImpl};
-use ferrodock_model_ferro::{
+use ferrodock::model::{
     DockWindowListMetadata, FactoryBaseReference, IDockWindowHostFactoryMetadata, IFactoryMetadata,
 };
 use ferrodock_model_reactiveui::{
@@ -149,7 +149,7 @@ impl DispatchFactory {
         Rc::new_cyclic(|weak| Self {
             component: Factory::construct(weak.clone()),
             calls: Default::default(),
-            host: ferrodock_ferro::controls::ManagedHostWindow::new(),
+            host: ferrodock::controls::ManagedHostWindow::new(),
             requests: Cell::new(0),
         })
     }

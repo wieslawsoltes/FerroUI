@@ -170,7 +170,7 @@ Extend real native input to a document body, realize the actual DockTarget, move
 rendered selector (for example PART_RightSelector), release and verify the engine-created
 split/owner/proportions. Exercise the actual ProportionalStackPanelSplitter with native
 pointer drag and verify model proportions and measured panes. Source splitter handlers are
-in src/Dock/FerroDock.Controls.ProportionalStackPanel/proportional_stack_panel_splitter.rs.
+in src/Dock/FerroDock/controls/proportional_stack_panel/proportional_stack_panel_splitter.rs.
 Then exercise original tool commands/controls for pin/preview/unpin, hide/restore and close.
 Use original factories/models/controls; preserve source semantics and existing tests.
 
@@ -3963,7 +3963,7 @@ No implementation blocker exists; completion must still reject the unchanged inv
 All 14 concrete classes in src/Dock.Model.ReactiveUI/Controls now have ordinary native
 constructor/class metadata. The ten new views are ToolDock, ProportionalDock, StackDock,
 GridDock, DockDock, WrapDock, UniformGridDock, SplitViewDock, ProportionalDockSplitter
-and GridDockSplitter, in src/Dock/FerroDock.Model.ReactiveUI.Ferro/reactive_metadata.
+and GridDockSplitter, in src/Dock/FerroDock/reactiveui/reactive_metadata.
 Their create/new/model/base APIs retain actual enclosing engine objects, original
 base-class views, source properties, original methods and notifications. They do not
 copy state or supply another engine. Source constructors, defaults, all new declared
@@ -3973,7 +3973,7 @@ SplitView pane methods, nested actual pane/content objects, nullable identity an
 compiled enum/bool/numeric bindings use the same original models. Empty-model
 retention/release tests cover all ten new class views; broader CLR GC scope remains open.
 
-The new src/Dock/FerroDock.Model.Ferro package (ferrodock-model-ferro) owns the existing
+The new src/Dock/FerroDock/model package (ferrodock-model-ferro) owns the existing
 19 model enum/flags descriptors moved from settings, plus the two original SplitView
 enums, under logical assembly FerroDock.Model. Declaration-driven generator/parse
 behavior and original domain value types are retained. Settings exports its own source
@@ -4040,8 +4040,8 @@ This turn: PROGRESS. The full faithful-port goal remains unchanged and incomplet
 The latest goal read reports ACTIVE; no implementation blocker exists. The prior
 blocked-status discrepancy below is historical and does not apply to this checkpoint.
 
-The class-reference metadata formerly under src/Dock/FerroDock.Ferro/reactive_metadata
-now belongs to src/Dock/FerroDock.Model.ReactiveUI.Ferro, package
+The class-reference metadata formerly under src/Dock/FerroDock/reactive_metadata
+now belongs to src/Dock/FerroDock/reactiveui, package
 ferrodock-model-reactiveui-ferro. It exports the logical original model assembly
 FerroDock.Model.ReactiveUI and concrete constructors for Document, Tool, DocumentDock
 and RootDock. Each returns the same enclosing original model instance through its
@@ -4724,7 +4724,7 @@ supersedes the historical records below. The locked full workspace passes **1,45
 Rust tests**, zero failed/ignored, **37 suites**. Native UI remains 379, downstream
 markup 60 and sample 26; the new diagnostics library adds 12 cases.
 
-New normal-workspace crate: src/Dock/FerroDock.Ferro.Diagnostics,
+New normal-workspace crate: src/Dock/FerroDock/diagnostics,
 ferrodock-ferro-diagnostics. Its actual source SelectionOverlayAdorner and
 SelectionOverlayHelper compile against native Control/AdornerLayer, logical parenting,
 coordinate translation, DrawingContext and strong LayoutUpdated subscriptions. The
@@ -4821,7 +4821,7 @@ Rust tests**, zero failed/ignored, in **35 suites** (native UI 379, downstream m
 60, Browser 5, Fluent 4, Simple 7 and sample 26). Strict all-target workspace Clippy
 and strict release library Clippy for UI, all three themes and the sample pass.
 
-New normal-workspace library: src/Dock/FerroDock.Ferro.Themes.Browser,
+New normal-workspace library: src/Dock/FerroDock/themes/browser,
 ferrodock-ferro-themes-browser. It preserves the original Fluent dependency and all
 FIVE source documents. BrowserTabTheme retains the embedded DockFluentTheme, two
 merged resource roots and all 21 original overlay styles (22 style children total).
@@ -4915,7 +4915,7 @@ Current logs:
 
 Previous goal turn: PROGRESS (docking-state markup and source-view failure reference,
 1,412 tests). This turn: PROGRESS. The full faithful-port goal remains ACTIVE.
-New normal-workspace crate: src/Dock/FerroDock.Ferro.Themes.Simple,
+New normal-workspace crate: src/Dock/FerroDock/themes/simple,
 package ferrodock-ferro-themes-simple. The original sample keeps its original Fluent
 configuration; its code/bundle did not need replacement for this library addition.
 
@@ -5773,7 +5773,7 @@ The staged DockControlAutomationPeer retains the original readonly owner STRONGL
 own Ref<DockControl>, even though the shared native base is weak. Preserve that source edge;
 actual owner/cache/CLR-GC cycle behavior remains unverified.
 
-Independent original static methods compile at src/Dock/FerroDock.Ferro/controls/dock_control.rs:
+Independent original static methods compile at src/Dock/FerroDock/controls/dock_control.rs:
 MatchesSelectorGesture, ToDragAction (modifier input extracted), CollectDockables/AddDockables
 and title-comparer continuation. The stage imports that same module intentionally: MERGE
 rather than replace the compiled functions when the class can enter Cargo.
@@ -5922,7 +5922,7 @@ Rust sample exists yet. Goal remains active.
 The preceding preview pass remains relevant below:
 
 The latest pass compiles the original DragPreviewHelper mechanics at
-src/Dock/FerroDock.Ferro/internal/drag_preview_helper.rs. Public Show and TryGetManagedLayer ONLY
+src/Dock/FerroDock/internal/drag_preview_helper.rs. Public Show and TryGetManagedLayer ONLY
 are staged at staging/internal/drag_preview_helper.rs; MERGE that impl into the compiled
 helper once actual DockControl/layer lookup exists (other methods remain module-private).
 The floating continuation of Show is extracted into show_floating without a replacement
@@ -7344,7 +7344,7 @@ Proportional panel/splitter/compiled theme continuation:
 - The source splitter ResourceDictionary is XAML with explicit typed template/theme
   and compiled-binding scopes. Shared Build Model compiles it against library and
   dependency metadata. Its actual compiled URI is
-  ferres://FerroDock.Controls.ProportionalStackPanel/ProportionalStackPanelSplitter.xaml.
+  ferres://FerroDock/controls/proportional_stack_panel/ProportionalStackPanelSplitter.xaml.
   A Headless case loads/applies it and verifies TemplateBinding on the actual Border.
 - Use the standard named NAMESPACES constant in register_types.rs, not an inline
   runtime-only table: custom XML type resolution failed until the scanner could
@@ -7469,7 +7469,7 @@ Native recycling controls continuation:
 
 Native overlay host/layers continuation:
 
-- New src/Dock/FerroDock.Ferro (ferrodock-ferro) contains actual Decorator/FerroObject
+- New src/Dock/FerroDock (ferrodock-ferro) contains actual Decorator/FerroObject
   classes, owned original layer/content-host/factory contracts, original layer
   keys, provider registry, and native collection wrappers. All UI calls go through
   shared Base/Controls/System 0.3.0. The full Dock UI assembly is still partial.
@@ -8087,7 +8087,7 @@ Native dock targets and floating adorner window continuation:
   proportional global layout, selector images, conditional styles and window
   defaults. Five source PNGs are byte-for-byte identical and embedded via shared
   Build::embed_assets. Image URIs MUST use the real assembly name
-  ferres://FerroDock.Ferro.Themes.Fluent/Assets/..., not the crate name. Native
+  ferres://FerroDock/themes/fluent/Assets/..., not the crate name. Native
   ResourceDictionary has one owner: external window-theme test looks up its native
   ControlTheme and assigns Theme, instead of sharing a parented dictionary.
 - Sixteen native tests include the source headless target cases and additional

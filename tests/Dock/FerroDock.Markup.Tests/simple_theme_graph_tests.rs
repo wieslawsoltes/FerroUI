@@ -1,13 +1,13 @@
 //! Independent consumer of the Simple theme, using the original factory and models.
 use super::{drain, Scene};
-use ferrodock_ferro::{
+use ferrodock::{
     controls::{
         DockableControl, DocumentControl, DocumentTabStrip, HostWindowTitleBar, PinnedDockControl,
         ProportionalDockControl, RootDockControl, ToolTabStrip,
     },
     themes::DockDensityStyle,
 };
-use ferrodock_ferro_themes_simple::DockSimpleTheme;
+use ferrodock::themes::simple::DockSimpleTheme;
 use ferrodock_model::core::*;
 use ferroui_base::{platform::AssetLoader, threading::CancellationToken, utilities::UriRef, Ref};
 use ferroui_controls::{AppBuilder, Application, ItemsControl, Panel, Window};
@@ -36,7 +36,7 @@ fn run(test: impl FnOnce() + Send + 'static) {
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             move || {
-                ferrodock_ferro_themes_simple::register_types();
+                ferrodock::themes::simple::register_types();
                 crate::compiled_markup::register();
                 test();
             },
@@ -155,7 +155,7 @@ fn simple_assembly_embeds_all_original_linked_target_images_with_its_own_uris() 
             "DockDocumentInside",
         ] {
             let uri = UriRef::parse(&format!(
-                "ferres://FerroDock.Ferro.Themes.Simple/Assets/{name}.png"
+                "ferres://FerroDock/themes/simple/Assets/{name}.png"
             ))
             .unwrap();
             let mut asset = AssetLoader::open(&uri, None).unwrap();

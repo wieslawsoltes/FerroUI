@@ -1,5 +1,5 @@
 //! Real source selector theme, original entries and delegated automation providers.
-use ferrodock_ferro::{
+use ferrodock::{
     controls::DockSelectorOverlay,
     selectors::{DockSelectorItem, DockSelectorMode},
 };
@@ -47,7 +47,7 @@ fn full_selector_theme_renders_original_entries_live_collections_selection_and_s
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             || {
-                ferrodock_ferro_themes_fluent::register_types();
+                ferrodock::themes::fluent::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 let value = crate::compiled_xaml::try_load(

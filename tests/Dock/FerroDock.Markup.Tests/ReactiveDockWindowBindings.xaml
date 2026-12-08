@@ -1,5 +1,5 @@
 <StackPanel xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- xmlns:m="clr-namespace:FerroDock.Model.ReactiveUI.Core;assembly=FerroDock.Model.ReactiveUI"
+ xmlns:m="clr-namespace:FerroDock.Model.ReactiveUI.Core;assembly=FerroDock"
  x:CompileBindings="True" x:DataType="m:DockWindow">
  <TextBlock Text="{Binding Title}" />
  <TextBox Text="{Binding Title, Mode=TwoWay}" />

@@ -1,7 +1,7 @@
 // Copyright (c) Wiesław Šoltés. All rights reserved.
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 //! Complete original tab and pinned dictionaries with their actual native controls.
-use ferrodock_ferro::{
+use ferrodock::{
     controls::{
         DockableControl, DocumentTabStrip, DocumentTabStripItem, ToolPinItemControl,
         ToolPinnedControl, ToolTabStrip, ToolTabStripItem,
@@ -44,7 +44,7 @@ fn run(test: impl FnOnce() + Send + 'static) {
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             move || {
-                ferrodock_ferro_themes_fluent::register_types();
+                ferrodock::themes::fluent::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 test();
@@ -184,7 +184,7 @@ fn complete_source_tab_and_pinned_templates_realize_native_containers_and_tracki
 
 struct DocumentScene {
     window: Ref<Window>,
-    control: Ref<ferrodock_ferro::controls::DocumentControl>,
+    control: Ref<ferrodock::controls::DocumentControl>,
     dock: Rc<DocumentDock>,
     _factory: Rc<Factory>,
 }
@@ -214,7 +214,7 @@ impl DocumentScene {
             dock.visible_dockables().unwrap().add(Some(doc.clone()));
             dock.set_active_dockable(Some(doc));
         }
-        let control = ferrodock_ferro::controls::DocumentControl::new();
+        let control = ferrodock::controls::DocumentControl::new();
         control.set_empty_content_template(template);
         control.set_data_context(Some(model_projection::to_dockable_value(dock.clone())));
         panel.children().add(control.clone().upcast::<Control>());
@@ -328,7 +328,7 @@ fn original_document_host_applies_empty_content_template() {
 #[test]
 fn original_tool_dock_template_realizes_chrome_grip_buttons_and_content_host_with_model_bindings() {
     run(|| {
-        use ferrodock_ferro::controls::{ToolChromeControl, ToolControl, ToolDockControl};
+        use ferrodock::controls::{ToolChromeControl, ToolControl, ToolDockControl};
         use ferrodock_model::{collections::ListHandle, core::IDock};
         use ferroui_controls::{Button, TextBlock};
         let value = crate::compiled_xaml::try_load(

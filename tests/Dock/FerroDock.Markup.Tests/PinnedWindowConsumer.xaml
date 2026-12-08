@@ -6,7 +6,7 @@
   <Window.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
-        <ResourceInclude Source="ferres://FerroDock.Ferro.Themes.Fluent/Controls/PinnedDockWindow.xaml" />
+        <ResourceInclude Source="ferres://FerroDock/themes/fluent/Controls/PinnedDockWindow.xaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Window.Resources>

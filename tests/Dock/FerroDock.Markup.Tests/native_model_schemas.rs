@@ -230,7 +230,7 @@ fn foreign_bindings(
         command,
     );
     add(
-        "Option<::ferrodock_model_ferro::document_factory_reference::DocumentFactoryReference>",
+        "Option<::ferrodock::model::document_factory_reference::DocumentFactoryReference>",
         constructed(
             c,
             excluded,

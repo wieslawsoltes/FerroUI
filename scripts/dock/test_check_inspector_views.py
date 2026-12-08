@@ -14,7 +14,7 @@ class InspectorViewChecks(unittest.TestCase):
         self.source.mkdir()
         self.target.mkdir()
         self.original = '<UserControl xmlns="https://github.com/avaloniaui" xmlns:m="clr-namespace:Dock.Model.Core;assembly=Dock.Model" x:Class="Dock.Avalonia.Diagnostics.Controls.DockableDebugView"><TextBox Text="{Binding Title, Mode=TwoWay}"/></UserControl>'
-        self.migrated = self.original.replace('https://github.com/avaloniaui', 'https://github.com/ferroui').replace('Dock.Avalonia.Diagnostics', 'FerroDock.Ferro.Diagnostics').replace('clr-namespace:Dock.Model.Core;assembly=Dock.Model', 'clr-namespace:FerroDock.Model.Core;assembly=FerroDock.Model')
+        self.migrated = self.original.replace('https://github.com/avaloniaui', 'https://github.com/ferroui').replace('Dock.Avalonia.Diagnostics', 'FerroDock.Ferro.Diagnostics').replace('clr-namespace:Dock.Model.Core;assembly=Dock.Model', 'clr-namespace:FerroDock.Model.Core;assembly=FerroDock')
         (self.source / 'DockableDebugView.axaml').write_text(self.original)
         (self.target / 'DockableDebugView.xaml').write_text(self.migrated)
 
@@ -50,30 +50,30 @@ class InspectorViewChecks(unittest.TestCase):
         migrated = migrate_main_view(original)
         self.assertIn('core:IDockWindow', migrated)
         self.assertIn('DataType="core:IDock"', migrated)
-        self.assertIn('assembly=FerroDock.Model', migrated)
+        self.assertIn('assembly=FerroDock', migrated)
         main = self.target / 'RootDockDebug.xaml'
         main.write_text(migrated)
         self.assertEqual(check_views(self.source, self.target), [])
-        main.write_text(migrated.replace('assembly=FerroDock.Model', 'assembly=FerroDock.Ferro'))
+        main.write_text(migrated.replace('assembly=FerroDock', 'assembly=FerroDock.Model'))
         self.assertTrue(check_views(self.source, self.target))
 
     def test_window_property_view_requires_original_core_owner(self):
         original = '<UserControl xmlns:core="clr-namespace:Dock.Model.Core;assembly=Dock.Model" x:DataType="core:IDockWindow"><TextBox Text="{Binding Title, Mode=TwoWay}"/></UserControl>'
         (self.source / 'DockWindowDebugView.axaml').write_text(original)
-        migrated = original.replace('clr-namespace:Dock.Model.Core;assembly=Dock.Model', 'clr-namespace:FerroDock.Model.Core;assembly=FerroDock.Model')
+        migrated = original.replace('clr-namespace:Dock.Model.Core;assembly=Dock.Model', 'clr-namespace:FerroDock.Model.Core;assembly=FerroDock')
         view = self.target / 'DockWindowDebugView.xaml'
         view.write_text(migrated)
         self.assertEqual(check_views(self.source, self.target), [])
-        view.write_text(migrated.replace('assembly=FerroDock.Model', 'assembly=FerroDock.Ferro'))
+        view.write_text(migrated.replace('assembly=FerroDock', 'assembly=FerroDock.Model'))
         self.assertTrue(check_views(self.source, self.target))
 
     def test_controls_contracts_require_original_model_owner_in_main_and_property_views(self):
         original = '<UserControl xmlns:m="clr-namespace:Dock.Model.Controls;assembly=Dock.Model" x:DataType="m:IRootDock"><TextBlock Text="{Binding Windows.Count}"/></UserControl>'
-        migrated = original.replace('clr-namespace:Dock.Model.Controls;assembly=Dock.Model', 'clr-namespace:FerroDock.Model.Controls;assembly=FerroDock.Model')
+        migrated = original.replace('clr-namespace:Dock.Model.Controls;assembly=Dock.Model', 'clr-namespace:FerroDock.Model.Controls;assembly=FerroDock')
         (self.source / 'RootDockDebugView.axaml').write_text(original)
         view = self.target / 'RootDockDebugView.xaml'
         view.write_text(migrated)
         self.assertEqual(check_views(self.source, self.target), [])
-        view.write_text(migrated.replace('assembly=FerroDock.Model', 'assembly=FerroDock.Ferro'))
+        view.write_text(migrated.replace('assembly=FerroDock', 'assembly=FerroDock.Model'))
         self.assertTrue(check_views(self.source, self.target))
-        self.assertIn('clr-namespace:FerroDock.Model.Controls;assembly=FerroDock.Model', migrate_main_view(original))
+        self.assertIn('clr-namespace:FerroDock.Model.Controls;assembly=FerroDock', migrate_main_view(original))

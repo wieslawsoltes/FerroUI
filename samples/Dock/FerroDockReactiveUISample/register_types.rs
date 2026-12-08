@@ -40,12 +40,12 @@ pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
 ferroui_base::ferro_rust_paths! {classes:[crate::App,crate::views::MainView,crate::views::MainWindow,crate::views::documents::DocumentView,crate::views::tools::Tool1View,crate::views::tools::Tool2View,crate::views::tools::Tool3View,crate::views::tools::Tool4View,crate::views::tools::Tool5View,crate::views::tools::Tool6View,crate::views::tools::Tool7View,crate::views::tools::Tool8View,crate::views::DockableOptionsView,crate::views::views::DashboardView,crate::views::views::HomeView],types:[crate::behaviors::MainViewThemeBehavior,crate::ViewLocator,crate::RenderOptionsMetadata,crate::models::DemoData,crate::models::documents::DemoDocument,crate::models::tools::Tool1,crate::models::tools::Tool2,crate::models::tools::Tool3,crate::models::tools::Tool4,crate::models::tools::Tool5,crate::models::tools::Tool6,crate::models::tools::Tool7,crate::models::tools::Tool8,crate::view_models::documents::DocumentViewModel,crate::view_models::tools::Tool1ViewModel,crate::view_models::tools::Tool2ViewModel,crate::view_models::tools::Tool3ViewModel,crate::view_models::tools::Tool4ViewModel,crate::view_models::tools::Tool5ViewModel,crate::view_models::tools::Tool6ViewModel,crate::view_models::tools::Tool7ViewModel,crate::view_models::tools::Tool8ViewModel,crate::view_models::views::DashboardViewModel,crate::view_models::views::HomeViewModel,crate::view_models::docks::CustomDocumentDock,crate::view_models::MainWindowViewModel,crate::view_models::LayoutFileViewModel],contracts:[],generics:[],generic_contracts:[]}
 /// Registers original sample model metadata and its compiled resources.
 pub fn register_types() {
-    ferrodock_ferro::register_types();
-    ferrodock_model_reactiveui_ferro::register_types();
-    ferrodock_ferro_diagnostics::register_types();
+    ferrodock::register_types();
+    ferrodock::reactiveui::register_types();
+    ferrodock::diagnostics::register_types();
     ferroui_themes_fluent::register_types();
-    ferrodock_ferro_themes_fluent::register_types();
-    ferrodock_ferro_themes_browser::register_types();
+    ferrodock::themes::fluent::register_types();
+    ferrodock::themes::browser::register_types();
     <crate::behaviors::MainViewThemeBehavior as ferroui_base::StaticType>::TYPE.ensure_class_init();
     ferroui_base::metadata::MarkupType::register(
         <crate::behaviors::MainViewThemeBehavior as ferroui_base::metadata::MarkupTyped>::MARKUP,

@@ -19,19 +19,12 @@ required-features = ["desktop"]
 path = "lib.rs"
 [dependencies]
 ferrodock-serializer-json = { workspace = true, features = ["reactiveui"] }
-ferrodock-model-ferro.workspace = true
-ferrodock-model-reactiveui-ferro = { path = "../../../src/Dock/FerroDock.Model.ReactiveUI.Ferro" }
+ferrodock = { workspace = true, features = ["fluent", "browser", "diagnostics", "reactiveui"] }
 ferroui-desktop = { workspace = true, optional = true }
-ferrodock-ferro-themes-fluent = { path = "../../../src/Dock/FerroDock.Ferro.Themes.Fluent" }
-ferrodock-ferro-themes-browser = { path = "../../../src/Dock/FerroDock.Ferro.Themes.Browser" }
 ferroui-themes-fluent.workspace = true
 ferroui-reactiveui-controls.workspace = true
 ferrodock-model.workspace = true
-ferrodock-controls-recycling = { path = "../../../src/Dock/FerroDock.Controls.Recycling" }
-ferrodock-model-reactiveui = { path = "../../../src/Dock/FerroDock.Model.ReactiveUI" }
-ferrodock-ferro = { path = "../../../src/Dock/FerroDock.Ferro" }
-ferrodock-ferro-diagnostics = { path = "../../../src/Dock/FerroDock.Ferro.Diagnostics" }
-ferrodock-settings.workspace = true
+ferrodock-model-reactiveui.workspace = true
 ferroui-base.workspace = true
 ferroui-fonts-inter.workspace = true
 ferroui-controls.workspace = true

@@ -827,7 +827,7 @@ returns as `Err(Canceled)`); no public signature changes. Test harness only.
 | `remote_viewing/vnc/server/vnc_server_session.rs:656` | `VncServerSession::framebuffer_send_changes` | catches a panic of the framebuffer source (`capture`, on the UI thread for the headless source) and logs it | B | no change: a panicking source aborts instead of being logged |
 | `remote_viewing/vnc/server/vnc_server_session.rs:1091` | `VncServerSession::thread_main` | catches a panic of the session thread (protocol, event handlers of the host); logs and closes | B | no change: protocol and I/O errors are `VncError` values; a panic aborts instead of closing the session |
 
-### ferrodock-ferro (`src/Dock/FerroDock.Ferro`)
+### ferrodock-ferro (`src/Dock/FerroDock`)
 
 | File:line | Function | Catches or raises | Class | With abort |
 |---|---|---|---|---|
@@ -842,7 +842,7 @@ Tests (T): 15 sites in test files: `controls/container_control_tests.rs` 3,
 `controls/delayed_uniform_tab_panel_tests.rs`, `controls/managed_dockable_base_tests.rs`,
 `model_items_tests.rs`, `diagnostics/dock_diagnostic_events_tests.rs`.
 
-### ferrodock-ferro-diagnostics (`src/Dock/FerroDock.Ferro.Diagnostics`)
+### ferrodock-ferro-diagnostics (`src/Dock/FerroDock/diagnostics`)
 
 Tests (T): 1 site in `selection_overlay_tests.rs`.
 
@@ -860,7 +860,7 @@ Tests (T): 1 site in `selection_overlay_tests.rs`.
 Tests (T): 14 sites in test files: `collections/list_tests.rs` 9, `factory_base_tests.rs` 2,
 `collections/read_only_tests.rs` 2, `core/model_contract_tests.rs` 1.
 
-### ferrodock-model-ferro (`src/Dock/FerroDock.Model.Ferro`)
+### ferrodock-model-ferro (`src/Dock/FerroDock/model`)
 
 Tests (T): 1 site in `factory_operations_tests.rs`.
 
@@ -905,11 +905,11 @@ test files `navigation/navigation_tests.rs` 3, `overlays/hosting/hosting_tests.r
 | `dock_serializer.rs:113` | `using_stream` | catches a panic of the serialization around the stream of the application | B | no change: the `using` of the reference; errors are `SerializationResult` values, and the stream is not closed on abort |
 | `dock_serializer.rs:117` | same | raises it again after closing the stream | R | no change (belongs to :113) |
 
-### ferrodock-settings (`src/Dock/FerroDock.Settings`)
+### ferrodock-settings (`src/Dock/FerroDock/settings`)
 
 Tests (T): 3 sites in `settings_tests.rs`.
 
-### ferrodock-controls-proportional-stack-panel (`src/Dock/FerroDock.Controls.ProportionalStackPanel`)
+### ferrodock-controls-proportional-stack-panel (`src/Dock/FerroDock/controls/proportional_stack_panel`)
 
 Tests (T): 2 sites in `tests.rs`.
 

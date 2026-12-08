@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 //! Standard JSON layout reload followed by actual Fluent/Browser control interaction.
 use super::*;
-use ferrodock_ferro::controls::DocumentTabStripItem;
+use ferrodock::controls::DocumentTabStripItem;
 use ferrodock_model::controls::*;
 use ferroui_base::{
     input::{MouseButton, RawInputModifiers},
@@ -21,7 +21,7 @@ fn concrete<T: 'static>(value: Rc<dyn IDockable>) -> Rc<T> {
 fn check_tool_menu(scene: &Scene) {
     let chrome = scene
         .control
-        .find_descendant_of_type::<ferrodock_ferro::controls::ToolChromeControl>(false)
+        .find_descendant_of_type::<ferrodock::controls::ToolChromeControl>(false)
         .unwrap();
     assert!(
         chrome.tool_flyout().is_some(),
@@ -63,7 +63,7 @@ fn check_tool_menu(scene: &Scene) {
 }
 
 fn check(document: &str) {
-    ferrodock_ferro_themes_browser::register_types();
+    ferrodock::themes::browser::register_types();
     let scene = Scene::from_document(false, document);
     scene.tools.set_alignment(Alignment::Left);
     let serializer = ferrodock_serializer_json::reactiveui::create_serializer().unwrap();

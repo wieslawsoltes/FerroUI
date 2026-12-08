@@ -2,9 +2,9 @@
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 //! Both native factory views retain the domain query's source disposal state.
 use crate::markup_extension_tests::run;
-use ferrodock_ferro::controls::DockControl;
+use ferrodock::controls::DockControl;
 use ferrodock_model::core::*;
-use ferrodock_model_ferro::{
+use ferrodock::model::{
     DockablePredicateReference, DockableQueryEnumeratorReference, DockableQueryReference,
     FactoryBaseReference, IFactoryMetadata,
 };

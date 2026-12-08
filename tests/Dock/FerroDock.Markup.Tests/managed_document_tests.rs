@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 
 //! Compiled inherited properties and the original managed document recycling template.
-use ferrodock_ferro::controls::{ManagedDockWindowDocument, MdiDocumentWindow};
+use ferrodock::controls::{ManagedDockWindowDocument, MdiDocumentWindow};
 use ferrodock_model::core::{IDockable, MdiWindowState};
 use ferrodock_model_reactiveui::{
     controls::{Document, RootDock},
@@ -44,7 +44,7 @@ fn compiled_consumer_uses_original_managed_document_notifications_recycling_and_
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             || {
-                ferrodock_ferro::register_types();
+                ferrodock::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 let value = crate::compiled_xaml::try_load(
@@ -64,11 +64,11 @@ fn compiled_consumer_uses_original_managed_document_notifications_recycling_and_
                 model.set_mdi_z_index(4);
                 let first = Button::new();
                 first.set_content(Some(Rc::new("First".to_owned())));
-                model.set_content(Some(ferrodock_controls_recycling::to_recycling_value(
+                model.set_content(Some(ferrodock::controls::recycling::to_recycling_value(
                     Control::boxed(first.clone()),
                 )));
                 let context: BoxedValue =
-                    ferrodock_ferro::model_projection::to_dockable_value(model.clone());
+                    ferrodock::model_projection::to_dockable_value(model.clone());
                 assert!(
                     ferroui_base::metadata::from_markup_value::<
                         Option<Rc<dyn ferroui_controls::templates::IDataTemplate>>,
@@ -145,10 +145,10 @@ fn compiled_consumer_uses_original_managed_document_notifications_recycling_and_
                 model.set_content(
                     template
                         .content()
-                        .map(ferrodock_controls_recycling::to_recycling_value),
+                        .map(ferrodock::controls::recycling::to_recycling_value),
                 );
                 panel.set_data_context(Some(
-                    ferrodock_ferro::model_projection::to_mdi_document_value(model.clone()),
+                    ferrodock::model_projection::to_mdi_document_value(model.clone()),
                 ));
                 Dispatcher::ui_thread().run_jobs(None);
                 window.update_layout();

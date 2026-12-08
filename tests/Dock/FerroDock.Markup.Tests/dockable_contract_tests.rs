@@ -21,7 +21,7 @@ fn original_dockable_interface_bindings_follow_title_owner_replacement_and_two_w
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             || {
-                ferrodock_ferro::register_types();
+                ferrodock::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 let value = crate::compiled_xaml::try_load(
@@ -39,7 +39,7 @@ fn original_dockable_interface_bindings_follow_title_owner_replacement_and_two_w
                 model.set_title("First".into());
                 owner.set_id("Owner A".into());
                 model.set_owner(Some(owner.clone()));
-                panel.set_data_context(Some(ferrodock_ferro::model_projection::to_dockable_value(
+                panel.set_data_context(Some(ferrodock::model_projection::to_dockable_value(
                     model.clone(),
                 )));
                 let window = Window::new();
@@ -66,7 +66,7 @@ fn original_dockable_interface_bindings_follow_title_owner_replacement_and_two_w
                 assert_eq!(owner_text.text().as_deref(), Some("New owner"));
                 let replacement = Document::new();
                 replacement.set_title("Replacement".into());
-                panel.set_data_context(Some(ferrodock_ferro::model_projection::to_dockable_value(
+                panel.set_data_context(Some(ferrodock::model_projection::to_dockable_value(
                     replacement.clone(),
                 )));
                 model.set_title("Detached model".into());

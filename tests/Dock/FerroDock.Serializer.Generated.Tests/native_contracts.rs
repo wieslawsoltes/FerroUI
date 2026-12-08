@@ -13,13 +13,16 @@ mod native_enums;
 #[path = "published_command.rs"]
 mod published_command;
 
+/// The scan of `ferrodock` (`root` is its directory). The model metadata is its module `model`
+/// (the crate `ferrodock-model-ferro` before #1578): what the scan reads there has no error.
 pub(super) fn scan(root: &std::path::Path) -> Scan {
-    let mut options = ScanOptions::new("ferrodock_model_ferro", root.join("lib.rs"));
+    let mut options = ScanOptions::new("ferrodock", root.join("lib.rs"));
     options.extern_crates = [
         "ferrodock_model",
-        "ferrodock_model::runtime",
-        "ferrodock_controls_recycling_model_ferro",
+        "ferrodock_model_reactiveui",
         "ferroui_base",
+        "ferroui_controls",
+        "ferroui_markup_xaml",
         "ferroui_reactiveui",
         "ferroui_system",
     ]
@@ -27,7 +30,11 @@ pub(super) fn scan(root: &std::path::Path) -> Scan {
     .map(str::to_owned)
     .collect();
     let scan = scan_crate(&options);
-    let errors: Vec<_> = scan.diagnostics_of(Severity::Error).collect();
+    let model = root.join("model");
+    let errors: Vec<_> = scan
+        .diagnostics_of(Severity::Error)
+        .filter(|diagnostic| diagnostic.file.starts_with(&model))
+        .collect();
     assert!(errors.is_empty(), "{errors:?}");
     scan
 }
@@ -159,7 +166,7 @@ fn residual_bindings(c: &Compilation, scan: &Scan, enum_ids: &[usize; 5]) -> Vec
         recycling.next().is_none(),
         "Ambiguous recycling contract binding"
     );
-    add("::std::rc::Rc<dyn ::ferrodock_controls_recycling_model_ferro::IControlRecyclingIdProvider>",recycling_id);
+    add("::std::rc::Rc<dyn ::ferrodock_model::recycling::IControlRecyclingIdProvider>",recycling_id);
     for (name, index) in [("IDockable", 0), ("IDockWindow", 3)] {
         let id = c.required_symbols[index].unwrap();
         let list = constructed(c, "System.Collections.Generic", "IList`1", id);

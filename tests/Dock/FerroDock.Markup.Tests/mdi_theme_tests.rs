@@ -1,7 +1,7 @@
 // Copyright (c) Wiesław Šoltés. All rights reserved.
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 //! Original MDI host dictionary and its four source empty-content scenarios.
-use ferrodock_ferro::{
+use ferrodock::{
     controls::{MdiDocumentControl, MdiDocumentWindow},
     model_projection,
 };
@@ -44,7 +44,7 @@ fn run(f: impl FnOnce() + Send + 'static) {
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             move || {
-                ferrodock_ferro_themes_fluent::register_types();
+                ferrodock::themes::fluent::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 f();

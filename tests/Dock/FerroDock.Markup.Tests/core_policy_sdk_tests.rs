@@ -1,7 +1,7 @@
 //! Downstream consumers of the original Core assembly and source capability/window objects.
 use crate::markup_extension_tests::run;
 use ferrodock_model::{core::*, DockCapabilityResolver};
-use ferrodock_model_ferro::*;
+use ferrodock::model::*;
 use ferroui_base::{
     metadata::{from_markup_value, MarkupAssembly, MarkupTyped},
     threading::Dispatcher,
@@ -23,19 +23,19 @@ fn core_qualified_policy_roots_and_legacy_aliases_retain_original_engine_identit
         for (core, legacy) in [
             (
                 <dyn DockCapabilityPolicyMetadata>::MARKUP,
-                <dyn ferrodock_ferro::DockCapabilityPolicyMetadata>::MARKUP,
+                <dyn ferrodock::DockCapabilityPolicyMetadata>::MARKUP,
             ),
             (
                 <dyn DockCapabilityOverridesMetadata>::MARKUP,
-                <dyn ferrodock_ferro::DockCapabilityOverridesMetadata>::MARKUP,
+                <dyn ferrodock::DockCapabilityOverridesMetadata>::MARKUP,
             ),
             (
                 <dyn IDockCapabilityPolicyMetadata>::MARKUP,
-                <dyn ferrodock_ferro::IDockCapabilityPolicyMetadata>::MARKUP,
+                <dyn ferrodock::IDockCapabilityPolicyMetadata>::MARKUP,
             ),
             (
                 <dyn IDockWindowMetadata>::MARKUP,
-                <dyn ferrodock_ferro::IDockWindowMetadata>::MARKUP,
+                <dyn ferrodock::IDockWindowMetadata>::MARKUP,
             ),
         ] {
             assert!(std::ptr::eq(core, legacy));
@@ -235,8 +235,8 @@ fn runtime_compiler_uses_core_public_paths_for_options_policy_evaluation_and_bin
         ]) {
             let source = document.source.as_ref().unwrap();
             assert!(source.contains(public));
-            assert!(source.contains("ferrodock_model_ferro"));
-            assert!(!source.contains(&format!("ferrodock_ferro::{public}")));
+            assert!(source.contains("ferrodock::model"));
+            assert!(!source.contains(&format!("ferrodock::{public}")));
         }
     });
 }

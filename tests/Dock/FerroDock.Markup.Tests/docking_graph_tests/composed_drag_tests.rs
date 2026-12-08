@@ -1,6 +1,6 @@
 //! Real pointer input through the source DockControl state and original docking engine.
 use super::*;
-use ferrodock_ferro::controls::HostWindow;
+use ferrodock::controls::HostWindow;
 use ferrodock_model::{controls::IRootDock, core::IDockSerializer};
 use ferroui_base::{
     input::{MouseButton, RawInputModifiers},
@@ -80,9 +80,9 @@ fn model(control: &Control) -> Option<Rc<dyn IDockable>> {
     })
 }
 fn check_selector_split_and_resize(document: &str) {
-    use ferrodock_controls_proportional_stack_panel::ProportionalStackPanelSplitter;
-    use ferrodock_ferro::controls::{DockTarget, ToolDockControl};
-    ferrodock_ferro_themes_browser::register_types();
+    use ferrodock::controls::proportional_stack_panel::ProportionalStackPanelSplitter;
+    use ferrodock::controls::{DockTarget, ToolDockControl};
+    ferrodock::themes::browser::register_types();
     let scene = Scene::from_document(false, document);
     let serializer = ferrodock_serializer_json::reactiveui::create_serializer().unwrap();
     let wire = serializer
@@ -238,10 +238,10 @@ fn click_control(window: &Window, control: &Control) {
     window.mouse_up(point, MouseButton::Left, RawInputModifiers::NONE);
     drain(window);
 }
-fn tool_chrome(scene: &Scene, id: &str) -> Ref<ferrodock_ferro::controls::ToolChromeControl> {
+fn tool_chrome(scene: &Scene, id: &str) -> Ref<ferrodock::controls::ToolChromeControl> {
     scene
         .control
-        .find_descendant_of_type_where::<ferrodock_ferro::controls::ToolChromeControl>(false, |v| {
+        .find_descendant_of_type_where::<ferrodock::controls::ToolChromeControl>(false, |v| {
             model(v)
                 .and_then(|v| v.as_dock())
                 .and_then(|v| v.active_dockable())
@@ -305,8 +305,8 @@ fn reorder_tabs(scene: &Scene, strip: &ferroui_controls::ItemsControl, dock: Rc<
     assert!(Rc::ptr_eq(&dock.active_dockable().unwrap(), &first));
 }
 fn check_tools(document: &str) {
-    use ferrodock_ferro::controls::ToolPinItemControl;
-    ferrodock_ferro_themes_browser::register_types();
+    use ferrodock::controls::ToolPinItemControl;
+    ferrodock::themes::browser::register_types();
     let scene = Scene::from_document(false, document);
     scene.tools.set_alignment(Alignment::Left);
     let serializer = ferrodock_serializer_json::reactiveui::create_serializer().unwrap();
@@ -444,7 +444,7 @@ fn browser_restored_tool_controls_pin_preview_unpin_hide_restore_and_close_the_o
     run(|| check_tools("BrowserDockingGraphConsumer.xaml"));
 }
 fn check_move(document: &str) {
-    ferrodock_ferro_themes_browser::register_types();
+    ferrodock::themes::browser::register_types();
     let browser = document.starts_with("Browser");
     let scene = Scene::from_document(false, document);
     let split = scene
@@ -510,10 +510,10 @@ fn check_move(document: &str) {
             let host = HostWindow::new();
             if browser {
                 host.styles()
-                    .add(ferrodock_ferro_themes_browser::BrowserTabTheme::new().as_style());
+                    .add(ferrodock::themes::browser::BrowserTabTheme::new().as_style());
             } else {
                 host.styles()
-                    .add(ferrodock_ferro_themes_fluent::DockFluentTheme::new().as_style());
+                    .add(ferrodock::themes::fluent::DockFluentTheme::new().as_style());
             }
             Some(HostWindow::as_host_window(host))
         })),
@@ -530,7 +530,7 @@ fn check_move(document: &str) {
     // The steps below click points taken from the layout. The expansion of the Browser tabs
     // after a removal comes a second later on the wall clock and moves them, so on a slow
     // machine it could land between a point and its click. The panel has tests of its own.
-    if let Some(panel) = strip.find_descendant_of_type::<ferrodock_ferro::controls::DelayedUniformTabPanel>(false) {
+    if let Some(panel) = strip.find_descendant_of_type::<ferrodock::controls::DelayedUniformTabPanel>(false) {
         panel.set_expansion_delay(std::time::Duration::from_secs(3600));
     }
     reorder_tabs(&scene, &strip, documents.clone());
@@ -592,7 +592,7 @@ fn check_move(document: &str) {
         .unwrap();
     assert_eq!(
         floating_tabs
-            .find_descendant_of_type::<ferrodock_ferro::controls::DelayedUniformTabPanel>(false)
+            .find_descendant_of_type::<ferrodock::controls::DelayedUniformTabPanel>(false)
             .is_some(),
         browser
     );

@@ -1,8 +1,8 @@
 //! Original native hosts and application container contracts through a separate consumer.
 use crate::markup_extension_tests::run;
-use ferrodock_ferro::controls::HostWindow;
+use ferrodock::controls::HostWindow;
 use ferrodock_model::core::*;
-use ferrodock_model_ferro::*;
+use ferrodock::model::*;
 use ferroui_base::{
     data::core::ValueTypes,
     metadata::{from_markup_value, MarkupType, MarkupTyped},
@@ -302,15 +302,15 @@ fn core_container_compiled_bindings_preserve_raw_control_metadata_and_original_o
         for (core, alias) in [
             (
                 <dyn ILocalTargetMetadata>::MARKUP,
-                <dyn ferrodock_ferro::ILocalTargetMetadata>::MARKUP,
+                <dyn ferrodock::ILocalTargetMetadata>::MARKUP,
             ),
             (
                 <dyn IGlobalTargetMetadata>::MARKUP,
-                <dyn ferrodock_ferro::IGlobalTargetMetadata>::MARKUP,
+                <dyn ferrodock::IGlobalTargetMetadata>::MARKUP,
             ),
             (
                 <dyn IDockItemContainerMetadataDescriptor>::MARKUP,
-                <dyn ferrodock_ferro::IDockItemContainerMetadataDescriptor>::MARKUP,
+                <dyn ferrodock::IDockItemContainerMetadataDescriptor>::MARKUP,
             ),
         ] {
             assert!(std::ptr::eq(core, alias));

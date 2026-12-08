@@ -59,7 +59,7 @@ behaviour = "same"
 
 [[name]]
 upstream = "Dock.Avalonia.Internal.IGlobalDockingService"
-rust = "ferrodock_ferro::internal::services::global_docking_service::GlobalDockingService"
+rust = "ferrodock::internal::services::global_docking_service::GlobalDockingService"
 kind = "trait"
 phase = "C1"
 pull = 452
@@ -67,7 +67,7 @@ behaviour = "same"
 
 [[name]]
 upstream = "Dock.Avalonia.Services.IDockControlFactoryService"
-rust = "ferrodock_ferro::services::DockControlFactoryService"
+rust = "ferrodock::services::DockControlFactoryService"
 kind = "trait"
 phase = "C1"
 pull = 452

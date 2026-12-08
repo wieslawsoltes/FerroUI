@@ -25,16 +25,16 @@ fn fixture() -> (Compilation, Scan, ModelSet) {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .unwrap();
-    let mut options = ScanOptions::new(
-        "ferrodock_model_reactiveui_ferro",
-        root.join("FerroDock.Model.ReactiveUI.Ferro/lib.rs"),
-    );
+    // The ReactiveUI metadata (module `reactiveui`) and the model metadata (module `model`) are
+    // modules of `ferrodock` (#1578): one scan of the crate has both.
+    let crate_root = root.join("FerroDock");
+    let mut options = ScanOptions::new("ferrodock", crate_root.join("lib.rs"));
     options.extern_crates = [
-        "ferrodock_model_ferro",
         "ferrodock_model",
         "ferrodock_model_reactiveui",
-        "ferrodock_controls_recycling",
         "ferroui_base",
+        "ferroui_controls",
+        "ferroui_markup_xaml",
         "ferroui_reactiveui",
         "ferroui_system",
     ]
@@ -42,27 +42,13 @@ fn fixture() -> (Compilation, Scan, ModelSet) {
     .map(str::to_owned)
     .collect();
     let scan = scan_crate(&options);
-    let mut options = ScanOptions::new(
-        "ferrodock_model_ferro",
-        root.join("FerroDock.Model.Ferro/lib.rs"),
-    );
-    options.extern_crates = [
-        "ferrodock_model",
-        "ferrodock_model::runtime",
-        "ferrodock_controls_recycling_model_ferro",
-        "ferroui_base",
-        "ferroui_reactiveui",
-        "ferroui_system",
-    ]
-    .into_iter()
-    .map(str::to_owned)
-    .collect();
-    let core = scan_crate(&options);
-    for scan in [&scan, &core] {
-        let errors: Vec<_> = scan.diagnostics_of(Severity::Error).collect();
-        assert!(errors.is_empty(), "{errors:?}");
-    }
-    let models = ModelSet::new(vec![scan.model.clone(), core.model]);
+    let (reactiveui, model) = (crate_root.join("reactiveui"), crate_root.join("model"));
+    let errors: Vec<_> = scan
+        .diagnostics_of(Severity::Error)
+        .filter(|diagnostic| diagnostic.file.starts_with(&reactiveui) || diagnostic.file.starts_with(&model))
+        .collect();
+    assert!(errors.is_empty(), "{errors:?}");
+    let models = ModelSet::new(vec![scan.model.clone()]);
     (reference, scan, models)
 }
 
@@ -158,7 +144,7 @@ fn actual_sdk_class_schemas_match_original_headers_types_and_ordered_members() {
         assert!(target.location.as_ref().unwrap().contains("_reference.rs:"));
         assert!(target
             .expression
-            .starts_with("::ferrodock_model_reactiveui_ferro::"));
+            .starts_with("::ferrodock::reactiveui::"));
         assert_eq!(c.assemblies[target.assembly.unwrap()].name, scan.model.name);
         let original_ignore = expected
             .ignored_members

@@ -1,9 +1,9 @@
 //! Original nullable argument and virtual dispatch behavior through native consumers.
 use crate::markup_extension_tests::run;
 use ferrodock_model::{controls::*, core::*};
-use ferrodock_model_ferro::DocumentFactoryReference;
+use ferrodock::model::DocumentFactoryReference;
 use ferrodock_model_reactiveui::{controls::DocumentDock, core::DockableBaseImpl};
-use ferrodock_model_reactiveui_ferro::reactive_metadata::DocumentDockReference;
+use ferrodock::reactiveui::reactive_metadata::DocumentDockReference;
 use ferroui_base::{metadata::MarkupTyped, threading::Dispatcher, BoxedValue, Ref};
 use ferroui_controls::{Button, StackPanel};
 use ferroui_reactiveui::{reactive_object, ICommand};
@@ -276,7 +276,7 @@ ferrodock_model_reactiveui::impl_factory!(NullFactory);
 #[test]
 fn original_interface_and_abstract_factory_metadata_forward_null_to_same_virtual_slots() {
     run(|| {
-        use ferrodock_model_ferro::{FactoryBaseReference, IFactoryMetadata};
+        use ferrodock::model::{FactoryBaseReference, IFactoryMetadata};
         let factory = NullFactory::new();
         let dock = DocumentDock::new();
         let interface: Rc<dyn IFactory> = factory.clone();

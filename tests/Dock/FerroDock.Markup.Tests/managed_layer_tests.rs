@@ -1,7 +1,7 @@
 // Copyright (c) Wiesław Šoltés. All rights reserved.
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 //! The complete source managed-layer dictionary in a downstream compiled consumer.
-use ferrodock_ferro::controls::{
+use ferrodock::controls::{
     ManagedDockWindowDocument, ManagedWindowDock, ManagedWindowLayer, MdiDocumentWindow,
 };
 use ferrodock_model::core::{DockRect, IDock, IDockable};
@@ -39,7 +39,7 @@ fn run(f: impl FnOnce() + Send + 'static) {
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             move || {
-                ferrodock_ferro_themes_fluent::register_types();
+                ferrodock::themes::fluent::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 f()

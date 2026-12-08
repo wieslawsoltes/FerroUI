@@ -1,7 +1,7 @@
 //! Native floating/window overloads retain genuine null, options and returned windows.
 use crate::markup_extension_tests::run;
 use ferrodock_model::{controls::IRootDock, core::*, FactoryBase, FactoryBaseImpl};
-use ferrodock_model_ferro::{FactoryBaseReference, IFactoryMetadata};
+use ferrodock::model::{FactoryBaseReference, IFactoryMetadata};
 use ferrodock_model_reactiveui::{
     controls::RootDock, core::DockWindow, impl_factory, Factory, FactoryImpl,
 };

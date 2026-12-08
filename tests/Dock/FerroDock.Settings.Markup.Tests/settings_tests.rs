@@ -1,6 +1,6 @@
 //! Dependency-exported settings metadata, defaults and compiled TwoWay attachment.
 use ferrodock_model::core::{DockFloatingWindowHostMode, DockOperation, DockWindowOwnerMode};
-use ferrodock_settings::{
+use ferrodock::settings::{
     DockCommandBarMergingScope, DockFloatingWindowOwnerPolicy, DockProperties as P,
     DockSettings as S, DockSettingsOptions,
 };
@@ -27,7 +27,7 @@ fn downstream_compiler_uses_original_docking_state_flags_for_literals_and_static
         .dispatch(
             || {
                 use ferrodock_model::core::DockingWindowState as State;
-                ferrodock_settings::register_types();
+                ferrodock::settings::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 let value = crate::compiled_xaml::try_load(
@@ -67,7 +67,7 @@ fn compiled_settings_properties_options_enums_and_default_two_way_bindings_are_n
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             || {
-                ferrodock_settings::register_types();
+                ferrodock::settings::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 let value = crate::compiled_xaml::try_load(

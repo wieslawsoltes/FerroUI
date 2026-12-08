@@ -1,8 +1,8 @@
 //! Full original Fluent theme, density, document caching and host title-bar integration.
-use ferrodock_ferro::{
+use ferrodock::{
     controls::HostWindowTitleBar, converters::IntLessThanConverter, themes::DockDensityStyle,
 };
-use ferrodock_ferro_themes_fluent::DockFluentTheme;
+use ferrodock::themes::fluent::DockFluentTheme;
 use ferroui_base::{
     controls::ResourceKey,
     data::{converters::IValueConverter, core::ValueType},
@@ -41,7 +41,7 @@ fn run(f: impl FnOnce() + Send + 'static) {
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             move || {
-                ferrodock_ferro_themes_fluent::register_types();
+                ferrodock::themes::fluent::register_types();
                 crate::compiled_markup::register();
                 f();
             },
@@ -196,7 +196,7 @@ fn integer_threshold_converter_preserves_exact_integer_and_failure_contract() {
 #[test]
 fn original_mdi_window_template_routes_minimize_maximize_and_restore_to_the_model() {
     run(|| {
-        use ferrodock_ferro::controls::{MdiDocumentWindow, MdiLayoutPanel};
+        use ferrodock::controls::{MdiDocumentWindow, MdiLayoutPanel};
         use ferrodock_model::core::{IDockable, MdiWindowState};
         use ferrodock_model_reactiveui::controls::Document;
         use ferroui_base::{interactivity::RoutedEventArgs, threading::Dispatcher};
@@ -205,7 +205,7 @@ fn original_mdi_window_template_routes_minimize_maximize_and_restore_to_the_mode
         model.set_title("Original MDI document".into());
         let mdi = MdiDocumentWindow::new();
         mdi.set_data_context(Some(
-            ferrodock_ferro::model_projection::to_mdi_document_value(model.clone()),
+            ferrodock::model_projection::to_mdi_document_value(model.clone()),
         ));
         let panel = MdiLayoutPanel::new();
         panel.children().add(mdi.clone().upcast::<Control>());
@@ -249,7 +249,7 @@ fn public_loader_retains_root_theme_and_all_original_preset_exports() {
         use ferroui_base::utilities::UriRef;
         use ferroui_markup_xaml::FerroXamlLoader;
         let theme = FerroXamlLoader::load(
-            &UriRef::parse("ferres://FerroDock.Ferro.Themes.Fluent/DockFluentTheme.xaml").unwrap(),
+            &UriRef::parse("ferres://FerroDock/themes/fluent/DockFluentTheme.xaml").unwrap(),
             None,
         )
         .unwrap();
@@ -263,7 +263,7 @@ fn public_loader_retains_root_theme_and_all_original_preset_exports() {
         ] {
             let value = FerroXamlLoader::load(
                 &UriRef::parse(&format!(
-                    "ferres://FerroDock.Ferro.Themes.Fluent/Presets/Ide/{name}.xaml"
+                    "ferres://FerroDock/themes/fluent/Presets/Ide/{name}.xaml"
                 ))
                 .unwrap(),
                 None,
@@ -279,7 +279,7 @@ fn public_loader_retains_root_theme_and_all_original_preset_exports() {
 #[test]
 fn original_host_window_theme_binds_topmost_to_the_live_dock_window_model() {
     run(|| {
-        use ferrodock_ferro::controls::HostWindow;
+        use ferrodock::controls::HostWindow;
         use ferrodock_model::core::IDockable;
         use ferrodock_model_reactiveui::{controls::RootDock, core::DockWindow};
         use ferroui_base::threading::Dispatcher;
@@ -291,7 +291,7 @@ fn original_host_window_theme_binds_topmost_to_the_live_dock_window_model() {
         root.set_window(Some(model.clone()));
         let host = HostWindow::new();
         host.styles().add(DockFluentTheme::new().as_style());
-        host.set_data_context(Some(ferrodock_ferro::model_projection::to_dockable_value(
+        host.set_data_context(Some(ferrodock::model_projection::to_dockable_value(
             root.clone(),
         )));
         host.show();
@@ -304,7 +304,7 @@ fn original_host_window_theme_binds_topmost_to_the_live_dock_window_model() {
         Dispatcher::ui_thread().run_jobs(None);
         assert!(!host.topmost());
         assert!(host
-            .find_descendant_of_type::<ferrodock_ferro::controls::DockControl>(false)
+            .find_descendant_of_type::<ferrodock::controls::DockControl>(false)
             .is_some());
         host.close();
     });

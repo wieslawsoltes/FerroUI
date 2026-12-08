@@ -8,7 +8,8 @@ use ferrodock_model_reactiveui::{
     controls::{Document, DocumentDock, RootDock, Tool},
     Factory,
 };
-use ferrodock_model_reactiveui_ferro::{reactive_metadata::*, ASSEMBLY};
+use ferrodock::reactiveui::reactive_metadata::*;
+use ferrodock::ASSEMBLY;
 use ferroui_base::{
     controls::{INameScope, NameScope},
     metadata::{MarkupAssembly, MarkupTyped},
@@ -68,7 +69,8 @@ fn four_original_model_constructors_create_real_engine_instances_with_source_pro
 #[test]
 fn original_assembly_and_inheritance_are_exported_without_constructors_on_abstract_bases() {
     run(|| {
-        assert_eq!(ASSEMBLY.name, "FerroDock.Model.ReactiveUI");
+        // The ReactiveUI metadata is in the assembly of `ferrodock` (#1578).
+        assert_eq!(ASSEMBLY.name, "FerroDock");
         assert!(std::ptr::eq(
             MarkupAssembly::find(ASSEMBLY.name).unwrap(),
             &ASSEMBLY
@@ -98,8 +100,8 @@ fn original_assembly_and_inheritance_are_exported_without_constructors_on_abstra
             DockBaseReference::MARKUP
         ));
         let wrong_assembly = include_str!("ReactiveDocumentRoot.xaml").replace(
-            "assembly=FerroDock.Model.ReactiveUI",
-            "assembly=FerroDock.Ferro",
+            "assembly=FerroDock",
+            "assembly=FerroDock",
         );
         let result = ferroui_markup_xaml_loader::rust_emitter::compile_documents(
             &[("WrongAssembly.xaml", &wrong_assembly)],
@@ -218,7 +220,7 @@ fn runtime_emitter_uses_the_public_sdk_export_for_all_four_model_roots() {
             let source = result.source.as_ref().unwrap();
             assert!(
                 source.contains(&format!(
-                    "Result<::ferrodock_model_reactiveui_ferro::reactive_metadata::{name},"
+                    "Result<::ferrodock::reactiveui::reactive_metadata::{name},"
                 )),
                 "{source}"
             );

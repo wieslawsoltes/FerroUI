@@ -23,7 +23,7 @@ pub mod carrier_model;
 
 #[cfg(test)]
 mod tests {
-    use ferrodock_controls_proportional_stack_panel::{
+    use ferrodock::controls::proportional_stack_panel::{
         ProportionalStackPanel, ProportionalStackPanelSplitter,
     };
     use ferroui_base::data::core::ValueTypes;
@@ -41,7 +41,7 @@ mod tests {
         HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
             .dispatch(
                 || {
-                    ferrodock_ferro_diagnostics::register_types();
+                    ferrodock::diagnostics::register_types();
                     crate::compiled_markup::register();
                     let value = crate::compiled_xaml::try_load(
                         None,
@@ -60,7 +60,7 @@ mod tests {
                         let content = view.content().unwrap();
                         let content = ValueTypes::as_object(&*content).unwrap();
                         if let Some(inspector) =
-                            view.cast::<ferrodock_ferro_diagnostics::controls::RootDockDebug>()
+                            view.cast::<ferrodock::diagnostics::controls::RootDockDebug>()
                         {
                             assert_eq!(inspector.filter().as_deref(), Some("added"));
                             assert!(content.is::<ferroui_controls::DockPanel>());
@@ -88,8 +88,8 @@ mod tests {
         HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
             .dispatch(
                 || {
-                    use ferrodock_ferro::controls::overlays::{OverlayHost, OverlayLayerRegistry};
-                    ferrodock_ferro::register_types();
+                    use ferrodock::controls::overlays::{OverlayHost, OverlayLayerRegistry};
+                    ferrodock::register_types();
                     ferroui_markup_xaml::register_types();
                     OverlayLayerRegistry::use_service_provider(None);
                     crate::compiled_markup::register();
@@ -146,12 +146,12 @@ mod tests {
         HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
             .dispatch(
                 || {
-                    use ferrodock_controls_recycling::{
+                    use ferrodock::controls::recycling::{
                         from_recycling_value, to_recycling_value, ControlRecyclingDataTemplate,
                     };
                     use ferroui_controls::presenters::ContentPresenter;
                     use std::rc::Rc;
-                    ferrodock_controls_recycling::register_types();
+                    ferrodock::controls::recycling::register_types();
                     ferroui_markup_xaml::register_types();
                     crate::compiled_markup::register();
                     let value = crate::compiled_xaml::try_load(
@@ -196,7 +196,7 @@ mod tests {
         HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
             .dispatch(
                 || {
-                    ferrodock_controls_proportional_stack_panel::register_types();
+                    ferrodock::controls::proportional_stack_panel::register_types();
                     crate::compiled_markup::register();
                     let value = crate::compiled_xaml::try_load(
                         None,

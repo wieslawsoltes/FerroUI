@@ -87,14 +87,16 @@ pub(super) fn inherited(
 
 pub(super) fn emit() {
     let here = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap());
-    let root = here.join("../../../src/Dock/FerroDock.Model.ReactiveUI.Ferro/lib.rs");
-    let mut options = ScanOptions::new("ferrodock_model_reactiveui_ferro", root);
+    // The ReactiveUI metadata is the module `reactiveui` of `ferrodock` (#1578): the scan of the
+    // crate has it, with the model metadata it is built on.
+    let crate_root = here.join("../../../src/Dock/FerroDock");
+    let mut options = ScanOptions::new("ferrodock", crate_root.join("lib.rs"));
     options.extern_crates = [
-        "ferrodock_model_ferro",
         "ferrodock_model",
         "ferrodock_model_reactiveui",
-        "ferrodock_controls_recycling",
         "ferroui_base",
+        "ferroui_controls",
+        "ferroui_markup_xaml",
         "ferroui_reactiveui",
         "ferroui_system",
     ]
@@ -102,7 +104,11 @@ pub(super) fn emit() {
     .map(str::to_owned)
     .collect();
     let scan = scan_crate(&options);
-    let errors: Vec<_> = scan.diagnostics_of(Severity::Error).collect();
+    let reactiveui = crate_root.join("reactiveui");
+    let errors: Vec<_> = scan
+        .diagnostics_of(Severity::Error)
+        .filter(|diagnostic| diagnostic.file.starts_with(&reactiveui))
+        .collect();
     assert!(errors.is_empty(), "{errors:?}");
     for file in &scan.files {
         println!("cargo::rerun-if-changed={}", file.path.display());
@@ -157,7 +163,7 @@ pub(super) fn emit() {
         selected.push(matches[0].clone());
     }
     let owner = "::std::rc::Rc<::ferrodock_model_reactiveui::controls::RootDock>";
-    let projected = project_property_bindings(&selected, &metadata_instance_type(root).unwrap(), &RustType::resolved(owner), "|model: &::std::rc::Rc<::ferrodock_model_reactiveui::controls::RootDock>| ::ferrodock_model_reactiveui_ferro::reactive_metadata::RootDockReference::new(model.clone())").unwrap();
+    let projected = project_property_bindings(&selected, &metadata_instance_type(root).unwrap(), &RustType::resolved(owner), "|model: &::std::rc::Rc<::ferrodock_model_reactiveui::controls::RootDock>| ::ferrodock::reactiveui::reactive_metadata::RootDockReference::new(model.clone())").unwrap();
     writeln!(out, "fn properties() -> Vec<::ferrodock_serializer_json::JsonPropertyInfo<{owner}>> {{vec![").unwrap();
     for p in projected {
         assert!(p.converter.is_none() && !p.object_payload);

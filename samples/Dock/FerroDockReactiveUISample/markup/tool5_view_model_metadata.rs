@@ -1,7 +1,7 @@
 // Copyright (c) Wiesław Šoltés. All rights reserved.
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 use crate::view_models::tools::Tool5ViewModel;
-use ferrodock_model_reactiveui_ferro::reactive_metadata::ToolReference;
+use ferrodock::reactiveui::reactive_metadata::ToolReference;
 use std::rc::Rc;
 ferroui_base::ferro_markup_type!(class Tool5ViewModel{namespace:"FerroDockReactiveUISample.ViewModels.Tools",this:Rc<Tool5ViewModel>,handles:[Tool5ViewModel,Rc<Tool5ViewModel>,Option<Rc<Tool5ViewModel>>],base:ToolReference,constructors:[()=>Tool5ViewModel::new],notify_property_changed:Tool5ViewModel});
 pub(crate) fn register() {
@@ -26,25 +26,25 @@ pub(crate) fn register() {
     });
     ferroui_base::data::core::ValueTypes::register_cast::<
         Rc<Tool5ViewModel>,
-        ferrodock_model_reactiveui_ferro::reactive_metadata::ReactiveObjectReference,
+        ferrodock::reactiveui::reactive_metadata::ReactiveObjectReference,
     >(|model| {
-        ferrodock_model_reactiveui_ferro::reactive_metadata::ReactiveObjectReference::new(
+        ferrodock::reactiveui::reactive_metadata::ReactiveObjectReference::new(
             model.clone(),
         )
     });
     ferroui_base::data::core::ValueTypes::register_cast::<
         Rc<Tool5ViewModel>,
-        ferrodock_model_reactiveui_ferro::reactive_metadata::ReactiveBaseReference,
+        ferrodock::reactiveui::reactive_metadata::ReactiveBaseReference,
     >(|model| {
-        ferrodock_model_reactiveui_ferro::reactive_metadata::ReactiveBaseReference::new(
+        ferrodock::reactiveui::reactive_metadata::ReactiveBaseReference::new(
             model.clone(),
         )
     });
     ferroui_base::data::core::ValueTypes::register_cast::<
         Rc<Tool5ViewModel>,
-        ferrodock_model_reactiveui_ferro::reactive_metadata::DockableBaseReference,
+        ferrodock::reactiveui::reactive_metadata::DockableBaseReference,
     >(|model| {
-        ferrodock_model_reactiveui_ferro::reactive_metadata::DockableBaseReference::new(
+        ferrodock::reactiveui::reactive_metadata::DockableBaseReference::new(
             model.clone(),
         )
     });
@@ -56,9 +56,9 @@ pub(crate) fn register() {
     });
     ferroui_base::data::core::ValueTypes::register_cast::<
         Rc<Tool5ViewModel>,
-        ferrodock_model_reactiveui_ferro::reactive_metadata::ToolReference,
+        ferrodock::reactiveui::reactive_metadata::ToolReference,
     >(|model| {
-        ferrodock_model_reactiveui_ferro::reactive_metadata::ToolReference::new(model.clone())
+        ferrodock::reactiveui::reactive_metadata::ToolReference::new(model.clone())
     });
     ferroui_base::data::core::ValueTypes::register_cast::<
         Rc<Tool5ViewModel>,

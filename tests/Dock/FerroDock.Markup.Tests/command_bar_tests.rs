@@ -1,12 +1,12 @@
 //! The complete original host template across a downstream compiled boundary.
-use ferrodock_ferro::{command_bars::DockCommandBarManager, controls::DockCommandBarHost};
+use ferrodock::{command_bars::DockCommandBarManager, controls::DockCommandBarHost};
 use ferrodock_model::{
     collections::ReadOnlyListHandle,
     command_bars::{DockCommandBarDefinition, DockCommandBarItem, DockCommandBarKind},
     core::IDockable,
 };
 use ferrodock_model_reactiveui::{controls::RootDock, Factory};
-use ferrodock_settings::DockSettings;
+use ferrodock::settings::DockSettings;
 use ferroui_base::{
     threading::{CancellationToken, Dispatcher},
     Ref,
@@ -63,7 +63,7 @@ fn complete_source_host_template_renders_three_bar_kinds_runs_command_and_refres
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             || {
-                ferrodock_ferro_themes_fluent::register_types();
+                ferrodock::themes::fluent::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 let value = crate::compiled_xaml::try_load(

@@ -21,7 +21,7 @@ use std::rc::Rc;
 #[test]
 fn compiled_carrier_roots_return_the_original_engine_types_and_complete_the_scope() {
     run(|| {
-        ferrodock_ferro::register_types();
+        ferrodock::register_types();
         let scope = Rc::new(NameScope::new());
         let policy: Rc<dyn DockCapabilityPolicyImpl> =
             crate::compiled_xaml::build_capabilitypolicyroot_xaml(Some(provider(
@@ -62,7 +62,7 @@ fn load(name: &str) -> BoxedValue {
 #[test]
 fn loaded_policy_roots_feed_the_original_capability_resolver_and_keep_identity() {
     run(|| {
-        ferrodock_ferro::register_types();
+        ferrodock::register_types();
         let value = load("CapabilityPolicyRoot.xaml");
         let policy = value
             .downcast_ref::<Rc<dyn DockCapabilityPolicyImpl>>()
@@ -123,7 +123,7 @@ fn loaded_policy_roots_feed_the_original_capability_resolver_and_keep_identity()
 #[test]
 fn runtime_emitter_uses_exact_public_model_return_paths_for_descriptor_traits() {
     run(|| {
-        ferrodock_ferro::register_types();
+        ferrodock::register_types();
         let documents = [
             ("Policy.xaml", include_str!("CapabilityPolicyRoot.xaml")),
             (
@@ -146,10 +146,10 @@ fn runtime_emitter_uses_exact_public_model_return_paths_for_descriptor_traits() 
             assert_eq!(source.matches("::__markup_new_0()").count(), 1);
             assert!(!source.contains("DockCapabilityPolicyMetadataImpl"));
         }
-        let metadata = <dyn ferrodock_ferro::DockCapabilityPolicyMetadata as MarkupTyped>::MARKUP;
+        let metadata = <dyn ferrodock::DockCapabilityPolicyMetadata as MarkupTyped>::MARKUP;
         assert_eq!(
             metadata.owner_rust_name.unwrap()(),
-            std::any::type_name::<dyn ferrodock_ferro::DockCapabilityPolicyMetadata>()
+            std::any::type_name::<dyn ferrodock::DockCapabilityPolicyMetadata>()
         );
     });
 }

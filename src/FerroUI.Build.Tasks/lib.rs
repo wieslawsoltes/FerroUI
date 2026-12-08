@@ -420,6 +420,8 @@ pub struct Build {
     /// Whether declared properties are resolved at compile time
     /// ([`Build::compile_time_declared_properties`]).
     compile_time_declared_properties: bool,
+    /// Types the build script adds to the type model of the crate ([`Build::model_types`]).
+    model_types: Vec<model::TypeModel>,
 }
 
 impl Build {
@@ -475,7 +477,19 @@ impl Build {
             themes: Vec::new(),
             export_plan: ExportPlan::all(),
             compile_time_declared_properties: false,
+            model_types: Vec::new(),
         }
+    }
+
+    /// Types the build script adds to the type model of the crate, after the scan of its sources:
+    /// declarations the scanner cannot read, such as the markup descriptors the build script
+    /// generates for enumerations of another crate (Rust's orphan rule keeps the declaration
+    /// macros off them). The documents of the crate are compiled against them, and the
+    /// `.xamlmeta` of the crate exports them, as if the scan had found them. Each is the type as
+    /// the scan would describe it: its namespace, its Rust path and its public path stated.
+    pub fn model_types(mut self, types: Vec<model::TypeModel>) -> Self {
+        self.model_types.extend(types);
+        self
     }
 
     /// Whether the compiled markup resolves the declared properties of nested markup extensions
@@ -902,6 +916,7 @@ impl Build {
                         }
                     }
                     scanned_functions = std::mem::take(&mut scan.functions);
+                    scan.model.types.extend(self.model_types.iter().cloned());
                     model = Some(scan.model);
                 }
                 Err(error) => {

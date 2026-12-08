@@ -54,27 +54,16 @@ members = [
     "samples/DesignerStudio",
     # The Dock port (docs/porting/dock).
     "samples/Dock/FerroDockReactiveUISample",
-    "src/Dock/FerroDock.Controls.DeferredContentControl",
-    "src/Dock/FerroDock.Controls.ProportionalStackPanel",
-    "src/Dock/FerroDock.Controls.Recycling",
-    "src/Dock/FerroDock.Controls.Recycling.Model.Ferro",
-    "src/Dock/FerroDock.Ferro",
-    "src/Dock/FerroDock.Ferro.Diagnostics",
-    "src/Dock/FerroDock.Ferro.Themes.Browser",
-    "src/Dock/FerroDock.Ferro.Themes.Fluent",
-    "src/Dock/FerroDock.Ferro.Themes.Simple",
+    "src/Dock/FerroDock",
     "src/Dock/FerroDock.Model",
-    "src/Dock/FerroDock.Model.Ferro",
     "src/Dock/FerroDock.Model.ReactiveUI",
-    "src/Dock/FerroDock.Model.ReactiveUI.Ferro",
-    "src/Dock/FerroDock.Model.ReactiveUI.Services.Ferro",
     "src/Dock/FerroDock.Serializer.Json",
     "src/Dock/FerroDock.Serializer.SystemTextJson.Generators",
     "src/Dock/FerroDock.Serializer.SystemTextJson.Generators.Rust",
-    "src/Dock/FerroDock.Settings",
     "tests/FerroUI.Controls.Markdown.DefaultNamespace.Tests",
     "tests/FerroUI.Controls.DefaultNamespace.Tests",
     "tests/FerroUI.Controls.ItemsView.DefaultNamespace.Tests",
+    "tests/Dock/FerroDock.Bindings.Tests",
     "tests/Dock/FerroDock.Markup.Tests",
     "tests/Dock/FerroDock.Serializer.Generated.Tests",
     "tests/Dock/FerroDock.Settings.Markup.Tests",
@@ -347,12 +336,10 @@ ferroui-media-qr = { version = "=0.7.0-preview.1", path = "src/FerroUI.Media.Qr"
 ferroui-media-qr-android = { version = "=0.7.0-preview.1", path = "src/FerroUI.Media.Qr.Android" }
 ferroui-media-qr-apple = { version = "=0.7.0-preview.1", path = "src/FerroUI.Media.Qr.Apple" }
 # The Dock port (docs/porting/dock): its crates and the dependencies only it has.
-ferrodock-controls-recycling-model-ferro = { version = "=0.7.0-preview.1", path = "src/Dock/FerroDock.Controls.Recycling.Model.Ferro" }
+ferrodock = { version = "=0.7.0-preview.1", path = "src/Dock/FerroDock", default-features = false }
 ferrodock-model = { version = "=0.7.0-preview.1", path = "src/Dock/FerroDock.Model" }
 ferrodock-model-reactiveui = { version = "=0.7.0-preview.1", path = "src/Dock/FerroDock.Model.ReactiveUI" }
 ferrodock-serializer-json = { version = "=0.7.0-preview.1", path = "src/Dock/FerroDock.Serializer.Json" }
-ferrodock-model-ferro = { version = "=0.7.0-preview.1", path = "src/Dock/FerroDock.Model.Ferro" }
-ferrodock-settings = { version = "=0.7.0-preview.1", path = "src/Dock/FerroDock.Settings" }
 ryu = "1.0"
 serde = "1.0"
 serde_json = { version = "1.0", features = ["raw_value"] }

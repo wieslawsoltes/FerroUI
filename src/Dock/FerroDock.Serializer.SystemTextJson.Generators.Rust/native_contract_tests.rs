@@ -82,7 +82,7 @@ fn actual_native_contract_schemas_match_all_original_declared_members_and_interf
         assert_eq!(native.types[id].kind, TypeKind::Interface);
         assert!(native.types[id]
             .expression
-            .starts_with("dyn ::ferrodock_model_ferro::"));
+            .starts_with("dyn ::ferrodock::model::"));
         assert_eq!(
             native.types[id].metadata_name,
             reference.types[old].metadata_name
@@ -320,7 +320,7 @@ fn metadata_definition_resolves_only_the_single_declared_dyn_trait() {
     assert_eq!(definition.kind, RustDeclarationKind::Trait);
     assert_eq!(
         definition.path.text,
-        "::ferrodock_model_ferro::dock_metadata::IDockMetadata"
+        "::ferrodock::model::dock_metadata::IDockMetadata"
     );
     for text in [
         format!("::std::rc::Rc<{}>", m.rust_path.text),

@@ -15,7 +15,7 @@ pub(crate) fn compilation_from_rust(
     // Import only the resolved dependency closure. No reference application type,
     // property, allocated slot, registration or discovery entry survives this boundary.
     let here = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap());
-    let contracts = native_contracts::scan(&here.join("../../../src/Dock/FerroDock.Model.Ferro"));
+    let contracts = native_contracts::scan(&here.join("../../../src/Dock/FerroDock"));
     for file in &contracts.files {
         println!("cargo::rerun-if-changed={}", file.path.display());
     }

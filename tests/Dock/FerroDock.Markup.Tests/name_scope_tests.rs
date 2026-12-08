@@ -352,8 +352,8 @@ fn compiled_plain_model_root_uses_declared_handle_and_completes_its_scope() {
 fn interface_and_inherited_class_views_of_a_document_share_one_scope_identity() {
     run(|| {
         use ferrodock_model::controls::IDocument;
-        use ferrodock_model_reactiveui_ferro::reactive_metadata::*;
-        ferrodock_ferro::register_types();
+        use ferrodock::reactiveui::reactive_metadata::*;
+        ferrodock::register_types();
         ValueTypes::register_reference::<Document>();
         let document = Document::new();
         let dockable: Rc<dyn IDockable> = document.clone();
@@ -393,8 +393,8 @@ fn dock_and_reactive_class_views_retain_the_root_engine_identity() {
     run(|| {
         use ferrodock_model::{controls::IRootDock, core::IDock};
         use ferrodock_model_reactiveui::controls::RootDock;
-        use ferrodock_model_reactiveui_ferro::reactive_metadata::RootDockReference;
-        ferrodock_ferro::register_types();
+        use ferrodock::reactiveui::reactive_metadata::RootDockReference;
+        ferrodock::register_types();
         ValueTypes::register_reference::<RootDock>();
         let root = RootDock::new();
         let class = RootDockReference::new(root.clone());

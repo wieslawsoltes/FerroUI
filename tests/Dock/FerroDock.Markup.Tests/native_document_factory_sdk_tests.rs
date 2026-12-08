@@ -1,8 +1,8 @@
 //! Native application callbacks and original document creation through both compiler hosts.
 use crate::{locator_factory::LocatorFactory, markup_extension_tests::run};
 use ferrodock_model::{controls::IDocumentDockFactory, core::*};
-use ferrodock_model_ferro::{DocumentFactoryReference, IDocumentDockFactoryMetadata};
-use ferrodock_model_reactiveui_ferro::reactive_metadata::DocumentDockReference;
+use ferrodock::model::{DocumentFactoryReference, IDocumentDockFactoryMetadata};
+use ferrodock::reactiveui::reactive_metadata::DocumentDockReference;
 use ferroui_base::{
     data::core::{ValueType, ValueTypes},
     metadata::{from_markup_value, MarkupTyped},
@@ -181,7 +181,7 @@ fn core_qualified_factory_interface_and_concrete_class_share_the_same_source_cal
 }
 
 fn assert_cross_assignment(panel: &Ref<StackPanel>) {
-    use ferrodock_model_ferro::{DockableFactoryReference, DockableLocatorMapReference};
+    use ferrodock::model::{DockableFactoryReference, DockableLocatorMapReference};
     let source = DocumentDockReference::create();
     let contract = source.factory_contract();
     let boxed: BoxedValue = Rc::new(contract.clone());

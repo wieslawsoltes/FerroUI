@@ -1,5 +1,5 @@
 //! Separate compiled consumer for preview properties and the original window theme.
-use ferrodock_ferro::controls::{DragPreviewControl, DragPreviewWindow};
+use ferrodock::controls::{DragPreviewControl, DragPreviewWindow};
 use ferroui_base::{
     threading::{CancellationToken, Dispatcher},
     Ref,
@@ -31,7 +31,7 @@ fn compiled_preview_properties_update_native_template_and_original_window_theme_
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             || {
-                ferrodock_ferro_themes_fluent::register_types();
+                ferrodock::themes::fluent::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 let value = crate::compiled_xaml::try_load(
@@ -126,7 +126,7 @@ fn complete_source_preview_theme_tracks_original_title_status_and_recycled_or_ma
     HeadlessUnitTestSession::get_or_start_for_assembly(Some(&ASSEMBLY))
         .dispatch(
             || {
-                ferrodock_ferro_themes_fluent::register_types();
+                ferrodock::themes::fluent::register_types();
                 ferroui_markup_xaml::register_types();
                 crate::compiled_markup::register();
                 let value = crate::compiled_xaml::try_load(
@@ -154,7 +154,7 @@ fn complete_source_preview_theme_tracks_original_title_status_and_recycled_or_ma
                 let model = Document::new();
                 model.set_title("Original title".into());
                 preview.set_data_context(Some(
-                    ferrodock_ferro::model_projection::to_dockable_value(model.clone()),
+                    ferrodock::model_projection::to_dockable_value(model.clone()),
                 ));
                 let window = Window::new();
                 window.set_width(640.0);

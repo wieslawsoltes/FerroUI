@@ -2,7 +2,7 @@
 #[path = "native_file_workflow_tests.rs"]
 mod native_file_workflow_tests;
 use crate::{view_models::MainWindowViewModel, App};
-use ferrodock_ferro::controls::DockControl;
+use ferrodock::controls::DockControl;
 use ferroui_base::{
     styling::ThemeVariant,
     threading::{CancellationToken, Dispatcher},
@@ -176,10 +176,10 @@ fn actual_app_resources_and_passive_main_view_switch_all_five_original_presets()
         window.show();
         drain(&window);
         let documents = window
-            .find_descendant_of_type::<ferrodock_ferro::controls::DocumentControl>(false)
+            .find_descendant_of_type::<ferrodock::controls::DocumentControl>(false)
             .unwrap();
         let strip = documents
-            .find_descendant_of_type::<ferrodock_ferro::controls::DocumentTabStrip>(false)
+            .find_descendant_of_type::<ferrodock::controls::DocumentTabStrip>(false)
             .unwrap();
         let icon = strip
             .find_descendant_of_type_where::<ferroui_controls::presenters::ContentPresenter>(
@@ -211,7 +211,7 @@ fn actual_app_resources_and_passive_main_view_switch_all_five_original_presets()
             "the source empty icon template must not fall back to the application's document view"
         );
         let tool_strip = window
-            .find_descendant_of_type::<ferrodock_ferro::controls::ToolTabStrip>(false)
+            .find_descendant_of_type::<ferrodock::controls::ToolTabStrip>(false)
             .unwrap();
         let tool_icon = tool_strip
             .find_descendant_of_type_where::<ferroui_controls::presenters::ContentPresenter>(
@@ -289,7 +289,7 @@ fn actual_app_resources_and_passive_main_view_switch_all_five_original_presets()
 #[test]
 fn sample_tab_selector_switches_live_browser_and_fluent_without_replacing_layout() {
     run(|| {
-        use ferrodock_ferro::controls::{
+        use ferrodock::controls::{
             DelayedUniformTabPanel, DocumentTabStrip, DocumentTabStripItem,
         };
         use ferrodock_model::core::IFactory;
@@ -526,7 +526,7 @@ fn original_desktop_lifetime_constructs_main_window_and_closes_layout_on_both_so
             .can_execute(None));
         let attach_float = || {
             let floating = ferrodock_model_reactiveui::core::DockWindow::new();
-            floating.set_host(Some(ferrodock_ferro::controls::ManagedHostWindow::new()));
+            floating.set_host(Some(ferrodock::controls::ManagedHostWindow::new()));
             let windows: ferrodock_model::collections::ListHandle<
                 Option<Rc<dyn ferrodock_model::core::IDockWindow>>,
             > = ferrodock_model::collections::ListHandle::from_items(vec![Some(floating.clone())]);
@@ -735,13 +735,13 @@ fn actual_original_desktop_startup_registers_the_source_f9_and_f11_hotkeys() {
                     .as_ref()
                     .and_then(|value| ferroui_base::data::core::ValueTypes::as_object(&**value))
                     .is_some_and(|content| {
-                        content.is::<ferrodock_ferro_diagnostics::controls::RootDockDebug>()
+                        content.is::<ferrodock::diagnostics::controls::RootDockDebug>()
                     })
             })
             .expect("the actual source App must attach the complete F11 inspector");
         let inspector = ferroui_base::data::core::ValueTypes::as_object(&*debug.content().unwrap())
             .unwrap()
-            .cast::<ferrodock_ferro_diagnostics::controls::RootDockDebug>()
+            .cast::<ferrodock::diagnostics::controls::RootDockDebug>()
             .unwrap();
         assert_eq!(inspector.data_templates().count(), 18);
         window.raise_event(&key);
@@ -900,7 +900,7 @@ fn nullable_template_assignability_keeps_object_identity_and_calls_a_failing_con
 #[test]
 fn source_theme_hook_captures_its_manager_and_observes_the_same_live_preset_list() {
     run(|| {
-        use ferrodock_ferro::themes::IDockThemeManager;
+        use ferrodock::themes::IDockThemeManager;
         use ferrodock_model::collections::ReadOnlyListHandle;
         use ferroui_system::collections::object_model::ObservableCollection;
         struct Manager {
