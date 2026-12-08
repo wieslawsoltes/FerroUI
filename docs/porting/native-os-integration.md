@@ -174,6 +174,24 @@ source is the element's rectangle, and a tap outside is its cancel. Each action 
 operation with its result. `dismiss`, and a new dialog, close the open one with no choice (`None`).
 Controllers are presented from the top of the presented controllers of the view's window. Tests:
 the button and item mapping.
+#### Android (#1864)
+
+`AndroidPlatformDialog`, created by the top level on first use, shows the alert as an
+`AlertDialog` (`org.ferroui.android.FerroAlert`) in the light or dark theme of the frame:
+
+| ContentDialog | AlertDialog |
+|---|---|
+| primary button | positive button (`Primary`) |
+| secondary button | neutral button (`Secondary`) |
+| close button | negative button, the cancel button (`None`) |
+| back key, a tap outside, `dismiss` | `None` |
+| a button that is not enabled | the button disabled |
+| `PlatformDialog.DestructiveButton` | the button in the error colour of the theme (API 26) |
+| `DefaultButton` | the button focused, so Enter on a keyboard presses it; never the close button |
+
+A button without a text is not shown; the dialog reads Secondary, Close, Primary from left to
+right. Android has no action sheet: `show_action_sheet` answers `None` and the sheet stays drawn.
+Tests: `android_platform_dialog.rs`.
 
 ### 3.10 System notifications (#1865)
 
