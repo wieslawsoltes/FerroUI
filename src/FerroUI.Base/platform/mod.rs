@@ -28,7 +28,7 @@ mod surface_orientation;
 mod system_navigation_manager_impl;
 
 pub use alpha_format::AlphaFormat;
-pub use i_bitmap_decoder::{DecodedImage, IBitmapDecoder};
+pub use i_bitmap_decoder::{DecodedImage, DecodedImageFuture, IAsyncBitmapDecoder, IBitmapDecoder};
 pub use i_bitmap_impl::{
     IBitmapImpl, IReadableBitmapImpl, IRenderTargetBitmapImpl, IWriteableBitmapImpl,
     SharedBitmapImpl,
