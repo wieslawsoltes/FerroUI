@@ -14,12 +14,13 @@
 use crate::{Control, TopLevel};
 use ferroui_base::platform::{BackGestureEventArgs, BackGestureTransition, ISystemNavigationManagerImpl};
 use ferroui_base::interactivity::RoutedEventArgs;
+use ferroui_base::reactive::Subscription;
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{
     ferro_properties, ferro_property, ferro_static_type, AttachedProperty, FerroProperty, Ref, StyledPropertyOptions,
     Visual, WeakRef,
 };
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 /// Holds `SystemNavigationManager.IsBackGestureEnabled`, the choice of following the back
@@ -109,6 +110,11 @@ pub(crate) struct BackNavigation {
     gesture: RefCell<Option<BackTarget>>,
     /// The system navigation of the platform, once the top level follows it.
     manager: RefCell<Option<Rc<dyn ISystemNavigationManagerImpl>>>,
+    /// The layout passes after which the platform hears whether the application can take a back
+    /// (`ISystemNavigationManagerImpl::needs_can_go_back`, #1825).
+    can_go_back_subscription: RefCell<Option<Subscription>>,
+    /// What the platform heard last.
+    reported_can_go_back: Cell<Option<bool>>,
 }
 
 impl BackNavigation {
@@ -313,6 +319,37 @@ impl TopLevel {
         let _ = manager.back_gesture_started(handler(GestureEvent::Started));
         let _ = manager.back_gesture_progressed(handler(GestureEvent::Progressed));
         let _ = manager.back_gesture_cancelled(handler(GestureEvent::Cancelled));
+
+        // A platform that shows its own back to home hears, after each layout pass (a navigation
+        // lays the top level out), whether the application takes a back (#1825).
+        if manager.needs_can_go_back() {
+            let weak = self.to_ref().downgrade();
+            let subscription = self.layout_updated(move || {
+                if let Some(this) = weak.upgrade() {
+                    this.report_can_go_back();
+                }
+            });
+            *self.back_navigation().can_go_back_subscription.borrow_mut() = Some(subscription);
+            self.report_can_go_back();
+        }
+    }
+
+    /// Whether a system back would be taken now: by a `BackRequested` handler of the top level, or
+    /// by a navigation control that can go back while the top level follows the platform's back.
+    pub(crate) fn can_take_back(&self) -> bool {
+        self.build_event_route(Self::back_requested_event()).has_handlers()
+            || (BackNavigation::is_enabled(self) && self.back_navigation().resolve(self).is_some())
+    }
+
+    /// Tells the platform whether the application can take a back, when that changed.
+    fn report_can_go_back(&self) {
+        let navigation = self.back_navigation();
+        let manager = navigation.manager.borrow().clone();
+        let Some(manager) = manager else { return };
+        let can_go_back = self.can_take_back();
+        if navigation.reported_can_go_back.replace(Some(can_go_back)) != Some(can_go_back) {
+            manager.set_can_go_back(can_go_back);
+        }
     }
 
     fn raise_back_gesture(&self, kind: GestureEvent, e: &BackGestureEventArgs) {

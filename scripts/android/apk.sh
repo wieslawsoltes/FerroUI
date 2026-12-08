@@ -252,7 +252,8 @@ $permissions
         android:name="org.ferroui.android.FerroApplication"
         android:label="$label"
         android:hasCode="true"
-        android:extractNativeLibs="true">
+        android:extractNativeLibs="true"
+        android:enableOnBackInvokedCallback="true">
         <meta-data android:name="org.ferroui.android.library" android:value="$library" />
         <activity
             android:name="org.ferroui.android.FerroMainActivity"
