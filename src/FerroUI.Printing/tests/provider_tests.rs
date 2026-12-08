@@ -6,7 +6,7 @@ use crate::{
     PrintDialogOptions, PrintError, PrintJob, PrintJobResult, PrintSettings, PrintTicket, PrinterInfo,
     PrintingAppBuilderExtensions, TopLevelPrintExtensions,
 };
-use ferroui_base::{FerroLocator, Ref};
+use ferroui_base::{FerroLocator, LocatorExtensions, Ref};
 use ferroui_controls::platform::ManagedSystemDialogsPreference;
 use ferroui_controls::testing::{MockWindowingPlatform, TestServices, UnitTestApplication};
 use ferroui_controls::{AppBuilder, Application, TopLevel, Window};
