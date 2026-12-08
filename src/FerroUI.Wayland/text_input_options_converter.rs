@@ -64,7 +64,7 @@ pub fn convert_with_input_scope(options: &TextInputOptions, scope: Option<InputS
     if let Some(scope) = scope {
         (hint, purpose) = convert_scope(scope);
     } else {
-        match options.content_type.keyboard_content_type() {
+        match options.content_type {
             TextInputContentType::Normal => {}
             TextInputContentType::Alpha => hint |= ContentHint::LATIN,
             TextInputContentType::Digits => purpose = ContentPurpose::Digits,
@@ -73,11 +73,26 @@ pub fn convert_with_input_scope(options: &TextInputOptions, scope: Option<InputS
             TextInputContentType::Email => purpose = ContentPurpose::Email,
             TextInputContentType::Url => purpose = ContentPurpose::Url,
             TextInputContentType::Name => purpose = ContentPurpose::Name,
-            TextInputContentType::Password => {
+            TextInputContentType::Password | TextInputContentType::NewPassword => {
                 purpose = ContentPurpose::Password;
                 hint |= ContentHint::HIDDEN_TEXT | ContentHint::SENSITIVE_DATA;
             }
             TextInputContentType::Social | TextInputContentType::Search => {}
+            // The other autofill kinds (#1817): the closest purpose of text-input-v3, or normal
+            // text.
+            TextInputContentType::OneTimeCode => purpose = ContentPurpose::Digits,
+            TextInputContentType::TelephoneNumber => purpose = ContentPurpose::Phone,
+            TextInputContentType::GivenName
+            | TextInputContentType::MiddleName
+            | TextInputContentType::FamilyName => purpose = ContentPurpose::Name,
+            TextInputContentType::UserName
+            | TextInputContentType::StreetAddress
+            | TextInputContentType::AddressLine1
+            | TextInputContentType::AddressLine2
+            | TextInputContentType::AddressCity
+            | TextInputContentType::AddressState
+            | TextInputContentType::PostalCode
+            | TextInputContentType::CountryName => {}
         }
     }
 
