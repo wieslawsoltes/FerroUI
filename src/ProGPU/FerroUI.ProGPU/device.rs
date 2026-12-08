@@ -572,6 +572,26 @@ impl ProGpuDevice {
         }
     }
 
+    /// Reports whether the underlying WebGPU adapter is a software/CPU rasterizer (e.g. lavapipe,
+    /// SwiftShader, Microsoft Basic Render Driver / WARP).
+    #[cfg(not(target_os = "emscripten"))]
+    pub(crate) fn is_software_adapter(&self) -> bool {
+        if self.adapter.is_null() {
+            return false;
+        }
+        self.enter();
+        // SAFETY: `self.adapter` is live; `info` is zero-initialized and its members are freed.
+        unsafe {
+            let mut info: WGPUAdapterInfo = std::mem::zeroed();
+            if wgpuAdapterGetInfo(self.adapter, &mut info) != WGPUStatus_Success {
+                return false;
+            }
+            let is_cpu = info.adapterType == WGPUAdapterType_CPU;
+            wgpuAdapterInfoFreeMembers(info);
+            is_cpu
+        }
+    }
+
     /// Reports the underlying WebGPU adapter backend type (`Vulkan`, `D3D12`, `OpenGLES`, etc.).
     #[cfg(any(target_os = "linux", target_os = "android", windows))]
     pub(crate) fn backend_type(&self) -> WGPUBackendType {
@@ -1297,6 +1317,23 @@ impl ProGpuEngine {
         }
     }
 
+    /// Whether post-Frame-1 background pipeline prewarming should run automatically for this
+    /// engine. Skipped under `#[cfg(test)]` (matching `pipeline_record_cache_path`) and on
+    /// software/CPU adapters (lavapipe/SwiftShader/WARP) where background shader compilation
+    /// competes directly with CPU rendering.
+    #[cfg(not(target_os = "emscripten"))]
+    fn should_auto_prewarm(&self) -> bool {
+        match std::env::var("FERROUI_PROGPU_PREWARM").as_deref() {
+            Ok("0") | Ok("false") | Ok("off") => return false,
+            Ok("1") | Ok("true") | Ok("on") => return true,
+            _ => {}
+        }
+        if cfg!(test) {
+            return false;
+        }
+        !self.device.is_software_adapter()
+    }
+
     /// Starts background worker-thread prewarming after the first presented frame on cold
     /// launches (0 ms startup impact) and persists the observed `PGPR` pipeline record whenever
     /// new pipeline families are observed so restarts benefit even on signal exit.
@@ -1304,10 +1341,7 @@ impl ProGpuEngine {
     fn note_frame_rendered(&self) {
         let frame = self.rendered_frames.get().saturating_add(1);
         self.rendered_frames.set(frame);
-        if frame == 1
-            && !self.prewarm_started.get()
-            && std::env::var("FERROUI_PROGPU_PREWARM").as_deref() != Ok("0")
-        {
+        if frame == 1 && !self.prewarm_started.get() && self.should_auto_prewarm() {
             self.prewarm_started.set(true);
             let _ = self.prewarm();
         }
