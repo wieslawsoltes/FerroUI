@@ -53,6 +53,7 @@ mod win32_storage_provider;
 mod windows_mounted_volume_info_listener;
 #[cfg(windows)]
 mod windows_mounted_volume_info_provider;
+mod win32_text_menu;
 mod win32_text_rendering;
 mod win32_top_level_scene_info;
 mod win32_type_extensions;
