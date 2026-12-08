@@ -261,6 +261,7 @@ impl ProGpuDevice {
     /// Creates a device on the default adapter of the WebGPU implementation.
     #[cfg(not(target_os = "emscripten"))]
     pub fn new() -> Result<Self, ProGpuDeviceError> {
+        crate::metal_libraries::install();
         if !progpu_native_sys::abi_matches() {
             return Err(ProGpuDeviceError::AbiMismatch);
         }
@@ -334,6 +335,7 @@ impl ProGpuDevice {
     /// both are retained by the device.
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub unsafe fn from_metal(mtl_device: *mut c_void, mtl_queue: *mut c_void) -> Result<Self, ProGpuDeviceError> {
+        crate::metal_libraries::install();
         if !progpu_native_sys::abi_matches() {
             return Err(ProGpuDeviceError::AbiMismatch);
         }

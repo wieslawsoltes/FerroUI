@@ -134,7 +134,7 @@ struct KeptShaping {
     options: TextShaperOptions,
     buffer: Rc<ShapedBuffer>,
     /// The buffer of the runs, for the break table the layout makes on it after the shaping is
-    /// kept (a disposed buffer keeps its table).
+    /// kept.
     source: Rc<ShapedBuffer>,
 }
 
@@ -216,14 +216,8 @@ impl TextRunCache {
             self.invalidate();
             return false;
         };
-        if let Some((_, old)) = std::mem::replace(&mut state.single, single) {
-            Self::dispose_cached_runs(&old);
-        }
-        if let Some(old) = std::mem::replace(&mut state.entries, entries) {
-            for result in old.values() {
-                Self::dispose_cached_runs(result);
-            }
-        }
+        state.single = single;
+        state.entries = entries;
         true
     }
 
@@ -382,29 +376,21 @@ impl TextRunCache {
 
     fn invalidate_entries(state: &mut State) {
         state.style_changed = false;
-        if let Some((_, value)) = state.single.take() {
-            Self::dispose_cached_runs(&value);
+        if state.single.take().is_some() {
             return;
         }
 
-        let Some(entries) = &mut state.entries else {
-            return;
-        };
-
-        for entry in entries.values() {
-            Self::dispose_cached_runs(entry);
+        if let Some(entries) = &mut state.entries {
+            entries.clear();
         }
-
-        entries.clear();
     }
 
     /// Invalidates all cached entries at or after the specified text source index.
     pub fn invalidate_from(&self, text_source_index: i32) {
         let mut state = self.state.borrow_mut();
 
-        if let Some((key, value)) = &state.single {
+        if let Some((key, _)) = &state.single {
             if *key >= text_source_index {
-                Self::dispose_cached_runs(value);
                 state.single = None;
             }
 
@@ -415,14 +401,7 @@ impl TextRunCache {
             return;
         };
 
-        entries.retain(|key, result| {
-            if *key >= text_source_index {
-                Self::dispose_cached_runs(result);
-                false
-            } else {
-                true
-            }
-        });
+        entries.retain(|key, _| *key < text_source_index);
     }
 
     /// Tries to retrieve cached shaped runs for the given text source index.
@@ -438,18 +417,13 @@ impl TextRunCache {
         state.entries.as_ref().and_then(|entries| entries.get(&first_text_source_index).cloned())
     }
 
-    /// Adds shaped runs to the cache for the given text source index. The cache takes
-    /// its own reference to each [`ShapedTextRun`]; the caller retains its
-    /// original references unchanged.
+    /// Adds shaped runs to the cache for the given text source index. The cache holds its own
+    /// handles of the runs; the caller keeps its own.
     pub(crate) fn add(&self, first_text_source_index: i32, result: CachedShapingResult) {
-        Self::add_ref_shaped_runs(&result.shaped_runs);
-
         let mut state = self.state.borrow_mut();
 
         if let Some(entries) = &mut state.entries {
-            if let Some(existing) = entries.insert(first_text_source_index, result) {
-                Self::dispose_cached_runs(&existing);
-            }
+            entries.insert(first_text_source_index, result);
 
             return;
         }
@@ -458,8 +432,7 @@ impl TextRunCache {
             None => {
                 state.single = Some((first_text_source_index, result));
             }
-            Some((single_key, single_value)) if single_key == first_text_source_index => {
-                Self::dispose_cached_runs(&single_value);
+            Some((single_key, _)) if single_key == first_text_source_index => {
                 state.single = Some((first_text_source_index, result));
             }
             Some((single_key, single_value)) => {
@@ -472,26 +445,10 @@ impl TextRunCache {
         }
     }
 
-    fn add_ref_shaped_runs(runs: &[Rc<dyn TextRun>]) {
-        for run in runs {
-            if let Some(shaped) = run.downcast_ref::<ShapedTextRun>() {
-                shaped.add_reference();
-            }
-        }
-    }
-
     /// Releases the cache.
     pub fn dispose(&self) {
         self.invalidate();
         self.state.borrow_mut().entries = None;
-    }
-
-    fn dispose_cached_runs(result: &CachedShapingResult) {
-        for run in result.shaped_runs.iter() {
-            if let Some(shaped) = run.downcast_ref::<ShapedTextRun>() {
-                shaped.dispose();
-            }
-        }
     }
 
     /// Whether the multi-entry store has been allocated.
