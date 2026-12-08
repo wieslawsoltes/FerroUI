@@ -541,6 +541,7 @@ dependencies = [
  "ferroui-media-video-controls",
  "ferroui-media3d",
  "ferroui-opengl",
+ "ferroui-printing",
  "ferroui-rendering-benchmarks",
  "ferroui-skia",
  "ferroui-themes-fluent",
@@ -551,6 +552,7 @@ dependencies = [
  "ferroui-vello",
  "image",
  "mini-mvvm",
+ "print-report",
  "treedatagrid-demo",
  "unicode-normalization",
  "url",
@@ -1617,6 +1619,7 @@ dependencies = [
  "ferroui-pretext",
  "ferroui-pretext-layout",
  "ferroui-pretext-media",
+ "ferroui-printing",
  "ferroui-reactive",
  "ferroui-reactiveui",
  "ferroui-reactiveui-controls",
@@ -3079,6 +3082,23 @@ version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-pretext",
+]
+
+[[package]]
+name = "ferroui-printing"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-system",
+ "ferroui-themes-fluent",
+ "ferroui-themes-simple",
+ "ferroui-themes-winui",
+ "flate2",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -6066,6 +6086,17 @@ checksum = "479ca8adacdd7ce8f1fb39ce9ecccbfe93a3f1344b3d0d97f20bc0196208f62b"
 dependencies = [
  "proc-macro2",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "print-report"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-desktop",
+ "ferroui-printing",
+ "ferroui-themes-winui",
 ]
 
 [[package]]
