@@ -3460,14 +3460,16 @@ fn a_visual_gets_its_composition_visual_when_it_sets_what_the_compositor_applies
     assert!(clipping.has_composition_visual());
     assert!(Rc::ptr_eq(&composition_parent(&inner), &own_visual(&clipping)));
 
-    // Hidden, it hides what is under it.
+    // Hidden, it hides what is under it. Its visibility is not something it needs a
+    // composition visual of its own for: what is under it follows its effective visibility.
     let (hidden, covered) = decorator_with_layer();
     hidden.set_bounds(Rect::new(200.0, 200.0, 40.0, 30.0));
     s.canvas.add(&hidden);
     s.assert_hit_test(215.0, 215.0, None, &[&covered]);
     hidden.set_is_visible(false);
     s.assert_hit_test(215.0, 215.0, None, &[]);
-    assert!(hidden.has_composition_visual());
+    assert!(!hidden.has_composition_visual());
+    assert!(!own_visual(&covered).visible());
 }
 
 #[test]
@@ -3571,11 +3573,13 @@ fn what_is_under_a_visual_without_a_composition_visual_follows_it() {
     assert_eq!(Vector3D::new(65.0, 60.0, 0.0), own_visual(&child).offset());
     s.assert_hit_test(70.0, 65.0, None, &[&child]);
 
-    // With many below it, it gets a composition visual, which is the one thing a move writes.
+    // With many below it, more than a move re-positions, it gets a composition visual, which
+    // is the one thing a move writes.
+    let count = crate::visual::ELIDED_MOVE_VISUALS as usize + 4;
     let many = TestBorder::new();
-    many.set_bounds(Rect::new(300.0, 300.0, 400.0, 20.0));
+    many.set_bounds(Rect::new(300.0, 300.0, count as f64 * 30.0, 20.0));
     let mut cells = Vec::new();
-    for i in 0..12 {
+    for i in 0..count {
         let cell = TestBorder::layer(i as f64 * 30.0, 0.0, 20.0, 20.0);
         many.add(&cell);
         cells.push(cell);
@@ -3585,7 +3589,7 @@ fn what_is_under_a_visual_without_a_composition_visual_follows_it() {
     assert!(!many.has_composition_visual());
     assert_eq!(Vector3D::new(330.0, 300.0, 0.0), own_visual(&cells[1]).offset());
 
-    many.set_bounds(Rect::new(300.0, 400.0, 400.0, 20.0));
+    many.set_bounds(Rect::new(300.0, 400.0, count as f64 * 30.0, 20.0));
     s.run_jobs();
     assert!(many.has_composition_visual());
     assert_eq!(Vector3D::new(300.0, 400.0, 0.0), own_visual(&many).offset());
@@ -4364,7 +4368,8 @@ fn a_visual_that_is_an_item_gets_a_composition_visual_with_its_drawing() {
     assert_eq!(0.5, own_visual(&other).opacity());
     s.assert_hit_test(205.0, 205.0, None, &[&other]);
 
-    // Hidden, it is neither shown nor hit.
+    // Hidden, it is neither shown nor hit. It stays an item, one that is hidden: its
+    // visibility is not something it needs a composition visual of its own for.
     let hidden = TestBorder::filled(300.0, 300.0, 20.0, 10.0);
     s.canvas.add(&hidden);
     s.assert_hit_test(305.0, 305.0, None, &[&hidden]);
@@ -4372,7 +4377,14 @@ fn a_visual_that_is_an_item_gets_a_composition_visual_with_its_drawing() {
     hidden.set_is_visible(false);
     s.assert_rects(&[Rect::new(300.0, 300.0, 20.0, 10.0)]);
     s.assert_hit_test(305.0, 305.0, None, &[]);
-    assert!(hidden.composition_item().is_none());
+    assert!(!hidden.has_composition_visual());
+    assert!(!item_of(&hidden).is_visible());
+
+    // Shown again, the item is shown and hit where it was.
+    hidden.set_is_visible(true);
+    s.assert_rects(&[Rect::new(300.0, 300.0, 20.0, 10.0)]);
+    s.assert_hit_test(305.0, 305.0, None, &[&hidden]);
+    assert!(item_of(&hidden).is_visible());
 }
 
 #[test]
