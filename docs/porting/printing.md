@@ -203,7 +203,13 @@ use.
   the GPU of a window whose platform does not register its device in the locator.
 - Backend change: the Skia geometries now give their path data (`try_get_path_data` in
   `src/Skia/FerroUI.Skia/geometry_impl.rs`), as the Vello, Direct2D, Quartz and ProGPU ones
-  already did; a conic becomes the cubic that approximates it.
+  already did; a conic becomes the cubic that approximates it. It is behind the feature
+  `printing` of `ferroui-skia`, off by default, because the method sits in the vtable of every
+  Skia geometry: on by default it would link into every application that draws a geometry
+  (+2,648 bytes in hello world). The `printing` features of `ferroui` and `ferroui-desktop` turn
+  it on; an application that names `ferroui-printing` on its own turns on `ferroui-skia/printing`
+  as well, or the geometries of its pages are left out of the vector output (listed in
+  `RecordedPage::unsupported`).
 
 ### 5.4 PDF output (#1884)
 
