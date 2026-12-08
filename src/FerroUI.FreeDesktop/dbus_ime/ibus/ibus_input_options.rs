@@ -33,12 +33,27 @@ impl IBusInputOptions {
                 TextInputContentType::Url => Purpose::Url,
                 TextInputContentType::Name => Purpose::Name,
                 TextInputContentType::Password => Purpose::Password,
+                // The autofill kinds (#1817): the closest purpose of IBus, or free form text.
+                TextInputContentType::NewPassword => Purpose::Password,
+                TextInputContentType::OneTimeCode => Purpose::Digits,
+                TextInputContentType::TelephoneNumber => Purpose::Phone,
+                TextInputContentType::GivenName
+                | TextInputContentType::MiddleName
+                | TextInputContentType::FamilyName => Purpose::Name,
+                TextInputContentType::UserName
+                | TextInputContentType::StreetAddress
+                | TextInputContentType::AddressLine1
+                | TextInputContentType::AddressLine2
+                | TextInputContentType::AddressCity
+                | TextInputContentType::AddressState
+                | TextInputContentType::PostalCode
+                | TextInputContentType::CountryName => Purpose::FreeForm,
             },
             purpose_for_scope,
         );
         // An input scope for the keyboard does not take away privacy asked for otherwise.
         let private = options.is_sensitive
-            || matches!(options.content_type, TextInputContentType::Password | TextInputContentType::Pin)
+            || matches!(options.content_type.keyboard_content_type(), TextInputContentType::Password | TextInputContentType::Pin)
             || matches!(scope, Some(Scope::Password | Scope::NumericPassword | Scope::NumericPin | Scope::AlphanumericPin));
         let mut hints = Hints::empty();
         if private {
@@ -62,7 +77,7 @@ impl IBusInputOptions {
         match scope {
             Some(Scope::Chat) => hints |= Hints::EMOJI,
             Some(Scope::ChatWithoutEmoji) => hints |= Hints::NO_EMOJI,
-            None if options.content_type == TextInputContentType::Social => hints |= Hints::EMOJI,
+            None if options.content_type.keyboard_content_type() == TextInputContentType::Social => hints |= Hints::EMOJI,
             _ => {}
         }
         Self { purpose, hints }

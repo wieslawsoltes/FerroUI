@@ -57,6 +57,170 @@ Sign-in and address forms in a FerroUI app do not get the platform's autofill to
 1. #1820 Autofill in the browser: autocomplete attributes on the text input element
 1. #1821 Passkeys: a platform credential service for sign-in
 
+#### Autofill core (#1817)
+
+The contract the platforms implement, in ferroui-base (`ferroui_base::platform`), and the
+controls that feed it, in ferroui-controls.
+
+- **Content types.** `TextInputContentType` (the value of `TextInputOptions.ContentType`) gains
+  the autofill kinds the platforms share: `UserName`, `NewPassword`, `OneTimeCode`,
+  `TelephoneNumber`, `GivenName`, `MiddleName`, `FamilyName`, `StreetAddress`, `AddressLine1`,
+  `AddressLine2`, `AddressCity`, `AddressState`, `PostalCode`, `CountryName`, beside the existing
+  `Email`, `Name` (the full name) and `Password`. No payment cards in this epic. Each kind is typed
+  with the keyboard of `keyboard_content_type()` (`NewPassword` a password keyboard,
+  `OneTimeCode` and `TelephoneNumber` digits, the parts of a name a name keyboard, the rest the
+  normal one); the input method backends map that value, so a new kind has the keyboard and the
+  privacy of its keyboard kind everywhere. `is_password()` is true for `Password` and
+  `NewPassword`. The platform parts map the kinds themselves: Android autofill hints, the
+  `textContentType` of iOS and macOS, the browser's `autocomplete` tokens.
+- **Choice.** `Autofill.IsEnabled` (attached, inherited, default `true`) on a control, a page or
+  a window keeps its text boxes out; a read-only text box never takes part. `Autofill.Group`
+  (attached, inherited) names a form: one setter on the panel of a form groups its text boxes;
+  the text boxes outside any group form the group of their top level.
+- **Contract.** `IAutofillImpl` is an optional feature of the platform implementation of a top
+  level (`try_get_feature`), asked for when a text box first gets the focus; without it nothing
+  else runs and no state is kept. A session (`AutofillSession`: an id, the group, a `fields`
+  query and a `fill` callback) begins with the first focused field of a form;
+  `focus_changed(session, field)` and `value_changed(session, field)` follow the focus and the
+  text (not the platform's own fills); `commit(session)` and `cancel(session)` end it. A field
+  (`AutofillField`) has an id stable for the session, its content type, whether it is a password,
+  its value and its bounds in device-independent pixels of the top level. `fields` lists every
+  field of the form in the order of the visual tree, for a platform that describes the whole form
+  (Android's virtual structure); `fill(id, value)` replaces a field's text as one undoable edit.
+- **Passwords.** A text box with a `PasswordChar` (so every `PasswordBox`) or a password content
+  type is a password field. Its value is `None` unless the implementation says it hands values
+  only to the password service of the platform (`is_password_service()`); the `Debug` form of a
+  field never shows a password. A masked text box keeps a `NewPassword` content type in the
+  options its input method gets, so the platform can offer a strong password.
+- **Commit.** A form is committed when its window closes, when a button with `IsDefault` in its
+  group runs (before its `Click`), or when the application calls `Autofill::commit(group)`;
+  `Autofill::cancel(group)` abandons it. The next focus in the form begins a new session.
+- **Cost.** No statics or registrations run at start-up beyond the type table; a focus in a top
+  level without the feature costs one feature query; text changes check one thread-local list,
+  empty without a session.
+
+#### Autofill in the browser (#1820)
+
+The browser top level implements `IAutofillImpl` with a form mirror on the element bridge
+(`src/Browser/FerroUI.Browser/browser_autofill.rs`, `webapp/modules/ferroui/autofill.ts`).
+Browsers fill and save only real inputs of a form and show their suggestions for the focused one.
+
+- **Form.** A session gets a `<form>` of the view when one of its fields first has the focus:
+  an element of no size, `novalidate`, whose submit event is always cancelled, so nothing
+  navigates and no value leaves the page.
+- **Mirrors.** Each field with a token gets an `input` of the element bridge over its text box,
+  transparent and inert, in the form through its `form` attribute, with `autocomplete` and `name`
+  set to the token and `type=password` for a password (`email` and `tel` for those tokens). The
+  mirrors are observed (`BrowserElementAction::Observe`, added to the bridge for this: it runs
+  nothing, takes no presses and outlives presses on the view); a value the browser fills in
+  replaces the text of the field through the session's `fill`, once for its `input` and `change`.
+- **Tokens.** `UserName` `username`, `Password` `current-password`, `NewPassword`
+  `new-password`, `OneTimeCode` `one-time-code`, `Email` `email`, `TelephoneNumber` `tel`, `Name`
+  `name`, the parts of a name `given-name`, `additional-name`, `family-name`, `StreetAddress`
+  `street-address`, `AddressLine1` and `AddressLine2` `address-line1` and `address-line2`,
+  `AddressCity` `address-level2`, `AddressState` `address-level1`, `PostalCode` `postal-code`,
+  `CountryName` `country-name`. A masked field without a kind is a `current-password`; a PIN and
+  a field without a kind have no token and stay out of the form.
+- **Focus.** The focused field is the hidden input element of the view, the one the user types
+  into: while the field has the focus that element joins the form with the field's token (kept by
+  `applyMaskedInput` when the mask changes), so the browser offers its suggestions (the password
+  manager's list, the one-time code from a message, an address), and the mirror of that field is
+  disabled so the form has one input per field. A plain `input` event of the element (a fill;
+  typing sends an `InputEvent`) goes to the field instead of the input handler. The masking rules
+  of the element are unchanged.
+- **Commit.** The commit of a session writes the values of its fields into the mirrors, submits
+  the form and removes the form and its mirrors in the same call: the moment the browser offers
+  to save. Values, passwords included, are in the page only during that call
+  (`is_password_service()` is `true`: the browser's password manager is the password service of
+  the page). A submit the browser starts itself (an implicit submission) commits the form's group
+  through `Autofill::commit`; a cancel removes the form without a submit.
+- **Passkeys.** Conditional mediation (passkey autofill) needs `autocomplete="username webauthn"`
+  on the user name field and a pending `navigator.credentials.get({ mediation: "conditional" })`
+  (https://web.dev/articles/passkey-form-autofill). Both belong to the credential service of
+  #1821, which adds the `webauthn` token to the user name field of a form while its request is
+  pending; the form mirror is where it goes.
+- **Cost.** Nothing exists before a text box that takes part gets the focus; the bridge and the
+  form are made with the first focused field that has a token.
+#### Autofill on iOS and macOS (#1819)
+
+Both platforms fill through the text input object of the focused field, so their
+`IAutofillImpl` follows the focus and does not describe the form. Both report
+`is_password_service()`: the values reach nothing but the text input object, which hands a
+password to the password AutoFill of the system only.
+
+- **Content types.** The focused field of a form states what it holds: `UserName` is
+  `username`, `Password` `password`, `NewPassword` `newPassword`, `OneTimeCode` `oneTimeCode`,
+  `Email` `emailAddress`, `TelephoneNumber` `telephoneNumber`, `Url` `URL`, `Name` `name`,
+  `GivenName`, `MiddleName` and `FamilyName` the parts of a name, `StreetAddress`
+  `fullStreetAddress`, `AddressLine1` and `AddressLine2` `streetAddressLine1` and `2`,
+  `AddressCity`, `AddressState`, `PostalCode` and `CountryName` the same names. A masked text
+  box is `password` unless its content type is `OneTimeCode` (a code) or a digits kind (a PIN is
+  not the password of an account); the other kinds (`Normal`, `Alpha`, `Digits`, `Pin`,
+  `Number`, `Social`, `Search`) state none. Outside a form (no focused field of a session:
+  `Autofill.IsEnabled="False"`, a read-only box, a text control that is not a `TextBox`) the
+  text input object answers as before.
+- **iOS.** The text input responder answers `textContentType` from the focused field, before the
+  input scope of an exact-edit client; `isSecureTextEntry` is true for the password kinds (their
+  keyboard kind is `Password`), so `NewPassword` gets the strong password of the QuickType bar.
+  `passwordRules` stays what UIKit sets: the core has no rule string yet. A value picked in the
+  QuickType bar arrives as `insertText:` or `replaceRange:withText:`, one text input event and so
+  one edit of the text box, which the core reports as a typed change; iOS fills the field that
+  has the keyboard. The feature (`IosAutofill`) is created when a text box first takes part. On
+  a commit of the form whose field has the keyboard, the view takes the first responder back from
+  the text input responder, as when the text box loses the focus: the editing of a submitted form
+  ends, which the heuristics of iOS that offer to save a password look for.
+- **macOS.** The text input method of the top level is its `IAutofillImpl`. The view
+  (`NSTextInputClient`, `NSTextContent`) gets the `contentType` of the focused field for any
+  client, not only an exact-edit one: `username`, `password` and `oneTimeCode` from macOS 11,
+  `newPassword` and the kinds of a name, an address, a URL and a telephone number from macOS 14,
+  each behind an availability check (before macOS 14 a new password is a `password`). The
+  password kinds stay secure entries (Roman keyboard layouts only). The native library carries the
+  change as patch `0010` of `native/FerroUI.Native/patches/`.
+- **Associated domains, for app developers.** iOS and macOS match saved passwords to an app
+  through its associated domains, and offer to save a new password for an app with one. The app
+  declares the entitlement `com.apple.developer.associated-domains` with one
+  `webcredentials:<domain>` entry per site (for example `webcredentials:example.com`) in the
+  entitlements it is signed with; the provisioning profile must allow it. Each site serves
+  `https://<domain>/.well-known/apple-app-site-association` (JSON, no redirect) with
+  `{"webcredentials": {"apps": ["<team id>.<bundle id>"]}}`. While developing, the entry
+  `webcredentials:<domain>?mode=developer` reaches the site directly instead of through Apple's
+  cache, on a simulator and on a device with associated domains development turned on in its
+  developer settings. Without an associated domain the QuickType bar and the AutoFill menu still
+  offer the passwords the user picks from the Passwords list, but none for the site of the app.
+#### Autofill on Android (#1818)
+
+The Android top level implements `IAutofillImpl` with the autofill framework of the system, for
+views that draw their own content (`src/Android/FerroUI.Android/platform/android_autofill.rs`,
+`org.ferroui.android.FerroAutofill`).
+
+- **Structure.** `FerroView.onProvideAutofillVirtualStructure` describes the active form (the
+  session that last had the focus) as one virtual child per field: its virtual id,
+  `AUTOFILL_TYPE_TEXT`, the class `android.widget.EditText`, its bounds in pixels (the
+  device-independent bounds of the field scaled by the display density), `setDataIsSensitive`,
+  and its text, except for a password or a PIN. The virtual ids are unique in the view across the
+  open forms, so two forms never share one.
+- **Hints.** The content type gives the autofill hint, as `View.AUTOFILL_HINT_*` and
+  `HintConstants` spell it: `UserName` `username`, `Password` `password`, `NewPassword`
+  `newPassword`, `OneTimeCode` `smsOTPCode`, `Email` `emailAddress`, `TelephoneNumber` `phone`,
+  `Name` `name`, the parts of a name `personGivenName`, `personMiddleName`, `personFamilyName`,
+  `StreetAddress` and `AddressLine1` `streetAddress`, `AddressLine2` `extendedAddress`,
+  `AddressCity` `addressLocality`, `AddressState` `addressRegion`, `PostalCode` `postalCode`,
+  `CountryName` `addressCountry`. A masked field without a kind is a `password`; a PIN has no
+  hint. The `inputType` of a password or a PIN is the password variation of its class.
+- **Notifications.** The focus of a field is `AutofillManager.notifyViewEntered(view, id,
+  bounds)` with its bounds on the screen, its loss `notifyViewExited`; typed text is
+  `notifyValueChanged` (a password too: the autofill framework is the password service of
+  Android, `is_password_service()` is `true`); the commit and the cancel of a form are
+  `commit()` and `cancel()`. `FerroView.autofill(SparseArray<AutofillValue>)` fills the fields
+  through the session's `fill` callback.
+- **Web domain.** `AndroidPlatformOptions::autofill_web_domain` (default `None`) is the
+  `setWebDomain` of the view's structure, for an application whose site shares its passwords
+  through Digital Asset Links.
+- **Cost.** The service exists from the first focus of a text box that takes part, on Android
+  8.0 (API 26) and later; below that the top level has no autofill feature. The Java side is
+  created then too and only then marks the view `IMPORTANT_FOR_AUTOFILL_YES`. The two natives are
+  registered with those of `FerroView`, so no class is added to the start-up.
+
 ### 3.2 System back gesture and edge-to-edge (#1823)
 
 Android 16 turns predictive back on by default for apps that target API 36 and ignores `onBackPressed` and `KEYCODE_BACK` there; Android 15 enforces edge-to-edge for target 35 and 36 removes the opt-out. A FerroUI app has to report back progress to the system, show the preview of where back goes, and lay itself out under the system bars. On iOS users expect the interactive swipe from the left edge to go back in a navigation stack.
@@ -173,6 +337,22 @@ In the browser nearly every native feature needs a real DOM element and, often, 
 
 1. #1870 Browser element bridge: positioned DOM elements for native features within the user gesture
 1. #1871 EditContext for text input in Chromium browsers
+
+The bridge (#1870) is `BrowserElementBridge` of the browser crate (`browser_element_bridge.rs`,
+`webapp/modules/ferroui/elementBridge.ts`). A feature asks for the bridge of the view of a control
+(`BrowserElementBridge::for_visual`), takes an element for the control (`acquire` with
+`BrowserElementOptions`: an `input` of a type, a `select` with options or a `button`, attributes and a
+value) and makes requests on it (`BrowserElement::request` with `BrowserElementAction::ShowPicker`,
+`Click`, `Focus` or `Arm`). The element lies in an overlay layer above the canvas, transparent, over the
+rectangle of its control in CSS pixels; it takes pointer events only while a request is armed and is
+named after the automation peer of the control. A request made while the framework dispatches a
+pointer or key event runs in that event, so the transient activation is still valid; without one the
+element is armed and the browser runs the element's own action on the next press. The handler of a
+request gets `Input`, `Changed` and `Pressed` on the UI thread and ends with one `Completed`
+(`Committed`, `Cancelled`, `Dismissed`, `Superseded` or `Released`); an element is released with its
+lease, when its control is detached and when the view is disposed. Features that need only the
+activation (`navigator.share`, a clipboard write) ask `has_user_activation` and make their call in the
+same dispatch. Nothing of the bridge exists before a feature asks for it.
 
 ## 4. Checks
 

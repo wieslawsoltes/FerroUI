@@ -924,6 +924,8 @@ interface IFrnTextInputMethod : IUnknown
     void SetSelectionInSurroundingText(int start, int end);
 }
 
+// From FrnTextInputContentUsername on: the fields of the autofill of the platform (a FerroUI
+// addition, #1819). The password kinds are secure entries too.
 enum FrnTextInputContentType
 {
     FrnTextInputContentNone = 0,
@@ -931,7 +933,21 @@ enum FrnTextInputContentType
     FrnTextInputContentEmailAddress = 2,
     FrnTextInputContentName = 3,
     FrnTextInputContentTelephoneNumber = 4,
-    FrnTextInputContentSecure = 5
+    FrnTextInputContentSecure = 5,
+    FrnTextInputContentUsername = 6,
+    FrnTextInputContentPassword = 7,
+    FrnTextInputContentNewPassword = 8,
+    FrnTextInputContentOneTimeCode = 9,
+    FrnTextInputContentGivenName = 10,
+    FrnTextInputContentMiddleName = 11,
+    FrnTextInputContentFamilyName = 12,
+    FrnTextInputContentFullStreetAddress = 13,
+    FrnTextInputContentStreetAddressLine1 = 14,
+    FrnTextInputContentStreetAddressLine2 = 15,
+    FrnTextInputContentAddressCity = 16,
+    FrnTextInputContentAddressState = 17,
+    FrnTextInputContentPostalCode = 18,
+    FrnTextInputContentCountryName = 19
 }
 
 // Optional extension of the text input method, as IFrnAccessibilitySettings: the vtable and IID of

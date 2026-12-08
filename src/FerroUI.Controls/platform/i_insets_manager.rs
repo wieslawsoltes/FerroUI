@@ -41,8 +41,9 @@ pub trait IInsetsManager {
 }
 
 /// A base implementation of [`IInsetsManager`] for platform backends: keeps
-/// the state and raises the safe area changed event.
-#[derive(Default)]
+/// the state and raises the safe area changed event. Creating one makes the top levels of the
+/// thread pad their main view for the safe area
+/// ([`TopLevel::enable_insets_padding`](crate::TopLevel::enable_insets_padding)).
 pub struct InsetsManagerBase {
     is_system_bar_visible: Cell<Option<bool>>,
     display_edge_to_edge_preference: Cell<bool>,
@@ -54,7 +55,14 @@ pub struct InsetsManagerBase {
 impl InsetsManagerBase {
     /// Creates an insets manager with no insets.
     pub fn new() -> Self {
-        Self::default()
+        crate::TopLevel::enable_insets_padding();
+        Self {
+            is_system_bar_visible: Cell::new(None),
+            display_edge_to_edge_preference: Cell::new(false),
+            safe_area_padding: Cell::new(Thickness::default()),
+            system_bar_color: Cell::new(None),
+            safe_area_changed: Rc::new(HandlerList::new()),
+        }
     }
 
     /// Sets the current safe area padding.
@@ -71,6 +79,12 @@ impl InsetsManagerBase {
                 handler(&event_args);
             }
         });
+    }
+}
+
+impl Default for InsetsManagerBase {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
