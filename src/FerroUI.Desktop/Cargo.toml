@@ -39,6 +39,10 @@ text-editor = ["ferroui-native/text-editor"]
 # The AppKit wheel axes of the wheel events on macOS (`ferroui-native/platform-wheel-delta`), for an
 # application that reads `PointerWheelEventArgs::platform_delta`.
 platform-wheel-delta = ["ferroui-native/platform-wheel-delta"]
+# What printing (`ferroui-printing`) needs of the backend: the path data of the Skia geometries for
+# the vector output of the pages (`ferroui-skia/printing`). Off by default: an application that does
+# not print links none of it.
+printing = ["ferroui-skia?/printing"]
 
 [dependencies]
 ferroui-base.workspace = true
