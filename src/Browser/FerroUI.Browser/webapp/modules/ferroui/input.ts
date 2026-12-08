@@ -1186,6 +1186,23 @@ export class InputHelper {
         inputElement.style.width = `${inputElement.scrollWidth}px`;
     }
 
+    // Not in the original: a change of the selection alone. The value is not written, the
+    // element is not resized or focused, and an element whose value is not the last projection
+    // (the browser is editing it) is left alone.
+    public static setSelection(inputElement: HTMLInputElement, start: number, end: number) {
+        if (!inputElement) {
+            return;
+        }
+
+        const projection = this.surroundingProjections.get(inputElement);
+        if (!projection || projection.value !== inputElement.value) {
+            return;
+        }
+        writeTextSelection(inputElement, start, end);
+        this.surroundingProjections.set(inputElement, { value: projection.value, selection: readTextSelection(inputElement) });
+        rememberMaskedText(inputElement, projection.value, start, end);
+    }
+
     public static setInputMasked(inputElement: HTMLInputElement, masked: boolean) {
         if (!inputElement) {
             return;

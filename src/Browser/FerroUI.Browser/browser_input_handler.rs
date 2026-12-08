@@ -102,6 +102,8 @@ pub struct BrowserInputHandler {
     top_level_impl: Weak<dyn IInputTopLevel>,
     page: Box<dyn IInputPage>,
     container: Rc<dyn IPointerCapture>,
+    /// Set by `dispose`: the handler holds no input root and gives none to its events.
+    disposed: Cell<bool>,
     sw: Instant,
     /// The time stamp of the last pointer event: the time stamps of the
     /// events of the page do not go back.
@@ -156,6 +158,7 @@ impl BrowserInputHandler {
             top_level_impl,
             page,
             container,
+            disposed: Cell::new(false),
             sw: Instant::now(),
             last_pointer_timestamp: Cell::new(0),
             touch_device: TouchDevice::new(),
@@ -223,6 +226,9 @@ impl BrowserInputHandler {
     }
 
     pub(crate) fn set_input_root(&self, input_root: Rc<dyn IInputRoot>) {
+        if self.disposed.get() {
+            return;
+        }
         let old = self.input_root.replace(Some(input_root));
         drop(old);
     }
@@ -232,10 +238,17 @@ impl BrowserInputHandler {
         self.input_root.borrow().clone()
     }
 
-    /// Ends the subscription to the input events of the element.
+    /// Ends the subscription to the input events of the element, releases the input root and
+    /// retires the text input method: a late event of the page reaches no control.
     // Not in the original, which never unsubscribes.
     pub(crate) fn dispose(&self) {
+        if self.disposed.replace(true) {
+            return;
+        }
+        let old_root = self.input_root.take();
         self.page.unsubscribe_input_events();
+        self.text_input_method.dispose();
+        drop(old_root);
     }
 
     fn create_raw_pointer(
@@ -1201,6 +1214,7 @@ mod tests {
         fn focus_container_element(&self) {}
         fn clear_input_element(&self) {}
         fn set_surrounding_text(&self, _text: &str, _start: i32, _end: i32) {}
+        fn set_selection(&self, _start: i32, _end: i32) {}
         fn set_input_masked(&self, _masked: bool) {}
         fn has_text_input_element(&self) -> bool {
             false
@@ -1477,6 +1491,25 @@ mod tests {
         assert_eq!(vec!["subscribe 42"], *fixture.page.calls.borrow());
 
         fixture.handler.dispose();
+        assert_eq!(vec!["subscribe 42", "unsubscribe"], *fixture.page.calls.borrow());
+    }
+
+    #[test]
+    fn disposing_releases_the_root_and_stops_late_text_and_key_dispatch() {
+        let _scope = Dispatcher::unit_test_scope();
+        let _keyboard = with_keyboard();
+        let fixture = Fixture::without_root();
+        let root = Rc::new(TestRoot { element: InputElement::new() });
+        let weak = Rc::downgrade(&root);
+        fixture.handler.set_input_root(root);
+        fixture.handler.dispose();
+        assert!(weak.upgrade().is_none(), "a disposed handler kept the input root");
+        fixture.handler.dispose();
+        fixture.handler.set_input_root(Rc::new(TestRoot { element: InputElement::new() }));
+        fixture.top_level.handle.set(true);
+        assert!(!fixture.handler.raw_text_event("late"));
+        assert!(!fixture.handler.on_key_down(Some("KeyA"), Some("a"), 0));
+        assert_eq!(0, fixture.event_count());
         assert_eq!(vec!["subscribe 42", "unsubscribe"], *fixture.page.calls.borrow());
     }
 
