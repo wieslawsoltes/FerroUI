@@ -31,9 +31,9 @@ impl RenderDataWriter {
     }
 
     /// The buffer, cut to `length`: bytes past a rewind are overwritten.
-    /// It starts at 256 bytes and doubles when it grows.
+    /// Starts at 48 bytes (enough for a typical single draw command) and doubles when it grows.
     fn buffer(buffer: &mut Option<Vec<u8>>, length: usize) -> &mut Vec<u8> {
-        let buffer = buffer.get_or_insert_with(|| Vec::with_capacity(256));
+        let buffer = buffer.get_or_insert_with(|| Vec::with_capacity(48));
         buffer.truncate(length);
         buffer
     }

@@ -26,8 +26,8 @@ const ZERO_WIDTH_SPACE: u32 = 0x200B;
 const REPLACEMENT_CHARACTER: u32 = 0xFFFD;
 const CONTEXT_SCALARS: usize = 5;
 
-const SHAPE_CACHE_MASK: usize = 2047;
-const SHAPE_CACHE_MAX_LEN: usize = 128;
+const SHAPE_CACHE_MASK: usize = 8191;
+const SHAPE_CACHE_MAX_LEN: usize = 256;
 
 #[derive(Default)]
 struct ShapeCacheEntry {
@@ -1000,8 +1000,12 @@ impl ITextShaperImpl for ProGpuTextShaper {
             };
 
             let slice = &containing_text[start..end];
-            if start == 0
-                && end == containing_text.len()
+            let full_text = start == 0 && end == containing_text.len();
+            let isolated_ascii = !full_text
+                && (start == 0 || containing_text[start - 1] == 0x20)
+                && (end == containing_text.len() || containing_text[end] == 0x20)
+                && slice.iter().all(|&u| (0x20..0x7F).contains(&u));
+            if (full_text || isolated_ascii)
                 && (bidi_level & 1) == 0
                 && features.is_empty()
                 && !options.produce_concat_flags()
@@ -1039,8 +1043,7 @@ impl ITextShaperImpl for ProGpuTextShaper {
                 }
             }
 
-            let cacheable = start == 0
-                && end == containing_text.len()
+            let cacheable = (full_text || isolated_ascii)
                 && features.is_empty()
                 && !options.produce_concat_flags()
                 && slice.len() <= SHAPE_CACHE_MAX_LEN

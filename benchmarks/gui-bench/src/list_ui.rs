@@ -1,7 +1,7 @@
 //! Full `list` scenario (virtualized 10,000 / 1,000,000 order rows) using FerroUI's native
 //! `ListBox` + `VirtualizingStackPanel` over an on-demand `IItemsList` (`Vec<u32>`).
 
-use crate::app_ui::{build_order_row, Palette};
+use crate::app_ui::{build_order_row_parts, OrderRowParts, Palette};
 use crate::spec::*;
 use ferroui_base::input::InputElement;
 use ferroui_base::layout::{HorizontalAlignment, Layoutable, VerticalAlignment};
@@ -9,14 +9,78 @@ use ferroui_base::media::FontWeight;
 use ferroui_base::styling::{Selectors, Setter, SetterBase, Style};
 use ferroui_base::{BoxedValue, Ref, Thickness};
 use ferroui_controls::primitives::{ScrollBarVisibility, TemplatedControl};
-use ferroui_controls::templates::{FuncDataTemplate, IDataTemplate};
+use ferroui_controls::templates::{IDataTemplate, IRecyclingDataTemplate, ITemplateWithParam};
 use ferroui_controls::{
     box_item, Border, Canvas, Control, Grid, IItemsList, ItemsSource, ListBox, ListBoxItem,
     RowDefinitions, ScrollViewer, TextBlock,
 };
 use std::any::Any;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::rc::Rc;
+
+/// Recycling item template for `ListBox`: constructs 11-control order rows once per realized
+/// container slot and rebinds recycled rows in-place during scroll and sort.
+struct OrderRowTemplate {
+    palette: Rc<Palette>,
+    amount_end_x: f64,
+    rows: RefCell<HashMap<usize, OrderRowParts>>,
+}
+
+impl OrderRowTemplate {
+    fn new(palette: Rc<Palette>, amount_end_x: f64) -> Rc<Self> {
+        Rc::new(Self { palette, amount_end_x, rows: RefCell::new(HashMap::new()) })
+    }
+
+    fn build_new(&self, order_idx: u32) -> Ref<Control> {
+        let ord = order(order_idx as usize);
+        let parts = build_order_row_parts(&self.palette, &ord, self.amount_end_x);
+        let ctrl = parts.root.clone().upcast::<Control>();
+        let key = (&*ctrl as *const Control) as usize;
+        self.rows.borrow_mut().insert(key, parts);
+        ctrl
+    }
+}
+
+impl ITemplateWithParam<Option<BoxedValue>, Option<Ref<Control>>> for OrderRowTemplate {
+    fn build(&self, param: &Option<BoxedValue>) -> Option<Ref<Control>> {
+        let &order_idx = param.as_ref()?.downcast_ref::<u32>()?;
+        Some(self.build_new(order_idx))
+    }
+}
+
+impl IDataTemplate for OrderRowTemplate {
+    fn as_any(&self) -> Option<&dyn Any> {
+        Some(self)
+    }
+
+    fn match_(&self, data: Option<&BoxedValue>) -> bool {
+        data.is_some_and(|v| v.downcast_ref::<u32>().is_some())
+    }
+
+    fn as_recycling_data_template(&self) -> Option<&dyn IRecyclingDataTemplate> {
+        Some(self)
+    }
+}
+
+impl IRecyclingDataTemplate for OrderRowTemplate {
+    fn build_with_existing(
+        &self,
+        data: Option<&BoxedValue>,
+        existing: Option<Ref<Control>>,
+    ) -> Option<Ref<Control>> {
+        let &order_idx = data?.downcast_ref::<u32>()?;
+        if let Some(existing) = existing {
+            let key = (&*existing as *const Control) as usize;
+            if let Some(parts) = self.rows.borrow().get(&key) {
+                let ord = order(order_idx as usize);
+                parts.bind(&self.palette, &ord);
+                return Some(existing);
+            }
+        }
+        Some(self.build_new(order_idx))
+    }
+}
 
 /// On-demand virtualized list over `Vec<u32>` order indices (4 MB for 1,000,000 rows).
 struct VirtualOrdersList {
@@ -125,15 +189,8 @@ impl ListDashboard {
         list_box.set_value(ScrollViewer::horizontal_scroll_bar_visibility_property(), ScrollBarVisibility::Disabled);
         list_box.set_value(ScrollViewer::vertical_scroll_bar_visibility_property(), ScrollBarVisibility::Auto);
 
-        // Item template building exact 52px order rows.
-        let p_tpl = p.clone();
-        let template: Rc<dyn IDataTemplate> = FuncDataTemplate::for_type::<u32>(
-            move |&order_idx, _| {
-                let ord = order(order_idx as usize);
-                Some(build_order_row(&p_tpl, &ord, amount_end - 16.0).upcast::<Control>())
-            },
-            true,
-        );
+        // Recycling item template building and rebinding exact 52px order rows in-place.
+        let template: Rc<dyn IDataTemplate> = OrderRowTemplate::new(p.clone(), amount_end - 16.0);
         list_box.set_item_template(Some(template));
         list_box.set_items_source(Some(ItemsSource::new(VirtualOrdersList::new(count, false))));
 

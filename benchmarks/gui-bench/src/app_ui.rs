@@ -153,6 +153,8 @@ struct OverviewRefs {
     rows_panel: Ref<StackPanel>,
     /// Row controls indexed by original order id `0..count`.
     row_controls: Vec<Ref<Control>>,
+    /// Current child index in `rows_panel` for each original order id `0..count`.
+    row_pos_by_id: RefCell<Vec<usize>>,
 }
 
 struct AppState {
@@ -795,7 +797,7 @@ fn build_overview_page(state: &Rc<AppState>) -> (Ref<Control>, OverviewRefs) {
     outer.children().add(row2.upcast::<Control>());
 
     // 3. Orders card (header 44px + --rows real order rows of 52px).
-    let (orders_card, sort_label, rows_panel, row_controls) = build_orders_card(state);
+    let (orders_card, sort_label, rows_panel, row_controls, row_pos_by_id) = build_orders_card(state);
     outer.children().add(orders_card.upcast::<Control>());
 
     let ov = OverviewRefs {
@@ -809,6 +811,7 @@ fn build_overview_page(state: &Rc<AppState>) -> (Ref<Control>, OverviewRefs) {
         sort_label,
         rows_panel,
         row_controls,
+        row_pos_by_id: RefCell::new(row_pos_by_id),
     };
     (outer.upcast::<Control>(), ov)
 }
@@ -961,13 +964,11 @@ fn build_filters_card(
         cb.set_is_checked(Some(shown[k]));
         cb.set_foreground(Some(p.text.clone()));
         cb.set_font_size(FONT_SIZE);
-        cb.set_padding(Thickness::new(8.0, 0.0, 0.0, 0.0));
-        cb.set_content(Some(Control::boxed(&make_text(
-            status.label(),
-            FONT_SIZE,
-            FontWeight::Normal,
-            &p.text,
-        ))));
+        cb.set_padding(Thickness::new(0.0, 0.0, 0.0, 0.0));
+        let cb_lbl = make_text(status.label(), FONT_SIZE, FontWeight::Normal, &p.text);
+        cb_lbl.set_padding(Thickness::new(8.0, 0.0, 0.0, 0.0));
+        cb_lbl.set_background(Some(p.transparent.clone()));
+        cb.set_content(Some(Control::boxed(&cb_lbl)));
         Canvas::set_left(&cb, CHECK_X - 920.0);
         Canvas::set_top(&cb, CHECK_TOP - 216.0 + k as f64 * CHECK_STRIDE);
         {
@@ -1060,7 +1061,7 @@ fn build_filters_card(
 
 fn build_orders_card(
     state: &Rc<AppState>,
-) -> (Ref<Border>, Ref<TextBlock>, Ref<StackPanel>, Vec<Ref<Control>>) {
+) -> (Ref<Border>, Ref<TextBlock>, Ref<StackPanel>, Vec<Ref<Control>>, Vec<usize>) {
     let p = &state.palette;
     let card = Border::new();
     card.set_corner_radius(CornerRadius::uniform(CARD_RADIUS));
@@ -1134,22 +1135,62 @@ fn build_orders_card(
         }
         row_controls.push(row.upcast::<Control>());
     }
+    let mut row_pos_by_id = vec![0usize; state.orders.len()];
     if state.sorted.get() {
         let indices = list_order(state.orders.len(), true);
-        let ordered: Vec<Ref<Control>> =
-            indices.iter().map(|&idx| row_controls[idx as usize].clone()).collect();
+        let ordered: Vec<Ref<Control>> = indices
+            .iter()
+            .enumerate()
+            .map(|(pos, &idx)| {
+                row_pos_by_id[idx as usize] = pos;
+                row_controls[idx as usize].clone()
+            })
+            .collect();
         rows_panel.children().add_range(ordered);
     } else {
+        for (pos, slot) in row_pos_by_id.iter_mut().enumerate() {
+            *slot = pos;
+        }
         rows_panel.children().add_range(row_controls.clone());
     }
     stack.children().add(rows_panel.clone().upcast::<Control>());
 
     card.set_child(Some(stack.upcast::<Control>()));
-    (card, sort_lbl, rows_panel, row_controls)
+    (card, sort_lbl, rows_panel, row_controls, row_pos_by_id)
 }
 
-/// Builds a single 52px order row used by both `app` and `list` scenarios.
-pub fn build_order_row(p: &Rc<Palette>, ord: &Order, amount_end_x: f64) -> Ref<Border> {
+/// Control handles for a single 52px order row so virtualized `ListBox` templates can recycle
+/// existing rows in-place without recreating 11 controls on every scrolled item.
+pub struct OrderRowParts {
+    pub root: Ref<Border>,
+    num: Ref<TextBlock>,
+    avatar: Ref<Border>,
+    initials: Ref<TextBlock>,
+    customer: Ref<TextBlock>,
+    pill: Ref<Border>,
+    status_label: Ref<TextBlock>,
+    fill: Ref<Border>,
+    amount: Ref<TextBlock>,
+}
+
+impl OrderRowParts {
+    /// Updates every data-bound visual in this recycled order row in-place.
+    pub fn bind(&self, p: &Rc<Palette>, ord: &Order) {
+        self.num.set_text(Some(&ord.number_text()));
+        self.avatar.set_background(Some(p.avatars[(ord.id * 5) % p.avatars.len()].clone()));
+        self.initials.set_text(Some(&ord.initials));
+        self.customer.set_text(Some(&ord.customer));
+        let si = ord.status.filter_row();
+        self.pill.set_background(Some(p.status_bg[si].clone()));
+        self.status_label.set_text(Some(ord.status.label()));
+        self.status_label.set_foreground(Some(p.status_fg[si].clone()));
+        self.fill.set_width(PROGRESS_WIDTH * (ord.progress as f64 / 100.0));
+        self.amount.set_text(Some(&ord.amount()));
+    }
+}
+
+/// Builds a single 52px order row and returns handles to its mutable parts for recycling.
+pub fn build_order_row_parts(p: &Rc<Palette>, ord: &Order, amount_end_x: f64) -> OrderRowParts {
     let row = Border::new();
     row.set_height(ORDER_ROW_HEIGHT);
     row.set_background(Some(p.card_bg.clone()));
@@ -1164,7 +1205,7 @@ pub fn build_order_row(p: &Rc<Palette>, ord: &Order, amount_end_x: f64) -> Ref<B
     num.set_vertical_alignment(VerticalAlignment::Center);
     Canvas::set_left(&num, COL_ORDER);
     Canvas::set_top(&num, 0.0);
-    c.children().add(num.upcast::<Control>());
+    c.children().add(num.clone().upcast::<Control>());
 
     // Avatar circle + customer name
     let av = Border::new();
@@ -1175,17 +1216,17 @@ pub fn build_order_row(p: &Rc<Palette>, ord: &Order, amount_end_x: f64) -> Ref<B
     let init = make_text(&ord.initials, 11.0, FontWeight::SemiBold, &p.primary_text);
     init.set_horizontal_alignment(HorizontalAlignment::Center);
     init.set_vertical_alignment(VerticalAlignment::Center);
-    av.set_child(Some(init.upcast::<Control>()));
+    av.set_child(Some(init.clone().upcast::<Control>()));
     Canvas::set_left(&av, COL_CUSTOMER);
     Canvas::set_top(&av, (ORDER_ROW_HEIGHT - 1.0 - AVATAR) * 0.5);
-    c.children().add(av.upcast::<Control>());
+    c.children().add(av.clone().upcast::<Control>());
 
     let cust = make_text(&ord.customer, FONT_SIZE, FontWeight::Normal, &p.text);
     cust.set_height(ORDER_ROW_HEIGHT - 1.0);
     cust.set_vertical_alignment(VerticalAlignment::Center);
     Canvas::set_left(&cust, COL_CUSTOMER + 40.0);
     Canvas::set_top(&cust, 0.0);
-    c.children().add(cust.upcast::<Control>());
+    c.children().add(cust.clone().upcast::<Control>());
 
     // Status pill
     let si = ord.status.filter_row();
@@ -1196,10 +1237,10 @@ pub fn build_order_row(p: &Rc<Palette>, ord: &Order, amount_end_x: f64) -> Ref<B
     pill.set_background(Some(p.status_bg[si].clone()));
     let st_lbl = make_text(ord.status.label(), 12.0, FontWeight::SemiBold, &p.status_fg[si]);
     st_lbl.set_vertical_alignment(VerticalAlignment::Center);
-    pill.set_child(Some(st_lbl.upcast::<Control>()));
+    pill.set_child(Some(st_lbl.clone().upcast::<Control>()));
     Canvas::set_left(&pill, COL_STATUS);
     Canvas::set_top(&pill, (ORDER_ROW_HEIGHT - 1.0 - 22.0) * 0.5);
-    c.children().add(pill.upcast::<Control>());
+    c.children().add(pill.clone().upcast::<Control>());
 
     // Progress bar (120x6 track + fill)
     let track = Border::new();
@@ -1213,7 +1254,7 @@ pub fn build_order_row(p: &Rc<Palette>, ord: &Order, amount_end_x: f64) -> Ref<B
     fill.set_corner_radius(CornerRadius::uniform(3.0));
     fill.set_background(Some(p.primary.clone()));
     fill.set_horizontal_alignment(HorizontalAlignment::Left);
-    track.set_child(Some(fill.upcast::<Control>()));
+    track.set_child(Some(fill.clone().upcast::<Control>()));
     Canvas::set_left(&track, COL_PROGRESS);
     Canvas::set_top(&track, (ORDER_ROW_HEIGHT - 1.0 - PROGRESS_HEIGHT) * 0.5);
     c.children().add(track.upcast::<Control>());
@@ -1226,7 +1267,7 @@ pub fn build_order_row(p: &Rc<Palette>, ord: &Order, amount_end_x: f64) -> Ref<B
     amt.set_vertical_alignment(VerticalAlignment::Center);
     Canvas::set_left(&amt, amount_end_x - SORT_WIDTH);
     Canvas::set_top(&amt, 0.0);
-    c.children().add(amt.upcast::<Control>());
+    c.children().add(amt.clone().upcast::<Control>());
 
     row.set_child(Some(c.upcast::<Control>()));
 
@@ -1248,7 +1289,22 @@ pub fn build_order_row(p: &Rc<Palette>, ord: &Order, amount_end_x: f64) -> Ref<B
         );
     }
 
-    row
+    OrderRowParts {
+        root: row,
+        num,
+        avatar: av,
+        initials: init,
+        customer: cust,
+        pill,
+        status_label: st_lbl,
+        fill,
+        amount: amt,
+    }
+}
+
+/// Builds a single 52px order row used by both `app` and `list` scenarios.
+pub fn build_order_row(p: &Rc<Palette>, ord: &Order, amount_end_x: f64) -> Ref<Border> {
+    build_order_row_parts(p, ord, amount_end_x).root
 }
 
 fn build_messages_page(state: &Rc<AppState>) -> Ref<Control> {
@@ -1390,10 +1446,13 @@ fn apply_order_sort(state: &Rc<AppState>) {
         state.palette.muted.clone()
     }));
     let indices = list_order(state.orders.len(), sorted);
-    let ordered: Vec<Ref<Control>> =
-        indices.iter().map(|&idx| ov.row_controls[idx as usize].clone()).collect();
-    ov.rows_panel.children().clear();
-    ov.rows_panel.children().add_range(ordered);
+    let mut pos_by_id = ov.row_pos_by_id.borrow_mut();
+    let perm: Vec<usize> = indices.iter().map(|&id| pos_by_id[id as usize]).collect();
+    for (new_pos, &id) in indices.iter().enumerate() {
+        pos_by_id[id as usize] = new_pos;
+    }
+    drop(pos_by_id);
+    ov.rows_panel.reorder_children(&perm);
 }
 
 fn reset_filters(state: &Rc<AppState>) {
