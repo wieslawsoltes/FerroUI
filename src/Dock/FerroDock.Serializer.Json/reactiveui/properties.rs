@@ -1,7 +1,7 @@
 // Copyright (c) Wiesław Šoltés. All rights reserved.
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 use ferrodock_model::{controls::*, core::*};
-use ferrodock_serializer_system_text_json::JsonPropertyInfo;
+use crate::JsonPropertyInfo;
 use std::rc::Rc;
 
 macro_rules! fields {

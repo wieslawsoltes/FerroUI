@@ -151,7 +151,7 @@ fn actual_application_fixture_definitions_supply_kind_visibility_and_generic_fac
     let mut options = ScanOptions::new("ferrodock_serializer_generated_tests", root);
     options.extern_crates = vec![
         "ferrodock_model".into(),
-        "ferrodock_serializer_system_text_json".into(),
+        "ferrodock_serializer_json".into(),
     ];
     let scan = scan_crate(&options);
     let errors: Vec<_> = scan.diagnostics_of(Severity::Error).collect();

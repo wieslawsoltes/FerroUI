@@ -1,0 +1,39 @@
+[package]
+name = "ferrodock-serializer-json"
+description = "The JSON serializer of FerroDock layouts, with the metadata of the ReactiveUI docking models as a feature"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[lib]
+path = "lib.rs"
+
+[features]
+# The compiled JSON metadata of the ReactiveUI docking models (module `reactiveui`).
+reactiveui = ["dep:ferrodock-model-reactiveui"]
+
+[dependencies]
+ferrodock-model.workspace = true
+ferrodock-model-reactiveui = { workspace = true, optional = true }
+serde.workspace = true
+serde_json.workspace = true
+ryu.workspace = true
+
+[dev-dependencies]
+ferroui-system.workspace = true
+ferroui-reactiveui.workspace = true
+ferrodock-model-reactiveui.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "controls"

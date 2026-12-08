@@ -898,7 +898,7 @@ test files `navigation/navigation_tests.rs` 3, `overlays/hosting/hosting_tests.r
 `overlays/controls/busy_root_dock_tests.rs`, `overlays/services/overlay_stack_tests.rs`,
 `lifecycle/dock_activation_bridge_tests.rs`, `threading/main_thread_dispatcher_tests.rs`.
 
-### ferrodock-serializer-system-text-json (`src/Dock/FerroDock.Serializer.SystemTextJson`)
+### ferrodock-serializer-system-text-json (`src/Dock/FerroDock.Serializer.Json`)
 
 | File:line | Function | Catches or raises | Class | With abort |
 |---|---|---|---|---|

@@ -26,7 +26,7 @@ pub(crate) fn compilation_from_rust(
     );
     options.extern_crates = vec![
         "ferrodock_model".into(),
-        "ferrodock_serializer_system_text_json".into(),
+        "ferrodock_serializer_json".into(),
     ];
     let scan = scan_crate(&options);
     for f in &scan.files {
@@ -266,5 +266,5 @@ pub(crate) fn bindings(
             }
         })
         .collect();
-    RustBindings{runtime_crate:"::ferrodock_serializer_system_text_json".into(),model_crate:"::ferrodock_model".into(),types,families,additional_metadata_collections:Vec::new(),additional_codecs:vec!["::ferrodock_serializer_system_text_json::JsonTypeInfo::optional::<String>()".into(),"::ferrodock_serializer_system_text_json::JsonTypeInfo::optional::<::std::rc::Rc<crate::payload_models::Payload>>()".into()]}
+    RustBindings{runtime_crate:"::ferrodock_serializer_json".into(),model_crate:"::ferrodock_model".into(),types,families,additional_metadata_collections:Vec::new(),additional_codecs:vec!["::ferrodock_serializer_json::JsonTypeInfo::optional::<String>()".into(),"::ferrodock_serializer_json::JsonTypeInfo::optional::<::std::rc::Rc<crate::payload_models::Payload>>()".into()]}
 }

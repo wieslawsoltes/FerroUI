@@ -32,7 +32,7 @@ fn input() -> (
     );
     options.extern_crates = vec![
         "ferrodock_model".into(),
-        "ferrodock_serializer_system_text_json".into(),
+        "ferrodock_serializer_json".into(),
     ];
     let scan = scan_crate(&options);
     let declarations = read_source_declarations(&scan).unwrap();

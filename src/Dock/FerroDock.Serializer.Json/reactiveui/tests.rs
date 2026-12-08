@@ -41,60 +41,60 @@ fn all_standard_model_defaults_match_original_serializer_wire_and_read_back() {
     }
     check!(
         DockDock,
-        "../../../tests/Dock/data/serializer-json-catalog.dock-dock.json"
+        "../../../../tests/Dock/data/serializer-json-catalog.dock-dock.json"
     );
     check!(
         Document,
-        "../../../tests/Dock/data/serializer-json-catalog.document.json"
+        "../../../../tests/Dock/data/serializer-json-catalog.document.json"
     );
     check!(
         DocumentDock,
-        "../../../tests/Dock/data/serializer-json-catalog.document-dock.json"
+        "../../../../tests/Dock/data/serializer-json-catalog.document-dock.json"
     );
     check!(
         GridDock,
-        "../../../tests/Dock/data/serializer-json-catalog.grid-dock.json"
+        "../../../../tests/Dock/data/serializer-json-catalog.grid-dock.json"
     );
     check!(
         GridDockSplitter,
-        "../../../tests/Dock/data/serializer-json-catalog.grid-dock-splitter.json"
+        "../../../../tests/Dock/data/serializer-json-catalog.grid-dock-splitter.json"
     );
     check!(
         ProportionalDock,
-        "../../../tests/Dock/data/serializer-json-catalog.proportional-dock.json"
+        "../../../../tests/Dock/data/serializer-json-catalog.proportional-dock.json"
     );
     check!(
         ProportionalDockSplitter,
-        "../../../tests/Dock/data/serializer-json-catalog.proportional-dock-splitter.json"
+        "../../../../tests/Dock/data/serializer-json-catalog.proportional-dock-splitter.json"
     );
     check!(
         RootDock,
-        "../../../tests/Dock/data/serializer-json-catalog.root-dock.json"
+        "../../../../tests/Dock/data/serializer-json-catalog.root-dock.json"
     );
     check!(
         SplitViewDock,
-        "../../../tests/Dock/data/serializer-json-catalog.split-view-dock.json"
+        "../../../../tests/Dock/data/serializer-json-catalog.split-view-dock.json"
     );
     check!(
         StackDock,
-        "../../../tests/Dock/data/serializer-json-catalog.stack-dock.json"
+        "../../../../tests/Dock/data/serializer-json-catalog.stack-dock.json"
     );
-    check!(Tool, "../../../tests/Dock/data/serializer-json-catalog.tool.json");
+    check!(Tool, "../../../../tests/Dock/data/serializer-json-catalog.tool.json");
     check!(
         ToolDock,
-        "../../../tests/Dock/data/serializer-json-catalog.tool-dock.json"
+        "../../../../tests/Dock/data/serializer-json-catalog.tool-dock.json"
     );
     check!(
         UniformGridDock,
-        "../../../tests/Dock/data/serializer-json-catalog.uniform-grid-dock.json"
+        "../../../../tests/Dock/data/serializer-json-catalog.uniform-grid-dock.json"
     );
     check!(
         WrapDock,
-        "../../../tests/Dock/data/serializer-json-catalog.wrap-dock.json"
+        "../../../../tests/Dock/data/serializer-json-catalog.wrap-dock.json"
     );
     check!(
         DockWindow,
-        "../../../tests/Dock/data/serializer-json-catalog.window.json"
+        "../../../../tests/Dock/data/serializer-json-catalog.window.json"
     );
 }
 fn concrete<T: 'static>(value: Rc<dyn IDockable>) -> Rc<T> {
@@ -107,7 +107,7 @@ fn concrete<T: 'static>(value: Rc<dyn IDockable>) -> Rc<T> {
 #[test]
 fn complete_original_graph_roundtrips_and_restores_the_real_factory_engine() {
     let serializer = create_serializer().unwrap();
-    let expected = include_str!("../../../tests/Dock/data/serializer-json-catalog.graph.json");
+    let expected = include_str!("../../../../tests/Dock/data/serializer-json-catalog.graph.json");
     let root = serializer
         .deserialize::<Rc<dyn IRootDock>>(Some(expected))
         .unwrap()
@@ -217,7 +217,7 @@ fn save_and_load_use_original_stream_contract_and_complete_catalog() {
     use ferrodock_model::io::{MemoryStream, Stream};
     use std::cell::RefCell;
     let serializer = create_serializer().unwrap();
-    let wire = include_str!("../../../tests/Dock/data/serializer-json-catalog.graph.json");
+    let wire = include_str!("../../../../tests/Dock/data/serializer-json-catalog.graph.json");
     let root = serializer
         .deserialize::<Rc<dyn IRootDock>>(Some(wire))
         .unwrap()
@@ -249,7 +249,7 @@ fn malformed_layout_and_unsupported_closed_enum_values_return_errors() {
 #[test]
 fn configured_layout_containers_match_original_wire_and_values() {
     let serializer = create_serializer().unwrap();
-    let wire = include_str!("../../../tests/Dock/data/serializer-json-catalog.containers.json");
+    let wire = include_str!("../../../../tests/Dock/data/serializer-json-catalog.containers.json");
     let root = serializer
         .deserialize::<Rc<RootDock>>(Some(wire))
         .unwrap()

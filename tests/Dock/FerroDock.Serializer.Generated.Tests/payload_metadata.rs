@@ -6,7 +6,7 @@ pub mod payload_models;
 use payload_models::{Payload, Holder, CustomHolder, ReadonlyHolder, TypeNamed, WriteOnlyHolder, ArrayPayload, Generic, StringConverter, ArrayConverter};
 use ferrodock_model::BoxedValue;
 use std::rc::Rc;
-use ferrodock_serializer_system_text_json::{
+use ferrodock_serializer_json::{
     dock_json_source_generation as generate_json,
     dock_json_serializable as register_json,
 };

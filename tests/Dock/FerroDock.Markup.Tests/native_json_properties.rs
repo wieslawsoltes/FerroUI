@@ -158,7 +158,7 @@ pub(super) fn emit() {
     }
     let owner = "::std::rc::Rc<::ferrodock_model_reactiveui::controls::RootDock>";
     let projected = project_property_bindings(&selected, &metadata_instance_type(root).unwrap(), &RustType::resolved(owner), "|model: &::std::rc::Rc<::ferrodock_model_reactiveui::controls::RootDock>| ::ferrodock_model_reactiveui_ferro::reactive_metadata::RootDockReference::new(model.clone())").unwrap();
-    writeln!(out, "fn properties() -> Vec<::ferrodock_serializer_system_text_json::JsonPropertyInfo<{owner}>> {{vec![").unwrap();
+    writeln!(out, "fn properties() -> Vec<::ferrodock_serializer_json::JsonPropertyInfo<{owner}>> {{vec![").unwrap();
     for p in projected {
         assert!(p.converter.is_none() && !p.object_payload);
         let mut get = p.getter.unwrap();
@@ -172,7 +172,7 @@ pub(super) fn emit() {
                 p.value_type
             );
         }
-        writeln!(out, "::ferrodock_serializer_system_text_json::JsonPropertyInfo::try_new::<{}>({:?},{get},{set}),", p.value_type, p.name).unwrap();
+        writeln!(out, "::ferrodock_serializer_json::JsonPropertyInfo::try_new::<{}>({:?},{get},{set}),", p.value_type, p.name).unwrap();
     }
     out.push_str("]}\n");
     let target = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());

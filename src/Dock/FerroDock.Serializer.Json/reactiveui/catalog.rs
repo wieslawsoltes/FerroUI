@@ -1,9 +1,9 @@
 // Copyright (c) Wiesław Šoltés. All rights reserved.
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
-use crate::properties::{self, fields};
+use crate::reactiveui::properties::{self, fields};
 use ferrodock_model::{collections::ListHandle, controls::*, core::*};
 use ferrodock_model_reactiveui::{controls::*, core::DockWindow};
-use ferrodock_serializer_system_text_json::{
+use crate::{
     core_model_type_metadata, JsonDerivedType, JsonError, JsonErrorKind, JsonPropertyInfo,
     JsonTypeInfo, JsonUnknownDerivedTypeHandling, JsonValue,
 };
@@ -63,7 +63,7 @@ pub fn model_type_metadata() -> Vec<Rc<JsonTypeInfo>> {
 }
 
 pub(crate) fn compiled_model_metadata(
-    models: Vec<crate::DockJsonModelRegistration>,
+    models: Vec<crate::reactiveui::DockJsonModelRegistration>,
 ) -> Vec<Rc<JsonTypeInfo>> {
     let mut application_dockables = Vec::new();
     let mut application_docks = Vec::new();

@@ -1989,7 +1989,7 @@ following this documentation update; the whole goal remains active and incomplet
 # Current: resolver-based JSON wrapper and controls regression validated
 
 Goal turn PROGRESS. Full original Dock-to-FerroDock goal ACTIVE/incomplete/unblocked.
-New crate src/Dock/FerroDock.Serializer.SystemTextJson implements actual generic wrapper with
+New crate src/Dock/FerroDock.Serializer.Json implements actual generic wrapper with
 supplied typed metadata, per-options caches/per-call IDs, class cycles, readonly/null
 properties, ordered duplicate-preserving DOM and lexical numbers, source escaping and
 UTF/BOM stream closure/error precedence. Metadata is supplied compiled tables: original

@@ -83,7 +83,7 @@ fn emission_respects_activation_and_rejects_incomplete_compiler_bindings() {
     let c = compilation(&inactive["input"]);
     let model = build(&c).unwrap();
     let bindings = RustBindings {
-        runtime_crate: "::ferrodock_serializer_system_text_json".into(),
+        runtime_crate: "::ferrodock_serializer_json".into(),
         model_crate: "::ferrodock_model".into(),
         types: Vec::new(),
         families: Vec::new(),

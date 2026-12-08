@@ -16,7 +16,7 @@ use crate::{
 use ferrodock_model::{controls::*, core::*};
 use std::rc::Rc;
 
-fn serializer() -> Rc<ferrodock_serializer_system_text_json::DockSerializer> {
+fn serializer() -> Rc<ferrodock_serializer_json::DockSerializer> {
     // Exercise the same explicit application catalog used by the injected service.
     super::infrastructure::create_layout_serializer().unwrap()
 }

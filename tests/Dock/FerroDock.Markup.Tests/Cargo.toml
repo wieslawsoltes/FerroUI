@@ -39,8 +39,7 @@ ferroui-build-scan.workspace = true
 ferroui-build.workspace = true
 
 [dev-dependencies]
-ferrodock-serializer-system-text-json-reactiveui = { path = "../../../src/Dock/FerroDock.Serializer.SystemTextJson.ReactiveUI" }
-ferrodock-serializer-system-text-json = { path = "../../../src/Dock/FerroDock.Serializer.SystemTextJson" }
+ferrodock-serializer-json = { workspace = true, features = ["reactiveui"] }
 ferroui-markup-xaml-loader = { workspace = true, features = ["emitter"] }
 ferroui-themes-simple.workspace = true
 ferroui-themes-fluent.workspace = true

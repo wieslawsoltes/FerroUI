@@ -1,6 +1,6 @@
 //! Reference application payloads with the original simple class/property behavior.
 use ferrodock_model::{core::SerializationResult, BoxedValue};
-use ferrodock_serializer_system_text_json::{JsonTypeInfo, JsonValue};
+use ferrodock_serializer_json::{JsonTypeInfo, JsonValue};
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,

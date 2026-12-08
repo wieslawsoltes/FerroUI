@@ -18,8 +18,7 @@ required-features = ["desktop"]
 [lib]
 path = "lib.rs"
 [dependencies]
-ferrodock-serializer-system-text-json-reactiveui = { path = "../../../src/Dock/FerroDock.Serializer.SystemTextJson.ReactiveUI" }
-ferrodock-serializer-system-text-json = { path = "../../../src/Dock/FerroDock.Serializer.SystemTextJson" }
+ferrodock-serializer-json = { workspace = true, features = ["reactiveui"] }
 ferrodock-model-ferro.workspace = true
 ferrodock-model-reactiveui-ferro = { path = "../../../src/Dock/FerroDock.Model.ReactiveUI.Ferro" }
 ferroui-desktop = { workspace = true, optional = true }

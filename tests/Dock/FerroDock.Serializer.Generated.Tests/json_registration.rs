@@ -1,5 +1,5 @@
 // Actual compiled crate-scope registrations of the source application payloads.
-use ferrodock_serializer_system_text_json::{
+use ferrodock_serializer_json::{
     dock_json_source_generation as generate_json,
     dock_json_serializable as register_json,
 };

@@ -420,10 +420,10 @@ Upstream unit tests are ported next to the code (`#[cfg(test)] mod tests` or `<f
 | `src/Dock/FerroDock.Model.ReactiveUI/services` | none (FerroUI only) |
 | `src/Dock/FerroDock.Model.ReactiveUI.Services.Ferro` | none (FerroUI only) |
 | `src/Dock/FerroDock.Model/runtime` | none (FerroUI only) |
-| `src/Dock/FerroDock.Serializer.SystemTextJson` | none (FerroUI only) |
+| `src/Dock/FerroDock.Serializer.Json` | none (FerroUI only) |
 | `src/Dock/FerroDock.Serializer.SystemTextJson.Generators` | none (FerroUI only) |
 | `src/Dock/FerroDock.Serializer.SystemTextJson.Generators.Rust` | none (FerroUI only) |
-| `src/Dock/FerroDock.Serializer.SystemTextJson.ReactiveUI` | none (FerroUI only) |
+| `src/Dock/FerroDock.Serializer.Json/reactiveui` | none (FerroUI only) |
 | `src/Dock/FerroDock.Settings` | none (FerroUI only) |
 | `src/FerroUI` | none (FerroUI only) |
 | `src/FerroUI.Base` | `src/Avalonia.Base` |

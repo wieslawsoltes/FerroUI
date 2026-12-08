@@ -1,10 +1,10 @@
 // Copyright (c) Wiesław Šoltés. All rights reserved.
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 //! Explicit application model registrations over original live model contracts.
-use crate::{catalog, properties};
+use crate::reactiveui::{catalog, properties};
 use ferrodock_model::{controls::*, core::*};
 use ferrodock_model_reactiveui::controls::*;
-use ferrodock_serializer_system_text_json::{
+use crate::{
     JsonDerivedType, JsonError, JsonErrorKind, JsonPropertyInfo, JsonTypeInfo,
 };
 use std::{any::TypeId, collections::HashSet, rc::Rc};

@@ -6,7 +6,7 @@ use ferrodock_model_reactiveui::{
     controls::{Document, DocumentDock, RootDock},
     Factory,
 };
-use ferrodock_serializer_system_text_json::JsonListType;
+use ferrodock_serializer_json::JsonListType;
 use std::rc::Rc;
 include!(concat!(env!("OUT_DIR"), "/native_json_models.rs"));
 include!(concat!(env!("OUT_DIR"), "/native_json_model_bindings.rs"));

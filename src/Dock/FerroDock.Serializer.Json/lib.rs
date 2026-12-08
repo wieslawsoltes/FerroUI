@@ -1,6 +1,8 @@
 // Copyright (c) Wiesław Šoltés. All rights reserved.
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
-//! Source JSON serializer and typed metadata, retaining the original generic contract.
+//! The JSON serializer of FerroDock layouts and its typed metadata, retaining the original generic
+//! contract (`DockSerializer`). With the feature `reactiveui`, the module [`reactiveui`] has the
+//! metadata of the ReactiveUI docking models.
 mod core_model_metadata;
 mod dock_json_serializable_attribute;
 mod dock_json_source_generation_attribute;
@@ -22,6 +24,10 @@ pub use metadata::{
     JsonUnknownDerivedTypeHandling, JsonValuePropertyInfo, JsonWriteContext,
 };
 pub use object_payload_converter::JsonObjectPayloadType;
+/// The compiled JSON metadata of the ReactiveUI docking models of `ferrodock-model-reactiveui`, and
+/// serializers that read and write them (feature `reactiveui`).
+#[cfg(feature = "reactiveui")]
+pub mod reactiveui;
 /// JSON, metadata or argument failure from the source serialization pipeline.
 #[derive(Debug)]
 pub struct JsonError {

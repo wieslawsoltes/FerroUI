@@ -20,8 +20,8 @@ impl DockJsonSourceGenerationAttribute {
 /// declaration retains a typed attribute constructor without creating runtime state.
 ///
 /// ```compile_fail
-/// ferrodock_serializer_system_text_json::dock_json_source_generation!();
-/// ferrodock_serializer_system_text_json::dock_json_source_generation!();
+/// ferrodock_serializer_json::dock_json_source_generation!();
+/// ferrodock_serializer_json::dock_json_source_generation!();
 /// ```
 #[macro_export]
 macro_rules! dock_json_source_generation {

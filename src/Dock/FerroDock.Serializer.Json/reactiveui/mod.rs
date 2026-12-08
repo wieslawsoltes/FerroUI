@@ -10,8 +10,8 @@ mod model_registration;
 mod properties;
 pub use catalog::model_type_metadata;
 use ferrodock_model::core::SerializationResult;
-use ferrodock_serializer_system_text_json::JsonTypeInfo;
-use ferrodock_serializer_system_text_json::{
+use crate::JsonTypeInfo;
+use crate::{
     DockSerializer, GeneratedJsonTypeInfoResolver, JsonListType,
 };
 pub use model_registration::DockJsonModelRegistration;
@@ -44,7 +44,7 @@ pub fn create_serializer_with_models(
 /// use ferrodock_model::{controls::IRootDock, core::{DockSerializationError, IDockSerializer}};
 /// use ferrodock_model_reactiveui::controls::RootDock;
 /// use std::rc::Rc;
-/// let serializer = ferrodock_serializer_system_text_json_reactiveui::create_serializer()?;
+/// let serializer = ferrodock_serializer_json::reactiveui::create_serializer()?;
 /// let layout: Rc<dyn IRootDock> = RootDock::new();
 /// let json = serializer.serialize(layout)?;
 /// let restored = serializer.deserialize::<Rc<dyn IRootDock>>(Some(&json))?.unwrap();

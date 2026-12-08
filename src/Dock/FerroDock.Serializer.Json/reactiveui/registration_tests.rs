@@ -6,7 +6,7 @@ use ferrodock_model_reactiveui::{
     core::{DockBase, DockableBaseImpl},
     impl_dock,
 };
-use ferrodock_serializer_system_text_json::JsonPropertyInfo;
+use crate::JsonPropertyInfo;
 use std::cell::{Cell, RefCell};
 
 struct ApplicationDock {

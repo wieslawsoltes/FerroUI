@@ -84,7 +84,7 @@ fn check_selector_split_and_resize(document: &str) {
     use ferrodock_ferro::controls::{DockTarget, ToolDockControl};
     ferrodock_ferro_themes_browser::register_types();
     let scene = Scene::from_document(false, document);
-    let serializer = ferrodock_serializer_system_text_json_reactiveui::create_serializer().unwrap();
+    let serializer = ferrodock_serializer_json::reactiveui::create_serializer().unwrap();
     let wire = serializer
         .serialize(scene.root.clone() as Rc<dyn IRootDock>)
         .unwrap();
@@ -309,7 +309,7 @@ fn check_tools(document: &str) {
     ferrodock_ferro_themes_browser::register_types();
     let scene = Scene::from_document(false, document);
     scene.tools.set_alignment(Alignment::Left);
-    let serializer = ferrodock_serializer_system_text_json_reactiveui::create_serializer().unwrap();
+    let serializer = ferrodock_serializer_json::reactiveui::create_serializer().unwrap();
     let wire = serializer
         .serialize(scene.root.clone() as Rc<dyn IRootDock>)
         .unwrap();
@@ -476,7 +476,7 @@ fn check_move(document: &str) {
     scene.documents.set_proportion(1.0 / 3.0);
     target.set_proportion(1.0 / 3.0);
     drain(&scene.window);
-    let serializer = ferrodock_serializer_system_text_json_reactiveui::create_serializer().unwrap();
+    let serializer = ferrodock_serializer_json::reactiveui::create_serializer().unwrap();
     let wire = serializer
         .serialize(scene.root.clone() as Rc<dyn IRootDock>)
         .unwrap();
