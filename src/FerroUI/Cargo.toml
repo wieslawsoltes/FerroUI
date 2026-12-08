@@ -68,6 +68,10 @@ vello-gpu = ["vello", "ferroui-vello/gpu"]
 # scenes drawn by the render backends the application enables (`media3d` of `ferroui-skia` and
 # `ferroui-vello`: the CPU reference of `ferroui-render3d` until their GPU executors).
 media3d = ["dep:ferroui-media3d", "ferroui-skia?/media3d", "ferroui-vello?/media3d"]
+# Printing (docs/porting/printing.md): PrintDocument, PrintVisual, the print dialogs, the preview and
+# PDF output, and what it needs of the render backend (the path data of the Skia geometries for the
+# vector output of the pages, `ferroui-skia/printing`).
+printing = ["dep:ferroui-printing", "ferroui-skia?/printing", "ferroui-desktop?/printing"]
 # The headless platform, for tests.
 headless = ["dep:ferroui-headless"]
 # The platform graphics contracts, for a control that draws with the graphics API itself.
@@ -115,6 +119,7 @@ ferroui-browser = { workspace = true, optional = true }
 ferroui-vello = { workspace = true, optional = true }
 ferroui-headless = { workspace = true, optional = true }
 ferroui-media3d = { workspace = true, optional = true }
+ferroui-printing = { workspace = true, optional = true }
 ferroui-opengl = { workspace = true, optional = true }
 ferroui-metal = { workspace = true, optional = true }
 ferroui-vulkan = { workspace = true, optional = true }

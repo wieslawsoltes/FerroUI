@@ -256,7 +256,9 @@ pub(crate) fn try_get_segment(
 }
 
 /// The path data of a geometry: its fill and stroke paths as backend-neutral Bezier paths (the
-/// vector output of printing reads them). A conic becomes the cubic that approximates it.
+/// vector output of printing reads them). A conic becomes the cubic that approximates it. With the
+/// feature `printing` only, so that an application that does not print links none of it.
+#[cfg(feature = "printing")]
 pub(crate) fn path_data(geometry: &dyn GeometryImpl) -> ferroui_base::media::GeometryPathData {
     ferroui_base::media::GeometryPathData {
         fill: geometry.fill_path().as_ref().map(geometry_path),
@@ -264,6 +266,7 @@ pub(crate) fn path_data(geometry: &dyn GeometryImpl) -> ferroui_base::media::Geo
     }
 }
 
+#[cfg(feature = "printing")]
 fn geometry_path(path: &Path) -> ferroui_base::media::GeometryPath {
     use ferroui_base::media::{FillRule, GeometryPathSegment};
 
@@ -660,6 +663,7 @@ macro_rules! impl_geometry_impl {
                 self
             }
 
+            #[cfg(feature = "printing")]
             fn try_get_path_data(&self) -> Option<ferroui_base::media::GeometryPathData> {
                 Some($crate::geometry_impl::path_data(self))
             }

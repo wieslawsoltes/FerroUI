@@ -104,6 +104,12 @@ path = "gpu/vulkan/graphite_vulkan_test.rs"
 required-features = ["graphite-vulkan"]
 
 [features]
+# The path data of the geometries (`IGeometryImpl::try_get_path_data`), which the vector output of
+# printing reads (`ferroui-printing`, docs/porting/printing.md). Off by default, so that an
+# application that does not print links none of it; the `printing` features of `ferroui` and
+# `ferroui-desktop` turn it on. Without it the geometries of a printed page are left out of its
+# vector output.
+printing = []
 # Development-only independent native GPU fixtures.
 native-frame-tests = []
 # The Vulkan GPU of the backend (`gpu/vulkan`) on a target whose table above does not have it: Skia
