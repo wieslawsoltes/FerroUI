@@ -132,6 +132,46 @@ at the default performance time. macOS has no click sound, and the kinds of a ph
 `LongPress`, `ToggleOn`, `ToggleOff`, `Confirm`, `Reject`, `ThresholdReached`,
 `TextHandleMove`) perform nothing and answer `false`. The system plays a pattern only on a Force
 Touch trackpad that the user is touching.
+iOS (#1837). `IosPlatformFeedback` keeps one UIKit generator per kind, created the first time the
+kind plays (nothing at start-up), from the view on iOS 17.5 and later
+(`feedbackGeneratorForView:`) and from the application before:
+
+| Kind | Generator |
+|---|---|
+| `SelectionChanged`, `LevelChanged`, `TextHandleMove` | `UISelectionFeedbackGenerator.selectionChanged` |
+| `Click`, `ToggleOn`, `ToggleOff` | `UIImpactFeedbackGenerator` light |
+| `LongPress` (`Hold`), `ThresholdReached` | `UIImpactFeedbackGenerator` medium |
+| `Alignment` | `UIImpactFeedbackGenerator` rigid |
+| `Confirm`, `Reject` | `UINotificationFeedbackGenerator` success, error |
+
+`touchesBegan:withEvent:` of the view calls `prepare()` on the generators that exist, so the
+feedback of the interaction that begins plays without the start-up latency of the Taptic Engine.
+The sound of a click (`FeedbackType` `Sound` or `Auto`) stays the system click sound. The user's
+System Haptics setting is honoured by UIKit; the simulator plays no haptics.
+Android (#1836). `AndroidPlatformFeedback` maps each kind to the `HapticFeedbackConstants` constant
+that fits it on the API level of the device and performs it with one
+`View.performHapticFeedback(int)` call on the view of the top level (no `VIBRATE` permission; the
+platform plays nothing where the user turned touch feedback off). The constants added in API 30
+(`CONFIRM`, `REJECT`) and API 34 (`TOGGLE_ON`, `TOGGLE_OFF`, `GESTURE_THRESHOLD_ACTIVATE`,
+`SEGMENT_TICK`, `SEGMENT_FREQUENT_TICK`) fall back to an older one that feels alike:
+
+| Kind | API 34 and later | API 30 to 33 | API 26 to 29 |
+|---|---|---|---|
+| `Click` | `CONTEXT_CLICK` | `CONTEXT_CLICK` | `CONTEXT_CLICK` |
+| `LongPress` | `LONG_PRESS` | `LONG_PRESS` | `LONG_PRESS` |
+| `SelectionChanged` | `SEGMENT_FREQUENT_TICK` | `CLOCK_TICK` | `CLOCK_TICK` |
+| `ToggleOn` | `TOGGLE_ON` | `CONTEXT_CLICK` | `CONTEXT_CLICK` |
+| `ToggleOff` | `TOGGLE_OFF` | `CLOCK_TICK` | `CLOCK_TICK` |
+| `Confirm` | `CONFIRM` | `CONFIRM` | `VIRTUAL_KEY` |
+| `Reject` | `REJECT` | `REJECT` | `LONG_PRESS` |
+| `ThresholdReached` | `GESTURE_THRESHOLD_ACTIVATE` | `LONG_PRESS` | `LONG_PRESS` |
+| `Alignment`, `LevelChanged` | `SEGMENT_TICK` | `CONTEXT_CLICK` | `CONTEXT_CLICK` |
+| `TextHandleMove` | `TEXT_HANDLE_MOVE` | `TEXT_HANDLE_MOVE` | `TEXT_HANDLE_MOVE` from 27, none on 26 |
+
+The sound of a click (`FeedbackType` `Auto` or `Sound`) is `View.playSoundEffect(SoundEffectConstants.CLICK)`,
+which follows the touch sounds setting as the buttons of the platform do; the other kinds have no
+sound. The answer of `perform` is the answer of `performHapticFeedback`. Tests: the mapping table
+for every kind and API level in `android_platform_feedback.rs`.
 
 ### 3.5 Platform scrolling physics and overscroll (#1839)
 
