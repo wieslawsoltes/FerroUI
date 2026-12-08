@@ -61,6 +61,8 @@ pub(crate) mod keyboard_input_page;
 pub(crate) mod mouse_input_page;
 pub(crate) mod pen_input_page;
 pub(crate) mod touch_input_page;
+// Not from upstream: the scroll physics comparison page (#1841, Window & Platform section).
+pub(crate) mod scroll_physics_page;
 mod ferro_board_page;
 mod ferro_edit_page;
 mod headered_content_page;
@@ -296,6 +298,7 @@ pub use open_gl_page::{OpenGlPage, OpenGlPageControl};
 pub use carousel_page_samples::*;
 pub use drawer_page::*;
 pub use gesture_page::GesturePage;
+pub use scroll_physics_page::{INativeListControl, PlatformListSample};
 pub use navigation_page::*;
 pub use pips_pager::*;
 pub use tabbed_page::*;

@@ -229,3 +229,18 @@ with no code of its own in the platform. The inertia of the scroll wheel of an i
 a mouse, through the pan gesture recognizer of scroll events) follows the same rate for the time of
 each frame of its display link, so it glides as far at 120 Hz as at 60 Hz. Paging snaps are the
 snap points of the scroll viewer (`fling_distance` of the physics).
+Android (#1841). `AndroidPlatformSettings` reports `scroll_physics` `Android` (the fling of
+`OverScroller`) and `overscroll_effect` `Stretch` from API 31 (Android 12), `Glow` before, so
+`Platform` scroll viewers move and end like the lists of the system. The view configuration gives
+the rest: the scaled touch slop is the start distance of a scroll gesture (half the tap size, as
+before), and `getScaledMinimumFlingVelocity` and `getScaledMaximumFlingVelocity`, divided by the
+density, are `IPlatformSettings::fling_velocity_range`, which the scroll gesture recognizer clamps
+a released fling to (a defaulted member: other platforms keep the 50 to 8000 of the velocity
+tracker). `ViewConfiguration.getScrollFriction` is the fixed 0.015 of `AndroidScrollPhysics`, so it
+is not read. Tests: `android_platform_settings.rs` (the effect by API level, the fling range in
+device-independent pixels). The catalog page "Scroll physics" (section "Window & Platform",
+`samples/ControlCatalog/Pages/scroll_physics_page.rs`) shows a list of the platform beside a
+FerroUI list of the same 200 items, with the physics, the effect and the fling range the platform
+reports: on Android the list of the platform is an `android.widget.ListView` in the system theme
+that matches the catalog's (`samples/ControlCatalog.Android/platform_list_android.rs`, through the
+`PlatformListSample` native control host); elsewhere the page says the list is shown on Android.
