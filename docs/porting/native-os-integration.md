@@ -186,6 +186,43 @@ native interface `IFrnPickerPanels` of the top level (`FrnPickerPanels.mm`, patc
 - **One at a time.** The panels belong to the application: a picker that opens a panel dismisses
   the one before (it gets its last value), and `dismiss` closes the panel and completes with
   `None`. The panels position themselves; the anchor is not used.
+#### iOS (#1854)
+
+`IosPlatformPicker` (`ferroui-ios`, `ios_platform_picker.rs`) is created the first time a control
+asks the top level for its pickers, and is the default for every kind:
+
+| Kind | Picker | Presentation | Result |
+|---|---|---|---|
+| `Date` | `UIDatePicker`, `.date`, `.inline` | popover at the control, also on the iPhone | a tap on a day picks it and closes |
+| `Time` | `UIDatePicker`, `.time`, `.wheels` | popover, also on the iPhone | the time shown when it closes |
+| `Color` | `UIColorPickerViewController` (`supportsAlpha` from the request) | popover on the iPad, sheet on the iPhone | the color shown when it closes |
+| `Font` | `UIFontPickerViewController` | popover on the iPad, sheet on the iPhone | a tap on a family picks it (with the requested size) |
+| `Item` | `UIPickerView` wheel | popover, also on the iPhone | the item shown when it closes |
+
+The pickers are presented from the top of the presented controllers of the view's window, with
+the control's rectangle as the popover's source rectangle. The date picker works in GMT with the
+`NSCalendar` of the request's calendar identifier and first day of the week and the locale of its
+culture, and honours the range; the time wheels use the locale with the requested hour cycle
+(`@hours=h23` or `h12`) and the largest minute interval not above the increment that divides an
+hour. A picker closed without a change reports `None`. An item that cannot be picked sends the wheel
+back to the last one that could. UIKit has no public way to show a pop-up `UIMenu` except from a
+tap on its own button, so lists use the wheel; the request's title is not shown. Tests: the
+conversions (dates, times, colors, intervals, calendars, locales, rows) in `ios_platform_picker.rs`.
+#### Android (#1853)
+
+`AndroidPlatformPickers`, created by the top level on first use, shows the pickers of the system
+through `org.ferroui.android.FerroPickers`:
+
+| Kind | Android | Notes |
+|---|---|---|
+| `Date` | `DatePickerDialog` | the range with `DatePicker.setMinDate` and `setMaxDate` (an empty range shows its minimum), a date outside it opens at the nearest end, the first day of the week of the request; only `GregorianCalendar` (other calendars keep the drawn flyout) |
+| `Time` | `TimePickerDialog` | the 12- or 24-hour clock of the control; the dialog shows every minute, so a picked time snaps down to `MinuteIncrement` |
+| `Item` | `ListPopupWindow` | anchored to a transparent view placed over the control inside the FerroUI view (a `FrameLayout`), as wide as the control, scrolled to the selected item, disabled items not pickable, long lists scroll |
+| `Color`, `Font` | none | the drawn pickers |
+
+The dialogs and the list follow the theme variant of the frame (`set_frame_theme_variant`), else
+the night mode of the system. A new picker closes the open one as dismissed; the result of an
+earlier picker is never read. Tests: `android_platform_pickers.rs`.
 
 ### 3.8 Native context menus, menu bar, keyboard shortcuts and pointer (#1856)
 
