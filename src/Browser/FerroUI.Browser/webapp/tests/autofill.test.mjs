@@ -9,7 +9,7 @@ import { build, transform } from "esbuild";
 
 const bundled = await build({
     stdin: {
-        contents: 'export { isAutofillInput, AUTOFILL_ATTRIBUTE } from "./modules/ferroui/autofill";',
+        contents: 'export { isAutofillInput, fieldName, AUTOFILL_ATTRIBUTE } from "./modules/ferroui/autofill";',
         resolveDir: fileURLToPath(new URL("..", import.meta.url)),
         sourcefile: "autofill-test.ts",
         loader: "ts",
@@ -20,7 +20,7 @@ const bundled = await build({
     platform: "node",
     target: "node22",
 });
-const { isAutofillInput, AUTOFILL_ATTRIBUTE } =
+const { isAutofillInput, fieldName, AUTOFILL_ATTRIBUTE } =
     await import("data:text/javascript;base64," + Buffer.from(bundled.outputFiles[0].text).toString("base64"));
 
 const optionsSource = await readFile(new URL("../modules/ferroui/inputOptions.ts", import.meta.url), "utf8");
@@ -74,4 +74,22 @@ test("the mask of the hidden input keeps the token of the field it stands for", 
     assert.equal(attributes.get("autocomplete"), "new-password");
     applyMaskedInput(input, false);
     assert.equal(attributes.has("autocomplete"), false);
+});
+
+test("the name of an input is the field name of its token, without webauthn", () => {
+    assert.equal(fieldName("username"), "username");
+    assert.equal(fieldName("username webauthn"), "username");
+    assert.equal(fieldName("current-password webauthn"), "current-password");
+});
+
+test("the mask of the hidden input keeps the webauthn token of a sign-in field", () => {
+    const attributes = new Map([[AUTOFILL_ATTRIBUTE, "current-password webauthn"]]);
+    const input = {
+        type: "text",
+        getAttribute(name) { return attributes.get(name) ?? null; },
+        setAttribute(name, value) { attributes.set(name, value); },
+        removeAttribute(name) { attributes.delete(name); }
+    };
+    applyMaskedInput(input, true);
+    assert.equal(attributes.get("autocomplete"), "current-password webauthn");
 });

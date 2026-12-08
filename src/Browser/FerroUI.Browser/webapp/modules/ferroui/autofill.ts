@@ -12,7 +12,9 @@ import { FerroExports } from "./ferroExports";
 //   with the field's `autocomplete` token, so the browser shows its suggestions for it, and a value
 //   the browser fills into it goes to the framework instead of the input handler;
 // - `submit` is the commit of a session, the moment the browser offers to save; a submit the
-//   browser starts itself (an implicit submission) is reported.
+//   browser starts itself (an implicit submission) is reported;
+// - while a conditional passkey request waits (passkeys.ts), the token of a sign-in field ends in
+//   `webauthn` ("username webauthn"), so the browser lists passkeys in its suggestions.
 
 const INPUT_ELEMENT_CLASS = "ferroui-input-element";
 // The token the hidden input stands for; `applyMaskedInput` (inputOptions.ts) keeps it.
@@ -48,6 +50,11 @@ export function isAutofillInput(event: Event, element: Element): boolean {
     const isInputEvent = typeof InputEvent !== "undefined" && event instanceof InputEvent;
     if (!isInputEvent) return true;
     return (event as InputEvent).inputType === "insertReplacementText" && matchesAutofill(element);
+}
+
+// The `name` of an input of a token: its field name, without a trailing `webauthn`.
+export function fieldName(token: string): string {
+    return token.trim().split(/\s+/)[0];
 }
 
 function stateOf(container: HTMLElement): ViewState | undefined {
@@ -105,7 +112,7 @@ export class FormAutofill {
         if (formId && token) {
             input.setAttribute(AUTOFILL_ATTRIBUTE, token);
             input.setAttribute("autocomplete", token);
-            input.setAttribute("name", token);
+            input.setAttribute("name", fieldName(token));
             input.setAttribute("form", formId);
             return;
         }

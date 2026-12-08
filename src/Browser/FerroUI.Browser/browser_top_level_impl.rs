@@ -1,5 +1,6 @@
 use crate::browser_app_builder::BrowserPlatformOptions;
 use crate::browser_autofill::BrowserAutofill;
+use crate::browser_credential_impl::BrowserCredentialImpl;
 use crate::browser_element_bridge::BrowserElementBridge;
 use crate::browser_input_handler::{BrowserInputHandler, IInputTopLevel};
 use crate::browser_insets_manager::BrowserInsetsManager;
@@ -64,6 +65,8 @@ pub struct BrowserTopLevelImpl {
     element_bridge: OnceCell<Rc<BrowserElementBridge>>,
     /// The autofill of the view, created when a text box that takes part first gets the focus.
     autofill: OnceCell<Rc<BrowserAutofill>>,
+    /// The passkeys of the view (#1821), created when `CredentialManager` first asks.
+    credentials: OnceCell<Rc<BrowserCredentialImpl>>,
 
     input: Callback<dyn Fn(Rc<dyn IRawInputEventArgs>)>,
     paint: Callback<dyn Fn(Rect)>,
@@ -130,6 +133,7 @@ impl BrowserTopLevelImpl {
                 acrylic_compensation_levels: AcrylicPlatformCompensationLevels::new(1.0, 1.0, 1.0),
                 element_bridge: OnceCell::new(),
                 autofill: OnceCell::new(),
+                credentials: OnceCell::new(),
                 input: RefCell::new(None),
                 paint: RefCell::new(None),
                 resized: RefCell::new(None),
@@ -297,6 +301,12 @@ impl IDisposable for BrowserTopLevelImpl {
         // The surface is gone: the renderer is handed no surfaces from here on.
         self.publish_render_surfaces();
 
+        // A conditional passkey request ends with the view, before the forms whose fields it
+        // lists passkeys for.
+        if let Some(credentials) = self.credentials.get() {
+            credentials.dispose();
+        }
+
         // The forms of the autofill go with the view, before the elements of the bridge they use.
         if let Some(autofill) = self.autofill.get() {
             autofill.dispose();
@@ -358,9 +368,11 @@ impl IOptionalFeatureProvider for BrowserTopLevelImpl {
             return Some(Rc::new(launcher));
         }
 
-        // Passkeys through navigator.credentials (#1821), created on use.
+        // Passkeys through navigator.credentials (#1821), created on use; one per view, which
+        // holds its conditional request.
         if feature_type == TypeId::of::<dyn ICredentialImpl>() {
-            let credentials: Rc<dyn ICredentialImpl> = Rc::new(crate::BrowserCredentialImpl);
+            let credentials: Rc<dyn ICredentialImpl> =
+                self.credentials.get_or_init(|| Rc::new(BrowserCredentialImpl::new(self.top_level_id))).clone();
             return Some(Rc::new(credentials));
         }
 
@@ -370,7 +382,14 @@ impl IOptionalFeatureProvider for BrowserTopLevelImpl {
             self.surface()?;
             let autofill: Rc<dyn IAutofillImpl> = self
                 .autofill
-                .get_or_init(|| BrowserAutofill::new(self.container.clone(), self.top_level_id))
+                .get_or_init(|| {
+                    let autofill = BrowserAutofill::new(self.container.clone(), self.top_level_id);
+                    // A conditional passkey request may wait already (#1821).
+                    let waiting =
+                        self.credentials.get().is_some_and(|credentials| credentials.is_conditional_request_waiting());
+                    autofill.set_conditional_mediation(waiting);
+                    autofill
+                })
                 .clone();
             return Some(Rc::new(autofill));
         }

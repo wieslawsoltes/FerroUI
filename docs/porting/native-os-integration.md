@@ -134,11 +134,13 @@ Browsers fill and save only real inputs of a form and show their suggestions for
   (`is_password_service()` is `true`: the browser's password manager is the password service of
   the page). A submit the browser starts itself (an implicit submission) commits the form's group
   through `Autofill::commit`; a cancel removes the form without a submit.
-- **Passkeys.** Conditional mediation (passkey autofill) needs `autocomplete="username webauthn"`
-  on the user name field and a pending `navigator.credentials.get({ mediation: "conditional" })`
-  (https://web.dev/articles/passkey-form-autofill). Both belong to the credential service of
-  #1821, which adds the `webauthn` token to the user name field of a form while its request is
-  pending; the form mirror is where it goes.
+- **Passkeys.** While a conditional passkey request of the view waits
+  (`CredentialManager::get_passkey_conditional`, "Passkeys in the browser" below), the sign-in
+  fields (`username`, `email`, `current-password`) carry the token `webauthn` as well
+  (`username webauthn`), on their mirrors and on the hidden input element while it stands for
+  one; their `name` stays the field name. The browser then lists the passkeys of the page in their
+  suggestions (https://web.dev/articles/passkey-form-autofill). The tokens change in place when
+  the request begins and ends; a form mirrored later takes the token of the moment.
 - **Cost.** Nothing exists before a text box that takes part gets the focus; the bridge and the
   form are made with the first focused field that has a token.
 #### Autofill on iOS and macOS (#1819)
@@ -382,8 +384,19 @@ none:
   `PasskeyCreationOptions::new` and `PasskeyRequestOptions::new` write the common ones (a
   discoverable passkey, ES256 then RS256, user verification preferred). The core checks the
   required members of the options and the shape of the results; the platform parses the rest.
+- Conditional mediation: `CredentialManager::is_conditional_mediation_available(&top_level)` and
+  `get_passkey_conditional(&top_level, PasskeyRequestOptions)`, which signs in with a passkey the
+  user picks from the autofill suggestions of a sign-in field (a text box with the content type
+  `UserName`, `Email` or `Password` in a form that takes part in autofill). Started when the
+  sign-in form is shown, without a gesture; it waits until the user picks a passkey. At most one
+  waits per top level: a new one, `create_passkey` or `get_passkey` ends it with `Cancelled`, and
+  dropping its future ends it. The contract's defaults are `false` and `NotSupported`, so a
+  platform without it needs nothing (implemented in the browser; AuthenticationServices'
+  `performAutoFillAssistedRequests` and the `PendingGetCredentialRequest` of Android's Credential
+  Manager are where the Apple and Android parts would go).
 - The contract: `ferroui_base::platform::ICredentialImpl`, an optional feature of the platform
-  implementation of a top level (`is_supported`, `create_passkey`, `get_passkey`), created on first
+  implementation of a top level (`is_supported`, `create_passkey`, `get_passkey`, and with
+  defaults `is_conditional_mediation_available` and `get_passkey_conditional`), created on first
   use, so hello world size and start-up do not change. A top level without it, or whose system has
   no passkey service, answers `NotSupported` (Linux has none).
 
@@ -422,17 +435,46 @@ an assertion). Rejections map by the name of their `DOMException`: `NotAllowedEr
 `SecurityError` (the relying party is not the page's), `TypeError` and `SyntaxError` are
 `InvalidOptions`, the rest `Platform`.
 
-Conditional mediation (`mediation: "conditional"`, passkeys offered in the autofill list of a
-sign-in field) needs a real input element with `autocomplete="username webauthn"`, which the form
-mirror of the browser autofill provides (PR 1934, #1820); it is a follow-up there and not part of
-this API.
+Conditional mediation (`get_passkey_conditional`, passkeys offered in the autofill list of a
+sign-in field) is built on the form mirror of the browser autofill (#1820, merged into this branch
+for it):
 
-Tests: `browser_credential_impl.rs` (the error mapping, the host without a page) and
-`webapp/tests/passkeys.test.mjs` (base64url, the conversion of the options, the JSON of a
-credential without `toJSON`, the call before the promise returns, the browser's JSON helpers,
-rejections, the secure context). Checked by hand in Chrome against a local test relying party
-(`localhost` is a secure context): create, sign in with an allow list and a discoverable passkey,
-cancel, and an excluded credential.
+- `Passkeys.getConditional` calls `navigator.credentials.get({ mediation: "conditional",
+  publicKey, signal })` once `PublicKeyCredential.isConditionalMediationAvailable()` resolves to
+  `true` (`NotSupportedError`, so `NotSupported`, otherwise). It needs no user activation.
+- The browser lists passkeys only for an input whose `autocomplete` ends in `webauthn`: while the
+  request waits, the sign-in fields of the autofill forms of the view carry that token (`username
+  webauthn`, `email webauthn`, `current-password webauthn`), on their mirrors and on the hidden
+  input element that stands for the focused field ("Autofill in the browser" above). The fields
+  must take part in autofill (`Autofill.IsEnabled`, the default) and have the content type
+  `UserName`, `Email` or `Password`.
+- One request waits per view (`ConditionalMediation` in `browser_credential_impl.rs`, the service
+  is one per view). Its `AbortController` is aborted, so the future resolves to `Cancelled`, when
+  a new conditional request begins (the token stays), before `create_passkey` and `get_passkey`
+  call the browser in the same call (the browser takes one request at a time, and the modal call
+  keeps the user's activation), when the future is dropped before it settles, and when the view
+  is disposed. When none waits any more the fields drop the token.
+- `is_conditional_mediation_available` is `PublicKeyCredential.isConditionalMediationAvailable()`
+  in a secure context, `false` where the browser lacks it.
+
+A sign-in page starts the conditional request when it is shown and keeps a "sign in with a
+passkey" button for the modal `get_passkey`; after a modal call that did not sign in, it starts
+the conditional request again.
+
+Tests: `browser_credential_impl.rs` (the error mapping, the host without a page, the conditional
+request: the token while it waits, a settle, a drop, a new request, a modal call and the
+disposal), `browser_autofill_tests.rs` (the `webauthn` tokens, a form mirrored while a request
+waits, the tokens changed in place, a sign-up form), `credential_manager.rs` (conditional mediation
+through the service, the defaults of the contract), `webapp/tests/passkeys.test.mjs` (base64url,
+the conversion of the options, the JSON of a credential without `toJSON`, the call before the
+promise returns, the browser's JSON helpers, rejections, the secure context, the conditional call
+with its signal, an abort before and after the browser is asked, no conditional mediation) and
+`webapp/tests/autofill.test.mjs` (the `name` of a `webauthn` token, the mask keeps it). Checked
+by hand in Chrome against a local test relying party (`localhost` is a secure context): create,
+sign in with an allow list and a discoverable passkey, cancel, and an excluded credential; and the
+conditional request: the passkey listed in the suggestions of the focused user name field, a
+sign-in from there, a modal sign-in while it waits.
+
 ### Passkeys on Windows (#1821)
 
 `Win32Credentials` (`src/Windows/FerroUI.Win32/win32_credentials.rs`) is the `ICredentialImpl` of a

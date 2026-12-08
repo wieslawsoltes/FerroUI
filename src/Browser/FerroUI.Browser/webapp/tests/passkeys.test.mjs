@@ -12,11 +12,15 @@ const { Passkeys, toBase64Url, fromBase64Url, creationOptionsFromJson, requestOp
 
 const bytes = (...values) => new Uint8Array(values).buffer;
 
-function installBrowser({ parse = false, toJSON = false, answer }) {
+function installBrowser({ parse = false, toJSON = false, conditional, answer }) {
     const calls = [];
     globalThis.PublicKeyCredential = parse
         ? { parseCreationOptionsFromJSON: json => ({ parsed: "creation", json }), parseRequestOptionsFromJSON: json => ({ parsed: "request", json }) }
         : {};
+    if (conditional !== undefined) {
+        globalThis.PublicKeyCredential.isConditionalMediationAvailable =
+            typeof conditional === "function" ? conditional : () => Promise.resolve(conditional);
+    }
     Object.defineProperty(globalThis, "navigator", {
         configurable: true,
         value: { credentials: {
@@ -121,4 +125,80 @@ test("passkeys are supported with WebAuthn in a secure context", () => {
     globalThis.isSecureContext = true;
     delete globalThis.PublicKeyCredential;
     assert.equal(Passkeys.isSupported(), false);
+});
+
+// A conditional request of the browser: waits until the test settles it or its signal aborts.
+function waitingAnswer() {
+    const waiting = {};
+    waiting.answer = options => new Promise((resolve, reject) => {
+        waiting.resolve = resolve;
+        options.signal?.addEventListener("abort", () => reject(options.signal.reason ?? new DOMException("aborted", "AbortError")));
+    });
+    return waiting;
+}
+
+const requestJson = JSON.stringify({ rpId: "example.com", challenge: "Y2hhbGxlbmdl", allowCredentials: [] });
+
+test("conditional mediation is available only where the browser says so", async () => {
+    globalThis.isSecureContext = true;
+    installBrowser({ conditional: true, answer: () => Promise.resolve(null) });
+    assert.equal(await Passkeys.isConditionalMediationAvailable(), true);
+    installBrowser({ conditional: false, answer: () => Promise.resolve(null) });
+    assert.equal(await Passkeys.isConditionalMediationAvailable(), false);
+    installBrowser({ conditional: () => Promise.reject(new Error("failed")), answer: () => Promise.resolve(null) });
+    assert.equal(await Passkeys.isConditionalMediationAvailable(), false);
+    installBrowser({ answer: () => Promise.resolve(null) });
+    assert.equal(await Passkeys.isConditionalMediationAvailable(), false);
+    installBrowser({ conditional: true, answer: () => Promise.resolve(null) });
+    globalThis.isSecureContext = false;
+    assert.equal(await Passkeys.isConditionalMediationAvailable(), false);
+    globalThis.isSecureContext = true;
+});
+
+test("a conditional request asks the browser with conditional mediation and an abort signal", async () => {
+    const waiting = waitingAnswer();
+    const calls = installBrowser({ conditional: true, answer: options => waiting.answer(options) });
+    const pending = Passkeys.getConditional(requestJson, 1);
+    // The browser is asked once the availability is known.
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(calls.length, 1);
+    const [kind, options] = calls[0];
+    assert.equal(kind, "get");
+    assert.equal(options.mediation, "conditional");
+    assert.ok(options.signal instanceof AbortSignal);
+    assert.equal(new TextDecoder().decode(options.publicKey.challenge), "challenge");
+
+    // The user picks a passkey from the suggestions of the field.
+    waiting.resolve(assertion());
+    const result = await pending;
+    assert.equal(Passkeys.resultId(result), "Y3JlZA");
+    assert.equal(Passkeys.resultUserHandle(result), "dXNlcg");
+    // A settled request is not aborted.
+    Passkeys.abortConditional(1);
+    assert.equal(options.signal.aborted, false);
+});
+
+test("an aborted conditional request rejects with AbortError, before or after the browser is asked", async () => {
+    const waiting = waitingAnswer();
+    const calls = installBrowser({ conditional: true, answer: options => waiting.answer(options) });
+    const asked = Passkeys.getConditional(requestJson, 2);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    Passkeys.abortConditional(2);
+    await assert.rejects(asked, error => error.name === "AbortError");
+    assert.equal(calls[0][1].signal.aborted, true);
+
+    // Aborted while the availability is checked: the browser is never asked.
+    const early = Passkeys.getConditional(requestJson, 3);
+    Passkeys.abortConditional(3);
+    await assert.rejects(early, error => error.name === "AbortError");
+    assert.equal(calls.length, 1);
+});
+
+test("a conditional request where the browser has no conditional mediation is not supported", async () => {
+    const calls = installBrowser({ conditional: false, answer: () => Promise.resolve(assertion()) });
+    await assert.rejects(Passkeys.getConditional(requestJson, 4), error => error.name === "NotSupportedError");
+    installBrowser({ answer: () => Promise.resolve(assertion()) });
+    await assert.rejects(Passkeys.getConditional(requestJson, 5), error => error.name === "NotSupportedError");
+    await assert.rejects(Passkeys.getConditional("{", 6), error => error.name === "SyntaxError");
+    assert.equal(calls.length, 0);
 });

@@ -23,6 +23,11 @@
 //!   that call; the hidden input keeps its masking rules. A submit the browser starts itself (an
 //!   implicit submission) commits the group of the form (`Autofill::commit`).
 //!
+//! Passkeys (#1821): while a conditional passkey request of the view waits
+//! (`browser_credential_impl.rs`), the sign-in fields (`username`, `email`, `current-password`)
+//! carry the token `webauthn` as well, on their mirrors and on the hidden input element, so the
+//! browser lists the passkeys of the page in their suggestions ([`webauthn_token`]).
+//!
 //! The service is made when a text box that takes part first gets the focus
 //! (`BrowserTopLevelImpl::try_get_feature`); nothing of it exists before.
 
@@ -71,6 +76,29 @@ pub(crate) fn autocomplete_token(content_type: TextInputContentType, is_password
         }
     };
     Some(token)
+}
+
+/// The token of a field while a conditional passkey request waits (`conditional`) or not: the
+/// sign-in fields (`username`, `email`, `current-password`) end in `webauthn` meanwhile, which
+/// lets the browser list passkeys in their suggestions
+/// (https://w3c.github.io/webauthn/#enum-credentialmediationrequirement); other tokens are as
+/// they are. Either form of a token gives the same result.
+pub(crate) fn webauthn_token(token: &'static str, conditional: bool) -> &'static str {
+    let token = token.strip_suffix(" webauthn").unwrap_or(token);
+    if !conditional {
+        return token;
+    }
+    match token {
+        "username" => "username webauthn",
+        "email" => "email webauthn",
+        "current-password" => "current-password webauthn",
+        other => other,
+    }
+}
+
+/// The `name` of an input of a token: its field name, without `webauthn`.
+pub(crate) fn field_name(token: &str) -> &str {
+    token.split(' ').next().unwrap_or(token)
 }
 
 /// The `type` of the input that mirrors a field: `password` for a password (the password manager
@@ -189,8 +217,10 @@ pub(crate) struct BrowserAutofill {
     view: Box<dyn IAutofillView>,
     forms: RefCell<Vec<Form>>,
     last_form: Cell<u32>,
-    /// The field the hidden input element stands for.
-    attached: Cell<Option<(AutofillSessionId, AutofillFieldId)>>,
+    /// The field the hidden input element stands for, and its token.
+    attached: Cell<Option<(AutofillSessionId, AutofillFieldId, &'static str)>>,
+    /// A conditional passkey request of the view waits: the sign-in fields end in `webauthn`.
+    conditional_mediation: Cell<bool>,
 }
 
 impl BrowserAutofill {
@@ -207,7 +237,14 @@ impl BrowserAutofill {
             forms: RefCell::new(Vec::new()),
             last_form: Cell::new(0),
             attached: Cell::new(None),
+            conditional_mediation: Cell::new(false),
         })
+    }
+
+    /// The token of `field` now: with `webauthn` while a conditional passkey request waits.
+    fn token(&self, field: &AutofillField) -> Option<&'static str> {
+        let token = autocomplete_token(field.content_type, field.is_password)?;
+        Some(webauthn_token(token, self.conditional_mediation.get()))
     }
 
     /// The form of the page of `session`, made when it has none; `None` when the session is not
@@ -250,7 +287,7 @@ impl BrowserAutofill {
         // changed in between, and the next focus mirrors the form again.
         if let (true, Some(bridge)) = (text_boxes.len() == fields.len(), self.view.element_bridge()) {
             for (field, text_box) in fields.iter().zip(&text_boxes) {
-                let Some(token) = autocomplete_token(field.content_type, field.is_password) else {
+                let Some(token) = self.token(field) else {
                     continue;
                 };
                 let input_type = mirror_input_type(field.content_type, field.is_password);
@@ -294,7 +331,7 @@ impl BrowserAutofill {
                 kind: BrowserElementKind::Input(input_type.to_string()),
                 attributes: vec![
                     ("autocomplete".to_string(), token.to_string()),
-                    ("name".to_string(), token.to_string()),
+                    ("name".to_string(), field_name(token).to_string()),
                     ("form".to_string(), form_id.to_string()),
                 ],
                 value: None,
@@ -344,7 +381,7 @@ impl BrowserAutofill {
 
     /// Takes the hidden input element out of the form it stands in for a field.
     fn detach_input(&self) {
-        if let Some((session, field)) = self.attached.take() {
+        if let Some((session, field, _)) = self.attached.take() {
             self.page.attach_input(None, None);
             self.set_mirror_disabled(session, field, false);
         }
@@ -352,7 +389,7 @@ impl BrowserAutofill {
 
     /// Ends `session`: with a submit of its form (`commit`) or without (`cancel`).
     fn end(&self, session: AutofillSessionId, submit: bool) {
-        if self.attached.get().is_some_and(|(attached, _)| attached == session) {
+        if self.attached.get().is_some_and(|(attached, _, _)| attached == session) {
             self.detach_input();
         }
         let form = {
@@ -380,8 +417,44 @@ impl BrowserAutofill {
 
     /// The browser filled the hidden input element while it stood for a field (`autofill.ts`).
     pub(crate) fn on_input_filled(&self, value: &str) {
-        if let Some((session, field)) = self.attached.get() {
+        if let Some((session, field, _)) = self.attached.get() {
             self.fill(session, field, value);
+        }
+    }
+
+    /// A conditional passkey request of the view began to wait (`true`) or none waits any more
+    /// (`false`, `browser_credential_impl.rs`): the sign-in fields of the open forms take or drop
+    /// the `webauthn` token, on their mirrors and on the hidden input element while it stands for
+    /// one. Fields mirrored later take the token of the moment.
+    pub(crate) fn set_conditional_mediation(&self, waiting: bool) {
+        if self.conditional_mediation.replace(waiting) == waiting {
+            return;
+        }
+        for form in self.forms.borrow_mut().iter_mut() {
+            for mirror in &mut form.mirrors {
+                let token = webauthn_token(mirror.token, waiting);
+                if token != mirror.token {
+                    mirror.element.set_attribute("autocomplete", Some(token));
+                    mirror.token = token;
+                }
+            }
+        }
+        let Some((session, field, token)) = self.attached.get() else {
+            return;
+        };
+        let new_token = webauthn_token(token, waiting);
+        if new_token == token {
+            return;
+        }
+        let form_id = self
+            .forms
+            .borrow()
+            .iter()
+            .find(|form| form.session.id == session)
+            .and_then(|form| form.page_form.as_ref().map(|(_, id)| id.clone()));
+        if let Some(form_id) = form_id {
+            self.page.attach_input(Some(&form_id), Some(new_token));
+            self.attached.set(Some((session, field, new_token)));
         }
     }
 
@@ -423,7 +496,7 @@ impl IAutofillImpl for BrowserAutofill {
         let Some(field) = field else {
             return;
         };
-        let Some(token) = autocomplete_token(field.content_type, field.is_password) else {
+        let Some(token) = self.token(field) else {
             return;
         };
         let Some(form_id) = self.sync_mirrors(session) else {
@@ -431,7 +504,7 @@ impl IAutofillImpl for BrowserAutofill {
         };
         self.set_mirror_disabled(session, field.id, true);
         self.page.attach_input(Some(&form_id), Some(token));
-        self.attached.set(Some((session, field.id)));
+        self.attached.set(Some((session, field.id, token)));
     }
 
     fn value_changed(&self, _session: AutofillSessionId, _field: &AutofillField) {
