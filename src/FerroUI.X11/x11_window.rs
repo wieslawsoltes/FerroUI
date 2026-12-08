@@ -1972,6 +1972,22 @@ pub(crate) fn encode_ascii(text: &str) -> Vec<u8> {
     text.chars().map(|c| if c.is_ascii() { c as u8 } else { b'?' }).collect()
 }
 
+/// The parent of the portal dialogs of an X11 window: its XID (`x11:HEX`), for the print portal
+/// (#1891, the feature `printing`).
+#[cfg(feature = "printing")]
+struct X11PortalParentWindow {
+    handle: XID,
+}
+
+#[cfg(feature = "printing")]
+impl ferroui_freedesktop::IPortalParentWindow for X11PortalParentWindow {
+    fn acquire_portal_parent_lease(&self) -> ferroui_base::input::LocalBoxFuture<Option<Rc<dyn IPortalParentLease>>> {
+        let handle = self.handle;
+        let lease: Rc<dyn IPortalParentLease> = Rc::new(TrivialPortalParentLease::new(format!("x11:{handle:X}")));
+        Box::pin(std::future::ready(Some(lease)))
+    }
+}
+
 impl IOptionalFeatureProvider for X11Window {
     fn try_get_feature(&self, feature_type: TypeId) -> Option<Rc<dyn Any>> {
         if feature_type == TypeId::of::<dyn ITopLevelNativeMenuExporter>() {
@@ -2011,6 +2027,20 @@ impl IOptionalFeatureProvider for X11Window {
         if feature_type == TypeId::of::<dyn IX11OptionsToplevelImplFeature>() {
             let this: Rc<dyn IX11OptionsToplevelImplFeature> = self.this.upgrade()?;
             return Some(Rc::new(this));
+        }
+
+        // Printing (#1891, the feature `printing`): the desktop's print dialog through the print
+        // portal of `ferroui-freedesktop`, parented by this window; created when the print provider
+        // of the top level is first asked for. The provider keeps the top level (the focus root of
+        // the input root) for its managed parts.
+        #[cfg(feature = "printing")]
+        if feature_type == TypeId::of::<dyn ferroui_printing::IPrintProvider>() {
+            let top_level = self.input_root.borrow().clone()?.focus_root().cast::<TopLevel>()?;
+            let parent: Rc<dyn ferroui_freedesktop::IPortalParentWindow> =
+                Rc::new(X11PortalParentWindow { handle: self.handle.get() });
+            let provider: Rc<dyn ferroui_printing::IPrintProvider> =
+                Rc::new(ferroui_freedesktop::PortalPrintProvider::new(&top_level, parent));
+            return Some(Rc::new(provider));
         }
 
         if feature_type == TypeId::of::<dyn IScreenImpl>() {
