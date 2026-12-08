@@ -5,9 +5,14 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.KeyboardShortcutGroup;
+import android.view.KeyboardShortcutInfo;
+import android.view.Menu;
 import android.view.WindowManager;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
+
+import java.util.List;
 
 /**
  * An activity that shows a view of the framework. The main activity of an application derives from
@@ -92,6 +97,37 @@ public class FerroActivity extends Activity {
         nativeOnRequestPermissionsResult(nativeHandle, requestCode, permissions, grantResults);
     }
 
+    // ---- the keyboard shortcuts helper ---------------------------------------------------------
+
+    /**
+     * The shortcuts helper of the system (Meta+/) lists the hot keys of the framework view of the
+     * activity in a group of its own (#1860): lines of the key code, the meta state and the label.
+     */
+    @Override
+    public void onProvideKeyboardShortcuts(List<KeyboardShortcutGroup> data, Menu menu, int deviceId) {
+        super.onProvideKeyboardShortcuts(data, menu, deviceId);
+        String[] shortcuts = nativeHandle != 0 ? nativeGetKeyboardShortcuts(nativeHandle) : null;
+        if (shortcuts == null || shortcuts.length == 0) {
+            return;
+        }
+        CharSequence title = getTitle();
+        KeyboardShortcutGroup group = new KeyboardShortcutGroup(title != null ? title : "");
+        for (String line : shortcuts) {
+            String[] parts = line.split("\t", 3);
+            if (parts.length < 3) {
+                continue;
+            }
+            try {
+                int keyCode = Integer.parseInt(parts[0]);
+                int modifiers = Integer.parseInt(parts[1]);
+                group.addItem(new KeyboardShortcutInfo(parts[2], keyCode, modifiers));
+            } catch (NumberFormatException e) {
+                // A line the native side did not write: left out.
+            }
+        }
+        data.add(group);
+    }
+
     // ---- the back button ----------------------------------------------------------------------
 
     @Override
@@ -159,4 +195,6 @@ public class FerroActivity extends Activity {
     private static native boolean nativeOnBackPressed(long handle);
 
     private static native boolean nativeHandleOnBackPressed(long handle);
+
+    private static native String[] nativeGetKeyboardShortcuts(long handle);
 }

@@ -214,6 +214,72 @@ row); a menu with icons opens once they are drawn, which is one frame for an ico
 time. A chosen item is reported after the menu closed; a new menu, `hide` and the disposal of the
 top level drop the events of the old one. The opening and the key equivalents are shared with the
 text menu (#1797) and the application menu (`FrnMenuPresenter.mm`).
+#### iOS and iPadOS (#1859)
+
+- **Context menus.** The view has a `UIContextMenuInteraction` (`IosPlatformMenu`,
+  `ios_platform_menu.rs`). When UIKit asks for a menu at a location, the view raises a context
+  request on the element under it, and the menu the element's `ContextFlyout` or `ContextMenu`
+  shows through `IPlatformMenuImpl::show` becomes the interaction's menu: `UIAction`s for the items
+  (checked state, disabled attribute), `UIMenu`s for sub-menus, inline menus for the groups between
+  separators. A long press is first seen by the framework's hold (300 ms): its menu waits 350 ms
+  for the interaction, which adopts it, and otherwise opens as the edit menu. The close the
+  framework sends when the interaction cancels the press is ignored for 750 ms.
+- **Preview.** The lifted preview is a `UITargetedPreview` of the view whose visible path is the
+  rounded bounds of the control with the context menu, so UIKit lifts the pixels the GPU drew.
+  Nothing is drawn or read back by FerroUI.
+- **Other menus.** A menu shown by the keyboard, `ShowAt` or a `MenuFlyout` opens as the edit menu
+  (`UIEditMenuInteraction`, iOS 16 and later) at its anchor; before iOS 16 the framework draws it.
+- **Menu bar.** The `NativeMenu` of a top level (`NativeMenu.Menu`) is exported on the iPad
+  (`ITopLevelNativeMenuExporter`, `IsNativeMenuExported` is `true` on the iPad and the Mac):
+  `FerroAppDelegate` builds its menus before the Window menu in `buildMenuWithBuilder:`, with a
+  `UIKeyCommand` for an item with a gesture (listed by the shortcuts overlay of the Command key)
+  and a `UICommand` otherwise; both run the item (`Click` and its command) through the
+  `ferroMenuCommand:` action. Setting the menu rebuilds the main menu. A gesture that a system menu
+  uses, or that an earlier item has, is left out, since UIKit ends the application for a second key
+  command with the same keys.
+- **Icons.** The icon of an item is asked of the framework (`IPlatformMenuIcon::request_image`,
+  drawn on the GPU and read back once) at the scale of the view when the menu is shown, and
+  becomes a `UIImage` (made with Core Graphics from the premultiplied RGBA pixels; a template image
+  for a glyph, a path or a symbol, which UIKit tints). Icons known when the menu is built are in it;
+  one that arrives later is set on the open menu (`updateVisibleMenuWithBlock:` of the context
+  menu, finding the action by its identifier, `reloadVisibleMenu` of the edit menu). Sub-menus
+  built with their icon show it; the icon of a sub-menu that arrives after it opened is not added.
+- **Key commands.** The view answers `keyCommands` with a `UIKeyCommand` for each labelled
+  shortcut of the focused element's scope: the key bindings of the focused element and its
+  ancestors whose command can run (labelled with the automation name, header or content of the
+  element that has them) and the hot keys of the top level (`HotKey`, labelled by their element).
+  Only gestures with Command, Control or Option are taken, each once, and not those of the system
+  menus or of the menu bar. The shortcuts overlay of the Command key lists them. A key command
+  gives its keys back to the framework as a key press (`ferroKeyCommand:`, down then up), so the
+  focused element and the key bindings handle them as the press UIKit took.
+- **Tests.** The state of the open menu (capture, adoption, the delay, the grace, replacement),
+  the key inputs and modifier flags, the reserved shortcuts, titles and groups, the icons of
+  sub-menus, the identifiers of actions, and the choice of the key commands of the scope.
+#### Android (#1860)
+
+`AndroidPlatformMenu`, created by the top level on first use, shows a menu of the framework as a
+`PopupMenu` anchored to a transparent view placed over the anchor of the request inside the FerroUI
+view (a point for a pointer or a long press, the target's bounds otherwise), in the light or dark
+theme of the frame (`org.ferroui.android.FerroMenu`):
+
+- Sub-menus are sub-menus of the popup; a separator between items starts a new group, and the
+  groups are separated by dividers (`setGroupDividerEnabled`, API 28; separators at the ends or
+  next to each other are dropped).
+- Check box items are checkable; a group whose items are all radio items is an exclusive group;
+  disabled items are disabled.
+- An accelerator whose key has a character (letters, digits, `=`, `-`, `,`, `.`, `/`, space) is
+  the alphabetic shortcut of the item with its modifiers (API 26), which the menu shows with a
+  hardware keyboard; function keys and arrows are not shown.
+- Icons are asked of the framework at the density of the display after the menu is shown and set
+  when their pixels arrive (`setForceShowIcon`, API 29); template icons are tinted with the text
+  colour of the theme.
+- A chosen item runs `invoked`; the dismissal runs `closed` once. A new menu closes the open one.
+
+The keyboard shortcuts helper of the system (Meta+/, `requestShowKeyboardShortcuts`, which
+`FerroActivity::request_show_keyboard_shortcuts` also calls) lists a group named after the
+activity with the hot keys of the top level: the `HotKey` of each enabled, visible element and the
+`HotKey` or `InputGesture` of each enabled menu item, each gesture once, labelled with the
+automation name or the text of the header or content. Tests: `android_platform_menu.rs`.
 
 ### 3.9 Native alerts and action sheets (#1862)
 
