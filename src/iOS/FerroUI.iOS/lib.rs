@@ -27,8 +27,6 @@ pub mod input_handler;
 pub mod insets_manager;
 pub mod native_control_host_impl;
 pub mod ios_platform_feedback;
-#[cfg(target_os = "ios")]
-mod ios_text_menu;
 pub mod ios_screens;
 pub mod platform;
 pub mod platform_settings;
@@ -57,6 +55,9 @@ pub mod ferro_view;
 mod ios_autofill;
 #[cfg(target_os = "ios")]
 pub mod ios_launcher;
+// The edit menu calls UIKit only.
+#[cfg(target_os = "ios")]
+mod ios_text_menu;
 #[cfg(target_os = "ios")]
 pub mod metal;
 #[cfg(target_os = "ios")]
