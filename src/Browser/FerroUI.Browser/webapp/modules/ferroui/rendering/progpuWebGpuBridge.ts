@@ -37,7 +37,9 @@ interface GpuDeviceLike {
     createPipelineLayout: (desc: any) => any;
     createBindGroup: (desc: any) => any;
     createRenderPipeline: (desc: any) => any;
+    createRenderPipelineAsync?: (desc: any) => Promise<any>;
     createComputePipeline: (desc: any) => any;
+    createComputePipelineAsync?: (desc: any) => Promise<any>;
     createCommandEncoder: (desc?: any) => any;
     createRenderBundleEncoder: (desc: any) => any;
 }
@@ -71,6 +73,7 @@ const CANVAS_SURFACE_USAGE = 0x10 | 0x02 | 0x01;
 
 const PGPU_MAGIC = 0x55504750; // "PGPU"
 const PGPU_VERSION = 1;
+const PGPU_FLAG_ASYNC_PIPELINES = 1;
 const RENDER_PIPELINE_FULL_MAGIC = 0x4C4C5546; // "FULL"
 const U32_UNDEFINED = 0xFFFFFFFF;
 
@@ -364,6 +367,8 @@ export class ProGpuWebGpuBridge {
     private fallbackAdapter = false;
     private preferredCanvasFormat = "bgra8unorm";
     private readonly resources = new Map<number, any>();
+    private readonly pendingAsyncPipelines = new Map<number, { kind: "render" | "compute"; desc: any }>();
+    private asyncPipelineMode = false;
     private pendingPackets: Array<{ targetId: number; bytes: Uint8Array }> = [];
     private readbackPipeline: any | undefined;
     private readbackGpuCanvas: HTMLCanvasElement | OffscreenCanvas | undefined;
@@ -465,6 +470,7 @@ export class ProGpuWebGpuBridge {
                         this.device = undefined;
                         this.initPromise = undefined;
                         this.resources.clear();
+                        this.pendingAsyncPipelines.clear();
                         this.pendingPackets = [];
                         this.readbackPipeline = undefined;
                         this.readbackGpuCanvas = undefined;
@@ -735,6 +741,7 @@ export class ProGpuWebGpuBridge {
         const view = new DataView(heap.buffer, heap.byteOffset, heap.byteLength);
         const magic = view.getUint32(ptr, true);
         const version = view.getUint16(ptr + 4, true);
+        const flags = view.getUint16(ptr + 6, true);
         const totalLen = view.getUint32(ptr + 8, true);
         const commandCount = view.getUint32(ptr + 12, true);
         if (magic !== PGPU_MAGIC || version !== PGPU_VERSION || totalLen > length) {
@@ -742,6 +749,8 @@ export class ProGpuWebGpuBridge {
             return false;
         }
 
+        const prevAsyncMode = this.asyncPipelineMode;
+        this.asyncPipelineMode = (flags & PGPU_FLAG_ASYNC_PIPELINES) !== 0;
         let offset = ptr + 16;
         const end = ptr + totalLen;
         try {
@@ -756,6 +765,8 @@ export class ProGpuWebGpuBridge {
         } catch (error) {
             console.error("[ProGPU.WebGPU] command packet execution failed", error);
             return false;
+        } finally {
+            this.asyncPipelineMode = prevAsyncMode;
         }
         this.packetsSubmitted++;
         return true;
@@ -895,6 +906,23 @@ export class ProGpuWebGpuBridge {
             console.error("[ProGPU.WebGPU] readTextureRgba8 failed", error);
             return false;
         }
+    }
+
+    private resolvePipeline(device: GpuDeviceLike, handle: number): any {
+        const existing = this.resources.get(handle);
+        if (existing != null) {
+            return existing;
+        }
+        const pending = this.pendingAsyncPipelines.get(handle);
+        if (pending == null) {
+            return undefined;
+        }
+        this.pendingAsyncPipelines.delete(handle);
+        const created = pending.kind === "render"
+            ? device.createRenderPipeline(pending.desc)
+            : device.createComputePipeline(pending.desc);
+        this.resources.set(handle, created);
+        return created;
     }
 
     private executeCommand(
@@ -1246,7 +1274,22 @@ export class ProGpuWebGpuBridge {
                 if (fragment != null) {
                     desc.fragment = fragment;
                 }
-                this.resources.set(h, device.createRenderPipeline(desc));
+                if (this.asyncPipelineMode && typeof device.createRenderPipelineAsync === "function") {
+                    this.pendingAsyncPipelines.set(h, { kind: "render", desc });
+                    void device.createRenderPipelineAsync(desc).then(
+                        pipeline => {
+                            if (this.pendingAsyncPipelines.delete(h)) {
+                                this.resources.set(h, pipeline);
+                            }
+                        },
+                        () => {
+                            this.pendingAsyncPipelines.delete(h);
+                        }
+                    );
+                } else {
+                    this.pendingAsyncPipelines.delete(h);
+                    this.resources.set(h, device.createRenderPipeline(desc));
+                }
                 break;
             }
             case 19: { // CreateComputePipeline
@@ -1255,17 +1298,34 @@ export class ProGpuWebGpuBridge {
                 const layout = layoutHandle === 0 ? "auto" : this.resources.get(layoutHandle);
                 const module = this.resources.get(view.getUint32(p + 8, true));
                 const entry = readStringPadded4(view, heapU8, p + 12, this.textDecoder);
-                this.resources.set(h, device.createComputePipeline({
+                const desc = {
                     layout,
                     compute: {
                         module,
                         entryPoint: entry.text.length > 0 ? entry.text : undefined
                     }
-                }));
+                };
+                if (this.asyncPipelineMode && typeof device.createComputePipelineAsync === "function") {
+                    this.pendingAsyncPipelines.set(h, { kind: "compute", desc });
+                    void device.createComputePipelineAsync(desc).then(
+                        pipeline => {
+                            if (this.pendingAsyncPipelines.delete(h)) {
+                                this.resources.set(h, pipeline);
+                            }
+                        },
+                        () => {
+                            this.pendingAsyncPipelines.delete(h);
+                        }
+                    );
+                } else {
+                    this.pendingAsyncPipelines.delete(h);
+                    this.resources.set(h, device.createComputePipeline(desc));
+                }
                 break;
             }
             case 20: { // ReleaseResource
                 const h = view.getUint32(p, true);
+                this.pendingAsyncPipelines.delete(h);
                 this.resources.delete(h);
                 break;
             }
@@ -1281,7 +1341,7 @@ export class ProGpuWebGpuBridge {
             }
             case 23: { // GetBindGroupLayout
                 const h = view.getUint32(p, true);
-                const pipeline = this.resources.get(view.getUint32(p + 4, true));
+                const pipeline = this.resolvePipeline(device, view.getUint32(p + 4, true));
                 const groupIndex = view.getUint32(p + 8, true);
                 if (pipeline != null) {
                     this.resources.set(h, pipeline.getBindGroupLayout(groupIndex));
@@ -1423,7 +1483,7 @@ export class ProGpuWebGpuBridge {
             }
             case 32: { // SetRenderPipeline (render pass or render bundle encoder)
                 const pass = this.resources.get(view.getUint32(p, true));
-                const pipeline = this.resources.get(view.getUint32(p + 4, true));
+                const pipeline = this.resolvePipeline(device, view.getUint32(p + 4, true));
                 pass?.setPipeline(pipeline);
                 break;
             }
@@ -1535,7 +1595,7 @@ export class ProGpuWebGpuBridge {
             }
             case 52: { // SetComputePipeline
                 const pass = this.resources.get(view.getUint32(p, true));
-                const pipeline = this.resources.get(view.getUint32(p + 4, true));
+                const pipeline = this.resolvePipeline(device, view.getUint32(p + 4, true));
                 pass?.setPipeline(pipeline);
                 break;
             }

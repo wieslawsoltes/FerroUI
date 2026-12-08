@@ -233,10 +233,12 @@ struct Pruner {
 }
 impl Pruner {
     fn new(words: &[(Utf16Text, i32)], keys: &HashMap<u16, KeyRect>) -> GlideResult<Self> {
-        let mut tree = HashMap::new();
+        let estimated_buckets = keys.len().min(32).saturating_mul(keys.len().min(32));
+        let mut tree: HashMap<(u16, u16), Vec<Utf16Text>> = HashMap::with_capacity(estimated_buckets);
         for (word, _) in words {
-            let a = TextUtils::base_char(word.units()[0])?;
-            let b = TextUtils::base_char(*word.units().last().unwrap())?;
+            let units = word.units();
+            let a = TextUtils::base_char(units[0])?;
+            let b = TextUtils::base_char(units[units.len() - 1])?;
             if !keys.contains_key(&a) || !keys.contains_key(&b) {
                 continue;
             }
@@ -318,7 +320,7 @@ struct State {
     // Geometry encounter order defines sampling radius and stable nearest-key ties.
     ordered_keys: Vec<(u16, KeyRect)>,
     words: Vec<(Utf16Text, i32)>,
-    frequencies: HashMap<Utf16Text, i32>,
+    frequencies: Option<HashMap<Utf16Text, i32>>,
     pruner: Option<Pruner>,
     threshold: f64,
     cache: Option<(Gesture, i32, Arc<Vec<Utf16Text>>)>,
@@ -376,6 +378,15 @@ impl State {
         if remaining.is_empty() {
             return Ok(candidates);
         }
+        let frequencies = self.frequencies.get_or_insert_with(|| {
+            let mut map = HashMap::with_capacity(self.words.len());
+            for (w, f) in &self.words {
+                map.entry(w.clone())
+                    .and_modify(|existing: &mut i32| *existing = (*existing).max(*f))
+                    .or_insert_with(|| (*f).max(0));
+            }
+            map
+        });
         let (mut ideal, mut loops) = (Gesture::default(), Gesture::default());
         let (mut gesture, mut normalized) = (Gesture::default(), Gesture::default());
         for word in remaining {
@@ -395,7 +406,7 @@ impl State {
                     let exponent = (v / std).powf(2.0);
                     max(f64::from_bits(1), factor * (-0.5 * exponent).exp())
                 };
-                let frequency = 1.max(*self.frequencies.get(&word).unwrap_or(&1));
+                let frequency = 1.max(*frequencies.get(&word).unwrap_or(&1));
                 let confidence = 1.0
                     / (gaussian(shape, 22.08)
                         * gaussian(location, 0.5109 * radius)
@@ -513,25 +524,15 @@ impl GlideTypingClassifier {
     }
     pub fn set_words(&self, words: impl IntoIterator<Item = (Utf16Text, i32)>) -> GlideResult<()> {
         let guard = self.gate.lock();
-        let words = words.into_iter().filter(|(w, _)| w.len() > 1).collect();
+        let words: Vec<(Utf16Text, i32)> = words.into_iter().filter(|(w, _)| w.len() > 1).collect();
         let mut state = guard.borrow_mut();
         state.words = words;
-        state.frequencies = HashMap::new();
-        for i in 0..state.words.len() {
-            let (w, f) = state.words[i].clone();
-            let frequency = 0.max(*state.frequencies.get(&w).unwrap_or(&0)).max(f);
-            state.frequencies.insert(w.clone(), frequency);
-        }
+        state.frequencies = None;
         state.rebuild()
     }
     pub fn set_dictionary(&self, dictionary: &WordDictionary) -> GlideResult<()> {
-        let source_words = dictionary.words();
         let _guard = self.gate.lock();
-        let words = source_words
-            .into_iter()
-            .map(|w| dictionary.get_frequency(&w).map(|f| (w, f)))
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(GlideError::Dictionary)?;
+        let words = dictionary.word_frequencies();
         self.set_words(words)
     }
     pub fn get_suggestions(&self, count: i32) -> GlideResult<Arc<Vec<Utf16Text>>> {

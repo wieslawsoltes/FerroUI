@@ -795,6 +795,8 @@ pub struct ProGpuEngine {
     pipeline_record_path: Option<std::path::PathBuf>,
     #[cfg(not(target_os = "emscripten"))]
     rendered_frames: Cell<u32>,
+    #[cfg(not(target_os = "emscripten"))]
+    prewarm_started: Cell<bool>,
 }
 
 const REGISTRATION_OUTLINES: usize = 4096;
@@ -859,6 +861,8 @@ impl ProGpuEngine {
             pipeline_record_path: pipeline_record_cache_path(format),
             #[cfg(not(target_os = "emscripten"))]
             rendered_frames: Cell::new(0),
+            #[cfg(not(target_os = "emscripten"))]
+            prewarm_started: Cell::new(false),
         };
         instance.maybe_prewarm_from_env();
         Ok(instance)
@@ -873,18 +877,28 @@ impl ProGpuEngine {
         };
         if let Ok(bytes) = std::fs::read(path) {
             if !bytes.is_empty() && self.read_pipeline_record(&bytes) {
-                let _ = self.prewarm();
+                if self.prewarm() {
+                    self.prewarm_started.set(true);
+                }
             }
         }
     }
 
-    /// Persists the observed `PGPR` record and driver `wgpu::PipelineCache` asynchronously once
-    /// initial frames settle so warm launches benefit even when processes exit via signal.
+    /// Starts background worker-thread prewarming after the first presented frame on cold
+    /// launches (0 ms startup impact) and persists the observed `PGPR` record and driver
+    /// `wgpu::PipelineCache` asynchronously so warm launches benefit even on signal exit.
     #[cfg(not(target_os = "emscripten"))]
     fn note_frame_rendered(&self) {
         let frame = self.rendered_frames.get().saturating_add(1);
         self.rendered_frames.set(frame);
-        if frame != 2 && frame != 16 {
+        if frame == 1
+            && !self.prewarm_started.get()
+            && std::env::var("FERROUI_PROGPU_PREWARM").as_deref() != Ok("0")
+        {
+            self.prewarm_started.set(true);
+            let _ = self.prewarm();
+        }
+        if frame != 2 && frame != 16 && frame % 32 != 0 {
             return;
         }
         if let Some(path) = self.pipeline_record_path.clone() {
