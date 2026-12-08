@@ -139,6 +139,11 @@ fn main() {
         if env::var_os("CARGO_FEATURE_TEXT_EDITOR").is_some() {
             b.define("FRN_TEXT_EDITOR", "1");
         }
+        // The context menu of a text view of the `text-menu` feature (FrnTextMenu.mm, the
+        // IFrnTextMenu of the top-level and the Services requestor of the view).
+        if env::var_os("CARGO_FEATURE_TEXT_MENU").is_some() {
+            b.define("FRN_TEXT_MENU", "1");
+        }
         // The web custom formats of the `chromium-clipboard-map` feature (clipboard.mm).
         if env::var_os("CARGO_FEATURE_CHROMIUM_CLIPBOARD_MAP").is_some() {
             b.define("FRN_WEB_CUSTOM_FORMATS", "1");

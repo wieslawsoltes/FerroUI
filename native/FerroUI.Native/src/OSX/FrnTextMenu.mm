@@ -1,3 +1,7 @@
+// The `text-menu` feature of ferroui-native (FRN_TEXT_MENU): without it nothing of the menu is
+// compiled, the top-level does not answer IFrnTextMenu and the text controls show the menus of the
+// framework.
+#if FRN_TEXT_MENU
 #import <AppKit/AppKit.h>
 #include "FrnTextMenu.h"
 #include "FrnView.h"
@@ -302,3 +306,5 @@ static bool IsText(NSPasteboardType type)
 }
 
 @end
+
+#endif // FRN_TEXT_MENU

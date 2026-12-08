@@ -10,6 +10,7 @@ use crate::cursor::FerroNativeCursor;
 use crate::deferred_framebuffer::DeferredFramebuffer;
 use crate::ferro_native_drag_source::{data_transfer_from_handle, free_data_transfer_handle};
 use crate::ferro_native_text_input_method::FerroNativeTextInputMethod;
+#[cfg(feature = "text-menu")]
 use crate::mac_os_text_menu::MacTextMenu;
 use crate::frn_automation_peer::FrnAutomationPeer;
 use crate::helpers::*;
@@ -34,7 +35,7 @@ use ferroui_base::platform::surfaces::{
 };
 use ferroui_base::platform::{
     ICursorFactory, ICursorImpl, ILockedFramebuffer, IMacOSTopLevelPlatformHandle, IPlatformBehaviorInhibition,
-    ITextMenuImpl, RenderTargetSceneInfo,
+    RenderTargetSceneInfo,
 };
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
@@ -168,7 +169,9 @@ pub struct TopLevelImpl {
     native_control_host: RefCell<Option<Rc<NativeControlHostImpl>>>,
     platform_behavior_inhibition: RefCell<Option<Rc<PlatformBehaviorInhibition>>>,
     input_method: RefCell<Option<Rc<FerroNativeTextInputMethod>>>,
-    /// The context menu of a text view (#1797), made when a text control first asks for it.
+    /// The context menu of a text view (#1797), made when a text control first asks for it; the
+    /// `text-menu` feature.
+    #[cfg(feature = "text-menu")]
     text_menu: RefCell<Option<Rc<MacTextMenu>>>,
 
     mouse: Rc<MouseDevice>,
@@ -211,6 +214,7 @@ impl TopLevelImpl {
             native_control_host: RefCell::new(None),
             platform_behavior_inhibition: RefCell::new(None),
             input_method: RefCell::new(None),
+            #[cfg(feature = "text-menu")]
             text_menu: RefCell::new(None),
             mouse: MouseDevice::primary(),
             pen: PenDevice::new(false),
@@ -785,8 +789,10 @@ impl TopLevelImpl {
             return Some(Rc::new(screens));
         }
 
-        if feature_type == TypeId::of::<dyn ITextMenuImpl>() {
-            let text_menu: Rc<dyn ITextMenuImpl> = self.text_menu()?;
+        // Without the `text-menu` feature the text controls show the menus of the framework.
+        #[cfg(feature = "text-menu")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::ITextMenuImpl>() {
+            let text_menu: Rc<dyn ferroui_base::platform::ITextMenuImpl> = self.text_menu()?;
             return Some(Rc::new(text_menu));
         }
 
@@ -795,6 +801,7 @@ impl TopLevelImpl {
 
     /// The context menu of a text view of the top-level (#1797); `None` once it is disposed or
     /// for a native library without it.
+    #[cfg(feature = "text-menu")]
     fn text_menu(&self) -> Option<Rc<MacTextMenu>> {
         if let Some(text_menu) = self.text_menu.borrow().clone() {
             return Some(text_menu);
@@ -837,9 +844,12 @@ impl TopLevelImpl {
         }
 
         // The menu holds the native top-level.
-        let text_menu = self.text_menu.borrow_mut().take();
-        if let Some(text_menu) = text_menu {
-            text_menu.hide();
+        #[cfg(feature = "text-menu")]
+        {
+            let text_menu = self.text_menu.borrow_mut().take();
+            if let Some(text_menu) = text_menu {
+                text_menu.hide();
+            }
         }
     }
 

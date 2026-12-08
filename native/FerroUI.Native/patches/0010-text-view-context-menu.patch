@@ -33,10 +33,14 @@ index 0000000000..9f8d9c790f
 +@end
 diff --git a/native/FerroUI.Native/src/OSX/FrnTextMenu.mm b/native/FerroUI.Native/src/OSX/FrnTextMenu.mm
 new file mode 100644
-index 0000000000..62c4c546a6
+index 0000000000..12d529fee7
 --- /dev/null
 +++ b/native/FerroUI.Native/src/OSX/FrnTextMenu.mm
-@@ -0,0 +1,304 @@
+@@ -0,0 +1,310 @@
++// The `text-menu` feature of ferroui-native (FRN_TEXT_MENU): without it nothing of the menu is
++// compiled, the top-level does not answer IFrnTextMenu and the text controls show the menus of the
++// framework.
++#if FRN_TEXT_MENU
 +#import <AppKit/AppKit.h>
 +#include "FrnTextMenu.h"
 +#include "FrnView.h"
@@ -341,22 +345,28 @@ index 0000000000..62c4c546a6
 +}
 +
 +@end
++
++#endif // FRN_TEXT_MENU
 diff --git a/native/FerroUI.Native/src/OSX/FrnView.mm b/native/FerroUI.Native/src/OSX/FrnView.mm
-index 59aea73125..da5b860a34 100644
+index 59aea73125..29fb059c8a 100644
 --- a/native/FerroUI.Native/src/OSX/FrnView.mm
 +++ b/native/FerroUI.Native/src/OSX/FrnView.mm
-@@ -7,6 +7,7 @@
+@@ -7,6 +7,10 @@
  #include "FrnTextInputDispatch.h"
  #endif
  #include "FrnView.h"
++// The context menu of a text view: the `text-menu` feature of ferroui-native (FRN_TEXT_MENU).
++#if FRN_TEXT_MENU
 +#include "FrnTextMenu.h"
++#endif
  #include "automation.h"
  #import "WindowInterfaces.h"
  #import "WindowImpl.h"
-@@ -166,6 +167,20 @@
+@@ -166,6 +170,22 @@
      return true;
  }
  
++#if FRN_TEXT_MENU
 +// The Services of the selected text of an open text menu (FrnTextMenu, #1797): the menu is the
 +// requestor, for the context menu and the application's Services menu alike.
 +- (id)validRequestorForSendType:(NSPasteboardType)sendType returnType:(NSPasteboardType)returnType
@@ -370,77 +380,92 @@ index 59aea73125..da5b860a34 100644
 +    }
 +    return [super validRequestorForSendType:sendType returnType:returnType];
 +}
++#endif
 +
  - (BOOL)acceptsFirstMouse:(NSEvent *)event
  {
      return true;
 diff --git a/native/FerroUI.Native/src/OSX/TopLevelImpl.h b/native/FerroUI.Native/src/OSX/TopLevelImpl.h
-index 98900d0a08..d489ecdfe2 100644
+index 98900d0a08..4c8a6d971e 100644
 --- a/native/FerroUI.Native/src/OSX/TopLevelImpl.h
 +++ b/native/FerroUI.Native/src/OSX/TopLevelImpl.h
-@@ -14,14 +14,18 @@
+@@ -14,14 +14,23 @@
  #include "AutoFitContentView.h"
  #include <list>
  
 +@class FrnTextMenu;
 +
++// IFrnTextMenu with the `text-menu` feature of ferroui-native (FRN_TEXT_MENU) only.
  class TopLevelImpl : public virtual ComObject,
                       public virtual IFrnTopLevel,
++#if FRN_TEXT_MENU
 +                     public virtual IFrnTextMenu,
++#endif
                       public INSViewHolder{
      
  public:
      FORWARD_IUNKNOWN()
      BEGIN_INTERFACE_MAP()
      INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
++#if FRN_TEXT_MENU
 +    INTERFACE_MAP_ENTRY(IFrnTextMenu, IID_IFrnTextMenu)
++#endif
      END_INTERFACE_MAP()
      
      virtual ~TopLevelImpl();
-@@ -67,6 +71,12 @@ public:
+@@ -67,6 +76,14 @@ public:
          IFrnDndResultCallback* callback,
          void* sourceHandle) override;
  
++#if FRN_TEXT_MENU
 +    // IFrnTextMenu: the context menu of a text view (FrnTextMenu.mm, #1797).
 +    virtual HRESULT ShowTextMenu(FrnRect anchor, int commands, const char* selectedText, bool editable,
 +                                 IFrnTextMenuEvents* events) override;
 +    virtual void MoveTextMenu(FrnRect anchor) override;
 +    virtual void HideTextMenu() override;
++#endif
 +
  protected:
      NSCursor *cursor;
      virtual void UpdateAppearance();
-@@ -76,6 +86,8 @@ public:
+@@ -76,6 +93,10 @@ public:
      ComPtr<FrnTextInputMethod> InputMethod;
      ComPtr<IFrnTopLevelEvents> TopLevelEvents;
      FrnView *View;
++#if FRN_TEXT_MENU
 +    // The context menu of a text view, made by the first ShowTextMenu.
 +    FrnTextMenu *TextMenu;
++#endif
                           
      void UpdateCursor();
      virtual void SetClientSize(NSSize size);
 diff --git a/native/FerroUI.Native/src/OSX/TopLevelImpl.mm b/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
-index 14bd397799..227584d2f9 100644
+index 14bd397799..681f18d00a 100644
 --- a/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
 +++ b/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
-@@ -6,10 +6,13 @@
+@@ -6,10 +6,17 @@
  #include "TopLevelImpl.h"
  #include "FrnTextInputMethod.h"
  #include "FrnView.h"
++#if FRN_TEXT_MENU
 +#include "FrnTextMenu.h"
++#endif
  #include "common.h"
  #include "clipboard.h"
  
  TopLevelImpl::~TopLevelImpl() {
++#if FRN_TEXT_MENU
 +    [TextMenu hide];
 +    TextMenu = nil;
++#endif
      View = nullptr;
  }
  
-@@ -335,6 +338,33 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
+@@ -335,6 +342,35 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
      return S_OK;
  }
  
++#if FRN_TEXT_MENU
 +HRESULT TopLevelImpl::ShowTextMenu(FrnRect anchor, int commands, const char* selectedText, bool editable,
 +                                   IFrnTextMenuEvents* events) {
 +    START_COM_CALL;
@@ -467,6 +492,7 @@ index 14bd397799..227584d2f9 100644
 +    START_COM_CALL;
 +    [TextMenu hide];
 +}
++#endif // FRN_TEXT_MENU
 +
  void TopLevelImpl::SetClientSize(NSSize size){
      [View setFrameSize:size];
