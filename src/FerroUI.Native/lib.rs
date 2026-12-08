@@ -78,6 +78,9 @@ mod mac_os_activatable_lifetime;
 mod mac_os_mounted_volume_info_provider;
 #[cfg(target_os = "macos")]
 mod mac_os_native_menu_commands;
+// Printing through the print panel of AppKit (#1888), with the feature `printing`.
+#[cfg(all(target_os = "macos", feature = "printing"))]
+mod mac_os_print_provider;
 #[cfg(target_os = "macos")]
 mod menu_action_callback;
 #[cfg(target_os = "macos")]
