@@ -19,6 +19,9 @@ pub struct MetalContext {
 }
 impl MetalContext {
     pub fn new(graphics: Option<Rc<dyn IPlatformGraphicsContext>>) -> Result<Self, String> {
+        // Install FerroUI's persistent Metal PSO archive & shader library hooks before Quartz
+        // compiles its Metal pipelines so warm launches reuse cached GPU binaries.
+        let _ = ferroui_metal::install_default_metal_libraries();
         let graphics = graphics.ok_or("No Metal graphics context is available")?;
         let device = graphics
             .try_get_feature(TypeId::of::<dyn IMetalDevice>())
