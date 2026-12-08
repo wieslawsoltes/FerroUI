@@ -19,12 +19,17 @@
 //!   application ([`App`]) as the main view of an Android activity and of an iOS application, for
 //!   the window suite in an emulator and in a simulator (`gate.py --window-device`).
 //!
+//! With the feature `pdf`, the scenes of the PDF control's page textures (`pdf_scenes.rs`) are
+//! shown by name as well; no list of the harness runs them.
+//!
 //! Every frame advances a frame index ([`Clock`]); the scenes follow it, never wall time.
 
 mod application;
 mod clock;
 mod fonts;
 mod host;
+#[cfg(feature = "pdf")]
+mod pdf_scenes;
 mod report;
 mod residency;
 pub mod scenes;

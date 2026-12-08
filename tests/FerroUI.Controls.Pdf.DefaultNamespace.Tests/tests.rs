@@ -20,6 +20,7 @@ fn assert_resolved(root: &Ref<StackPanel>) {
     let view = children[0].clone().cast::<PdfView>().expect("a PdfView");
     assert_eq!(1.5, view.zoom_factor());
     assert_eq!(8.0, view.page_spacing());
+    assert!(!view.is_page_cache_enabled());
     assert!(children[1].clone().cast::<PdfPagesPresenter>().is_some());
 }
 

@@ -144,6 +144,14 @@ FRAMEWORK_FILTER = (
 FRAMEWORK_CATEGORIES = ("trees", "layout_subsystem", "styling_subsystem", "property_subsystem")
 # The scenes the window suite opens, and how long each runs.
 WINDOW_SCENES = ["text", "list", "transforms", "wall", "lines"]
+# The scenes of the PDF control's GPU page textures (#1757), run only when `--window-scenes` names
+# them: the frame benchmarks are then built with their feature `pdf`, which needs a linked PDFium
+# (`FERROUI_PDFIUM_DIR`, docs/pdf.md section 6). `pdf-scroll` and `pdf-zoom` draw heavy pages from
+# their textures, `pdf-scroll-vector` and `pdf-zoom-vector` from their drawing commands; the cache
+# is adopted where the first two are faster than their twins on every backend measured.
+PDF_SCENE_PREFIX = "pdf-"
+PDF_SCENES = ["pdf-scroll", "pdf-scroll-vector", "pdf-zoom", "pdf-zoom-vector"]
+PDF_FEATURE = "pdf"
 
 TEST_ARGS = ["--ignored", "--nocapture", "--test-threads=1"]
 
@@ -1636,7 +1644,11 @@ def main() -> int:
     parser.add_argument("--browser-base-site", help="the site of the base, to measure the two against each other as well")
     parser.add_argument("--framework-filter", default=FRAMEWORK_FILTER, help=f"FERROUI_BENCH_FILTER of the framework run (default {FRAMEWORK_FILTER})")
     parser.add_argument("--window-seconds", type=float, default=12.0, help="how long the window suite runs each scene (default 12)")
-    parser.add_argument("--window-scenes", default=",".join(WINDOW_SCENES), help=f"the scenes of the window suite (default {','.join(WINDOW_SCENES)})")
+    parser.add_argument(
+        "--window-scenes",
+        default=",".join(WINDOW_SCENES),
+        help=f"the scenes of the window suite (default {','.join(WINDOW_SCENES)}; the PDF scenes {','.join(PDF_SCENES)} when named)",
+    )
     parser.add_argument(
         "--window-device",
         choices=sorted(DEVICE_CRATES),
@@ -1774,6 +1786,12 @@ def gate(options: argparse.Namespace) -> int:
     if "browser" in suites and not options.browser_site:
         raise GateError("the browser suite needs --browser-site: the gate does not build browser sites")
     window_scenes = [scene.strip() for scene in options.window_scenes.split(",") if scene.strip()]
+    if any(scene.startswith(PDF_SCENE_PREFIX) for scene in window_scenes):
+        if options.window_device:
+            raise GateError("the PDF scenes run in a desktop window only, not with --window-device")
+        if not any(os.environ.get(name) for name in ("FERROUI_PDFIUM_DIR", "FERROUI_PDFIUM_ARCHIVE", "FERROUI_PDFIUM_DOWNLOAD")):
+            raise GateError("the PDF scenes need a PDFium: set FERROUI_PDFIUM_DIR (docs/pdf.md, section 6)")
+        SUITES["window"]["build"] = [*SUITES["window"]["build"], "--features", PDF_FEATURE]
     if options.window_device and "window" not in suites:
         raise GateError("--window-device is the device of the window suite, which is not among the suites")
     if options.device_id and not options.window_device:
