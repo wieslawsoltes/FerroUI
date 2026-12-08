@@ -36,17 +36,18 @@ pub(crate) const UNUSED_IMAGE_FLUSHES: u64 = 16;
 /// [`UNUSED_IMAGE_FLUSHES`] flushes fit `budget` bytes (#1910): the least recently drawn first.
 /// `entries` are `(id, last drawn flush, bytes)`.
 pub(crate) fn unused_images_over_budget(entries: impl Iterator<Item = (u32, u64, u64)>, flush: u64, budget: u64) -> Vec<u32> {
-    let mut unused: Vec<(u64, u64, u32)> = entries
-        .filter(|(_, last_drawn, _)| flush.saturating_sub(*last_drawn) >= UNUSED_IMAGE_FLUSHES)
-        .map(|(id, last_drawn, bytes)| (last_drawn, bytes, id))
-        .collect();
-    let mut total: u64 = unused.iter().map(|(_, bytes, _)| bytes).sum();
-    unused.sort_unstable();
+    let mut unused: Vec<(u32, u64, u64)> =
+        entries.filter(|(_, last_drawn, _)| flush.saturating_sub(*last_drawn) >= UNUSED_IMAGE_FLUSHES).collect();
+    let mut total: u64 = unused.iter().map(|(_, _, bytes)| bytes).sum();
     let mut dropped = Vec::new();
-    for (_, bytes, id) in unused {
-        if total <= budget {
+    // The least recently drawn first, found by a scan each time rather than a sort: a sort would
+    // link its code into every application that draws with Graphite, and the list is short and
+    // the sweep rare.
+    while total > budget {
+        let Some(oldest) = (0..unused.len()).min_by_key(|&index| (unused[index].1, unused[index].0)) else {
             break;
-        }
+        };
+        let (id, _, bytes) = unused.swap_remove(oldest);
         total -= bytes;
         dropped.push(id);
     }
