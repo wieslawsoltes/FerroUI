@@ -567,7 +567,7 @@ impl ferroui_base::media::IDrawingContextCore for PageRecorder {
     }
 
     fn draw_bitmap(&mut self, source: &RefCounted<SharedBitmapImpl>, opacity: f64, source_rect: Rect, dest_rect: Rect) {
-        match read_image(&**source.item()) {
+        match read_image(&*source.item()) {
             Some(image) => self.push(PageCommand::Image { image, opacity, source_rect, dest_rect }),
             None => self.note_unsupported("image without readable pixels"),
         }
