@@ -64,6 +64,9 @@ browser-vello = ["dep:ferroui-browser", "ferroui-browser/vello", "dep:ferroui-ha
 vello = ["dep:ferroui-vello"]
 vello-hybrid = ["vello", "ferroui-vello/hybrid"]
 vello-gpu = ["vello", "ferroui-vello/gpu"]
+# The budget of the image textures Skia Graphite keeps after the frames stopped drawing them
+# (#1910, `SkiaOptions::max_gpu_resource_size_bytes`): `gpu-image-budget` of `ferroui-skia`.
+gpu-image-budget = ["ferroui-skia?/gpu-image-budget"]
 # WPF-style 3D (#608, docs/porting/media3d.md): Viewport3D and the Media3D scene model, and the 3D
 # scenes drawn by the render backends the application enables (`media3d` of `ferroui-skia` and
 # `ferroui-vello`: the CPU reference of `ferroui-render3d` until their GPU executors).

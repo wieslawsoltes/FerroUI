@@ -37,7 +37,8 @@ pub struct SkiaOptions {
     /// docs/porting/gpu-rendering.md, "The image textures of Ganesh").
     /// `None` means the Skia default.
     ///
-    /// With Graphite, whose resource budget is fixed when its context is made, it is the budget
+    /// With Graphite, whose resource budget is fixed when its context is made, and the feature
+    /// `gpu-image-budget` of `ferroui-skia`, it is the budget
     /// of the textures of the uploaded images that were not drawn in the last 16 flushes (#1910):
     /// beyond it the least recently drawn are dropped and uploaded again when drawn, as
     /// `VelloOptions::max_image_texture_bytes` does for Vello.

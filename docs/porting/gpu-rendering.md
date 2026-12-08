@@ -130,14 +130,19 @@ uploaded again when they are drawn). The defaults are those of before.
 |---|---|---|---|---|
 | Vello (GPU and hybrid modes, WebGL) | `VelloOptions::max_image_texture_bytes` | 128 MiB | the textures drawn in the last 16 renders | a texture not drawn for 3600 renders |
 | Skia Ganesh | `SkiaOptions::max_gpu_resource_size_bytes` (Skia's resource cache limit, every resource) | 128 MiB | what the frame in flight uses | by Skia's own purging |
-| Skia Graphite | `SkiaOptions::max_gpu_resource_size_bytes` (the textures of the uploaded images that are still held) | 128 MiB | the images drawn in the last 16 flushes | the textures of images nothing holds any more, at the next sweep |
+| Skia Graphite, with the feature `gpu-image-budget` of `ferroui-skia` | `SkiaOptions::max_gpu_resource_size_bytes` (the textures of the uploaded images that are still held) | 128 MiB | the images drawn in the last 16 flushes | the textures of images nothing holds any more, at the next sweep |
 
 Vello applies the option of the render interface last made to the sinks of every window
 (`scene/image_textures.rs`, a process-wide budget); Graphite applies it per context through
 `ISkiaGrContext::set_resource_cache_limit`, which Graphite ignored before (its resource budget is
 fixed when the context is made). Graphite sweeps with every flush while images are uploaded and
 every 60 flushes otherwise (`UPLOADED_IMAGE_SWEEP_INTERVAL`), dropping the released images and then
-the least recently drawn ones beyond the budget (`unused_images_over_budget`).
+the least recently drawn ones beyond the budget (`drop_unused_images_over_budget`).
+
+The Graphite budget is behind the feature `gpu-image-budget` of `ferroui-skia`, off by default, so
+that an application that does not bound its image textures links none of the sweep (it measured
++1,580 bytes in the hello world sample). Without the feature Graphite keeps the texture of every
+image that is still held, as before, and releases the others at the next sweep.
 
 Tests: `the_budget_of_the_options_bounds_the_textures_kept` (Vello) and
 `unused_images_are_dropped_least_recently_drawn_first_beyond_the_budget` (Graphite).
