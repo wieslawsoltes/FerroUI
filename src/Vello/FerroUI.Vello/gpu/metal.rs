@@ -107,6 +107,8 @@ impl VelloMetalGpu {
     /// Fails when `wgpu` has no adapter for the device or does not accept
     /// it.
     pub fn new(metal: Rc<dyn IMetalDevice>) -> Result<Rc<Self>, VelloWgpuDeviceError> {
+        use wgpu::hal::Adapter as _;
+        let _ = ferroui_metal::install_default_metal_libraries();
         let raw_device = metal.device();
 
         // SAFETY: the contract hands out a valid `id<MTLDevice>` (or null),
@@ -128,6 +130,9 @@ impl VelloMetalGpu {
 
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
             backends: wgpu::Backends::METAL,
+            // Avoid wgpu-hal 31's unconditional Metal ICB startup probe (6 PSOs + 2 synchronous
+            // GPU waitUntilCompleted stalls = 40-100 ms); Vello never uses multi-draw ICB lowering.
+            flags: wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE,
             ..wgpu::InstanceDescriptor::new_without_display_handle()
         });
 
@@ -150,12 +155,24 @@ impl VelloMetalGpu {
         // for no timestamps.
         let timestamp_period = if adapter.get_info().name.starts_with("Intel") { 83.333 } else { 1.0 };
 
-        // SAFETY: the device and the queue are the retained objects of the
-        // platform. The features and limits are the ones of the descriptor
-        // the device is created with below, which `device_descriptor` takes
-        // from this adapter.
+        // Open via the HAL adapter (honoring STRICT_WEBGPU_COMPLIANCE so IcbContext::new is
+        // skipped), then substitute Vello's own 4096-slot MTLCommandQueue.
         let hal_device = unsafe {
-            hal::metal::Device::device_from_raw(mtl_device, descriptor.required_features, &descriptor.required_limits)
+            let opened = adapter
+                .as_hal::<hal::api::Metal>()
+                .and_then(|hal_adapter| {
+                    hal_adapter
+                        .open(descriptor.required_features, &descriptor.required_limits, &descriptor.memory_hints)
+                        .ok()
+                });
+            match opened {
+                Some(open) => open.device,
+                None => hal::metal::Device::device_from_raw(
+                    mtl_device,
+                    descriptor.required_features,
+                    &descriptor.required_limits,
+                ),
+            }
         };
         // SAFETY: the queue is a queue of that device: the device made it
         // above.
