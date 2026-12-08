@@ -159,6 +159,9 @@ pub(crate) use browser_webgpu::BrowserWebGpuRenderTarget;
 pub(crate) use browser_webgpu::read_texture_rgba8 as browser_read_texture_rgba8;
 
 #[cfg(target_os = "emscripten")]
+pub(crate) use browser_webgpu::is_device_lost as browser_is_device_lost;
+
+#[cfg(target_os = "emscripten")]
 mod browser_webgpu {
     use super::*;
     use crate::device::TargetFormat;
@@ -208,6 +211,10 @@ export function progpuReadTextureRgba8(textureHandle, width, height, dstPtr) {
     return (bridge && typeof bridge.readTextureRgba8 === 'function'
         && bridge.readTextureRgba8(textureHandle >>> 0, width >>> 0, height >>> 0, dstPtr >>> 0)) ? 1 : 0;
 }
+export function progpuJsIsDeviceLost() {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.isDeviceLost === 'function' && bridge.isDeviceLost()) ? 1 : 0;
+}
 ")]
     extern "C" {
         #[wasm_bindgen(js_name = progpuSubmitPacket)]
@@ -226,6 +233,12 @@ export function progpuReadTextureRgba8(textureHandle, width, height, dstPtr) {
         fn js_max_bind_groups() -> u32;
         #[wasm_bindgen(js_name = progpuReadTextureRgba8)]
         fn js_read_texture_rgba8(texture_handle: u32, width: u32, height: u32, dst_ptr: u32) -> i32;
+        #[wasm_bindgen(js_name = progpuJsIsDeviceLost)]
+        fn js_is_device_lost() -> i32;
+    }
+
+    pub(crate) fn is_device_lost() -> bool {
+        js_is_device_lost() != 0
     }
 
     pub(crate) fn read_texture_rgba8(texture_handle: u32, width: u32, height: u32, out: &mut [u8]) -> bool {
@@ -338,6 +351,9 @@ export function progpuReadTextureRgba8(textureHandle, width, height, dstPtr) {
             let Some(surface) = self.surface.borrow().clone() else {
                 return Err(RenderTargetCorruptedError::new_with_message("The browser WebGPU surface was disposed.").into());
             };
+            if is_device_lost() {
+                return Err(RenderTargetCorruptedError::new_with_message("The browser WebGPU device was lost.").into());
+            }
             if !surface.is_webgpu_ready() {
                 return Err(RenderTargetNotReadyError::new().into());
             }
@@ -354,7 +370,10 @@ export function progpuReadTextureRgba8(textureHandle, width, height, dstPtr) {
             {
                 return Err(RenderTargetNotReadyError::new().into());
             }
-            let (width, height) = (size.width as u32, size.height as u32);
+            let max_dim = js_max_texture_dim_2d().max(1);
+            let width = (size.width as u32).min(max_dim);
+            let height = (size.height as u32).min(max_dim);
+            let render_size = PixelSize::new(width as i32, height as i32);
             let native_format = match format {
                 TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM as u32,
                 TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM as u32,
@@ -366,9 +385,13 @@ export function progpuReadTextureRgba8(textureHandle, width, height, dstPtr) {
                 scene,
                 Some(self.gpu.clone()),
                 Some(Box::new(move |mut recording| {
+                    if is_device_lost() {
+                        *slot.borrow_mut() = Some(recording.scene);
+                        return;
+                    }
                     // Resize the canvas atomically right before acquiring the swapchain texture
                     // so we never clear the WebGPU canvas before a frame is ready to render.
-                    surface.update_canvas_size(size);
+                    surface.update_canvas_size(render_size);
                     let mut tex: usize = 0;
                     let mut view: usize = 0;
                     // SAFETY: acquires swapchain texture/view handle in the PGPU command stream.
@@ -390,12 +413,12 @@ export function progpuReadTextureRgba8(textureHandle, width, height, dstPtr) {
                         unsafe {
                             progpu_native_browser_bridge_end_frame(target_id, tex, view);
                         }
-                        surface.on_frame_presented(size, scaling);
+                        surface.on_frame_presented(render_size, scaling);
                     }
                     *slot.borrow_mut() = Some(recording.scene);
                 })),
             )
-            .with_viewport(size);
+            .with_viewport(render_size);
             Ok((Box::new(context), RenderTargetDrawingContextProperties { previous_frame_is_retained: false }))
         }
 
@@ -403,6 +426,9 @@ export function progpuReadTextureRgba8(textureHandle, width, height, dstPtr) {
             let Some(surface) = self.surface.borrow().clone() else {
                 return PlatformRenderTargetState::DISPOSED;
             };
+            if is_device_lost() {
+                return PlatformRenderTargetState::CORRUPTED;
+            }
             if !surface.is_webgpu_ready() {
                 return PlatformRenderTargetState::NOT_READY_TRY_LATER;
             }
