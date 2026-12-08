@@ -21,7 +21,7 @@ impl IBusInputOptions {
     /// wins over the content type.
     pub(crate) fn from_options(options: &TextInputOptions, scope: Option<Scope>) -> Self {
         let purpose = scope.map_or_else(
-            || match options.content_type.keyboard_content_type() {
+            || match options.content_type {
                 TextInputContentType::Normal | TextInputContentType::Social | TextInputContentType::Search => {
                     Purpose::FreeForm
                 }
@@ -33,6 +33,21 @@ impl IBusInputOptions {
                 TextInputContentType::Url => Purpose::Url,
                 TextInputContentType::Name => Purpose::Name,
                 TextInputContentType::Password => Purpose::Password,
+                // The autofill kinds (#1817): the closest purpose of IBus, or free form text.
+                TextInputContentType::NewPassword => Purpose::Password,
+                TextInputContentType::OneTimeCode => Purpose::Digits,
+                TextInputContentType::TelephoneNumber => Purpose::Phone,
+                TextInputContentType::GivenName
+                | TextInputContentType::MiddleName
+                | TextInputContentType::FamilyName => Purpose::Name,
+                TextInputContentType::UserName
+                | TextInputContentType::StreetAddress
+                | TextInputContentType::AddressLine1
+                | TextInputContentType::AddressLine2
+                | TextInputContentType::AddressCity
+                | TextInputContentType::AddressState
+                | TextInputContentType::PostalCode
+                | TextInputContentType::CountryName => Purpose::FreeForm,
             },
             purpose_for_scope,
         );
