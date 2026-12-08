@@ -356,6 +356,8 @@ export class ProGpuWebGpuBridge {
 
     private device: GpuDeviceLike | undefined;
     private initPromise: Promise<boolean> | undefined;
+    private deviceLost = false;
+    private fallbackAdapter = false;
     private preferredCanvasFormat = "bgra8unorm";
     private readonly resources = new Map<number, any>();
     private pendingPackets: Array<{ targetId: number; bytes: Uint8Array }> = [];
@@ -410,14 +412,17 @@ export class ProGpuWebGpuBridge {
                     }
                 }
                 if (device == null) {
+                    let usedFallback = false;
                     let adapter = await gpu.requestAdapter({ powerPreference: "high-performance" });
                     if (adapter == null) {
                         adapter = await gpu.requestAdapter({ forceFallbackAdapter: true });
+                        usedFallback = adapter != null;
                     }
                     if (adapter == null) {
                         console.error("[ProGPU.WebGPU] navigator.gpu.requestAdapter returned null");
                         return false;
                     }
+                    this.fallbackAdapter = usedFallback || Boolean((adapter as any).info?.isFallbackAdapter);
                     device = await adapter.requestDevice();
                 }
                 if (device == null) {
@@ -425,6 +430,7 @@ export class ProGpuWebGpuBridge {
                     return false;
                 }
                 this.device = device;
+                this.deviceLost = false;
                 if (typeof device.addEventListener === "function") {
                     device.addEventListener("uncapturederror", (ev: any) => {
                         const msg = String(ev?.error?.message ?? ev?.message ?? "unknown WebGPU error");
@@ -435,6 +441,7 @@ export class ProGpuWebGpuBridge {
                 if (device.lost != null) {
                     void device.lost.then(info => {
                         console.error(`[ProGPU.WebGPU] device lost: ${info?.reason ?? ""} ${info?.message ?? ""}`);
+                        this.deviceLost = true;
                         this.device = undefined;
                         this.initPromise = undefined;
                         this.resources.clear();
@@ -457,7 +464,19 @@ export class ProGpuWebGpuBridge {
     }
 
     public isReady(): boolean {
-        return this.device != null;
+        return this.device != null && !this.deviceLost;
+    }
+
+    public isActive(): boolean {
+        return !this.deviceLost && (this.device != null || this.initPromise != null || this.canvases.size > 0);
+    }
+
+    public isDeviceLost(): boolean {
+        return this.deviceLost;
+    }
+
+    public isFallbackAdapter(): boolean {
+        return this.fallbackAdapter;
     }
 
     public preferredFormat(): number {
@@ -1493,7 +1512,7 @@ export class ProGpuWebGpuBridge {
                 try {
                     device.queue.copyExternalImageToTexture(
                         { source: frame, flipY },
-                        { texture: dstTex, mipLevel: 0, origin: { x: 0, y: 0, z: 0 }, premultipliedAlpha: true },
+                        { texture: dstTex, mipLevel: 0, origin: { x: 0, y: 0, z: 0 }, colorSpace: "srgb", premultipliedAlpha: true },
                         { width, height, depthOrArrayLayers: 1 }
                     );
                 } finally {

@@ -743,7 +743,8 @@ impl ValueStore {
         {
             let values = self.effective_values.borrow();
             if let Some(index) = Self::find(&values, property.id()) {
-                return T::from_storage(cast_effective_value::<T::Storage>(&*values[index].1).value());
+                // SAFETY: effective value slot was created exclusively for `StyledProperty<T>`.
+                return unsafe { T::from_storage_trusted(cast_effective_value::<T::Storage>(&*values[index].1).value()) };
             }
         }
         if property.inherits() {
@@ -772,7 +773,9 @@ impl ValueStore {
             property.inherits().then(|| self.try_get_inherited_value(property)).flatten()
         });
         match value {
-            Some(value) => cast_effective_value::<T::Storage>(&*value).with_value(|value| T::with_storage(value, read)),
+            // SAFETY: effective value slot was created exclusively for `StyledProperty<T>`.
+            Some(value) => cast_effective_value::<T::Storage>(&*value)
+                .with_value(|value| unsafe { T::with_storage_trusted(value, read) }),
             None => read(property.get_metadata_for(owner).default_value()),
         }
     }
@@ -784,7 +787,8 @@ impl ValueStore {
         // The stored value converted where it is read, with no function of its own between: the
         // read of an inherited value of a type that is its own storage type is the read of main.
         match self.try_get_inherited_value(property) {
-            Some(value) => T::from_storage(cast_effective_value::<T::Storage>(&*value).value()),
+            // SAFETY: inherited effective value slot was created exclusively for `StyledProperty<T>`.
+            Some(value) => unsafe { T::from_storage_trusted(cast_effective_value::<T::Storage>(&*value).value()) },
             None => property.get_default_value_for(owner),
         }
     }
@@ -854,7 +858,8 @@ impl ValueStore {
     }
 
     pub fn get_base_value<T: StyledValue>(&self, property: &'static StyledProperty<T>) -> Option<T> {
-        self.get_stored_base_value::<T::Storage>(property).map(T::from_storage)
+        // SAFETY: effective value slot was created exclusively for `StyledProperty<T>`.
+        self.get_stored_base_value::<T::Storage>(property).map(|v| unsafe { T::from_storage_trusted(v) })
     }
 
     fn get_stored_base_value<S: StyledValue>(&self, property: &FerroProperty) -> Option<S> {
@@ -863,7 +868,8 @@ impl ValueStore {
     }
 
     pub fn get_local_value<T: StyledValue>(&self, property: &'static StyledProperty<T>) -> Option<T> {
-        self.get_stored_local_value::<T::Storage>(property).map(T::from_storage)
+        // SAFETY: effective value slot was created exclusively for `StyledProperty<T>`.
+        self.get_stored_local_value::<T::Storage>(property).map(|v| unsafe { T::from_storage_trusted(v) })
     }
 
     fn get_stored_local_value<S: StyledValue>(&self, property: &FerroProperty) -> Option<S> {
@@ -1015,6 +1021,7 @@ impl ValueStore {
         // found (the nearest old ancestor first, each store by property ID,
         // then the properties only the new ancestors hold). The two orders
         // are the same when all the values come from one store.
+        let mut differing: Vec<OldNewValue> = Vec::new();
         for v in values.drain(..) {
             crate::perf_count!(InheritedValuesCompared);
             let same = match (&v.old, &v.new) {
@@ -1023,8 +1030,11 @@ impl ValueStore {
             };
             if !same {
                 crate::perf_count!(InheritedValuesDiffering);
-                self.inherited_value_changed(owner, v.property, v.old.as_deref(), v.new.as_deref());
+                differing.push(v);
             }
+        }
+        if !differing.is_empty() {
+            self.inherited_values_changed(owner, &differing);
         }
 
         // Give the list, now empty, back to the pool.
@@ -1087,7 +1097,6 @@ impl ValueStore {
         });
         if !is_self {
             self.inheritance_ancestor.set(ancestor.map(Ref::downgrade));
-            inheritance_generation::advance();
             if self.inherited_value_count.get() > 0 {
                 return;
             }
@@ -1355,6 +1364,81 @@ impl ValueStore {
             }
         }
         true
+    }
+
+    fn inherited_values_changed(&self, owner: &FerroObject, values: &[OldNewValue]) {
+        if values.len() == 1 {
+            let v = &values[0];
+            self.inherited_value_changed(owner, v.property, v.old.as_deref(), v.new.as_deref());
+            return;
+        }
+        // Single DFS over the inheritance subtree for all changed inherited properties instead
+        // of walking the entire subtree once per property.
+        let mut active_mask = 0u64;
+        let use_mask = values.len() <= 64;
+        let mut filtered: Vec<OldNewValue> = Vec::new();
+        for (idx, v) in values.iter().enumerate() {
+            crate::perf_count!(InheritedValueWalkVisits);
+            if self.is_set(v.property) {
+                continue;
+            }
+            if use_mask {
+                active_mask |= 1u64 << idx;
+            } else {
+                filtered.push(OldNewValue {
+                    property: v.property,
+                    old: v.old.clone(),
+                    new: v.new.clone(),
+                });
+            }
+            let notifying = v.property.notifying();
+            if let Some(notifying) = notifying {
+                notifying(owner, true);
+            }
+            if notifying.is_some() || owner.hears_inherited(v.property) {
+                let raiser = v.old.as_deref().or(v.new.as_deref()).expect("one of the values is set");
+                raiser.raise_inherited_value_changed(v.property, owner, v.old.as_deref(), v.new.as_deref());
+            }
+        }
+        if use_mask {
+            if active_mask != 0 {
+                if active_mask.count_ones() == values.len() as u32 {
+                    owner.for_each_inheritance_child(|child| {
+                        child.values().inherited_values_changed(child, values);
+                    });
+                } else {
+                    let sub: Vec<OldNewValue> = values
+                        .iter()
+                        .enumerate()
+                        .filter(|(idx, _)| (active_mask & (1u64 << idx)) != 0)
+                        .map(|(_, v)| OldNewValue {
+                            property: v.property,
+                            old: v.old.clone(),
+                            new: v.new.clone(),
+                        })
+                        .collect();
+                    owner.for_each_inheritance_child(|child| {
+                        child.values().inherited_values_changed(child, &sub);
+                    });
+                }
+                for (idx, v) in values.iter().enumerate() {
+                    if (active_mask & (1u64 << idx)) != 0 {
+                        if let Some(notifying) = v.property.notifying() {
+                            notifying(owner, false);
+                        }
+                    }
+                }
+            }
+        } else if !filtered.is_empty() {
+            owner.for_each_inheritance_child(|child| {
+                child.values().inherited_values_changed(child, &filtered);
+            });
+            for v in &filtered {
+                if let Some(notifying) = v.property.notifying() {
+                    notifying(owner, false);
+                }
+            }
+        }
     }
 
     fn inherited_value_changed(
