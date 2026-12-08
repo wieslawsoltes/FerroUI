@@ -1,6 +1,5 @@
 use super::{phase, PROBE};
 use ferroui_base::{
-    reactive::IDisposable,
     rendering::composition::ElementComposition,
     threading::{Dispatcher, DispatcherPriority, DispatcherTimer},
     Ref,
@@ -193,7 +192,8 @@ fn open(source: MediaSource) {
         },
         Duration::from_millis(25),
         DispatcherPriority::NORMAL,
-    );
+    )
+    .detach();
 }
 fn player() -> Option<MediaPlayer> {
     DEMO.with(|d| d.borrow().video.as_ref().and_then(|v| v.media_player()))
@@ -394,7 +394,8 @@ pub fn start_camera() {
         },
         Duration::from_millis(25),
         DispatcherPriority::NORMAL,
-    );
+    )
+    .detach();
 }
 #[wasm_bindgen(js_name=capturePhoto)]
 pub fn capture_photo() {

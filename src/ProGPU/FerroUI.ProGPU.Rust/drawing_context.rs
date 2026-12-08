@@ -2316,6 +2316,9 @@ impl ProGpuDrawingContext {
     }
 
     fn box_shadows(&mut self, brush: Option<&dyn IBrush>, rect: &RoundedRect, shadows: &BoxShadows) {
+        if rect.rect.width > 8192.0 || rect.rect.height > 8192.0 {
+            return;
+        }
         let uniform = rect.is_uniform() && rect.radii_top_left.x == rect.radii_top_left.y;
         let opaque = Self::opaque(brush);
         for shadow in shadows.iter() {

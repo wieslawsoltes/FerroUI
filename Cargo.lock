@@ -5980,6 +5980,7 @@ dependencies = [
  "ferroui-media-video",
  "ferroui-media-video-browser",
  "ferroui-media-video-controls",
+ "ferroui-progpu",
  "ferroui-themes-fluent",
  "wasm-bindgen",
 ]
