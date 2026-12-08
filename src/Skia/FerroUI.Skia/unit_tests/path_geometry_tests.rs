@@ -30,7 +30,8 @@ fn open_keeps_content_when_transform_is_set() {
 }
 
 // Not from upstream: the path data of a geometry, which the vector output of printing reads
-// (#1883).
+// (#1883). With the feature `printing`, which gives it.
+#[cfg(feature = "printing")]
 #[test]
 fn path_data_keeps_the_curves_and_makes_cubics_of_conics() {
     use crate::geometry_impl::FillPath;
