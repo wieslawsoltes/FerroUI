@@ -659,7 +659,7 @@ mod button_flyout_tests;
 
 mod text_box;
 mod text_menu;
-pub use text_menu::TextMenu;
+pub use text_menu::{ITextMenuTarget, TextMenu};
 mod text_box_text_input_method_client;
 pub use text_box::*;
 pub use text_box_text_input_method_client::TextBoxTextInputMethodClient;

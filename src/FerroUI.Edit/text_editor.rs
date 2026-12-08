@@ -368,6 +368,7 @@ impl TextEditor {
         Self::text_copied_event();
         Self::pasting_from_clipboard_event();
         Self::text_pasted_event();
+        Self::register_text_menu_events();
     }
 
     pub fn construct() -> Self {

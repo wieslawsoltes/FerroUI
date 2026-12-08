@@ -156,6 +156,36 @@ fn the_commands_of_the_menu_run_on_the_text_box() {
 }
 
 #[test]
+fn a_later_replacement_replaces_the_selection_the_menu_was_shown_for_while_its_text_is_the_same() {
+    let _scope = test_scope();
+    let menu = Rc::new(FakeMenu::default());
+    let target = text_box("hello wrold");
+    let _window = window_with_menu(&target, &menu);
+    target.set_selection_start(6);
+    target.set_selection_end(11);
+    assert!(touch(&target));
+    let invoked = menu.last().invoked.clone();
+
+    // The selection was cleared meanwhile (the other application had the focus).
+    target.set_selection_start(0);
+    target.set_selection_end(0);
+    invoked(TextMenuCommand::Replace("world".into()));
+    assert_eq!(target.text().as_deref(), Some("hello world"));
+
+    // The text there changed: nothing is replaced and the selection stays.
+    target.set_selection_start(6);
+    target.set_selection_end(11);
+    assert!(touch(&target));
+    let invoked = menu.last().invoked.clone();
+    target.set_text(Some("hello there"));
+    target.set_selection_start(1);
+    target.set_selection_end(2);
+    invoked(TextMenuCommand::Replace("again".into()));
+    assert_eq!(target.text().as_deref(), Some("hello there"));
+    assert_eq!((target.selection_start(), target.selection_end()), (1, 2));
+}
+
+#[test]
 fn use_system_menu_false_is_inherited_and_keeps_the_menus_of_the_framework() {
     let _scope = test_scope();
     let menu = Rc::new(FakeMenu::default());

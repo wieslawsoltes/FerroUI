@@ -78,6 +78,9 @@ mod mac_os_activatable_lifetime;
 mod mac_os_mounted_volume_info_provider;
 #[cfg(target_os = "macos")]
 mod mac_os_native_menu_commands;
+// The context menu of a text view (#1797): the `text-menu` feature.
+#[cfg(all(target_os = "macos", feature = "text-menu"))]
+mod mac_os_text_menu;
 #[cfg(target_os = "macos")]
 mod menu_action_callback;
 #[cfg(target_os = "macos")]

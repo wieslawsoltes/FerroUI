@@ -1537,3 +1537,50 @@ interface IFrnPlatformRenderTimer : IUnknown
     void Stop();
     bool RunsInBackground();
 }
+
+// The commands of the context menu of a text view (IFrnTextMenu): the standard edit items, run by
+// the text control of the menu. A FerroUI addition (#1797, docs/porting/native-text-services.md).
+enum FrnTextMenuCommand
+{
+    FrnTextMenuCommandNone = 0,
+    FrnTextMenuCommandCut = 1,
+    FrnTextMenuCommandCopy = 2,
+    FrnTextMenuCommandPaste = 3,
+    FrnTextMenuCommandSelectAll = 4,
+    FrnTextMenuCommandUndo = 5,
+    FrnTextMenuCommandRedo = 6,
+    FrnTextMenuCommandDelete = 7
+}
+
+// What the context menu of a text view tells the text control it was opened for.
+[uuid(d12e7fd6-01c3-4574-8b97-8b5f5ebee541)]
+interface IFrnTextMenuEvents : IUnknown
+{
+    // The menu closed (chosen, dismissed or hidden by HideTextMenu is not reported).
+    void Closed();
+    // A standard item was chosen: after Closed when it was chosen while the menu was open.
+    void CommandInvoked(FrnTextMenuCommand command);
+    // A service returned text for the selection (NSServicesMenuRequestor): it replaces the
+    // selection. It can come after Closed.
+    void ReplaceSelection([const] char* text);
+}
+
+// Optional extension of a top level, as IFrnWindowBlurMaterial: the vtables of IFrnTopLevel and the
+// interfaces that derive from it stay unchanged. The context menu of a text view (an NSMenu with
+// Look Up, the standard edit items, Share and the Services for the selected text) for a text
+// control of the top level. The anchor is in points of the view (the device-independent pixels of
+// the top level); the menu opens at its top-left corner on the next turn of the run loop, so that
+// it never runs its tracking loop inside the caller. `commands` has the bit `1 << command` of each
+// FrnTextMenuCommand the control can run; `selectedText` is null for none; `editable` lets a
+// service replace the selection. ShowTextMenu fails when the view has no window. A FerroUI
+// addition (#1797, docs/porting/native-text-services.md).
+[uuid(8afa4913-7a94-4188-a43c-a1c172ee423d)]
+interface IFrnTextMenu : IUnknown
+{
+    HRESULT ShowTextMenu(FrnRect anchor, int commands, [const] char* selectedText, bool editable,
+                         IFrnTextMenuEvents* events);
+    // Moves a menu that is about to open; an open context menu stays where it opened.
+    void MoveTextMenu(FrnRect anchor);
+    // Closes the menu, or drops the one about to open; its Closed is not sent.
+    void HideTextMenu();
+}

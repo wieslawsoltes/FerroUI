@@ -126,8 +126,69 @@ impl TextMenu {
         false
     }
 
+    /// Shows the text menu of the platform for `target`, a text control of another crate (#1812),
+    /// at `anchor` (in the coordinates of `control`) or, without one, at its selection or caret.
+    /// `control` is the control the choice applies to: its `TextMenu.UseSystemMenu`, its own
+    /// `ContextFlyout` and its top level. Returns whether the menu is shown; otherwise the caller
+    /// shows its own menu.
+    pub fn try_show_for_target(
+        control: &Control,
+        target: &dyn ITextMenuTarget,
+        kind: TextMenuKind,
+        anchor: Option<Rect>,
+    ) -> bool {
+        // Nothing is read from the target unless the platform has a menu to show.
+        if Self::platform_menu(control).is_none() {
+            return false;
+        }
+        let anchor = anchor.unwrap_or_else(|| target.text_menu_anchor());
+        Self::show(control, kind, anchor, TextMenuTarget::of(target))
+    }
+
+    /// Shows the text menu of the platform for a context request on `target` (#1812): at the
+    /// pointer, at the placement the request gives, or at its selection or caret for the
+    /// keyboard; a long press is a touch request. Returns whether it is shown; the caller then
+    /// marks the request handled.
+    pub fn try_show_for_target_context_request(
+        control: &Control,
+        target: &dyn ITextMenuTarget,
+        e: &ContextRequestedEventArgs,
+    ) -> bool {
+        if Self::platform_menu(control).is_none() {
+            return false;
+        }
+        let kind = if e.is_holding() { TextMenuKind::Touch } else { TextMenuKind::Context };
+        let anchor = match e.try_get_position(Some(control)) {
+            Some(point) => Rect::new(point.x, point.y, 0.0, 0.0),
+            None => e.try_get_placement_rect(control).unwrap_or_else(|| target.text_menu_anchor()),
+        };
+        Self::show(control, kind, anchor, TextMenuTarget::of(target))
+    }
+
+    /// Whether the text menu of the platform is open for `control` (other than a text box).
+    pub fn is_open_for(control: &Control) -> bool {
+        OPEN.with(|open| {
+            open.borrow().as_ref().is_some_and(|(owner, menu)| {
+                owner.upgrade().is_some_and(|owner| std::ptr::eq(&*owner, control)) && menu.is_open()
+            })
+        })
+    }
+
+    /// Moves the open text menu of the platform of `control` to `anchor`, in the coordinates of
+    /// `control` (the selection moved or was scrolled).
+    pub fn update_anchor_for(control: &Control, anchor: Rect) {
+        let menu = OPEN.with(|open| {
+            open.borrow().as_ref().and_then(|(owner, menu)| {
+                owner.upgrade().is_some_and(|owner| std::ptr::eq(&*owner, control)).then(|| menu.clone())
+            })
+        });
+        if let (Some(menu), Some(anchor)) = (menu, Self::to_top_level(control, anchor)) {
+            menu.update_anchor(anchor);
+        }
+    }
+
     /// A context cancel on a text control: its open menu of the platform closes.
-    pub(crate) fn hide_for(control: &Control) {
+    pub fn hide_for(control: &Control) {
         let mut index = 0;
         while let Some(text_control) = Self::text_control(index) {
             if text_control.hide.is_some_and(|hide| hide(control)) {
@@ -205,12 +266,41 @@ impl TextMenu {
     }
 }
 
+/// A text control of another crate that offers the text menu of the platform (the code editor,
+/// #1812), through [`TextMenu::try_show_for_target`] and
+/// [`TextMenu::try_show_for_target_context_request`]. It is asked only when the platform has a
+/// menu to show.
+pub trait ITextMenuTarget {
+    /// The commands it can run now.
+    fn text_menu_commands(&self) -> TextMenuCommands;
+    /// The selected text, for the actions of the platform on it; `None` without a selection.
+    fn text_menu_selected_text(&self) -> Option<String>;
+    fn text_menu_is_read_only(&self) -> bool;
+    /// The selection, or the caret without one, in the coordinates of the control the menu is
+    /// shown for.
+    fn text_menu_anchor(&self) -> Rect;
+    /// Runs the commands of the menu, on the UI thread, while the menu is open or later: it holds
+    /// the control weakly.
+    fn text_menu_invoker(&self) -> Rc<dyn Fn(TextMenuCommand)>;
+}
+
 /// What a text control offers the text menu of the platform.
 pub(crate) struct TextMenuTarget {
     pub(crate) commands: TextMenuCommands,
     pub(crate) selected_text: Option<String>,
     pub(crate) is_read_only: bool,
     pub(crate) invoked: Rc<dyn Fn(TextMenuCommand)>,
+}
+
+impl TextMenuTarget {
+    fn of(target: &dyn ITextMenuTarget) -> Self {
+        Self {
+            commands: target.text_menu_commands(),
+            selected_text: target.text_menu_selected_text(),
+            is_read_only: target.text_menu_is_read_only(),
+            invoked: target.text_menu_invoker(),
+        }
+    }
 }
 
 /// Shows the text menu of the platform for a context request on a control of a text control
