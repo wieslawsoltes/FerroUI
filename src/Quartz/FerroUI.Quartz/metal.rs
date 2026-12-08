@@ -214,6 +214,9 @@ impl IRenderTarget for MetalTarget {
             is_suitable_for_direct_rendering: true,
         }
     }
+    fn clips_regions_per_draw(&self) -> bool {
+        true
+    }
     fn create_drawing_context(
         &self,
         scene: &RenderTargetSceneInfo,

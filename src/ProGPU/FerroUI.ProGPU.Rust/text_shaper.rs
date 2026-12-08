@@ -25,8 +25,8 @@ const ZERO_WIDTH_SPACE: u32 = 0x200B;
 const REPLACEMENT_CHARACTER: u32 = 0xFFFD;
 const CONTEXT_SCALARS: usize = 5;
 
-const SHAPE_CACHE_MASK: usize = 2047;
-const SHAPE_CACHE_MAX_LEN: usize = 128;
+const SHAPE_CACHE_MASK: usize = 8191;
+const SHAPE_CACHE_MAX_LEN: usize = 256;
 
 #[derive(Default)]
 struct ShapeCacheEntry {
@@ -157,28 +157,48 @@ fn shape_with_rust(
         },
     };
 
-    let conv = |s: &progpu_native_text_scalar| UnicodeScalar {
-        code_point: s.code_point,
-        input_index: s.input_index,
-        input_length: s.input_length,
-        canonical_combining_class: if s.canonical_combining_class != 0 {
-            s.canonical_combining_class
-        } else {
-            canonical_combining_class(s.code_point)
-        },
-        reserved: 0,
-        script: if s.script != 0 {
-            Tag(s.script)
-        } else {
-            script(s.code_point)
-        },
+    let mut all_ascii = true;
+    let mut conv = |s: &progpu_native_text_scalar| {
+        if s.code_point < 0x80 {
+            return UnicodeScalar {
+                code_point: s.code_point,
+                input_index: s.input_index,
+                input_length: s.input_length,
+                canonical_combining_class: s.canonical_combining_class,
+                reserved: 0,
+                script: if s.script != 0 { Tag(s.script) } else { Tag::new(*b"Latn") },
+            };
+        }
+        all_ascii = false;
+        UnicodeScalar {
+            code_point: s.code_point,
+            input_index: s.input_index,
+            input_length: s.input_length,
+            canonical_combining_class: if s.canonical_combining_class != 0 {
+                s.canonical_combining_class
+            } else {
+                canonical_combining_class(s.code_point)
+            },
+            reserved: 0,
+            script: if s.script != 0 {
+                Tag(s.script)
+            } else {
+                script(s.code_point)
+            },
+        }
     };
     rs.in_scalars.clear();
-    rs.in_scalars.extend(input.iter().map(conv));
+    for s in input {
+        rs.in_scalars.push(conv(s));
+    }
     rs.pre_scalars.clear();
-    rs.pre_scalars.extend(pre.iter().map(conv));
+    for s in pre {
+        rs.pre_scalars.push(conv(s));
+    }
     rs.post_scalars.clear();
-    rs.post_scalars.extend(post.iter().map(conv));
+    for s in post {
+        rs.post_scalars.push(conv(s));
+    }
     rs.native_features.clear();
     rs.native_features.extend(features.iter().map(|f| NativeFeature {
         tag: Tag(f.tag),
@@ -197,7 +217,7 @@ fn shape_with_rust(
         }
     };
     let mut script_tag = Tag::new(*b"latn");
-    if !rs.in_scalars.is_empty() {
+    if !all_ascii && !rs.in_scalars.is_empty() {
         let mut runs = vec![ScriptRun::default(); rs.in_scalars.len().max(1)];
         if let Ok(n) = itemize_scripts_into(rs.in_scalars, &mut runs) {
             let is_neutral = |t: Tag| {
@@ -1122,8 +1142,12 @@ impl ITextShaperImpl for ProGpuTextShaper {
             };
 
             let slice = &containing_text[start..end];
-            if start == 0
-                && end == containing_text.len()
+            let full_text = start == 0 && end == containing_text.len();
+            let isolated_ascii = !full_text
+                && (start == 0 || containing_text[start - 1] == 0x20)
+                && (end == containing_text.len() || containing_text[end] == 0x20)
+                && slice.iter().all(|&u| (0x20..0x7F).contains(&u));
+            if (full_text || isolated_ascii)
                 && (bidi_level & 1) == 0
                 && features.is_empty()
                 && !options.produce_concat_flags()
@@ -1161,8 +1185,7 @@ impl ITextShaperImpl for ProGpuTextShaper {
                 }
             }
 
-            let cacheable = start == 0
-                && end == containing_text.len()
+            let cacheable = (full_text || isolated_ascii)
                 && features.is_empty()
                 && !options.produce_concat_flags()
                 && slice.len() <= SHAPE_CACHE_MAX_LEN
