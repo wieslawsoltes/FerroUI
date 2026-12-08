@@ -30,8 +30,9 @@ ferroui_base::theme_keys! {
         SliderContainerBackgroundDisabled, SymbolThemeFontFamily, TabViewLeftInsetCornerConverter, TabViewRightInsetCornerConverter,
         TextBoxContextFlyout, TitleBarContentHorizontalAlignment, TitleBarContentVerticalAlignment, TitleBarLeftHeaderHorizontalAlignment,
         TitleBarLeftHeaderVerticalAlignment, TitleBarRightHeaderHorizontalAlignment, TitleBarRightHeaderVerticalAlignment, ToggleButtonCheckedStateBackgroundSizing,
-        TopCornerRadiusFilterConverter, TopLeftCornerRadiusDoubleValueConverter, TopThicknessFilterConverter, TreeViewItemIndentationConverter,
-        TreeViewItemPresenterMargin, TreeViewItemPresenterPadding, WinUIRichEditBoxContextFlyout,
+        TopCornerRadiusFilterConverter, TopLeftCornerRadiusDoubleValueConverter, TopThicknessFilterConverter, TouchPasswordBoxContextFlyout,
+        TouchTextBoxContextFlyout, TreeViewItemIndentationConverter, TreeViewItemPresenterMargin, TreeViewItemPresenterPadding,
+        WinUIRichEditBoxContextFlyout,
     ;
     ::ferroui_base::CornerRadius =>
         ComboBoxDropDownButtonBackgroundCornerRadius, ComboBoxHiglightBorderCornerRadius, ComboBoxItemCornerRadius, ComboBoxItemPillCornerRadius,
@@ -90,8 +91,9 @@ ferroui_base::theme_keys! {
         TabViewScrollButtonStyle, TabViewScrollViewerStyle, TabbedPageTabControlTheme, TabbedPageTabItemTheme,
         TableViewColumnHeaderResizerStyle, TableViewScrollViewerStyle, TextBlockButtonStyle, TextBoxDeleteButtonStyle,
         TimePickerFlyoutButtonStyle, TitleBarBackButtonStyle, TitleBarPaneToggleButtonStyle, TitleContentControlStyle,
-        TitleLargeTextBlockStyle, TitleTextBlockStyle, TooltipDataValidationErrors, TreeViewItemExpandCollapseChevron,
-        WindowCaptionButton, WindowChromeStyle, WindowDrawnDecorationsCloseButton,
+        TitleLargeTextBlockStyle, TitleTextBlockStyle, TooltipDataValidationErrors, TouchMenuFlyoutPresenter,
+        TouchMenuItem, TreeViewItemExpandCollapseChevron, WindowCaptionButton, WindowChromeStyle,
+        WindowDrawnDecorationsCloseButton,
     ;
     ::ferroui_base::Thickness =>
         AppBarBottomBorderThemeThickness, AppBarBottomThemePadding, AppBarButtonContentViewboxCollapsedMargin, AppBarButtonContentViewboxCompactMargin,
