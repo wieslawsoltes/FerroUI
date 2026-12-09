@@ -3,12 +3,12 @@
 use super::type_converter::{service_provider_of, text_of, type_converter_markup};
 use super::{ITypeDescriptorContext, TypeConverter};
 use crate::{ServiceProviderExtensions, XamlLoadError};
-use ferroui_base::data::core::ValueType;
+use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-use ferroui_base::media::imaging::{Bitmap, BitmapImage};
+use ferroui_base::media::imaging::Bitmap;
 use ferroui_base::media::IImage;
 use ferroui_base::platform::IAssetLoader;
-use ferroui_base::utilities::{CultureInfo, Uri, UriExtensions, UriRef};
+use ferroui_base::utilities::{CultureInfo, UriExtensions, UriRef};
 use ferroui_base::{BoxedValue, FerroLocator, LocatorExtensions};
 use std::rc::Rc;
 
@@ -92,7 +92,11 @@ impl TypeConverter for BitmapTypeConverter {
     ///
     /// An `http:` or `https:` URL converts to a bitmap image (`Rc<dyn IImage>`) that loads it
     /// asynchronously when it is shown (#1906); it is an image source only, not the source of an
-    /// image brush.
+    /// image brush. The bitmap image comes from the conversion of text to an `IImage`, which
+    /// the controls that show images register with their class
+    /// (`BitmapImage::register_value_conversions`): this converter, which every application with
+    /// markup links, names no bitmap image, so an application that shows none links none of their
+    /// loading. Without that conversion the URL is read as the URI of an asset, as before #1906.
     fn convert_from(
         &self,
         context: Option<&Rc<dyn ITypeDescriptorContext>>,
@@ -101,9 +105,9 @@ impl TypeConverter for BitmapTypeConverter {
     ) -> Result<Option<BoxedValue>, XamlLoadError> {
         let text = text_of(value)?;
         if is_web_url(text) {
-            let uri = Uri::absolute(text).map_err(|e| XamlLoadError::with_inner(e.to_string(), e))?;
-            let image: Rc<dyn IImage> = BitmapImage::with_uri_source(uri).into();
-            return Ok(Some(Rc::new(image)));
+            if let Some(image) = ValueTypes::try_convert(value, ValueType::of::<Rc<dyn IImage>>()).flatten() {
+                return Ok(Some(image));
+            }
         }
         let Some(bitmap) = Self::load(context, text)? else { return Ok(None) };
         let bitmap: Rc<Bitmap> = Rc::new(bitmap);
