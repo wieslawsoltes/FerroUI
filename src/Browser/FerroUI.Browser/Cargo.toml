@@ -41,6 +41,11 @@ harfbuzz = ["dep:ferroui-harfbuzz"]
 skia = ["dep:ferroui-skia", "harfbuzz"]
 vello = ["dep:ferroui-vello", "harfbuzz"]
 progpu = []
+# The contrast of the page (`forced-colors`, `prefers-contrast`) as `IPlatformAccessibilitySettings`
+# (#1833). Off by default, so an application that does not follow it links none of it; it turns the
+# feature on through the crate it depends on (`ferroui/accessibility-settings`). Without it the page
+# reports the default values; forced colours are reported through the colour values either way.
+accessibility-settings = []
 
 [dev-dependencies]
 # The tests of the textarea protocol run a RichEditBox in a test application.

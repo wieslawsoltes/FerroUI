@@ -4,10 +4,11 @@ use ferroui_base::input::platform::PlatformHotkeyConfiguration;
 use ferroui_base::input::PointerType;
 use ferroui_base::media::Color;
 use ferroui_base::platform::{
-    ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformAccessibilityValues,
-    PlatformColorValues, PlatformContrast,
+    ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformColorValues, PlatformContrast,
     PlatformThemeVariant, SystemColors,
 };
+#[cfg(feature = "accessibility-settings")]
+use ferroui_base::platform::{IPlatformAccessibilitySettings, PlatformAccessibilityValues};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::Size;
 use std::cell::{Cell, RefCell};
@@ -283,7 +284,12 @@ impl IPlatformSettings for BrowserPlatformSettings {
         self.ensure_settings();
         self.base.accessibility_settings_changed(handler)
     }
+}
 
+/// The accessibility settings of the page (the `accessibility-settings` feature), registered
+/// beside the platform settings.
+#[cfg(feature = "accessibility-settings")]
+impl IPlatformAccessibilitySettings for BrowserPlatformSettings {
     // Not in the original (#1833): the contrast, forced colours, then `prefers-contrast: more`.
     // The page has no text size of its own (the browser zooms the page) and its scroll bars are
     // the overlay of the framework, so the other values keep the defaults.
@@ -297,9 +303,9 @@ impl IPlatformSettings for BrowserPlatformSettings {
 mod tests {
     use super::*;
 
-    /// The contrast as the contract object answers it.
+    /// The contrast the page reports (what the accessibility settings answer).
     fn contrast(settings: &BrowserPlatformSettings) -> PlatformContrast {
-        (settings as &dyn IPlatformSettings).contrast()
+        settings.contrast_now()
     }
 
     struct FixedPage {
