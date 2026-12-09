@@ -123,6 +123,15 @@ macOS to the `NSHapticFeedbackManager` patterns, `SelectionChanged` and `Alignme
 threshold and selection changes once reordering is ported (`CanReorderItems` is accepted and not
 yet implemented).
 
+`HapticFeedback` is linked with its first use. The class (`HapticFeedback.IsEnabled` and the
+`perform_feedback` that follows it) is initialised by the first use of its property: a control
+that plays a haptic (`HapticFeedback::perform`), `get_is_enabled` or `set_is_enabled`, or markup
+that sets `IsEnabled`. The initialisation states that `perform_feedback`, which the common path of
+`PlatformFeedbackExtensions::perform_feedback` calls from then on (docs/binary-size.md, section 10,
+rule 10); until then that path is upstream's and names nothing of `HapticFeedback`, so a window
+application without such controls links none of it. The long press a hold adds to an element
+without a feedback type of its own plays once `HapticFeedback` is in use.
+
 ### 3.5 Platform scrolling physics and overscroll (#1839)
 
 How a list moves under the finger is what users notice first in a self-drawn app. Android 12 stretches content at the edge (before, it glows), with documented rules for pulling, releasing and absorbing a fling; iOS and macOS rubber-band past the edge and decelerate with their own rates; Windows and macOS let the user choose overlay or always-visible scroll bars. FerroUI has one inertia curve and a rubber band in the composition interaction tracker, but no per-platform overscroll in `ScrollViewer`.

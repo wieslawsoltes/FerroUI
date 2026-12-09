@@ -7,11 +7,12 @@
 //! for it only at the moment it plays, so nothing is looked up or created before, and nothing at
 //! all where the platform has no feedback.
 
-use crate::platform::{platform_feedback_of, FeedbackAction, FeedbackType};
+use crate::platform::{platform_feedback_of, FeedbackAction, FeedbackType, PlatformFeedback};
 use ferroui_base::input::{InputElement, PointerType};
 use ferroui_base::{
     ferro_properties, ferro_property, ferro_static_type, AttachedProperty, FerroProperty, StyledPropertyOptions,
 };
+use std::sync::OnceLock;
 
 /// The kinds of haptic feedback, the moments at which a control plays one.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -89,7 +90,7 @@ pub struct HapticFeedback;
 
 ferro_static_type!(HapticFeedback);
 
-ferro_properties! { impl HapticFeedback {
+ferro_properties! { impl HapticFeedback, also [HapticFeedback::enable] {
     ferro_property!(
         /// Defines the `IsEnabled` attached property.
         pub fn is_enabled_property() -> AttachedProperty<bool> {
@@ -101,7 +102,55 @@ ferro_properties! { impl HapticFeedback {
     );
 }}
 
+/// The `perform_feedback` of `PlatformFeedbackExtensions` that follows `HapticFeedback.IsEnabled`,
+/// stated when the class is initialised (its property is first used): the common path of
+/// `perform_feedback` names only this, so an application that never uses `HapticFeedback` links
+/// none of it (docs/binary-size.md, section 10, rule 10).
+static PERFORM_FEEDBACK: OnceLock<fn(&InputElement, FeedbackAction) -> bool> = OnceLock::new();
+
+/// The `perform_feedback` that follows `HapticFeedback.IsEnabled`, once `HapticFeedback` is in use.
+#[inline]
+pub(crate) fn stated_perform_feedback() -> Option<fn(&InputElement, FeedbackAction) -> bool> {
+    // The unit tests of the crate share one process: they run with `HapticFeedback` in use, so
+    // that a test does not depend on the ones that ran before it.
+    #[cfg(test)]
+    HapticFeedback::enable();
+    PERFORM_FEEDBACK.get().copied()
+}
+
+/// `perform_feedback` with `HapticFeedback` (#1835): with `IsEnabled` `false` the haptic part is
+/// left out (`Auto` performs `Sound`, `Haptic` nothing), and a hold also performs the haptic long
+/// press where the type has no haptic part (`None`, `Sound`).
+fn perform_feedback_with_haptics(element: &InputElement, feedback_action: FeedbackAction) -> bool {
+    let feedback = PlatformFeedback::get_feedback_type(element);
+    // A hold plays the long press even where the element asks for no feedback of its own.
+    let is_hold = feedback_action == FeedbackAction::hold();
+    if feedback == FeedbackType::None && !is_hold {
+        return false;
+    }
+    let Some(platform_feedback) = platform_feedback_of(element) else {
+        return false;
+    };
+    let haptics = HapticFeedback::get_is_enabled(element);
+    let feedback = match feedback {
+        FeedbackType::Auto if !haptics => FeedbackType::Sound,
+        FeedbackType::Haptic if !haptics => FeedbackType::None,
+        feedback => feedback,
+    };
+    let mut performed = feedback != FeedbackType::None && platform_feedback.perform(feedback_action, feedback);
+    if is_hold && haptics && matches!(feedback, FeedbackType::None | FeedbackType::Sound) {
+        performed |= platform_feedback.perform(feedback_action, FeedbackType::Haptic);
+    }
+    performed
+}
+
 impl HapticFeedback {
+    /// States the `perform_feedback` that follows `IsEnabled`; named by the `ferro_properties!`
+    /// block, so it runs with the class initialisation, which the first use of the property runs.
+    fn enable() {
+        PERFORM_FEEDBACK.get_or_init(|| perform_feedback_with_haptics);
+    }
+
     /// Whether the controls at `element` and below play haptic feedback.
     pub fn get_is_enabled(element: &InputElement) -> bool {
         element.get_value(Self::is_enabled_property())

@@ -1,5 +1,5 @@
 use super::{FeedbackAction, FeedbackType, IPlatformFeedback};
-use crate::{HapticFeedback, TopLevel};
+use crate::TopLevel;
 use ferroui_base::input::InputElement;
 use ferroui_base::platform::IOptionalFeatureProvider;
 use ferroui_base::{ferro_property, AttachedProperty, FerroProperty};
@@ -47,29 +47,21 @@ pub trait PlatformFeedbackExtensions {
 
 impl PlatformFeedbackExtensions for InputElement {
     fn perform_feedback(&self, feedback_action: FeedbackAction) -> bool {
+        // Not upstream (#1835): once `HapticFeedback` is in use (its property registered: an
+        // application or a control that plays haptics, or a page that sets `IsEnabled`), the
+        // feedback follows `HapticFeedback.IsEnabled` (`haptic_feedback.rs`); until then it is
+        // upstream's, and this path names nothing of `HapticFeedback`.
+        if let Some(perform) = crate::haptic_feedback::stated_perform_feedback() {
+            return perform(self, feedback_action);
+        }
         let feedback = PlatformFeedback::get_feedback_type(self);
-        // Not upstream (#1835): a hold plays the long press of `HapticFeedback` even where the
-        // element asks for no feedback of its own.
-        let is_hold = feedback_action == FeedbackAction::hold();
-        if feedback == FeedbackType::None && !is_hold {
+        if feedback == FeedbackType::None {
             return false;
         }
-        let Some(platform_feedback) = platform_feedback_of(self) else {
-            return false;
-        };
-
-        // Not upstream (#1835): `HapticFeedback.IsEnabled="False"` leaves out the haptic part.
-        let haptics = HapticFeedback::get_is_enabled(self);
-        let feedback = match feedback {
-            FeedbackType::Auto if !haptics => FeedbackType::Sound,
-            FeedbackType::Haptic if !haptics => FeedbackType::None,
-            feedback => feedback,
-        };
-        let mut performed = feedback != FeedbackType::None && platform_feedback.perform(feedback_action, feedback);
-        if is_hold && haptics && matches!(feedback, FeedbackType::None | FeedbackType::Sound) {
-            performed |= platform_feedback.perform(feedback_action, FeedbackType::Haptic);
+        match platform_feedback_of(self) {
+            Some(platform_feedback) => platform_feedback.perform(feedback_action, feedback),
+            None => false,
         }
-        performed
     }
 }
 
