@@ -1,12 +1,9 @@
 //! How much space the controls of a theme take: one type for every theme, so that the name is one
-//! type in the default XML namespace, and one property for every theme, so that all the code that
-//! is generic over the type is in this crate.
+//! type in the default XML namespace, and the code that is generic over the type compiled in this
+//! crate only.
 
-use ferroui_base::styling::Styles;
-use ferroui_base::{
-    ferro_markup_enum, ferro_properties, ferro_property, ferro_static_type, AttachedProperty, FerroObject,
-    FerroProperty, FerroPropertyRegistry, StyledProperty, StyledPropertyOptions, TypeInfo,
-};
+use ferroui_base::{ferro_markup_enum, DirectAccessors, DirectPropertyBase, FerroObject, FerroProperty};
+use std::cell::Cell;
 
 /// How much space the controls of a theme take.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -21,69 +18,38 @@ pub enum DensityStyle {
 
 ferro_markup_enum!(DensityStyle { Normal, Compact }, { namespace: "FerroUI.Controls" });
 
-/// Holds the `DensityStyle` property of the themes (`FluentTheme`, `MacOSTheme`, `MaterialTheme`,
-/// `WinUITheme`): one property, registered here, that each theme registers as its own
-/// (`<WinUITheme DensityStyle="Compact"/>`) with [`add_owner`](Self::add_owner) and reads and
-/// writes through [`get_density_style`](Self::get_density_style) and
-/// [`set_density_style`](Self::set_density_style).
+/// Registers and sets the `DensityStyle` property of the themes (`FluentTheme`, `MacOSTheme`,
+/// `MaterialTheme`, `WinUITheme`).
 ///
-/// The functions are not generic: a theme names none of the code that is generic over
-/// [`DensityStyle`] (the property, its value conversions and its boxing), which is compiled once,
-/// in this crate. A property of each theme compiled that code again in each theme crate, since a
-/// build without shared generics compiles a generic instance once per crate that uses it
+/// Each theme declares the property as a direct property of its own class
+/// (`<WinUITheme DensityStyle="Compact"/>`), with the value in a field of the theme, and registers
+/// and sets it through these functions. They are not generic: the code that is generic over
+/// [`DensityStyle`] (the routes of the property, its metadata, the boxing of its values and the
+/// raising of its changes) is compiled once, in this crate, which also compiles the markup of the
+/// type. A theme that registered the property itself compiled that code again in the theme crate,
+/// since a build without shared generics compiles a generic instance once per crate that uses it
 /// (docs/binary-size.md, section 10, rule 6).
 pub struct ThemeDensity;
 
-ferro_static_type!(ThemeDensity);
-
-ferro_properties! { impl ThemeDensity {
-    ferro_property!(
-        /// Defines the `DensityStyle` property: how much space the controls of a theme take,
-        /// `Normal` by default. Registered on each theme class by [`ThemeDensity::add_owner`].
-        pub fn density_style_property() -> AttachedProperty<DensityStyle> {
-            FerroProperty::register_attached_with::<ThemeDensity, Styles, _>(
-                "DensityStyle",
-                StyledPropertyOptions::new(DensityStyle::Normal),
-            )
-        }
-    );
-} }
-
 impl ThemeDensity {
-    /// Registers the `DensityStyle` property on the theme class `owner`, so that markup sets it
-    /// as a property of the theme (`<WinUITheme DensityStyle="Compact"/>`). Called by the class
-    /// initialisation of the theme.
+    /// Registers the `DensityStyle` property (`Normal` by default) on the theme class of
+    /// `accessors`, whose getter and setter read and write the field of the theme. Called by the
+    /// accessor of the property of the theme (`WinUITheme::density_style_property`).
     #[inline(never)]
-    pub fn add_owner(owner: &'static TypeInfo) {
-        // As `StyledProperty::add_owner` registers a property on another class.
-        let property: &'static StyledProperty<DensityStyle> = Self::density_style_property();
-        FerroPropertyRegistry::instance().register(owner, property);
+    pub fn register_property(accessors: DirectAccessors<DensityStyle>) -> &'static DirectPropertyBase<DensityStyle> {
+        FerroProperty::register_direct_erased("DensityStyle", accessors, DensityStyle::Normal)
     }
 
-    /// The `DensityStyle` property, out of line: the accessor of each theme returns it
-    /// (`WinUITheme::density_style_property`), so that the theme crate does not compile the
-    /// registration of the property, which the inlined accessor carries.
+    /// Sets `field`, the density style of `theme`, to `value`, and raises the change of `property`
+    /// (the `DensityStyle` property of the theme) when the value changes. Called by the setter of
+    /// the theme (`WinUITheme::set_density_style`).
     #[inline(never)]
-    pub fn theme_property() -> &'static AttachedProperty<DensityStyle> {
-        Self::density_style_property()
-    }
-
-    /// The `DensityStyle` property, as the untyped property a change names.
-    #[inline(never)]
-    pub fn property() -> &'static FerroProperty {
-        Self::density_style_property().as_property()
-    }
-
-    /// The density style of `theme`.
-    #[inline(never)]
-    pub fn get_density_style(theme: &FerroObject) -> DensityStyle {
-        theme.get_value(Self::density_style_property())
-    }
-
-    /// Sets the density style of `theme`; a change raises the property changed handlers of the
-    /// theme with [`property`](Self::property).
-    #[inline(never)]
-    pub fn set_density_style(theme: &FerroObject, value: DensityStyle) {
-        theme.set_value(Self::density_style_property(), value);
+    pub fn set_density_style(
+        theme: &FerroObject,
+        property: &'static DirectPropertyBase<DensityStyle>,
+        field: &Cell<DensityStyle>,
+        value: DensityStyle,
+    ) {
+        theme.set_and_raise_cell(property, field, value);
     }
 }
