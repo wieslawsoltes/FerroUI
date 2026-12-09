@@ -2,6 +2,7 @@
 #![cfg(windows)]
 mod bitmap;
 mod external_objects;
+mod wic_decoder;
 mod writeable_bitmap;
 pub use external_objects::{device_luid, native_device, D3D11Texture};
 pub fn device_generation() -> u64 {
@@ -217,6 +218,12 @@ impl IPlatformRenderInterface for Direct2DRenderInterface {
     }
     fn load_bitmap_from_file(&self, p: &str) -> io::Result<Arc<SharedBitmapImpl>> {
         self.load_bitmap(&mut std::fs::File::open(p)?)
+    }
+    fn bitmap_decoder(&self) -> Option<&'static BitmapDecoder> {
+        // WIC on the image workers, each with its own factory (#1908). A decoder of the backend's
+        // own: the loading of the backend decodes with the factory of the backend under its lock.
+        static DECODER: BitmapDecoder = BitmapDecoder::Decoder(&wic_decoder::WicBitmapDecoder);
+        Some(&DECODER)
     }
     fn load_bitmap(&self, s: &mut dyn Read) -> io::Result<Arc<SharedBitmapImpl>> {
         Ok(Arc::new(Bitmap::decode(s)?))

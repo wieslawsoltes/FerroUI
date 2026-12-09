@@ -169,10 +169,10 @@ decode where they are called. Two additions take the decoding off the UI thread:
   too, reaches no new code (docs/binary-size.md, section 4.36). `Bitmap::decode_async(bytes, width,
   height, mode)`, called on the UI thread, takes the decoder there, runs it on the image worker pool
   (`image_workers.rs`), and gives the `Bitmap` when the future is awaited; a worker that finds the
-  future gone skips the decoding. A backend without a decoder (Direct2D, Quartz, ProGPU, the
-  headless platform) or a target without threads decodes with the platform's decoder (next item)
-  when one is bound, else on the UI thread when the future is polled, as before. Decoders for
-  Direct2D (WIC on a worker) and Quartz (ImageIO) are follow-ups of those crates.
+  future gone skips the decoding. A backend without a decoder (Quartz, ProGPU, the headless
+  platform) or a target without threads decodes with the platform's decoder (next item) when there
+  is one, else on the UI thread when the future is polled, as before. The decoder of Direct2D is
+  below; one for Quartz (ImageIO) is a follow-up of its crate.
 - **The platform's asynchronous decoder.** `IAsyncBitmapDecoder` (bound in the locator, else the
   one a platform hands over with `set_platform_bitmap_decoder`, a hook only the decoding of a
   bitmap image reads, as the hook of the fetcher) decodes without the time of the UI thread
@@ -191,8 +191,23 @@ decode where they are called. Two additions take the decoding off the UI thread:
 is decoded on a worker with Skia and Vello; `Bitmap::decode_to_size` is the decode on the calling
 thread with the same size rules.
 
+**Direct2D.** The Direct2D backend gives a decoder of its own, `BitmapDecoder::Decoder` with
+`WicBitmapDecoder` (`wic_decoder.rs`), since its loading decodes with the imaging factory of the
+backend under the lock of the backend; the decoder is therefore linked with the backend (making it
+the loading of the backend, as Skia and Vello do, needs a run on Windows). The worker decodes
+with an imaging factory of its own thread (`IWICImagingFactory`, created on the thread's first
+image; the thread joins the implicit MTA with `CoIncrementMTAUsage`), without the lock of the
+backend, so the renderer and the UI thread go on while it decodes. A decode size goes through the
+WIC scaler (`IWICBitmapScaler`; nearest neighbour, linear, Fant or high-quality cubic from the
+interpolation mode): an image without transparency is scaled before it is converted to
+premultiplied BGRA, so a JPEG is scaled while it decodes; one with transparency is premultiplied
+first. Only the upload of the finished pixels to the bitmap of the backend takes the lock. The
+encoded image and the decode size are kept to decode the image again after a device loss, as the
+decoding on the UI thread keeps the encoded image.
+
 **Browser.** `ferroui-browser` hands `BrowserBitmapDecoder` over as the `IAsyncBitmapDecoder` with
-`set_platform_bitmap_decoder` when its platform starts. A module built without threads cannot run the backend's decoder on a worker, so its
+`set_platform_bitmap_decoder` when its platform starts. A module built without threads cannot run
+the backend's decoder on a worker, so its
 images go to one web worker of the page (`image-decode-worker.js`, started by the first image;
 `ImageDecoding` in `webapp/modules/ferroui/imageDecoding.ts`): the bytes are copied out of the
 module memory and transferred, the worker decodes them with `createImageBitmap` (with
