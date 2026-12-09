@@ -135,7 +135,8 @@ mod uikit {
                         ShareItem::StorageItem(index) => {
                             let item = storage_items.get(index)?;
                             let url = url_of(&**item).or_else(|| {
-                                let url = item.path().as_url()?;
+                                let path = item.path();
+                                let url = path.as_url()?;
                                 NSURL::URLWithString(&NSString::from_str(url.as_str()))
                             })?;
                             Some(Retained::into_super(Retained::into_super(url)))

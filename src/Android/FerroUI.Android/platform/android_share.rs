@@ -211,10 +211,13 @@ mod imp {
             drop(previous);
             let png = spec.image_png.as_ref().map(|bytes| new_byte_array(bytes));
             let files = new_string_array(&spec.files);
-            let string = |text: &Option<String>| match text {
-                Some(text) => JavaValue::String(text),
-                None => JavaValue::Object(None),
-            };
+            // A function, not a closure: the value borrows the text it is given.
+            fn string(text: &Option<String>) -> JavaValue<'_> {
+                match text {
+                    Some(text) => JavaValue::String(text),
+                    None => JavaValue::Object(None),
+                }
+            }
             let error = call_static_object(
                 &JavaClass::find(FERRO_SHARE),
                 "share",
