@@ -26,6 +26,8 @@ use crate::i_android_navigation_service::IActivityNavigationService;
 use crate::platform::android_launcher::AndroidLauncher;
 #[cfg(feature = "alerts")]
 use crate::platform::android_platform_dialog::{AndroidPlatformDialog, ViewAlertHost};
+#[cfg(feature = "alerts")]
+use ferroui_controls::platform::IPlatformDialogImpl;
 use crate::platform::android_platform_feedback::{AndroidPlatformFeedback, ViewFeedback};
 use crate::platform::clipboard_impl::ClipboardImpl;
 use crate::platform::storage::android_storage_provider::AndroidStorageProvider;
