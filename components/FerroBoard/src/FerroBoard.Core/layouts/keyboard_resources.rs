@@ -316,7 +316,7 @@ impl KeyboardResources {
                 });
                 state.extensions.retain(|e| e.id != manifest.id);
                 state.extensions.push(manifest.clone());
-                for ((_, id, relative), meta) in tpl.layouts.iter().zip(layout_metas.into_iter()) {
+                for ((_, id, relative), meta) in tpl.layouts.iter().zip(layout_metas) {
                     let relative = relative.clone();
                     let provider = file_provider.clone();
                     let loader = Rc::new(move || match provider(&relative)? {

@@ -243,9 +243,7 @@ impl Pruner {
             if !keys.contains_key(&a) || !keys.contains_key(&b) {
                 continue;
             }
-            tree.entry((a, b))
-                .or_insert_with(Vec::new)
-                .push(word.clone());
+            tree.entry((a, b)).or_default().push(word.clone());
         }
         Ok(Self {
             tree,

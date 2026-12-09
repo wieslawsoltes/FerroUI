@@ -178,7 +178,7 @@ fn load_bundled_english_state() -> Option<(Arc<State>, i32)> {
                 }
                 if trimmed.is_ascii() {
                     self.ascii_buf.clear();
-                    self.ascii_buf.extend(trimmed.bytes().map(|b| u16::from(b)));
+                    self.ascii_buf.extend(trimmed.bytes().map(u16::from));
                     let word = Utf16Text::from_units(self.ascii_buf.as_slice());
                     for u in &mut self.ascii_buf {
                         *u = u16::from((*u as u8).to_ascii_lowercase());
