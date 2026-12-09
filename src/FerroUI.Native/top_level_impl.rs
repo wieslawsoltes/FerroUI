@@ -847,6 +847,7 @@ impl TopLevelImpl {
         // The alerts hold the native top-level; an open alert closes without a choice.
         #[cfg(feature = "alerts")]
         {
+            use ferroui_controls::platform::IPlatformDialogImpl as _;
             let dialogs = self.dialogs.borrow_mut().take();
             if let Some(dialogs) = dialogs {
                 dialogs.dismiss();
