@@ -23,10 +23,13 @@ index 0000000000..4c15b437f3
 +@end
 diff --git a/native/FerroUI.Native/src/OSX/FrnAlerts.mm b/native/FerroUI.Native/src/OSX/FrnAlerts.mm
 new file mode 100644
-index 0000000000..ae54269085
+index 0000000000..95f1e83513
 --- /dev/null
 +++ b/native/FerroUI.Native/src/OSX/FrnAlerts.mm
-@@ -0,0 +1,87 @@
+@@ -0,0 +1,92 @@
++// The `alerts` feature of ferroui-native (FRN_ALERTS): without it nothing of the alerts is compiled
++// and the top-level does not answer IFrnAlerts.
++#if FRN_ALERTS
 +#import <AppKit/AppKit.h>
 +#include "FrnAlerts.h"
 +#include "FrnView.h"
@@ -114,73 +117,90 @@ index 0000000000..ae54269085
 +}
 +
 +@end
++
++#endif // FRN_ALERTS
 diff --git a/native/FerroUI.Native/src/OSX/TopLevelImpl.h b/native/FerroUI.Native/src/OSX/TopLevelImpl.h
-index 98900d0a08..f0b8c11df1 100644
+index 98900d0a08..6ace008dae 100644
 --- a/native/FerroUI.Native/src/OSX/TopLevelImpl.h
 +++ b/native/FerroUI.Native/src/OSX/TopLevelImpl.h
-@@ -14,14 +14,18 @@
+@@ -14,14 +14,23 @@
  #include "AutoFitContentView.h"
  #include <list>
  
 +@class FrnAlerts;
 +
++// IFrnAlerts with the `alerts` feature of ferroui-native (FRN_ALERTS) only.
  class TopLevelImpl : public virtual ComObject,
                       public virtual IFrnTopLevel,
++#if FRN_ALERTS
 +                     public virtual IFrnAlerts,
++#endif
                       public INSViewHolder{
      
  public:
      FORWARD_IUNKNOWN()
      BEGIN_INTERFACE_MAP()
      INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
++#if FRN_ALERTS
 +    INTERFACE_MAP_ENTRY(IFrnAlerts, IID_IFrnAlerts)
++#endif
      END_INTERFACE_MAP()
      
      virtual ~TopLevelImpl();
-@@ -67,6 +71,12 @@ public:
+@@ -67,6 +76,14 @@ public:
          IFrnDndResultCallback* callback,
          void* sourceHandle) override;
  
++#if FRN_ALERTS
 +    // IFrnAlerts: an NSAlert as a sheet on the window (FrnAlerts.mm, #1864).
 +    virtual HRESULT BeginAlert(const char* title, const char* message) override;
 +    virtual HRESULT AddAlertButton(const char* text, int flags) override;
 +    virtual HRESULT ShowAlert(IFrnAlertEvents* events) override;
 +    virtual void DismissAlert() override;
++#endif
 +
  protected:
      NSCursor *cursor;
      virtual void UpdateAppearance();
-@@ -76,6 +86,8 @@ public:
+@@ -76,6 +93,10 @@ public:
      ComPtr<FrnTextInputMethod> InputMethod;
      ComPtr<IFrnTopLevelEvents> TopLevelEvents;
      FrnView *View;
++#if FRN_ALERTS
 +    // The alerts of the top level, made by the first BeginAlert.
 +    FrnAlerts *Alerts;
++#endif
                           
      void UpdateCursor();
      virtual void SetClientSize(NSSize size);
 diff --git a/native/FerroUI.Native/src/OSX/TopLevelImpl.mm b/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
-index 14bd397799..28f50e5b22 100644
+index 14bd397799..2c5a4b5f7d 100644
 --- a/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
 +++ b/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
-@@ -6,10 +6,13 @@
+@@ -6,10 +6,17 @@
  #include "TopLevelImpl.h"
  #include "FrnTextInputMethod.h"
  #include "FrnView.h"
++#if FRN_ALERTS
 +#include "FrnAlerts.h"
++#endif
  #include "common.h"
  #include "clipboard.h"
  
  TopLevelImpl::~TopLevelImpl() {
++#if FRN_ALERTS
 +    [Alerts dismiss];
 +    Alerts = nil;
++#endif
      View = nullptr;
  }
  
-@@ -335,6 +338,56 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
+@@ -335,6 +342,59 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
      return S_OK;
  }
  
++// The alerts of the `alerts` feature (FRN_ALERTS).
++#if FRN_ALERTS
 +static NSString* AlertString(const char* text)
 +{
 +    NSString* string = text != nullptr ? [NSString stringWithUTF8String:text] : nil;
@@ -230,6 +250,7 @@ index 14bd397799..28f50e5b22 100644
 +        [Alerts dismiss];
 +    }
 +}
++#endif // FRN_ALERTS
 +
  void TopLevelImpl::SetClientSize(NSSize size){
      [View setFrameSize:size];

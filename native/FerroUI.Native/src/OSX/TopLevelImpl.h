@@ -16,16 +16,21 @@
 
 @class FrnAlerts;
 
+// IFrnAlerts with the `alerts` feature of ferroui-native (FRN_ALERTS) only.
 class TopLevelImpl : public virtual ComObject,
                      public virtual IFrnTopLevel,
+#if FRN_ALERTS
                      public virtual IFrnAlerts,
+#endif
                      public INSViewHolder{
     
 public:
     FORWARD_IUNKNOWN()
     BEGIN_INTERFACE_MAP()
     INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
+#if FRN_ALERTS
     INTERFACE_MAP_ENTRY(IFrnAlerts, IID_IFrnAlerts)
+#endif
     END_INTERFACE_MAP()
     
     virtual ~TopLevelImpl();
@@ -71,11 +76,13 @@ public:
         IFrnDndResultCallback* callback,
         void* sourceHandle) override;
 
+#if FRN_ALERTS
     // IFrnAlerts: an NSAlert as a sheet on the window (FrnAlerts.mm, #1864).
     virtual HRESULT BeginAlert(const char* title, const char* message) override;
     virtual HRESULT AddAlertButton(const char* text, int flags) override;
     virtual HRESULT ShowAlert(IFrnAlertEvents* events) override;
     virtual void DismissAlert() override;
+#endif
 
 protected:
     NSCursor *cursor;
@@ -86,8 +93,10 @@ public:
     ComPtr<FrnTextInputMethod> InputMethod;
     ComPtr<IFrnTopLevelEvents> TopLevelEvents;
     FrnView *View;
+#if FRN_ALERTS
     // The alerts of the top level, made by the first BeginAlert.
     FrnAlerts *Alerts;
+#endif
                          
     void UpdateCursor();
     virtual void SetClientSize(NSSize size);

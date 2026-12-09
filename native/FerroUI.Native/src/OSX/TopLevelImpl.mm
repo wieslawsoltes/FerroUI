@@ -6,13 +6,17 @@
 #include "TopLevelImpl.h"
 #include "FrnTextInputMethod.h"
 #include "FrnView.h"
+#if FRN_ALERTS
 #include "FrnAlerts.h"
+#endif
 #include "common.h"
 #include "clipboard.h"
 
 TopLevelImpl::~TopLevelImpl() {
+#if FRN_ALERTS
     [Alerts dismiss];
     Alerts = nil;
+#endif
     View = nullptr;
 }
 
@@ -338,6 +342,8 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
     return S_OK;
 }
 
+// The alerts of the `alerts` feature (FRN_ALERTS).
+#if FRN_ALERTS
 static NSString* AlertString(const char* text)
 {
     NSString* string = text != nullptr ? [NSString stringWithUTF8String:text] : nil;
@@ -387,6 +393,7 @@ void TopLevelImpl::DismissAlert() {
         [Alerts dismiss];
     }
 }
+#endif // FRN_ALERTS
 
 void TopLevelImpl::SetClientSize(NSSize size){
     [View setFrameSize:size];

@@ -175,7 +175,12 @@ guidance that Cancel is not the default; a disabled button is never the default.
 `PlatformDialog.DestructiveButton` gets `hasDestructiveAction` (macOS 11 and later). A button
 without a text is not shown. A new alert or `dismiss` ends the sheet of the open one without a
 choice; a top level without a window gets the drawn dialog. macOS has no action sheet:
-`show_action_sheet` answers `None`.
+`show_action_sheet` answers `None`. All of it, the Rust part (`MacPlatformDialogs` and the feature
+arm of the top level) and the Objective-C part (`FRN_ALERTS`: `FrnAlerts.mm` and the `IFrnAlerts`
+of the top level), is the `alerts` feature of `ferroui-native`, off by default: an application that
+shows its text-only dialogs as alerts of the platform turns it on through `ferroui-desktop/alerts`
+(or `ferroui/alerts`). Without it the dialogs are drawn by the framework.
+
 #### iOS (#1864)
 
 `IosPlatformDialog` (`ferroui-ios`, `ios_platform_dialog.rs`) is created the first time a dialog

@@ -1,3 +1,6 @@
+// The `alerts` feature of ferroui-native (FRN_ALERTS): without it nothing of the alerts is compiled
+// and the top-level does not answer IFrnAlerts.
+#if FRN_ALERTS
 #import <AppKit/AppKit.h>
 #include "FrnAlerts.h"
 #include "FrnView.h"
@@ -85,3 +88,5 @@
 }
 
 @end
+
+#endif // FRN_ALERTS
