@@ -38,6 +38,7 @@ mod browser_navigation_history;
 mod browser_platform_settings;
 mod browser_runtime_platform;
 mod browser_screens;
+#[cfg(feature = "share")]
 mod browser_share;
 mod browser_single_threaded_dispatcher_impl;
 mod browser_single_view_lifetime;

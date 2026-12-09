@@ -155,6 +155,10 @@ the application shares; it keeps nothing.
   `AbortError` (the user closed the sheet) `Cancelled`, anything else `ShareError::Platform`.
 - **Support.** `is_supported` is `navigator.share` in a secure context: Chrome and Edge on
   Android, Windows and ChromeOS, Safari on iOS, iPadOS and macOS; not desktop Firefox.
+- **Linking.** The Rust part is the `share` feature of `ferroui-browser` (or `ferroui/share`), off
+  by default, so a module that does not share carries none of it; without it `is_supported` is
+  `false`. The script helper stays in `ferroui.js`.
+
 #### Share on Windows and Linux (#1848)
 
 - **Windows.** Each window answers `IShareImpl` (`win32_share.rs`), made when it is asked for:

@@ -41,6 +41,10 @@ harfbuzz = ["dep:ferroui-harfbuzz"]
 skia = ["dep:ferroui-skia", "harfbuzz"]
 vello = ["dep:ferroui-vello", "harfbuzz"]
 progpu = []
+# The share UI of the browser for `DataTransferManager` (#1848): `navigator.share` within the
+# user gesture (`browser_share.rs`). Off by default, so an application that does not share links
+# none of it; without it `DataTransferManager::is_supported` is `false`.
+share = []
 
 [dev-dependencies]
 # The tests of the textarea protocol run a RichEditBox in a test application.
