@@ -1759,8 +1759,13 @@ them.
   ranges) are installed by the peers of TextBox, RichEditBox and RichTextBlock
   (`install_text_caret_ops`), so an application without a text control links none of them; the
   span array of a multiple selection (`TextProvider_GetSelection`, `IFrnTextSpanArray`) stays with
-  the feature. The three notifications the wrapper of a peer subscribes to (children, focus,
-  selection) share one handler (`notify_node`), which pays for the subscription.
+  the feature. What stays in every application (the Objective-C methods, 708 bytes of code, and
+  the dispatch) is paid for in the automation peer of the backend: the three notifications the
+  wrapper of a peer subscribes to (children, focus, selection) share one handler (`notify_node`),
+  and the 21 yes-or-no queries of the peer one guarded body (`live_bool`, as the texts have
+  `live_text`). Measured with the link maps of the `dist` builds on macOS arm64 (`__text`),
+  `hello-world` and `hello_window` are each 1,256 bytes smaller than main with the caret part,
+  where the first form of #430 (the reads compiled into the peer) added 7,520.
 - **The Chromium map on macOS.** The feature `chromium-clipboard-map` of `ferroui-native` (which
   forwards to the feature of `ferroui-base`; `ferroui-edit` turns it on) compiles the code that
   publishes and reads the map, the item cache it needs, and in `clipboard.mm`
