@@ -478,7 +478,7 @@ if [ -n "$THREADS" ]; then
   # name Cargo gives the script (control_catalog_browser.js against control-catalog-browser.js).
   # Without the file every worker fails to load and the module never finishes starting. The
   # script under the worker's name is the script of the module itself, imported.
-  WORKER_SCRIPT="$(sed -n 's/.*new Worker(new URL("\([^"]*\.js\)",import\.meta\.url).*/\1/p' "$BUILT/$APPLICATION.js" | head -n 1)"
+  WORKER_SCRIPT="$(sed -n "s/.*new Worker(new URL(['\"]\\([^'\"]*\\.js\\)['\"],[[:space:]]*import\\.meta\\.url).*/\\1/p" "$BUILT/$APPLICATION.js" | head -n 1)"
   if [ -n "$WORKER_SCRIPT" ] && [ "$WORKER_SCRIPT" != "$APPLICATION.js" ]; then
     printf 'import "./%s";\n' "$APPLICATION.js" > "$OUT/$WORKER_SCRIPT"
   fi
