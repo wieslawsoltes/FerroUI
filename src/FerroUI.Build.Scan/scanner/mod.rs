@@ -1026,7 +1026,7 @@ impl Builder {
             let site = if site.expanded { site.clone() } else { Site { line: accessor.line, ..site.clone() } };
             let Some((kind, value_type)) = property_type(&accessor.return_type) else {
                 let message = format!(
-                    "the accessor `{}` returns `{}`, which is not a property definition (`StyledProperty<T>`, `AttachedProperty<T>`, `DirectProperty<Owner, T>`): it is not in the model",
+                    "the accessor `{}` returns `{}`, which is not a property definition (`StyledProperty<T>`, `AttachedProperty<T>`, `DirectProperty<Owner, T>`, `DirectPropertyBase<T>`): it is not in the model",
                     accessor.name,
                     text_of(&accessor.return_type)
                 );

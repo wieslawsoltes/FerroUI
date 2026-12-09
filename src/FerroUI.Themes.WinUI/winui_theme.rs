@@ -16,9 +16,8 @@ use ferroui_base::metadata::{from_markup_value, IServiceProvider};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::styling::{IStyle, Styles, ThemeVariant};
 use ferroui_base::{
-    ferro_class, ferro_class_info, ferro_properties, instantiate, BoxedValue, DirectAccessors, DirectProperty,
-    DirectPropertyBase, FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs,
-    Ref,
+    ferro_class, ferro_class_info, ferro_properties, instantiate, BoxedValue, DirectProperty, DirectPropertyBase,
+    FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Ref,
 };
 use ferroui_markup_xaml::xaml_il::runtime::compiled as rt;
 use ferroui_markup_xaml::XamlLoadError;
@@ -35,7 +34,6 @@ ferroui_base::ferro_thread_local! {
 }
 
 pub use ferroui_controls::DensityStyle;
-use ferroui_controls::ThemeDensity;
 
 /// Includes the WinUI theme in an application.
 #[repr(C)]
@@ -86,13 +84,15 @@ impl FerroObjectImpl for WinUITheme {
 
 ferro_properties! {
     impl WinUITheme {
-        /// Defines the `DensityStyle` property, registered by `ThemeDensity` of ferroui-controls, which
-        /// compiles the code generic over `DensityStyle` once for every theme.
+        /// Defines the `DensityStyle` property. `DensityStyle` is a `SharedDirectValue`: the code
+        /// generic over it is compiled in ferroui-controls, once for every theme.
         pub fn density_style_property() -> DirectPropertyBase<DensityStyle> {
-            ThemeDensity::register_property(DirectAccessors::new::<WinUITheme>(
+            FerroProperty::register_direct_shared::<WinUITheme, _>(
+                "DensityStyle",
                 |o| o.density_style(),
                 Some(|o, v| o.set_density_style(v)),
-            ))
+                DensityStyle::Normal,
+            )
         }
 
         /// Defines the `UseSystemHighContrast` property.
@@ -236,7 +236,7 @@ impl WinUITheme {
     }
 
     pub fn set_density_style(&self, value: DensityStyle) {
-        ThemeDensity::set_density_style(self, Self::density_style_property(), &self.density_style, value);
+        self.set_and_raise_cell_shared(Self::density_style_property(), &self.density_style, value);
     }
 
     /// Whether the theme follows the contrast setting of the system (WinUI's behaviour, the
