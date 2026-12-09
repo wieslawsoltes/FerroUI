@@ -114,11 +114,24 @@ impl PlatformScrolling {
         fling_velocity_range: None,
     };
 
+    /// iOS (#1842): the deceleration of UIKit's scroll view (its `normal` rate) and its rubber
+    /// band. UIKit fixes both for every app; no setting of the system changes them.
+    pub const APPLE: PlatformScrolling = PlatformScrolling {
+        physics: ScrollPhysicsKind::Apple,
+        overscroll_effect: OverscrollEffect::RubberBand,
+        fling_velocity_range: None,
+    };
+
     /// The scrolling of the target system, fixed when the app is compiled: one row per system.
-    /// [`ANDROID`](Self::ANDROID) on Android, [`STANDARD`](Self::STANDARD) elsewhere until the
-    /// platform parts add theirs (#1842 iOS and macOS).
-    pub const TARGET: PlatformScrolling =
-        if cfg!(target_os = "android") { PlatformScrolling::ANDROID } else { PlatformScrolling::STANDARD };
+    /// [`ANDROID`](Self::ANDROID) on Android, [`APPLE`](Self::APPLE) on iOS,
+    /// [`STANDARD`](Self::STANDARD) elsewhere.
+    pub const TARGET: PlatformScrolling = if cfg!(target_os = "android") {
+        PlatformScrolling::ANDROID
+    } else if cfg!(target_os = "ios") {
+        PlatformScrolling::APPLE
+    } else {
+        PlatformScrolling::STANDARD
+    };
 
     /// The scrolling in effect: the value a backend registered with the service locator (one it
     /// learns at run time), else [`TARGET`](Self::TARGET). Asked when a scroll viewer resolves

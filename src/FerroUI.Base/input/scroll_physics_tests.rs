@@ -256,3 +256,28 @@ fn platform_resolves_to_the_scrolling_of_the_target_system() {
     assert_eq!(OverscrollEffect::Stretch.resolve(), OverscrollEffect::Stretch);
     assert_eq!(format!("{:?}", ScrollPhysicsKind::Apple.create_physics()), format!("{:?}", AppleScrollPhysics::default()));
 }
+
+#[test]
+fn each_system_has_its_row_in_the_target_table() {
+    // The values the platform settings of the backends reported before the table (#1841, #1842).
+    assert_eq!(
+        (PlatformScrolling::ANDROID.physics, PlatformScrolling::ANDROID.overscroll_effect),
+        (ScrollPhysicsKind::Android, OverscrollEffect::Stretch)
+    );
+    assert_eq!(
+        (PlatformScrolling::APPLE.physics, PlatformScrolling::APPLE.overscroll_effect),
+        (ScrollPhysicsKind::Apple, OverscrollEffect::RubberBand)
+    );
+    assert_eq!(
+        (PlatformScrolling::STANDARD.physics, PlatformScrolling::STANDARD.overscroll_effect),
+        (ScrollPhysicsKind::Standard, OverscrollEffect::None)
+    );
+    let expected = if cfg!(target_os = "android") {
+        PlatformScrolling::ANDROID
+    } else if cfg!(target_os = "ios") {
+        PlatformScrolling::APPLE
+    } else {
+        PlatformScrolling::STANDARD
+    };
+    assert_eq!(PlatformScrolling::TARGET, expected);
+}

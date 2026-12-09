@@ -6,7 +6,7 @@
 //! current trait collection, the preferred tint and the locale.
 
 use ferroui_base::input::platform::PlatformHotkeyConfiguration;
-use ferroui_base::input::{OverscrollEffect, PointerType, ScrollPhysicsKind};
+use ferroui_base::input::PointerType;
 use ferroui_base::media::Color;
 use ferroui_base::platform::{
     ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformColorValues, PlatformThemeVariant,
@@ -163,16 +163,6 @@ impl IPlatformSettings for PlatformSettings {
 
     fn preferred_application_language_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
         self.base.preferred_application_language_changed(handler)
-    }
-
-    /// The deceleration of UIKit's scroll view (#1842).
-    fn scroll_physics(&self) -> ScrollPhysicsKind {
-        ScrollPhysicsKind::Apple
-    }
-
-    /// The rubber band of UIKit's scroll view (#1842).
-    fn overscroll_effect(&self) -> OverscrollEffect {
-        OverscrollEffect::RubberBand
     }
 }
 
@@ -370,13 +360,6 @@ mod tests {
         let _subscription = settings.color_values_changed(Rc::new(move |_| sink.set(sink.get() + 1)));
         settings.trait_collection_did_change();
         assert_eq!(1, raised.get());
-    }
-
-    #[test]
-    fn touch_scrolling_decelerates_and_bounces_as_uikit_does() {
-        let (settings, _state) = settings();
-        assert_eq!(ScrollPhysicsKind::Apple, settings.scroll_physics());
-        assert_eq!(OverscrollEffect::RubberBand, settings.overscroll_effect());
     }
 
     #[test]
