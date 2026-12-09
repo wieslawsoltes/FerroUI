@@ -1,4 +1,9 @@
-#include "common.h"
+// Not common.h: it defines a category of NSScreen, and every file that includes it links another
+// copy of its method (an Objective-C method is never stripped).
+#include "comimpl.h"
+#include "ferro-native.h"
+#import <Foundation/Foundation.h>
+#include <climits>
 #include <objc/runtime.h>
 #include <os/lock.h>
 #include <unordered_map>
