@@ -22996,6 +22996,31 @@
         ],
         "attached": true
       },
+      "OverscrollEffect": {
+        "name": "OverscrollEffect",
+        "type_name": "OverscrollEffect",
+        "documentation": "ScrollViewer.OverscrollEffect: OverscrollEffect",
+        "values": [
+          "Platform",
+          "Stretch",
+          "Glow",
+          "RubberBand",
+          "None"
+        ],
+        "attached": true
+      },
+      "ScrollPhysics": {
+        "name": "ScrollPhysics",
+        "type_name": "ScrollPhysicsKind",
+        "documentation": "ScrollViewer.ScrollPhysics: ScrollPhysicsKind",
+        "values": [
+          "Platform",
+          "Standard",
+          "Android",
+          "Apple"
+        ],
+        "attached": true
+      },
       "ScrollChanged": {
         "name": "ScrollChanged",
         "type_name": "ScrollChangedEventArgs",
