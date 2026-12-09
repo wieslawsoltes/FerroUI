@@ -995,7 +995,7 @@ impl ValueTypes {
     {
         fn from_text<T: crate::metadata::MarkupTyped + Clone + 'static>(text: &String) -> Option<T> {
             let markup = T::MARKUP;
-            let member = (markup.enum_from_value?)(markup.find_enum_value(text)?)?;
+            let member = markup.enum_from_value(markup.find_enum_value(text)?)?;
             member.downcast_ref::<T>().cloned()
         }
         Self::register_conversion::<String, T>(from_text::<T>);
@@ -1661,7 +1661,7 @@ impl ValueTypes {
                     None => (enumeration(MarkupType::find_by_nullable_handle(target.id()))?, true),
                 };
                 let number = Self::try_convert(Some(value), ValueType::of::<i32>())??;
-                let member = (markup.enum_from_value?)(i64::from(*number.downcast_ref::<i32>()?))?;
+                let member = markup.enum_from_value(i64::from(*number.downcast_ref::<i32>()?))?;
                 match is_nullable {
                     true => Self::try_convert_registered(&member, target),
                     false => Some(member),
@@ -1671,10 +1671,7 @@ impl ValueTypes {
                 let target_id =
                     with_registry(|r| r.nullable_inner.get(&target.id()).map_or(target.id(), |inner| inner.id()));
                 number_kind(target_id)?;
-                let number = match markup.enum_to_value {
-                    Some(to_value) => to_value(&**value)?,
-                    None => markup.find_enum_member_of(&**value)?.value,
-                };
+                let number = markup.enum_to_value(&**value)?;
                 let number: BoxedValue = Rc::new(i32::try_from(number).ok()?);
                 Self::try_convert(Some(&number), target)?
             }
@@ -2039,11 +2036,7 @@ impl ValueTypes {
 
     /// The numeric value of a value of the enumeration `id`.
     fn enumeration_value(value: &BoxedValue, id: TypeId) -> Option<i64> {
-        let markup = crate::metadata::MarkupType::find_by_handle(id)?;
-        match markup.enum_to_value {
-            Some(to_value) => to_value(&**value),
-            None => markup.find_enum_member_of(&**value).map(|member| member.value),
-        }
+        crate::metadata::MarkupType::find_by_handle(id)?.enum_to_value(&**value)
     }
 }
 

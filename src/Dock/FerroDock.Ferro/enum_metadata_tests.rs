@@ -32,14 +32,14 @@ fn runtime_enum_metadata_retains_original_values_and_rejects_unknown_numbers() {
         let value = member.get(metadata).unwrap();
         assert_eq!(value.downcast_ref::<DockOperation>(), Some(&expected));
         assert_eq!(
-            (metadata.enum_to_value.unwrap())(&*value),
+            metadata.enum_to_value(&*value),
             Some(expected as i64)
         );
-        let converted = (metadata.enum_from_value.unwrap())(expected as i64).unwrap();
+        let converted = metadata.enum_from_value(expected as i64).unwrap();
         assert_eq!(converted.downcast_ref::<DockOperation>(), Some(&expected));
     }
     for unknown in [-1, 11, i64::MIN, i64::MAX] {
-        assert!((metadata.enum_from_value.unwrap())(unknown).is_none());
+        assert!(metadata.enum_from_value(unknown).is_none());
     }
     let found = MarkupType::find_by_handle(std::any::TypeId::of::<DockOperation>()).unwrap();
     assert!(std::ptr::eq(found, metadata));

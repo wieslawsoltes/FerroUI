@@ -150,8 +150,5 @@ fn enum_name(value: &BoxedValue) -> Option<String> {
     if let Some(member) = metadata.find_enum_member_of(&**value) {
         return Some(member.name.to_owned());
     }
-    metadata
-        .enum_to_value
-        .and_then(|convert| convert(&**value))
-        .map(|number| number.to_string())
+    metadata.enum_to_value(&**value).map(|number| number.to_string())
 }
