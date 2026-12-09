@@ -1,5 +1,6 @@
 #include "common.h"
 #include "TopLevelImpl.h"
+#include "FrnView.h"
 #import <AuthenticationServices/AuthenticationServices.h>
 #include <dlfcn.h>
 #import <objc/message.h>
