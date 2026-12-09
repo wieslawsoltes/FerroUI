@@ -26,7 +26,9 @@ quartz-runtime-shaders = ["quartz-metal", "ferroui-ios/quartz-runtime-shaders"]
 [dependencies]
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
-ferroui-ios = { workspace = true, default-features = false }
+# The password AutoFill (`autofill`), which the platform has by default; the workspace turns default
+# features off.
+ferroui-ios = { workspace = true, default-features = false, features = ["autofill"] }
 ferroui-quartz = { workspace = true, optional = true }
 control-catalog = { path = "../ControlCatalog" }
 # Named only to turn on its 3D scenes (feature `skia`); the backend itself comes with `ferroui-ios/skia`.

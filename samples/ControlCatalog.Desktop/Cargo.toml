@@ -58,8 +58,9 @@ ferroui-media-apple = { workspace=true, features=["controls"] }
 ferroui-media-video-apple.workspace=true
 ferroui-media-camera-apple.workspace=true
 ferroui-media-qr-apple.workspace=true
-# The text view menu as the text menu of the platform (`text-menu`), with every backend.
-ferroui-native = { workspace = true, features = ["text-menu"] }
+# The text view menu as the text menu of the platform (`text-menu`), with every backend, and the
+# AutoFill of macOS for the text boxes of its forms (`autofill`).
+ferroui-native = { workspace = true, features = ["text-menu", "autofill"] }
 ferroui-quartz = { workspace = true, optional = true }
 
 # The native control demo of Linux: a window of the X server and a file chooser of GTK.
