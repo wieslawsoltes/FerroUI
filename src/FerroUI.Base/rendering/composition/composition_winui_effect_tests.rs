@@ -486,6 +486,50 @@ fn hard_blur_targets_include_the_sampling_halo_at_fractional_dpi() {
 }
 
 #[test]
+fn a_bounded_matrix_preserves_a_hard_backdrop_blurs_sampling_halo() {
+    use crate::media::{EffectExtensions, IEffect, ImmutableBlurEffect};
+    use crate::platform::IDrawingContextImpl;
+    use crate::{Matrix, Rect};
+
+    let s = CompositorCanvas::new();
+    let blur_amount = 10.0;
+    let brush = s.compositor.create_effect_factory(SaturationEffect {
+        saturation: 1.65,
+        source: Some(GaussianBlurEffect {
+            blur_amount,
+            border_mode: EffectBorderMode::Hard,
+            source: parameter("backdrop"),
+            ..Default::default()
+        }.into()),
+        ..Default::default()
+    }).create_brush();
+    brush.set_source_parameter("backdrop", Some((*s.compositor.create_backdrop_brush()).clone()));
+    s.run_jobs();
+    let server = s.compositor.server().get::<ServerCompositionEffectBrush>(brush.server()).unwrap();
+    let log = DrawingLog::new();
+    let mut context = MockDrawingContextImpl::new(log.clone());
+    context.supports_layer_effects = true;
+    context.supports_effects = true;
+    context.bounded_effect_targets = true;
+    let transform = Matrix::create_scale(1.75, 1.75);
+    let rect = Rect::new(20.2, 30.3, 100.0, 50.0);
+    context.set_transform(transform);
+    server.paint(&mut context, rect);
+
+    let radius = crate::rendering::composition::effects::blur_amount_to_radius(f64::from(blur_amount));
+    let padding = EffectExtensions::get_effect_output_padding(Some(&ImmutableBlurEffect::new(radius) as &dyn IEffect)).left;
+    let entries = log.entries();
+    let matrix = position_starting(&entries, &format!("PushColorMatrixLayer {} ", rect.inflate(padding)));
+    let blur = position_starting(&entries, "PushEffect");
+    let matrix_end = position(&entries, "PopColorMatrixLayer");
+    let bitmap = position_starting(&entries, "DrawBitmap");
+    assert!(matrix < blur && blur < matrix_end && matrix_end < bitmap, "{entries:?}");
+    assert!(entries[matrix_end + 1..bitmap].contains(&format!("PushClip {rect}")), "{entries:?}");
+    assert_eq!(log.count("PushClip"), log.count("PopClip"));
+    assert_eq!(context.transform(), transform);
+}
+
+#[test]
 fn effect_masks_reuse_fresh_layers_but_isolate_later_source_over_siblings() {
     use crate::rendering::composition::effects::AlphaMaskEffect;
     use crate::Rect;

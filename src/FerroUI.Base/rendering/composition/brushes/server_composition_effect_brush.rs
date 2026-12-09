@@ -270,6 +270,15 @@ impl ServerCompositionEffectBrush {
             || width <= 0.0 || height <= 0.0 || width > 16384.0 || height > 16384.0 {
             return false;
         }
+        // A bounded layer backend allocates the matrix pass at the requested
+        // size, so a matrix around a hard blur needs to carry the sampling halo
+        // into that pass as well as into the scratch target itself.
+        let padded_matrix = match &root.kind {
+            EffectNodeKind::ColorMatrix { matrix, alpha_mode, source } if padding > 0.0 => {
+                Some((matrix, alpha_mode, source))
+            }
+            _ => None,
+        };
         let layer = canvas.create_temporary_layer(PixelSize::new(width as i32, height as i32));
         {
             let mut context = layer.create_drawing_context();
@@ -287,16 +296,33 @@ impl ServerCompositionEffectBrush {
             context.clear(crate::media::Colors::TRANSPARENT);
             context.set_transform(transform * Matrix::create_translation(-x, -y));
             crate::rendering::composition::server::with_canvas_origin(Vector::new(x, y), || {
-                self.painter().paint_node_isolated(root, &mut *context, rect, true);
+                let painter = self.painter();
+                if let Some((matrix, alpha_mode, source)) = padded_matrix {
+                    let pushed = EffectGraphPainter::push_matrix(
+                        &mut *context, rect.inflate(padding), &painter.matrix(matrix), *alpha_mode,
+                    );
+                    painter.paint_node_isolated(source, &mut *context, rect, true);
+                    EffectGraphPainter::pop_matrix(&mut *context, pushed);
+                } else {
+                    painter.paint_node_isolated(root, &mut *context, rect, true);
+                }
             });
             context.dispose();
         }
         // The target is drawn pixel for pixel and source over, whatever interpolation and blend
         // mode the caller has pushed for its own drawing.
         canvas.push_render_options(crate::media::RenderOptions::default());
+        // The extra pixels are input to the filters only. A colour matrix with
+        // a bias can colour transparent pixels in the padded area.
+        if padded_matrix.is_some() {
+            canvas.push_clip(rect);
+        }
         canvas.set_transform(Matrix::IDENTITY);
         canvas.draw_bitmap(&*layer, opacity, Rect::new(0.0, 0.0, width, height), Rect::new(x, y, width, height));
         canvas.set_transform(transform);
+        if padded_matrix.is_some() {
+            canvas.pop_clip();
+        }
         canvas.pop_render_options();
         layer.dispose();
         true
