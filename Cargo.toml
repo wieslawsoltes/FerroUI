@@ -1,13 +1,12 @@
 [workspace]
 resolver = "2"
-# Detachable native keyboard workspace, consumed through ordinary path dependencies; the
-# patched skia-bindings (external/rust-skia-bindings) is not a member either. The comparison of
+# The patched skia-bindings (external/rust-skia-bindings) is not a member. The comparison of
 # the TreeDataGrid with GPUI tables is a workspace of its own too, so that no GPUI crate enters
 # this workspace or its lock file (tests/FerroUI.TreeDataGrid.GpuiComparison/README.md).
 # `benchmarks/comparison` holds the framework comparison's own FerroUI application (a submodule)
 # and a manifest that builds it from this checkout (benchmarks/comparison/README.md).
 # Git submodules of other projects (ProGPU, third_party) are not members of the workspace.
-exclude = ["components/FerroBoard", "components/FerroRibbon", "external/rust-skia-bindings", "tests/FerroUI.TreeDataGrid.GpuiComparison", "tests/FerroUI.Text.Comparison", "benchmarks/comparison", "benchmarks/gui-bench", "third_party"]
+exclude = ["external/rust-skia-bindings", "tests/FerroUI.TreeDataGrid.GpuiComparison", "tests/FerroUI.Text.Comparison", "benchmarks/comparison", "benchmarks/gui-bench", "third_party"]
 members = [
     "src/Windows/FerroUI.Direct2D",
     "tests/FerroUI.ResourceBenchmarks",
@@ -304,6 +303,26 @@ members = [
     "samples/PlatformSanityChecks",
     "samples/SingleProjectSandbox",
     "samples/GpuInterop",
+    # The components (docs/release-components.md, section 3): Ribbon and FerroBoard. The libraries
+    # are published; the samples and the consumer tests are not (`publish = false`).
+    "components/FerroRibbon/src/FerroRibbon.Core",
+    "components/FerroRibbon/src/FerroRibbon",
+    "components/FerroRibbon/src/FerroRibbon.Platform",
+    "components/FerroRibbon/samples/FerroRibbon.Sample",
+    "components/FerroRibbon/samples/FerroRibbon.NativeProbe",
+    "components/FerroRibbon/samples/FerroRibbon.Browser",
+    "components/FerroRibbon/tests/FerroRibbon.Core.Consumer",
+    "components/FerroRibbon/tests/FerroRibbon.Markup.Consumer",
+    "components/FerroRibbon/tests/FerroRibbon.Search.Consumer",
+    "components/FerroBoard/src/FerroBoard.Core",
+    "components/FerroBoard/src/FerroBoard.Core.Ferro",
+    "components/FerroBoard/src/FerroBoard.Controls",
+    "components/FerroBoard/samples/FerroBoard.Sample",
+    "components/FerroBoard/samples/FerroBoard.Android",
+    "components/FerroBoard/samples/FerroBoard.Browser",
+    "components/FerroBoard/samples/FerroBoard.iOS",
+    "components/FerroBoard/tests/FerroBoard.Native.Consumer",
+    "components/FerroBoard/tests/FerroBoard.Native.Android",
 ]
 
 [workspace.package]
@@ -467,6 +486,13 @@ ferroui-xaml-interactivity = { version = "=0.7.0-preview.1", path = "src/Behavio
 ferroui-xaml-behaviors-animations = { version = "=0.7.0-preview.1", path = "src/Behaviors/FerroUI.Xaml.Behaviors.Animations" }
 ferroui-xaml-interactions = { version = "=0.7.0-preview.1", path = "src/Behaviors/FerroUI.Xaml.Interactions" }
 ferroui-xaml-interactions-reactiveui = { version = "=0.7.0-preview.1", path = "src/Behaviors/FerroUI.Xaml.Interactions.ReactiveUI" }
+# The components (docs/release-components.md, section 3). FerroBoard is Apache-2.0 (section 3.3).
+ferroribbon-core = { version = "=0.7.0-preview.1", path = "components/FerroRibbon/src/FerroRibbon.Core" }
+ferroribbon = { version = "=0.7.0-preview.1", path = "components/FerroRibbon/src/FerroRibbon" }
+ferroribbon-platform = { version = "=0.7.0-preview.1", path = "components/FerroRibbon/src/FerroRibbon.Platform" }
+ferroboard-core = { version = "=0.7.0-preview.1", path = "components/FerroBoard/src/FerroBoard.Core" }
+ferroboard-core-ferro = { version = "=0.7.0-preview.1", path = "components/FerroBoard/src/FerroBoard.Core.Ferro" }
+ferroboard-controls = { version = "=0.7.0-preview.1", path = "components/FerroBoard/src/FerroBoard.Controls" }
 ferroui-xaml-interactions-custom = { version = "=0.7.0-preview.1", path = "src/Behaviors/FerroUI.Xaml.Interactions.Custom" }
 ferroui-xaml-behaviors = { version = "=0.7.0-preview.1", path = "src/Behaviors/FerroUI.Xaml.Behaviors" }
 ferroui-xaml-interactions-draggable = { version = "=0.7.0-preview.1", path = "src/Behaviors/FerroUI.Xaml.Interactions.Draggable" }
@@ -546,6 +572,9 @@ ash = { version = "=0.38.0", default-features = false, features = ["loaded", "de
 # Tokio. `futures-util` for the streams of signals and for waiting on one of two futures.
 zbus = { version = "=6.5.0" }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
+# The asynchronous commands of Ribbon (`ferroribbon-core`) and their tests.
+futures-channel = "0.3.34"
+futures-executor = "0.3.34"
 # The Wayland platform (docs/porting/wayland-platform.md, section 2): the protocol bindings over
 # libwayland-client, which is opened at run time (`dlopen`), because EGL needs the display and the
 # surfaces of that library; the cursor themes; `libwayland-egl` and `libxkbcommon`, opened at run
@@ -735,6 +764,11 @@ opt-level = "z"
 
 [profile.dist.package.ferroui-diagnostics]
 opt-level = "z"
+
+# The Ribbon gallery in the browser: a debug build keeps within Chromium's limit of the size of a
+# WebAssembly module without its debug information.
+[profile.dev.package.ferroribbon-browser]
+debug = 0
 
 # The WebAssembly module of the browser (scripts/build-browser.sh): optimised for size, because the
 # module is downloaded and compiled by every visitor (docs/porting/browser-platform.md, section 18).
