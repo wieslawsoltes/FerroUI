@@ -27,9 +27,10 @@ its behaviour and what the build Mac validates.
 and adding one to `ferroui-base` would grow every application. The loader is therefore behind
 `IImageFetcher`: `fetch(&url, ImageFetchSink)` is called on the UI thread, and the sink
 (`Send + Sync`) takes `report_progress(received, total)` and one `complete(result)` from any
-thread, and tells the fetcher when to stop (`is_cancelled`). Dropping every clone of the sink
-without completing fails the load. An application can bind its own in the locator, which is used
-before the platform's:
+thread, and tells the fetcher when to stop (`is_cancelled`, or the handler registered with
+`on_cancelled`, which runs once when the image drops the fetch, so a platform task is cancelled at
+once rather than at its next chunk). Dropping every clone of the sink without completing fails the
+load. An application can bind its own in the locator, which is used before the platform's:
 
 ```rust
 use ferroui_base::media::imaging::{IImageFetcher, ImageFetchError, ImageFetchSink};
@@ -65,6 +66,19 @@ image fails with `ImageFetchError::NoFetcher` (logged, `ImageFailed`). The platf
 the parts of the platforms: `NSURLSession` (macOS, iOS), `HttpURLConnection` (Android), WinHTTP
 (Windows), `fetch()` (browser, where there are no worker threads); libsoup or curl where present
 (Linux) is a follow-up.
+
+**Apple fetchers.** iOS (`ferroui_ios::image_fetcher::IosImageFetcher`) and macOS (the URL session
+of the native library, `IFrnUrlSession`, behind `ferroui_native::mac_os_image_fetcher`) hand an `IImageFetcher` over
+with `set_platform_image_fetcher` when the platform starts: the session is made by the first `http:`
+or `https:` image, so an application without one creates none, and a fetcher the application binds
+in the locator comes before it. One `NSURLSession` of the default configuration serves every image: the shared
+URL cache and cookie storage, App Transport Security (plain `http:` fails with
+`ImageFetchError::Forbidden` unless the application's `Info.plist` allows it). Each image is a data
+task whose delegate runs on a serial operation queue of the session, collects the bytes, reports
+the progress (`countOfBytesExpectedToReceive`, unknown when the response declares no length) and
+completes the sink; the cancel handler of the sink cancels the task when the image no longer
+wants it. HTTP 404 and 410 are `NotFound`, 401 and 403 `Forbidden`, other statuses outside 2xx
+`Network`; `NSURLErrorCancelled` is `Canceled`.
 
 **Android.** The Android platform hands `AndroidImageFetcher` over (created on the first fetch), so
 `http:` and `https:` images work without code in the application: `HttpURLConnection` through the

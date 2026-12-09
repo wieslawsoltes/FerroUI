@@ -23,6 +23,7 @@ pub mod clipboard;
 pub mod combined_span3;
 pub mod extensions;
 pub mod ferro_app_delegate;
+pub mod image_fetcher;
 pub mod input_handler;
 pub mod insets_manager;
 pub mod native_control_host_impl;

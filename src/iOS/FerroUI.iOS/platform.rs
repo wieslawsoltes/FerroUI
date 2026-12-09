@@ -103,12 +103,14 @@ mod uikit {
     use crate::display_link_timer::DisplayLinkTimer;
     use crate::eagl::EaglPlatformGraphics;
     use crate::ferro_app_delegate::IFerroAppDelegate;
+    use crate::image_fetcher::IosImageFetcher;
     use crate::ios_screens::IosScreens;
     use crate::metal::MetalPlatformGraphics;
     use crate::platform_settings::PlatformSettings;
     use crate::stubs::{CursorFactoryStub, PlatformIconLoaderStub, WindowingPlatformStub};
     use ferroui_base::input::platform::{KeyGestureFormatInfo, PlatformHotkeyConfiguration};
     use ferroui_base::input::{IKeyboardDevice, Key, KeyModifiers, KeyboardDevice};
+    use ferroui_base::media::imaging::{set_platform_image_fetcher, IImageFetcher};
     use ferroui_base::platform::{ICursorFactory, IPlatformGraphics, IPlatformSettings};
     use ferroui_base::rendering::composition::Compositor;
     use ferroui_base::rendering::{IRenderLoop, IRenderTimer, RenderLoop};
@@ -342,6 +344,10 @@ mod uikit {
                 .to_constant(Rc::new(render_loop))
                 .bind::<dyn IKeyboardDevice>()
                 .to_constant(keyboard);
+            // The session of the `http:` and `https:` images, made by the first one (#1906): a hook
+            // only the loading of a bitmap image reads, so that an application that loads none
+            // keeps none of it (docs/binary-size.md, section 4.36).
+            set_platform_image_fetcher(|| Some(Rc::new(IosImageFetcher::new()) as Rc<dyn IImageFetcher>));
 
             if let Some(app_delegate) = app_delegate {
                 let lifetime: Rc<dyn IActivatableLifetime> = ActivatableLifetime::new(&*app_delegate);
