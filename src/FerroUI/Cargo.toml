@@ -79,9 +79,9 @@ headless = ["dep:ferroui-headless"]
 opengl = ["dep:ferroui-opengl"]
 metal = ["dep:ferroui-metal"]
 vulkan = ["dep:ferroui-vulkan"]
-# The haptic feedback of the platform for the controls on the desktop (#1837,
-# `ferroui-desktop/haptics`). Android and iOS have theirs always.
-haptics = ["ferroui-desktop?/haptics"]
+# The haptic feedback of the platform for the controls on the desktop and in the browser (#1837,
+# #1838: `ferroui-desktop/haptics`, `ferroui-browser/haptics`). Android and iOS have theirs always.
+haptics = ["ferroui-desktop?/haptics", "ferroui-browser?/haptics"]
 
 [dependencies]
 ferroui-base.workspace = true

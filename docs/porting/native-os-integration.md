@@ -138,6 +138,10 @@ made when a control plays a feedback; it keeps nothing.
   The browser accepts a vibration only after the user has interacted with the page; where the
   page tells (`navigator.userActivation.hasBeenActive`), nothing is asked before.
 - **Option.** `HapticFeedback.IsEnabled="False"` turns it off as on every platform.
+- **Feature.** `BrowserPlatformFeedback`, its helper and the feature arm of the top level are the
+  `haptics` feature of `ferroui-browser`, off by default: an application turns it on through
+  `ferroui/haptics`. Without it the controls play no haptic feedback in the browser.
+
 macOS (#1837). The top level of the macOS backend answers `IPlatformFeedback` with
 `MacPlatformFeedback` (`src/FerroUI.Native/mac_os_platform_feedback.rs`), made at the first
 request, which plays the patterns of the default performer of `NSHapticFeedbackManager` through

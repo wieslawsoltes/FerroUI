@@ -41,6 +41,11 @@ harfbuzz = ["dep:ferroui-harfbuzz"]
 skia = ["dep:ferroui-skia", "harfbuzz"]
 vello = ["dep:ferroui-vello", "harfbuzz"]
 progpu = []
+# The haptic feedback of the page for the controls (`navigator.vibrate`, #1838): the feedback
+# feature of the top level. Off by default, so an application that plays no haptic feedback links
+# none of it; it turns the feature on through the crate it depends on (`ferroui/haptics`). Without
+# it the controls play no haptic feedback in the browser.
+haptics = []
 
 [dev-dependencies]
 # The tests of the textarea protocol run a RichEditBox in a test application.
