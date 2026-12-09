@@ -5,7 +5,7 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = 7731964353206764782;
+pub(crate) const API_FINGERPRINT: i64 = 3480358517820379177;
 
 /// The classes, by type ID.
 pub(crate) static TYPE_NAMES: [&str; 543] = [
@@ -555,7 +555,7 @@ pub(crate) static TYPE_NAMES: [&str; 543] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1153] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1156] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -915,6 +915,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1153] = [
     "GroupHeaderTemplate",
     "GroupName",
     "GroupPadding",
+    "HapticFeedback.IsEnabled",
     "HasBorder",
     "HasMirrorTransform",
     "HasOverflowContent",
@@ -1372,6 +1373,8 @@ pub(crate) static PROPERTY_NAMES: [&str; 1153] = [
     "ScrollViewer.IsDeferredScrollingEnabled",
     "ScrollViewer.IsScrollChainingEnabled",
     "ScrollViewer.IsScrollInertiaEnabled",
+    "ScrollViewer.OverscrollEffect",
+    "ScrollViewer.ScrollPhysics",
     "ScrollViewer.VerticalScrollBarVisibility",
     "ScrollViewer.VerticalSnapPointsAlignment",
     "ScrollViewer.VerticalSnapPointsType",
