@@ -62,8 +62,9 @@ await run([
         assert(over.length === 0, `over the budget:\n        ${over.join("\n        ")}`);
     }],
     ["every single switch keeps the budget of its page, not only their median", async () => {
-        const { navigations } = await switches();
+        const { rendering, navigations } = await switches();
         const over = navigations.flatMap((navigation, index) => overBudget({
+            rendering,
             first: navigation.visit === "first" ? { [navigation.page]: navigation } : {},
             again: navigation.visit === "again" ? { [navigation.page]: navigation } : {},
         }).map((line) => `switch ${index + 1}: ${line}`));

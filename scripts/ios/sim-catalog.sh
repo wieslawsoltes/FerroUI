@@ -50,8 +50,8 @@ done
 
 case "$backend" in
   skia) ;;
-  quartz-metal|quartz-runtime-shaders) ;;
-  *) echo "Unknown renderer: $backend (skia, quartz-metal, quartz-runtime-shaders)" >&2; exit 2 ;;
+  quartz-metal|quartz-runtime-shaders|progpu|progpu-rust) ;;
+  *) echo "Unknown renderer: $backend (skia, quartz-metal, quartz-runtime-shaders, progpu, progpu-rust)" >&2; exit 2 ;;
 esac
 
 if [ -z "$device" ]; then
