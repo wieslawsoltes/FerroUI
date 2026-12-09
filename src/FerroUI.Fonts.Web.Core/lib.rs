@@ -16,6 +16,7 @@ pub mod css;
 mod decoder;
 mod error;
 mod limits;
+pub mod ift;
 pub mod language;
 pub mod loading;
 pub mod matching;
@@ -24,6 +25,8 @@ pub mod variations;
 mod woff;
 pub mod woff2;
 
-pub use decoder::{decode_font, decode_font_with_brotli, sniff_container, FontContainer, FontDecoder};
+pub use decoder::{
+    decode_font, decode_font_with_brotli, sniff_container, unpack_font_with_brotli, FontContainer, FontDecoder,
+};
 pub use error::FontDecodeError;
 pub use limits::WebFontLimits;

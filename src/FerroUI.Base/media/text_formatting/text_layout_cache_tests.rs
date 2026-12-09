@@ -397,3 +397,78 @@ fn a_change_of_the_fonts_lets_every_layout_go() {
     assert_eq!("abc", line_text(&*before.text_lines()[0]));
     assert_eq!(before.width(), after.width());
 }
+
+#[test]
+fn single_line_ascii_fast_path_matches_general_text_layout_exactly() {
+    let _scope = TextTestScope::new();
+    let run_props = run_properties(14.0);
+    let cases = [
+        ("Hello 42.5% +$1,234", TextAlignment::Left, TextWrapping::NoWrap, <dyn TextTrimming>::none(), f64::INFINITY, 0.0),
+        ("Label   ", TextAlignment::Left, TextWrapping::NoWrap, <dyn TextTrimming>::none(), f64::INFINITY, 0.0),
+        ("Centered 99%", TextAlignment::Center, TextWrapping::NoWrap, <dyn TextTrimming>::none(), 240.0, 0.0),
+        ("Right 12.3ms", TextAlignment::Right, TextWrapping::Wrap, <dyn TextTrimming>::character_ellipsis(), 240.0, 0.0),
+        ("Spaced text", TextAlignment::Left, TextWrapping::WrapWithOverflow, <dyn TextTrimming>::none(), 240.0, 1.5),
+        // Overflow cases must fall back to the general path cleanly and produce identical output.
+        ("This string overflows a tiny width", TextAlignment::Left, TextWrapping::Wrap, <dyn TextTrimming>::none(), 40.0, 0.0),
+        ("This string trims to ellipsis", TextAlignment::Left, TextWrapping::NoWrap, <dyn TextTrimming>::character_ellipsis(), 40.0, 0.0),
+    ];
+
+    for (text, alignment, wrapping, trimming, max_width, letter_spacing) in cases {
+        let props: Rc<dyn TextParagraphProperties> = Rc::new(
+            crate::media::text_formatting::GenericTextParagraphProperties::with_all(
+                FlowDirection::LeftToRight,
+                alignment,
+                true,
+                false,
+                run_props.clone(),
+                wrapping,
+                f64::NAN,
+                0.0,
+                letter_spacing,
+            ),
+        );
+        let fast_run_props = run_props.clone();
+        let fast = TextLayout::shared_plain(
+            text,
+            || -> Rc<dyn ITextSource> {
+                Rc::new(SingleBufferTextSource::with_end_of_paragraph(text, fast_run_props, true))
+            },
+            &props,
+            &trimming,
+            max_width,
+            f64::INFINITY,
+            0,
+            None,
+        );
+        let reference = TextLayout::from_text_source(
+            Rc::new(SingleBufferTextSource::with_end_of_paragraph(text, run_props.clone(), true)),
+            props.clone(),
+            Some(trimming.clone()),
+            max_width,
+            f64::INFINITY,
+            0,
+            None,
+        );
+
+        assert_eq!(fast.text_lines().len(), reference.text_lines().len(), "line count for {text:?}");
+        assert_eq!(fast.width(), reference.width(), "width for {text:?}");
+        assert_eq!(
+            fast.width_including_trailing_whitespace(),
+            reference.width_including_trailing_whitespace(),
+            "width_including_trailing_whitespace for {text:?}"
+        );
+        assert_eq!(fast.height(), reference.height(), "height for {text:?}");
+        assert_eq!(fast.baseline(), reference.baseline(), "baseline for {text:?}");
+        assert_eq!(fast.overhang_leading(), reference.overhang_leading(), "overhang_leading for {text:?}");
+        assert_eq!(fast.overhang_trailing(), reference.overhang_trailing(), "overhang_trailing for {text:?}");
+        assert_eq!(fast.overhang_after(), reference.overhang_after(), "overhang_after for {text:?}");
+        assert_eq!(fast.extent(), reference.extent(), "extent for {text:?}");
+        for (a, b) in fast.text_lines().iter().zip(reference.text_lines().iter()) {
+            assert_eq!(line_text(&**a), line_text(&**b), "line text for {text:?}");
+            assert_eq!(a.start(), b.start(), "line start for {text:?}");
+            assert_eq!(a.length(), b.length(), "line length for {text:?}");
+            assert_eq!(a.has_overflowed(), b.has_overflowed(), "has_overflowed for {text:?}");
+        }
+        assert_eq!(fast.hit_test_text_position(3), reference.hit_test_text_position(3), "hit_test for {text:?}");
+    }
+}
