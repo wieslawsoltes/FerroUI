@@ -173,16 +173,16 @@ mod tests {
         use PointerWheelPhase::*;
         let scroll = TrackpadScroll::with_ids(ids);
         // The fingers rest and lift without scrolling: no gesture.
-        assert_eq!(scroll.on_wheel(MAY_BEGIN, 0, Vector::default(), 1), None);
-        assert_eq!(scroll.on_wheel(CANCELLED, 0, Vector::default(), 2), None);
+        assert_eq!(scroll.on_wheel(MAY_BEGIN, 0, Vector::default(), 1), Option::None);
+        assert_eq!(scroll.on_wheel(CANCELLED, 0, Vector::default(), 2), Option::None);
         // A contact whose first event is a change begins there.
         let began = scroll.on_wheel(CHANGED, 0, Vector::new(0.0, 4.0), 3).expect("a contact");
         assert_eq!(began.phase, Began);
         let cancelled = scroll.on_wheel(CANCELLED, 0, Vector::default(), 4).expect("its end");
         assert_eq!((cancelled.id, cancelled.phase), (began.id, Cancelled));
         // Ends of gestures that are over.
-        assert_eq!(scroll.on_wheel(ENDED, 0, Vector::default(), 5), None);
-        assert_eq!(scroll.on_wheel(0, ENDED, Vector::default(), 6), None);
+        assert_eq!(scroll.on_wheel(ENDED, 0, Vector::default(), 5), Option::None);
+        assert_eq!(scroll.on_wheel(0, ENDED, Vector::default(), 6), Option::None);
     }
 
     #[test]
