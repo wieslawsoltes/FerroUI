@@ -140,7 +140,10 @@ was registered still does the default action of the activity. The manifest that
 `scripts/android/apk.sh` writes sets `android:enableOnBackInvokedCallback="true"`, which is the
 default at target SDK 36, where `onBackPressed` is no longer called. Tests: the registration rule
 (`i_android_navigation_service.rs`), the gesture and the reports (`android_system_navigation_manager.rs`),
-the report after each layout (`frame_back_gesture_tests.rs`).
+the report after each layout (`frame_back_gesture_tests.rs`). As the callback is registered only
+while the application takes a back, `use_android` puts back navigation in use from the start
+(`AppBuilder::with_back_navigation`), so a `BackRequested` handler without a navigation control
+still gets the system back.
 
 ### 3.3 Text size, contrast and motion settings from the os (#1828)
 

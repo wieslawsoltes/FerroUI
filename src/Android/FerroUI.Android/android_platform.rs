@@ -139,6 +139,10 @@ mod imp {
                 .use_windowing_subsystem(AndroidPlatform::initialize, "Android")
                 .use_harfbuzz()
                 .use_skia()
+                // The system back reaches the application only through the back navigation of the
+                // top levels (the back callback of API 33 is registered while one takes a back,
+                // #1825), so it is in use from the start.
+                .with_back_navigation()
         }
 
         fn use_platform_app_notifications(&self) -> AppBuilder {
