@@ -136,8 +136,8 @@ impl PlatformPicker {
         })
     }
 
-    /// The pickers of the platform for the flyout of the button `host`, with the choice at the
-    /// button, unless the choice is `Some(false)`. Nothing is read from the flyout unless the
+    /// The pickers of the platform for a flyout shown at `host` (a button), with the choice at
+    /// `host`, unless the choice is `Some(false)`. Nothing is read from the flyout unless the
     /// platform has pickers.
     fn pickers_for_flyout(host: &Control) -> Option<(Rc<dyn IPlatformPickerImpl>, Option<bool>)> {
         let choice = Self::get_use_system_picker(host);
@@ -147,9 +147,10 @@ impl PlatformPicker {
         Some((Self::platform_pickers(host)?, choice))
     }
 
-    /// Shows the item picker of the platform in place of the `MenuFlyout` of the button `host`
-    /// (`DropDownButton`, `SplitButton`) when the menu holds radio items of one group. Returns
-    /// whether it is shown; the menu then does not open.
+    /// Shows the item picker of the platform in place of a `MenuFlyout` shown at `host` (the
+    /// flyout of a `DropDownButton` or a `SplitButton`) when the menu holds radio items of one
+    /// group. Returns whether it is shown; the menu then does not open. Called from
+    /// `MenuFlyout::show_at`.
     pub(crate) fn try_show_for_menu_flyout(host: &Control, menu: &MenuFlyout) -> bool {
         let Some((pickers, choice)) = Self::pickers_for_flyout(host) else {
             return false;
@@ -157,9 +158,10 @@ impl PlatformPicker {
         Self::uses(&*pickers, choice, PlatformPickerKind::Item) && Self::try_pick_menu_item(host, menu, &*pickers)
     }
 
-    /// Shows the picker of the platform in place of the `Flyout` of the button `host` when its
-    /// content (or, for a `DropDownButton`, the templated parent of the button) is a registered
-    /// drawn picker. Returns whether it is shown; the flyout then does not open.
+    /// Shows the picker of the platform in place of a `Flyout` shown at `host` (the flyout of a
+    /// `DropDownButton` or a `SplitButton`) when its content (or, for a `DropDownButton`, the
+    /// templated parent of the button) is a registered drawn picker. Returns whether it is shown;
+    /// the flyout then does not open. Called from `Flyout::show_at`.
     pub(crate) fn try_show_for_flyout(host: &Control, flyout: &Flyout) -> bool {
         let Some((pickers, choice)) = Self::pickers_for_flyout(host) else {
             return false;
