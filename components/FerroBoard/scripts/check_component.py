@@ -21,6 +21,8 @@ run('cargo', 'fmt', *PACKAGES, '--', '--check')
 run('cargo', 'fmt', *CONSUMER, '--', '--check')
 run('cargo', 'test', '--locked', *PACKAGES, '--no-fail-fast')
 run('cargo', 'test', '--locked', *CONSUMER)
-run('cargo', 'clippy', '--locked', *PACKAGES, '--all-targets', '--', '-D', 'warnings')
-run('cargo', 'clippy', '--locked', *CONSUMER, '--all-targets', '--', '-D', 'warnings')
+# Lints the component's own crates only: the framework crates they depend on are linted by the
+# framework's own CI jobs, with the same toolchain.
+run('cargo', 'clippy', '--locked', '--no-deps', *PACKAGES, '--all-targets', '--', '-D', 'warnings')
+run('cargo', 'clippy', '--locked', '--no-deps', *CONSUMER, '--all-targets', '--', '-D', 'warnings')
 print('Component crates, independent consumer and pinned reference/resources verified. Native devices remain separate.')
