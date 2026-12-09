@@ -378,6 +378,8 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::window::Window,
     crate::window_base::WindowBase,
     crate::wrap_panel::WrapPanel,
+    // --- WinUI's VariableSizedWrapGrid (docs/porting/winui-controls.md, section 10.19) ---
+    crate::variable_sized_wrap_grid::VariableSizedWrapGrid,
     // FerroUI.Controls.Chrome
     crate::chrome::ResizeGripLayer,
     crate::chrome::WindowDecorationProperties,
@@ -548,6 +550,13 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     // --- breadcrumb bar (WinUI, docs/porting/winui-controls.md, section 10.11) ---
     crate::breadcrumb_bar::BreadcrumbBar,
     crate::breadcrumb_bar::BreadcrumbBarItem,
+    // --- command bar flyout (WinUI, docs/porting/winui-controls.md, section 10.17) ---
+    crate::command_bar_flyout::CommandBarFlyout,
+    crate::command_bar_flyout::CommandBarFlyoutCommandBar,
+    // --- commands (WinUI, docs/porting/winui-controls.md, section 10.16) ---
+    crate::ui_command::XamlUICommand,
+    crate::ui_command::StandardUICommand,
+    crate::ui_command::KeyboardAccelerator,
     // --- swipe (WinUI, docs/porting/winui-calculator-gaps.md, SW-1) ---
     crate::swipe_control::SwipeControl,
     crate::swipe_control::SwipeItems,
