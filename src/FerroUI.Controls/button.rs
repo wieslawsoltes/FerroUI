@@ -422,10 +422,6 @@ impl ButtonImpl for Button {
 
     fn open_flyout(this: &Self) {
         if let Some(flyout) = this.flyout() {
-            // The picker of the platform in place of a flyout that is a picker (#1852).
-            if flyout.try_show_platform_picker(this) {
-                return;
-            }
             flyout.show_at(this);
         }
     }
