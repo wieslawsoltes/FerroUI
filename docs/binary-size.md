@@ -2449,9 +2449,11 @@ job); its list of known cases, each with its reason, is `scripts/conventions/siz
    changes, its nullable form) in the crate of the property, where it was before the type moved,
    and the crate of the type compiles only its markup. Case: the `DensityStyle` of the four themes,
    one enum in `ferroui-controls` whose property each theme declares and whose nullable form each
-   theme registers (#1279). Measured on the macOS dist hello world (WinUI theme): the code of the
-   property compiled in `ferroui-controls` instead (a non-generic registration there) added 2,148
-   bytes, and one attached styled property of `ferroui-controls` added 3,676.
+   theme registers (#1279). Measured on the macOS dist hello world (WinUI theme): this form adds 224
+   bytes (the markup of the enum, compiled in `ferroui-controls` for speed, boxes the enum with a
+   second copy of its `AnyValue` code); the code of the property compiled in `ferroui-controls`
+   instead (a non-generic registration there) added 2,148, and one attached styled property of
+   `ferroui-controls` added 3,676.
 7. **Do not build per-type descriptors with code that is instantiated per type when the
    entries are shared; keep no single function above about 50 kB in the size report.** Make the
    shared entries once, type-erased, and adapt them to each type (or use a static table). Case:
