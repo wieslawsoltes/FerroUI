@@ -198,7 +198,7 @@ Windows (#1832):
 - **Text size.** `UISettings.TextScaleFactor` (`IUISettings2`, 1 to 2.25), the `text_scale_factor`
   of `get_accessibility_values`, read on first use and kept; `TextScaleFactorChanged` is
   registered then. Text follows WinUI's curve, the default of
-  `text_scale`, in an application that turns text scaling on (`AppBuilder::with_text_scaling`;
+  `text_scale`, in an application that turns text scaling on (`with_text_scaling()` of the desktop builder extension;
   WinUI always follows it, FerroUI leaves the choice to a desktop application for binary size).
 - **Scroll bars.** `UISettings.AutoHideScrollBars` (`IUISettings5`) is the core's
   `auto_hide_scroll_bars` of `get_accessibility_values`, read on first use and kept; its change
