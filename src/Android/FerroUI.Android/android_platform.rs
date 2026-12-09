@@ -98,7 +98,7 @@ mod imp {
     use crate::platform::android_platform_settings::ApplicationSettingsContext;
     use crate::platform::{AndroidKeyboardDevice, AndroidPlatformSettings};
     use ferroui_base::input::IKeyboardDevice;
-    use ferroui_base::platform::{ICursorFactory, IPlatformGraphics, IPlatformSettings};
+    use ferroui_base::platform::{ICursorFactory, IPlatformAccessibilitySettings, IPlatformGraphics, IPlatformSettings};
     use ferroui_base::rendering::composition::Compositor;
     use ferroui_base::rendering::{IRenderLoop, IRenderTimer, RenderLoop};
     use ferroui_base::threading::Dispatcher;
@@ -198,10 +198,14 @@ mod imp {
 
             let windowing_platform: Rc<dyn IWindowingPlatform> = Rc::new(WindowingPlatformStub);
             let keyboard_device: Rc<dyn IKeyboardDevice> = AndroidKeyboardDevice::new();
-            let platform_settings: Rc<dyn IPlatformSettings> = AndroidPlatformSettings::new(
+            let android_settings = AndroidPlatformSettings::new(
                 FerroAndroidApplication::try_context()
                     .map(|context| Box::new(ApplicationSettingsContext::new(context)) as Box<_>),
             );
+            // The accessibility settings of the system, for text scaling, which every Android
+            // application has (`use_android`), and the scroll bars (#1830).
+            let accessibility_settings: Rc<dyn IPlatformAccessibilitySettings> = android_settings.clone();
+            let platform_settings: Rc<dyn IPlatformSettings> = android_settings;
             let render_timer: Arc<dyn IRenderTimer> = timer;
             let render_loop: Arc<dyn IRenderLoop> = RenderLoop::from_timer(render_timer);
             let activatable_lifetime = AndroidActivatableLifetime::new();
@@ -217,6 +221,8 @@ mod imp {
                 .to_constant(keyboard_device)
                 .bind::<dyn IPlatformSettings>()
                 .to_constant(platform_settings)
+                .bind::<dyn IPlatformAccessibilitySettings>()
+                .to_constant(accessibility_settings)
                 .bind::<dyn IPlatformIconLoader>()
                 .to_singleton::<PlatformIconLoaderStub>(|instance| instance)
                 .bind::<Arc<dyn IRenderLoop>>()

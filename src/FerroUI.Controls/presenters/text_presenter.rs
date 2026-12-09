@@ -145,10 +145,6 @@ impl FerroObjectImpl for TextPresenter {
             | "SelectionForegroundBrush" | "ShowSelectionHighlight" => {
                 this.invalidate_text_layout();
             }
-            // The text size and bold text settings of the system (#1829).
-            "IsTextScaleFactorEnabled" if crate::text_scaling::is_active() => {
-                this.invalidate_text_layout();
-            }
             // Properties that do not affect shaping: preserve the run cache.
             "TextAlignment" | "TextWrapping" | "LineHeight" => {
                 this.invalidate_text_layout_keep_cache();

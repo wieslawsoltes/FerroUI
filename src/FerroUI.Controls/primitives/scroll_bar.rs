@@ -12,7 +12,7 @@ use ferroui_base::input::{
 };
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventHandlerToken, RoutingStrategies};
 use ferroui_base::layout::{LayoutableImpl, Orientation};
-use ferroui_base::platform::IPlatformSettings;
+use ferroui_base::platform::{IPlatformAccessibilitySettings, IPlatformSettings};
 use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_base::utilities::{HandlerList, OptionCell};
@@ -22,7 +22,6 @@ use ferroui_base::{
     StyledElementImpl, StyledProperty, Vector, Visual, VisualImpl, VisualImplExt, VisualTreeAttachmentEventArgs,
     WeakRef,
 };
-use ferroui_base::{FerroLocator, LocatorExtensions};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::time::Duration;
@@ -848,7 +847,8 @@ impl ScrollBar {
 }
 
 /// The scroll bar setting of the platform as the scroll bars of the UI thread follow it (not
-/// upstream, #1832, `auto_hide_scroll_bars` of [`IPlatformSettings::get_accessibility_values`]). It is read, followed and
+/// upstream, #1832, `auto_hide_scroll_bars` of
+/// [`IPlatformAccessibilitySettings::get_accessibility_values`]). It is read, followed and
 /// applied by the scroll bars alone, so an application without scroll bars links none of it.
 struct PlatformScrollBars {
     /// Whether the platform asks for scroll bars that are always shown: `None` until a scroll
@@ -881,17 +881,20 @@ fn platform_shows_scroll_bars() -> bool {
 /// the platform raises as an accessibility settings change): on each change of the setting the
 /// scroll bars of the trees the thread's scroll bars were attached to expand, or collapse again,
 /// as `AllowAutoHide` and the setting say; a change of another accessibility setting changes
-/// nothing. The subscription holds the settings weakly and lasts as long as they do.
+/// nothing. The subscription holds the settings weakly and lasts as long as they do. The setting
+/// is one of the accessibility settings of the platform
+/// ([`IPlatformAccessibilitySettings::current`]); a platform without them never asks for scroll
+/// bars that are always shown.
 #[cold]
 #[inline(never)]
 fn read_platform_scroll_bars() -> bool {
-    let settings = FerroLocator::current().get_service::<dyn IPlatformSettings>();
+    let settings = <dyn IPlatformAccessibilitySettings>::current();
     let shows = settings.as_ref().is_some_and(|settings| !settings.get_accessibility_values().auto_hide_scroll_bars);
     PLATFORM_SCROLL_BARS.with(|state| state.shows.set(Some(shows)));
     if let Some(settings) = settings {
-        let weak_settings: Weak<dyn IPlatformSettings> = Rc::downgrade(&settings);
+        let weak_settings: Weak<dyn IPlatformAccessibilitySettings> = Rc::downgrade(&settings);
         // Dropping the handle keeps the subscription for the life of the settings.
-        drop(settings.accessibility_settings_changed(Rc::new(move || {
+        drop(IPlatformSettings::accessibility_settings_changed(&*settings, Rc::new(move || {
             if let Some(settings) = weak_settings.upgrade() {
                 platform_scroll_bars_changed(!settings.get_accessibility_values().auto_hide_scroll_bars);
             }
