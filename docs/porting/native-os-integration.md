@@ -142,8 +142,10 @@ settings below and for the animator scale):
 | `animations_enabled` | `ValueAnimator.areAnimatorsEnabled()`: false with "remove animations" (an animator duration scale of 0) |
 
 A font scale or weight change raises `text_scale_changed`; a contrast or animator change raises
-`accessibility_settings_changed`. Tests: `android_platform_settings.rs` (the linear and the
-non-linear curve, the cache and its bound, the events).
+`accessibility_settings_changed`. `use_android()` turns text scaling on
+(`AppBuilder::with_text_scaling`), so every Android application follows the font scale and the
+font weight adjustment. Tests: `android_platform_settings.rs` (the linear and the non-linear
+curve, the cache and its bound, the events).
 
 ### 3.4 Haptic and sound feedback (#1834)
 
