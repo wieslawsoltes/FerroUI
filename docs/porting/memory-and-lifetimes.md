@@ -169,10 +169,10 @@ decode where they are called. Two additions take the decoding off the UI thread:
   too, reaches no new code (docs/binary-size.md, section 4.36). `Bitmap::decode_async(bytes, width,
   height, mode)`, called on the UI thread, takes the decoder there, runs it on the image worker pool
   (`image_workers.rs`), and gives the `Bitmap` when the future is awaited; a worker that finds the
-  future gone skips the decoding. A backend without a decoder (Quartz, ProGPU, the headless
+  future gone skips the decoding. A backend without a decoder (ProGPU, the headless
   platform) or a target without threads decodes with the platform's decoder (next item) when there
-  is one, else on the UI thread when the future is polled, as before. The decoder of Direct2D is
-  below; one for Quartz (ImageIO) is a follow-up of its crate.
+  is one, else on the UI thread when the future is polled, as before. The decoders of Quartz and
+  Direct2D are below.
 - **The platform's asynchronous decoder.** `IAsyncBitmapDecoder` (bound in the locator, else the
   one a platform hands over with `set_platform_bitmap_decoder`, a hook only the decoding of a
   bitmap image reads, as the hook of the fetcher) decodes without the time of the UI thread
@@ -190,6 +190,20 @@ decode where they are called. Two additions take the decoding off the UI thread:
 `BitmapImage` decodes with `decode_async`, so an image read from a file or fetched from the network
 is decoded on a worker with Skia and Vello; `Bitmap::decode_to_size` is the decode on the calling
 thread with the same size rules.
+
+**Quartz.** The Quartz backend (macOS, iOS) gives a decoder of its own (`BitmapDecoder::Decoder`,
+linked with the backend, as its loading draws the decoded image into the surface instead) over
+ImageIO (`Bitmap::decode_at_size`,
+`q_decode_at_size` and `q_render_image` in `native.m`). On the worker, `CGImageSource` decodes at
+once (`kCGImageSourceShouldCacheImmediately`): for a decode size smaller than the image, a thumbnail
+(`CGImageSourceCreateThumbnailAtIndex`, `kCGImageSourceThumbnailMaxPixelSize` just large enough to
+cover the decode size on both axes), so a large photo shown small is never decoded whole; otherwise
+the full image. Its pixels are drawn once at the decode size into premultiplied BGRA rows (the
+interpolation mode as the `CGInterpolationQuality` of the context) and uploaded to the bitmap's
+surface (a Metal texture with the `metal` feature) on the worker; the shared lock of the Metal
+renderer is held only for the creation and the upload of the texture, never while ImageIO decodes.
+The EXIF orientation is not applied, as in the decode on the UI thread. The synchronous paths
+(`load_bitmap`, `load_bitmap_to_width`, ...) are unchanged.
 
 **Direct2D.** The Direct2D backend gives a decoder of its own, `BitmapDecoder::Decoder` with
 `WicBitmapDecoder` (`wic_decoder.rs`), since its loading decodes with the imaging factory of the

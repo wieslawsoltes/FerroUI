@@ -126,6 +126,18 @@ extern "C" {
         a: f64,
     );
     pub fn q_decode(bytes: *const u8, n: usize) -> Ptr;
+    /// Decodes at once, on any thread, for a decode size (0 is the image's own; #1908): the image
+    /// (+1) and the size to draw it at, or NULL.
+    pub fn q_decode_at_size(
+        bytes: *const u8,
+        n: usize,
+        width: i32,
+        height: i32,
+        out_width: *mut usize,
+        out_height: *mut usize,
+    ) -> Ptr;
+    /// Draws `image` at `width` x `height` into premultiplied BGRA rows of `width * 4` bytes.
+    pub fn q_render_image(image: Ptr, out: *mut u8, width: usize, height: usize, quality: i32);
     pub fn q_image_width(image: Ptr) -> usize;
     pub fn q_image_height(image: Ptr) -> usize;
     pub fn q_encode(image: Ptr, jpeg: i32, quality: f64) -> Ptr;

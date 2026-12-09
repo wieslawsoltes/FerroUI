@@ -2055,10 +2055,12 @@ example by 9,936. These reached it from start-up:
   `load_bitmap_to_height` and `resize_bitmap`, the loading every application already links, and
   the dispatch to them is code of `ferroui-base` that only the decoding reaches. The member itself
   is a few instructions that give a static (`&'static BitmapDecoder`). `load_bitmap_from_decoded`
-  is gone: `Bitmap::from_decoded` copies through `load_bitmap_from_pixels`. Direct2D still gives a
-  decoder of its own (`BitmapDecoder::Decoder`, WIC with an imaging factory per thread), linked with
-  that backend, because its loading decodes under the lock of the backend; folding the decoding
-  into its loading needs a run on Windows.
+  is gone: `Bitmap::from_decoded` copies through `load_bitmap_from_pixels`. Direct2D and Quartz
+  still give a decoder of their own (`BitmapDecoder::Decoder`: WIC with an imaging factory per
+  thread, and ImageIO thumbnails at the decode size), linked with those backends, because their
+  loading decodes another way (under the lock of the backend, or drawn into the surface); folding
+  the decoding into their loading needs a run of their start-up and of their threads on Windows and
+  on macOS.
 
 The rule of section 10, item 10, applies to each: what few applications use is not reached from
 what every application runs.
