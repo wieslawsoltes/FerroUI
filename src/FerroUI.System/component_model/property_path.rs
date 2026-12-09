@@ -26,6 +26,9 @@ type Observe<S> = Rc<dyn Fn(&S, Rc<dyn Fn()>) -> Rc<dyn IDisposable>>;
 /// The getter of a property of an object of type `M`, with its value of type `V`.
 type Getter<M, V> = Rc<dyn Fn(&Rc<M>) -> V>;
 
+/// A function of one step of a path, from the value of the previous step (type-erased).
+type StepFn<R> = Rc<dyn Fn(&dyn Any) -> R>;
+
 /// A typed path from an object to a value through its properties (`Expression<Func<S, V>>`).
 pub struct PropertyPath<S, V> {
     names: Rc<[String]>,
@@ -89,9 +92,9 @@ pub struct PathStep {
     /// The name of the property (`SearchTerm`).
     pub name: String,
     /// The value of the step, from the value of the previous one (or the source of the path).
-    pub get: Rc<dyn Fn(&dyn Any) -> Box<dyn Any>>,
+    pub get: StepFn<Box<dyn Any>>,
     /// The object that owns the property, from the value of the previous step.
-    pub owner: Rc<dyn Fn(&dyn Any) -> PropertyOwner>,
+    pub owner: StepFn<PropertyOwner>,
 }
 
 impl fmt::Debug for PathStep {
