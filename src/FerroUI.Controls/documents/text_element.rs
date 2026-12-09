@@ -72,10 +72,6 @@ impl FerroObjectImpl for TextElement {
             | "FontStretch" | "Foreground" | "FontFeatures" | "LetterSpacing" | "Language" => {
                 this.invalidate_format_change(change);
             }
-            // The text size and bold text settings of the system (#1829).
-            "IsTextScaleFactorEnabled" if crate::text_scaling::is_active() => {
-                this.invalidate_format_change(change);
-            }
             _ => {}
         }
     }
@@ -204,7 +200,7 @@ impl TextElement {
     ferro_property!(for TextElement;
         /// Defines the `IsTextScaleFactorEnabled` property (WinUI's
         /// `TextElement.IsTextScaleFactorEnabled`, `Control.IsTextScaleFactorEnabled`, ...): whether
-        /// text follows the text size of the system ([`IPlatformSettings::text_scale`]) and its
+        /// text follows the text size of the system ([`IPlatformAccessibilitySettings::text_scale`]) and its
         /// bold text setting ([`PlatformAccessibilityValues::bold_text_enabled`]). `true` by default
         /// and inherited, as WinUI's (it inherits through `TextFormatting`), so `False` on a page or
         /// a control keeps the text under it at the sizes and weights it sets (#1829).
@@ -213,7 +209,7 @@ impl TextElement {
         /// the class where the build looks properties up by name (`TypeInfo::LOOKUP_BY_NAME`), so
         /// that an application without text scaling links none of it.
         ///
-        /// [`IPlatformSettings::text_scale`]: ferroui_base::platform::IPlatformSettings::text_scale
+        /// [`IPlatformAccessibilitySettings::text_scale`]: ferroui_base::platform::IPlatformAccessibilitySettings::text_scale
         /// [`PlatformAccessibilityValues::bold_text_enabled`]: ferroui_base::platform::PlatformAccessibilityValues::bold_text_enabled
         pub fn is_text_scale_factor_enabled_property() -> AttachedProperty<bool> {
             FerroProperty::register_attached_with::<TextElement, TextElement, _>(

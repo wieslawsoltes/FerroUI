@@ -57,13 +57,21 @@ impl IPlatformSettings for FakeScrollBarSettings {
     fn accessibility_settings_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
         self.base.accessibility_settings_changed(handler)
     }
+}
+
+impl IPlatformAccessibilitySettings for FakeScrollBarSettings {
     fn get_accessibility_values(&self) -> PlatformAccessibilityValues {
         PlatformAccessibilityValues { auto_hide_scroll_bars: self.auto_hide.get(), ..PlatformAccessibilityValues::DEFAULT }
     }
 }
 
 fn start(settings: &Rc<FakeScrollBarSettings>) -> UnitTestApplicationScope {
-    UnitTestApplication::start(TestServices::styled_window().with_platform_settings(settings.clone()))
+    let app = UnitTestApplication::start(TestServices::styled_window().with_platform_settings(settings.clone()));
+    // A platform that reports the setting registers its settings as its accessibility settings.
+    ferroui_base::FerroLocator::current_mutable()
+        .bind::<dyn IPlatformAccessibilitySettings>()
+        .to_constant(settings.clone());
+    app
 }
 
 fn show(content: Ref<ScrollBar>) -> Ref<Window> {
