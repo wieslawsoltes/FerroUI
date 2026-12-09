@@ -81,7 +81,7 @@ mod visual_tree_attachment_event_args;
 
 pub use class_binding_manager::ClassBindingManager;
 pub use corner_radius::CornerRadius;
-pub use direct_property::{DirectProperty, DirectPropertyBase};
+pub use direct_property::{DirectAccessors, DirectProperty, DirectPropertyBase};
 pub use ferro_internal_exception::FerroInternalError;
 pub use ferro_locator::{FerroLocator, IFerroDependencyResolver, LocatorExtensions, RegistrationHelper, ServiceHandle};
 pub use ferro_object::{FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroObjectVTable, DEVELOPMENT_OBJECT_BYTES};
