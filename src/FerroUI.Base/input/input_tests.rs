@@ -1261,6 +1261,9 @@ fn platform_wheel_delta_survives_routing_capture_and_clone() {
     }
 }
 
+// The phases of a trackpad gesture are the `trackpad-scroll` feature
+// (`cargo test -p ferroui-base --features trackpad-scroll`).
+#[cfg(feature = "trackpad-scroll")]
 #[test]
 fn the_end_of_a_trackpad_gesture_raises_scroll_gesture_ended_and_no_wheel_of_zero() {
     let device = MouseDevice::new();

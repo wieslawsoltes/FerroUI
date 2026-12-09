@@ -57,7 +57,8 @@ ferroui-media-apple = { workspace=true, features=["controls"] }
 ferroui-media-video-apple.workspace=true
 ferroui-media-camera-apple.workspace=true
 ferroui-media-qr-apple.workspace=true
-ferroui-native = { workspace = true }
+# The elastic edges of a trackpad for the page "Scroll physics" (`trackpad-scroll`).
+ferroui-native = { workspace = true, features = ["trackpad-scroll"] }
 ferroui-quartz = { workspace = true, optional = true }
 
 # The native control demo of Linux: a window of the X server and a file chooser of GTK.

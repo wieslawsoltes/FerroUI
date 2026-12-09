@@ -9,7 +9,10 @@ pub struct PointerWheelEventArgs {
     base: PointerEventArgs,
     delta: Vector,
     platform_delta: Option<PlatformWheelDelta>,
-    /// The scroll gesture of a trackpad the event belongs to (not upstream, #1842).
+    /// The scroll gesture of a trackpad the event belongs to (not upstream, #1842); the
+    /// `trackpad-scroll` feature, so that the wheel events of an application without it carry
+    /// nothing more than on main.
+    #[cfg(feature = "trackpad-scroll")]
     gesture: Option<PointerWheelGesture>,
 }
 
@@ -41,6 +44,7 @@ impl PointerWheelEventArgs {
             ),
             delta,
             platform_delta: None,
+            #[cfg(feature = "trackpad-scroll")]
             gesture: None,
         }
     }
@@ -63,13 +67,20 @@ impl PointerWheelEventArgs {
     }
 
     /// The scroll gesture of a trackpad the event belongs to, when the backend reports its
-    /// phases (macOS); `None` for the wheel of a mouse. Not upstream (#1842).
+    /// phases (macOS, with the `trackpad-scroll` feature); `None` for the wheel of a mouse, and
+    /// always `None` without the feature, so that the code that reads it is left out. Not
+    /// upstream (#1842).
     #[inline]
     pub fn gesture(&self) -> Option<PointerWheelGesture> {
-        self.gesture
+        #[cfg(feature = "trackpad-scroll")]
+        return self.gesture;
+        #[cfg(not(feature = "trackpad-scroll"))]
+        None
     }
 
-    /// Adds the scroll gesture of a trackpad the event belongs to. Not upstream (#1842).
+    /// Adds the scroll gesture of a trackpad the event belongs to (the `trackpad-scroll`
+    /// feature). Not upstream (#1842).
+    #[cfg(feature = "trackpad-scroll")]
     pub fn with_gesture(mut self, gesture: PointerWheelGesture) -> Self {
         self.gesture = Some(gesture);
         self
