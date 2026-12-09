@@ -36,6 +36,13 @@ platform-wheel-delta = []
 # `ferroui-view`, `ferroui-capi`), so an application without it (a hello world) links none of it.
 # Without it the text controls show the menus of the framework (docs/porting/native-text-services.md).
 text-menu = []
+# The AutoFill of macOS for the text boxes of the framework (#1819): the autofill feature of the
+# top-level, the content type of the focused field of a form on the input method, and the
+# NSTextContentType of the password AutoFill and the contacts in FrnView.mm (FRN_AUTOFILL). Off by
+# default, so an application without sign-in or address forms links none of it; it turns the
+# feature on through the crate it depends on (`ferroui-desktop/autofill`, `ferroui/autofill`).
+# Without it the text boxes of a form take part in no autofill on macOS.
+autofill = []
 
 [dependencies]
 ferroui-base.workspace = true
@@ -48,6 +55,15 @@ ferroui-metal.workspace = true
 ferroui-opengl.workspace = true
 # The URLs of the storage and the activation (C5 of #423).
 url.workspace = true
+
+# The notifications of the UserNotifications framework (`app_notification_manager.rs`, #1276),
+# reached through the Objective-C runtime: the versions the lock file has.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { version = "0.6.5" }
+block2 = { version = "0.6.2" }
+objc2-foundation = { version = "0.3.2", default-features = false, features = [
+    "std", "NSArray", "NSBundle", "NSDictionary", "NSError", "NSObject", "NSSet", "NSString",
+] }
 
 [dev-dependencies]
 ferroui-harfbuzz.workspace = true

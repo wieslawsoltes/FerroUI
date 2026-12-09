@@ -141,6 +141,11 @@ Browsers fill and save only real inputs of a form and show their suggestions for
   pending; the form mirror is where it goes.
 - **Cost.** Nothing exists before a text box that takes part gets the focus; the bridge and the
   form are made with the first focused field that has a token.
+- **Feature.** The Rust part (`BrowserAutofill`, the feature arm of the top level and the two
+  exports of `autofill_helper.rs`) is the `autofill` feature of `ferroui-browser`, off by default:
+  an application with sign-in or address forms turns it on through `ferroui/autofill`. Without it
+  the text boxes take part in no autofill in the browser.
+
 #### Autofill on iOS and macOS (#1819)
 
 Both platforms fill through the text input object of the focused field, so their
@@ -176,6 +181,14 @@ password to the password AutoFill of the system only.
   each behind an availability check (before macOS 14 a new password is a `password`). The
   password kinds stay secure entries (Roman keyboard layouts only). The native library carries the
   change as patch `0010` of `native/FerroUI.Native/patches/`.
+- **Features.** On iOS the Rust part (`IosAutofill`, the feature arm of the top level and the
+  content type of the focused field) is the `autofill` feature of `ferroui-ios`, on by default.
+  On macOS all of it, the Rust part (the feature arm, the `IAutofillImpl` of the input method,
+  the autofill content types) and the Objective-C part (`FRN_AUTOFILL`: the content types of the
+  password AutoFill and the contacts in `FrnView.mm`), is the `autofill` feature of
+  `ferroui-native`, off by default: an application with sign-in or address forms turns it on
+  through `ferroui-desktop/autofill` (or `ferroui/autofill`). Without the feature the text boxes
+  take part in no autofill on that platform.
 - **Associated domains, for app developers.** iOS and macOS match saved passwords to an app
   through its associated domains, and offer to save a new password for an app with one. The app
   declares the entitlement `com.apple.developer.associated-domains` with one
@@ -220,6 +233,10 @@ views that draw their own content (`src/Android/FerroUI.Android/platform/android
   8.0 (API 26) and later; below that the top level has no autofill feature. The Java side is
   created then too and only then marks the view `IMPORTANT_FOR_AUTOFILL_YES`. The two natives are
   registered with those of `FerroView`, so no class is added to the start-up.
+- **Feature.** The Rust part (the module, the feature arm of the top level and the two natives)
+  is the `autofill` feature of `ferroui-android`, on by default: an application built with
+  `default-features = false` and without it links none of it, and its text boxes take part in no
+  autofill.
 
 ### 3.2 System back gesture and edge-to-edge (#1823)
 
@@ -434,6 +451,10 @@ for each request of the feature, so an application that never asks links and sta
 
 The JSON is read and written in Rust on iOS (`webauthn_json.rs`, host-tested) and with
 `NSJSONSerialization` in the native library on macOS, whose crate has no Objective-C bindings.
+
+On iOS the Rust part (`IosCredentials` and the feature arm of the top level) is the `passkeys`
+feature of `ferroui-ios`, on by default: an application built without it links none of it, and
+`CredentialManager` answers `NotSupported` there.
 ## Passkeys on Android (#1821)
 
 `AndroidCredentials` (`src/Android/FerroUI.Android/platform/android_credentials.rs`, with
@@ -461,6 +482,9 @@ activity, created when `CredentialManager` asks for it:
   `false` there and `CredentialManager` answers `NotSupported` (a `DEVIATIONS.md` row).
 - The application's relying party needs a Digital Asset Links file that names the application's
   package and signing certificate, as for any Android passkey.
+- The Rust part (the module and the feature arm of the top level) is the `passkeys` feature of
+  `ferroui-android`, on by default: an application built with `default-features = false` and
+  without it links none of it, and `CredentialManager` answers `NotSupported` there.
 
 Tests: `android_credentials.rs` (the exception types and the provider DOM errors to
 `CredentialError`, the results delivered by the callback). The emulator check (API 34 or later with
