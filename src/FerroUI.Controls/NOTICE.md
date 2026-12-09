@@ -222,6 +222,23 @@ and the automation peer of the items) are ported from the WinUI project directly
 (`controls/dev/Breadcrumb` with the English texts of its `Strings/en-us/Resources.resw`, at the
 same commit), under the same license.
 
+The files under `variable_sized_wrap_grid/` (WinUI's `VariableSizedWrapGrid` and its occupancy
+map) are ported from the WinUI project directly
+(`dxaml/xcp/dxaml/lib/VariableSizedWrapGrid_Partial.cpp`, `VariableSizedWrapGrid_Partial.h`,
+`VariableSizedWrapGrid_OccupancyMap.cpp` and `WrapGrid::ComputeAlignmentOffsets` of
+`WrapGrid_Partial.cpp`, at the same commit), under the same license.
+
+The files under `ui_command/` (WinUI's `XamlUICommand`, `StandardUICommand`, its kinds,
+`KeyboardAccelerator` as the description of a gesture, the arguments of `ExecuteRequested` and
+`CanExecuteRequested`, and `CommandingHelpers`) are ported from the WinUI project directly
+(`dxaml/xcp/dxaml/lib/XamlUICommand_Partial.cpp`, `StandardUICommand_Partial.cpp`,
+`CommandingHelpers.cpp` and the English texts of `dxaml/xcp/dxaml/dllsrv/winrt/Microsoft.UI.Xaml.Common.rc`,
+at the same commit), under the same license.
+
+The files under `command_bar_flyout/` (WinUI's `CommandBarFlyout` and `CommandBarFlyoutCommandBar`)
+are ported from the WinUI project directly (`controls/dev/CommandBarFlyout`, at the same commit),
+under the same license.
+
 ## Silverlight Toolkit
 
 The files under `auto_complete_box/` (`auto_complete_box.rs`,
