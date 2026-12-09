@@ -17,10 +17,8 @@ const TOUCH_DOUBLE_TAP_SIZE: f64 = 50.0;
 /// platform backends are built on: a backend embeds one, delegates what it
 /// does not replace and raises the change events through
 /// [`on_color_values_changed`](Self::on_color_values_changed),
-/// [`on_preferred_application_language_changed`](Self::on_preferred_application_language_changed),
-/// [`on_accessibility_settings_changed`](Self::on_accessibility_settings_changed),
-/// [`on_text_scale_changed`](Self::on_text_scale_changed) and
-/// [`on_auto_hide_scroll_bars_changed`](Self::on_auto_hide_scroll_bars_changed).
+/// [`on_preferred_application_language_changed`](Self::on_preferred_application_language_changed) and
+/// [`on_accessibility_settings_changed`](Self::on_accessibility_settings_changed).
 ///
 /// Its colour values are the defaults (light, no contrast preference) until
 /// [`set_color_values`](Self::set_color_values) simulates others: the platform-neutral setting
@@ -33,8 +31,6 @@ pub struct DefaultPlatformSettings {
     preferred_application_language_changed: Rc<HandlerList<dyn Fn()>>,
     accessibility_settings_changed: Rc<HandlerList<dyn Fn()>>,
     energy_saver_changed: Rc<HandlerList<dyn Fn()>>,
-    text_scale_changed: Rc<HandlerList<dyn Fn()>>,
-    auto_hide_scroll_bars_changed: Rc<HandlerList<dyn Fn()>>,
 }
 
 impl DefaultPlatformSettings {
@@ -95,24 +91,6 @@ impl DefaultPlatformSettings {
     /// permits a handler to unsubscribe itself.
     pub fn on_energy_saver_changed(&self) {
         for (_, handler) in self.energy_saver_changed.snapshot().iter() {
-            handler();
-        }
-    }
-
-    /// Raises [`IPlatformSettings::text_scale_changed`] on the UI thread, for a backend whose
-    /// text scale factor, text scale curve or bold text setting changed. Snapshot dispatch
-    /// permits a handler to unsubscribe itself.
-    pub fn on_text_scale_changed(&self) {
-        for (_, handler) in self.text_scale_changed.snapshot().iter() {
-            handler();
-        }
-    }
-
-    /// Raises [`IPlatformSettings::auto_hide_scroll_bars_changed`] on the UI thread, for a
-    /// backend whose scroll bar setting changed. Snapshot dispatch permits a handler to
-    /// unsubscribe itself.
-    pub fn on_auto_hide_scroll_bars_changed(&self) {
-        for (_, handler) in self.auto_hide_scroll_bars_changed.snapshot().iter() {
             handler();
         }
     }
@@ -201,22 +179,6 @@ impl IPlatformSettings for DefaultPlatformSettings {
     fn energy_saver_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
         let token = self.energy_saver_changed.add(handler);
         let handlers = self.energy_saver_changed.clone();
-        Disposable::create(move || {
-            handlers.remove(token);
-        })
-    }
-
-    fn text_scale_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        let token = self.text_scale_changed.add(handler);
-        let handlers = self.text_scale_changed.clone();
-        Disposable::create(move || {
-            handlers.remove(token);
-        })
-    }
-
-    fn auto_hide_scroll_bars_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        let token = self.auto_hide_scroll_bars_changed.add(handler);
-        let handlers = self.auto_hide_scroll_bars_changed.clone();
         Disposable::create(move || {
             handlers.remove(token);
         })
@@ -361,51 +323,20 @@ mod tests {
     }
 
     #[test]
-    fn text_settings_default_to_normal_text_and_follow_the_high_contrast_preference() {
-        use super::super::{ColorContrastPreference, PlatformContrast};
+    fn accessibility_values_default_to_normal_text_and_contrast_follows_the_high_contrast_preference() {
+        use super::super::{ColorContrastPreference, PlatformAccessibilityValues, PlatformContrast};
         let settings = DefaultPlatformSettings::new();
         let as_contract: &dyn IPlatformSettings = &settings;
-        assert_eq!(as_contract.text_scale_factor(), 1.0);
+        assert_eq!(as_contract.get_accessibility_values(), PlatformAccessibilityValues::DEFAULT);
+        assert_eq!(PlatformAccessibilityValues::default(), PlatformAccessibilityValues::DEFAULT);
+        let values = as_contract.get_accessibility_values();
+        assert_eq!(values.text_scale_factor, 1.0);
+        assert!(!values.bold_text_enabled);
+        assert!(values.auto_hide_scroll_bars);
         assert_eq!(as_contract.text_scale(14.0), 14.0);
-        assert!(!as_contract.bold_text_enabled());
         assert_eq!(as_contract.contrast(), PlatformContrast::Normal);
         settings.set_color_values(PlatformColorValues::new().with_contrast_preference(ColorContrastPreference::High));
         assert_eq!(as_contract.contrast(), PlatformContrast::ForcedColors);
-    }
-
-    #[test]
-    fn text_scale_changes_reach_subscribers_until_disposed() {
-        use std::cell::Cell;
-        let settings = DefaultPlatformSettings::new();
-        let count = Rc::new(Cell::new(0));
-        let subscription = {
-            let count = count.clone();
-            settings.text_scale_changed(Rc::new(move || count.set(count.get() + 1)))
-        };
-        settings.on_text_scale_changed();
-        settings.on_accessibility_settings_changed();
-        assert_eq!(count.get(), 1);
-        subscription.dispose();
-        settings.on_text_scale_changed();
-        assert_eq!(count.get(), 1);
-    }
-
-    #[test]
-    fn scroll_bars_auto_hide_by_default_and_their_changes_reach_subscribers_until_disposed() {
-        use std::cell::Cell;
-        let settings = DefaultPlatformSettings::new();
-        assert!((&settings as &dyn IPlatformSettings).auto_hide_scroll_bars());
-        let count = Rc::new(Cell::new(0));
-        let subscription = {
-            let count = count.clone();
-            settings.auto_hide_scroll_bars_changed(Rc::new(move || count.set(count.get() + 1)))
-        };
-        settings.on_auto_hide_scroll_bars_changed();
-        settings.on_accessibility_settings_changed();
-        assert_eq!(count.get(), 1);
-        subscription.dispose();
-        settings.on_auto_hide_scroll_bars_changed();
-        assert_eq!(count.get(), 1);
     }
 
     #[test]

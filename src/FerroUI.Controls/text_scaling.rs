@@ -1,14 +1,15 @@
 //! The text size and bold text settings of the system, applied to the text FerroUI draws (#1829,
 //! docs/porting/native-os-integration.md, section 3.3).
 //!
-//! The platform reports the settings ([`IPlatformSettings::text_scale_factor`],
-//! [`IPlatformSettings::text_scale`], [`IPlatformSettings::bold_text_enabled`]) and raises
-//! [`IPlatformSettings::text_scale_changed`]. Each top level reads them when it is made and on
-//! each change into the text settings of the UI thread, and lays its text out again when they
-//! change: nothing re-creates the tree. The text elements apply them where they make the run
-//! properties of their text, as WinUI applies `TextFormatting::GetScaledFontSize`: the size of
-//! the text through the curve of the platform, and bold text one weight heavier, both where
-//! `IsTextScaleFactorEnabled` is `true` (the default, inherited).
+//! The platform reports the settings ([`IPlatformSettings::get_accessibility_values`], whose text
+//! scale factor and bold text this module reads, and [`IPlatformSettings::text_scale`]) and raises
+//! [`IPlatformSettings::accessibility_settings_changed`] when they change. Each top level reads
+//! them when it is made and on each change into the text settings of the UI thread, and lays its
+//! text out again when the factor or bold text changed: nothing re-creates the tree. The text
+//! elements apply them where they make the run properties of their text, as WinUI applies
+//! `TextFormatting::GetScaledFontSize`: the size of the text through the curve of the platform,
+//! and bold text one weight heavier, both where `IsTextScaleFactorEnabled` is `true` (the
+//! default, inherited).
 //!
 //! An application turns it on with [`AppBuilder::with_text_scaling`](crate::AppBuilder::with_text_scaling)
 //! ([`enable`]); the iOS and Android platforms turn it on for every application, as users of a
@@ -173,17 +174,18 @@ pub(crate) fn bolder(weight: FontWeight) -> FontWeight {
     STEPS.iter().copied().find(|step| *step > weight.0).map_or(weight, FontWeight)
 }
 
-/// Reads the text settings of `settings` into the text settings of the thread and answers
-/// whether text is scaled or made bolder now.
-fn refresh(settings: Option<Rc<dyn IPlatformSettings>>) -> bool {
+/// Reads the text settings of `settings` into the text settings of the thread and answers the
+/// text scale factor and bold text they have now.
+fn refresh(settings: Option<Rc<dyn IPlatformSettings>>) -> (f64, bool) {
     let (factor, bold) = settings.as_ref().map_or((1.0, false), |settings| {
-        let factor = settings.text_scale_factor();
+        let values = settings.get_accessibility_values();
+        let factor = values.text_scale_factor;
         // A factor the platform cannot report is the normal size.
-        (if factor.is_finite() && factor > 0.0 { factor } else { 1.0 }, settings.bold_text_enabled())
+        (if factor.is_finite() && factor > 0.0 { factor } else { 1.0 }, values.bold_text_enabled)
     });
     let active = factor != 1.0 || bold;
     if !active && !EVER_ACTIVE.load(Ordering::Relaxed) {
-        return false;
+        return (factor, bold);
     }
     EVER_ACTIVE.store(true, Ordering::Relaxed);
     TEXT_SETTINGS.with(|state| {
@@ -192,23 +194,23 @@ fn refresh(settings: Option<Rc<dyn IPlatformSettings>>) -> bool {
         state.bold.set(bold);
         *state.settings.borrow_mut() = if factor != 1.0 { settings } else { None };
     });
-    active
+    (factor, bold)
 }
 
 /// Reads the text settings for a top level that is being made and follows their changes: on
-/// each [`text_scale_changed`](IPlatformSettings::text_scale_changed) the top level lays its
-/// text out again when text was or is scaled or made bolder (WinUI's
-/// `CCoreServices::UpdateFontScale`, which invalidates the font size of the whole tree). The
-/// subscription holds the top level weakly. Reached through [`subscribe_if_enabled`].
+/// each [`accessibility_settings_changed`](IPlatformSettings::accessibility_settings_changed)
+/// that changed the text scale factor or bold text, the top level lays its text out again
+/// (WinUI's `CCoreServices::UpdateFontScale`, which invalidates the font size of the whole tree);
+/// a change of another accessibility setting (motion, contrast, scroll bars) lays nothing out.
+/// The subscription holds the top level weakly. Reached through [`subscribe_if_enabled`].
 fn subscribe(top_level: &Visual, settings: &Rc<dyn IPlatformSettings>) -> Subscription {
     let applied = Cell::new(refresh(Some(settings.clone())));
     let top_level = top_level.to_ref().downgrade();
     let weak_settings: Weak<dyn IPlatformSettings> = Rc::downgrade(settings);
-    Subscription::new(settings.text_scale_changed(Rc::new(move || {
+    Subscription::new(settings.accessibility_settings_changed(Rc::new(move || {
         let Some(top_level) = top_level.upgrade() else { return };
-        let active = refresh(weak_settings.upgrade());
-        let was_active = applied.replace(active);
-        if active || was_active {
+        let now = refresh(weak_settings.upgrade());
+        if applied.replace(now) != now {
             invalidate_text(&top_level);
         }
     })))

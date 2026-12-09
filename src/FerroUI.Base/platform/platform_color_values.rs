@@ -18,13 +18,14 @@ pub enum ColorContrastPreference {
     High = 1,
 }
 
-/// The contrast the user asks for in the system settings ([`IPlatformSettings::contrast`]).
+/// The contrast the user asks for in the system settings (`contrast` of `dyn IPlatformSettings`,
+/// [`PlatformAccessibilityValues::contrast`]).
 ///
 /// A FerroUI addition (#1829): WinUI reports only forced colors (`AccessibilitySettings.HighContrast`);
 /// macOS and iOS also have "increase contrast", Android "high contrast text" and the browser
 /// `prefers-contrast: more`, which ask for more contrast in the application's own colours.
 ///
-/// [`IPlatformSettings::contrast`]: super::IPlatformSettings::contrast
+/// [`PlatformAccessibilityValues::contrast`]: super::PlatformAccessibilityValues::contrast
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[repr(i32)]
 pub enum PlatformContrast {

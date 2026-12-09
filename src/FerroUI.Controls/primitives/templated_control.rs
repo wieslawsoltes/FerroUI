@@ -150,7 +150,7 @@ impl TemplatedControlImpl for TemplatedControl {
     }
 }
 
-ferroui_base::ferro_properties! { impl TemplatedControl {
+ferroui_base::ferro_properties! { impl TemplatedControl, also [TemplatedControl::register_text_scale_factor_enabled, TemplatedControl::__register_properties_after_text_scale_factor_enabled] {
     ferro_property!(
         /// Defines the `Background` property.
         pub fn background_property() -> StyledProperty<Option<Rc<dyn IBrush>>> {
@@ -241,16 +241,34 @@ ferroui_base::ferro_properties! { impl TemplatedControl {
             TextElement::letter_spacing_property().add_owner::<TemplatedControl>()
         }
     );
+} }
 
-    ferro_property!(
+// `IsTextScaleFactorEnabled` is registered on its first use, and with the other properties of
+// the class only where the build looks properties up by name (#1829, `TypeInfo::LOOKUP_BY_NAME`):
+// it matters only to text scaling, which an application opts into. The properties declared
+// after it are registered after it, in declaration order, as before.
+impl TemplatedControl {
+    ferroui_base::ferro_property!(for TemplatedControl;
         /// Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text
         /// size and bold text settings of the system (WinUI's `Control.IsTextScaleFactorEnabled`,
-        /// [`TextElement::is_text_scale_factor_enabled_property`]).
+        /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use,
+        /// and with the class where the build looks properties up by name.
         pub fn is_text_scale_factor_enabled_property() -> StyledProperty<bool> {
             TextElement::is_text_scale_factor_enabled_property().add_owner::<TemplatedControl>()
         }
     );
 
+    /// Registers `IsTextScaleFactorEnabled` with the properties of the class where the build
+    /// looks properties up by name; nothing otherwise (named by the `ferro_properties!` block).
+    #[inline]
+    fn register_text_scale_factor_enabled() {
+        if ferroui_base::TypeInfo::LOOKUP_BY_NAME {
+            let _ = Self::is_text_scale_factor_enabled_property();
+        }
+    }
+}
+
+ferroui_base::ferro_properties! { impl TemplatedControl, fn __register_properties_after_text_scale_factor_enabled {
     ferro_property!(
         /// Defines the `Padding` property.
         pub fn padding_property() -> StyledProperty<Thickness> {
