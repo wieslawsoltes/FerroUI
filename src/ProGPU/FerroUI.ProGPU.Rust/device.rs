@@ -109,7 +109,209 @@ pub struct ProGpuDevice {
     device: wgpu::Device,
     queue: wgpu::Queue,
     adapter_summary: String,
+    is_software_adapter: bool,
     pipelines: Arc<SharedPipelineCache>,
+    pipeline_cache: Option<Arc<wgpu::PipelineCache>>,
+    pipeline_cache_path: Option<std::path::PathBuf>,
+}
+
+fn shader_cache_disabled() -> bool {
+    std::env::var("FERROUI_SHADER_CACHE").is_ok_and(|value| {
+        matches!(
+            value.trim().to_ascii_lowercase().as_str(),
+            "off" | "0" | "false" | "no" | "none"
+        )
+    })
+}
+
+fn pipeline_cache_path(info: &wgpu::AdapterInfo) -> Option<std::path::PathBuf> {
+    if shader_cache_disabled() {
+        return None;
+    }
+    let root = if let Some(dir) = std::env::var_os("FERROUI_SHADER_CACHE_DIR") {
+        std::path::PathBuf::from(dir)
+    } else {
+        #[cfg(target_os = "macos")]
+        {
+            std::path::PathBuf::from(std::env::var_os("HOME")?).join("Library/Caches")
+        }
+        #[cfg(windows)]
+        {
+            std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA")?)
+        }
+        #[cfg(not(any(target_os = "macos", windows)))]
+        {
+            if let Some(xdg) = std::env::var_os("XDG_CACHE_HOME").filter(|v| !v.is_empty()) {
+                std::path::PathBuf::from(xdg)
+            } else {
+                std::path::PathBuf::from(std::env::var_os("HOME")?).join(".cache")
+            }
+        }
+    };
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut mix = |bytes: &[u8]| {
+        for &b in bytes {
+            hash ^= u64::from(b);
+            hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+        hash ^= 0xff;
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    };
+    mix(info.name.as_bytes());
+    mix(&info.vendor.to_le_bytes());
+    mix(&info.device.to_le_bytes());
+    mix(format!("{:?}", info.backend).as_bytes());
+    mix(info.driver.as_bytes());
+    mix(info.driver_info.as_bytes());
+    #[cfg(target_os = "macos")]
+    {
+        if std::env::var_os("FERROUI_SHADER_CACHE_DIR").is_none() {
+            let app = std::env::current_exe()
+                .ok()
+                .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
+                .filter(|n| !n.is_empty())
+                .unwrap_or_else(|| "ferroui".to_string());
+            return Some(
+                root.join(app)
+                    .join("pipeline-cache")
+                    .join(format!("progpu-rust-{hash:016x}.bin")),
+            );
+        }
+    }
+    Some(
+        root.join("ferroui")
+            .join("pipeline-cache")
+            .join(format!("progpu-rust-{hash:016x}.bin")),
+    )
+}
+
+fn open_pipeline_cache(
+    device: &wgpu::Device,
+    info: &wgpu::AdapterInfo,
+) -> (Option<Arc<wgpu::PipelineCache>>, Option<std::path::PathBuf>) {
+    if !device.features().contains(wgpu::Features::PIPELINE_CACHE) {
+        return (None, None);
+    }
+    let path = pipeline_cache_path(info);
+    let initial = path
+        .as_ref()
+        .and_then(|p| std::fs::read(p).ok())
+        .filter(|bytes| !bytes.is_empty());
+    // SAFETY: `fallback: true` guarantees wgpu safely ignores stale/incompatible driver blobs.
+    let cache = unsafe {
+        device.create_pipeline_cache(&wgpu::PipelineCacheDescriptor {
+            label: Some("FerroUI ProGPU.Rust pipeline cache"),
+            data: initial.as_deref(),
+            fallback: true,
+        })
+    };
+    (Some(Arc::new(cache)), path)
+}
+
+impl ProGpuDevice {
+    /// Persists the driver's `wgpu::PipelineCache` asynchronously on a background thread so warm
+    /// launches reuse compiled pipelines even if the process exits via signal without running `Drop`.
+    pub(crate) fn persist_pipeline_cache_async(&self) {
+        if let (Some(cache), Some(path)) = (&self.pipeline_cache, &self.pipeline_cache_path) {
+            if let Some(bytes) = cache.get_data() {
+                if !bytes.is_empty() {
+                    let path = path.clone();
+                    let _ = std::thread::Builder::new()
+                        .name("ferroui-progpu-rust-pcache".into())
+                        .spawn(move || write_bytes_atomic(&path, &bytes));
+                }
+            }
+        }
+    }
+}
+
+impl Drop for ProGpuDevice {
+    fn drop(&mut self) {
+        if let (Some(cache), Some(path)) = (&self.pipeline_cache, &self.pipeline_cache_path) {
+            if let Some(bytes) = cache.get_data() {
+                write_bytes_atomic(path, &bytes);
+            }
+        }
+    }
+}
+
+#[cfg(not(target_os = "emscripten"))]
+fn pipeline_record_cache_path(format: TargetFormat) -> Option<std::path::PathBuf> {
+    if shader_cache_disabled() {
+        return None;
+    }
+    if let Some(raw) = std::env::var_os("FERROUI_PROGPU_PIPELINE_CACHE") {
+        let s = raw.to_string_lossy();
+        let trimmed = s.trim();
+        if trimmed.is_empty()
+            || matches!(trimmed.to_ascii_lowercase().as_str(), "off" | "0" | "false" | "no" | "none")
+        {
+            return None;
+        }
+        return Some(std::path::PathBuf::from(raw));
+    }
+    #[cfg(test)]
+    if std::env::var_os("FERROUI_SHADER_CACHE_DIR").is_none() {
+        return None;
+    }
+    let root = if let Some(dir) = std::env::var_os("FERROUI_SHADER_CACHE_DIR") {
+        std::path::PathBuf::from(dir)
+    } else {
+        #[cfg(target_os = "macos")]
+        {
+            std::path::PathBuf::from(std::env::var_os("HOME")?).join("Library/Caches")
+        }
+        #[cfg(windows)]
+        {
+            std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA")?)
+        }
+        #[cfg(not(any(target_os = "macos", windows)))]
+        {
+            if let Some(xdg) = std::env::var_os("XDG_CACHE_HOME").filter(|v| !v.is_empty()) {
+                std::path::PathBuf::from(xdg)
+            } else {
+                std::path::PathBuf::from(std::env::var_os("HOME")?).join(".cache")
+            }
+        }
+    };
+    let exe = std::env::current_exe().ok()?;
+    let exe_name = exe
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .filter(|name| !name.is_empty())
+        .unwrap_or_else(|| "ferroui".to_string());
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for &b in exe_name.as_bytes() {
+        hash ^= u64::from(b);
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    let fmt = match format {
+        TargetFormat::Bgra8 => "bgra8",
+        TargetFormat::Rgba8 => "rgba8",
+    };
+    #[cfg(target_os = "macos")]
+    {
+        if std::env::var_os("FERROUI_SHADER_CACHE_DIR").is_none() {
+            return Some(root.join(&exe_name).join("progpu").join(format!("rust-{fmt}-{hash:016x}.pgpr")));
+        }
+    }
+    Some(root.join("ferroui").join("progpu").join(format!("rust-{fmt}-{hash:016x}.pgpr")))
+}
+
+fn write_bytes_atomic(path: &std::path::Path, bytes: &[u8]) {
+    if bytes.is_empty() {
+        return;
+    }
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let tmp = path.with_extension(format!("tmp.{}", std::process::id()));
+    if std::fs::write(&tmp, bytes).is_ok() {
+        if std::fs::rename(&tmp, path).is_err() {
+            let _ = std::fs::write(path, bytes);
+            let _ = std::fs::remove_file(&tmp);
+        }
+    }
 }
 
 fn device_descriptor(adapter: &wgpu::Adapter) -> wgpu::DeviceDescriptor<'static> {
@@ -117,8 +319,11 @@ fn device_descriptor(adapter: &wgpu::Adapter) -> wgpu::DeviceDescriptor<'static>
     // (EXPERIMENTAL_RAY_QUERY / EXPERIMENTAL_RAY_TRACING_PIPELINES) only when advertised by
     // the active adapter, falling back cleanly to Compute SAH-BVH when absent.
     let experimental_features = unsafe { wgpu::ExperimentalFeatures::enabled() };
-    let required_features =
+    let mut required_features =
         progpu::ray_tracing::recommended_device_features(adapter, experimental_features);
+    if adapter.features().contains(wgpu::Features::PIPELINE_CACHE) {
+        required_features |= wgpu::Features::PIPELINE_CACHE;
+    }
     let adapter_limits = adapter.limits();
     let mut limits = progpu::ray_tracing::recommended_device_limits(adapter, experimental_features);
     limits.max_buffer_size = limits
@@ -137,7 +342,21 @@ fn device_descriptor(adapter: &wgpu::Adapter) -> wgpu::DeviceDescriptor<'static>
 impl ProGpuDevice {
     /// Opens a standalone high-performance `wgpu` device on the default adapter.
     pub fn new() -> Result<Self, ProGpuDeviceError> {
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+        crate::metal_libraries::install();
+        let preferred_backends = if cfg!(target_vendor = "apple") {
+            wgpu::Backends::METAL
+        } else if cfg!(target_os = "windows") {
+            wgpu::Backends::DX12 | wgpu::Backends::VULKAN
+        } else {
+            wgpu::Backends::VULKAN | wgpu::Backends::GL
+        };
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+            backends: preferred_backends,
+            // Avoid wgpu-hal 31's unconditional Metal ICB startup probe (6 PSOs + 2 synchronous
+            // GPU waitUntilCompleted stalls = 40-100 ms); ProGPU never uses multi-draw ICB lowering.
+            flags: wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE,
+            ..wgpu::InstanceDescriptor::new_without_display_handle()
+        });
         let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::HighPerformance,
             compatible_surface: None,
@@ -147,15 +366,20 @@ impl ProGpuDevice {
         .map_err(|_| ProGpuDeviceError::NoAdapter)?;
         let info = adapter.get_info();
         let adapter_summary = format!("{} ({:?})", info.name, info.backend);
+        let is_software_adapter = info.device_type == wgpu::DeviceType::Cpu;
         let desc = device_descriptor(&adapter);
         let (device, queue) = block_on(adapter.request_device(&desc))
             .map_err(|e| ProGpuDeviceError::NoDevice(e.to_string()))?;
-        let pipelines = SharedPipelineCache::new(&device);
+        let (pipeline_cache, pipeline_cache_path) = open_pipeline_cache(&device, &info);
+        let pipelines = SharedPipelineCache::with_pipeline_cache(&device, pipeline_cache.clone());
         Ok(Self {
             device,
             queue,
             adapter_summary,
+            is_software_adapter,
             pipelines,
+            pipeline_cache,
+            pipeline_cache_path,
         })
     }
 
@@ -165,7 +389,7 @@ impl ProGpuDevice {
     /// # Safety
     /// `mtl_device` and `mtl_queue` must be valid live Objective-C `id<MTLDevice>` and
     /// `id<MTLCommandQueue>` pointers (or null, in which case creation returns an error).
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub unsafe fn from_metal(
         mtl_device: *mut c_void,
         mtl_queue: *mut c_void,
@@ -174,7 +398,9 @@ impl ProGpuDevice {
         use objc2::runtime::ProtocolObject;
         use objc2_metal::{MTLCommandQueue, MTLDevice};
         use wgpu::hal;
+        use wgpu::hal::Adapter as _;
 
+        crate::metal_libraries::install();
         if mtl_device.is_null() || mtl_queue.is_null() {
             return Err(ProGpuDeviceError::NoAdapter);
         }
@@ -186,6 +412,10 @@ impl ProGpuDevice {
 
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
             backends: wgpu::Backends::METAL,
+            // STRICT_WEBGPU_COMPLIANCE disables wgpu-hal 31's unconditional Metal ICB runtime
+            // probe (6 PSOs + 2 synchronous waitUntilCompleted GPU stalls = 40-100 ms on startup)
+            // while keeping every WebGPU/ProGPU capability intact.
+            flags: wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE,
             ..wgpu::InstanceDescriptor::new_without_display_handle()
         });
         let registry_id = mtl_dev.registryID();
@@ -200,19 +430,31 @@ impl ProGpuDevice {
 
         let info = adapter.get_info();
         let adapter_summary = format!("{} ({:?})", info.name, info.backend);
+        let is_software_adapter = info.device_type == wgpu::DeviceType::Cpu;
         let desc = device_descriptor(&adapter);
         let timestamp_period = if info.name.starts_with("Intel") {
             83.333
         } else {
             1.0
         };
-        // SAFETY: retained platform Metal device and queue matching `adapter`.
+        // Open via the HAL adapter (honoring STRICT_WEBGPU_COMPLIANCE so IcbContext::new is
+        // skipped), then substitute the compositor's live MTLCommandQueue.
         let hal_device = unsafe {
-            hal::metal::Device::device_from_raw(
-                mtl_dev,
-                desc.required_features,
-                &desc.required_limits,
-            )
+            let opened = adapter
+                .as_hal::<hal::api::Metal>()
+                .and_then(|hal_adapter| {
+                    hal_adapter
+                        .open(desc.required_features, &desc.required_limits, &desc.memory_hints)
+                        .ok()
+                });
+            match opened {
+                Some(open) => open.device,
+                None => hal::metal::Device::device_from_raw(
+                    mtl_dev,
+                    desc.required_features,
+                    &desc.required_limits,
+                ),
+            }
         };
         let hal_queue = unsafe { hal::metal::Queue::queue_from_raw(mtl_q, timestamp_period) };
         let (device, queue) = unsafe {
@@ -226,12 +468,16 @@ impl ProGpuDevice {
         }
         .map_err(|e| ProGpuDeviceError::NoDevice(e.to_string()))?;
 
-        let pipelines = SharedPipelineCache::new(&device);
+        let (pipeline_cache, pipeline_cache_path) = open_pipeline_cache(&device, &info);
+        let pipelines = SharedPipelineCache::with_pipeline_cache(&device, pipeline_cache.clone());
         Ok(Self {
             device,
             queue,
             adapter_summary,
+            is_software_adapter,
             pipelines,
+            pipeline_cache,
+            pipeline_cache_path,
         })
     }
 
@@ -239,7 +485,7 @@ impl ProGpuDevice {
     ///
     /// # Safety
     /// `raw_texture` must be a valid `id<MTLTexture>` on the same Metal device with matching size.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub unsafe fn wrap_metal_texture(
         &self,
         raw_texture: *mut c_void,
@@ -259,7 +505,7 @@ impl ProGpuDevice {
     ///
     /// # Safety
     /// `raw_texture` must be a valid `id<MTLTexture>` on the same Metal device with matching size.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub unsafe fn wrap_metal_texture_only(
         &self,
         raw_texture: *mut c_void,
@@ -333,6 +579,11 @@ impl ProGpuDevice {
     /// Borrows the shared `SharedPipelineCache` for sibling engines & band workers.
     pub fn shared_pipelines(&self) -> Arc<SharedPipelineCache> {
         self.pipelines.clone()
+    }
+
+    /// Clones the persistent `wgpu::PipelineCache` handle when supported by the adapter.
+    pub(crate) fn pipeline_cache(&self) -> Option<wgpu::PipelineCache> {
+        self.pipeline_cache.as_deref().cloned()
     }
 
     /// Queries enabled multi-tier ray tracing capabilities on this device.
@@ -545,6 +796,12 @@ pub struct ProGpuEngine {
     engine: RefCell<NativeEngine>,
     format: TargetFormat,
     outlines_seen: Cell<u64>,
+    #[cfg(not(target_os = "emscripten"))]
+    pipeline_record_path: Option<std::path::PathBuf>,
+    #[cfg(not(target_os = "emscripten"))]
+    rendered_frames: Cell<u32>,
+    #[cfg(not(target_os = "emscripten"))]
+    prewarm_started: Cell<bool>,
 }
 
 const REGISTRATION_OUTLINES: usize = 4096;
@@ -583,8 +840,8 @@ fn convert_counters(c: NativeFrameCounters) -> progpu_native_frame_counters {
         groups_reencoded: 0,
         groups_reused: 0,
         groups_removed: 0,
-        prewarm_waits: 0,
-        prewarm_wait_nanoseconds: 0,
+        prewarm_waits: c.prewarm_waits,
+        prewarm_wait_nanoseconds: c.prewarm_wait_nanoseconds,
     }
 }
 
@@ -600,12 +857,74 @@ impl ProGpuEngine {
             device.shared_pipelines(),
         )
         .map_err(|e| ProGpuDeviceError::Engine(format!("{e:?}")))?;
-        Ok(Self {
+        let instance = Self {
             device: device.clone(),
             engine: RefCell::new(engine),
             format,
             outlines_seen: Cell::new(0),
-        })
+            #[cfg(not(target_os = "emscripten"))]
+            pipeline_record_path: pipeline_record_cache_path(format),
+            #[cfg(not(target_os = "emscripten"))]
+            rendered_frames: Cell::new(0),
+            #[cfg(not(target_os = "emscripten"))]
+            prewarm_started: Cell::new(false),
+        };
+        instance.maybe_prewarm_from_env();
+        Ok(instance)
+    }
+
+    /// Loads any persisted `PGPR` pipeline record and starts background worker-thread prewarming
+    /// (full parity with C++ `FerroUI.ProGPU`).
+    #[cfg(not(target_os = "emscripten"))]
+    fn maybe_prewarm_from_env(&self) {
+        let Some(path) = self.pipeline_record_path.as_ref() else {
+            return;
+        };
+        if let Ok(bytes) = std::fs::read(path) {
+            if !bytes.is_empty() && self.read_pipeline_record(&bytes) {
+                if self.prewarm() {
+                    self.prewarm_started.set(true);
+                }
+            }
+        }
+    }
+
+    #[cfg(not(target_os = "emscripten"))]
+    fn should_auto_prewarm(&self) -> bool {
+        match std::env::var("FERROUI_PROGPU_PREWARM").as_deref() {
+            Ok("0") | Ok("false") | Ok("off") => return false,
+            Ok("1") | Ok("true") | Ok("on") => return true,
+            _ => {}
+        }
+        if cfg!(test) {
+            return false;
+        }
+        !self.device.is_software_adapter
+    }
+
+    /// Starts background worker-thread prewarming after the first presented frame on cold
+    /// launches (0 ms startup impact) and persists the observed `PGPR` record and driver
+    /// `wgpu::PipelineCache` asynchronously so warm launches benefit even on signal exit.
+    #[cfg(not(target_os = "emscripten"))]
+    fn note_frame_rendered(&self) {
+        let frame = self.rendered_frames.get().saturating_add(1);
+        self.rendered_frames.set(frame);
+        if frame == 1 && !self.prewarm_started.get() && self.should_auto_prewarm() {
+            self.prewarm_started.set(true);
+            let _ = self.prewarm();
+        }
+        if frame != 2 && frame != 16 && frame % 32 != 0 {
+            return;
+        }
+        if let Some(path) = self.pipeline_record_path.clone() {
+            let record = self.write_pipeline_record();
+            if !record.is_empty() {
+                let _ = std::thread::Builder::new()
+                    .name("ferroui-progpu-rust-pgpr".into())
+                    .spawn(move || write_bytes_atomic(&path, &record));
+            }
+        }
+        self.device.persist_pipeline_cache_async();
     }
 
     /// Creates a standalone thread-transferable `NativeEngine` sharing `pipelines` (for macOS
@@ -709,10 +1028,38 @@ impl ProGpuEngine {
         Some(convert_counters(self.engine.borrow().read_frame_counters()))
     }
 
-    /// Prewarms common fast UI pipelines.
+    /// Serializes the pipeline variant keys observed by this engine into a binary `PGPR` record.
+    pub fn write_pipeline_record(&self) -> Vec<u8> {
+        self.engine.borrow().write_pipeline_record()
+    }
+
+    /// Loads a previously serialized `PGPR` pipeline record into this engine.
+    pub fn read_pipeline_record(&self, bytes: &[u8]) -> bool {
+        !bytes.is_empty() && self.engine.borrow().read_pipeline_record(bytes) > 0
+    }
+
+    /// Starts asynchronous worker-thread compilation of the pipelines listed in the loaded record
+    /// (or the hot-first common UI pipeline set when no record was loaded).
     pub fn prewarm(&self) -> bool {
-        let _ = self.engine.borrow().prewarm();
-        true
+        self.engine.borrow().start_prewarm()
+    }
+
+    /// Queries the progress of background pipeline prewarming.
+    pub fn prewarm_status(&self) -> Option<progpu_native_prewarm_status> {
+        let status = self.engine.borrow().prewarm_status();
+        Some(progpu_native_prewarm_status {
+            struct_size: std::mem::size_of::<progpu_native_prewarm_status>() as u32,
+            running: u32::from(status.running),
+            queued: status.queued,
+            made: status.made,
+            skipped: status.skipped,
+            nanoseconds: status.nanoseconds,
+        })
+    }
+
+    /// Waits for any in-flight background pipeline prewarm worker to finish.
+    pub fn wait_prewarm(&self) {
+        self.engine.borrow().wait_prewarm();
     }
 
     /// Borrows the `ProGpuDevice`.
@@ -808,7 +1155,11 @@ impl ProGpuEngine {
         };
         eng.render_scene_borrowed(&frame, stream, view, texture)
             .map_err(|e| format!("{e:?}"))?;
-        Ok(convert_frame_metrics(eng.last_frame_metrics()))
+        let metrics = convert_frame_metrics(eng.last_frame_metrics());
+        drop(eng);
+        #[cfg(not(target_os = "emscripten"))]
+        self.note_frame_rendered();
+        Ok(metrics)
     }
 
     /// Renders the retained scene to `view`.
@@ -835,7 +1186,11 @@ impl ProGpuEngine {
         };
         eng.render_scene_by_id(scene_id, &frame, view, texture)
             .map_err(|e| format!("{e:?}"))?;
-        Ok(convert_frame_metrics(eng.last_frame_metrics()))
+        let metrics = convert_frame_metrics(eng.last_frame_metrics());
+        drop(eng);
+        #[cfg(not(target_os = "emscripten"))]
+        self.note_frame_rendered();
+        Ok(metrics)
     }
 
     /// One-call stream/group-delta submission and render.
@@ -872,7 +1227,11 @@ impl ProGpuEngine {
                 format!("{e:?}")
             }
         })?;
-        Ok(convert_frame_metrics(eng.last_frame_metrics()))
+        let metrics = convert_frame_metrics(eng.last_frame_metrics());
+        drop(eng);
+        #[cfg(not(target_os = "emscripten"))]
+        self.note_frame_rendered();
+        Ok(metrics)
     }
 
     /// Applies an atomic group-delta update.
@@ -937,6 +1296,16 @@ impl ProGpuEngine {
     /// Releases transient CPU/GPU staging buffers while keeping pipelines & atlases warm.
     pub fn trim_memory(&self) {
         self.engine.borrow_mut().trim_memory();
+    }
+}
+
+impl Drop for ProGpuEngine {
+    fn drop(&mut self) {
+        #[cfg(not(target_os = "emscripten"))]
+        if let Some(path) = self.pipeline_record_path.as_ref() {
+            let record = self.write_pipeline_record();
+            write_bytes_atomic(path, &record);
+        }
     }
 }
 

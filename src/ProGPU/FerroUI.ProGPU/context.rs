@@ -72,6 +72,23 @@ impl ProGpuContext {
             }
         };
 
+        // Eagerly initialize the primary target engine when startup prewarming is enabled so
+        // WebGPU/engine setup and any `FERROUI_PROGPU_PIPELINE_CACHE` background prewarm overlap
+        // widget tree construction without starving frame 1 with unused pipeline compiles.
+        #[cfg(not(target_os = "emscripten"))]
+        if let Some(gpu) = &gpu {
+            if ferroui_base::rendering::FirstFramePipelines::current()
+                == ferroui_base::rendering::FirstFramePipelines::Prewarm
+            {
+                #[cfg(any(target_os = "macos", target_os = "ios"))]
+                let _ = if metal.is_some() { gpu.bgra_layer() } else { gpu.offscreen() };
+                #[cfg(any(target_os = "linux", windows))]
+                let _ = gpu.bgra_layer();
+                #[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "linux", windows)))]
+                let _ = gpu.offscreen();
+            }
+        }
+
         let generation = NEXT_CONTEXT_GENERATION.fetch_add(1, Ordering::Relaxed);
         let mut external_objects: Option<Rc<dyn IExternalObjectsRenderInterfaceContextFeature>> = None;
         let mut handle_wrap: Option<Rc<dyn IExternalObjectsHandleWrapRenderInterfaceContextFeature>> = None;
@@ -258,6 +275,7 @@ impl IPlatformRenderInterfaceContext for ProGpuContext {
 
     fn is_lost(&self) -> bool {
         self.graphics.as_ref().is_some_and(|graphics| graphics.is_lost())
+            || self.gpu.as_ref().is_some_and(|gpu| gpu.device().is_lost())
     }
 
     fn max_offscreen_render_target_pixel_size(&self) -> Option<PixelSize> {

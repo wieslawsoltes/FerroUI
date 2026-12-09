@@ -26,7 +26,7 @@ const MAX_TARGET_SIDE: i32 = 16384;
 pub struct ProGpuContext {
     gpu: Option<Rc<Gpu>>,
     graphics: Option<Rc<dyn IPlatformGraphicsContext>>,
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     metal: Option<Rc<dyn ferroui_metal::IMetalDevice>>,
     disposed: Cell<bool>,
 }
@@ -34,21 +34,21 @@ pub struct ProGpuContext {
 impl ProGpuContext {
     /// The context for the graphics context of the platform, if it has one.
     pub fn new(graphics: Option<Rc<dyn IPlatformGraphicsContext>>) -> Self {
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         let metal = graphics.as_ref().and_then(|graphics| {
             graphics
                 .try_get_feature(TypeId::of::<dyn ferroui_metal::IMetalDevice>())
                 .and_then(|feature| feature.downcast_ref::<Rc<dyn ferroui_metal::IMetalDevice>>().cloned())
         });
 
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         let device = match &metal {
             // SAFETY: the platform hands out its live Metal device and command queue, which the
             // graphics context kept by this context keeps alive.
             Some(metal) => unsafe { ProGpuDevice::from_metal(metal.device(), metal.command_queue()) },
             None => ProGpuDevice::new(),
         };
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(not(any(target_os = "macos", target_os = "ios")))]
         let device = ProGpuDevice::new();
 
         let gpu = match device {
@@ -58,10 +58,27 @@ impl ProGpuContext {
                 None
             }
         };
+
+        // Eagerly initialize the primary target engine when startup prewarming is enabled so
+        // WebGPU/engine setup and any `FERROUI_PROGPU_PIPELINE_CACHE` background prewarm overlap
+        // widget tree construction without starving frame 1 with unused pipeline compiles.
+        #[cfg(not(target_os = "emscripten"))]
+        if let Some(gpu) = &gpu {
+            if ferroui_base::rendering::FirstFramePipelines::current()
+                == ferroui_base::rendering::FirstFramePipelines::Prewarm
+            {
+                #[cfg(any(target_os = "macos", target_os = "ios"))]
+                let _ = if metal.is_some() { gpu.bgra_layer() } else { gpu.offscreen() };
+                #[cfg(any(target_os = "linux", windows))]
+                let _ = gpu.bgra_layer();
+                #[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "linux", windows)))]
+                let _ = gpu.offscreen();
+            }
+        }
         ProGpuContext {
             gpu,
             graphics,
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
             metal,
             disposed: Cell::new(false),
         }
@@ -85,7 +102,7 @@ impl IPlatformRenderInterfaceContext for ProGpuContext {
             return Rc::new(UnavailableRenderTarget);
         };
 
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         if let Some(metal) = &self.metal {
             if let Some(surface) = surfaces.iter().find_map(|surface| ferroui_metal::try_get_metal_surface(&**surface)) {
                 let target = surface.create_metal_render_target(metal.clone());
