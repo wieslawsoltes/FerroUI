@@ -586,32 +586,32 @@ fn getPadding(object) = "${ferro_get_cstr_or(object: object, property: 677, fall
 // renderTransform(object: int, value: string) -> int: sets RenderTransform (Visual). Defines
 // the `RenderTransform` property.
 fn renderTransform(object, value) = {
-    let _ = ferro_set_str(object: object, property: 775, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 777, text: value, length: -1)
     object
 }
 // getRenderTransform(object: int) -> string: reads RenderTransform (Visual); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRenderTransform(object) = "${ferro_get_cstr_or(object: object, property: 775, fallback: "")}"
+fn getRenderTransform(object) = "${ferro_get_cstr_or(object: object, property: 777, fallback: "")}"
 // renderTransformOrigin(object: int, value: string) -> int: sets RenderTransformOrigin
 // (Visual). Defines the `RenderTransformOrigin` property.
 fn renderTransformOrigin(object, value) = {
-    let _ = ferro_set_str(object: object, property: 776, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 778, text: value, length: -1)
     object
 }
 // getRenderTransformOrigin(object: int) -> string: reads RenderTransformOrigin (Visual); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRenderTransformOrigin(object) = "${ferro_get_cstr_or(object: object, property: 776, fallback: "")}"
+fn getRenderTransformOrigin(object) = "${ferro_get_cstr_or(object: object, property: 778, fallback: "")}"
 // requestedThemeVariant(object: int, value: string) -> int: sets RequestedThemeVariant
 // (Application, StyledElement). Defines the `RequestedThemeVariant` property: the UI theme
 // variant that is requested for the application.
 fn requestedThemeVariant(object, value) = {
-    let _ = ferro_set_str(object: object, property: 779, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 781, text: value, length: -1)
     object
 }
 // getRequestedThemeVariant(object: int) -> string: reads RequestedThemeVariant (Application,
 // StyledElement); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getRequestedThemeVariant(object) = "${ferro_get_cstr_or(object: object, property: 779, fallback: "")}"
+fn getRequestedThemeVariant(object) = "${ferro_get_cstr_or(object: object, property: 781, fallback: "")}"
 // showActivated(object: int, value: bool) -> int: sets ShowActivated (Window). Defines the
 // `ShowActivated` property.
 fn showActivated(object, value) = {

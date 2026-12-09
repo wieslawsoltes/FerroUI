@@ -2560,237 +2560,237 @@ fn placementConstraintAdjustment(value) = AttrText { attrTextProperty: 712, attr
 fn placementGravity(value) = AttrText { attrTextProperty: 713, attrTextValue: value }
 // placementRect(value: string) -> Attr<M>: sets PlacementRect (ContextMenu, Popup).
 fn placementRect(value) = AttrText { attrTextProperty: 714, attrTextValue: value }
+// platformDialogDestructiveButton(value: ContentDialogButton) -> Attr<M>: sets
+// PlatformDialog.DestructiveButton (PlatformDialog).
+fn platformDialogDestructiveButton(value) = AttrText { attrTextProperty: 716, attrTextValue: contentDialogButtonName(value: value) }
+// platformDialogUseSystemDialog(value: bool) -> Attr<M>: sets PlatformDialog.UseSystemDialog
+// (PlatformDialog).
+fn platformDialogUseSystemDialog(value) = AttrBool { attrBoolProperty: 717, attrBoolValue: value }
 // platformFeedbackFeedbackType(value: FeedbackType) -> Attr<M>: sets
 // PlatformFeedback.FeedbackType (PlatformFeedback).
-fn platformFeedbackFeedbackType(value) = AttrText { attrTextProperty: 716, attrTextValue: feedbackTypeName(value: value) }
+fn platformFeedbackFeedbackType(value) = AttrText { attrTextProperty: 718, attrTextValue: feedbackTypeName(value: value) }
 // platformTransparencyCompensationLevel(value: float) -> Attr<M>: sets
 // PlatformTransparencyCompensationLevel (ExperimentalAcrylicMaterial).
-fn platformTransparencyCompensationLevel(value) = AttrNumber { attrNumberProperty: 717, attrNumberValue: value }
+fn platformTransparencyCompensationLevel(value) = AttrNumber { attrNumberProperty: 719, attrNumberValue: value }
 // point(value: string) -> Attr<M>: sets Point (ArcSegment, LineSegment).
-fn point(value) = AttrText { attrTextProperty: 718, attrTextValue: value }
+fn point(value) = AttrText { attrTextProperty: 720, attrTextValue: value }
 // point1(value: string) -> Attr<M>: sets Point1 (BezierSegment, QuadraticBezierSegment).
-fn point1(value) = AttrText { attrTextProperty: 719, attrTextValue: value }
+fn point1(value) = AttrText { attrTextProperty: 721, attrTextValue: value }
 // point2(value: string) -> Attr<M>: sets Point2 (BezierSegment, QuadraticBezierSegment).
-fn point2(value) = AttrText { attrTextProperty: 720, attrTextValue: value }
+fn point2(value) = AttrText { attrTextProperty: 722, attrTextValue: value }
 // point3(value: string) -> Attr<M>: sets Point3 (BezierSegment).
-fn point3(value) = AttrText { attrTextProperty: 721, attrTextValue: value }
+fn point3(value) = AttrText { attrTextProperty: 723, attrTextValue: value }
 // pointerOverGlyph(value: string) -> Attr<M>: sets PointerOverGlyph (RatingItemFontInfo).
-fn pointerOverGlyph(value) = AttrText { attrTextProperty: 722, attrTextValue: value }
+fn pointerOverGlyph(value) = AttrText { attrTextProperty: 724, attrTextValue: value }
 // pointerOverImage(value: string) -> Attr<M>: sets PointerOverImage (RatingItemImageInfo).
-fn pointerOverImage(value) = AttrText { attrTextProperty: 723, attrTextValue: value }
+fn pointerOverImage(value) = AttrText { attrTextProperty: 725, attrTextValue: value }
 // pointerOverPlaceholderGlyph(value: string) -> Attr<M>: sets PointerOverPlaceholderGlyph
 // (RatingItemFontInfo).
-fn pointerOverPlaceholderGlyph(value) = AttrText { attrTextProperty: 724, attrTextValue: value }
+fn pointerOverPlaceholderGlyph(value) = AttrText { attrTextProperty: 726, attrTextValue: value }
 // pointerOverPlaceholderImage(value: string) -> Attr<M>: sets PointerOverPlaceholderImage
 // (RatingItemImageInfo).
-fn pointerOverPlaceholderImage(value) = AttrText { attrTextProperty: 725, attrTextValue: value }
+fn pointerOverPlaceholderImage(value) = AttrText { attrTextProperty: 727, attrTextValue: value }
 // points(value: string) -> Attr<M>: sets Points (PolyBezierSegment, PolyLineSegment, Polygon,
 // Polyline, PolylineGeometry).
-fn points(value) = AttrText { attrTextProperty: 726, attrTextValue: value }
+fn points(value) = AttrText { attrTextProperty: 728, attrTextValue: value }
 // popupTakesFocusFromNativeControl(value: bool) -> Attr<M>: sets
 // Popup.TakesFocusFromNativeControl (Popup).
-fn popupTakesFocusFromNativeControl(value) = AttrBool { attrBoolProperty: 727, attrBoolValue: value }
+fn popupTakesFocusFromNativeControl(value) = AttrBool { attrBoolProperty: 729, attrBoolValue: value }
 // position(value: NotificationPosition) -> Attr<M>: sets Position (WindowNotificationManager).
-fn position(value) = AttrText { attrTextProperty: 728, attrTextValue: notificationPositionName(value: value) }
+fn position(value) = AttrText { attrTextProperty: 730, attrTextValue: notificationPositionName(value: value) }
 // power(value: float) -> Attr<M>: sets Power (PowerEase).
-fn power(value) = AttrNumber { attrNumberProperty: 729, attrNumberValue: value }
+fn power(value) = AttrNumber { attrNumberProperty: 731, attrNumberValue: value }
 // preeditText(value: string) -> Attr<M>: sets PreeditText (TextPresenter).
-fn preeditText(value) = AttrText { attrTextProperty: 730, attrTextValue: value }
+fn preeditText(value) = AttrText { attrTextProperty: 732, attrTextValue: value }
 // preeditTextCursorPosition(value: int) -> Attr<M>: sets PreeditTextCursorPosition
 // (TextPresenter).
-fn preeditTextCursorPosition(value) = AttrInteger { attrIntegerProperty: 731, attrIntegerValue: value }
+fn preeditTextCursorPosition(value) = AttrInteger { attrIntegerProperty: 733, attrIntegerValue: value }
 // preferSmallImage(value: bool) -> Attr<M>: sets PreferSmallImage (PersonPicture).
-fn preferSmallImage(value) = AttrBool { attrBoolProperty: 732, attrBoolValue: value }
+fn preferSmallImage(value) = AttrBool { attrBoolProperty: 734, attrBoolValue: value }
 // prefixText(value: string) -> Attr<M>: sets PrefixText (PagerControl).
-fn prefixText(value) = AttrText { attrTextProperty: 733, attrTextValue: value }
+fn prefixText(value) = AttrText { attrTextProperty: 735, attrTextValue: value }
 // previousButtonVisibility(value: PagerControlButtonVisibility) -> Attr<M>: sets
 // PreviousButtonVisibility (PagerControl, PipsPager).
-fn previousButtonVisibility(value) = AttrText { attrTextProperty: 738, attrTextValue: pagerControlButtonVisibilityName(value: value) }
+fn previousButtonVisibility(value) = AttrText { attrTextProperty: 740, attrTextValue: pagerControlButtonVisibilityName(value: value) }
 // previousButtonVisibilityPipsPagerButtonVisibility(value: PipsPagerButtonVisibility) ->
 // Attr<M>: sets PreviousButtonVisibility (PagerControl, PipsPager).
-fn previousButtonVisibilityPipsPagerButtonVisibility(value) = AttrText { attrTextProperty: 738, attrTextValue: pipsPagerButtonVisibilityName(value: value) }
+fn previousButtonVisibilityPipsPagerButtonVisibility(value) = AttrText { attrTextProperty: 740, attrTextValue: pipsPagerButtonVisibilityName(value: value) }
 // primaryButtonCommandParameter(value: string) -> Attr<M>: sets PrimaryButtonCommandParameter
 // (ContentDialog).
-fn primaryButtonCommandParameter(value) = AttrText { attrTextProperty: 740, attrTextValue: value }
+fn primaryButtonCommandParameter(value) = AttrText { attrTextProperty: 742, attrTextValue: value }
 // primaryButtonText(value: string) -> Attr<M>: sets PrimaryButtonText (ContentDialog).
-fn primaryButtonText(value) = AttrText { attrTextProperty: 741, attrTextValue: value }
+fn primaryButtonText(value) = AttrText { attrTextProperty: 743, attrTextValue: value }
 // primaryCommands(value: string) -> Attr<M>: sets PrimaryCommands (CommandBar).
-fn primaryCommands(value) = AttrText { attrTextProperty: 742, attrTextValue: value }
+fn primaryCommands(value) = AttrText { attrTextProperty: 744, attrTextValue: value }
 // progress(value: float) -> Attr<M>: sets Progress (ConnectedAnimationProxy).
-fn progress(value) = AttrNumber { attrNumberProperty: 744, attrNumberValue: value }
+fn progress(value) = AttrNumber { attrNumberProperty: 746, attrNumberValue: value }
 // progressTextFormat(value: string) -> Attr<M>: sets ProgressTextFormat (ProgressBar).
-fn progressTextFormat(value) = AttrText { attrTextProperty: 745, attrTextValue: value }
+fn progressTextFormat(value) = AttrText { attrTextProperty: 747, attrTextValue: value }
 // pullDirection(value: PullDirection) -> Attr<M>: sets PullDirection (PullGestureRecognizer,
 // RefreshContainer, RefreshInfoProvider, ScrollablePullGestureRecognizer).
-fn pullDirection(value) = AttrText { attrTextProperty: 748, attrTextValue: pullDirectionName(value: value) }
+fn pullDirection(value) = AttrText { attrTextProperty: 750, attrTextValue: pullDirectionName(value: value) }
 // radius(value: float) -> Attr<M>: sets Radius (BlurEffect).
-fn radius(value) = AttrNumber { attrNumberProperty: 750, attrNumberValue: value }
+fn radius(value) = AttrNumber { attrNumberProperty: 752, attrNumberValue: value }
 // radiusX(value: float) -> Attr<M>: sets RadiusX (EllipseGeometry, RadialGradientBrush,
 // Rectangle, RectangleGeometry).
-fn radiusX(value) = AttrNumber { attrNumberProperty: 751, attrNumberValue: value }
+fn radiusX(value) = AttrNumber { attrNumberProperty: 753, attrNumberValue: value }
 // radiusXText(value: string) -> Attr<M>: sets RadiusX (EllipseGeometry, RadialGradientBrush,
 // Rectangle, RectangleGeometry).
-fn radiusXText(value) = AttrText { attrTextProperty: 751, attrTextValue: value }
+fn radiusXText(value) = AttrText { attrTextProperty: 753, attrTextValue: value }
 // radiusY(value: float) -> Attr<M>: sets RadiusY (EllipseGeometry, RadialGradientBrush,
 // Rectangle, RectangleGeometry).
-fn radiusY(value) = AttrNumber { attrNumberProperty: 752, attrNumberValue: value }
+fn radiusY(value) = AttrNumber { attrNumberProperty: 754, attrNumberValue: value }
 // radiusYText(value: string) -> Attr<M>: sets RadiusY (EllipseGeometry, RadialGradientBrush,
 // Rectangle, RectangleGeometry).
-fn radiusYText(value) = AttrText { attrTextProperty: 752, attrTextValue: value }
+fn radiusYText(value) = AttrText { attrTextProperty: 754, attrTextValue: value }
 // recognizesAccessKey(value: bool) -> Attr<M>: sets RecognizesAccessKey (ContentPresenter).
-fn recognizesAccessKey(value) = AttrBool { attrBoolProperty: 753, attrBoolValue: value }
+fn recognizesAccessKey(value) = AttrBool { attrBoolProperty: 755, attrBoolValue: value }
 // rect(value: string) -> Attr<M>: sets Rect (EllipseGeometry, ImageDrawing,
 // RectangleGeometry).
-fn rect(value) = AttrText { attrTextProperty: 754, attrTextValue: value }
+fn rect(value) = AttrText { attrTextProperty: 756, attrTextValue: value }
 // refreshVisualizerSize(value: string) -> Attr<M>: sets RefreshVisualizerSize
 // (RefreshInfoProvider).
-fn refreshVisualizerSize(value) = AttrText { attrTextProperty: 755, attrTextValue: value }
+fn refreshVisualizerSize(value) = AttrText { attrTextProperty: 757, attrTextValue: value }
 // relativePanelAbove(value: string) -> Attr<M>: sets RelativePanel.Above (RelativePanel).
-fn relativePanelAbove(value) = AttrText { attrTextProperty: 757, attrTextValue: value }
+fn relativePanelAbove(value) = AttrText { attrTextProperty: 759, attrTextValue: value }
 // relativePanelAlignBottomWith(value: string) -> Attr<M>: sets RelativePanel.AlignBottomWith
 // (RelativePanel).
-fn relativePanelAlignBottomWith(value) = AttrText { attrTextProperty: 758, attrTextValue: value }
+fn relativePanelAlignBottomWith(value) = AttrText { attrTextProperty: 760, attrTextValue: value }
 // relativePanelAlignBottomWithPanel(value: bool) -> Attr<M>: sets
 // RelativePanel.AlignBottomWithPanel (RelativePanel).
-fn relativePanelAlignBottomWithPanel(value) = AttrBool { attrBoolProperty: 759, attrBoolValue: value }
+fn relativePanelAlignBottomWithPanel(value) = AttrBool { attrBoolProperty: 761, attrBoolValue: value }
 // relativePanelAlignHorizontalCenterWith(value: string) -> Attr<M>: sets
 // RelativePanel.AlignHorizontalCenterWith (RelativePanel).
-fn relativePanelAlignHorizontalCenterWith(value) = AttrText { attrTextProperty: 760, attrTextValue: value }
+fn relativePanelAlignHorizontalCenterWith(value) = AttrText { attrTextProperty: 762, attrTextValue: value }
 // relativePanelAlignHorizontalCenterWithPanel(value: bool) -> Attr<M>: sets
 // RelativePanel.AlignHorizontalCenterWithPanel (RelativePanel).
-fn relativePanelAlignHorizontalCenterWithPanel(value) = AttrBool { attrBoolProperty: 761, attrBoolValue: value }
+fn relativePanelAlignHorizontalCenterWithPanel(value) = AttrBool { attrBoolProperty: 763, attrBoolValue: value }
 // relativePanelAlignLeftWith(value: string) -> Attr<M>: sets RelativePanel.AlignLeftWith
 // (RelativePanel).
-fn relativePanelAlignLeftWith(value) = AttrText { attrTextProperty: 762, attrTextValue: value }
+fn relativePanelAlignLeftWith(value) = AttrText { attrTextProperty: 764, attrTextValue: value }
 // relativePanelAlignLeftWithPanel(value: bool) -> Attr<M>: sets
 // RelativePanel.AlignLeftWithPanel (RelativePanel).
-fn relativePanelAlignLeftWithPanel(value) = AttrBool { attrBoolProperty: 763, attrBoolValue: value }
+fn relativePanelAlignLeftWithPanel(value) = AttrBool { attrBoolProperty: 765, attrBoolValue: value }
 // relativePanelAlignRightWith(value: string) -> Attr<M>: sets RelativePanel.AlignRightWith
 // (RelativePanel).
-fn relativePanelAlignRightWith(value) = AttrText { attrTextProperty: 764, attrTextValue: value }
+fn relativePanelAlignRightWith(value) = AttrText { attrTextProperty: 766, attrTextValue: value }
 // relativePanelAlignRightWithPanel(value: bool) -> Attr<M>: sets
 // RelativePanel.AlignRightWithPanel (RelativePanel).
-fn relativePanelAlignRightWithPanel(value) = AttrBool { attrBoolProperty: 765, attrBoolValue: value }
+fn relativePanelAlignRightWithPanel(value) = AttrBool { attrBoolProperty: 767, attrBoolValue: value }
 // relativePanelAlignTopWith(value: string) -> Attr<M>: sets RelativePanel.AlignTopWith
 // (RelativePanel).
-fn relativePanelAlignTopWith(value) = AttrText { attrTextProperty: 766, attrTextValue: value }
+fn relativePanelAlignTopWith(value) = AttrText { attrTextProperty: 768, attrTextValue: value }
 // relativePanelAlignTopWithPanel(value: bool) -> Attr<M>: sets RelativePanel.AlignTopWithPanel
 // (RelativePanel).
-fn relativePanelAlignTopWithPanel(value) = AttrBool { attrBoolProperty: 767, attrBoolValue: value }
+fn relativePanelAlignTopWithPanel(value) = AttrBool { attrBoolProperty: 769, attrBoolValue: value }
 // relativePanelAlignVerticalCenterWith(value: string) -> Attr<M>: sets
 // RelativePanel.AlignVerticalCenterWith (RelativePanel).
-fn relativePanelAlignVerticalCenterWith(value) = AttrText { attrTextProperty: 768, attrTextValue: value }
+fn relativePanelAlignVerticalCenterWith(value) = AttrText { attrTextProperty: 770, attrTextValue: value }
 // relativePanelAlignVerticalCenterWithPanel(value: bool) -> Attr<M>: sets
 // RelativePanel.AlignVerticalCenterWithPanel (RelativePanel).
-fn relativePanelAlignVerticalCenterWithPanel(value) = AttrBool { attrBoolProperty: 769, attrBoolValue: value }
+fn relativePanelAlignVerticalCenterWithPanel(value) = AttrBool { attrBoolProperty: 771, attrBoolValue: value }
 // relativePanelBelow(value: string) -> Attr<M>: sets RelativePanel.Below (RelativePanel).
-fn relativePanelBelow(value) = AttrText { attrTextProperty: 770, attrTextValue: value }
+fn relativePanelBelow(value) = AttrText { attrTextProperty: 772, attrTextValue: value }
 // relativePanelLeftOf(value: string) -> Attr<M>: sets RelativePanel.LeftOf (RelativePanel).
-fn relativePanelLeftOf(value) = AttrText { attrTextProperty: 771, attrTextValue: value }
+fn relativePanelLeftOf(value) = AttrText { attrTextProperty: 773, attrTextValue: value }
 // relativePanelRightOf(value: string) -> Attr<M>: sets RelativePanel.RightOf (RelativePanel).
-fn relativePanelRightOf(value) = AttrText { attrTextProperty: 772, attrTextValue: value }
+fn relativePanelRightOf(value) = AttrText { attrTextProperty: 774, attrTextValue: value }
 // relativeTransform(value: string) -> Attr<M>: sets RelativeTransform (Brush).
-fn relativeTransform(value) = AttrText { attrTextProperty: 773, attrTextValue: value }
+fn relativeTransform(value) = AttrText { attrTextProperty: 775, attrTextValue: value }
 // renderAtScale(value: float) -> Attr<M>: sets RenderAtScale (BitmapCache).
-fn renderAtScale(value) = AttrNumber { attrNumberProperty: 774, attrNumberValue: value }
+fn renderAtScale(value) = AttrNumber { attrNumberProperty: 776, attrNumberValue: value }
 // renderTransform(value: string) -> Attr<M>: sets RenderTransform (Visual).
-fn renderTransform(value) = AttrText { attrTextProperty: 775, attrTextValue: value }
+fn renderTransform(value) = AttrText { attrTextProperty: 777, attrTextValue: value }
 // renderTransformOrigin(value: string) -> Attr<M>: sets RenderTransformOrigin (Visual).
-fn renderTransformOrigin(value) = AttrText { attrTextProperty: 776, attrTextValue: value }
+fn renderTransformOrigin(value) = AttrText { attrTextProperty: 778, attrTextValue: value }
 // reorderMode(value: ListViewReorderMode) -> Attr<M>: sets ReorderMode (ListViewBase).
-fn reorderMode(value) = AttrText { attrTextProperty: 777, attrTextValue: listViewReorderModeName(value: value) }
+fn reorderMode(value) = AttrText { attrTextProperty: 779, attrTextValue: listViewReorderModeName(value: value) }
 // repeatBehavior(value: string) -> Attr<M>: sets RepeatBehavior (Timeline).
-fn repeatBehavior(value) = AttrText { attrTextProperty: 778, attrTextValue: value }
+fn repeatBehavior(value) = AttrText { attrTextProperty: 780, attrTextValue: value }
 // requestedThemeVariant(value: string) -> Attr<M>: sets RequestedThemeVariant (Application,
 // StyledElement).
-fn requestedThemeVariant(value) = AttrText { attrTextProperty: 779, attrTextValue: value }
+fn requestedThemeVariant(value) = AttrText { attrTextProperty: 781, attrTextValue: value }
 // reservedSpace(value: string) -> Attr<M>: sets ReservedSpace (TickBar).
-fn reservedSpace(value) = AttrText { attrTextProperty: 780, attrTextValue: value }
+fn reservedSpace(value) = AttrText { attrTextProperty: 782, attrTextValue: value }
 // resetOnPrompt(value: bool) -> Attr<M>: sets ResetOnPrompt (MaskedTextBox).
-fn resetOnPrompt(value) = AttrBool { attrBoolProperty: 781, attrBoolValue: value }
+fn resetOnPrompt(value) = AttrBool { attrBoolProperty: 783, attrBoolValue: value }
 // resetOnSpace(value: bool) -> Attr<M>: sets ResetOnSpace (MaskedTextBox).
-fn resetOnSpace(value) = AttrBool { attrBoolProperty: 782, attrBoolValue: value }
+fn resetOnSpace(value) = AttrBool { attrBoolProperty: 784, attrBoolValue: value }
 // resizeBehavior(value: GridResizeBehavior) -> Attr<M>: sets ResizeBehavior (GridSplitter).
-fn resizeBehavior(value) = AttrText { attrTextProperty: 783, attrTextValue: gridResizeBehaviorName(value: value) }
+fn resizeBehavior(value) = AttrText { attrTextProperty: 785, attrTextValue: gridResizeBehaviorName(value: value) }
 // resizeDirection(value: GridResizeDirection) -> Attr<M>: sets ResizeDirection (GridSplitter).
-fn resizeDirection(value) = AttrText { attrTextProperty: 784, attrTextValue: gridResizeDirectionName(value: value) }
+fn resizeDirection(value) = AttrText { attrTextProperty: 786, attrTextValue: gridResizeDirectionName(value: value) }
 // revealBrushIsContainer(value: bool) -> Attr<M>: sets RevealBrush.IsContainer (RevealBrush).
-fn revealBrushIsContainer(value) = AttrBool { attrBoolProperty: 785, attrBoolValue: value }
+fn revealBrushIsContainer(value) = AttrBool { attrBoolProperty: 787, attrBoolValue: value }
 // revealBrushState(value: RevealBrushState) -> Attr<M>: sets RevealBrush.State (RevealBrush).
-fn revealBrushState(value) = AttrText { attrTextProperty: 786, attrTextValue: revealBrushStateName(value: value) }
+fn revealBrushState(value) = AttrText { attrTextProperty: 788, attrTextValue: revealBrushStateName(value: value) }
 // revealPassword(value: bool) -> Attr<M>: sets RevealPassword (TextBox, TextPresenter).
-fn revealPassword(value) = AttrBool { attrBoolProperty: 787, attrBoolValue: value }
+fn revealPassword(value) = AttrBool { attrBoolProperty: 789, attrBoolValue: value }
 // reverseOrder(value: bool) -> Attr<M>: sets ReverseOrder (ReversibleStackPanel).
-fn reverseOrder(value) = AttrBool { attrBoolProperty: 788, attrBoolValue: value }
+fn reverseOrder(value) = AttrBool { attrBoolProperty: 790, attrBoolValue: value }
 // richDocument(value: string) -> Attr<M>: sets RichDocument (RichEditBox, RichTextBlock).
-fn richDocument(value) = AttrText { attrTextProperty: 789, attrTextValue: value }
+fn richDocument(value) = AttrText { attrTextProperty: 791, attrTextValue: value }
 // rightHeader(value: string) -> Attr<M>: sets RightHeader (Pivot, TitleBar).
-fn rightHeader(value) = AttrText { attrTextProperty: 790, attrTextValue: value }
+fn rightHeader(value) = AttrText { attrTextProperty: 792, attrTextValue: value }
 // rightIndent(value: float) -> Attr<M>: sets RightIndent (Paragraph).
-fn rightIndent(value) = AttrNumber { attrNumberProperty: 792, attrNumberValue: value }
+fn rightIndent(value) = AttrNumber { attrNumberProperty: 794, attrNumberValue: value }
 // rotationAngle(value: float) -> Attr<M>: sets RotationAngle (ArcSegment).
-fn rotationAngle(value) = AttrNumber { attrNumberProperty: 794, attrNumberValue: value }
+fn rotationAngle(value) = AttrNumber { attrNumberProperty: 796, attrNumberValue: value }
 // rowBackground(value: string) -> Attr<M>: sets RowBackground (TableView).
-fn rowBackground(value) = AttrText { attrTextProperty: 795, attrTextValue: value }
+fn rowBackground(value) = AttrText { attrTextProperty: 797, attrTextValue: value }
 // rowSpacing(value: float) -> Attr<M>: sets RowSpacing (FlexPanel, Grid, RadioButtonsPanel,
 // UniformGrid).
-fn rowSpacing(value) = AttrNumber { attrNumberProperty: 796, attrNumberValue: value }
+fn rowSpacing(value) = AttrNumber { attrNumberProperty: 798, attrNumberValue: value }
 // rows(value: int) -> Attr<M>: sets Rows (UniformGrid).
-fn rows(value) = AttrInteger { attrIntegerProperty: 797, attrIntegerValue: value }
+fn rows(value) = AttrInteger { attrIntegerProperty: 799, attrIntegerValue: value }
 // safeAreaPadding(value: string) -> Attr<M>: sets SafeAreaPadding (Page).
-fn safeAreaPadding(value) = AttrText { attrTextProperty: 798, attrTextValue: value }
+fn safeAreaPadding(value) = AttrText { attrTextProperty: 800, attrTextValue: value }
 // scaleX(value: float) -> Attr<M>: sets ScaleX (ScaleTransform).
-fn scaleX(value) = AttrNumber { attrNumberProperty: 799, attrNumberValue: value }
+fn scaleX(value) = AttrNumber { attrNumberProperty: 801, attrNumberValue: value }
 // scaleY(value: float) -> Attr<M>: sets ScaleY (ScaleTransform).
-fn scaleY(value) = AttrNumber { attrNumberProperty: 800, attrNumberValue: value }
+fn scaleY(value) = AttrNumber { attrNumberProperty: 802, attrNumberValue: value }
 // scrollContentPresenterHorizontalSnapPointsAlignment(value: SnapPointsAlignment) -> Attr<M>:
 // sets ScrollContentPresenter.HorizontalSnapPointsAlignment (ScrollContentPresenter).
-fn scrollContentPresenterHorizontalSnapPointsAlignment(value) = AttrText { attrTextProperty: 803, attrTextValue: snapPointsAlignmentName(value: value) }
+fn scrollContentPresenterHorizontalSnapPointsAlignment(value) = AttrText { attrTextProperty: 805, attrTextValue: snapPointsAlignmentName(value: value) }
 // scrollContentPresenterHorizontalSnapPointsType(value: SnapPointsType) -> Attr<M>: sets
 // ScrollContentPresenter.HorizontalSnapPointsType (ScrollContentPresenter).
-fn scrollContentPresenterHorizontalSnapPointsType(value) = AttrText { attrTextProperty: 804, attrTextValue: snapPointsTypeName(value: value) }
+fn scrollContentPresenterHorizontalSnapPointsType(value) = AttrText { attrTextProperty: 806, attrTextValue: snapPointsTypeName(value: value) }
 // scrollContentPresenterIsScrollChainingEnabled(value: bool) -> Attr<M>: sets
 // ScrollContentPresenter.IsScrollChainingEnabled (ScrollContentPresenter).
-fn scrollContentPresenterIsScrollChainingEnabled(value) = AttrBool { attrBoolProperty: 805, attrBoolValue: value }
+fn scrollContentPresenterIsScrollChainingEnabled(value) = AttrBool { attrBoolProperty: 807, attrBoolValue: value }
 // scrollContentPresenterVerticalSnapPointsAlignment(value: SnapPointsAlignment) -> Attr<M>:
 // sets ScrollContentPresenter.VerticalSnapPointsAlignment (ScrollContentPresenter).
-fn scrollContentPresenterVerticalSnapPointsAlignment(value) = AttrText { attrTextProperty: 806, attrTextValue: snapPointsAlignmentName(value: value) }
+fn scrollContentPresenterVerticalSnapPointsAlignment(value) = AttrText { attrTextProperty: 808, attrTextValue: snapPointsAlignmentName(value: value) }
 // scrollContentPresenterVerticalSnapPointsType(value: SnapPointsType) -> Attr<M>: sets
 // ScrollContentPresenter.VerticalSnapPointsType (ScrollContentPresenter).
-fn scrollContentPresenterVerticalSnapPointsType(value) = AttrText { attrTextProperty: 807, attrTextValue: snapPointsTypeName(value: value) }
+fn scrollContentPresenterVerticalSnapPointsType(value) = AttrText { attrTextProperty: 809, attrTextValue: snapPointsTypeName(value: value) }
 // scrollStartDistance(value: int) -> Attr<M>: sets ScrollStartDistance
 // (ScrollGestureRecognizer).
-fn scrollStartDistance(value) = AttrInteger { attrIntegerProperty: 808, attrIntegerValue: value }
+fn scrollStartDistance(value) = AttrInteger { attrIntegerProperty: 810, attrIntegerValue: value }
 // scrollViewerAllowAutoHide(value: bool) -> Attr<M>: sets ScrollViewer.AllowAutoHide
 // (ScrollViewer).
-fn scrollViewerAllowAutoHide(value) = AttrBool { attrBoolProperty: 809, attrBoolValue: value }
+fn scrollViewerAllowAutoHide(value) = AttrBool { attrBoolProperty: 811, attrBoolValue: value }
 // scrollViewerBringIntoViewOnFocusChange(value: bool) -> Attr<M>: sets
 // ScrollViewer.BringIntoViewOnFocusChange (ScrollViewer).
-fn scrollViewerBringIntoViewOnFocusChange(value) = AttrBool { attrBoolProperty: 810, attrBoolValue: value }
+fn scrollViewerBringIntoViewOnFocusChange(value) = AttrBool { attrBoolProperty: 812, attrBoolValue: value }
 // scrollViewerHorizontalScrollBarVisibility(value: ScrollBarVisibility) -> Attr<M>: sets
 // ScrollViewer.HorizontalScrollBarVisibility (ScrollViewer).
-fn scrollViewerHorizontalScrollBarVisibility(value) = AttrText { attrTextProperty: 811, attrTextValue: scrollBarVisibilityName(value: value) }
+fn scrollViewerHorizontalScrollBarVisibility(value) = AttrText { attrTextProperty: 813, attrTextValue: scrollBarVisibilityName(value: value) }
 // scrollViewerHorizontalSnapPointsAlignment(value: SnapPointsAlignment) -> Attr<M>: sets
 // ScrollViewer.HorizontalSnapPointsAlignment (ScrollViewer).
-fn scrollViewerHorizontalSnapPointsAlignment(value) = AttrText { attrTextProperty: 812, attrTextValue: snapPointsAlignmentName(value: value) }
+fn scrollViewerHorizontalSnapPointsAlignment(value) = AttrText { attrTextProperty: 814, attrTextValue: snapPointsAlignmentName(value: value) }
 // scrollViewerHorizontalSnapPointsType(value: SnapPointsType) -> Attr<M>: sets
 // ScrollViewer.HorizontalSnapPointsType (ScrollViewer).
-fn scrollViewerHorizontalSnapPointsType(value) = AttrText { attrTextProperty: 813, attrTextValue: snapPointsTypeName(value: value) }
+fn scrollViewerHorizontalSnapPointsType(value) = AttrText { attrTextProperty: 815, attrTextValue: snapPointsTypeName(value: value) }
 // scrollViewerIsDeferredScrollingEnabled(value: bool) -> Attr<M>: sets
 // ScrollViewer.IsDeferredScrollingEnabled (ScrollViewer).
-fn scrollViewerIsDeferredScrollingEnabled(value) = AttrBool { attrBoolProperty: 814, attrBoolValue: value }
+fn scrollViewerIsDeferredScrollingEnabled(value) = AttrBool { attrBoolProperty: 816, attrBoolValue: value }
 // scrollViewerIsScrollChainingEnabled(value: bool) -> Attr<M>: sets
 // ScrollViewer.IsScrollChainingEnabled (ScrollViewer).
-fn scrollViewerIsScrollChainingEnabled(value) = AttrBool { attrBoolProperty: 815, attrBoolValue: value }
+fn scrollViewerIsScrollChainingEnabled(value) = AttrBool { attrBoolProperty: 817, attrBoolValue: value }
 // scrollViewerIsScrollInertiaEnabled(value: bool) -> Attr<M>: sets
 // ScrollViewer.IsScrollInertiaEnabled (ScrollViewer).
-fn scrollViewerIsScrollInertiaEnabled(value) = AttrBool { attrBoolProperty: 816, attrBoolValue: value }
-// scrollViewerOverscrollEffect(value: OverscrollEffect) -> Attr<M>: sets
-// ScrollViewer.OverscrollEffect (ScrollViewer).
-fn scrollViewerOverscrollEffect(value) = AttrText { attrTextProperty: 817, attrTextValue: overscrollEffectName(value: value) }
-// scrollViewerScrollPhysics(value: ScrollPhysicsKind) -> Attr<M>: sets
-// ScrollViewer.ScrollPhysics (ScrollViewer).
-fn scrollViewerScrollPhysics(value) = AttrText { attrTextProperty: 818, attrTextValue: scrollPhysicsKindName(value: value) }
+fn scrollViewerIsScrollInertiaEnabled(value) = AttrBool { attrBoolProperty: 818, attrBoolValue: value }
 // scrollViewerVerticalScrollBarVisibility(value: ScrollBarVisibility) -> Attr<M>: sets
 // ScrollViewer.VerticalScrollBarVisibility (ScrollViewer).
 fn scrollViewerVerticalScrollBarVisibility(value) = AttrText { attrTextProperty: 819, attrTextValue: scrollBarVisibilityName(value: value) }

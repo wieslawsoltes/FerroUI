@@ -285,8 +285,8 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = -342907825341993084;
-const selection_fingerprint: i64 = -974315880497660583;
+const api_fingerprint: i64 = 6386595349462046514;
+const selection_fingerprint: i64 = -7552640281997248803;
 
 fn registerTypes() void {
     _ = @extern(*const fn () callconv(.c) i64, .{ .name = "ferro_type_button", .library_name = "ferroui_capi" })();
@@ -592,12 +592,12 @@ pub const props = struct {
     /// Parent. Defines the `Parent` property.
     pub const parent = Property(Object, .object, 698, &.{"StyledElement"}, false, true);
     /// RenderTransform. Defines the `RenderTransform` property.
-    pub const render_transform = Property([]const u8, .text, 775, &.{"Visual"}, false, false);
+    pub const render_transform = Property([]const u8, .text, 777, &.{"Visual"}, false, false);
     /// RenderTransformOrigin. Defines the `RenderTransformOrigin` property.
-    pub const render_transform_origin = Property([]const u8, .text, 776, &.{"Visual"}, false, false);
+    pub const render_transform_origin = Property([]const u8, .text, 778, &.{"Visual"}, false, false);
     /// RequestedThemeVariant. Defines the RequestedThemeVariant property: the theme variant
     /// requested for an element and its descendants.
-    pub const requested_theme_variant = Property([]const u8, .text, 779, &.{"StyledElement"}, false, false);
+    pub const requested_theme_variant = Property([]const u8, .text, 781, &.{"StyledElement"}, false, false);
     /// ShowActivated. Defines the `ShowActivated` property.
     pub const show_activated = Property(bool, .boolean, 862, &.{"Window"}, false, false);
     /// ShowInTaskbar. Enables or disables the taskbar icon.

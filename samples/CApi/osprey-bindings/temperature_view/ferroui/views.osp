@@ -213,14 +213,14 @@ fn placeholderForeground(value) = AttrText { attrTextProperty: 705, attrTextValu
 // TextBox).
 fn placeholderText(value) = AttrText { attrTextProperty: 708, attrTextValue: value }
 // renderTransform(value: string) -> Attr<M>: sets RenderTransform (Visual).
-fn renderTransform(value) = AttrText { attrTextProperty: 775, attrTextValue: value }
+fn renderTransform(value) = AttrText { attrTextProperty: 777, attrTextValue: value }
 // renderTransformOrigin(value: string) -> Attr<M>: sets RenderTransformOrigin (Visual).
-fn renderTransformOrigin(value) = AttrText { attrTextProperty: 776, attrTextValue: value }
+fn renderTransformOrigin(value) = AttrText { attrTextProperty: 778, attrTextValue: value }
 // requestedThemeVariant(value: string) -> Attr<M>: sets RequestedThemeVariant (Application,
 // StyledElement).
-fn requestedThemeVariant(value) = AttrText { attrTextProperty: 779, attrTextValue: value }
+fn requestedThemeVariant(value) = AttrText { attrTextProperty: 781, attrTextValue: value }
 // revealPassword(value: bool) -> Attr<M>: sets RevealPassword (TextBox, TextPresenter).
-fn revealPassword(value) = AttrBool { attrBoolProperty: 787, attrBoolValue: value }
+fn revealPassword(value) = AttrBool { attrBoolProperty: 789, attrBoolValue: value }
 // selectionBrush(value: string) -> Attr<M>: sets SelectionBrush (SelectableTextBlock, TextBox,
 // TextPresenter).
 fn selectionBrush(value) = AttrText { attrTextProperty: 846, attrTextValue: value }

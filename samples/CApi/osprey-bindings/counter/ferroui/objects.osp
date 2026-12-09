@@ -840,41 +840,41 @@ fn getPlaceholderText(object) = "${ferro_get_cstr_or(object: object, property: 7
 // renderTransform(object: int, value: string) -> int: sets RenderTransform (Visual). Defines
 // the `RenderTransform` property.
 fn renderTransform(object, value) = {
-    let _ = ferro_set_str(object: object, property: 775, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 777, text: value, length: -1)
     object
 }
 // getRenderTransform(object: int) -> string: reads RenderTransform (Visual); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRenderTransform(object) = "${ferro_get_cstr_or(object: object, property: 775, fallback: "")}"
+fn getRenderTransform(object) = "${ferro_get_cstr_or(object: object, property: 777, fallback: "")}"
 // renderTransformOrigin(object: int, value: string) -> int: sets RenderTransformOrigin
 // (Visual). Defines the `RenderTransformOrigin` property.
 fn renderTransformOrigin(object, value) = {
-    let _ = ferro_set_str(object: object, property: 776, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 778, text: value, length: -1)
     object
 }
 // getRenderTransformOrigin(object: int) -> string: reads RenderTransformOrigin (Visual); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRenderTransformOrigin(object) = "${ferro_get_cstr_or(object: object, property: 776, fallback: "")}"
+fn getRenderTransformOrigin(object) = "${ferro_get_cstr_or(object: object, property: 778, fallback: "")}"
 // requestedThemeVariant(object: int, value: string) -> int: sets RequestedThemeVariant
 // (Application, StyledElement). Defines the `RequestedThemeVariant` property: the UI theme
 // variant that is requested for the application.
 fn requestedThemeVariant(object, value) = {
-    let _ = ferro_set_str(object: object, property: 779, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 781, text: value, length: -1)
     object
 }
 // getRequestedThemeVariant(object: int) -> string: reads RequestedThemeVariant (Application,
 // StyledElement); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getRequestedThemeVariant(object) = "${ferro_get_cstr_or(object: object, property: 779, fallback: "")}"
+fn getRequestedThemeVariant(object) = "${ferro_get_cstr_or(object: object, property: 781, fallback: "")}"
 // revealPassword(object: int, value: bool) -> int: sets RevealPassword (TextBox,
 // TextPresenter). Defines the `RevealPassword` property.
 fn revealPassword(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 787, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 789, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getRevealPassword(object: int) -> bool: reads RevealPassword (TextBox, TextPresenter); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRevealPassword(object) = ferro_get_bool_or(object: object, property: 787, fallback: toInt8(0)) != toInt8(0)
+fn getRevealPassword(object) = ferro_get_bool_or(object: object, property: 789, fallback: toInt8(0)) != toInt8(0)
 // selectionBrush(object: int, value: string) -> int: sets SelectionBrush (SelectableTextBlock,
 // TextBox, TextPresenter). Defines the `SelectionBrush` property.
 fn selectionBrush(object, value) = {

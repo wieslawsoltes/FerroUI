@@ -174,12 +174,12 @@ fn orientationRefreshVisualizerOrientation(value) = AttrText { attrTextProperty:
 // RichTextBlock, TemplatedControl, TextBlock).
 fn padding(value) = AttrText { attrTextProperty: 677, attrTextValue: value }
 // renderTransform(value: string) -> Attr<M>: sets RenderTransform (Visual).
-fn renderTransform(value) = AttrText { attrTextProperty: 775, attrTextValue: value }
+fn renderTransform(value) = AttrText { attrTextProperty: 777, attrTextValue: value }
 // renderTransformOrigin(value: string) -> Attr<M>: sets RenderTransformOrigin (Visual).
-fn renderTransformOrigin(value) = AttrText { attrTextProperty: 776, attrTextValue: value }
+fn renderTransformOrigin(value) = AttrText { attrTextProperty: 778, attrTextValue: value }
 // requestedThemeVariant(value: string) -> Attr<M>: sets RequestedThemeVariant (Application,
 // StyledElement).
-fn requestedThemeVariant(value) = AttrText { attrTextProperty: 779, attrTextValue: value }
+fn requestedThemeVariant(value) = AttrText { attrTextProperty: 781, attrTextValue: value }
 // showActivated(value: bool) -> Attr<M>: sets ShowActivated (Window).
 fn showActivated(value) = AttrBool { attrBoolProperty: 862, attrBoolValue: value }
 // showInTaskbar(value: bool) -> Attr<M>: sets ShowInTaskbar (Window).

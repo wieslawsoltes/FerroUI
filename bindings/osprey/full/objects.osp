@@ -7467,188 +7467,212 @@ fn placementTargetObject(object, value) = {
     let _ = ferro_set_handle(object: object, property: 715, value: value)
     object
 }
+// platformDialogDestructiveButton(object: int, value: ContentDialogButton) -> int: sets
+// PlatformDialog.DestructiveButton (PlatformDialog). Defines the `DestructiveButton` attached
+// property: the button of a dialog whose action destroys data, which the platform's alert
+// styles as destructive (red on iOS and macOS). `None` by default. The drawn dialog does not
+// change.
+fn platformDialogDestructiveButton(object, value) = {
+    let _ = ferro_set_str(object: object, property: 716, text: contentDialogButtonName(value: value), length: -1)
+    object
+}
+// platformDialogUseSystemDialog(object: int, value: bool) -> int: sets
+// PlatformDialog.UseSystemDialog (PlatformDialog). Defines the `UseSystemDialog` attached
+// property: `true` to show the dialogs at and below the element with the platform's alert,
+// `false` to keep them drawn, and `None` (the default) for the platform's choice, which is
+// `true` where the platform has alerts. Inherited, so one setter on a window, a page or an
+// application style applies to every dialog shown for an element below it; a value on the
+// dialog itself wins.
+fn platformDialogUseSystemDialog(object, value) = {
+    let _ = ferro_set_bool(object: object, property: 717, value: value ? toInt8(1) : toInt8(0))
+    object
+}
+// getPlatformDialogUseSystemDialog(object: int) -> bool: reads PlatformDialog.UseSystemDialog
+// (PlatformDialog); the fallback of its kind when the read fails (`failure()` tells): a plain
+// value, no Result.
+fn getPlatformDialogUseSystemDialog(object) = ferro_get_bool_or(object: object, property: 717, fallback: toInt8(0)) != toInt8(0)
 // platformFeedbackFeedbackType(object: int, value: FeedbackType) -> int: sets
 // PlatformFeedback.FeedbackType (PlatformFeedback). Defines the `FeedbackType` attached
 // property.
 fn platformFeedbackFeedbackType(object, value) = {
-    let _ = ferro_set_str(object: object, property: 716, text: feedbackTypeName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 718, text: feedbackTypeName(value: value), length: -1)
     object
 }
 // platformTransparencyCompensationLevel(object: int, value: float) -> int: sets
 // PlatformTransparencyCompensationLevel (ExperimentalAcrylicMaterial). Defines the
 // `PlatformTransparencyCompensationLevel` property.
 fn platformTransparencyCompensationLevel(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 717, value: value)
+    let _ = ferro_set_f64(object: object, property: 719, value: value)
     object
 }
 // getPlatformTransparencyCompensationLevel(object: int) -> float: reads
 // PlatformTransparencyCompensationLevel (ExperimentalAcrylicMaterial); the fallback of its
 // kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getPlatformTransparencyCompensationLevel(object) = ferro_get_f64_or(object: object, property: 717, fallback: 0.0)
+fn getPlatformTransparencyCompensationLevel(object) = ferro_get_f64_or(object: object, property: 719, fallback: 0.0)
 // point(object: int, value: string) -> int: sets Point (ArcSegment, LineSegment).
 fn point(object, value) = {
-    let _ = ferro_set_str(object: object, property: 718, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 720, text: value, length: -1)
     object
 }
 // getPoint(object: int) -> string: reads Point (ArcSegment, LineSegment); the fallback of its
 // kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getPoint(object) = "${ferro_get_cstr_or(object: object, property: 718, fallback: "")}"
+fn getPoint(object) = "${ferro_get_cstr_or(object: object, property: 720, fallback: "")}"
 // point1(object: int, value: string) -> int: sets Point1 (BezierSegment,
 // QuadraticBezierSegment).
 fn point1(object, value) = {
-    let _ = ferro_set_str(object: object, property: 719, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 721, text: value, length: -1)
     object
 }
 // getPoint1(object: int) -> string: reads Point1 (BezierSegment, QuadraticBezierSegment); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getPoint1(object) = "${ferro_get_cstr_or(object: object, property: 719, fallback: "")}"
+fn getPoint1(object) = "${ferro_get_cstr_or(object: object, property: 721, fallback: "")}"
 // point2(object: int, value: string) -> int: sets Point2 (BezierSegment,
 // QuadraticBezierSegment).
 fn point2(object, value) = {
-    let _ = ferro_set_str(object: object, property: 720, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 722, text: value, length: -1)
     object
 }
 // getPoint2(object: int) -> string: reads Point2 (BezierSegment, QuadraticBezierSegment); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getPoint2(object) = "${ferro_get_cstr_or(object: object, property: 720, fallback: "")}"
+fn getPoint2(object) = "${ferro_get_cstr_or(object: object, property: 722, fallback: "")}"
 // point3(object: int, value: string) -> int: sets Point3 (BezierSegment).
 fn point3(object, value) = {
-    let _ = ferro_set_str(object: object, property: 721, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 723, text: value, length: -1)
     object
 }
 // getPoint3(object: int) -> string: reads Point3 (BezierSegment); the fallback of its kind
 // when the read fails (`failure()` tells): a plain value, no Result.
-fn getPoint3(object) = "${ferro_get_cstr_or(object: object, property: 721, fallback: "")}"
+fn getPoint3(object) = "${ferro_get_cstr_or(object: object, property: 723, fallback: "")}"
 // pointerOverGlyph(object: int, value: string) -> int: sets PointerOverGlyph
 // (RatingItemFontInfo).
 fn pointerOverGlyph(object, value) = {
-    let _ = ferro_set_str(object: object, property: 722, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 724, text: value, length: -1)
     object
 }
 // getPointerOverGlyph(object: int) -> string: reads PointerOverGlyph (RatingItemFontInfo); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getPointerOverGlyph(object) = "${ferro_get_cstr_or(object: object, property: 722, fallback: "")}"
+fn getPointerOverGlyph(object) = "${ferro_get_cstr_or(object: object, property: 724, fallback: "")}"
 // pointerOverImage(object: int, value: string) -> int: sets PointerOverImage
 // (RatingItemImageInfo).
 fn pointerOverImage(object, value) = {
-    let _ = ferro_set_str(object: object, property: 723, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 725, text: value, length: -1)
     object
 }
 // getPointerOverImage(object: int) -> string: reads PointerOverImage (RatingItemImageInfo);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getPointerOverImage(object) = "${ferro_get_cstr_or(object: object, property: 723, fallback: "")}"
+fn getPointerOverImage(object) = "${ferro_get_cstr_or(object: object, property: 725, fallback: "")}"
 // pointerOverPlaceholderGlyph(object: int, value: string) -> int: sets
 // PointerOverPlaceholderGlyph (RatingItemFontInfo).
 fn pointerOverPlaceholderGlyph(object, value) = {
-    let _ = ferro_set_str(object: object, property: 724, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 726, text: value, length: -1)
     object
 }
 // getPointerOverPlaceholderGlyph(object: int) -> string: reads PointerOverPlaceholderGlyph
 // (RatingItemFontInfo); the fallback of its kind when the read fails (`failure()` tells): a
 // plain value, no Result.
-fn getPointerOverPlaceholderGlyph(object) = "${ferro_get_cstr_or(object: object, property: 724, fallback: "")}"
+fn getPointerOverPlaceholderGlyph(object) = "${ferro_get_cstr_or(object: object, property: 726, fallback: "")}"
 // pointerOverPlaceholderImage(object: int, value: string) -> int: sets
 // PointerOverPlaceholderImage (RatingItemImageInfo).
 fn pointerOverPlaceholderImage(object, value) = {
-    let _ = ferro_set_str(object: object, property: 725, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 727, text: value, length: -1)
     object
 }
 // getPointerOverPlaceholderImage(object: int) -> string: reads PointerOverPlaceholderImage
 // (RatingItemImageInfo); the fallback of its kind when the read fails (`failure()` tells): a
 // plain value, no Result.
-fn getPointerOverPlaceholderImage(object) = "${ferro_get_cstr_or(object: object, property: 725, fallback: "")}"
+fn getPointerOverPlaceholderImage(object) = "${ferro_get_cstr_or(object: object, property: 727, fallback: "")}"
 // points(object: int, value: string) -> int: sets Points (PolyBezierSegment, PolyLineSegment,
 // Polygon, Polyline, PolylineGeometry). Defines the `Points` property.
 fn points(object, value) = {
-    let _ = ferro_set_str(object: object, property: 726, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 728, text: value, length: -1)
     object
 }
 // getPoints(object: int) -> string: reads Points (PolyBezierSegment, PolyLineSegment, Polygon,
 // Polyline, PolylineGeometry); the fallback of its kind when the read fails (`failure()`
 // tells): a plain value, no Result.
-fn getPoints(object) = "${ferro_get_cstr_or(object: object, property: 726, fallback: "")}"
+fn getPoints(object) = "${ferro_get_cstr_or(object: object, property: 728, fallback: "")}"
 // popupTakesFocusFromNativeControl(object: int, value: bool) -> int: sets
 // Popup.TakesFocusFromNativeControl (Popup). Defines the `TakesFocusFromNativeControl`
 // property.
 fn popupTakesFocusFromNativeControl(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 727, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 729, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getPopupTakesFocusFromNativeControl(object: int) -> bool: reads
 // Popup.TakesFocusFromNativeControl (Popup); the fallback of its kind when the read fails
 // (`failure()` tells): a plain value, no Result.
-fn getPopupTakesFocusFromNativeControl(object) = ferro_get_bool_or(object: object, property: 727, fallback: toInt8(0)) != toInt8(0)
+fn getPopupTakesFocusFromNativeControl(object) = ferro_get_bool_or(object: object, property: 729, fallback: toInt8(0)) != toInt8(0)
 // position(object: int, value: NotificationPosition) -> int: sets Position
 // (WindowNotificationManager). Defines the `Position` property.
 fn position(object, value) = {
-    let _ = ferro_set_str(object: object, property: 728, text: notificationPositionName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 730, text: notificationPositionName(value: value), length: -1)
     object
 }
 // power(object: int, value: float) -> int: sets Power (PowerEase). Defines the `Power`
 // property (a negative power is 0). Default 2.
 fn power(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 729, value: value)
+    let _ = ferro_set_f64(object: object, property: 731, value: value)
     object
 }
 // getPower(object: int) -> float: reads Power (PowerEase); the fallback of its kind when the
 // read fails (`failure()` tells): a plain value, no Result.
-fn getPower(object) = ferro_get_f64_or(object: object, property: 729, fallback: 0.0)
+fn getPower(object) = ferro_get_f64_or(object: object, property: 731, fallback: 0.0)
 // preeditText(object: int, value: string) -> int: sets PreeditText (TextPresenter). Defines
 // the `PreeditText` property.
 fn preeditText(object, value) = {
-    let _ = ferro_set_str(object: object, property: 730, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 732, text: value, length: -1)
     object
 }
 // getPreeditText(object: int) -> string: reads PreeditText (TextPresenter); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getPreeditText(object) = "${ferro_get_cstr_or(object: object, property: 730, fallback: "")}"
+fn getPreeditText(object) = "${ferro_get_cstr_or(object: object, property: 732, fallback: "")}"
 // preeditTextCursorPosition(object: int, value: int) -> int: sets PreeditTextCursorPosition
 // (TextPresenter). Defines the `PreeditTextCursorPosition` property.
 fn preeditTextCursorPosition(object, value) = {
-    let _ = ferro_set_i64(object: object, property: 731, value: value)
+    let _ = ferro_set_i64(object: object, property: 733, value: value)
     object
 }
 // getPreeditTextCursorPosition(object: int) -> int: reads PreeditTextCursorPosition
 // (TextPresenter); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getPreeditTextCursorPosition(object) = ferro_get_i64_or(object: object, property: 731, fallback: 0)
+fn getPreeditTextCursorPosition(object) = ferro_get_i64_or(object: object, property: 733, fallback: 0)
 // preferSmallImage(object: int, value: bool) -> int: sets PreferSmallImage (PersonPicture).
 // Defines the `PreferSmallImage` property: whether the small picture of the contact is shown
 // before the large one.
 fn preferSmallImage(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 732, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 734, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getPreferSmallImage(object: int) -> bool: reads PreferSmallImage (PersonPicture); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getPreferSmallImage(object) = ferro_get_bool_or(object: object, property: 732, fallback: toInt8(0)) != toInt8(0)
+fn getPreferSmallImage(object) = ferro_get_bool_or(object: object, property: 734, fallback: toInt8(0)) != toInt8(0)
 // prefixText(object: int, value: string) -> int: sets PrefixText (PagerControl). Defines the
 // `PrefixText` property: the text before the combo box or the number box ("Page" when the
 // template is applied without one).
 fn prefixText(object, value) = {
-    let _ = ferro_set_str(object: object, property: 733, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 735, text: value, length: -1)
     object
 }
 // getPrefixText(object: int) -> string: reads PrefixText (PagerControl); the fallback of its
 // kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getPrefixText(object) = "${ferro_get_cstr_or(object: object, property: 733, fallback: "")}"
+fn getPrefixText(object) = "${ferro_get_cstr_or(object: object, property: 735, fallback: "")}"
 // previousButtonStyleObject(object: int, value: int) -> int: sets PreviousButtonStyle
 // (PagerControl) to an object; 0 is null.
 fn previousButtonStyleObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 736, value: value)
+    let _ = ferro_set_handle(object: object, property: 738, value: value)
     object
 }
 // previousButtonThemeObject(object: int, value: int) -> int: sets PreviousButtonTheme
 // (PipsPager) to an object; 0 is null.
 fn previousButtonThemeObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 737, value: value)
+    let _ = ferro_set_handle(object: object, property: 739, value: value)
     object
 }
 // previousButtonVisibility(object: int, value: PagerControlButtonVisibility) -> int: sets
 // PreviousButtonVisibility (PagerControl, PipsPager). Defines the `PreviousButtonVisibility`
 // property: when the button to the previous page is shown.
 fn previousButtonVisibility(object, value) = {
-    let _ = ferro_set_str(object: object, property: 738, text: pagerControlButtonVisibilityName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 740, text: pagerControlButtonVisibilityName(value: value), length: -1)
     object
 }
 // previousButtonVisibilityPipsPagerButtonVisibility(object: int, value:
@@ -7656,747 +7680,731 @@ fn previousButtonVisibility(object, value) = {
 // Defines the `PreviousButtonVisibility` property: when the button to the previous page is
 // shown.
 fn previousButtonVisibilityPipsPagerButtonVisibility(object, value) = {
-    let _ = ferro_set_str(object: object, property: 738, text: pipsPagerButtonVisibilityName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 740, text: pipsPagerButtonVisibilityName(value: value), length: -1)
     object
 }
 // primaryButtonCommandParameter(object: int, value: string) -> int: sets
 // PrimaryButtonCommandParameter (ContentDialog). Defines the `PrimaryButtonCommandParameter`
 // property.
 fn primaryButtonCommandParameter(object, value) = {
-    let _ = ferro_set_str(object: object, property: 740, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 742, text: value, length: -1)
     object
 }
 // primaryButtonCommandParameterObject(object: int, value: int) -> int: sets
 // PrimaryButtonCommandParameter (ContentDialog) to an object; 0 is null.
 fn primaryButtonCommandParameterObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 740, value: value)
+    let _ = ferro_set_handle(object: object, property: 742, value: value)
     object
 }
 // getPrimaryButtonCommandParameter(object: int) -> string: reads PrimaryButtonCommandParameter
 // (ContentDialog); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getPrimaryButtonCommandParameter(object) = "${ferro_get_cstr_or(object: object, property: 740, fallback: "")}"
+fn getPrimaryButtonCommandParameter(object) = "${ferro_get_cstr_or(object: object, property: 742, fallback: "")}"
 // primaryButtonText(object: int, value: string) -> int: sets PrimaryButtonText
 // (ContentDialog). Defines the `PrimaryButtonText` property.
 fn primaryButtonText(object, value) = {
-    let _ = ferro_set_str(object: object, property: 741, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 743, text: value, length: -1)
     object
 }
 // getPrimaryButtonText(object: int) -> string: reads PrimaryButtonText (ContentDialog); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getPrimaryButtonText(object) = "${ferro_get_cstr_or(object: object, property: 741, fallback: "")}"
+fn getPrimaryButtonText(object) = "${ferro_get_cstr_or(object: object, property: 743, fallback: "")}"
 // primaryCommands(object: int, value: string) -> int: sets PrimaryCommands (CommandBar).
 // Defines the `PrimaryCommands` property.
 fn primaryCommands(object, value) = {
-    let _ = ferro_set_str(object: object, property: 742, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 744, text: value, length: -1)
     object
 }
 // getPrimaryCommands(object: int) -> string: reads PrimaryCommands (CommandBar); the fallback
 // of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getPrimaryCommands(object) = "${ferro_get_cstr_or(object: object, property: 742, fallback: "")}"
+fn getPrimaryCommands(object) = "${ferro_get_cstr_or(object: object, property: 744, fallback: "")}"
 // progress(object: int, value: float) -> int: sets Progress (ConnectedAnimationProxy). Defines
 // the `Progress` property.
 fn progress(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 744, value: value)
+    let _ = ferro_set_f64(object: object, property: 746, value: value)
     object
 }
 // getProgress(object: int) -> float: reads Progress (ConnectedAnimationProxy); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getProgress(object) = ferro_get_f64_or(object: object, property: 744, fallback: 0.0)
+fn getProgress(object) = ferro_get_f64_or(object: object, property: 746, fallback: 0.0)
 // progressTextFormat(object: int, value: string) -> int: sets ProgressTextFormat
 // (ProgressBar). Defines the `ProgressTextFormat` property.
 fn progressTextFormat(object, value) = {
-    let _ = ferro_set_str(object: object, property: 745, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 747, text: value, length: -1)
     object
 }
 // getProgressTextFormat(object: int) -> string: reads ProgressTextFormat (ProgressBar); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getProgressTextFormat(object) = "${ferro_get_cstr_or(object: object, property: 745, fallback: "")}"
+fn getProgressTextFormat(object) = "${ferro_get_cstr_or(object: object, property: 747, fallback: "")}"
 // pullDirection(object: int, value: PullDirection) -> int: sets PullDirection
 // (PullGestureRecognizer, RefreshContainer, RefreshInfoProvider,
 // ScrollablePullGestureRecognizer). Defines the `PullDirection` property.
 fn pullDirection(object, value) = {
-    let _ = ferro_set_str(object: object, property: 748, text: pullDirectionName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 750, text: pullDirectionName(value: value), length: -1)
     object
 }
 // queryIconObject(object: int, value: int) -> int: sets QueryIcon (AutoSuggestBox) to an
 // object; 0 is null.
 fn queryIconObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 749, value: value)
+    let _ = ferro_set_handle(object: object, property: 751, value: value)
     object
 }
 // radius(object: int, value: float) -> int: sets Radius (BlurEffect).
 fn radius(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 750, value: value)
+    let _ = ferro_set_f64(object: object, property: 752, value: value)
     object
 }
 // getRadius(object: int) -> float: reads Radius (BlurEffect); the fallback of its kind when
 // the read fails (`failure()` tells): a plain value, no Result.
-fn getRadius(object) = ferro_get_f64_or(object: object, property: 750, fallback: 0.0)
+fn getRadius(object) = ferro_get_f64_or(object: object, property: 752, fallback: 0.0)
 // radiusX(object: int, value: float) -> int: sets RadiusX (EllipseGeometry,
 // RadialGradientBrush, Rectangle, RectangleGeometry). Defines the `RadiusX` property.
 fn radiusX(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 751, value: value)
+    let _ = ferro_set_f64(object: object, property: 753, value: value)
     object
 }
 // radiusXText(object: int, value: string) -> int: sets RadiusX (EllipseGeometry,
 // RadialGradientBrush, Rectangle, RectangleGeometry). Defines the `RadiusX` property.
 fn radiusXText(object, value) = {
-    let _ = ferro_set_str(object: object, property: 751, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 753, text: value, length: -1)
     object
 }
 // getRadiusX(object: int) -> float: reads RadiusX (EllipseGeometry, RadialGradientBrush,
 // Rectangle, RectangleGeometry); the fallback of its kind when the read fails (`failure()`
 // tells): a plain value, no Result.
-fn getRadiusX(object) = ferro_get_f64_or(object: object, property: 751, fallback: 0.0)
+fn getRadiusX(object) = ferro_get_f64_or(object: object, property: 753, fallback: 0.0)
 // radiusY(object: int, value: float) -> int: sets RadiusY (EllipseGeometry,
 // RadialGradientBrush, Rectangle, RectangleGeometry). Defines the `RadiusY` property.
 fn radiusY(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 752, value: value)
+    let _ = ferro_set_f64(object: object, property: 754, value: value)
     object
 }
 // radiusYText(object: int, value: string) -> int: sets RadiusY (EllipseGeometry,
 // RadialGradientBrush, Rectangle, RectangleGeometry). Defines the `RadiusY` property.
 fn radiusYText(object, value) = {
-    let _ = ferro_set_str(object: object, property: 752, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 754, text: value, length: -1)
     object
 }
 // getRadiusY(object: int) -> float: reads RadiusY (EllipseGeometry, RadialGradientBrush,
 // Rectangle, RectangleGeometry); the fallback of its kind when the read fails (`failure()`
 // tells): a plain value, no Result.
-fn getRadiusY(object) = ferro_get_f64_or(object: object, property: 752, fallback: 0.0)
+fn getRadiusY(object) = ferro_get_f64_or(object: object, property: 754, fallback: 0.0)
 // recognizesAccessKey(object: int, value: bool) -> int: sets RecognizesAccessKey
 // (ContentPresenter). Defines the `RecognizesAccessKey` property.
 fn recognizesAccessKey(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 753, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 755, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getRecognizesAccessKey(object: int) -> bool: reads RecognizesAccessKey (ContentPresenter);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRecognizesAccessKey(object) = ferro_get_bool_or(object: object, property: 753, fallback: toInt8(0)) != toInt8(0)
+fn getRecognizesAccessKey(object) = ferro_get_bool_or(object: object, property: 755, fallback: toInt8(0)) != toInt8(0)
 // rect(object: int, value: string) -> int: sets Rect (EllipseGeometry, ImageDrawing,
 // RectangleGeometry). Defines the `Rect` property.
 fn rect(object, value) = {
-    let _ = ferro_set_str(object: object, property: 754, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 756, text: value, length: -1)
     object
 }
 // getRect(object: int) -> string: reads Rect (EllipseGeometry, ImageDrawing,
 // RectangleGeometry); the fallback of its kind when the read fails (`failure()` tells): a
 // plain value, no Result.
-fn getRect(object) = "${ferro_get_cstr_or(object: object, property: 754, fallback: "")}"
+fn getRect(object) = "${ferro_get_cstr_or(object: object, property: 756, fallback: "")}"
 // refreshVisualizerSize(object: int, value: string) -> int: sets RefreshVisualizerSize
 // (RefreshInfoProvider).
 fn refreshVisualizerSize(object, value) = {
-    let _ = ferro_set_str(object: object, property: 755, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 757, text: value, length: -1)
     object
 }
 // getRefreshVisualizerSize(object: int) -> string: reads RefreshVisualizerSize
 // (RefreshInfoProvider); the fallback of its kind when the read fails (`failure()` tells): a
 // plain value, no Result.
-fn getRefreshVisualizerSize(object) = "${ferro_get_cstr_or(object: object, property: 755, fallback: "")}"
+fn getRefreshVisualizerSize(object) = "${ferro_get_cstr_or(object: object, property: 757, fallback: "")}"
 // relativePanelAbove(object: int, value: string) -> int: sets RelativePanel.Above
 // (RelativePanel). Defines the `Above` attached property.
 fn relativePanelAbove(object, value) = {
-    let _ = ferro_set_str(object: object, property: 757, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 759, text: value, length: -1)
     object
 }
 // relativePanelAboveObject(object: int, value: int) -> int: sets RelativePanel.Above
 // (RelativePanel) to an object; 0 is null.
 fn relativePanelAboveObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 757, value: value)
+    let _ = ferro_set_handle(object: object, property: 759, value: value)
     object
 }
 // getRelativePanelAbove(object: int) -> string: reads RelativePanel.Above (RelativePanel); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRelativePanelAbove(object) = "${ferro_get_cstr_or(object: object, property: 757, fallback: "")}"
+fn getRelativePanelAbove(object) = "${ferro_get_cstr_or(object: object, property: 759, fallback: "")}"
 // relativePanelAlignBottomWith(object: int, value: string) -> int: sets
 // RelativePanel.AlignBottomWith (RelativePanel). Defines the `AlignBottomWith` attached
 // property.
 fn relativePanelAlignBottomWith(object, value) = {
-    let _ = ferro_set_str(object: object, property: 758, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 760, text: value, length: -1)
     object
 }
 // relativePanelAlignBottomWithObject(object: int, value: int) -> int: sets
 // RelativePanel.AlignBottomWith (RelativePanel) to an object; 0 is null.
 fn relativePanelAlignBottomWithObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 758, value: value)
+    let _ = ferro_set_handle(object: object, property: 760, value: value)
     object
 }
 // getRelativePanelAlignBottomWith(object: int) -> string: reads RelativePanel.AlignBottomWith
 // (RelativePanel); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getRelativePanelAlignBottomWith(object) = "${ferro_get_cstr_or(object: object, property: 758, fallback: "")}"
+fn getRelativePanelAlignBottomWith(object) = "${ferro_get_cstr_or(object: object, property: 760, fallback: "")}"
 // relativePanelAlignBottomWithPanel(object: int, value: bool) -> int: sets
 // RelativePanel.AlignBottomWithPanel (RelativePanel). Defines the `AlignBottomWithPanel`
 // attached property.
 fn relativePanelAlignBottomWithPanel(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 759, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 761, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getRelativePanelAlignBottomWithPanel(object: int) -> bool: reads
 // RelativePanel.AlignBottomWithPanel (RelativePanel); the fallback of its kind when the read
 // fails (`failure()` tells): a plain value, no Result.
-fn getRelativePanelAlignBottomWithPanel(object) = ferro_get_bool_or(object: object, property: 759, fallback: toInt8(0)) != toInt8(0)
+fn getRelativePanelAlignBottomWithPanel(object) = ferro_get_bool_or(object: object, property: 761, fallback: toInt8(0)) != toInt8(0)
 // relativePanelAlignHorizontalCenterWith(object: int, value: string) -> int: sets
 // RelativePanel.AlignHorizontalCenterWith (RelativePanel). Defines the
 // `AlignHorizontalCenterWith` attached property.
 fn relativePanelAlignHorizontalCenterWith(object, value) = {
-    let _ = ferro_set_str(object: object, property: 760, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 762, text: value, length: -1)
     object
 }
 // relativePanelAlignHorizontalCenterWithObject(object: int, value: int) -> int: sets
 // RelativePanel.AlignHorizontalCenterWith (RelativePanel) to an object; 0 is null.
 fn relativePanelAlignHorizontalCenterWithObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 760, value: value)
+    let _ = ferro_set_handle(object: object, property: 762, value: value)
     object
 }
 // getRelativePanelAlignHorizontalCenterWith(object: int) -> string: reads
 // RelativePanel.AlignHorizontalCenterWith (RelativePanel); the fallback of its kind when the
 // read fails (`failure()` tells): a plain value, no Result.
-fn getRelativePanelAlignHorizontalCenterWith(object) = "${ferro_get_cstr_or(object: object, property: 760, fallback: "")}"
+fn getRelativePanelAlignHorizontalCenterWith(object) = "${ferro_get_cstr_or(object: object, property: 762, fallback: "")}"
 // relativePanelAlignHorizontalCenterWithPanel(object: int, value: bool) -> int: sets
 // RelativePanel.AlignHorizontalCenterWithPanel (RelativePanel). Defines the
 // `AlignHorizontalCenterWithPanel` attached property.
 fn relativePanelAlignHorizontalCenterWithPanel(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 761, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 763, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getRelativePanelAlignHorizontalCenterWithPanel(object: int) -> bool: reads
 // RelativePanel.AlignHorizontalCenterWithPanel (RelativePanel); the fallback of its kind when
 // the read fails (`failure()` tells): a plain value, no Result.
-fn getRelativePanelAlignHorizontalCenterWithPanel(object) = ferro_get_bool_or(object: object, property: 761, fallback: toInt8(0)) != toInt8(0)
+fn getRelativePanelAlignHorizontalCenterWithPanel(object) = ferro_get_bool_or(object: object, property: 763, fallback: toInt8(0)) != toInt8(0)
 // relativePanelAlignLeftWith(object: int, value: string) -> int: sets
 // RelativePanel.AlignLeftWith (RelativePanel). Defines the `AlignLeftWith` attached property.
 fn relativePanelAlignLeftWith(object, value) = {
-    let _ = ferro_set_str(object: object, property: 762, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 764, text: value, length: -1)
     object
 }
 // relativePanelAlignLeftWithObject(object: int, value: int) -> int: sets
 // RelativePanel.AlignLeftWith (RelativePanel) to an object; 0 is null.
 fn relativePanelAlignLeftWithObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 762, value: value)
+    let _ = ferro_set_handle(object: object, property: 764, value: value)
     object
 }
 // getRelativePanelAlignLeftWith(object: int) -> string: reads RelativePanel.AlignLeftWith
 // (RelativePanel); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getRelativePanelAlignLeftWith(object) = "${ferro_get_cstr_or(object: object, property: 762, fallback: "")}"
+fn getRelativePanelAlignLeftWith(object) = "${ferro_get_cstr_or(object: object, property: 764, fallback: "")}"
 // relativePanelAlignLeftWithPanel(object: int, value: bool) -> int: sets
 // RelativePanel.AlignLeftWithPanel (RelativePanel). Defines the `AlignLeftWithPanel` attached
 // property.
 fn relativePanelAlignLeftWithPanel(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 763, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 765, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getRelativePanelAlignLeftWithPanel(object: int) -> bool: reads
 // RelativePanel.AlignLeftWithPanel (RelativePanel); the fallback of its kind when the read
 // fails (`failure()` tells): a plain value, no Result.
-fn getRelativePanelAlignLeftWithPanel(object) = ferro_get_bool_or(object: object, property: 763, fallback: toInt8(0)) != toInt8(0)
+fn getRelativePanelAlignLeftWithPanel(object) = ferro_get_bool_or(object: object, property: 765, fallback: toInt8(0)) != toInt8(0)
 // relativePanelAlignRightWith(object: int, value: string) -> int: sets
 // RelativePanel.AlignRightWith (RelativePanel). Defines the `AlignRightWith` attached
 // property.
 fn relativePanelAlignRightWith(object, value) = {
-    let _ = ferro_set_str(object: object, property: 764, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 766, text: value, length: -1)
     object
 }
 // relativePanelAlignRightWithObject(object: int, value: int) -> int: sets
 // RelativePanel.AlignRightWith (RelativePanel) to an object; 0 is null.
 fn relativePanelAlignRightWithObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 764, value: value)
+    let _ = ferro_set_handle(object: object, property: 766, value: value)
     object
 }
 // getRelativePanelAlignRightWith(object: int) -> string: reads RelativePanel.AlignRightWith
 // (RelativePanel); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getRelativePanelAlignRightWith(object) = "${ferro_get_cstr_or(object: object, property: 764, fallback: "")}"
+fn getRelativePanelAlignRightWith(object) = "${ferro_get_cstr_or(object: object, property: 766, fallback: "")}"
 // relativePanelAlignRightWithPanel(object: int, value: bool) -> int: sets
 // RelativePanel.AlignRightWithPanel (RelativePanel). Defines the `AlignRightWithPanel`
 // attached property.
 fn relativePanelAlignRightWithPanel(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 765, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 767, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getRelativePanelAlignRightWithPanel(object: int) -> bool: reads
 // RelativePanel.AlignRightWithPanel (RelativePanel); the fallback of its kind when the read
 // fails (`failure()` tells): a plain value, no Result.
-fn getRelativePanelAlignRightWithPanel(object) = ferro_get_bool_or(object: object, property: 765, fallback: toInt8(0)) != toInt8(0)
+fn getRelativePanelAlignRightWithPanel(object) = ferro_get_bool_or(object: object, property: 767, fallback: toInt8(0)) != toInt8(0)
 // relativePanelAlignTopWith(object: int, value: string) -> int: sets
 // RelativePanel.AlignTopWith (RelativePanel). Defines the `AlignTopWith` attached property.
 fn relativePanelAlignTopWith(object, value) = {
-    let _ = ferro_set_str(object: object, property: 766, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 768, text: value, length: -1)
     object
 }
 // relativePanelAlignTopWithObject(object: int, value: int) -> int: sets
 // RelativePanel.AlignTopWith (RelativePanel) to an object; 0 is null.
 fn relativePanelAlignTopWithObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 766, value: value)
+    let _ = ferro_set_handle(object: object, property: 768, value: value)
     object
 }
 // getRelativePanelAlignTopWith(object: int) -> string: reads RelativePanel.AlignTopWith
 // (RelativePanel); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getRelativePanelAlignTopWith(object) = "${ferro_get_cstr_or(object: object, property: 766, fallback: "")}"
+fn getRelativePanelAlignTopWith(object) = "${ferro_get_cstr_or(object: object, property: 768, fallback: "")}"
 // relativePanelAlignTopWithPanel(object: int, value: bool) -> int: sets
 // RelativePanel.AlignTopWithPanel (RelativePanel). Defines the `AlignTopWithPanel` attached
 // property.
 fn relativePanelAlignTopWithPanel(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 767, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 769, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getRelativePanelAlignTopWithPanel(object: int) -> bool: reads
 // RelativePanel.AlignTopWithPanel (RelativePanel); the fallback of its kind when the read
 // fails (`failure()` tells): a plain value, no Result.
-fn getRelativePanelAlignTopWithPanel(object) = ferro_get_bool_or(object: object, property: 767, fallback: toInt8(0)) != toInt8(0)
+fn getRelativePanelAlignTopWithPanel(object) = ferro_get_bool_or(object: object, property: 769, fallback: toInt8(0)) != toInt8(0)
 // relativePanelAlignVerticalCenterWith(object: int, value: string) -> int: sets
 // RelativePanel.AlignVerticalCenterWith (RelativePanel). Defines the `AlignVerticalCenterWith`
 // attached property.
 fn relativePanelAlignVerticalCenterWith(object, value) = {
-    let _ = ferro_set_str(object: object, property: 768, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 770, text: value, length: -1)
     object
 }
 // relativePanelAlignVerticalCenterWithObject(object: int, value: int) -> int: sets
 // RelativePanel.AlignVerticalCenterWith (RelativePanel) to an object; 0 is null.
 fn relativePanelAlignVerticalCenterWithObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 768, value: value)
+    let _ = ferro_set_handle(object: object, property: 770, value: value)
     object
 }
 // getRelativePanelAlignVerticalCenterWith(object: int) -> string: reads
 // RelativePanel.AlignVerticalCenterWith (RelativePanel); the fallback of its kind when the
 // read fails (`failure()` tells): a plain value, no Result.
-fn getRelativePanelAlignVerticalCenterWith(object) = "${ferro_get_cstr_or(object: object, property: 768, fallback: "")}"
+fn getRelativePanelAlignVerticalCenterWith(object) = "${ferro_get_cstr_or(object: object, property: 770, fallback: "")}"
 // relativePanelAlignVerticalCenterWithPanel(object: int, value: bool) -> int: sets
 // RelativePanel.AlignVerticalCenterWithPanel (RelativePanel). Defines the
 // `AlignVerticalCenterWithPanel` attached property.
 fn relativePanelAlignVerticalCenterWithPanel(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 769, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 771, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getRelativePanelAlignVerticalCenterWithPanel(object: int) -> bool: reads
 // RelativePanel.AlignVerticalCenterWithPanel (RelativePanel); the fallback of its kind when
 // the read fails (`failure()` tells): a plain value, no Result.
-fn getRelativePanelAlignVerticalCenterWithPanel(object) = ferro_get_bool_or(object: object, property: 769, fallback: toInt8(0)) != toInt8(0)
+fn getRelativePanelAlignVerticalCenterWithPanel(object) = ferro_get_bool_or(object: object, property: 771, fallback: toInt8(0)) != toInt8(0)
 // relativePanelBelow(object: int, value: string) -> int: sets RelativePanel.Below
 // (RelativePanel). Defines the `Below` attached property.
 fn relativePanelBelow(object, value) = {
-    let _ = ferro_set_str(object: object, property: 770, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 772, text: value, length: -1)
     object
 }
 // relativePanelBelowObject(object: int, value: int) -> int: sets RelativePanel.Below
 // (RelativePanel) to an object; 0 is null.
 fn relativePanelBelowObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 770, value: value)
+    let _ = ferro_set_handle(object: object, property: 772, value: value)
     object
 }
 // getRelativePanelBelow(object: int) -> string: reads RelativePanel.Below (RelativePanel); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRelativePanelBelow(object) = "${ferro_get_cstr_or(object: object, property: 770, fallback: "")}"
+fn getRelativePanelBelow(object) = "${ferro_get_cstr_or(object: object, property: 772, fallback: "")}"
 // relativePanelLeftOf(object: int, value: string) -> int: sets RelativePanel.LeftOf
 // (RelativePanel). Defines the `LeftOf` attached property.
 fn relativePanelLeftOf(object, value) = {
-    let _ = ferro_set_str(object: object, property: 771, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 773, text: value, length: -1)
     object
 }
 // relativePanelLeftOfObject(object: int, value: int) -> int: sets RelativePanel.LeftOf
 // (RelativePanel) to an object; 0 is null.
 fn relativePanelLeftOfObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 771, value: value)
+    let _ = ferro_set_handle(object: object, property: 773, value: value)
     object
 }
 // getRelativePanelLeftOf(object: int) -> string: reads RelativePanel.LeftOf (RelativePanel);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRelativePanelLeftOf(object) = "${ferro_get_cstr_or(object: object, property: 771, fallback: "")}"
+fn getRelativePanelLeftOf(object) = "${ferro_get_cstr_or(object: object, property: 773, fallback: "")}"
 // relativePanelRightOf(object: int, value: string) -> int: sets RelativePanel.RightOf
 // (RelativePanel). Defines the `RightOf` attached property.
 fn relativePanelRightOf(object, value) = {
-    let _ = ferro_set_str(object: object, property: 772, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 774, text: value, length: -1)
     object
 }
 // relativePanelRightOfObject(object: int, value: int) -> int: sets RelativePanel.RightOf
 // (RelativePanel) to an object; 0 is null.
 fn relativePanelRightOfObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 772, value: value)
+    let _ = ferro_set_handle(object: object, property: 774, value: value)
     object
 }
 // getRelativePanelRightOf(object: int) -> string: reads RelativePanel.RightOf (RelativePanel);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRelativePanelRightOf(object) = "${ferro_get_cstr_or(object: object, property: 772, fallback: "")}"
+fn getRelativePanelRightOf(object) = "${ferro_get_cstr_or(object: object, property: 774, fallback: "")}"
 // relativeTransform(object: int, value: string) -> int: sets RelativeTransform (Brush).
 fn relativeTransform(object, value) = {
-    let _ = ferro_set_str(object: object, property: 773, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 775, text: value, length: -1)
     object
 }
 // getRelativeTransform(object: int) -> string: reads RelativeTransform (Brush); the fallback
 // of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRelativeTransform(object) = "${ferro_get_cstr_or(object: object, property: 773, fallback: "")}"
+fn getRelativeTransform(object) = "${ferro_get_cstr_or(object: object, property: 775, fallback: "")}"
 // renderAtScale(object: int, value: float) -> int: sets RenderAtScale (BitmapCache). Defines
 // the `RenderAtScale` property.
 fn renderAtScale(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 774, value: value)
+    let _ = ferro_set_f64(object: object, property: 776, value: value)
     object
 }
 // getRenderAtScale(object: int) -> float: reads RenderAtScale (BitmapCache); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRenderAtScale(object) = ferro_get_f64_or(object: object, property: 774, fallback: 0.0)
+fn getRenderAtScale(object) = ferro_get_f64_or(object: object, property: 776, fallback: 0.0)
 // renderTransform(object: int, value: string) -> int: sets RenderTransform (Visual). Defines
 // the `RenderTransform` property.
 fn renderTransform(object, value) = {
-    let _ = ferro_set_str(object: object, property: 775, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 777, text: value, length: -1)
     object
 }
 // getRenderTransform(object: int) -> string: reads RenderTransform (Visual); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRenderTransform(object) = "${ferro_get_cstr_or(object: object, property: 775, fallback: "")}"
+fn getRenderTransform(object) = "${ferro_get_cstr_or(object: object, property: 777, fallback: "")}"
 // renderTransformOrigin(object: int, value: string) -> int: sets RenderTransformOrigin
 // (Visual). Defines the `RenderTransformOrigin` property.
 fn renderTransformOrigin(object, value) = {
-    let _ = ferro_set_str(object: object, property: 776, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 778, text: value, length: -1)
     object
 }
 // getRenderTransformOrigin(object: int) -> string: reads RenderTransformOrigin (Visual); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRenderTransformOrigin(object) = "${ferro_get_cstr_or(object: object, property: 776, fallback: "")}"
+fn getRenderTransformOrigin(object) = "${ferro_get_cstr_or(object: object, property: 778, fallback: "")}"
 // reorderMode(object: int, value: ListViewReorderMode) -> int: sets ReorderMode
 // (ListViewBase). Defines the `ReorderMode` property. Accepted; reordering is not ported.
 fn reorderMode(object, value) = {
-    let _ = ferro_set_str(object: object, property: 777, text: listViewReorderModeName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 779, text: listViewReorderModeName(value: value), length: -1)
     object
 }
 // repeatBehavior(object: int, value: string) -> int: sets RepeatBehavior (Timeline). Defines
 // the `RepeatBehavior` property. Default one iteration (`1x`).
 fn repeatBehavior(object, value) = {
-    let _ = ferro_set_str(object: object, property: 778, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 780, text: value, length: -1)
     object
 }
 // getRepeatBehavior(object: int) -> string: reads RepeatBehavior (Timeline); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRepeatBehavior(object) = "${ferro_get_cstr_or(object: object, property: 778, fallback: "")}"
+fn getRepeatBehavior(object) = "${ferro_get_cstr_or(object: object, property: 780, fallback: "")}"
 // requestedThemeVariant(object: int, value: string) -> int: sets RequestedThemeVariant
 // (Application, StyledElement). Defines the `RequestedThemeVariant` property: the UI theme
 // variant that is requested for the application.
 fn requestedThemeVariant(object, value) = {
-    let _ = ferro_set_str(object: object, property: 779, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 781, text: value, length: -1)
     object
 }
 // getRequestedThemeVariant(object: int) -> string: reads RequestedThemeVariant (Application,
 // StyledElement); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getRequestedThemeVariant(object) = "${ferro_get_cstr_or(object: object, property: 779, fallback: "")}"
+fn getRequestedThemeVariant(object) = "${ferro_get_cstr_or(object: object, property: 781, fallback: "")}"
 // reservedSpace(object: int, value: string) -> int: sets ReservedSpace (TickBar). Defines the
 // `ReservedSpace` property.
 fn reservedSpace(object, value) = {
-    let _ = ferro_set_str(object: object, property: 780, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 782, text: value, length: -1)
     object
 }
 // getReservedSpace(object: int) -> string: reads ReservedSpace (TickBar); the fallback of its
 // kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getReservedSpace(object) = "${ferro_get_cstr_or(object: object, property: 780, fallback: "")}"
+fn getReservedSpace(object) = "${ferro_get_cstr_or(object: object, property: 782, fallback: "")}"
 // resetOnPrompt(object: int, value: bool) -> int: sets ResetOnPrompt (MaskedTextBox). Defines
 // the `ResetOnPrompt` property.
 fn resetOnPrompt(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 781, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 783, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getResetOnPrompt(object: int) -> bool: reads ResetOnPrompt (MaskedTextBox); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getResetOnPrompt(object) = ferro_get_bool_or(object: object, property: 781, fallback: toInt8(0)) != toInt8(0)
+fn getResetOnPrompt(object) = ferro_get_bool_or(object: object, property: 783, fallback: toInt8(0)) != toInt8(0)
 // resetOnSpace(object: int, value: bool) -> int: sets ResetOnSpace (MaskedTextBox). Defines
 // the `ResetOnSpace` property.
 fn resetOnSpace(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 782, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 784, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getResetOnSpace(object: int) -> bool: reads ResetOnSpace (MaskedTextBox); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getResetOnSpace(object) = ferro_get_bool_or(object: object, property: 782, fallback: toInt8(0)) != toInt8(0)
+fn getResetOnSpace(object) = ferro_get_bool_or(object: object, property: 784, fallback: toInt8(0)) != toInt8(0)
 // resizeBehavior(object: int, value: GridResizeBehavior) -> int: sets ResizeBehavior
 // (GridSplitter). Defines the `ResizeBehavior` property.
 fn resizeBehavior(object, value) = {
-    let _ = ferro_set_str(object: object, property: 783, text: gridResizeBehaviorName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 785, text: gridResizeBehaviorName(value: value), length: -1)
     object
 }
 // resizeDirection(object: int, value: GridResizeDirection) -> int: sets ResizeDirection
 // (GridSplitter). Defines the `ResizeDirection` property.
 fn resizeDirection(object, value) = {
-    let _ = ferro_set_str(object: object, property: 784, text: gridResizeDirectionName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 786, text: gridResizeDirectionName(value: value), length: -1)
     object
 }
 // revealBrushIsContainer(object: int, value: bool) -> int: sets RevealBrush.IsContainer
 // (RevealBrush). `IsContainer` (attached, internal in WinUI): the element holds a hover and a
 // press light.
 fn revealBrushIsContainer(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 785, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 787, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getRevealBrushIsContainer(object: int) -> bool: reads RevealBrush.IsContainer (RevealBrush);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRevealBrushIsContainer(object) = ferro_get_bool_or(object: object, property: 785, fallback: toInt8(0)) != toInt8(0)
+fn getRevealBrushIsContainer(object) = ferro_get_bool_or(object: object, property: 787, fallback: toInt8(0)) != toInt8(0)
 // revealBrushState(object: int, value: RevealBrushState) -> int: sets RevealBrush.State
 // (RevealBrush). `State` (attached): the Reveal state of an element, which drives its hover
 // and press lights.
 fn revealBrushState(object, value) = {
-    let _ = ferro_set_str(object: object, property: 786, text: revealBrushStateName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 788, text: revealBrushStateName(value: value), length: -1)
     object
 }
 // revealPassword(object: int, value: bool) -> int: sets RevealPassword (TextBox,
 // TextPresenter). Defines the `RevealPassword` property.
 fn revealPassword(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 787, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 789, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getRevealPassword(object: int) -> bool: reads RevealPassword (TextBox, TextPresenter); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRevealPassword(object) = ferro_get_bool_or(object: object, property: 787, fallback: toInt8(0)) != toInt8(0)
+fn getRevealPassword(object) = ferro_get_bool_or(object: object, property: 789, fallback: toInt8(0)) != toInt8(0)
 // reverseOrder(object: int, value: bool) -> int: sets ReverseOrder (ReversibleStackPanel).
 // Defines the `ReverseOrder` property.
 fn reverseOrder(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 788, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 790, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getReverseOrder(object: int) -> bool: reads ReverseOrder (ReversibleStackPanel); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getReverseOrder(object) = ferro_get_bool_or(object: object, property: 788, fallback: toInt8(0)) != toInt8(0)
+fn getReverseOrder(object) = ferro_get_bool_or(object: object, property: 790, fallback: toInt8(0)) != toInt8(0)
 // richDocument(object: int, value: string) -> int: sets RichDocument (RichEditBox,
 // RichTextBlock). The shared document the editor edits (`RichDocument`, a FerroUI addition,
 // D3). WinUI's `Document` is the text object model: [`RichEditBox::document`].
 fn richDocument(object, value) = {
-    let _ = ferro_set_str(object: object, property: 789, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 791, text: value, length: -1)
     object
 }
 // getRichDocument(object: int) -> string: reads RichDocument (RichEditBox, RichTextBlock); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRichDocument(object) = "${ferro_get_cstr_or(object: object, property: 789, fallback: "")}"
+fn getRichDocument(object) = "${ferro_get_cstr_or(object: object, property: 791, fallback: "")}"
 // rightHeader(object: int, value: string) -> int: sets RightHeader (Pivot, TitleBar). Defines
 // the `RightHeader` property: the content right of the headers.
 fn rightHeader(object, value) = {
-    let _ = ferro_set_str(object: object, property: 790, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 792, text: value, length: -1)
     object
 }
 // rightHeaderObject(object: int, value: int) -> int: sets RightHeader (Pivot, TitleBar) to an
 // object; 0 is null.
 fn rightHeaderObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 790, value: value)
+    let _ = ferro_set_handle(object: object, property: 792, value: value)
     object
 }
 // getRightHeader(object: int) -> string: reads RightHeader (Pivot, TitleBar); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRightHeader(object) = "${ferro_get_cstr_or(object: object, property: 790, fallback: "")}"
+fn getRightHeader(object) = "${ferro_get_cstr_or(object: object, property: 792, fallback: "")}"
 // rightIndent(object: int, value: float) -> int: sets RightIndent (Paragraph).
 fn rightIndent(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 792, value: value)
+    let _ = ferro_set_f64(object: object, property: 794, value: value)
     object
 }
 // getRightIndent(object: int) -> float: reads RightIndent (Paragraph); the fallback of its
 // kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRightIndent(object) = ferro_get_f64_or(object: object, property: 792, fallback: 0.0)
+fn getRightIndent(object) = ferro_get_f64_or(object: object, property: 794, fallback: 0.0)
 // rightItemsObject(object: int, value: int) -> int: sets RightItems (SwipeControl) to an
 // object; 0 is null.
 fn rightItemsObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 793, value: value)
+    let _ = ferro_set_handle(object: object, property: 795, value: value)
     object
 }
 // rotationAngle(object: int, value: float) -> int: sets RotationAngle (ArcSegment).
 fn rotationAngle(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 794, value: value)
+    let _ = ferro_set_f64(object: object, property: 796, value: value)
     object
 }
 // getRotationAngle(object: int) -> float: reads RotationAngle (ArcSegment); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRotationAngle(object) = ferro_get_f64_or(object: object, property: 794, fallback: 0.0)
+fn getRotationAngle(object) = ferro_get_f64_or(object: object, property: 796, fallback: 0.0)
 // rowBackground(object: int, value: string) -> int: sets RowBackground (TableView). Defines
 // the `RowBackground` property (WinUI).
 fn rowBackground(object, value) = {
-    let _ = ferro_set_str(object: object, property: 795, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 797, text: value, length: -1)
     object
 }
 // getRowBackground(object: int) -> string: reads RowBackground (TableView); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getRowBackground(object) = "${ferro_get_cstr_or(object: object, property: 795, fallback: "")}"
+fn getRowBackground(object) = "${ferro_get_cstr_or(object: object, property: 797, fallback: "")}"
 // rowSpacing(object: int, value: float) -> int: sets RowSpacing (FlexPanel, Grid,
 // RadioButtonsPanel, UniformGrid). Defines the `RowSpacing` property.
 fn rowSpacing(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 796, value: value)
+    let _ = ferro_set_f64(object: object, property: 798, value: value)
     object
 }
 // getRowSpacing(object: int) -> float: reads RowSpacing (FlexPanel, Grid, RadioButtonsPanel,
 // UniformGrid); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getRowSpacing(object) = ferro_get_f64_or(object: object, property: 796, fallback: 0.0)
+fn getRowSpacing(object) = ferro_get_f64_or(object: object, property: 798, fallback: 0.0)
 // rows(object: int, value: int) -> int: sets Rows (UniformGrid). Defines the `Rows` property.
 fn rows(object, value) = {
-    let _ = ferro_set_i64(object: object, property: 797, value: value)
+    let _ = ferro_set_i64(object: object, property: 799, value: value)
     object
 }
 // getRows(object: int) -> int: reads Rows (UniformGrid); the fallback of its kind when the
 // read fails (`failure()` tells): a plain value, no Result.
-fn getRows(object) = ferro_get_i64_or(object: object, property: 797, fallback: 0)
+fn getRows(object) = ferro_get_i64_or(object: object, property: 799, fallback: 0)
 // safeAreaPadding(object: int, value: string) -> int: sets SafeAreaPadding (Page). Defines the
 // `SafeAreaPadding` property.
 fn safeAreaPadding(object, value) = {
-    let _ = ferro_set_str(object: object, property: 798, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 800, text: value, length: -1)
     object
 }
 // getSafeAreaPadding(object: int) -> string: reads SafeAreaPadding (Page); the fallback of its
 // kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getSafeAreaPadding(object) = "${ferro_get_cstr_or(object: object, property: 798, fallback: "")}"
+fn getSafeAreaPadding(object) = "${ferro_get_cstr_or(object: object, property: 800, fallback: "")}"
 // scaleX(object: int, value: float) -> int: sets ScaleX (ScaleTransform).
 fn scaleX(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 799, value: value)
+    let _ = ferro_set_f64(object: object, property: 801, value: value)
     object
 }
 // getScaleX(object: int) -> float: reads ScaleX (ScaleTransform); the fallback of its kind
 // when the read fails (`failure()` tells): a plain value, no Result.
-fn getScaleX(object) = ferro_get_f64_or(object: object, property: 799, fallback: 0.0)
+fn getScaleX(object) = ferro_get_f64_or(object: object, property: 801, fallback: 0.0)
 // scaleY(object: int, value: float) -> int: sets ScaleY (ScaleTransform).
 fn scaleY(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 800, value: value)
+    let _ = ferro_set_f64(object: object, property: 802, value: value)
     object
 }
 // getScaleY(object: int) -> float: reads ScaleY (ScaleTransform); the fallback of its kind
 // when the read fails (`failure()` tells): a plain value, no Result.
-fn getScaleY(object) = ferro_get_f64_or(object: object, property: 800, fallback: 0.0)
+fn getScaleY(object) = ferro_get_f64_or(object: object, property: 802, fallback: 0.0)
 // getScrollBarMaximum(object: int) -> string: reads ScrollBarMaximum (ScrollViewer); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getScrollBarMaximum(object) = "${ferro_get_cstr_or(object: object, property: 802, fallback: "")}"
+fn getScrollBarMaximum(object) = "${ferro_get_cstr_or(object: object, property: 804, fallback: "")}"
 // scrollContentPresenterHorizontalSnapPointsAlignment(object: int, value: SnapPointsAlignment)
 // -> int: sets ScrollContentPresenter.HorizontalSnapPointsAlignment (ScrollContentPresenter).
 // Defines the `HorizontalSnapPointsAlignment` property.
 fn scrollContentPresenterHorizontalSnapPointsAlignment(object, value) = {
-    let _ = ferro_set_str(object: object, property: 803, text: snapPointsAlignmentName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 805, text: snapPointsAlignmentName(value: value), length: -1)
     object
 }
 // scrollContentPresenterHorizontalSnapPointsType(object: int, value: SnapPointsType) -> int:
 // sets ScrollContentPresenter.HorizontalSnapPointsType (ScrollContentPresenter). Defines the
 // `HorizontalSnapPointsType` property.
 fn scrollContentPresenterHorizontalSnapPointsType(object, value) = {
-    let _ = ferro_set_str(object: object, property: 804, text: snapPointsTypeName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 806, text: snapPointsTypeName(value: value), length: -1)
     object
 }
 // scrollContentPresenterIsScrollChainingEnabled(object: int, value: bool) -> int: sets
 // ScrollContentPresenter.IsScrollChainingEnabled (ScrollContentPresenter). Defines the
 // `IsScrollChainingEnabled` property.
 fn scrollContentPresenterIsScrollChainingEnabled(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 805, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 807, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getScrollContentPresenterIsScrollChainingEnabled(object: int) -> bool: reads
 // ScrollContentPresenter.IsScrollChainingEnabled (ScrollContentPresenter); the fallback of its
 // kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getScrollContentPresenterIsScrollChainingEnabled(object) = ferro_get_bool_or(object: object, property: 805, fallback: toInt8(0)) != toInt8(0)
+fn getScrollContentPresenterIsScrollChainingEnabled(object) = ferro_get_bool_or(object: object, property: 807, fallback: toInt8(0)) != toInt8(0)
 // scrollContentPresenterVerticalSnapPointsAlignment(object: int, value: SnapPointsAlignment)
 // -> int: sets ScrollContentPresenter.VerticalSnapPointsAlignment (ScrollContentPresenter).
 // Defines the `VerticalSnapPointsAlignment` property.
 fn scrollContentPresenterVerticalSnapPointsAlignment(object, value) = {
-    let _ = ferro_set_str(object: object, property: 806, text: snapPointsAlignmentName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 808, text: snapPointsAlignmentName(value: value), length: -1)
     object
 }
 // scrollContentPresenterVerticalSnapPointsType(object: int, value: SnapPointsType) -> int:
 // sets ScrollContentPresenter.VerticalSnapPointsType (ScrollContentPresenter). Defines the
 // `VerticalSnapPointsType` property.
 fn scrollContentPresenterVerticalSnapPointsType(object, value) = {
-    let _ = ferro_set_str(object: object, property: 807, text: snapPointsTypeName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 809, text: snapPointsTypeName(value: value), length: -1)
     object
 }
 // scrollStartDistance(object: int, value: int) -> int: sets ScrollStartDistance
 // (ScrollGestureRecognizer). Defines the `ScrollStartDistance` property.
 fn scrollStartDistance(object, value) = {
-    let _ = ferro_set_i64(object: object, property: 808, value: value)
+    let _ = ferro_set_i64(object: object, property: 810, value: value)
     object
 }
 // getScrollStartDistance(object: int) -> int: reads ScrollStartDistance
 // (ScrollGestureRecognizer); the fallback of its kind when the read fails (`failure()` tells):
 // a plain value, no Result.
-fn getScrollStartDistance(object) = ferro_get_i64_or(object: object, property: 808, fallback: 0)
+fn getScrollStartDistance(object) = ferro_get_i64_or(object: object, property: 810, fallback: 0)
 // scrollViewerAllowAutoHide(object: int, value: bool) -> int: sets ScrollViewer.AllowAutoHide
 // (ScrollViewer). Defines the `AllowAutoHide` property.
 fn scrollViewerAllowAutoHide(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 809, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 811, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getScrollViewerAllowAutoHide(object: int) -> bool: reads ScrollViewer.AllowAutoHide
 // (ScrollViewer); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getScrollViewerAllowAutoHide(object) = ferro_get_bool_or(object: object, property: 809, fallback: toInt8(0)) != toInt8(0)
+fn getScrollViewerAllowAutoHide(object) = ferro_get_bool_or(object: object, property: 811, fallback: toInt8(0)) != toInt8(0)
 // scrollViewerBringIntoViewOnFocusChange(object: int, value: bool) -> int: sets
 // ScrollViewer.BringIntoViewOnFocusChange (ScrollViewer). Defines the
 // `BringIntoViewOnFocusChange` property.
 fn scrollViewerBringIntoViewOnFocusChange(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 810, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 812, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getScrollViewerBringIntoViewOnFocusChange(object: int) -> bool: reads
 // ScrollViewer.BringIntoViewOnFocusChange (ScrollViewer); the fallback of its kind when the
 // read fails (`failure()` tells): a plain value, no Result.
-fn getScrollViewerBringIntoViewOnFocusChange(object) = ferro_get_bool_or(object: object, property: 810, fallback: toInt8(0)) != toInt8(0)
+fn getScrollViewerBringIntoViewOnFocusChange(object) = ferro_get_bool_or(object: object, property: 812, fallback: toInt8(0)) != toInt8(0)
 // scrollViewerHorizontalScrollBarVisibility(object: int, value: ScrollBarVisibility) -> int:
 // sets ScrollViewer.HorizontalScrollBarVisibility (ScrollViewer). Defines the
 // `HorizontalScrollBarVisibility` property.
 fn scrollViewerHorizontalScrollBarVisibility(object, value) = {
-    let _ = ferro_set_str(object: object, property: 811, text: scrollBarVisibilityName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 813, text: scrollBarVisibilityName(value: value), length: -1)
     object
 }
 // scrollViewerHorizontalSnapPointsAlignment(object: int, value: SnapPointsAlignment) -> int:
 // sets ScrollViewer.HorizontalSnapPointsAlignment (ScrollViewer). Defines the
 // `HorizontalSnapPointsAlignment` property.
 fn scrollViewerHorizontalSnapPointsAlignment(object, value) = {
-    let _ = ferro_set_str(object: object, property: 812, text: snapPointsAlignmentName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 814, text: snapPointsAlignmentName(value: value), length: -1)
     object
 }
 // scrollViewerHorizontalSnapPointsType(object: int, value: SnapPointsType) -> int: sets
 // ScrollViewer.HorizontalSnapPointsType (ScrollViewer). Defines the `HorizontalSnapPointsType`
 // property.
 fn scrollViewerHorizontalSnapPointsType(object, value) = {
-    let _ = ferro_set_str(object: object, property: 813, text: snapPointsTypeName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 815, text: snapPointsTypeName(value: value), length: -1)
     object
 }
 // scrollViewerIsDeferredScrollingEnabled(object: int, value: bool) -> int: sets
 // ScrollViewer.IsDeferredScrollingEnabled (ScrollViewer). Defines the
 // `IsDeferredScrollingEnabled` property.
 fn scrollViewerIsDeferredScrollingEnabled(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 814, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 816, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getScrollViewerIsDeferredScrollingEnabled(object: int) -> bool: reads
 // ScrollViewer.IsDeferredScrollingEnabled (ScrollViewer); the fallback of its kind when the
 // read fails (`failure()` tells): a plain value, no Result.
-fn getScrollViewerIsDeferredScrollingEnabled(object) = ferro_get_bool_or(object: object, property: 814, fallback: toInt8(0)) != toInt8(0)
+fn getScrollViewerIsDeferredScrollingEnabled(object) = ferro_get_bool_or(object: object, property: 816, fallback: toInt8(0)) != toInt8(0)
 // scrollViewerIsScrollChainingEnabled(object: int, value: bool) -> int: sets
 // ScrollViewer.IsScrollChainingEnabled (ScrollViewer). Defines the `IsScrollChainingEnabled`
 // property.
 fn scrollViewerIsScrollChainingEnabled(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 815, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 817, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getScrollViewerIsScrollChainingEnabled(object: int) -> bool: reads
 // ScrollViewer.IsScrollChainingEnabled (ScrollViewer); the fallback of its kind when the read
 // fails (`failure()` tells): a plain value, no Result.
-fn getScrollViewerIsScrollChainingEnabled(object) = ferro_get_bool_or(object: object, property: 815, fallback: toInt8(0)) != toInt8(0)
+fn getScrollViewerIsScrollChainingEnabled(object) = ferro_get_bool_or(object: object, property: 817, fallback: toInt8(0)) != toInt8(0)
 // scrollViewerIsScrollInertiaEnabled(object: int, value: bool) -> int: sets
 // ScrollViewer.IsScrollInertiaEnabled (ScrollViewer). Defines the `IsScrollInertiaEnabled`
 // property.
 fn scrollViewerIsScrollInertiaEnabled(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 816, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 818, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getScrollViewerIsScrollInertiaEnabled(object: int) -> bool: reads
 // ScrollViewer.IsScrollInertiaEnabled (ScrollViewer); the fallback of its kind when the read
 // fails (`failure()` tells): a plain value, no Result.
-fn getScrollViewerIsScrollInertiaEnabled(object) = ferro_get_bool_or(object: object, property: 816, fallback: toInt8(0)) != toInt8(0)
-// scrollViewerOverscrollEffect(object: int, value: OverscrollEffect) -> int: sets
-// ScrollViewer.OverscrollEffect (ScrollViewer). Defines the `OverscrollEffect` attached
-// property: what a scroll viewer shows when its content is pulled or flung past an edge by
-// touch (not upstream, #1840). Inherited.
-fn scrollViewerOverscrollEffect(object, value) = {
-    let _ = ferro_set_str(object: object, property: 817, text: overscrollEffectName(value: value), length: -1)
-    object
-}
-// scrollViewerScrollPhysics(object: int, value: ScrollPhysicsKind) -> int: sets
-// ScrollViewer.ScrollPhysics (ScrollViewer). Defines the `ScrollPhysics` attached property:
-// the fling and the overscroll physics of the touch scrolling of a scroll viewer (not
-// upstream, #1840). Inherited.
-fn scrollViewerScrollPhysics(object, value) = {
-    let _ = ferro_set_str(object: object, property: 818, text: scrollPhysicsKindName(value: value), length: -1)
-    object
-}
+fn getScrollViewerIsScrollInertiaEnabled(object) = ferro_get_bool_or(object: object, property: 818, fallback: toInt8(0)) != toInt8(0)
 // scrollViewerVerticalScrollBarVisibility(object: int, value: ScrollBarVisibility) -> int:
 // sets ScrollViewer.VerticalScrollBarVisibility (ScrollViewer). Defines the
 // `VerticalScrollBarVisibility` property.

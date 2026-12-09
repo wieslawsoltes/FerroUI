@@ -2,8 +2,8 @@
 
 package ferroui
 
-const apiFingerprint int64 = -342907825341993084
-const selectionFingerprint int64 = -974315880497660583
+const apiFingerprint int64 = 6386595349462046514
+const selectionFingerprint int64 = -7552640281997248803
 
 // BackgroundSizing: Defines how a background is drawn relative to its border.
 type BackgroundSizing int64
@@ -214,9 +214,9 @@ func (o StyledElement) Parent() Object { return getObject(o.h, 698) }
 
 // RequestedThemeVariant reads RequestedThemeVariant. Defines the RequestedThemeVariant
 // property: the theme variant requested for an element and its descendants.
-func (o StyledElement) RequestedThemeVariant() string { return getString(o.h, 779) }
+func (o StyledElement) RequestedThemeVariant() string { return getString(o.h, 781) }
 // SetRequestedThemeVariant writes RequestedThemeVariant.
-func (o StyledElement) SetRequestedThemeVariant(value string) error { return setString(o.h, 779, value) }
+func (o StyledElement) SetRequestedThemeVariant(value string) error { return setString(o.h, 781, value) }
 
 // TemplatedParent reads TemplatedParent. Defines the `TemplatedParent` property.
 // TemplatedParent is the object the property holds, with one reference counted: release it.
@@ -284,15 +284,15 @@ func (o Visual) OpacityMask() string { return getString(o.h, 668) }
 func (o Visual) SetOpacityMask(value string) error { return setString(o.h, 668, value) }
 
 // RenderTransform reads RenderTransform. Defines the `RenderTransform` property.
-func (o Visual) RenderTransform() string { return getString(o.h, 775) }
+func (o Visual) RenderTransform() string { return getString(o.h, 777) }
 // SetRenderTransform writes RenderTransform.
-func (o Visual) SetRenderTransform(value string) error { return setString(o.h, 775, value) }
+func (o Visual) SetRenderTransform(value string) error { return setString(o.h, 777, value) }
 
 // RenderTransformOrigin reads RenderTransformOrigin. Defines the `RenderTransformOrigin`
 // property.
-func (o Visual) RenderTransformOrigin() string { return getString(o.h, 776) }
+func (o Visual) RenderTransformOrigin() string { return getString(o.h, 778) }
 // SetRenderTransformOrigin writes RenderTransformOrigin.
-func (o Visual) SetRenderTransformOrigin(value string) error { return setString(o.h, 776, value) }
+func (o Visual) SetRenderTransformOrigin(value string) error { return setString(o.h, 778, value) }
 
 // VisualFlowDirection reads the attached property Visual.FlowDirection. Defines the
 // `FlowDirection` attached property.

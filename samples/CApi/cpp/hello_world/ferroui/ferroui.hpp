@@ -224,8 +224,8 @@ protected:
     Self& self() noexcept { return static_cast<Self&>(*this); }
 };
 
-inline constexpr std::int64_t api_fingerprint = -342907825341993084;
-inline constexpr std::int64_t selection_fingerprint = -974315880497660583;
+inline constexpr std::int64_t api_fingerprint = 6386595349462046514;
+inline constexpr std::int64_t selection_fingerprint = -7552640281997248803;
 
 /// Defines how a background is drawn relative to its border.
 enum class BackgroundSizing : std::int64_t {
@@ -395,8 +395,8 @@ public:
     Object parent() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 698, &result)); return Object(detail::Adopt{}, result); }
     /// RequestedThemeVariant. Defines the RequestedThemeVariant property: the theme variant
     /// requested for an element and its descendants.
-    std::string requested_theme_variant() const { return detail::get_string(this->handle(), 779); }
-    Self& requested_theme_variant(std::string_view value_) { detail::set_string(this->handle(), 779, value_); return this->self(); }
+    std::string requested_theme_variant() const { return detail::get_string(this->handle(), 781); }
+    Self& requested_theme_variant(std::string_view value_) { detail::set_string(this->handle(), 781, value_); return this->self(); }
     Self& requested_theme_variant(const char* value_) { return requested_theme_variant(std::string_view(value_)); }
     /// TemplatedParent. Defines the `TemplatedParent` property.
     Object templated_parent() const { FerroHandle result = 0; detail::check(ferro_get_handle(this->handle(), 942, &result)); return Object(detail::Adopt{}, result); }
@@ -448,12 +448,12 @@ public:
     Self& opacity_mask(std::string_view value_) { detail::set_string(this->handle(), 668, value_); return this->self(); }
     Self& opacity_mask(const char* value_) { return opacity_mask(std::string_view(value_)); }
     /// RenderTransform. Defines the `RenderTransform` property.
-    std::string render_transform() const { return detail::get_string(this->handle(), 775); }
-    Self& render_transform(std::string_view value_) { detail::set_string(this->handle(), 775, value_); return this->self(); }
+    std::string render_transform() const { return detail::get_string(this->handle(), 777); }
+    Self& render_transform(std::string_view value_) { detail::set_string(this->handle(), 777, value_); return this->self(); }
     Self& render_transform(const char* value_) { return render_transform(std::string_view(value_)); }
     /// RenderTransformOrigin. Defines the `RenderTransformOrigin` property.
-    std::string render_transform_origin() const { return detail::get_string(this->handle(), 776); }
-    Self& render_transform_origin(std::string_view value_) { detail::set_string(this->handle(), 776, value_); return this->self(); }
+    std::string render_transform_origin() const { return detail::get_string(this->handle(), 778); }
+    Self& render_transform_origin(std::string_view value_) { detail::set_string(this->handle(), 778, value_); return this->self(); }
     Self& render_transform_origin(const char* value_) { return render_transform_origin(std::string_view(value_)); }
     /// Visual.FlowDirection (attached). Defines the `FlowDirection` attached property.
     static FlowDirection get_flow_direction(const Object& target) { return static_cast<FlowDirection>(detail::get_i64(target.handle(), 1120)); }

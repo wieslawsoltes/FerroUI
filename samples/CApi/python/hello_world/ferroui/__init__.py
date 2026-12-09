@@ -332,8 +332,8 @@ def run_app(start):
 
 _ABI_VERSION = 1
 _BUFFER_TOO_SMALL = -14
-_API_FINGERPRINT = -342907825341993084
-_SELECTION_FINGERPRINT = -974315880497660583
+_API_FINGERPRINT = 6386595349462046514
+_SELECTION_FINGERPRINT = -7552640281997248803
 
 
 def _register_types():
@@ -540,11 +540,11 @@ class StyledElement(Animatable):
         """RequestedThemeVariant. Defines the RequestedThemeVariant property: the theme variant
         requested for an element and its descendants.
         """
-        return _get_str(self.handle, 779)
+        return _get_str(self.handle, 781)
 
     @requested_theme_variant.setter
     def requested_theme_variant(self, value: str) -> None:
-        _set_str(self.handle, 779, value)
+        _set_str(self.handle, 781, value)
 
     @property
     def templated_parent(self) -> "FerroObject | None":
@@ -647,20 +647,20 @@ class Visual(StyledElement):
     @property
     def render_transform(self) -> str:
         """RenderTransform. Defines the `RenderTransform` property."""
-        return _get_str(self.handle, 775)
+        return _get_str(self.handle, 777)
 
     @render_transform.setter
     def render_transform(self, value: str) -> None:
-        _set_str(self.handle, 775, value)
+        _set_str(self.handle, 777, value)
 
     @property
     def render_transform_origin(self) -> str:
         """RenderTransformOrigin. Defines the `RenderTransformOrigin` property."""
-        return _get_str(self.handle, 776)
+        return _get_str(self.handle, 778)
 
     @render_transform_origin.setter
     def render_transform_origin(self, value: str) -> None:
-        _set_str(self.handle, 776, value)
+        _set_str(self.handle, 778, value)
 
     @staticmethod
     def get_flow_direction(target: "FerroObject") -> "FlowDirection":

@@ -442,8 +442,8 @@ extension type HostView(int handle) implements FerroObject {
 
 const int _abiVersion = 1;
 const int _bufferTooSmall = -14;
-const int _apiFingerprint = -342907825341993084;
-const int _selectionFingerprint = -974315880497660583;
+const int _apiFingerprint = 6386595349462046514;
+const int _selectionFingerprint = -7552640281997248803;
 
 void _registerTypes() {
   for (final entry in const ['ferro_type_button', 'ferro_type_stack_panel', 'ferro_type_text_block', 'ferro_type_window']) {
@@ -609,8 +609,8 @@ extension type StyledElement._(int handle) implements Animatable {
   FerroObject get parent => FerroObject(_getObject(handle, 698));
   /// RequestedThemeVariant. Defines the RequestedThemeVariant property: the theme variant
   /// requested for an element and its descendants.
-  String get requestedThemeVariant => _getString(handle, 779);
-  set requestedThemeVariant(String value) => _setString(handle, 779, value);
+  String get requestedThemeVariant => _getString(handle, 781);
+  set requestedThemeVariant(String value) => _setString(handle, 781, value);
   /// TemplatedParent. Defines the `TemplatedParent` property.
   FerroObject get templatedParent => FerroObject(_getObject(handle, 942));
   /// Theme. Defines the `Theme` property.
@@ -652,11 +652,11 @@ extension type Visual._(int handle) implements StyledElement {
   String get opacityMask => _getString(handle, 668);
   set opacityMask(String value) => _setString(handle, 668, value);
   /// RenderTransform. Defines the `RenderTransform` property.
-  String get renderTransform => _getString(handle, 775);
-  set renderTransform(String value) => _setString(handle, 775, value);
+  String get renderTransform => _getString(handle, 777);
+  set renderTransform(String value) => _setString(handle, 777, value);
   /// RenderTransformOrigin. Defines the `RenderTransformOrigin` property.
-  String get renderTransformOrigin => _getString(handle, 776);
-  set renderTransformOrigin(String value) => _setString(handle, 776, value);
+  String get renderTransformOrigin => _getString(handle, 778);
+  set renderTransformOrigin(String value) => _setString(handle, 778, value);
   /// Visual.FlowDirection (attached). Defines the `FlowDirection` attached property.
   static FlowDirection getFlowDirection(FerroObject target) => FlowDirection(_getI64(target.handle, 1120));
   static void setFlowDirection(FerroObject target, FlowDirection value) => _setI64(target.handle, 1120, value.value);

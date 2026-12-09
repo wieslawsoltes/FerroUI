@@ -2,7 +2,7 @@
 
 package ferroui
 
-const apiFingerprint int64 = -342907825341993084
+const apiFingerprint int64 = 6386595349462046514
 const selectionFingerprint int64 = 0
 
 // AcrylicBackgroundSource: Background sources for acrylic.
@@ -1010,18 +1010,6 @@ const (
 	OrientationVertical Orientation = 1
 )
 
-// OverscrollEffect: What a scroll viewer shows when its content is pulled or flung past an
-// edge (`ScrollViewer.OverscrollEffect`).
-type OverscrollEffect int64
-
-const (
-	OverscrollEffectPlatform OverscrollEffect = 0
-	OverscrollEffectStretch OverscrollEffect = 1
-	OverscrollEffectGlow OverscrollEffect = 2
-	OverscrollEffectRubberBand OverscrollEffect = 3
-	OverscrollEffectNone OverscrollEffect = 4
-)
-
 // PagerControlButtonVisibility: When a navigation button of a [`PagerControl`] is shown
 // (WinUI's `PagerControlButtonVisibility`, with its values).
 type PagerControlButtonVisibility int64
@@ -1194,17 +1182,6 @@ const (
 	ScrollBarVisibilityAuto ScrollBarVisibility = 1
 	ScrollBarVisibilityHidden ScrollBarVisibility = 2
 	ScrollBarVisibilityVisible ScrollBarVisibility = 3
-)
-
-// ScrollPhysicsKind: The physics of the touch scrolling of a scroll viewer
-// (`ScrollViewer.ScrollPhysics`).
-type ScrollPhysicsKind int64
-
-const (
-	ScrollPhysicsKindPlatform ScrollPhysicsKind = 0
-	ScrollPhysicsKindStandard ScrollPhysicsKind = 1
-	ScrollPhysicsKindAndroid ScrollPhysicsKind = 2
-	ScrollPhysicsKindApple ScrollPhysicsKind = 3
 )
 
 // ScrollingChainMode: Whether a scroll or zoom past the end chains to an outer scroller
@@ -1913,9 +1890,9 @@ func (o StyledElement) Parent() Object { return getObject(o.h, 698) }
 
 // RequestedThemeVariant reads RequestedThemeVariant. Defines the RequestedThemeVariant
 // property: the theme variant requested for an element and its descendants.
-func (o StyledElement) RequestedThemeVariant() string { return getString(o.h, 779) }
+func (o StyledElement) RequestedThemeVariant() string { return getString(o.h, 781) }
 // SetRequestedThemeVariant writes RequestedThemeVariant.
-func (o StyledElement) SetRequestedThemeVariant(value string) error { return setString(o.h, 779, value) }
+func (o StyledElement) SetRequestedThemeVariant(value string) error { return setString(o.h, 781, value) }
 
 // TemplatedParent reads TemplatedParent. Defines the `TemplatedParent` property.
 // TemplatedParent is the object the property holds, with one reference counted: release it.
@@ -1983,15 +1960,15 @@ func (o Visual) OpacityMask() string { return getString(o.h, 668) }
 func (o Visual) SetOpacityMask(value string) error { return setString(o.h, 668, value) }
 
 // RenderTransform reads RenderTransform. Defines the `RenderTransform` property.
-func (o Visual) RenderTransform() string { return getString(o.h, 775) }
+func (o Visual) RenderTransform() string { return getString(o.h, 777) }
 // SetRenderTransform writes RenderTransform.
-func (o Visual) SetRenderTransform(value string) error { return setString(o.h, 775, value) }
+func (o Visual) SetRenderTransform(value string) error { return setString(o.h, 777, value) }
 
 // RenderTransformOrigin reads RenderTransformOrigin. Defines the `RenderTransformOrigin`
 // property.
-func (o Visual) RenderTransformOrigin() string { return getString(o.h, 776) }
+func (o Visual) RenderTransformOrigin() string { return getString(o.h, 778) }
 // SetRenderTransformOrigin writes RenderTransformOrigin.
-func (o Visual) SetRenderTransformOrigin(value string) error { return setString(o.h, 776, value) }
+func (o Visual) SetRenderTransformOrigin(value string) error { return setString(o.h, 778, value) }
 
 // VisualFlowDirection reads the attached property Visual.FlowDirection. Defines the
 // `FlowDirection` attached property.
@@ -2562,9 +2539,9 @@ func (o Brush) Opacity() float64 { return getF64(o.h, 667) }
 func (o Brush) SetOpacity(value float64) error { return setF64(o.h, 667, value) }
 
 // RelativeTransform reads RelativeTransform.
-func (o Brush) RelativeTransform() string { return getString(o.h, 773) }
+func (o Brush) RelativeTransform() string { return getString(o.h, 775) }
 // SetRelativeTransform writes RelativeTransform.
-func (o Brush) SetRelativeTransform(value string) error { return setString(o.h, 773, value) }
+func (o Brush) SetRelativeTransform(value string) error { return setString(o.h, 775, value) }
 
 // Transform reads Transform.
 func (o Brush) Transform() string { return getString(o.h, 1035) }
@@ -3073,9 +3050,9 @@ func (o Application) SetName(value string) error { return setString(o.h, 630, va
 
 // RequestedThemeVariant reads RequestedThemeVariant. Defines the `RequestedThemeVariant`
 // property: the UI theme variant that is requested for the application.
-func (o Application) RequestedThemeVariant() string { return getString(o.h, 779) }
+func (o Application) RequestedThemeVariant() string { return getString(o.h, 781) }
 // SetRequestedThemeVariant writes RequestedThemeVariant.
-func (o Application) SetRequestedThemeVariant(value string) error { return setString(o.h, 779, value) }
+func (o Application) SetRequestedThemeVariant(value string) error { return setString(o.h, 781, value) }
 
 // Shape: Provides a base class for shape elements, such as `Ellipse`, `Polygon` and
 // `Rectangle`.
@@ -3163,14 +3140,14 @@ func (o ArcSegment) IsLargeArc() bool { return getBool(o.h, 466) }
 func (o ArcSegment) SetIsLargeArc(value bool) error { return setBool(o.h, 466, value) }
 
 // Point reads Point.
-func (o ArcSegment) Point() string { return getString(o.h, 718) }
+func (o ArcSegment) Point() string { return getString(o.h, 720) }
 // SetPoint writes Point.
-func (o ArcSegment) SetPoint(value string) error { return setString(o.h, 718, value) }
+func (o ArcSegment) SetPoint(value string) error { return setString(o.h, 720, value) }
 
 // RotationAngle reads RotationAngle.
-func (o ArcSegment) RotationAngle() float64 { return getF64(o.h, 794) }
+func (o ArcSegment) RotationAngle() float64 { return getF64(o.h, 796) }
 // SetRotationAngle writes RotationAngle.
-func (o ArcSegment) SetRotationAngle(value float64) error { return setF64(o.h, 794, value) }
+func (o ArcSegment) SetRotationAngle(value float64) error { return setF64(o.h, 796, value) }
 
 // Size reads Size.
 func (o ArcSegment) Size() string { return getString(o.h, 875) }
@@ -3408,9 +3385,9 @@ func (o AutoSuggestBox) SetPlaceholderText(value string) error { return setStrin
 // QueryIcon reads QueryIcon. Defines the `QueryIcon` property: the icon of the query button;
 // no button without one (the default).
 // QueryIcon is the object the property holds, with one reference counted: release it.
-func (o AutoSuggestBox) QueryIcon() Object { return getObject(o.h, 749) }
+func (o AutoSuggestBox) QueryIcon() Object { return getObject(o.h, 751) }
 // SetQueryIcon writes QueryIcon to an object; nil is null.
-func (o AutoSuggestBox) SetQueryIcon(value Wrapper) error { return setObject(o.h, 749, value) }
+func (o AutoSuggestBox) SetQueryIcon(value Wrapper) error { return setObject(o.h, 751, value) }
 
 // Text reads Text. Defines the `Text` property: the text of the box.
 func (o AutoSuggestBox) Text() string { return getString(o.h, 943) }
@@ -3470,19 +3447,19 @@ func NewBezierSegment() (BezierSegment, error) {
 }
 
 // Point1 reads Point1.
-func (o BezierSegment) Point1() string { return getString(o.h, 719) }
+func (o BezierSegment) Point1() string { return getString(o.h, 721) }
 // SetPoint1 writes Point1.
-func (o BezierSegment) SetPoint1(value string) error { return setString(o.h, 719, value) }
+func (o BezierSegment) SetPoint1(value string) error { return setString(o.h, 721, value) }
 
 // Point2 reads Point2.
-func (o BezierSegment) Point2() string { return getString(o.h, 720) }
+func (o BezierSegment) Point2() string { return getString(o.h, 722) }
 // SetPoint2 writes Point2.
-func (o BezierSegment) SetPoint2(value string) error { return setString(o.h, 720, value) }
+func (o BezierSegment) SetPoint2(value string) error { return setString(o.h, 722, value) }
 
 // Point3 reads Point3.
-func (o BezierSegment) Point3() string { return getString(o.h, 721) }
+func (o BezierSegment) Point3() string { return getString(o.h, 723) }
 // SetPoint3 writes Point3.
-func (o BezierSegment) SetPoint3(value string) error { return setString(o.h, 721, value) }
+func (o BezierSegment) SetPoint3(value string) error { return setString(o.h, 723, value) }
 
 // BindingEvaluator: Evaluates a binding against arbitrary data contexts. The value is untyped;
 // [`evaluate_string`](Self::evaluate_string) gives its text form for the consumers that
@@ -3522,9 +3499,9 @@ func (o BitmapCache) EnableClearType() bool { return getBool(o.h, 288) }
 func (o BitmapCache) SetEnableClearType(value bool) error { return setBool(o.h, 288, value) }
 
 // RenderAtScale reads RenderAtScale. Defines the `RenderAtScale` property.
-func (o BitmapCache) RenderAtScale() float64 { return getF64(o.h, 774) }
+func (o BitmapCache) RenderAtScale() float64 { return getF64(o.h, 776) }
 // SetRenderAtScale writes RenderAtScale.
-func (o BitmapCache) SetRenderAtScale(value float64) error { return setF64(o.h, 774, value) }
+func (o BitmapCache) SetRenderAtScale(value float64) error { return setF64(o.h, 776, value) }
 
 // SnapsToDevicePixels reads SnapsToDevicePixels. Defines the `SnapsToDevicePixels` property.
 func (o BitmapCache) SnapsToDevicePixels() bool { return getBool(o.h, 881) }
@@ -3639,9 +3616,9 @@ func NewBlurEffect() (BlurEffect, error) {
 }
 
 // Radius reads Radius.
-func (o BlurEffect) Radius() float64 { return getF64(o.h, 750) }
+func (o BlurEffect) Radius() float64 { return getF64(o.h, 752) }
 // SetRadius writes Radius.
-func (o BlurEffect) SetRadius(value float64) error { return setF64(o.h, 750, value) }
+func (o BlurEffect) SetRadius(value float64) error { return setF64(o.h, 752, value) }
 
 // Inline: `Inline` is the base class for inline text elements. This class is abstract.
 type Inline struct{ TextElement }
@@ -4280,9 +4257,9 @@ func (o Page) IsInNavigationPage() bool { return getBool(o.h, 457) }
 func (o Page) SetIsInNavigationPage(value bool) error { return setBool(o.h, 457, value) }
 
 // SafeAreaPadding reads SafeAreaPadding. Defines the `SafeAreaPadding` property.
-func (o Page) SafeAreaPadding() string { return getString(o.h, 798) }
+func (o Page) SafeAreaPadding() string { return getString(o.h, 800) }
 // SetSafeAreaPadding writes SafeAreaPadding.
-func (o Page) SetSafeAreaPadding(value string) error { return setString(o.h, 798, value) }
+func (o Page) SetSafeAreaPadding(value string) error { return setString(o.h, 800, value) }
 
 // OnPageNavigationSystemBackButtonPressed subscribes to PageNavigationSystemBackButtonPressed;
 // the sender is valid for the call. Defines the routed event raised when the system back
@@ -4484,9 +4461,9 @@ func (o Timeline) SetFillBehavior(value FillBehavior) error { return setI64(o.h,
 
 // RepeatBehavior reads RepeatBehavior. Defines the `RepeatBehavior` property. Default one
 // iteration (`1x`).
-func (o Timeline) RepeatBehavior() string { return getString(o.h, 778) }
+func (o Timeline) RepeatBehavior() string { return getString(o.h, 780) }
 // SetRepeatBehavior writes RepeatBehavior.
-func (o Timeline) SetRepeatBehavior(value string) error { return setString(o.h, 778, value) }
+func (o Timeline) SetRepeatBehavior(value string) error { return setString(o.h, 780, value) }
 
 // SpeedRatio reads SpeedRatio. Defines the `SpeedRatio` property: the rate of the time of the
 // timeline relative to its parent (a ratio that is not positive is 1). Default 1.
@@ -4806,9 +4783,9 @@ func (o CommandBar) OverflowButtonVisibility() CommandBarOverflowButtonVisibilit
 func (o CommandBar) SetOverflowButtonVisibility(value CommandBarOverflowButtonVisibility) error { return setI64(o.h, 672, int64(value)) }
 
 // PrimaryCommands reads PrimaryCommands. Defines the `PrimaryCommands` property.
-func (o CommandBar) PrimaryCommands() string { return getString(o.h, 742) }
+func (o CommandBar) PrimaryCommands() string { return getString(o.h, 744) }
 // SetPrimaryCommands writes PrimaryCommands.
-func (o CommandBar) SetPrimaryCommands(value string) error { return setString(o.h, 742, value) }
+func (o CommandBar) SetPrimaryCommands(value string) error { return setString(o.h, 744, value) }
 
 // SecondaryCommands reads SecondaryCommands. Defines the `SecondaryCommands` property.
 func (o CommandBar) SecondaryCommands() string { return getString(o.h, 827) }
@@ -5103,9 +5080,9 @@ func NewConnectedAnimationProxy() (ConnectedAnimationProxy, error) {
 }
 
 // Progress reads Progress. Defines the `Progress` property.
-func (o ConnectedAnimationProxy) Progress() float64 { return getF64(o.h, 744) }
+func (o ConnectedAnimationProxy) Progress() float64 { return getF64(o.h, 746) }
 // SetProgress writes Progress.
-func (o ConnectedAnimationProxy) SetProgress(value float64) error { return setF64(o.h, 744, value) }
+func (o ConnectedAnimationProxy) SetProgress(value float64) error { return setF64(o.h, 746, value) }
 
 // ConnectedAnimationService: Coordinates connected animations across views. Each [`TopLevel`]
 // window has its own independent instance so animations cannot bleed across windows. Typical
@@ -5212,18 +5189,18 @@ func (o ContentDialog) SetIsSecondaryButtonEnabled(value bool) error { return se
 
 // PrimaryButtonCommandParameter reads PrimaryButtonCommandParameter. Defines the
 // `PrimaryButtonCommandParameter` property.
-func (o ContentDialog) PrimaryButtonCommandParameter() string { return getString(o.h, 740) }
+func (o ContentDialog) PrimaryButtonCommandParameter() string { return getString(o.h, 742) }
 // PrimaryButtonCommandParameterObject is the object the property holds, with one reference counted: release it.
-func (o ContentDialog) PrimaryButtonCommandParameterObject() Object { return getObject(o.h, 740) }
+func (o ContentDialog) PrimaryButtonCommandParameterObject() Object { return getObject(o.h, 742) }
 // SetPrimaryButtonCommandParameter writes PrimaryButtonCommandParameter.
-func (o ContentDialog) SetPrimaryButtonCommandParameter(value string) error { return setString(o.h, 740, value) }
+func (o ContentDialog) SetPrimaryButtonCommandParameter(value string) error { return setString(o.h, 742, value) }
 // SetPrimaryButtonCommandParameterObject writes PrimaryButtonCommandParameter to an object; nil is null.
-func (o ContentDialog) SetPrimaryButtonCommandParameterObject(value Wrapper) error { return setObject(o.h, 740, value) }
+func (o ContentDialog) SetPrimaryButtonCommandParameterObject(value Wrapper) error { return setObject(o.h, 742, value) }
 
 // PrimaryButtonText reads PrimaryButtonText. Defines the `PrimaryButtonText` property.
-func (o ContentDialog) PrimaryButtonText() string { return getString(o.h, 741) }
+func (o ContentDialog) PrimaryButtonText() string { return getString(o.h, 743) }
 // SetPrimaryButtonText writes PrimaryButtonText.
-func (o ContentDialog) SetPrimaryButtonText(value string) error { return setString(o.h, 741, value) }
+func (o ContentDialog) SetPrimaryButtonText(value string) error { return setString(o.h, 743, value) }
 
 // SecondaryButtonCommandParameter reads SecondaryButtonCommandParameter. Defines the
 // `SecondaryButtonCommandParameter` property.
@@ -5416,9 +5393,9 @@ func (o ContentPresenter) Padding() string { return getString(o.h, 677) }
 func (o ContentPresenter) SetPadding(value string) error { return setString(o.h, 677, value) }
 
 // RecognizesAccessKey reads RecognizesAccessKey. Defines the `RecognizesAccessKey` property.
-func (o ContentPresenter) RecognizesAccessKey() bool { return getBool(o.h, 753) }
+func (o ContentPresenter) RecognizesAccessKey() bool { return getBool(o.h, 755) }
 // SetRecognizesAccessKey writes RecognizesAccessKey.
-func (o ContentPresenter) SetRecognizesAccessKey(value bool) error { return setBool(o.h, 753, value) }
+func (o ContentPresenter) SetRecognizesAccessKey(value bool) error { return setBool(o.h, 755, value) }
 
 // TextAlignment reads TextAlignment. Defines the `TextAlignment` property.
 func (o ContentPresenter) TextAlignment() TextAlignment { return TextAlignment(getI64(o.h, 944)) }
@@ -6411,19 +6388,19 @@ func (o EllipseGeometry) Center() string { return getString(o.h, 145) }
 func (o EllipseGeometry) SetCenter(value string) error { return setString(o.h, 145, value) }
 
 // RadiusX reads RadiusX.
-func (o EllipseGeometry) RadiusX() float64 { return getF64(o.h, 751) }
+func (o EllipseGeometry) RadiusX() float64 { return getF64(o.h, 753) }
 // SetRadiusX writes RadiusX.
-func (o EllipseGeometry) SetRadiusX(value float64) error { return setF64(o.h, 751, value) }
+func (o EllipseGeometry) SetRadiusX(value float64) error { return setF64(o.h, 753, value) }
 
 // RadiusY reads RadiusY.
-func (o EllipseGeometry) RadiusY() float64 { return getF64(o.h, 752) }
+func (o EllipseGeometry) RadiusY() float64 { return getF64(o.h, 754) }
 // SetRadiusY writes RadiusY.
-func (o EllipseGeometry) SetRadiusY(value float64) error { return setF64(o.h, 752, value) }
+func (o EllipseGeometry) SetRadiusY(value float64) error { return setF64(o.h, 754, value) }
 
 // Rect reads Rect.
-func (o EllipseGeometry) Rect() string { return getString(o.h, 754) }
+func (o EllipseGeometry) Rect() string { return getString(o.h, 756) }
 // SetRect writes Rect.
-func (o EllipseGeometry) SetRect(value string) error { return setString(o.h, 754, value) }
+func (o EllipseGeometry) SetRect(value string) error { return setString(o.h, 756, value) }
 
 // TopLevel: Base class for top-level widgets. This class acts as a base for top level widget.
 // It handles scheduling layout, styling and rendering as well as tracking the widget's
@@ -6599,9 +6576,9 @@ func (o ExperimentalAcrylicMaterial) SetMaterialOpacity(value float64) error { r
 
 // PlatformTransparencyCompensationLevel reads PlatformTransparencyCompensationLevel. Defines
 // the `PlatformTransparencyCompensationLevel` property.
-func (o ExperimentalAcrylicMaterial) PlatformTransparencyCompensationLevel() float64 { return getF64(o.h, 717) }
+func (o ExperimentalAcrylicMaterial) PlatformTransparencyCompensationLevel() float64 { return getF64(o.h, 719) }
 // SetPlatformTransparencyCompensationLevel writes PlatformTransparencyCompensationLevel.
-func (o ExperimentalAcrylicMaterial) SetPlatformTransparencyCompensationLevel(value float64) error { return setF64(o.h, 717, value) }
+func (o ExperimentalAcrylicMaterial) SetPlatformTransparencyCompensationLevel(value float64) error { return setF64(o.h, 719, value) }
 
 // TintColor reads TintColor. Defines the `TintColor` property.
 func (o ExperimentalAcrylicMaterial) TintColor() string { return getString(o.h, 1003) }
@@ -6665,9 +6642,9 @@ func (o FlexPanel) JustifyContent() FlexJustifyContent { return FlexJustifyConte
 func (o FlexPanel) SetJustifyContent(value FlexJustifyContent) error { return setI64(o.h, 537, int64(value)) }
 
 // RowSpacing reads RowSpacing. Defines the `RowSpacing` property.
-func (o FlexPanel) RowSpacing() float64 { return getF64(o.h, 796) }
+func (o FlexPanel) RowSpacing() float64 { return getF64(o.h, 798) }
 // SetRowSpacing writes RowSpacing.
-func (o FlexPanel) SetRowSpacing(value float64) error { return setF64(o.h, 796, value) }
+func (o FlexPanel) SetRowSpacing(value float64) error { return setF64(o.h, 798, value) }
 
 // Wrap reads Wrap. Defines the `Wrap` property.
 func (o FlexPanel) Wrap() FlexWrap { return FlexWrap(getI64(o.h, 1138)) }
@@ -7032,9 +7009,9 @@ func (o Grid) Padding() string { return getString(o.h, 677) }
 func (o Grid) SetPadding(value string) error { return setString(o.h, 677, value) }
 
 // RowSpacing reads RowSpacing. Defines the `RowSpacing` property.
-func (o Grid) RowSpacing() float64 { return getF64(o.h, 796) }
+func (o Grid) RowSpacing() float64 { return getF64(o.h, 798) }
 // SetRowSpacing writes RowSpacing.
-func (o Grid) SetRowSpacing(value float64) error { return setF64(o.h, 796, value) }
+func (o Grid) SetRowSpacing(value float64) error { return setF64(o.h, 798, value) }
 
 // ShowGridLines reads ShowGridLines. Defines the `ShowGridLines` property. This property is
 // used mostly for the simplification of visual debugging. When it is set to true, grid lines
@@ -7100,14 +7077,14 @@ func (o GridSplitter) KeyboardIncrement() float64 { return getF64(o.h, 542) }
 func (o GridSplitter) SetKeyboardIncrement(value float64) error { return setF64(o.h, 542, value) }
 
 // ResizeBehavior reads ResizeBehavior. Defines the `ResizeBehavior` property.
-func (o GridSplitter) ResizeBehavior() GridResizeBehavior { return GridResizeBehavior(getI64(o.h, 783)) }
+func (o GridSplitter) ResizeBehavior() GridResizeBehavior { return GridResizeBehavior(getI64(o.h, 785)) }
 // SetResizeBehavior writes ResizeBehavior.
-func (o GridSplitter) SetResizeBehavior(value GridResizeBehavior) error { return setI64(o.h, 783, int64(value)) }
+func (o GridSplitter) SetResizeBehavior(value GridResizeBehavior) error { return setI64(o.h, 785, int64(value)) }
 
 // ResizeDirection reads ResizeDirection. Defines the `ResizeDirection` property.
-func (o GridSplitter) ResizeDirection() GridResizeDirection { return GridResizeDirection(getI64(o.h, 784)) }
+func (o GridSplitter) ResizeDirection() GridResizeDirection { return GridResizeDirection(getI64(o.h, 786)) }
 // SetResizeDirection writes ResizeDirection.
-func (o GridSplitter) SetResizeDirection(value GridResizeDirection) error { return setI64(o.h, 784, int64(value)) }
+func (o GridSplitter) SetResizeDirection(value GridResizeDirection) error { return setI64(o.h, 786, int64(value)) }
 
 // ShowsPreview reads ShowsPreview. Defines the `ShowsPreview` property.
 func (o GridSplitter) ShowsPreview() bool { return getBool(o.h, 872) }
@@ -7192,9 +7169,9 @@ func (o ListViewBase) SetIsSwipeEnabled(value bool) error { return setBool(o.h, 
 
 // ReorderMode reads ReorderMode. Defines the `ReorderMode` property. Accepted; reordering is
 // not ported.
-func (o ListViewBase) ReorderMode() ListViewReorderMode { return ListViewReorderMode(getI64(o.h, 777)) }
+func (o ListViewBase) ReorderMode() ListViewReorderMode { return ListViewReorderMode(getI64(o.h, 779)) }
 // SetReorderMode writes ReorderMode.
-func (o ListViewBase) SetReorderMode(value ListViewReorderMode) error { return setI64(o.h, 777, int64(value)) }
+func (o ListViewBase) SetReorderMode(value ListViewReorderMode) error { return setI64(o.h, 779, int64(value)) }
 
 // SelectionMode reads SelectionMode. Defines the `SelectionMode` property (WinUI's
 // `ListViewSelectionMode`).
@@ -7459,9 +7436,9 @@ func (o ImageDrawing) ImageSource() string { return getString(o.h, 399) }
 func (o ImageDrawing) SetImageSource(value string) error { return setString(o.h, 399, value) }
 
 // Rect reads Rect. Defines the `Rect` property.
-func (o ImageDrawing) Rect() string { return getString(o.h, 754) }
+func (o ImageDrawing) Rect() string { return getString(o.h, 756) }
 // SetRect writes Rect.
-func (o ImageDrawing) SetRect(value string) error { return setString(o.h, 754, value) }
+func (o ImageDrawing) SetRect(value string) error { return setString(o.h, 756, value) }
 
 // ImmutableGeometry: A geometry with a fixed platform implementation.
 type ImmutableGeometry struct{ Geometry }
@@ -8173,9 +8150,9 @@ func NewLineSegment() (LineSegment, error) {
 }
 
 // Point reads Point.
-func (o LineSegment) Point() string { return getString(o.h, 718) }
+func (o LineSegment) Point() string { return getString(o.h, 720) }
 // SetPoint writes Point.
-func (o LineSegment) SetPoint(value string) error { return setString(o.h, 718, value) }
+func (o LineSegment) SetPoint(value string) error { return setString(o.h, 720, value) }
 
 // LinearColorKeyFrame: Interpolates linearly from the value before it.
 type LinearColorKeyFrame struct{ ColorKeyFrame }
@@ -8234,7 +8211,7 @@ func NewListBox() (ListBox, error) {
 
 // Scroll reads Scroll. Defines the `Scroll` property.
 // Scroll is the object the property holds, with one reference counted: release it.
-func (o ListBox) Scroll() Object { return getObject(o.h, 801) }
+func (o ListBox) Scroll() Object { return getObject(o.h, 803) }
 
 // ListBoxAutomationPeer: An automation peer which represents a [`ListBox`].
 type ListBoxAutomationPeer struct{ SelectingItemsControlAutomationPeer }
@@ -8404,9 +8381,9 @@ func (o TextBox) PlaceholderText() string { return getString(o.h, 708) }
 func (o TextBox) SetPlaceholderText(value string) error { return setString(o.h, 708, value) }
 
 // RevealPassword reads RevealPassword. Defines the `RevealPassword` property.
-func (o TextBox) RevealPassword() bool { return getBool(o.h, 787) }
+func (o TextBox) RevealPassword() bool { return getBool(o.h, 789) }
 // SetRevealPassword writes RevealPassword.
-func (o TextBox) SetRevealPassword(value bool) error { return setBool(o.h, 787, value) }
+func (o TextBox) SetRevealPassword(value bool) error { return setBool(o.h, 789, value) }
 
 // SelectionBrush reads SelectionBrush. Defines the `SelectionBrush` property.
 func (o TextBox) SelectionBrush() string { return getString(o.h, 846) }
@@ -8550,14 +8527,14 @@ func (o MaskedTextBox) MaskCompleted() bool { return getBool(o.h, 585) }
 func (o MaskedTextBox) MaskFull() bool { return getBool(o.h, 586) }
 
 // ResetOnPrompt reads ResetOnPrompt. Defines the `ResetOnPrompt` property.
-func (o MaskedTextBox) ResetOnPrompt() bool { return getBool(o.h, 781) }
+func (o MaskedTextBox) ResetOnPrompt() bool { return getBool(o.h, 783) }
 // SetResetOnPrompt writes ResetOnPrompt.
-func (o MaskedTextBox) SetResetOnPrompt(value bool) error { return setBool(o.h, 781, value) }
+func (o MaskedTextBox) SetResetOnPrompt(value bool) error { return setBool(o.h, 783, value) }
 
 // ResetOnSpace reads ResetOnSpace. Defines the `ResetOnSpace` property.
-func (o MaskedTextBox) ResetOnSpace() bool { return getBool(o.h, 782) }
+func (o MaskedTextBox) ResetOnSpace() bool { return getBool(o.h, 784) }
 // SetResetOnSpace writes ResetOnSpace.
-func (o MaskedTextBox) SetResetOnSpace(value bool) error { return setBool(o.h, 782, value) }
+func (o MaskedTextBox) SetResetOnSpace(value bool) error { return setBool(o.h, 784, value) }
 
 // Transform: Represents a transform on a visual or brush. Abstract base class of the mutable
 // transforms.
@@ -9834,22 +9811,22 @@ func (o PagerControl) SetNumberOfPages(value int64) error { return setI64(o.h, 6
 
 // PrefixText reads PrefixText. Defines the `PrefixText` property: the text before the combo
 // box or the number box ("Page" when the template is applied without one).
-func (o PagerControl) PrefixText() string { return getString(o.h, 733) }
+func (o PagerControl) PrefixText() string { return getString(o.h, 735) }
 // SetPrefixText writes PrefixText.
-func (o PagerControl) SetPrefixText(value string) error { return setString(o.h, 733, value) }
+func (o PagerControl) SetPrefixText(value string) error { return setString(o.h, 735, value) }
 
 // PreviousButtonStyle reads PreviousButtonStyle. Defines the `PreviousButtonStyle` property:
 // the control theme of the button to the previous page.
 // PreviousButtonStyle is the object the property holds, with one reference counted: release it.
-func (o PagerControl) PreviousButtonStyle() Object { return getObject(o.h, 736) }
+func (o PagerControl) PreviousButtonStyle() Object { return getObject(o.h, 738) }
 // SetPreviousButtonStyle writes PreviousButtonStyle to an object; nil is null.
-func (o PagerControl) SetPreviousButtonStyle(value Wrapper) error { return setObject(o.h, 736, value) }
+func (o PagerControl) SetPreviousButtonStyle(value Wrapper) error { return setObject(o.h, 738, value) }
 
 // PreviousButtonVisibility reads PreviousButtonVisibility. Defines the
 // `PreviousButtonVisibility` property: when the button to the previous page is shown.
-func (o PagerControl) PreviousButtonVisibility() PagerControlButtonVisibility { return PagerControlButtonVisibility(getI64(o.h, 738)) }
+func (o PagerControl) PreviousButtonVisibility() PagerControlButtonVisibility { return PagerControlButtonVisibility(getI64(o.h, 740)) }
 // SetPreviousButtonVisibility writes PreviousButtonVisibility.
-func (o PagerControl) SetPreviousButtonVisibility(value PagerControlButtonVisibility) error { return setI64(o.h, 738, int64(value)) }
+func (o PagerControl) SetPreviousButtonVisibility(value PagerControlButtonVisibility) error { return setI64(o.h, 740, int64(value)) }
 
 // SelectedPageIndex reads SelectedPageIndex. Defines the `SelectedPageIndex` property: the
 // index of the selected page, from 0.
@@ -9955,9 +9932,9 @@ func (o Paragraph) ListType() MarkerType { return MarkerType(getI64(o.h, 580)) }
 func (o Paragraph) SetListType(value MarkerType) error { return setI64(o.h, 580, int64(value)) }
 
 // RightIndent reads RightIndent.
-func (o Paragraph) RightIndent() float64 { return getF64(o.h, 792) }
+func (o Paragraph) RightIndent() float64 { return getF64(o.h, 794) }
 // SetRightIndent writes RightIndent.
-func (o Paragraph) SetRightIndent(value float64) error { return setF64(o.h, 792, value) }
+func (o Paragraph) SetRightIndent(value float64) error { return setF64(o.h, 794, value) }
 
 // TabStops reads TabStops.
 func (o Paragraph) TabStops() string { return getString(o.h, 925) }
@@ -10175,9 +10152,9 @@ func (o PersonPicture) SetIsGroup(value bool) error { return setBool(o.h, 452, v
 
 // PreferSmallImage reads PreferSmallImage. Defines the `PreferSmallImage` property: whether
 // the small picture of the contact is shown before the large one.
-func (o PersonPicture) PreferSmallImage() bool { return getBool(o.h, 732) }
+func (o PersonPicture) PreferSmallImage() bool { return getBool(o.h, 734) }
 // SetPreferSmallImage writes PreferSmallImage.
-func (o PersonPicture) SetPreferSmallImage(value bool) error { return setBool(o.h, 732, value) }
+func (o PersonPicture) SetPreferSmallImage(value bool) error { return setBool(o.h, 734, value) }
 
 // TemplateSettings reads TemplateSettings. Defines the `TemplateSettings` property: the
 // initials and the brush the template binds to.
@@ -10274,15 +10251,15 @@ func (o PipsPager) SetOrientation(value Orientation) error { return setI64(o.h, 
 
 // PreviousButtonTheme reads PreviousButtonTheme. Defines the `PreviousButtonTheme` property.
 // PreviousButtonTheme is the object the property holds, with one reference counted: release it.
-func (o PipsPager) PreviousButtonTheme() Object { return getObject(o.h, 737) }
+func (o PipsPager) PreviousButtonTheme() Object { return getObject(o.h, 739) }
 // SetPreviousButtonTheme writes PreviousButtonTheme to an object; nil is null.
-func (o PipsPager) SetPreviousButtonTheme(value Wrapper) error { return setObject(o.h, 737, value) }
+func (o PipsPager) SetPreviousButtonTheme(value Wrapper) error { return setObject(o.h, 739, value) }
 
 // PreviousButtonVisibility reads PreviousButtonVisibility. Defines the
 // `PreviousButtonVisibility` property.
-func (o PipsPager) PreviousButtonVisibility() PipsPagerButtonVisibility { return PipsPagerButtonVisibility(getI64(o.h, 738)) }
+func (o PipsPager) PreviousButtonVisibility() PipsPagerButtonVisibility { return PipsPagerButtonVisibility(getI64(o.h, 740)) }
 // SetPreviousButtonVisibility writes PreviousButtonVisibility.
-func (o PipsPager) SetPreviousButtonVisibility(value PipsPagerButtonVisibility) error { return setI64(o.h, 738, int64(value)) }
+func (o PipsPager) SetPreviousButtonVisibility(value PipsPagerButtonVisibility) error { return setI64(o.h, 740, int64(value)) }
 
 // SelectedPageIndex reads SelectedPageIndex. Defines the `SelectedPageIndex` property.
 func (o PipsPager) SelectedPageIndex() int64 { return getI64(o.h, 837) }
@@ -10370,13 +10347,13 @@ func PivotSetSlideInAnimationGroup(target Wrapper, value PivotSlideInAnimationGr
 
 // RightHeader reads RightHeader. Defines the `RightHeader` property: the content right of the
 // headers.
-func (o Pivot) RightHeader() string { return getString(o.h, 790) }
+func (o Pivot) RightHeader() string { return getString(o.h, 792) }
 // RightHeaderObject is the object the property holds, with one reference counted: release it.
-func (o Pivot) RightHeaderObject() Object { return getObject(o.h, 790) }
+func (o Pivot) RightHeaderObject() Object { return getObject(o.h, 792) }
 // SetRightHeader writes RightHeader.
-func (o Pivot) SetRightHeader(value string) error { return setString(o.h, 790, value) }
+func (o Pivot) SetRightHeader(value string) error { return setString(o.h, 792, value) }
 // SetRightHeaderObject writes RightHeader to an object; nil is null.
-func (o Pivot) SetRightHeaderObject(value Wrapper) error { return setObject(o.h, 790, value) }
+func (o Pivot) SetRightHeaderObject(value Wrapper) error { return setObject(o.h, 792, value) }
 
 // Title reads Title. Defines the `Title` property: the content shown above the headers.
 func (o Pivot) Title() string { return getString(o.h, 1007) }
@@ -10547,9 +10524,9 @@ func NewPolyBezierSegment() (PolyBezierSegment, error) {
 }
 
 // Points reads Points.
-func (o PolyBezierSegment) Points() string { return getString(o.h, 726) }
+func (o PolyBezierSegment) Points() string { return getString(o.h, 728) }
 // SetPoints writes Points.
-func (o PolyBezierSegment) SetPoints(value string) error { return setString(o.h, 726, value) }
+func (o PolyBezierSegment) SetPoints(value string) error { return setString(o.h, 728, value) }
 
 // PolyLineSegment: Represents a set of line segments defined by a points collection with each
 // point specifying the end point of a line segment.
@@ -10562,9 +10539,9 @@ func NewPolyLineSegment() (PolyLineSegment, error) {
 }
 
 // Points reads Points.
-func (o PolyLineSegment) Points() string { return getString(o.h, 726) }
+func (o PolyLineSegment) Points() string { return getString(o.h, 728) }
 // SetPoints writes Points.
-func (o PolyLineSegment) SetPoints(value string) error { return setString(o.h, 726, value) }
+func (o PolyLineSegment) SetPoints(value string) error { return setString(o.h, 728, value) }
 
 // Polygon: Represents a closed figure made of straight lines between points.
 type Polygon struct{ Shape }
@@ -10581,9 +10558,9 @@ func (o Polygon) FillRule() FillRule { return FillRule(getI64(o.h, 303)) }
 func (o Polygon) SetFillRule(value FillRule) error { return setI64(o.h, 303, int64(value)) }
 
 // Points reads Points. Defines the `Points` property.
-func (o Polygon) Points() string { return getString(o.h, 726) }
+func (o Polygon) Points() string { return getString(o.h, 728) }
 // SetPoints writes Points.
-func (o Polygon) SetPoints(value string) error { return setString(o.h, 726, value) }
+func (o Polygon) SetPoints(value string) error { return setString(o.h, 728, value) }
 
 // Polyline: Represents an open figure made of straight lines between points.
 type Polyline struct{ Shape }
@@ -10600,9 +10577,9 @@ func (o Polyline) FillRule() FillRule { return FillRule(getI64(o.h, 303)) }
 func (o Polyline) SetFillRule(value FillRule) error { return setI64(o.h, 303, int64(value)) }
 
 // Points reads Points. Defines the `Points` property.
-func (o Polyline) Points() string { return getString(o.h, 726) }
+func (o Polyline) Points() string { return getString(o.h, 728) }
 // SetPoints writes Points.
-func (o Polyline) SetPoints(value string) error { return setString(o.h, 726, value) }
+func (o Polyline) SetPoints(value string) error { return setString(o.h, 728, value) }
 
 // PolylineGeometry: Represents the geometry of a polyline or polygon.
 type PolylineGeometry struct{ Geometry }
@@ -10619,9 +10596,9 @@ func (o PolylineGeometry) IsFilled() bool { return getBool(o.h, 449) }
 func (o PolylineGeometry) SetIsFilled(value bool) error { return setBool(o.h, 449, value) }
 
 // Points reads Points.
-func (o PolylineGeometry) Points() string { return getString(o.h, 726) }
+func (o PolylineGeometry) Points() string { return getString(o.h, 728) }
 // SetPoints writes Points.
-func (o PolylineGeometry) SetPoints(value string) error { return setString(o.h, 726, value) }
+func (o PolylineGeometry) SetPoints(value string) error { return setString(o.h, 728, value) }
 
 // Popup: Displays a popup window.
 type Popup struct{ Control }
@@ -10717,9 +10694,9 @@ func (o Popup) SetPlacementTarget(value Wrapper) error { return setObject(o.h, 7
 
 // PopupTakesFocusFromNativeControl reads the attached property
 // Popup.TakesFocusFromNativeControl. Defines the `TakesFocusFromNativeControl` property.
-func PopupTakesFocusFromNativeControl(target Wrapper) bool { return getBool(target.Handle(), 727) }
+func PopupTakesFocusFromNativeControl(target Wrapper) bool { return getBool(target.Handle(), 729) }
 // PopupSetTakesFocusFromNativeControl writes the attached property Popup.TakesFocusFromNativeControl.
-func PopupSetTakesFocusFromNativeControl(target Wrapper, value bool) error { return setBool(target.Handle(), 727, value) }
+func PopupSetTakesFocusFromNativeControl(target Wrapper, value bool) error { return setBool(target.Handle(), 729, value) }
 
 // ShouldUseOverlayLayer reads ShouldUseOverlayLayer. Defines the `ShouldUseOverlayLayer`
 // property.
@@ -10808,9 +10785,9 @@ func NewPowerEase() (PowerEase, error) {
 }
 
 // Power reads Power. Defines the `Power` property (a negative power is 0). Default 2.
-func (o PowerEase) Power() float64 { return getF64(o.h, 729) }
+func (o PowerEase) Power() float64 { return getF64(o.h, 731) }
 // SetPower writes Power.
-func (o PowerEase) SetPower(value float64) error { return setF64(o.h, 729, value) }
+func (o PowerEase) SetPower(value float64) error { return setF64(o.h, 731, value) }
 
 // PreviewAdorner:
 type PreviewAdorner struct{ Decorator }
@@ -10873,9 +10850,9 @@ func (o ProgressBar) SetOrientation(value Orientation) error { return setI64(o.h
 func (o ProgressBar) Percentage() float64 { return getF64(o.h, 702) }
 
 // ProgressTextFormat reads ProgressTextFormat. Defines the `ProgressTextFormat` property.
-func (o ProgressBar) ProgressTextFormat() string { return getString(o.h, 745) }
+func (o ProgressBar) ProgressTextFormat() string { return getString(o.h, 747) }
 // SetProgressTextFormat writes ProgressTextFormat.
-func (o ProgressBar) SetProgressTextFormat(value string) error { return setString(o.h, 745, value) }
+func (o ProgressBar) SetProgressTextFormat(value string) error { return setString(o.h, 747, value) }
 
 // ShowError reads ShowError. Defines the `ShowError` property.
 func (o ProgressBar) ShowError() bool { return getBool(o.h, 865) }
@@ -11059,9 +11036,9 @@ func NewPullGestureRecognizer() (PullGestureRecognizer, error) {
 }
 
 // PullDirection reads PullDirection. Defines the `PullDirection` property.
-func (o PullGestureRecognizer) PullDirection() PullDirection { return PullDirection(getI64(o.h, 748)) }
+func (o PullGestureRecognizer) PullDirection() PullDirection { return PullDirection(getI64(o.h, 750)) }
 // SetPullDirection writes PullDirection.
-func (o PullGestureRecognizer) SetPullDirection(value PullDirection) error { return setI64(o.h, 748, int64(value)) }
+func (o PullGestureRecognizer) SetPullDirection(value PullDirection) error { return setI64(o.h, 750, int64(value)) }
 
 // QuadraticBezierSegment: A quadratic Bezier curve segment of a path figure.
 type QuadraticBezierSegment struct{ PathSegment }
@@ -11073,14 +11050,14 @@ func NewQuadraticBezierSegment() (QuadraticBezierSegment, error) {
 }
 
 // Point1 reads Point1.
-func (o QuadraticBezierSegment) Point1() string { return getString(o.h, 719) }
+func (o QuadraticBezierSegment) Point1() string { return getString(o.h, 721) }
 // SetPoint1 writes Point1.
-func (o QuadraticBezierSegment) SetPoint1(value string) error { return setString(o.h, 719, value) }
+func (o QuadraticBezierSegment) SetPoint1(value string) error { return setString(o.h, 721, value) }
 
 // Point2 reads Point2.
-func (o QuadraticBezierSegment) Point2() string { return getString(o.h, 720) }
+func (o QuadraticBezierSegment) Point2() string { return getString(o.h, 722) }
 // SetPoint2 writes Point2.
-func (o QuadraticBezierSegment) SetPoint2(value string) error { return setString(o.h, 720, value) }
+func (o QuadraticBezierSegment) SetPoint2(value string) error { return setString(o.h, 722, value) }
 
 // QuadraticEase: The curve `t^2` (WinUI's `QuadraticEase`).
 type QuadraticEase struct{ EasingFunctionBase }
@@ -11129,14 +11106,14 @@ func (o RadialGradientBrush) GradientOrigin() string { return getString(o.h, 348
 func (o RadialGradientBrush) SetGradientOrigin(value string) error { return setString(o.h, 348, value) }
 
 // RadiusX reads RadiusX.
-func (o RadialGradientBrush) RadiusX() string { return getString(o.h, 751) }
+func (o RadialGradientBrush) RadiusX() string { return getString(o.h, 753) }
 // SetRadiusX writes RadiusX.
-func (o RadialGradientBrush) SetRadiusX(value string) error { return setString(o.h, 751, value) }
+func (o RadialGradientBrush) SetRadiusX(value string) error { return setString(o.h, 753, value) }
 
 // RadiusY reads RadiusY.
-func (o RadialGradientBrush) RadiusY() string { return getString(o.h, 752) }
+func (o RadialGradientBrush) RadiusY() string { return getString(o.h, 754) }
 // SetRadiusY writes RadiusY.
-func (o RadialGradientBrush) SetRadiusY(value string) error { return setString(o.h, 752, value) }
+func (o RadialGradientBrush) SetRadiusY(value string) error { return setString(o.h, 754, value) }
 
 // RadioButton: Represents a button that allows a user to select a single option from a group
 // of options.
@@ -11224,9 +11201,9 @@ func (o RadioButtonsPanel) SetColumnSpacing(value float64) error { return setF64
 
 // RowSpacing reads RowSpacing. Defines the `RowSpacing` property: the space between the rows.
 // 0 by default; the WinUI theme sets `RadioButtonsRowSpacing` (8).
-func (o RadioButtonsPanel) RowSpacing() float64 { return getF64(o.h, 796) }
+func (o RadioButtonsPanel) RowSpacing() float64 { return getF64(o.h, 798) }
 // SetRowSpacing writes RowSpacing.
-func (o RadioButtonsPanel) SetRowSpacing(value float64) error { return setF64(o.h, 796, value) }
+func (o RadioButtonsPanel) SetRowSpacing(value float64) error { return setF64(o.h, 798, value) }
 
 // RatingControl: A control to rate with stars (WinUI's `RatingControl`): a value from 1 to
 // `MaxRating`, or -1 while it is not set, a placeholder value (a community rating) shown while
@@ -11347,14 +11324,14 @@ func (o RatingItemFontInfo) PlaceholderGlyph() string { return getString(o.h, 70
 func (o RatingItemFontInfo) SetPlaceholderGlyph(value string) error { return setString(o.h, 706, value) }
 
 // PointerOverGlyph reads PointerOverGlyph.
-func (o RatingItemFontInfo) PointerOverGlyph() string { return getString(o.h, 722) }
+func (o RatingItemFontInfo) PointerOverGlyph() string { return getString(o.h, 724) }
 // SetPointerOverGlyph writes PointerOverGlyph.
-func (o RatingItemFontInfo) SetPointerOverGlyph(value string) error { return setString(o.h, 722, value) }
+func (o RatingItemFontInfo) SetPointerOverGlyph(value string) error { return setString(o.h, 724, value) }
 
 // PointerOverPlaceholderGlyph reads PointerOverPlaceholderGlyph.
-func (o RatingItemFontInfo) PointerOverPlaceholderGlyph() string { return getString(o.h, 724) }
+func (o RatingItemFontInfo) PointerOverPlaceholderGlyph() string { return getString(o.h, 726) }
 // SetPointerOverPlaceholderGlyph writes PointerOverPlaceholderGlyph.
-func (o RatingItemFontInfo) SetPointerOverPlaceholderGlyph(value string) error { return setString(o.h, 724, value) }
+func (o RatingItemFontInfo) SetPointerOverPlaceholderGlyph(value string) error { return setString(o.h, 726, value) }
 
 // UnsetGlyph reads UnsetGlyph.
 func (o RatingItemFontInfo) UnsetGlyph() string { return getString(o.h, 1088) }
@@ -11387,14 +11364,14 @@ func (o RatingItemImageInfo) PlaceholderImage() string { return getString(o.h, 7
 func (o RatingItemImageInfo) SetPlaceholderImage(value string) error { return setString(o.h, 707, value) }
 
 // PointerOverImage reads PointerOverImage.
-func (o RatingItemImageInfo) PointerOverImage() string { return getString(o.h, 723) }
+func (o RatingItemImageInfo) PointerOverImage() string { return getString(o.h, 725) }
 // SetPointerOverImage writes PointerOverImage.
-func (o RatingItemImageInfo) SetPointerOverImage(value string) error { return setString(o.h, 723, value) }
+func (o RatingItemImageInfo) SetPointerOverImage(value string) error { return setString(o.h, 725, value) }
 
 // PointerOverPlaceholderImage reads PointerOverPlaceholderImage.
-func (o RatingItemImageInfo) PointerOverPlaceholderImage() string { return getString(o.h, 725) }
+func (o RatingItemImageInfo) PointerOverPlaceholderImage() string { return getString(o.h, 727) }
 // SetPointerOverPlaceholderImage writes PointerOverPlaceholderImage.
-func (o RatingItemImageInfo) SetPointerOverPlaceholderImage(value string) error { return setString(o.h, 725, value) }
+func (o RatingItemImageInfo) SetPointerOverPlaceholderImage(value string) error { return setString(o.h, 727, value) }
 
 // UnsetImage reads UnsetImage.
 func (o RatingItemImageInfo) UnsetImage() string { return getString(o.h, 1089) }
@@ -11411,14 +11388,14 @@ func NewRectangle() (Rectangle, error) {
 }
 
 // RadiusX reads RadiusX. Defines the `RadiusX` property.
-func (o Rectangle) RadiusX() float64 { return getF64(o.h, 751) }
+func (o Rectangle) RadiusX() float64 { return getF64(o.h, 753) }
 // SetRadiusX writes RadiusX.
-func (o Rectangle) SetRadiusX(value float64) error { return setF64(o.h, 751, value) }
+func (o Rectangle) SetRadiusX(value float64) error { return setF64(o.h, 753, value) }
 
 // RadiusY reads RadiusY. Defines the `RadiusY` property.
-func (o Rectangle) RadiusY() float64 { return getF64(o.h, 752) }
+func (o Rectangle) RadiusY() float64 { return getF64(o.h, 754) }
 // SetRadiusY writes RadiusY.
-func (o Rectangle) SetRadiusY(value float64) error { return setF64(o.h, 752, value) }
+func (o Rectangle) SetRadiusY(value float64) error { return setF64(o.h, 754, value) }
 
 // RectangleGeometry: Represents the geometry of a rectangle.
 type RectangleGeometry struct{ Geometry }
@@ -11430,19 +11407,19 @@ func NewRectangleGeometry() (RectangleGeometry, error) {
 }
 
 // RadiusX reads RadiusX.
-func (o RectangleGeometry) RadiusX() float64 { return getF64(o.h, 751) }
+func (o RectangleGeometry) RadiusX() float64 { return getF64(o.h, 753) }
 // SetRadiusX writes RadiusX.
-func (o RectangleGeometry) SetRadiusX(value float64) error { return setF64(o.h, 751, value) }
+func (o RectangleGeometry) SetRadiusX(value float64) error { return setF64(o.h, 753, value) }
 
 // RadiusY reads RadiusY.
-func (o RectangleGeometry) RadiusY() float64 { return getF64(o.h, 752) }
+func (o RectangleGeometry) RadiusY() float64 { return getF64(o.h, 754) }
 // SetRadiusY writes RadiusY.
-func (o RectangleGeometry) SetRadiusY(value float64) error { return setF64(o.h, 752, value) }
+func (o RectangleGeometry) SetRadiusY(value float64) error { return setF64(o.h, 754, value) }
 
 // Rect reads Rect.
-func (o RectangleGeometry) Rect() string { return getString(o.h, 754) }
+func (o RectangleGeometry) Rect() string { return getString(o.h, 756) }
 // SetRect writes Rect.
-func (o RectangleGeometry) SetRect(value string) error { return setString(o.h, 754, value) }
+func (o RectangleGeometry) SetRect(value string) error { return setString(o.h, 756, value) }
 
 // RefreshContainer: Represents a container control that provides a [`RefreshVisualizer`] and
 // pull-to-refresh functionality for scrollable content.
@@ -11461,9 +11438,9 @@ func (o RefreshContainer) IsMouseEnabled() bool { return getBool(o.h, 469) }
 func (o RefreshContainer) SetIsMouseEnabled(value bool) error { return setBool(o.h, 469, value) }
 
 // PullDirection reads PullDirection. Defines the `PullDirection` property.
-func (o RefreshContainer) PullDirection() PullDirection { return PullDirection(getI64(o.h, 748)) }
+func (o RefreshContainer) PullDirection() PullDirection { return PullDirection(getI64(o.h, 750)) }
 // SetPullDirection writes PullDirection.
-func (o RefreshContainer) SetPullDirection(value PullDirection) error { return setI64(o.h, 748, int64(value)) }
+func (o RefreshContainer) SetPullDirection(value PullDirection) error { return setI64(o.h, 750, int64(value)) }
 
 // Visualizer reads Visualizer. Defines the `Visualizer` property.
 // Visualizer is the object the property holds, with one reference counted: release it.
@@ -11495,14 +11472,14 @@ func (o RefreshInfoProvider) IsInteractingForRefresh() bool { return getBool(o.h
 func (o RefreshInfoProvider) SetIsInteractingForRefresh(value bool) error { return setBool(o.h, 461, value) }
 
 // PullDirection reads PullDirection.
-func (o RefreshInfoProvider) PullDirection() PullDirection { return PullDirection(getI64(o.h, 748)) }
+func (o RefreshInfoProvider) PullDirection() PullDirection { return PullDirection(getI64(o.h, 750)) }
 // SetPullDirection writes PullDirection.
-func (o RefreshInfoProvider) SetPullDirection(value PullDirection) error { return setI64(o.h, 748, int64(value)) }
+func (o RefreshInfoProvider) SetPullDirection(value PullDirection) error { return setI64(o.h, 750, int64(value)) }
 
 // RefreshVisualizerSize reads RefreshVisualizerSize.
-func (o RefreshInfoProvider) RefreshVisualizerSize() string { return getString(o.h, 755) }
+func (o RefreshInfoProvider) RefreshVisualizerSize() string { return getString(o.h, 757) }
 // SetRefreshVisualizerSize writes RefreshVisualizerSize.
-func (o RefreshInfoProvider) SetRefreshVisualizerSize(value string) error { return setString(o.h, 755, value) }
+func (o RefreshInfoProvider) SetRefreshVisualizerSize(value string) error { return setString(o.h, 757, value) }
 
 // OnRefreshCompleted subscribes to RefreshCompleted; the sender is valid for the call. Defines
 // the `RefreshCompleted` event.
@@ -11533,7 +11510,7 @@ func (o RefreshVisualizer) SetOrientation(value RefreshVisualizerOrientation) er
 
 // RefreshVisualizerState reads RefreshVisualizerState. Defines the `RefreshVisualizerState`
 // property.
-func (o RefreshVisualizer) RefreshVisualizerState() RefreshVisualizerState { return RefreshVisualizerState(getI64(o.h, 756)) }
+func (o RefreshVisualizer) RefreshVisualizerState() RefreshVisualizerState { return RefreshVisualizerState(getI64(o.h, 758)) }
 
 // State reads State. Defines the `State` property (WinUI's name of the state; the same value
 // as `RefreshVisualizerState`).
@@ -11564,103 +11541,103 @@ func NewRelativePanel() (RelativePanel, error) {
 
 // RelativePanelAbove reads the attached property RelativePanel.Above. Defines the `Above`
 // attached property.
-func RelativePanelAbove(target Wrapper) string { return getString(target.Handle(), 757) }
+func RelativePanelAbove(target Wrapper) string { return getString(target.Handle(), 759) }
 // RelativePanelSetAbove writes the attached property RelativePanel.Above.
-func RelativePanelSetAbove(target Wrapper, value string) error { return setString(target.Handle(), 757, value) }
+func RelativePanelSetAbove(target Wrapper, value string) error { return setString(target.Handle(), 759, value) }
 
 // RelativePanelAlignBottomWith reads the attached property RelativePanel.AlignBottomWith.
 // Defines the `AlignBottomWith` attached property.
-func RelativePanelAlignBottomWith(target Wrapper) string { return getString(target.Handle(), 758) }
+func RelativePanelAlignBottomWith(target Wrapper) string { return getString(target.Handle(), 760) }
 // RelativePanelSetAlignBottomWith writes the attached property RelativePanel.AlignBottomWith.
-func RelativePanelSetAlignBottomWith(target Wrapper, value string) error { return setString(target.Handle(), 758, value) }
+func RelativePanelSetAlignBottomWith(target Wrapper, value string) error { return setString(target.Handle(), 760, value) }
 
 // RelativePanelAlignBottomWithPanel reads the attached property
 // RelativePanel.AlignBottomWithPanel. Defines the `AlignBottomWithPanel` attached property.
-func RelativePanelAlignBottomWithPanel(target Wrapper) bool { return getBool(target.Handle(), 759) }
+func RelativePanelAlignBottomWithPanel(target Wrapper) bool { return getBool(target.Handle(), 761) }
 // RelativePanelSetAlignBottomWithPanel writes the attached property RelativePanel.AlignBottomWithPanel.
-func RelativePanelSetAlignBottomWithPanel(target Wrapper, value bool) error { return setBool(target.Handle(), 759, value) }
+func RelativePanelSetAlignBottomWithPanel(target Wrapper, value bool) error { return setBool(target.Handle(), 761, value) }
 
 // RelativePanelAlignHorizontalCenterWith reads the attached property
 // RelativePanel.AlignHorizontalCenterWith. Defines the `AlignHorizontalCenterWith` attached
 // property.
-func RelativePanelAlignHorizontalCenterWith(target Wrapper) string { return getString(target.Handle(), 760) }
+func RelativePanelAlignHorizontalCenterWith(target Wrapper) string { return getString(target.Handle(), 762) }
 // RelativePanelSetAlignHorizontalCenterWith writes the attached property RelativePanel.AlignHorizontalCenterWith.
-func RelativePanelSetAlignHorizontalCenterWith(target Wrapper, value string) error { return setString(target.Handle(), 760, value) }
+func RelativePanelSetAlignHorizontalCenterWith(target Wrapper, value string) error { return setString(target.Handle(), 762, value) }
 
 // RelativePanelAlignHorizontalCenterWithPanel reads the attached property
 // RelativePanel.AlignHorizontalCenterWithPanel. Defines the `AlignHorizontalCenterWithPanel`
 // attached property.
-func RelativePanelAlignHorizontalCenterWithPanel(target Wrapper) bool { return getBool(target.Handle(), 761) }
+func RelativePanelAlignHorizontalCenterWithPanel(target Wrapper) bool { return getBool(target.Handle(), 763) }
 // RelativePanelSetAlignHorizontalCenterWithPanel writes the attached property RelativePanel.AlignHorizontalCenterWithPanel.
-func RelativePanelSetAlignHorizontalCenterWithPanel(target Wrapper, value bool) error { return setBool(target.Handle(), 761, value) }
+func RelativePanelSetAlignHorizontalCenterWithPanel(target Wrapper, value bool) error { return setBool(target.Handle(), 763, value) }
 
 // RelativePanelAlignLeftWith reads the attached property RelativePanel.AlignLeftWith. Defines
 // the `AlignLeftWith` attached property.
-func RelativePanelAlignLeftWith(target Wrapper) string { return getString(target.Handle(), 762) }
+func RelativePanelAlignLeftWith(target Wrapper) string { return getString(target.Handle(), 764) }
 // RelativePanelSetAlignLeftWith writes the attached property RelativePanel.AlignLeftWith.
-func RelativePanelSetAlignLeftWith(target Wrapper, value string) error { return setString(target.Handle(), 762, value) }
+func RelativePanelSetAlignLeftWith(target Wrapper, value string) error { return setString(target.Handle(), 764, value) }
 
 // RelativePanelAlignLeftWithPanel reads the attached property
 // RelativePanel.AlignLeftWithPanel. Defines the `AlignLeftWithPanel` attached property.
-func RelativePanelAlignLeftWithPanel(target Wrapper) bool { return getBool(target.Handle(), 763) }
+func RelativePanelAlignLeftWithPanel(target Wrapper) bool { return getBool(target.Handle(), 765) }
 // RelativePanelSetAlignLeftWithPanel writes the attached property RelativePanel.AlignLeftWithPanel.
-func RelativePanelSetAlignLeftWithPanel(target Wrapper, value bool) error { return setBool(target.Handle(), 763, value) }
+func RelativePanelSetAlignLeftWithPanel(target Wrapper, value bool) error { return setBool(target.Handle(), 765, value) }
 
 // RelativePanelAlignRightWith reads the attached property RelativePanel.AlignRightWith.
 // Defines the `AlignRightWith` attached property.
-func RelativePanelAlignRightWith(target Wrapper) string { return getString(target.Handle(), 764) }
+func RelativePanelAlignRightWith(target Wrapper) string { return getString(target.Handle(), 766) }
 // RelativePanelSetAlignRightWith writes the attached property RelativePanel.AlignRightWith.
-func RelativePanelSetAlignRightWith(target Wrapper, value string) error { return setString(target.Handle(), 764, value) }
+func RelativePanelSetAlignRightWith(target Wrapper, value string) error { return setString(target.Handle(), 766, value) }
 
 // RelativePanelAlignRightWithPanel reads the attached property
 // RelativePanel.AlignRightWithPanel. Defines the `AlignRightWithPanel` attached property.
-func RelativePanelAlignRightWithPanel(target Wrapper) bool { return getBool(target.Handle(), 765) }
+func RelativePanelAlignRightWithPanel(target Wrapper) bool { return getBool(target.Handle(), 767) }
 // RelativePanelSetAlignRightWithPanel writes the attached property RelativePanel.AlignRightWithPanel.
-func RelativePanelSetAlignRightWithPanel(target Wrapper, value bool) error { return setBool(target.Handle(), 765, value) }
+func RelativePanelSetAlignRightWithPanel(target Wrapper, value bool) error { return setBool(target.Handle(), 767, value) }
 
 // RelativePanelAlignTopWith reads the attached property RelativePanel.AlignTopWith. Defines
 // the `AlignTopWith` attached property.
-func RelativePanelAlignTopWith(target Wrapper) string { return getString(target.Handle(), 766) }
+func RelativePanelAlignTopWith(target Wrapper) string { return getString(target.Handle(), 768) }
 // RelativePanelSetAlignTopWith writes the attached property RelativePanel.AlignTopWith.
-func RelativePanelSetAlignTopWith(target Wrapper, value string) error { return setString(target.Handle(), 766, value) }
+func RelativePanelSetAlignTopWith(target Wrapper, value string) error { return setString(target.Handle(), 768, value) }
 
 // RelativePanelAlignTopWithPanel reads the attached property RelativePanel.AlignTopWithPanel.
 // Defines the `AlignTopWithPanel` attached property.
-func RelativePanelAlignTopWithPanel(target Wrapper) bool { return getBool(target.Handle(), 767) }
+func RelativePanelAlignTopWithPanel(target Wrapper) bool { return getBool(target.Handle(), 769) }
 // RelativePanelSetAlignTopWithPanel writes the attached property RelativePanel.AlignTopWithPanel.
-func RelativePanelSetAlignTopWithPanel(target Wrapper, value bool) error { return setBool(target.Handle(), 767, value) }
+func RelativePanelSetAlignTopWithPanel(target Wrapper, value bool) error { return setBool(target.Handle(), 769, value) }
 
 // RelativePanelAlignVerticalCenterWith reads the attached property
 // RelativePanel.AlignVerticalCenterWith. Defines the `AlignVerticalCenterWith` attached
 // property.
-func RelativePanelAlignVerticalCenterWith(target Wrapper) string { return getString(target.Handle(), 768) }
+func RelativePanelAlignVerticalCenterWith(target Wrapper) string { return getString(target.Handle(), 770) }
 // RelativePanelSetAlignVerticalCenterWith writes the attached property RelativePanel.AlignVerticalCenterWith.
-func RelativePanelSetAlignVerticalCenterWith(target Wrapper, value string) error { return setString(target.Handle(), 768, value) }
+func RelativePanelSetAlignVerticalCenterWith(target Wrapper, value string) error { return setString(target.Handle(), 770, value) }
 
 // RelativePanelAlignVerticalCenterWithPanel reads the attached property
 // RelativePanel.AlignVerticalCenterWithPanel. Defines the `AlignVerticalCenterWithPanel`
 // attached property.
-func RelativePanelAlignVerticalCenterWithPanel(target Wrapper) bool { return getBool(target.Handle(), 769) }
+func RelativePanelAlignVerticalCenterWithPanel(target Wrapper) bool { return getBool(target.Handle(), 771) }
 // RelativePanelSetAlignVerticalCenterWithPanel writes the attached property RelativePanel.AlignVerticalCenterWithPanel.
-func RelativePanelSetAlignVerticalCenterWithPanel(target Wrapper, value bool) error { return setBool(target.Handle(), 769, value) }
+func RelativePanelSetAlignVerticalCenterWithPanel(target Wrapper, value bool) error { return setBool(target.Handle(), 771, value) }
 
 // RelativePanelBelow reads the attached property RelativePanel.Below. Defines the `Below`
 // attached property.
-func RelativePanelBelow(target Wrapper) string { return getString(target.Handle(), 770) }
+func RelativePanelBelow(target Wrapper) string { return getString(target.Handle(), 772) }
 // RelativePanelSetBelow writes the attached property RelativePanel.Below.
-func RelativePanelSetBelow(target Wrapper, value string) error { return setString(target.Handle(), 770, value) }
+func RelativePanelSetBelow(target Wrapper, value string) error { return setString(target.Handle(), 772, value) }
 
 // RelativePanelLeftOf reads the attached property RelativePanel.LeftOf. Defines the `LeftOf`
 // attached property.
-func RelativePanelLeftOf(target Wrapper) string { return getString(target.Handle(), 771) }
+func RelativePanelLeftOf(target Wrapper) string { return getString(target.Handle(), 773) }
 // RelativePanelSetLeftOf writes the attached property RelativePanel.LeftOf.
-func RelativePanelSetLeftOf(target Wrapper, value string) error { return setString(target.Handle(), 771, value) }
+func RelativePanelSetLeftOf(target Wrapper, value string) error { return setString(target.Handle(), 773, value) }
 
 // RelativePanelRightOf reads the attached property RelativePanel.RightOf. Defines the
 // `RightOf` attached property.
-func RelativePanelRightOf(target Wrapper) string { return getString(target.Handle(), 772) }
+func RelativePanelRightOf(target Wrapper) string { return getString(target.Handle(), 774) }
 // RelativePanelSetRightOf writes the attached property RelativePanel.RightOf.
-func RelativePanelSetRightOf(target Wrapper, value string) error { return setString(target.Handle(), 772, value) }
+func RelativePanelSetRightOf(target Wrapper, value string) error { return setString(target.Handle(), 774, value) }
 
 // RemoteWidget: Shows the frames received from a connection of the remote protocol. (Internal
 // upstream; public here for the crates the upstream assembly is visible to.)
@@ -11722,15 +11699,15 @@ func (o RevealBrush) SetColor(value string) error { return setString(o.h, 170, v
 
 // RevealBrushIsContainer reads the attached property RevealBrush.IsContainer. `IsContainer`
 // (attached, internal in WinUI): the element holds a hover and a press light.
-func RevealBrushIsContainer(target Wrapper) bool { return getBool(target.Handle(), 785) }
+func RevealBrushIsContainer(target Wrapper) bool { return getBool(target.Handle(), 787) }
 // RevealBrushSetIsContainer writes the attached property RevealBrush.IsContainer.
-func RevealBrushSetIsContainer(target Wrapper, value bool) error { return setBool(target.Handle(), 785, value) }
+func RevealBrushSetIsContainer(target Wrapper, value bool) error { return setBool(target.Handle(), 787, value) }
 
 // RevealBrushStateValue reads the attached property RevealBrush.State. `State` (attached): the
 // Reveal state of an element, which drives its hover and press lights.
-func RevealBrushStateValue(target Wrapper) RevealBrushState { return RevealBrushState(getI64(target.Handle(), 786)) }
+func RevealBrushStateValue(target Wrapper) RevealBrushState { return RevealBrushState(getI64(target.Handle(), 788)) }
 // RevealBrushSetState writes the attached property RevealBrush.State.
-func RevealBrushSetState(target Wrapper, value RevealBrushState) error { return setI64(target.Handle(), 786, int64(value)) }
+func RevealBrushSetState(target Wrapper, value RevealBrushState) error { return setI64(target.Handle(), 788, int64(value)) }
 
 // TargetTheme reads TargetTheme. `TargetTheme` (default light): the theme the brush is drawn
 // for; the border light of the light theme darkens.
@@ -11855,9 +11832,9 @@ func NewReversibleStackPanel() (ReversibleStackPanel, error) {
 }
 
 // ReverseOrder reads ReverseOrder. Defines the `ReverseOrder` property.
-func (o ReversibleStackPanel) ReverseOrder() bool { return getBool(o.h, 788) }
+func (o ReversibleStackPanel) ReverseOrder() bool { return getBool(o.h, 790) }
 // SetReverseOrder writes ReverseOrder.
-func (o ReversibleStackPanel) SetReverseOrder(value bool) error { return setBool(o.h, 788, value) }
+func (o ReversibleStackPanel) SetReverseOrder(value bool) error { return setBool(o.h, 790, value) }
 
 // RichEditBox: A structured rich-text editor rendered by FerroUI's text layout, drawing, and
 // input APIs. The `Document` is shared with its persistent presenter and remains editable
@@ -12017,9 +11994,9 @@ func (o RichEditBox) SetPlaceholderText(value string) error { return setString(o
 // RichDocument reads RichDocument. The shared document the editor edits (`RichDocument`, a
 // FerroUI addition, D3). WinUI's `Document` is the text object model:
 // [`RichEditBox::document`].
-func (o RichEditBox) RichDocument() string { return getString(o.h, 789) }
+func (o RichEditBox) RichDocument() string { return getString(o.h, 791) }
 // SetRichDocument writes RichDocument.
-func (o RichEditBox) SetRichDocument(value string) error { return setString(o.h, 789, value) }
+func (o RichEditBox) SetRichDocument(value string) error { return setString(o.h, 791, value) }
 
 // SelectedText reads SelectedText.
 func (o RichEditBox) SelectedText() string { return getString(o.h, 838) }
@@ -12250,9 +12227,9 @@ func (o RichTextBlock) SetPadding(value string) error { return setString(o.h, 67
 // RichDocument reads RichDocument. The shared document the view shows: a FerroUI addition
 // (WinUI's RichTextBlock has only `Blocks`), named `RichDocument` so that it never reads as
 // the text object model `RichEditBox.Document` is (`docs/porting/winui-rich-text.md`, D3).
-func (o RichTextBlock) RichDocument() string { return getString(o.h, 789) }
+func (o RichTextBlock) RichDocument() string { return getString(o.h, 791) }
 // SetRichDocument writes RichDocument.
-func (o RichTextBlock) SetRichDocument(value string) error { return setString(o.h, 789, value) }
+func (o RichTextBlock) SetRichDocument(value string) error { return setString(o.h, 791, value) }
 
 // SelectedText reads SelectedText.
 func (o RichTextBlock) SelectedText() string { return getString(o.h, 838) }
@@ -12479,14 +12456,14 @@ func NewScaleTransform() (ScaleTransform, error) {
 }
 
 // ScaleX reads ScaleX.
-func (o ScaleTransform) ScaleX() float64 { return getF64(o.h, 799) }
+func (o ScaleTransform) ScaleX() float64 { return getF64(o.h, 801) }
 // SetScaleX writes ScaleX.
-func (o ScaleTransform) SetScaleX(value float64) error { return setF64(o.h, 799, value) }
+func (o ScaleTransform) SetScaleX(value float64) error { return setF64(o.h, 801, value) }
 
 // ScaleY reads ScaleY.
-func (o ScaleTransform) ScaleY() float64 { return getF64(o.h, 800) }
+func (o ScaleTransform) ScaleY() float64 { return getF64(o.h, 802) }
 // SetScaleY writes ScaleY.
-func (o ScaleTransform) SetScaleY(value float64) error { return setF64(o.h, 800, value) }
+func (o ScaleTransform) SetScaleY(value float64) error { return setF64(o.h, 802, value) }
 
 // ScrollBar: A scrollbar control.
 type ScrollBar struct{ RangeBase }
@@ -12566,37 +12543,37 @@ func (o ScrollContentPresenter) SetOffset(value string) error { return setString
 // ScrollContentPresenterHorizontalSnapPointsAlignment reads the attached property
 // ScrollContentPresenter.HorizontalSnapPointsAlignment. Defines the
 // `HorizontalSnapPointsAlignment` property.
-func ScrollContentPresenterHorizontalSnapPointsAlignment(target Wrapper) SnapPointsAlignment { return SnapPointsAlignment(getI64(target.Handle(), 803)) }
+func ScrollContentPresenterHorizontalSnapPointsAlignment(target Wrapper) SnapPointsAlignment { return SnapPointsAlignment(getI64(target.Handle(), 805)) }
 // ScrollContentPresenterSetHorizontalSnapPointsAlignment writes the attached property ScrollContentPresenter.HorizontalSnapPointsAlignment.
-func ScrollContentPresenterSetHorizontalSnapPointsAlignment(target Wrapper, value SnapPointsAlignment) error { return setI64(target.Handle(), 803, int64(value)) }
+func ScrollContentPresenterSetHorizontalSnapPointsAlignment(target Wrapper, value SnapPointsAlignment) error { return setI64(target.Handle(), 805, int64(value)) }
 
 // ScrollContentPresenterHorizontalSnapPointsType reads the attached property
 // ScrollContentPresenter.HorizontalSnapPointsType. Defines the `HorizontalSnapPointsType`
 // property.
-func ScrollContentPresenterHorizontalSnapPointsType(target Wrapper) SnapPointsType { return SnapPointsType(getI64(target.Handle(), 804)) }
+func ScrollContentPresenterHorizontalSnapPointsType(target Wrapper) SnapPointsType { return SnapPointsType(getI64(target.Handle(), 806)) }
 // ScrollContentPresenterSetHorizontalSnapPointsType writes the attached property ScrollContentPresenter.HorizontalSnapPointsType.
-func ScrollContentPresenterSetHorizontalSnapPointsType(target Wrapper, value SnapPointsType) error { return setI64(target.Handle(), 804, int64(value)) }
+func ScrollContentPresenterSetHorizontalSnapPointsType(target Wrapper, value SnapPointsType) error { return setI64(target.Handle(), 806, int64(value)) }
 
 // ScrollContentPresenterIsScrollChainingEnabled reads the attached property
 // ScrollContentPresenter.IsScrollChainingEnabled. Defines the `IsScrollChainingEnabled`
 // property.
-func ScrollContentPresenterIsScrollChainingEnabled(target Wrapper) bool { return getBool(target.Handle(), 805) }
+func ScrollContentPresenterIsScrollChainingEnabled(target Wrapper) bool { return getBool(target.Handle(), 807) }
 // ScrollContentPresenterSetIsScrollChainingEnabled writes the attached property ScrollContentPresenter.IsScrollChainingEnabled.
-func ScrollContentPresenterSetIsScrollChainingEnabled(target Wrapper, value bool) error { return setBool(target.Handle(), 805, value) }
+func ScrollContentPresenterSetIsScrollChainingEnabled(target Wrapper, value bool) error { return setBool(target.Handle(), 807, value) }
 
 // ScrollContentPresenterVerticalSnapPointsAlignment reads the attached property
 // ScrollContentPresenter.VerticalSnapPointsAlignment. Defines the
 // `VerticalSnapPointsAlignment` property.
-func ScrollContentPresenterVerticalSnapPointsAlignment(target Wrapper) SnapPointsAlignment { return SnapPointsAlignment(getI64(target.Handle(), 806)) }
+func ScrollContentPresenterVerticalSnapPointsAlignment(target Wrapper) SnapPointsAlignment { return SnapPointsAlignment(getI64(target.Handle(), 808)) }
 // ScrollContentPresenterSetVerticalSnapPointsAlignment writes the attached property ScrollContentPresenter.VerticalSnapPointsAlignment.
-func ScrollContentPresenterSetVerticalSnapPointsAlignment(target Wrapper, value SnapPointsAlignment) error { return setI64(target.Handle(), 806, int64(value)) }
+func ScrollContentPresenterSetVerticalSnapPointsAlignment(target Wrapper, value SnapPointsAlignment) error { return setI64(target.Handle(), 808, int64(value)) }
 
 // ScrollContentPresenterVerticalSnapPointsType reads the attached property
 // ScrollContentPresenter.VerticalSnapPointsType. Defines the `VerticalSnapPointsType`
 // property.
-func ScrollContentPresenterVerticalSnapPointsType(target Wrapper) SnapPointsType { return SnapPointsType(getI64(target.Handle(), 807)) }
+func ScrollContentPresenterVerticalSnapPointsType(target Wrapper) SnapPointsType { return SnapPointsType(getI64(target.Handle(), 809)) }
 // ScrollContentPresenterSetVerticalSnapPointsType writes the attached property ScrollContentPresenter.VerticalSnapPointsType.
-func ScrollContentPresenterSetVerticalSnapPointsType(target Wrapper, value SnapPointsType) error { return setI64(target.Handle(), 807, int64(value)) }
+func ScrollContentPresenterSetVerticalSnapPointsType(target Wrapper, value SnapPointsType) error { return setI64(target.Handle(), 809, int64(value)) }
 
 // Viewport reads Viewport. Defines the `Viewport` property.
 func (o ScrollContentPresenter) Viewport() string { return getString(o.h, 1115) }
@@ -12641,9 +12618,9 @@ func (o ScrollGestureRecognizer) Offset() string { return getString(o.h, 662) }
 func (o ScrollGestureRecognizer) SetOffset(value string) error { return setString(o.h, 662, value) }
 
 // ScrollStartDistance reads ScrollStartDistance. Defines the `ScrollStartDistance` property.
-func (o ScrollGestureRecognizer) ScrollStartDistance() int64 { return getI64(o.h, 808) }
+func (o ScrollGestureRecognizer) ScrollStartDistance() int64 { return getI64(o.h, 810) }
 // SetScrollStartDistance writes ScrollStartDistance.
-func (o ScrollGestureRecognizer) SetScrollStartDistance(value int64) error { return setI64(o.h, 808, value) }
+func (o ScrollGestureRecognizer) SetScrollStartDistance(value int64) error { return setI64(o.h, 810, value) }
 
 // Viewport reads Viewport. Defines the `Viewport` property.
 func (o ScrollGestureRecognizer) Viewport() string { return getString(o.h, 1115) }
@@ -12967,71 +12944,57 @@ func (o ScrollViewer) Offset() string { return getString(o.h, 662) }
 func (o ScrollViewer) SetOffset(value string) error { return setString(o.h, 662, value) }
 
 // ScrollBarMaximum reads ScrollBarMaximum. Defines the `ScrollBarMaximum` property.
-func (o ScrollViewer) ScrollBarMaximum() string { return getString(o.h, 802) }
+func (o ScrollViewer) ScrollBarMaximum() string { return getString(o.h, 804) }
 
 // ScrollViewerAllowAutoHide reads the attached property ScrollViewer.AllowAutoHide. Defines
 // the `AllowAutoHide` property.
-func ScrollViewerAllowAutoHide(target Wrapper) bool { return getBool(target.Handle(), 809) }
+func ScrollViewerAllowAutoHide(target Wrapper) bool { return getBool(target.Handle(), 811) }
 // ScrollViewerSetAllowAutoHide writes the attached property ScrollViewer.AllowAutoHide.
-func ScrollViewerSetAllowAutoHide(target Wrapper, value bool) error { return setBool(target.Handle(), 809, value) }
+func ScrollViewerSetAllowAutoHide(target Wrapper, value bool) error { return setBool(target.Handle(), 811, value) }
 
 // ScrollViewerBringIntoViewOnFocusChange reads the attached property
 // ScrollViewer.BringIntoViewOnFocusChange. Defines the `BringIntoViewOnFocusChange` property.
-func ScrollViewerBringIntoViewOnFocusChange(target Wrapper) bool { return getBool(target.Handle(), 810) }
+func ScrollViewerBringIntoViewOnFocusChange(target Wrapper) bool { return getBool(target.Handle(), 812) }
 // ScrollViewerSetBringIntoViewOnFocusChange writes the attached property ScrollViewer.BringIntoViewOnFocusChange.
-func ScrollViewerSetBringIntoViewOnFocusChange(target Wrapper, value bool) error { return setBool(target.Handle(), 810, value) }
+func ScrollViewerSetBringIntoViewOnFocusChange(target Wrapper, value bool) error { return setBool(target.Handle(), 812, value) }
 
 // ScrollViewerHorizontalScrollBarVisibility reads the attached property
 // ScrollViewer.HorizontalScrollBarVisibility. Defines the `HorizontalScrollBarVisibility`
 // property.
-func ScrollViewerHorizontalScrollBarVisibility(target Wrapper) ScrollBarVisibility { return ScrollBarVisibility(getI64(target.Handle(), 811)) }
+func ScrollViewerHorizontalScrollBarVisibility(target Wrapper) ScrollBarVisibility { return ScrollBarVisibility(getI64(target.Handle(), 813)) }
 // ScrollViewerSetHorizontalScrollBarVisibility writes the attached property ScrollViewer.HorizontalScrollBarVisibility.
-func ScrollViewerSetHorizontalScrollBarVisibility(target Wrapper, value ScrollBarVisibility) error { return setI64(target.Handle(), 811, int64(value)) }
+func ScrollViewerSetHorizontalScrollBarVisibility(target Wrapper, value ScrollBarVisibility) error { return setI64(target.Handle(), 813, int64(value)) }
 
 // ScrollViewerHorizontalSnapPointsAlignment reads the attached property
 // ScrollViewer.HorizontalSnapPointsAlignment. Defines the `HorizontalSnapPointsAlignment`
 // property.
-func ScrollViewerHorizontalSnapPointsAlignment(target Wrapper) SnapPointsAlignment { return SnapPointsAlignment(getI64(target.Handle(), 812)) }
+func ScrollViewerHorizontalSnapPointsAlignment(target Wrapper) SnapPointsAlignment { return SnapPointsAlignment(getI64(target.Handle(), 814)) }
 // ScrollViewerSetHorizontalSnapPointsAlignment writes the attached property ScrollViewer.HorizontalSnapPointsAlignment.
-func ScrollViewerSetHorizontalSnapPointsAlignment(target Wrapper, value SnapPointsAlignment) error { return setI64(target.Handle(), 812, int64(value)) }
+func ScrollViewerSetHorizontalSnapPointsAlignment(target Wrapper, value SnapPointsAlignment) error { return setI64(target.Handle(), 814, int64(value)) }
 
 // ScrollViewerHorizontalSnapPointsType reads the attached property
 // ScrollViewer.HorizontalSnapPointsType. Defines the `HorizontalSnapPointsType` property.
-func ScrollViewerHorizontalSnapPointsType(target Wrapper) SnapPointsType { return SnapPointsType(getI64(target.Handle(), 813)) }
+func ScrollViewerHorizontalSnapPointsType(target Wrapper) SnapPointsType { return SnapPointsType(getI64(target.Handle(), 815)) }
 // ScrollViewerSetHorizontalSnapPointsType writes the attached property ScrollViewer.HorizontalSnapPointsType.
-func ScrollViewerSetHorizontalSnapPointsType(target Wrapper, value SnapPointsType) error { return setI64(target.Handle(), 813, int64(value)) }
+func ScrollViewerSetHorizontalSnapPointsType(target Wrapper, value SnapPointsType) error { return setI64(target.Handle(), 815, int64(value)) }
 
 // ScrollViewerIsDeferredScrollingEnabled reads the attached property
 // ScrollViewer.IsDeferredScrollingEnabled. Defines the `IsDeferredScrollingEnabled` property.
-func ScrollViewerIsDeferredScrollingEnabled(target Wrapper) bool { return getBool(target.Handle(), 814) }
+func ScrollViewerIsDeferredScrollingEnabled(target Wrapper) bool { return getBool(target.Handle(), 816) }
 // ScrollViewerSetIsDeferredScrollingEnabled writes the attached property ScrollViewer.IsDeferredScrollingEnabled.
-func ScrollViewerSetIsDeferredScrollingEnabled(target Wrapper, value bool) error { return setBool(target.Handle(), 814, value) }
+func ScrollViewerSetIsDeferredScrollingEnabled(target Wrapper, value bool) error { return setBool(target.Handle(), 816, value) }
 
 // ScrollViewerIsScrollChainingEnabled reads the attached property
 // ScrollViewer.IsScrollChainingEnabled. Defines the `IsScrollChainingEnabled` property.
-func ScrollViewerIsScrollChainingEnabled(target Wrapper) bool { return getBool(target.Handle(), 815) }
+func ScrollViewerIsScrollChainingEnabled(target Wrapper) bool { return getBool(target.Handle(), 817) }
 // ScrollViewerSetIsScrollChainingEnabled writes the attached property ScrollViewer.IsScrollChainingEnabled.
-func ScrollViewerSetIsScrollChainingEnabled(target Wrapper, value bool) error { return setBool(target.Handle(), 815, value) }
+func ScrollViewerSetIsScrollChainingEnabled(target Wrapper, value bool) error { return setBool(target.Handle(), 817, value) }
 
 // ScrollViewerIsScrollInertiaEnabled reads the attached property
 // ScrollViewer.IsScrollInertiaEnabled. Defines the `IsScrollInertiaEnabled` property.
-func ScrollViewerIsScrollInertiaEnabled(target Wrapper) bool { return getBool(target.Handle(), 816) }
+func ScrollViewerIsScrollInertiaEnabled(target Wrapper) bool { return getBool(target.Handle(), 818) }
 // ScrollViewerSetIsScrollInertiaEnabled writes the attached property ScrollViewer.IsScrollInertiaEnabled.
-func ScrollViewerSetIsScrollInertiaEnabled(target Wrapper, value bool) error { return setBool(target.Handle(), 816, value) }
-
-// ScrollViewerOverscrollEffect reads the attached property ScrollViewer.OverscrollEffect.
-// Defines the `OverscrollEffect` attached property: what a scroll viewer shows when its
-// content is pulled or flung past an edge by touch (not upstream, #1840). Inherited.
-func ScrollViewerOverscrollEffect(target Wrapper) OverscrollEffect { return OverscrollEffect(getI64(target.Handle(), 817)) }
-// ScrollViewerSetOverscrollEffect writes the attached property ScrollViewer.OverscrollEffect.
-func ScrollViewerSetOverscrollEffect(target Wrapper, value OverscrollEffect) error { return setI64(target.Handle(), 817, int64(value)) }
-
-// ScrollViewerScrollPhysics reads the attached property ScrollViewer.ScrollPhysics. Defines
-// the `ScrollPhysics` attached property: the fling and the overscroll physics of the touch
-// scrolling of a scroll viewer (not upstream, #1840). Inherited.
-func ScrollViewerScrollPhysics(target Wrapper) ScrollPhysicsKind { return ScrollPhysicsKind(getI64(target.Handle(), 818)) }
-// ScrollViewerSetScrollPhysics writes the attached property ScrollViewer.ScrollPhysics.
-func ScrollViewerSetScrollPhysics(target Wrapper, value ScrollPhysicsKind) error { return setI64(target.Handle(), 818, int64(value)) }
+func ScrollViewerSetIsScrollInertiaEnabled(target Wrapper, value bool) error { return setBool(target.Handle(), 818, value) }
 
 // ScrollViewerVerticalScrollBarVisibility reads the attached property
 // ScrollViewer.VerticalScrollBarVisibility. Defines the `VerticalScrollBarVisibility`
@@ -13089,9 +13052,9 @@ func NewScrollablePullGestureRecognizer() (ScrollablePullGestureRecognizer, erro
 }
 
 // PullDirection reads PullDirection. Defines the `PullDirection` property.
-func (o ScrollablePullGestureRecognizer) PullDirection() PullDirection { return PullDirection(getI64(o.h, 748)) }
+func (o ScrollablePullGestureRecognizer) PullDirection() PullDirection { return PullDirection(getI64(o.h, 750)) }
 // SetPullDirection writes PullDirection.
-func (o ScrollablePullGestureRecognizer) SetPullDirection(value PullDirection) error { return setI64(o.h, 748, int64(value)) }
+func (o ScrollablePullGestureRecognizer) SetPullDirection(value PullDirection) error { return setI64(o.h, 750, int64(value)) }
 
 // Sector: Represents a circular or elliptical sector (a pie-shaped closed region of a circle
 // or ellipse).
@@ -13753,9 +13716,9 @@ func (o SwipeControl) SetLeftItems(value Wrapper) error { return setObject(o.h, 
 // RightItems reads RightItems. Defines the `RightItems` property: the items revealed by
 // swiping to the left.
 // RightItems is the object the property holds, with one reference counted: release it.
-func (o SwipeControl) RightItems() Object { return getObject(o.h, 793) }
+func (o SwipeControl) RightItems() Object { return getObject(o.h, 795) }
 // SetRightItems writes RightItems to an object; nil is null.
-func (o SwipeControl) SetRightItems(value Wrapper) error { return setObject(o.h, 793, value) }
+func (o SwipeControl) SetRightItems(value Wrapper) error { return setObject(o.h, 795, value) }
 
 // TopItems reads TopItems. Defines the `TopItems` property: the items revealed by swiping
 // down.
@@ -14284,9 +14247,9 @@ func (o TableView) IsReadOnly() bool { return getBool(o.h, 484) }
 func (o TableView) SetIsReadOnly(value bool) error { return setBool(o.h, 484, value) }
 
 // RowBackground reads RowBackground. Defines the `RowBackground` property (WinUI).
-func (o TableView) RowBackground() string { return getString(o.h, 795) }
+func (o TableView) RowBackground() string { return getString(o.h, 797) }
 // SetRowBackground writes RowBackground.
-func (o TableView) SetRowBackground(value string) error { return setString(o.h, 795, value) }
+func (o TableView) SetRowBackground(value string) error { return setString(o.h, 797, value) }
 
 // OnBeginningEdit subscribes to BeginningEdit; the sender is valid for the call. Defines the
 // `BeginningEdit` event (WinUI): raised before a cell is edited; setting `Cancel` keeps it
@@ -14730,20 +14693,20 @@ func (o TextPresenter) CaretIndex() int64 { return getI64(o.h, 140) }
 func (o TextPresenter) SetCaretIndex(value int64) error { return setI64(o.h, 140, value) }
 
 // PreeditText reads PreeditText. Defines the `PreeditText` property.
-func (o TextPresenter) PreeditText() string { return getString(o.h, 730) }
+func (o TextPresenter) PreeditText() string { return getString(o.h, 732) }
 // SetPreeditText writes PreeditText.
-func (o TextPresenter) SetPreeditText(value string) error { return setString(o.h, 730, value) }
+func (o TextPresenter) SetPreeditText(value string) error { return setString(o.h, 732, value) }
 
 // PreeditTextCursorPosition reads PreeditTextCursorPosition. Defines the
 // `PreeditTextCursorPosition` property.
-func (o TextPresenter) PreeditTextCursorPosition() int64 { return getI64(o.h, 731) }
+func (o TextPresenter) PreeditTextCursorPosition() int64 { return getI64(o.h, 733) }
 // SetPreeditTextCursorPosition writes PreeditTextCursorPosition.
-func (o TextPresenter) SetPreeditTextCursorPosition(value int64) error { return setI64(o.h, 731, value) }
+func (o TextPresenter) SetPreeditTextCursorPosition(value int64) error { return setI64(o.h, 733, value) }
 
 // RevealPassword reads RevealPassword. Defines the `RevealPassword` property.
-func (o TextPresenter) RevealPassword() bool { return getBool(o.h, 787) }
+func (o TextPresenter) RevealPassword() bool { return getBool(o.h, 789) }
 // SetRevealPassword writes RevealPassword.
-func (o TextPresenter) SetRevealPassword(value bool) error { return setBool(o.h, 787, value) }
+func (o TextPresenter) SetRevealPassword(value bool) error { return setBool(o.h, 789, value) }
 
 // SelectionBrush reads SelectionBrush. Defines the `SelectionBrush` property.
 func (o TextPresenter) SelectionBrush() string { return getString(o.h, 846) }
@@ -14917,9 +14880,9 @@ func (o TickBar) Placement() TickBarPlacement { return TickBarPlacement(getI64(o
 func (o TickBar) SetPlacement(value TickBarPlacement) error { return setI64(o.h, 710, int64(value)) }
 
 // ReservedSpace reads ReservedSpace. Defines the `ReservedSpace` property.
-func (o TickBar) ReservedSpace() string { return getString(o.h, 780) }
+func (o TickBar) ReservedSpace() string { return getString(o.h, 782) }
 // SetReservedSpace writes ReservedSpace.
-func (o TickBar) SetReservedSpace(value string) error { return setString(o.h, 780, value) }
+func (o TickBar) SetReservedSpace(value string) error { return setString(o.h, 782, value) }
 
 // TickFrequency reads TickFrequency. Defines the `TickFrequency` property.
 func (o TickBar) TickFrequency() float64 { return getF64(o.h, 998) }
@@ -15090,9 +15053,9 @@ func (o TitleBar) SetLeftHeader(value Wrapper) error { return setObject(o.h, 562
 // RightHeader reads RightHeader. Defines the `RightHeader` property: an element at the right
 // of the bar, before the caption buttons.
 // RightHeader is the object the property holds, with one reference counted: release it.
-func (o TitleBar) RightHeader() Object { return getObject(o.h, 790) }
+func (o TitleBar) RightHeader() Object { return getObject(o.h, 792) }
 // SetRightHeader writes RightHeader to an object; nil is null.
-func (o TitleBar) SetRightHeader(value Wrapper) error { return setObject(o.h, 790, value) }
+func (o TitleBar) SetRightHeader(value Wrapper) error { return setObject(o.h, 792, value) }
 
 // Subtitle reads Subtitle. Defines the `Subtitle` property: the text beside the title.
 func (o TitleBar) Subtitle() string { return getString(o.h, 913) }
@@ -15616,14 +15579,14 @@ func (o UniformGrid) FirstColumn() int64 { return getI64(o.h, 308) }
 func (o UniformGrid) SetFirstColumn(value int64) error { return setI64(o.h, 308, value) }
 
 // RowSpacing reads RowSpacing. Defines the `RowSpacing` property.
-func (o UniformGrid) RowSpacing() float64 { return getF64(o.h, 796) }
+func (o UniformGrid) RowSpacing() float64 { return getF64(o.h, 798) }
 // SetRowSpacing writes RowSpacing.
-func (o UniformGrid) SetRowSpacing(value float64) error { return setF64(o.h, 796, value) }
+func (o UniformGrid) SetRowSpacing(value float64) error { return setF64(o.h, 798, value) }
 
 // Rows reads Rows. Defines the `Rows` property.
-func (o UniformGrid) Rows() int64 { return getI64(o.h, 797) }
+func (o UniformGrid) Rows() int64 { return getI64(o.h, 799) }
 // SetRows writes Rows.
-func (o UniformGrid) SetRows(value int64) error { return setI64(o.h, 797, value) }
+func (o UniformGrid) SetRows(value int64) error { return setI64(o.h, 799, value) }
 
 // UnitTestApplication: The application of unit tests: it registers the services of a
 // [`TestServices`] instead of those of a real application.
@@ -16050,9 +16013,9 @@ func (o WindowNotificationManager) MaxItems() int64 { return getI64(o.h, 593) }
 func (o WindowNotificationManager) SetMaxItems(value int64) error { return setI64(o.h, 593, value) }
 
 // Position reads Position. Defines the `Position` property.
-func (o WindowNotificationManager) Position() NotificationPosition { return NotificationPosition(getI64(o.h, 728)) }
+func (o WindowNotificationManager) Position() NotificationPosition { return NotificationPosition(getI64(o.h, 730)) }
 // SetPosition writes Position.
-func (o WindowNotificationManager) SetPosition(value NotificationPosition) error { return setI64(o.h, 728, int64(value)) }
+func (o WindowNotificationManager) SetPosition(value NotificationPosition) error { return setI64(o.h, 730, int64(value)) }
 
 // XamlAmbientLight: The ambient light of Reveal (WinUI's internal `XamlAmbientLight`), also
 // usable on its own: an ambient composition light of its [`color`](Self::color) that lights

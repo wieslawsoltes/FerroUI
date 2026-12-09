@@ -2,7 +2,7 @@
  "format": 1,
  "generated_by": "scripts/generate_api_model.py",
  "abi_version": 1,
- "fingerprint": -342907825341993084,
+ "fingerprint": 6386595349462046514,
  "naming": "Names are the names of the framework; `words` are their words in lower case, for each backend to apply the casing of its language.",
  "abi": {
   "functions": [
@@ -11125,8 +11125,6 @@
     "ScrollViewer.IsDeferredScrollingEnabled",
     "ScrollViewer.IsScrollChainingEnabled",
     "ScrollViewer.IsScrollInertiaEnabled",
-    "ScrollViewer.OverscrollEffect",
-    "ScrollViewer.ScrollPhysics",
     "ScrollViewer.VerticalScrollBarVisibility",
     "ScrollViewer.VerticalSnapPointsAlignment",
     "ScrollViewer.VerticalSnapPointsType",
@@ -36751,6 +36749,56 @@
   },
   {
    "id": 716,
+   "name": "PlatformDialog.DestructiveButton",
+   "words": [
+    "platform",
+    "dialog",
+    "destructive",
+    "button"
+   ],
+   "declarations": [
+    {
+     "owner": "PlatformDialog",
+     "kind": "attached",
+     "value": {
+      "rust": "ContentDialogButton",
+      "nullable": false,
+      "kind": "enum",
+      "enum": "ContentDialogButton"
+     },
+     "default": "ContentDialogButton::None",
+     "read_only": false,
+     "doc": "Defines the `DestructiveButton` attached property: the button of a dialog whose action destroys data, which the platform's alert styles as destructive (red on iOS and macOS). `None` by default. The drawn dialog does not change."
+    }
+   ]
+  },
+  {
+   "id": 717,
+   "name": "PlatformDialog.UseSystemDialog",
+   "words": [
+    "platform",
+    "dialog",
+    "use",
+    "system",
+    "dialog"
+   ],
+   "declarations": [
+    {
+     "owner": "PlatformDialog",
+     "kind": "attached",
+     "value": {
+      "rust": "Option<bool>",
+      "nullable": true,
+      "kind": "bool"
+     },
+     "default": "None",
+     "read_only": false,
+     "doc": "Defines the `UseSystemDialog` attached property: `true` to show the dialogs at and below the element with the platform's alert, `false` to keep them drawn, and `None` (the default) for the platform's choice, which is `true` where the platform has alerts. Inherited, so one setter on a window, a page or an application style applies to every dialog shown for an element below it; a value on the dialog itself wins."
+    }
+   ]
+  },
+  {
+   "id": 718,
    "name": "PlatformFeedback.FeedbackType",
    "words": [
     "platform",
@@ -36775,7 +36823,7 @@
    ]
   },
   {
-   "id": 717,
+   "id": 719,
    "name": "PlatformTransparencyCompensationLevel",
    "words": [
     "platform",
@@ -36799,7 +36847,7 @@
    ]
   },
   {
-   "id": 718,
+   "id": 720,
    "name": "Point",
    "words": [
     "point"
@@ -36832,7 +36880,7 @@
    ]
   },
   {
-   "id": 719,
+   "id": 721,
    "name": "Point1",
    "words": [
     "point1"
@@ -36865,7 +36913,7 @@
    ]
   },
   {
-   "id": 720,
+   "id": 722,
    "name": "Point2",
    "words": [
     "point2"
@@ -36898,7 +36946,7 @@
    ]
   },
   {
-   "id": 721,
+   "id": 723,
    "name": "Point3",
    "words": [
     "point3"
@@ -36919,7 +36967,7 @@
    ]
   },
   {
-   "id": 722,
+   "id": 724,
    "name": "PointerOverGlyph",
    "words": [
     "pointer",
@@ -36942,7 +36990,7 @@
    ]
   },
   {
-   "id": 723,
+   "id": 725,
    "name": "PointerOverImage",
    "words": [
     "pointer",
@@ -36965,7 +37013,7 @@
    ]
   },
   {
-   "id": 724,
+   "id": 726,
    "name": "PointerOverPlaceholderGlyph",
    "words": [
     "pointer",
@@ -36989,7 +37037,7 @@
    ]
   },
   {
-   "id": 725,
+   "id": 727,
    "name": "PointerOverPlaceholderImage",
    "words": [
     "pointer",
@@ -37013,7 +37061,7 @@
    ]
   },
   {
-   "id": 726,
+   "id": 728,
    "name": "Points",
    "words": [
     "points"
@@ -37082,7 +37130,7 @@
    ]
   },
   {
-   "id": 727,
+   "id": 729,
    "name": "Popup.TakesFocusFromNativeControl",
    "words": [
     "popup",
@@ -37108,7 +37156,7 @@
    ]
   },
   {
-   "id": 728,
+   "id": 730,
    "name": "Position",
    "words": [
     "position"
@@ -37130,7 +37178,7 @@
    ]
   },
   {
-   "id": 729,
+   "id": 731,
    "name": "Power",
    "words": [
     "power"
@@ -37151,7 +37199,7 @@
    ]
   },
   {
-   "id": 730,
+   "id": 732,
    "name": "PreeditText",
    "words": [
     "preedit",
@@ -37173,7 +37221,7 @@
    ]
   },
   {
-   "id": 731,
+   "id": 733,
    "name": "PreeditTextCursorPosition",
    "words": [
     "preedit",
@@ -37197,7 +37245,7 @@
    ]
   },
   {
-   "id": 732,
+   "id": 734,
    "name": "PreferSmallImage",
    "words": [
     "prefer",
@@ -37220,7 +37268,7 @@
    ]
   },
   {
-   "id": 733,
+   "id": 735,
    "name": "PrefixText",
    "words": [
     "prefix",
@@ -37242,7 +37290,7 @@
    ]
   },
   {
-   "id": 734,
+   "id": 736,
    "name": "PreviewContent",
    "words": [
     "preview",
@@ -37264,7 +37312,7 @@
    ]
   },
   {
-   "id": 735,
+   "id": 737,
    "name": "PreviousButtonCommand",
    "words": [
     "previous",
@@ -37287,7 +37335,7 @@
    ]
   },
   {
-   "id": 736,
+   "id": 738,
    "name": "PreviousButtonStyle",
    "words": [
     "previous",
@@ -37311,7 +37359,7 @@
    ]
   },
   {
-   "id": 737,
+   "id": 739,
    "name": "PreviousButtonTheme",
    "words": [
     "previous",
@@ -37335,7 +37383,7 @@
    ]
   },
   {
-   "id": 738,
+   "id": 740,
    "name": "PreviousButtonVisibility",
    "words": [
     "previous",
@@ -37372,7 +37420,7 @@
    ]
   },
   {
-   "id": 739,
+   "id": 741,
    "name": "PrimaryButtonCommand",
    "words": [
     "primary",
@@ -37395,7 +37443,7 @@
    ]
   },
   {
-   "id": 740,
+   "id": 742,
    "name": "PrimaryButtonCommandParameter",
    "words": [
     "primary",
@@ -37419,7 +37467,7 @@
    ]
   },
   {
-   "id": 741,
+   "id": 743,
    "name": "PrimaryButtonText",
    "words": [
     "primary",
@@ -37442,7 +37490,7 @@
    ]
   },
   {
-   "id": 742,
+   "id": 744,
    "name": "PrimaryCommands",
    "words": [
     "primary",
@@ -37464,7 +37512,7 @@
    ]
   },
   {
-   "id": 743,
+   "id": 745,
    "name": "ProfilePicture",
    "words": [
     "profile",
@@ -37486,7 +37534,7 @@
    ]
   },
   {
-   "id": 744,
+   "id": 746,
    "name": "Progress",
    "words": [
     "progress"
@@ -37507,7 +37555,7 @@
    ]
   },
   {
-   "id": 745,
+   "id": 747,
    "name": "ProgressTextFormat",
    "words": [
     "progress",
@@ -37530,7 +37578,7 @@
    ]
   },
   {
-   "id": 746,
+   "id": 748,
    "name": "PromptChar",
    "words": [
     "prompt",
@@ -37552,7 +37600,7 @@
    ]
   },
   {
-   "id": 747,
+   "id": 749,
    "name": "Property",
    "words": [
     "property"
@@ -37573,7 +37621,7 @@
    ]
   },
   {
-   "id": 748,
+   "id": 750,
    "name": "PullDirection",
    "words": [
     "pull",
@@ -37635,7 +37683,7 @@
    ]
   },
   {
-   "id": 749,
+   "id": 751,
    "name": "QueryIcon",
    "words": [
     "query",
@@ -37658,7 +37706,7 @@
    ]
   },
   {
-   "id": 750,
+   "id": 752,
    "name": "Radius",
    "words": [
     "radius"
@@ -37679,7 +37727,7 @@
    ]
   },
   {
-   "id": 751,
+   "id": 753,
    "name": "RadiusX",
    "words": [
     "radius",
@@ -37737,7 +37785,7 @@
    ]
   },
   {
-   "id": 752,
+   "id": 754,
    "name": "RadiusY",
    "words": [
     "radius",
@@ -37795,7 +37843,7 @@
    ]
   },
   {
-   "id": 753,
+   "id": 755,
    "name": "RecognizesAccessKey",
    "words": [
     "recognizes",
@@ -37818,7 +37866,7 @@
    ]
   },
   {
-   "id": 754,
+   "id": 756,
    "name": "Rect",
    "words": [
     "rect"
@@ -37863,7 +37911,7 @@
    ]
   },
   {
-   "id": 755,
+   "id": 757,
    "name": "RefreshVisualizerSize",
    "words": [
     "refresh",
@@ -37886,7 +37934,7 @@
    ]
   },
   {
-   "id": 756,
+   "id": 758,
    "name": "RefreshVisualizerState",
    "words": [
     "refresh",
@@ -37910,7 +37958,7 @@
    ]
   },
   {
-   "id": 757,
+   "id": 759,
    "name": "RelativePanel.Above",
    "words": [
     "relative",
@@ -37933,7 +37981,7 @@
    ]
   },
   {
-   "id": 758,
+   "id": 760,
    "name": "RelativePanel.AlignBottomWith",
    "words": [
     "relative",
@@ -37958,7 +38006,7 @@
    ]
   },
   {
-   "id": 759,
+   "id": 761,
    "name": "RelativePanel.AlignBottomWithPanel",
    "words": [
     "relative",
@@ -37984,7 +38032,7 @@
    ]
   },
   {
-   "id": 760,
+   "id": 762,
    "name": "RelativePanel.AlignHorizontalCenterWith",
    "words": [
     "relative",
@@ -38010,7 +38058,7 @@
    ]
   },
   {
-   "id": 761,
+   "id": 763,
    "name": "RelativePanel.AlignHorizontalCenterWithPanel",
    "words": [
     "relative",
@@ -38037,7 +38085,7 @@
    ]
   },
   {
-   "id": 762,
+   "id": 764,
    "name": "RelativePanel.AlignLeftWith",
    "words": [
     "relative",
@@ -38062,7 +38110,7 @@
    ]
   },
   {
-   "id": 763,
+   "id": 765,
    "name": "RelativePanel.AlignLeftWithPanel",
    "words": [
     "relative",
@@ -38088,7 +38136,7 @@
    ]
   },
   {
-   "id": 764,
+   "id": 766,
    "name": "RelativePanel.AlignRightWith",
    "words": [
     "relative",
@@ -38113,7 +38161,7 @@
    ]
   },
   {
-   "id": 765,
+   "id": 767,
    "name": "RelativePanel.AlignRightWithPanel",
    "words": [
     "relative",
@@ -38139,7 +38187,7 @@
    ]
   },
   {
-   "id": 766,
+   "id": 768,
    "name": "RelativePanel.AlignTopWith",
    "words": [
     "relative",
@@ -38164,7 +38212,7 @@
    ]
   },
   {
-   "id": 767,
+   "id": 769,
    "name": "RelativePanel.AlignTopWithPanel",
    "words": [
     "relative",
@@ -38190,7 +38238,7 @@
    ]
   },
   {
-   "id": 768,
+   "id": 770,
    "name": "RelativePanel.AlignVerticalCenterWith",
    "words": [
     "relative",
@@ -38216,7 +38264,7 @@
    ]
   },
   {
-   "id": 769,
+   "id": 771,
    "name": "RelativePanel.AlignVerticalCenterWithPanel",
    "words": [
     "relative",
@@ -38243,7 +38291,7 @@
    ]
   },
   {
-   "id": 770,
+   "id": 772,
    "name": "RelativePanel.Below",
    "words": [
     "relative",
@@ -38266,7 +38314,7 @@
    ]
   },
   {
-   "id": 771,
+   "id": 773,
    "name": "RelativePanel.LeftOf",
    "words": [
     "relative",
@@ -38290,7 +38338,7 @@
    ]
   },
   {
-   "id": 772,
+   "id": 774,
    "name": "RelativePanel.RightOf",
    "words": [
     "relative",
@@ -38314,7 +38362,7 @@
    ]
   },
   {
-   "id": 773,
+   "id": 775,
    "name": "RelativeTransform",
    "words": [
     "relative",
@@ -38336,7 +38384,7 @@
    ]
   },
   {
-   "id": 774,
+   "id": 776,
    "name": "RenderAtScale",
    "words": [
     "render",
@@ -38359,7 +38407,7 @@
    ]
   },
   {
-   "id": 775,
+   "id": 777,
    "name": "RenderTransform",
    "words": [
     "render",
@@ -38381,7 +38429,7 @@
    ]
   },
   {
-   "id": 776,
+   "id": 778,
    "name": "RenderTransformOrigin",
    "words": [
     "render",
@@ -38404,7 +38452,7 @@
    ]
   },
   {
-   "id": 777,
+   "id": 779,
    "name": "ReorderMode",
    "words": [
     "reorder",
@@ -38427,7 +38475,7 @@
    ]
   },
   {
-   "id": 778,
+   "id": 780,
    "name": "RepeatBehavior",
    "words": [
     "repeat",
@@ -38449,7 +38497,7 @@
    ]
   },
   {
-   "id": 779,
+   "id": 781,
    "name": "RequestedThemeVariant",
    "words": [
     "requested",
@@ -38484,7 +38532,7 @@
    ]
   },
   {
-   "id": 780,
+   "id": 782,
    "name": "ReservedSpace",
    "words": [
     "reserved",
@@ -38506,7 +38554,7 @@
    ]
   },
   {
-   "id": 781,
+   "id": 783,
    "name": "ResetOnPrompt",
    "words": [
     "reset",
@@ -38529,7 +38577,7 @@
    ]
   },
   {
-   "id": 782,
+   "id": 784,
    "name": "ResetOnSpace",
    "words": [
     "reset",
@@ -38552,7 +38600,7 @@
    ]
   },
   {
-   "id": 783,
+   "id": 785,
    "name": "ResizeBehavior",
    "words": [
     "resize",
@@ -38575,7 +38623,7 @@
    ]
   },
   {
-   "id": 784,
+   "id": 786,
    "name": "ResizeDirection",
    "words": [
     "resize",
@@ -38598,7 +38646,7 @@
    ]
   },
   {
-   "id": 785,
+   "id": 787,
    "name": "RevealBrush.IsContainer",
    "words": [
     "reveal",
@@ -38622,7 +38670,7 @@
    ]
   },
   {
-   "id": 786,
+   "id": 788,
    "name": "RevealBrush.State",
    "words": [
     "reveal",
@@ -38646,7 +38694,7 @@
    ]
   },
   {
-   "id": 787,
+   "id": 789,
    "name": "RevealPassword",
    "words": [
     "reveal",
@@ -38680,7 +38728,7 @@
    ]
   },
   {
-   "id": 788,
+   "id": 790,
    "name": "ReverseOrder",
    "words": [
     "reverse",
@@ -38702,7 +38750,7 @@
    ]
   },
   {
-   "id": 789,
+   "id": 791,
    "name": "RichDocument",
    "words": [
     "rich",
@@ -38736,7 +38784,7 @@
    ]
   },
   {
-   "id": 790,
+   "id": 792,
    "name": "RightHeader",
    "words": [
     "right",
@@ -38771,7 +38819,7 @@
    ]
   },
   {
-   "id": 791,
+   "id": 793,
    "name": "RightHeaderTemplate",
    "words": [
     "right",
@@ -38794,7 +38842,7 @@
    ]
   },
   {
-   "id": 792,
+   "id": 794,
    "name": "RightIndent",
    "words": [
     "right",
@@ -38816,7 +38864,7 @@
    ]
   },
   {
-   "id": 793,
+   "id": 795,
    "name": "RightItems",
    "words": [
     "right",
@@ -38839,7 +38887,7 @@
    ]
   },
   {
-   "id": 794,
+   "id": 796,
    "name": "RotationAngle",
    "words": [
     "rotation",
@@ -38861,7 +38909,7 @@
    ]
   },
   {
-   "id": 795,
+   "id": 797,
    "name": "RowBackground",
    "words": [
     "row",
@@ -38883,7 +38931,7 @@
    ]
   },
   {
-   "id": 796,
+   "id": 798,
    "name": "RowSpacing",
    "words": [
     "row",
@@ -38941,7 +38989,7 @@
    ]
   },
   {
-   "id": 797,
+   "id": 799,
    "name": "Rows",
    "words": [
     "rows"
@@ -38962,7 +39010,7 @@
    ]
   },
   {
-   "id": 798,
+   "id": 800,
    "name": "SafeAreaPadding",
    "words": [
     "safe",
@@ -38985,7 +39033,7 @@
    ]
   },
   {
-   "id": 799,
+   "id": 801,
    "name": "ScaleX",
    "words": [
     "scale",
@@ -39007,7 +39055,7 @@
    ]
   },
   {
-   "id": 800,
+   "id": 802,
    "name": "ScaleY",
    "words": [
     "scale",
@@ -39029,7 +39077,7 @@
    ]
   },
   {
-   "id": 801,
+   "id": 803,
    "name": "Scroll",
    "words": [
     "scroll"
@@ -39051,7 +39099,7 @@
    ]
   },
   {
-   "id": 802,
+   "id": 804,
    "name": "ScrollBarMaximum",
    "words": [
     "scroll",
@@ -39074,7 +39122,7 @@
    ]
   },
   {
-   "id": 803,
+   "id": 805,
    "name": "ScrollContentPresenter.HorizontalSnapPointsAlignment",
    "words": [
     "scroll",
@@ -39102,7 +39150,7 @@
    ]
   },
   {
-   "id": 804,
+   "id": 806,
    "name": "ScrollContentPresenter.HorizontalSnapPointsType",
    "words": [
     "scroll",
@@ -39130,7 +39178,7 @@
    ]
   },
   {
-   "id": 805,
+   "id": 807,
    "name": "ScrollContentPresenter.IsScrollChainingEnabled",
    "words": [
     "scroll",
@@ -39157,7 +39205,7 @@
    ]
   },
   {
-   "id": 806,
+   "id": 808,
    "name": "ScrollContentPresenter.VerticalSnapPointsAlignment",
    "words": [
     "scroll",
@@ -39185,7 +39233,7 @@
    ]
   },
   {
-   "id": 807,
+   "id": 809,
    "name": "ScrollContentPresenter.VerticalSnapPointsType",
    "words": [
     "scroll",
@@ -39213,7 +39261,7 @@
    ]
   },
   {
-   "id": 808,
+   "id": 810,
    "name": "ScrollStartDistance",
    "words": [
     "scroll",
@@ -39236,7 +39284,7 @@
    ]
   },
   {
-   "id": 809,
+   "id": 811,
    "name": "ScrollViewer.AllowAutoHide",
    "words": [
     "scroll",
@@ -39261,7 +39309,7 @@
    ]
   },
   {
-   "id": 810,
+   "id": 812,
    "name": "ScrollViewer.BringIntoViewOnFocusChange",
    "words": [
     "scroll",
@@ -39289,7 +39337,7 @@
    ]
   },
   {
-   "id": 811,
+   "id": 813,
    "name": "ScrollViewer.HorizontalScrollBarVisibility",
    "words": [
     "scroll",
@@ -39316,7 +39364,7 @@
    ]
   },
   {
-   "id": 812,
+   "id": 814,
    "name": "ScrollViewer.HorizontalSnapPointsAlignment",
    "words": [
     "scroll",
@@ -39343,7 +39391,7 @@
    ]
   },
   {
-   "id": 813,
+   "id": 815,
    "name": "ScrollViewer.HorizontalSnapPointsType",
    "words": [
     "scroll",
@@ -39370,7 +39418,7 @@
    ]
   },
   {
-   "id": 814,
+   "id": 816,
    "name": "ScrollViewer.IsDeferredScrollingEnabled",
    "words": [
     "scroll",
@@ -39396,7 +39444,7 @@
    ]
   },
   {
-   "id": 815,
+   "id": 817,
    "name": "ScrollViewer.IsScrollChainingEnabled",
    "words": [
     "scroll",
@@ -39422,7 +39470,7 @@
    ]
   },
   {
-   "id": 816,
+   "id": 818,
    "name": "ScrollViewer.IsScrollInertiaEnabled",
    "words": [
     "scroll",
@@ -39444,56 +39492,6 @@
      "default": "true",
      "read_only": false,
      "doc": "Defines the `IsScrollInertiaEnabled` property."
-    }
-   ]
-  },
-  {
-   "id": 817,
-   "name": "ScrollViewer.OverscrollEffect",
-   "words": [
-    "scroll",
-    "viewer",
-    "overscroll",
-    "effect"
-   ],
-   "declarations": [
-    {
-     "owner": "ScrollViewer",
-     "kind": "attached",
-     "value": {
-      "rust": "OverscrollEffect",
-      "nullable": false,
-      "kind": "enum",
-      "enum": "OverscrollEffect"
-     },
-     "default": "OverscrollEffect::Platform",
-     "read_only": false,
-     "doc": "Defines the `OverscrollEffect` attached property: what a scroll viewer shows when its content is pulled or flung past an edge by touch (not upstream, #1840). Inherited."
-    }
-   ]
-  },
-  {
-   "id": 818,
-   "name": "ScrollViewer.ScrollPhysics",
-   "words": [
-    "scroll",
-    "viewer",
-    "scroll",
-    "physics"
-   ],
-   "declarations": [
-    {
-     "owner": "ScrollViewer",
-     "kind": "attached",
-     "value": {
-      "rust": "ScrollPhysicsKind",
-      "nullable": false,
-      "kind": "enum",
-      "enum": "ScrollPhysicsKind"
-     },
-     "default": "ScrollPhysicsKind::Platform",
-     "read_only": false,
-     "doc": "Defines the `ScrollPhysics` attached property: the fling and the overscroll physics of the touch scrolling of a scroll viewer (not upstream, #1840). Inherited."
     }
    ]
   },
@@ -57237,7 +57235,7 @@
     "placement",
     "mode"
    ],
-   "rust_path": null,
+   "rust_path": "ferroui_controls::KeyboardAcceleratorPlacementMode",
    "members": [
     {
      "name": "Auto",
@@ -58329,58 +58327,6 @@
    "doc": "Defines vertical or horizontal orientation."
   },
   {
-   "name": "OverscrollEffect",
-   "words": [
-    "overscroll",
-    "effect"
-   ],
-   "rust_path": "ferroui_base::input::OverscrollEffect",
-   "members": [
-    {
-     "name": "Platform",
-     "words": [
-      "platform"
-     ],
-     "value": 0,
-     "doc": "The effect of the platform ([`IPlatformSettings::overscroll_effect`]): the stretch on Android 12 and later, the glow before, the rubber band on iOS and macOS, none on Windows, Linux and in the browser."
-    },
-    {
-     "name": "Stretch",
-     "words": [
-      "stretch"
-     ],
-     "value": 1,
-     "doc": "The content stretches from the edge (Android 12 and later): a scale of the content about the edge, by [`OverscrollEffect::stretch_scale`]."
-    },
-    {
-     "name": "Glow",
-     "words": [
-      "glow"
-     ],
-     "value": 2,
-     "doc": "A glow at the edge over the content (Android before 12), drawn on the GPU."
-    },
-    {
-     "name": "RubberBand",
-     "words": [
-      "rubber",
-      "band"
-     ],
-     "value": 3,
-     "doc": "The content moves past the edge and springs back (iOS, macOS)."
-    },
-    {
-     "name": "None",
-     "words": [
-      "none"
-     ],
-     "value": 4,
-     "doc": "The content stops at the edge."
-    }
-   ],
-   "doc": "What a scroll viewer shows when its content is pulled or flung past an edge (`ScrollViewer.OverscrollEffect`)."
-  },
-  {
    "name": "PagerControlButtonVisibility",
    "words": [
     "pager",
@@ -59154,50 +59100,6 @@
     }
    ],
    "doc": "Specifies the visibility of a scroll bar for scrollable content."
-  },
-  {
-   "name": "ScrollPhysicsKind",
-   "words": [
-    "scroll",
-    "physics",
-    "kind"
-   ],
-   "rust_path": "ferroui_base::input::ScrollPhysicsKind",
-   "members": [
-    {
-     "name": "Platform",
-     "words": [
-      "platform"
-     ],
-     "value": 0,
-     "doc": "The physics of the platform ([`IPlatformSettings::scroll_physics`])."
-    },
-    {
-     "name": "Standard",
-     "words": [
-      "standard"
-     ],
-     "value": 1,
-     "doc": "FerroUI's inertia: the velocity keeps 15 % of itself each second ([`StandardScrollPhysics`]); the physics of the desktop platforms."
-    },
-    {
-     "name": "Android",
-     "words": [
-      "android"
-     ],
-     "value": 2,
-     "doc": "The fling of Android's `OverScroller` and the stretch rules of its `EdgeEffect` ([`AndroidScrollPhysics`])."
-    },
-    {
-     "name": "Apple",
-     "words": [
-      "apple"
-     ],
-     "value": 3,
-     "doc": "The deceleration and the rubber band of the scroll views of iOS and macOS ([`AppleScrollPhysics`])."
-    }
-   ],
-   "doc": "The physics of the touch scrolling of a scroll viewer (`ScrollViewer.ScrollPhysics`)."
   },
   {
    "name": "ScrollingChainMode",
