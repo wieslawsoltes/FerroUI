@@ -157,7 +157,7 @@ fn compact_density_style_is_checked_first() {
     assert_eq!(Thickness::new(6.0, 3.0, 6.0, 3.0), padding());
 
     theme.set_density_style(DensityStyle::Compact);
-    assert_eq!(DensityStyle::Compact, theme.get_direct_value(MacOSTheme::density_style_property()));
+    assert_eq!(DensityStyle::Compact, theme.get_value(MacOSTheme::density_style_property()));
     assert_eq!(Thickness::new(2.0, 2.0, 6.0, 1.0), padding());
 
     theme.set_density_style(DensityStyle::Normal);
