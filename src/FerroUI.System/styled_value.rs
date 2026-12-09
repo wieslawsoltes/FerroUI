@@ -335,18 +335,17 @@ pub struct EnumMembers {
     /// The first member, as `dyn Any`, with the provenance of the whole array: member `i` is
     /// `i * size` bytes after it.
     first: *const dyn Any,
-    /// The number of members.
-    len: u32,
-    /// The size of the type: 0, 1, 2, 4 or 8 bytes.
-    size: u8,
-    /// Whether a representation is read as a signed integer: an enumeration with a negative
-    /// member.
-    signed: bool,
-    /// Whether the members are numbered from zero in order (member `i` has the numeric value
-    /// `i`), as most are: the place of a member is then its numeric value, with nothing to read.
-    sequential: bool,
     /// The name of the Rust type (`core::any::type_name`).
     type_name: fn() -> &'static str,
+    /// The number of members.
+    len: u16,
+    /// The size of the type: 0, 1, 2, 4 or 8 bytes.
+    size: u8,
+    /// [`SIGNED`](Self::SIGNED) and [`SEQUENTIAL`](Self::SEQUENTIAL).
+    flags: u8,
+    /// The numeric value of the member of a type of size zero, which has no representation to
+    /// read it from (an enumeration of one member with a discriminant of its own); 0 otherwise.
+    zero_size_number: i32,
 }
 
 // SAFETY: the table only reads an immutable static array of values of a type that is `Sync`
@@ -365,7 +364,7 @@ impl EnumMembers {
     pub const fn new<T: Any + Sync>(values: &'static [T], numbers: &[i64], type_name: fn() -> &'static str) -> Self {
         let size = core::mem::size_of::<T>();
         assert!(values.len() == numbers.len(), "an enumeration lists a numeric value for each member");
-        assert!(values.len() <= u32::MAX as usize, "an enumeration has at most u32::MAX members");
+        assert!(values.len() <= u16::MAX as usize, "an enumeration has at most 65535 members");
         assert!(matches!(size, 0 | 1 | 2 | 4 | 8), "the representation of an enumeration is 0, 1, 2, 4 or 8 bytes");
         let mut signed = false;
         let mut i = 0;
@@ -375,20 +374,40 @@ impl EnumMembers {
             }
             i += 1;
         }
+        // A type of size zero has one member (or none): its number is kept, as it cannot be read.
+        let zero_size_number = match (size, numbers.len()) {
+            (0, 0) => 0,
+            (0, _) => {
+                assert!(numbers[0] >= i32::MIN as i64 && numbers[0] <= i32::MAX as i64, "the member of an enumeration of size zero has a 32-bit value");
+                numbers[0] as i32
+            }
+            _ => 0,
+        };
         let mut sequential = true;
         let mut i = 0;
         while i < values.len() {
             let representation = (&values[i]) as *const T as *const u8;
             // SAFETY: `representation` points to a value of `T`: `size` initialized bytes.
-            let number = unsafe { read_number(representation, size, signed) };
+            let number = unsafe { read_number(representation, size, signed) } + zero_size_number as i64;
             assert!(number == numbers[i], "the representation of a member of an enumeration is its numeric value");
             if number != i as i64 {
                 sequential = false;
             }
             i += 1;
         }
-        let len = values.len() as u32;
-        Self { first: values.as_ptr() as *const dyn Any, len, size: size as u8, signed, sequential, type_name }
+        let flags = (if signed { Self::SIGNED } else { 0 }) | (if sequential { Self::SEQUENTIAL } else { 0 });
+        Self { first: values.as_ptr() as *const dyn Any, type_name, len: values.len() as u16, size: size as u8, flags, zero_size_number }
+    }
+
+    /// A representation is read as a signed integer: an enumeration with a negative member.
+    const SIGNED: u8 = 1;
+    /// The members are numbered from zero in order (member `i` has the numeric value `i`), as most
+    /// are: the place of a member is then its numeric value, with nothing to read.
+    const SEQUENTIAL: u8 = 2;
+
+    #[inline]
+    fn sequential(&self) -> bool {
+        self.flags & Self::SEQUENTIAL != 0
     }
 
     /// Whether the nullable form of `T` (`Option<T>`) has a table of its members: a form no wider
@@ -407,13 +426,19 @@ impl EnumMembers {
     /// has no table ([`keeps_nullable`](Self::keeps_nullable)).
     #[doc(hidden)]
     pub const fn nullable<T: Any + Sync>(values: &'static [Option<T>], type_name: fn() -> &'static str) -> Self {
-        assert!(values.len() <= u32::MAX as usize, "an enumeration has at most u32::MAX members");
+        assert!(values.len() <= u16::MAX as usize, "an enumeration has at most 65535 members");
         let (len, size) = match Self::keeps_nullable::<T>() {
             true => (values.len(), core::mem::size_of::<Option<T>>()),
             false => (0, 0),
         };
-        let (len, size) = (len as u32, size as u8);
-        Self { first: values.as_ptr() as *const dyn Any, len, size, signed: false, sequential: false, type_name }
+        Self {
+            first: values.as_ptr() as *const dyn Any,
+            type_name,
+            len: len as u16,
+            size: size as u8,
+            flags: 0,
+            zero_size_number: 0,
+        }
     }
 
     /// The number of members.
@@ -476,7 +501,7 @@ impl EnumMembers {
     /// `index` is less than [`len`](Self::len).
     #[inline]
     unsafe fn number_unchecked(&self, index: usize) -> i64 {
-        if self.sequential {
+        if self.sequential() {
             return index as i64;
         }
         // SAFETY: member `index` of the array is `size` initialized bytes, `index * size` bytes
@@ -492,7 +517,8 @@ impl EnumMembers {
     unsafe fn read(&self, representation: *const u8) -> i64 {
         // SAFETY: a value of the type is `size` initialized bytes whose representation is its
         // numeric value (checked by `new`).
-        unsafe { read_number(representation, self.size as usize, self.signed) }
+        let number = unsafe { read_number(representation, self.size as usize, self.flags & Self::SIGNED != 0) };
+        number + self.zero_size_number as i64
     }
 
     /// The numeric value of `value`, read from its representation: `None` for a value that is not
@@ -512,7 +538,7 @@ impl EnumMembers {
     pub fn index_of(&self, number: i64) -> Option<usize> {
         // The members are usually numbered from zero in order: the place is the number (a
         // negative number is a large unsigned one).
-        if self.sequential {
+        if self.sequential() {
             return ((number as u64) < self.len as u64).then_some(number as usize);
         }
         self.find(number)
@@ -836,6 +862,24 @@ mod tests {
         assert_eq!(2, std::mem::size_of::<Option<Full>>());
         assert!(Full::NULLABLE_MEMBERS.is_none());
         assert_eq!(Some(255), Full::MEMBERS.unwrap().number_of(&Full::V255));
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    enum Alone {
+        Value = 100500,
+    }
+
+    styled_enum!(Alone { Value });
+
+    #[test]
+    fn the_member_of_a_type_of_size_zero_has_its_number() {
+        let members = Alone::MEMBERS.unwrap();
+        assert_eq!(0, std::mem::size_of::<Alone>());
+        assert_eq!(Some(100500), members.number(0));
+        assert_eq!(Some(100500), members.number_of(&Alone::Value));
+        assert_eq!(Some(0), members.index_of(100500));
+        assert_eq!(None, members.index_of(0));
+        assert_eq!(Some(&Alone::Value), members.member(100500).and_then(|member| member.downcast_ref::<Alone>()));
     }
 
     #[test]
