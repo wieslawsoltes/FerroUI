@@ -26,19 +26,34 @@ pub(crate) enum NativeTextContentType {
     Secure,
     // The fields of a form in the autofill of the platform (#1819): `NSTextContentType` from
     // macOS 11 (the password kinds) or 14 (the others). The password kinds are secure entries.
+    // With the `autofill` feature only.
+    #[cfg(feature = "autofill")]
     Username,
+    #[cfg(feature = "autofill")]
     Password,
+    #[cfg(feature = "autofill")]
     NewPassword,
+    #[cfg(feature = "autofill")]
     OneTimeCode,
+    #[cfg(feature = "autofill")]
     GivenName,
+    #[cfg(feature = "autofill")]
     MiddleName,
+    #[cfg(feature = "autofill")]
     FamilyName,
+    #[cfg(feature = "autofill")]
     FullStreetAddress,
+    #[cfg(feature = "autofill")]
     StreetAddressLine1,
+    #[cfg(feature = "autofill")]
     StreetAddressLine2,
+    #[cfg(feature = "autofill")]
     AddressCity,
+    #[cfg(feature = "autofill")]
     AddressState,
+    #[cfg(feature = "autofill")]
     PostalCode,
+    #[cfg(feature = "autofill")]
     CountryName,
 }
 
@@ -54,6 +69,7 @@ impl NativeTextContentType {
     /// password unless it holds a one-time code, or digits (a PIN is not the password of an
     /// account), which stay a plain secure entry; a field whose content type says nothing to
     /// autofill has none (`None`: the options decide, as without autofill).
+    #[cfg(feature = "autofill")]
     pub(crate) fn from_autofill(content_type: TextInputContentType, is_password: bool) -> Option<Self> {
         use TextInputContentType as Type;
         if is_password && !content_type.is_password() {
@@ -310,6 +326,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "autofill")]
     fn every_autofill_kind_has_its_native_content_type() {
         use NativeTextContentType as Content;
         use TextInputContentType as Type;
@@ -342,6 +359,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "autofill")]
     fn a_masked_autofill_field_is_a_password_unless_it_holds_a_code_or_digits() {
         use NativeTextContentType as Content;
         use TextInputContentType as Type;
