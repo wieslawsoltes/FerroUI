@@ -38,11 +38,20 @@ const ELIDED_SEEN: u8 = 4;
 /// are those of the visual tree below the visual, and nothing that decides them changed since
 /// they were listed (section 9.42).
 const CHILDREN_LISTED: u8 = 8;
+/// A visual whose `render()` pass was skipped while not effectively visible; invalidated when
+/// effective visibility returns to `true`.
+const ELIDED_SKIPPED_HIDDEN_RENDER: u8 = 16;
+/// An elided visual whose `render()` pass was deferred while outside its `ClipToBounds` holder's
+/// padded viewport; promoted back to `Dirty` once layout or scroll moves it near the viewport.
+const ELIDED_DEFERRED_OFFSCREEN: u8 = 32;
+/// This visual is a clip holder or ancestor on the path to at least one `ELIDED_DEFERRED_OFFSCREEN`
+/// visual; changing its bounds bumps `DEFERRED_GEOMETRY_VERSION`.
+const ELIDED_HAS_DEFERRED: u8 = 64;
 /// How many composition visuals, and how many visuals, the move of a visual without a
 /// composition visual re-positions below it before the visual gets a composition visual of
 /// its own instead.
-const ELIDED_MOVE_VISUALS: u32 = 8;
-const ELIDED_MOVE_NODES: u32 = 32;
+pub(crate) const ELIDED_MOVE_VISUALS: u32 = 16;
+const ELIDED_MOVE_NODES: u32 = 48;
 
 /// Base class for controls that provides rendering and related visual
 /// properties.
@@ -236,6 +245,14 @@ ferro_class! {
         /// `clip_to_bounds` is set; `None` for a plain rectangular clip.
         /// (Upstream: the `IVisualWithRoundRectClip` interface.)
         fn clip_to_bounds_radius(this) -> Option<crate::CornerRadius>;
+        /// Whether the visual provides a custom hit test (upstream: `visual is ICustomHitTest`).
+        ///
+        /// Checked during composition updates when deciding whether a visual needs its own
+        /// composition visual and whether subtree-bounds hit-test culling must be disabled,
+        /// so implementations whose [`custom_hit_test`](Self::custom_hit_test) runs re-entrant
+        /// hit tests (such as `LightDismissOverlayLayer`) can override this without executing
+        /// `custom_hit_test(Point::default())` during the render pass.
+        fn has_custom_hit_test(this) -> bool;
         /// The custom hit test of the visual at a point in its own
         /// coordinates; `None` when the visual has none and is hit by what
         /// it occupies or draws. (Upstream: the `ICustomHitTest` interface;
@@ -296,12 +313,26 @@ crate::ferro_thread_local! {
     // are in a tree. With the version of the geometry it says whether where the visuals without a
     // composition visual are shown changed (`CompositionItemPlacements`).
     static COMPOSITION_HOLDER_VERSION: Cell<u64> = const { Cell::new(0) };
+    // Bumped only when a deferred-offscreen visual or an ancestor on its path to its clip holder
+    // changes bounds, so unrelated animations/hovers/toggles skip offscreen re-checks.
+    static DEFERRED_GEOMETRY_VERSION: Cell<u64> = const { Cell::new(0) };
 }
 
 /// The version of the geometry of the visuals of the thread (see `GEOMETRY_VERSION`).
 #[inline]
 pub(crate) fn geometry_version() -> u64 {
     GEOMETRY_VERSION.with(Cell::get)
+}
+
+/// The version of geometry affecting deferred-offscreen visuals.
+#[inline]
+pub(crate) fn deferred_geometry_version() -> u64 {
+    DEFERRED_GEOMETRY_VERSION.with(Cell::get)
+}
+
+#[inline]
+fn bump_deferred_geometry_version() {
+    DEFERRED_GEOMETRY_VERSION.with(|version| version.set(version.get().wrapping_add(1)));
 }
 
 #[inline]
@@ -382,6 +413,9 @@ crate::ferro_overrides! { impl FerroObjectImpl for Visual {
         if change.is_for(HANDLER, Self::is_visible_property().as_property()) {
             let parent_state = this.visual_parent().is_none_or(|p| p.is_effectively_visible());
             this.update_is_effectively_visible(parent_state);
+            if this.own_composition_visual().is_some() {
+                this.invalidate_composition_properties();
+            }
         } else if change.is_for(HANDLER, Self::shadow_property().as_property()) {
             let old = change.get_old_value::<Option<Ref<crate::media::Shadow>>>().flatten();
             let new = change.get_new_value::<Option<Ref<crate::media::Shadow>>>();
@@ -431,15 +465,17 @@ impl VisualImpl for Visual {
         bump_composition_holder_version();
         ROOTED_VISUAL_CHILDREN_COUNT.with(|count| count.set(count.get() + 1));
 
-        if let Some(render_transform) = this.render_transform() {
-            if let Some(mutable_transform) = render_transform.as_mutable_transform() {
-                let weak = this.to_ref().downgrade();
-                let subscription = mutable_transform.changed(Rc::new(move || {
-                    if let Some(visual) = weak.upgrade() {
-                        visual.render_transform_value_changed();
-                    }
-                }));
-                this.set_render_transform_subscription(Some(Subscription::new(subscription)));
+        if this.has_render_transform.get() {
+            if let Some(render_transform) = this.render_transform() {
+                if let Some(mutable_transform) = render_transform.as_mutable_transform() {
+                    let weak = this.to_ref().downgrade();
+                    let subscription = mutable_transform.changed(Rc::new(move || {
+                        if let Some(visual) = weak.upgrade() {
+                            visual.render_transform_value_changed();
+                        }
+                    }));
+                    this.set_render_transform_subscription(Some(Subscription::new(subscription)));
+                }
             }
         }
 
@@ -477,7 +513,15 @@ impl VisualImpl for Visual {
         this.invalidate_visual();
 
         if let Some(parent) = &parent {
-            renderer.recalculate_children(parent);
+            // Only the root of an attached subtree needs to tell its already-attached parent
+            // to recalculate composition children; descendants inside the new subtree are
+            // collected when that parent synchronizes.
+            if e.attachment_point().is_some_and(|ep| ep.ptr_eq(parent)) {
+                renderer.recalculate_children(parent);
+            }
+            // `holders` counts the stores of inheriting properties only: ZIndex does not
+            // inherit, so the value itself says whether the parent sorts its children. A Z
+            // index set before the visual joined its parent is only seen here.
             if this.z_index() != 0 {
                 parent.has_non_uniform_z_index_children.set(true);
             }
@@ -551,6 +595,10 @@ impl VisualImpl for Visual {
 
     fn clip_to_bounds_radius(_this: &Self) -> Option<crate::CornerRadius> {
         None
+    }
+
+    fn has_custom_hit_test(this: &Self) -> bool {
+        this.custom_hit_test(crate::Point::default()).is_some()
     }
 
     fn custom_hit_test(_this: &Self, _point: crate::Point) -> Option<bool> {
@@ -837,7 +885,7 @@ impl VisualImpl for Visual {
         if comp.offset() != offset { comp.set_offset(offset); }
         let size = crate::Vector::new(bounds.width, bounds.height);
         if comp.size() != size { comp.set_size(size); }
-        let visible = (this.is_visible() || this.is_shown_by_composition())
+        let visible = (this.is_effectively_visible() || this.is_shown_by_composition())
             && !this.is_hidden_by_composition() && !this.is_render_suppressed();
         if comp.visible() != visible { comp.set_visible(visible); }
         // The styled values the composition visual follows, read from the value store once per
@@ -918,6 +966,12 @@ impl VisualImpl for Visual {
     }
 
     fn invalidate_mirror_transform(this: &Self) {
+        if Self::flow_direction_property().as_property().holders() == 0 {
+            if this.has_mirror_transform() {
+                this.set_has_mirror_transform(false);
+            }
+            return;
+        }
         let flow_direction = this.flow_direction();
         let mut parent_flow_direction = FlowDirection::LeftToRight;
         let bypass = this.bypass_flow_direction_policies();
@@ -1111,7 +1165,6 @@ impl Visual {
         Self::affects_render::<Visual>(&[
             Self::clip_property().as_property(),
             Self::clip_to_bounds_property().as_property(),
-            Self::is_visible_property().as_property(),
             Self::opacity_mask_property().as_property(),
             Self::effect_property().as_property(),
             Self::has_mirror_transform_property().as_property(),
@@ -1146,7 +1199,11 @@ impl Visual {
                         });
                     if redraws {
                         visual.invalidate_visual();
-                    } else {
+                    } else if (visual.elided_state.get() & ELIDED_SEEN == 0)
+                        || visual.own_composition_visual().is_some()
+                        || visual.composition_item().is_some()
+                        || (visual.elided_state.get() & ELIDED_OFFSET_MOVED != 0)
+                    {
                         visual.invalidate_composition_properties();
                     }
                 }
@@ -1288,6 +1345,9 @@ impl Visual {
             return;
         }
         bump_geometry_version();
+        if self.elided_state.get() & (ELIDED_DEFERRED_OFFSCREEN | ELIDED_HAS_DEFERRED) != 0 {
+            bump_deferred_geometry_version();
+        }
         self.set_and_raise_cell(Self::bounds_property(), &self.bounds, value);
     }
 
@@ -1638,9 +1698,8 @@ impl Visual {
             || inputs.has_cache_mode
             || inputs.has_effect
             || inputs.has_render_transform
-            || !self.is_visible()
             || self.requires_composition_visual()
-            || self.custom_hit_test(crate::Point::default()).is_some()
+            || self.has_custom_hit_test()
     }
 
     /// Whether something outside the synchronisation of the visual tree may read or animate the
@@ -1669,6 +1728,16 @@ impl Visual {
         let existing = self.composition_visual.get();
         if existing.is_some() {
             return existing;
+        }
+        // If any ancestor was marked deferred-offscreen, clear the bit so `collect_composition_entry`
+        // still traverses down to this materialized visual.
+        let mut anc = self.visual_parent();
+        while let Some(node) = anc {
+            if !node.is_deferred_offscreen() {
+                break;
+            }
+            node.set_deferred_offscreen(false);
+            anc = node.visual_parent();
         }
         let source = self.presentation_source()?;
         let renderer = source.renderer();
@@ -1962,8 +2031,103 @@ impl Visual {
             if !item.is_departed() {
                 out.push(CompositionEntry::Item(self.to_ref(), item));
             }
+        } else if self.is_deferred_offscreen() {
+            // Entire unrecorded offscreen branch has neither a draw item nor child composition visuals.
+            return;
         }
         self.collect_composition_entries(out);
+    }
+
+    /// Marks this visual as having skipped its dirty `render()` while not effectively visible.
+    #[inline]
+    pub(crate) fn mark_skipped_hidden_render(&self) {
+        self.elided_state.set(self.elided_state.get() | ELIDED_SKIPPED_HIDDEN_RENDER);
+    }
+
+    #[inline]
+    pub(crate) fn is_deferred_offscreen(&self) -> bool {
+        self.elided_state.get() & ELIDED_DEFERRED_OFFSCREEN != 0
+    }
+
+    #[inline]
+    pub(crate) fn set_deferred_offscreen(&self, deferred: bool) {
+        let state = self.elided_state.get();
+        self.elided_state.set(if deferred {
+            state | ELIDED_DEFERRED_OFFSCREEN
+        } else {
+            state & !ELIDED_DEFERRED_OFFSCREEN
+        });
+    }
+
+    /// Whether this elided visual lies completely outside its `ClipToBounds` composition holder's
+    /// padded viewport, so its `render()` pass can be safely deferred until scroll or layout
+    /// brings it near the viewport. Returns `Some(holder)` when outside.
+    pub(crate) fn offscreen_clip_holder(
+        &self,
+        placements: &mut CompositionItemPlacements,
+        holder_clips: &mut rustc_hash::FxHashMap<usize, Option<(f64, f64, f64, f64)>>,
+    ) -> Option<Ref<Visual>> {
+        let (holder, (x, y)) = self.composition_item_placement(placements)?;
+        let hkey = &*holder as *const Visual as usize;
+        let clip_rect = *holder_clips.entry(hkey).or_insert_with(|| {
+            if !holder.clip_to_bounds()
+                || holder.has_render_transform.get()
+                || holder.has_manipulation_transform.get()
+                || holder.composition_facade_transform_matrix().is_some()
+            {
+                return None;
+            }
+            let hbounds = holder.bounds.get();
+            if hbounds.width <= 0.0 || hbounds.height <= 0.0 {
+                return None;
+            }
+            let pad_x = hbounds.width.max(256.0);
+            let pad_y = hbounds.height.max(256.0);
+            Some((-pad_x, -pad_y, hbounds.width + pad_x, hbounds.height + pad_y))
+        });
+        let (min_x, min_y, max_x, max_y) = clip_rect?;
+        let vbounds = self.bounds.get();
+        if x + vbounds.width < min_x || x > max_x || y + vbounds.height < min_y || y > max_y {
+            Some(holder)
+        } else {
+            None
+        }
+    }
+
+    /// Marks ancestors from `self`'s parent up to `holder` with `ELIDED_HAS_DEFERRED` so future
+    /// bounds changes on that path wake deferred offscreen visuals.
+    pub(crate) fn mark_deferred_ancestors(&self, holder: &Ref<Visual>) {
+        let mut cur = self.visual_parent();
+        while let Some(node) = cur {
+            let state = node.elided_state.get();
+            if state & ELIDED_HAS_DEFERRED != 0 {
+                break;
+            }
+            node.elided_state.set(state | ELIDED_HAS_DEFERRED);
+            if node.ptr_eq(holder) {
+                break;
+            }
+            cur = node.visual_parent();
+        }
+    }
+
+    /// Whether an immediate or nearby ancestor already deferred this branch.
+    #[inline]
+    pub(crate) fn has_deferred_offscreen_parent(&self) -> bool {
+        self.visual_parent().is_some_and(|p| p.is_deferred_offscreen())
+    }
+
+    /// Collects this visual and any descendants marked `ELIDED_DEFERRED_OFFSCREEN` for promotion.
+    pub(crate) fn wake_deferred_subtree(&self, out: &mut Vec<Ref<Visual>>) {
+        self.set_deferred_offscreen(false);
+        out.push(self.to_ref());
+        if let Some(children) = self.visual_children.get() {
+            for child in children.snapshot().iter() {
+                if child.is_deferred_offscreen() {
+                    child.wake_deferred_subtree(out);
+                }
+            }
+        }
     }
 
     /// What the visual drew, as the composition visual of the nearest visual above it that has
@@ -2719,6 +2883,16 @@ impl Visual {
             return;
         }
         self.is_effectively_visible.set(is_effectively_visible);
+        if let Some(item) = self.composition_item.get() {
+            item.set_visible(is_effectively_visible);
+        }
+        if self.own_composition_visual().is_some() {
+            self.invalidate_composition_properties();
+        }
+        if is_effectively_visible && (self.elided_state.get() & ELIDED_SKIPPED_HIDDEN_RENDER != 0) {
+            self.elided_state.set(self.elided_state.get() & !ELIDED_SKIPPED_HIDDEN_RENDER);
+            self.invalidate_visual();
+        }
         if let Some(events) = self.rare_events.get().filter(|events| !events.is_effectively_visible_changed.is_empty())
         {
             for (_, handler) in events.is_effectively_visible_changed.snapshot().iter() {

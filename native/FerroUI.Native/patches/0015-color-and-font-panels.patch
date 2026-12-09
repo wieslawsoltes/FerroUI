@@ -21,10 +21,14 @@ index 0000000000..373d0ec740
 +@end
 diff --git a/native/FerroUI.Native/src/OSX/FrnPickerPanels.mm b/native/FerroUI.Native/src/OSX/FrnPickerPanels.mm
 new file mode 100644
-index 0000000000..7db30ffe4c
+index 0000000000..ac8cffab54
 --- /dev/null
 +++ b/native/FerroUI.Native/src/OSX/FrnPickerPanels.mm
-@@ -0,0 +1,168 @@
+@@ -0,0 +1,174 @@
++// The `system-pickers` feature of ferroui-native (FRN_SYSTEM_PICKERS): without it nothing of the
++// panels is compiled, the top-level does not answer IFrnPickerPanels and the controls show their
++// drawn flyouts.
++#if FRN_SYSTEM_PICKERS
 +#import <AppKit/AppKit.h>
 +#include "FrnPickerPanels.h"
 +
@@ -193,53 +197,68 @@ index 0000000000..7db30ffe4c
 +}
 +
 +@end
++
++#endif // FRN_SYSTEM_PICKERS
 diff --git a/native/FerroUI.Native/src/OSX/TopLevelImpl.h b/native/FerroUI.Native/src/OSX/TopLevelImpl.h
-index 98900d0a08..52ad0e24e8 100644
+index 98900d0a08..e9e01fff05 100644
 --- a/native/FerroUI.Native/src/OSX/TopLevelImpl.h
 +++ b/native/FerroUI.Native/src/OSX/TopLevelImpl.h
-@@ -16,12 +16,14 @@
+@@ -14,14 +14,21 @@
+ #include "AutoFitContentView.h"
+ #include <list>
  
++// IFrnPickerPanels with the `system-pickers` feature of ferroui-native (FRN_SYSTEM_PICKERS) only.
  class TopLevelImpl : public virtual ComObject,
                       public virtual IFrnTopLevel,
++#if FRN_SYSTEM_PICKERS
 +                     public virtual IFrnPickerPanels,
++#endif
                       public INSViewHolder{
      
  public:
      FORWARD_IUNKNOWN()
      BEGIN_INTERFACE_MAP()
      INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
++#if FRN_SYSTEM_PICKERS
 +    INTERFACE_MAP_ENTRY(IFrnPickerPanels, IID_IFrnPickerPanels)
++#endif
      END_INTERFACE_MAP()
      
      virtual ~TopLevelImpl();
-@@ -67,6 +69,11 @@ public:
+@@ -67,6 +74,13 @@ public:
          IFrnDndResultCallback* callback,
          void* sourceHandle) override;
  
++#if FRN_SYSTEM_PICKERS
 +    // IFrnPickerPanels: the color and font panels as pickers (FrnPickerPanels.mm, #1855).
 +    virtual HRESULT ShowColorPanel(unsigned int argb, bool showsAlpha, IFrnPickerPanelEvents* events) override;
 +    virtual HRESULT ShowFontPanel(const char* familyName, double size, IFrnPickerPanelEvents* events) override;
 +    virtual void ClosePickerPanel() override;
++#endif
 +
  protected:
      NSCursor *cursor;
      virtual void UpdateAppearance();
 diff --git a/native/FerroUI.Native/src/OSX/TopLevelImpl.mm b/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
-index 14bd397799..07cb3572e1 100644
+index 14bd397799..8650a2d22c 100644
 --- a/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
 +++ b/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
-@@ -6,6 +6,7 @@
+@@ -6,6 +6,9 @@
  #include "TopLevelImpl.h"
  #include "FrnTextInputMethod.h"
  #include "FrnView.h"
++#if FRN_SYSTEM_PICKERS
 +#include "FrnPickerPanels.h"
++#endif
  #include "common.h"
  #include "clipboard.h"
  
-@@ -335,6 +336,41 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
+@@ -335,6 +338,44 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
      return S_OK;
  }
  
++// The color and font panels of the `system-pickers` feature (FRN_SYSTEM_PICKERS).
++#if FRN_SYSTEM_PICKERS
 +HRESULT TopLevelImpl::ShowColorPanel(unsigned int argb, bool showsAlpha, IFrnPickerPanelEvents* events) {
 +    START_COM_CALL;
 +
@@ -274,6 +293,7 @@ index 14bd397799..07cb3572e1 100644
 +        [[FrnPickerPanels shared] close];
 +    }
 +}
++#endif // FRN_SYSTEM_PICKERS
 +
  void TopLevelImpl::SetClientSize(NSSize size){
      [View setFrameSize:size];

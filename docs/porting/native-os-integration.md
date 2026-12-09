@@ -162,6 +162,13 @@ On a phone users expect the system date and time pickers, the system color picke
   `UseSystemPicker="False"`. Setting `IsDropDownOpen` in code opens the drawn popup.
 - **Events.** `ComboBox.DropDownOpened` and `DropDownClosed`, and `CalendarDatePicker.CalendarOpened`
   and `CalendarClosed`, are raised for the picker of the platform as for the drawn popup.
+- **Linking.** Each platform part is the `system-pickers` feature of its backend crate. A feature
+  arm of the top level that makes the pickers names all of their code, so without the feature an
+  application links none of it, and the controls show their drawn flyouts. On by default on
+  Android and iOS, where the system pickers are the default; opt-in on macOS (where the panels are
+  an option anyway) and in the browser (`ferroui-desktop/system-pickers`,
+  `ferroui-browser/system-pickers`), as the native text menu of the desktop, so that hello world
+  does not grow (docs/binary-size.md, section 10, rule 10).
 - **Tests.** `src/FerroUI.Controls/platform_picker_tests.rs`, against a fake platform.
 
 #### The browser's input pickers (#1855)
@@ -209,6 +216,12 @@ native interface `IFrnPickerPanels` of the top level (`FrnPickerPanels.mm`, patc
 - **One at a time.** The panels belong to the application: a picker that opens a panel dismisses
   the one before (it gets its last value), and `dismiss` closes the panel and completes with
   `None`. The panels position themselves; the anchor is not used.
+- **Linking.** All of it, the Rust part and the Objective-C part (`FRN_SYSTEM_PICKERS`: the panels
+  class, the interface of the top level and its methods), is the `system-pickers` feature of
+  `ferroui-native`, off by default: an application that uses the panels turns it on through
+  `ferroui-desktop/system-pickers` (or `ferroui/system-pickers`). Without it the top level has no
+  pickers and `get_system_picker` gives `None`.
+
 #### iOS (#1854)
 
 `IosPlatformPicker` (`ferroui-ios`, `ios_platform_picker.rs`) is created the first time a control
@@ -229,8 +242,10 @@ culture, and honours the range; the time wheels use the locale with the requeste
 (`@hours=h23` or `h12`) and the largest minute interval not above the increment that divides an
 hour. A picker closed without a change reports `None`. An item that cannot be picked sends the wheel
 back to the last one that could. UIKit has no public way to show a pop-up `UIMenu` except from a
-tap on its own button, so lists use the wheel; the request's title is not shown. Tests: the
-conversions (dates, times, colors, intervals, calendars, locales, rows) in `ios_platform_picker.rs`.
+tap on its own button, so lists use the wheel; the request's title is not shown. The
+`system-pickers` feature of `ferroui-ios` (on by default) compiles it. Tests: the conversions
+(dates, times, colors, intervals, calendars, locales, rows) in `ios_platform_picker.rs`.
+
 #### Android (#1853)
 
 `AndroidPlatformPickers`, created by the top level on first use, shows the pickers of the system
@@ -245,7 +260,8 @@ through `org.ferroui.android.FerroPickers`:
 
 The dialogs and the list follow the theme variant of the frame (`set_frame_theme_variant`), else
 the night mode of the system. A new picker closes the open one as dismissed; the result of an
-earlier picker is never read. Tests: `android_platform_pickers.rs`.
+earlier picker is never read. The `system-pickers` feature of `ferroui-android` (on by default)
+compiles the Rust part. Tests: `android_platform_pickers.rs`.
 
 ### 3.8 Native context menus, menu bar, keyboard shortcuts and pointer (#1856)
 

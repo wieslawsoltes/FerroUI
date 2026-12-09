@@ -46,6 +46,12 @@ ferroui-controls = { workspace = true, features = ["testing"] }
 skia-safe.workspace = true
 
 [features]
+default = ["system-pickers"]
+# The date and time dialogs and the item list of the platform for the picker controls (#1853,
+# docs/porting/native-os-integration.md, section 3.7). On by default, as users of a phone expect
+# the system pickers; with `default-features = false` an application leaves them out, and the
+# picker controls show their drawn flyouts.
+system-pickers = []
 # The Vulkan rendering mode (`AndroidRenderingMode::Vulkan`), which an application names in
 # `AndroidPlatformOptions::rendering_mode`; the default order (EGL, then software) does not change.
 # It gives the Skia backend its Vulkan GPU (Ganesh on Vulkan beside Ganesh on OpenGL ES), from the

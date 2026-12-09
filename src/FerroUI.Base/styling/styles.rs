@@ -121,6 +121,25 @@ impl Styles {
         self.styles.count()
     }
 
+    /// Whether this collection (or any nested `Styles` collection) contains at least one concrete
+    /// style rule. A theme that exposes only `ControlTheme` resources has `false` here, allowing
+    /// subtree attachment to skip style candidate evaluation.
+    pub fn has_any_rules(&self) -> bool {
+        if self.styles.count() == 0 {
+            return false;
+        }
+        for style in self.styles.snapshot().iter() {
+            if let Some(nested) = style.as_object().and_then(|o| o.downcast_ref::<Styles>()) {
+                if nested.has_any_rules() {
+                    return true;
+                }
+            } else {
+                return true;
+            }
+        }
+        false
+    }
+
     /// The owner of the collection.
     pub fn owner(&self) -> Option<ResourceHostRef> {
         let owner = self.owner.borrow().clone();

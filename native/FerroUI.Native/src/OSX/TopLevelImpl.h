@@ -14,16 +14,21 @@
 #include "AutoFitContentView.h"
 #include <list>
 
+// IFrnPickerPanels with the `system-pickers` feature of ferroui-native (FRN_SYSTEM_PICKERS) only.
 class TopLevelImpl : public virtual ComObject,
                      public virtual IFrnTopLevel,
+#if FRN_SYSTEM_PICKERS
                      public virtual IFrnPickerPanels,
+#endif
                      public INSViewHolder{
     
 public:
     FORWARD_IUNKNOWN()
     BEGIN_INTERFACE_MAP()
     INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
+#if FRN_SYSTEM_PICKERS
     INTERFACE_MAP_ENTRY(IFrnPickerPanels, IID_IFrnPickerPanels)
+#endif
     END_INTERFACE_MAP()
     
     virtual ~TopLevelImpl();
@@ -69,10 +74,12 @@ public:
         IFrnDndResultCallback* callback,
         void* sourceHandle) override;
 
+#if FRN_SYSTEM_PICKERS
     // IFrnPickerPanels: the color and font panels as pickers (FrnPickerPanels.mm, #1855).
     virtual HRESULT ShowColorPanel(unsigned int argb, bool showsAlpha, IFrnPickerPanelEvents* events) override;
     virtual HRESULT ShowFontPanel(const char* familyName, double size, IFrnPickerPanelEvents* events) override;
     virtual void ClosePickerPanel() override;
+#endif
 
 protected:
     NSCursor *cursor;

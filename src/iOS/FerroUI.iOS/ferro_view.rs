@@ -14,6 +14,7 @@ use crate::input_handler::InputHandler;
 use crate::insets_manager::InsetsManager;
 use crate::ios_launcher::IosLauncher;
 use crate::ios_platform_feedback::IosPlatformFeedback;
+#[cfg(feature = "system-pickers")]
 use crate::ios_platform_picker::IosPlatformPicker;
 use crate::metal::{FrameCapture, MetalPlatformSurface, SurfaceShared};
 use crate::native_control_host_impl::{NativeControlHostImpl, UIViewControlHandle};
@@ -30,7 +31,7 @@ use ferroui_base::input::text_input::{ITextInputMethodImpl, TextInputMethodClien
 use ferroui_base::input::IInputRoot;
 use ferroui_base::platform::storage::{ILauncher, IStorageProvider};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider, IPlatformPickerImpl};
+use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::rendering::composition::Compositor;
 use ferroui_base::{FerroLocator, LocatorExtensions, PixelPoint, PixelSize, Point, Rect, Ref, Size};
@@ -625,7 +626,8 @@ pub struct TopLevelImpl {
     view: Weak<FerroView>,
     pub(crate) insets_manager: Rc<InsetsManager>,
     feedback: Rc<dyn IPlatformFeedback>,
-    /// The pickers of the platform (#1854), created on first use.
+    /// The pickers of the platform (#1854), created on first use; the `system-pickers` feature.
+    #[cfg(feature = "system-pickers")]
     picker: OnceCell<Rc<IosPlatformPicker>>,
     text_input_method: Rc<dyn ITextInputMethodImpl>,
     input_pane: Rc<dyn IInputPane>,
@@ -656,6 +658,7 @@ impl TopLevelImpl {
             view: Weak::from_retained(view),
             insets_manager: insets_manager.clone(),
             feedback: Rc::new(IosPlatformFeedback::new(Weak::from_retained(view))),
+            #[cfg(feature = "system-pickers")]
             picker: OnceCell::new(),
             text_input_method: Rc::new(ViewTextInputMethod { view: Weak::from_retained(view) }),
             input_pane: UIKitInputPane::instance(),
@@ -779,9 +782,12 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(service));
         }
 
-        if feature_type == TypeId::of::<dyn IPlatformPickerImpl>() {
+        // The pickers with the `system-pickers` feature only: this arm names them, so an
+        // application built without the feature links none of them.
+        #[cfg(feature = "system-pickers")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformPickerImpl>() {
             let picker = self.picker.get_or_init(|| IosPlatformPicker::new(self.view.clone()));
-            let picker: Rc<dyn IPlatformPickerImpl> = picker.clone();
+            let picker: Rc<dyn ferroui_base::platform::IPlatformPickerImpl> = picker.clone();
             return Some(Rc::new(picker));
         }
 
