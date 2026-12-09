@@ -325,15 +325,16 @@ mod tests {
     #[test]
     fn accessibility_values_default_to_normal_text_and_contrast_follows_the_high_contrast_preference() {
         use super::super::{ColorContrastPreference, PlatformAccessibilityValues, PlatformContrast};
+        // The default settings register no accessibility settings: the values of a platform that
+        // reports none, and the contrast of the colour values.
         let settings = DefaultPlatformSettings::new();
         let as_contract: &dyn IPlatformSettings = &settings;
-        assert_eq!(as_contract.get_accessibility_values(), PlatformAccessibilityValues::DEFAULT);
         assert_eq!(PlatformAccessibilityValues::default(), PlatformAccessibilityValues::DEFAULT);
-        let values = as_contract.get_accessibility_values();
+        let values = PlatformAccessibilityValues::DEFAULT;
         assert_eq!(values.text_scale_factor, 1.0);
         assert!(!values.bold_text_enabled);
         assert!(values.auto_hide_scroll_bars);
-        assert_eq!(as_contract.text_scale(14.0), 14.0);
+        assert_eq!(values.contrast, PlatformContrast::Normal);
         assert_eq!(as_contract.contrast(), PlatformContrast::Normal);
         settings.set_color_values(PlatformColorValues::new().with_contrast_preference(ColorContrastPreference::High));
         assert_eq!(as_contract.contrast(), PlatformContrast::ForcedColors);

@@ -84,8 +84,12 @@ Users set a larger text size, bold text, higher contrast or reduced motion in th
 
 The core (#1829) is in place:
 
-- **Contract.** `IPlatformSettings` has two defaulted members, so a platform without the settings
-  is unchanged and carries nothing for them: `get_accessibility_values()`, one query that answers
+- **Contract.** `IPlatformAccessibilitySettings`, a trait of its own beside `IPlatformSettings`
+  (whose vtable, created at start-up by every application, stays as it was: docs/binary-size.md,
+  section 10, rule 10). A platform that reports the settings registers its settings object as this
+  service too, and a consumer reaches it with `IPlatformAccessibilitySettings::current()`; a
+  platform that registers none reports the defaults. It has `get_accessibility_values()`, one
+  query that answers
   `PlatformAccessibilityValues` (the text scale factor, WinUI's `UISettings.TextScaleFactor`, 1;
   bold text; the contrast the platform reports, `PlatformContrast`: normal, more, forced colors;
   and the scroll bar setting below), and `text_scale(font_size)` (the size text is drawn with, a
@@ -119,8 +123,11 @@ The core (#1829) is in place:
   text changed; nothing re-creates the tree.
 - **Cost.** At the normal size without bold text a text path loads one process-wide flag and does
   nothing else; no platform call, property read or allocation is added.
-- **Override.** An application overrides a setting by registering its own `IPlatformSettings`
-  (wrapping the platform's) before its windows are made.
+- **Override.** An application overrides a setting by registering its own
+  `IPlatformAccessibilitySettings` (wrapping the platform's) before its windows are made.
+- **Property changes.** A change of `IsTextScaleFactorEnabled` lays the text out again through
+  class handlers of the text classes that enabling adds, so the change handlers of the text
+  classes, which every application links, do not name the property.
 - **Later.** The platform readers (#1830 to #1833); `RichEditBox` documents keep the sizes of their
   character formats; contrast `More` is reported but no theme reacts to it yet.
 
@@ -137,8 +144,9 @@ in a short thread-local list, and a change expands or collapses the scroll bars 
 again. A scroll bar reads the flag when it is attached, on pointer enter and exit and at the end of
 a thumb drag; nothing else is added. All of it lives with `ScrollBar`, and the top levels do not
 name it, so an application without scroll bars links none of it. The platform parts report the
-setting in `get_accessibility_values` and raise `accessibility_settings_changed` when it changes;
-a platform that does not keeps the default, and scroll bars hide as before.
+setting in `get_accessibility_values` of their `IPlatformAccessibilitySettings` and raise
+`accessibility_settings_changed` when it changes; a platform that does not keeps the default, and
+scroll bars hide as before.
 
 Android (#1830). `AndroidPlatformSettings` reads the font scale and the font weight adjustment of
 the configuration, the high contrast text and whether animators play, at start and again when the

@@ -2,7 +2,7 @@ use super::{ColorContrastPreference, PlatformColorValues, PlatformContrast};
 use crate::input::platform::PlatformHotkeyConfiguration;
 use crate::input::PointerType;
 use crate::reactive::{Disposable, IDisposable};
-use crate::Size;
+use crate::{FerroLocator, LocatorExtensions, Size};
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -59,7 +59,7 @@ pub trait IPlatformSettings {
     /// the current values and invalidate any derived resources.
     ///
     /// It is also raised when a value of
-    /// [`get_accessibility_values`](Self::get_accessibility_values) changes (the text scale
+    /// [`IPlatformAccessibilitySettings::get_accessibility_values`] changes (the text scale
     /// factor or its curve, bold text, the contrast, the scroll bar setting; WinUI's
     /// `UISettings.TextScaleFactorChanged` and `AutoHideScrollBarsChanged`, #1829, #1832): one
     /// event, so that each consumer reads what it follows and acts only when that changed.
@@ -98,21 +98,26 @@ pub trait IPlatformSettings {
     fn energy_saver_changed(&self, _handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
         Disposable::empty()
     }
+}
 
-    /// The accessibility settings of the system that change how FerroUI draws text and scroll
-    /// bars: the text scale factor, bold text, the contrast and whether scroll bars hide
-    /// ([`PlatformAccessibilityValues`]). One query for all of them, so that a platform that
-    /// reports none of them adds nothing to its settings object. A change of any of them raises
-    /// [`accessibility_settings_changed`](Self::accessibility_settings_changed); consumers read
-    /// the values again and compare them with those they applied.
-    ///
-    /// A platform that reports none of them answers [`PlatformAccessibilityValues::DEFAULT`] (the
-    /// default): normal text, no contrast setting of its own, scroll bars that hide. Backends
-    /// query the current values rather than cache them for the process lifetime. A FerroUI
-    /// addition (#1829, #1832).
-    fn get_accessibility_values(&self) -> PlatformAccessibilityValues {
-        PlatformAccessibilityValues::DEFAULT
-    }
+/// The accessibility settings of the system that change how FerroUI draws text and scroll bars:
+/// the text scale factor, bold text, the contrast and whether scroll bars hide
+/// ([`PlatformAccessibilityValues`]). A FerroUI addition (#1829, #1832).
+///
+/// Not a member of [`IPlatformSettings`], the settings object every application creates at
+/// start-up: few applications read these values (text scaling, which an application opts into
+/// with `AppBuilder::with_text_scaling`, the platform scroll bar setting of a scroll bar), and a
+/// member of that trait would be in every application with the code it reaches
+/// (docs/binary-size.md, section 10, rule 10). A platform that reports them registers its
+/// settings object as this service too ([`current`](Self::current)); a platform that registers
+/// none reports [`PlatformAccessibilityValues::DEFAULT`]. A change of any of them raises
+/// [`IPlatformSettings::accessibility_settings_changed`]; consumers read the values again and
+/// compare them with those they applied.
+pub trait IPlatformAccessibilitySettings: IPlatformSettings {
+    /// The accessibility values the user chose in the system settings, as they are now. One query
+    /// for all of them. Backends query the current values rather than cache them for the process
+    /// lifetime.
+    fn get_accessibility_values(&self) -> PlatformAccessibilityValues;
 
     /// The size text of `font_size` device-independent pixels is drawn with at the text scale
     /// of the user: a function of the size, so that the curve of the platform is exact
@@ -122,18 +127,34 @@ pub trait IPlatformSettings {
     /// Asked only while the text scale factor
     /// ([`PlatformAccessibilityValues::text_scale_factor`]) is not 1. The default is WinUI's
     /// curve for the reported factor, so a platform that reports only a factor scales as WinUI
-    /// does. A FerroUI addition (#1829).
+    /// does.
     fn text_scale(&self, font_size: f64) -> f64 {
         scaled_font_size(font_size, self.get_accessibility_values().text_scale_factor)
     }
 }
 
-impl<'a> dyn IPlatformSettings + 'a {
+impl<'a> dyn IPlatformAccessibilitySettings + 'a {
+    /// The accessibility settings of the platform: the service the platform registered, `None`
+    /// where it registered none (its values are then [`PlatformAccessibilityValues::DEFAULT`]).
+    pub fn current() -> Option<Rc<dyn IPlatformAccessibilitySettings>> {
+        FerroLocator::current().get_service::<dyn IPlatformAccessibilitySettings>()
+    }
+
     /// The contrast the user asks for in the system settings: normal, more contrast, or forced
     /// colors. What the platform reports ([`PlatformAccessibilityValues::contrast`]), and forced
     /// colors where it reports none while its colour values ask for high contrast
-    /// ([`ColorContrastPreference::High`]), so a platform that reports only a high contrast theme
-    /// answers as before. A change raises
+    /// ([`ColorContrastPreference::High`]).
+    pub fn contrast(&self) -> PlatformContrast {
+        contrast_of(self.get_accessibility_values().contrast, &self.get_color_values())
+    }
+}
+
+impl<'a> dyn IPlatformSettings + 'a {
+    /// The contrast the user asks for in the system settings: normal, more contrast, or forced
+    /// colors. What the platform reports through its accessibility settings
+    /// ([`IPlatformAccessibilitySettings::current`]), and forced colors where it reports none
+    /// while its colour values ask for high contrast ([`ColorContrastPreference::High`]), so a
+    /// platform that reports only a high contrast theme answers as before. A change raises
     /// [`accessibility_settings_changed`](IPlatformSettings::accessibility_settings_changed) (and
     /// [`color_values_changed`](IPlatformSettings::color_values_changed) when the colours change
     /// with it).
@@ -141,19 +162,26 @@ impl<'a> dyn IPlatformSettings + 'a {
     /// A method of the contract object rather than a member of the contract, so that settings
     /// objects carry nothing for it. A FerroUI addition (#1829).
     pub fn contrast(&self) -> PlatformContrast {
-        match self.get_accessibility_values().contrast {
-            PlatformContrast::Normal
-                if self.get_color_values().contrast_preference() == ColorContrastPreference::High =>
-            {
-                PlatformContrast::ForcedColors
-            }
-            contrast => contrast,
+        let reported = <dyn IPlatformAccessibilitySettings>::current()
+            .map_or(PlatformContrast::Normal, |settings| settings.get_accessibility_values().contrast);
+        contrast_of(reported, &self.get_color_values())
+    }
+}
+
+/// The contrast of a reported one and the colour values: forced colors where none is reported
+/// while the colour values ask for high contrast.
+fn contrast_of(reported: PlatformContrast, color_values: &PlatformColorValues) -> PlatformContrast {
+    match reported {
+        PlatformContrast::Normal if color_values.contrast_preference() == ColorContrastPreference::High => {
+            PlatformContrast::ForcedColors
         }
+        contrast => contrast,
     }
 }
 
 /// The accessibility settings of the system that change how FerroUI draws text and scroll bars
-/// ([`IPlatformSettings::get_accessibility_values`]). A FerroUI addition (#1829, #1832).
+/// ([`IPlatformAccessibilitySettings::get_accessibility_values`]). A FerroUI addition (#1829,
+/// #1832).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PlatformAccessibilityValues {
     /// The text scale factor the user chose in the system settings (WinUI's
@@ -161,16 +189,16 @@ pub struct PlatformAccessibilityValues {
     /// 2.25 on Windows, the font scale on Android, the scale of the body style of the Dynamic
     /// Type size on iOS).
     ///
-    /// Text is scaled with [`IPlatformSettings::text_scale`], not with this factor: the factor
-    /// says whether text is scaled at all (text at a factor of 1 is drawn at its size, with no
-    /// call to `text_scale`) and is what an application shows or compares.
+    /// Text is scaled with [`IPlatformAccessibilitySettings::text_scale`], not with this factor:
+    /// the factor says whether text is scaled at all (text at a factor of 1 is drawn at its size,
+    /// with no call to `text_scale`) and is what an application shows or compares.
     pub text_scale_factor: f64,
     /// Whether the user asks for bold text in the system settings (iOS and macOS "bold text",
     /// Android's font weight adjustment): FerroUI then draws text one weight heavier where text
     /// scaling is enabled (`IsTextScaleFactorEnabled`).
     pub bold_text_enabled: bool,
     /// The contrast the platform reports: more contrast, or forced colors. `Normal` where the
-    /// platform reports no contrast setting of its own; [`contrast`](IPlatformSettings::contrast)
+    /// platform reports no contrast setting of its own; `contrast` of `dyn IPlatformSettings`
     /// then derives forced colors from the colour values.
     pub contrast: PlatformContrast,
     /// Whether scroll bars hide while the user does not use them, as the system settings ask
@@ -206,7 +234,7 @@ impl Default for PlatformAccessibilityValues {
 /// Small text grows more than large text: the size grows by `max(18 - e ln s, 0)` times the
 /// factor above 1, from a size of at least 1, and text from about 750 pixels up keeps its size.
 /// A factor of 1, or a size of 0 or less, gives the size back. The default of
-/// [`IPlatformSettings::text_scale`].
+/// [`IPlatformAccessibilitySettings::text_scale`].
 pub fn scaled_font_size(font_size: f64, text_scale_factor: f64) -> f64 {
     if text_scale_factor == 1.0 || font_size <= 0.0 {
         return font_size;

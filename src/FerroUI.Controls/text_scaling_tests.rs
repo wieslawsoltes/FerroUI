@@ -75,6 +75,9 @@ impl IPlatformSettings for FakeTextSettings {
     fn accessibility_settings_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
         self.base.accessibility_settings_changed(handler)
     }
+}
+
+impl IPlatformAccessibilitySettings for FakeTextSettings {
     fn get_accessibility_values(&self) -> PlatformAccessibilityValues {
         PlatformAccessibilityValues {
             text_scale_factor: self.factor.get(),
@@ -95,7 +98,12 @@ impl IPlatformSettings for FakeTextSettings {
 fn start(settings: &Rc<FakeTextSettings>) -> UnitTestApplicationScope {
     // What `AppBuilder::with_text_scaling` does: the windows of the test follow the settings.
     enable();
-    UnitTestApplication::start(TestServices::styled_window().with_platform_settings(settings.clone()))
+    let app = UnitTestApplication::start(TestServices::styled_window().with_platform_settings(settings.clone()));
+    // A platform that reports the settings registers its settings as its accessibility settings.
+    ferroui_base::FerroLocator::current_mutable()
+        .bind::<dyn IPlatformAccessibilitySettings>()
+        .to_constant(settings.clone());
+    app
 }
 
 fn show(content: impl ferroui_base::IntoRef<Control>) -> Ref<Window> {
