@@ -1038,6 +1038,20 @@ impl FerroObject {
         true
     }
 
+    /// [`set_and_raise_cell`](Self::set_and_raise_cell) for a value type whose crate compiles the
+    /// code of its direct properties ([`SharedDirectValue`](crate::SharedDirectValue)): inlined
+    /// into the call of [`set_direct_cell`](crate::SharedDirectValue::set_direct_cell) of the
+    /// type, so the calling crate compiles nothing generic over the value type.
+    #[inline(always)]
+    pub fn set_and_raise_cell_shared<T: crate::SharedDirectValue>(
+        &self,
+        property: &'static DirectPropertyBase<T>,
+        field: &Cell<T>,
+        value: T,
+    ) -> bool {
+        T::set_direct_cell(self, property, field, value)
+    }
+
     // --- untyped access ---------------------------------------------------
 
     /// Gets a property value as an untyped value.

@@ -15,7 +15,7 @@ use ferroui_base::metadata::{from_markup_value, into_markup_value, IServiceProvi
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::styling::{IStyle, Styles, ThemeVariant};
 use ferroui_base::{
-    ferro_class, ferro_class_info, ferro_properties, instantiate, BoxedValue, DirectAccessors,
+    ferro_class, ferro_class_info, ferro_properties, instantiate, BoxedValue,
     DirectProperty, DirectPropertyBase, FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
     FerroPropertyChangedEventArgs, Ref,
 };
@@ -30,7 +30,6 @@ ferroui_base::ferro_thread_local! {
 }
 
 pub use ferroui_controls::DensityStyle;
-use ferroui_controls::ThemeDensity;
 
 /// Includes the Android Material theme in an application.
 #[repr(C)]
@@ -97,13 +96,15 @@ ferro_properties! {
                 "ReducedMotion", |o| o.reduced_motion(), Some(|o, v| o.set_reduced_motion(v)), false,
             )
         }
-        /// Defines the `DensityStyle` property, registered by `ThemeDensity` of ferroui-controls, which
-        /// compiles the code generic over `DensityStyle` once for every theme.
+        /// Defines the `DensityStyle` property. `DensityStyle` is a `SharedDirectValue`: the code
+        /// generic over it is compiled in ferroui-controls, once for every theme.
         pub fn density_style_property() -> DirectPropertyBase<DensityStyle> {
-            ThemeDensity::register_property(DirectAccessors::new::<MaterialTheme>(
+            FerroProperty::register_direct_shared::<MaterialTheme, _>(
+                "DensityStyle",
                 |o| o.density_style(),
                 Some(|o, v| o.set_density_style(v)),
-            ))
+                DensityStyle::Normal,
+            )
         }
     }
 }
@@ -243,7 +244,7 @@ impl MaterialTheme {
     }
 
     pub fn set_density_style(&self, value: DensityStyle) {
-        ThemeDensity::set_density_style(self, Self::density_style_property(), &self.density_style, value);
+        self.set_and_raise_cell_shared(Self::density_style_property(), &self.density_style, value);
     }
 
     /// Replaces every color role and its state brushes atomically for a variant.
