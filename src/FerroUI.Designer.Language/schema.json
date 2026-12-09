@@ -8975,6 +8975,29 @@
     ]
   },
   {
+    "name": "HapticFeedback",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::HapticFeedback",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "IsEnabled": {
+        "name": "IsEnabled",
+        "type_name": "bool",
+        "documentation": "HapticFeedback.IsEnabled: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": true
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
     "name": "HeaderedContentControl",
     "namespace": "https://github.com/ferroui",
     "documentation": "ferroui_controls::primitives::HeaderedContentControl",
@@ -9449,7 +9472,7 @@
   {
     "name": "ImageFailedEventArgs",
     "namespace": "https://github.com/ferroui",
-    "documentation": "ImageFailedEventArgs",
+    "documentation": "ferroui_controls::ImageFailedEventArgs",
     "base": "IRoutedEventArgs",
     "constructible": false,
     "properties": {
