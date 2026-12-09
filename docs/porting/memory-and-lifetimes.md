@@ -68,11 +68,16 @@ the parts of the platforms: `NSURLSession` (macOS, iOS), `HttpURLConnection` (An
 (Linux) is a follow-up.
 
 **Apple fetchers.** iOS (`ferroui_ios::image_fetcher::IosImageFetcher`) and macOS (the URL session
-of the native library, `IFrnUrlSession`, behind `ferroui_native::mac_os_image_fetcher`) hand an `IImageFetcher` over
-with `set_platform_image_fetcher` when the platform starts: the session is made by the first `http:`
-or `https:` image, so an application without one creates none, and a fetcher the application binds
-in the locator comes before it. One `NSURLSession` of the default configuration serves every image: the shared
-URL cache and cookie storage, App Transport Security (plain `http:` fails with
+of the native library, `FrnStartUrlDownload` in `FrnUrlSession.mm`, behind
+`ferroui_native::mac_os_image_fetcher`) hand an `IImageFetcher` over with
+`set_platform_image_fetcher` when the platform starts: the session is made by the first `http:` or
+`https:` image, so an application without one creates none, and a fetcher the application binds in
+the locator comes before it. On macOS the native side keeps out of what every application links:
+`FrnStartUrlDownload` is a function of its own that only the fetcher calls, not a member of the
+native factory, and the delegate of the session is a class the first download makes at run time
+(`objc_allocateClassPair`), not an Objective-C class of the library, whose classes are always
+linked; the tasks are a table of C++. One `NSURLSession` of the default configuration serves every
+image: the shared URL cache and cookie storage, App Transport Security (plain `http:` fails with
 `ImageFetchError::Forbidden` unless the application's `Info.plist` allows it). Each image is a data
 task whose delegate runs on a serial operation queue of the session, collects the bytes, reports
 the progress (`countOfBytesExpectedToReceive`, unknown when the response declares no length) and

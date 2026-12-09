@@ -1540,3 +1540,30 @@ interface IFrnPlatformRenderTimer : IUnknown
     void Stop();
     bool RunsInBackground();
 }
+
+// What a download of the URL session reports (FrnStartUrlDownload in FrnUrlSession.mm, a function of
+// its own: the fetcher of the images of the network calls it, and no object every application
+// creates names it), on the serial operation queue of the session (not the main thread): Progress
+// while the body arrives, then one of Completed or Failed. A FerroUI addition (#1906,
+// docs/porting/memory-and-lifetimes.md, section 1).
+[uuid(cbe620a4-da47-490b-b319-4373794ef29f)]
+interface IFrnUrlDownloadEvents : IUnknown
+{
+    // `received` bytes of `total` arrived; `total` is negative when the response declares no length.
+    void Progress(int64_t received, int64_t total);
+    // The response ended: `status` is its HTTP status (0 for a response that is not HTTP), `data`
+    // the `length` bytes of its body, valid for the call only.
+    void Completed(int status, [const] void* data, int length);
+    // The download failed: `code` is the code of an NSURLErrorDomain error (0 for an error of another
+    // domain), `message` its localized description. A cancelled download fails with
+    // NSURLErrorCancelled.
+    void Failed(int code, [const] char* message);
+}
+
+// A download that runs (FrnStartUrlDownload).
+[uuid(a902f411-d639-4429-a125-327e634efcdc)]
+interface IFrnUrlDownload : IUnknown
+{
+    // Cancels the data task; callable from any thread.
+    void Cancel();
+}
