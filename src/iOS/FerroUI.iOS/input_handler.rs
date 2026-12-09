@@ -1041,14 +1041,19 @@ mod tests {
         momentum.begin(Point::new(10.0, 20.0));
         assert_eq!(Some(Point::new(10.0, 20.0)), momentum.cached_scroll_location());
         momentum.start_inertia(Point::new(800.0, -1600.0));
-        // A frame of 60 Hz keeps 0.998 to the power of its milliseconds.
-        let kept = 0.998_f64.powf(1000.0 / 60.0);
+        // A frame of 60 Hz keeps 0.998 to the power of its milliseconds, and its delta is scaled
+        // by its length in frames of 60 Hz. The frame is a `Duration` of whole nanoseconds
+        // (16.666666 ms), so both come from its length, not from 1000 / 60.
+        let milliseconds = frame.as_secs_f64() * 1000.0;
+        let kept = 0.998_f64.powf(milliseconds);
+        let frames = milliseconds / (1000.0 / 60.0);
         let (location, delta) = momentum.update(frame).unwrap();
         assert_eq!(Point::new(10.0, 20.0), location);
-        assert!((delta.x - kept).abs() < 1e-9 && (delta.y + 2.0 * kept).abs() < 1e-9, "{delta:?}");
+        assert!((delta.x - kept * frames).abs() < 1e-9 && (delta.y + 2.0 * kept * frames).abs() < 1e-9, "{delta:?}");
         let (location, delta) = momentum.update(frame).unwrap();
         assert_eq!(Point::new(10.0, 20.0), location);
-        assert!((delta.x - kept * kept).abs() < 1e-9 && (delta.y + 2.0 * kept * kept).abs() < 1e-9);
+        let kept_twice = kept * kept * frames;
+        assert!((delta.x - kept_twice).abs() < 1e-9 && (delta.y + 2.0 * kept_twice).abs() < 1e-9, "{delta:?}");
 
         // The velocity falls below the threshold after about two and a
         // half seconds, and the state is then as it was at the start.
@@ -1086,7 +1091,13 @@ mod tests {
             momentum
         };
         let at_60 = start().update(Duration::from_secs_f64(1.0 / 60.0)).unwrap().1;
-        assert_eq!(at_60, start().update(Duration::ZERO).unwrap().1);
+        let of_no_length = start().update(Duration::ZERO).unwrap().1;
+        // The `Duration` of 1/60 s is rounded to whole nanoseconds, the frame of no length is
+        // exactly 1000 / 60 ms.
+        assert!(
+            (at_60.x - of_no_length.x).abs() < 1e-6 && (at_60.y - of_no_length.y).abs() < 1e-6,
+            "{at_60:?} {of_no_length:?}"
+        );
         let cut = start().update(Duration::from_millis(100)).unwrap().1;
         assert_eq!(cut, start().update(Duration::from_secs(5)).unwrap().1);
     }
