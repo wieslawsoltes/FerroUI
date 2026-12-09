@@ -108,14 +108,19 @@ impl UntypedBindingExpressionBase {
 
     /// Whether the value of the expression is `value` (the same, or equal), without the check
     /// that it runs and without a copy of it.
-    #[inline(never)]
     pub(crate) fn has_value(&self, value: Option<&BoxedValue>) -> bool {
-        self.value.with(|current| ValueTypes::identity_equals(value, current))
+        self.has_value_or_unset(Some(value), false)
     }
 
-    /// Whether the value of the expression is the unset marker, without the check that it runs.
-    pub(crate) fn has_unset_value(&self) -> bool {
-        self.value.with(|current| current.is_some_and(|value| value.is::<crate::UnsetValueType>()))
+    /// Whether the value of the expression is `value` (the same, or equal) when there is one to
+    /// compare, or, with `or_unset`, the unset marker; without the check that it runs and without
+    /// a copy of it. One comparison serves the publish and the published-value check of a binding.
+    #[inline(never)]
+    pub(crate) fn has_value_or_unset(&self, value: Option<Option<&BoxedValue>>, or_unset: bool) -> bool {
+        self.value.with(|current| {
+            (or_unset && current.is_some_and(|current| current.is::<crate::UnsetValueType>()))
+                || value.is_some_and(|value| ValueTypes::identity_equals(value, current))
+        })
     }
 
     fn set_value(&self, value: Option<BoxedValue>) {
