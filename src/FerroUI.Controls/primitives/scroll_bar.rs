@@ -848,7 +848,7 @@ impl ScrollBar {
 }
 
 /// The scroll bar setting of the platform as the scroll bars of the UI thread follow it (not
-/// upstream, #1832, [`IPlatformSettings::auto_hide_scroll_bars`]). It is read, followed and
+/// upstream, #1832, `auto_hide_scroll_bars` of [`IPlatformSettings::get_accessibility_values`]). It is read, followed and
 /// applied by the scroll bars alone, so an application without scroll bars links none of it.
 struct PlatformScrollBars {
     /// Whether the platform asks for scroll bars that are always shown: `None` until a scroll
@@ -877,22 +877,23 @@ fn platform_shows_scroll_bars() -> bool {
 }
 
 /// Reads the setting for the thread when a scroll bar first asks for it, and from then on
-/// follows its changes (WinUI's `ScrollViewer` on `UISettings.AutoHideScrollBarsChanged`): on
-/// each change the scroll bars of the trees the thread's scroll bars were attached to expand, or
-/// collapse again, as `AllowAutoHide` and the setting say. The subscription holds the settings
-/// weakly and lasts as long as they do.
+/// follows its changes (WinUI's `ScrollViewer` on `UISettings.AutoHideScrollBarsChanged`, which
+/// the platform raises as an accessibility settings change): on each change of the setting the
+/// scroll bars of the trees the thread's scroll bars were attached to expand, or collapse again,
+/// as `AllowAutoHide` and the setting say; a change of another accessibility setting changes
+/// nothing. The subscription holds the settings weakly and lasts as long as they do.
 #[cold]
 #[inline(never)]
 fn read_platform_scroll_bars() -> bool {
     let settings = FerroLocator::current().get_service::<dyn IPlatformSettings>();
-    let shows = settings.as_ref().is_some_and(|settings| !settings.auto_hide_scroll_bars());
+    let shows = settings.as_ref().is_some_and(|settings| !settings.get_accessibility_values().auto_hide_scroll_bars);
     PLATFORM_SCROLL_BARS.with(|state| state.shows.set(Some(shows)));
     if let Some(settings) = settings {
         let weak_settings: Weak<dyn IPlatformSettings> = Rc::downgrade(&settings);
         // Dropping the handle keeps the subscription for the life of the settings.
-        drop(settings.auto_hide_scroll_bars_changed(Rc::new(move || {
+        drop(settings.accessibility_settings_changed(Rc::new(move || {
             if let Some(settings) = weak_settings.upgrade() {
-                platform_scroll_bars_changed(!settings.auto_hide_scroll_bars());
+                platform_scroll_bars_changed(!settings.get_accessibility_values().auto_hide_scroll_bars);
             }
         })));
     }

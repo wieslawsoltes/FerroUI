@@ -91,7 +91,7 @@ impl TextElementImpl for TextElement {
     }
 }
 
-ferroui_base::ferro_properties! { impl TextElement {
+ferroui_base::ferro_properties! { impl TextElement, also [TextElement::register_text_scale_factor_enabled] {
     ferro_property!(
         /// The inherited text language, a locale. Markup accepts a BCP-47
         /// language tag (an IETF tag, as for a culture), and an empty tag (the
@@ -194,17 +194,27 @@ ferroui_base::ferro_properties! { impl TextElement {
             )
         }
     );
+} }
 
-    ferro_property!(
+// `IsTextScaleFactorEnabled` is registered on its first use, and with the other properties of
+// the class only where the build looks properties up by name (#1829, `TypeInfo::LOOKUP_BY_NAME`):
+// it matters only to text scaling, which an application opts into, so an application that does
+// not links none of it.
+impl TextElement {
+    ferro_property!(for TextElement;
         /// Defines the `IsTextScaleFactorEnabled` property (WinUI's
         /// `TextElement.IsTextScaleFactorEnabled`, `Control.IsTextScaleFactorEnabled`, ...): whether
         /// text follows the text size of the system ([`IPlatformSettings::text_scale`]) and its
-        /// bold text setting ([`IPlatformSettings::bold_text_enabled`]). `true` by default and
-        /// inherited, as WinUI's (it inherits through `TextFormatting`), so `False` on a page or a
-        /// control keeps the text under it at the sizes and weights it sets (#1829).
+        /// bold text setting ([`PlatformAccessibilityValues::bold_text_enabled`]). `true` by default
+        /// and inherited, as WinUI's (it inherits through `TextFormatting`), so `False` on a page or
+        /// a control keeps the text under it at the sizes and weights it sets (#1829).
+        ///
+        /// Registered on the first use of an accessor of the property, and with the properties of
+        /// the class where the build looks properties up by name (`TypeInfo::LOOKUP_BY_NAME`), so
+        /// that an application without text scaling links none of it.
         ///
         /// [`IPlatformSettings::text_scale`]: ferroui_base::platform::IPlatformSettings::text_scale
-        /// [`IPlatformSettings::bold_text_enabled`]: ferroui_base::platform::IPlatformSettings::bold_text_enabled
+        /// [`PlatformAccessibilityValues::bold_text_enabled`]: ferroui_base::platform::PlatformAccessibilityValues::bold_text_enabled
         pub fn is_text_scale_factor_enabled_property() -> AttachedProperty<bool> {
             FerroProperty::register_attached_with::<TextElement, TextElement, _>(
                 "IsTextScaleFactorEnabled",
@@ -212,7 +222,16 @@ ferroui_base::ferro_properties! { impl TextElement {
             )
         }
     );
-} }
+
+    /// Registers `IsTextScaleFactorEnabled` with the properties of the class where the build
+    /// looks properties up by name; nothing otherwise (named by the `ferro_properties!` block).
+    #[inline]
+    fn register_text_scale_factor_enabled() {
+        if ferroui_base::TypeInfo::LOOKUP_BY_NAME {
+            let _ = Self::is_text_scale_factor_enabled_property();
+        }
+    }
+}
 
 impl TextElement {
     /// Finds a registered object in this element's nearest logical name scope.
