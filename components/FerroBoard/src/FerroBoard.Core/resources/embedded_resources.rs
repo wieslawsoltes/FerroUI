@@ -48,6 +48,22 @@ impl EmbeddedResources {
         stream.read_to_end(&mut bytes)?;
         Ok(Some(decode_text(&bytes)))
     }
+    pub(crate) fn read_utf8(path: &str) -> io::Result<Option<String>> {
+        let Some(mut stream) = Self::open(path) else {
+            return Ok(None);
+        };
+        let mut bytes = Vec::new();
+        stream.read_to_end(&mut bytes)?;
+        let stripped = bytes.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(&bytes);
+        if stripped.len() == bytes.len() {
+            match String::from_utf8(bytes) {
+                Ok(s) => Ok(Some(s)),
+                Err(err) => Ok(Some(String::from_utf8_lossy(err.as_bytes()).into_owned())),
+            }
+        } else {
+            Ok(Some(String::from_utf8_lossy(stripped).into_owned()))
+        }
+    }
     /// Manifest identity for diagnostics and resource integrity checks.
     pub fn logical_name(path: &str) -> Option<&'static str> {
         Self::resolve(path).map(|r| r.logical_name)
