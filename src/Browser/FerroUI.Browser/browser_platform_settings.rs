@@ -1,7 +1,7 @@
 use crate::interop::dom_helper;
 use crate::windowing_platform::BrowserWindowingPlatform;
 use ferroui_base::input::platform::PlatformHotkeyConfiguration;
-use ferroui_base::input::{OverscrollEffect, PointerType, ScrollPhysicsKind};
+use ferroui_base::input::{PlatformScrolling, PointerType};
 use ferroui_base::media::Color;
 use ferroui_base::platform::{
     ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformColorValues, PlatformThemeVariant,
@@ -70,16 +70,16 @@ impl UserAgentPlatform {
         }
     }
 
-    /// The scroll physics and the overscroll effect of the platform: the fling and the stretch of
+    /// The scrolling of the platform, its row of the target table: the fling and the stretch of
     /// Android (Chrome draws the stretch on Android 12 and later, which reports itself as Android
     /// 10 in its reduced user agent, so the glow of older versions is not chosen), the
     /// deceleration and the rubber band of iOS, iPadOS and macOS, and the standard inertia
     /// without an effect elsewhere.
-    fn scrolling(self) -> (ScrollPhysicsKind, OverscrollEffect) {
+    fn scrolling(self) -> PlatformScrolling {
         match self {
-            Self::Android => (ScrollPhysicsKind::Android, OverscrollEffect::Stretch),
-            Self::Ios | Self::MacOs => (ScrollPhysicsKind::Apple, OverscrollEffect::RubberBand),
-            Self::Other => (ScrollPhysicsKind::Standard, OverscrollEffect::None),
+            Self::Android => PlatformScrolling::ANDROID,
+            Self::Ios | Self::MacOs => PlatformScrolling::APPLE,
+            Self::Other => PlatformScrolling::STANDARD,
         }
     }
 }
@@ -212,6 +212,14 @@ impl BrowserPlatformSettings {
         platform
     }
 
+    /// The scrolling of the platform the browser runs on (#1844), which the backend registers with
+    /// the service locator for `ScrollViewer`'s `Platform` ([`PlatformScrolling`]): the target of a
+    /// browser build says nothing of the system, so the user agent tells it, asked when scrolling
+    /// first needs it. Not in the original.
+    pub(crate) fn scrolling(&self) -> PlatformScrolling {
+        self.user_agent_platform().scrolling()
+    }
+
     fn update_color_values(&self) {
         let old_color_values = self.color_values.get();
         let color_values = Self::build_platform_color_values(
@@ -286,20 +294,12 @@ impl IPlatformSettings for BrowserPlatformSettings {
         self.ensure_settings();
         self.base.preferred_application_language_changed(handler)
     }
-
-    // Not in the original (#1844): the physics and the edge of the platform the browser runs on.
-    fn scroll_physics(&self) -> ScrollPhysicsKind {
-        self.user_agent_platform().scrolling().0
-    }
-
-    fn overscroll_effect(&self) -> OverscrollEffect {
-        self.user_agent_platform().scrolling().1
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ferroui_base::input::{OverscrollEffect, ScrollPhysicsKind};
 
     struct FixedPage {
         dark_mode: Vec<i32>,
@@ -441,8 +441,10 @@ mod tests {
             };
             let settings = BrowserPlatformSettings::with_page(Box::new(page));
             assert_eq!(queries.get(), 0, "nothing is asked before scrolling needs it");
-            assert_eq!(settings.scroll_physics(), physics, "{code}");
-            assert_eq!(settings.overscroll_effect(), effect, "{code}");
+            let scrolling = settings.scrolling();
+            assert_eq!((scrolling.physics, scrolling.overscroll_effect), (physics, effect), "{code}");
+            assert_eq!(scrolling.fling_velocity_range, None, "{code}");
+            assert_eq!(settings.scrolling(), scrolling, "{code}");
             assert_eq!(queries.get(), 100, "the platform is asked once");
         }
     }

@@ -193,7 +193,7 @@ pub use scroll_gesture_event_args::{
 };
 pub use scroll_physics::{
     rubber_band_distance, rubber_band_pull, AndroidScrollPhysics, AppleScrollPhysics, OverscrollEffect,
-    OverscrollMotion, ScrollPhysics, ScrollPhysicsKind, StandardScrollPhysics,
+    OverscrollMotion, PlatformScrolling, ScrollPhysics, ScrollPhysicsKind, StandardScrollPhysics,
 };
 pub use swipe_direction::SwipeDirection;
 pub use swipe_gesture_event_args::{SwipeGestureEndedEventArgs, SwipeGestureEventArgs};
