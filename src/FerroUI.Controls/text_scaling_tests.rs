@@ -10,13 +10,14 @@ use crate::text_box_tests::templated_text_box;
 use crate::{Control, FontIcon, FontIconSource, StackPanel, Window};
 use ferroui_base::input::platform::PlatformHotkeyConfiguration;
 use ferroui_base::input::PointerType;
-use ferroui_base::platform::{DefaultPlatformSettings, PlatformColorValues};
+use ferroui_base::platform::{DefaultPlatformSettings, PlatformAccessibilityValues, PlatformColorValues};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::Size;
 use std::time::Duration;
 
 /// Platform settings whose text scale factor and bold text a test sets, raising
-/// `text_scale_changed` as a platform does. The curve is linear unless `winui_curve` is set.
+/// `accessibility_settings_changed` as a platform does. The curve is linear unless `winui_curve`
+/// is set.
 struct FakeTextSettings {
     base: DefaultPlatformSettings,
     factor: Cell<f64>,
@@ -39,7 +40,7 @@ impl FakeTextSettings {
     fn set(&self, factor: f64, bold: bool) {
         self.factor.set(factor);
         self.bold.set(bold);
-        self.base.on_text_scale_changed();
+        self.base.on_accessibility_settings_changed();
     }
 }
 
@@ -71,8 +72,15 @@ impl IPlatformSettings for FakeTextSettings {
     fn preferred_application_language_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
         self.base.preferred_application_language_changed(handler)
     }
-    fn text_scale_factor(&self) -> f64 {
-        self.factor.get()
+    fn accessibility_settings_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        self.base.accessibility_settings_changed(handler)
+    }
+    fn get_accessibility_values(&self) -> PlatformAccessibilityValues {
+        PlatformAccessibilityValues {
+            text_scale_factor: self.factor.get(),
+            bold_text_enabled: self.bold.get(),
+            ..PlatformAccessibilityValues::DEFAULT
+        }
     }
     fn text_scale(&self, font_size: f64) -> f64 {
         self.text_scale_calls.set(self.text_scale_calls.get() + 1);
@@ -81,12 +89,6 @@ impl IPlatformSettings for FakeTextSettings {
         } else {
             font_size * self.factor.get()
         }
-    }
-    fn text_scale_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        self.base.text_scale_changed(handler)
-    }
-    fn bold_text_enabled(&self) -> bool {
-        self.bold.get()
     }
 }
 
@@ -341,4 +343,37 @@ fn a_closed_window_no_longer_follows_the_settings() {
     // The closed window's text is not visited: the block keeps the run properties it made.
     settings.set(2.0, false);
     assert_eq!(drawn(&target), (10.0, FontWeight::Normal));
+}
+
+#[test]
+fn another_accessibility_change_lays_no_text_out_again() {
+    let settings = FakeTextSettings::new();
+    let _app = start(&settings);
+    let target = text_block("Hello", 10.0);
+    let window = show(target.clone());
+    settings.set(2.0, false);
+    window.update_layout();
+    let layout = target.text_layout();
+    // Motion, contrast or the scroll bar setting changed: the text settings are the same.
+    settings.base.on_accessibility_settings_changed();
+    window.update_layout();
+    assert!(Rc::ptr_eq(&layout, &target.text_layout()));
+    assert_eq!(drawn(&target), (20.0, FontWeight::Normal));
+    window.close();
+}
+
+#[test]
+fn is_text_scale_factor_enabled_is_found_by_name_where_the_build_looks_names_up() {
+    use crate::presenters::ContentPresenter;
+    use crate::primitives::TemplatedControl;
+    // The tests look properties up by name (`full-themes`): the classes register the property
+    // with their other properties, as the markup compiler and the run-time loader find it.
+    assert!(ferroui_base::TypeInfo::LOOKUP_BY_NAME);
+    let registry = ferroui_base::FerroPropertyRegistry::instance();
+    let id = TextElement::is_text_scale_factor_enabled_property().as_property().id();
+    for type_ in [TextBlock::TYPE, RichTextBlock::TYPE, TemplatedControl::TYPE, ContentPresenter::TYPE] {
+        let found = registry.find_registered(type_, "IsTextScaleFactorEnabled").expect("found by name");
+        assert_eq!(found.id(), id, "{}", type_.name());
+    }
+    assert!(registry.get_registered_attached(TextElement::TYPE).iter().any(|property| property.id() == id));
 }
