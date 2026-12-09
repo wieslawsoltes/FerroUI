@@ -7,8 +7,8 @@ use ferroui_base::platform::{
     ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformColorValues, PlatformContrast,
     PlatformThemeVariant, SystemColors,
 };
-#[cfg(feature = "accessibility-settings")]
 use ferroui_base::platform::{IPlatformAccessibilitySettings, PlatformAccessibilityValues};
+use ferroui_base::{FerroLocator, LocatorExtensions};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::Size;
 use std::cell::{Cell, RefCell};
@@ -286,9 +286,18 @@ impl IPlatformSettings for BrowserPlatformSettings {
     }
 }
 
-/// The accessibility settings of the page (the `accessibility-settings` feature), registered
-/// beside the platform settings.
-#[cfg(feature = "accessibility-settings")]
+/// Registers the contrast of the page as the `IPlatformAccessibilitySettings` service, over the
+/// platform settings of the browser; nothing before the platform is set up. Called by
+/// `with_text_scaling` of [`BrowserAppBuilder`](crate::BrowserAppBuilder); nothing else names the
+/// accessibility settings, so an application that does not make that call links none of them.
+pub fn register_accessibility_settings() {
+    let Some(settings) = FerroLocator::current().get_service::<BrowserPlatformSettings>() else { return };
+    let settings: Rc<dyn IPlatformAccessibilitySettings> = settings;
+    FerroLocator::current_mutable().bind::<dyn IPlatformAccessibilitySettings>().to_constant(settings);
+}
+
+/// The accessibility settings of the page, registered beside the platform settings by
+/// [`register_accessibility_settings`].
 impl IPlatformAccessibilitySettings for BrowserPlatformSettings {
     // Not in the original (#1833): the contrast, forced colours, then `prefers-contrast: more`.
     // The page has no text size of its own (the browser zooms the page) and its scroll bars are

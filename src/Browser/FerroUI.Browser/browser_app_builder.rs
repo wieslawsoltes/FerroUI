@@ -258,6 +258,15 @@ pub trait BrowserAppBuilder {
     /// icon of the installed web application (#1276). Without this call
     /// `BadgeNotificationManager::is_supported()` is `false`.
     fn use_platform_badge_notifications(&self) -> AppBuilder;
+
+    /// Makes the text of the application follow the text size and bold text settings of the
+    /// platform, and the contrast follow the contrast of the page (`forced-colors`,
+    /// `prefers-contrast`, #1829, #1833): registers the accessibility settings of the page
+    /// (`IPlatformAccessibilitySettings`) once the platform services are set up, and turns on the
+    /// text scaling of the controls (`AppBuilder::with_controls_text_scaling`). A browser has no
+    /// text size of its own for a page (its zoom changes the device pixel ratio), so the text
+    /// scale factor stays 1. An application that does not call it links none of it.
+    fn with_text_scaling(&self) -> AppBuilder;
 }
 
 fn pre_setup_browser(builder: &AppBuilder, options: Option<BrowserPlatformOptions>) -> AppBuilder {
@@ -395,6 +404,11 @@ impl BrowserAppBuilder for AppBuilder {
 
     fn use_platform_badge_notifications(&self) -> AppBuilder {
         self.after_platform_services_setup(|_| crate::BrowserBadgeNotificationManager::register())
+    }
+
+    fn with_text_scaling(&self) -> AppBuilder {
+        self.after_platform_services_setup(|_| crate::browser_platform_settings::register_accessibility_settings())
+            .with_controls_text_scaling()
     }
 }
 

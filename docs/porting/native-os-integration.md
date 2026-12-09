@@ -168,11 +168,11 @@ scroll bars hide as before.
   reduced motion raises `accessibility_settings_changed`.
 - **Text size.** A browser has no text scale setting for a page (its zoom changes the device pixel
   ratio, which the view follows already); `text_scale_factor` stays 1.
-- **Feature.** The `IPlatformAccessibilitySettings` of `BrowserPlatformSettings` (the contrast it
-  reports) and its registration are the `accessibility-settings` feature of `ferroui-browser`, off
-  by default: an application that follows the contrast turns it on through
-  `ferroui/accessibility-settings`. Without it the page reports the default values; forced colours
-  reach the theme through the colour values either way.
+- **Registration.** The `IPlatformAccessibilitySettings` of `BrowserPlatformSettings` (the
+  contrast it reports) is registered by `with_text_scaling()` of `BrowserAppBuilder` once the
+  platform is set up; nothing else names it, so an application that does not make that call links
+  none of it and the page reports the default values. Forced colours reach the theme through the
+  colour values, and reduced motion is reported, either way.
 
 Linux (#1832), through the settings portal the backend already reads (`DBusPlatformSettings`,
 namespace `org.freedesktop.appearance`):

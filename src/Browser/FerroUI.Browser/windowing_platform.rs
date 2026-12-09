@@ -97,14 +97,7 @@ impl BrowserWindowingPlatform {
             .bind::<dyn IKeyboardDevice>()
             .to_constant(keyboard_device)
             .bind::<dyn IPlatformSettings>()
-            .to_constant(platform_settings.clone());
-        // The contrast of the page as accessibility settings (#1833), with the
-        // `accessibility-settings` feature only: naming them links them.
-        #[cfg(feature = "accessibility-settings")]
-        locator
-            .bind::<dyn ferroui_base::platform::IPlatformAccessibilitySettings>()
-            .to_constant(platform_settings.clone());
-        locator
+            .to_constant(platform_settings.clone())
             // With their concrete types, for the callbacks of the page: they
             // only go to the services of this backend.
             .bind_to_self(platform_settings)
