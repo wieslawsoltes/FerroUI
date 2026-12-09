@@ -4,7 +4,8 @@ use ferroui_base::input::platform::PlatformHotkeyConfiguration;
 use ferroui_base::input::PointerType;
 use ferroui_base::media::Color;
 use ferroui_base::platform::{
-    ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformColorValues, PlatformContrast,
+    ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformAccessibilityValues,
+    PlatformColorValues, PlatformContrast,
     PlatformThemeVariant, SystemColors,
 };
 use ferroui_base::reactive::IDisposable;
@@ -283,16 +284,23 @@ impl IPlatformSettings for BrowserPlatformSettings {
         self.base.accessibility_settings_changed(handler)
     }
 
-    // Not in the original (#1833): forced colours, then `prefers-contrast: more`.
-    fn contrast(&self) -> PlatformContrast {
+    // Not in the original (#1833): the contrast, forced colours, then `prefers-contrast: more`.
+    // The page has no text size of its own (the browser zooms the page) and its scroll bars are
+    // the overlay of the framework, so the other values keep the defaults.
+    fn get_accessibility_values(&self) -> PlatformAccessibilityValues {
         self.ensure_settings();
-        self.contrast_now()
+        PlatformAccessibilityValues { contrast: self.contrast_now(), ..PlatformAccessibilityValues::DEFAULT }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The contrast as the contract object answers it.
+    fn contrast(settings: &BrowserPlatformSettings) -> PlatformContrast {
+        (settings as &dyn IPlatformSettings).contrast()
+    }
 
     struct FixedPage {
         dark_mode: Vec<i32>,
@@ -407,19 +415,19 @@ mod tests {
 
     #[test]
     fn forced_colours_are_the_high_contrast_and_more_contrast_keeps_the_colours() {
-        for (media, contrast, preference) in [
+        for (media, expected, preference) in [
             ([0, 0, 0], PlatformContrast::Normal, ColorContrastPreference::NoPreference),
             ([0, 0, 1], PlatformContrast::More, ColorContrastPreference::NoPreference),
             ([1, 1, 0], PlatformContrast::ForcedColors, ColorContrastPreference::High),
             ([0, 1, 1], PlatformContrast::ForcedColors, ColorContrastPreference::High),
         ] {
             let (settings, _) = settings(&media, None);
-            assert_eq!(contrast, settings.contrast(), "{media:?}");
+            assert_eq!(expected, contrast(&settings), "{media:?}");
             assert_eq!(preference, settings.get_color_values().contrast_preference(), "{media:?}");
         }
         // A page of the old shape reports no more contrast.
         let (settings, _) = settings(&[0, 1], None);
-        assert_eq!(PlatformContrast::ForcedColors, settings.contrast());
+        assert_eq!(PlatformContrast::ForcedColors, contrast(&settings));
     }
 
     #[test]
@@ -436,7 +444,7 @@ mod tests {
         // More contrast: the colours stay, the contrast changes.
         settings.on_media_changed(false, false, true);
         assert_eq!((count.get(), colours.get()), (1, 0));
-        assert_eq!(PlatformContrast::More, settings.contrast());
+        assert_eq!(PlatformContrast::More, contrast(&settings));
         // The same again: nothing.
         settings.on_media_changed(false, false, true);
         assert_eq!(count.get(), 1);
