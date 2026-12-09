@@ -646,6 +646,48 @@ impl MainView {
             let variant = app.cast::<crate::App>().map_or_else(ThemeVariant::default, |_| crate::App::initial_theme_variant());
             app.set_requested_theme_variant(Some(variant));
         }
+
+        Self::register_idle_prewarms();
+    }
+
+    /// Registers built-in custom runtime-shader effects for asynchronous post-frame prewarming
+    /// (skipped by synchronous backends so startup is unaffected) and, on browser targets,
+    /// warms Oniguruma WASM after the first frame settles so `FerroEdit` opens without a stall.
+    fn register_idle_prewarms() {
+        use ferroui_base::media::effects::library::{
+            BurningFlameShaderEffect, DissolveTransitionEffect, GridShaderEffect, MaskTransitionEffect,
+            PixelateEffect, PointerSpotlightShaderEffect, ReactiveGridShaderEffect, ScanlineShaderEffect,
+            SpotlightShaderEffect, WaterRippleShaderEffect,
+        };
+        use ferroui_base::media::effects::register_idle_custom_effect_shader_prewarm;
+
+        register_idle_custom_effect_shader_prewarm::<PixelateEffect>();
+        register_idle_custom_effect_shader_prewarm::<ScanlineShaderEffect>();
+        register_idle_custom_effect_shader_prewarm::<GridShaderEffect>();
+        register_idle_custom_effect_shader_prewarm::<SpotlightShaderEffect>();
+        register_idle_custom_effect_shader_prewarm::<PointerSpotlightShaderEffect>();
+        register_idle_custom_effect_shader_prewarm::<ReactiveGridShaderEffect>();
+        register_idle_custom_effect_shader_prewarm::<WaterRippleShaderEffect>();
+        register_idle_custom_effect_shader_prewarm::<BurningFlameShaderEffect>();
+        register_idle_custom_effect_shader_prewarm::<DissolveTransitionEffect>();
+        register_idle_custom_effect_shader_prewarm::<MaskTransitionEffect>();
+
+        #[cfg(target_arch = "wasm32")]
+        {
+            use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
+            let _timer = DispatcherTimer::with_callback(
+                Duration::from_millis(250),
+                DispatcherPriority::BACKGROUND,
+                |timer| {
+                    timer.stop();
+                    if !ferroui_edit::textmate::browser_oniguruma_ready() {
+                        wasm_bindgen_futures::spawn_local(async {
+                            let _ = ferroui_edit::textmate::initialize_browser_oniguruma().await;
+                        });
+                    }
+                },
+            );
+        }
     }
 
     fn try_view_model(&self) -> Option<Rc<MainWindowViewModel>> {

@@ -152,6 +152,10 @@ pub struct ProGpuEngine {
     pipeline_record_path: Option<std::path::PathBuf>,
     #[cfg(not(target_os = "emscripten"))]
     rendered_frames: Cell<u32>,
+    #[cfg(not(target_os = "emscripten"))]
+    prewarm_started: Cell<bool>,
+    #[cfg(not(target_os = "emscripten"))]
+    saved_pipeline_keys: Cell<u64>,
 }
 
 #[cfg(not(target_os = "emscripten"))]
@@ -380,14 +384,25 @@ impl ProGpuDevice {
                 wgpuInstanceRelease(instance);
                 return Err(ProGpuDeviceError::NoAdapter);
             }
+            // Request at least 8 storage buffers per shader stage (ProGPU's native path raster
+            // compute pass binds 5 storage buffers; `wgpu-native`'s default downlevel fallback on
+            // iOS Simulator and some mobile adapters caps this at 4 when `descriptor` is NULL).
+            let mut limits: WGPULimits = std::mem::zeroed();
+            if wgpuAdapterGetLimits(adapter, &mut limits) != WGPUStatus_Success {
+                std::ptr::write_bytes(&mut limits as *mut WGPULimits as *mut u8, 0xFF, std::mem::size_of::<WGPULimits>());
+                limits.nextInChain = ptr::null_mut();
+                limits.maxStorageBuffersPerShaderStage = 8;
+            }
+            let mut dev_desc: WGPUDeviceDescriptor = std::mem::zeroed();
+            dev_desc.requiredLimits = &limits;
             #[cfg(any(target_os = "linux", target_os = "android"))]
-            let mut device: WGPUDevice = wgpuAdapterCreateDeviceWithVulkanDmaBuf(adapter, ptr::null());
+            let mut device: WGPUDevice = wgpuAdapterCreateDeviceWithVulkanDmaBuf(adapter, &dev_desc);
             #[cfg(not(any(target_os = "linux", target_os = "android")))]
             let mut device: WGPUDevice = ptr::null_mut();
             if device.is_null() {
                 wgpuAdapterRequestDevice(
                     adapter,
-                    ptr::null(),
+                    &dev_desc,
                     WGPURequestDeviceCallbackInfo {
                         nextInChain: ptr::null_mut(),
                         mode: WGPUCallbackMode_AllowSpontaneous,
@@ -437,7 +452,16 @@ impl ProGpuDevice {
             if instance.is_null() {
                 return Err(ProGpuDeviceError::NoAdapter);
             }
-            let device = wgpuInstanceCreateDeviceFromMetal(instance, mtl_device, mtl_queue, ptr::null());
+            // Request at least 8 storage buffers per shader stage so ProGPU's 5-storage-buffer
+            // compute path rasterizer never hits `wgpu-native`'s downlevel fallback limit (4) on
+            // iOS Simulator or mobile Metal devices.
+            let mut limits: WGPULimits = std::mem::zeroed();
+            std::ptr::write_bytes(&mut limits as *mut WGPULimits as *mut u8, 0xFF, std::mem::size_of::<WGPULimits>());
+            limits.nextInChain = ptr::null_mut();
+            limits.maxStorageBuffersPerShaderStage = 8;
+            let mut dev_desc: WGPUDeviceDescriptor = std::mem::zeroed();
+            dev_desc.requiredLimits = &limits;
+            let device = wgpuInstanceCreateDeviceFromMetal(instance, mtl_device, mtl_queue, &dev_desc);
             if device.is_null() {
                 wgpuInstanceRelease(instance);
                 return Err(ProGpuDeviceError::NoDevice);
@@ -509,7 +533,7 @@ impl ProGpuDevice {
 
     /// Wraps a host Metal texture (`id<MTLTexture>`) without allocating a `WGPUTextureView`, for
     /// copy-only present blits that have no overlay commands to render into the drawable.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub unsafe fn wrap_metal_texture_only(
         &self,
         mtl_texture: *mut c_void,
@@ -542,7 +566,7 @@ impl ProGpuDevice {
     }
 
     /// Releases a texture handle created by [`wrap_metal_texture_only`].
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub fn release_texture_only(&self, texture: WGPUTexture) {
         if thread_is_ending() {
             return;
@@ -565,6 +589,26 @@ impl ProGpuDevice {
         unsafe {
             wgpuTextureViewRelease(view);
             wgpuTextureRelease(texture);
+        }
+    }
+
+    /// Reports whether the underlying WebGPU adapter is a software/CPU rasterizer (e.g. lavapipe,
+    /// SwiftShader, Microsoft Basic Render Driver / WARP).
+    #[cfg(not(target_os = "emscripten"))]
+    pub(crate) fn is_software_adapter(&self) -> bool {
+        if self.adapter.is_null() {
+            return false;
+        }
+        self.enter();
+        // SAFETY: `self.adapter` is live; `info` is zero-initialized and its members are freed.
+        unsafe {
+            let mut info: WGPUAdapterInfo = std::mem::zeroed();
+            if wgpuAdapterGetInfo(self.adapter, &mut info) != WGPUStatus_Success {
+                return false;
+            }
+            let is_cpu = info.adapterType == WGPUAdapterType_CPU;
+            wgpuAdapterInfoFreeMembers(info);
+            is_cpu
         }
     }
 
@@ -830,14 +874,14 @@ impl ProGpuDevice {
     }
 
     /// The WebGPU instance.
-    #[cfg(any(target_os = "linux", windows))]
+    #[cfg(any(target_os = "linux", windows, target_os = "android"))]
     pub(crate) fn instance(&self) -> WGPUInstance {
         self.enter();
         self.instance
     }
 
     /// The WebGPU adapter.
-    #[cfg(any(target_os = "linux", windows))]
+    #[cfg(any(target_os = "linux", windows, target_os = "android"))]
     pub(crate) fn adapter(&self) -> WGPUAdapter {
         self.enter();
         self.adapter
@@ -857,7 +901,7 @@ impl ProGpuDevice {
 
     /// Raw `(instance, device, queue)` handles as `usize` for a background worker thread that
     /// creates its own `progpu_native_engine` on this device while the device stays alive.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) fn raw_handles(&self) -> (usize, usize, usize) {
         (self.instance as usize, self.device as usize, self.queue as usize)
     }
@@ -1267,6 +1311,8 @@ impl ProGpuEngine {
                 outlines_seen: Cell::new(0),
                 pipeline_record_path: pipeline_record_cache_path(format),
                 rendered_frames: Cell::new(0),
+                prewarm_started: Cell::new(false),
+                saved_pipeline_keys: Cell::new(0),
             };
             instance.maybe_prewarm_from_env();
             Ok(instance)
@@ -1284,28 +1330,73 @@ impl ProGpuEngine {
         };
         if let Ok(bytes) = std::fs::read(path) {
             if !bytes.is_empty() && self.read_pipeline_record(&bytes) {
-                let _ = self.prewarm();
+                if self.prewarm() {
+                    self.prewarm_started.set(true);
+                }
             }
         }
     }
 
-    /// Persists the observed pipeline record asynchronously once initial frames settle so warm
-    /// restarts benefit even when the process exits via signal without running `Drop`.
+    /// Whether post-Frame-1 background pipeline prewarming should run automatically for this
+    /// engine. Skipped under `#[cfg(test)]` (matching `pipeline_record_cache_path`) and on
+    /// software/CPU adapters (lavapipe/SwiftShader/WARP) where background shader compilation
+    /// competes directly with CPU rendering.
+    #[cfg(not(target_os = "emscripten"))]
+    fn should_auto_prewarm(&self) -> bool {
+        match std::env::var("FERROUI_PROGPU_PREWARM").as_deref() {
+            Ok("0") | Ok("false") | Ok("off") => return false,
+            Ok("1") | Ok("true") | Ok("on") => return true,
+            _ => {}
+        }
+        if cfg!(test) {
+            return false;
+        }
+        !self.device.is_software_adapter()
+    }
+
+    /// Starts background worker-thread prewarming after the first presented frame on cold
+    /// launches (0 ms startup impact) and persists the observed `PGPR` pipeline record whenever
+    /// new pipeline families are observed so restarts benefit even on signal exit.
     #[cfg(not(target_os = "emscripten"))]
     fn note_frame_rendered(&self) {
         let frame = self.rendered_frames.get().saturating_add(1);
         self.rendered_frames.set(frame);
-        if frame != 2 && frame != 16 {
+        if frame == 1 && !self.prewarm_started.get() && self.should_auto_prewarm() {
+            self.prewarm_started.set(true);
+            let _ = self.prewarm();
+        }
+        if frame != 2 && frame != 16 && frame % 32 != 0 {
             return;
         }
         let Some(path) = self.pipeline_record_path.clone() else {
             return;
         };
+        let used = self.pipeline_record_used_keys();
+        if used == 0 || (frame > 16 && used <= self.saved_pipeline_keys.get()) {
+            return;
+        }
         let record = self.write_pipeline_record();
         if !record.is_empty() {
+            self.saved_pipeline_keys.set(used);
             let _ = std::thread::Builder::new()
                 .name("ferroui-progpu-pgpr-save".into())
                 .spawn(move || write_bytes_atomic(&path, &record));
+        }
+    }
+
+    /// Returns the number of pipeline keys recorded by this engine so far.
+    pub fn pipeline_record_used_keys(&self) -> u64 {
+        // SAFETY: `self.enter()` returns a live engine handle on its owner thread.
+        unsafe {
+            let mut info: progpu_native_pipeline_record_info = std::mem::zeroed();
+            info.struct_size = std::mem::size_of::<progpu_native_pipeline_record_info>() as u32;
+            if progpu_native_engine_get_pipeline_record_info(self.enter(), &mut info)
+                == PROGPU_NATIVE_STATUS_SUCCESS
+            {
+                info.used_keys
+            } else {
+                0
+            }
         }
     }
 
@@ -1366,6 +1457,23 @@ impl ProGpuEngine {
     pub fn prewarm(&self) -> bool {
         // SAFETY: `self.enter()` returns a live engine handle.
         unsafe { progpu_native_engine_prewarm(self.enter()) == PROGPU_NATIVE_STATUS_SUCCESS }
+    }
+
+    /// Prewarms up to `max_families` queued pipeline families on the owner thread and returns how
+    /// many queued families remain. Used for incremental idle prewarming on single-threaded hosts
+    /// such as browser WebAssembly.
+    pub fn prewarm_step(&self, max_families: u32) -> Option<u32> {
+        let mut remaining = 0u32;
+        // SAFETY: `self.enter()` returns a live engine handle; `remaining` is a valid out-pointer.
+        unsafe {
+            if progpu_native_engine_prewarm_step(self.enter(), max_families, &mut remaining)
+                == PROGPU_NATIVE_STATUS_SUCCESS
+            {
+                Some(remaining)
+            } else {
+                None
+            }
+        }
     }
 
     /// Queries the progress of background pipeline prewarming (#481).

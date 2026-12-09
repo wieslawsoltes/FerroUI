@@ -106,7 +106,9 @@ mod imp {
     use ferroui_controls::application_lifetimes::IActivatableLifetime;
     use ferroui_controls::platform::{IPlatformIconLoader, IWindowingPlatform};
     use ferroui_controls::AppBuilder;
+    #[cfg(feature = "skia")]
     use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
+    #[cfg(feature = "skia")]
     use ferroui_skia::SkiaApplicationExtensions;
     use std::cell::RefCell;
     use std::collections::HashMap;
@@ -135,10 +137,11 @@ mod imp {
 
     impl AndroidApplicationExtensions for AppBuilder {
         fn use_android(&self) -> AppBuilder {
-            AndroidRuntimePlatformServices::use_android_runtime_platform_subsystem(self)
-                .use_windowing_subsystem(AndroidPlatform::initialize, "Android")
-                .use_harfbuzz()
-                .use_skia()
+            let builder = AndroidRuntimePlatformServices::use_android_runtime_platform_subsystem(self)
+                .use_windowing_subsystem(AndroidPlatform::initialize, "Android");
+            #[cfg(feature = "skia")]
+            let builder = builder.use_harfbuzz().use_skia();
+            builder
         }
 
         fn use_platform_app_notifications(&self) -> AppBuilder {
@@ -241,6 +244,12 @@ mod imp {
         }
 
         fn initialize_graphics(opts: &AndroidPlatformOptions) -> Option<Arc<dyn IPlatformGraphics>> {
+            // Render backends that manage their own GPU device over the native SurfaceView
+            // window (such as ProGPU) do not use platform EGL/Skia-Vulkan graphics; skipping EGL
+            // initialization avoids attaching an unused EGL producer to the ANativeWindow.
+            if !ferroui_base::platform::render_interface_supports_open_gl() {
+                return None;
+            }
             initialize_graphics_core(
                 opts,
                 &mut || AndroidEglPlatformGraphics::try_create().map(|egl| Arc::new(egl) as Arc<dyn IPlatformGraphics>),
