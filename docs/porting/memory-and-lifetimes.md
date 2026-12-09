@@ -152,12 +152,18 @@ and a shared download cancelled only when no image wants it.
 `Bitmap::from_*` and `decode_to_*` ask the render interface of the UI thread's locator, so they
 decode where they are called. Two additions take the decoding off the UI thread:
 
-- **The backend's decoder.** `IPlatformRenderInterface::bitmap_decoder()` (default `None`) gives an
-  `IBitmapDecoder` (`Send + Sync`) whose `decode(bytes, width, height, interpolation_mode)` runs on
-  any thread and makes a bitmap of the backend directly (`Arc<SharedBitmapImpl>`), so the pixels
-  are not copied again on the UI thread. Skia and Vello return one: their codecs and their CPU
-  scaling keep no state of their own and their immutable bitmaps are shared between threads
-  already (the render thread draws them). `Bitmap::decode_async(bytes, width, height, mode)`,
+- **The backend's decoder.** `IPlatformRenderInterface::bitmap_decoder()` (default `None`) gives a
+  `BitmapDecoder` whose `decode(bytes, width, height, interpolation_mode)` runs on any thread and
+  makes a bitmap of the backend directly (`Arc<SharedBitmapImpl>`), so the pixels are not copied
+  again on the UI thread. It is either `BitmapDecoder::RenderInterface`, a render interface of the
+  backend that lives as long as the process (`&'static (dyn IPlatformRenderInterface + Sync)`),
+  whose `load_bitmap`, `load_bitmap_to_width`, `load_bitmap_to_height` and `resize_bitmap` run on
+  the worker, or `BitmapDecoder::Decoder`, an `IBitmapDecoder` (`Send + Sync`) of the backend's
+  own. Skia and Vello give their render interface: their codecs and their CPU scaling keep no
+  state of their own and their immutable bitmaps are shared between threads already (the render
+  thread draws them), and their loading is code every application links, so the member of the
+  render interface, which every application links too, reaches no new code (docs/binary-size.md,
+  section 4.36). `Bitmap::decode_async(bytes, width, height, mode)`,
   called on the UI thread, takes the decoder there, runs it on the image worker pool
   (`image_workers.rs`), and gives the `Bitmap` when the future is awaited; a worker that finds the
   future gone skips the decoding. A backend without a decoder (Direct2D, Quartz, ProGPU, the
@@ -166,10 +172,10 @@ decode where they are called. Two additions take the decoding off the UI thread:
   browser (`createImageBitmap`) are follow-ups of those crates.
 - **A decoded image that belongs to no backend.** `DecodedImage` (pixels, size, stride, pixel and
   alpha format, DPI; `Send`) is what an application's own decoder makes on a worker;
-  `Bitmap::from_decoded` turns it into a bitmap on the UI thread through
-  `IPlatformRenderInterface::load_bitmap_from_decoded`, whose default copies the pixels once
-  (`load_bitmap_from_pixels`) and which a backend can override to take them over. A format the
-  backend does not hold is converted to RGBA8888 as `from_pixels` does.
+  `Bitmap::from_decoded` turns it into a bitmap on the UI thread, copying the pixels once
+  (`load_bitmap_from_pixels`). A format the backend does not hold is converted to RGBA8888 as
+  `from_pixels` does. No member of the render interface takes the pixels over: no backend did, and
+  a member every application links for it would cost them all.
 
 `BitmapImage` decodes with `decode_async`, so an image read from a file or fetched from the network
 is decoded on a worker with Skia and Vello; `Bitmap::decode_to_size` is the decode on the calling

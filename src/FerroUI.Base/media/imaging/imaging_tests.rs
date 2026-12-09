@@ -397,8 +397,8 @@ impl IPlatformRenderInterface for MockBackend {
         }
         self.create(bitmap)
     }
-    fn bitmap_decoder(&self) -> Option<Arc<dyn crate::platform::IBitmapDecoder>> {
-        self.decoder.clone().map(|decoder| decoder as Arc<dyn crate::platform::IBitmapDecoder>)
+    fn bitmap_decoder(&self) -> Option<crate::platform::BitmapDecoder> {
+        self.decoder.clone().map(|decoder| crate::platform::BitmapDecoder::Decoder(decoder))
     }
     fn create_backend_context(
         &self,
