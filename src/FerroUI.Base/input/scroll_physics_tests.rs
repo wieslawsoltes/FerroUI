@@ -229,10 +229,28 @@ fn the_glow_follows_the_pull_of_the_edge_effect() {
 }
 
 #[test]
-fn platform_resolves_to_the_desktop_behaviour_without_platform_settings() {
+fn platform_resolves_to_the_scrolling_of_the_target_system() {
     let _scope = crate::threading::Dispatcher::unit_test_scope();
-    assert_eq!(ScrollPhysicsKind::Platform.resolve(), ScrollPhysicsKind::Standard);
-    assert_eq!(OverscrollEffect::Platform.resolve(), OverscrollEffect::None);
+    // Nothing registered: the constants of the target system (the host of the test).
+    assert_eq!(PlatformScrolling::current(), PlatformScrolling::TARGET);
+    assert_eq!(ScrollPhysicsKind::Platform.resolve(), PlatformScrolling::TARGET.physics);
+    assert_eq!(OverscrollEffect::Platform.resolve(), PlatformScrolling::TARGET.overscroll_effect);
+    {
+        // The test hook: the desktop behaviour on any host.
+        let _standard = PlatformScrolling::enter_scope(PlatformScrolling::STANDARD);
+        assert_eq!(ScrollPhysicsKind::Platform.resolve(), ScrollPhysicsKind::Standard);
+        assert_eq!(OverscrollEffect::Platform.resolve(), OverscrollEffect::None);
+    }
+    {
+        // A registered `Platform` is the standard physics and no edge effect.
+        let _reported = PlatformScrolling::enter_scope(PlatformScrolling {
+            physics: ScrollPhysicsKind::Platform,
+            overscroll_effect: OverscrollEffect::Platform,
+        });
+        assert_eq!(ScrollPhysicsKind::Platform.resolve(), ScrollPhysicsKind::Standard);
+        assert_eq!(OverscrollEffect::Platform.resolve(), OverscrollEffect::None);
+    }
+    assert_eq!(PlatformScrolling::current(), PlatformScrolling::TARGET, "the scopes ended");
     assert_eq!(ScrollPhysicsKind::Android.resolve(), ScrollPhysicsKind::Android);
     assert_eq!(OverscrollEffect::Stretch.resolve(), OverscrollEffect::Stretch);
     assert_eq!(format!("{:?}", ScrollPhysicsKind::Apple.create_physics()), format!("{:?}", AppleScrollPhysics::default()));

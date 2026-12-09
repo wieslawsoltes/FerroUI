@@ -5,7 +5,7 @@ use crate::presenters::ScrollContentPresenter;
 use crate::test_support::{test_scope, TestRoot};
 use crate::{Border, Control, ScrollViewer};
 use ferroui_base::input::{
-    rubber_band_distance, IScrollable, OverscrollEffect, ScrollGestureEndedEventArgs,
+    rubber_band_distance, IScrollable, OverscrollEffect, PlatformScrolling, ScrollGestureEndedEventArgs,
     ScrollGestureEventArgs, ScrollPhysicsKind,
 };
 use ferroui_base::{Matrix, Point, Ref, Vector};
@@ -44,9 +44,11 @@ fn axis_y(target: &ScrollContentPresenter) -> Option<super::scroll_content_prese
 #[test]
 fn without_an_edge_effect_the_content_stops_at_the_edge_as_before() {
     let _scope = test_scope();
+    // The scrolling of the desktop systems on any host.
+    let _standard = PlatformScrolling::enter_scope(PlatformScrolling::STANDARD);
     let (target, content, _root) = presenter();
     assert_eq!(ScrollViewer::get_overscroll_effect(&target), OverscrollEffect::Platform);
-    assert_eq!(target.overscroll_effect(), OverscrollEffect::None, "no platform settings: none, as on the desktop");
+    assert_eq!(target.overscroll_effect(), OverscrollEffect::None, "the standard scrolling: none, as on the desktop");
     assert!(!IScrollable::can_overscroll(&*target));
     assert!(IScrollable::scroll_physics(&*target).is_none(), "the standard inertia");
 
