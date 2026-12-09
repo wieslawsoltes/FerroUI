@@ -1711,6 +1711,7 @@ dependencies = [
  "ferroui-skia",
  "ferroui-themes-fluent",
  "ferroui-vello",
+ "js-sys",
  "url",
  "wasm-bindgen",
 ]
@@ -2228,6 +2229,7 @@ dependencies = [
  "ferroui-base",
  "ferroui-controls",
  "ferroui-direct2d",
+ "ferroui-freedesktop",
  "ferroui-harfbuzz",
  "ferroui-native",
  "ferroui-quartz",
@@ -3014,6 +3016,7 @@ dependencies = [
 name = "ferroui-native"
 version = "0.7.0-preview.1"
 dependencies = [
+ "block2",
  "cc",
  "ferroui-base",
  "ferroui-controls",
@@ -3023,6 +3026,8 @@ dependencies = [
  "ferroui-opengl",
  "ferroui-skia",
  "microcom-codegen",
+ "objc2",
+ "objc2-foundation",
  "url",
 ]
 
@@ -3654,9 +3659,11 @@ dependencies = [
  "ferroui-markup",
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
+ "ferroui-quartz",
  "ferroui-reactiveui",
  "ferroui-reactiveui-controls",
  "ferroui-themes-fluent",
+ "ferroui-vello",
  "ferroui-view-macros",
  "proc-macro2",
  "syn 2.0.119",
@@ -5973,6 +5980,7 @@ dependencies = [
  "ferroui-media-video",
  "ferroui-media-video-browser",
  "ferroui-media-video-controls",
+ "ferroui-progpu",
  "ferroui-themes-fluent",
  "wasm-bindgen",
 ]
