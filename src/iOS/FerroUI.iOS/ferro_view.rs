@@ -627,6 +627,10 @@ pub struct TopLevelImpl {
     view: Weak<FerroView>,
     pub(crate) insets_manager: Rc<InsetsManager>,
     feedback: Rc<dyn IPlatformFeedback>,
+    /// The alerts and action sheets of the platform (#1864), created on first use; the `alerts`
+    /// feature.
+    #[cfg(feature = "alerts")]
+    dialog: OnceCell<Rc<crate::ios_platform_dialog::IosPlatformDialog>>,
     text_input_method: Rc<dyn ITextInputMethodImpl>,
     input_pane: Rc<dyn IInputPane>,
     storage_provider: Rc<dyn IStorageProvider>,
@@ -656,6 +660,8 @@ impl TopLevelImpl {
             view: Weak::from_retained(view),
             insets_manager: insets_manager.clone(),
             feedback: Rc::new(IosPlatformFeedback::new(Weak::from_retained(view))),
+            #[cfg(feature = "alerts")]
+            dialog: OnceCell::new(),
             text_input_method: Rc::new(ViewTextInputMethod { view: Weak::from_retained(view) }),
             input_pane: UIKitInputPane::instance(),
             storage_provider: IosStorageProvider::new(Weak::from_retained(view)),
@@ -776,6 +782,15 @@ impl IOptionalFeatureProvider for TopLevelImpl {
         if feature_type == TypeId::of::<dyn IScreenImpl>() {
             let service = FerroLocator::current().get_required_service::<dyn IScreenImpl>();
             return Some(Rc::new(service));
+        }
+
+        // The alerts of the platform with the `alerts` feature only: this arm names them, so an
+        // application built without the feature links none of it.
+        #[cfg(feature = "alerts")]
+        if feature_type == TypeId::of::<dyn ferroui_controls::platform::IPlatformDialogImpl>() {
+            let dialog = self.dialog.get_or_init(|| crate::ios_platform_dialog::IosPlatformDialog::new(self.view.clone()));
+            let dialog: Rc<dyn ferroui_controls::platform::IPlatformDialogImpl> = dialog.clone();
+            return Some(Rc::new(dialog));
         }
 
         if feature_type == TypeId::of::<dyn IPlatformFeedback>() {
