@@ -816,7 +816,7 @@ impl InputElementImpl for RichTextBlock {
 }
 
 ferroui_base::ferro_properties! {
-    impl RichTextBlock {
+    impl RichTextBlock, also [RichTextBlock::register_text_scale_factor_enabled, RichTextBlock::__register_properties_after_text_scale_factor_enabled] {
         /// The shared document the view shows: a FerroUI addition (WinUI's RichTextBlock
         /// has only `Blocks`), named `RichDocument` so that it never reads as the text
         /// object model `RichEditBox.Document` is (`docs/porting/winui-rich-text.md`, D3).
@@ -858,9 +858,36 @@ ferroui_base::ferro_properties! {
         pub fn language_property() -> StyledProperty<ferroui_base::utilities::Locale> { TextElement::language_property().add_owner::<RichTextBlock>() }
         pub fn foreground_property() -> StyledProperty<Option<Rc<dyn IBrush>>> { TextElement::foreground_property().add_owner::<RichTextBlock>() }
         pub fn letter_spacing_property() -> StyledProperty<f64> { TextElement::letter_spacing_property().add_owner::<RichTextBlock>() }
+    }
+}
+
+// `IsTextScaleFactorEnabled` is registered on its first use, and with the other properties of
+// the class only where the build looks properties up by name (#1829, `TypeInfo::LOOKUP_BY_NAME`):
+// it matters only to text scaling, which an application opts into. The properties declared
+// after it are registered after it, in declaration order, as before.
+impl RichTextBlock {
+    ferroui_base::ferro_property!(for RichTextBlock;
         /// Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text
-        /// size and bold text settings of the system (WinUI's `RichTextBlock.IsTextScaleFactorEnabled`).
-        pub fn is_text_scale_factor_enabled_property() -> StyledProperty<bool> { TextElement::is_text_scale_factor_enabled_property().add_owner::<RichTextBlock>() }
+        /// size and bold text settings of the system (WinUI's `RichTextBlock.IsTextScaleFactorEnabled`,
+        /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use,
+        /// and with the class where the build looks properties up by name.
+        pub fn is_text_scale_factor_enabled_property() -> StyledProperty<bool> {
+            TextElement::is_text_scale_factor_enabled_property().add_owner::<RichTextBlock>()
+        }
+    );
+
+    /// Registers `IsTextScaleFactorEnabled` with the properties of the class where the build
+    /// looks properties up by name; nothing otherwise (named by the `ferro_properties!` block).
+    #[inline]
+    fn register_text_scale_factor_enabled() {
+        if ferroui_base::TypeInfo::LOOKUP_BY_NAME {
+            let _ = Self::is_text_scale_factor_enabled_property();
+        }
+    }
+}
+
+ferroui_base::ferro_properties! {
+    impl RichTextBlock, fn __register_properties_after_text_scale_factor_enabled {
         pub fn text_alignment_property() -> StyledProperty<TextAlignment> { TextBlock::text_alignment_property().add_owner::<RichTextBlock>() }
         pub fn line_height_property() -> StyledProperty<f64> { TextBlock::line_height_property().add_owner::<RichTextBlock>() }
         pub fn text_indent_property() -> StyledProperty<f64> { Paragraph::text_indent_property().add_owner::<RichTextBlock>() }

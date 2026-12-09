@@ -13,7 +13,8 @@ use ferroui_base::input::platform::PlatformHotkeyConfiguration;
 use ferroui_base::input::PointerType;
 use ferroui_base::media::Color;
 use ferroui_base::platform::{
-    ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformColorValues, PlatformContrast,
+    ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformAccessibilityValues,
+    PlatformColorValues, PlatformContrast,
     PlatformThemeVariant,
 };
 use ferroui_base::reactive::IDisposable;
@@ -204,8 +205,8 @@ impl PlatformSettings {
 
     /// The preferred content size category changed
     /// (`UIContentSizeCategoryDidChangeNotification`): the text scale is
-    /// read again, and [`IPlatformSettings::text_scale_changed`] is raised
-    /// when it changed.
+    /// read again, and [`IPlatformSettings::accessibility_settings_changed`]
+    /// is raised when it changed.
     pub fn content_size_category_did_change(&self) {
         let curve = TextScaleCurve::new(self.system.text_style_sizes());
         let changed = match self.text_scale.borrow_mut().replace(curve.clone()) {
@@ -214,17 +215,17 @@ impl PlatformSettings {
             None => !curve.is_identity(),
         };
         if changed {
-            self.base.on_text_scale_changed();
+            self.base.on_accessibility_settings_changed();
         }
     }
 
     /// The bold text setting changed
     /// (`UIAccessibilityBoldTextStatusDidChangeNotification`): raises
-    /// [`IPlatformSettings::text_scale_changed`] when it changed.
+    /// [`IPlatformSettings::accessibility_settings_changed`] when it changed.
     pub fn bold_text_status_did_change(&self) {
         let bold_text = self.system.accessibility().bold_text;
         if self.last_bold_text.replace(Some(bold_text)) != Some(bold_text) {
-            self.base.on_text_scale_changed();
+            self.base.on_accessibility_settings_changed();
         }
     }
 
@@ -330,34 +331,30 @@ impl IPlatformSettings for PlatformSettings {
         self.base.accessibility_settings_changed(handler)
     }
 
-    fn text_scale_factor(&self) -> f64 {
-        self.text_scale_curve().factor()
+    /// The scale of the body style at the preferred content size category
+    /// (Dynamic Type), bold text, and the contrast: iOS has no forced
+    /// colours; increase contrast (the darker system colours, which is also
+    /// the high accessibility contrast of the traits) asks for more contrast in
+    /// the application's own colours. iOS hides scroll indicators that are not
+    /// used, as the default says.
+    fn get_accessibility_values(&self) -> PlatformAccessibilityValues {
+        let accessibility = self.system.accessibility();
+        self.last_bold_text.set(Some(accessibility.bold_text));
+        let high_contrast_traits = self.get_color_values().contrast_preference() == ColorContrastPreference::High;
+        PlatformAccessibilityValues {
+            text_scale_factor: self.text_scale_curve().factor(),
+            bold_text_enabled: accessibility.bold_text,
+            contrast: if high_contrast_traits || accessibility.darker_system_colors {
+                PlatformContrast::More
+            } else {
+                PlatformContrast::Normal
+            },
+            ..PlatformAccessibilityValues::DEFAULT
+        }
     }
 
     fn text_scale(&self, font_size: f64) -> f64 {
         self.text_scale_curve().scale(font_size)
-    }
-
-    fn text_scale_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        self.base.text_scale_changed(handler)
-    }
-
-    fn bold_text_enabled(&self) -> bool {
-        let bold_text = self.system.accessibility().bold_text;
-        self.last_bold_text.set(Some(bold_text));
-        bold_text
-    }
-
-    /// iOS has no forced colours: increase contrast (the darker system
-    /// colours, which is also the high accessibility contrast of the
-    /// traits) asks for more contrast in the application's own colours.
-    fn contrast(&self) -> PlatformContrast {
-        let high_contrast_traits = self.get_color_values().contrast_preference() == ColorContrastPreference::High;
-        if high_contrast_traits || self.system.accessibility().darker_system_colors {
-            PlatformContrast::More
-        } else {
-            PlatformContrast::Normal
-        }
     }
 }
 
@@ -623,6 +620,11 @@ mod tests {
         ]
     }
 
+    /// The contrast as the contract object answers it.
+    fn contrast(settings: &PlatformSettings) -> PlatformContrast {
+        (settings as &dyn IPlatformSettings).contrast()
+    }
+
     fn counter() -> (Rc<Cell<u32>>, Rc<dyn Fn()>) {
         let count = Rc::new(Cell::new(0));
         let sink = count.clone();
@@ -632,7 +634,7 @@ mod tests {
     #[test]
     fn at_the_default_category_text_keeps_its_size() {
         let (settings, _state) = settings();
-        assert_eq!(1.0, settings.text_scale_factor());
+        assert_eq!(1.0, settings.get_accessibility_values().text_scale_factor);
         assert_eq!(14.0, settings.text_scale(14.0));
         assert!(TextScaleCurve::new([(17.0, 17.0), (34.0, 34.0)]).is_identity());
         assert_eq!(1.0, TextScaleCurve::new([(17.0, 17.0), (34.0, 34.0)]).factor());
@@ -642,7 +644,7 @@ mod tests {
     fn the_factor_is_the_scale_of_the_body_style() {
         let (settings, state) = settings();
         *state.text_sizes.borrow_mut() = largest_accessibility_sizes();
-        assert_eq!(53.0 / 17.0, settings.text_scale_factor());
+        assert_eq!(53.0 / 17.0, settings.get_accessibility_values().text_scale_factor);
         // The text scale is read once, until the category changes.
         settings.text_scale(14.0);
         assert_eq!(1, state.text_size_queries.get());
@@ -680,8 +682,8 @@ mod tests {
     fn a_change_of_the_category_is_raised_when_the_text_scale_changed() {
         let (settings, state) = settings();
         let (raised, handler) = counter();
-        let _subscription = settings.text_scale_changed(handler);
-        assert_eq!(1.0, settings.text_scale_factor());
+        let _subscription = settings.accessibility_settings_changed(handler);
+        assert_eq!(1.0, settings.get_accessibility_values().text_scale_factor);
 
         settings.content_size_category_did_change();
         assert_eq!(0, raised.get());
@@ -689,16 +691,16 @@ mod tests {
         *state.text_sizes.borrow_mut() = largest_accessibility_sizes();
         settings.content_size_category_did_change();
         assert_eq!(1, raised.get());
-        assert_eq!(53.0 / 17.0, settings.text_scale_factor());
+        assert_eq!(53.0 / 17.0, settings.get_accessibility_values().text_scale_factor);
         assert_eq!(53.0, settings.text_scale(17.0));
     }
 
     #[test]
-    fn bold_text_is_read_and_its_change_raises_the_text_scale_change() {
+    fn bold_text_is_read_and_its_change_raises_the_accessibility_settings_change() {
         let (settings, state) = settings();
         let (raised, handler) = counter();
-        let _subscription = settings.text_scale_changed(handler);
-        assert!(!settings.bold_text_enabled());
+        let _subscription = settings.accessibility_settings_changed(handler);
+        assert!(!settings.get_accessibility_values().bold_text_enabled);
 
         settings.bold_text_status_did_change();
         assert_eq!(0, raised.get());
@@ -706,7 +708,7 @@ mod tests {
         state.accessibility.set(SystemAccessibility { bold_text: true, ..SystemAccessibility::default() });
         settings.bold_text_status_did_change();
         assert_eq!(1, raised.get());
-        assert!(settings.bold_text_enabled());
+        assert!(settings.get_accessibility_values().bold_text_enabled);
         settings.bold_text_status_did_change();
         assert_eq!(1, raised.get());
     }
@@ -733,16 +735,16 @@ mod tests {
     #[test]
     fn increase_contrast_asks_for_more_contrast_not_forced_colours() {
         let (settings, state) = settings();
-        assert_eq!(PlatformContrast::Normal, settings.contrast());
+        assert_eq!(PlatformContrast::Normal, contrast(&settings));
 
         state.accessibility.set(SystemAccessibility { darker_system_colors: true, ..SystemAccessibility::default() });
-        assert_eq!(PlatformContrast::More, settings.contrast());
+        assert_eq!(PlatformContrast::More, contrast(&settings));
 
         // The high accessibility contrast of the traits is the same setting.
         state.accessibility.set(SystemAccessibility::default());
         state.colors.set(SystemColors { is_high_contrast: true, ..SystemColors::default() });
         settings.trait_collection_did_change();
-        assert_eq!(PlatformContrast::More, settings.contrast());
+        assert_eq!(PlatformContrast::More, contrast(&settings));
     }
 
     fn settings() -> (Rc<PlatformSettings>, Rc<FakeSystemState>) {

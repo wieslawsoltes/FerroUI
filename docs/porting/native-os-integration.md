@@ -84,17 +84,29 @@ Users set a larger text size, bold text, higher contrast or reduced motion in th
 
 The core (#1829) is in place:
 
-- **Contract.** `IPlatformSettings` has defaulted members, so a platform without the settings is
-  unchanged: `text_scale_factor` (WinUI's `UISettings.TextScaleFactor`, 1), `text_scale(font_size)`
-  (the size text is drawn with, a function so that Android's non-linear curve and iOS's curves
-  per text style are exact; by default WinUI's curve `scaled_font_size`), `text_scale_changed`
-  (raised for the scale and for bold text), `bold_text_enabled` and `contrast` (`PlatformContrast`:
-  normal, more, forced colors). Reduced motion is the existing `animations_enabled`;
-  `DefaultPlatformSettings::on_text_scale_changed` raises the event for the backends.
+- **Contract.** `IPlatformSettings` has two defaulted members, so a platform without the settings
+  is unchanged and carries nothing for them: `get_accessibility_values()`, one query that answers
+  `PlatformAccessibilityValues` (the text scale factor, WinUI's `UISettings.TextScaleFactor`, 1;
+  bold text; the contrast the platform reports, `PlatformContrast`: normal, more, forced colors;
+  and the scroll bar setting below), and `text_scale(font_size)` (the size text is drawn with, a
+  function so that Android's non-linear curve and iOS's curves per text style are exact; by
+  default WinUI's curve `scaled_font_size`). A change of any of these values raises the existing
+  `accessibility_settings_changed`, as motion and transparency do; each consumer reads the values
+  again and acts only when what it follows changed. `contrast()` of `dyn IPlatformSettings` adds
+  forced colors where a platform reports only a high contrast theme in its colour values. Reduced
+  motion is the existing `animations_enabled`.
 - **Controls.** `IsTextScaleFactorEnabled` (inherited, `true`) on `TextElement`, `TextBlock`,
   `RichTextBlock`, `Control` (`TemplatedControl`, so `TextBox` and the icons), `ContentPresenter`
   and `FontIconSource`. Where it is `true`, text is drawn at `text_scale(FontSize)` and, with bold
   text, one weight heavier. As in WinUI the glyph of `FontIcon` and `SymbolIcon` keeps its size.
+  The property is registered on the first use of one of its accessors, and with the other
+  properties of its classes where the build looks properties up by name
+  (`TypeInfo::LOOKUP_BY_NAME`: the feature `type-tables` of `ferroui-base`, which the run-time
+  XAML loader, hot reload, the designer, the tools, the behaviors and the declarative View API
+  enable, or `compiler-metadata`, the markup compiler). Compiled markup and the declarative
+  builders name its accessor, so `IsTextScaleFactorEnabled="False"` works everywhere without an
+  xmlns prefix; a build without either feature finds it by name once it was used, as a type is
+  found once it was used (docs/binary-size.md, section 4.34).
 - **Enabling.** The iOS and Android platforms turn text scaling on for every application, as
   users of a phone expect; a desktop or browser application turns it on with one call,
   `AppBuilder::with_text_scaling()`, as the native text menu of the desktop is opt-in. Enabling
@@ -102,8 +114,9 @@ The core (#1829) is in place:
   scaling of a size and a weight), and the top levels and the text elements reach text scaling
   only through them, so an application that does not enable it links none of it: hello world
   does not grow (docs/binary-size.md, section 10, rule 10).
-- **Changes.** With text scaling on, each top level reads the settings when it is made and lays
-  its text out again on `text_scale_changed`; nothing re-creates the tree.
+- **Changes.** With text scaling on, each top level reads the settings when it is made and, on
+  `accessibility_settings_changed`, lays its text out again when the text scale factor or bold
+  text changed; nothing re-creates the tree.
 - **Cost.** At the normal size without bold text a text path loads one process-wide flag and does
   nothing else; no platform call, property read or allocation is added.
 - **Override.** An application overrides a setting by registering its own `IPlatformSettings`
@@ -111,10 +124,9 @@ The core (#1829) is in place:
 - **Later.** The platform readers (#1830 to #1833); `RichEditBox` documents keep the sizes of their
   character formats; contrast `More` is reported but no theme reacts to it yet.
 
-Scroll bars (#1832, in the core). `IPlatformSettings::auto_hide_scroll_bars` (WinUI's
-`UISettings.AutoHideScrollBars`, `true` by default) and `auto_hide_scroll_bars_changed`
-(`AutoHideScrollBarsChanged`; `DefaultPlatformSettings::on_auto_hide_scroll_bars_changed`)
-report whether the user wants scroll bars that hide while they are not used ("Always show
+Scroll bars (#1832, in the core). `PlatformAccessibilityValues::auto_hide_scroll_bars` (WinUI's
+`UISettings.AutoHideScrollBars`, `true` by default), whose change raises
+`accessibility_settings_changed` (WinUI's `AutoHideScrollBarsChanged`), reports whether the user wants scroll bars that hide while they are not used ("Always show
 scrollbars" on Windows, "Show scroll bars" on macOS). While the platform asks for scroll bars that
 are always shown, a `ScrollBar` that may hide stays expanded (`IsExpanded`) as with
 `AllowAutoHide="False"`, which every theme draws as the full scroll bar, as WinUI's `ScrollViewer`
@@ -124,8 +136,9 @@ event; a scroll bar that is attached keeps the root of its tree (the top level o
 in a short thread-local list, and a change expands or collapses the scroll bars of those trees
 again. A scroll bar reads the flag when it is attached, on pointer enter and exit and at the end of
 a thumb drag; nothing else is added. All of it lives with `ScrollBar`, and the top levels do not
-name it, so an application without scroll bars links none of it. The platform parts implement
-the two members; a platform that does not keeps the defaults, and scroll bars hide as before.
+name it, so an application without scroll bars links none of it. The platform parts report the
+setting in `get_accessibility_values` and raise `accessibility_settings_changed` when it changes;
+a platform that does not keeps the default, and scroll bars hide as before.
 
 Windows (#1832):
 
@@ -151,7 +164,8 @@ Windows (#1832):
 macOS (#1832). macOS has no system text size for applications (no Dynamic Type) and no bold
 text setting, so the text scale factor stays 1. `NativePlatformSettings` reads the rest from
 `NSWorkspace` and `NSScroller` through optional native interfaces of the platform settings
-(`PlatformSettings.mm`, patch `0012`; `IFrnPlatformSettings` keeps its vtable):
+(`PlatformSettings.mm`, patch `0012`; `IFrnPlatformSettings` keeps its vtable), and reports the
+last three in `get_accessibility_values`:
 
 | Setting | macOS | FerroUI |
 |---|---|---|
@@ -161,24 +175,26 @@ text setting, so the text scale factor stays 1. `NativePlatformSettings` reads t
 | A high contrast appearance of the application | `NSAppearanceNameAccessibilityHighContrast*` | `contrast` `ForcedColors` |
 | Show scroll bars | `NSScroller.preferredScrollerStyle` (`IFrnScrollerSettings`): overlay or legacy | `auto_hide_scroll_bars` `true` for overlay, `false` for legacy |
 
-The first four change with `NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification`
-(`accessibility_settings_changed`, and `color_values_changed` when the colours change), the
-scroller style with `NSPreferredScrollerStyleDidChangeNotification`
-(`auto_hide_scroll_bars_changed`), which macOS also posts when "Automatically based on mouse or
-trackpad" switches with the devices connected. The observer of the scroller style is registered
-with the first subscriber of `auto_hide_scroll_bars_changed`, the first scroll bar of the
-application, so an application without scroll bars registers none at start-up.
+The first four change with `NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification`, the
+scroller style with `NSPreferredScrollerStyleDidChangeNotification`, which macOS also posts when
+"Automatically based on mouse or trackpad" switches with the devices connected. The native
+accessibility observer follows both, so each raises `accessibility_settings_changed` (and
+`color_values_changed` when the colours change); the scroller extension registers nothing of its
+own, and the settings object keeps nothing for it (the interface is asked for when the values are
+read), so an application that never reads the scroller style carries no field, callback or
+observer for it.
 iOS (#1831). `PlatformSettings` of `ferroui-ios` reads the preferred content size category of the
 application and scales text on the curve of the iOS text styles: the sizes of caption 2, caption 1,
 footnote, subheadline, callout, body, title 3, title 2, title 1 and large title at the default
 category (11 to 34 points) and at the user's (`UIFontMetrics.scaledValue(for:compatibleWith:)`),
 joined by straight lines, so FerroUI's 14-pixel body text scales between footnote and
-subheadline and large text as the titles do. `text_scale_factor` is the scale of the body style.
+subheadline and large text as the titles do. `text_scale_factor` (of `get_accessibility_values`)
+is the scale of the body style.
 At the default category (`Large`) no curve is made and text keeps its size. The curve is read
 when first asked for and again on `UIContentSizeCategory.didChangeNotification`, which raises
-`text_scale_changed` when it changed. Bold text (`isBoldTextEnabled`, its notification raises
-`text_scale_changed`), reduce motion (`animations_enabled`), reduce transparency
-(`transparency_enabled`) and increase contrast (`contrast` `More`; iOS has no forced colours) are
+`accessibility_settings_changed` when it changed. Bold text (`isBoldTextEnabled`, its notification
+raises `accessibility_settings_changed` when it changed), reduce motion (`animations_enabled`), reduce transparency
+(`transparency_enabled`) and increase contrast (the contrast `More`; iOS has no forced colours) are
 read from UIAccessibility when asked; their notifications raise `accessibility_settings_changed`.
 `use_ios()` turns text scaling on (`AppBuilder::with_text_scaling`), so every iOS application
 follows Dynamic Type and Bold Text.
@@ -187,9 +203,10 @@ Android (#1830). `AndroidPlatformSettings` reads the font scale and the font wei
 the configuration, the high contrast text and whether animators play, at start and again when the
 configuration changes (the existing receiver) or the high contrast text or the animator duration
 scale changes (a `HighContrastTextStateChangeListener` from API 36, content observers of the
-settings below and for the animator scale):
+settings below and for the animator scale). The values of `get_accessibility_values` and the
+members:
 
-| Member | Android |
+| Value or member | Android |
 |---|---|
 | `text_scale_factor` | `Configuration.fontScale` (0.85 to 2 in the system settings) |
 | `text_scale(size)` | below API 34 the size times the font scale; from API 34 `TypedValue.applyDimension(COMPLEX_UNIT_SP, size, metrics) / density`, the non-linear curve, one JNI call per size, kept until the font scale changes (at most 256 sizes) |
@@ -197,8 +214,7 @@ settings below and for the animator scale):
 | `contrast` | `More` while the high contrast text is on (`AccessibilityManager.isHighContrastTextEnabled` from API 36, the secure setting below); Android has no forced colours |
 | `animations_enabled` | `ValueAnimator.areAnimatorsEnabled()`: false with "remove animations" (an animator duration scale of 0) |
 
-A font scale or weight change raises `text_scale_changed`; a contrast or animator change raises
-`accessibility_settings_changed`. `use_android()` turns text scaling on
+A font scale, weight, contrast or animator change raises `accessibility_settings_changed`. `use_android()` turns text scaling on
 (`AppBuilder::with_text_scaling`), so every Android application follows the font scale and the
 font weight adjustment. Tests: `android_platform_settings.rs` (the linear and the non-linear
 curve, the cache and its bound, the events).
