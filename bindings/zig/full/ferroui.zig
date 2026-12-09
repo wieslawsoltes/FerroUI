@@ -2711,8 +2711,8 @@ pub const props = struct {
     /// HotKey. Defines the `HotKey` property.
     pub const hot_key = Property([]const u8, .text, 389, &.{"Button", "MenuItem", "SplitButton"}, false, false);
     /// Icon. Defines the `Icon` property.
-    pub const icon = Property([]const u8, .text, 391, &.{"CommandBarButton", "CommandBarToggleButton", "MenuItem", "Page", "TabItem"}, false, false);
-    pub const icon_object = Property(Object, .object, 391, &.{"CommandBarButton", "CommandBarToggleButton", "MenuItem", "Page", "TabItem"}, false, false);
+    pub const icon = Property([]const u8, .text, 391, &.{"CommandBarButton", "CommandBarToggleButton", "MenuItem", "Page", "TabItem", "TabStripItem"}, false, false);
+    pub const icon_object = Property(Object, .object, 391, &.{"CommandBarButton", "CommandBarToggleButton", "MenuItem", "Page", "TabItem", "TabStripItem"}, false, false);
     /// IconElement. Defines the `IconElement` property: the icon element of the icon source of the
     /// badge.
     pub const icon_element = Property(Object, .object, 392, &.{"InfoBadgeTemplateSettings", "InfoBarTemplateSettings", "TabViewItemTemplateSettings", "TitleBarTemplateSettings"}, false, false);
@@ -3153,7 +3153,7 @@ pub const props = struct {
     /// MaxVisiblePips. Defines the `MaxVisiblePips` property.
     pub const max_visible_pips = Property(i64, .integer, 599, &.{"PipsPager"}, false, false);
     /// MaxWidth. Defines the `MaxWidth` property.
-    pub const max_width = Property(f64, .number, 600, &.{"ColumnDefinition", "Layoutable"}, false, false);
+    pub const max_width = Property(f64, .number, 600, &.{"ColumnDefinition", "Layoutable", "TableViewColumn"}, false, false);
     /// MaxYear. Defines the `MaxYear` property.
     pub const max_year = Property([]const u8, .text, 601, &.{"DatePicker", "DatePickerPresenter"}, false, false);
     /// MaxZoomFactor. Defines the `MaxZoomFactor` property (default 10).
@@ -3181,7 +3181,7 @@ pub const props = struct {
     /// MinLines. Defines the `MinLines` property.
     pub const min_lines = Property(i64, .integer, 613, &.{"TextBox"}, false, false);
     /// MinWidth. Defines the `MinWidth` property.
-    pub const min_width = Property(f64, .number, 614, &.{"ColumnDefinition", "Layoutable"}, false, false);
+    pub const min_width = Property(f64, .number, 614, &.{"ColumnDefinition", "Layoutable", "TableViewColumn"}, false, false);
     /// MinWindowHeight. Defines the `MinWindowHeight` property: the smallest window height at which
     /// the trigger applies. Default -1 (no condition on the height).
     pub const min_window_height = Property(f64, .number, 615, &.{"AdaptiveTrigger"}, false, false);
@@ -4080,7 +4080,7 @@ pub const props = struct {
     /// puts its text in the box. `true` by default.
     pub const update_text_on_select = Property(bool, .boolean, 1088, &.{"AutoSuggestBox"}, false, false);
     /// UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property.
-    pub const use_floating_placeholder = Property(bool, .boolean, 1089, &.{"CalendarDatePicker", "TextBox"}, false, false);
+    pub const use_floating_placeholder = Property(bool, .boolean, 1089, &.{"AutoCompleteBox", "CalendarDatePicker", "TextBox"}, false, false);
     /// UseLayoutRounding. Defines the `UseLayoutRounding` property.
     pub const use_layout_rounding = Property(bool, .boolean, 1090, &.{"Layoutable"}, false, false);
     /// UseLightDismissOverlayMode. Defines the `UseLightDismissOverlayMode` property.

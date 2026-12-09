@@ -2959,6 +2959,9 @@ namespace FerroUI.Bindings
         /// <summary>Reads Text. Identifies the `Text` property.</summary>
         public static string Text<T>(this T self) where T : struct, IAutoCompleteBox => Native.GetString(self.Handle, 941);
         public static T Text<T>(this T self, string value) where T : struct, IAutoCompleteBox { Native.SetString(self.Handle, 941, value); return self; }
+        /// <summary>Reads UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property.</summary>
+        public static bool UseFloatingPlaceholder<T>(this T self) where T : struct, IAutoCompleteBox => Native.ferro_get_bool_or(self.Handle, 1089, 0) != 0;
+        public static T UseFloatingPlaceholder<T>(this T self, bool value) where T : struct, IAutoCompleteBox { Native.Check(Native.ferro_set_bool(self.Handle, 1089, value ? (byte)1 : (byte)0)); return self; }
         /// <summary>Reads ValueMemberBinding.</summary>
         public static string ValueMemberBinding<T>(this T self) where T : struct, IAutoCompleteBox => Native.GetString(self.Handle, 1098);
         public static T ValueMemberBinding<T>(this T self, string value) where T : struct, IAutoCompleteBox { Native.SetString(self.Handle, 1098, value); return self; }
@@ -11722,6 +11725,15 @@ namespace FerroUI.Bindings
         public static TabStripItem Create() => new TabStripItem(Native.Create(TypeId));
     }
 
+    public static class TabStripItemExtensions
+    {
+        /// <summary>Reads Icon. Defines the `Icon` property.</summary>
+        public static string Icon<T>(this T self) where T : struct, ITabStripItem => Native.GetString(self.Handle, 391);
+        public static FerroObject IconObject<T>(this T self) where T : struct, ITabStripItem => Native.GetObject(self.Handle, 391);
+        public static T Icon<T>(this T self, string value) where T : struct, ITabStripItem { Native.SetString(self.Handle, 391, value); return self; }
+        public static T Icon<T>(this T self, IFerroObject value) where T : struct, ITabStripItem { Native.Check(Native.ferro_set_handle(self.Handle, 391, value?.Handle ?? 0)); return self; }
+    }
+
     /// <summary>An item of a [`SelectorBar`]: its `Text` beside its optional `Icon`.</summary>
     public interface ISelectorBarItem : ITabStripItem { }
 
@@ -11736,8 +11748,6 @@ namespace FerroUI.Bindings
 
     public static class SelectorBarItemExtensions
     {
-        public static FerroObject Icon<T>(this T self) where T : struct, ISelectorBarItem => Native.GetObject(self.Handle, 391);
-        public static T Icon<T>(this T self, IFerroObject value) where T : struct, ISelectorBarItem { Native.Check(Native.ferro_set_handle(self.Handle, 391, value?.Handle ?? 0)); return self; }
         /// <summary>Reads Text. Defines the `Text` property.</summary>
         public static string Text<T>(this T self) where T : struct, ISelectorBarItem => Native.GetString(self.Handle, 941);
         public static T Text<T>(this T self, string value) where T : struct, ISelectorBarItem { Native.SetString(self.Handle, 941, value); return self; }
@@ -12764,6 +12774,12 @@ namespace FerroUI.Bindings
         /// <summary>Reads IsVisible. Defines the `IsVisible` property.</summary>
         public static bool IsVisible<T>(this T self) where T : struct, ITableViewColumn => Native.ferro_get_bool_or(self.Handle, 509, 0) != 0;
         public static T IsVisible<T>(this T self, bool value) where T : struct, ITableViewColumn { Native.Check(Native.ferro_set_bool(self.Handle, 509, value ? (byte)1 : (byte)0)); return self; }
+        /// <summary>Reads MaxWidth. Defines the `MaxWidth` property.</summary>
+        public static double MaxWidth<T>(this T self) where T : struct, ITableViewColumn => Native.ferro_get_f64_or(self.Handle, 600, 0);
+        public static T MaxWidth<T>(this T self, double value) where T : struct, ITableViewColumn { Native.Check(Native.ferro_set_f64(self.Handle, 600, value)); return self; }
+        /// <summary>Reads MinWidth. Defines the `MinWidth` property.</summary>
+        public static double MinWidth<T>(this T self) where T : struct, ITableViewColumn => Native.ferro_get_f64_or(self.Handle, 614, 0);
+        public static T MinWidth<T>(this T self, double value) where T : struct, ITableViewColumn { Native.Check(Native.ferro_set_f64(self.Handle, 614, value)); return self; }
         /// <summary>Reads SortCycle. Defines the `SortCycle` property (WinUI).</summary>
         public static global::FerroUI.Bindings.TableViewSortCycle SortCycle<T>(this T self) where T : struct, ITableViewColumn => (global::FerroUI.Bindings.TableViewSortCycle)Native.ferro_get_i64_or(self.Handle, 880, 0);
         public static T SortCycle<T>(this T self, global::FerroUI.Bindings.TableViewSortCycle value) where T : struct, ITableViewColumn { Native.Check(Native.ferro_set_i64(self.Handle, 880, (long)value)); return self; }

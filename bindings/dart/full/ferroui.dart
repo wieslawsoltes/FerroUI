@@ -2930,6 +2930,9 @@ extension type AutoCompleteBox._(int handle) implements TemplatedControl {
   /// Text. Identifies the `Text` property.
   String get text => _getString(handle, 941);
   set text(String value) => _setString(handle, 941, value);
+  /// UseFloatingPlaceholder. Defines the `UseFloatingPlaceholder` property.
+  bool get useFloatingPlaceholder => _getBool(handle, 1089);
+  set useFloatingPlaceholder(bool value) => _setBool(handle, 1089, value);
   /// ValueMemberBinding.
   String get valueMemberBinding => _getString(handle, 1098);
   set valueMemberBinding(String value) => _setString(handle, 1098, value);
@@ -9949,6 +9952,11 @@ extension type TabStripItem._(int handle) implements ListBoxItem {
   static const int typeId = 431;
   factory TabStripItem() => TabStripItem._(_create(typeId));
   TabStripItem.of(FerroObject object) : this._(object.handle);
+  /// Icon. Defines the `Icon` property.
+  String get icon => _getString(handle, 391);
+  set icon(String value) => _setString(handle, 391, value);
+  FerroObject get iconObject => FerroObject(_getObject(handle, 391));
+  set iconObject(FerroObject value) => _setObject(handle, 391, value.handle);
 }
 
 /// An item of a [`SelectorBar`]: its `Text` beside its optional `Icon`.
@@ -10806,6 +10814,12 @@ extension type TableViewColumn._(int handle) implements StyledElement {
   /// IsVisible. Defines the `IsVisible` property.
   bool get isVisible => _getBool(handle, 509);
   set isVisible(bool value) => _setBool(handle, 509, value);
+  /// MaxWidth. Defines the `MaxWidth` property.
+  double get maxWidth => _getF64(handle, 600);
+  set maxWidth(double value) => _setF64(handle, 600, value);
+  /// MinWidth. Defines the `MinWidth` property.
+  double get minWidth => _getF64(handle, 614);
+  set minWidth(double value) => _setF64(handle, 614, value);
   /// SortCycle. Defines the `SortCycle` property (WinUI).
   TableViewSortCycle get sortCycle => TableViewSortCycle(_getI64(handle, 880));
   set sortCycle(TableViewSortCycle value) => _setI64(handle, 880, value.value);
