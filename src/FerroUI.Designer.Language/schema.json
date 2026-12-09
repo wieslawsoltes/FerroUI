@@ -5739,6 +5739,18 @@
     ]
   },
   {
+    "name": "DataTransferManager",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::DataTransferManager",
+    "base": null,
+    "constructible": false,
+    "properties": {},
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
     "name": "DataValidationErrors",
     "namespace": "https://github.com/ferroui",
     "documentation": "ferroui_controls::DataValidationErrors",
