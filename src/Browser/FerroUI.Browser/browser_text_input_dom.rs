@@ -229,9 +229,24 @@ impl BrowserTextInputMethod {
             let Some(options) = self.options.borrow().clone() else {
                 return;
             };
-            // Upstream applies no options; only the textarea of a connection client gets them.
+            // Upstream applies no options. A client without the connection (TextBox) gets the
+            // keyboard hints on the input element, never suggestions: that element has no
+            // checked edits that could take a browser correction.
             let Some(connection) = self.connection.borrow().clone() else {
-                return;
+                let mut options = BrowserTextInputOptions::from_options(&options, None);
+                options.suggestions = false;
+                if revision != self.options_revision.get() || generation != self.generation.get() {
+                    continue;
+                }
+                if self.applied_input_element_options.borrow().as_ref() == Some(&options) {
+                    return;
+                }
+                self.applied_input_element_options.replace(Some(options.clone()));
+                self.page.set_input_element_options(&options);
+                if revision == self.options_revision.get() && generation == self.generation.get() {
+                    break;
+                }
+                continue;
             };
             // The scopes of the owner come through the connection (decision D8).
             let mut options = BrowserTextInputOptions::from_options(&options, connection.effective_input_scope());
