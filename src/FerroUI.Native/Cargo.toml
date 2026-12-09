@@ -20,8 +20,9 @@ path = "lib.rs"
 # methods of the automation peer behind them. Off by default, so an application without an editor
 # links none of it; `ferroui-edit` turns it on, so every application that links the editor has it.
 # Without it the accessibility of text fields is the one without span support (docs/binary-size.md),
-# except the caret part (the length, the selection, the text of a range and the selection change
-# notification), which every application has so that VoiceOver follows caret moves (#430).
+# except the caret part (the length, the selected span, the text of a range and the selection change
+# notification), which is always compiled so that VoiceOver follows caret moves (#430); its reads
+# are those of ferroui-controls (`TextCaretOps`), linked with the text controls only.
 text-editor = []
 # The web custom formats a browser exchanges application formats with (Chromium's map and its
 # numbered slots) on the macOS clipboard, and the checks of a pasteboard that changes while it is

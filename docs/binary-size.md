@@ -1748,9 +1748,19 @@ them.
   `ferroui-native` (macOS) with the feature, so cargo turns it on for every application that links
   the editor; `ferroui-desktop` forwards it as `text-editor` for an application with span
   operations of its own. Since #430 the caret part is outside the feature, in every macOS
-  application: `accessibilityNumberOfCharacters`, the selected text ranges, the selected text,
-  `accessibilityStringForRange:` and the selected text notification, with the Rust reads behind them
-  through the text pattern (`caret_*` in `frn_automation_peer.rs`); its size is to be measured.
+  application: `accessibilityNumberOfCharacters`, `accessibilitySelectedTextRange`, the selected
+  text, `accessibilityStringForRange:` and the selected text notification. Only their dispatch is
+  in every application: the four Objective-C methods and the case of the notification (the class is
+  linked whole), and in the peer `TextProvider_GetDocumentSpan`, `TextProvider_GetSelectionSpan`
+  and `TextProvider_GetString` and the subscription to the selection changes, each a query of
+  `text_caret_ops()` of `ferroui-controls` that answers nothing until a text control has created
+  its automation peer. The reads behind it (`TextCaretOps`: the document span, the selected span,
+  the text of a span and the selection changes, through the text pattern and the offsets of its
+  ranges) are installed by the peers of TextBox, RichEditBox and RichTextBlock
+  (`install_text_caret_ops`), so an application without a text control links none of them; the
+  span array of a multiple selection (`TextProvider_GetSelection`, `IFrnTextSpanArray`) stays with
+  the feature. The three notifications the wrapper of a peer subscribes to (children, focus,
+  selection) share one handler (`notify_node`), which pays for the subscription.
 - **The Chromium map on macOS.** The feature `chromium-clipboard-map` of `ferroui-native` (which
   forwards to the feature of `ferroui-base`; `ferroui-edit` turns it on) compiles the code that
   publishes and reads the map, the item cache it needs, and in `clipboard.mm`

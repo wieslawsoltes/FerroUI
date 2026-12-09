@@ -6,9 +6,10 @@
 #include "FrnView.h"
 #include "WindowInterfaces.h"
 
-// The caret of a text provider (its length, selection and text) is in every application, so
-// that VoiceOver follows caret moves (#430). The rest of the text ranges of an editor's text
-// provider (the `text-editor` feature of ferroui-native, FRN_TEXT_EDITOR) is opt-in.
+// The caret of a text control (the length of its text, its selected span and the text of a span)
+// is in every application, so that VoiceOver follows caret moves (#430). The rest of the text
+// ranges of an editor's text provider (the `text-editor` feature of ferroui-native,
+// FRN_TEXT_EDITOR) is opt-in.
 static NSRange ToNSRange(FrnTextSpan span)
 {
     if (span.Start < 0 || span.End < span.Start || span.End >= NSNotFound)
@@ -409,10 +410,20 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
 
 - (NSRange)accessibilitySelectedTextRange
 {
-    ComPtr<IFrnTextSpanArray> spans(_peer->TextProvider_GetSelection(), true);
-    return spans.getRaw() ? ToNSRange(spans->GetPrimary()) : NSMakeRange(NSNotFound, 0);
+    return ToNSRange(_peer->TextProvider_GetSelectionSpan());
 }
 
+- (NSString *)accessibilitySelectedText
+{
+    return [self accessibilityStringForRange:[self accessibilitySelectedTextRange]];
+}
+
+- (NSString *)accessibilityStringForRange:(NSRange)range
+{
+    return TextFromUtf8(_peer->TextProvider_GetString(ToTextSpan(range)));
+}
+
+#if FRN_TEXT_EDITOR
 - (NSArray<NSValue *> *)accessibilitySelectedTextRanges
 {
     ComPtr<IFrnTextSpanArray> spans(_peer->TextProvider_GetSelection(), true);
@@ -436,17 +447,6 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
     return result;
 }
 
-- (NSString *)accessibilitySelectedText
-{
-    return [self accessibilityStringForRange:[self accessibilitySelectedTextRange]];
-}
-
-- (NSString *)accessibilityStringForRange:(NSRange)range
-{
-    return TextFromUtf8(_peer->TextProvider_GetString(ToTextSpan(range)));
-}
-
-#if FRN_TEXT_EDITOR
 - (void)setAccessibilitySelectedTextRange:(NSRange)range
 {
     if (_peer->IsEnabled())
@@ -753,11 +753,10 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
 
 - (BOOL)isAccessibilitySelectorAllowed:(SEL)selector
 {
-    // The caret part (#430): a text provider whose ranges report their offsets.
+    // The caret part (#430): a text control whose ranges report their offsets.
     if (selector == @selector(accessibilityNumberOfCharacters) ||
         selector == @selector(accessibilitySelectedText) ||
         selector == @selector(accessibilitySelectedTextRange) ||
-        selector == @selector(accessibilitySelectedTextRanges) ||
         selector == @selector(accessibilityStringForRange:))
         return ToNSRange(_peer->TextProvider_GetDocumentSpan()).location != NSNotFound;
 
@@ -765,7 +764,8 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
     if (selector == @selector(setAccessibilitySelectedTextRange:))
         return _peer->IsEnabled() && _peer->TextProvider_HasRanges() && _peer->TextProvider_CanSelect();
 
-    if (selector == @selector(accessibilityVisibleCharacterRange) ||
+    if (selector == @selector(accessibilitySelectedTextRanges) ||
+        selector == @selector(accessibilityVisibleCharacterRange) ||
         selector == @selector(accessibilityFrameForRange:) ||
         selector == @selector(accessibilityRangeForIndex:) ||
         selector == @selector(accessibilityRangeForPosition:))
