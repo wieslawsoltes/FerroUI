@@ -11,8 +11,8 @@ use ferroui_base::metadata::{from_markup_value, IServiceProvider};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::styling::{IStyle, Styles, ThemeVariant};
 use ferroui_base::{
-    ferro_class, ferro_class_info, ferro_properties, instantiate, BoxedValue, DirectPropertyBase, FerroObject,
-    FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Ref,
+    ferro_class, ferro_class_info, ferro_properties, instantiate, BoxedValue, DirectProperty,
+    FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Ref,
 };
 use ferroui_markup_xaml::xaml_il::runtime::compiled as rt;
 use ferroui_markup_xaml::XamlLoadError;
@@ -68,10 +68,9 @@ impl FerroObjectImpl for FluentTheme {
 
 ferro_properties! {
     impl FluentTheme {
-        /// Defines the `DensityStyle` property. `DensityStyle` is a `SharedDirectValue`: the code
-        /// generic over it is compiled in ferroui-controls, once for every theme.
-        pub fn density_style_property() -> DirectPropertyBase<DensityStyle> {
-            FerroProperty::register_direct_shared::<FluentTheme, _>(
+        /// Defines the `DensityStyle` property.
+        pub fn density_style_property() -> DirectProperty<FluentTheme, DensityStyle> {
+            FerroProperty::register_direct::<FluentTheme, _>(
                 "DensityStyle",
                 |o| o.density_style(),
                 Some(|o, v| o.set_density_style(v)),
@@ -199,7 +198,7 @@ impl FluentTheme {
     }
 
     pub fn set_density_style(&self, value: DensityStyle) {
-        self.set_and_raise_cell_shared(Self::density_style_property(), &self.density_style, value);
+        self.set_and_raise_cell(Self::density_style_property(), &self.density_style, value);
     }
 
     /// The colour palettes of the theme, by theme variant.

@@ -1300,38 +1300,6 @@ impl FerroProperty {
         FerroPropertyRegistry::instance().register(TOwner::TYPE, result);
         result
     }
-
-    /// Registers a direct property as [`register_direct`](Self::register_direct) does, with the
-    /// class of the owner erased from the type: the accessors carry the class
-    /// ([`DirectAccessors::new`](crate::DirectAccessors::new)) and the property is a
-    /// [`DirectPropertyBase`](crate::DirectPropertyBase), read and written as every direct
-    /// property is. Generic over the value type only: a crate that declares a value type can
-    /// register the property of the classes of other crates with its own copy of the code generic
-    /// over the type, which those crates then do not compile (docs/binary-size.md, section 10,
-    /// rule 6).
-    pub fn register_direct_erased<TValue: PropertyValue>(
-        name: &str,
-        accessors: crate::DirectAccessors<TValue>,
-        unset_value: TValue,
-    ) -> &'static crate::DirectPropertyBase<TValue> {
-        crate::DirectPropertyBase::register_erased(name, accessors, DirectPropertyMetadata::new(Some(unset_value)))
-    }
-
-    /// Registers a direct property as [`register_direct`](Self::register_direct) does, for a
-    /// value type whose crate compiles the code of its direct properties
-    /// ([`SharedDirectValue`](crate::SharedDirectValue)): inlined into the call of
-    /// [`register_direct_property`](crate::SharedDirectValue::register_direct_property) of the
-    /// type, so the crate that declares the property compiles nothing generic over the value
-    /// type. The property is a [`DirectPropertyBase`](crate::DirectPropertyBase).
-    #[inline(always)]
-    pub fn register_direct_shared<TOwner: ObjectType, TValue: crate::SharedDirectValue>(
-        name: &str,
-        getter: fn(&TOwner) -> TValue,
-        setter: Option<fn(&TOwner, TValue)>,
-        unset_value: TValue,
-    ) -> &'static crate::DirectPropertyBase<TValue> {
-        TValue::register_direct_property(name, crate::DirectAccessors::new(getter, setter), unset_value)
-    }
 }
 
 impl PartialEq for FerroProperty {
@@ -2028,25 +1996,6 @@ impl<O: crate::ObjectType, T: PropertyValue + crate::metadata::MarkupTyped> __Re
     }
 }
 
-// A direct property registered with the class of its owner erased (`FerroProperty::register_direct_erased`).
-impl<T: PropertyValue + crate::metadata::MarkupTyped> __RegisterValueMarkup
-    for &__ValueMarkupProbe<'_, crate::DirectPropertyBase<T>>
-{
-    #[inline(always)]
-    fn __register_value_markup(&self) {
-        crate::metadata::MarkupType::register_used_of::<T>();
-    }
-}
-
-impl<T: PropertyValue + crate::metadata::MarkupTyped> __RegisterValueMarkup
-    for &__ValueMarkupProbe<'_, crate::DirectPropertyBase<Option<T>>>
-{
-    #[inline(always)]
-    fn __register_value_markup(&self) {
-        crate::metadata::MarkupType::register_used_of::<T>();
-    }
-}
-
 #[doc(hidden)]
 pub trait __NoValueMarkup {
     #[inline(always)]
@@ -2174,47 +2123,6 @@ where
 
 impl<O: crate::ObjectType, T: ?Sized + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
     for &__ValueMarkupProbe<'_, crate::DirectProperty<O, Option<Rc<T>>>>
-where
-    Rc<T>: PropertyValue,
-{
-    #[inline(always)]
-    fn __register_property_value_type(&self) {
-        crate::data::core::ValueTypes::register_used::<T>();
-    }
-}
-
-// A direct property registered with the class of its owner erased (`FerroProperty::register_direct_erased`).
-impl<T: PropertyValue + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
-    for &__ValueMarkupProbe<'_, crate::DirectPropertyBase<T>>
-{
-    #[inline(always)]
-    fn __register_property_value_type(&self) {
-        crate::data::core::ValueTypes::register_used::<T>();
-    }
-}
-
-impl<T: PropertyValue + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
-    for &__ValueMarkupProbe<'_, crate::DirectPropertyBase<Option<T>>>
-{
-    #[inline(always)]
-    fn __register_property_value_type(&self) {
-        crate::data::core::ValueTypes::register_used::<T>();
-    }
-}
-
-impl<T: ?Sized + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
-    for &__ValueMarkupProbe<'_, crate::DirectPropertyBase<Rc<T>>>
-where
-    Rc<T>: PropertyValue,
-{
-    #[inline(always)]
-    fn __register_property_value_type(&self) {
-        crate::data::core::ValueTypes::register_used::<T>();
-    }
-}
-
-impl<T: ?Sized + crate::data::core::ValueTypeRegistration> __RegisterPropertyValueType
-    for &__ValueMarkupProbe<'_, crate::DirectPropertyBase<Option<Rc<T>>>>
 where
     Rc<T>: PropertyValue,
 {
