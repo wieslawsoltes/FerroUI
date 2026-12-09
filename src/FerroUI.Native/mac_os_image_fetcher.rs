@@ -1,17 +1,31 @@
 //! The fetcher of `http:` and `https:` images of macOS (#1906, docs/porting/memory-and-lifetimes.md,
 //! section 1): an `IImageFetcher` over the data tasks of the URL session of the native library
-//! (`IFrnUrlSession`, FrnUrlSession.mm), an optional extension of the native factory.
+//! (`FrnStartUrlDownload`, FrnUrlSession.mm).
 //!
-//! The platform binds it with `to_lazy`: the extension is queried, and the `NSURLSession` made, by
-//! the first image that needs the network. The delegate of the session reports the progress and
-//! the outcome on its own serial queue straight to the sink of the image (`Send + Sync`); when the
-//! image no longer wants the bytes, the cancel handler of the sink cancels the task.
+//! The platform hands it over with `set_platform_image_fetcher`: the `NSURLSession` is made by the
+//! first image that needs the network. The native side is a function of its own, not a member of
+//! the native factory, so that only this fetcher reaches it, and only the loading of a bitmap image
+//! reaches the fetcher (docs/binary-size.md, section 4.36). The delegate of the session reports
+//! the progress and the outcome on its own serial queue straight to the sink of the image
+//! (`Send + Sync`); when the image no longer wants the bytes, the cancel handler of the sink cancels
+//! the task.
 
 use crate::frn_string::to_c_string;
 use crate::interop::*;
 use ferroui_base::media::imaging::{IImageFetcher, ImageFetchError, ImageFetchResult, ImageFetchSink};
-use ferroui_microcom::ComPtr;
-use std::ffi::{c_void, CStr};
+use ferroui_microcom::{ComPtr, HResult, RawHResult};
+use std::ffi::{c_char, c_void, CStr};
+
+extern "C" {
+    /// FrnUrlSession.mm: starts a data task for `url` (an absolute URL, UTF-8) whose reports go to
+    /// `events`, and gives the download in `download`; a failed `HRESULT` when `url` is not a URL of
+    /// the system.
+    fn FrnStartUrlDownload(
+        url: *const c_char,
+        events: *mut IFrnUrlDownloadEvents,
+        download: *mut *mut IFrnUrlDownload,
+    ) -> RawHResult;
+}
 
 /// `NSURLErrorCancelled`.
 const URL_ERROR_CANCELLED: i32 = -999;
@@ -47,23 +61,19 @@ pub(crate) fn error_of_url_error(code: i32, description: String) -> ImageFetchEr
 }
 
 /// The `IImageFetcher` of macOS: the downloads of the URL session of the native library.
-pub(crate) struct MacImageFetcher {
-    session: ComPtr<IFrnUrlSession>,
-}
-
-impl MacImageFetcher {
-    /// The fetcher over the URL session of `factory`; `None` for a native library without one.
-    pub(crate) fn for_factory(factory: &ComPtr<IFerroNativeFactory>) -> Option<Self> {
-        factory.cast::<IFrnUrlSession>().ok().map(|session| Self { session })
-    }
-}
+pub(crate) struct MacImageFetcher;
 
 impl IImageFetcher for MacImageFetcher {
     fn fetch(&self, url: &url::Url, sink: ImageFetchSink) {
         let events = IFrnUrlDownloadEvents::from_impl(DownloadEvents { sink: sink.clone() });
         let native_url = to_c_string(url.as_str());
-        match self.session.start_download(Some(native_url.as_c_str()), Some(&events)) {
-            Ok(Some(download)) => {
+        let mut download = std::ptr::null_mut();
+        // SAFETY: the text is a C string and the events a live object for the call; the native
+        // function takes its own reference to the events and gives an owned download (or null).
+        let result = unsafe { FrnStartUrlDownload(native_url.as_ptr(), events.as_ptr(), &mut download) };
+        // SAFETY: a download the native side gave is owned by the caller.
+        match unsafe { ComPtr::from_raw(download) } {
+            Some(download) if HResult::check(result).is_ok() => {
                 let download = Download(download);
                 sink.on_cancelled(move || download.cancel());
             }

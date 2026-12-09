@@ -1541,9 +1541,11 @@ interface IFrnPlatformRenderTimer : IUnknown
     bool RunsInBackground();
 }
 
-// What a download of the URL session (IFrnUrlSession) reports, on the serial operation queue of the
-// session (not the main thread): Progress while the body arrives, then one of Completed or Failed.
-// A FerroUI addition (#1906, docs/porting/memory-and-lifetimes.md, section 1).
+// What a download of the URL session reports (FrnStartUrlDownload in FrnUrlSession.mm, a function of
+// its own: the fetcher of the images of the network calls it, and no object every application
+// creates names it), on the serial operation queue of the session (not the main thread): Progress
+// while the body arrives, then one of Completed or Failed. A FerroUI addition (#1906,
+// docs/porting/memory-and-lifetimes.md, section 1).
 [uuid(cbe620a4-da47-490b-b319-4373794ef29f)]
 interface IFrnUrlDownloadEvents : IUnknown
 {
@@ -1558,20 +1560,10 @@ interface IFrnUrlDownloadEvents : IUnknown
     void Failed(int code, [const] char* message);
 }
 
-// A download that runs (IFrnUrlSession).
+// A download that runs (FrnStartUrlDownload).
 [uuid(a902f411-d639-4429-a125-327e634efcdc)]
 interface IFrnUrlDownload : IUnknown
 {
     // Cancels the data task; callable from any thread.
     void Cancel();
-}
-
-// Optional extension of the factory (IFerroNativeFactory), queried from it so that its vtable stays
-// unchanged: the data tasks of one NSURLSession of the default configuration, made by the first
-// download, whose delegate runs on a serial operation queue of its own. A FerroUI addition (#1906).
-[uuid(eae8fa54-3ed2-4275-b250-c5c9a4f60bed)]
-interface IFrnUrlSession : IUnknown
-{
-    // Starts a data task for `url` (an absolute URL); fails when it is not a URL of the system.
-    HRESULT StartDownload([const] char* url, IFrnUrlDownloadEvents* events, IFrnUrlDownload** ppv);
 }

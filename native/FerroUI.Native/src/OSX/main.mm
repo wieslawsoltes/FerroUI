@@ -201,21 +201,11 @@ public:
 
 static ComPtr<IFrnGCHandleDeallocatorCallback> _deallocator;
 static ComPtr<IFrnDispatcher> _dispatcher;
-// FrnUrlSession.mm (#1906).
-extern HRESULT FrnStartUrlDownload(const char* url, IFrnUrlDownloadEvents* events, IFrnUrlDownload** ppv);
-// The factory, and the optional extensions queried from it (their vtables are their own, so the
-// one of IFerroNativeFactory stays unchanged).
-class FerroNative : public ComObject,
-                    public virtual IFerroNativeFactory,
-                    public virtual IFrnUrlSession
+class FerroNative : public ComSingleObject<IFerroNativeFactory, &IID_IFerroNativeFactory>
 {
     
 public:
     FORWARD_IUNKNOWN()
-    BEGIN_INTERFACE_MAP()
-    INTERFACE_MAP_ENTRY(IFerroNativeFactory, IID_IFerroNativeFactory)
-    INTERFACE_MAP_ENTRY(IFrnUrlSession, IID_IFrnUrlSession)
-    END_INTERFACE_MAP()
     
     virtual ~FerroNative() override
     {
@@ -504,13 +494,6 @@ public:
             ::SetDockMenu(nativeMenu != nullptr ? nativeMenu->GetNative() : nil);
             return S_OK;
         }
-    }
-
-    // IFrnUrlSession: the data tasks of the URL session (FrnUrlSession.mm).
-    virtual HRESULT StartDownload(const char* url, IFrnUrlDownloadEvents* events, IFrnUrlDownload** ppv) override
-    {
-        START_COM_CALL;
-        return FrnStartUrlDownload(url, events, ppv);
     }
 
 };

@@ -2,8 +2,9 @@
 //! docs/porting/memory-and-lifetimes.md, section 1): `IImageFetcher` over WinHTTP in its
 //! asynchronous mode.
 //!
-//! One WinHTTP session serves every fetch: it is opened when the locator is first asked for the
-//! fetcher (the platform binds it lazily), with the proxy settings of the system and HTTP/2 where
+//! One WinHTTP session serves every fetch: it is opened when the first image asks for the fetcher
+//! (the platform hands it over with `set_platform_image_fetcher`), with the proxy settings of the
+//! system and HTTP/2 where
 //! the system has it. `winhttp.dll` is loaded then, from the system directory, and is not in the
 //! import table: a process that shows no web image does not load it. A fetch is a connection and a `GET` request on that session; WinHTTP runs it
 //! on its own threads and reports each step to `status_callback`, which sends the request, reads

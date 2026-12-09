@@ -83,10 +83,11 @@ impl QuartzApplicationExtensions for AppBuilder {
 pub struct QuartzRenderInterface;
 /// The decoder of this backend on any thread (#1908): ImageIO decodes on the worker (a thumbnail
 /// at the decode size, so a large image is never decoded whole) and the pixels are uploaded to the
-/// surface of the bitmap there, so the UI thread only takes the finished bitmap.
-struct BitmapDecoder;
+/// surface of the bitmap there, so the UI thread only takes the finished bitmap. A decoder of the
+/// backend's own: the loading of the backend draws the decoded image into the surface instead.
+struct ImageIoDecoder;
 
-impl IBitmapDecoder for BitmapDecoder {
+impl IBitmapDecoder for ImageIoDecoder {
     fn decode(
         &self,
         bytes: &[u8],
@@ -214,8 +215,8 @@ impl IPlatformRenderInterface for QuartzRenderInterface {
     fn load_bitmap(&self, s: &mut dyn Read) -> io::Result<Arc<SharedBitmapImpl>> {
         Ok(Arc::new(Bitmap::decode(s)?))
     }
-    fn bitmap_decoder(&self) -> Option<Arc<dyn IBitmapDecoder>> {
-        Some(Arc::new(BitmapDecoder))
+    fn bitmap_decoder(&self) -> Option<ferroui_base::platform::BitmapDecoder> {
+        Some(ferroui_base::platform::BitmapDecoder::Decoder(Arc::new(ImageIoDecoder)))
     }
     fn load_writeable_bitmap_to_width(
         &self,
