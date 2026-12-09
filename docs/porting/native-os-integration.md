@@ -1,0 +1,249 @@
+# Native OS integration
+
+Plan of the native OS integration program (#1815), the work that follows the native
+text services (#1803, docs/porting/native-text-services.md). FerroUI uses the platform's own
+services where users expect them and keeps drawing its own content on the GPU in every backend.
+
+## 1. What the platforms offer
+
+| Area | Android | iOS / iPadOS | macOS | Windows | Linux | Browser |
+|---|---|---|---|---|---|---|
+| Autofill and passkeys | autofill framework (virtual structure), Credential Manager | `textContentType`, AuthenticationServices | content types, AuthenticationServices | `webauthn.h` | Secret portal only | `autocomplete`, WebAuthn |
+| Back gesture, edge-to-edge | predictive back, insets (target 35/36) | edge swipe back | - | - | - | - |
+| Text size, contrast, motion | non-linear font scale, bold, high contrast text | Dynamic Type, bold, contrast, motion | contrast, motion, scroller style | `TextScaleFactor`, scroll bars, animations | Settings portal | media queries |
+| Haptics | `performHapticFeedback` | feedback generators | trackpad haptics | - | - | `vibrate` (Chromium) |
+| Scrolling | stretch, fling physics | rubber band, deceleration | elastic, trackpad momentum | scroll bar setting | - | `overscroll-behavior` |
+| Share (printing: docs/porting/printing.md) | Sharesheet | activity view | sharing picker | share UI | - | `navigator.share` |
+| Pickers and dropdowns | date/time dialogs, PopupMenu | UIDatePicker, color and font pickers, menus | color and font panels | WinUI drawn (native look) | - | input pickers, `<select>` |
+| Context menus, menu bar, shortcuts, pointer | PopupMenu, shortcuts helper | context menu interaction, key commands, iPad menu bar, pointer | NSMenu | WinUI drawn (native look) | - | - |
+| Alerts | AlertDialog | alert controller, action sheets | NSAlert | WinUI ContentDialog (native look) | - | - |
+| Notifications | notifications and channels | user notifications | user notifications | app notifications | Notification portal | Notifications API |
+
+On Windows and Linux the platform controls are themselves drawn by a toolkit, so FerroUI's WinUI controls already are the native look there; the work on those platforms is the system services.
+
+## 2. Rules
+
+- **Default and option.** The platform's service is the default where the platform has one and
+  users expect it. The framework's drawn version stays, chosen per control, page, window or
+  application with an inherited attached property per area (`Autofill.IsEnabled`,
+  `HapticFeedback.IsEnabled`, `ScrollViewer.OverscrollEffect`, `PlatformPicker.UseSystemPicker`,
+  `PlatformMenu.UseSystemMenu`, `PlatformDialog.UseSystemDialog`, `IsTextScaleFactorEnabled`).
+- **Rendering.** No FerroUI drawing moves to the CPU. Platform services show their own surfaces
+  (dialogs, sheets, menus, panels) beside FerroUI's GPU-drawn content; effects FerroUI draws
+  (overscroll, back previews, pull to refresh) are composition transforms or GPU drawing.
+- **Contracts.** Each service is an optional feature of the platform implementation of a top level,
+  created on first use, so hello world size and start-up do not change.
+- **API.** .NET-shaped names (WinUI or Windows App SDK where one exists: `DataTransferManager`,
+  `AppNotificationManager`, `UISettings.TextScaleFactor`,
+  `IsTextScaleFactorEnabled`), idiomatic Rust types, usable in XAML without an xmlns prefix.
+- **Divergence.** Every place where FerroUI now differs from the WinUI behaviour is a row in
+  docs/porting/DEVIATIONS.md with the issue number.
+- **Windows and Linux.** Their platform controls are drawn by a toolkit, so FerroUI's WinUI
+  controls are the native look there; the work on these platforms is the system services
+  (share, notifications, settings, passkeys; printing in docs/porting/printing.md).
+
+## 3. Epics and issues, in order
+
+### 3.1 Autofill, passwords and passkeys (#1816)
+
+Sign-in and address forms in a FerroUI app do not get the platform's autofill today: no saved password, no one-time code from a message, no passkey, no address suggestion. Each platform has a documented path for this, including one built for self-drawn UI on Android (the virtual autofill structure). Without it, a FerroUI login form feels broken next to any platform text field.
+
+- Default: text boxes take part in the platform's autofill wherever the platform has it; the content type of a text box (`TextInputOptions.ContentType`) tells the platform what it holds.
+- Option: `Autofill.IsEnabled="False"` (inherited) on a control, a page or a window keeps a form out of autofill; a password box is never offered to anything but the platform's password service.
+
+1. #1817 Autofill core: content types, form groups and the platform autofill contract
+1. #1818 Autofill on Android: virtual autofill structure for FerroUI text boxes
+1. #1819 Autofill on iOS and macOS: content types on the text input object, password AutoFill
+1. #1820 Autofill in the browser: autocomplete attributes on the text input element
+1. #1821 Passkeys: a platform credential service for sign-in
+
+### 3.2 System back gesture and edge-to-edge (#1823)
+
+Android 16 turns predictive back on by default for apps that target API 36 and ignores `onBackPressed` and `KEYCODE_BACK` there; Android 15 enforces edge-to-edge for target 35 and 36 removes the opt-out. A FerroUI app has to report back progress to the system, show the preview of where back goes, and lay itself out under the system bars. On iOS users expect the interactive swipe from the left edge to go back in a navigation stack.
+
+- Default: FerroUI's navigation (`Frame`, `NavigationView`, the top level's `BackRequested`) follows the platform's back gesture, with the platform's preview animation, drawn by FerroUI on the GPU.
+- Option: `SystemNavigationManager.IsBackGestureEnabled="False"` on a top level, or handling `BackRequested` yourself, keeps the current behaviour.
+
+1. #1824 Back gesture core: progress events and the interactive back transition of Frame
+1. #1825 Predictive back on Android: OnBackInvokedCallback, back preview and target SDK 36
+1. #1826 Edge-to-edge on Android 15 and 16: system bar, cutout and gesture insets
+1. #1827 Interactive edge swipe back on iOS for Frame and NavigationView
+
+### 3.3 Text size, contrast and motion settings from the os (#1828)
+
+Users set a larger text size, bold text, higher contrast or reduced motion in the OS, and expect every app to follow. FerroUI draws its own text, so it has to read these settings and apply them itself. Windows says it directly: DirectWrite and custom frameworks do not get text scaling for free. Apple's guidance asks custom fonts to follow Dynamic Type and Bold Text; Android 14 scales text non-linearly up to 200 %.
+
+- Default: FerroUI follows the OS text size, bold text, contrast and motion settings, and raises change events when they change.
+- Option: `IsTextScaleFactorEnabled="False"` on a control (the WinUI property), and the application can override each setting.
+
+1. #1829 Settings core: text scale factor, bold text, contrast and IsTextScaleFactorEnabled
+1. #1830 Android: font scale curve, bold text, high contrast text and animator scale
+1. #1831 iOS: Dynamic Type, bold text, increase contrast, reduce motion and transparency
+1. #1832 Windows, macOS and Linux: text scaling, contrast, motion and scroll bar settings
+1. #1833 Browser: prefers-reduced-motion, prefers-contrast and forced-colors
+
+### 3.4 Haptic and sound feedback (#1834)
+
+Platform controls give small haptic confirmations: a toggle switch, a picker wheel ticking, a slider snapping, a long press, a pull to refresh reaching its threshold. iOS plays them by default for toggles, sliders and pickers; Android recommends them for the same moments and needs no permission for them. FerroUI's controls are silent, which is one of the most noticeable differences on a phone.
+
+- Default: FerroUI controls play the platform's haptic feedback at the moments its own controls do, where the platform has haptics and the user has them on.
+- Option: `HapticFeedback.IsEnabled="False"` (attached, inherited) on a control, a page or a window; apps call `HapticFeedback.Perform(...)` for their own moments.
+
+1. #1835 Haptics core: HapticFeedback.Perform, the opt-out, and the controls that use it
+1. #1836 Haptics on Android: performHapticFeedback and sound effects
+1. #1837 Haptics on iOS and macOS: feedback generators and NSHapticFeedbackManager
+1. #1838 Haptics in the browser: navigator.vibrate where supported
+
+### 3.5 Platform scrolling physics and overscroll (#1839)
+
+How a list moves under the finger is what users notice first in a self-drawn app. Android 12 stretches content at the edge (before, it glows), with documented rules for pulling, releasing and absorbing a fling; iOS and macOS rubber-band past the edge and decelerate with their own rates; Windows and macOS let the user choose overlay or always-visible scroll bars. FerroUI has one inertia curve and a rubber band in the composition interaction tracker, but no per-platform overscroll in `ScrollViewer`.
+
+- Default: `ScrollViewer` uses the platform's fling curve and edge effect: stretch on Android 12+, glow before, rubber band on iOS and macOS, none on Windows and Linux; the pull-to-refresh visual matches the platform.
+- Option: `ScrollViewer.OverscrollEffect` (attached: `Platform` default, `Stretch`, `Glow`, `RubberBand`, `None`) and `ScrollViewer.ScrollPhysics` (`Platform` default, or a fixed one).
+
+1. #1840 Scrolling core: overscroll effects and per-platform fling physics in ScrollViewer
+1. #1841 Android: stretch overscroll, glow before Android 12, and the platform fling
+1. #1842 iOS and macOS: rubber band, deceleration and trackpad momentum
+1. #1843 RefreshContainer: the platform's pull-to-refresh look on Android and iOS
+1. #1844 Browser: overscroll-behavior and the browser's own pull-to-refresh
+
+### 3.6 Share through the platform (#1845)
+
+Sharing a link, text, an image or a file is a platform service everywhere: users expect the platform's share sheet with their recent contacts and apps. Android's guidance is explicit: do not show your own list of share targets. Printing moved to its own program, meta epic #1879 (docs/porting/printing.md).
+
+- Default: `DataTransferManager.ShowShareUI` opens the platform's share sheet.
+- Option: Apps that want their own share list can still build one; `DataTransferManager.IsSupported()` tells where the service exists.
+
+1. #1846 Share core: DataTransferManager, DataPackage and the platform share contract
+1. #1847 Share on Android and iOS: Sharesheet and UIActivityViewController
+1. #1848 Share on Windows, macOS and the browser: ShowShareUIForWindow, NSSharingServicePicker, navigator.share
+
+### 3.7 Native pickers and dropdowns on mobile (#1851)
+
+On a phone users expect the system date and time pickers, the system color picker with their saved colors, and the system menu or wheel for a dropdown. These are the platform's own dialogs and menus, each a separate surface, so FerroUI keeps drawing everything else. The pickers are also correctly localized and accessible by construction.
+
+- Default: On Android and iOS, `DatePicker`, `TimePicker`, `CalendarDatePicker`, `ColorPicker` flyouts and `ComboBox` open the platform's picker or menu; on macOS the color and font panels are an option; in the browser the input element pickers are used on phones.
+- Option: `PlatformPicker.UseSystemPicker` (attached, inherited; default `true` on Android and iOS, `false` elsewhere) on a control, a page, a window or in an application style; the framework's drawn flyouts stay the fallback.
+
+1. #1852 Pickers core: the platform picker contract and the picker controls
+1. #1853 Android: DatePickerDialog, TimePickerDialog and PopupMenu for ComboBox
+1. #1854 iOS: UIDatePicker, UIColorPickerViewController, UIFontPickerViewController and pop-up menus
+1. #1855 macOS color and font panels, and the browser's input pickers
+
+### 3.8 Native context menus, menu bar, keyboard shortcuts and pointer (#1856)
+
+Beyond text, context menus and menu flyouts are drawn by FerroUI on every platform. On macOS users expect real `NSMenu` context menus; on iPad, the context menu with a preview, the menu bar of iPadOS 26 and the keyboard shortcut list held with the Command key; on Android, the shortcuts helper with Meta+/; on iPad with a trackpad, the pointer that morphs to buttons. Windows keeps FerroUI's WinUI menus, which are the native look there.
+
+- Default: `ContextFlyout` and `ContextMenu` menus (`MenuFlyout`) open as platform menus on macOS, iOS and Android; `NativeMenu` feeds the iPad menu bar; keyboard accelerators appear in the platform's shortcut lists; buttons get iPad pointer effects.
+- Option: `PlatformMenu.UseSystemMenu="False"` (attached, inherited) keeps the drawn menus; menus with custom item templates always stay drawn.
+
+1. #1857 Menus core: a platform menu contract for MenuFlyout and ContextMenu
+1. #1858 macOS: NSMenu for context menus and menu flyouts
+1. #1859 iOS and iPadOS: UIContextMenuInteraction, UIKeyCommand discoverability and the iPad menu bar
+1. #1860 Android: PopupMenu for context menus and the keyboard shortcuts helper
+1. #1861 iPadOS pointer: UIPointerInteraction effects for FerroUI controls
+
+### 3.9 Native alerts and action sheets (#1862)
+
+A short confirmation (title, message, two or three buttons) looks most at home as the platform's alert: users recognize it, it is localized and accessible, and on iOS a choice tied to an action is an action sheet. FerroUI draws `ContentDialog` everywhere today.
+
+- Default: A `ContentDialog` whose content is text only (and a `MessageBox`-style helper) shows the platform's alert on Android, iOS and macOS; `MenuFlyout` with `Placement` bottom on a phone can show an iOS action sheet.
+- Option: `PlatformDialog.UseSystemDialog` (attached, inherited; default `true` on Android, iOS and macOS) and dialogs with arbitrary content always stay drawn; Windows keeps WinUI's drawn `ContentDialog`, which is the native look there.
+
+1. #1863 Alerts core: the platform dialog contract for text-only ContentDialog
+1. #1864 Alerts on Android, iOS and macOS: AlertDialog, UIAlertController and NSAlert
+
+#### The platform dialog contract (#1863)
+
+- **Contract.** `IPlatformDialogImpl` (`src/FerroUI.Controls/platform/i_platform_dialog_impl.rs`) is an optional feature of the platform implementation of a top level, looked up with `try_get_feature` only when a dialog is shown. `show_alert(PlatformAlertRequest)` takes the title, the message, the primary, secondary and close button texts, the enabled states, the default button and the destructive button, and gives a `PlatformDialogOperation<ContentDialogResult>`: a future that the platform completes through its `PlatformDialogCompletion` (dropping the completion gives `None`). `show_action_sheet(PlatformActionSheetRequest)` takes items (text, destructive, enabled), a cancel item and an anchor in the top level, and gives the index of the chosen item. `dismiss` closes the open dialog, `is_open` tells whether one is open (one at a time per top level), and `use_system_dialog_by_default` gives the platform's choice.
+- **Choice.** `PlatformDialog.UseSystemDialog` (attached, inherited, `Option<bool>`): `None` by default, which is the platform's choice (`true` on Android, iOS and macOS); `false` keeps dialogs drawn. A dialog is outside the tree until it is shown, so its own value wins, then the inherited value at the element it is shown for. `PlatformDialog.DestructiveButton` marks the button whose action destroys data.
+- **ContentDialog.** `ShowAsync` asks the platform only for a text-only dialog: no content or a string or a plain `TextBlock`, a string title or none, no content or title template, no template set on the dialog itself, not `FullSizeDesired`, at least one button. The close button is the platform's cancel button; Apple's guidance keeps Cancel from being the default, which the platform parts apply.
+- **Divergence.** The alert closes when a button is pressed: `Cancel` in the click events and in `Closing` cannot keep it open (deferrals still hold the result back); a cancelled click skips its command and ends with `None` (docs/porting/DEVIATIONS.md, Platform dialogs).
+- **Cost.** No statics or registrations at start-up beyond the type table entry of `PlatformDialog`; a top level without the feature answers `None` and the dialog is drawn as before.
+
+#### macOS (#1864)
+
+The top level of the macOS backend answers `IPlatformDialogImpl` with `MacPlatformDialogs`
+(`src/FerroUI.Native/mac_os_platform_dialog.rs`), made at the first dialog. The alert is an
+`NSAlert` with the application's icon, the title as its message text and the message as its
+informative text, begun as a sheet on the window of the top level
+(`beginSheetModalForWindow:completionHandler:`) through the optional native interface `IFrnAlerts`
+(`FrnAlerts.mm`, patch `0016`). The buttons follow the layout of the alerts of macOS, right to
+left: the default button (Return), the close button (Escape, the cancel button), then the other
+one. A `DefaultButton` of `Close` makes no button the default, as `None` does, after Apple's
+guidance that Cancel is not the default; a disabled button is never the default. The button of
+`PlatformDialog.DestructiveButton` gets `hasDestructiveAction` (macOS 11 and later). A button
+without a text is not shown. A new alert or `dismiss` ends the sheet of the open one without a
+choice; a top level without a window gets the drawn dialog. macOS has no action sheet:
+`show_action_sheet` answers `None`. All of it, the Rust part (`MacPlatformDialogs` and the feature
+arm of the top level) and the Objective-C part (`FRN_ALERTS`: `FrnAlerts.mm` and the `IFrnAlerts`
+of the top level), is the `alerts` feature of `ferroui-native`, off by default: an application that
+shows its text-only dialogs as alerts of the platform turns it on through `ferroui-desktop/alerts`
+(or `ferroui/alerts`). Without it the dialogs are drawn by the framework.
+
+#### iOS (#1864)
+
+`IosPlatformDialog` (`ferroui-ios`, `ios_platform_dialog.rs`) is created the first time a dialog
+asks the top level for it. An alert is a `UIAlertController` with the `.alert` style: the title and
+the message, then an action per button in the dialog's order (primary, secondary, close). The close
+button is the `.cancel` action, the destructive button has the `.destructive` style, and the default
+button is the `preferredAction` unless it is the close button. A disabled button is a disabled
+action, and a button without text is left out. An action sheet is the `.actionSheet` style with its
+items (destructive and enabled as asked) and the cancel item; on the iPad it is a popover whose
+source is the element's rectangle, and a tap outside is its cancel. Each action completes the
+operation with its result. `dismiss`, and a new dialog, close the open one with no choice (`None`).
+Controllers are presented from the top of the presented controllers of the view's window. Tests:
+the button and item mapping. The Rust part (`IosPlatformDialog` and the feature arm of the top
+level) is the `alerts` feature of `ferroui-ios`, on by default: an application built without it
+links none of it, and its dialogs are drawn by the framework.
+
+#### Android (#1864)
+
+`AndroidPlatformDialog`, created by the top level on first use, shows the alert as an
+`AlertDialog` (`org.ferroui.android.FerroAlert`) in the light or dark theme of the frame:
+
+| ContentDialog | AlertDialog |
+|---|---|
+| primary button | positive button (`Primary`) |
+| secondary button | neutral button (`Secondary`) |
+| close button | negative button, the cancel button (`None`) |
+| back key, a tap outside, `dismiss` | `None` |
+| a button that is not enabled | the button disabled |
+| `PlatformDialog.DestructiveButton` | the button in the error colour of the theme (API 26) |
+| `DefaultButton` | the button focused, so Enter on a keyboard presses it; never the close button |
+
+A button without a text is not shown; the dialog reads Secondary, Close, Primary from left to
+right. Android has no action sheet: `show_action_sheet` answers `None` and the sheet stays drawn.
+Tests: `android_platform_dialog.rs`. The Rust part (the module and the feature arm of the top
+level) is the `alerts` feature of `ferroui-android`, on by default: an application built with
+`default-features = false` and without it links none of it, and its dialogs are drawn by the
+framework.
+
+### 3.10 System notifications (#1865)
+
+When the app is not in front, the only way to reach the user is the platform's notification center. FerroUI has in-app notifications (`WindowNotificationManager`, InfoBar) but no system notifications. Android's guidance moves anything the user must act on from the background to a notification; the GNOME guidance does the same for toasts.
+
+- Default: `AppNotificationManager` (Windows App SDK names) posts system notifications on every platform that has them, with buttons and activation back into the app.
+- Option: In-app notifications stay as they are; apps choose per message.
+
+1. #1866 Notifications core: AppNotificationManager, AppNotificationBuilder and activation
+1. #1867 Notifications on Android and iOS
+1. #1868 Notifications on Windows, macOS, Linux and the browser
+
+### 3.11 Browser native element bridges (#1869)
+
+In the browser nearly every native feature needs a real DOM element and, often, a user gesture: input pickers, `<select>`, password autofill, the share sheet, and the text editing of Chromium's EditContext. FerroUI draws to a canvas and has one hidden text input today. One shared bridge serves every area of this program instead of a separate mechanism per feature.
+
+- Default: Features of the other epics that need a DOM element use the bridge in the browser.
+- Option: Each feature keeps its own opt-out from its epic.
+
+1. #1870 Browser element bridge: positioned DOM elements for native features within the user gesture
+1. #1871 EditContext for text input in Chromium browsers
+
+## 4. Checks
+
+Core contracts are tested with fake platform implementations in the existing test jobs. Each
+platform part is checked by hand where it runs: the Android emulator (oldest supported and current
+API levels), the iOS simulator (iPhone and iPad), macOS, the Windows and Ubuntu VMs, and Chrome,
+Safari and Firefox on desktop and phone. Hello world size and start-up are measured for each core
+part.

@@ -141,6 +141,24 @@ mod uikit {
         /// platform services are set up, so that a `TextBox` with `IsSpellCheckEnabled`
         /// underlines its misspelled words (#1261).
         fn use_platform_spell_checker(&self) -> AppBuilder;
+
+        /// Registers `UNUserNotificationCenter` as the notification service of the application
+        /// once the platform services are set up, so that `AppNotificationManager` shows the
+        /// notifications in the notification center (#1276). Without this call
+        /// `AppNotificationManager::is_supported()` is `false`.
+        fn use_platform_app_notifications(&self) -> AppBuilder;
+
+        /// Registers the badge count of the application's icon as the badge service of the
+        /// application once the platform services are set up, so that
+        /// `BadgeNotificationManager` shows its count on the home screen (#1276). Without this
+        /// call `BadgeNotificationManager::is_supported()` is `false`.
+        fn use_platform_badge_notifications(&self) -> AppBuilder;
+
+        /// Registers the quick actions of the home screen icon as the jump list service of the
+        /// application once the platform services are set up, so that `JumpList` sets them and
+        /// reports the action the user chooses (#1276). Without this call
+        /// `JumpList::is_supported()` is `false`.
+        fn use_platform_jump_list(&self) -> AppBuilder;
     }
 
     fn use_ios(builder: &AppBuilder, app_delegate: Option<Rc<dyn IFerroAppDelegate>>) -> AppBuilder {
@@ -154,8 +172,8 @@ mod uikit {
         };
         #[cfg(all(not(ferroui_docsrs), feature = "skia", not(feature = "quartz-metal")))]
         let builder = builder.use_harfbuzz().use_skia();
-        #[cfg(all(not(ferroui_docsrs), not(any(feature = "skia", feature = "quartz-metal"))))]
-        compile_error!("Select an iOS renderer: skia or quartz-metal");
+        // When built with `--no-default-features` (neither `skia` nor `quartz-metal`), the caller
+        // chains an external render backend such as `.use_progpu()` or `.use_progpu_rust()`.
         builder
     }
 
@@ -172,6 +190,18 @@ mod uikit {
             self.after_platform_services_setup(|_| {
                 crate::IosSpellChecker::register();
             })
+        }
+
+        fn use_platform_app_notifications(&self) -> AppBuilder {
+            self.after_platform_services_setup(|_| crate::IosAppNotificationManager::register())
+        }
+
+        fn use_platform_badge_notifications(&self) -> AppBuilder {
+            self.after_platform_services_setup(|_| crate::IosBadgeNotificationManager::register())
+        }
+
+        fn use_platform_jump_list(&self) -> AppBuilder {
+            self.after_platform_services_setup(|_| crate::IosJumpList::register())
         }
     }
 
@@ -333,6 +363,11 @@ mod uikit {
             // the main thread, so that the frame of a new size is presented with the transaction that
             // gives the layer that size (`MetalRenderTarget::begin_rendering`), as on macOS.
             let compositor = Compositor::new(Some(graphics), true);
+            if ferroui_base::rendering::FirstFramePipelines::current()
+                == ferroui_base::rendering::FirstFramePipelines::Prewarm
+            {
+                compositor.prepare_render_interface();
+            }
             STATE.with(|state| state.borrow_mut().compositor = Some(compositor.clone()));
             locator.bind_to_self(compositor);
         }

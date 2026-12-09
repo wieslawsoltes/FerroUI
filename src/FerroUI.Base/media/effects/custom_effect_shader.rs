@@ -816,11 +816,30 @@ static SHADERS: RwLock<Vec<(TypeId, Loaded)>> = RwLock::new(Vec::new());
 /// the prewarm of the GPU programs; `None` when the type has no shader, or
 /// has a graph ([`CustomEffect::graph`] takes precedence).
 pub(crate) fn load_custom_effect_shader<T: CustomEffect>() -> Loaded {
+    load_custom_effect_shader_with_mode::<T>(false)
+}
+
+/// Registers `T`'s runtime shader for asynchronous idle prewarming only, so GPU backends
+/// that compile pipelines asynchronously (such as ProGPU) can warm it after Frame 1 without
+/// causing synchronous post-frame stalls on other backends.
+#[doc(hidden)]
+pub fn register_idle_custom_effect_shader_prewarm<T: CustomEffect>() {
+    let _ = load_custom_effect_shader_with_mode::<T>(true);
+}
+
+fn load_custom_effect_shader_with_mode<T: CustomEffect>(idle_only: bool) -> Loaded {
     let type_id = TypeId::of::<T>();
     {
         let shaders = SHADERS.read().unwrap_or_else(|poisoned| poisoned.into_inner());
         if let Some((_, loaded)) = shaders.iter().find(|(id, _)| *id == type_id) {
-            return loaded.clone();
+            let loaded = loaded.clone();
+            if loaded.is_some() && !idle_only {
+                crate::rendering::composition::effects::register_custom_effect_prewarm(
+                    &format!("custom-effect:{}", T::NAME),
+                    ImmutableCustomEffect::new(T::default()),
+                );
+            }
+            return loaded;
         }
     }
     // Read outside the lock: `graph` and `shader` are code of the effect.
@@ -834,10 +853,13 @@ pub(crate) fn load_custom_effect_shader<T: CustomEffect>() -> Loaded {
         shaders.push((type_id, loaded.clone()));
     }
     if loaded.is_some() {
-        crate::rendering::composition::effects::register_custom_effect_prewarm(
-            &format!("custom-effect:{}", T::NAME),
-            ImmutableCustomEffect::new(T::default()),
-        );
+        let name = format!("custom-effect:{}", T::NAME);
+        let effect = ImmutableCustomEffect::new(T::default());
+        if idle_only {
+            crate::rendering::composition::effects::register_idle_custom_effect_prewarm(&name, effect);
+        } else {
+            crate::rendering::composition::effects::register_custom_effect_prewarm(&name, effect);
+        }
     }
     loaded
 }

@@ -6,8 +6,17 @@ use ferroui_desktop::AppBuilderDesktopExtensions;
 
 fn main() -> std::process::ExitCode {
     let arguments: Vec<_> = std::env::args().skip(1).collect();
-    // The TextBox page checks spelling through the spell checker of the platform (#1261).
-    let builder = AppBuilder::configure::<winui_gallery::App>().use_platform_detect().use_platform_spell_checker();
+    // The TextBox page checks spelling through the spell checker of the platform (#1261). The
+    // notifications of the AppNotification page go to the notification center of the system, the
+    // badge of the BadgeNotificationManager page to the app's icon and the jump list of the
+    // JumpList page to the shortcuts of the app's icon, where the platform's services can serve
+    // the gallery (#1276).
+    let builder = AppBuilder::configure::<winui_gallery::App>()
+        .use_platform_detect()
+        .use_platform_spell_checker()
+        .use_platform_app_notifications()
+        .use_platform_badge_notifications()
+        .use_platform_jump_list();
     #[cfg(target_os = "linux")]
     let builder = {
         use ferroui_x11::{X11PlatformOptions, X11RenderingMode};
