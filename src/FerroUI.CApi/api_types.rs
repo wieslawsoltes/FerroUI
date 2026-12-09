@@ -2824,140 +2824,146 @@ pub extern "C" fn ferro_type_user_control_automation_peer() -> i64 {
     entry_static::<::ferroui_controls::automation::peers::UserControlAutomationPeer>(517, units!())
 }
 
-/// Registers `Viewbox` (with its default constructor) and returns its type ID, 518.
+/// Registers `VariableSizedWrapGrid` (with its default constructor) and returns its type ID, 518.
+#[no_mangle]
+pub extern "C" fn ferro_type_variable_sized_wrap_grid() -> i64 {
+    entry::<::ferroui_controls::VariableSizedWrapGrid>(518, units!())
+}
+
+/// Registers `Viewbox` (with its default constructor) and returns its type ID, 519.
 #[no_mangle]
 pub extern "C" fn ferro_type_viewbox() -> i64 {
-    entry::<::ferroui_controls::Viewbox>(518, units!())
+    entry::<::ferroui_controls::Viewbox>(519, units!())
 }
 
-/// Registers `VirtualizingCarouselPanel` (with its default constructor) and returns its type ID, 520.
+/// Registers `VirtualizingCarouselPanel` (with its default constructor) and returns its type ID, 521.
 #[no_mangle]
 pub extern "C" fn ferro_type_virtualizing_carousel_panel() -> i64 {
-    entry::<::ferroui_controls::VirtualizingCarouselPanel>(520, units!())
+    entry::<::ferroui_controls::VirtualizingCarouselPanel>(521, units!())
 }
 
-/// Registers `VirtualizingPanel` (without a constructor) and returns its type ID, 521.
+/// Registers `VirtualizingPanel` (without a constructor) and returns its type ID, 522.
 #[no_mangle]
 pub extern "C" fn ferro_type_virtualizing_panel() -> i64 {
-    entry_static::<::ferroui_controls::VirtualizingPanel>(521, units!())
+    entry_static::<::ferroui_controls::VirtualizingPanel>(522, units!())
 }
 
-/// Registers `VirtualizingStackPanel` (with its default constructor) and returns its type ID, 522.
+/// Registers `VirtualizingStackPanel` (with its default constructor) and returns its type ID, 523.
 #[no_mangle]
 pub extern "C" fn ferro_type_virtualizing_stack_panel() -> i64 {
-    entry::<::ferroui_controls::VirtualizingStackPanel>(522, units!())
+    entry::<::ferroui_controls::VirtualizingStackPanel>(523, units!())
 }
 
-/// Registers `Visual` (with its default constructor) and returns its type ID, 524.
+/// Registers `Visual` (with its default constructor) and returns its type ID, 525.
 #[no_mangle]
 pub extern "C" fn ferro_type_visual() -> i64 {
-    entry::<::ferroui_base::Visual>(524, units!())
+    entry::<::ferroui_base::Visual>(525, units!())
 }
 
-/// Registers `VisualBrush` (with its default constructor) and returns its type ID, 525.
+/// Registers `VisualBrush` (with its default constructor) and returns its type ID, 526.
 #[no_mangle]
 pub extern "C" fn ferro_type_visual_brush() -> i64 {
-    entry::<::ferroui_base::media::VisualBrush>(525, units!())
+    entry::<::ferroui_base::media::VisualBrush>(526, units!())
 }
 
-/// Registers `VisualLayerManager` (with its default constructor) and returns its type ID, 526.
+/// Registers `VisualLayerManager` (with its default constructor) and returns its type ID, 527.
 #[no_mangle]
 pub extern "C" fn ferro_type_visual_layer_manager() -> i64 {
-    entry::<::ferroui_controls::primitives::VisualLayerManager>(526, units!())
+    entry::<::ferroui_controls::primitives::VisualLayerManager>(527, units!())
 }
 
-/// Registers `VisualState` (with its default constructor) and returns its type ID, 527.
+/// Registers `VisualState` (with its default constructor) and returns its type ID, 528.
 #[no_mangle]
 pub extern "C" fn ferro_type_visual_state() -> i64 {
-    entry::<::ferroui_controls::VisualState>(527, units!())
+    entry::<::ferroui_controls::VisualState>(528, units!())
 }
 
-/// Registers `VisualStateGroup` (with its default constructor) and returns its type ID, 528.
+/// Registers `VisualStateGroup` (with its default constructor) and returns its type ID, 529.
 #[no_mangle]
 pub extern "C" fn ferro_type_visual_state_group() -> i64 {
-    entry::<::ferroui_controls::VisualStateGroup>(528, units!())
+    entry::<::ferroui_controls::VisualStateGroup>(529, units!())
 }
 
-/// Registers `VisualStateManager` (with its default constructor) and returns its type ID, 529.
+/// Registers `VisualStateManager` (with its default constructor) and returns its type ID, 530.
 #[no_mangle]
 pub extern "C" fn ferro_type_visual_state_manager() -> i64 {
-    entry::<::ferroui_controls::VisualStateManager>(529, units!())
+    entry::<::ferroui_controls::VisualStateManager>(530, units!())
 }
 
-/// Registers `VisualTransition` (with its default constructor) and returns its type ID, 530.
+/// Registers `VisualTransition` (with its default constructor) and returns its type ID, 531.
 #[no_mangle]
 pub extern "C" fn ferro_type_visual_transition() -> i64 {
-    entry::<::ferroui_controls::VisualTransition>(530, units!())
+    entry::<::ferroui_controls::VisualTransition>(531, units!())
 }
 
-/// Registers `Window` (with its default constructor) and returns its type ID, 531.
+/// Registers `Window` (with its default constructor) and returns its type ID, 532.
 #[no_mangle]
 pub extern "C" fn ferro_type_window() -> i64 {
-    entry::<::ferroui_controls::Window>(531, units!())
+    entry::<::ferroui_controls::Window>(532, units!())
 }
 
-/// Registers `WindowAutomationPeer` (without a constructor) and returns its type ID, 532.
+/// Registers `WindowAutomationPeer` (without a constructor) and returns its type ID, 533.
 #[no_mangle]
 pub extern "C" fn ferro_type_window_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::WindowAutomationPeer>(532, units!())
+    entry_static::<::ferroui_controls::automation::peers::WindowAutomationPeer>(533, units!())
 }
 
-/// Registers `WindowBase` (without a constructor) and returns its type ID, 533.
+/// Registers `WindowBase` (without a constructor) and returns its type ID, 534.
 #[no_mangle]
 pub extern "C" fn ferro_type_window_base() -> i64 {
-    entry_static::<::ferroui_controls::WindowBase>(533, units!())
+    entry_static::<::ferroui_controls::WindowBase>(534, units!())
 }
 
-/// Registers `WindowBaseAutomationPeer` (without a constructor) and returns its type ID, 534.
+/// Registers `WindowBaseAutomationPeer` (without a constructor) and returns its type ID, 535.
 #[no_mangle]
 pub extern "C" fn ferro_type_window_base_automation_peer() -> i64 {
-    entry_static::<::ferroui_controls::automation::peers::WindowBaseAutomationPeer>(534, units!())
+    entry_static::<::ferroui_controls::automation::peers::WindowBaseAutomationPeer>(535, units!())
 }
 
-/// Registers `WindowDrawnDecorations` (with its default constructor) and returns its type ID, 535.
+/// Registers `WindowDrawnDecorations` (with its default constructor) and returns its type ID, 536.
 #[no_mangle]
 pub extern "C" fn ferro_type_window_drawn_decorations() -> i64 {
-    entry::<::ferroui_controls::chrome::WindowDrawnDecorations>(535, units!())
+    entry::<::ferroui_controls::chrome::WindowDrawnDecorations>(536, units!())
 }
 
-/// Registers `WindowDrawnDecorationsContent` (with its default constructor) and returns its type ID, 536.
+/// Registers `WindowDrawnDecorationsContent` (with its default constructor) and returns its type ID, 537.
 #[no_mangle]
 pub extern "C" fn ferro_type_window_drawn_decorations_content() -> i64 {
-    entry::<::ferroui_controls::chrome::WindowDrawnDecorationsContent>(536, units!())
+    entry::<::ferroui_controls::chrome::WindowDrawnDecorationsContent>(537, units!())
 }
 
-/// Registers `WindowNotificationManager` (with its default constructor) and returns its type ID, 537.
+/// Registers `WindowNotificationManager` (with its default constructor) and returns its type ID, 538.
 #[no_mangle]
 pub extern "C" fn ferro_type_window_notification_manager() -> i64 {
-    entry::<::ferroui_controls::WindowNotificationManager>(537, units!(THEME_UNIT_35, THEME_UNIT_65))
+    entry::<::ferroui_controls::WindowNotificationManager>(538, units!(THEME_UNIT_35, THEME_UNIT_65))
 }
 
-/// Registers `WrapPanel` (with its default constructor) and returns its type ID, 538.
+/// Registers `WrapPanel` (with its default constructor) and returns its type ID, 539.
 #[no_mangle]
 pub extern "C" fn ferro_type_wrap_panel() -> i64 {
-    entry::<::ferroui_controls::WrapPanel>(538, units!())
+    entry::<::ferroui_controls::WrapPanel>(539, units!())
 }
 
-/// Registers `XamlAmbientLight` (with its default constructor) and returns its type ID, 539.
+/// Registers `XamlAmbientLight` (with its default constructor) and returns its type ID, 540.
 #[no_mangle]
 pub extern "C" fn ferro_type_xaml_ambient_light() -> i64 {
-    entry::<::ferroui_controls::media::XamlAmbientLight>(539, units!())
+    entry::<::ferroui_controls::media::XamlAmbientLight>(540, units!())
 }
 
-/// Registers `XamlCompositionBrushBase` (without a constructor) and returns its type ID, 540.
+/// Registers `XamlCompositionBrushBase` (without a constructor) and returns its type ID, 541.
 #[no_mangle]
 pub extern "C" fn ferro_type_xaml_composition_brush_base() -> i64 {
-    entry_static::<::ferroui_base::media::XamlCompositionBrushBase>(540, units!())
+    entry_static::<::ferroui_base::media::XamlCompositionBrushBase>(541, units!())
 }
 
-/// Registers `XamlLight` (without a constructor) and returns its type ID, 541.
+/// Registers `XamlLight` (without a constructor) and returns its type ID, 542.
 #[no_mangle]
 pub extern "C" fn ferro_type_xaml_light() -> i64 {
-    entry_static::<::ferroui_base::media::XamlLight>(541, units!())
+    entry_static::<::ferroui_base::media::XamlLight>(542, units!())
 }
 
-/// Registers `XamlUICommand` (with its default constructor) and returns its type ID, 542.
+/// Registers `XamlUICommand` (with its default constructor) and returns its type ID, 543.
 #[no_mangle]
 pub extern "C" fn ferro_type_xaml_ui_command() -> i64 {
-    entry::<::ferroui_controls::XamlUICommand>(542, units!())
+    entry::<::ferroui_controls::XamlUICommand>(543, units!())
 }
