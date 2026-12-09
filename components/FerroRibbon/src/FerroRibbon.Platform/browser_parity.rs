@@ -90,6 +90,19 @@ const NUMBER_CULTURES: &[&str] = &[
     "en-US-POSIX",
 ];
 
+/// The fields of the number table that the operating system owns and changes between its
+/// releases, as positions in `conventions_fields`: the group separator of de-AT ('.' before
+/// macOS 27, U+00A0 after it) and the currency symbol of ar-SA (U+20C1 in the newer data). They
+/// must be present and are not compared with the record, as `system_owned_fields` of the number
+/// conventions' own test and `browser_text_parity.mjs` leave them out.
+fn system_owned_fields(culture: &str) -> &'static [usize] {
+    match culture {
+        "de-AT" => &[1],
+        "ar-SA" => &[8],
+        _ => &[],
+    }
+}
+
 /// Strings for the edge cases: case, the Turkish I, accents and their decomposed forms, sharp
 /// s, ligatures, final sigma, hiragana and katakana with the length and iteration marks,
 /// half and full width, symbols, Hangul, ignorable and empty strings, emoji sequences,
@@ -502,6 +515,20 @@ fn browser_parity_table_is_the_desktop_result() {
             .iter()
             .zip(recorded[key].as_array().unwrap())
         {
+            let (mut actual, mut expected) = (actual.clone(), expected.clone());
+            if key == "numbers" {
+                let culture = expected["culture"].as_str().unwrap().to_owned();
+                for &field in system_owned_fields(&culture) {
+                    assert!(
+                        actual["fields"][field]
+                            .as_str()
+                            .is_some_and(|value| !value.is_empty()),
+                        "numbers {culture} field {field}"
+                    );
+                    actual["fields"][field] = Value::Null;
+                    expected["fields"][field] = Value::Null;
+                }
+            }
             assert_eq!(actual, expected, "{key} {}", expected["culture"]);
         }
         assert_eq!(

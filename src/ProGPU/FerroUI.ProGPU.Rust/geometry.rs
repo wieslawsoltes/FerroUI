@@ -229,7 +229,17 @@ impl PathData {
         let mut result = Vec::with_capacity(self.segments.len());
         for figure in self.figures.iter().filter(|figure| figure.flags & FIGURE_FILLED != 0) {
             let first = figure.first_segment as usize;
-            result.extend_from_slice(&self.segments[first..first + figure.segment_count as usize]);
+            let count = figure.segment_count as usize;
+            if count == 0 {
+                continue;
+            }
+            let slice = &self.segments[first..first + count];
+            result.extend_from_slice(slice);
+            // Open filled figures close implicitly from their last point back to the figure start.
+            let last_end = end_point(&slice[count - 1]);
+            if last_end.x != figure.start.x || last_end.y != figure.start.y {
+                result.push(segment(PROGPU_NATIVE_PATH_SEGMENT_LINE as u32, last_end, figure.start));
+            }
         }
         result
     }
