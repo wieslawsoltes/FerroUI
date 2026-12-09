@@ -136,6 +136,24 @@ mod uikit {
         /// Uses the iOS platform with the application delegate whose
         /// activations the activatable lifetime of the application reports.
         fn use_ios_with_delegate(&self, app_delegate: Rc<dyn IFerroAppDelegate>) -> AppBuilder;
+
+        /// Registers `UNUserNotificationCenter` as the notification service of the application
+        /// once the platform services are set up, so that `AppNotificationManager` shows the
+        /// notifications in the notification center (#1276). Without this call
+        /// `AppNotificationManager::is_supported()` is `false`.
+        fn use_platform_app_notifications(&self) -> AppBuilder;
+
+        /// Registers the badge count of the application's icon as the badge service of the
+        /// application once the platform services are set up, so that
+        /// `BadgeNotificationManager` shows its count on the home screen (#1276). Without this
+        /// call `BadgeNotificationManager::is_supported()` is `false`.
+        fn use_platform_badge_notifications(&self) -> AppBuilder;
+
+        /// Registers the quick actions of the home screen icon as the jump list service of the
+        /// application once the platform services are set up, so that `JumpList` sets them and
+        /// reports the action the user chooses (#1276). Without this call
+        /// `JumpList::is_supported()` is `false`.
+        fn use_platform_jump_list(&self) -> AppBuilder;
     }
 
     fn use_ios(builder: &AppBuilder, app_delegate: Option<Rc<dyn IFerroAppDelegate>>) -> AppBuilder {
@@ -161,6 +179,18 @@ mod uikit {
 
         fn use_ios_with_delegate(&self, app_delegate: Rc<dyn IFerroAppDelegate>) -> AppBuilder {
             use_ios(self, Some(app_delegate))
+        }
+
+        fn use_platform_app_notifications(&self) -> AppBuilder {
+            self.after_platform_services_setup(|_| crate::IosAppNotificationManager::register())
+        }
+
+        fn use_platform_badge_notifications(&self) -> AppBuilder {
+            self.after_platform_services_setup(|_| crate::IosBadgeNotificationManager::register())
+        }
+
+        fn use_platform_jump_list(&self) -> AppBuilder {
+            self.after_platform_services_setup(|_| crate::IosJumpList::register())
         }
     }
 

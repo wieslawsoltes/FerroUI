@@ -5,10 +5,10 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = 4223635419589884910;
+pub(crate) const API_FINGERPRINT: i64 = 7731964353206764782;
 
 /// The classes, by type ID.
-pub(crate) static TYPE_NAMES: [&str; 542] = [
+pub(crate) static TYPE_NAMES: [&str; 543] = [
     "AccessText",
     "AcrylicBrush",
     "AdaptiveTrigger",
@@ -526,6 +526,7 @@ pub(crate) static TYPE_NAMES: [&str; 542] = [
     "UnrealizedSelectionPeer",
     "UserControl",
     "UserControlAutomationPeer",
+    "VariableSizedWrapGrid",
     "Viewbox",
     "ViewboxContainer",
     "VirtualizingCarouselPanel",
@@ -554,7 +555,7 @@ pub(crate) static TYPE_NAMES: [&str; 542] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1150] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1153] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -599,8 +600,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1150] = [
     "AutoReverse",
     "AutoScrollToSelectedItem",
     "AutoSuggestBox",
-    "Autofill.Group",
-    "Autofill.IsEnabled",
     "AutomaticallyApplySafeAreaPadding",
     "AutomationProperties.AcceleratorKey",
     "AutomationProperties.AccessKey",
@@ -608,6 +607,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1150] = [
     "AutomationProperties.AutomationId",
     "AutomationProperties.ClassNameOverride",
     "AutomationProperties.ControlTypeOverride",
+    "AutomationProperties.FullDescription",
     "AutomationProperties.HeadingLevel",
     "AutomationProperties.HelpText",
     "AutomationProperties.IsColumnHeader",
@@ -621,6 +621,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1150] = [
     "AutomationProperties.LabeledBy",
     "AutomationProperties.LandmarkType",
     "AutomationProperties.LiveSetting",
+    "AutomationProperties.LocalizedLandmarkType",
     "AutomationProperties.Name",
     "AutomationProperties.PositionInSet",
     "AutomationProperties.SizeOfSet",
@@ -934,6 +935,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1150] = [
     "HidesIfEmpty",
     "HorizontalAlignment",
     "HorizontalAnchorRatio",
+    "HorizontalChildrenAlignment",
     "HorizontalContentAlignment",
     "HorizontalOffset",
     "HorizontalOrientationPadding",
@@ -1447,6 +1449,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1150] = [
     "Springiness",
     "StartAngle",
     "StartPoint",
+    "State",
     "StaysOpenOnClick",
     "StepFrequency",
     "Storyboard.TargetName",
@@ -1532,7 +1535,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1150] = [
     "TextInputOptions.Uppercase",
     "TextLineBounds",
     "TextMemberPath",
-    "TextMenu.UseSystemMenu",
     "TextParagraphStyles",
     "TextPresenter.LetterSpacing",
     "TextPresenter.LineHeight",
@@ -1581,7 +1583,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1150] = [
     "ToolTipText",
     "TopCommandBar",
     "TopItems",
-    "TopLevel.AutoInputPanePadding",
     "TopLevel.AutoSafeAreaPadding",
     "TopLevel.SystemBarColor",
     "TopPadding",
@@ -1653,8 +1654,11 @@ pub(crate) static PROPERTY_NAMES: [&str; 1150] = [
     "ValidationMode",
     "Value",
     "ValueMemberBinding",
+    "VariableSizedWrapGrid.ColumnSpan",
+    "VariableSizedWrapGrid.RowSpan",
     "VerticalAlignment",
     "VerticalAnchorRatio",
+    "VerticalChildrenAlignment",
     "VerticalContentAlignment",
     "VerticalOffset",
     "VerticalOrientationPadding",
@@ -1708,7 +1712,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1150] = [
 ];
 
 /// The routed events, by event ID.
-pub(crate) static EVENT_NAMES: [&str; 102] = [
+pub(crate) static EVENT_NAMES: [&str; 103] = [
     "AccessKey",
     "AccessKeyPressed",
     "BackRequested",
@@ -1778,6 +1782,7 @@ pub(crate) static EVENT_NAMES: [&str; 102] = [
     "RefreshCompleted",
     "RefreshRequested",
     "RefreshStarted",
+    "RefreshStateChanged",
     "RequestBringIntoView",
     "RightTapped",
     "ScrollChanged",
