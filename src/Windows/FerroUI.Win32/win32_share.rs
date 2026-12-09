@@ -269,7 +269,7 @@ mod imp {
                 package.set_text(text.handle())?;
             }
             if self.web_link.is_some() || self.application_link.is_some() {
-                let package2 = package.cast::<IDataPackage2>()?;
+                let package2 = ComPtr::from_ref(package).cast::<IDataPackage2>()?;
                 if let Some(link) = &self.web_link {
                     package2.set_web_link(Some(link))?;
                 }
@@ -578,12 +578,12 @@ mod imp {
         /// has it, else `Destroyed`.
         fn follow(&self, package: &IDataPackage) {
             let ended = ShareEnded(self.completion.clone());
-            if let Ok(package3) = package.cast::<IDataPackage3>() {
+            if let Ok(package3) = ComPtr::from_ref(package).cast::<IDataPackage3>() {
                 let handler = TypedEventHandlerDataPackageShareCompleted::from_impl(ended.clone());
                 let _ = package3.add_share_completed(Some(&handler));
             }
             let canceled = TypedEventHandlerDataPackageObject::from_impl(ended);
-            let followed = match package.cast::<IDataPackage4>() {
+            let followed = match ComPtr::from_ref(package).cast::<IDataPackage4>() {
                 Ok(package4) => package4.add_share_canceled(Some(&canceled)),
                 Err(_) => package.add_destroyed(Some(&canceled)),
             };
