@@ -5,11 +5,11 @@ use crate::testing::{TestServices, UnitTestApplication, UnitTestApplicationScope
 use crate::{Control, Window};
 use ferroui_base::input::platform::PlatformHotkeyConfiguration;
 use ferroui_base::input::PointerType;
-use ferroui_base::platform::{DefaultPlatformSettings, PlatformColorValues};
+use ferroui_base::platform::{DefaultPlatformSettings, PlatformAccessibilityValues, PlatformColorValues};
 use ferroui_base::reactive::IDisposable;
 
 /// Platform settings whose scroll bar setting a test sets, raising
-/// `auto_hide_scroll_bars_changed` as a platform does.
+/// `accessibility_settings_changed` as a platform does.
 struct FakeScrollBarSettings {
     base: DefaultPlatformSettings,
     auto_hide: Cell<bool>,
@@ -22,7 +22,7 @@ impl FakeScrollBarSettings {
 
     fn set(&self, auto_hide: bool) {
         self.auto_hide.set(auto_hide);
-        self.base.on_auto_hide_scroll_bars_changed();
+        self.base.on_accessibility_settings_changed();
     }
 }
 
@@ -54,11 +54,11 @@ impl IPlatformSettings for FakeScrollBarSettings {
     fn preferred_application_language_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
         self.base.preferred_application_language_changed(handler)
     }
-    fn auto_hide_scroll_bars(&self) -> bool {
-        self.auto_hide.get()
+    fn accessibility_settings_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        self.base.accessibility_settings_changed(handler)
     }
-    fn auto_hide_scroll_bars_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        self.base.auto_hide_scroll_bars_changed(handler)
+    fn get_accessibility_values(&self) -> PlatformAccessibilityValues {
+        PlatformAccessibilityValues { auto_hide_scroll_bars: self.auto_hide.get(), ..PlatformAccessibilityValues::DEFAULT }
     }
 }
 
@@ -126,4 +126,17 @@ fn every_top_level_follows_a_change_of_the_setting() {
     settings.set(true);
     assert!(!first.is_expanded());
     assert!(!second.is_expanded());
+}
+
+#[test]
+fn another_accessibility_change_leaves_the_scroll_bars_as_they_are() {
+    let settings = FakeScrollBarSettings::new(false);
+    let _app = start(&settings);
+    let target = ScrollBar::new();
+    let _window = show(target.clone());
+    assert!(target.is_expanded());
+    // Motion, contrast or text changed, the scroll bar setting did not.
+    settings.base.on_accessibility_settings_changed();
+    assert!(platform_shows_scroll_bars());
+    assert!(target.is_expanded());
 }
