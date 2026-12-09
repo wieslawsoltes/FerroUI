@@ -121,6 +121,18 @@ mod imp {
         /// adjustment of the system ([`AppBuilder::with_text_scaling`], #1830), as users of a
         /// phone expect of every application.
         fn use_android(&self) -> AppBuilder;
+
+        /// Registers the notification manager of the system as the notification service of the
+        /// application once the platform services are set up, so that `AppNotificationManager`
+        /// posts the application's notifications (#1276). Without this call
+        /// `AppNotificationManager::is_supported()` is `false`.
+        fn use_platform_app_notifications(&self) -> AppBuilder;
+
+        /// Registers the dynamic shortcuts of the launcher as the jump list service of the
+        /// application once the platform services are set up, so that `JumpList` sets them and
+        /// reports the shortcut the user chooses (#1276). Without this call
+        /// `JumpList::is_supported()` is `false`.
+        fn use_platform_jump_list(&self) -> AppBuilder;
     }
 
     impl AndroidApplicationExtensions for AppBuilder {
@@ -130,6 +142,14 @@ mod imp {
                 .use_harfbuzz()
                 .use_skia()
                 .with_text_scaling()
+        }
+
+        fn use_platform_app_notifications(&self) -> AppBuilder {
+            self.after_platform_services_setup(|_| crate::platform::AndroidAppNotificationManager::register())
+        }
+
+        fn use_platform_jump_list(&self) -> AppBuilder {
+            self.after_platform_services_setup(|_| crate::platform::AndroidJumpList::register())
         }
     }
 
