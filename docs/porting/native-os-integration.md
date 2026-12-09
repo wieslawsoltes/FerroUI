@@ -446,6 +446,9 @@ activity, created when `CredentialManager` asks for it:
   `false` there and `CredentialManager` answers `NotSupported` (a `DEVIATIONS.md` row).
 - The application's relying party needs a Digital Asset Links file that names the application's
   package and signing certificate, as for any Android passkey.
+- The Rust part (the module and the feature arm of the top level) is the `passkeys` feature of
+  `ferroui-android`, on by default: an application built with `default-features = false` and
+  without it links none of it, and `CredentialManager` answers `NotSupported` there.
 
 Tests: `android_credentials.rs` (the exception types and the provider DOM errors to
 `CredentialError`, the results delivered by the callback). The emulator check (API 34 or later with

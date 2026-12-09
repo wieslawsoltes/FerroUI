@@ -23,6 +23,7 @@ use crate::platform::specific::helpers::android_motion_events_helper::{
 };
 use crate::ferro_activity::FerroActivity;
 use crate::i_android_navigation_service::IActivityNavigationService;
+#[cfg(feature = "passkeys")]
 use crate::platform::android_credentials::AndroidCredentials;
 use crate::platform::android_launcher::AndroidLauncher;
 use crate::platform::android_platform_feedback::{AndroidPlatformFeedback, ViewFeedback};
@@ -41,7 +42,7 @@ use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::input::{IInputDevice, IInputRoot, NavigationDirection};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{
-    ICredentialImpl, ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl, ITextMenuImpl,
+    ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl, ITextMenuImpl,
     PlatformThemeVariant,
 };
 use ferroui_base::reactive::IDisposable;
@@ -651,13 +652,17 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(input_pane));
         }
 
-        if feature_type == TypeId::of::<dyn ICredentialImpl>() {
-            // Passkeys (#1821): the credential manager of the system shows its UI over an
-            // activity; created when it is asked for.
+        // Passkeys (#1821) with the `passkeys` feature only: this arm names the credential
+        // manager, so an application built without the feature links none of it.
+        #[cfg(feature = "passkeys")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::ICredentialImpl>() {
+            // The credential manager of the system shows its UI over an activity; created when it
+            // is asked for.
             if !is_instance_of(&self.context, "android/app/Activity") {
                 return None;
             }
-            let credentials: Rc<dyn ICredentialImpl> = Rc::new(AndroidCredentials::new(self.context.clone()));
+            let credentials: Rc<dyn ferroui_base::platform::ICredentialImpl> =
+                Rc::new(AndroidCredentials::new(self.context.clone()));
             return Some(Rc::new(credentials));
         }
 
