@@ -371,33 +371,6 @@ fn bitmaps_and_icons_whose_bytes_do_not_decode_convert_to_null() {
 }
 
 #[test]
-fn web_urls_convert_to_bitmap_images_that_load_when_shown() {
-    use super::bitmap_type_converter::is_web_url;
-    use ferroui_base::media::imaging::BitmapImage;
-    use ferroui_base::media::IImage;
-
-    assert!(is_web_url("https://example.com/photo.jpg"));
-    assert!(is_web_url("HTTP://example.com/a.png"));
-    assert!(!is_web_url("/Assets/a.png"));
-    assert!(!is_web_url("ferres://app/a.png"));
-    assert!(!is_web_url("http:"));
-
-    // The conversion of text to an `IImage` is registered by the class of the controls that
-    // show images; it gives the bitmap image. No asset loader and no render interface are needed:
-    // nothing is read until the image is shown.
-    BitmapImage::register_value_conversions();
-    let converted = BitmapTypeConverter::new()
-        .convert_from(None, None, Some(&boxed("https://example.com/photo.jpg".to_string())))
-        .unwrap()
-        .expect("an image");
-    let image = converted.downcast_ref::<Rc<dyn IImage>>().expect("an image source");
-    let bitmap_image = image.as_any().downcast_ref::<BitmapImage>().expect("a bitmap image");
-    assert_eq!(bitmap_image.uri_source().unwrap().absolute_uri(), "https://example.com/photo.jpg");
-    assert!(!bitmap_image.is_loading());
-    assert!(image.reports_load());
-}
-
-#[test]
 fn asset_uris_keep_rooted_paths_relative_and_recognise_files() {
     use super::bitmap_type_converter::{asset_uri, local_file_path};
 

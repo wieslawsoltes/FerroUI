@@ -3,10 +3,9 @@
 use super::type_converter::{service_provider_of, text_of, type_converter_markup};
 use super::{ITypeDescriptorContext, TypeConverter};
 use crate::{ServiceProviderExtensions, XamlLoadError};
-use ferroui_base::data::core::{ValueType, ValueTypes};
+use ferroui_base::data::core::ValueType;
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
 use ferroui_base::media::imaging::Bitmap;
-use ferroui_base::media::IImage;
 use ferroui_base::platform::IAssetLoader;
 use ferroui_base::utilities::{CultureInfo, UriExtensions, UriRef};
 use ferroui_base::{BoxedValue, FerroLocator, LocatorExtensions};
@@ -47,13 +46,6 @@ pub(crate) fn log_undecoded(what: &str, source: &str, error: &std::io::Error) {
     }
 }
 
-/// Whether `s` is an `http:` or `https:` URL: an image the network gives, loaded asynchronously
-/// by a bitmap image (#1906) rather than read while the document loads.
-pub(crate) fn is_web_url(s: &str) -> bool {
-    let starts_with = |prefix: &[u8]| s.as_bytes().get(..prefix.len()).is_some_and(|head| head.eq_ignore_ascii_case(prefix));
-    starts_with(b"http://") || starts_with(b"https://")
-}
-
 impl BitmapTypeConverter {
     /// The bitmap of `s`, or `None` (logged) when its bytes do not decode.
     pub(crate) fn load(context: Option<&Rc<dyn ITypeDescriptorContext>>, s: &str) -> Result<Option<Bitmap>, XamlLoadError> {
@@ -89,27 +81,13 @@ impl TypeConverter for BitmapTypeConverter {
     /// (`Rc<dyn IImageBrushSource>`), as the bitmap class of the managed original
     /// implements both. An image whose bytes do not decode converts to null, with a warning in
     /// the log: the property keeps no image.
-    ///
-    /// An `http:` or `https:` URL converts to a bitmap image (`Rc<dyn IImage>`) that loads it
-    /// asynchronously when it is shown (#1906); it is an image source only, not the source of an
-    /// image brush. The bitmap image comes from the conversion of text to an `IImage`, which
-    /// the controls that show images register with their class
-    /// (`BitmapImage::register_value_conversions`): this converter, which every application with
-    /// markup links, names no bitmap image, so an application that shows none links none of their
-    /// loading. Without that conversion the URL is read as the URI of an asset, as before #1906.
     fn convert_from(
         &self,
         context: Option<&Rc<dyn ITypeDescriptorContext>>,
         _culture: Option<&CultureInfo>,
         value: Option<&BoxedValue>,
     ) -> Result<Option<BoxedValue>, XamlLoadError> {
-        let text = text_of(value)?;
-        if is_web_url(text) {
-            if let Some(image) = ValueTypes::try_convert(value, ValueType::of::<Rc<dyn IImage>>()).flatten() {
-                return Ok(Some(image));
-            }
-        }
-        let Some(bitmap) = Self::load(context, text)? else { return Ok(None) };
+        let Some(bitmap) = Self::load(context, text_of(value)?)? else { return Ok(None) };
         let bitmap: Rc<Bitmap> = Rc::new(bitmap);
         Ok(Some(Rc::new(bitmap)))
     }
