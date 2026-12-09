@@ -162,7 +162,7 @@ mod uikit {
         let builder = builder
             .use_standard_runtime_platform_subsystem()
             .use_windowing_subsystem(move || Platform::register(app_delegate.clone()), "iOS")
-            .with_text_scaling();
+            .with_controls_text_scaling();
         #[cfg(all(not(ferroui_docsrs), feature = "quartz-metal"))]
         let builder = {
             use ferroui_quartz::QuartzApplicationExtensions;
