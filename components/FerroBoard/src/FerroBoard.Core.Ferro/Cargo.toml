@@ -1,17 +1,29 @@
 [package]
 name = "ferroboard-core-ferro"
+description = "The FerroUI type metadata of the FerroBoard keyboard engine, for binding and markup over its objects"
 version.workspace = true
-edition.workspace = true
-license.workspace = true
+edition = "2024"
+rust-version.workspace = true
+# FerroBoard keeps the licence of the code it derives from (docs/release-components.md, section 3.3).
+license = "Apache-2.0"
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+categories.workspace = true
+keywords = ["gui", "ui", "keyboard", "on-screen-keyboard", "xaml"]
 links = "ferroboard_core_ferro_xaml"
 build = "build.rs"
 [lib]
 path = "lib.rs"
 [dependencies]
-ferroboard-core = { path = "../FerroBoard.Core" }
+ferroboard-core.workspace = true
 ferroui-base.workspace = true
 ferroui-system.workspace = true
 [build-dependencies]
 ferroui-build-scan.workspace = true
 [dev-dependencies]
 ferroui-build-scan.workspace = true
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "controls"

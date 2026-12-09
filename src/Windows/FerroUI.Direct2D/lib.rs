@@ -18,6 +18,7 @@ mod fonts;
 mod presentation;
 pub use fonts::FontManager as Direct2DFontManager;
 pub use fonts::TextShaper as DirectWriteTextShaper;
+pub use fonts::typeface_simulator_of;
 /// [surface allocations, path draws, image draws, presents, explicit readbacks,
 /// image uploads, texture imports, GPU copies, errors, completed media reads,
 /// compute dispatches, compute pixels].

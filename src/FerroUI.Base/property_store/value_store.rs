@@ -743,7 +743,8 @@ impl ValueStore {
         {
             let values = self.effective_values.borrow();
             if let Some(index) = Self::find(&values, property.id()) {
-                return T::from_storage(cast_effective_value::<T::Storage>(&*values[index].1).value());
+                // SAFETY: effective value slot was created exclusively for `StyledProperty<T>`.
+                return unsafe { T::from_storage_trusted(cast_effective_value::<T::Storage>(&*values[index].1).value()) };
             }
         }
         if property.inherits() {
@@ -772,7 +773,9 @@ impl ValueStore {
             property.inherits().then(|| self.try_get_inherited_value(property)).flatten()
         });
         match value {
-            Some(value) => cast_effective_value::<T::Storage>(&*value).with_value(|value| T::with_storage(value, read)),
+            // SAFETY: effective value slot was created exclusively for `StyledProperty<T>`.
+            Some(value) => cast_effective_value::<T::Storage>(&*value)
+                .with_value(|value| unsafe { T::with_storage_trusted(value, read) }),
             None => read(property.get_metadata_for(owner).default_value()),
         }
     }
@@ -784,7 +787,8 @@ impl ValueStore {
         // The stored value converted where it is read, with no function of its own between: the
         // read of an inherited value of a type that is its own storage type is the read of main.
         match self.try_get_inherited_value(property) {
-            Some(value) => T::from_storage(cast_effective_value::<T::Storage>(&*value).value()),
+            // SAFETY: inherited effective value slot was created exclusively for `StyledProperty<T>`.
+            Some(value) => unsafe { T::from_storage_trusted(cast_effective_value::<T::Storage>(&*value).value()) },
             None => property.get_default_value_for(owner),
         }
     }
@@ -854,7 +858,8 @@ impl ValueStore {
     }
 
     pub fn get_base_value<T: StyledValue>(&self, property: &'static StyledProperty<T>) -> Option<T> {
-        self.get_stored_base_value::<T::Storage>(property).map(T::from_storage)
+        // SAFETY: effective value slot was created exclusively for `StyledProperty<T>`.
+        self.get_stored_base_value::<T::Storage>(property).map(|v| unsafe { T::from_storage_trusted(v) })
     }
 
     fn get_stored_base_value<S: StyledValue>(&self, property: &FerroProperty) -> Option<S> {
@@ -863,7 +868,8 @@ impl ValueStore {
     }
 
     pub fn get_local_value<T: StyledValue>(&self, property: &'static StyledProperty<T>) -> Option<T> {
-        self.get_stored_local_value::<T::Storage>(property).map(T::from_storage)
+        // SAFETY: effective value slot was created exclusively for `StyledProperty<T>`.
+        self.get_stored_local_value::<T::Storage>(property).map(|v| unsafe { T::from_storage_trusted(v) })
     }
 
     fn get_stored_local_value<S: StyledValue>(&self, property: &FerroProperty) -> Option<S> {
@@ -1005,9 +1011,9 @@ impl ValueStore {
         self.on_inheritance_ancestor_changed(owner, new_ancestor.as_ref());
 
         // Raise PropertyChanged events where necessary on this object and
-        // inheritance children. Each pair leaves the list as its turn comes,
-        // in the order it was added, and the pairs after it stay in the list
-        // until theirs.
+        // inheritance children. The pairs whose values differ stay in the
+        // list, in the order they were added, and are raised property by
+        // property (`inherited_values_changed`).
         //
         // Deviation (DEVIATIONS.md, Property system): the dictionary of the
         // original is sorted by property ID, so it raises the properties in
@@ -1015,7 +1021,7 @@ impl ValueStore {
         // found (the nearest old ancestor first, each store by property ID,
         // then the properties only the new ancestors hold). The two orders
         // are the same when all the values come from one store.
-        for v in values.drain(..) {
+        values.retain(|v| {
             crate::perf_count!(InheritedValuesCompared);
             let same = match (&v.old, &v.new) {
                 (Some(a), Some(b)) => std::ptr::addr_eq(Rc::as_ptr(a), Rc::as_ptr(b)),
@@ -1023,9 +1029,13 @@ impl ValueStore {
             };
             if !same {
                 crate::perf_count!(InheritedValuesDiffering);
-                self.inherited_value_changed(owner, v.property, v.old.as_deref(), v.new.as_deref());
             }
+            !same
+        });
+        if !values.is_empty() {
+            self.inherited_values_changed(owner, &values);
         }
+        values.clear();
 
         // Give the list, now empty, back to the pool.
         let _ = OLD_NEW_VALUES_POOL.try_with(|pool| {
@@ -1087,7 +1097,6 @@ impl ValueStore {
         });
         if !is_self {
             self.inheritance_ancestor.set(ancestor.map(Ref::downgrade));
-            inheritance_generation::advance();
             if self.inherited_value_count.get() > 0 {
                 return;
             }
@@ -1355,6 +1364,62 @@ impl ValueStore {
             }
         }
         true
+    }
+
+    /// Raises the changes of the inherited `values` that differ after a change of the
+    /// inheritance parent, property by property: the change of one property on the object and
+    /// on its inheritance children comes before the change of the next property on any of them
+    /// (upstream: `SetInheritanceParent` calls `InheritedValueChanged` once for each property,
+    /// and each call walks the subtree).
+    ///
+    /// Raising is all that walk does where no property notifies its change. One walk for all
+    /// the properties first looks for something that hears one of them
+    /// (`inherited_values_heard`); where nothing does, the changes have nobody to reach and that
+    /// walk was the only one. Where something does, or a property notifies its change, the walks
+    /// of the properties follow one by one in the upstream order: a handler of a change may
+    /// change the tree or the values the later walks go through.
+    fn inherited_values_changed(&self, owner: &FerroObject, values: &[OldNewValue]) {
+        let walks_one_by_one = values.len() == 1
+            || values.len() > u64::BITS as usize
+            || values.iter().any(|v| v.property.notifying().is_some())
+            || {
+                let all = if values.len() == u64::BITS as usize { u64::MAX } else { (1u64 << values.len()) - 1 };
+                self.inherited_values_heard(owner, values, all)
+            };
+        if walks_one_by_one {
+            for v in values {
+                self.inherited_value_changed(owner, v.property, v.old.as_deref(), v.new.as_deref());
+            }
+        }
+    }
+
+    /// Whether the change of one of the inherited `values` in `active` (a bit for each index of
+    /// `values`) is heard on `owner` or on an inheritance child below it that it reaches: the
+    /// walk of `inherited_value_changed` for all those properties at once, without raising
+    /// anything. A property set on an object stops there, as it stops that walk.
+    fn inherited_values_heard(&self, owner: &FerroObject, values: &[OldNewValue], mut active: u64) -> bool {
+        let mut remaining = active;
+        while remaining != 0 {
+            let index = remaining.trailing_zeros() as usize;
+            remaining &= remaining - 1;
+            crate::perf_count!(InheritedValueWalkVisits);
+            let property = values[index].property;
+            if self.is_set(property) {
+                active &= !(1u64 << index);
+            } else if owner.hears_inherited(property) {
+                return true;
+            }
+        }
+        if active == 0 {
+            return false;
+        }
+        let mut heard = false;
+        owner.for_each_inheritance_child(|child| {
+            if !heard {
+                heard = child.values().inherited_values_heard(child, values, active);
+            }
+        });
+        heard
     }
 
     fn inherited_value_changed(

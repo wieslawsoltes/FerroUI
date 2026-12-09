@@ -233,7 +233,9 @@ public:
         _deallocator = deallocator;
         _dispatcher = dispatcher;
         @autoreleasepool{
-            [[ThreadingInitializer new] do];
+            if (![NSThread isMultiThreaded]) {
+                [[ThreadingInitializer new] do];
+            }
         }
         InitializeFrnApp(events, disableAppDelegate);
         return S_OK;
