@@ -33,7 +33,10 @@ pub use bitmap_memory::BitmapMemory;
 pub use bitmap_encoder_options::BitmapEncoderOptions;
 pub use cropped_bitmap::{CroppedBitmap, CroppedBitmapImpl, CroppedBitmapImplExt, CroppedBitmapVTable};
 pub use i_bitmap::IBitmap;
-pub use image_fetcher::{IImageFetcher, ImageFetchError, ImageFetchResult, ImageFetchSink};
+pub use image_fetcher::{
+    set_platform_image_fetcher, IImageFetcher, ImageFetchError, ImageFetchResult, ImageFetchSink,
+    PlatformImageFetcherFactory,
+};
 pub use jpeg_bitmap_encoder_options::JpegBitmapEncoderOptions;
 pub use png_bitmap_encoder_options::{CompressionLevel, PngBitmapEncoderOptions};
 pub use render_target_bitmap::RenderTargetBitmap;
