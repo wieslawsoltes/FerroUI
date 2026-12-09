@@ -11,8 +11,8 @@ use ferroui_base::input::platform::PlatformHotkeyConfiguration;
 use ferroui_base::input::PointerType;
 use ferroui_base::media::Color;
 use ferroui_base::platform::{
-    ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformAccessibilityValues,
-    PlatformColorValues, PlatformContrast, PlatformThemeVariant,
+    ColorContrastPreference, DefaultPlatformSettings, IPlatformAccessibilitySettings, IPlatformSettings,
+    PlatformAccessibilityValues, PlatformColorValues, PlatformContrast, PlatformThemeVariant,
 };
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::Size;
@@ -350,7 +350,11 @@ impl IPlatformSettings for AndroidPlatformSettings {
     fn accessibility_settings_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
         self.base.accessibility_settings_changed(handler)
     }
+}
 
+/// The accessibility settings of Android, registered beside the platform settings (text scaling
+/// is on for every Android application, so they are always read).
+impl IPlatformAccessibilitySettings for AndroidPlatformSettings {
     /// The font scale (`Configuration.fontScale`), bold text (a positive font weight adjustment,
     /// API 31) and the high contrast text of the system, which asks for more contrast in the
     /// colours of the application (Android has no forced colours). Android hides scroll bars that
@@ -625,9 +629,9 @@ mod tests {
         Fixture { colors, input, language, registered, text, scaled, settings }
     }
 
-    /// The contrast as the contract object answers it.
+    /// The contrast as the accessibility settings answer it.
     fn contrast(settings: &AndroidPlatformSettings) -> PlatformContrast {
-        (settings as &dyn IPlatformSettings).contrast()
+        (settings as &dyn IPlatformAccessibilitySettings).contrast()
     }
 
     fn counter() -> (Rc<Cell<u32>>, Rc<dyn Fn()>) {
