@@ -288,8 +288,9 @@ impl IPlatformSettings for BrowserPlatformSettings {
 
 /// Registers the contrast of the page as the `IPlatformAccessibilitySettings` service, over the
 /// platform settings of the browser; nothing before the platform is set up. Called by
-/// `with_text_scaling` of [`BrowserAppBuilder`](crate::BrowserAppBuilder); nothing else names the
-/// accessibility settings, so an application that does not make that call links none of them.
+/// `with_accessibility_settings` of [`BrowserAppBuilder`](crate::BrowserAppBuilder), which
+/// `with_text_scaling` includes; nothing else names the accessibility settings, so an application
+/// that makes neither call links none of them.
 pub fn register_accessibility_settings() {
     let Some(settings) = FerroLocator::current().get_service::<BrowserPlatformSettings>() else { return };
     let settings: Rc<dyn IPlatformAccessibilitySettings> = settings;
