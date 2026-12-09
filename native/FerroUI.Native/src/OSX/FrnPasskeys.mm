@@ -1,3 +1,6 @@
+// The `passkeys` feature of ferroui-native (FRN_PASSKEYS): without it nothing of the passkeys is
+// compiled and the factory does not answer IFrnPasskeys.
+#if FRN_PASSKEYS
 #include "common.h"
 #include "TopLevelImpl.h"
 #include "FrnView.h"
@@ -367,3 +370,5 @@ bool FrnIsPasskeySupported()
         return LoadAuthenticationServices();
     return false;
 }
+
+#endif // FRN_PASSKEYS

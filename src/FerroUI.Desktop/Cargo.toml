@@ -50,6 +50,14 @@ platform-wheel-delta = ["ferroui-native/platform-wheel-delta"]
 # time. Without it the text controls show the menus of the framework. Android and iOS always link
 # their text menus (docs/porting/native-text-services.md).
 text-menu = ["ferroui-native/text-menu", "ferroui-win32/text-menu"]
+# The autofill of the platform for the text boxes of a form (#1819): the AutoFill of macOS
+# (`ferroui-native/autofill`). Opt-in on the desktop, so an application without sign-in or address
+# forms links none of it; without it the text boxes take part in no autofill.
+autofill = ["ferroui-native/autofill"]
+# Passkeys for `CredentialManager` (#1821): AuthenticationServices on macOS
+# (`ferroui-native/passkeys`). Opt-in on the desktop, so an application that does not sign in with
+# passkeys links none of it; without it `CredentialManager` answers `NotSupported`.
+passkeys = ["ferroui-native/passkeys"]
 
 [dependencies]
 ferroui-base.workspace = true
@@ -68,6 +76,9 @@ ferroui-direct2d = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ferroui-x11.workspace = true
+# The notification server of the desktop (`use_platform_app_notifications`, #1276); the X11
+# platform depends on the crate already.
+ferroui-freedesktop.workspace = true
 
 [dev-dependencies]
 # The example opens a window before the compositing renderer exists and

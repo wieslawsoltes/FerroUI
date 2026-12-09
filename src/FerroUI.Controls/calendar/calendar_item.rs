@@ -581,60 +581,75 @@ impl CalendarItem {
         }
     }
 
-    fn set_button_state(&self, child_button: &Ref<CalendarDayButton>, date_to_add: DateTime) {
-        if let Some(owner) = self.owner() {
-            child_button.set_opacity(1.0);
-
-            // If the day is outside the DisplayDateStart/End boundary, do
-            // not show it
-            if DateTimeHelper::compare_days(date_to_add, owner.display_date_range_start()) < 0
-                || DateTimeHelper::compare_days(date_to_add, owner.display_date_range_end()) > 0
-            {
+    fn set_button_state_cached(
+        &self,
+        owner: &Ref<Calendar>,
+        child_button: &Ref<CalendarDayButton>,
+        date_to_add: DateTime,
+        today: DateTime,
+        range_start: DateTime,
+        range_end: DateTime,
+        is_out_of_scope_enabled: bool,
+        is_today_highlighted: bool,
+        display_date_internal: DateTime,
+        selected_dates: &[DateTime],
+        last_selected_date: Option<DateTime>,
+        has_focus_internal: bool,
+    ) {
+        // If the day is outside the DisplayDateStart/End boundary, do
+        // not show it
+        if DateTimeHelper::compare_days(date_to_add, range_start) < 0
+            || DateTimeHelper::compare_days(date_to_add, range_end) > 0
+        {
+            if child_button.is_enabled() {
                 child_button.set_is_enabled(false);
-                child_button.set_is_today(false);
-                child_button.set_is_selected(false);
-                child_button.set_opacity(0.0);
-            } else {
-                // SET IF THE DAY IS SELECTABLE OR NOT
-                child_button.set_is_blackout(owner.blackout_dates().contains_date(date_to_add));
-                child_button.set_is_enabled(true);
-
-                // SET IF THE DAY IS INACTIVE OR NOT: set if the day is a
-                // trailing day or not
-                // (none is with IsOutOfScopeEnabled false)
-                child_button.set_is_inactive(
-                    owner.is_out_of_scope_enabled()
-                        && owner.system().compare_year_month(date_to_add, owner.display_date_internal()) != 0,
-                );
-
-                // SET IF THE DAY IS TODAY OR NOT
-                child_button.set_is_today(owner.is_today_highlighted() && date_to_add == DateTime::today());
-
-                // SET IF THE DAY IS SELECTED OR NOT
-                child_button.set_is_selected(false);
-                for item in owner.selected_dates().to_vec() {
-                    // Since we should be comparing the Date values not
-                    // DateTime values, we can't use
-                    // Owner.SelectedDates.Contains(dateToAdd) directly
-                    child_button
-                        .set_is_selected(child_button.is_selected() | (DateTimeHelper::compare_days(date_to_add, item) == 0));
-                }
-
-                // SET THE FOCUS ELEMENT
-                if let Some(last_selected_date) = owner.last_selected_date() {
-                    if DateTimeHelper::compare_days(last_selected_date, date_to_add) == 0 {
-                        if let Some(focus_button) = owner.focus_button() {
-                            focus_button.set_is_current(false);
-                        }
-                        owner.set_focus_button(Some(child_button.clone()));
-                        if owner.has_focus_internal() {
-                            child_button.set_is_current(true);
-                        }
-                    } else {
-                        child_button.set_is_current(false);
-                    }
-                }
             }
+            child_button.set_day_states(
+                child_button.is_blackout(),
+                child_button.is_inactive(),
+                false,
+                false,
+                None,
+            );
+            if child_button.opacity() != 0.0 {
+                child_button.set_opacity(0.0);
+            }
+        } else {
+            if child_button.opacity() != 1.0 {
+                child_button.set_opacity(1.0);
+            }
+            if !child_button.is_enabled() {
+                child_button.set_is_enabled(true);
+            }
+
+            let is_blackout = owner.blackout_dates().contains_date(date_to_add);
+            let is_inactive = is_out_of_scope_enabled
+                && owner.system().compare_year_month(date_to_add, display_date_internal) != 0;
+            let is_today = is_today_highlighted && date_to_add == today;
+
+            // Since we should be comparing the Date values not
+            // DateTime values, we can't use
+            // Owner.SelectedDates.Contains(dateToAdd) directly
+            let is_selected = selected_dates
+                .iter()
+                .any(|&item| DateTimeHelper::compare_days(date_to_add, item) == 0);
+
+            // SET THE FOCUS ELEMENT
+            let is_current = if let Some(last_selected) = last_selected_date {
+                if DateTimeHelper::compare_days(last_selected, date_to_add) == 0 {
+                    if let Some(focus_button) = owner.focus_button() {
+                        focus_button.set_is_current(false);
+                    }
+                    owner.set_focus_button(Some(child_button.clone()));
+                    if has_focus_internal { Some(true) } else { None }
+                } else {
+                    Some(false)
+                }
+            } else {
+                None
+            };
+
+            child_button.set_day_states(is_blackout, is_inactive, is_today, is_selected, is_current);
         }
     }
 
@@ -661,12 +676,28 @@ impl CalendarItem {
             date_to_add = first_day_of_month;
         }
 
-        if let Some(owner) = &owner {
-            if owner.hover_end().is_some() && owner.hover_start().is_some() {
+        // Hoist per-month owner state and today's date out of the 42-day loop.
+        let today = DateTime::today();
+        let owner_state = owner.as_ref().map(|owner| {
+            let hover_start = owner.hover_start();
+            let hover_end = owner.hover_end();
+            if hover_end.is_some() && hover_start.is_some() {
                 owner.set_hover_end_index(None);
                 owner.set_hover_start_index(None);
             }
-        }
+            (
+                owner.display_date_range_start(),
+                owner.display_date_range_end(),
+                owner.is_out_of_scope_enabled(),
+                owner.is_today_highlighted(),
+                owner.display_date_internal(),
+                owner.selected_dates().to_vec(),
+                owner.last_selected_date(),
+                owner.has_focus_internal(),
+                hover_start,
+                hover_end,
+            )
+        });
 
         let count = Calendar::ROWS_PER_MONTH * Calendar::COLUMNS_PER_MONTH;
 
@@ -677,16 +708,45 @@ impl CalendarItem {
             .is_some_and(|owner| owner.is_group_label_visible())
             .then(DateTimeHelper::get_current_date_format);
 
+        let max_date = DateTimeHelper::discard_time(DateTime::MAX_VALUE);
         let mut child_index = Calendar::COLUMNS_PER_MONTH;
         while child_index < count {
             let child_button = Self::day_button_at(&month_view, child_index);
 
             child_button.set_index(child_index);
-            self.set_button_state(&child_button, date_to_add);
+            if let (
+                Some(owner),
+                Some((
+                    range_start,
+                    range_end,
+                    is_out_of_scope_enabled,
+                    is_today_highlighted,
+                    display_date_internal,
+                    selected_dates,
+                    last_selected_date,
+                    has_focus_internal,
+                    hover_start,
+                    hover_end,
+                )),
+            ) = (&owner, &owner_state)
+            {
+                self.set_button_state_cached(
+                    owner,
+                    &child_button,
+                    date_to_add,
+                    today,
+                    *range_start,
+                    *range_end,
+                    *is_out_of_scope_enabled,
+                    *is_today_highlighted,
+                    *display_date_internal,
+                    selected_dates,
+                    *last_selected_date,
+                    *has_focus_internal,
+                );
 
-            // Update the indexes of hoverStart and hoverEnd
-            if let Some(owner) = &owner {
-                if let (Some(hover_end), Some(hover_start)) = (owner.hover_end(), owner.hover_start()) {
+                // Update the indexes of hoverStart and hoverEnd
+                if let (Some(hover_end), Some(hover_start)) = (*hover_end, *hover_start) {
                     if DateTimeHelper::compare_days(date_to_add, hover_end) == 0 {
                         owner.set_hover_end_index(Some(child_index));
                     }
@@ -704,7 +764,7 @@ impl CalendarItem {
             });
             child_button.set_data_context(boxed_date(date_to_add));
 
-            if DateTime::compare(DateTimeHelper::discard_time(DateTime::MAX_VALUE), date_to_add) > 0 {
+            if DateTime::compare(max_date, date_to_add) > 0 {
                 // Since we are sure DisplayDate is not equal to
                 // DateTime.MaxValue, it is safe to use AddDays
                 date_to_add = self.calendar.add_days(date_to_add, 1);
