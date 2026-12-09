@@ -285,8 +285,8 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = -3536335953308657141;
-const selection_fingerprint: i64 = -8823187543635528600;
+const api_fingerprint: i64 = -8454304426474453280;
+const selection_fingerprint: i64 = 4218662182883117003;
 
 fn registerTypes() void {
     _ = @extern(*const fn () callconv(.c) i64, .{ .name = "ferro_type_button", .library_name = "ferroui_capi" })();
@@ -607,180 +607,189 @@ pub const props = struct {
     /// Spacing. Defines the `Spacing` property.
     pub const spacing = Property(f64, .number, 886, &.{"StackPanel"}, false, false);
     /// TabIndex. Defines the `TabIndex` property.
-    pub const tab_index = Property(i64, .integer, 917, &.{"InputElement"}, false, false);
+    pub const tab_index = Property(i64, .integer, 918, &.{"InputElement"}, false, false);
     /// Tag. Defines the `Tag` property.
-    pub const tag = Property([]const u8, .text, 932, &.{"Control"}, false, false);
-    pub const tag_object = Property(Object, .object, 932, &.{"Control"}, false, false);
+    pub const tag = Property([]const u8, .text, 933, &.{"Control"}, false, false);
+    pub const tag_object = Property(Object, .object, 933, &.{"Control"}, false, false);
     /// TemplatedControl.IsTemplateFocusTarget. Defines the `IsTemplateFocusTarget` attached
     /// property.
-    pub const templated_control_is_template_focus_target = Property(bool, .boolean, 938, &.{"TemplatedControl"}, true, false);
+    pub const templated_control_is_template_focus_target = Property(bool, .boolean, 939, &.{"TemplatedControl"}, true, false);
     /// TemplatedParent. Defines the `TemplatedParent` property.
-    pub const templated_parent = Property(Object, .object, 939, &.{"StyledElement"}, false, true);
+    pub const templated_parent = Property(Object, .object, 940, &.{"StyledElement"}, false, true);
     /// Text. Defines the `Text` property.
-    pub const text = Property([]const u8, .text, 940, &.{"TextBlock"}, false, false);
+    pub const text = Property([]const u8, .text, 941, &.{"TextBlock"}, false, false);
     /// TextBlock.BaselineOffset. Defines the `BaselineOffset` attached property.
-    pub const text_block_baseline_offset = Property(f64, .number, 942, &.{"TextBlock"}, true, false);
+    pub const text_block_baseline_offset = Property(f64, .number, 943, &.{"TextBlock"}, true, false);
     /// TextBlock.LayoutRoundingPlacement. Defines the `LayoutRoundingPlacement` attached property:
     /// where a text block puts the height layout rounding adds to it (a FerroUI addition).
     /// Inherited, so that a theme sets it once on the top-level.
-    pub const text_block_layout_rounding_placement = Property(TextLayoutRoundingPlacement, .enumeration, 943, &.{"TextBlock"}, true, false);
+    pub const text_block_layout_rounding_placement = Property(TextLayoutRoundingPlacement, .enumeration, 944, &.{"TextBlock"}, true, false);
     /// TextBlock.LineHeight. Defines the `LineHeight` property.
-    pub const text_block_line_height = Property(f64, .number, 944, &.{"TextBlock"}, true, false);
+    pub const text_block_line_height = Property(f64, .number, 945, &.{"TextBlock"}, true, false);
     /// TextBlock.LineSpacing. Defines the `LineSpacing` property.
-    pub const text_block_line_spacing = Property(f64, .number, 945, &.{"TextBlock"}, true, false);
+    pub const text_block_line_spacing = Property(f64, .number, 946, &.{"TextBlock"}, true, false);
     /// TextBlock.MaxLines. Defines the `MaxLines` property.
-    pub const text_block_max_lines = Property(i64, .integer, 946, &.{"TextBlock"}, true, false);
+    pub const text_block_max_lines = Property(i64, .integer, 947, &.{"TextBlock"}, true, false);
     /// TextBlock.TextAlignment. Defines the `TextAlignment` property.
-    pub const text_block_text_alignment = Property(TextAlignment, .enumeration, 947, &.{"TextBlock"}, true, false);
+    pub const text_block_text_alignment = Property(TextAlignment, .enumeration, 948, &.{"TextBlock"}, true, false);
     /// TextBlock.TextLineBounds. Defines the `TextLineBounds` attached property: how the box of
     /// each line is bounded above and below (a FerroUI addition after WinUI's
     /// `TextBlock.TextLineBounds`, DEVIATIONS.md, Text block). Inherited, as the other attached
     /// text properties, so that a content presenter sets it for the text of its content.
-    pub const text_block_text_line_bounds = Property(TextLineBounds, .enumeration, 948, &.{"TextBlock"}, true, false);
+    pub const text_block_text_line_bounds = Property(TextLineBounds, .enumeration, 949, &.{"TextBlock"}, true, false);
     /// TextBlock.TextWrapping. Defines the `TextWrapping` property.
-    pub const text_block_text_wrapping = Property(TextWrapping, .enumeration, 950, &.{"TextBlock"}, true, false);
+    pub const text_block_text_wrapping = Property(TextWrapping, .enumeration, 951, &.{"TextBlock"}, true, false);
     /// TextDecorations. Defines the `TextDecorations` property.
-    pub const text_decorations = Property([]const u8, .text, 955, &.{"TextBlock"}, false, false);
+    pub const text_decorations = Property([]const u8, .text, 956, &.{"TextBlock"}, false, false);
     /// Theme. Defines the `Theme` property.
-    pub const theme = Property(Object, .object, 990, &.{"StyledElement"}, false, false);
+    pub const theme = Property(Object, .object, 991, &.{"StyledElement"}, false, false);
     /// Title. Defines the `Title` property.
-    pub const title = Property([]const u8, .text, 1004, &.{"Window"}, false, false);
+    pub const title = Property([]const u8, .text, 1005, &.{"Window"}, false, false);
     /// TopLevel.AutoSafeAreaPadding. Defines the AutoSafeAreaPadding attached property.
-    pub const top_level_auto_safe_area_padding = Property(bool, .boolean, 1027, &.{"TopLevel"}, true, false);
+    pub const top_level_auto_safe_area_padding = Property(bool, .boolean, 1028, &.{"TopLevel"}, true, false);
     /// TopLevel.SystemBarColor. Defines the SystemBarColor attached property.
-    pub const top_level_system_bar_color = Property(Object, .object, 1028, &.{"TopLevel"}, true, false);
+    pub const top_level_system_bar_color = Property(Object, .object, 1029, &.{"TopLevel"}, true, false);
     /// Topmost. Defines the `Topmost` property.
-    pub const topmost = Property(bool, .boolean, 1031, &.{"WindowBase"}, false, false);
+    pub const topmost = Property(bool, .boolean, 1032, &.{"WindowBase"}, false, false);
     /// Transitions. Defines the `Transitions` property.
-    pub const transitions = Property([]const u8, .text, 1034, &.{"Animatable"}, false, false);
+    pub const transitions = Property([]const u8, .text, 1035, &.{"Animatable"}, false, false);
     /// TransparencyBackgroundFallback. Defines the `TransparencyBackgroundFallback` property.
-    pub const transparency_background_fallback = Property([]const u8, .text, 1036, &.{"TopLevel"}, false, false);
+    pub const transparency_background_fallback = Property([]const u8, .text, 1037, &.{"TopLevel"}, false, false);
     /// TransparencyLevelHint. Defines the `TransparencyLevelHint` property.
-    pub const transparency_level_hint = Property([]const u8, .text, 1037, &.{"TopLevel"}, false, false);
+    pub const transparency_level_hint = Property([]const u8, .text, 1038, &.{"TopLevel"}, false, false);
     /// UseLayoutRounding. Defines the `UseLayoutRounding` property.
-    pub const use_layout_rounding = Property(bool, .boolean, 1089, &.{"Layoutable"}, false, false);
+    pub const use_layout_rounding = Property(bool, .boolean, 1090, &.{"Layoutable"}, false, false);
     /// UseWinUiMeasureRounding. Defines the inherited `UseWinUiMeasureRounding` property. When
     /// layout rounding is enabled, this uses WinUI's physical-pixel rounding for layout sizes,
     /// offsets and border insets.
-    pub const use_win_ui_measure_rounding = Property(bool, .boolean, 1093, &.{"Layoutable"}, false, false);
+    pub const use_win_ui_measure_rounding = Property(bool, .boolean, 1094, &.{"Layoutable"}, false, false);
     /// VerticalAlignment. Defines the `VerticalAlignment` property.
-    pub const vertical_alignment = Property(VerticalAlignment, .enumeration, 1098, &.{"Layoutable"}, false, false);
+    pub const vertical_alignment = Property(VerticalAlignment, .enumeration, 1099, &.{"Layoutable"}, false, false);
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
-    pub const vertical_content_alignment = Property(VerticalAlignment, .enumeration, 1100, &.{"ContentControl"}, false, false);
+    pub const vertical_content_alignment = Property(VerticalAlignment, .enumeration, 1101, &.{"ContentControl"}, false, false);
     /// Visual.FlowDirection. Defines the `FlowDirection` attached property.
-    pub const visual_flow_direction = Property(FlowDirection, .enumeration, 1114, &.{"Visual"}, true, false);
+    pub const visual_flow_direction = Property(FlowDirection, .enumeration, 1115, &.{"Visual"}, true, false);
     /// VisualParent. Defines the `VisualParent` property.
-    pub const visual_parent = Property(Object, .object, 1115, &.{"Visual"}, false, true);
+    pub const visual_parent = Property(Object, .object, 1116, &.{"Visual"}, false, true);
     /// Width. Defines the `Width` property.
-    pub const width = Property(f64, .number, 1121, &.{"Layoutable"}, false, false);
+    pub const width = Property(f64, .number, 1122, &.{"Layoutable"}, false, false);
     /// WindowDecorationMargin. Defines the `WindowDecorationMargin` property.
-    pub const window_decoration_margin = Property([]const u8, .text, 1124, &.{"Window"}, false, true);
+    pub const window_decoration_margin = Property([]const u8, .text, 1125, &.{"Window"}, false, true);
     /// WindowDecorations. Defines the `WindowDecorations` property.
-    pub const window_decorations = Property(WindowDecorations, .enumeration, 1126, &.{"Window"}, false, false);
+    pub const window_decorations = Property(WindowDecorations, .enumeration, 1127, &.{"Window"}, false, false);
     /// WindowDecorationsTheme. Defines the `WindowDecorationsTheme` property.
-    pub const window_decorations_theme = Property(Object, .object, 1127, &.{"Window"}, false, false);
+    pub const window_decorations_theme = Property(Object, .object, 1128, &.{"Window"}, false, false);
     /// WindowStartupLocation. Defines the `WindowStartupLocation` property.
-    pub const window_startup_location = Property(WindowStartupLocation, .enumeration, 1130, &.{"Window"}, false, false);
+    pub const window_startup_location = Property(WindowStartupLocation, .enumeration, 1131, &.{"Window"}, false, false);
     /// WindowState. Represents the currently effective window state (normal, minimized, maximized).
-    pub const window_state = Property(WindowState, .enumeration, 1131, &.{"Window"}, false, false);
+    pub const window_state = Property(WindowState, .enumeration, 1132, &.{"Window"}, false, false);
     /// ZIndex. Defines the `ZIndex` property.
-    pub const z_index = Property(i64, .integer, 1144, &.{"Visual"}, false, false);
+    pub const z_index = Property(i64, .integer, 1145, &.{"Visual"}, false, false);
 };
 
 /// The events of the selection, by name.
 pub const events = struct {
+    /// BackGestureCancelled. Defines the `BackGestureCancelled` event: a running back gesture is
+    /// cancelled.
+    pub const back_gesture_cancelled = Event(3, &.{"TopLevel"});
+    /// BackGestureProgressed. Defines the `BackGestureProgressed` event: a running back gesture
+    /// moves.
+    pub const back_gesture_progressed = Event(4, &.{"TopLevel"});
+    /// BackGestureStarted. Defines the `BackGestureStarted` event: a back gesture of the platform
+    /// starts.
+    pub const back_gesture_started = Event(5, &.{"TopLevel"});
     /// BackRequested. Defines the `BackRequested` event.
-    pub const back_requested = Event(3, &.{"TopLevel"});
+    pub const back_requested = Event(6, &.{"TopLevel"});
     /// Click. Defines the `Click` event.
-    pub const click = Event(6, &.{"Button"});
+    pub const click = Event(9, &.{"Button"});
     /// ContextCanceled. Provides event data for the `ContextCanceled` event.
-    pub const context_canceled = Event(11, &.{"InputElement"});
+    pub const context_canceled = Event(14, &.{"InputElement"});
     /// ContextRequested. Provides event data for the `ContextRequested` event.
-    pub const context_requested = Event(13, &.{"InputElement"});
+    pub const context_requested = Event(16, &.{"InputElement"});
     /// DoubleTapped. Defines the `DoubleTapped` event.
-    pub const double_tapped = Event(16, &.{"InputElement"});
+    pub const double_tapped = Event(19, &.{"InputElement"});
     /// GettingFocus. Defines the `GettingFocus` event.
-    pub const getting_focus = Event(26, &.{"InputElement"});
+    pub const getting_focus = Event(29, &.{"InputElement"});
     /// GotFocus. Defines the `GotFocus` event.
-    pub const got_focus = Event(27, &.{"InputElement"});
+    pub const got_focus = Event(30, &.{"InputElement"});
     /// Holding. Defines the `Holding` event.
-    pub const holding = Event(28, &.{"InputElement"});
+    pub const holding = Event(31, &.{"InputElement"});
     /// HorizontalSnapPointsChanged. Defines the `HorizontalSnapPointsChanged` event.
-    pub const horizontal_snap_points_changed = Event(29, &.{"StackPanel"});
+    pub const horizontal_snap_points_changed = Event(32, &.{"StackPanel"});
     /// IsTextTrimmedChanged.
-    pub const is_text_trimmed_changed = Event(34, &.{"TextBlock"});
+    pub const is_text_trimmed_changed = Event(37, &.{"TextBlock"});
     /// KeyDown. Defines the `KeyDown` event.
-    pub const key_down = Event(35, &.{"InputElement"});
+    pub const key_down = Event(38, &.{"InputElement"});
     /// KeyUp. Defines the `KeyUp` event.
-    pub const key_up = Event(36, &.{"InputElement"});
+    pub const key_up = Event(39, &.{"InputElement"});
     /// Loaded. Defines the `Loaded` event.
-    pub const loaded = Event(37, &.{"Control"});
+    pub const loaded = Event(40, &.{"Control"});
     /// LosingFocus. Defines the `LosingFocus` event.
-    pub const losing_focus = Event(38, &.{"InputElement"});
+    pub const losing_focus = Event(41, &.{"InputElement"});
     /// LostFocus. Defines the `LostFocus` event.
-    pub const lost_focus = Event(39, &.{"InputElement"});
+    pub const lost_focus = Event(42, &.{"InputElement"});
     /// Pinch. Defines the `Pinch` event.
-    pub const pinch = Event(49, &.{"InputElement"});
+    pub const pinch = Event(52, &.{"InputElement"});
     /// PinchEnded. Defines the `PinchEnded` event.
-    pub const pinch_ended = Event(50, &.{"InputElement"});
+    pub const pinch_ended = Event(53, &.{"InputElement"});
     /// PointerCaptureChanging. Defines the `PointerCaptureChanging` routed event.
-    pub const pointer_capture_changing = Event(51, &.{"InputElement"});
+    pub const pointer_capture_changing = Event(54, &.{"InputElement"});
     /// PointerCaptureLost. Defines the `PointerCaptureLost` routed event.
-    pub const pointer_capture_lost = Event(52, &.{"InputElement"});
+    pub const pointer_capture_lost = Event(55, &.{"InputElement"});
     /// PointerEntered. Defines the `PointerEntered` event.
-    pub const pointer_entered = Event(53, &.{"InputElement"});
+    pub const pointer_entered = Event(56, &.{"InputElement"});
     /// PointerExited. Defines the `PointerExited` event.
-    pub const pointer_exited = Event(55, &.{"InputElement"});
+    pub const pointer_exited = Event(58, &.{"InputElement"});
     /// PointerMoved. Defines the `PointerMoved` event.
-    pub const pointer_moved = Event(57, &.{"InputElement"});
+    pub const pointer_moved = Event(60, &.{"InputElement"});
     /// PointerPressed. Defines the `PointerPressed` event.
-    pub const pointer_pressed = Event(58, &.{"InputElement"});
+    pub const pointer_pressed = Event(61, &.{"InputElement"});
     /// PointerReleased. Defines the `PointerReleased` event.
-    pub const pointer_released = Event(59, &.{"InputElement"});
+    pub const pointer_released = Event(62, &.{"InputElement"});
     /// PointerTouchPadGestureMagnify. Defines the `PointerTouchPadGestureMagnify` event.
-    pub const pointer_touch_pad_gesture_magnify = Event(60, &.{"InputElement"});
+    pub const pointer_touch_pad_gesture_magnify = Event(63, &.{"InputElement"});
     /// PointerTouchPadGestureRotate. Defines the `PointerTouchPadGestureRotate` event.
-    pub const pointer_touch_pad_gesture_rotate = Event(61, &.{"InputElement"});
+    pub const pointer_touch_pad_gesture_rotate = Event(64, &.{"InputElement"});
     /// PointerTouchPadGestureSwipe. Defines the `PointerTouchPadGestureSwipe` event.
-    pub const pointer_touch_pad_gesture_swipe = Event(62, &.{"InputElement"});
+    pub const pointer_touch_pad_gesture_swipe = Event(65, &.{"InputElement"});
     /// PointerWheelChanged. Defines the `PointerWheelChanged` event.
-    pub const pointer_wheel_changed = Event(63, &.{"InputElement"});
+    pub const pointer_wheel_changed = Event(66, &.{"InputElement"});
     /// PullGesture. Defines the `PullGesture` event.
-    pub const pull_gesture = Event(64, &.{"InputElement"});
+    pub const pull_gesture = Event(67, &.{"InputElement"});
     /// PullGestureEnded. Defines the `PullGestureEnded` event.
-    pub const pull_gesture_ended = Event(65, &.{"InputElement"});
+    pub const pull_gesture_ended = Event(68, &.{"InputElement"});
     /// RequestBringIntoView. Event raised when an element wishes to be scrolled into view.
-    pub const request_bring_into_view = Event(71, &.{"Control"});
+    pub const request_bring_into_view = Event(74, &.{"Control"});
     /// RightTapped. Defines the `RightTapped` event.
-    pub const right_tapped = Event(72, &.{"InputElement"});
+    pub const right_tapped = Event(75, &.{"InputElement"});
     /// ScrollGesture. Defines the `ScrollGesture` event.
-    pub const scroll_gesture = Event(74, &.{"InputElement"});
+    pub const scroll_gesture = Event(77, &.{"InputElement"});
     /// ScrollGestureEnded. Defines the `ScrollGestureEnded` event.
-    pub const scroll_gesture_ended = Event(75, &.{"InputElement"});
+    pub const scroll_gesture_ended = Event(78, &.{"InputElement"});
     /// ScrollGestureInertiaStarting. Defines the `ScrollGestureInertiaStarting` event.
-    pub const scroll_gesture_inertia_starting = Event(76, &.{"InputElement"});
+    pub const scroll_gesture_inertia_starting = Event(79, &.{"InputElement"});
     /// SizeChanged. Defines the `SizeChanged` event.
-    pub const size_changed = Event(80, &.{"Control"});
+    pub const size_changed = Event(83, &.{"Control"});
     /// SwipeGesture. Defines the `SwipeGesture` event.
-    pub const swipe_gesture = Event(84, &.{"InputElement"});
+    pub const swipe_gesture = Event(87, &.{"InputElement"});
     /// SwipeGestureEnded. Defines the `SwipeGestureEnded` event.
-    pub const swipe_gesture_ended = Event(85, &.{"InputElement"});
+    pub const swipe_gesture_ended = Event(88, &.{"InputElement"});
     /// Tapped. Defines the `Tapped` event.
-    pub const tapped = Event(86, &.{"InputElement"});
+    pub const tapped = Event(89, &.{"InputElement"});
     /// TemplateApplied. Defines the `TemplateApplied` routed event.
-    pub const template_applied = Event(87, &.{"TemplatedControl"});
+    pub const template_applied = Event(90, &.{"TemplatedControl"});
     /// TextInput. Defines the `TextInput` event.
-    pub const text_input = Event(93, &.{"InputElement"});
+    pub const text_input = Event(96, &.{"InputElement"});
     /// TextInputMethodClientRequested. Defines the `TextInputMethodClientRequested` event.
-    pub const text_input_method_client_requested = Event(94, &.{"InputElement"});
+    pub const text_input_method_client_requested = Event(97, &.{"InputElement"});
     /// Unloaded. Defines the `Unloaded` event.
-    pub const unloaded = Event(99, &.{"Control"});
+    pub const unloaded = Event(102, &.{"Control"});
     /// VerticalSnapPointsChanged. Defines the `VerticalSnapPointsChanged` event.
-    pub const vertical_snap_points_changed = Event(101, &.{"StackPanel"});
+    pub const vertical_snap_points_changed = Event(104, &.{"StackPanel"});
     /// WindowClosed. Routed event that can be used for global tracking of window destruction.
-    pub const window_closed = Event(102, &.{"Window"});
+    pub const window_closed = Event(105, &.{"Window"});
     /// WindowOpened. Routed event that can be used for global tracking of opening windows.
-    pub const window_opened = Event(103, &.{"Window"});
+    pub const window_opened = Event(106, &.{"Window"});
 };
 
 /// Base class for all animatable objects.

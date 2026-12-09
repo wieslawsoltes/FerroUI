@@ -961,210 +961,210 @@ fn systemBackdropObject(object, value) = {
 // tabIndex(object: int, value: int) -> int: sets TabIndex (Hyperlink, InputElement). Defines
 // the `TabIndex` property.
 fn tabIndex(object, value) = {
-    let _ = ferro_set_i64(object: object, property: 917, value: value)
+    let _ = ferro_set_i64(object: object, property: 918, value: value)
     object
 }
 // getTabIndex(object: int) -> int: reads TabIndex (Hyperlink, InputElement); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getTabIndex(object) = ferro_get_i64_or(object: object, property: 917, fallback: 0)
+fn getTabIndex(object) = ferro_get_i64_or(object: object, property: 918, fallback: 0)
 // tag(object: int, value: string) -> int: sets Tag (Control). Defines the `Tag` property.
 fn tag(object, value) = {
-    let _ = ferro_set_str(object: object, property: 932, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 933, text: value, length: -1)
     object
 }
 // tagObject(object: int, value: int) -> int: sets Tag (Control) to an object; 0 is null.
 fn tagObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 932, value: value)
+    let _ = ferro_set_handle(object: object, property: 933, value: value)
     object
 }
 // getTag(object: int) -> string: reads Tag (Control); the fallback of its kind when the read
 // fails (`failure()` tells): a plain value, no Result.
-fn getTag(object) = "${ferro_get_cstr_or(object: object, property: 932, fallback: "")}"
+fn getTag(object) = "${ferro_get_cstr_or(object: object, property: 933, fallback: "")}"
 // templatedControlIsTemplateFocusTarget(object: int, value: bool) -> int: sets
 // TemplatedControl.IsTemplateFocusTarget (TemplatedControl). Defines the
 // `IsTemplateFocusTarget` attached property.
 fn templatedControlIsTemplateFocusTarget(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 938, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 939, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getTemplatedControlIsTemplateFocusTarget(object: int) -> bool: reads
 // TemplatedControl.IsTemplateFocusTarget (TemplatedControl); the fallback of its kind when the
 // read fails (`failure()` tells): a plain value, no Result.
-fn getTemplatedControlIsTemplateFocusTarget(object) = ferro_get_bool_or(object: object, property: 938, fallback: toInt8(0)) != toInt8(0)
+fn getTemplatedControlIsTemplateFocusTarget(object) = ferro_get_bool_or(object: object, property: 939, fallback: toInt8(0)) != toInt8(0)
 // text(object: int, value: string) -> int: sets Text (AutoCompleteBox, AutoSuggestBox,
 // CalendarDatePicker, ComboBox, NumberBox, NumericUpDown, RichEditBox, Run, SelectorBarItem,
 // SwipeItem, TextBlock, TextBox, TextPresenter). Identifies the `Text` property.
 fn text(object, value) = {
-    let _ = ferro_set_str(object: object, property: 940, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 941, text: value, length: -1)
     object
 }
 // getText(object: int) -> string: reads Text (AutoCompleteBox, AutoSuggestBox,
 // CalendarDatePicker, ComboBox, NumberBox, NumericUpDown, RichEditBox, Run, SelectorBarItem,
 // SwipeItem, TextBlock, TextBox, TextPresenter); the fallback of its kind when the read fails
 // (`failure()` tells): a plain value, no Result.
-fn getText(object) = "${ferro_get_cstr_or(object: object, property: 940, fallback: "")}"
+fn getText(object) = "${ferro_get_cstr_or(object: object, property: 941, fallback: "")}"
 // textBoxLineHeight(object: int, value: float) -> int: sets TextBox.LineHeight (TextBox).
 // Defines the `LineHeight` property.
 fn textBoxLineHeight(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 951, value: value)
+    let _ = ferro_set_f64(object: object, property: 952, value: value)
     object
 }
 // getTextBoxLineHeight(object: int) -> float: reads TextBox.LineHeight (TextBox); the fallback
 // of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getTextBoxLineHeight(object) = ferro_get_f64_or(object: object, property: 951, fallback: 0.0)
+fn getTextBoxLineHeight(object) = ferro_get_f64_or(object: object, property: 952, fallback: 0.0)
 // textBoxTextAlignment(object: int, value: TextAlignment) -> int: sets TextBox.TextAlignment
 // (TextBox). Defines the `TextAlignment` property.
 fn textBoxTextAlignment(object, value) = {
-    let _ = ferro_set_str(object: object, property: 952, text: textAlignmentName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 953, text: textAlignmentName(value: value), length: -1)
     object
 }
 // textBoxTextWrapping(object: int, value: TextWrapping) -> int: sets TextBox.TextWrapping
 // (TextBox). Defines the `TextWrapping` property.
 fn textBoxTextWrapping(object, value) = {
-    let _ = ferro_set_str(object: object, property: 953, text: textWrappingName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 954, text: textWrappingName(value: value), length: -1)
     object
 }
 // textParagraphStyles(object: int, value: string) -> int: sets TextParagraphStyles (TextBox,
 // TextPresenter). Defines immutable UTF-16 paragraph formatting. Templates bind this to
 // TextPresenter, keeping rendering, IME and caret geometry shared.
 fn textParagraphStyles(object, value) = {
-    let _ = ferro_set_str(object: object, property: 979, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 980, text: value, length: -1)
     object
 }
 // getTextParagraphStyles(object: int) -> string: reads TextParagraphStyles (TextBox,
 // TextPresenter); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getTextParagraphStyles(object) = "${ferro_get_cstr_or(object: object, property: 979, fallback: "")}"
+fn getTextParagraphStyles(object) = "${ferro_get_cstr_or(object: object, property: 980, fallback: "")}"
 // textStyleOverrides(object: int, value: string) -> int: sets TextStyleOverrides (TextBox,
 // TextPresenter). Defines the `TextStyleOverrides` property. Control templates bind this to
 // the presenter's property, just like `Text` and `TextWrapping`.
 fn textStyleOverrides(object, value) = {
-    let _ = ferro_set_str(object: object, property: 987, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 988, text: value, length: -1)
     object
 }
 // getTextStyleOverrides(object: int) -> string: reads TextStyleOverrides (TextBox,
 // TextPresenter); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getTextStyleOverrides(object) = "${ferro_get_cstr_or(object: object, property: 987, fallback: "")}"
+fn getTextStyleOverrides(object) = "${ferro_get_cstr_or(object: object, property: 988, fallback: "")}"
 // themeObject(object: int, value: int) -> int: sets Theme (StyledElement) to an object; 0 is
 // null.
 fn themeObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 990, value: value)
+    let _ = ferro_set_handle(object: object, property: 991, value: value)
     object
 }
 // title(object: int, value: string) -> int: sets Title (ContentDialog, InfoBar, Pivot,
 // TitleBar, Window, WindowDrawnDecorations). Defines the `Title` property.
 fn title(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1004, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1005, text: value, length: -1)
     object
 }
 // titleObject(object: int, value: int) -> int: sets Title (ContentDialog, InfoBar, Pivot,
 // TitleBar, Window, WindowDrawnDecorations) to an object; 0 is null.
 fn titleObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 1004, value: value)
+    let _ = ferro_set_handle(object: object, property: 1005, value: value)
     object
 }
 // getTitle(object: int) -> string: reads Title (ContentDialog, InfoBar, Pivot, TitleBar,
 // Window, WindowDrawnDecorations); the fallback of its kind when the read fails (`failure()`
 // tells): a plain value, no Result.
-fn getTitle(object) = "${ferro_get_cstr_or(object: object, property: 1004, fallback: "")}"
+fn getTitle(object) = "${ferro_get_cstr_or(object: object, property: 1005, fallback: "")}"
 // topLevelAutoSafeAreaPadding(object: int, value: bool) -> int: sets
 // TopLevel.AutoSafeAreaPadding (TopLevel). Defines the AutoSafeAreaPadding attached property.
 fn topLevelAutoSafeAreaPadding(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 1027, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 1028, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getTopLevelAutoSafeAreaPadding(object: int) -> bool: reads TopLevel.AutoSafeAreaPadding
 // (TopLevel); the fallback of its kind when the read fails (`failure()` tells): a plain value,
 // no Result.
-fn getTopLevelAutoSafeAreaPadding(object) = ferro_get_bool_or(object: object, property: 1027, fallback: toInt8(0)) != toInt8(0)
+fn getTopLevelAutoSafeAreaPadding(object) = ferro_get_bool_or(object: object, property: 1028, fallback: toInt8(0)) != toInt8(0)
 // topLevelSystemBarColorObject(object: int, value: int) -> int: sets TopLevel.SystemBarColor
 // (TopLevel) to an object; 0 is null.
 fn topLevelSystemBarColorObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 1028, value: value)
+    let _ = ferro_set_handle(object: object, property: 1029, value: value)
     object
 }
 // topmost(object: int, value: bool) -> int: sets Topmost (Popup, WindowBase). Defines the
 // `Topmost` property.
 fn topmost(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 1031, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 1032, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getTopmost(object: int) -> bool: reads Topmost (Popup, WindowBase); the fallback of its kind
 // when the read fails (`failure()` tells): a plain value, no Result.
-fn getTopmost(object) = ferro_get_bool_or(object: object, property: 1031, fallback: toInt8(0)) != toInt8(0)
+fn getTopmost(object) = ferro_get_bool_or(object: object, property: 1032, fallback: toInt8(0)) != toInt8(0)
 // transitions(object: int, value: string) -> int: sets Transitions (Animatable). Defines the
 // `Transitions` property.
 fn transitions(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1034, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1035, text: value, length: -1)
     object
 }
 // getTransitions(object: int) -> string: reads Transitions (Animatable); the fallback of its
 // kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getTransitions(object) = "${ferro_get_cstr_or(object: object, property: 1034, fallback: "")}"
+fn getTransitions(object) = "${ferro_get_cstr_or(object: object, property: 1035, fallback: "")}"
 // transparencyBackgroundFallback(object: int, value: string) -> int: sets
 // TransparencyBackgroundFallback (TopLevel). Defines the `TransparencyBackgroundFallback`
 // property.
 fn transparencyBackgroundFallback(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1036, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1037, text: value, length: -1)
     object
 }
 // getTransparencyBackgroundFallback(object: int) -> string: reads
 // TransparencyBackgroundFallback (TopLevel); the fallback of its kind when the read fails
 // (`failure()` tells): a plain value, no Result.
-fn getTransparencyBackgroundFallback(object) = "${ferro_get_cstr_or(object: object, property: 1036, fallback: "")}"
+fn getTransparencyBackgroundFallback(object) = "${ferro_get_cstr_or(object: object, property: 1037, fallback: "")}"
 // transparencyLevelHint(object: int, value: string) -> int: sets TransparencyLevelHint
 // (TopLevel). Defines the `TransparencyLevelHint` property.
 fn transparencyLevelHint(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1037, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1038, text: value, length: -1)
     object
 }
 // getTransparencyLevelHint(object: int) -> string: reads TransparencyLevelHint (TopLevel); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getTransparencyLevelHint(object) = "${ferro_get_cstr_or(object: object, property: 1037, fallback: "")}"
+fn getTransparencyLevelHint(object) = "${ferro_get_cstr_or(object: object, property: 1038, fallback: "")}"
 // undoLimit(object: int, value: int) -> int: sets UndoLimit (RichEditBox, TextBox). Defines
 // the `UndoLimit` property.
 fn undoLimit(object, value) = {
-    let _ = ferro_set_i64(object: object, property: 1084, value: value)
+    let _ = ferro_set_i64(object: object, property: 1085, value: value)
     object
 }
 // getUndoLimit(object: int) -> int: reads UndoLimit (RichEditBox, TextBox); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getUndoLimit(object) = ferro_get_i64_or(object: object, property: 1084, fallback: 0)
+fn getUndoLimit(object) = ferro_get_i64_or(object: object, property: 1085, fallback: 0)
 // useFloatingPlaceholder(object: int, value: bool) -> int: sets UseFloatingPlaceholder
 // (CalendarDatePicker, TextBox). Defines the `UseFloatingPlaceholder` property.
 fn useFloatingPlaceholder(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 1088, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 1089, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getUseFloatingPlaceholder(object: int) -> bool: reads UseFloatingPlaceholder
 // (CalendarDatePicker, TextBox); the fallback of its kind when the read fails (`failure()`
 // tells): a plain value, no Result.
-fn getUseFloatingPlaceholder(object) = ferro_get_bool_or(object: object, property: 1088, fallback: toInt8(0)) != toInt8(0)
+fn getUseFloatingPlaceholder(object) = ferro_get_bool_or(object: object, property: 1089, fallback: toInt8(0)) != toInt8(0)
 // useLayoutRounding(object: int, value: bool) -> int: sets UseLayoutRounding (Layoutable).
 // Defines the `UseLayoutRounding` property.
 fn useLayoutRounding(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 1089, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 1090, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getUseLayoutRounding(object: int) -> bool: reads UseLayoutRounding (Layoutable); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getUseLayoutRounding(object) = ferro_get_bool_or(object: object, property: 1089, fallback: toInt8(0)) != toInt8(0)
+fn getUseLayoutRounding(object) = ferro_get_bool_or(object: object, property: 1090, fallback: toInt8(0)) != toInt8(0)
 // useWinUiMeasureRounding(object: int, value: bool) -> int: sets UseWinUiMeasureRounding
 // (Layoutable). Defines the inherited `UseWinUiMeasureRounding` property. When layout rounding
 // is enabled, this uses WinUI's physical-pixel rounding for layout sizes, offsets and border
 // insets.
 fn useWinUiMeasureRounding(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 1093, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 1094, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getUseWinUiMeasureRounding(object: int) -> bool: reads UseWinUiMeasureRounding (Layoutable);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getUseWinUiMeasureRounding(object) = ferro_get_bool_or(object: object, property: 1093, fallback: toInt8(0)) != toInt8(0)
+fn getUseWinUiMeasureRounding(object) = ferro_get_bool_or(object: object, property: 1094, fallback: toInt8(0)) != toInt8(0)
 // verticalAlignment(object: int, value: VerticalAlignment) -> int: sets VerticalAlignment
 // (Layoutable). Defines the `VerticalAlignment` property.
 fn verticalAlignment(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1098, text: verticalAlignmentName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1099, text: verticalAlignmentName(value: value), length: -1)
     object
 }
 // verticalContentAlignment(object: int, value: VerticalAlignment) -> int: sets
@@ -1172,687 +1172,726 @@ fn verticalAlignment(object, value) = {
 // ContentPresenter, DatePicker, DrawerPage, NumericUpDown, TabControl, TextBox, TimePicker).
 // Defines the `VerticalContentAlignment` property.
 fn verticalContentAlignment(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1100, text: verticalAlignmentName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1101, text: verticalAlignmentName(value: value), length: -1)
     object
 }
 // visualFlowDirection(object: int, value: FlowDirection) -> int: sets Visual.FlowDirection
 // (Visual). Defines the `FlowDirection` attached property.
 fn visualFlowDirection(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1114, text: flowDirectionName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1115, text: flowDirectionName(value: value), length: -1)
     object
 }
 // width(object: int, value: float) -> int: sets Width (ColumnDefinition, Layoutable,
 // TableViewColumn). Defines the `Width` property.
 fn width(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 1121, value: value)
+    let _ = ferro_set_f64(object: object, property: 1122, value: value)
     object
 }
 // widthText(object: int, value: string) -> int: sets Width (ColumnDefinition, Layoutable,
 // TableViewColumn). Defines the `Width` property.
 fn widthText(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1121, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1122, text: value, length: -1)
     object
 }
 // getWidth(object: int) -> float: reads Width (ColumnDefinition, Layoutable, TableViewColumn);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getWidth(object) = ferro_get_f64_or(object: object, property: 1121, fallback: 0.0)
+fn getWidth(object) = ferro_get_f64_or(object: object, property: 1122, fallback: 0.0)
 // getWindowDecorationMargin(object: int) -> string: reads WindowDecorationMargin (Window); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getWindowDecorationMargin(object) = "${ferro_get_cstr_or(object: object, property: 1124, fallback: "")}"
+fn getWindowDecorationMargin(object) = "${ferro_get_cstr_or(object: object, property: 1125, fallback: "")}"
 // windowDecorations(object: int, value: WindowDecorations) -> int: sets WindowDecorations
 // (Window). Defines the `WindowDecorations` property.
 fn windowDecorations(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1126, text: windowDecorationsName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1127, text: windowDecorationsName(value: value), length: -1)
     object
 }
 // windowDecorationsThemeObject(object: int, value: int) -> int: sets WindowDecorationsTheme
 // (Window) to an object; 0 is null.
 fn windowDecorationsThemeObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 1127, value: value)
+    let _ = ferro_set_handle(object: object, property: 1128, value: value)
     object
 }
 // windowStartupLocation(object: int, value: WindowStartupLocation) -> int: sets
 // WindowStartupLocation (Window). Defines the `WindowStartupLocation` property.
 fn windowStartupLocation(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1130, text: windowStartupLocationName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1131, text: windowStartupLocationName(value: value), length: -1)
     object
 }
 // windowState(object: int, value: WindowState) -> int: sets WindowState (Window). Represents
 // the currently effective window state (normal, minimized, maximized).
 fn windowState(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1131, text: windowStateName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1132, text: windowStateName(value: value), length: -1)
     object
 }
 // zIndex(object: int, value: int) -> int: sets ZIndex (Visual). Defines the `ZIndex` property.
 fn zIndex(object, value) = {
-    let _ = ferro_set_i64(object: object, property: 1144, value: value)
+    let _ = ferro_set_i64(object: object, property: 1145, value: value)
     object
 }
 // getZIndex(object: int) -> int: reads ZIndex (Visual); the fallback of its kind when the read
 // fails (`failure()` tells): a plain value, no Result.
-fn getZIndex(object) = ferro_get_i64_or(object: object, property: 1144, fallback: 0)
+fn getZIndex(object) = ferro_get_i64_or(object: object, property: 1145, fallback: 0)
 
 // ---- events --------------------------------------------------------------------------------
 
+// onBackGestureCancelled(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of
+// the application on every BackGestureCancelled (TopLevel). Defines the `BackGestureCancelled`
+// event: a running back gesture is cancelled.
+fn onBackGestureCancelled(object, tag) = {
+    let _ = ferro_subscribe_dispatch(object: object, event: 3, tag: tag)
+    object
+}
+// raiseBackGestureCancelled(object: int) -> int: raises BackGestureCancelled on the object, as
+// the control does (for tests and scripts).
+fn raiseBackGestureCancelled(object) = {
+    let _ = ferro_raise(object: object, event: 3)
+    object
+}
+// onBackGestureProgressed(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of
+// the application on every BackGestureProgressed (TopLevel). Defines the
+// `BackGestureProgressed` event: a running back gesture moves.
+fn onBackGestureProgressed(object, tag) = {
+    let _ = ferro_subscribe_dispatch(object: object, event: 4, tag: tag)
+    object
+}
+// raiseBackGestureProgressed(object: int) -> int: raises BackGestureProgressed on the object,
+// as the control does (for tests and scripts).
+fn raiseBackGestureProgressed(object) = {
+    let _ = ferro_raise(object: object, event: 4)
+    object
+}
+// onBackGestureStarted(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of
+// the application on every BackGestureStarted (TopLevel). Defines the `BackGestureStarted`
+// event: a back gesture of the platform starts.
+fn onBackGestureStarted(object, tag) = {
+    let _ = ferro_subscribe_dispatch(object: object, event: 5, tag: tag)
+    object
+}
+// raiseBackGestureStarted(object: int) -> int: raises BackGestureStarted on the object, as the
+// control does (for tests and scripts).
+fn raiseBackGestureStarted(object) = {
+    let _ = ferro_raise(object: object, event: 5)
+    object
+}
 // onBackRequested(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every BackRequested (TopLevel). Defines the `BackRequested` event.
 fn onBackRequested(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 3, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 6, tag: tag)
     object
 }
 // raiseBackRequested(object: int) -> int: raises BackRequested on the object, as the control
 // does (for tests and scripts).
 fn raiseBackRequested(object) = {
-    let _ = ferro_raise(object: object, event: 3)
+    let _ = ferro_raise(object: object, event: 6)
     object
 }
 // onClick(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the application
 // on every Click (Button, MenuItem, SplitButton). Defines the `Click` event.
 fn onClick(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 6, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 9, tag: tag)
     object
 }
 // raiseClick(object: int) -> int: raises Click on the object, as the control does (for tests
 // and scripts).
 fn raiseClick(object) = {
-    let _ = ferro_raise(object: object, event: 6)
+    let _ = ferro_raise(object: object, event: 9)
     object
 }
 // onContextCanceled(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every ContextCanceled (InputElement). Provides event data for the
 // `ContextCanceled` event.
 fn onContextCanceled(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 11, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 14, tag: tag)
     object
 }
 // raiseContextCanceled(object: int) -> int: raises ContextCanceled on the object, as the
 // control does (for tests and scripts).
 fn raiseContextCanceled(object) = {
-    let _ = ferro_raise(object: object, event: 11)
+    let _ = ferro_raise(object: object, event: 14)
     object
 }
 // onContextRequested(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every ContextRequested (InputElement). Provides event data for the
 // `ContextRequested` event.
 fn onContextRequested(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 13, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 16, tag: tag)
     object
 }
 // raiseContextRequested(object: int) -> int: raises ContextRequested on the object, as the
 // control does (for tests and scripts).
 fn raiseContextRequested(object) = {
-    let _ = ferro_raise(object: object, event: 13)
+    let _ = ferro_raise(object: object, event: 16)
     object
 }
 // onCopyingToClipboard(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of
 // the application on every CopyingToClipboard (RichEditBox, SelectableTextBlock, TextBox).
 // Defines the `CopyingToClipboard` event.
 fn onCopyingToClipboard(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 14, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 17, tag: tag)
     object
 }
 // raiseCopyingToClipboard(object: int) -> int: raises CopyingToClipboard on the object, as the
 // control does (for tests and scripts).
 fn raiseCopyingToClipboard(object) = {
-    let _ = ferro_raise(object: object, event: 14)
+    let _ = ferro_raise(object: object, event: 17)
     object
 }
 // onCuttingToClipboard(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of
 // the application on every CuttingToClipboard (RichEditBox, TextBox). Defines the
 // `CuttingToClipboard` event.
 fn onCuttingToClipboard(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 15, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 18, tag: tag)
     object
 }
 // raiseCuttingToClipboard(object: int) -> int: raises CuttingToClipboard on the object, as the
 // control does (for tests and scripts).
 fn raiseCuttingToClipboard(object) = {
-    let _ = ferro_raise(object: object, event: 15)
+    let _ = ferro_raise(object: object, event: 18)
     object
 }
 // onDoubleTapped(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every DoubleTapped (InputElement). Defines the `DoubleTapped` event.
 fn onDoubleTapped(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 16, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 19, tag: tag)
     object
 }
 // raiseDoubleTapped(object: int) -> int: raises DoubleTapped on the object, as the control
 // does (for tests and scripts).
 fn raiseDoubleTapped(object) = {
-    let _ = ferro_raise(object: object, event: 16)
+    let _ = ferro_raise(object: object, event: 19)
     object
 }
 // onGettingFocus(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every GettingFocus (InputElement). Defines the `GettingFocus` event.
 fn onGettingFocus(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 26, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 29, tag: tag)
     object
 }
 // raiseGettingFocus(object: int) -> int: raises GettingFocus on the object, as the control
 // does (for tests and scripts).
 fn raiseGettingFocus(object) = {
-    let _ = ferro_raise(object: object, event: 26)
+    let _ = ferro_raise(object: object, event: 29)
     object
 }
 // onGotFocus(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every GotFocus (InputElement). Defines the `GotFocus` event.
 fn onGotFocus(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 27, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 30, tag: tag)
     object
 }
 // raiseGotFocus(object: int) -> int: raises GotFocus on the object, as the control does (for
 // tests and scripts).
 fn raiseGotFocus(object) = {
-    let _ = ferro_raise(object: object, event: 27)
+    let _ = ferro_raise(object: object, event: 30)
     object
 }
 // onHolding(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every Holding (InputElement). Defines the `Holding` event.
 fn onHolding(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 28, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 31, tag: tag)
     object
 }
 // raiseHolding(object: int) -> int: raises Holding on the object, as the control does (for
 // tests and scripts).
 fn raiseHolding(object) = {
-    let _ = ferro_raise(object: object, event: 28)
+    let _ = ferro_raise(object: object, event: 31)
     object
 }
 // onHorizontalSnapPointsChanged(object: int, tag: int) -> int: dispatches `tag` to the
 // dispatcher of the application on every HorizontalSnapPointsChanged (PivotPanel, StackPanel,
 // VirtualizingStackPanel). Defines the `HorizontalSnapPointsChanged` event.
 fn onHorizontalSnapPointsChanged(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 29, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 32, tag: tag)
     object
 }
 // raiseHorizontalSnapPointsChanged(object: int) -> int: raises HorizontalSnapPointsChanged on
 // the object, as the control does (for tests and scripts).
 fn raiseHorizontalSnapPointsChanged(object) = {
-    let _ = ferro_raise(object: object, event: 29)
+    let _ = ferro_raise(object: object, event: 32)
     object
 }
 // onKeyDown(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every KeyDown (InputElement). Defines the `KeyDown` event.
 fn onKeyDown(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 35, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 38, tag: tag)
     object
 }
 // raiseKeyDown(object: int) -> int: raises KeyDown on the object, as the control does (for
 // tests and scripts).
 fn raiseKeyDown(object) = {
-    let _ = ferro_raise(object: object, event: 35)
+    let _ = ferro_raise(object: object, event: 38)
     object
 }
 // onKeyUp(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the application
 // on every KeyUp (InputElement). Defines the `KeyUp` event.
 fn onKeyUp(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 36, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 39, tag: tag)
     object
 }
 // raiseKeyUp(object: int) -> int: raises KeyUp on the object, as the control does (for tests
 // and scripts).
 fn raiseKeyUp(object) = {
-    let _ = ferro_raise(object: object, event: 36)
+    let _ = ferro_raise(object: object, event: 39)
     object
 }
 // onLoaded(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every Loaded (Control). Defines the `Loaded` event.
 fn onLoaded(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 37, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 40, tag: tag)
     object
 }
 // raiseLoaded(object: int) -> int: raises Loaded on the object, as the control does (for tests
 // and scripts).
 fn raiseLoaded(object) = {
-    let _ = ferro_raise(object: object, event: 37)
+    let _ = ferro_raise(object: object, event: 40)
     object
 }
 // onLosingFocus(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every LosingFocus (InputElement). Defines the `LosingFocus` event.
 fn onLosingFocus(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 38, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 41, tag: tag)
     object
 }
 // raiseLosingFocus(object: int) -> int: raises LosingFocus on the object, as the control does
 // (for tests and scripts).
 fn raiseLosingFocus(object) = {
-    let _ = ferro_raise(object: object, event: 38)
+    let _ = ferro_raise(object: object, event: 41)
     object
 }
 // onLostFocus(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every LostFocus (InputElement). Defines the `LostFocus` event.
 fn onLostFocus(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 39, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 42, tag: tag)
     object
 }
 // raiseLostFocus(object: int) -> int: raises LostFocus on the object, as the control does (for
 // tests and scripts).
 fn raiseLostFocus(object) = {
-    let _ = ferro_raise(object: object, event: 39)
+    let _ = ferro_raise(object: object, event: 42)
     object
 }
 // onPastingFromClipboard(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of
 // the application on every PastingFromClipboard (RichEditBox, TextBox). Defines the
 // `PastingFromClipboard` event. The event is raised with [`PastingFromClipboardEventArgs`].
 fn onPastingFromClipboard(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 48, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 51, tag: tag)
     object
 }
 // raisePastingFromClipboard(object: int) -> int: raises PastingFromClipboard on the object, as
 // the control does (for tests and scripts).
 fn raisePastingFromClipboard(object) = {
-    let _ = ferro_raise(object: object, event: 48)
+    let _ = ferro_raise(object: object, event: 51)
     object
 }
 // onPinch(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the application
 // on every Pinch (InputElement). Defines the `Pinch` event.
 fn onPinch(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 49, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 52, tag: tag)
     object
 }
 // raisePinch(object: int) -> int: raises Pinch on the object, as the control does (for tests
 // and scripts).
 fn raisePinch(object) = {
-    let _ = ferro_raise(object: object, event: 49)
+    let _ = ferro_raise(object: object, event: 52)
     object
 }
 // onPinchEnded(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every PinchEnded (InputElement). Defines the `PinchEnded` event.
 fn onPinchEnded(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 50, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 53, tag: tag)
     object
 }
 // raisePinchEnded(object: int) -> int: raises PinchEnded on the object, as the control does
 // (for tests and scripts).
 fn raisePinchEnded(object) = {
-    let _ = ferro_raise(object: object, event: 50)
+    let _ = ferro_raise(object: object, event: 53)
     object
 }
 // onPointerCaptureChanging(object: int, tag: int) -> int: dispatches `tag` to the dispatcher
 // of the application on every PointerCaptureChanging (InputElement). Defines the
 // `PointerCaptureChanging` routed event.
 fn onPointerCaptureChanging(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 51, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 54, tag: tag)
     object
 }
 // raisePointerCaptureChanging(object: int) -> int: raises PointerCaptureChanging on the
 // object, as the control does (for tests and scripts).
 fn raisePointerCaptureChanging(object) = {
-    let _ = ferro_raise(object: object, event: 51)
+    let _ = ferro_raise(object: object, event: 54)
     object
 }
 // onPointerCaptureLost(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of
 // the application on every PointerCaptureLost (InputElement). Defines the `PointerCaptureLost`
 // routed event.
 fn onPointerCaptureLost(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 52, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 55, tag: tag)
     object
 }
 // raisePointerCaptureLost(object: int) -> int: raises PointerCaptureLost on the object, as the
 // control does (for tests and scripts).
 fn raisePointerCaptureLost(object) = {
-    let _ = ferro_raise(object: object, event: 52)
+    let _ = ferro_raise(object: object, event: 55)
     object
 }
 // onPointerEntered(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every PointerEntered (InputElement). Defines the `PointerEntered` event.
 fn onPointerEntered(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 53, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 56, tag: tag)
     object
 }
 // raisePointerEntered(object: int) -> int: raises PointerEntered on the object, as the control
 // does (for tests and scripts).
 fn raisePointerEntered(object) = {
-    let _ = ferro_raise(object: object, event: 53)
+    let _ = ferro_raise(object: object, event: 56)
     object
 }
 // onPointerExited(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every PointerExited (InputElement). Defines the `PointerExited` event.
 fn onPointerExited(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 55, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 58, tag: tag)
     object
 }
 // raisePointerExited(object: int) -> int: raises PointerExited on the object, as the control
 // does (for tests and scripts).
 fn raisePointerExited(object) = {
-    let _ = ferro_raise(object: object, event: 55)
+    let _ = ferro_raise(object: object, event: 58)
     object
 }
 // onPointerMoved(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every PointerMoved (InputElement). Defines the `PointerMoved` event.
 fn onPointerMoved(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 57, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 60, tag: tag)
     object
 }
 // raisePointerMoved(object: int) -> int: raises PointerMoved on the object, as the control
 // does (for tests and scripts).
 fn raisePointerMoved(object) = {
-    let _ = ferro_raise(object: object, event: 57)
+    let _ = ferro_raise(object: object, event: 60)
     object
 }
 // onPointerPressed(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every PointerPressed (InputElement). Defines the `PointerPressed` event.
 fn onPointerPressed(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 58, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 61, tag: tag)
     object
 }
 // raisePointerPressed(object: int) -> int: raises PointerPressed on the object, as the control
 // does (for tests and scripts).
 fn raisePointerPressed(object) = {
-    let _ = ferro_raise(object: object, event: 58)
+    let _ = ferro_raise(object: object, event: 61)
     object
 }
 // onPointerReleased(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every PointerReleased (InputElement). Defines the `PointerReleased` event.
 fn onPointerReleased(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 59, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 62, tag: tag)
     object
 }
 // raisePointerReleased(object: int) -> int: raises PointerReleased on the object, as the
 // control does (for tests and scripts).
 fn raisePointerReleased(object) = {
-    let _ = ferro_raise(object: object, event: 59)
+    let _ = ferro_raise(object: object, event: 62)
     object
 }
 // onPointerTouchPadGestureMagnify(object: int, tag: int) -> int: dispatches `tag` to the
 // dispatcher of the application on every PointerTouchPadGestureMagnify (InputElement). Defines
 // the `PointerTouchPadGestureMagnify` event.
 fn onPointerTouchPadGestureMagnify(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 60, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 63, tag: tag)
     object
 }
 // raisePointerTouchPadGestureMagnify(object: int) -> int: raises PointerTouchPadGestureMagnify
 // on the object, as the control does (for tests and scripts).
 fn raisePointerTouchPadGestureMagnify(object) = {
-    let _ = ferro_raise(object: object, event: 60)
+    let _ = ferro_raise(object: object, event: 63)
     object
 }
 // onPointerTouchPadGestureRotate(object: int, tag: int) -> int: dispatches `tag` to the
 // dispatcher of the application on every PointerTouchPadGestureRotate (InputElement). Defines
 // the `PointerTouchPadGestureRotate` event.
 fn onPointerTouchPadGestureRotate(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 61, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 64, tag: tag)
     object
 }
 // raisePointerTouchPadGestureRotate(object: int) -> int: raises PointerTouchPadGestureRotate
 // on the object, as the control does (for tests and scripts).
 fn raisePointerTouchPadGestureRotate(object) = {
-    let _ = ferro_raise(object: object, event: 61)
+    let _ = ferro_raise(object: object, event: 64)
     object
 }
 // onPointerTouchPadGestureSwipe(object: int, tag: int) -> int: dispatches `tag` to the
 // dispatcher of the application on every PointerTouchPadGestureSwipe (InputElement). Defines
 // the `PointerTouchPadGestureSwipe` event.
 fn onPointerTouchPadGestureSwipe(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 62, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 65, tag: tag)
     object
 }
 // raisePointerTouchPadGestureSwipe(object: int) -> int: raises PointerTouchPadGestureSwipe on
 // the object, as the control does (for tests and scripts).
 fn raisePointerTouchPadGestureSwipe(object) = {
-    let _ = ferro_raise(object: object, event: 62)
+    let _ = ferro_raise(object: object, event: 65)
     object
 }
 // onPointerWheelChanged(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of
 // the application on every PointerWheelChanged (InputElement). Defines the
 // `PointerWheelChanged` event.
 fn onPointerWheelChanged(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 63, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 66, tag: tag)
     object
 }
 // raisePointerWheelChanged(object: int) -> int: raises PointerWheelChanged on the object, as
 // the control does (for tests and scripts).
 fn raisePointerWheelChanged(object) = {
-    let _ = ferro_raise(object: object, event: 63)
+    let _ = ferro_raise(object: object, event: 66)
     object
 }
 // onPullGesture(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every PullGesture (InputElement). Defines the `PullGesture` event.
 fn onPullGesture(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 64, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 67, tag: tag)
     object
 }
 // raisePullGesture(object: int) -> int: raises PullGesture on the object, as the control does
 // (for tests and scripts).
 fn raisePullGesture(object) = {
-    let _ = ferro_raise(object: object, event: 64)
+    let _ = ferro_raise(object: object, event: 67)
     object
 }
 // onPullGestureEnded(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every PullGestureEnded (InputElement). Defines the `PullGestureEnded` event.
 fn onPullGestureEnded(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 65, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 68, tag: tag)
     object
 }
 // raisePullGestureEnded(object: int) -> int: raises PullGestureEnded on the object, as the
 // control does (for tests and scripts).
 fn raisePullGestureEnded(object) = {
-    let _ = ferro_raise(object: object, event: 65)
+    let _ = ferro_raise(object: object, event: 68)
     object
 }
 // onRequestBringIntoView(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of
 // the application on every RequestBringIntoView (Control). Event raised when an element wishes
 // to be scrolled into view.
 fn onRequestBringIntoView(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 71, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 74, tag: tag)
     object
 }
 // raiseRequestBringIntoView(object: int) -> int: raises RequestBringIntoView on the object, as
 // the control does (for tests and scripts).
 fn raiseRequestBringIntoView(object) = {
-    let _ = ferro_raise(object: object, event: 71)
+    let _ = ferro_raise(object: object, event: 74)
     object
 }
 // onRightTapped(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every RightTapped (InputElement). Defines the `RightTapped` event.
 fn onRightTapped(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 72, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 75, tag: tag)
     object
 }
 // raiseRightTapped(object: int) -> int: raises RightTapped on the object, as the control does
 // (for tests and scripts).
 fn raiseRightTapped(object) = {
-    let _ = ferro_raise(object: object, event: 72)
+    let _ = ferro_raise(object: object, event: 75)
     object
 }
 // onScrollGesture(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every ScrollGesture (InputElement). Defines the `ScrollGesture` event.
 fn onScrollGesture(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 74, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 77, tag: tag)
     object
 }
 // raiseScrollGesture(object: int) -> int: raises ScrollGesture on the object, as the control
 // does (for tests and scripts).
 fn raiseScrollGesture(object) = {
-    let _ = ferro_raise(object: object, event: 74)
+    let _ = ferro_raise(object: object, event: 77)
     object
 }
 // onScrollGestureEnded(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of
 // the application on every ScrollGestureEnded (InputElement). Defines the `ScrollGestureEnded`
 // event.
 fn onScrollGestureEnded(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 75, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 78, tag: tag)
     object
 }
 // raiseScrollGestureEnded(object: int) -> int: raises ScrollGestureEnded on the object, as the
 // control does (for tests and scripts).
 fn raiseScrollGestureEnded(object) = {
-    let _ = ferro_raise(object: object, event: 75)
+    let _ = ferro_raise(object: object, event: 78)
     object
 }
 // onScrollGestureInertiaStarting(object: int, tag: int) -> int: dispatches `tag` to the
 // dispatcher of the application on every ScrollGestureInertiaStarting (InputElement). Defines
 // the `ScrollGestureInertiaStarting` event.
 fn onScrollGestureInertiaStarting(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 76, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 79, tag: tag)
     object
 }
 // raiseScrollGestureInertiaStarting(object: int) -> int: raises ScrollGestureInertiaStarting
 // on the object, as the control does (for tests and scripts).
 fn raiseScrollGestureInertiaStarting(object) = {
-    let _ = ferro_raise(object: object, event: 76)
+    let _ = ferro_raise(object: object, event: 79)
     object
 }
 // onSizeChanged(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every SizeChanged (Control). Defines the `SizeChanged` event.
 fn onSizeChanged(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 80, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 83, tag: tag)
     object
 }
 // raiseSizeChanged(object: int) -> int: raises SizeChanged on the object, as the control does
 // (for tests and scripts).
 fn raiseSizeChanged(object) = {
-    let _ = ferro_raise(object: object, event: 80)
+    let _ = ferro_raise(object: object, event: 83)
     object
 }
 // onSwipeGesture(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every SwipeGesture (InputElement). Defines the `SwipeGesture` event.
 fn onSwipeGesture(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 84, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 87, tag: tag)
     object
 }
 // raiseSwipeGesture(object: int) -> int: raises SwipeGesture on the object, as the control
 // does (for tests and scripts).
 fn raiseSwipeGesture(object) = {
-    let _ = ferro_raise(object: object, event: 84)
+    let _ = ferro_raise(object: object, event: 87)
     object
 }
 // onSwipeGestureEnded(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every SwipeGestureEnded (InputElement). Defines the `SwipeGestureEnded`
 // event.
 fn onSwipeGestureEnded(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 85, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 88, tag: tag)
     object
 }
 // raiseSwipeGestureEnded(object: int) -> int: raises SwipeGestureEnded on the object, as the
 // control does (for tests and scripts).
 fn raiseSwipeGestureEnded(object) = {
-    let _ = ferro_raise(object: object, event: 85)
+    let _ = ferro_raise(object: object, event: 88)
     object
 }
 // onTapped(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every Tapped (InputElement). Defines the `Tapped` event.
 fn onTapped(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 86, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 89, tag: tag)
     object
 }
 // raiseTapped(object: int) -> int: raises Tapped on the object, as the control does (for tests
 // and scripts).
 fn raiseTapped(object) = {
-    let _ = ferro_raise(object: object, event: 86)
+    let _ = ferro_raise(object: object, event: 89)
     object
 }
 // onTemplateApplied(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every TemplateApplied (TemplatedControl). Defines the `TemplateApplied`
 // routed event.
 fn onTemplateApplied(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 87, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 90, tag: tag)
     object
 }
 // raiseTemplateApplied(object: int) -> int: raises TemplateApplied on the object, as the
 // control does (for tests and scripts).
 fn raiseTemplateApplied(object) = {
-    let _ = ferro_raise(object: object, event: 87)
+    let _ = ferro_raise(object: object, event: 90)
     object
 }
 // onTextChanged(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every TextChanged (AutoCompleteBox, RichEditBox, TextBox). Defines the
 // `TextChanged` event.
 fn onTextChanged(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 88, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 91, tag: tag)
     object
 }
 // raiseTextChanged(object: int) -> int: raises TextChanged on the object, as the control does
 // (for tests and scripts).
 fn raiseTextChanged(object) = {
-    let _ = ferro_raise(object: object, event: 88)
+    let _ = ferro_raise(object: object, event: 91)
     object
 }
 // onTextChanging(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every TextChanging (RichEditBox, TextBox). Defines the `TextChanging` event.
 fn onTextChanging(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 89, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 92, tag: tag)
     object
 }
 // raiseTextChanging(object: int) -> int: raises TextChanging on the object, as the control
 // does (for tests and scripts).
 fn raiseTextChanging(object) = {
-    let _ = ferro_raise(object: object, event: 89)
+    let _ = ferro_raise(object: object, event: 92)
     object
 }
 // onTextInput(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every TextInput (InputElement). Defines the `TextInput` event.
 fn onTextInput(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 93, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 96, tag: tag)
     object
 }
 // raiseTextInput(object: int) -> int: raises TextInput on the object, as the control does (for
 // tests and scripts).
 fn raiseTextInput(object) = {
-    let _ = ferro_raise(object: object, event: 93)
+    let _ = ferro_raise(object: object, event: 96)
     object
 }
 // onTextInputMethodClientRequested(object: int, tag: int) -> int: dispatches `tag` to the
 // dispatcher of the application on every TextInputMethodClientRequested (InputElement).
 // Defines the `TextInputMethodClientRequested` event.
 fn onTextInputMethodClientRequested(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 94, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 97, tag: tag)
     object
 }
 // raiseTextInputMethodClientRequested(object: int) -> int: raises
 // TextInputMethodClientRequested on the object, as the control does (for tests and scripts).
 fn raiseTextInputMethodClientRequested(object) = {
-    let _ = ferro_raise(object: object, event: 94)
+    let _ = ferro_raise(object: object, event: 97)
     object
 }
 // onUnloaded(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every Unloaded (Control). Defines the `Unloaded` event.
 fn onUnloaded(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 99, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 102, tag: tag)
     object
 }
 // raiseUnloaded(object: int) -> int: raises Unloaded on the object, as the control does (for
 // tests and scripts).
 fn raiseUnloaded(object) = {
-    let _ = ferro_raise(object: object, event: 99)
+    let _ = ferro_raise(object: object, event: 102)
     object
 }
 // onVerticalSnapPointsChanged(object: int, tag: int) -> int: dispatches `tag` to the
 // dispatcher of the application on every VerticalSnapPointsChanged (PivotPanel, StackPanel,
 // VirtualizingStackPanel). Defines the `VerticalSnapPointsChanged` event.
 fn onVerticalSnapPointsChanged(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 101, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 104, tag: tag)
     object
 }
 // raiseVerticalSnapPointsChanged(object: int) -> int: raises VerticalSnapPointsChanged on the
 // object, as the control does (for tests and scripts).
 fn raiseVerticalSnapPointsChanged(object) = {
-    let _ = ferro_raise(object: object, event: 101)
+    let _ = ferro_raise(object: object, event: 104)
     object
 }
 // onWindowClosed(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every WindowClosed (Window). Routed event that can be used for global
 // tracking of window destruction.
 fn onWindowClosed(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 102, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 105, tag: tag)
     object
 }
 // raiseWindowClosed(object: int) -> int: raises WindowClosed on the object, as the control
 // does (for tests and scripts).
 fn raiseWindowClosed(object) = {
-    let _ = ferro_raise(object: object, event: 102)
+    let _ = ferro_raise(object: object, event: 105)
     object
 }
 // onWindowOpened(object: int, tag: int) -> int: dispatches `tag` to the dispatcher of the
 // application on every WindowOpened (Window). Routed event that can be used for global
 // tracking of opening windows.
 fn onWindowOpened(object, tag) = {
-    let _ = ferro_subscribe_dispatch(object: object, event: 103, tag: tag)
+    let _ = ferro_subscribe_dispatch(object: object, event: 106, tag: tag)
     object
 }
 // raiseWindowOpened(object: int) -> int: raises WindowOpened on the object, as the control
 // does (for tests and scripts).
 fn raiseWindowOpened(object) = {
-    let _ = ferro_raise(object: object, event: 103)
+    let _ = ferro_raise(object: object, event: 106)
     object
 }
