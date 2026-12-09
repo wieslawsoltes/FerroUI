@@ -74,9 +74,6 @@ headless = ["dep:ferroui-headless"]
 opengl = ["dep:ferroui-opengl"]
 metal = ["dep:ferroui-metal"]
 vulkan = ["dep:ferroui-vulkan"]
-# The accessibility settings of the system on the desktop (#1832,
-# `ferroui-desktop/accessibility-settings`). Android and iOS always report theirs.
-accessibility-settings = ["ferroui-desktop?/accessibility-settings"]
 
 [dependencies]
 ferroui-base.workspace = true

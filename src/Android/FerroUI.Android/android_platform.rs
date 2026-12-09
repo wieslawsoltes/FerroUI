@@ -118,7 +118,7 @@ mod imp {
         /// Uses the Android platform, with the [`AndroidPlatformOptions`]
         /// registered with the builder or the default ones, the HarfBuzz
         /// text shaper and the Skia renderer. Text follows the font scale and the font weight
-        /// adjustment of the system ([`AppBuilder::with_text_scaling`], #1830), as users of a
+        /// adjustment of the system ([`AppBuilder::with_controls_text_scaling`], #1830), as users of a
         /// phone expect of every application.
         fn use_android(&self) -> AppBuilder;
 
@@ -141,7 +141,7 @@ mod imp {
                 .use_windowing_subsystem(AndroidPlatform::initialize, "Android")
                 .use_harfbuzz()
                 .use_skia()
-                .with_text_scaling()
+                .with_controls_text_scaling()
         }
 
         fn use_platform_app_notifications(&self) -> AppBuilder {

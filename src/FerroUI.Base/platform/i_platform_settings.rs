@@ -105,12 +105,14 @@ pub trait IPlatformSettings {
 /// ([`PlatformAccessibilityValues`]). A FerroUI addition (#1829, #1832).
 ///
 /// Not a member of [`IPlatformSettings`], the settings object every application creates at
-/// start-up: few applications read these values (text scaling, which an application opts into
-/// with `AppBuilder::with_text_scaling`, the platform scroll bar setting of a scroll bar), and a
-/// member of that trait would be in every application with the code it reaches
-/// (docs/binary-size.md, section 10, rule 10). A platform that reports them registers its
-/// settings object as this service too ([`current`](Self::current)); a platform that registers
-/// none reports [`PlatformAccessibilityValues::DEFAULT`]. A change of any of them raises
+/// start-up: few applications read these values (text scaling, the platform scroll bar setting of
+/// a scroll bar), and a member of that trait would be in every application with the code it
+/// reaches (docs/binary-size.md, section 10, rule 10). The service is registered by the call that
+/// asks for it: `with_text_scaling` of the builder extension of the platform (`ferroui-desktop`,
+/// `ferroui-browser`, the `ferroui` prelude), which names the implementation of the platform, so an
+/// application that does not call it links none of it; Android and iOS register theirs for every
+/// application ([`current`](Self::current)). Where none is registered the values are
+/// [`PlatformAccessibilityValues::DEFAULT`]. A change of any of them raises
 /// [`IPlatformSettings::accessibility_settings_changed`]; consumers read the values again and
 /// compare them with those they applied.
 pub trait IPlatformAccessibilitySettings: IPlatformSettings {

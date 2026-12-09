@@ -29,11 +29,6 @@ class PlatformSettings : public ComObject,
                          public virtual IFrnAccessibilitySettings,
                          public virtual IFrnPowerSettings,
                          public virtual IFrnContrastSettings
-#if FRN_ACCESSIBILITY_SETTINGS
-                         // The scroller style of the `accessibility-settings` feature of
-                         // ferroui-native (FRN_ACCESSIBILITY_SETTINGS).
-                         , public virtual IFrnScrollerSettings
-#endif
 {
     CocoaThemeObserver* observer = nil;
     CocoaLocaleObserver* localeObserver = nil;
@@ -45,9 +40,6 @@ class PlatformSettings : public ComObject,
     INTERFACE_MAP_ENTRY(IFrnAccessibilitySettings, IID_IFrnAccessibilitySettings)
     INTERFACE_MAP_ENTRY(IFrnPowerSettings, IID_IFrnPowerSettings)
     INTERFACE_MAP_ENTRY(IFrnContrastSettings, IID_IFrnContrastSettings)
-#if FRN_ACCESSIBILITY_SETTINGS
-    INTERFACE_MAP_ENTRY(IFrnScrollerSettings, IID_IFrnScrollerSettings)
-#endif
     END_INTERFACE_MAP()
 
 public:
@@ -176,9 +168,6 @@ public:
         {
             [accessibilityObserver invalidate];
             [center removeObserver:accessibilityObserver];
-#if FRN_ACCESSIBILITY_SETTINGS
-            [NSNotificationCenter.defaultCenter removeObserver:accessibilityObserver];
-#endif
             accessibilityObserver = nil;
         }
         if (callback != nullptr)
@@ -188,16 +177,6 @@ public:
                        selector:@selector(accessibilityOptionsDidChange:)
                            name:NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification
                          object:nil];
-#if FRN_ACCESSIBILITY_SETTINGS
-            // The scroller style of IFrnScrollerSettings (#1832) is followed with the
-            // accessibility settings: it changes when the user changes "Show scroll bars", or
-            // with the pointing devices connected while it is "Automatically based on mouse or
-            // trackpad".
-            [NSNotificationCenter.defaultCenter addObserver:accessibilityObserver
-                                                   selector:@selector(accessibilityOptionsDidChange:)
-                                                       name:NSPreferredScrollerStyleDidChangeNotification
-                                                     object:nil];
-#endif
         }
     }
     
@@ -231,13 +210,6 @@ public:
             }
         }
     }
-
-#if FRN_ACCESSIBILITY_SETTINGS
-    virtual bool GetOverlayScrollers() override
-    {
-        return [NSScroller preferredScrollerStyle] == NSScrollerStyleOverlay;
-    }
-#endif
 
     virtual bool GetIncreaseContrast() override
     {
