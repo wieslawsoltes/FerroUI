@@ -173,7 +173,10 @@ impl Typeface {
         _stretch: FontStretch,
     ) -> Self {
         let mut simulations = FontSimulations::None;
-        if weight.0 >= 600 && font.traits & 2 == 0 {
+        // CoreText only sets `kCTFontBoldTrait` (bit 2) at weight >= 700, not for
+        // SemiBold (600) faces that already carry a heavy native weight. Only apply
+        // synthetic bold when the matched face itself is lighter than SemiBold.
+        if weight.0 >= 600 && font.weight.0 < 600 && font.traits & 2 == 0 {
             simulations |= FontSimulations::Bold;
         }
         if style != FontStyle::Normal && font.traits & 1 == 0 {
@@ -198,6 +201,36 @@ impl IFontMemory for Typeface {
     }
     fn dispose(&self) {}
 }
+
+/// The simulator of a typeface of this backend, for `register_typeface_simulator`. A feature that
+/// makes simulated faces registers it (the desktop feature `simulated-typefaces`), not the
+/// backend: an application without one links no simulator.
+pub fn typeface_simulator_of(typeface: &dyn IPlatformTypeface) -> Option<&dyn IPlatformTypefaceSimulator> {
+    typeface.as_any().downcast_ref::<Typeface>().map(|typeface| typeface as &dyn IPlatformTypefaceSimulator)
+}
+
+/// The simulations of a typeface are applied by the drawing of this backend, not by Core Text, so
+/// every variant can be made; it shares the native font and its data.
+impl IPlatformTypefaceSimulator for Typeface {
+    fn try_create_simulated_typeface(
+        &self,
+        font_simulations: FontSimulations,
+        style: FontStyle,
+        weight: FontWeight,
+        stretch: FontStretch,
+    ) -> Option<Rc<dyn IPlatformTypeface>> {
+        let typeface: Rc<dyn IPlatformTypeface> = Rc::new(Self {
+            font: self.font.clone(),
+            weight,
+            style,
+            stretch,
+            simulations: font_simulations,
+            data: self.data.clone(),
+        });
+        Some(typeface)
+    }
+}
+
 impl IPlatformTypeface for Typeface {
     fn family_name(&self) -> String {
         self.font.name.clone()
@@ -326,13 +359,18 @@ impl FontManager {
 }
 impl IFontManagerImpl for FontManager {
     fn get_default_font_family_name(&self) -> String {
-        Self::system(
-            "",
-            FontWeight::Normal,
-            FontStyle::Normal,
-            FontStretch::Normal,
-        )
-        .map_or_else(|| "Helvetica".to_owned(), |font| font.name.clone())
+        static DEFAULT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        DEFAULT
+            .get_or_init(|| {
+                Self::system(
+                    "",
+                    FontWeight::Normal,
+                    FontStyle::Normal,
+                    FontStretch::Normal,
+                )
+                .map_or_else(|| "Helvetica".to_owned(), |font| font.name.clone())
+            })
+            .clone()
     }
     fn get_installed_font_family_names(&self, _: bool) -> Vec<String> {
         unsafe {
@@ -440,6 +478,46 @@ impl ITextShaperTypeface for ShaperTypeface {
         self
     }
 }
+const QUARTZ_SHAPE_CACHE_MASK: usize = 4095;
+const QUARTZ_SHAPE_CACHE_MAX_LEN: usize = 256;
+
+#[derive(Default)]
+struct QuartzShapeCacheEntry {
+    hash: u64,
+    font_raw: usize,
+    font_size_bits: u64,
+    letter_spacing_bits: u64,
+    bidi_level: i8,
+    text: Vec<u16>,
+    glyphs: Vec<GlyphInfo>,
+}
+
+ferroui_base::ferro_thread_local! {
+    static QUARTZ_SHAPE_CACHE: RefCell<Vec<QuartzShapeCacheEntry>> = RefCell::new(Vec::new());
+}
+
+fn quartz_shape_hash(
+    font_raw: usize,
+    font_size_bits: u64,
+    letter_spacing_bits: u64,
+    bidi_level: i8,
+    slice: &[u16],
+) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    let mix = |h: &mut u64, v: u64| {
+        *h ^= v;
+        *h = h.wrapping_mul(0x0100_0000_01b3);
+    };
+    mix(&mut h, font_raw as u64);
+    mix(&mut h, font_size_bits);
+    mix(&mut h, letter_spacing_bits);
+    mix(&mut h, bidi_level as u64);
+    for &u in slice {
+        mix(&mut h, u as u64);
+    }
+    h
+}
+
 pub struct TextShaper;
 impl ITextShaperImpl for TextShaper {
     fn create_typeface(&self, _: &GlyphTypeface) -> Rc<dyn ITextShaperTypeface> {
@@ -456,11 +534,69 @@ impl ITextShaperImpl for TextShaper {
             .as_any()
             .downcast_ref::<Typeface>()
             .expect("Core Text requires a Quartz typeface");
-        let mut glyphs: Vec<ffi::Glyph> = Vec::with_capacity(text.len());
+        let features = options.font_features();
+        let has_features = features.is_some_and(|f| !f.is_empty());
+        let owner = text.owner().map(|v| &v[..]).unwrap_or_default();
+        let start = text.offset_in_owner();
+        let len = text.len();
+        let slice = text.span();
+        let full_text = start == 0 && len == owner.len();
+        let isolated_ascii = !full_text
+            && (start == 0 || owner.get(start - 1) == Some(&0x20))
+            && (start + len >= owner.len() || owner.get(start + len) == Some(&0x20))
+            && slice.iter().all(|&u| (0x20..0x7F).contains(&u));
+        let cacheable = (full_text || isolated_ascii)
+            && !has_features
+            && options.culture().is_none()
+            && len <= QUARTZ_SHAPE_CACHE_MAX_LEN
+            && !slice.contains(&9)
+            && !slice.contains(&10)
+            && !slice.contains(&13);
+        let font_raw = native.font.raw() as usize;
+        let font_size_bits = options.font_rendering_em_size().to_bits();
+        let letter_spacing_bits = options.letter_spacing().to_bits();
+        let bidi_level = options.bidi_level();
+        let cache_key = if cacheable {
+            let hash = quartz_shape_hash(font_raw, font_size_bits, letter_spacing_bits, bidi_level, slice);
+            let slot = (hash as usize) & QUARTZ_SHAPE_CACHE_MASK;
+            let hit = QUARTZ_SHAPE_CACHE.with(|cache| {
+                let cache = cache.borrow();
+                cache.get(slot).and_then(|entry| {
+                    if entry.hash == hash
+                        && entry.font_raw == font_raw
+                        && entry.font_size_bits == font_size_bits
+                        && entry.letter_spacing_bits == letter_spacing_bits
+                        && entry.bidi_level == bidi_level
+                        && entry.text.as_slice() == slice
+                    {
+                        let shaped = ShapedBuffer::new(
+                            text.clone(),
+                            entry.glyphs.len(),
+                            face.clone(),
+                            options.font_rendering_em_size(),
+                            bidi_level,
+                        );
+                        for (i, &g) in entry.glyphs.iter().enumerate() {
+                            shaped.set(i, g);
+                        }
+                        Some(shaped)
+                    } else {
+                        None
+                    }
+                })
+            });
+            if let Some(shaped) = hit {
+                return shaped;
+            }
+            Some((slot, hash))
+        } else {
+            None
+        };
+
+        let mut glyphs: Vec<ffi::Glyph> = Vec::with_capacity(len);
         extern "C" fn emit(p: ffi::Ptr, g: ffi::Glyph) {
             unsafe { (&mut *(p as *mut Vec<ffi::Glyph>)).push(g) }
         }
-        let features = options.font_features();
         let mut tags = Vec::new();
         let mut values = Vec::new();
         let mut starts = Vec::new();
@@ -476,7 +612,6 @@ impl ITextShaperImpl for TextShaper {
         // CR/LF are layout delimiters, not visible glyphs. Core Text consumes ZWNJ without an advance.
         // Preserve surrounding UTF-16 context for joining scripts across styled
         // runs. Core Text emits only the requested line range; clusters stay local.
-        let owner = text.owner().map(|v| &v[..]).unwrap_or_default();
         let mut normalized;
         let units = if owner.iter().any(|u| *u == 10 || *u == 13) {
             normalized = owner.to_vec();
@@ -489,23 +624,18 @@ impl ITextShaperImpl for TextShaper {
         } else {
             owner
         };
-        let language = CString::new(
-            options
-                .culture()
-                .map(ToString::to_string)
-                .unwrap_or_default(),
-        )
-        .unwrap();
+        let language_owned = options.culture().map(|c| CString::new(c.to_string()).unwrap());
+        let language_ptr = language_owned.as_ref().map_or(c"".as_ptr(), |s| s.as_ptr());
         unsafe {
             ffi::q_shape(
                 native.font.raw(),
                 units.as_ptr(),
                 units.len(),
-                text.offset_in_owner(),
-                text.len(),
-                language.as_ptr(),
+                start,
+                len,
+                language_ptr,
                 options.font_rendering_em_size(),
-                i32::from(options.bidi_level() & 1 != 0),
+                i32::from(bidi_level & 1 != 0),
                 tags.as_ptr(),
                 values.as_ptr(),
                 starts.as_ptr(),
@@ -520,12 +650,12 @@ impl ITextShaperImpl for TextShaper {
             glyphs.len(),
             face.clone(),
             options.font_rendering_em_size(),
-            options.bidi_level(),
+            bidi_level,
         );
         for (i, g) in glyphs.iter().enumerate() {
             let mut id = g.glyph;
             let mut advance = g.advance + options.letter_spacing();
-            if text.span().get(g.cluster as usize) == Some(&9) {
+            if slice.get(g.cluster as usize) == Some(&9) {
                 id = face.character_to_glyph_map().get_glyph(32);
                 advance = if options.incremental_tab_width() > 0.0 {
                     options.incremental_tab_width()
@@ -539,6 +669,27 @@ impl ITextShaperImpl for TextShaper {
                 i,
                 GlyphInfo::with_offset(id, g.cluster, advance, Vector::new(g.x, g.y)),
             );
+        }
+        if let Some((slot, hash)) = cache_key {
+            QUARTZ_SHAPE_CACHE.with(|cache| {
+                let mut cache = cache.borrow_mut();
+                if cache.is_empty() {
+                    cache.resize_with(QUARTZ_SHAPE_CACHE_MASK + 1, QuartzShapeCacheEntry::default);
+                }
+                let entry = &mut cache[slot];
+                entry.hash = hash;
+                entry.font_raw = font_raw;
+                entry.font_size_bits = font_size_bits;
+                entry.letter_spacing_bits = letter_spacing_bits;
+                entry.bidi_level = bidi_level;
+                entry.text.clear();
+                entry.text.extend_from_slice(slice);
+                entry.glyphs.clear();
+                entry.glyphs.reserve(shaped.length());
+                for i in 0..shaped.length() {
+                    entry.glyphs.push(shaped.get(i));
+                }
+            });
         }
         shaped
     }
