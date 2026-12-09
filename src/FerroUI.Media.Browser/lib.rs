@@ -150,8 +150,8 @@ impl WebGlFrameProducer {
     pub fn transfers_frames(&self) -> bool {
         self.transfer
     }
-    /// Independent GPU producer. Its framebuffer is bottom-left oriented;
-    /// presentation must preserve that origin rather than flip CPU pixels.
+    /// Independent GPU producer. On page-owned WebGL2 its framebuffer is bottom-left oriented;
+    /// on transferred / WebGPU routes it produces a GPU-rendered `VideoFrame` in top-left order.
     pub fn quadrants(
         &self,
         identity: FrameIdentity,
@@ -159,9 +159,20 @@ impl WebGlFrameProducer {
         height: u32,
     ) -> Result<Option<PendingWebGlFrame>, MediaError> {
         if self.transfer {
-            return Err(unsupported(
-                "A generated GPU test pattern needs the compositor's context on the page's thread",
-            ));
+            let metadata = self.metadata(identity, width, height, Duration::ZERO, true, None)?;
+            let reservation = match self.budget.reserve(metadata) {
+                Ok(v) => v,
+                Err(FrameError::BudgetExceeded) => return Ok(None),
+                Err(e) => return Err(unsupported(e.to_string())),
+            };
+            let (frame, receipt) =
+                native::transfer_quadrants(width, height, reservation.retirement())?;
+            let frame = reservation.lease(frame);
+            let ready = FrameReadiness::Receipt {
+                pending: RefCell::new(Some(await_promise(&receipt))),
+                result: RefCell::new(None),
+            };
+            return Ok(Some(PendingWebGlFrame { frame, ready }));
         }
         self.produce(identity, width, height, Duration::ZERO, false, |texture| {
             native::quadrants(texture, width, height)

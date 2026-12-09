@@ -37,9 +37,12 @@ desktop = ["desktop-platform", "ferroui-desktop/skia"]
 desktop-platform = ["dep:ferroui-desktop", "dep:ferroui-themes-fluent"]
 # The entry points rendered by Vello instead of Skia, which is then not linked: its CPU mode, and
 # with `vello-hybrid` and `vello-gpu` its GPU modes (the features of `ferroui-desktop`).
-vello = ["desktop-platform", "ferroui-desktop/vello"]
-vello-hybrid = ["vello", "ferroui-desktop/vello-hybrid"]
-vello-gpu = ["vello", "ferroui-desktop/vello-gpu"]
+vello = ["desktop-platform", "ferroui-desktop/vello", "dep:ferroui-vello"]
+vello-hybrid = ["vello", "ferroui-desktop/vello-hybrid", "ferroui-vello/hybrid"]
+vello-gpu = ["vello", "ferroui-desktop/vello-gpu", "ferroui-vello/gpu"]
+# Optional Quartz backend beside Skia on macOS (selected via FERROUI_RENDERER=quartz|quartz-metal).
+quartz = ["dep:ferroui-quartz"]
+quartz-metal = ["quartz", "ferroui-quartz/metal"]
 # The text menus of the platform on the desktop (`ferroui-desktop/text-menu`): the context menu of a
 # text view on macOS and of an edit control on Windows for the text controls, chosen at run time by
 # `TextMenu.UseSystemMenu`. Opt-in; with `desktop`, `desktop-platform` or a Vello feature.
@@ -65,6 +68,7 @@ ferroui-markup = { workspace = true }
 ferroui-view-macros = { workspace = true }
 # Without its default backend, so that `vello` leaves Skia out; `desktop` adds Skia.
 ferroui-desktop = { path = "../FerroUI.Desktop", version = "=0.7.0-preview.1", default-features = false, optional = true }
+ferroui-vello = { workspace = true, optional = true }
 ferroui-themes-fluent = { workspace = true, optional = true }
 ferroui-markup-xaml = { workspace = true, optional = true }
 ferroui-markup-xaml-loader = { workspace = true, optional = true, features = ["runtime"] }
@@ -78,6 +82,9 @@ ferroui-reactiveui-controls = { workspace = true, optional = true }
 ferroui-reactiveui = { workspace = true, optional = true }
 proc-macro2 = { version = "1", optional = true, features = ["span-locations"] }
 syn = { version = "2", optional = true, features = ["full", "parsing"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+ferroui-quartz = { workspace = true, optional = true }
 
 [build-dependencies]
 # The source scanner and the export of the type model.
