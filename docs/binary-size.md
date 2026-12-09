@@ -2442,6 +2442,12 @@ job); its list of known cases, each with its reason, is `scripts/conventions/siz
    property accessor (`ferro_property!`) was inlined with the registration its first call makes,
    and moving that branch to one out-of-line function per property (`__property_first_use`) took
    117,632 bytes of code out of the macOS dist hello world (2026-12-05).
+   A generic instance is also compiled once per crate that uses it (`dist` shares no generics), so
+   a value type of one crate whose properties are declared in several crates is compiled in each:
+   declare the property once, in the crate of the type, and let the other crates register it on
+   their classes and read and write it through non-generic functions of that crate. Case: the
+   `DensityStyle` of the four themes, one enum and one property (`ThemeDensity`) in
+   `ferroui-controls` (#1279).
 7. **Do not build per-type descriptors with code that is instantiated per type when the
    entries are shared; keep no single function above about 50 kB in the size report.** Make the
    shared entries once, type-erased, and adapt them to each type (or use a static table). Case:

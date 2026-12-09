@@ -335,7 +335,7 @@ mod info_badge;
 mod density_style;
 mod info_bar;
 mod progress_ring;
-pub use density_style::DensityStyle;
+pub use density_style::{DensityStyle, ThemeDensity};
 pub use info_badge::InfoBadge;
 pub use info_bar::{
     InfoBar, InfoBarCloseReason, InfoBarClosedEventArgs, InfoBarClosingEventArgs, InfoBarOpenedEventArgs,
