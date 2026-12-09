@@ -2476,6 +2476,17 @@ job); its list of known cases, each with its reason, is `scripts/conventions/siz
     to the hello world `dist` of macOS, which never listens (#1264); with a hook in its operations
     and two fields in `Clipboard` it still added 272.
 
+    Where the optional part belongs to the platform (an implementation in a backend crate), the
+    call that asks for it is a method of a builder extension of a crate that knows the backend
+    (`AppBuilderDesktopExtensions` of `ferroui-desktop`, `BrowserAppBuilder` of `ferroui-browser`,
+    re-exported by the `ferroui` prelude), not an inherent method of `AppBuilder`: the extension
+    registers the platform's service once the platform is set up and then turns on the part of
+    the controls, which knows no platform. The platform's implementation is then named only from
+    that call, so an application links it when it makes the call and not otherwise, with no Cargo
+    feature. Case: `with_text_scaling()` and `IPlatformAccessibilitySettings` (#1829, #1832): a
+    member of `IPlatformSettings` added 24 bytes and the registration of the service at the start
+    of the macOS platform 940 bytes to the hello world `dist` of macOS.
+
 11. **Prefer compiler/language features and toolchain passes over invasive manual boilerplate for
     OOP generics and root trimming.** Share identical-layout handle storage via
     `#[repr(transparent)]` wrappers (`StoredRef`, `StoredWeakRef`) with zero-cost trusted property
