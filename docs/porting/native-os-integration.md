@@ -301,8 +301,9 @@ settings a user changes. The view configuration gives the rest: the scaled touch
 start distance of a scroll gesture (half the tap size, as before), and
 `getScaledMinimumFlingVelocity` and `getScaledMaximumFlingVelocity`, divided by the density, are
 `PlatformScrolling::fling_velocity_range`, which the scroll gesture recognizer clamps a released
-fling to (other systems keep the 50 to 8000 of the velocity tracker). `ViewConfiguration.getScrollFriction` is the fixed 0.015 of `AndroidScrollPhysics`, so it
-is not read. Tests: `android_platform_settings.rs` (the effect by API level, the fling range in
+fling to (other systems keep the 50 to 8000 of the velocity tracker).
+`ViewConfiguration.getScrollFriction` is the fixed 0.015 of `AndroidScrollPhysics`, so it is not
+read. Tests: `android_platform_settings.rs` (the effect by API level, the fling range in
 device-independent pixels). The catalog page "Scroll physics" (section "Window & Platform",
 `samples/ControlCatalog/Pages/scroll_physics_page.rs`) shows a list of the platform beside a
 FerroUI list of the same 200 items, with the physics, the effect and the fling range the platform
