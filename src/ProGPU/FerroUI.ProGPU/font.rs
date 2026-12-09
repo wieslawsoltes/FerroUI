@@ -601,22 +601,6 @@ unsafe impl Sync for FontCatalog {}
 static SYSTEM_CATALOG: OnceLock<Option<FontCatalog>> = OnceLock::new();
 
 impl FontCatalog {
-    /// Starts discovering the system font catalog on a background thread so UI startup does not
-    /// block on full-disk font directory scanning.
-    pub fn warm_system_async() {
-        #[cfg(not(target_os = "emscripten"))]
-        {
-            static STARTED: std::sync::Once = std::sync::Once::new();
-            STARTED.call_once(|| {
-                let _ = std::thread::Builder::new()
-                    .name("ferroui-progpu-font-catalog".to_string())
-                    .spawn(|| {
-                        let _ = FontCatalog::system();
-                    });
-            });
-        }
-    }
-
     /// Returns the system font catalog immediately if discovery has already completed.
     pub fn try_system_if_ready() -> Option<&'static FontCatalog> {
         SYSTEM_CATALOG.get().and_then(Option::as_ref)

@@ -13,7 +13,7 @@ services where users expect them and keeps drawing its own content on the GPU in
 | Text size, contrast, motion | non-linear font scale, bold, high contrast text | Dynamic Type, bold, contrast, motion | contrast, motion, scroller style | `TextScaleFactor`, scroll bars, animations | Settings portal | media queries |
 | Haptics | `performHapticFeedback` | feedback generators | trackpad haptics | - | - | `vibrate` (Chromium) |
 | Scrolling | stretch, fling physics | rubber band, deceleration | elastic, trackpad momentum | scroll bar setting | - | `overscroll-behavior` |
-| Share and print | Sharesheet, PrintManager | activity view, print interaction | sharing picker, print operation | share UI, print dialog | Print portal | `navigator.share`, `print()` |
+| Share (printing: docs/porting/printing.md) | Sharesheet | activity view | sharing picker | share UI | - | `navigator.share` |
 | Pickers and dropdowns | date/time dialogs, PopupMenu | UIDatePicker, color and font pickers, menus | color and font panels | WinUI drawn (native look) | - | input pickers, `<select>` |
 | Context menus, menu bar, shortcuts, pointer | PopupMenu, shortcuts helper | context menu interaction, key commands, iPad menu bar, pointer | NSMenu | WinUI drawn (native look) | - | - |
 | Alerts | AlertDialog | alert controller, action sheets | NSAlert | WinUI ContentDialog (native look) | - | - |
@@ -34,13 +34,13 @@ On Windows and Linux the platform controls are themselves drawn by a toolkit, so
 - **Contracts.** Each service is an optional feature of the platform implementation of a top level,
   created on first use, so hello world size and start-up do not change.
 - **API.** .NET-shaped names (WinUI or Windows App SDK where one exists: `DataTransferManager`,
-  `PrintManager`, `AppNotificationManager`, `UISettings.TextScaleFactor`,
+  `AppNotificationManager`, `UISettings.TextScaleFactor`,
   `IsTextScaleFactorEnabled`), idiomatic Rust types, usable in XAML without an xmlns prefix.
 - **Divergence.** Every place where FerroUI now differs from the WinUI behaviour is a row in
   docs/porting/DEVIATIONS.md with the issue number.
 - **Windows and Linux.** Their platform controls are drawn by a toolkit, so FerroUI's WinUI
   controls are the native look there; the work on these platforms is the system services
-  (share, print, notifications, settings, passkeys).
+  (share, notifications, settings, passkeys; printing in docs/porting/printing.md).
 
 ## 3. Epics and issues, in order
 
@@ -107,18 +107,16 @@ How a list moves under the finger is what users notice first in a self-drawn app
 1. #1843 RefreshContainer: the platform's pull-to-refresh look on Android and iOS
 1. #1844 Browser: overscroll-behavior and the browser's own pull-to-refresh
 
-### 3.6 Share and print through the platform (#1845)
+### 3.6 Share through the platform (#1845)
 
-Sharing a link, text, an image or a file, and printing a document, are platform services everywhere: users expect the platform's share sheet (with their recent contacts and apps) and the platform's print dialog. Android's guidance is explicit: do not show your own list of share targets. FerroUI has no share or print API today.
+Sharing a link, text, an image or a file is a platform service everywhere: users expect the platform's share sheet with their recent contacts and apps. Android's guidance is explicit: do not show your own list of share targets. Printing moved to its own program, meta epic #1879 (docs/porting/printing.md).
 
-- Default: `DataTransferManager.ShowShareUI` opens the platform's share sheet; `PrintManager.ShowPrintUI` opens the platform's print dialog with pages FerroUI renders on the GPU.
-- Option: Apps that want their own share list can still build one; `DataTransferManager.IsSupported()` and `PrintManager.IsSupported()` tell where a service exists.
+- Default: `DataTransferManager.ShowShareUI` opens the platform's share sheet.
+- Option: Apps that want their own share list can still build one; `DataTransferManager.IsSupported()` tells where the service exists.
 
 1. #1846 Share core: DataTransferManager, DataPackage and the platform share contract
 1. #1847 Share on Android and iOS: Sharesheet and UIActivityViewController
 1. #1848 Share on Windows, macOS and the browser: ShowShareUIForWindow, NSSharingServicePicker, navigator.share
-1. #1849 Print core: PrintManager, PrintDocument and GPU page rendering
-1. #1850 Print on Android, iOS, macOS, Windows, Linux and the browser
 
 ### 3.7 Native pickers and dropdowns on mobile (#1851)
 
@@ -265,6 +263,17 @@ edge effect stop at the edge as before. Tests: `mac_os_scroll_phase.rs`, `top_le
 (`scroll_phase_events_carry_the_gesture_of_the_trackpad`) and
 `scroll_content_presenter_tests_overscroll.rs` (the trackpad tests). The overlay or legacy scroll
 bars follow `NSScroller.preferredScrollerStyle` (#1832).
+
+The phases are the `trackpad-scroll` feature of `ferroui-native` (with
+`ferroui-base/trackpad-scroll`: the gesture of the wheel events and `ScrollGestureEnded` in the
+mouse device; the Objective-C part is `FRN_TRACKPAD_SCROLL`), off by default and turned on through
+`ferroui-desktop/trackpad-scroll` or `ferroui/trackpad-scroll` (the ControlCatalog turns it on).
+Every wheel event reaches the top level, and the top-level events object of every window would
+answer the extension, so without a feature every application would link the phases, the gesture
+tracking and the gesture path of the mouse device, used or not. Without it a trackpad scrolls as a
+mouse wheel and stops at the edge, as on main; the rubber band of a touch drag and the physics of
+flings do not depend on it.
+
 iOS (#1842). The platform settings of `ferroui-ios` report `ScrollPhysicsKind::Apple` and
 `OverscrollEffect::RubberBand`, so a `ScrollViewer` with the defaults flings with UIKit's normal
 deceleration rate (0.998 per millisecond) and rubber-bands past its edges against the viewport,

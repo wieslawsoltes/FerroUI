@@ -80,7 +80,7 @@ pub use vello_backend_context::VelloContext;
 pub use vello_options::{VelloOptions, VelloRenderingMode};
 pub use vello_platform::VelloPlatform;
 pub use vello_region_impl::VelloRegionImpl;
-pub use vello_typeface::{bold_simulation_outline_width, VelloFontFace, VelloTypeface, OBLIQUE_SKEW};
+pub use vello_typeface::{bold_simulation_outline_width, typeface_simulator_of, VelloFontFace, VelloTypeface, OBLIQUE_SKEW};
 pub use writeable_bitmap_impl::WriteableBitmapImpl;
 
 #[cfg(test)]

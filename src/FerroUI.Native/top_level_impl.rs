@@ -10,6 +10,7 @@ use crate::cursor::FerroNativeCursor;
 use crate::deferred_framebuffer::DeferredFramebuffer;
 use crate::ferro_native_drag_source::{data_transfer_from_handle, free_data_transfer_handle};
 use crate::ferro_native_text_input_method::FerroNativeTextInputMethod;
+#[cfg(feature = "trackpad-scroll")]
 use crate::mac_os_scroll_phase::TrackpadScroll;
 use crate::frn_automation_peer::FrnAutomationPeer;
 use crate::helpers::*;
@@ -47,6 +48,7 @@ use ferroui_controls::platform::{
 use ferroui_controls::{
     AcrylicPlatformCompensationLevels, Control, TopLevel, WindowResizeReason, WindowTransparencyLevel,
 };
+#[cfg(any(feature = "text-editor", feature = "platform-wheel-delta", feature = "trackpad-scroll"))]
 use ferroui_microcom::{make_com_with, InterfaceEntry};
 use ferroui_microcom::{ComPtr, HResult, ImplementedBy};
 use std::any::{Any, TypeId};
@@ -167,7 +169,8 @@ pub struct TopLevelImpl {
     native_control_host: RefCell<Option<Rc<NativeControlHostImpl>>>,
     platform_behavior_inhibition: RefCell<Option<Rc<PlatformBehaviorInhibition>>>,
     input_method: RefCell<Option<Rc<FerroNativeTextInputMethod>>>,
-    /// The scroll gestures of the trackpad (#1842).
+    /// The scroll gestures of the trackpad (#1842); the `trackpad-scroll` feature.
+    #[cfg(feature = "trackpad-scroll")]
     trackpad_scroll: TrackpadScroll,
 
     mouse: Rc<MouseDevice>,
@@ -210,6 +213,7 @@ impl TopLevelImpl {
             native_control_host: RefCell::new(None),
             platform_behavior_inhibition: RefCell::new(None),
             input_method: RefCell::new(None),
+            #[cfg(feature = "trackpad-scroll")]
             trackpad_scroll: TrackpadScroll::new(),
             mouse: MouseDevice::primary(),
             pen: PenDevice::new(false),
@@ -544,7 +548,9 @@ impl TopLevelImpl {
     }
 
     /// A wheel event with the phases of the scroll gesture of a trackpad (#1842): the gesture of
-    /// the event (`PointerWheelGesture`), which the scroll viewers scroll and rubber-band by.
+    /// the event (`PointerWheelGesture`), which the scroll viewers scroll and rubber-band by. The
+    /// `trackpad-scroll` feature.
+    #[cfg(feature = "trackpad-scroll")]
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn raw_scroll_wheel_event(
         &self,
@@ -1206,30 +1212,34 @@ impl<P: TopLevelParent> TopLevelEvents<P> {
     /// With the `platform-wheel-delta` feature it also answers `IFrnTopLevelWheelEvents`,
     /// through which the view sends the platform wheel data; without it the view sends wheel
     /// events without it, as on main.
-    /// It always answers `IFrnTopLevelScrollPhaseEvents`, through which the view sends the
-    /// wheel events with the phases of a trackpad gesture (#1842).
+    /// With the `trackpad-scroll` feature it also answers `IFrnTopLevelScrollPhaseEvents`,
+    /// through which the view sends the wheel events with the phases of a trackpad gesture
+    /// (#1842), in the place of `IFrnTopLevelWheelEvents`; without it the view sends wheel events
+    /// without phases, as on main.
     pub(crate) fn for_parent<I: ImplementedBy<Self>>(parent: Rc<P>) -> ComPtr<I> {
-        #[cfg(all(feature = "text-editor", feature = "platform-wheel-delta"))]
-        return make_com_with(
-            Self(parent),
-            [
-                InterfaceEntry::of::<IFrnTopLevelScrollPhaseEvents>(),
-                InterfaceEntry::of::<IFrnTextInputMethodEvents>(),
-                InterfaceEntry::of::<IFrnTopLevelWheelEvents>(),
-            ],
-        );
-        #[cfg(all(feature = "text-editor", not(feature = "platform-wheel-delta")))]
-        return make_com_with(
-            Self(parent),
-            [InterfaceEntry::of::<IFrnTopLevelScrollPhaseEvents>(), InterfaceEntry::of::<IFrnTextInputMethodEvents>()],
-        );
-        #[cfg(all(not(feature = "text-editor"), feature = "platform-wheel-delta"))]
-        return make_com_with(
-            Self(parent),
-            [InterfaceEntry::of::<IFrnTopLevelScrollPhaseEvents>(), InterfaceEntry::of::<IFrnTopLevelWheelEvents>()],
-        );
-        #[cfg(not(any(feature = "text-editor", feature = "platform-wheel-delta")))]
-        make_com_with(Self(parent), [InterfaceEntry::of::<IFrnTopLevelScrollPhaseEvents>()])
+        // The events object with the extension interfaces of the features of the build.
+        #[cfg(any(feature = "text-editor", feature = "platform-wheel-delta", feature = "trackpad-scroll"))]
+        macro_rules! with_extensions {
+            ($($extension:ty),+) => {
+                make_com_with(Self(parent), [$(InterfaceEntry::of::<$extension>()),+])
+            };
+        }
+        #[cfg(all(feature = "trackpad-scroll", feature = "text-editor", feature = "platform-wheel-delta"))]
+        return with_extensions!(IFrnTopLevelScrollPhaseEvents, IFrnTextInputMethodEvents, IFrnTopLevelWheelEvents);
+        #[cfg(all(feature = "trackpad-scroll", feature = "text-editor", not(feature = "platform-wheel-delta")))]
+        return with_extensions!(IFrnTopLevelScrollPhaseEvents, IFrnTextInputMethodEvents);
+        #[cfg(all(feature = "trackpad-scroll", not(feature = "text-editor"), feature = "platform-wheel-delta"))]
+        return with_extensions!(IFrnTopLevelScrollPhaseEvents, IFrnTopLevelWheelEvents);
+        #[cfg(all(feature = "trackpad-scroll", not(feature = "text-editor"), not(feature = "platform-wheel-delta")))]
+        return with_extensions!(IFrnTopLevelScrollPhaseEvents);
+        #[cfg(all(not(feature = "trackpad-scroll"), feature = "text-editor", feature = "platform-wheel-delta"))]
+        return with_extensions!(IFrnTextInputMethodEvents, IFrnTopLevelWheelEvents);
+        #[cfg(all(not(feature = "trackpad-scroll"), feature = "text-editor", not(feature = "platform-wheel-delta")))]
+        return with_extensions!(IFrnTextInputMethodEvents);
+        #[cfg(all(not(feature = "trackpad-scroll"), not(feature = "text-editor"), feature = "platform-wheel-delta"))]
+        return with_extensions!(IFrnTopLevelWheelEvents);
+        #[cfg(not(any(feature = "trackpad-scroll", feature = "text-editor", feature = "platform-wheel-delta")))]
+        ferroui_microcom::make_com(Self(parent))
     }
 
     fn dispatch_text(&self, time_stamp: u64, text: Option<&CStr>, from_input_method: bool) -> bool {
@@ -1265,6 +1275,7 @@ fn c_str_to_string(s: Option<&CStr>) -> Option<String> {
     s.map(|s| s.to_string_lossy().into_owned())
 }
 
+#[cfg(feature = "trackpad-scroll")]
 impl<P: TopLevelParent> IFrnTopLevelScrollPhaseEventsImpl for TopLevelEvents<P> {
     fn raw_scroll_wheel_event(
         &self,
@@ -1765,6 +1776,7 @@ mod tests {
         assert!(received.borrow().is_empty());
     }
 
+    #[cfg(feature = "trackpad-scroll")]
     #[test]
     fn scroll_phase_events_carry_the_gesture_of_the_trackpad() {
         use ferroui_base::input::PointerWheelPhase;

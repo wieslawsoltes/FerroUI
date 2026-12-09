@@ -354,14 +354,22 @@ static void ConvertTilt(NSPoint tilt, float* xTilt, float* yTilt)
         delta.X = [event scrollingDeltaX] / speed;
         delta.Y = [event scrollingDeltaY] / speed;
 
+#if FRN_TRACKPAD_SCROLL
         // An event that ends the contact or the momentum of a trackpad gesture is sent even when
-        // it scrolls by nothing (#1842): it releases a scroll viewer pulled past its edge.
+        // it scrolls by nothing (#1842): it releases a scroll viewer pulled past its edge. The
+        // `trackpad-scroll` feature of ferroui-native (FRN_TRACKPAD_SCROLL).
         const NSEventPhase ends = NSEventPhaseEnded | NSEventPhaseCancelled;
         bool endsPhase = ([event phase] & ends) != 0 || ([event momentumPhase] & ends) != 0;
         if(delta.X == 0 && delta.Y == 0 && !endsPhase)
         {
             return;
         }
+#else
+        if(delta.X == 0 && delta.Y == 0)
+        {
+            return;
+        }
+#endif
     }
     else if (type == Magnify)
     {
@@ -468,8 +476,10 @@ static void ConvertTilt(NSPoint tilt, float* xTilt, float* yTilt)
     auto parent = _parent.tryGet();
     if(parent != nullptr)
     {
-        ComPtr<IFrnTopLevelScrollPhaseEvents> scrollPhaseEvents;
         ComPtr<IFrnTopLevelWheelEvents> wheelEvents;
+#if FRN_TRACKPAD_SCROLL
+        // The phases of a trackpad gesture (#1842), the `trackpad-scroll` feature.
+        ComPtr<IFrnTopLevelScrollPhaseEvents> scrollPhaseEvents;
         if(type == Wheel && parent->TopLevelEvents->QueryInterface(
             &IID_IFrnTopLevelScrollPhaseEvents, reinterpret_cast<void**>(scrollPhaseEvents.getPPV())) == S_OK)
         {
@@ -482,7 +492,9 @@ static void ConvertTilt(NSPoint tilt, float* xTilt, float* yTilt)
         {
             // Only the scroll phase events take an end that scrolls by nothing.
         }
-        else if(type == Wheel && parent->TopLevelEvents->QueryInterface(
+        else
+#endif
+        if(type == Wheel && parent->TopLevelEvents->QueryInterface(
             &IID_IFrnTopLevelWheelEvents, reinterpret_cast<void**>(wheelEvents.getPPV())) == S_OK)
         {
             FrnVector platformDelta = { [event scrollingDeltaX], [event scrollingDeltaY] };
