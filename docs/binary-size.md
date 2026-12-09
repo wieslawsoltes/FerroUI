@@ -2075,9 +2075,8 @@ against main:
 
 The 12 bytes are `bitmap_decoder` of the render interface of Skia, the query of section 10, item
 10 (three instructions that give the static decoder); nothing of the loader, the cache, the
-workers, the fetcher or its native session is linked. A `release` build keeps the fetcher of the
-platform: its thin link-time optimisation does not remove a hook written in one crate and read in
-another.
+workers, the fetcher or its native session is linked. A `release` build was not measured: its
+thin link-time optimisation works on parts of the program and may keep the hooks.
 
 ## 5. What an executable is made of
 
