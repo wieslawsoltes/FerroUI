@@ -298,10 +298,12 @@ values) and `scroll_content_presenter_tests_overscroll.rs`.
   none`: a scroll that reaches the edge of the view never moves on to the page, so the browser's
   pull-to-refresh, its bounce of the page and the swipe navigation of a trackpad never start from
   the view. A page that embeds a view keeps its own behaviour elsewhere.
-- **The platform.** `BrowserPlatformSettings::scroll_physics` and `overscroll_effect` follow the
-  platform of the user agent (`Caniuse.userAgentPlatform`: `userAgentData.platform` where the
-  browser has it, else the user agent; an iPad reports a Mac and is told apart by its touch
-  points), asked once, when scrolling first needs it:
+- **The platform.** A browser build has no target system to choose a row of the target table
+  by, so the backend registers the scrolling of the platform of the user agent with the service
+  locator (`PlatformScrolling`, from `BrowserPlatformSettings::scrolling`;
+  `Caniuse.userAgentPlatform`: `userAgentData.platform` where the browser has it, else the user
+  agent; an iPad reports a Mac and is told apart by its touch points), asked once, when scrolling
+  first needs it:
 
   | User agent | Physics | Effect |
   |---|---|---|
