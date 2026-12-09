@@ -3091,6 +3091,7 @@ dependencies = [
  "ferroui-controls",
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
+ "flate2",
 ]
 
 [[package]]
