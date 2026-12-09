@@ -12,7 +12,9 @@ use crate::{
 };
 use ferroui_base::animation::SignedDuration;
 use ferroui_base::data::{BindingError, BindingErrorType, BindingNotification, BindingPriority};
-use ferroui_base::input::{InputElement, Key, KeyEventArgs, ScrollGestureEndedEventArgs, ScrollGestureEventArgs};
+use ferroui_base::input::{
+    InputElement, Key, KeyEventArgs, PlatformScrolling, ScrollGestureEndedEventArgs, ScrollGestureEventArgs,
+};
 use ferroui_base::layout::{ILayoutManager, VerticalAlignment};
 use ferroui_base::media::text_formatting::testing::TextTestScope;
 use ferroui_base::reactive::{Observable, Subscription};
@@ -680,6 +682,10 @@ fn bounded_picker_keeps_pm_and_last_year_through_layout_changes_without_selectio
 #[test]
 fn bounded_picker_keyboard_and_scroll_gestures_stop_at_the_first_and_last_cells() {
     let _app = start_with(TestServices::styled_window());
+    // The scrolling of the desktop systems on any host: the gestures below pull far past the
+    // edges and run no frames, so an edge effect (macOS's rubber band) would still be returning
+    // when the next gesture comes and would take it back first.
+    let _standard = PlatformScrolling::enter_scope(PlatformScrolling::STANDARD);
     for (kind, minimum, maximum) in
         [(DateTimePickerPanelType::TimePeriod, 0, 1), (DateTimePickerPanelType::Year, 2020, 2024)]
     {
