@@ -14,7 +14,7 @@ use crate::{
     PlatformDialog, TextBlock, Window,
 };
 use ferroui_base::input::ICommand;
-use ferroui_base::reactive::{Disposable, IDisposable};
+use ferroui_base::reactive::{Disposable, Subscription};
 use ferroui_base::{BoxedValue, Rect, Ref};
 use std::cell::{Cell, RefCell};
 use std::future::Future;
@@ -97,8 +97,8 @@ impl ICommand for CountingCommand {
         self.0.set(self.0.get() + 1);
     }
 
-    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        Disposable::empty()
+    fn can_execute_changed(&self, _handler: Rc<dyn Fn()>) -> Subscription {
+        Subscription::new(Disposable::empty())
     }
 }
 
