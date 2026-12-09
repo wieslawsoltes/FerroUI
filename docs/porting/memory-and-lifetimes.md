@@ -188,7 +188,9 @@ decode where they are called. Two additions take the decoding off the UI thread:
 is decoded on a worker with Skia and Vello; `Bitmap::decode_to_size` is the decode on the calling
 thread with the same size rules.
 
-**Quartz.** The Quartz backend (macOS, iOS) returns a decoder over ImageIO (`Bitmap::decode_at_size`,
+**Quartz.** The Quartz backend (macOS, iOS) gives a decoder of its own (`BitmapDecoder::Decoder`,
+linked with the backend, as its loading draws the decoded image into the surface instead) over
+ImageIO (`Bitmap::decode_at_size`,
 `q_decode_at_size` and `q_render_image` in `native.m`). On the worker, `CGImageSource` decodes at
 once (`kCGImageSourceShouldCacheImmediately`): for a decode size smaller than the image, a thumbnail
 (`CGImageSourceCreateThumbnailAtIndex`, `kCGImageSourceThumbnailMaxPixelSize` just large enough to
