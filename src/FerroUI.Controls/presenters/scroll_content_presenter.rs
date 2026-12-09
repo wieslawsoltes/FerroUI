@@ -185,6 +185,44 @@ impl VisualImpl for ScrollContentPresenter {
 }
 
 impl LayoutableImpl for ScrollContentPresenter {
+    fn measure_hold_override(this: &Self, constraint: Size) -> Option<ferroui_base::layout::MeasureHold> {
+        let child = match this.child() {
+            Some(child) if this.state.logical_scroll_subscription.borrow().is_none() => child,
+            _ => return Self::parent_measure_hold_override(this, constraint),
+        };
+        let padding = this.get_child_padding();
+        let child_hold = child.measure_hold()?;
+        let hold = if this.can_horizontally_scroll() && this.can_vertically_scroll() {
+            ferroui_base::layout::MeasureHold::ANY
+        } else if this.can_vertically_scroll() {
+            ferroui_base::layout::MeasureHold::new(
+                (child_hold.width.0 + padding.left + padding.right, child_hold.width.1 + padding.left + padding.right),
+                (0.0, f64::INFINITY),
+            )
+        } else if this.can_horizontally_scroll() {
+            ferroui_base::layout::MeasureHold::new(
+                (0.0, f64::INFINITY),
+                (child_hold.height.0 + padding.top + padding.bottom, child_hold.height.1 + padding.top + padding.bottom),
+            )
+        } else {
+            child_hold.inflate(padding.left + padding.right, padding.top + padding.bottom)
+        };
+        // Desired size is clamped by `available_size` at line 212, so hold only while `available_size`
+        // stays at or above the unconstrained child+padding size along non-scrolling axes.
+        let desired = child.desired_size().inflate(padding);
+        let w = if this.can_horizontally_scroll() {
+            (desired.width.max(hold.width.0), f64::INFINITY)
+        } else {
+            (desired.width.max(hold.width.0), hold.width.1)
+        };
+        let h = if this.can_vertically_scroll() {
+            (desired.height.max(hold.height.0), f64::INFINITY)
+        } else {
+            (desired.height.max(hold.height.0), hold.height.1)
+        };
+        Some(ferroui_base::layout::MeasureHold::new(w, h))
+    }
+
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let child = match this.child() {
             Some(child) if this.state.logical_scroll_subscription.borrow().is_none() => child,
