@@ -26,8 +26,8 @@ const ZERO_WIDTH_SPACE: u32 = 0x200B;
 const REPLACEMENT_CHARACTER: u32 = 0xFFFD;
 const CONTEXT_SCALARS: usize = 5;
 
-const SHAPE_CACHE_MASK: usize = 2047;
-const SHAPE_CACHE_MAX_LEN: usize = 128;
+const SHAPE_CACHE_MASK: usize = 8191;
+const SHAPE_CACHE_MAX_LEN: usize = 256;
 
 #[derive(Default)]
 struct ShapeCacheEntry {
@@ -213,6 +213,8 @@ struct PlainAsciiGlyph {
     advance_x: i32,
     offset_x: i32,
     offset_y: i32,
+    /// True once `probe_native_ascii` has populated this character's exact metrics.
+    probed: bool,
     /// True when this character cannot safely use the plain-ASCII fast path (e.g. participates
     /// in a default GSUB substitution/ligature, non-PairPos GPOS lookup, or produces != 1 glyph).
     complex: bool,
@@ -557,11 +559,8 @@ fn probe_native_ascii(
 impl PlainAsciiTable {
     fn build(
         face: Option<&FontFace>,
-        context: *mut progpu_native_text_context,
-        coordinates: &[i16],
+        glyph_typeface: &GlyphTypeface,
         lang_tag: u32,
-        glyphs: &mut Vec<progpu_native_text_shaping_glyph>,
-        scratch: &mut Vec<u64>,
     ) -> Self {
         let mut table = Self {
             language_tag: lang_tag,
@@ -576,26 +575,15 @@ impl PlainAsciiTable {
         if face.table(u32::from_be_bytes(*b"morx")).is_some() || face.table(u32::from_be_bytes(*b"mort")).is_some() {
             return table;
         }
+        // Populate ASCII glyph IDs from the font's cmap in O(1) per char instead of calling
+        // `probe_native_ascii` 95 times eagerly at startup; individual char advances/offsets are
+        // lazily verified on first encounter in `try_shape`.
+        let cmap = glyph_typeface.character_to_glyph_map();
         let mut ascii_glyphs = [0u16; ASCII_COUNT];
         for i in 0..ASCII_COUNT {
-            let cp = (ASCII_FIRST + i) as u32;
-            match probe_native_ascii(context, coordinates, lang_tag, &[cp], glyphs, scratch) {
-                Some(1) => {
-                    let g = glyphs[0];
-                    let gid = g.glyph_id as u16;
-                    ascii_glyphs[i] = gid;
-                    table.singles[i] = PlainAsciiGlyph {
-                        glyph_id: gid,
-                        advance_x: g.advance_x,
-                        offset_x: g.offset_x,
-                        offset_y: g.offset_y,
-                        complex: false,
-                    };
-                }
-                _ => {
-                    table.singles[i].complex = true;
-                }
-            }
+            let gid = cmap.get_glyph((ASCII_FIRST + i) as i32);
+            ascii_glyphs[i] = gid;
+            table.singles[i].glyph_id = gid;
         }
         let mut complex = [false; ASCII_COUNT];
         if let Some(gsub) = face.table(u32::from_be_bytes(*b"GSUB")) {
@@ -636,11 +624,34 @@ impl PlainAsciiTable {
         if !self.eligible {
             return None;
         }
-        // Quick scan: every code unit must be printable ASCII and non-complex.
+        // Quick scan: every code unit must be printable ASCII and non-complex; lazily probe any
+        // unprobed single character on first encounter.
         for &unit in slice {
             let idx = (unit as usize).wrapping_sub(ASCII_FIRST);
-            if idx >= ASCII_COUNT || self.singles[idx].complex {
+            if idx >= ASCII_COUNT {
                 return None;
+            }
+            let entry = &mut self.singles[idx];
+            if entry.complex {
+                return None;
+            }
+            if !entry.probed {
+                let cp = (ASCII_FIRST + idx) as u32;
+                match probe_native_ascii(context, coordinates, self.language_tag, &[cp], glyphs, scratch) {
+                    Some(1) => {
+                        let g = glyphs[0];
+                        entry.glyph_id = g.glyph_id as u16;
+                        entry.advance_x = g.advance_x;
+                        entry.offset_x = g.offset_x;
+                        entry.offset_y = g.offset_y;
+                        entry.probed = true;
+                    }
+                    _ => {
+                        entry.complex = true;
+                        entry.probed = true;
+                        return None;
+                    }
+                }
             }
         }
         // Verify / lazily probe every adjacent pair for exact kerning before allocating output.
@@ -927,6 +938,64 @@ impl ProGpuTextShaper {
     }
 }
 
+/// Simple `cmap` + `hmtx` shaping fallback used only if the native OpenType shaper fails on a
+/// malformed font table, so visible text never silently disappears.
+fn shape_fallback_cmap(
+    text: &ReadOnlyMemory<u16>,
+    containing_text: &[u16],
+    start: usize,
+    end: usize,
+    options: &TextShaperOptions,
+    units_per_em: f64,
+) -> Rc<ShapedBuffer> {
+    let glyph_typeface = options.glyph_typeface();
+    let font_rendering_em_size = options.font_rendering_em_size();
+    let bidi_level = options.bidi_level();
+    if units_per_em <= 0.0 || start >= end {
+        return ShapedBuffer::new(text.clone(), 0, glyph_typeface.clone(), font_rendering_em_size, bidi_level);
+    }
+    let text_scale = font_rendering_em_size / units_per_em;
+    let cmap = glyph_typeface.character_to_glyph_map();
+    let mut out = Vec::with_capacity(end - start);
+    let mut index = start;
+    while index < end {
+        let (code_point, len) = scalar_at(&containing_text[..end], index);
+        let cluster = (index - start) as i32;
+        if code_point == '\t' as u32 {
+            let space_glyph = cmap.get_glyph(' ' as i32);
+            let advance = if options.incremental_tab_width() > 0.0 {
+                options.incremental_tab_width()
+            } else {
+                let space_adv = glyph_typeface.try_get_horizontal_glyph_advance(space_glyph).unwrap_or(0);
+                4.0 * f64::from(space_adv) * text_scale
+            };
+            out.push(GlyphInfo::with_offset(space_glyph, cluster, advance, Vector::ZERO));
+        } else if Codepoint::new(code_point).is_break_char() {
+            // Merge trailing \r\n into a single zero-advance break cluster.
+            if code_point == '\r' as u32 && index + len < end && containing_text[index + len] == '\n' as u16 {
+                index += len + 1;
+                out.push(GlyphInfo::with_offset(0, cluster, 0.0, Vector::ZERO));
+                continue;
+            }
+            out.push(GlyphInfo::with_offset(0, cluster, 0.0, Vector::ZERO));
+        } else {
+            let glyph_index = cmap.get_glyph(code_point as i32);
+            let raw_adv = glyph_typeface.try_get_horizontal_glyph_advance(glyph_index).unwrap_or(0);
+            let advance = f64::from(raw_adv) * text_scale + options.letter_spacing();
+            out.push(GlyphInfo::with_offset(glyph_index, cluster, advance, Vector::ZERO));
+        }
+        index += len;
+    }
+    if (bidi_level & 1) != 0 {
+        out.reverse();
+    }
+    let shaped_buffer = ShapedBuffer::new(text.clone(), out.len(), glyph_typeface.clone(), font_rendering_em_size, bidi_level);
+    for (i, info) in out.into_iter().enumerate() {
+        shaped_buffer.set(i, info);
+    }
+    shaped_buffer
+}
+
 impl ITextShaperImpl for ProGpuTextShaper {
     fn shape_text(&self, text: &ReadOnlyMemory<u16>, options: &TextShaperOptions) -> Rc<ShapedBuffer> {
         let glyph_typeface = options.glyph_typeface();
@@ -938,26 +1007,29 @@ impl ITextShaperImpl for ProGpuTextShaper {
             return empty();
         }
 
-        let text_shaper_typeface = glyph_typeface.text_shaper_typeface();
-        let typeface = text_shaper_typeface
-            .as_any()
-            .downcast_ref::<ProGpuShaperTypeface>()
-            .unwrap_or_else(|| panic!("The provided GlyphTypeface is not supported by this text shaper."));
-        let context_guard = typeface.context.borrow();
-        let Some(context_rc) = context_guard.as_ref() else {
-            return empty();
-        };
-        let context = context_rc.raw;
-        if context.is_null() || typeface.units_per_em <= 0.0 {
-            return empty();
-        }
-
         // The shaper needs the surrounding characters to shape joining scripts.
         let (containing_text, start): (&[u16], usize) = match text.owner() {
             Some(owner) => (owner, text.offset_in_owner()),
             None => (text.span(), 0),
         };
         let end = start + text.len();
+
+        let text_shaper_typeface = glyph_typeface.text_shaper_typeface();
+        let typeface = text_shaper_typeface
+            .as_any()
+            .downcast_ref::<ProGpuShaperTypeface>()
+            .unwrap_or_else(|| panic!("The provided GlyphTypeface is not supported by this text shaper."));
+        if typeface.units_per_em <= 0.0 {
+            return empty();
+        }
+        let context_guard = typeface.context.borrow();
+        let Some(context_rc) = context_guard.as_ref() else {
+            return shape_fallback_cmap(text, containing_text, start, end, options, typeface.units_per_em);
+        };
+        let context = context_rc.raw;
+        if context.is_null() {
+            return shape_fallback_cmap(text, containing_text, start, end, options, typeface.units_per_em);
+        }
 
         let current_culture;
         let culture = match options.culture() {
@@ -989,8 +1061,12 @@ impl ITextShaperImpl for ProGpuTextShaper {
             };
 
             let slice = &containing_text[start..end];
-            if start == 0
-                && end == containing_text.len()
+            let full_text = start == 0 && end == containing_text.len();
+            let isolated_ascii = !full_text
+                && (start == 0 || containing_text[start - 1] == 0x20)
+                && (end == containing_text.len() || containing_text[end] == 0x20)
+                && slice.iter().all(|&u| (0x20..0x7F).contains(&u));
+            if (full_text || isolated_ascii)
                 && (bidi_level & 1) == 0
                 && features.is_empty()
                 && !options.produce_concat_flags()
@@ -1004,11 +1080,8 @@ impl ITextShaperImpl for ProGpuTextShaper {
                 if needs_build {
                     *plain_slot = Some(PlainAsciiTable::build(
                         typeface.face.as_deref(),
-                        context,
-                        &typeface.coordinates,
+                        glyph_typeface,
                         lang_tag,
-                        glyphs,
-                        scratch,
                     ));
                 }
                 if let Some(table) = plain_slot.as_mut() {
@@ -1031,8 +1104,7 @@ impl ITextShaperImpl for ProGpuTextShaper {
                 }
             }
 
-            let cacheable = start == 0
-                && end == containing_text.len()
+            let cacheable = (full_text || isolated_ascii)
                 && features.is_empty()
                 && !options.produce_concat_flags()
                 && slice.len() <= SHAPE_CACHE_MAX_LEN
@@ -1131,7 +1203,7 @@ impl ITextShaperImpl for ProGpuTextShaper {
             // SAFETY: the request borrows the buffers above for the call.
             if unsafe { progpu_native_text_context_get_shape_requirements(context, &request, &mut requirements) } != PROGPU_NATIVE_STATUS_SUCCESS {
                 notes::failure(&format!("the text shaper of ProGPU refused a text (error {})", requirements.error_code));
-                return empty();
+                return shape_fallback_cmap(text, containing_text, start, end, options, typeface.units_per_em);
             }
             let glyph_capacity = requirements.glyph_capacity as usize;
             if glyphs.len() < glyph_capacity {
@@ -1160,7 +1232,7 @@ impl ITextShaperImpl for ProGpuTextShaper {
             };
             if status != PROGPU_NATIVE_STATUS_SUCCESS {
                 notes::failure(&format!("the text shaper of ProGPU failed on a text (error {})", result.error_code));
-                return empty();
+                return shape_fallback_cmap(text, containing_text, start, end, options, typeface.units_per_em);
             }
 
             let count = result.glyph_count as usize;
