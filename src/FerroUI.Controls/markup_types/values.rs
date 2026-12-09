@@ -103,8 +103,10 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <TextLayoutRoundingPlacement as MarkupTyped>::MARKUP,
     // WinUI's Symbol, declared next to the type (docs/porting/winui-controls.md).
     <Symbol as MarkupTyped>::MARKUP,
-    // The enumerations and the event arguments of WinUI's InfoBar, declared next to the types.
+    // The density of the themes, declared next to the type; each theme, whose property it is,
+    // registers its nullable form at start-up.
     <crate::DensityStyle as MarkupTyped>::MARKUP,
+    // The enumerations and the event arguments of WinUI's InfoBar, declared next to the types.
     <InfoBarSeverity as MarkupTyped>::MARKUP,
     <InfoBarCloseReason as MarkupTyped>::MARKUP,
     <InfoBarClosingEventArgs as MarkupTyped>::MARKUP,
@@ -209,7 +211,6 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<TickList>();
     ValueTypes::register_used::<TextLayoutRoundingPlacement>();
     ValueTypes::register_used::<Symbol>();
-    ValueTypes::register_used::<crate::DensityStyle>();
     ValueTypes::register_used::<InfoBarSeverity>();
     ValueTypes::register_used::<crate::ZoomMode>();
     ValueTypes::register_used::<crate::ListViewSelectionMode>();
@@ -290,12 +291,6 @@ impl ferroui_base::data::core::ValueTypeRegistration for TextLayoutRoundingPlace
 impl ferroui_base::data::core::ValueTypeRegistration for Symbol {
     fn register_value_conversions() {
         ValueTypes::register_nullable::<Symbol>();
-    }
-}
-
-impl ferroui_base::data::core::ValueTypeRegistration for crate::DensityStyle {
-    fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::DensityStyle>();
     }
 }
 

@@ -16,7 +16,7 @@ use ferroui_base::reactive::IDisposable;
 use ferroui_base::styling::{IStyle, Styles, ThemeVariant};
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_properties, instantiate, BoxedValue,
-    DirectProperty, DirectPropertyBase, FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
+    DirectProperty, FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
     FerroPropertyChangedEventArgs, Ref,
 };
 use ferroui_markup_xaml::xaml_il::runtime::compiled as rt;
@@ -96,10 +96,9 @@ ferro_properties! {
                 "ReducedMotion", |o| o.reduced_motion(), Some(|o, v| o.set_reduced_motion(v)), false,
             )
         }
-        /// Defines the `DensityStyle` property. `DensityStyle` is a `SharedDirectValue`: the code
-        /// generic over it is compiled in ferroui-controls, once for every theme.
-        pub fn density_style_property() -> DirectPropertyBase<DensityStyle> {
-            FerroProperty::register_direct_shared::<MaterialTheme, _>(
+        /// Defines the `DensityStyle` property.
+        pub fn density_style_property() -> DirectProperty<MaterialTheme, DensityStyle> {
+            FerroProperty::register_direct::<MaterialTheme, _>(
                 "DensityStyle",
                 |o| o.density_style(),
                 Some(|o, v| o.set_density_style(v)),
@@ -244,7 +243,7 @@ impl MaterialTheme {
     }
 
     pub fn set_density_style(&self, value: DensityStyle) {
-        self.set_and_raise_cell_shared(Self::density_style_property(), &self.density_style, value);
+        self.set_and_raise_cell(Self::density_style_property(), &self.density_style, value);
     }
 
     /// Replaces every color role and its state brushes atomically for a variant.

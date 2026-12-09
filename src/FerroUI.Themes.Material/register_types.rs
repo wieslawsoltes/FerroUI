@@ -5,7 +5,7 @@
 use crate::accents::SystemAccentColors;
 use crate::converters::{CornerRadiusToThicknessConverter, CornerRadiusToThicknessConverterKind};
 use crate::primitives::{InfoBarPanel, TabViewEqualWidthPanel};
-use crate::material_theme::MaterialTheme;
+use crate::material_theme::{DensityStyle, MaterialTheme};
 use crate::{MaterialBottomSheetHost, MaterialSheetState, MaterialSnackbar, MaterialSnackbarHost};
 use crate::{MaterialTextField, MaterialTextFieldLayout, MaterialTextFieldSlot};
 use crate::MaterialSearchView;
@@ -135,6 +135,10 @@ fn register_value_types() {
     ValueTypes::register_nullable::<MaterialTimeSelection>();
     ValueTypes::register_nullable::<MaterialTimeDisplayMode>();
 
+    // `DensityStyle` is declared in ferroui-controls; the theme, whose property it is, registers
+    // its nullable form, so that its code generic over the type is compiled here with the property
+    // (docs/binary-size.md, section 10, rule 6).
+    ValueTypes::register_nullable::<DensityStyle>();
     ValueTypes::register_nullable::<MaterialMotionScheme>();
     ValueTypes::register_nullable::<MaterialSheetState>();
     ValueTypes::register_nullable::<MaterialTextFieldSlot>();
