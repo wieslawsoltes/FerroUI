@@ -3,7 +3,7 @@
 
 mod app;
 mod bitmap;
-#[cfg(target_os = "emscripten")]
+#[cfg(any(target_os = "emscripten", test))]
 mod browser_external_objects;
 mod color_glyph;
 mod context;

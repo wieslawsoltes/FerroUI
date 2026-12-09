@@ -13,7 +13,7 @@ services where users expect them and keeps drawing its own content on the GPU in
 | Text size, contrast, motion | non-linear font scale, bold, high contrast text | Dynamic Type, bold, contrast, motion | contrast, motion, scroller style | `TextScaleFactor`, scroll bars, animations | Settings portal | media queries |
 | Haptics | `performHapticFeedback` | feedback generators | trackpad haptics | - | - | `vibrate` (Chromium) |
 | Scrolling | stretch, fling physics | rubber band, deceleration | elastic, trackpad momentum | scroll bar setting | - | `overscroll-behavior` |
-| Share and print | Sharesheet, PrintManager | activity view, print interaction | sharing picker, print operation | share UI, print dialog | Print portal | `navigator.share`, `print()` |
+| Share (printing: docs/porting/printing.md) | Sharesheet | activity view | sharing picker | share UI | - | `navigator.share` |
 | Pickers and dropdowns | date/time dialogs, PopupMenu | UIDatePicker, color and font pickers, menus | color and font panels | WinUI drawn (native look) | - | input pickers, `<select>` |
 | Context menus, menu bar, shortcuts, pointer | PopupMenu, shortcuts helper | context menu interaction, key commands, iPad menu bar, pointer | NSMenu | WinUI drawn (native look) | - | - |
 | Alerts | AlertDialog | alert controller, action sheets | NSAlert | WinUI ContentDialog (native look) | - | - |
@@ -34,13 +34,13 @@ On Windows and Linux the platform controls are themselves drawn by a toolkit, so
 - **Contracts.** Each service is an optional feature of the platform implementation of a top level,
   created on first use, so hello world size and start-up do not change.
 - **API.** .NET-shaped names (WinUI or Windows App SDK where one exists: `DataTransferManager`,
-  `PrintManager`, `AppNotificationManager`, `UISettings.TextScaleFactor`,
+  `AppNotificationManager`, `UISettings.TextScaleFactor`,
   `IsTextScaleFactorEnabled`), idiomatic Rust types, usable in XAML without an xmlns prefix.
 - **Divergence.** Every place where FerroUI now differs from the WinUI behaviour is a row in
   docs/porting/DEVIATIONS.md with the issue number.
 - **Windows and Linux.** Their platform controls are drawn by a toolkit, so FerroUI's WinUI
   controls are the native look there; the work on these platforms is the system services
-  (share, print, notifications, settings, passkeys).
+  (share, notifications, settings, passkeys; printing in docs/porting/printing.md).
 
 ## 3. Epics and issues, in order
 
@@ -107,18 +107,16 @@ How a list moves under the finger is what users notice first in a self-drawn app
 1. #1843 RefreshContainer: the platform's pull-to-refresh look on Android and iOS
 1. #1844 Browser: overscroll-behavior and the browser's own pull-to-refresh
 
-### 3.6 Share and print through the platform (#1845)
+### 3.6 Share through the platform (#1845)
 
-Sharing a link, text, an image or a file, and printing a document, are platform services everywhere: users expect the platform's share sheet (with their recent contacts and apps) and the platform's print dialog. Android's guidance is explicit: do not show your own list of share targets. FerroUI has no share or print API today.
+Sharing a link, text, an image or a file is a platform service everywhere: users expect the platform's share sheet with their recent contacts and apps. Android's guidance is explicit: do not show your own list of share targets. Printing moved to its own program, meta epic #1879 (docs/porting/printing.md).
 
-- Default: `DataTransferManager.ShowShareUI` opens the platform's share sheet; `PrintManager.ShowPrintUI` opens the platform's print dialog with pages FerroUI renders on the GPU.
-- Option: Apps that want their own share list can still build one; `DataTransferManager.IsSupported()` and `PrintManager.IsSupported()` tell where a service exists.
+- Default: `DataTransferManager.ShowShareUI` opens the platform's share sheet.
+- Option: Apps that want their own share list can still build one; `DataTransferManager.IsSupported()` tells where the service exists.
 
 1. #1846 Share core: DataTransferManager, DataPackage and the platform share contract
 1. #1847 Share on Android and iOS: Sharesheet and UIActivityViewController
 1. #1848 Share on Windows, macOS and the browser: ShowShareUIForWindow, NSSharingServicePicker, navigator.share
-1. #1849 Print core: PrintManager, PrintDocument and GPU page rendering
-1. #1850 Print on Android, iOS, macOS, Windows, Linux and the browser
 
 ### 3.7 Native pickers and dropdowns on mobile (#1851)
 
@@ -164,6 +162,13 @@ On a phone users expect the system date and time pickers, the system color picke
   `UseSystemPicker="False"`. Setting `IsDropDownOpen` in code opens the drawn popup.
 - **Events.** `ComboBox.DropDownOpened` and `DropDownClosed`, and `CalendarDatePicker.CalendarOpened`
   and `CalendarClosed`, are raised for the picker of the platform as for the drawn popup.
+- **Linking.** Each platform part is the `system-pickers` feature of its backend crate. A feature
+  arm of the top level that makes the pickers names all of their code, so without the feature an
+  application links none of it, and the controls show their drawn flyouts. On by default on
+  Android and iOS, where the system pickers are the default; opt-in on macOS (where the panels are
+  an option anyway) and in the browser (`ferroui-desktop/system-pickers`,
+  `ferroui-browser/system-pickers`), as the native text menu of the desktop, so that hello world
+  does not grow (docs/binary-size.md, section 10, rule 10).
 - **Tests.** `src/FerroUI.Controls/platform_picker_tests.rs`, against a fake platform.
 
 #### iOS (#1854)
@@ -202,7 +207,8 @@ through `org.ferroui.android.FerroPickers`:
 
 The dialogs and the list follow the theme variant of the frame (`set_frame_theme_variant`), else
 the night mode of the system. A new picker closes the open one as dismissed; the result of an
-earlier picker is never read. Tests: `android_platform_pickers.rs`.
+earlier picker is never read. The `system-pickers` feature of `ferroui-android` (on by default)
+compiles the Rust part. Tests: `android_platform_pickers.rs`.
 
 ### 3.8 Native context menus, menu bar, keyboard shortcuts and pointer (#1856)
 
