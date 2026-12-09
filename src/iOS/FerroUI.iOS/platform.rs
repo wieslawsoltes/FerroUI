@@ -139,9 +139,12 @@ mod uikit {
     }
 
     fn use_ios(builder: &AppBuilder, app_delegate: Option<Rc<dyn IFerroAppDelegate>>) -> AppBuilder {
+        // Text follows Dynamic Type and Bold Text (#1831), as users of a phone expect of every
+        // application.
         let builder = builder
             .use_standard_runtime_platform_subsystem()
-            .use_windowing_subsystem(move || Platform::register(app_delegate.clone()), "iOS");
+            .use_windowing_subsystem(move || Platform::register(app_delegate.clone()), "iOS")
+            .with_text_scaling();
         #[cfg(all(not(ferroui_docsrs), feature = "quartz-metal"))]
         let builder = {
             use ferroui_quartz::QuartzApplicationExtensions;
