@@ -1170,202 +1170,54 @@ dependencies = [
 ]
 
 [[package]]
-name = "ferrodock-controls-deferred-content-control"
+name = "ferrodock"
 version = "0.7.0-preview.1"
 dependencies = [
- "ferroui-base",
- "ferroui-build-scan",
- "ferroui-controls",
- "ferroui-headless",
- "ferroui-themes-fluent",
-]
-
-[[package]]
-name = "ferrodock-controls-proportional-stack-panel"
-version = "0.7.0-preview.1"
-dependencies = [
+ "bitflags 2.13.2",
  "ferrodock-model",
  "ferrodock-model-reactiveui",
  "ferroui-base",
  "ferroui-build",
- "ferroui-controls",
- "ferroui-headless",
- "ferroui-markup-xaml",
-]
-
-[[package]]
-name = "ferrodock-controls-recycling"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-controls-recycling-model",
- "ferrodock-controls-recycling-model-ferro",
- "ferrodock-runtime",
- "ferroui-base",
  "ferroui-build-scan",
  "ferroui-controls",
- "ferroui-headless",
- "ferroui-system",
-]
-
-[[package]]
-name = "ferrodock-controls-recycling-model"
-version = "0.7.0-preview.1"
-
-[[package]]
-name = "ferrodock-controls-recycling-model-ferro"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-controls-recycling-model",
- "ferrodock-runtime",
- "ferroui-base",
- "ferroui-build-scan",
-]
-
-[[package]]
-name = "ferrodock-ferro"
-version = "0.7.0-preview.1"
-dependencies = [
- "bitflags 2.13.2",
- "ferrodock-controls-deferred-content-control",
- "ferrodock-controls-proportional-stack-panel",
- "ferrodock-controls-recycling",
- "ferrodock-model",
- "ferrodock-model-ferro",
- "ferrodock-model-reactiveui",
- "ferrodock-model-reactiveui-ferro",
- "ferrodock-model-reactiveui-services",
- "ferrodock-settings",
- "ferroui-base",
- "ferroui-build-scan",
- "ferroui-controls",
+ "ferroui-fonts-inter",
  "ferroui-headless",
  "ferroui-markup-xaml",
  "ferroui-reactive",
  "ferroui-reactiveui",
  "ferroui-reactiveui-controls",
+ "ferroui-splat",
  "ferroui-system",
  "ferroui-themes-fluent",
- "indexmap",
- "url",
-]
-
-[[package]]
-name = "ferrodock-ferro-diagnostics"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-ferro",
- "ferrodock-ferro-themes-fluent",
- "ferrodock-model",
- "ferrodock-model-ferro",
- "ferrodock-model-reactiveui",
- "ferrodock-settings",
- "ferroui-base",
- "ferroui-build",
- "ferroui-controls",
- "ferroui-fonts-inter",
- "ferroui-headless",
- "ferroui-markup-xaml",
- "ferroui-reactiveui",
- "ferroui-reactiveui-controls",
- "ferroui-system",
- "ferroui-themes-fluent",
-]
-
-[[package]]
-name = "ferrodock-ferro-themes-browser"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-controls-deferred-content-control",
- "ferrodock-controls-proportional-stack-panel",
- "ferrodock-controls-recycling",
- "ferrodock-ferro",
- "ferrodock-ferro-themes-fluent",
- "ferrodock-model",
- "ferrodock-model-ferro",
- "ferrodock-settings",
- "ferroui-base",
- "ferroui-build",
- "ferroui-controls",
- "ferroui-headless",
- "ferroui-markup-xaml",
- "ferroui-themes-fluent",
-]
-
-[[package]]
-name = "ferrodock-ferro-themes-fluent"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-controls-deferred-content-control",
- "ferrodock-controls-proportional-stack-panel",
- "ferrodock-controls-recycling",
- "ferrodock-ferro",
- "ferrodock-model",
- "ferrodock-model-ferro",
- "ferrodock-model-reactiveui",
- "ferrodock-model-reactiveui-ferro",
- "ferrodock-settings",
- "ferroui-base",
- "ferroui-build",
- "ferroui-controls",
- "ferroui-headless",
- "ferroui-markup-xaml",
- "ferroui-themes-fluent",
- "url",
-]
-
-[[package]]
-name = "ferrodock-ferro-themes-simple"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-controls-deferred-content-control",
- "ferrodock-controls-proportional-stack-panel",
- "ferrodock-controls-recycling",
- "ferrodock-ferro",
- "ferrodock-model",
- "ferrodock-model-ferro",
- "ferrodock-settings",
- "ferroui-base",
- "ferroui-build",
- "ferroui-controls",
- "ferroui-headless",
- "ferroui-markup-xaml",
  "ferroui-themes-simple",
+ "indexmap",
+ "syn 2.0.119",
  "url",
 ]
 
 [[package]]
-name = "ferrodock-markup-extension"
+name = "ferrodock-bindings-tests"
 version = "0.7.0-preview.1"
 dependencies = [
+ "ferrodock",
+ "ferrodock-model",
+ "ferrodock-model-reactiveui",
  "ferroui-base",
- "ferroui-build-scan",
- "ferroui-markup-xaml",
+ "ferroui-controls",
+ "ferroui-headless",
+ "ferroui-themes-fluent",
 ]
 
 [[package]]
 name = "ferrodock-markup-tests"
 version = "0.7.0-preview.1"
 dependencies = [
- "ferrodock-controls-deferred-content-control",
- "ferrodock-controls-proportional-stack-panel",
- "ferrodock-controls-recycling",
- "ferrodock-controls-recycling-model-ferro",
- "ferrodock-ferro",
- "ferrodock-ferro-diagnostics",
- "ferrodock-ferro-themes-browser",
- "ferrodock-ferro-themes-fluent",
- "ferrodock-ferro-themes-simple",
- "ferrodock-markup-extension",
+ "ferrodock",
  "ferrodock-model",
- "ferrodock-model-ferro",
  "ferrodock-model-reactiveui",
- "ferrodock-model-reactiveui-ferro",
- "ferrodock-model-reactiveui-services",
- "ferrodock-serializer-system-text-json",
+ "ferrodock-serializer-json",
  "ferrodock-serializer-system-text-json-generators",
  "ferrodock-serializer-system-text-json-generators-rust",
- "ferrodock-serializer-system-text-json-reactiveui",
- "ferrodock-settings",
  "ferroui-base",
  "ferroui-build",
  "ferroui-build-scan",
@@ -1387,9 +1239,10 @@ name = "ferrodock-model"
 version = "0.7.0-preview.1"
 dependencies = [
  "bitflags 2.13.2",
- "ferrodock-controls-recycling-model",
  "ferroui-base",
+ "ferroui-build-scan",
  "ferroui-controls",
+ "ferroui-markup-xaml",
  "ferroui-reactive",
  "ferroui-reactiveui",
  "ferroui-system",
@@ -1397,71 +1250,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "ferrodock-model-ferro"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-controls-recycling-model-ferro",
- "ferrodock-model",
- "ferrodock-model-reactiveui",
- "ferrodock-runtime",
- "ferroui-base",
- "ferroui-build-scan",
- "ferroui-controls",
- "ferroui-reactiveui",
- "ferroui-system",
- "syn 2.0.119",
-]
-
-[[package]]
 name = "ferrodock-model-reactiveui"
 version = "0.7.0-preview.1"
 dependencies = [
- "ferrodock-controls-recycling-model",
  "ferrodock-model",
  "ferroui-reactive",
  "ferroui-reactiveui",
- "ferroui-system",
-]
-
-[[package]]
-name = "ferrodock-model-reactiveui-ferro"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-controls-recycling",
- "ferrodock-model",
- "ferrodock-model-ferro",
- "ferrodock-model-reactiveui",
- "ferroui-base",
- "ferroui-build-scan",
- "ferroui-controls",
- "ferroui-reactiveui",
- "ferroui-system",
-]
-
-[[package]]
-name = "ferrodock-model-reactiveui-services"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-model",
- "ferrodock-model-reactiveui",
- "ferroui-reactive",
- "ferroui-reactiveui",
- "ferroui-splat",
- "ferroui-system",
-]
-
-[[package]]
-name = "ferrodock-model-reactiveui-services-ferro"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-model-reactiveui-services",
- "ferroui-base",
- "ferroui-build-scan",
- "ferroui-controls",
- "ferroui-headless",
- "ferroui-reactive",
- "ferroui-reactiveui",
- "ferroui-reactiveui-controls",
  "ferroui-splat",
  "ferroui-system",
 ]
@@ -1470,18 +1264,10 @@ dependencies = [
 name = "ferrodock-reactiveui-sample"
 version = "0.7.0-preview.1"
 dependencies = [
- "ferrodock-controls-recycling",
- "ferrodock-ferro",
- "ferrodock-ferro-diagnostics",
- "ferrodock-ferro-themes-browser",
- "ferrodock-ferro-themes-fluent",
+ "ferrodock",
  "ferrodock-model",
- "ferrodock-model-ferro",
  "ferrodock-model-reactiveui",
- "ferrodock-model-reactiveui-ferro",
- "ferrodock-serializer-system-text-json",
- "ferrodock-serializer-system-text-json-reactiveui",
- "ferrodock-settings",
+ "ferrodock-serializer-json",
  "ferroui-base",
  "ferroui-build",
  "ferroui-controls",
@@ -1497,19 +1283,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "ferrodock-runtime"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferroui-base",
-]
-
-[[package]]
 name = "ferrodock-serializer-generated-tests"
 version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-model",
  "ferrodock-model-reactiveui",
- "ferrodock-serializer-system-text-json",
+ "ferrodock-serializer-json",
  "ferrodock-serializer-system-text-json-generators",
  "ferrodock-serializer-system-text-json-generators-rust",
  "ferroui-build-scan",
@@ -1517,11 +1296,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "ferrodock-serializer-system-text-json"
+name = "ferrodock-serializer-json"
 version = "0.7.0-preview.1"
 dependencies = [
  "ferrodock-model",
  "ferrodock-model-reactiveui",
+ "ferroui-reactiveui",
  "ferroui-system",
  "ryu",
  "serde",
@@ -1548,35 +1328,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "ferrodock-serializer-system-text-json-reactiveui"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-model",
- "ferrodock-model-reactiveui",
- "ferrodock-serializer-system-text-json",
- "ferroui-reactiveui",
-]
-
-[[package]]
-name = "ferrodock-settings"
-version = "0.7.0-preview.1"
-dependencies = [
- "ferrodock-model",
- "ferrodock-model-ferro",
- "ferrodock-model-reactiveui",
- "ferroui-base",
- "ferroui-build-scan",
- "ferroui-controls",
- "ferroui-headless",
-]
-
-[[package]]
 name = "ferrodock-settings-markup-tests"
 version = "0.7.0-preview.1"
 dependencies = [
+ "ferrodock",
  "ferrodock-model",
- "ferrodock-model-ferro",
- "ferrodock-settings",
  "ferroui-base",
  "ferroui-build",
  "ferroui-controls",
@@ -1588,6 +1344,10 @@ dependencies = [
 name = "ferroui"
 version = "0.7.0-preview.1"
 dependencies = [
+ "ferrodock",
+ "ferrodock-model",
+ "ferrodock-model-reactiveui",
+ "ferrodock-serializer-json",
  "ferroui-base",
  "ferroui-browser",
  "ferroui-controls",
