@@ -2019,6 +2019,49 @@ toolchain plugin over invasive per-control boilerplate:
 | + LLVM plugin (`2-stage` + `--oop-trim=force` + Machine Outliner, no cfg) | 6.87 MB | -2.80 MB (-29.0 %) | 5.03 MB | 1.30 MB | 617.5 ms | 96.01 MB |
 | + `--cfg ferroui_no_reflection` + LLVM plugin (`2-stage` + Machine Outliner) | **6.77 MB** | **-2.90 MB (-30.0 %)** | **4.98 MB** | **1.27 MB** | **612.2 ms** | **90.10 MB** |
 
+### 4.36 Enumerations are tables (#2036)
+
+An enumeration declared with `ferro_markup_enum!` cost code of its own in every crate that used
+it: the two closures of its markup metadata (`enum_from_value`, a chain of comparisons and a box
+of the member, and `enum_to_value`, a downcast), the instance of `AnyValue` that boxed a member
+(`any_value_eq`, `type_id`, `type_name`), the operation of its nullable form
+(`nullable_operation::<T>`, about 360 bytes, with the instances of `AnyValue` of `T` and
+`Option<T>`), and a copy of the list of its members (`StyledValue::MEMBERS`, an associated
+constant) in each crate with a styled property of the type. A crate built for speed compiled
+these for speed, a theme crate for size, and a dist build compiled a generic in the crate that
+used it, so the same enumeration had several copies (#1330: +224 bytes for one enumeration moved
+from a theme to `ferroui-controls`).
+
+**The change.** An enumeration is a table of data, and the code that reads it is shared:
+
+- `EnumMembers` (`ferroui-system`) holds the members as static values of the type, an array in
+  the order of the declaration, with the size of the type and the name of the Rust type.
+  `styled_enum!` (and so `ferro_markup_enum!`) declares it once, as a static of the crate that
+  declares the type; `StyledValue::MEMBERS` refers to that static, so a crate with a property of
+  the type names it and has no copy. The representation of a member is its numeric value, which
+  `EnumMembers::new` checks at compile time, so the numeric value of a value is read from the
+  value, and the member of a number is found by its place or by a scan of the array.
+- The markup metadata states the table (`MarkupEnumValues::Members`) in place of the two
+  closures; `MarkupType::enum_from_value` and `enum_to_value` are methods that read it. A member
+  made from its number is a box of the static member (`EnumMemberValue`), whose `AnyValue` is one
+  implementation for every enumeration: `as_any` is the static member, so a downcast, a type
+  check and `value_type_id` see the type of the enumeration, and equality is the numeric value
+  of the same type, as the property store compares members. A set of flags, whose values combine
+  members, and a declaration written by hand keep their two functions
+  (`MarkupEnumValues::Functions`).
+- The nullable form has a table of its own, `None` and `Some` of each member
+  (`StyledValue::NULLABLE_MEMBERS`, for a form no wider than the enumeration), and
+  `ValueTypes::register_nullable_enum` registers a stub that reads the two tables in place of
+  `nullable_operation::<T>`. The markup types generator emits it for every plain enumeration.
+
+The typed paths of properties are unchanged: a styled property of an enumeration keeps its value
+as an `EnumValue`, a direct property as its type, and their routes box a value of their type with
+`Rc::new`. A typed write that takes a value out of its box (the two boxed binding observers) gets
+a box of the value type: their untyped resolution copies a member held elsewhere into one, after
+one pointer comparison.
+
+MEASUREMENTS
+
 ## 5. What an executable is made of
 
 ### 5.1 Sections (macOS, release, unstripped)

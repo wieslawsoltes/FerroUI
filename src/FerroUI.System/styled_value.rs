@@ -342,6 +342,9 @@ pub struct EnumMembers {
     /// Whether a representation is read as a signed integer: an enumeration with a negative
     /// member.
     signed: bool,
+    /// Whether the members are numbered from zero in order (member `i` has the numeric value
+    /// `i`), as most are: the place of a member is then its numeric value, with nothing to read.
+    sequential: bool,
     /// The name of the Rust type (`core::any::type_name`).
     type_name: fn() -> &'static str,
 }
@@ -372,15 +375,20 @@ impl EnumMembers {
             }
             i += 1;
         }
+        let mut sequential = true;
         let mut i = 0;
         while i < values.len() {
             let representation = (&values[i]) as *const T as *const u8;
             // SAFETY: `representation` points to a value of `T`: `size` initialized bytes.
             let number = unsafe { read_number(representation, size, signed) };
             assert!(number == numbers[i], "the representation of a member of an enumeration is its numeric value");
+            if number != i as i64 {
+                sequential = false;
+            }
             i += 1;
         }
-        Self { first: values.as_ptr() as *const dyn Any, len: values.len() as u32, size: size as u8, signed, type_name }
+        let len = values.len() as u32;
+        Self { first: values.as_ptr() as *const dyn Any, len, size: size as u8, signed, sequential, type_name }
     }
 
     /// Whether the nullable form of `T` (`Option<T>`) has a table of its members: a form no wider
@@ -404,7 +412,8 @@ impl EnumMembers {
             true => (values.len(), core::mem::size_of::<Option<T>>()),
             false => (0, 0),
         };
-        Self { first: values.as_ptr() as *const dyn Any, len: len as u32, size: size as u8, signed: false, type_name }
+        let (len, size) = (len as u32, size as u8);
+        Self { first: values.as_ptr() as *const dyn Any, len, size, signed: false, sequential: false, type_name }
     }
 
     /// The number of members.
@@ -460,16 +469,30 @@ impl EnumMembers {
         (index < self.len()).then(|| unsafe { self.number_unchecked(index) })
     }
 
-    /// The numeric value of the member at `index`, read from its representation.
+    /// The numeric value of the member at `index`: its place for members numbered in order, else
+    /// read from its representation.
     ///
     /// # Safety
     /// `index` is less than [`len`](Self::len).
     #[inline]
     unsafe fn number_unchecked(&self, index: usize) -> i64 {
-        let size = self.size as usize;
+        if self.sequential {
+            return index as i64;
+        }
         // SAFETY: member `index` of the array is `size` initialized bytes, `index * size` bytes
-        // after the first (the caller checked `index`); its representation is its numeric value.
-        unsafe { read_number((self.first as *const u8).add(index * size), size, self.signed) }
+        // after the first (the caller checked `index`).
+        unsafe { self.read((self.first as *const u8).add(index * self.size as usize)) }
+    }
+
+    /// The numeric value a value of the type at `representation` stands for.
+    ///
+    /// # Safety
+    /// `representation` points to a value of the type of the members.
+    #[inline(never)]
+    unsafe fn read(&self, representation: *const u8) -> i64 {
+        // SAFETY: a value of the type is `size` initialized bytes whose representation is its
+        // numeric value (checked by `new`).
+        unsafe { read_number(representation, self.size as usize, self.signed) }
     }
 
     /// The numeric value of `value`, read from its representation: `None` for a value that is not
@@ -479,19 +502,18 @@ impl EnumMembers {
         if value.type_id() != self.type_id() {
             return None;
         }
-        // SAFETY: `value` is a value of the type of the members, whose representation is its
-        // numeric value in `size` initialized bytes (checked by `new`).
-        Some(unsafe { read_number(value as *const dyn Any as *const u8, self.size as usize, self.signed) })
+        // SAFETY: `value` is a value of the type of the members.
+        Some(unsafe { self.read(value as *const dyn Any as *const u8) })
     }
 
     /// The place of a member whose numeric value is `number`, in the order of the declaration
     /// (two names of one member are the same value). `None` when no member has it.
     #[inline]
     pub fn index_of(&self, number: i64) -> Option<usize> {
-        // The members are usually numbered from zero in order: the place of the value first.
-        // SAFETY: the index is checked (a negative number is a large unsigned one).
-        if (number as u64) < self.len as u64 && unsafe { self.number_unchecked(number as usize) } == number {
-            return Some(number as usize);
+        // The members are usually numbered from zero in order: the place is the number (a
+        // negative number is a large unsigned one).
+        if self.sequential {
+            return ((number as u64) < self.len as u64).then_some(number as usize);
         }
         self.find(number)
     }
@@ -687,6 +709,26 @@ mod tests {
         assert_eq!(vec![Side::Left, Side::Right, Side::Top], values);
         assert!(members.get(3).is_none());
         assert_eq!(vec![Some(0), Some(7), Some(-3)], (0..3).map(|i| members.number(i)).collect::<Vec<_>>());
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    enum Ordered {
+        Zero,
+        One,
+        Two,
+    }
+
+    styled_enum!(Ordered { Zero, One, Two });
+
+    #[test]
+    fn members_numbered_in_order_are_found_by_their_place() {
+        let members = Ordered::MEMBERS.unwrap();
+        assert_eq!(Some(2), members.index_of(2));
+        assert_eq!(None, members.index_of(3));
+        assert_eq!(None, members.index_of(-1));
+        assert_eq!(Some(1), members.number(1));
+        assert_eq!(Some(1), members.number_of(&Ordered::One));
+        assert_eq!(Some(&Ordered::Two), members.member(2).and_then(|member| member.downcast_ref::<Ordered>()));
     }
 
     #[test]
