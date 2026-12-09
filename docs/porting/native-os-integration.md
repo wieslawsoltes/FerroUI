@@ -172,7 +172,7 @@ when first asked for and again on `UIContentSizeCategory.didChangeNotification`,
 raises `accessibility_settings_changed` when it changed), reduce motion (`animations_enabled`), reduce transparency
 (`transparency_enabled`) and increase contrast (the contrast `More`; iOS has no forced colours) are
 read from UIAccessibility when asked; their notifications raise `accessibility_settings_changed`.
-`use_ios()` turns text scaling on (`AppBuilder::with_text_scaling`), so every iOS application
+`use_ios()` turns text scaling on (`AppBuilder::with_controls_text_scaling`), so every iOS application
 follows Dynamic Type and Bold Text.
 
 Android (#1830). `AndroidPlatformSettings` reads the font scale and the font weight adjustment of
