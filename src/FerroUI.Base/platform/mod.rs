@@ -49,8 +49,6 @@ pub use i_platform_gpu::{
     IPlatformGraphics, IPlatformGraphicsContext, IPlatformGraphicsReadyStateFeature,
     PlatformGraphicsContextLostError,
 };
-#[allow(deprecated)]
-pub use i_platform_gpu::PlatformGraphicsContextLostException;
 pub use i_platform_render_interface::{
     render_interface_supports_open_gl, IPlatformRenderInterface, IPlatformRenderInterfaceContext,
 };
@@ -174,6 +172,14 @@ pub use i_text_shaper_impl::ITextShaperImpl;
 /// The loader of the backends of Unix systems (an addition of the port).
 #[cfg(all(unix, not(target_os = "emscripten")))]
 pub mod native_library;
+
+// --- notifications of the operating system (#1276) ---
+
+pub mod notifications;
+
+// --- the jump list of the application (#1276) ---
+
+pub mod jump_list;
 
 // --- storage contracts ---
 

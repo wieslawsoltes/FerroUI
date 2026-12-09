@@ -257,7 +257,10 @@ BROWSER_SCRIPT = Path("scripts/browser/navigation-cost.mjs")
 #   from one process to the next the layout of the heap and of the code alone moves a benchmark
 #   by several percent, and the shortest operations are within reach of the timer and the loop.
 
-FRAME_FACTORS = {"ui_ms_per_frame": 1.0, "render_ms_per_frame": 1.5, "wall_ms_per_frame": 1.0}
+FRAME_FACTORS = {"ui_ms_per_frame": 1.0, "render_ms_per_frame": 1.5, "wall_ms_per_frame": 1.0,
+                 # On the Metal surface (`--surface metal`): the part of the render time a frame
+                 # waited for the device to draw it.
+                 "device_wait_ms_per_frame": 1.5}
 FRAME_FLOOR_MS = 0.05
 # - The start of a scene (the frame benchmarks): its build, its show (first layout, recording
 #   and commit) and, for the scenes of the start, the time from the show to the first frame are
@@ -267,7 +270,9 @@ STARTUP_FLOOR_MS = 0.5
 # - The memory a scene of the start adds to the process (resident megabytes): what the allocator
 #   returns to the system moves the parts, their sum less: 2 for the parts, 1 for their sum, and a
 #   megabyte is not a change.
-MEMORY_FACTORS = {"build_mb": 2.0, "show_mb": 2.0, "first_frame_mb": 2.0, "startup_mb": 1.0}
+MEMORY_FACTORS = {"build_mb": 2.0, "show_mb": 2.0, "first_frame_mb": 2.0, "startup_mb": 1.0,
+                  # The memory the process holds after the measured frames of a scene.
+                  "frames_mb": 2.0}
 MEMORY_FLOOR_MB = 1.0
 # - The sizes of the objects an element is made of (`SIZES {...}`): exact, so any growth is one.
 SIZE_FACTOR = 0.0
@@ -337,6 +342,8 @@ class Side:
     failed: set[str] = field(default_factory=set)
     # The instructions of an operation of a benchmark, a value a round, by the key of its time.
     instructions: dict[str, list[float]] = field(default_factory=dict)
+    # The render backend of the frames, gauntlet and window suites (`--backend`, `--base-backend`).
+    backend: str = "skia"
 
 
 def adb_tool() -> str:
@@ -392,7 +399,7 @@ SIZES_LINE = re.compile(r"^SIZES (\{.*\})\s*$")
 # The times of a record that are compared for a frame the surface received: all of them. The
 # work of the UI thread in a frame of the clock that committed nothing is work for the picture
 # that followed it.
-PRESENTED_FRAME_TIMES = ("ui_ms_per_frame", "render_ms_per_frame", "wall_ms_per_frame")
+PRESENTED_FRAME_TIMES = ("ui_ms_per_frame", "render_ms_per_frame", "wall_ms_per_frame", "device_wait_ms_per_frame")
 
 
 def presented_frames(record: dict) -> float:
@@ -599,6 +606,34 @@ def use_profile(profile: str) -> None:
         suite["run"] = replaced(suite["run"])
 
 
+# The render backends of the frames, gauntlet and window suites. `skia` is the backend of the
+# build; `progpu` builds the frame benchmarks and the gauntlet's frame gate with their feature
+# `progpu` and runs them with `FERROUI_RENDERER=progpu`, so that one checkout measures Skia against
+# ProGPU (#1544: `--base HEAD --base-backend skia --backend progpu`). The other suites do not render
+# through a backend of their choice and are the same on both.
+BACKENDS = ("skia", "progpu", "progpu-rust")
+
+
+def backend_args(side: Side, args: list[str]) -> list[str]:
+    """`args` with the feature of the backend of `side`, for a command of the frame benchmarks or
+    of the gauntlet's frame gate."""
+    package = next((name for name in (FRAMES_PACKAGE, GATE_PACKAGE) if name in args), None)
+    if side.backend == "skia" or package is None:
+        return args
+    at = args.index(package) + 1
+    return [*args[:at], "--features", side.backend, *args[at:]]
+
+
+def backend_env(side: Side) -> dict[str, str]:
+    """The variables that select the backend of `side` in the frame benchmarks."""
+    return {} if side.backend == "skia" else {"FERROUI_RENDERER": side.backend}
+
+
+def backend_label(backend: str) -> str:
+    """What the label of a side says of its backend: nothing for Skia."""
+    return "" if backend == "skia" else f" [{backend}]"
+
+
 def cargo_command() -> list[str]:
     return shlex.split(os.environ.get("FERROUI_CARGO", "cargo"))
 
@@ -786,6 +821,8 @@ def run_cargo(
     them and runs again; a build is given the time it takes. With `--resume` the output of a
     measuring run is kept, and a run that was kept is not made again. `shared` is the folder of
     the runs of this base that later gates reuse (`base_cache_folder`)."""
+    # The backend of the side is part of the command and of what a kept run is found by.
+    args, env = backend_args(side, args), {**env, **backend_env(side)}
     if not measuring:
         return run_cargo_once(side, args, env, log, echo, None)
     kept = kept_output(side, args, env, log)
@@ -919,7 +956,33 @@ def checkout_base(root: Path, scratch: Path, base: str) -> Path:
         scratch.mkdir(parents=True, exist_ok=True)
         # --force: the path may be registered from an earlier scratch folder that was deleted.
         git(root, "worktree", "add", "--force", "--detach", str(worktree), base)
+    checkout_submodules(root, worktree)
     return worktree
+
+
+def checkout_submodules(root: Path, worktree: Path) -> None:
+    """Fills the submodules of the base worktree that the candidate has checked out (the ProGPU
+    engine the workspace builds) from the candidate's own copies: a clone that shares their objects,
+    at the commit the base pins, not recursive. Nothing is fetched from the network; a submodule
+    whose pinned commit the candidate's copy lacks is an error that says so."""
+    for line in git(worktree, "ls-files", "-s").splitlines():
+        mode, sha, _stage_path = line.split(" ", 2)
+        if mode != "160000":
+            continue
+        path = _stage_path.split("\t", 1)[1]
+        source = root / path
+        if not (source / ".git").exists():
+            continue
+        if not git(source, "cat-file", "-t", f"{sha}^{{commit}}", check=False):
+            raise GateError(f"the base pins {path} at {sha[:10]}, which the candidate's copy of it does not have; fetch it there")
+        target = worktree / path
+        if not (target / ".git").exists():
+            if target.exists():
+                shutil.rmtree(target)
+            subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(source), str(target)], check=True)
+        elif not git(target, "cat-file", "-t", f"{sha}^{{commit}}", check=False):
+            git(target, "fetch", "-q", str(source), sha)
+        git(target, "checkout", "--detach", "-q", "--force", sha)
 
 
 def copy_benchmarks(root: Path, worktree: Path, suites: list[str], copy_gate: bool, device: Device | None) -> list[str]:
@@ -1097,7 +1160,7 @@ def run_window(side: Side, scene: str, seconds: float, log: Path, echo: bool) ->
     """Opens `scene` in the desktop program of the frame benchmarks for `seconds` and returns its
     metrics (`window_metrics`)."""
     binary = side.target / PROFILE_FOLDER / (FRAMES_BINARY + (".exe" if os.name == "nt" else ""))
-    env = {**os.environ, "FRAMES_SCENE": scene, "PERF_REPORT": "1"}
+    env = {**os.environ, "FRAMES_SCENE": scene, "PERF_REPORT": "1", **backend_env(side)}
     # A program before the fonts were part of it reads them from this folder.
     env.setdefault("PERF_FONTS", str(side.root / "src/FerroUI.Themes.Material/Assets"))
     print(f"[{side.name}] {binary.name} {scene} for {seconds:g} s", flush=True)
@@ -1529,6 +1592,18 @@ def markdown_table(rows: list[Row]) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--base", help="the base commit (default: the merge-base of HEAD with origin/main)")
+    parser.add_argument(
+        "--backend",
+        choices=BACKENDS,
+        default="skia",
+        help="the render backend of the candidate in the frames, gauntlet and window suites (default skia)",
+    )
+    parser.add_argument(
+        "--base-backend",
+        choices=BACKENDS,
+        help="the render backend of the base in the frames, gauntlet and window suites (default: that of --backend); with "
+        "--base HEAD and another --backend, one checkout is measured on two backends",
+    )
     parser.add_argument("--rounds", type=int, default=3, help="measured rounds per side (default 3)")
     parser.add_argument(
         "--max-rounds",
@@ -1612,6 +1687,14 @@ def main() -> int:
         "startup*,cards); default: every scene. For a narrow change; a full gate runs every scene",
     )
     parser.add_argument("--warmup", type=int, help="GATE_WARMUP of the frame gate (its default: 60)")
+    parser.add_argument(
+        "--surface",
+        choices=("raster", "metal"),
+        default="raster",
+        help="the surface of the frame gate's window: raster (a framebuffer in memory; a GPU backend reads every frame "
+        "back into it) or metal (macOS: a Metal texture not on screen, drawn as the window of the platform is, each "
+        "frame waiting until the device has drawn it, without a readback; both backends the same way)",
+    )
     parser.add_argument("--scratch", help="the folder of the base worktree, the target folders and the logs (default: ../ferroui-gate-scratch)")
     parser.add_argument("--copy-gate", action="store_true", help="copy the candidate's frame gate into the base even when the base has one")
     parser.add_argument("--markdown", help="also write the table as Markdown to this file, for the description of a pull request")
@@ -1715,6 +1798,9 @@ def gate(options: argparse.Namespace) -> int:
     }
     if options.tdg_filter:
         env["tdg"]["FERROUI_BENCH_FILTER"] = options.tdg_filter
+    if options.surface == "metal":
+        env["frames"]["GATE_SURFACE"] = "metal"
+        env["gauntlet"]["GATE_SURFACE"] = "metal"
     for suite in ("gauntlet", "frames"):
         if options.frames is not None:
             env[suite]["GATE_FRAMES"] = str(options.frames)
@@ -1752,7 +1838,10 @@ def gate(options: argparse.Namespace) -> int:
     counters = "counters" in suites
     suites = [suite for suite in suites if suite != "counters"]
     logs = scratch / "logs" / datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
-    candidate = Side("candidate", root, scratch / "target-candidate", candidate_label)
+    base_backend = options.base_backend or options.backend
+    candidate = Side("candidate", root, scratch / "target-candidate", candidate_label + backend_label(options.backend), backend=options.backend)
+    if base_backend != options.backend and [suite for suite in suites if suite not in ("frames", "gauntlet", "window")]:
+        print("note: the backends apply to the frames, gauntlet and window suites; the other suites measure the same code on both sides")
     check_rows: list[Row] = []
     if counters and options.dry_run:
         for check in COUNTER_CHECKS:
@@ -1774,6 +1863,10 @@ def gate(options: argparse.Namespace) -> int:
         return 1 if failures else 0
 
     if options.dry_run:
+        if any(b in ("progpu", "progpu-rust") for b in (base_backend, options.backend)):
+            def described(backend: str) -> str:
+                return "skia" if backend == "skia" else f"{backend} (--features {backend}, FERROUI_RENDERER={backend})"
+            print(f"backends of the frames, gauntlet and window suites: base {described(base_backend)}, candidate {described(options.backend)}")
         for suite in suites:
             variables = " ".join(f"{name}={value}" for name, value in env[suite].items())
             if suite == "browser":
@@ -1805,7 +1898,7 @@ def gate(options: argparse.Namespace) -> int:
         reason = "--copy-gate" if options.copy_gate else "the base has no benchmark code of its own for them"
         print(f"note: {reason}: the candidate's {', '.join(copied)} were copied into the base, so both sides run the same benchmark code")
 
-    base = Side("base", base_root, scratch / "target-base", f"{base_ref} ({base_sha[:10]})")
+    base = Side("base", base_root, scratch / "target-base", f"{base_ref} ({base_sha[:10]})" + backend_label(base_backend), backend=base_backend)
 
     # Both sides are built before anything is measured: a build does not run beside a measurement.
     for suite in built:
@@ -1991,7 +2084,13 @@ def gate(options: argparse.Namespace) -> int:
             + (f" (up to {rounds} where a metric was over its tolerance within the spread of its rounds)" if rounds > options.rounds else "")
             + ", the two sides alternately and each first in turn, "
             f"median of the rounds; tolerance {options.tolerance * 100:.0f} % times the factor of the metric "
-            "(`scripts/perf/gate.py`). Frame gate: 1280 x 820 at a scaling of 2, raster Skia, render-thread mode. "
+            "(`scripts/perf/gate.py`). Frame gate: 1280 x 820 at a scaling of 2, render-thread mode, "
+            + (
+                "a Metal surface not on screen (each frame waits until the device has drawn it, no readback). "
+                if options.surface == "metal"
+                else "a raster framebuffer (a GPU backend reads each frame back into it). "
+            )
+            + f"Backends: base {base_backend}, candidate {options.backend}. "
             f"TreeDataGrid: median time of an operation, {options.tdg_iterations} iterations of at least "
             f"{options.tdg_min_iteration_ms} ms after {options.tdg_warmup} of warm-up"
             + (f", filter `{options.tdg_filter}`" if options.tdg_filter else "")

@@ -91,15 +91,20 @@ pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Automation" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Converters" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Embedding" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Platform" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Presenters" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Primitives" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Primitives.PopupPositioning" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Selection" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Shapes" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Templates" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Notifications" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Chrome" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Documents" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Media" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Navigation" },
     ],
     xmlns_prefixes: &[],
     metadata: &[],
@@ -153,6 +158,7 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::automation::peers::InfoBarAutomationPeer,
     crate::automation::peers::TabViewAutomationPeer,
     crate::automation::peers::TabViewItemAutomationPeer,
+    crate::automation::peers::BreadcrumbBarItemAutomationPeer,
     crate::automation::peers::TitleBarAutomationPeer,
     crate::automation::peers::ItemsControlAutomationPeer,
     crate::automation::peers::ListBoxAutomationPeer,
@@ -175,6 +181,7 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::automation::peers::PersonPictureAutomationPeer,
     crate::automation::peers::PagerControlAutomationPeer,
     crate::automation::peers::ScrollBarAutomationPeer,
+    crate::automation::peers::SemanticZoomAutomationPeer,
     crate::automation::peers::ScrollViewerAutomationPeer,
     crate::automation::peers::SelectingItemsControlAutomationPeer,
     crate::automation::peers::SplitButtonAutomationPeer,
@@ -278,9 +285,14 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::tab_view::TabViewListView,
     crate::tab_view::TabViewItemTemplateSettings,
     crate::list_view::ItemsStackPanel,
+    crate::list_view::ListViewBaseHeaderItem,
+    crate::list_view::ListViewHeaderItem,
+    crate::list_view::CollectionViewSource,
+    crate::list_view::GroupStyle,
     // --- grid view (WinUI, docs/porting/winui-calculator-gaps.md, LV-2) ---
     crate::list_view::GridView,
     crate::list_view::GridViewItem,
+    crate::list_view::GridViewHeaderItem,
     crate::list_view::ItemsWrapGrid,
     crate::platform::MacOSProperties,
     crate::masked_text_box::MaskedTextBox,
@@ -321,6 +333,8 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::relative_panel::RelativePanel,
     crate::repeat_button::RepeatButton,
     crate::row_definition::RowDefinition,
+    crate::scroll_view::ScrollView,
+    crate::annotated_scroll_bar::AnnotatedScrollBar,
     crate::scroll_viewer::ScrollViewer,
     crate::selectable_text_block::SelectableTextBlock,
     crate::separator::Separator,
@@ -363,6 +377,8 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::window::Window,
     crate::window_base::WindowBase,
     crate::wrap_panel::WrapPanel,
+    // --- WinUI's VariableSizedWrapGrid (docs/porting/winui-controls.md, section 10.19) ---
+    crate::variable_sized_wrap_grid::VariableSizedWrapGrid,
     // FerroUI.Controls.Chrome
     crate::chrome::ResizeGripLayer,
     crate::chrome::WindowDecorationProperties,
@@ -406,6 +422,7 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::primitives::TitleBarTemplateSettings,
     crate::primitives::InfoBarPanel,
     crate::primitives::InfoBarTemplateSettings,
+    crate::primitives::BreadcrumbBarPanel,
     crate::primitives::PersonPictureTemplateSettings,
     crate::primitives::PagerControlTemplateSettings,
     crate::primitives::LightDismissOverlayLayer,
@@ -420,6 +437,7 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::primitives::RadioButtonsPanel,
     crate::primitives::RangeBase,
     crate::primitives::ScrollBar,
+    crate::primitives::ScrollPresenter,
     crate::primitives::SelectingItemsControl,
     crate::primitives::TabStrip,
     crate::primitives::TabStripItem,
@@ -508,13 +526,19 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::pips_pager::PipsPager,
     // FerroUI.Controls.Primitives
     crate::pips_pager::PipsPagerTemplateSettings,
+    // --- WinUI's SemanticZoom (docs/porting/winui-controls.md, section 10.20) ---
+    crate::semantic_zoom::SemanticZoom,
     // --- connected-animation ---
     // --- tableview ---
     crate::TableView,
     crate::TableViewCell,
     crate::TableViewColumn,
     crate::TableViewColumnHeader,
+    crate::TableViewGroupHeader,
+    crate::TableViewGroupInfo,
     crate::TableViewRow,
+    crate::TableViewTemplateColumn,
+    crate::TableViewTextColumn,
     // FerroUI.Controls.Presenters
     crate::presenters::TableViewCellsPresenter,
     crate::presenters::TableViewColumnHeadersPresenter,
@@ -522,6 +546,16 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     // FerroUI.Controls.Primitives
     crate::primitives::TextSelectionHandle,
     crate::primitives::TextSelectionHandleCanvas,
+    // --- breadcrumb bar (WinUI, docs/porting/winui-controls.md, section 10.11) ---
+    crate::breadcrumb_bar::BreadcrumbBar,
+    crate::breadcrumb_bar::BreadcrumbBarItem,
+    // --- command bar flyout (WinUI, docs/porting/winui-controls.md, section 10.17) ---
+    crate::command_bar_flyout::CommandBarFlyout,
+    crate::command_bar_flyout::CommandBarFlyoutCommandBar,
+    // --- commands (WinUI, docs/porting/winui-controls.md, section 10.16) ---
+    crate::ui_command::XamlUICommand,
+    crate::ui_command::StandardUICommand,
+    crate::ui_command::KeyboardAccelerator,
     // --- swipe (WinUI, docs/porting/winui-calculator-gaps.md, SW-1) ---
     crate::swipe_control::SwipeControl,
     crate::swipe_control::SwipeItems,
@@ -577,6 +611,8 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     // --- x:Bind phasing (WinUI, docs/porting/x-bind.md) ---
     // FerroUI.Controls.Templates
     crate::templates::XamlBindingHelper,
+    // --- template selectors (WinUI, docs/porting/winui-controls.md, section 10.18) ---
+    crate::templates::DataTemplateSelector,
     // --- leftovers ---
 ];
 

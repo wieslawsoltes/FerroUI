@@ -146,6 +146,10 @@ styles.add(ferroui_controls_color_picker::ColorPickerFluentTheme::new().as_style
 styles.add(ferroui_controls_treedatagrid::TreeDataGridFluentTheme::new().as_style());
 ```
 
+An application that loads its own markup with the run-time loader, and so needs the classes of the
+colour picker registered by name, registers them with `ferroui_controls_color_picker::register_classes()`
+instead of `register_types()` (the gallery's ColorPicker page, `samples/WinUIGallery`).
+
 ## 3. Cargo configuration
 
 `.cargo/config.toml` of the application includes FerroUI's (the link settings of the
@@ -192,6 +196,22 @@ package with `-Wl,-no_exported_symbols` (#1049). A `cdylib` or `staticlib` keeps
 
 Without the trie, `dladdr` finds no name in the executable, so a crash report of a `dist` build is
 symbolicated with its dSYM.
+
+### Compiler and LLVM size-trimming options for `dist`
+
+Applications that ship with `--profile dist` can combine three compiler/toolchain options documented
+in [docs/binary-size.md](binary-size.md#435-compiler-driven-oop-generics-and-roots-trimming):
+
+- **ARM64 LLVM Machine Outliner (pure stable Rust, full compatibility):**
+  `RUSTFLAGS="-C llvm-args=-enable-machine-outliner=always" cargo build --profile dist`
+  (about 19.5 % smaller stripped macOS ARM64 binaries, neutral startup, lower peak RSS).
+- **Compiled-only reflection stripping (pure stable Rust, no runtime string reflection):**
+  add `--cfg ferroui_no_reflection` in `RUSTFLAGS` (about 8.0 % smaller on its own, or 25.2 %
+  combined with the ARM64 Machine Outliner).
+- **LLVM New Pass Manager LTO plugin (`FerroUI/tools/ferroui-llvm-pass`):**
+  run `FerroUI/scripts/ferroui-llvm-trim.py` on stable Rust to perform whole-program
+  constant-parameterized generic merging (`ferroui-merge-similar`) and dead OOP root trimming
+  (`ferroui-oop-trim`), reaching up to 30.0 % smaller stripped binaries and 35.1 % smaller `__text`.
 
 ### The Graphite Metal ownership fix
 

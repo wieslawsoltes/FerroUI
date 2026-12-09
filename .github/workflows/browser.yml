@@ -6,7 +6,12 @@ name: Browser
 # gh workflow run browser.yml --ref <branch>
 
 on:
+  # Called by stack-top.yml for the top part of a stack (docs/ci.md).
+  workflow_call:
   pull_request:
+    # Based on main only: a part of a stack runs these jobs through stack-top.yml.
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'src/Browser/**'
       # The Vello backend and the CDP bridge in the browser: checked here, not by every pull request.
@@ -55,12 +60,38 @@ env:
   RUST_BACKTRACE: 1
 
 jobs:
-  browser:
-    name: Check (browser, every site)
+  # The pull request gate (.github/actions/pr-gate, docs/ci.md): nothing for a draft, nothing for
+  # a part of a stack with a pull request above it (the top part runs this workflow through
+  # stack-top.yml); every other event runs the jobs below.
+  gate:
+    name: Pull request gate
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ github.event_name != 'pull_request' || steps.gate.outputs.run == 'true' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: github.event_name == 'pull_request'
+        with:
+          sparse-checkout: .github/actions
+      - id: gate
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/pr-gate
+
+  browser:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    name: Check (browser, every site)
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: ./.github/actions/browser-toolchain
         with:
           # Shared with the Pages workflow, which builds the same site.
@@ -94,6 +125,24 @@ jobs:
           -p ferroui-browser --features vello --examples
           && cargo check --locked --target wasm32-unknown-emscripten
           -p control-catalog-browser --features vello
+      # A module on ProGPU alone (the ControlCatalog.Browser default): compiles without Skia,
+      # HarfBuzz, or wgpu (zero native WebGPU crate — uses ProGPU's JS-WebGPU binary bridge).
+      - name: Check the browser crates and catalog with ProGPU alone (zero Skia, HarfBuzz, or wgpu)
+        run: |
+          cargo check --locked --target wasm32-unknown-emscripten --no-default-features --features progpu \
+            -p ferroui-browser -p ferroui-media-browser -p ferroui-media-video-browser -p ferroui-media-camera-browser
+          for pkg in control-catalog-browser ferroui-browser ferroui-media-browser ferroui-media-video-browser ferroui-media-camera-browser; do
+            extra=()
+            if [ "$pkg" != "control-catalog-browser" ]; then
+              extra=(--no-default-features --features progpu)
+            fi
+            for forbidden in ferroui-skia ferroui-harfbuzz wgpu wgpu-native; do
+              if [ -n "$(cargo tree --locked --target wasm32-unknown-emscripten -e normal -p "$pkg" "${extra[@]}" -i "$forbidden" 2>/dev/null)" ]; then
+                echo "$pkg with ProGPU links forbidden dependency $forbidden"
+                exit 1
+              fi
+            done
+          done
       # A module on Vello alone: the browser crates and the facade compile without Skia and do not
       # link it (#306).
       - name: Check the browser crates with Vello alone, without Skia
@@ -214,11 +263,15 @@ jobs:
   # toolchain a second time (from caches) and nothing else twice: the sites with both modules are
   # composed, by the job below, from the sites the two jobs built.
   browser-threads:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     name: Check (browser with threads, wasm32-unknown-emscripten)
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: ./.github/actions/browser-toolchain
         with:
           # Shared with the Pages workflow, which builds the same sites.
@@ -305,6 +358,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24

@@ -212,19 +212,41 @@ impl FrnAutomationPeer {
     /// Such a node is unavailable, not an exception in the dispatcher's loop.
     /// A live owner is retained only for this callback, including reentrant
     /// user code; keeping it in the wrapper would form a control/peer cycle.
+    ///
+    /// The liveness check, the retained owner and the panic boundary are the same for every
+    /// callback, so they run once in [`run_live`](Self::run_live) and each callback carries only
+    /// its body.
+    #[inline]
     fn guard_live<R>(&self, unavailable: R, body: impl FnOnce() -> R) -> R {
+        let mut body = Some(body);
+        let mut result = None;
+        self.run_live(&mut || result = body.take().map(|body| body()));
+        result.unwrap_or(unavailable)
+    }
+
+    /// Runs `body` while the owner of the peer is alive, inside the panic boundary of native
+    /// callbacks; `body` does not run for a released control.
+    #[inline(never)]
+    fn run_live(&self, body: &mut dyn FnMut()) {
         let owner = if let Some(peer) = self.inner.cast::<ControlAutomationPeer>() {
             match peer.try_owner() {
                 Some(owner) => Some(owner),
-                None => return unavailable,
+                None => return,
             }
         } else {
             None
         };
-        crate::callback_base::guard(unavailable, move || {
+        crate::callback_base::guard((), move || {
             let _owner = owner;
             body()
         })
+    }
+
+    /// A text the peer reads, as the string native code receives, `None` for a released
+    /// control: one body for every text query, each of which names only its reading.
+    #[inline(never)]
+    fn live_text(&self, read: fn(&AutomationPeer) -> Option<String>) -> Option<ComPtr<IFrnString>> {
+        self.guard_live(None, || to_frn_string(read(&self.inner).as_deref()))
     }
 
     fn is_provider<T: ?Sized + 'static>(&self) -> bool {
@@ -392,11 +414,11 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     }
 
     fn get_accelerator_key(&self) -> Option<ComPtr<IFrnString>> {
-        self.guard_live(None, || to_frn_string(self.inner.get_accelerator_key().as_deref()))
+        self.live_text(AutomationPeer::get_accelerator_key)
     }
 
     fn get_access_key(&self) -> Option<ComPtr<IFrnString>> {
-        self.guard_live(None, || to_frn_string(self.inner.get_access_key().as_deref()))
+        self.live_text(AutomationPeer::get_access_key)
     }
 
     fn get_automation_control_type(&self) -> FrnAutomationControlType {
@@ -406,7 +428,7 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     }
 
     fn get_automation_id(&self) -> Option<ComPtr<IFrnString>> {
-        self.guard_live(None, || to_frn_string(self.inner.get_automation_id().as_deref()))
+        self.live_text(AutomationPeer::get_automation_id)
     }
 
     fn get_bounding_rectangle(&self) -> FrnRect {
@@ -422,7 +444,7 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     }
 
     fn get_class_name(&self) -> Option<ComPtr<IFrnString>> {
-        self.guard_live(None, || to_frn_string(Some(&self.inner.get_class_name())))
+        self.live_text(|peer| Some(peer.get_class_name()))
     }
 
     fn get_labeled_by(&self) -> Option<ComPtr<IFrnAutomationPeer>> {
@@ -430,7 +452,7 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     }
 
     fn get_name(&self) -> Option<ComPtr<IFrnString>> {
-        self.guard_live(None, || to_frn_string(Some(&self.inner.get_name())))
+        self.live_text(|peer| Some(peer.get_name()))
     }
 
     fn get_parent(&self) -> Option<ComPtr<IFrnAutomationPeer>> {
@@ -700,12 +722,24 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
         self.guard_live(false, || self.provider::<dyn IValueProvider>().is_read_only())
     }
 
+    // NSAccessibility has one help text: the help text, then the full description
+    // (AutomationProperties.FullDescription), each when the element has it. Composed here rather
+    // than by a query of its own, which every application would carry.
     fn get_help_text(&self) -> Option<ComPtr<IFrnString>> {
-        self.guard_live(None, || to_frn_string(Some(&self.inner.get_help_text())))
+        self.live_text(|peer| {
+            let mut help = peer.get_help_text();
+            if let Some(description) = peer.get_full_description() {
+                if !help.is_empty() {
+                    help.push('\n');
+                }
+                help.push_str(&description);
+            }
+            Some(help)
+        })
     }
 
     fn get_placeholder_text(&self) -> Option<ComPtr<IFrnString>> {
-        self.guard_live(None, || to_frn_string(Some(&self.inner.get_placeholder_text())))
+        self.live_text(|peer| Some(peer.get_placeholder_text()))
     }
 
     fn get_landmark_type(&self) -> FrnLandmarkType {
@@ -720,6 +754,10 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
 
     fn get_live_setting(&self) -> FrnLiveSetting {
         self.guard_live(FrnLiveSetting::default(), || FrnLiveSetting(self.inner.get_live_setting() as i32))
+    }
+
+    fn get_localized_landmark_type(&self) -> Option<ComPtr<IFrnString>> {
+        self.live_text(AutomationPeer::get_localized_landmark_type)
     }
 
     fn text_provider_has_ranges(&self) -> bool {
