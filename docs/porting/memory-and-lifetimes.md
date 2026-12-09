@@ -66,7 +66,7 @@ the parts of the platforms: `NSURLSession` (macOS, iOS), `HttpURLConnection` (An
 (Windows), `fetch()` (browser, where there are no worker threads); libsoup or curl where present
 (Linux) is a follow-up.
 
-**Android.** The Android platform binds `AndroidImageFetcher` (created on the first fetch), so
+**Android.** The Android platform hands `AndroidImageFetcher` over (created on the first fetch), so
 `http:` and `https:` images work without code in the application: `HttpURLConnection` through the
 Java helper `ImageFetch`, on at most four download threads, cancelled by disconnecting the
 connection when the sink is cancelled (docs/porting/android-platform.md, section 7.2).
