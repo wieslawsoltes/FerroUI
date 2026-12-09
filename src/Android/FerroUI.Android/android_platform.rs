@@ -119,6 +119,18 @@ mod imp {
         /// registered with the builder or the default ones, the HarfBuzz
         /// text shaper and the Skia renderer.
         fn use_android(&self) -> AppBuilder;
+
+        /// Registers the notification manager of the system as the notification service of the
+        /// application once the platform services are set up, so that `AppNotificationManager`
+        /// posts the application's notifications (#1276). Without this call
+        /// `AppNotificationManager::is_supported()` is `false`.
+        fn use_platform_app_notifications(&self) -> AppBuilder;
+
+        /// Registers the dynamic shortcuts of the launcher as the jump list service of the
+        /// application once the platform services are set up, so that `JumpList` sets them and
+        /// reports the shortcut the user chooses (#1276). Without this call
+        /// `JumpList::is_supported()` is `false`.
+        fn use_platform_jump_list(&self) -> AppBuilder;
     }
 
     impl AndroidApplicationExtensions for AppBuilder {
@@ -127,6 +139,14 @@ mod imp {
                 .use_windowing_subsystem(AndroidPlatform::initialize, "Android")
                 .use_harfbuzz()
                 .use_skia()
+        }
+
+        fn use_platform_app_notifications(&self) -> AppBuilder {
+            self.after_platform_services_setup(|_| crate::platform::AndroidAppNotificationManager::register())
+        }
+
+        fn use_platform_jump_list(&self) -> AppBuilder {
+            self.after_platform_services_setup(|_| crate::platform::AndroidJumpList::register())
         }
     }
 
@@ -211,6 +231,11 @@ mod imp {
             }
 
             let compositor = Compositor::new(graphics, false);
+            if ferroui_base::rendering::FirstFramePipelines::current()
+                == ferroui_base::rendering::FirstFramePipelines::Prewarm
+            {
+                compositor.prepare_render_interface();
+            }
             COMPOSITOR.with(|slot| *slot.borrow_mut() = Some(compositor.clone()));
             locator.bind_to_self(compositor);
         }
