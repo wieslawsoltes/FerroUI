@@ -43,6 +43,10 @@ text-editor = ["ferroui-native/text-editor"]
 # The AppKit wheel axes of the wheel events on macOS (`ferroui-native/platform-wheel-delta`), for an
 # application that reads `PointerWheelEventArgs::platform_delta`.
 platform-wheel-delta = ["ferroui-native/platform-wheel-delta"]
+# The share UI of the platform for `DataTransferManager` (#1848): the sharing service picker of
+# macOS (`ferroui-native/share`). Opt-in on the desktop, so an application that does not share
+# links none of it; without it `DataTransferManager::is_supported` is `false`.
+share = ["ferroui-native/share"]
 
 [dependencies]
 ferroui-base.workspace = true

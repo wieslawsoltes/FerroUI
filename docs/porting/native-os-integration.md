@@ -146,7 +146,11 @@ with none of them fails with `NoData`. The title of the package is the subject o
 that take one (mail). The share resolves `Shared` with the title of the service when the user
 chooses one (the end of the share for the framework, as not every service reports when it is
 done), `Cancelled` when the picker closes without one; a new share cancels an open one. The picker
-follows the appearance of the window; the theme of the options is not used.
+follows the appearance of the window; the theme of the options is not used. All of it, the Rust part
+and the Objective-C part (`FRN_SHARE`: the picker class, the interface of the top level and its
+methods), is the `share` feature of `ferroui-native`, off by default: an application that shares
+turns it on through `ferroui-desktop/share` (or `ferroui/share`).
+
 #### iOS (#1847)
 
 `IosShare` (`ferroui-ios`, `ios_share.rs`) is created the first time the share UI is asked for. It

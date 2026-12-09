@@ -1,3 +1,6 @@
+// The `share` feature of ferroui-native (FRN_SHARE): without it nothing of the picker is compiled,
+// the top-level does not answer IFrnSharePicker and the platform has no share UI.
+#if FRN_SHARE
 #import <AppKit/AppKit.h>
 #include "FrnSharePicker.h"
 #include "FrnView.h"
@@ -86,3 +89,5 @@
 }
 
 @end
+
+#endif // FRN_SHARE

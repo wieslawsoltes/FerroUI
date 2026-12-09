@@ -16,16 +16,21 @@
 
 @class FrnSharePicker;
 
+// IFrnSharePicker with the `share` feature of ferroui-native (FRN_SHARE) only.
 class TopLevelImpl : public virtual ComObject,
                      public virtual IFrnTopLevel,
+#if FRN_SHARE
                      public virtual IFrnSharePicker,
+#endif
                      public INSViewHolder{
     
 public:
     FORWARD_IUNKNOWN()
     BEGIN_INTERFACE_MAP()
     INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
+#if FRN_SHARE
     INTERFACE_MAP_ENTRY(IFrnSharePicker, IID_IFrnSharePicker)
+#endif
     END_INTERFACE_MAP()
     
     virtual ~TopLevelImpl();
@@ -71,6 +76,7 @@ public:
         IFrnDndResultCallback* callback,
         void* sourceHandle) override;
 
+#if FRN_SHARE
     // IFrnSharePicker: the sharing service picker (FrnSharePicker.mm, #1848).
     virtual HRESULT BeginShare(const char* subject) override;
     virtual HRESULT AddShareText(const char* text) override;
@@ -78,6 +84,7 @@ public:
     virtual HRESULT AddShareFile(const char* path) override;
     virtual HRESULT AddShareImage(void* data, int length) override;
     virtual HRESULT ShowSharePicker(FrnRect anchor, bool hasAnchor, IFrnShareEvents* events) override;
+#endif
 
 protected:
     NSCursor *cursor;
@@ -88,8 +95,10 @@ public:
     ComPtr<FrnTextInputMethod> InputMethod;
     ComPtr<IFrnTopLevelEvents> TopLevelEvents;
     FrnView *View;
+#if FRN_SHARE
     // The sharing service picker, made by the first BeginShare.
     FrnSharePicker *SharePicker;
+#endif
                          
     void UpdateCursor();
     virtual void SetClientSize(NSSize size);

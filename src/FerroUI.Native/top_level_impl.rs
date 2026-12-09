@@ -10,6 +10,7 @@ use crate::cursor::FerroNativeCursor;
 use crate::deferred_framebuffer::DeferredFramebuffer;
 use crate::ferro_native_drag_source::{data_transfer_from_handle, free_data_transfer_handle};
 use crate::ferro_native_text_input_method::FerroNativeTextInputMethod;
+#[cfg(feature = "share")]
 use crate::mac_os_share::MacShare;
 use crate::frn_automation_peer::FrnAutomationPeer;
 use crate::helpers::*;
@@ -34,7 +35,7 @@ use ferroui_base::platform::surfaces::{
 };
 use ferroui_base::platform::{
     ICursorFactory, ICursorImpl, ILockedFramebuffer, IMacOSTopLevelPlatformHandle, IPlatformBehaviorInhibition,
-    IShareImpl, RenderTargetSceneInfo,
+    RenderTargetSceneInfo,
 };
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
@@ -168,7 +169,9 @@ pub struct TopLevelImpl {
     native_control_host: RefCell<Option<Rc<NativeControlHostImpl>>>,
     platform_behavior_inhibition: RefCell<Option<Rc<PlatformBehaviorInhibition>>>,
     input_method: RefCell<Option<Rc<FerroNativeTextInputMethod>>>,
-    /// The sharing service picker (#1848), made when the share UI is first asked for.
+    /// The sharing service picker (#1848), made when the share UI is first asked for; the
+    /// `share` feature.
+    #[cfg(feature = "share")]
     share: RefCell<Option<Rc<MacShare>>>,
 
     mouse: Rc<MouseDevice>,
@@ -211,6 +214,7 @@ impl TopLevelImpl {
             native_control_host: RefCell::new(None),
             platform_behavior_inhibition: RefCell::new(None),
             input_method: RefCell::new(None),
+            #[cfg(feature = "share")]
             share: RefCell::new(None),
             mouse: MouseDevice::primary(),
             pen: PenDevice::new(false),
@@ -785,8 +789,11 @@ impl TopLevelImpl {
             return Some(Rc::new(screens));
         }
 
-        if feature_type == TypeId::of::<dyn IShareImpl>() {
-            let share: Rc<dyn IShareImpl> = self.share()?;
+        // The share UI with the `share` feature only: this arm names the share, so an
+        // application built without the feature links none of it.
+        #[cfg(feature = "share")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IShareImpl>() {
+            let share: Rc<dyn ferroui_base::platform::IShareImpl> = self.share()?;
             return Some(Rc::new(share));
         }
 
@@ -795,6 +802,7 @@ impl TopLevelImpl {
 
     /// The share UI of the top-level (#1848); `None` once it is disposed or for a native library
     /// without the picker.
+    #[cfg(feature = "share")]
     fn share(&self) -> Option<Rc<MacShare>> {
         if let Some(share) = self.share.borrow().clone() {
             return Some(share);
@@ -837,8 +845,11 @@ impl TopLevelImpl {
         }
 
         // The share UI holds the native top-level.
-        let share = self.share.borrow_mut().take();
-        drop(share);
+        #[cfg(feature = "share")]
+        {
+            let share = self.share.borrow_mut().take();
+            drop(share);
+        }
     }
 
     /// The host of native controls of the top-level; `None` once it is
