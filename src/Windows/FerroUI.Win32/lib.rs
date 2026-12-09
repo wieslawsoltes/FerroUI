@@ -42,6 +42,7 @@ mod ole_drop_target;
 mod ole_virtual_file_data;
 mod swap_chain_top_level_impl;
 mod sync_root;
+#[cfg(feature = "passkeys")]
 mod win32_credentials;
 mod win32_dispatcher_impl;
 mod win32_gl_manager;

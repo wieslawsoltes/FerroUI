@@ -55,9 +55,10 @@ text-menu = ["ferroui-native/text-menu", "ferroui-win32/text-menu"]
 # forms links none of it; without it the text boxes take part in no autofill.
 autofill = ["ferroui-native/autofill"]
 # Passkeys for `CredentialManager` (#1821): AuthenticationServices on macOS
-# (`ferroui-native/passkeys`). Opt-in on the desktop, so an application that does not sign in with
-# passkeys links none of it; without it `CredentialManager` answers `NotSupported`.
-passkeys = ["ferroui-native/passkeys"]
+# (`ferroui-native/passkeys`) and the WebAuthn API on Windows (`ferroui-win32/passkeys`). Opt-in on
+# the desktop, so an application that does not sign in with passkeys links none of it; without it
+# `CredentialManager` answers `NotSupported`.
+passkeys = ["ferroui-native/passkeys", "ferroui-win32/passkeys"]
 
 [dependencies]
 ferroui-base.workspace = true

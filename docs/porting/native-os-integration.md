@@ -456,6 +456,11 @@ Tests (any host): the JSON reader, base64url, the reading of the builders' and o
 options, the options Windows cannot take, the client data, the option versions, the response JSON
 and the errors. The Windows VM with Windows Hello checks a registration and a sign-in against a
 local test relying party, cancelling the dialog, and an excluded credential.
+
+`Win32Credentials` and the feature arm of the window are the `passkeys` feature of
+`ferroui-win32`, off by default: an application that signs in with passkeys turns it on through
+`ferroui-desktop/passkeys` (or `ferroui/passkeys`). Without it `CredentialManager` answers
+`NotSupported` on Windows.
 ### Passkeys on iOS and macOS (#1821)
 
 The `ICredentialImpl` of an iOS top level (`ferroui_ios::ios_credentials::IosCredentials`) and of a
