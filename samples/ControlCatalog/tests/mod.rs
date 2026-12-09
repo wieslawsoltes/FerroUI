@@ -34,6 +34,7 @@ mod frame_benchmark;
 #[cfg(all(debug_assertions, feature = "hot-reload"))]
 mod hot_reload;
 mod interaction_controls;
+mod input_device_pages;
 mod interaction_tour;
 mod items_repeater_page;
 mod media3d_pages;
@@ -47,6 +48,7 @@ mod performance_pages;
 mod shell;
 mod support;
 mod survey;
+mod table_view_page;
 mod view_models;
 
 mod documents {

@@ -18,8 +18,8 @@ pub use ferrodock_model_ferro::{
     DockCommandBarMergeModeMetadata, DockFloatingWindowHostModeMetadata, DockModeMetadata,
     DockOperationMetadata, DockWindowOwnerModeMetadata, DockWindowStateMetadata,
     DockingWindowStateMetadata, DocumentCloseButtonShowModeMetadata, DocumentLayoutModeMetadata,
-    DocumentTabLayoutMetadata, GridResizeDirectionMetadata, GripModeMetadata,
-    MdiWindowStateMetadata, OrientationMetadata, PinnedDockDisplayModeMetadata,
+    DocumentTabLayoutMetadata, DockGridResizeDirectionMetadata, GripModeMetadata,
+    MdiWindowStateMetadata, PinnedDockDisplayModeMetadata,
     TrackingModeMetadata,
 };
 mod dock_logger;

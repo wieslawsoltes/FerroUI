@@ -1,0 +1,1854 @@
+//! The WebGPU device and the ProGPU engines on it (docs/porting/progpu-backend.md, section 2.2).
+
+use crate::notes;
+use crate::outline_log::{self, Entry};
+use ferroui_base::rendering::composition::frames::{GpuCompletion, GpuCompletionStatus};
+use progpu_native_sys::progpu::*;
+use progpu_native_sys::webgpu::*;
+use std::cell::Cell;
+use std::ffi::{c_char, c_void, CStr};
+use std::fmt;
+use std::ptr;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::Mutex;
+use std::thread::ThreadId;
+
+/// Why a device could not be created.
+#[derive(Debug)]
+pub enum ProGpuDeviceError {
+    /// The linked engine has another ABI version than the bindings.
+    AbiMismatch,
+    /// The WebGPU implementation has no adapter or no device.
+    NoAdapter,
+    /// The WebGPU implementation refused the device.
+    NoDevice,
+    /// The engine refused the device.
+    Engine(progpu_native_status),
+}
+
+impl fmt::Display for ProGpuDeviceError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            ProGpuDeviceError::AbiMismatch => write!(f, "the linked ProGPU engine has another ABI version than its bindings"),
+            ProGpuDeviceError::NoAdapter => write!(f, "the WebGPU implementation has no adapter"),
+            ProGpuDeviceError::NoDevice => write!(f, "the WebGPU implementation created no device"),
+            ProGpuDeviceError::Engine(status) => write!(f, "the ProGPU engine refused the device (status {status})"),
+        }
+    }
+}
+
+impl std::error::Error for ProGpuDeviceError {}
+
+/// The mark of a thread that called the WebGPU implementation: a thread-local that is destroyed
+/// with the thread-locals of the thread and holds nothing.
+struct ThreadMark;
+
+impl Drop for ThreadMark {
+    fn drop(&mut self) {}
+}
+
+ferroui_base::ferro_thread_local! {
+    /// Whether the calling thread has its mark. It has no destructor, so it can be read at any
+    /// time, also while the thread-locals of the thread are destroyed.
+    static ENTERED: Cell<bool> = const { Cell::new(false) };
+    static MARK: ThreadMark = const { ThreadMark };
+}
+
+/// Whether the thread-locals of the calling thread are being destroyed, or are gone, after the
+/// thread called the WebGPU implementation.
+///
+/// The WebGPU implementation is not called then, and what the backend holds of it is not
+/// released: with debug assertions it keeps the state of its locks in a thread-local of its own
+/// (to report a lock taken twice by one thread), which a release of a device reads and which is
+/// destroyed with the thread, so a release made by a destructor of another thread-local, where
+/// the framework keeps its compositor and so the context of the backend, would panic inside a
+/// function of the C ABI. A thread that ends with a device ends the use of the device: its
+/// objects are left to the end of the process, which is where a window application gets here.
+///
+/// Thread-locals are destroyed in the reverse order of their first use. The mark of a thread is
+/// first used after a call that takes the lock of a device ([`ProGpuDevice::enter`]), so it is
+/// destroyed before the lock state of the implementation: while the mark is alive, that state is.
+pub(crate) fn thread_is_ending() -> bool {
+    ENTERED.get() && MARK.try_with(|_| ()).is_err()
+}
+
+/// Monotonic identifier assigned to each created [`ProGpuDevice`].
+static NEXT_DEVICE_ID: AtomicU64 = AtomicU64::new(1);
+
+/// A WebGPU device of the statically linked wgpu-native: the device the engines of the backend
+/// render with ([`ProGpuEngine`]), which call WebGPU through the procedures of that
+/// implementation (`resolve_webgpu_proc`).
+pub struct ProGpuDevice {
+    id: u64,
+    instance: WGPUInstance,
+    adapter: WGPUAdapter,
+    device: WGPUDevice,
+    queue: WGPUQueue,
+    lost: AtomicBool,
+    /// Completions retaining producer media frames until their GPU conversion pass finishes.
+    frame_reads: Mutex<Vec<GpuCompletion>>,
+}
+
+/// The format of the targets an engine renders into (an engine has one, its pipelines are built
+/// for it).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TargetFormat {
+    /// `RGBA8Unorm`: the offscreen targets of the backend.
+    Rgba8,
+    /// `BGRA8Unorm`: the drawables of a window.
+    Bgra8,
+}
+
+impl TargetFormat {
+    fn engine_format(self) -> u32 {
+        match self {
+            TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM as u32,
+            TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM as u32,
+        }
+    }
+
+    /// The WebGPU format.
+    pub fn texture_format(self) -> WGPUTextureFormat {
+        match self {
+            TargetFormat::Rgba8 => WGPUTextureFormat_RGBA8Unorm,
+            TargetFormat::Bgra8 => WGPUTextureFormat_BGRA8Unorm,
+        }
+    }
+}
+
+/// A same-device texture view a scene samples as an external image: the identity of the image
+/// resource of the scene and the view bound to it for the frame.
+#[derive(Clone, Copy, Debug)]
+pub struct ExternalImage {
+    /// The identifier of the image resource in the scene.
+    pub resource_id: u64,
+    /// The generation of the image resource in the scene.
+    pub generation: u64,
+    /// The view of the texture (borrowed for the frame; the engine retains it until the next
+    /// table).
+    pub view: WGPUTextureView,
+    /// The width of the texture in pixels.
+    pub width: u32,
+    /// The height of the texture in pixels.
+    pub height: u32,
+}
+
+/// An engine of ProGPU on a device: one retained scene (replaced by `update_scene`), rendered
+/// into the views of textures of one format.
+///
+/// The engine is entered by one thread at a time. The compositor renders from more than one
+/// thread under its lock (the thread of the render loop, and the thread of the window at the
+/// synchronous points: a resize, the first frame), so every entry adopts the engine for the
+/// calling thread when another thread entered it last (`progpu_native_engine_adopt_owner_thread`).
+pub struct ProGpuEngine {
+    device: Rc<ProGpuDevice>,
+    engine: *mut progpu_native_engine,
+    format: TargetFormat,
+    thread: Cell<ThreadId>,
+    /// The entry of the outline log the engine holds the glyph outlines up to.
+    outlines_seen: Cell<u64>,
+    #[cfg(not(target_os = "emscripten"))]
+    pipeline_record_path: Option<std::path::PathBuf>,
+    #[cfg(not(target_os = "emscripten"))]
+    rendered_frames: Cell<u32>,
+    #[cfg(not(target_os = "emscripten"))]
+    prewarm_started: Cell<bool>,
+    #[cfg(not(target_os = "emscripten"))]
+    saved_pipeline_keys: Cell<u64>,
+}
+
+#[cfg(not(target_os = "emscripten"))]
+fn pipeline_record_cache_path(format: TargetFormat) -> Option<std::path::PathBuf> {
+    if std::env::var("FERROUI_SHADER_CACHE").is_ok_and(|value| {
+        matches!(value.trim().to_ascii_lowercase().as_str(), "off" | "0" | "false" | "no" | "none")
+    }) {
+        return None;
+    }
+    if let Some(raw) = std::env::var_os("FERROUI_PROGPU_PIPELINE_CACHE") {
+        let s = raw.to_string_lossy();
+        let trimmed = s.trim();
+        if trimmed.is_empty()
+            || matches!(trimmed.to_ascii_lowercase().as_str(), "off" | "0" | "false" | "no" | "none")
+        {
+            return None;
+        }
+        return Some(std::path::PathBuf::from(raw));
+    }
+    #[cfg(test)]
+    if std::env::var_os("FERROUI_SHADER_CACHE_DIR").is_none() {
+        return None;
+    }
+    let root = if let Some(dir) = std::env::var_os("FERROUI_SHADER_CACHE_DIR") {
+        std::path::PathBuf::from(dir)
+    } else {
+        #[cfg(target_os = "macos")]
+        {
+            std::path::PathBuf::from(std::env::var_os("HOME")?).join("Library/Caches")
+        }
+        #[cfg(windows)]
+        {
+            std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA")?)
+        }
+        #[cfg(not(any(target_os = "macos", windows)))]
+        {
+            if let Some(xdg) = std::env::var_os("XDG_CACHE_HOME").filter(|v| !v.is_empty()) {
+                std::path::PathBuf::from(xdg)
+            } else {
+                std::path::PathBuf::from(std::env::var_os("HOME")?).join(".cache")
+            }
+        }
+    };
+    let exe = std::env::current_exe().ok()?;
+    let exe_name = exe
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .filter(|name| !name.is_empty())
+        .unwrap_or_else(|| "ferroui".to_string());
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for &b in exe_name.as_bytes() {
+        hash ^= u64::from(b);
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    let fmt = match format {
+        TargetFormat::Bgra8 => "bgra8",
+        TargetFormat::Rgba8 => "rgba8",
+    };
+    #[cfg(target_os = "macos")]
+    {
+        if std::env::var_os("FERROUI_SHADER_CACHE_DIR").is_none() {
+            return Some(root.join(&exe_name).join("progpu").join(format!("cpp-{fmt}-{hash:016x}.pgpr")));
+        }
+    }
+    Some(root.join("ferroui").join("progpu").join(format!("cpp-{fmt}-{hash:016x}.pgpr")))
+}
+
+#[cfg(not(target_os = "emscripten"))]
+fn write_bytes_atomic(path: &std::path::Path, bytes: &[u8]) {
+    if bytes.is_empty() {
+        return;
+    }
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let tmp = path.with_extension(format!("pgpr.tmp.{}", std::process::id()));
+    if std::fs::write(&tmp, bytes).is_ok() {
+        if std::fs::rename(&tmp, path).is_err() {
+            let _ = std::fs::write(path, bytes);
+            let _ = std::fs::remove_file(&tmp);
+        }
+    }
+}
+
+/// The most outlines and segments of one registration call: far below what the engine takes in
+/// one call, so a long log is registered in pieces.
+const REGISTRATION_OUTLINES: usize = 4096;
+const REGISTRATION_SEGMENTS: usize = 1 << 18;
+
+/// Outlines of the outline log gathered for one registration call.
+#[derive(Default)]
+struct Registration {
+    outlines: Vec<progpu_native_registered_glyph_outline>,
+    segments: Vec<progpu_native_path_segment>,
+}
+
+fn no_label() -> WGPUStringView {
+    WGPUStringView { data: ptr::null(), length: 0 }
+}
+
+#[cfg(not(target_os = "emscripten"))]
+unsafe extern "C" fn on_adapter(status: WGPURequestAdapterStatus, adapter: WGPUAdapter, _: WGPUStringView, slot: *mut c_void, _: *mut c_void) {
+    if status == WGPURequestAdapterStatus_Success {
+        // SAFETY: `slot` is the `WGPUAdapter` slot of `ProGpuDevice::new`.
+        unsafe { *(slot as *mut WGPUAdapter) = adapter };
+    }
+}
+
+#[cfg(not(target_os = "emscripten"))]
+unsafe extern "C" fn on_device(status: WGPURequestDeviceStatus, device: WGPUDevice, _: WGPUStringView, slot: *mut c_void, _: *mut c_void) {
+    if status == WGPURequestDeviceStatus_Success {
+        // SAFETY: `slot` is the `WGPUDevice` slot of `ProGpuDevice::new`.
+        unsafe { *(slot as *mut WGPUDevice) = device };
+    }
+}
+
+#[cfg(not(target_os = "emscripten"))]
+unsafe extern "C" fn on_mapped(status: WGPUMapAsyncStatus, _: WGPUStringView, slot: *mut c_void, _: *mut c_void) {
+    // SAFETY: `slot` is the flag of `ProGpuDevice::read_rgba8`.
+    unsafe { *(slot as *mut i32) = if status == WGPUMapAsyncStatus_Success { 1 } else { -1 } };
+}
+
+#[cfg(not(target_os = "emscripten"))]
+unsafe extern "C" fn on_work_done(
+    status: WGPUQueueWorkDoneStatus,
+    _: WGPUStringView,
+    userdata1: *mut c_void,
+    _: *mut c_void,
+) {
+    if userdata1.is_null() {
+        return;
+    }
+    // SAFETY: `userdata1` is the boxed `GpuCompletion` moved into `wgpuQueueOnSubmittedWorkDone`.
+    let completion = unsafe { Box::from_raw(userdata1 as *mut GpuCompletion) };
+    if status == WGPUQueueWorkDoneStatus_Success {
+        completion.complete();
+    } else {
+        completion.mark_indeterminate();
+    }
+}
+
+impl ProGpuDevice {
+    fn from_handles(instance: WGPUInstance, adapter: WGPUAdapter, device: WGPUDevice, queue: WGPUQueue) -> Self {
+        Self {
+            id: NEXT_DEVICE_ID.fetch_add(1, Ordering::Relaxed),
+            instance,
+            adapter,
+            device,
+            queue,
+            lost: AtomicBool::new(false),
+            frame_reads: Mutex::new(Vec::new()),
+        }
+    }
+
+    /// Unique identifier of this device instance for cross-thread shared frame ownership checks.
+    pub fn id(&self) -> u64 {
+        self.id
+    }
+
+    /// Whether this device has been marked lost.
+    pub fn is_lost(&self) -> bool {
+        #[cfg(target_os = "emscripten")]
+        if crate::targets::browser_is_device_lost() {
+            self.mark_lost();
+            return true;
+        }
+        self.lost.load(Ordering::Acquire)
+    }
+
+    /// Marks this device lost and quarantines any still-pending frame reads.
+    pub fn mark_lost(&self) {
+        self.lost.store(true, Ordering::Release);
+        let mut reads = self.frame_reads.lock().unwrap_or_else(|e| e.into_inner());
+        for completion in reads.drain(..) {
+            completion.mark_indeterminate();
+        }
+    }
+
+    /// Creates a device on the default adapter of the WebGPU implementation (or wraps the
+    /// singleton JS-WebGPU binary bridge handles on `wasm32-unknown-emscripten`).
+    #[cfg(target_os = "emscripten")]
+    pub fn new() -> Result<Self, ProGpuDeviceError> {
+        if !progpu_native_sys::abi_matches() {
+            return Err(ProGpuDeviceError::AbiMismatch);
+        }
+        // SAFETY: returns synthetic singleton handles managed by `progpu_native_browser_bridge.cpp`.
+        unsafe {
+            let instance = progpu_native_sys::browser::progpu_native_browser_bridge_instance() as WGPUInstance;
+            let device = progpu_native_sys::browser::progpu_native_browser_bridge_device() as WGPUDevice;
+            let queue = progpu_native_sys::browser::progpu_native_browser_bridge_queue() as WGPUQueue;
+            if device.is_null() || queue.is_null() {
+                return Err(ProGpuDeviceError::NoDevice);
+            }
+            Ok(Self::from_handles(instance, ptr::null_mut(), device, queue))
+        }
+    }
+
+    /// Creates a device on the default adapter of the WebGPU implementation.
+    #[cfg(not(target_os = "emscripten"))]
+    pub fn new() -> Result<Self, ProGpuDeviceError> {
+        crate::metal_libraries::install();
+        if !progpu_native_sys::abi_matches() {
+            return Err(ProGpuDeviceError::AbiMismatch);
+        }
+        // SAFETY: the calls of the WebGPU C ABI with the handles they return; the callbacks of
+        // the requests write the slots they are given and run before the events are processed.
+        unsafe {
+            let instance = wgpuCreateInstance(ptr::null());
+            if instance.is_null() {
+                return Err(ProGpuDeviceError::NoAdapter);
+            }
+            let mut adapter: WGPUAdapter = ptr::null_mut();
+            wgpuInstanceRequestAdapter(
+                instance,
+                ptr::null(),
+                WGPURequestAdapterCallbackInfo {
+                    nextInChain: ptr::null_mut(),
+                    mode: WGPUCallbackMode_AllowSpontaneous,
+                    callback: Some(on_adapter),
+                    userdata1: &mut adapter as *mut _ as *mut c_void,
+                    userdata2: ptr::null_mut(),
+                },
+            );
+            wgpuInstanceProcessEvents(instance);
+            if adapter.is_null() {
+                wgpuInstanceRelease(instance);
+                return Err(ProGpuDeviceError::NoAdapter);
+            }
+            // Request at least 8 storage buffers per shader stage (ProGPU's native path raster
+            // compute pass binds 5 storage buffers; `wgpu-native`'s default downlevel fallback on
+            // iOS Simulator and some mobile adapters caps this at 4 when `descriptor` is NULL).
+            let mut limits: WGPULimits = std::mem::zeroed();
+            if wgpuAdapterGetLimits(adapter, &mut limits) != WGPUStatus_Success {
+                std::ptr::write_bytes(&mut limits as *mut WGPULimits as *mut u8, 0xFF, std::mem::size_of::<WGPULimits>());
+                limits.nextInChain = ptr::null_mut();
+                limits.maxStorageBuffersPerShaderStage = 8;
+            }
+            let mut dev_desc: WGPUDeviceDescriptor = std::mem::zeroed();
+            dev_desc.requiredLimits = &limits;
+            #[cfg(any(target_os = "linux", target_os = "android"))]
+            let mut device: WGPUDevice = wgpuAdapterCreateDeviceWithVulkanDmaBuf(adapter, &dev_desc);
+            #[cfg(not(any(target_os = "linux", target_os = "android")))]
+            let mut device: WGPUDevice = ptr::null_mut();
+            if device.is_null() {
+                wgpuAdapterRequestDevice(
+                    adapter,
+                    &dev_desc,
+                    WGPURequestDeviceCallbackInfo {
+                        nextInChain: ptr::null_mut(),
+                        mode: WGPUCallbackMode_AllowSpontaneous,
+                        callback: Some(on_device),
+                        userdata1: &mut device as *mut _ as *mut c_void,
+                        userdata2: ptr::null_mut(),
+                    },
+                );
+                wgpuInstanceProcessEvents(instance);
+            }
+            if device.is_null() {
+                wgpuAdapterRelease(adapter);
+                wgpuInstanceRelease(instance);
+                return Err(ProGpuDeviceError::NoDevice);
+            }
+            let queue = wgpuDeviceGetQueue(device);
+            let device = Self::from_handles(instance, adapter, device, queue);
+            device.enter();
+            Ok(device)
+        }
+    }
+
+    /// Creates the device on a host's Metal device, with the host's command queue of it: the
+    /// device of a window platform that presents its own frames (the drawables of its layer,
+    /// inside its window's Core Animation transaction), so a frame an engine renders is committed
+    /// to the queue before the host commits its presentation.
+    ///
+    /// The queue has to allow the command buffers of a whole frame at once: the WebGPU
+    /// implementation keeps them (two for each render pass with wgpu) until the frame is
+    /// submitted, and a queue with the default capacity of 64 blocks the thread that asks for one
+    /// more. A host makes its queue with the capacity the implementation gives its own queues
+    /// (4096).
+    ///
+    /// # Safety
+    /// `mtl_device` is a live `id<MTLDevice>` and `mtl_queue` a live `id<MTLCommandQueue>` of it;
+    /// both are retained by the device.
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    pub unsafe fn from_metal(mtl_device: *mut c_void, mtl_queue: *mut c_void) -> Result<Self, ProGpuDeviceError> {
+        crate::metal_libraries::install();
+        if !progpu_native_sys::abi_matches() {
+            return Err(ProGpuDeviceError::AbiMismatch);
+        }
+        // SAFETY: the calls of the WebGPU C ABI with the handles they return; the host objects are
+        // valid (the contract of this function).
+        unsafe {
+            let instance = wgpuCreateInstance(ptr::null());
+            if instance.is_null() {
+                return Err(ProGpuDeviceError::NoAdapter);
+            }
+            // Request at least 8 storage buffers per shader stage so ProGPU's 5-storage-buffer
+            // compute path rasterizer never hits `wgpu-native`'s downlevel fallback limit (4) on
+            // iOS Simulator or mobile Metal devices.
+            let mut limits: WGPULimits = std::mem::zeroed();
+            std::ptr::write_bytes(&mut limits as *mut WGPULimits as *mut u8, 0xFF, std::mem::size_of::<WGPULimits>());
+            limits.nextInChain = ptr::null_mut();
+            limits.maxStorageBuffersPerShaderStage = 8;
+            let mut dev_desc: WGPUDeviceDescriptor = std::mem::zeroed();
+            dev_desc.requiredLimits = &limits;
+            let device = wgpuInstanceCreateDeviceFromMetal(instance, mtl_device, mtl_queue, &dev_desc);
+            if device.is_null() {
+                wgpuInstanceRelease(instance);
+                return Err(ProGpuDeviceError::NoDevice);
+            }
+            let queue = wgpuDeviceGetQueue(device);
+            let device = Self::from_handles(instance, ptr::null_mut(), device, queue);
+            device.enter();
+            Ok(device)
+        }
+    }
+
+    /// Marks the calling thread as one that calls the WebGPU implementation, at its first entry
+    /// (see [`thread_is_ending`]). The device is polled without waiting first, which takes the
+    /// lock of the device once, so the lock state the implementation keeps for the thread exists
+    /// before the mark does.
+    pub(crate) fn enter(&self) {
+        #[cfg(not(target_os = "emscripten"))]
+        if !ENTERED.get() {
+            // SAFETY: the device is alive; a poll that does not wait only completes what the
+            // device has finished.
+            unsafe { wgpuDevicePoll(self.device, 0, ptr::null()) };
+            MARK.with(|_| ());
+            ENTERED.set(true);
+        }
+    }
+
+    /// Wraps a host's two-dimensional `id<MTLTexture>` of the device's Metal device as a texture
+    /// of the device (one level and one sample, with the usages the host's texture allows:
+    /// `usage`), with a view an engine renders into: the texture of a drawable, wrapped for the
+    /// frame. Its content is treated as uninitialized.
+    ///
+    /// # Safety
+    /// `mtl_texture` is a live `id<MTLTexture>` of the device's Metal device of that size and
+    /// format, which its owner does not destroy while the texture is in use.
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    pub unsafe fn wrap_metal_texture(
+        &self,
+        mtl_texture: *mut c_void,
+        width: u32,
+        height: u32,
+        format: WGPUTextureFormat,
+        usage: WGPUTextureUsage,
+    ) -> Option<(WGPUTexture, WGPUTextureView)> {
+        self.enter();
+        // SAFETY: the texture is valid (the contract of this function); the descriptor is borrowed.
+        unsafe {
+            let texture = wgpuDeviceCreateTextureFromMetal(
+                self.device,
+                mtl_texture,
+                &WGPUTextureDescriptor {
+                    nextInChain: ptr::null_mut(),
+                    label: no_label(),
+                    usage,
+                    dimension: WGPUTextureDimension_2D,
+                    size: WGPUExtent3D { width, height, depthOrArrayLayers: 1 },
+                    format,
+                    mipLevelCount: 1,
+                    sampleCount: 1,
+                    viewFormatCount: 0,
+                    viewFormats: ptr::null(),
+                },
+            );
+            if texture.is_null() {
+                return None;
+            }
+            Some((texture, wgpuTextureCreateView(texture, ptr::null())))
+        }
+    }
+
+    /// Wraps a host Metal texture (`id<MTLTexture>`) without allocating a `WGPUTextureView`, for
+    /// copy-only present blits that have no overlay commands to render into the drawable.
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    pub unsafe fn wrap_metal_texture_only(
+        &self,
+        mtl_texture: *mut c_void,
+        width: u32,
+        height: u32,
+        format: WGPUTextureFormat,
+        usage: WGPUTextureUsage,
+    ) -> Option<WGPUTexture> {
+        self.enter();
+        // SAFETY: the texture is valid (the contract of this function); the descriptor is borrowed.
+        unsafe {
+            let texture = wgpuDeviceCreateTextureFromMetal(
+                self.device,
+                mtl_texture,
+                &WGPUTextureDescriptor {
+                    nextInChain: ptr::null_mut(),
+                    label: no_label(),
+                    usage,
+                    dimension: WGPUTextureDimension_2D,
+                    size: WGPUExtent3D { width, height, depthOrArrayLayers: 1 },
+                    format,
+                    mipLevelCount: 1,
+                    sampleCount: 1,
+                    viewFormatCount: 0,
+                    viewFormats: ptr::null(),
+                },
+            );
+            (!texture.is_null()).then_some(texture)
+        }
+    }
+
+    /// Releases a texture handle created by [`wrap_metal_texture_only`].
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    pub fn release_texture_only(&self, texture: WGPUTexture) {
+        if thread_is_ending() {
+            return;
+        }
+        // SAFETY: the handle is owned by the caller, which gives it up here.
+        unsafe {
+            if !texture.is_null() {
+                wgpuTextureRelease(texture);
+            }
+        }
+    }
+
+    /// Releases a texture of the device and its view (`create_target`, `wrap_metal_texture`).
+    /// They are left alone on a thread that is ending ([`thread_is_ending`]).
+    pub fn release_texture(&self, texture: WGPUTexture, view: WGPUTextureView) {
+        if thread_is_ending() {
+            return;
+        }
+        // SAFETY: the handles are owned by the caller, which gives them up here.
+        unsafe {
+            wgpuTextureViewRelease(view);
+            wgpuTextureRelease(texture);
+        }
+    }
+
+    /// Reports whether the underlying WebGPU adapter is a software/CPU rasterizer (e.g. lavapipe,
+    /// SwiftShader, Microsoft Basic Render Driver / WARP).
+    #[cfg(not(target_os = "emscripten"))]
+    pub(crate) fn is_software_adapter(&self) -> bool {
+        if self.adapter.is_null() {
+            return false;
+        }
+        self.enter();
+        // SAFETY: `self.adapter` is live; `info` is zero-initialized and its members are freed.
+        unsafe {
+            let mut info: WGPUAdapterInfo = std::mem::zeroed();
+            if wgpuAdapterGetInfo(self.adapter, &mut info) != WGPUStatus_Success {
+                return false;
+            }
+            let is_cpu = info.adapterType == WGPUAdapterType_CPU;
+            wgpuAdapterInfoFreeMembers(info);
+            is_cpu
+        }
+    }
+
+    /// Reports the underlying WebGPU adapter backend type (`Vulkan`, `D3D12`, `OpenGLES`, etc.).
+    #[cfg(any(target_os = "linux", target_os = "android", windows))]
+    pub(crate) fn backend_type(&self) -> WGPUBackendType {
+        if self.adapter.is_null() {
+            return WGPUBackendType_Undefined;
+        }
+        self.enter();
+        // SAFETY: `self.adapter` is live; `info` is zero-initialized and its members are freed.
+        unsafe {
+            let mut info: WGPUAdapterInfo = std::mem::zeroed();
+            if wgpuAdapterGetInfo(self.adapter, &mut info) != WGPUStatus_Success {
+                return WGPUBackendType_Undefined;
+            }
+            let backend = info.backendType;
+            wgpuAdapterInfoFreeMembers(info);
+            backend
+        }
+    }
+
+    /// Returns the 8-byte little-endian Direct3D 12 adapter LUID when backed by DX12.
+    #[cfg(windows)]
+    pub(crate) fn dx12_adapter_luid(&self) -> Option<[u8; 8]> {
+        self.enter();
+        let mut luid = [0u8; 8];
+        // SAFETY: `self.device` is live and `luid` has room for 8 bytes.
+        let ok = unsafe { wgpuDeviceGetDx12AdapterLuid(self.device, luid.as_mut_ptr()) };
+        (ok != 0).then_some(luid)
+    }
+
+    /// Opens a Direct3D 11/12 shared NT handle (`D3D11_TEXTURE_NT_HANDLE`) as a sampled 2D
+    /// WebGPU texture on this DX12 device.
+    ///
+    /// # Safety
+    /// `nt_handle` must be a valid NT handle of a 2D texture on the same adapter matching
+    /// `(width, height, format)` whose producer copy has completed.
+    #[cfg(windows)]
+    pub(crate) unsafe fn create_texture_from_dx12_shared_handle(
+        &self,
+        nt_handle: *mut c_void,
+        width: u32,
+        height: u32,
+        format: WGPUTextureFormat,
+    ) -> Option<(WGPUTexture, WGPUTextureView)> {
+        if nt_handle.is_null() || width == 0 || height == 0 {
+            return None;
+        }
+        self.enter();
+        let desc = WGPUTextureDescriptor {
+            nextInChain: ptr::null_mut(),
+            label: no_label(),
+            usage: WGPUTextureUsage_TextureBinding,
+            dimension: WGPUTextureDimension_2D,
+            size: WGPUExtent3D { width, height, depthOrArrayLayers: 1 },
+            format,
+            mipLevelCount: 1,
+            sampleCount: 1,
+            viewFormatCount: 0,
+            viewFormats: ptr::null(),
+        };
+        // SAFETY: caller guarantees `nt_handle` and dimensions; descriptor is borrowed for the call.
+        unsafe {
+            let texture = wgpuDeviceCreateTextureFromDx12SharedHandle(self.device, nt_handle, &desc);
+            if texture.is_null() {
+                return None;
+            }
+            let view = wgpuTextureCreateView(texture, ptr::null());
+            if view.is_null() {
+                wgpuTextureRelease(texture);
+                return None;
+            }
+            Some((texture, view))
+        }
+    }
+
+    /// Returns the 16-byte Vulkan physical device UUID when backed by Vulkan.
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    pub(crate) fn vulkan_device_uuid(&self) -> Option<[u8; 16]> {
+        self.enter();
+        let mut uuid = [0u8; 16];
+        // SAFETY: `self.device` is live and `uuid` has room for 16 bytes.
+        let ok = unsafe { wgpuDeviceGetVulkanDeviceUuid(self.device, uuid.as_mut_ptr()) };
+        (ok != 0).then_some(uuid)
+    }
+
+    /// Enumerates `(drm_fourcc, drm_modifier)` pairs supported for explicit single-plane DMA-BUF
+    /// import on this Vulkan device.
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    pub(crate) fn vulkan_dma_buf_formats(&self) -> Vec<(u32, u64)> {
+        self.enter();
+        // SAFETY: two-call count/fill query against a live `WGPUDevice`.
+        unsafe {
+            let count = wgpuDeviceEnumerateVulkanDmaBufFormats(self.device, ptr::null_mut(), 0);
+            if count == 0 {
+                return Vec::new();
+            }
+            let mut raw = vec![WGPUDmaBufFormat::default(); count];
+            let written = wgpuDeviceEnumerateVulkanDmaBufFormats(self.device, raw.as_mut_ptr(), raw.len());
+            raw.truncate(written.min(raw.len()));
+            raw.into_iter().map(|entry| (entry.drmFormat, entry.drmModifier)).collect()
+        }
+    }
+
+    /// Imports a single DMA-BUF plane as a sampled 2D WebGPU texture on this Vulkan device,
+    /// duplicating `fd` and transitioning ownership from `VK_QUEUE_FAMILY_FOREIGN_EXT`.
+    ///
+    /// # Safety
+    /// `fd` must be a valid open DMA-BUF file descriptor whose implicit fences have signalled and
+    /// whose layout matches `(width, height, stride, offset, modifier, format)`.
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) unsafe fn create_texture_from_vulkan_dma_buf(
+        &self,
+        fd: i32,
+        width: u32,
+        height: u32,
+        stride: u32,
+        offset: u32,
+        modifier: u64,
+        memory_size: u64,
+        format: WGPUTextureFormat,
+    ) -> Option<(WGPUTexture, WGPUTextureView)> {
+        if fd < 0 || width == 0 || height == 0 {
+            return None;
+        }
+        self.enter();
+        let plane = WGPUDmaBufPlaneDescriptor {
+            fd,
+            stride,
+            offset,
+            _padding: 0,
+            modifier,
+            memorySize: memory_size,
+        };
+        let desc = WGPUTextureDescriptor {
+            nextInChain: ptr::null_mut(),
+            label: no_label(),
+            usage: WGPUTextureUsage_TextureBinding,
+            dimension: WGPUTextureDimension_2D,
+            size: WGPUExtent3D { width, height, depthOrArrayLayers: 1 },
+            format,
+            mipLevelCount: 1,
+            sampleCount: 1,
+            viewFormatCount: 0,
+            viewFormats: ptr::null(),
+        };
+        // SAFETY: caller guarantees `fd` and plane layout; structs are borrowed for the call.
+        unsafe {
+            let texture = wgpuDeviceCreateTextureFromVulkanDmaBuf(self.device, &plane, &desc);
+            if texture.is_null() {
+                return None;
+            }
+            let view = wgpuTextureCreateView(texture, ptr::null());
+            if view.is_null() {
+                wgpuTextureRelease(texture);
+                return None;
+            }
+            Some((texture, view))
+        }
+    }
+
+    /// Wraps a borrowed OpenGL / GLES texture name (`SHARED_GL_TEXTURE`) as a sampled 2D WebGPU
+    /// texture when this device runs on the OpenGL / OpenGLES backend.
+    ///
+    /// # Safety
+    /// `gl_name` must be a live non-zero 2D texture in this device's GL context matching
+    /// `(width, height, format)` and kept alive by the frame lease for the texture's lifetime.
+    #[cfg(any(target_os = "linux", target_os = "android", windows))]
+    pub(crate) unsafe fn create_texture_from_gles_texture(
+        &self,
+        gl_name: u32,
+        width: u32,
+        height: u32,
+        format: WGPUTextureFormat,
+    ) -> Option<(WGPUTexture, WGPUTextureView)> {
+        #[cfg(windows)]
+        {
+            let _ = (gl_name, width, height, format);
+            // `progpu-native-sys` enables wgpu-native's `gles` feature on Linux and Android only
+            // (Windows uses DX12), so `wgpuDeviceCreateTextureFromGlesTexture` is not linked here.
+            return None;
+        }
+        #[cfg(not(windows))]
+        {
+            if gl_name == 0 || width == 0 || height == 0 {
+                return None;
+            }
+            self.enter();
+            let desc = WGPUTextureDescriptor {
+                nextInChain: ptr::null_mut(),
+                label: no_label(),
+                usage: WGPUTextureUsage_TextureBinding,
+                dimension: WGPUTextureDimension_2D,
+                size: WGPUExtent3D { width, height, depthOrArrayLayers: 1 },
+                format,
+                mipLevelCount: 1,
+                sampleCount: 1,
+                viewFormatCount: 0,
+                viewFormats: ptr::null(),
+            };
+            // SAFETY: caller guarantees `gl_name` and dimensions; descriptor is borrowed for the call.
+            unsafe {
+                let texture = wgpuDeviceCreateTextureFromGlesTexture(self.device, gl_name, &desc);
+                if texture.is_null() {
+                    return None;
+                }
+                let view = wgpuTextureCreateView(texture, ptr::null());
+                if view.is_null() {
+                    wgpuTextureRelease(texture);
+                    return None;
+                }
+                Some((texture, view))
+            }
+        }
+    }
+
+    /// Copies a transferred browser WebCodecs `VideoFrame` directly into `dst_texture` via
+    /// `GPUQueue.copyExternalImageToTexture` over the ProGPU browser WebGPU bridge.
+    #[cfg(target_os = "emscripten")]
+    pub(crate) fn copy_external_video_frame(
+        &self,
+        dst_texture: WGPUTexture,
+        frame_id: u32,
+        width: u32,
+        height: u32,
+        flip_y: bool,
+    ) -> bool {
+        if dst_texture.is_null() || frame_id == 0 || width == 0 || height == 0 || self.is_lost() {
+            return false;
+        }
+        // SAFETY: queries JS WebGPU readiness and copies `frame_id` into a bridge texture handle
+        // owned by this device. Never enqueue opcode 74 before `device` is ready.
+        unsafe {
+            if progpu_native_sys::browser::progpu_native_browser_bridge_is_ready() == 0 {
+                return false;
+            }
+            progpu_native_sys::browser::progpu_native_browser_bridge_copy_external_video_frame(
+                0,
+                dst_texture as usize,
+                frame_id,
+                width,
+                height,
+                u32::from(flip_y),
+            ) != 0
+        }
+    }
+
+    #[cfg(all(not(target_os = "emscripten"), test))]
+    pub(crate) fn copy_external_video_frame(
+        &self,
+        dst_texture: WGPUTexture,
+        frame_id: u32,
+        width: u32,
+        height: u32,
+        flip_y: bool,
+    ) -> bool {
+        if dst_texture.is_null() || frame_id == 0 || width == 0 || height == 0 || self.is_lost() {
+            return false;
+        }
+        crate::browser_external_objects::invoke_test_copy_hook(self, dst_texture, frame_id, width, height, flip_y)
+    }
+
+    /// The WebGPU instance.
+    #[cfg(any(target_os = "linux", windows, target_os = "android"))]
+    pub(crate) fn instance(&self) -> WGPUInstance {
+        self.enter();
+        self.instance
+    }
+
+    /// The WebGPU adapter.
+    #[cfg(any(target_os = "linux", windows, target_os = "android"))]
+    pub(crate) fn adapter(&self) -> WGPUAdapter {
+        self.enter();
+        self.adapter
+    }
+
+    /// The WebGPU device.
+    pub fn device(&self) -> WGPUDevice {
+        self.enter();
+        self.device
+    }
+
+    /// The queue of the device.
+    pub fn queue(&self) -> WGPUQueue {
+        self.enter();
+        self.queue
+    }
+
+    /// Raw `(instance, device, queue)` handles as `usize` for a background worker thread that
+    /// creates its own `progpu_native_engine` on this device while the device stays alive.
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    pub(crate) fn raw_handles(&self) -> (usize, usize, usize) {
+        (self.instance as usize, self.device as usize, self.queue as usize)
+    }
+
+    /// Creates a texture of `RGBA8Unorm` that can be rendered to, sampled, written and read back,
+    /// with its view.
+    pub fn create_target(&self, width: u32, height: u32) -> (WGPUTexture, WGPUTextureView) {
+        self.create_target_with_format(width, height, WGPUTextureFormat_RGBA8Unorm)
+    }
+
+    /// Creates a 2D target texture of `format` that can be rendered to, copied and sampled.
+    pub fn create_target_with_format(&self, width: u32, height: u32, format: WGPUTextureFormat) -> (WGPUTexture, WGPUTextureView) {
+        self.enter();
+        // SAFETY: the calls of the WebGPU C ABI with the device; the descriptor is borrowed.
+        unsafe {
+            let texture = wgpuDeviceCreateTexture(
+                self.device,
+                &WGPUTextureDescriptor {
+                    nextInChain: ptr::null_mut(),
+                    label: no_label(),
+                    usage: WGPUTextureUsage_RenderAttachment
+                        | WGPUTextureUsage_CopySrc
+                        | WGPUTextureUsage_CopyDst
+                        | WGPUTextureUsage_TextureBinding,
+                    dimension: WGPUTextureDimension_2D,
+                    size: WGPUExtent3D { width, height, depthOrArrayLayers: 1 },
+                    format,
+                    mipLevelCount: 1,
+                    sampleCount: 1,
+                    viewFormatCount: 0,
+                    viewFormats: ptr::null(),
+                },
+            );
+            let view = wgpuTextureCreateView(texture, ptr::null());
+            (texture, view)
+        }
+    }
+
+    /// Copies the top-left `width` by `height` texels from `src` to `dst` on the device queue.
+    #[allow(dead_code)]
+    pub fn copy_texture(&self, src: WGPUTexture, dst: WGPUTexture, width: u32, height: u32) {
+        self.enter();
+        if width == 0 || height == 0 || src.is_null() || dst.is_null() {
+            return;
+        }
+        // SAFETY: both textures belong to `self.device` with matching format and dimensions.
+        unsafe {
+            let encoder = wgpuDeviceCreateCommandEncoder(
+                self.device,
+                &WGPUCommandEncoderDescriptor { nextInChain: ptr::null_mut(), label: no_label() },
+            );
+            let source = WGPUTexelCopyTextureInfo {
+                texture: src,
+                mipLevel: 0,
+                origin: WGPUOrigin3D { x: 0, y: 0, z: 0 },
+                aspect: WGPUTextureAspect_All,
+            };
+            let destination = WGPUTexelCopyTextureInfo {
+                texture: dst,
+                mipLevel: 0,
+                origin: WGPUOrigin3D { x: 0, y: 0, z: 0 },
+                aspect: WGPUTextureAspect_All,
+            };
+            let extent = WGPUExtent3D { width, height, depthOrArrayLayers: 1 };
+            wgpuCommandEncoderCopyTextureToTexture(encoder, &source, &destination, &extent);
+            let commands = wgpuCommandEncoderFinish(
+                encoder,
+                &WGPUCommandBufferDescriptor { nextInChain: ptr::null_mut(), label: no_label() },
+            );
+            wgpuQueueSubmit(self.queue, 1, &commands);
+            wgpuCommandBufferRelease(commands);
+            wgpuCommandEncoderRelease(encoder);
+        }
+    }
+
+    /// Clears `dst_view` to transparent black `(0, 0, 0, 0)` and then copies the top-left
+    /// `copy_w` by `copy_h` texels from `src` into `dst` within a single command encoder.
+    ///
+    /// Used when `dst` is larger than `src` (for example, a defensive fallback on a transient
+    /// surface/layer size mismatch) so uncovered texels of a fresh swapchain drawable are never
+    /// left uninitialized.
+    #[allow(dead_code)]
+    pub fn copy_texture_cleared(
+        &self,
+        src: WGPUTexture,
+        dst: WGPUTexture,
+        dst_view: WGPUTextureView,
+        copy_w: u32,
+        copy_h: u32,
+    ) {
+        self.enter();
+        if dst.is_null() || dst_view.is_null() {
+            return;
+        }
+        // SAFETY: `dst` and `dst_view` (and `src` when non-null) belong to `self.device`;
+        // `dst` has `RenderAttachment | CopyDst` usage.
+        unsafe {
+            let encoder = wgpuDeviceCreateCommandEncoder(
+                self.device,
+                &WGPUCommandEncoderDescriptor { nextInChain: ptr::null_mut(), label: no_label() },
+            );
+            let attachment = WGPURenderPassColorAttachment {
+                nextInChain: ptr::null_mut(),
+                view: dst_view,
+                depthSlice: WGPU_DEPTH_SLICE_UNDEFINED,
+                resolveTarget: ptr::null_mut(),
+                loadOp: WGPULoadOp_Clear,
+                storeOp: WGPUStoreOp_Store,
+                clearValue: WGPUColor { r: 0.0, g: 0.0, b: 0.0, a: 0.0 },
+            };
+            let pass = wgpuCommandEncoderBeginRenderPass(
+                encoder,
+                &WGPURenderPassDescriptor {
+                    nextInChain: ptr::null_mut(),
+                    label: no_label(),
+                    colorAttachmentCount: 1,
+                    colorAttachments: &attachment,
+                    depthStencilAttachment: ptr::null(),
+                    occlusionQuerySet: ptr::null_mut(),
+                    timestampWrites: ptr::null(),
+                },
+            );
+            wgpuRenderPassEncoderEnd(pass);
+            wgpuRenderPassEncoderRelease(pass);
+            if copy_w > 0 && copy_h > 0 && !src.is_null() {
+                let source = WGPUTexelCopyTextureInfo {
+                    texture: src,
+                    mipLevel: 0,
+                    origin: WGPUOrigin3D { x: 0, y: 0, z: 0 },
+                    aspect: WGPUTextureAspect_All,
+                };
+                let destination = WGPUTexelCopyTextureInfo {
+                    texture: dst,
+                    mipLevel: 0,
+                    origin: WGPUOrigin3D { x: 0, y: 0, z: 0 },
+                    aspect: WGPUTextureAspect_All,
+                };
+                let extent = WGPUExtent3D { width: copy_w, height: copy_h, depthOrArrayLayers: 1 };
+                wgpuCommandEncoderCopyTextureToTexture(encoder, &source, &destination, &extent);
+            }
+            let commands = wgpuCommandEncoderFinish(
+                encoder,
+                &WGPUCommandBufferDescriptor { nextInChain: ptr::null_mut(), label: no_label() },
+            );
+            wgpuQueueSubmit(self.queue, 1, &commands);
+            wgpuCommandBufferRelease(commands);
+            wgpuCommandEncoderRelease(encoder);
+        }
+    }
+
+    /// Writes `pixels` (`RGBA`, rows of `width * 4` bytes) into the top left `width` by `height`
+    /// pixels of a texture of `RGBA8Unorm` made by [`create_target`](Self::create_target). The
+    /// queue copies them before the work submitted after the call.
+    pub fn write_rgba8(&self, texture: WGPUTexture, width: u32, height: u32, pixels: &[u8]) {
+        self.enter();
+        let bytes = width as usize * height as usize * 4;
+        if width == 0 || height == 0 || pixels.len() < bytes {
+            return;
+        }
+        // SAFETY: the texture is a live texture of the device; the pixels are borrowed for the
+        // call, which copies them.
+        unsafe {
+            wgpuQueueWriteTexture(
+                self.queue,
+                &WGPUTexelCopyTextureInfo { texture, mipLevel: 0, origin: WGPUOrigin3D { x: 0, y: 0, z: 0 }, aspect: WGPUTextureAspect_All },
+                pixels.as_ptr() as *const c_void,
+                bytes,
+                &WGPUTexelCopyBufferLayout { offset: 0, bytesPerRow: width * 4, rowsPerImage: height },
+                &WGPUExtent3D { width, height, depthOrArrayLayers: 1 },
+            );
+        }
+    }
+
+    /// Reads a texture of `RGBA8Unorm` back: `width * height * 4` bytes, row by row.
+    #[cfg(target_os = "emscripten")]
+    pub fn read_rgba8(&self, texture: WGPUTexture, width: u32, height: u32) -> Vec<u8> {
+        let mut pixels = vec![0u8; (width as usize).saturating_mul(height as usize).saturating_mul(4)];
+        if !texture.is_null() && width > 0 && height > 0 {
+            // Flush any buffered bridge commands (e.g. `wgpuQueueWriteTexture`) before reading.
+            unsafe {
+                wgpuQueueSubmit(self.queue, 0, std::ptr::null());
+            }
+            let _ = crate::targets::browser_read_texture_rgba8(texture as usize as u32, width, height, &mut pixels);
+        }
+        pixels
+    }
+
+    /// Reads a texture of `RGBA8Unorm` back: `width * height * 4` bytes, row by row.
+    #[cfg(not(target_os = "emscripten"))]
+    pub fn read_rgba8(&self, texture: WGPUTexture, width: u32, height: u32) -> Vec<u8> {
+        self.enter();
+        // Rows of a copy are aligned to 256 bytes.
+        let bytes_per_row = (width * 4).div_ceil(256) * 256;
+        let size = u64::from(bytes_per_row) * u64::from(height);
+        // SAFETY: the calls of the WebGPU C ABI with the handles they return; the mapped range is
+        // read while the buffer is mapped.
+        unsafe {
+            let buffer = wgpuDeviceCreateBuffer(
+                self.device,
+                &WGPUBufferDescriptor {
+                    nextInChain: ptr::null_mut(),
+                    label: no_label(),
+                    usage: WGPUBufferUsage_MapRead | WGPUBufferUsage_CopyDst,
+                    size,
+                    mappedAtCreation: 0,
+                },
+            );
+            let encoder = wgpuDeviceCreateCommandEncoder(self.device, ptr::null());
+            wgpuCommandEncoderCopyTextureToBuffer(
+                encoder,
+                &WGPUTexelCopyTextureInfo { texture, mipLevel: 0, origin: WGPUOrigin3D { x: 0, y: 0, z: 0 }, aspect: WGPUTextureAspect_All },
+                &WGPUTexelCopyBufferInfo {
+                    layout: WGPUTexelCopyBufferLayout { offset: 0, bytesPerRow: bytes_per_row, rowsPerImage: height },
+                    buffer,
+                },
+                &WGPUExtent3D { width, height, depthOrArrayLayers: 1 },
+            );
+            let commands = wgpuCommandEncoderFinish(encoder, ptr::null());
+            wgpuQueueSubmit(self.queue, 1, &commands);
+            wgpuCommandBufferRelease(commands);
+            wgpuCommandEncoderRelease(encoder);
+            let mut mapped = 0i32;
+            wgpuBufferMapAsync(
+                buffer,
+                WGPUMapMode_Read,
+                0,
+                size as usize,
+                WGPUBufferMapCallbackInfo {
+                    nextInChain: ptr::null_mut(),
+                    mode: WGPUCallbackMode_AllowSpontaneous,
+                    callback: Some(on_mapped),
+                    userdata1: &mut mapped as *mut _ as *mut c_void,
+                    userdata2: ptr::null_mut(),
+                },
+            );
+            while mapped == 0 {
+                wgpuDevicePoll(self.device, 1, ptr::null());
+            }
+            let mut pixels = Vec::with_capacity((width * height * 4) as usize);
+            if mapped == 1 {
+                let data = std::slice::from_raw_parts(wgpuBufferGetConstMappedRange(buffer, 0, size as usize) as *const u8, size as usize);
+                for row in 0..height as usize {
+                    let start = row * bytes_per_row as usize;
+                    pixels.extend_from_slice(&data[start..start + (width * 4) as usize]);
+                }
+                wgpuBufferUnmap(buffer);
+            }
+            wgpuBufferRelease(buffer);
+            pixels
+        }
+    }
+
+    /// Completes `completion` (retaining producer media frames read by the most recently submitted
+    /// conversion pass) once the GPU queue finishes submitted work, without blocking.
+    pub fn release_frames_after_submitted_work(&self, completion: GpuCompletion) {
+        if completion.retained_frames() == 0 {
+            completion.complete();
+            return;
+        }
+        if self.is_lost() {
+            completion.mark_indeterminate();
+            return;
+        }
+        #[cfg(target_os = "emscripten")]
+        {
+            completion.complete();
+        }
+        #[cfg(not(target_os = "emscripten"))]
+        {
+            self.enter();
+            self.frame_reads.lock().unwrap_or_else(|e| e.into_inner()).push(completion.clone());
+            let boxed = Box::into_raw(Box::new(completion)) as *mut c_void;
+            // SAFETY: `self.queue` is live and `on_work_done` takes ownership of `boxed` once.
+            unsafe {
+                wgpuQueueOnSubmittedWorkDone(
+                    self.queue,
+                    WGPUQueueWorkDoneCallbackInfo {
+                        nextInChain: ptr::null_mut(),
+                        mode: WGPUCallbackMode_AllowSpontaneous,
+                        callback: Some(on_work_done),
+                        userdata1: boxed,
+                        userdata2: ptr::null_mut(),
+                    },
+                );
+            }
+        }
+    }
+
+    /// Advances pending GPU media frame read completions without blocking. Returns whether any
+    /// submitted frame read is still pending.
+    pub fn poll_frame_reads(&self) -> bool {
+        let mut reads = self.frame_reads.lock().unwrap_or_else(|e| e.into_inner());
+        if reads.is_empty() {
+            return false;
+        }
+        #[cfg(not(target_os = "emscripten"))]
+        if !self.is_lost() && !thread_is_ending() {
+            self.enter();
+            // SAFETY: non-blocking poll drives `on_work_done` callbacks for finished submissions.
+            unsafe {
+                wgpuDevicePoll(self.device, 0, ptr::null());
+                wgpuInstanceProcessEvents(self.instance);
+            }
+        }
+        if self.is_lost() {
+            for completion in reads.drain(..) {
+                completion.mark_indeterminate();
+            }
+            return false;
+        }
+        reads.retain(|completion| completion.status() == GpuCompletionStatus::Pending);
+        !reads.is_empty()
+    }
+}
+
+impl Drop for ProGpuDevice {
+    fn drop(&mut self) {
+        // The device of a thread that is ending is not released (`thread_is_ending`).
+        if thread_is_ending() {
+            return;
+        }
+        let mut reads = self.frame_reads.lock().unwrap_or_else(|e| e.into_inner());
+        if !reads.is_empty() {
+            #[cfg(not(target_os = "emscripten"))]
+            // SAFETY: drain already-submitted frame conversion passes before releasing the device.
+            unsafe {
+                wgpuDevicePoll(self.device, 1, ptr::null());
+                wgpuInstanceProcessEvents(self.instance);
+            }
+            for completion in reads.drain(..) {
+                if completion.status() == GpuCompletionStatus::Pending {
+                    completion.mark_indeterminate();
+                }
+            }
+        }
+        drop(reads);
+        // SAFETY: the handles are owned here.
+        unsafe {
+            wgpuQueueRelease(self.queue);
+            wgpuDeviceRelease(self.device);
+            if !self.adapter.is_null() {
+                wgpuAdapterRelease(self.adapter);
+            }
+            wgpuInstanceRelease(self.instance);
+        }
+    }
+}
+
+impl ProGpuEngine {
+    /// An engine on `device` rendering into targets of `format` on the browser JS-WebGPU bridge.
+    #[cfg(target_os = "emscripten")]
+    pub fn new(device: &Rc<ProGpuDevice>, format: TargetFormat) -> Result<Self, ProGpuDeviceError> {
+        use progpu_native_sys::browser::{
+            progpu_native_browser_engine_create, progpu_native_browser_engine_options,
+            PROGPU_NATIVE_BROWSER_ADAPTER_ABI_VERSION,
+        };
+        let options = progpu_native_browser_engine_options {
+            struct_size: std::mem::size_of::<progpu_native_browser_engine_options>() as u32,
+            native_abi_version: PROGPU_NATIVE_ABI_VERSION,
+            adapter_abi_version: PROGPU_NATIVE_BROWSER_ADAPTER_ABI_VERSION,
+            target_format: format.engine_format(),
+            reserved0: 0,
+            reserved1: 0,
+            device: device.device as usize,
+            queue: device.queue as usize,
+            flags: (PROGPU_NATIVE_ENGINE_GROUPS_BEFORE_ROOT_PASS
+                | PROGPU_NATIVE_ENGINE_TRUSTED_SCENE_STREAM
+                | PROGPU_NATIVE_ENGINE_MEMORY_PROFILE_BROWSER) as u64,
+        };
+        let mut engine: *mut progpu_native_engine = ptr::null_mut();
+        // SAFETY: the options are borrowed for the call; the synthetic bridge handles stay valid.
+        let status = unsafe { progpu_native_browser_engine_create(&options, &mut engine) };
+        if status == PROGPU_NATIVE_STATUS_SUCCESS {
+            Ok(Self { device: device.clone(), engine, format, thread: Cell::new(std::thread::current().id()), outlines_seen: Cell::new(0) })
+        } else {
+            Err(ProGpuDeviceError::Engine(status))
+        }
+    }
+
+    /// An engine on `device` rendering into targets of `format`, resolving its procedures from the
+    /// linked wgpu-native.
+    #[cfg(not(target_os = "emscripten"))]
+    pub fn new(device: &Rc<ProGpuDevice>, format: TargetFormat) -> Result<Self, ProGpuDeviceError> {
+        let options = progpu_native_dawn_engine_options {
+            struct_size: std::mem::size_of::<progpu_native_dawn_engine_options>() as u32,
+            native_abi_version: PROGPU_NATIVE_ABI_VERSION,
+            adapter_abi_version: PROGPU_NATIVE_DAWN_ADAPTER_ABI_VERSION,
+            provider_abi_version: PROGPU_NATIVE_DAWN_REQUIRED_PROVIDER_ABI_VERSION,
+            target_format: format.engine_format(),
+            reserved: 0,
+            resolver_context: progpu_native_sys::resolver_context(),
+            resolve_proc: Some(progpu_native_sys::resolve_webgpu_proc),
+            instance: device.instance as usize,
+            device: device.device as usize,
+            queue: device.queue as usize,
+            flags: (PROGPU_NATIVE_ENGINE_GROUPS_BEFORE_ROOT_PASS | PROGPU_NATIVE_ENGINE_TRUSTED_SCENE_STREAM) as u64,
+        };
+        let mut engine: *mut progpu_native_engine = ptr::null_mut();
+        // SAFETY: the options are borrowed for the call; the handles are those of the device.
+        let status = unsafe { progpu_native_dawn_engine_create(&options, &mut engine) };
+        if status == PROGPU_NATIVE_STATUS_SUCCESS {
+            let instance = Self {
+                device: device.clone(),
+                engine,
+                format,
+                thread: Cell::new(std::thread::current().id()),
+                outlines_seen: Cell::new(0),
+                pipeline_record_path: pipeline_record_cache_path(format),
+                rendered_frames: Cell::new(0),
+                prewarm_started: Cell::new(false),
+                saved_pipeline_keys: Cell::new(0),
+            };
+            instance.maybe_prewarm_from_env();
+            Ok(instance)
+        } else {
+            Err(ProGpuDeviceError::Engine(status))
+        }
+    }
+
+    /// Loads any persisted `PGPR` pipeline record and starts worker-thread pipeline prewarming
+    /// before the first frame (#480, #481, #1586).
+    #[cfg(not(target_os = "emscripten"))]
+    fn maybe_prewarm_from_env(&self) {
+        let Some(path) = self.pipeline_record_path.as_ref() else {
+            return;
+        };
+        if let Ok(bytes) = std::fs::read(path) {
+            if !bytes.is_empty() && self.read_pipeline_record(&bytes) {
+                if self.prewarm() {
+                    self.prewarm_started.set(true);
+                }
+            }
+        }
+    }
+
+    /// Whether post-Frame-1 background pipeline prewarming should run automatically for this
+    /// engine. Skipped under `#[cfg(test)]` (matching `pipeline_record_cache_path`) and on
+    /// software/CPU adapters (lavapipe/SwiftShader/WARP) where background shader compilation
+    /// competes directly with CPU rendering.
+    #[cfg(not(target_os = "emscripten"))]
+    fn should_auto_prewarm(&self) -> bool {
+        match std::env::var("FERROUI_PROGPU_PREWARM").as_deref() {
+            Ok("0") | Ok("false") | Ok("off") => return false,
+            Ok("1") | Ok("true") | Ok("on") => return true,
+            _ => {}
+        }
+        if cfg!(test) {
+            return false;
+        }
+        !self.device.is_software_adapter()
+    }
+
+    /// Starts background worker-thread prewarming after the first presented frame on cold
+    /// launches (0 ms startup impact) and persists the observed `PGPR` pipeline record whenever
+    /// new pipeline families are observed so restarts benefit even on signal exit.
+    #[cfg(not(target_os = "emscripten"))]
+    fn note_frame_rendered(&self) {
+        let frame = self.rendered_frames.get().saturating_add(1);
+        self.rendered_frames.set(frame);
+        if frame == 1 && !self.prewarm_started.get() && self.should_auto_prewarm() {
+            self.prewarm_started.set(true);
+            let _ = self.prewarm();
+        }
+        if frame != 2 && frame != 16 && frame % 32 != 0 {
+            return;
+        }
+        let Some(path) = self.pipeline_record_path.clone() else {
+            return;
+        };
+        let used = self.pipeline_record_used_keys();
+        if used == 0 || (frame > 16 && used <= self.saved_pipeline_keys.get()) {
+            return;
+        }
+        let record = self.write_pipeline_record();
+        if !record.is_empty() {
+            self.saved_pipeline_keys.set(used);
+            let _ = std::thread::Builder::new()
+                .name("ferroui-progpu-pgpr-save".into())
+                .spawn(move || write_bytes_atomic(&path, &record));
+        }
+    }
+
+    /// Returns the number of pipeline keys recorded by this engine so far.
+    pub fn pipeline_record_used_keys(&self) -> u64 {
+        // SAFETY: `self.enter()` returns a live engine handle on its owner thread.
+        unsafe {
+            let mut info: progpu_native_pipeline_record_info = std::mem::zeroed();
+            info.struct_size = std::mem::size_of::<progpu_native_pipeline_record_info>() as u32;
+            if progpu_native_engine_get_pipeline_record_info(self.enter(), &mut info)
+                == PROGPU_NATIVE_STATUS_SUCCESS
+            {
+                info.used_keys
+            } else {
+                0
+            }
+        }
+    }
+
+    /// Reads the engine's host-readable per-frame counters (`progpu_native_engine_read_frame_counters`, #478).
+    pub fn read_frame_counters(&self) -> Option<progpu_native_frame_counters> {
+        // SAFETY: `self.enter()` enters the engine on this thread and returns a live handle.
+        unsafe {
+            let mut counters: progpu_native_frame_counters = std::mem::zeroed();
+            counters.struct_size = std::mem::size_of::<progpu_native_frame_counters>() as u32;
+            if progpu_native_engine_read_frame_counters(self.enter(), &mut counters) == PROGPU_NATIVE_STATUS_SUCCESS {
+                Some(counters)
+            } else {
+                None
+            }
+        }
+    }
+
+    /// Serializes the pipeline variant keys observed by this engine into a binary record (#480).
+    pub fn write_pipeline_record(&self) -> Vec<u8> {
+        // SAFETY: two-step size query + write on a live engine handle.
+        unsafe {
+            let engine = self.enter();
+            let mut needed = 0usize;
+            let _ = progpu_native_engine_write_pipeline_record(engine, ptr::null_mut(), 0, &mut needed);
+            if needed == 0 {
+                return Vec::new();
+            }
+            let mut buffer = vec![0u8; needed];
+            let mut written = 0usize;
+            if progpu_native_engine_write_pipeline_record(
+                engine,
+                buffer.as_mut_ptr() as *mut c_void,
+                buffer.len(),
+                &mut written,
+            ) == PROGPU_NATIVE_STATUS_SUCCESS
+            {
+                buffer.truncate(written);
+                buffer
+            } else {
+                Vec::new()
+            }
+        }
+    }
+
+    /// Loads a previously serialized pipeline record into this engine (#480).
+    pub fn read_pipeline_record(&self, bytes: &[u8]) -> bool {
+        if bytes.is_empty() {
+            return false;
+        }
+        // SAFETY: `bytes` is borrowed for the duration of the FFI call on a live engine handle.
+        unsafe {
+            progpu_native_engine_read_pipeline_record(self.enter(), bytes.as_ptr() as *const c_void, bytes.len())
+                == PROGPU_NATIVE_STATUS_SUCCESS
+        }
+    }
+
+    /// Starts asynchronous worker-thread compilation of the pipelines listed in the loaded record (#481).
+    pub fn prewarm(&self) -> bool {
+        // SAFETY: `self.enter()` returns a live engine handle.
+        unsafe { progpu_native_engine_prewarm(self.enter()) == PROGPU_NATIVE_STATUS_SUCCESS }
+    }
+
+    /// Prewarms up to `max_families` queued pipeline families on the owner thread and returns how
+    /// many queued families remain. Used for incremental idle prewarming on single-threaded hosts
+    /// such as browser WebAssembly.
+    pub fn prewarm_step(&self, max_families: u32) -> Option<u32> {
+        let mut remaining = 0u32;
+        // SAFETY: `self.enter()` returns a live engine handle; `remaining` is a valid out-pointer.
+        unsafe {
+            if progpu_native_engine_prewarm_step(self.enter(), max_families, &mut remaining)
+                == PROGPU_NATIVE_STATUS_SUCCESS
+            {
+                Some(remaining)
+            } else {
+                None
+            }
+        }
+    }
+
+    /// Queries the progress of background pipeline prewarming (#481).
+    pub fn prewarm_status(&self) -> Option<progpu_native_prewarm_status> {
+        // SAFETY: `self.enter()` returns a live engine handle.
+        unsafe {
+            let mut status: progpu_native_prewarm_status = std::mem::zeroed();
+            status.struct_size = std::mem::size_of::<progpu_native_prewarm_status>() as u32;
+            if progpu_native_engine_get_prewarm_status(self.enter(), &mut status) == PROGPU_NATIVE_STATUS_SUCCESS {
+                Some(status)
+            } else {
+                None
+            }
+        }
+    }
+
+    /// Waits for any in-flight background pipeline prewarm worker to finish (#481).
+    pub fn wait_prewarm(&self) {
+        // SAFETY: `self.enter()` returns a live engine handle.
+        unsafe {
+            let _ = progpu_native_engine_wait_prewarm(self.enter());
+        }
+    }
+
+    /// The device of the engine.
+    pub fn device(&self) -> &Rc<ProGpuDevice> {
+        &self.device
+    }
+
+    /// The format of the targets the engine renders into.
+    pub fn format(&self) -> TargetFormat {
+        self.format
+    }
+
+    /// The engine, entered by the calling thread.
+    fn enter(&self) -> *mut progpu_native_engine {
+        self.device.enter();
+        let thread = std::thread::current().id();
+        if self.thread.get() != thread {
+            // SAFETY: the engine is alive; the owner of the engine serializes its entries (the
+            // contract of this type), so no other thread is inside it.
+            unsafe { progpu_native_engine_adopt_owner_thread(self.engine) };
+            self.thread.set(thread);
+        }
+        self.engine
+    }
+
+    /// The engine of the C ABI, entered by the calling thread (for the calls this type does not
+    /// wrap).
+    pub fn raw(&self) -> *mut progpu_native_engine {
+        self.enter()
+    }
+
+    /// The last error the engine reported.
+    pub fn last_error(&self) -> String {
+        let mut message = [0 as c_char; 512];
+        // SAFETY: the engine is alive; the buffer is owned here.
+        unsafe {
+            progpu_native_engine_get_last_error(self.enter(), message.as_mut_ptr(), message.len());
+            CStr::from_ptr(message.as_ptr()).to_string_lossy().into_owned()
+        }
+    }
+
+    /// Brings the glyph outlines of the engine up to the outline log: the outlines runs named
+    /// since the engine read the log last are registered, the faces dropped since are released.
+    /// A scene names its glyph outlines by key, so this comes before every scene.
+    fn register_outlines(&self, engine: *mut progpu_native_engine) {
+        let seen = self.outlines_seen.get();
+        if outline_log::last() == seen {
+            return;
+        }
+        let (entries, last) = outline_log::after(seen);
+        let mut registration = Registration::default();
+        for entry in &entries {
+            match entry {
+                Entry::Outline(outline) => {
+                    if registration.outlines.len() >= REGISTRATION_OUTLINES
+                        || (!registration.outlines.is_empty() && registration.segments.len() + outline.segments.len() > REGISTRATION_SEGMENTS)
+                    {
+                        self.register(engine, &mut registration);
+                    }
+                    registration.outlines.push(progpu_native_registered_glyph_outline {
+                        key: outline.key(),
+                        segment_offset: registration.segments.len() as u64,
+                        segment_count: outline.segments.len() as u64,
+                        min_x: outline.min_x,
+                        min_y: outline.min_y,
+                        max_x: outline.max_x,
+                        max_y: outline.max_y,
+                    });
+                    registration.segments.extend_from_slice(&outline.segments);
+                }
+                Entry::Release(instance) => {
+                    // In the order of the log: the outlines before the release of their face.
+                    self.register(engine, &mut registration);
+                    // SAFETY: the engine is alive and entered by this thread.
+                    let status = unsafe { progpu_native_engine_release_glyph_face(engine, *instance) };
+                    if status != PROGPU_NATIVE_STATUS_SUCCESS {
+                        notes::note_once("glyph-face-release", &format!("the engine did not release the glyph outlines of a face (status {status}): {}", self.last_error()));
+                    }
+                }
+            }
+        }
+        self.register(engine, &mut registration);
+        self.outlines_seen.set(last);
+    }
+
+    /// Registers the gathered outlines with the engine and empties the gathering. The engine
+    /// takes all outlines of a call or none: when it refuses the call, the outlines are
+    /// registered one at a time, so one outline the engine does not take (it fails the frames
+    /// that draw it, and says so) does not take the others with it.
+    fn register(&self, engine: *mut progpu_native_engine, registration: &mut Registration) {
+        if registration.outlines.is_empty() {
+            return;
+        }
+        let (outlines, segments) = (&registration.outlines, &registration.segments);
+        // SAFETY: the engine is alive and entered by this thread; the spans are borrowed for
+        // the call and the engine copies what it keeps.
+        let status = unsafe { progpu_native_engine_register_glyph_outlines(engine, outlines.as_ptr(), outlines.len(), segments.as_ptr(), segments.len()) };
+        if status != PROGPU_NATIVE_STATUS_SUCCESS {
+            for outline in outlines {
+                // SAFETY: as above, one outline of the gathering.
+                let status = unsafe { progpu_native_engine_register_glyph_outlines(engine, outline, 1, segments.as_ptr(), segments.len()) };
+                if status != PROGPU_NATIVE_STATUS_SUCCESS {
+                    notes::note_once(
+                        "glyph-outline-registration",
+                        &format!("the engine did not take the outline of glyph {} (status {status}): {}", outline.key.glyph, self.last_error()),
+                    );
+                }
+            }
+        }
+        registration.outlines.clear();
+        registration.segments.clear();
+    }
+
+    /// Releases any retained state the engine kept for `scene_id`.
+    pub(crate) fn release_scene(&self, scene_id: u64) {
+        if thread_is_ending() || scene_id == 0 {
+            return;
+        }
+        let engine = self.enter();
+        // SAFETY: the engine is alive and entered on this thread.
+        unsafe {
+            progpu_native_engine_release_scene(engine, scene_id);
+        }
+    }
+
+    /// Sends a scene stream to the engine (`progpu_native_engine_update_scene`): only when its
+    /// generation changed; the engine keeps the scene and renders it until the next stream.
+    pub fn update_scene(&self, stream: &[u8]) -> Result<progpu_native_scene_metrics, String> {
+        let engine = self.enter();
+        self.register_outlines(engine);
+        // SAFETY: the engine is alive; the stream is borrowed for the call.
+        unsafe {
+            let mut metrics: progpu_native_scene_metrics = std::mem::zeroed();
+            metrics.struct_size = std::mem::size_of::<progpu_native_scene_metrics>() as u32;
+            let status = progpu_native_engine_update_scene(
+                engine,
+                stream.as_ptr() as *const c_void,
+                stream.len(),
+                &mut metrics,
+            );
+            if status == PROGPU_NATIVE_STATUS_SUCCESS {
+                Ok(metrics)
+            } else {
+                Err(format!("the engine refused the scene (status {status}, validation error {} at {}): {}", metrics.validation_error, metrics.error_offset, self.last_error()))
+            }
+        }
+    }
+
+    /// Binds the same-device texture views the retained scene samples as external images: the
+    /// complete table of the scene (it replaces the one before).
+    pub fn bind_external_images(&self, images: &[ExternalImage]) -> Result<(), String> {
+        let bindings: Vec<progpu_native_scene_external_image_binding> = images
+            .iter()
+            .map(|image| progpu_native_scene_external_image_binding {
+                struct_size: std::mem::size_of::<progpu_native_scene_external_image_binding>() as u32,
+                flags: PROGPU_NATIVE_SCENE_EXTERNAL_IMAGE_PRIMARY as u32,
+                resource_id: image.resource_id,
+                generation: image.generation,
+                texture_view: image.view as usize,
+                width: image.width,
+                height: image.height,
+                reserved0: 0,
+                reserved1: 0,
+            })
+            .collect();
+        // SAFETY: the engine is alive; the table is borrowed for the call and the engine retains
+        // the views of it.
+        let status = unsafe { progpu_native_engine_bind_scene_external_images(self.enter(), bindings.as_ptr(), bindings.len()) };
+        if status == PROGPU_NATIVE_STATUS_SUCCESS {
+            Ok(())
+        } else {
+            Err(format!("the engine refused the external images of the scene (status {status}): {}", self.last_error()))
+        }
+    }
+
+    /// The layer counters of the frame rendered last (`progpu_native_engine_get_layer_metrics`):
+    /// its passes and the textures it allocated, for `FERROUI_PROGPU_PERF`.
+    pub(crate) fn layer_metrics(&self) -> Option<progpu_native_layer_metrics> {
+        // SAFETY: the engine is alive; the metrics are written by the call.
+        unsafe {
+            let mut metrics: progpu_native_layer_metrics = std::mem::zeroed();
+            metrics.struct_size = std::mem::size_of::<progpu_native_layer_metrics>() as u32;
+            (progpu_native_engine_get_layer_metrics(self.enter(), &mut metrics) == PROGPU_NATIVE_STATUS_SUCCESS).then_some(metrics)
+        }
+    }
+
+    /// Schedules a texture-to-texture blit on the same command encoder as the next
+    /// [`render_scene`](Self::render_scene) call so presenting a retained backing texture takes
+    /// one WebGPU submission instead of two.
+    pub fn set_present_copy(&self, src: WGPUTexture, dst: WGPUTexture) {
+        // SAFETY: the engine is alive and entered by this thread; both textures remain alive
+        // until the immediately following render_scene call returns.
+        unsafe {
+            progpu_native_engine_set_present_copy(self.enter(), src as usize, dst as usize);
+        }
+    }
+
+    /// Renders the retained scene `scene_id` at `generation` into `target_view` (a view of the
+    /// engine's format of `width` by `height` pixels) and submits the work. With `preserve` the
+    /// scene is drawn over the content of the target; without it the target is cleared to
+    /// transparent first.
+    pub fn render_scene(
+        &self,
+        scene_id: u64,
+        generation: u64,
+        target_view: WGPUTextureView,
+        width: u32,
+        height: u32,
+        preserve: bool,
+    ) -> Result<progpu_native_scene_frame_metrics, String> {
+        let transparent = progpu_native_color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
+        self.render_scene_cleared(scene_id, generation, target_view, width, height, preserve, transparent)
+    }
+
+    /// The frame of a scene of the backend: in pixels (the compositor scales), cleared to `clear`
+    /// first without `preserve`.
+    fn frame(target_view: WGPUTextureView, width: u32, height: u32, preserve: bool, clear: progpu_native_color) -> progpu_native_scene_frame {
+        // SAFETY: a plain C struct; zero is valid for every field.
+        let mut frame: progpu_native_scene_frame = unsafe { std::mem::zeroed() };
+        frame.struct_size = std::mem::size_of::<progpu_native_scene_frame>() as u32;
+        frame.width = width;
+        frame.height = height;
+        frame.dpi_scale = 1.0;
+        frame.target_view = target_view as usize;
+        frame.clear_color = clear;
+        if preserve {
+            frame.flags = PROGPU_NATIVE_SCENE_FRAME_PRESERVE_TARGET as u32;
+        }
+        // The times of the engine's stages are asked for only with FERROUI_PROGPU_PERF_STAGES:
+        // capturing them makes the engine search its uploads for moved bytes, which costs more
+        // than the frame (a frame of 600 polylines: 4.4 to 56 ms), and keeps a tree of groups on
+        // the flattened path.
+        if crate::perf::stages() {
+            frame.flags |= PROGPU_NATIVE_SCENE_FRAME_CAPTURE_CPU_STAGES as u32;
+        }
+        frame
+    }
+
+    /// Sends a scene stream and renders it in one call (`progpu_native_engine_submit_scene_stream`):
+    /// a whole scene, or a delta of the groups of a scene (`groups.rs`). The target is cleared to
+    /// `clear` first.
+    pub(crate) fn submit_scene_stream(
+        &self,
+        stream: &[u8],
+        target_view: WGPUTextureView,
+        width: u32,
+        height: u32,
+        clear: progpu_native_color,
+    ) -> Result<(), String> {
+        let engine = self.enter();
+        self.register_outlines(engine);
+        let frame = Self::frame(target_view, width, height, false, clear);
+        // SAFETY: the engine is alive; the stream and the view are borrowed for the call.
+        unsafe {
+            let mut scene_metrics: progpu_native_scene_metrics = std::mem::zeroed();
+            scene_metrics.struct_size = std::mem::size_of::<progpu_native_scene_metrics>() as u32;
+            let mut metrics: progpu_native_scene_frame_metrics = std::mem::zeroed();
+            metrics.struct_size = std::mem::size_of::<progpu_native_scene_frame_metrics>() as u32;
+            let status = progpu_native_engine_submit_scene_stream(
+                engine,
+                &frame,
+                stream.as_ptr() as *const c_void,
+                stream.len(),
+                &mut scene_metrics,
+                &mut metrics,
+            );
+            if status == PROGPU_NATIVE_STATUS_SUCCESS {
+                #[cfg(not(target_os = "emscripten"))]
+                self.note_frame_rendered();
+                Ok(())
+            } else {
+                Err(format!(
+                    "the engine refused the stream (status {status}, validation error {} at {}): {}",
+                    scene_metrics.validation_error,
+                    scene_metrics.error_offset,
+                    self.last_error()
+                ))
+            }
+        }
+    }
+
+    /// Why the engine refuses a group delta: the record and the validation error of its check
+    /// (applying a refused delta again leaves the tree as it is).
+    pub(crate) fn group_delta_refusal(&self, delta: &[u8]) -> String {
+        use progpu_native_sys::groups::*;
+        // SAFETY: the engine is alive; the delta is borrowed for the call.
+        unsafe {
+            let mut metrics: progpu_native_group_delta_metrics = std::mem::zeroed();
+            metrics.struct_size = std::mem::size_of::<progpu_native_group_delta_metrics>() as u32;
+            let status = progpu_native_engine_apply_group_delta(self.enter(), delta.as_ptr() as *const c_void, delta.len(), &mut metrics);
+            format!(
+                "status {status}, record {} of {}, validation error {}: {}",
+                metrics.error_record,
+                metrics.record_count,
+                metrics.validation_error,
+                self.last_error()
+            )
+        }
+    }
+
+    /// Releases retained scene snapshots, compiled staging vectors, upload mirrors, and
+    /// per-scene GPU buffers while keeping the device, pipelines, and atlases ready for reuse.
+    pub fn trim_memory(&self) {
+        // SAFETY: the engine is alive and owner-thread affine.
+        unsafe {
+            let _ = progpu_native_engine_trim_memory(self.enter());
+        }
+    }
+
+    /// [`render_scene`](Self::render_scene) with the colour the target is cleared to.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn render_scene_cleared(
+        &self,
+        scene_id: u64,
+        generation: u64,
+        target_view: WGPUTextureView,
+        width: u32,
+        height: u32,
+        preserve: bool,
+        clear: progpu_native_color,
+    ) -> Result<progpu_native_scene_frame_metrics, String> {
+        let mut frame = Self::frame(target_view, width, height, preserve, clear);
+        frame.scene_id = scene_id;
+        frame.generation = generation;
+        // SAFETY: the engine is alive; the view is borrowed for the call.
+        unsafe {
+            let mut metrics: progpu_native_scene_frame_metrics = std::mem::zeroed();
+            metrics.struct_size = std::mem::size_of::<progpu_native_scene_frame_metrics>() as u32;
+            let status = progpu_native_engine_render_scene(self.enter(), &frame, &mut metrics);
+            if status == PROGPU_NATIVE_STATUS_SUCCESS {
+                #[cfg(not(target_os = "emscripten"))]
+                self.note_frame_rendered();
+                Ok(metrics)
+            } else {
+                Err(format!("the engine could not render the scene (status {status}): {}", self.last_error()))
+            }
+        }
+    }
+}
+
+impl Drop for ProGpuEngine {
+    fn drop(&mut self) {
+        // The engine of a thread that is ending is not destroyed: destroying it releases its
+        // objects of the device (`thread_is_ending`).
+        if thread_is_ending() {
+            return;
+        }
+        #[cfg(not(target_os = "emscripten"))]
+        if let Some(path) = self.pipeline_record_path.as_ref() {
+            let record = self.write_pipeline_record();
+            write_bytes_atomic(path, &record);
+        }
+        // SAFETY: the engine is owned here and goes before the device it retains.
+        unsafe { progpu_native_engine_destroy(self.enter()) };
+    }
+}

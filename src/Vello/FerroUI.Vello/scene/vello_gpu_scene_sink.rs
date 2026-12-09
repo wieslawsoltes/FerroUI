@@ -1,6 +1,6 @@
 use crate::gpu::{log_render_failure, premultiply_pixel, VelloGpuTexture, VelloWgpuDevice};
 use crate::scene::image_textures::{release_unused_textures, rgba_bytes};
-use crate::scene::vello_cpu_scene_sink::{closed_form_std_dev, prepare, stroke_outline};
+use crate::scene::vello_cpu_scene_sink::{axis_aligned_rect, closed_form_std_dev, prepare, stroke_outline, with_prepared};
 use crate::scene::{
     IVelloSceneSink, VelloSceneBrush, VelloSceneCapabilities, VelloSceneFilterCapabilities, VelloSceneGlyphRun,
     VelloScenePaint, VelloScenePixelRect, VelloSceneTexture,
@@ -113,16 +113,20 @@ enum Open {
 /// A clip opened before anything was drawn, as it was pushed (see
 /// [`VelloGpuSceneSink::first_clips`]).
 #[derive(Clone)]
-struct FirstClip {
-    path: BezPath,
-    fill_rule: Fill,
-    transform: Affine,
-    anti_alias: bool,
+enum FirstClip {
+    Path { path: BezPath, fill_rule: Fill, transform: Affine, anti_alias: bool },
+    Rect { rect: Rect, transform: Affine, anti_alias: bool },
+}
+
+#[derive(Clone)]
+enum OpenClipShape {
+    Path(BezPath),
+    Rect(Rect),
 }
 
 #[derive(Clone)]
 struct OpenClip {
-    path: BezPath,
+    shape: OpenClipShape,
     fill_rule: Fill,
     transform: Affine,
 }
@@ -234,6 +238,10 @@ pub struct VelloGpuSceneSink {
     stand_ins: HashMap<u64, peniko::ImageData>,
     /// How many images of each size the scene paints with.
     place_counts: HashMap<ImagePlace, usize>,
+    /// Completed scene chunks flushed ahead of the active `scene` when a mega-scene approaches
+    /// Vello 0.11's hardcoded GPU bump-allocator limits (`bin_data = 262k`, `lines = 2M`).
+    /// Empty for all ordinary scenes (zero overhead on the fast path).
+    overflow_chunks: Vec<Scene>,
     /// The fragment that is being recorded.
     fragment: Option<FragmentRecording>,
 }
@@ -269,6 +277,7 @@ impl VelloGpuSceneSink {
             images: Vec::new(),
             stand_ins: HashMap::new(),
             place_counts: HashMap::new(),
+            overflow_chunks: Vec::new(),
             fragment: None,
         }
     }
@@ -312,6 +321,44 @@ impl VelloGpuSceneSink {
     fn drawing(&mut self) {
         self.first_clips = None;
         self.recording();
+        self.maybe_split_overflow_chunk();
+    }
+
+    /// Splits the active `vello::Scene` into an intermediate chunk before it can overflow Vello
+    /// 0.11's hardcoded GPU bump-allocator buffers (`bin_data = 262,144`, `lines = 2,097,152`),
+    /// which would otherwise silently drop the entire frame to blank transparent pixels.
+    fn maybe_split_overflow_chunk(&mut self) {
+        const MAX_CHUNK_PATHS: u32 = 32_000;
+        const MAX_CHUNK_DRAWS: usize = 32_000;
+        const MAX_CHUNK_PATH_TAGS: usize = 160_000;
+
+        if self.fragment.is_some() {
+            return;
+        }
+        let enc = self.scene.encoding();
+        if enc.n_paths < MAX_CHUNK_PATHS
+            && enc.draw_tags.len() < MAX_CHUNK_DRAWS
+            && enc.path_tags.len() < MAX_CHUNK_PATH_TAGS
+        {
+            return;
+        }
+        if !self.open.iter().all(|open| matches!(open, Open::Clip(_))) {
+            return;
+        }
+
+        let mut completed = std::mem::replace(&mut self.scene, Scene::new());
+        for _ in &self.open {
+            completed.pop_layer();
+        }
+        self.overflow_chunks.push(completed);
+        for open in &self.open {
+            if let Open::Clip(clip) = open {
+                match &clip.shape {
+                    OpenClipShape::Path(path) => self.scene.push_clip_layer(clip.fill_rule, clip.transform, path),
+                    OpenClipShape::Rect(rect) => self.scene.push_clip_layer(clip.fill_rule, clip.transform, rect),
+                }
+            }
+        }
     }
 
     /// Something is recorded: after the clips that bound the scene were
@@ -337,6 +384,11 @@ impl VelloGpuSceneSink {
             bounded.pop_layer();
         }
         let offset = Affine::translate((f64::from(self.origin.0), f64::from(self.origin.1)));
+        for chunk in &mut self.overflow_chunks {
+            let mut shifted = Scene::new();
+            shifted.append(chunk, Some(offset));
+            *chunk = shifted;
+        }
         self.scene.append(&bounded, Some(offset));
 
         self.origin = (0, 0);
@@ -344,7 +396,10 @@ impl VelloGpuSceneSink {
         self.open.clear();
         for clip in open {
             let clip = OpenClip { transform: offset * clip.transform, ..clip };
-            self.scene.push_clip_layer(clip.fill_rule, clip.transform, &clip.path);
+            match &clip.shape {
+                OpenClipShape::Path(path) => self.scene.push_clip_layer(clip.fill_rule, clip.transform, path),
+                OpenClipShape::Rect(rect) => self.scene.push_clip_layer(clip.fill_rule, clip.transform, rect),
+            }
             self.open.push(Open::Clip(clip));
         }
     }
@@ -360,15 +415,28 @@ impl VelloGpuSceneSink {
         let transform = self.placed(transform);
         let snapped = if anti_alias { None } else { snap_to_pixels(path, transform) };
         let clip = match snapped {
-            Some(snapped) => OpenClip { path: snapped, fill_rule: Fill::NonZero, transform: Affine::IDENTITY },
+            Some(snapped) => {
+                OpenClip { shape: OpenClipShape::Path(snapped), fill_rule: Fill::NonZero, transform: Affine::IDENTITY }
+            }
             None => {
                 let (path, transform) = prepare(path, transform);
-                OpenClip { path: path.into_owned(), fill_rule, transform }
+                OpenClip { shape: OpenClipShape::Path(path.into_owned()), fill_rule, transform }
             }
         };
 
-        self.scene.push_clip_layer(clip.fill_rule, clip.transform, &clip.path);
+        if let OpenClipShape::Path(path) = &clip.shape {
+            self.scene.push_clip_layer(clip.fill_rule, clip.transform, path);
+        }
         self.open.push(Open::Clip(clip));
+    }
+
+    /// Opens a rectangle clip without building a `BezPath`.
+    fn open_clip_rect(&mut self, rect: Rect, transform: Affine, anti_alias: bool) {
+        let transform = self.placed(transform);
+        let (rect, transform) =
+            axis_aligned_rect(rect, transform, anti_alias).unwrap_or((rect, transform));
+        self.scene.push_clip_layer(Fill::NonZero, transform, &rect);
+        self.open.push(Open::Clip(OpenClip { shape: OpenClipShape::Rect(rect), fill_rule: Fill::NonZero, transform }));
     }
 
     /// The image that stands in the scene for an image or a texture of
@@ -480,7 +548,10 @@ impl VelloGpuSceneSink {
 
     fn open_clips(&mut self, clips: &[OpenClip]) {
         for clip in clips {
-            self.scene.push_clip_layer(clip.fill_rule, clip.transform, &clip.path);
+            match &clip.shape {
+                OpenClipShape::Path(path) => self.scene.push_clip_layer(clip.fill_rule, clip.transform, path),
+                OpenClipShape::Rect(rect) => self.scene.push_clip_layer(clip.fill_rule, clip.transform, rect),
+            }
         }
     }
 
@@ -584,6 +655,74 @@ impl VelloGpuSceneSink {
         result
     }
 
+    /// Renders `self.overflow_chunks` (if any) followed by `self.scene` into a writable
+    /// `Rgba8Unorm | STORAGE_BINDING` texture, optionally prepending `first_prefix` before chunk 0.
+    fn render_chunks_to_writable_texture(
+        &mut self,
+        first_prefix: Option<Scene>,
+        target: &wgpu::Texture,
+        width: u32,
+        height: u32,
+    ) -> Result<(), String> {
+        let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+        if self.overflow_chunks.is_empty() {
+            let combined = first_prefix.map(|mut prefix| {
+                prefix.append(&self.scene, None);
+                prefix
+            });
+            let scene = combined.as_ref().unwrap_or(&self.scene);
+            let (images, anti_aliasing) = (&self.images, self.anti_aliasing);
+            return self.device.with_renderer_state(Self::new_state, |device, state| {
+                Self::render(scene, images, anti_aliasing, device, state, &view, width, height)
+            });
+        }
+
+        let mut chunks = std::mem::take(&mut self.overflow_chunks);
+        chunks.push(std::mem::take(&mut self.scene));
+        let scratch = crate::gpu::VelloDeviceTexture::new(
+            &self.device,
+            width,
+            height,
+            crate::gpu::VelloTextureAlpha::Straight,
+        );
+        let scratch_paint = VelloScenePaint {
+            brush: VelloSceneBrush::Texture(VelloSceneTexture {
+                texture: scratch.clone(),
+                x_extend: peniko::Extend::Pad,
+                y_extend: peniko::Extend::Pad,
+                quality: peniko::ImageQuality::Low,
+                alpha: 1.0,
+            }),
+            transform: Affine::IDENTITY,
+        };
+        let scratch_brush = self.brush(&scratch_paint);
+        let area = Rect::new(0.0, 0.0, f64::from(width), f64::from(height));
+        let anti_aliasing = self.anti_aliasing;
+        let mut prefix_slot = first_prefix;
+
+        for (index, chunk) in chunks.into_iter().enumerate() {
+            let combined = if index == 0 {
+                prefix_slot.take().map(|mut prefix| {
+                    prefix.append(&chunk, None);
+                    prefix
+                })
+            } else {
+                self.device
+                    .copy_texture_region(target, (0, 0), scratch.texture(), (0, 0), (width, height));
+                let mut next = Scene::new();
+                next.fill(Fill::NonZero, Affine::IDENTITY, &scratch_brush, None, &area);
+                next.append(&chunk, None);
+                Some(next)
+            };
+            let scene = combined.as_ref().unwrap_or(&chunk);
+            let images = &self.images;
+            self.device.with_renderer_state(Self::new_state, |device, state| {
+                Self::render(scene, images, anti_aliasing, device, state, &view, width, height)
+            })?;
+        }
+        Ok(())
+    }
+
     /// Renders the scene over what a texture of the device holds (one the
     /// compute shaders write, of colors that are not premultiplied), the
     /// `cleared` rectangles made transparent first: the scene of the
@@ -604,7 +743,7 @@ impl VelloGpuSceneSink {
             rect.x0 <= region.x0 && rect.y0 <= region.y0 && rect.x1 >= region.x1 && rect.y1 >= region.y1
         });
 
-        let combined = if covered {
+        let prefix = if covered {
             None
         } else {
             // What the target holds in the region, as the first paint of
@@ -646,31 +785,28 @@ impl VelloGpuSceneSink {
                     combined.pop_layer();
                 }
             }
-            combined.append(&self.scene, None);
             Some(combined)
         };
 
-        let scene = combined.as_ref().unwrap_or(&self.scene);
-        let (images, anti_aliasing) = (&self.images, self.anti_aliasing);
-        // Taken out of the state until it is copied: the lock is not held between the render and
-        // the copy, and another thread may render on this device in between.
-        let rendered = self.device.with_renderer_state(Self::new_state, |device, state| {
-            let region = state
+        // Full-target covered renders can write directly into `target`, avoiding an extra
+        // `region_texture` allocation, full-frame copy, and `queue.submit`.
+        if covered && x == 0 && y == 0 && width == target.width() && height == target.height() {
+            return self.render_chunks_to_writable_texture(None, target, width, height);
+        }
+
+        let region_texture = self.device.with_renderer_state(Self::new_state, |device, state| {
+            state
                 .region
                 .take()
                 .filter(|texture| texture.width() == width && texture.height() == height)
-                .unwrap_or_else(|| device.create_rgba_texture(width, height, Self::TARGET_USAGE));
-            let view = region.create_view(&wgpu::TextureViewDescriptor::default());
-            if let Err(error) = Self::render(scene, images, anti_aliasing, device, state, &view, width, height) {
-                state.region = Some(region);
-                return Err(error);
-            }
-            Ok::<_, String>(region)
-        })?;
-
-        self.device.copy_texture_region(&rendered, (0, 0), target, (x, y), (width, height));
-        self.device.with_renderer_state(Self::new_state, |_, state| state.region = Some(rendered));
-        Ok(())
+                .unwrap_or_else(|| device.create_rgba_texture(width, height, Self::TARGET_USAGE))
+        });
+        let rendered = self.render_chunks_to_writable_texture(prefix, &region_texture, width, height);
+        if rendered.is_ok() {
+            self.device.copy_texture_region(&region_texture, (0, 0), target, (x, y), (width, height));
+        }
+        self.device.with_renderer_state(Self::new_state, |_, state| state.region = Some(region_texture));
+        rendered
     }
 
     fn new_state(_device: &VelloWgpuDevice) -> GpuRendererState {
@@ -744,24 +880,31 @@ fn linear_gradient_in_target(brush: Brush, brush_in_target: Affine) -> (Brush, A
 
 /// The rectangle a path is, when it is one with its sides on the axes.
 fn as_rect(path: &BezPath) -> Option<Rect> {
-    let mut points: Vec<Point> = Vec::with_capacity(5);
+    let mut points = [Point::ZERO; 5];
+    let mut len = 0usize;
 
     for (index, element) in path.elements().iter().enumerate() {
         match (index, element) {
-            (0, PathEl::MoveTo(point)) => points.push(*point),
-            (1..=4, PathEl::LineTo(point)) => points.push(*point),
+            (0, PathEl::MoveTo(point)) => {
+                points[0] = *point;
+                len = 1;
+            }
+            (1..=4, PathEl::LineTo(point)) => {
+                points[len] = *point;
+                len += 1;
+            }
             (4 | 5, PathEl::ClosePath) if index == path.elements().len() - 1 => {}
             _ => return None,
         }
     }
 
-    if points.len() == 5 {
+    if len == 5 {
         if points[4] != points[0] {
             return None;
         }
-        points.pop();
+        len = 4;
     }
-    if points.len() != 4 {
+    if len != 4 {
         return None;
     }
 
@@ -770,7 +913,7 @@ fn as_rect(path: &BezPath) -> Option<Rect> {
         let (a, b) = (points[index], points[(index + 1) % 4]);
         a.x == b.x || a.y == b.y
     });
-    let corners = points[1] != points[3] && points.iter().all(|point| {
+    let corners = points[1] != points[3] && points[..4].iter().all(|point| {
         (point.x == rect.x0 || point.x == rect.x1) && (point.y == rect.y0 || point.y == rect.y1)
     });
 
@@ -867,7 +1010,14 @@ impl IVelloSceneSink for VelloGpuSceneSink {
         self.origin = (bounds.x0, bounds.y0);
         (self.width, self.height) = (bounds.x1 - bounds.x0, bounds.y1 - bounds.y0);
         for clip in &clips {
-            self.open_clip(&clip.path, clip.fill_rule, clip.transform, clip.anti_alias);
+            match clip {
+                FirstClip::Path { path, fill_rule, transform, anti_alias } => {
+                    self.open_clip(path, *fill_rule, *transform, *anti_alias);
+                }
+                FirstClip::Rect { rect, transform, anti_alias } => {
+                    self.open_clip_rect(*rect, *transform, *anti_alias);
+                }
+            }
         }
         self.bounding_clips = clips.len();
         self.first_clips = Some(clips);
@@ -899,6 +1049,44 @@ impl IVelloSceneSink for VelloGpuSceneSink {
         super::fill_cached_glyph_outline(self, path, transform, paint, anti_alias, prepare);
     }
 
+    fn fill_rect(
+        &mut self,
+        rect: Rect,
+        transform: Affine,
+        paint: &VelloScenePaint,
+        blend_mode: BlendMode,
+        anti_alias: bool,
+    ) {
+        if blend_mode != BlendMode::default() {
+            self.fill(&kurbo::Shape::to_path(&rect, 0.1), Fill::NonZero, transform, paint, blend_mode, anti_alias);
+            return;
+        }
+        self.drawing();
+        let placed = self.placed(transform);
+        let (rect, shape_transform) =
+            axis_aligned_rect(rect, placed, anti_alias).unwrap_or((rect, placed));
+        if matches!(paint.brush, VelloSceneBrush::Solid(_)) {
+            if shape_transform != Affine::IDENTITY && shape_transform.determinant() == 0.0 {
+                return;
+            }
+            let brush = self.brush(paint);
+            self.scene.fill(Fill::NonZero, shape_transform, &brush, None, &rect);
+            return;
+        }
+        let brush = self.brush(paint);
+        let brush_in_target = match &paint.brush {
+            VelloSceneBrush::Gradient(_) => Affine::translate((-0.5, -0.5)) * placed * paint.transform,
+            _ => placed * paint.transform,
+        };
+        let (brush, brush_in_target) = linear_gradient_in_target(brush, brush_in_target);
+        let brush_transform = match shape_transform == Affine::IDENTITY {
+            true => brush_in_target,
+            false if shape_transform.determinant() != 0.0 => shape_transform.inverse() * brush_in_target,
+            false => return,
+        };
+        self.scene.fill(Fill::NonZero, shape_transform, &brush, Some(brush_transform), &rect);
+    }
+
     fn fill(
         &mut self,
         path: &BezPath,
@@ -910,74 +1098,81 @@ impl IVelloSceneSink for VelloGpuSceneSink {
     ) {
         self.drawing();
         let transform = self.placed(transform);
+        let is_solid = matches!(paint.brush, VelloSceneBrush::Solid(_));
         let brush = self.brush(paint);
         // The brush in the pixels of the target. The renderer evaluates a
         // gradient at the corner of a pixel, not at its center (its fine
         // shader; images it samples at the center): a gradient is moved
         // by half a pixel, so that the corner gets the color of the center.
-        let brush_in_target = match &paint.brush {
-            VelloSceneBrush::Gradient(_) => Affine::translate((-0.5, -0.5)) * transform * paint.transform,
-            _ => transform * paint.transform,
+        let (brush, brush_in_target) = if is_solid {
+            (brush, Affine::IDENTITY)
+        } else {
+            let brush_in_target = match &paint.brush {
+                VelloSceneBrush::Gradient(_) => Affine::translate((-0.5, -0.5)) * transform * paint.transform,
+                _ => transform * paint.transform,
+            };
+            linear_gradient_in_target(brush, brush_in_target)
         };
-        let (brush, brush_in_target) = linear_gradient_in_target(brush, brush_in_target);
 
         let snapped = if anti_alias { None } else { snap_to_pixels(path, transform) };
-        let flattened;
-        let (path, transform) = match &snapped {
-            Some(snapped) => (snapped, Affine::IDENTITY),
-            None => {
-                // Curves as lines, to the tolerance of the other modes: the
-                // renderer flattens to its own, coarser one (see the type).
-                let (path, path_transform) = prepare(path, transform);
-                flattened = path;
-                (&*flattened, path_transform)
-            }
-        };
-
-        // The scene places a brush by the transform of the shape times the
-        // transform of the brush.
-        let brush_transform = match transform == Affine::IDENTITY {
-            true => brush_in_target,
-            false if transform.determinant() != 0.0 => transform.inverse() * brush_in_target,
-            // A shape that has no area draws nothing.
-            false => return,
-        };
-
-        if blend_mode == BlendMode::default() {
-            self.scene.fill(fill_rule, transform, &brush, Some(brush_transform), path);
-            return;
-        }
-
-        // These clips may have been opened before the fragment began.
-        // Rejoin its outer scene before closing them: an empty fragment's
-        // encoding cannot pop the clips that only the outer scene holds.
-        self.abandon_fragment();
-        let clips = self.local_clips();
-        self.close_clips(&clips);
-
-        match blend_mode.compose {
-            Compose::Clear | Compose::Copy => {
-                let take_out = BlendMode::new(Mix::Normal, Compose::DestOut);
-                let opaque = Brush::Solid(AlphaColor::BLACK);
-                self.blended_pass(&clips, take_out, path, fill_rule, transform, &opaque, Affine::IDENTITY);
-
-                if blend_mode.compose == Compose::Copy {
-                    let add = BlendMode::new(Mix::Normal, Compose::Plus);
-                    self.blended_pass(&clips, add, path, fill_rule, transform, &brush, brush_transform);
+        let emit = |this: &mut Self, path: &BezPath, transform: Affine| {
+            let brush_transform = if is_solid {
+                if transform != Affine::IDENTITY && transform.determinant() == 0.0 {
+                    return;
                 }
-            }
-            Compose::SrcIn | Compose::DestIn | Compose::SrcOut | Compose::DestAtop => {
-                let target = self.target_rect();
-                self.scene.push_layer(fill_rule, blend_mode, 1.0, transform, path);
-                self.open_clips(&clips);
-                self.scene.fill(Fill::NonZero, Affine::IDENTITY, &brush, Some(transform * brush_transform), &target);
-                self.close_clips(&clips);
-                self.scene.pop_layer();
-            }
-            _ => self.blended_pass(&clips, blend_mode, path, fill_rule, transform, &brush, brush_transform),
-        }
+                None
+            } else {
+                match transform == Affine::IDENTITY {
+                    true => Some(brush_in_target),
+                    false if transform.determinant() != 0.0 => Some(transform.inverse() * brush_in_target),
+                    // A shape that has no area draws nothing.
+                    false => return,
+                }
+            };
 
-        self.open_clips(&clips);
+            if blend_mode == BlendMode::default() {
+                this.scene.fill(fill_rule, transform, &brush, brush_transform, path);
+                return;
+            }
+
+            let bt = brush_transform.unwrap_or(Affine::IDENTITY);
+            // These clips may have been opened before the fragment began.
+            // Rejoin its outer scene before closing them: an empty fragment's
+            // encoding cannot pop the clips that only the outer scene holds.
+            this.abandon_fragment();
+            let clips = this.local_clips();
+            this.close_clips(&clips);
+
+            match blend_mode.compose {
+                Compose::Clear | Compose::Copy => {
+                    let take_out = BlendMode::new(Mix::Normal, Compose::DestOut);
+                    let opaque = Brush::Solid(AlphaColor::BLACK);
+                    this.blended_pass(&clips, take_out, path, fill_rule, transform, &opaque, Affine::IDENTITY);
+
+                    if blend_mode.compose == Compose::Copy {
+                        let add = BlendMode::new(Mix::Normal, Compose::Plus);
+                        this.blended_pass(&clips, add, path, fill_rule, transform, &brush, bt);
+                    }
+                }
+                Compose::SrcIn | Compose::DestIn | Compose::SrcOut | Compose::DestAtop => {
+                    let target = this.target_rect();
+                    this.scene.push_layer(fill_rule, blend_mode, 1.0, transform, path);
+                    this.open_clips(&clips);
+                    this.scene.fill(Fill::NonZero, Affine::IDENTITY, &brush, Some(transform * bt), &target);
+                    this.close_clips(&clips);
+                    this.scene.pop_layer();
+                }
+                _ => this.blended_pass(&clips, blend_mode, path, fill_rule, transform, &brush, bt),
+            }
+
+            this.open_clips(&clips);
+        };
+
+        if let Some(snapped) = &snapped {
+            emit(self, snapped, Affine::IDENTITY);
+        } else {
+            with_prepared(path, transform, |path, transform| emit(self, path, transform));
+        }
     }
 
     fn begin_fragment(&mut self, transform: Affine) -> bool {
@@ -1063,17 +1258,21 @@ impl IVelloSceneSink for VelloGpuSceneSink {
         self.drawing();
         let transform = self.placed(transform);
 
-        // The brush as a shape gets it (see `fill`): a gradient moved by
-        // half a pixel, a linear one in the pixels of the target. The scene
-        // places the brush of a run by the transform of the run times the
-        // transform of the brush.
-        let brush_in_target = match &paint.brush {
-            VelloSceneBrush::Gradient(_) => Affine::translate((-0.5, -0.5)) * transform * paint.transform,
-            _ => transform * paint.transform,
+        let (brush, brush_transform) = if matches!(paint.brush, VelloSceneBrush::Solid(_)) {
+            (self.brush(paint), None)
+        } else {
+            // The brush as a shape gets it (see `fill`): a gradient moved by
+            // half a pixel, a linear one in the pixels of the target. The scene
+            // places the brush of a run by the transform of the run times the
+            // transform of the brush.
+            let brush_in_target = match &paint.brush {
+                VelloSceneBrush::Gradient(_) => Affine::translate((-0.5, -0.5)) * transform * paint.transform,
+                _ => transform * paint.transform,
+            };
+            let brush = self.brush(paint);
+            let (brush, brush_in_target) = linear_gradient_in_target(brush, brush_in_target);
+            (brush, Some(transform.inverse() * brush_in_target))
         };
-        let brush = self.brush(paint);
-        let (brush, brush_in_target) = linear_gradient_in_target(brush, brush_in_target);
-        let brush_transform = transform.inverse() * brush_in_target;
 
         // The renderer widens the outline of a glyph at the size of the
         // font, which is the unit of the amount of the run (the glyph
@@ -1089,7 +1288,7 @@ impl IVelloSceneSink for VelloGpuSceneSink {
             .normalized_coords(glyph_run.normalized_coords)
             .hint(glyph_run.hint && !emboldened)
             .brush(&brush)
-            .brush_transform(Some(brush_transform));
+            .brush_transform(brush_transform);
 
         if emboldened {
             builder =
@@ -1110,9 +1309,17 @@ impl IVelloSceneSink for VelloGpuSceneSink {
     fn push_clip(&mut self, path: &BezPath, fill_rule: Fill, transform: Affine, anti_alias: bool) {
         self.recording();
         if let Some(clips) = &mut self.first_clips {
-            clips.push(FirstClip { path: path.clone(), fill_rule, transform, anti_alias });
+            clips.push(FirstClip::Path { path: path.clone(), fill_rule, transform, anti_alias });
         }
         self.open_clip(path, fill_rule, transform, anti_alias);
+    }
+
+    fn push_clip_rect(&mut self, rect: Rect, transform: Affine, anti_alias: bool) {
+        self.recording();
+        if let Some(clips) = &mut self.first_clips {
+            clips.push(FirstClip::Rect { rect, transform, anti_alias });
+        }
+        self.open_clip_rect(rect, transform, anti_alias);
     }
 
     fn pop_clip(&mut self) {
@@ -1218,12 +1425,7 @@ impl IVelloSceneSink for VelloGpuSceneSink {
         }
         let (width, height) = (u32::from(self.width), u32::from(self.height));
         let texture = self.device.create_rgba_texture(width, height, Self::TARGET_USAGE);
-        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-        let (scene, images, anti_aliasing) = (&self.scene, &self.images, self.anti_aliasing);
-
-        let rendered = self.device.with_renderer_state(Self::new_state, |device, state| {
-            Self::render(scene, images, anti_aliasing, device, state, &view, width, height)
-        });
+        let rendered = self.render_chunks_to_writable_texture(None, &texture, width, height);
 
         match rendered {
             Ok(()) => {
@@ -1243,42 +1445,31 @@ impl IVelloSceneSink for VelloGpuSceneSink {
         }
 
         let (width, height) = (u32::from(self.width), u32::from(self.height));
-        let (scene, images, anti_aliasing) = (&self.scene, &self.images, self.anti_aliasing);
-        let format = target.texture.format();
-        let target_view = target.texture.create_view(&wgpu::TextureViewDescriptor::default());
 
         // A texture the compute shaders can write (the texture of a layer)
         // is rendered into as it is: it then holds colors that are not
         // premultiplied, which is what this renderer samples from it.
-        if format == wgpu::TextureFormat::Rgba8Unorm
-            && target.texture.usage().contains(wgpu::TextureUsages::STORAGE_BINDING)
-        {
-            return self.device.with_renderer_state(Self::new_state, |device, state| {
-                Self::render(scene, images, anti_aliasing, device, state, &target_view, width, height)
-            });
+        if writable {
+            return self.render_chunks_to_writable_texture(None, target.texture, width, height);
         }
 
         // Taken out of the state until it is copied: the lock is not held between the render and
         // the copy, and another thread may render on this device in between.
-        let (intermediate, view) = self.device.with_renderer_state(Self::new_state, |device, state| {
-            let intermediate = state
+        let intermediate = self.device.with_renderer_state(Self::new_state, |device, state| {
+            state
                 .intermediate
                 .take()
                 .filter(|texture| texture.width() == width && texture.height() == height)
-                .unwrap_or_else(|| device.create_rgba_texture(width, height, Self::TARGET_USAGE));
+                .unwrap_or_else(|| device.create_rgba_texture(width, height, Self::TARGET_USAGE))
+        });
+        let rendered = self.render_chunks_to_writable_texture(None, &intermediate, width, height);
+        if rendered.is_ok() {
             let view = intermediate.create_view(&wgpu::TextureViewDescriptor::default());
-
-            if let Err(error) = Self::render(scene, images, anti_aliasing, device, state, &view, width, height) {
-                state.intermediate = Some(intermediate);
-                return Err(error);
-            }
-            Ok::<_, String>((intermediate, view))
-        })?;
-
-        // The renderer's output is not premultiplied; the texture of a
-        // window holds premultiplied pixels.
-        self.device.copy_texture_to_texture(&view, target.texture, true);
+            // The renderer's output is not premultiplied; the texture of a
+            // window holds premultiplied pixels.
+            self.device.copy_texture_to_texture(&view, target.texture, true);
+        }
         self.device.with_renderer_state(Self::new_state, |_, state| state.intermediate = Some(intermediate));
-        Ok(())
+        rendered
     }
 }

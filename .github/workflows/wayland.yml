@@ -6,9 +6,17 @@ name: Wayland
 # gh workflow run wayland.yml --ref <branch>
 
 on:
+  # Called by stack-top.yml for the top part of a stack (docs/ci.md).
+  workflow_call:
   pull_request:
+    # Based on main only: a part of a stack runs these jobs through stack-top.yml.
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'src/FerroUI.Wayland/**'
+      - 'src/ProGPU/**'
+      - 'third_party/ProGPU/**'
+      - 'samples/GauntletBenchmark/**'
       - 'scripts/wayland/**'
       - '.github/workflows/wayland.yml'
   schedule:
@@ -28,6 +36,28 @@ env:
   RUST_BACKTRACE: 1
 
 jobs:
+  # The pull request gate (.github/actions/pr-gate, docs/ci.md): nothing for a draft, nothing for
+  # a part of a stack with a pull request above it (the top part runs this workflow through
+  # stack-top.yml); every other event runs the jobs below.
+  gate:
+    name: Pull request gate
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ github.event_name != 'pull_request' || steps.gate.outputs.run == 'true' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: github.event_name == 'pull_request'
+        with:
+          sparse-checkout: .github/actions
+      - id: gate
+        if: github.event_name == 'pull_request'
+        uses: ./.github/actions/pr-gate
+
   # The Wayland platform (docs/porting/wayland-platform.md, section 11): the tests of the crate, and
   # a window on a compositor. The compositor is sway on the headless backend of wlroots with its
   # software renderer (scripts/wayland/sway-run.sh). The example asks the compositor what it knows
@@ -37,6 +67,8 @@ jobs:
   # EGL (Mesa's software rasterizer), on an output of scale 1 and of scale 2. Not covered: a
   # desktop compositor (Mutter, KWin), a hardware GPU, touch, a compositor restart.
   wayland:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     name: Build and test (Linux, Wayland under headless sway)
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -45,6 +77,8 @@ jobs:
       CARGO_PROFILE_TEST_DEBUG: 0
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
@@ -61,6 +95,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             sway wl-clipboard libwayland-client0 libwayland-egl1 libxkbcommon0 xkb-data \
             libegl1 libegl-mesa0 libgl1 libgles2 libgl1-mesa-dri \
+            libvulkan1 mesa-vulkan-drivers \
             libfontconfig1-dev libfreetype6-dev fonts-dejavu-core pkg-config
           sway --version
       - name: Tests of the Wayland crate (no compositor needed)
@@ -162,7 +197,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           sudo apt-get install -y --no-install-recommends grim
-          cargo build --locked -p control-catalog-desktop
+          cargo build --locked -p control-catalog-desktop --no-default-features --features skia
       - name: The popups of the ControlCatalog are at their controls
         if: ${{ !cancelled() }}
         run: |
@@ -204,6 +239,20 @@ jobs:
             wait $pid; status=$?
             echo "the catalog ended with $status"
             test "$views" -ge 1 && test $status -eq 0'
+      - name: Cranpose benchmark validation on Wayland (Skia, ProGPU, ProGPU.Rust)
+        if: ${{ !cancelled() }}
+        run: |
+          cargo build --locked -p gauntlet-benchmark --features progpu,progpu-rust --bin perf-compare-ferroui
+          for renderer in skia progpu progpu-rust; do
+            echo "::group::Wayland Cranpose ($renderer)"
+            scripts/wayland/sway-run.sh --size 1280x820 -- sh -c "
+              FERROUI_WAYLAND=software FERROUI_RENDERER=$renderer PERF_SCENARIO=gauntlet PERF_TIER=3 \
+                PERF_MEASURE_FRAMES=10 PERF_WARMUP_FRAMES=3 \
+                timeout 120 target/debug/perf-compare-ferroui | tee \"\$RUNNER_TEMP/wayland-$renderer.log\"
+              grep -q '^PERF_RESULT ' \"\$RUNNER_TEMP/wayland-$renderer.log\"
+            "
+            echo "::endgroup::"
+          done
       - name: Upload the pictures of the catalog
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

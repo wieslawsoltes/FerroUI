@@ -6,6 +6,37 @@ asks for them), so the workflows that need one run only for the areas they test.
 main, the nightly runs and the runs started by hand (`gh workflow run <file> --ref <branch>`)
 run everything, as before: no check of main was removed.
 
+## 0. The policy: validate locally, CI once per stack
+
+The runners are limited, so CI is the last check of a change, not the place to find out whether
+it builds:
+
+- **Validate locally first.** Build and test the areas the change touches on a development
+  machine before pushing (`scripts/ci/changed_areas.py` lists the jobs CI would run, and the
+  workflows hold their commands).
+- **Drafts run nothing.** Every pull request workflow skips its jobs while the pull request is a
+  draft, and starts when it is marked ready for review (`ready_for_review`). Open pull requests
+  as drafts, and the parts of a stack as drafts.
+- **Only the top part of a stack is marked ready.** It runs the checks of every file of the whole
+  stack; a part with an open pull request above it runs nothing heavy, even when it is ready.
+- **Land the stack when the top is green**: `scripts/stack/stack.py land <top>`
+  (docs/stacked-pull-requests.md).
+- **One run per commit.** A push to a branch other than main starts no workflow by itself: only
+  its pull request does, and a newer push cancels the run of the one before it. Pushes to main,
+  the nightly runs and runs started by hand keep their full coverage.
+
+A full run of a workflow on a draft or on a lower part of a stack is a run by hand:
+`gh workflow run <file> --ref <branch>` (every job of the workflow, as on main). To run the checks
+of a pull request again as the top of its stack, `gh pr ready <number> --undo && gh pr ready <number>`.
+
+### The pull request gate
+
+`.github/actions/pr-gate` decides for every pull request workflow whether its heavy jobs run: not
+for a draft, and not for a part of a stack with an open pull request above it (not labelled
+`stack-independent`); every other event runs them. In the workflows of one area it is the first
+job, `Pull request gate`, which is itself skipped for a draft (so a draft starts no runner at all),
+and every other job needs it. In `ci.yml` it is a step of `Changed areas`, which a draft skips.
+
 ## 1. The CI workflow
 
 `.github/workflows/ci.yml` has a first job, `Changed areas`, which decides which of the other
@@ -14,15 +45,15 @@ sums the run up in one check:
 
 | Job | Runner | Runs on a pull request |
 | --- | --- | --- |
-| Changed areas | Linux | always |
-| Source conventions and packages | Linux | always (cheap, and every change is checked by it) |
+| Changed areas | Linux | always, except for a draft |
+| Source conventions and packages | Linux | always, except for a draft and a part of a stack with a part above it (the top part runs it on a head with that code) |
 | API gate (cargo-semver-checks) | macOS | a file under `src/` changes (the rule of the gate) |
 | Build and test (Linux, the workspace) | Linux | a package of the workspace that it builds changes |
 | Build and test (macOS, the native platform) | macOS | a package of the native platform or one they build changes |
 | Build, test and smoke run (Windows platform backend) | Windows | a package that the Windows job builds changes |
 | Check (browser, wasm32-unknown-emscripten) | Linux | a package of the browser catalog changes |
 | Build and test (Linux, X11 under Xvfb) | Linux | a package of the X11 platform or one it builds changes |
-| CI result | Linux | always: fails when a job failed or was cancelled |
+| CI result | Linux | always, except for a draft: fails when a job failed or was cancelled |
 
 The rule is the same for every job. The script describes each job by the packages it builds
 (the `-p` of its steps, with their features, and whether it builds their tests), and the target
@@ -53,7 +84,7 @@ changes a script that the job runs itself:
 | `src/FerroUI.Designer*/**`, `src/Pretext/**`, `src/ProTranslate/**`, `src/Dock/**`, `src/FerroUI.Controls.Charts/**`, `src/FerroUI.Rendering3D/**` | API gate, Linux (plus their own workflows) |
 | `src/FerroUI.View/**` | API gate, Linux, Windows (the HelloWorld samples) |
 | `samples/WinUIGallery/**` | Linux (plus `winui-gallery.yml`) |
-| `components/**` | Linux (the FerroBoard component) |
+| `components/**` | Linux (the FerroBoard step); the crates of the components are packages of the workspace, so the jobs that build them or a package that depends on them (the catalog) run too. The workspace run of the Linux job leaves them out (`--exclude 'ferroboard*' --exclude 'ferroribbon*'`): FerroBoard has its own step, Ribbon `ferroribbon.yml` |
 | `scripts/x11/**` | X11 |
 | `scripts/browser/**`, `scripts/build-browser.sh` | browser (plus `browser.yml`) |
 | `scripts/windows/**`, `scripts/winui/**`, `scripts/winui-theme/**`, `scripts/text-quality.py` | Windows |
@@ -89,14 +120,29 @@ A pull request that changes the documentation alone (`docs/**`, Markdown) does n
 workflow, except for the data under `docs/` that tests read (`docs/porting/data/**`,
 `docs/designer/samples/**`).
 
-**A part of a stack.** A pull request with an open pull request based on its branch runs the changed-areas and conventions checks and leaves the build and test jobs to the top part, whose head contains its code. The jobs of a part based on another branch follow every file the stack changes up to that part (the comparison with `main`), not only its own diff; more than the 300 files the comparison lists runs every job. The check `Reduced CI (the pull request above runs the full checks)` marks such a run, and `scripts/stack/stack.py` does not land a top part whose latest run has it (`gh workflow run ci.yml --ref <branch>` runs the full checks on that head). A pull request based on the branch that is not a part of the stack carries the label `stack-independent`. See docs/stacked-pull-requests.md.
+**A part of a stack.** A pull request with an open pull request based on its branch runs only the changed-areas job and leaves the conventions and the build and test jobs to the top part, whose head contains its code. The jobs of a part based on another branch follow every file the stack changes up to that part, not only its own diff: the comparison of the head with `main` (`main...head`), which is the diff against the merge base of the two, so a merge of `main` into the part does not add main's changes to it; more than the 300 files the comparison lists runs every job. The check `Reduced CI (the pull request above runs the full checks)` marks such a run, and `scripts/stack/stack.py` does not land a top part whose latest run has it (`gh pr ready <number> --undo && gh pr ready <number>` runs the full checks on that head). A pull request based on the branch that is not a part of the stack carries the label `stack-independent`. See docs/stacked-pull-requests.md.
+
+**A stack.** GitHub filters `on.pull_request.paths` on the diff of a pull request against its base
+branch. For a part above the bottom of a stack that diff leaves out the parts below it, and when
+`main` was merged into that part and not into the one below, it holds all of main's recent changes
+and starts nearly every workflow. The workflows of one area therefore start by themselves only on
+pull requests based on `main` (`on.pull_request.branches: [main]`). A pull request based on any
+other branch starts `.github/workflows/stack-top.yml` instead: when it is not a draft and has no
+open pull request above it, its job `The workflows of the stack` lists the files of the stack
+(`main...head`, as above) and calls each workflow of one area whose `paths` match one of them
+(`scripts/ci/stack_workflows.py`; every such workflow also has `on.workflow_call`). It calls
+`ci.yml` too when the own diff of the top part did not start it (a top part that changes the
+documentation alone). The checks of the called workflows show on the top part as
+`Stack top / <workflow> / <job>`, so the top part's checks cover every file of the stack, which is
+what `scripts/stack/stack.py land` decides on.
 
 ## 2. The workflows of one area
 
-The other workflows start on a pull request only when it changes their own paths
-(`on.pull_request.paths`), so a pull request shows no check for them otherwise. Each one also
-runs every night on main or for a push to main, which is where a change of the framework
-crates they are built on meets them:
+The other workflows start on a pull request based on `main` only when it changes their own paths
+(`on.pull_request.paths`), so a pull request shows no check for them otherwise; the top part of a
+stack calls them through `stack-top.yml` for the paths of the whole stack. Their first job is the
+pull request gate. Each one also runs every night on main or for a push to main (or by hand), which
+is where a change of the framework crates they are built on meets them:
 
 | Workflow | Runners | A pull request starts it for | Also runs |
 | --- | --- | --- | --- |
@@ -106,6 +152,7 @@ crates they are built on meets them:
 | `android.yml` | Linux | `src/Android`, `samples/*.Android`, `scripts/android` | nightly |
 | `wayland.yml` | Linux | `src/FerroUI.Wayland`, `scripts/wayland` | nightly |
 | `linuxfb.yml` | Linux | `src/Linux`, `src/FerroUI.Mcp`, `scripts/linuxfb`, `scripts/test-mcp.py` | nightly |
+| `editor.yml` | Linux, macOS, Windows | the editor crates (`src/FerroUI.Edit*`, `src/FerroUI.TextMate*`), `samples/EditorDemo*`, `scripts/edit-port`, its browser tests and data | nightly |
 | `designer.yml` | Linux, macOS, Windows | the designer crates, `samples/DesignerStudio`, `docs/designer/samples` | nightly |
 | `pretext.yml` | Linux | `src/Pretext`, `scripts/pretext`, `docs/porting/pretext.md` | push to main (also for the text services of ferroui-base, the facade crate and the headless platform) |
 | `protranslate.yml` | Linux, macOS, Windows | `src/ProTranslate`, `samples/ProTranslateDemo` | push to main (also for the binding sources of ferroui-base it uses) |
@@ -119,7 +166,15 @@ crates they are built on meets them:
 | `rich-text.yml` | Linux, Windows | the oracle, `src/FerroUI.MicroCom`, its scripts and case tables | by hand |
 | `winui-gallery.yml` | Linux | `samples/WinUIGallery`, the WinUI controls, theme controls and markup it shows | nightly |
 | `winui-gallery-scan.yml` | Linux | `scripts/winui-gallery`, `scripts/port-status/rustscan.py`, `docs/porting/winui-gallery` | nightly |
+| `capi.yml` | Linux, macOS | `src/FerroUI.CApi`, `samples/CApi`, `bindings`, `docs/c-abi.md` | nightly, push to main |
+| `ferroribbon.yml` | Linux, macOS, Windows | `components/FerroRibbon` | nightly |
+| `graphite-vulkan.yml` | Linux | the Graphite Vulkan sources of the Skia backend and its bindings patch | by hand |
+| `stack-top.yml` | Linux | a pull request based on a branch other than main: the top part of a stack (see section 1) | |
 | `build-output-label.yml` | Linux | the label `build-output-changes` (its job is skipped for any other label) | |
+
+`editor.yml` started on pull requests that changed ferroui-base, the browser, native macOS and
+Win32 platforms, Direct2D, the root manifest or the lock file until December 2026; those meet it in
+its nightly run now, as for the workflows below.
 
 `designer.yml`, `pretext.yml`, `protranslate.yml` and `macos-theme.yml` started on pull
 requests that changed the framework crates under them until November 2026 (ferroui-base, the
@@ -134,20 +189,27 @@ two files. The CI workflow tests the change on the pull request, and these workf
 the nightly run or the run of the push to main.
 
 `nightly.yml` (Windows on ARM64, Wayland under sway), `perf.yml`, `pages.yml` (a push to main),
-`release.yml`, `hot-reload.yml`, `skia-vulkan-windows.yml` and the reusable `app.yml` do not
-run on pull requests.
+`release.yml`, `hot-reload.yml`, `skia-vulkan-windows.yml`, `pdfium.yml` (the static PDFium
+libraries of the PDF control, started by hand; external/pdfium/README.md) and the reusable `app.yml`
+do not run on pull requests.
 
 ## 3. Cancelled runs
 
 Every workflow that runs on pull requests has a concurrency group per workflow and ref with
 `cancel-in-progress: true`: a new push to a pull request cancels the run of the commit before
-it. The nightly run of ci.yml has a group of its own, so that it and a run of a push to main do
+it (`editor.yml` included, which let a run finish until December 2026; a test of
+`scripts/ci/test_stack_workflows.py` keeps the rule for every pull request workflow, with
+`ready_for_review` and, for the workflows of one area, the branch filter, `workflow_call` and the
+gate). The nightly run of ci.yml has a group of its own, so that it and a run of a push to main do
 not cancel each other; `pages.yml` and `release.yml` never cancel a running deployment.
 
 ## 4. What a few pull requests run
 
 | Pull request | Runs |
 | --- | --- |
+| a draft, whatever it changes | nothing (the gate jobs are skipped too) |
+| a part of a stack with a part above it | ci.yml: Changed areas, the marker check, CI result; the gate job of each area workflow it matches |
+| the top part of a stack | ci.yml for the files of the whole stack; `stack-top.yml` and the area workflows of the whole stack |
 | documentation alone (`docs/ci.md`) | nothing |
 | Vello alone (`src/Vello/FerroUI.Vello/lib.rs`) | ci.yml: Changed areas, conventions, API gate (macOS), Linux, Windows, CI result; `vello.yml` (macOS), `browser.yml` |
 | the macOS native platform (`src/FerroUI.Native`) | ci.yml: Changed areas, conventions, API gate, Linux, macOS, CI result |

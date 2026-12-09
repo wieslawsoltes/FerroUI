@@ -282,15 +282,31 @@ enum NullableRequest<'a> {
 
 type NullableOperation = for<'a> fn(NullableRequest<'a>) -> Option<BoxedValue>;
 
+/// Out-of-line type check for [`nullable_operation`] so each of its ~1,300
+/// monomorphizations avoids duplicating `TypeId` comparison and vtable dispatch.
+#[inline(never)]
+fn downcast_any_data(value: &dyn std::any::Any, expected: TypeId) -> Option<std::ptr::NonNull<()>> {
+    (value.type_id() == expected).then(|| std::ptr::NonNull::from(value).cast())
+}
+
 /// The typed leaf of `Option<T>`: the only nullable code compiled per type.
 fn nullable_operation<T: PropertyValue>(request: NullableRequest<'_>) -> Option<BoxedValue> {
     match request {
-        NullableRequest::Unwrap(value) => match value.downcast_ref::<Option<T>>() {
-            Some(Some(v)) => Some(Rc::new(v.clone())),
-            _ => None,
-        },
+        NullableRequest::Unwrap(value) => {
+            let ptr = downcast_any_data(value.as_any(), TypeId::of::<Option<T>>())?;
+            // SAFETY: `downcast_any_data` verified the runtime type is `Option<T>`.
+            match unsafe { ptr.cast::<Option<T>>().as_ref() } {
+                Some(v) => Some(Rc::new(v.clone())),
+                None => None,
+            }
+        }
         NullableRequest::Null => Some(Rc::new(Option::<T>::None)),
-        NullableRequest::Wrap(value) => Some(Rc::new(Some(value.downcast_ref::<T>()?.clone()))),
+        NullableRequest::Wrap(value) => {
+            let ptr = downcast_any_data(value, TypeId::of::<T>())?;
+            // SAFETY: `downcast_any_data` verified the runtime type is `T`.
+            let v = unsafe { ptr.cast::<T>().as_ref() };
+            Some(Rc::new(Some(v.clone())))
+        }
     }
 }
 type ObjectFn = fn(&dyn AnyValue) -> Option<Ref<FerroObject>>;
@@ -479,7 +495,9 @@ fn apply_global(applied: usize) {
     }
 }
 
-fn with_registry<R>(f: impl FnOnce(&mut Registry) -> R) -> R {
+#[cold]
+#[inline(never)]
+fn init_registry_and_apply_globals() {
     let initialized = REGISTRY.with(|r| r.borrow().is_some());
     if !initialized {
         REGISTRY.with(|r| *r.borrow_mut() = Some(Registry::default()));
@@ -496,6 +514,14 @@ fn with_registry<R>(f: impl FnOnce(&mut Registry) -> R) -> R {
             break;
         }
         apply_global(applied);
+    }
+}
+
+fn with_registry<R>(f: impl FnOnce(&mut Registry) -> R) -> R {
+    let needs_init = REGISTRY.with(|r| r.borrow().is_none())
+        || GLOBAL_APPLIED.get() != GLOBAL_LEN.load(std::sync::atomic::Ordering::Acquire);
+    if needs_init {
+        init_registry_and_apply_globals();
     }
     REGISTRY.with(|r| f(r.borrow_mut().as_mut().expect("registry is initialized")))
 }
@@ -680,7 +706,7 @@ fn insert_ordering(id: TypeId, compare: OrderingFn) {
 ///   the value type of a property of a registered type, a type an application registers, every
 ///   type of the tables of types.
 ///
-/// With the tables of types (`type-tables`) each crate registers all of its types at start-up
+/// With the tables of types (`full-reflection`) each crate registers all of its types at start-up
 /// ([`ValueTypes::register_table`]). What a crate cannot register on first use stays in the
 /// list it registers at start-up ([`ValueTypes::register_global`]): the casts and nullable
 /// forms of the types that members of markup types hold, which compiled markup converts a
@@ -806,29 +832,34 @@ impl ValueTypes {
     /// and when its markup metadata becomes known ([`MarkupType::value_types`](crate::metadata::MarkupType::value_types)).
     /// A type nothing uses is not registered, and the code of its registrations is not linked.
     #[inline]
+    #[cfg(not(ferroui_no_reflection))]
     pub fn register_used<T: ?Sized + ValueTypeRegistration>() {
         Self::register_global(<T as ValueTypeRegistration>::register_value_conversions);
     }
 
-    /// Whether the tables of types are kept: the feature `type-tables` of this crate (and its
+    #[cfg(ferroui_no_reflection)]
+    #[inline(always)]
+    pub fn register_used<T: ?Sized + ValueTypeRegistration>() {}
+
+    /// Whether the tables of types are kept: the feature `full-reflection` of this crate (and its
     /// own unit tests), decided where this crate is built, whatever crate asks.
-    pub const TYPE_TABLES: bool = cfg!(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test));
+    pub const TYPE_TABLES: bool = cfg!(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test));
 
     /// Registers the table of value types of a crate of the framework (`register`, a function
     /// that registers every type of the crate that registers on first use, with
     /// [`register_used`](Self::register_used)) at start-up from the crate's `register_types()`,
-    /// with the feature `type-tables` (section 4.6 of `docs/binary-size.md`): what looks types
+    /// with the feature `full-reflection` (section 4.6 of `docs/binary-size.md`): what looks types
     /// up by name finds every type converted from the start. Without the feature the table is
     /// trimmed: this does nothing, and what only the table reaches is left out of the binary;
     /// a type registers when it is first used (#566).
-    #[cfg(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test))]
+    #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
     #[inline(always)]
     pub fn register_table(register: fn()) {
         Self::register_global(register);
     }
 
-    /// Trimmed (without `type-tables`): the table is not kept.
-    #[cfg(not(any(all(feature = "type-tables", not(ferroui_bounded_reflection)), test)))]
+    /// Trimmed (without `full-reflection`): the table is not kept.
+    #[cfg(not(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test)))]
     #[inline(always)]
     pub fn register_table(register: fn()) {
         let _ = register;
@@ -949,6 +980,28 @@ impl ValueTypes {
         insert_conversion((TypeId::of::<TFrom>(), TypeId::of::<TTo>()), ErasedConversion::Typed(TypedConvert::conversion(convert)));
     }
 
+    /// Registers the conversion of text to the enumeration `T` by the names of its members, as
+    /// the default converter of an enumeration reads them in the managed original
+    /// (`EnumConverter`): a name in any case with space around it, the names of flags separated
+    /// by commas. A number of a member converts without it. A library that edits an enumeration
+    /// with no conversion from text of its own as text registers it (the inspector of the Dock
+    /// edits `Orientation` in a text box). The nullable form of `T` converts from text the same
+    /// way.
+    // Deviation (DEVIATIONS.md, Bindings): the conversion of a value converts text to an
+    // enumeration by its member names only once this is registered for the enumeration.
+    pub fn register_enum_text_conversion<T: crate::metadata::MarkupTyped + PropertyValue + Clone>()
+    where
+        Option<T>: PropertyValue,
+    {
+        fn from_text<T: crate::metadata::MarkupTyped + Clone + 'static>(text: &String) -> Option<T> {
+            let markup = T::MARKUP;
+            let member = (markup.enum_from_value?)(markup.find_enum_value(text)?)?;
+            member.downcast_ref::<T>().cloned()
+        }
+        Self::register_conversion::<String, T>(from_text::<T>);
+        Self::register_conversion::<String, Option<T>>(|text| from_text::<T>(text).map(Some));
+    }
+
     /// Registers a conversion as [`register_conversion`](Self::register_conversion) does, with
     /// a conversion that captures state: a closure stored for the pair of types.
     pub fn register_conversion_with<TFrom: 'static, TTo: PropertyValue>(
@@ -971,10 +1024,14 @@ impl ValueTypes {
     /// and can convert them to base class handles and nullable handles.
     pub fn register_object<T: ObjectType>() {
         fn as_object<T: ObjectType>(value: &dyn AnyValue) -> Option<Ref<FerroObject>> {
-            value.downcast_ref::<Ref<T>>().map(|v| FerroObject::to_ref(Upcast::<FerroObject>::upcast(&**v)))
+            let ptr = downcast_any_data(value.as_any(), TypeId::of::<Ref<T>>())?;
+            // SAFETY: `downcast_any_data` verified the runtime type is `Ref<T>`.
+            Some(unsafe { ptr.cast::<Ref<T>>().as_ref() }.clone().upcast::<FerroObject>())
         }
         fn from_object<T: ObjectType>(value: Ref<FerroObject>) -> Option<BoxedValue> {
-            value.cast::<T>().map(|v| Rc::new(v) as BoxedValue)
+            let ptr = value.clone_if_derives(T::IDENTITY)?;
+            // SAFETY: `clone_if_derives` verified the runtime class derives from `T`.
+            Some(Rc::new(unsafe { Ref::<T>::from_checked_ptr(ptr) }) as BoxedValue)
         }
         insert_object(TypeId::of::<Ref<T>>(), as_object::<T>, from_object::<T>, T::TYPE);
         Self::register_nullable::<Ref<T>>();
@@ -2829,6 +2886,35 @@ mod tests {
         assert!(convert(Rc::new(NamedMode::Second), ValueType::of::<bool>()).is_none());
         // An enumeration does not convert to another one.
         assert!(convert(Rc::new(NamedMode::Second), ValueType::of::<NamedFlags>()).is_none());
+    }
+
+    /// `EnumConverter`: text converts to an enumeration that states no conversion of its own by
+    /// the names of its members (any case, comma-separated flags) once that is registered for
+    /// the enumeration, and by the number of a member always.
+    #[test]
+    fn text_converts_to_an_enumeration_by_its_member_names() {
+        register_named();
+        MarkupType::register_all(&[<NamedFlags as MarkupTyped>::MARKUP]);
+        ValueTypes::register_nullable::<NamedMode>();
+        let convert = |text: &str, target: ValueType| ValueTypes::try_convert(Some(&(Rc::new(text.to_owned()) as BoxedValue)), target).flatten();
+
+        assert!(convert("Second", ValueType::of::<NamedMode>()).is_none(), "names convert only once registered");
+        assert!(convert("1", ValueType::of::<NamedMode>()).is_some(), "the number of a member");
+        ValueTypes::register_enum_text_conversion::<NamedMode>();
+        ValueTypes::register_enum_text_conversion::<NamedFlags>();
+
+        for text in ["Second", "second", " SECOND ", "1"] {
+            let mode = convert(text, ValueType::of::<NamedMode>()).unwrap_or_else(|| panic!("{text:?}"));
+            assert_eq!(mode.downcast_ref::<NamedMode>(), Some(&NamedMode::Second), "{text:?}");
+        }
+        let mode = convert("First", ValueType::of::<Option<NamedMode>>()).expect("a member");
+        assert_eq!(mode.downcast_ref::<Option<NamedMode>>(), Some(&Some(NamedMode::First)));
+        let flags = convert("One, two", ValueType::of::<NamedFlags>()).expect("flags");
+        assert_eq!(flags.downcast_ref::<NamedFlags>(), Some(&(NamedFlags::ONE | NamedFlags::TWO)));
+        // A name of no member, an empty text and a number of no member are no value.
+        for text in ["Third", "", "7", "First,Third"] {
+            assert!(convert(text, ValueType::of::<NamedMode>()).is_none(), "{text:?}");
+        }
     }
 
     #[test]

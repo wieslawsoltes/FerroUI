@@ -33,7 +33,10 @@ jobs:
           SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           run="$(gh run list -R "$GITHUB_REPOSITORY" --workflow build-performance.yml --event pull_request \
-            --commit "$SHA" --limit 1 --json databaseId,status -q '.[0] | "\(.databaseId) \(.status)"')"
+            --commit "$SHA" --limit 1 --json databaseId,status -q '.[0] // empty | "\(.databaseId) \(.status)"')"
+          # No run: `.[0] // empty` prints nothing for an empty list (a bare `.[0]` printed "null null").
+          # The top part of a stack runs Build performance inside Stack top (stack-top.yml), which reads
+          # the label when its run starts: push again (or run Stack top again) for a label change.
           if [ -z "$run" ]; then
             echo "No Build performance run for $SHA: the pull request does not change its paths."
             exit 0

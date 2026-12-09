@@ -71,6 +71,15 @@ fn main() {
         println!("cargo:rustc-cfg=ferro_skia_vulkan");
     }
 
+    // Graphite (`gpu/graphite`): on Metal for Apple targets without `ferro_skia_apple_ganesh`, and
+    // on Vulkan with the feature `graphite-vulkan` (#1365).
+    println!("cargo:rustc-check-cfg=cfg(ferro_skia_graphite)");
+    let apple_graphite = env::var("CARGO_CFG_TARGET_VENDOR").as_deref() == Ok("apple")
+        && env::var("CARGO_CFG_FERRO_SKIA_APPLE_GANESH").is_err();
+    if apple_graphite || env::var("CARGO_FEATURE_GRAPHITE_VULKAN").is_ok() {
+        println!("cargo:rustc-cfg=ferro_skia_graphite");
+    }
+
     if env::var("CARGO_CFG_TARGET_VENDOR").as_deref() != Ok("apple") {
         return;
     }
@@ -85,10 +94,7 @@ fn main() {
     // The texture of a pipelined frame layer (Graphite only; the source is small and has no
     // dependency on Skia, so it is compiled for every Apple configuration).
     println!("cargo:rerun-if-changed=gpu/graphite/pipelined_layer_texture.m");
-    // The table of shader libraries made ahead, in front of the device's shader compiler.
-    println!("cargo:rerun-if-changed=gpu/metal/shader_libraries.m");
     frame_build.file("gpu/metal/frame_completion.m")
-        .file("gpu/metal/shader_libraries.m")
         .file("gpu/graphite/pipelined_layer_texture.m")
         .flag("-fobjc-arc").flag("-fblocks").flag("-fvisibility=hidden").compile("ferroui_frame_completion");
     // The thread pool of Graphite's pipeline compiles (Graphite only).

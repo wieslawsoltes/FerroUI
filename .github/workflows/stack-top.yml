@@ -1,0 +1,190 @@
+name: Stack top
+
+# The top part of a stack (a pull request based on a branch other than main, with no open pull
+# request above it) runs the workflows of the whole stack here (docs/ci.md, "A stack"). The
+# workflows of one area start by themselves only on pull requests based on main
+# (`branches: [main]`), because GitHub filters their `paths` on the diff against the base branch:
+# for a part of a stack that diff leaves out the parts below it, and holds all of main's recent
+# changes when main was merged into this part and not into the one below. The job `plan` instead
+# takes the diff of the head against its merge base with main (the files of the whole stack, and
+# nothing main already has) and calls each workflow whose paths match one of them. The parts below
+# the top run nothing heavy (.github/actions/pr-gate), and a draft runs nothing.
+on:
+  pull_request:
+    branches-ignore: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: stack-top-${{ github.ref }}
+  cancel-in-progress: true
+
+# The called workflows get no more than this.
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  plan:
+    name: The workflows of the stack
+    # A branch of a fork can have the name of a branch here: only this repository's pull requests.
+    if: ${{ !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      workflows: ${{ steps.plan.outputs.workflows }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: |
+            .github
+            scripts/ci
+      - name: A pull request above this one
+        id: gate
+        uses: ./.github/actions/pr-gate
+      # The files of the stack: the diff of the head against its merge base with main, which the
+      # comparison lists up to 300 files (more calls every workflow). The own diff of the pull
+      # request tells which workflows without the branch filter (ci.yml) started by themselves.
+      - name: The workflows to call
+        id: plan
+        if: steps.gate.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          incomplete=()
+          if gh api "repos/$GITHUB_REPOSITORY/compare/$DEFAULT_BRANCH...$HEAD_SHA" > "$RUNNER_TEMP/compare.json"; then
+            jq -r '.files[] | .filename, (.previous_filename // empty)' "$RUNNER_TEMP/compare.json" > "$RUNNER_TEMP/stack.txt"
+            if [ "$(jq '.files | length' "$RUNNER_TEMP/compare.json")" -ge 300 ]; then incomplete=(--stack-incomplete); fi
+          else
+            incomplete=(--stack-incomplete)
+            touch "$RUNNER_TEMP/stack.txt"
+          fi
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" -q '.[].filename' > "$RUNNER_TEMP/own.txt"
+          workflows=$(python3 scripts/ci/stack_workflows.py --stack-files "$RUNNER_TEMP/stack.txt" \
+            --own-files "$RUNNER_TEMP/own.txt" --default-branch "$DEFAULT_BRANCH" "${incomplete[@]}")
+          echo "workflows=$workflows" >> "$GITHUB_OUTPUT"
+          printf 'The stack changes %s files; called:%s\n' "$(wc -l < "$RUNNER_TEMP/stack.txt")" "${workflows:- none}" >> "$GITHUB_STEP_SUMMARY"
+
+  # One job per workflow that can be called (scripts/ci/test_stack_workflows.py keeps this list
+  # equal to the workflows with `workflow_call` and pull request paths).
+  ci:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' ci.yml ')
+    uses: ./.github/workflows/ci.yml
+
+  android:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' android.yml ')
+    uses: ./.github/workflows/android.yml
+
+  browser:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' browser.yml ')
+    uses: ./.github/workflows/browser.yml
+
+  build-performance:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' build-performance.yml ')
+    uses: ./.github/workflows/build-performance.yml
+
+  capi:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' capi.yml ')
+    uses: ./.github/workflows/capi.yml
+
+  charts:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' charts.yml ')
+    uses: ./.github/workflows/charts.yml
+
+  designer:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' designer.yml ')
+    uses: ./.github/workflows/designer.yml
+
+  dock:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' dock.yml ')
+    uses: ./.github/workflows/dock.yml
+
+  editor:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' editor.yml ')
+    uses: ./.github/workflows/editor.yml
+
+  ferroribbon:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' ferroribbon.yml ')
+    uses: ./.github/workflows/ferroribbon.yml
+
+  graphite-vulkan:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' graphite-vulkan.yml ')
+    uses: ./.github/workflows/graphite-vulkan.yml
+
+  inking:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' inking.yml ')
+    uses: ./.github/workflows/inking.yml
+
+  ios:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' ios.yml ')
+    uses: ./.github/workflows/ios.yml
+
+  linuxfb:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' linuxfb.yml ')
+    uses: ./.github/workflows/linuxfb.yml
+
+  livecharts:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' livecharts.yml ')
+    uses: ./.github/workflows/livecharts.yml
+
+  macos-theme:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' macos-theme.yml ')
+    uses: ./.github/workflows/macos-theme.yml
+
+  material-theme:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' material-theme.yml ')
+    uses: ./.github/workflows/material-theme.yml
+
+  pretext:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' pretext.yml ')
+    uses: ./.github/workflows/pretext.yml
+
+  protranslate:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' protranslate.yml ')
+    uses: ./.github/workflows/protranslate.yml
+
+  rich-text:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' rich-text.yml ')
+    uses: ./.github/workflows/rich-text.yml
+
+  vello:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' vello.yml ')
+    uses: ./.github/workflows/vello.yml
+
+  wayland:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' wayland.yml ')
+    uses: ./.github/workflows/wayland.yml
+
+  winui-gallery-scan:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' winui-gallery-scan.yml ')
+    uses: ./.github/workflows/winui-gallery-scan.yml
+
+  winui-gallery:
+    needs: plan
+    if: contains(needs.plan.outputs.workflows, ' winui-gallery.yml ')
+    uses: ./.github/workflows/winui-gallery.yml

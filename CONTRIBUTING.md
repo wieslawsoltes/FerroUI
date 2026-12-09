@@ -5,6 +5,26 @@ pull requests are stacked and landed is in
 [docs/stacked-pull-requests.md](docs/stacked-pull-requests.md); CI is described in
 [docs/ci.md](docs/ci.md). This file adds the rules for binary size, which CI checks in part.
 
+## Validate locally, then use CI once
+
+The CI runners are limited, so a pull request uses them once, when its code is final:
+
+1. Build and test the change locally (the commands of the jobs are in the workflows and in
+   [docs/ci.md](docs/ci.md)); `scripts/ci/changed_areas.py` says which jobs CI would run for it.
+2. Open the pull request as a draft (`gh pr create --draft`), or split the work into a stack of
+   drafts. A draft runs no workflow. A stack is one line, never a tree: the parts of one area
+   (a core and its platform parts, say) follow each other, each based on the one before it, so
+   the area has one top and runs CI once. Two parts based on the same branch would each be a
+   top and each run the full checks.
+3. Mark only the top part of the stack ready (`gh pr ready <number>`). It runs the checks of every
+   file of the whole stack; the parts below it run nothing heavy.
+4. Land the stack when the top is green: `scripts/stack/stack.py land <number>` (it marks the parts
+   below ready and merges them all at once).
+
+Keep a stack up to date by merging `main` into its bottom part and each part into the one above it,
+never `main` into an upper part alone. A full run of one workflow on a draft is
+`gh workflow run <file> --ref <branch>`.
+
 ## Binary size and browser modules
 
 Every application pays for what a library links, and a browser visitor downloads and compiles it.
@@ -21,15 +41,45 @@ The rules, with their reasons and the measured cases, are in
 4. Put heavy optional capabilities behind features, and never enable a system or native feature
    (system fonts, fontconfig, file mapping) on `wasm32`.
 5. Do not add a second version of a crate to the browser or desktop graph without recording why.
-6. Give a generic function that is instantiated per call site a non-generic core.
-7. Share per-type descriptors instead of instantiating them per type; keep no single function
+6. Give a generic function that is instantiated per call site a non-generic core, and outline cold
+   first-use registration (`#[cold] #[inline(never)]`) so hot accessors do not duplicate setup code.
+7. Share per-type descriptors and per-owner accessors instead of instantiating vtables per type
+   (use typed `unsafe fn(&FerroObject)` function pointers or `#[repr(transparent)]` shared storage
+   with trusted property-store reads such as `StoredRef`/`StoredWeakRef`); keep no single function
    above about 50 kB in the size report.
 8. State the reason next to each per-package `opt-level` of the browser and `dist` profiles.
 9. Record the size before and after in every pull request that changes it
    (`scripts/browser/module-sizes.mjs`, `scripts/browser/wasm-size-report.py --map`, the input
    `samples` of the Performance workflow); start-up, gated on the first frame, does not get
    slower.
+10. Do not add a rarely called member to a start-up platform vtable; expose it through an extension
+    trait and lazy state (docs/binary-size.md, section 10, rule 10).
+11. Use compiler and toolchain features for OOP trimming before adding invasive manual boilerplate:
+    constant-fold type checks with `TypeId::of::<T>()`, keep optional dialog/subsystem metadata
+    lazy, support `--cfg ferroui_no_reflection` for compiled-only builds, and validate shipping
+    builds with `-C llvm-args=-enable-machine-outliner=always` (ARM64) and
+    `tools/ferroui-llvm-pass` (`scripts/ferroui-llvm-trim.py`).
 
 `python3 scripts/conventions/size-rules.py --check --duplicates` checks rules 1 and 5 (the
 conventions job of CI runs it). A new case is fixed, or recorded with its reason in
 `scripts/conventions/size-rules-allowlist.txt`.
+
+## Documenting optimizations across repositories
+
+Whenever a binary-size, startup, rendering, or compiler/toolchain optimization is implemented,
+contributors **must** document it and propagate the recommended flags/defaults across all three
+repositories:
+
+1. **`wieslawsoltes/FerroUI` (this repository)**:
+   - Record before/after measurements, IR/symbol findings, and commands in `docs/binary-size.md`
+     (or the relevant performance guide under `docs/porting/`).
+   - Update `CONTRIBUTING.md`, `docs/apps.md`, and `docs/porting/PORTING-GUIDE.md` whenever new
+     rules, Cargo profiles, `--cfg` flags, or toolchain plugins are introduced.
+2. **`FerroUI/docs`**:
+   - Update `docs/content/next/performance/size.md`, `docs/content/next/performance/build-profiles.md`,
+     and `docs/content/next/performance/measure.md` (and the active release directory when the
+     technique also applies to the published release).
+3. **`FerroUI/templates`**:
+   - Update the application template manifests (`Cargo.toml`), build profiles/flags, template
+     `README.md` files, and `CONTRIBUTING.md` so newly scaffolded projects adopt the optimization
+     automatically.
