@@ -24,6 +24,7 @@ use crate::platform::specific::helpers::android_motion_events_helper::{
 use crate::ferro_activity::FerroActivity;
 use crate::i_android_navigation_service::IActivityNavigationService;
 use crate::platform::android_launcher::AndroidLauncher;
+#[cfg(feature = "alerts")]
 use crate::platform::android_platform_dialog::{AndroidPlatformDialog, ViewAlertHost};
 use crate::platform::android_platform_feedback::{AndroidPlatformFeedback, ViewFeedback};
 use crate::platform::clipboard_impl::ClipboardImpl;
@@ -38,21 +39,21 @@ use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::input::{IInputDevice, IInputRoot, NavigationDirection};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
 use ferroui_base::platform::{
-    ICursorImpl, IOptionalFeatureProvider, IPlatformSettings, ISystemNavigationManagerImpl, PlatformThemeVariant,
+    ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl, PlatformThemeVariant,
 };
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::rendering::composition::Compositor;
 use ferroui_base::{PixelPoint, PixelSize, Point, Rect, Size};
 use ferroui_controls::platform::{
-    IInputPane, IInsetsManager, INativeControlHostImpl, IPlatformDialogImpl, IPlatformFeedback, IPlatformHandle,
-    IPopupImpl, IScreenImpl, ITopLevelImpl, SystemBarTheme,
+    IInputPane, IInsetsManager, INativeControlHostImpl, IPlatformFeedback, IPlatformHandle, IPopupImpl, IScreenImpl,
+    ITopLevelImpl, SystemBarTheme,
 };
 use ferroui_controls::{AcrylicPlatformCompensationLevels, WindowResizeReason, WindowTransparencyLevel};
 use ferroui_opengl::egl::{
     EglGlPlatformSurface, IEglWindowGlPlatformSurfaceInfo, IEglWindowGlPlatformSurfaceInfoWithWaitPolicy,
 };
 use std::any::{Any, TypeId};
-use std::cell::{Cell, OnceCell, RefCell};
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -147,12 +148,14 @@ pub struct TopLevelImpl {
     pointer_helper: AndroidMotionEventsHelper,
     insets_manager: Option<Rc<AndroidInsetsManager>>,
     /// The Java view of the top level, for the services created on first use.
+    #[cfg(feature = "alerts")]
     ferro_view: JavaObject,
     /// The theme variant of the frame the application asked for (`set_frame_theme_variant`);
     /// `None` follows the system.
     frame_theme_variant: Rc<Cell<Option<PlatformThemeVariant>>>,
-    /// The dialogs of the platform, created on first use (#1864).
-    platform_dialog: OnceCell<Rc<AndroidPlatformDialog>>,
+    /// The dialogs of the platform, created on first use (#1864); the `alerts` feature.
+    #[cfg(feature = "alerts")]
+    platform_dialog: std::cell::OnceCell<Rc<AndroidPlatformDialog>>,
     screens: Rc<AndroidScreens>,
     view: RefCell<Option<Rc<InvalidationAwareSurfaceView>>>,
     transparency_level: Cell<WindowTransparencyLevel>,
@@ -240,9 +243,11 @@ impl TopLevelImpl {
                 launcher,
                 pointer_helper: AndroidMotionEventsHelper::new(motion_top_level),
                 insets_manager,
+                #[cfg(feature = "alerts")]
                 ferro_view: ferro_view.clone(),
                 frame_theme_variant: Rc::new(Cell::new(None)),
-                platform_dialog: OnceCell::new(),
+                #[cfg(feature = "alerts")]
+                platform_dialog: std::cell::OnceCell::new(),
                 screens: AndroidScreens::new(context),
                 handle: Rc::new(AndroidViewControlHandle::new(view.view().clone())),
                 view: RefCell::new(Some(view)),
@@ -549,6 +554,7 @@ impl IInsetsTopLevel for TopLevelImpl {
 
 impl IDisposable for TopLevelImpl {
     fn dispose(&self) {
+        #[cfg(feature = "alerts")]
         if let Some(dialog) = self.platform_dialog.get() {
             dialog.dismiss();
         }
@@ -613,8 +619,11 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(screens));
         }
 
-        if feature_type == TypeId::of::<dyn IPlatformDialogImpl>() {
-            let dialog: Rc<dyn IPlatformDialogImpl> =
+        // The AlertDialog with the `alerts` feature only: this arm names the dialogs, so an
+        // application built without the feature links none of it.
+        #[cfg(feature = "alerts")]
+        if feature_type == TypeId::of::<dyn ferroui_controls::platform::IPlatformDialogImpl>() {
+            let dialog: Rc<dyn ferroui_controls::platform::IPlatformDialogImpl> =
                 self.platform_dialog.get_or_init(|| self.create_platform_dialog()).clone();
             return Some(Rc::new(dialog));
         }
@@ -623,6 +632,7 @@ impl IOptionalFeatureProvider for TopLevelImpl {
     }
 }
 
+#[cfg(feature = "alerts")]
 impl TopLevelImpl {
     /// The dialogs of the platform (#1864), in the theme the frame shows.
     fn create_platform_dialog(&self) -> Rc<AndroidPlatformDialog> {
@@ -636,12 +646,13 @@ impl TopLevelImpl {
 
 /// Whether the frame shows a dark theme: the variant the application asked for, else the night
 /// mode of the system.
+#[cfg(feature = "alerts")]
 fn is_dark_theme(frame_theme_variant: Option<PlatformThemeVariant>) -> bool {
     use ferroui_base::{FerroLocator, LocatorExtensions};
 
     let variant = frame_theme_variant.or_else(|| {
         FerroLocator::current()
-            .get_service::<dyn IPlatformSettings>()
+            .get_service::<dyn ferroui_base::platform::IPlatformSettings>()
             .map(|settings| settings.get_color_values().theme_variant())
     });
     variant == Some(PlatformThemeVariant::Dark)

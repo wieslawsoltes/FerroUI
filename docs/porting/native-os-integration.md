@@ -178,7 +178,10 @@ A short confirmation (title, message, two or three buttons) looks most at home a
 
 A button without a text is not shown; the dialog reads Secondary, Close, Primary from left to
 right. Android has no action sheet: `show_action_sheet` answers `None` and the sheet stays drawn.
-Tests: `android_platform_dialog.rs`.
+Tests: `android_platform_dialog.rs`. The Rust part (the module and the feature arm of the top
+level) is the `alerts` feature of `ferroui-android`, on by default: an application built with
+`default-features = false` and without it links none of it, and its dialogs are drawn by the
+framework.
 
 ### 3.10 System notifications (#1865)
 
