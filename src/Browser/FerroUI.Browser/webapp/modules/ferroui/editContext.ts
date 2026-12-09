@@ -91,11 +91,11 @@ interface EditContextLike extends EventTarget {
     readonly text: string;
     readonly selectionStart: number;
     readonly selectionEnd: number;
-    updateText(rangeStart: number, rangeEnd: number, text: string): void;
-    updateSelection(start: number, end: number): void;
-    updateControlBounds(bounds: DOMRect): void;
-    updateSelectionBounds(bounds: DOMRect): void;
-    updateCharacterBounds(rangeStart: number, bounds: DOMRect[]): void;
+    updateText: (rangeStart: number, rangeEnd: number, text: string) => void;
+    updateSelection: (start: number, end: number) => void;
+    updateControlBounds: (bounds: DOMRect) => void;
+    updateSelectionBounds: (bounds: DOMRect) => void;
+    updateCharacterBounds: (rangeStart: number, bounds: DOMRect[]) => void;
 }
 
 type EditableElement = HTMLElement & { editContext?: EditContextLike | null };

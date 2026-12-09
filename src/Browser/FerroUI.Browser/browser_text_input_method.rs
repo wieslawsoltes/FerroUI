@@ -8,7 +8,7 @@ use ferroui_base::input::text_input::{
     TextInputOptions, TextSelection,
 };
 use ferroui_base::reactive::IDisposable;
-use ferroui_base::Rect;
+use ferroui_base::{LocatorExtensions, Rect};
 use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::{Rc, Weak};
 
