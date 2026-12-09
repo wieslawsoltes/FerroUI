@@ -251,12 +251,15 @@ fn register_all() {
                     view_motion_event as unsafe extern "system" fn(_, _, _, _, _, _, _, _, _, _, _, _, _, _) -> _
                 ),
                 // The autofill natives are on the view, whose class is registered anyway: the
-                // autofill adds no class to the start-up (#1818).
+                // autofill adds no class to the start-up (#1818). With the `autofill` feature
+                // only; without it the view never makes its autofill, which calls them.
+                #[cfg(feature = "autofill")]
                 native!(
                     c"nativeAutofillStructure",
                     c"(JLorg/ferroui/android/FerroAutofill;)V",
                     view_autofill_structure as unsafe extern "system" fn(_, _, _, _)
                 ),
+                #[cfg(feature = "autofill")]
                 native!(
                     c"nativeAutofillFill",
                     c"(JILjava/lang/String;)Z",
@@ -637,6 +640,7 @@ unsafe extern "system" fn text_menu_item(_env: *mut JNIEnv, _class: jobject, han
 
 /// The autofill framework asks for the virtual structure of the view (#1818): the fields of the
 /// active form go to `sink`, the `FerroAutofill` that builds the `ViewStructure`.
+#[cfg(feature = "autofill")]
 unsafe extern "system" fn view_autofill_structure(_env: *mut JNIEnv, _class: jobject, handle: jlong, sink: jobject) {
     guard((), || {
         // SAFETY: `sink` is the argument of the method, a reference or null.
@@ -651,6 +655,7 @@ unsafe extern "system" fn view_autofill_structure(_env: *mut JNIEnv, _class: job
 }
 
 /// The autofill service fills a virtual child of the view (#1818).
+#[cfg(feature = "autofill")]
 unsafe extern "system" fn view_autofill_fill(
     _env: *mut JNIEnv,
     _class: jobject,

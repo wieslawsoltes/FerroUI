@@ -132,6 +132,10 @@ views that draw their own content (`src/Android/FerroUI.Android/platform/android
   8.0 (API 26) and later; below that the top level has no autofill feature. The Java side is
   created then too and only then marks the view `IMPORTANT_FOR_AUTOFILL_YES`. The two natives are
   registered with those of `FerroView`, so no class is added to the start-up.
+- **Feature.** The Rust part (the module, the feature arm of the top level and the two natives)
+  is the `autofill` feature of `ferroui-android`, on by default: an application built with
+  `default-features = false` and without it links none of it, and its text boxes take part in no
+  autofill.
 
 ### 3.2 System back gesture and edge-to-edge (#1823)
 
