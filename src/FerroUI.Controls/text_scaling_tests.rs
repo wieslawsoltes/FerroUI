@@ -91,6 +91,8 @@ impl IPlatformSettings for FakeTextSettings {
 }
 
 fn start(settings: &Rc<FakeTextSettings>) -> UnitTestApplicationScope {
+    // What `AppBuilder::with_text_scaling` does: the windows of the test follow the settings.
+    enable();
     UnitTestApplication::start(TestServices::styled_window().with_platform_settings(settings.clone()))
 }
 

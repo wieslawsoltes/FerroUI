@@ -23,7 +23,7 @@ use ferroui_base::{
     WeakRef,
 };
 use ferroui_base::{FerroLocator, LocatorExtensions};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::time::Duration;
 
@@ -131,7 +131,8 @@ impl VisualImpl for ScrollBar {
         Self::parent_on_attached_to_visual_tree(this, e);
         this.attach_to_scroll_viewer();
         // Not upstream (#1832): the scroll bars of a platform that always shows them are expanded
-        // from the start.
+        // from the start, and those of the tree follow the changes of the setting.
+        follow_platform_scroll_bars(e.root_visual());
         if this.allow_auto_hide() && platform_shows_scroll_bars() {
             this.update_is_expanded_state();
         }
@@ -847,19 +848,21 @@ impl ScrollBar {
 }
 
 /// The scroll bar setting of the platform as the scroll bars of the UI thread follow it (not
-/// upstream, #1832, [`IPlatformSettings::auto_hide_scroll_bars`]).
+/// upstream, #1832, [`IPlatformSettings::auto_hide_scroll_bars`]). It is read, followed and
+/// applied by the scroll bars alone, so an application without scroll bars links none of it.
 struct PlatformScrollBars {
     /// Whether the platform asks for scroll bars that are always shown: `None` until a scroll
     /// bar of the thread first asks, so a window without scroll bars reads nothing.
     shows: Cell<Option<bool>>,
-    /// Counts the changes of `shows`, which each top level compares with the one it last saw to
-    /// update its scroll bars.
-    generation: Cell<u32>,
+    /// The roots of the trees the scroll bars of the thread were attached to (the top levels and
+    /// the popup roots): the trees a change of the setting updates. A root that is gone is
+    /// dropped when the setting changes or a new root is added.
+    roots: RefCell<Vec<WeakRef<Visual>>>,
 }
 
 ferroui_base::ferro_thread_local! {
     static PLATFORM_SCROLL_BARS: PlatformScrollBars = const {
-        PlatformScrollBars { shows: Cell::new(None), generation: Cell::new(0) }
+        PlatformScrollBars { shows: Cell::new(None), roots: RefCell::new(Vec::new()) }
     };
 }
 
@@ -867,44 +870,61 @@ ferroui_base::ferro_thread_local! {
 /// say): the scroll bars then stay expanded as with `AllowAutoHide="False"`. Read from the
 /// platform settings on first use and kept per UI thread; each change of the setting updates it.
 fn platform_shows_scroll_bars() -> bool {
-    if let Some(shows) = PLATFORM_SCROLL_BARS.with(|state| state.shows.get()) {
-        return shows;
+    match PLATFORM_SCROLL_BARS.with(|state| state.shows.get()) {
+        Some(shows) => shows,
+        None => read_platform_scroll_bars(),
     }
-    let shows = FerroLocator::current()
-        .get_service::<dyn IPlatformSettings>()
-        .is_some_and(|settings| !settings.auto_hide_scroll_bars());
+}
+
+/// Reads the setting for the thread when a scroll bar first asks for it, and from then on
+/// follows its changes (WinUI's `ScrollViewer` on `UISettings.AutoHideScrollBarsChanged`): on
+/// each change the scroll bars of the trees the thread's scroll bars were attached to expand, or
+/// collapse again, as `AllowAutoHide` and the setting say. The subscription holds the settings
+/// weakly and lasts as long as they do.
+#[cold]
+#[inline(never)]
+fn read_platform_scroll_bars() -> bool {
+    let settings = FerroLocator::current().get_service::<dyn IPlatformSettings>();
+    let shows = settings.as_ref().is_some_and(|settings| !settings.auto_hide_scroll_bars());
     PLATFORM_SCROLL_BARS.with(|state| state.shows.set(Some(shows)));
+    if let Some(settings) = settings {
+        let weak_settings: Weak<dyn IPlatformSettings> = Rc::downgrade(&settings);
+        // Dropping the handle keeps the subscription for the life of the settings.
+        drop(settings.auto_hide_scroll_bars_changed(Rc::new(move || {
+            if let Some(settings) = weak_settings.upgrade() {
+                platform_scroll_bars_changed(!settings.auto_hide_scroll_bars());
+            }
+        })));
+    }
     shows
 }
 
-/// Follows the scroll bar setting of the platform for the scroll bars of `top_level` (WinUI's
-/// `ScrollViewer` on `UISettings.AutoHideScrollBarsChanged`): on each change the scroll bars of
-/// the top level expand, or collapse again, as `AllowAutoHide` and the setting say. Subscribing
-/// reads nothing; until a scroll bar of the thread has asked for the setting, a change has
-/// nothing to update. The subscription holds the top level weakly.
-pub(crate) fn subscribe_platform_settings(top_level: &Visual, settings: &Rc<dyn IPlatformSettings>) -> Subscription {
-    let seen = Cell::new(PLATFORM_SCROLL_BARS.with(|state| state.generation.get()));
-    let top_level = top_level.to_ref().downgrade();
-    let weak_settings: Weak<dyn IPlatformSettings> = Rc::downgrade(settings);
-    Subscription::new(settings.auto_hide_scroll_bars_changed(Rc::new(move || {
-        let Some(top_level) = top_level.upgrade() else { return };
-        // The first top level to hear of the change reads it for the thread; the others see the
-        // new generation.
-        if let Some(old) = PLATFORM_SCROLL_BARS.with(|state| state.shows.get()) {
-            let Some(settings) = weak_settings.upgrade() else { return };
-            let shows = !settings.auto_hide_scroll_bars();
-            if shows != old {
-                PLATFORM_SCROLL_BARS.with(|state| {
-                    state.shows.set(Some(shows));
-                    state.generation.set(state.generation.get().wrapping_add(1));
-                });
-            }
+/// Keeps `root`, the root of a tree a scroll bar is attached to, among the trees a change of the
+/// setting updates.
+fn follow_platform_scroll_bars(root: &Ref<Visual>) {
+    PLATFORM_SCROLL_BARS.with(|state| {
+        let mut roots = state.roots.borrow_mut();
+        if !roots.iter().any(|known| known.points_to(root)) {
+            roots.retain(|known| known.upgrade().is_some());
+            roots.push(root.downgrade());
         }
-        let generation = PLATFORM_SCROLL_BARS.with(|state| state.generation.get());
-        if seen.replace(generation) != generation {
-            update_scroll_bars(&top_level);
+    });
+}
+
+/// Updates the scroll bars of the thread for a new value of the setting.
+fn platform_scroll_bars_changed(shows: bool) {
+    let roots: Vec<Ref<Visual>> = PLATFORM_SCROLL_BARS.with(|state| {
+        if state.shows.replace(Some(shows)) == Some(shows) {
+            return Vec::new();
         }
-    })))
+        let mut roots = state.roots.borrow_mut();
+        roots.retain(|root| root.upgrade().is_some());
+        let live: Vec<Ref<Visual>> = roots.iter().filter_map(WeakRef::upgrade).collect();
+        live
+    });
+    for root in roots {
+        update_scroll_bars(&root);
+    }
 }
 
 /// Expands or collapses the scroll bars of `root` and of the visuals under it for a new setting.
