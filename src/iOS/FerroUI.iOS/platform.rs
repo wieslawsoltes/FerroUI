@@ -159,7 +159,10 @@ mod uikit {
     fn use_ios(builder: &AppBuilder, app_delegate: Option<Rc<dyn IFerroAppDelegate>>) -> AppBuilder {
         let builder = builder
             .use_standard_runtime_platform_subsystem()
-            .use_windowing_subsystem(move || Platform::register(app_delegate.clone()), "iOS");
+            .use_windowing_subsystem(move || Platform::register(app_delegate.clone()), "iOS")
+            // The edge swipe back of the platform reaches the application through the back
+            // navigation of the top levels (#1827), so it is in use from the start.
+            .with_back_navigation();
         #[cfg(all(not(ferroui_docsrs), feature = "quartz-metal"))]
         let builder = {
             use ferroui_quartz::QuartzApplicationExtensions;

@@ -128,7 +128,10 @@ progress is the translation toward the far edge over the width of the view; the 
 past half the width or when flung toward the far edge faster than 300 points per second (a
 FerroUI choice; UIKit publishes no threshold), and springs back otherwise. The transition is
 `Slide`. A recognized swipe cancels the touches it took from the content
-(`cancelsTouchesInView`).
+(`cancelsTouchesInView`). `use_ios` puts back navigation in use from the start
+(`AppBuilder::with_back_navigation`), so the swipe reaches an application that handles the back
+gesture events without a navigation control.
+
 #### Predictive back on Android (#1825)
 
 The activity registers a back callback with the `OnBackInvokedDispatcher` of its window only while
