@@ -151,8 +151,13 @@ fn register_accessibility_settings() {
     ferroui_native::register_accessibility_settings();
 }
 
+#[cfg(windows)]
+fn register_accessibility_settings() {
+    ferroui_win32::register_accessibility_settings();
+}
+
 /// The other systems register no accessibility settings: their values are the defaults.
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", windows)))]
 fn register_accessibility_settings() {}
 
 #[cfg(target_os = "macos")]

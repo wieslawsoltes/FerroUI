@@ -37,14 +37,6 @@ native-d3d11 = []
 # section 2). The Vulkan files of the backend need nothing of it: without the feature the mode is
 # passed over with a warning, because the Skia backend would have no GPU for its graphics.
 vulkan = ["dep:ferroui-skia", "ferroui-skia/vulkan"]
-# The accessibility settings of Windows as `IPlatformAccessibilitySettings` (#1832): the text size
-# (`UISettings.TextScaleFactor`, which text scaling follows) and the scroll bar setting
-# (`AutoHideScrollBars`), with their `UISettings` events. Off by default, here and in
-# `ferroui-desktop`, so an application that does not follow them links none of it; it turns the
-# feature on through the crate it depends on (`ferroui-desktop/accessibility-settings`,
-# `ferroui/accessibility-settings`). Without it Windows reports the default values: text at its
-# size, scroll bars that hide; a contrast theme is reported through the colour values either way.
-accessibility-settings = []
 
 [dependencies]
 ferroui-base.workspace = true

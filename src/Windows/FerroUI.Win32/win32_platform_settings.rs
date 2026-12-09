@@ -152,37 +152,13 @@ pub(crate) fn setting_change(changed_setting: Option<&str>) -> Option<SettingCha
     }
 }
 
-/// The message the handlers of the `UISettings` events post to the message window of the
-/// platform (`WM_APP + 1`): the system raises the events on a thread of its own, and the
-/// platform settings are state of the UI thread. Its `wParam` is one of
-/// [`UI_SETTINGS_TEXT_SCALE`] and [`UI_SETTINGS_SCROLL_BARS`].
-#[cfg_attr(not(feature = "accessibility-settings"), allow(dead_code))]
-pub(crate) const WM_UI_SETTINGS_CHANGED: u32 = 0x8000 + 1;
-
-/// The `wParam` of [`WM_UI_SETTINGS_CHANGED`] for `UISettings.TextScaleFactorChanged`.
-pub(crate) const UI_SETTINGS_TEXT_SCALE: usize = 1;
-
-/// The `wParam` of [`WM_UI_SETTINGS_CHANGED`] for `UISettings.AutoHideScrollBarsChanged`.
-pub(crate) const UI_SETTINGS_SCROLL_BARS: usize = 2;
-
-/// What a [`WM_UI_SETTINGS_CHANGED`] stands for.
+/// A `UISettings` event the platform settings follow (#1832).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[cfg_attr(not(feature = "accessibility-settings"), allow(dead_code))]
 pub(crate) enum UISettingsChange {
     /// The text size ("Text size" of the accessibility settings).
     TextScale,
     /// Whether scroll bars hide ("Always show scrollbars" of the accessibility settings).
     ScrollBars,
-}
-
-/// The change a [`WM_UI_SETTINGS_CHANGED`] with this `wParam` stands for.
-#[cfg_attr(not(feature = "accessibility-settings"), allow(dead_code))]
-pub(crate) fn ui_settings_change_of(w_param: usize) -> Option<UISettingsChange> {
-    match w_param {
-        UI_SETTINGS_TEXT_SCALE => Some(UISettingsChange::TextScale),
-        UI_SETTINGS_SCROLL_BARS => Some(UISettingsChange::ScrollBars),
-        _ => None,
-    }
 }
 
 /// The text scale factor of `UISettings.TextScaleFactor`: 1 to 2.25 on Windows (the "Text size"
@@ -197,12 +173,12 @@ pub(crate) fn text_scale_factor_from(value: f64) -> f64 {
 }
 
 #[cfg(windows)]
-pub use imp::Win32PlatformSettings;
+pub use imp::{register_accessibility_settings, Win32PlatformSettings};
 
 #[cfg(windows)]
 mod imp {
     use super::*;
-    use crate::interop::unmanaged_methods::{get_double_click_time, get_system_metrics, post_message, SystemMetric};
+    use crate::interop::unmanaged_methods::{get_double_click_time, get_system_metrics, SystemMetric};
     use crate::win_rt::{
         HStringInterop, IAccessibilitySettings, IGlobalizationPreferencesStatics, IInspectable, IUISettings,
         IUISettings2, IUISettings3, IUISettings4, IUISettings5, NativeWinRTMethods,
@@ -213,10 +189,11 @@ mod imp {
     use ferroui_base::input::PointerType;
     use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
     use ferroui_base::platform::{DefaultPlatformSettings, IPlatformSettings};
-    #[cfg(feature = "accessibility-settings")]
     use ferroui_base::platform::{IPlatformAccessibilitySettings, PlatformAccessibilityValues};
     use ferroui_base::reactive::IDisposable;
-    use ferroui_base::Size;
+    use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+    use ferroui_base::{FerroLocator, LocatorExtensions, Size};
+    use std::sync::Arc;
     use ferroui_microcom::{ComPtr, HResult, Interface};
     use std::cell::{Cell, OnceCell, RefCell};
     use std::rc::Rc;
@@ -278,18 +255,44 @@ mod imp {
         }
     }
 
-    /// The handler of a `UISettings` event: posts [`WM_UI_SETTINGS_CHANGED`] to the message
-    /// window, whose thread reads the setting again. The system raises the events on a thread of
-    /// its own; posting a message is all the handler does there.
+    /// The handler of a `UISettings` event: posts the change to the dispatcher of the UI thread,
+    /// which reads the setting again. The system raises the events on a thread of its own;
+    /// posting is all the handler does there.
     struct PostUISettingsChange {
-        message_window: isize,
-        change: usize,
+        dispatcher: Arc<Dispatcher>,
+        change: UISettingsChange,
     }
 
     impl PostUISettingsChange {
         fn post(&self) -> Result<(), HResult> {
-            post_message(self.message_window, WM_UI_SETTINGS_CHANGED, self.change, 0);
+            let change = self.change;
+            self.dispatcher.post(move || ui_settings_changed(change), DispatcherPriority::DEFAULT);
             Ok(())
+        }
+    }
+
+    /// A `UISettings` event reached the UI thread: the settings of its platform read the setting
+    /// again.
+    fn ui_settings_changed(change: UISettingsChange) {
+        let Some(platform) = crate::win32_platform::Win32Platform::try_instance() else { return };
+        let settings = platform.win32_platform_settings.borrow().clone();
+        if let Some(settings) = settings {
+            settings.on_ui_settings_changed(change);
+        }
+    }
+
+    /// Registers the accessibility settings of Windows (the text size and the scroll bar setting
+    /// of `UISettings`, #1832) as the `IPlatformAccessibilitySettings` service, over the platform
+    /// settings of the platform of this thread; nothing without it. Called once the platform is
+    /// set up, by `with_text_scaling` of the builder extension of `ferroui-desktop`; nothing else
+    /// names the accessibility settings, so an application that does not make that call links
+    /// none of them.
+    pub fn register_accessibility_settings() {
+        let Some(platform) = crate::win32_platform::Win32Platform::try_instance() else { return };
+        let settings = platform.win32_platform_settings.borrow().clone();
+        if let Some(settings) = settings {
+            let settings: Rc<dyn IPlatformAccessibilitySettings> = settings;
+            FerroLocator::current_mutable().bind::<dyn IPlatformAccessibilitySettings>().to_constant(settings);
         }
     }
 
@@ -316,9 +319,9 @@ mod imp {
     }
 
     impl UISettingsEvents {
-        /// Registers the handlers, which post to `message_window`. `None` when the system has no
+        /// Registers the handlers, which post to `dispatcher`. `None` when the system has no
         /// `UISettings`.
-        fn register(message_window: isize) -> Option<UISettingsEvents> {
+        fn register(dispatcher: Arc<Dispatcher>) -> Option<UISettingsEvents> {
             if !ui_settings_supported() {
                 return None;
             }
@@ -332,14 +335,14 @@ mod imp {
                 }
             };
             let handler = TypedEventHandlerUISettingsObject::from_impl(PostUISettingsChange {
-                message_window,
-                change: UI_SETTINGS_TEXT_SCALE,
+                dispatcher: dispatcher.clone(),
+                change: UISettingsChange::TextScale,
             });
             let text_scale_token = ui_settings.add_text_scale_factor_changed(Some(&handler)).ok();
             let scroll_bars = ui_settings.cast::<IUISettings5>().ok().and_then(|settings| {
                 let handler = TypedEventHandlerUISettingsAutoHideScrollBarsChanged::from_impl(PostUISettingsChange {
-                    message_window,
-                    change: UI_SETTINGS_SCROLL_BARS,
+                    dispatcher,
+                    change: UISettingsChange::ScrollBars,
                 });
                 let token = settings.add_auto_hide_scroll_bars_changed(Some(&handler)).ok()?;
                 Some((settings, token))
@@ -400,14 +403,14 @@ mod imp {
             })
         }
 
-        /// Registers the `UISettings` events on first use, when the platform of this thread has
-        /// a message window to post them to. Until they are registered, the settings they
-        /// follow are read each time and not kept.
+        /// Registers the `UISettings` events on first use, when this thread has the platform whose
+        /// settings hear them. Until they are registered, the settings they follow are read each
+        /// time and not kept.
         fn follows_ui_settings_events(&self) -> bool {
             self.ui_settings_events
                 .get_or_init(|| {
-                    let message_window = crate::win32_platform::Win32Platform::try_instance()?.handle();
-                    UISettingsEvents::register(message_window)
+                    crate::win32_platform::Win32Platform::try_instance()?;
+                    UISettingsEvents::register(Dispatcher::ui_thread())
                 })
                 .is_some()
         }
@@ -433,12 +436,9 @@ mod imp {
             }
         }
 
-        /// A `UISettings` event was posted to the message window ([`WM_UI_SETTINGS_CHANGED`]):
-        /// reads the setting again and raises
+        /// A `UISettings` event reached the UI thread: reads the setting again and raises
         /// [`IPlatformSettings::accessibility_settings_changed`] when it differs from the one
-        /// kept (the text size, or the scroll bar setting). Reached with the
-        /// `accessibility-settings` feature only.
-        #[cfg_attr(not(feature = "accessibility-settings"), allow(dead_code))]
+        /// kept (the text size, or the scroll bar setting).
         pub(crate) fn on_ui_settings_changed(&self, change: UISettingsChange) {
             let changed = match change {
                 UISettingsChange::TextScale => {
@@ -759,9 +759,8 @@ mod imp {
         }
     }
 
-    /// The accessibility settings of Windows (the `accessibility-settings` feature), registered
-    /// beside the platform settings.
-    #[cfg(feature = "accessibility-settings")]
+    /// The accessibility settings of Windows, registered beside the platform settings by
+    /// `register_accessibility_settings`.
     impl IPlatformAccessibilitySettings for Win32PlatformSettings {
         /// The text size and the scroll bar setting of `UISettings` (#1832); the contrast is
         /// left to the colour values (a contrast theme is forced colours), as Windows has no
@@ -904,15 +903,6 @@ mod tests {
     }
 
     #[test]
-    fn the_ui_settings_events_are_posted_by_kind() {
-        assert_eq!(WM_UI_SETTINGS_CHANGED, 0x8001);
-        assert_eq!(ui_settings_change_of(UI_SETTINGS_TEXT_SCALE), Some(UISettingsChange::TextScale));
-        assert_eq!(ui_settings_change_of(UI_SETTINGS_SCROLL_BARS), Some(UISettingsChange::ScrollBars));
-        assert_eq!(ui_settings_change_of(0), None);
-        assert_eq!(ui_settings_change_of(3), None);
-    }
-
-    #[test]
     fn the_text_scale_factor_is_the_reported_one_from_the_normal_size_up() {
         // The "Text size" slider of Windows: 100 % to 225 %.
         assert_eq!(text_scale_factor_from(1.0), 1.0);
@@ -926,7 +916,7 @@ mod tests {
         assert_eq!(text_scale_factor_from(f64::INFINITY), 1.0);
     }
 
-    #[cfg(all(windows, feature = "accessibility-settings"))]
+    #[cfg(windows)]
     #[test]
     fn the_platform_settings_report_the_text_size_and_scroll_bar_settings_of_the_system() {
         use ferroui_base::platform::{IPlatformAccessibilitySettings, IPlatformSettings};

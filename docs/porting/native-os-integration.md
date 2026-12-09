@@ -166,8 +166,9 @@ Windows (#1832):
   core's scroll bar setting above). Before Windows 10 version 1903 there is no `IUISettings5`:
   scroll bars hide.
 - **Events.** The system raises the `UISettings` events on a thread of its own; their handlers post
-  `WM_UI_SETTINGS_CHANGED` to the message window, whose thread reads the setting again and raises
-  `accessibility_settings_changed` only when it changed.
+  the change to the dispatcher of the UI thread, which reads the setting again and raises
+  `accessibility_settings_changed` only when it changed. The message window of the platform has
+  nothing for them.
 - **Motion and contrast.** `AnimationsEnabled` is read for each animation as before, and
   `SPI_SETCLIENTAREAANIMATION` now raises `accessibility_settings_changed`. High contrast is the
   contrast theme reading of #560, reported by `contrast()` as forced colors.
@@ -175,12 +176,13 @@ Windows (#1832):
   is made (one `UISettings` activation, which also registers the events); the scroll bar setting
   is read when the first scroll bar is attached. An application without text scaling and without
   scroll bars reads neither and registers no event.
-- **Feature.** The text size and the scroll bar setting, the `IPlatformAccessibilitySettings` of
-  `Win32PlatformSettings`, its registration and the handling of `WM_UI_SETTINGS_CHANGED` are the
-  `accessibility-settings` feature of `ferroui-win32`, off by default: an application that follows
-  them (a desktop application that enables text scaling among them) turns it on through
-  `ferroui-desktop/accessibility-settings` (or `ferroui/accessibility-settings`). Without it
-  Windows reports the default values; motion and the contrast theme are reported either way.
+- **Registration.** The text size and the scroll bar setting are the
+  `IPlatformAccessibilitySettings` of `Win32PlatformSettings`, which
+  `ferroui_win32::register_accessibility_settings` registers once the platform is set up;
+  `with_text_scaling()` of the builder extension of `ferroui-desktop` (in the `ferroui` prelude)
+  calls it, and nothing else names the accessibility settings or the `UISettings` events, so an
+  application that does not make that call links none of it and reports the default values.
+  Motion and the contrast theme are reported either way.
 
 macOS (#1832). macOS has no system text size for applications (no Dynamic Type) and no bold
 text setting, so the text scale factor stays 1. Motion and transparency stay members of the
