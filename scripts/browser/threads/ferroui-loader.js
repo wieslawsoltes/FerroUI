@@ -532,6 +532,14 @@ function startEarlyWebGpu() {
                 adapter = await globalThis.navigator.gpu.requestAdapter({ forceFallbackAdapter: true });
             }
             if (!adapter) { return null; }
+            const maxDim = adapter.limits?.maxTextureDimension2D;
+            if (typeof maxDim === "number" && maxDim > 8192) {
+                try {
+                    return await adapter.requestDevice({ requiredLimits: { maxTextureDimension2D: maxDim } });
+                } catch {
+                    return await adapter.requestDevice();
+                }
+            }
             return await adapter.requestDevice();
         } catch {
             return null;
