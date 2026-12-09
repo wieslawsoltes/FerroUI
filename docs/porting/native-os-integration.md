@@ -103,6 +103,15 @@ where the application wires it to `Frame.GoBack`; the top level carries the orig
   cancellation, a cancelled `Navigating` or a handled `BackRequested` springs back. The release
   animates with the facades' transitions (250 ms) and the frame then resets the transforms and lets
   go of the extra page; without a compositor it ends at once.
+- Cost. Back navigation is in use from the first navigation control attached to a top level
+  (`Frame`, `NavigationView`), the first handler of a back gesture event of a top level, or
+  `AppBuilder::with_back_navigation()`, which the Android and iOS platforms call because their
+  system back reaches the application only through it. Its first use states the functions the top
+  level calls (the default action of a system back, the connection of the gesture, the change of
+  `IsBackGestureEnabled`), connects the top levels made before it, and makes the state of a top
+  level on demand; the top level names nothing else of it. An application without navigation
+  controls links none of it, and its system back raises `BackRequested` alone, as before. A back
+  from input (the back keys, the back mouse button) raises `BackRequested` as before in either case.
 
 Left for the platform issues: Android registers its `OnBackAnimationCallback` (#1825; it also
 needs to know when nothing can go back, so the system shows back to home), iOS adds the edge pan
@@ -143,7 +152,10 @@ was registered still does the default action of the activity. The manifest that
 `scripts/android/apk.sh` writes sets `android:enableOnBackInvokedCallback="true"`, which is the
 default at target SDK 36, where `onBackPressed` is no longer called. Tests: the registration rule
 (`i_android_navigation_service.rs`), the gesture and the reports (`android_system_navigation_manager.rs`),
-the report after each layout (`frame_back_gesture_tests.rs`).
+the report after each layout (`frame_back_gesture_tests.rs`). As the callback is registered only
+while the application takes a back, `use_android` puts back navigation in use from the start
+(`AppBuilder::with_back_navigation`), so a `BackRequested` handler without a navigation control
+still gets the system back.
 
 ### 3.3 Text size, contrast and motion settings from the os (#1828)
 

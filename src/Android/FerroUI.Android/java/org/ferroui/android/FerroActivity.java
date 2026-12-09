@@ -39,6 +39,7 @@ public class FerroActivity extends Activity {
         super.onCreate(savedInstanceState);
         nativeOnCreated(nativeHandle);
         nativeHandleIntent(nativeHandle, data(getIntent()));
+        ShortcutHelper.received(getIntent());
     }
 
     @Override
@@ -46,6 +47,7 @@ public class FerroActivity extends Activity {
         super.onNewIntent(intent);
 
         nativeHandleIntent(nativeHandle, data(intent));
+        ShortcutHelper.received(intent);
     }
 
     @Override
