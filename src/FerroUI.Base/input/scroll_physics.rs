@@ -4,10 +4,10 @@
 //! section 3.5; docs/porting/DEVIATIONS.md, Scrolling physics and overscroll).
 //!
 //! A `ScrollViewer` takes its physics from `ScrollViewer.ScrollPhysics` and its edge effect from
-//! `ScrollViewer.OverscrollEffect`; `Platform`, the default of both, is what the platform
-//! settings report ([`IPlatformSettings::scroll_physics`],
-//! [`IPlatformSettings::overscroll_effect`]): the standard physics and no edge effect unless a
-//! platform says otherwise, so a desktop scrolls as before.
+//! `ScrollViewer.OverscrollEffect`; `Platform`, the default of both, is the scrolling of the system
+//! ([`PlatformScrolling`]): a constant of the target system, which no system lets a user or an app
+//! change, so it is no member of the platform settings. The standard physics and no edge effect
+//! unless a system says otherwise, so a desktop scrolls as before.
 //!
 //! The curves are the ones the platforms publish: the spline of Android's `OverScroller` with the
 //! friction of `ViewConfiguration.getScrollFriction`, the stretch, glow, absorption and release
@@ -17,7 +17,7 @@
 //! of a display of 160 dots per inch (density 1).
 
 use crate::ferro_markup_enum;
-use crate::platform::IPlatformSettings;
+use crate::reactive::IDisposable;
 use crate::{FerroLocator, LocatorExtensions};
 use std::fmt::Debug;
 use std::rc::Rc;
@@ -28,7 +28,7 @@ use std::time::Duration;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[repr(i32)]
 pub enum ScrollPhysicsKind {
-    /// The physics of the platform ([`IPlatformSettings::scroll_physics`]).
+    /// The physics of the system ([`PlatformScrolling::physics`]).
     #[default]
     Platform,
     /// FerroUI's inertia: the velocity keeps 15 % of itself each second
@@ -45,14 +45,11 @@ pub enum ScrollPhysicsKind {
 ferro_markup_enum!(ScrollPhysicsKind { Platform, Standard, Android, Apple }, { namespace: "FerroUI.Input" });
 
 impl ScrollPhysicsKind {
-    /// The kind `Platform` stands for: what the platform settings report, or `Standard` where no
-    /// platform settings are registered. Any other kind is itself.
+    /// The kind `Platform` stands for: the physics of the system ([`PlatformScrolling::current`]).
+    /// Any other kind is itself.
     pub fn resolve(self) -> ScrollPhysicsKind {
         match self {
-            Self::Platform => FerroLocator::current()
-                .get_service::<dyn IPlatformSettings>()
-                .map_or(Self::Standard, |settings| settings.scroll_physics())
-                .resolve_reported(),
+            Self::Platform => PlatformScrolling::current().physics.resolve_reported(),
             other => other,
         }
     }
@@ -76,12 +73,91 @@ impl ScrollPhysicsKind {
     }
 }
 
+/// The scrolling of the system an app runs on (#1840): what `ScrollViewer.ScrollPhysics` and
+/// `ScrollViewer.OverscrollEffect` `Platform` stand for.
+///
+/// No system makes this a setting: the scroll views of a system decelerate and end the same way in
+/// every app, and no preference of its settings changes that. So it is a constant of the target
+/// system ([`TARGET`](Self::TARGET)), not a member of the platform settings; a backend registers
+/// another value with the service locator only for what it learns at run time
+/// ([`current`](Self::current)).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PlatformScrolling {
+    /// The physics `ScrollPhysicsKind::Platform` stands for.
+    pub physics: ScrollPhysicsKind,
+    /// The edge effect `OverscrollEffect::Platform` stands for.
+    pub overscroll_effect: OverscrollEffect,
+    /// The slowest and the fastest fling of touch scrolling, in device-independent pixels per
+    /// second: the velocity of a released scroll gesture is clamped to this range (Android's
+    /// `ViewConfiguration.getScaledMinimumFlingVelocity` and `getScaledMaximumFlingVelocity`,
+    /// which a device configures, #1841). `None` keeps the range of the velocity tracker (50 to
+    /// 8000).
+    pub fling_velocity_range: Option<(f64, f64)>,
+}
+
+impl PlatformScrolling {
+    /// FerroUI's standard inertia and no edge effect: Windows and Linux, and the desktop behaviour
+    /// a test can ask for on any host ([`enter_scope`](Self::enter_scope)).
+    pub const STANDARD: PlatformScrolling = PlatformScrolling {
+        physics: ScrollPhysicsKind::Standard,
+        overscroll_effect: OverscrollEffect::None,
+        fling_velocity_range: None,
+    };
+
+    /// Android 12 and later (#1841): the fling of `OverScroller` and the stretch of `EdgeEffect`,
+    /// with the fling range of the velocity tracker (the 50 and 8000 of `ViewConfiguration`). The
+    /// backend registers what only the device knows: the glow before Android 12 (API 31) and the
+    /// fling velocities of its view configuration.
+    pub const ANDROID: PlatformScrolling = PlatformScrolling {
+        physics: ScrollPhysicsKind::Android,
+        overscroll_effect: OverscrollEffect::Stretch,
+        fling_velocity_range: None,
+    };
+
+    /// iOS and macOS (#1842): the deceleration of the scroll views of UIKit and AppKit (UIKit's
+    /// `normal` rate) and their rubber band. The systems fix both for every app; no setting of
+    /// either system changes them.
+    pub const APPLE: PlatformScrolling = PlatformScrolling {
+        physics: ScrollPhysicsKind::Apple,
+        overscroll_effect: OverscrollEffect::RubberBand,
+        fling_velocity_range: None,
+    };
+
+    /// The scrolling of the target system, fixed when the app is compiled: one row per system.
+    /// [`ANDROID`](Self::ANDROID) on Android, [`APPLE`](Self::APPLE) on iOS and macOS,
+    /// [`STANDARD`](Self::STANDARD) elsewhere.
+    pub const TARGET: PlatformScrolling = if cfg!(target_os = "android") {
+        PlatformScrolling::ANDROID
+    } else if cfg!(any(target_os = "ios", target_os = "macos")) {
+        PlatformScrolling::APPLE
+    } else {
+        PlatformScrolling::STANDARD
+    };
+
+    /// The scrolling in effect: the value a backend registered with the service locator (one it
+    /// learns at run time), else [`TARGET`](Self::TARGET). Asked when a scroll viewer resolves
+    /// `Platform`, not at start-up.
+    pub fn current() -> PlatformScrolling {
+        FerroLocator::current().get_service::<PlatformScrolling>().map_or(Self::TARGET, |scrolling| *scrolling)
+    }
+
+    /// Makes `scrolling` the scrolling of the calling thread, in a new scope of the service
+    /// locator, until the returned value is disposed or dropped: a test hook for the scrolling of
+    /// another system than the host ([`STANDARD`](Self::STANDARD) for the desktop behaviour).
+    #[doc(hidden)]
+    pub fn enter_scope(scrolling: PlatformScrolling) -> Rc<dyn IDisposable> {
+        let scope = FerroLocator::enter_scope();
+        FerroLocator::current_mutable().bind_to_self(Rc::new(scrolling));
+        scope
+    }
+}
+
 /// What a scroll viewer shows when its content is pulled or flung past an edge
 /// (`ScrollViewer.OverscrollEffect`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 #[repr(i32)]
 pub enum OverscrollEffect {
-    /// The effect of the platform ([`IPlatformSettings::overscroll_effect`]): the stretch on
+    /// The effect of the system ([`PlatformScrolling::overscroll_effect`]): the stretch on
     /// Android 12 and later, the glow before, the rubber band on iOS and macOS, none on Windows,
     /// Linux and in the browser.
     #[default]
@@ -111,20 +187,15 @@ const GLOW_MAX_ALPHA: f64 = 0.15;
 const PULL_DISTANCE_ALPHA_GLOW_FACTOR: f64 = 0.8;
 
 impl OverscrollEffect {
-    /// The effect `Platform` stands for: what the platform settings report, or `None` where no
-    /// platform settings are registered. Any other effect is itself.
+    /// The effect `Platform` stands for: the effect of the system
+    /// ([`PlatformScrolling::current`]), `None` for a reported `Platform`. Any other effect is
+    /// itself.
     pub fn resolve(self) -> OverscrollEffect {
         match self {
-            Self::Platform => {
-                let reported = FerroLocator::current()
-                    .get_service::<dyn IPlatformSettings>()
-                    .map_or(Self::None, |settings| settings.overscroll_effect());
-                if reported == Self::Platform {
-                    Self::None
-                } else {
-                    reported
-                }
-            }
+            Self::Platform => match PlatformScrolling::current().overscroll_effect {
+                Self::Platform => Self::None,
+                reported => reported,
+            },
             other => other,
         }
     }

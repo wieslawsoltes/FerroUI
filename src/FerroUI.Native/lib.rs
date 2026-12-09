@@ -78,6 +78,8 @@ mod mac_os_activatable_lifetime;
 mod mac_os_mounted_volume_info_provider;
 #[cfg(target_os = "macos")]
 mod mac_os_native_menu_commands;
+#[cfg(all(target_os = "macos", feature = "alerts"))]
+mod mac_os_platform_dialog;
 #[cfg(all(target_os = "macos", feature = "trackpad-scroll"))]
 mod mac_os_scroll_phase;
 #[cfg(target_os = "macos")]

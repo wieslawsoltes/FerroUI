@@ -8,7 +8,7 @@
 //! function of values.
 
 use ferroui_base::input::platform::PlatformHotkeyConfiguration;
-use ferroui_base::input::{OverscrollEffect, PointerType, ScrollPhysicsKind};
+use ferroui_base::input::{OverscrollEffect, PlatformScrolling, PointerType, ScrollPhysicsKind};
 use ferroui_base::media::Color;
 use ferroui_base::platform::{
     ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformColorValues, PlatformThemeVariant,
@@ -225,6 +225,22 @@ impl AndroidPlatformSettings {
             self.update_preferred_application_language(context.as_ref());
         }
     }
+
+    /// The scrolling of the device (#1841), which the backend registers with the service locator
+    /// for `ScrollViewer`'s `Platform` ([`PlatformScrolling`]): the fling of `OverScroller`, the
+    /// stretch from API 31 (Android 12) and the glow before, and the scaled fling velocities of the
+    /// view configuration divided by the density. Without a context (no system to match) the
+    /// standard physics and no edge effect.
+    pub(crate) fn scrolling(&self) -> PlatformScrolling {
+        if self.context.is_none() {
+            return PlatformScrolling::STANDARD;
+        }
+        PlatformScrolling {
+            physics: ScrollPhysicsKind::Android,
+            overscroll_effect: overscroll_effect_of(Some(self.api_level)),
+            fling_velocity_range: self.fling_velocity_range.get(),
+        }
+    }
 }
 
 impl IPlatformSettings for AndroidPlatformSettings {
@@ -277,26 +293,6 @@ impl IPlatformSettings for AndroidPlatformSettings {
 
     fn preferred_application_language_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
         self.base.preferred_application_language_changed(handler)
-    }
-
-    /// The fling of `OverScroller` (#1841). Without a context (no system to match) the standard
-    /// physics.
-    fn scroll_physics(&self) -> ScrollPhysicsKind {
-        if self.context.is_some() {
-            ScrollPhysicsKind::Android
-        } else {
-            ScrollPhysicsKind::Standard
-        }
-    }
-
-    /// The stretch from API 31 (Android 12), the glow before; none without a context (#1841).
-    fn overscroll_effect(&self) -> OverscrollEffect {
-        overscroll_effect_of(self.context.is_some().then_some(self.api_level))
-    }
-
-    /// The scaled fling velocities of the view configuration, divided by the density (#1841).
-    fn fling_velocity_range(&self) -> Option<(f64, f64)> {
-        self.fling_velocity_range.get()
     }
 }
 
@@ -643,13 +639,17 @@ mod tests {
     #[test]
     fn scrolling_has_the_physics_of_the_system_and_its_edge_effect() {
         let f = fixture();
-        assert_eq!(f.settings.scroll_physics(), ScrollPhysicsKind::Android);
-        assert_eq!(f.settings.overscroll_effect(), OverscrollEffect::Stretch);
+        let scrolling = f.settings.scrolling();
+        assert_eq!(scrolling.physics, ScrollPhysicsKind::Android);
+        assert_eq!(scrolling.overscroll_effect, OverscrollEffect::Stretch);
+        assert_eq!(
+            (scrolling.physics, scrolling.overscroll_effect),
+            (PlatformScrolling::ANDROID.physics, PlatformScrolling::ANDROID.overscroll_effect),
+            "the row of the target table for Android 12 and later"
+        );
 
         let settings = AndroidPlatformSettings::new(None);
-        assert_eq!(settings.scroll_physics(), ScrollPhysicsKind::Standard);
-        assert_eq!(settings.overscroll_effect(), OverscrollEffect::None);
-        assert_eq!(settings.fling_velocity_range(), None);
+        assert_eq!(settings.scrolling(), PlatformScrolling::STANDARD);
     }
 
     #[test]
@@ -665,16 +665,16 @@ mod tests {
     fn the_fling_velocities_are_in_device_independent_pixels() {
         let f = fixture();
         // 50 and 8000 dp per second at a density of 2.625, as the view configuration scales them.
-        let (minimum, maximum) = f.settings.fling_velocity_range().expect("a view configuration");
+        let (minimum, maximum) = f.settings.scrolling().fling_velocity_range.expect("a view configuration");
         assert!((minimum - 131.0 / 2.625).abs() < 1e-9, "{minimum}");
         assert!((maximum - 8000.0).abs() < 1e-9, "{maximum}");
 
         // A range whose maximum is below its minimum is no range.
         f.input.set(InputConfig { fling_velocities: Some((900, 100)), ..f.input.get() });
         AndroidPlatformSettings::on_receive();
-        assert_eq!(f.settings.fling_velocity_range(), None);
+        assert_eq!(f.settings.scrolling().fling_velocity_range, None);
         f.input.set(InputConfig { fling_velocities: Some((100, 16000)), density: 2.0, ..f.input.get() });
         AndroidPlatformSettings::on_receive();
-        assert_eq!(f.settings.fling_velocity_range(), Some((50.0, 8000.0)));
+        assert_eq!(f.settings.scrolling().fling_velocity_range, Some((50.0, 8000.0)));
     }
 }

@@ -5,7 +5,7 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = -342907825341993084;
+pub(crate) const API_FINGERPRINT: i64 = 3937120243210737008;
 
 /// The classes, by type ID.
 pub(crate) static TYPE_NAMES: [&str; 543] = [
@@ -555,7 +555,7 @@ pub(crate) static TYPE_NAMES: [&str; 543] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1155] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1157] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -1271,6 +1271,8 @@ pub(crate) static PROPERTY_NAMES: [&str; 1155] = [
     "PlacementGravity",
     "PlacementRect",
     "PlacementTarget",
+    "PlatformDialog.DestructiveButton",
+    "PlatformDialog.UseSystemDialog",
     "PlatformFeedback.FeedbackType",
     "PlatformTransparencyCompensationLevel",
     "Point",

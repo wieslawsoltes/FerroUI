@@ -139,6 +139,11 @@ fn main() {
         if env::var_os("CARGO_FEATURE_TEXT_EDITOR").is_some() {
             b.define("FRN_TEXT_EDITOR", "1");
         }
+        // The alert sheets of the `alerts` feature (FrnAlerts.mm and the IFrnAlerts of the
+        // top-level).
+        if env::var_os("CARGO_FEATURE_ALERTS").is_some() {
+            b.define("FRN_ALERTS", "1");
+        }
         // The phases of a trackpad gesture of the `trackpad-scroll` feature (FrnView.mm).
         if env::var_os("CARGO_FEATURE_TRACKPAD_SCROLL").is_some() {
             b.define("FRN_TRACKPAD_SCROLL", "1");
