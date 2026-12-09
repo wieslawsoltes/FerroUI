@@ -188,14 +188,18 @@ impl ServerCompositionEffectBrush {
         // Pointwise graphs never need pixels outside the brush. On a backend whose pushed
         // layers have the size of its target (`prefers_bounded_effect_targets`) the complete
         // graph is evaluated in one bounded target, so every nested blend/matrix layer stays
-        // small. Hard-border blurs additionally need a halo around the output; backdrop replay
-        // is rebased into the same temporary target. Every other backend draws the graph in
-        // place: its layers are limited to their bounds already.
+        // small. A color matrix enclosing a hard-border blur needs a padded target even on a
+        // backend with bounded layers. The matrix frame can otherwise cut off the pixels
+        // outside the visible output that the blur needs to sample.
         let already_bounded = opacity == 1.0 && self.can_paint_bounded(root)
             && crate::rendering::composition::drawing::is_bounded_effect_context(canvas);
+        let prefers_bounded = canvas.prefers_bounded_effect_targets();
+        let root_is_matrix = matches!(&root.kind, EffectNodeKind::ColorMatrix { .. });
         if !already_bounded
-            && canvas.prefers_bounded_effect_targets()
-            && self.bounded_padding(root).is_some_and(|padding| self.paint_bounded(root, canvas, rect, opacity, padding))
+            && (prefers_bounded || root_is_matrix)
+            && self.bounded_padding(root).is_some_and(|padding| {
+                (prefers_bounded || padding > 0.0) && self.paint_bounded(root, canvas, rect, opacity, padding)
+            })
         {
             self.painting.set(false);
             return;

@@ -486,7 +486,7 @@ fn hard_blur_targets_include_the_sampling_halo_at_fractional_dpi() {
 }
 
 #[test]
-fn a_bounded_matrix_preserves_a_hard_backdrop_blurs_sampling_halo() {
+fn a_color_matrix_preserves_a_hard_backdrop_blurs_sampling_halo() {
     use crate::media::{EffectExtensions, IEffect, ImmutableBlurEffect};
     use crate::platform::IDrawingContextImpl;
     use crate::{Matrix, Rect};
@@ -506,27 +506,29 @@ fn a_bounded_matrix_preserves_a_hard_backdrop_blurs_sampling_halo() {
     brush.set_source_parameter("backdrop", Some((*s.compositor.create_backdrop_brush()).clone()));
     s.run_jobs();
     let server = s.compositor.server().get::<ServerCompositionEffectBrush>(brush.server()).unwrap();
-    let log = DrawingLog::new();
-    let mut context = MockDrawingContextImpl::new(log.clone());
-    context.supports_layer_effects = true;
-    context.supports_effects = true;
-    context.bounded_effect_targets = true;
-    let transform = Matrix::create_scale(1.75, 1.75);
-    let rect = Rect::new(20.2, 30.3, 100.0, 50.0);
-    context.set_transform(transform);
-    server.paint(&mut context, rect);
+    for prefers_bounded in [false, true] {
+        let log = DrawingLog::new();
+        let mut context = MockDrawingContextImpl::new(log.clone());
+        context.supports_layer_effects = true;
+        context.supports_effects = true;
+        context.bounded_effect_targets = prefers_bounded;
+        let transform = Matrix::create_scale(1.75, 1.75);
+        let rect = Rect::new(20.2, 30.3, 100.0, 50.0);
+        context.set_transform(transform);
+        server.paint(&mut context, rect);
 
-    let radius = crate::rendering::composition::effects::blur_amount_to_radius(f64::from(blur_amount));
-    let padding = EffectExtensions::get_effect_output_padding(Some(&ImmutableBlurEffect::new(radius) as &dyn IEffect)).left;
-    let entries = log.entries();
-    let matrix = position_starting(&entries, &format!("PushColorMatrixLayer {} ", rect.inflate(padding)));
-    let blur = position_starting(&entries, "PushEffect");
-    let matrix_end = position(&entries, "PopColorMatrixLayer");
-    let bitmap = position_starting(&entries, "DrawBitmap");
-    assert!(matrix < blur && blur < matrix_end && matrix_end < bitmap, "{entries:?}");
-    assert!(entries[matrix_end + 1..bitmap].contains(&format!("PushClip {rect}")), "{entries:?}");
-    assert_eq!(log.count("PushClip"), log.count("PopClip"));
-    assert_eq!(context.transform(), transform);
+        let radius = crate::rendering::composition::effects::blur_amount_to_radius(f64::from(blur_amount));
+        let padding = EffectExtensions::get_effect_output_padding(Some(&ImmutableBlurEffect::new(radius) as &dyn IEffect)).left;
+        let entries = log.entries();
+        let matrix = position_starting(&entries, &format!("PushColorMatrixLayer {} ", rect.inflate(padding)));
+        let blur = position_starting(&entries, "PushEffect");
+        let matrix_end = position(&entries, "PopColorMatrixLayer");
+        let bitmap = position_starting(&entries, "DrawBitmap");
+        assert!(matrix < blur && blur < matrix_end && matrix_end < bitmap, "{prefers_bounded}: {entries:?}");
+        assert!(entries[matrix_end + 1..bitmap].contains(&format!("PushClip {rect}")), "{entries:?}");
+        assert_eq!(log.count("PushClip"), log.count("PopClip"));
+        assert_eq!(context.transform(), transform);
+    }
 }
 
 #[test]
