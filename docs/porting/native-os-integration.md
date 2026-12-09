@@ -142,21 +142,22 @@ a platform that does not keeps the default, and scroll bars hide as before.
 
 Windows (#1832):
 
-- **Text size.** `UISettings.TextScaleFactor` (`IUISettings2`, 1 to 2.25), read on first use and
-  kept; `TextScaleFactorChanged` is registered then. Text follows WinUI's curve, the default of
+- **Text size.** `UISettings.TextScaleFactor` (`IUISettings2`, 1 to 2.25), the `text_scale_factor`
+  of `get_accessibility_values`, read on first use and kept; `TextScaleFactorChanged` is
+  registered then. Text follows WinUI's curve, the default of
   `text_scale`, in an application that turns text scaling on (`AppBuilder::with_text_scaling`;
   WinUI always follows it, FerroUI leaves the choice to a desktop application for binary size).
 - **Scroll bars.** `UISettings.AutoHideScrollBars` (`IUISettings5`) is the core's
-  `IPlatformSettings::auto_hide_scroll_bars`, read on first use and kept; its change raises
-  `auto_hide_scroll_bars_changed`. With "Always show scrollbars" the scroll bars stay expanded (the
+  `auto_hide_scroll_bars` of `get_accessibility_values`, read on first use and kept; its change
+  raises `accessibility_settings_changed`. With "Always show scrollbars" the scroll bars stay expanded (the
   core's scroll bar setting above). Before Windows 10 version 1903 there is no `IUISettings5`:
   scroll bars hide.
 - **Events.** The system raises the `UISettings` events on a thread of its own; their handlers post
   `WM_UI_SETTINGS_CHANGED` to the message window, whose thread reads the setting again and raises
-  `text_scale_changed` or `auto_hide_scroll_bars_changed` only when it changed.
+  `accessibility_settings_changed` only when it changed.
 - **Motion and contrast.** `AnimationsEnabled` is read for each animation as before, and
   `SPI_SETCLIENTAREAANIMATION` now raises `accessibility_settings_changed`. High contrast is the
-  contrast theme reading of #560, reported by `contrast` as forced colors.
+  contrast theme reading of #560, reported by `contrast()` as forced colors.
 - **Cost.** Nothing at start-up: with text scaling on, the factor is read when the first window
   is made (one `UISettings` activation, which also registers the events); the scroll bar setting
   is read when the first scroll bar is attached. An application without text scaling and without

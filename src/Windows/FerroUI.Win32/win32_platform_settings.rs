@@ -209,7 +209,7 @@ mod imp {
     use ferroui_base::input::platform::PlatformHotkeyConfiguration;
     use ferroui_base::input::PointerType;
     use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-    use ferroui_base::platform::{DefaultPlatformSettings, IPlatformSettings};
+    use ferroui_base::platform::{DefaultPlatformSettings, IPlatformSettings, PlatformAccessibilityValues};
     use ferroui_base::reactive::IDisposable;
     use ferroui_base::Size;
     use ferroui_microcom::{ComPtr, HResult, Interface};
@@ -364,8 +364,9 @@ mod imp {
     /// message window). The motion preference and the transparency effects
     /// (`UISettings`) and the energy saver (the power status) are read each
     /// time they are asked for. The text size and the scroll bar setting (#1832) are read on
-    /// first use and kept until their `UISettings` events say they changed; the events are
-    /// registered on that first use, on the thread of the platform's message window.
+    /// first use (the first read of the accessibility values) and kept until their `UISettings`
+    /// events say they changed; the events are registered on that first use, on the thread of
+    /// the platform's message window, so an application that never reads them registers none.
     pub struct Win32PlatformSettings {
         base: DefaultPlatformSettings,
         color_values: Cell<Option<PlatformColorValues>>,
@@ -428,24 +429,49 @@ mod imp {
         }
 
         /// A `UISettings` event was posted to the message window ([`WM_UI_SETTINGS_CHANGED`]):
-        /// reads the setting again and raises its change event when it differs from the one
-        /// kept: [`IPlatformSettings::text_scale_changed`] for the text size,
-        /// [`IPlatformSettings::auto_hide_scroll_bars_changed`] for the scroll bar setting.
+        /// reads the setting again and raises
+        /// [`IPlatformSettings::accessibility_settings_changed`] when it differs from the one
+        /// kept (the text size, or the scroll bar setting).
         pub(crate) fn on_ui_settings_changed(&self, change: UISettingsChange) {
-            match change {
+            let changed = match change {
                 UISettingsChange::TextScale => {
                     let old = self.text_scale_factor.take();
-                    if old != Some(self.text_scale_factor()) {
-                        self.base.on_text_scale_changed();
-                    }
+                    old != Some(self.text_scale_factor())
                 }
                 UISettingsChange::ScrollBars => {
                     let old = self.auto_hide_scroll_bars.take();
-                    if old != Some(self.auto_hide_scroll_bars()) {
-                        self.base.on_auto_hide_scroll_bars_changed();
-                    }
+                    old != Some(self.auto_hide_scroll_bars())
                 }
+            };
+            if changed {
+                self.base.on_accessibility_settings_changed();
             }
+        }
+
+        /// `UISettings.TextScaleFactor` (#1832), kept while `TextScaleFactorChanged` is
+        /// followed. The size of text follows WinUI's curve, the default of `text_scale`.
+        fn text_scale_factor(&self) -> f64 {
+            if let Some(factor) = self.text_scale_factor.get() {
+                return factor;
+            }
+            let factor = Self::read_text_scale_factor();
+            if self.follows_ui_settings_events() {
+                self.text_scale_factor.set(Some(factor));
+            }
+            factor
+        }
+
+        /// `UISettings.AutoHideScrollBars` (#1832), the inverse of "Always show scrollbars",
+        /// kept while `AutoHideScrollBarsChanged` is followed.
+        fn auto_hide_scroll_bars(&self) -> bool {
+            if let Some(auto_hide) = self.auto_hide_scroll_bars.get() {
+                return auto_hide;
+            }
+            let auto_hide = Self::read_auto_hide_scroll_bars();
+            if self.follows_ui_settings_events() {
+                self.auto_hide_scroll_bars.set(Some(auto_hide));
+            }
+            auto_hide
         }
 
         fn read_energy_saver() -> bool {
@@ -717,41 +743,15 @@ mod imp {
             self.base.accessibility_settings_changed(handler)
         }
 
-        fn text_scale_factor(&self) -> f64 {
-            // `UISettings.TextScaleFactor` (#1832), kept while `TextScaleFactorChanged` is
-            // followed. The size of text follows WinUI's curve, the default of `text_scale`.
-            if let Some(factor) = self.text_scale_factor.get() {
-                return factor;
+        /// The text size and the scroll bar setting of `UISettings` (#1832); the contrast is
+        /// left to the colour values (a contrast theme is forced colours), as Windows has no
+        /// "more contrast" of its own, and bold text is not a setting of Windows.
+        fn get_accessibility_values(&self) -> PlatformAccessibilityValues {
+            PlatformAccessibilityValues {
+                text_scale_factor: self.text_scale_factor(),
+                auto_hide_scroll_bars: self.auto_hide_scroll_bars(),
+                ..PlatformAccessibilityValues::DEFAULT
             }
-            let factor = Self::read_text_scale_factor();
-            if self.follows_ui_settings_events() {
-                self.text_scale_factor.set(Some(factor));
-            }
-            factor
-        }
-
-        fn text_scale_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-            self.follows_ui_settings_events();
-            self.base.text_scale_changed(handler)
-        }
-
-        fn auto_hide_scroll_bars(&self) -> bool {
-            // `UISettings.AutoHideScrollBars` (#1832), the inverse of "Always show scrollbars",
-            // kept while `AutoHideScrollBarsChanged` is followed.
-            if let Some(auto_hide) = self.auto_hide_scroll_bars.get() {
-                return auto_hide;
-            }
-            let auto_hide = Self::read_auto_hide_scroll_bars();
-            if self.follows_ui_settings_events() {
-                self.auto_hide_scroll_bars.set(Some(auto_hide));
-            }
-            auto_hide
-        }
-
-        fn auto_hide_scroll_bars_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-            // Raised from `AutoHideScrollBarsChanged` (#1832), which is registered on first use.
-            self.follows_ui_settings_events();
-            self.base.auto_hide_scroll_bars_changed(handler)
         }
 
         fn energy_saver_enabled(&self) -> bool {
@@ -925,25 +925,22 @@ mod tests {
         // The events are posted to the message window of the platform of the thread.
         let _platform = crate::win32_platform::Win32Platform::instance();
         let settings = Win32PlatformSettings::new();
-        let factor = settings.text_scale_factor();
-        println!("text scale factor {factor}, auto-hide scroll bars {}", settings.auto_hide_scroll_bars());
+        let values = settings.get_accessibility_values();
+        let factor = values.text_scale_factor;
+        println!("text scale factor {factor}, auto-hide scroll bars {}", values.auto_hide_scroll_bars);
         assert!((1.0..=2.25).contains(&factor), "{factor}");
         assert_eq!(settings.text_scale(14.0), ferroui_base::platform::scaled_font_size(14.0, factor));
 
         // An event with the settings unchanged raises nothing.
         let changes = Rc::new(Cell::new(0));
-        let _text_scale = settings.text_scale_changed(Rc::new({
-            let changes = changes.clone();
-            move || changes.set(changes.get() + 1)
-        }));
-        let _scroll_bars = settings.auto_hide_scroll_bars_changed(Rc::new({
+        let _changes = settings.accessibility_settings_changed(Rc::new({
             let changes = changes.clone();
             move || changes.set(changes.get() + 1)
         }));
         settings.on_ui_settings_changed(UISettingsChange::TextScale);
         settings.on_ui_settings_changed(UISettingsChange::ScrollBars);
         assert_eq!(changes.get(), 0);
-        assert_eq!(settings.text_scale_factor(), factor);
+        assert_eq!(settings.get_accessibility_values(), values);
     }
 
     #[test]
