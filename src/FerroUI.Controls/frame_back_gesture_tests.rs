@@ -149,6 +149,8 @@ struct Fixture {
 impl Fixture {
     /// The services of a test with `input_manager`, which the window uses for its back keys.
     fn services(input_manager: &Rc<dyn IInputManager>) -> TestServices {
+        // Back navigation in use from the start, as on a phone (`AppBuilder::with_back_navigation`).
+        crate::back_navigation::enable();
         TestServices::styled_window().with_input_manager(input_manager.clone())
     }
 
