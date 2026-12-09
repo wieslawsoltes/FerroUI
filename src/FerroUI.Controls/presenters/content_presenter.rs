@@ -122,7 +122,7 @@ impl ContentPresenter {
     pub const PSEUDO_CLASSES: PseudoClassesAttribute = PseudoClassesAttribute::new(&[":empty"]);
 }
 
-ferroui_base::ferro_properties! { impl ContentPresenter {
+ferroui_base::ferro_properties! { impl ContentPresenter, also [ContentPresenter::register_text_scale_factor_enabled, ContentPresenter::__register_properties_after_text_scale_factor_enabled] {
     ferro_property!(
         /// Defines the `Background` property.
         pub fn background_property() -> StyledProperty<Option<Rc<dyn IBrush>>> {
@@ -241,16 +241,34 @@ ferroui_base::ferro_properties! { impl ContentPresenter {
             TextElement::letter_spacing_property().add_owner::<ContentPresenter>()
         }
     );
+} }
 
-    ferro_property!(
+// `IsTextScaleFactorEnabled` is registered on its first use, and with the other properties of
+// the class only where the build looks properties up by name (#1829, `TypeInfo::LOOKUP_BY_NAME`):
+// it matters only to text scaling, which an application opts into. The properties declared
+// after it are registered after it, in declaration order, as before.
+impl ContentPresenter {
+    ferroui_base::ferro_property!(for ContentPresenter;
         /// Defines the `IsTextScaleFactorEnabled` property: whether the text follows the text
         /// size and bold text settings of the system (WinUI's `ContentPresenter.IsTextScaleFactorEnabled`,
-        /// [`TextElement::is_text_scale_factor_enabled_property`]).
+        /// [`TextElement::is_text_scale_factor_enabled_property`]). Registered on its first use,
+        /// and with the class where the build looks properties up by name.
         pub fn is_text_scale_factor_enabled_property() -> StyledProperty<bool> {
             TextElement::is_text_scale_factor_enabled_property().add_owner::<ContentPresenter>()
         }
     );
 
+    /// Registers `IsTextScaleFactorEnabled` with the properties of the class where the build
+    /// looks properties up by name; nothing otherwise (named by the `ferro_properties!` block).
+    #[inline]
+    fn register_text_scale_factor_enabled() {
+        if ferroui_base::TypeInfo::LOOKUP_BY_NAME {
+            let _ = Self::is_text_scale_factor_enabled_property();
+        }
+    }
+}
+
+ferroui_base::ferro_properties! { impl ContentPresenter, fn __register_properties_after_text_scale_factor_enabled {
     ferro_property!(
         /// Defines the `MaxLines` property.
         pub fn max_lines_property() -> StyledProperty<i32> {

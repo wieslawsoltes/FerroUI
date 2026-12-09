@@ -132,3 +132,38 @@ pub fn decode_font_with_brotli(
         }
     }
 }
+
+/// Unpacks a font file without sanitizing it: the bytes of an OpenType file as they are, a WOFF or
+/// WOFF2 file decoded to OpenType. This is the font the patches of Incremental Font Transfer are
+/// made against: a table-keyed patch decodes a table with the table as it was sent as its
+/// dictionary, which sanitizing may have written again. What is shown is always sanitized.
+pub fn unpack_font_with_brotli(
+    data: &[u8],
+    options: &SanitizeOptions,
+    brotli: Option<BrotliDecoderFactory>,
+) -> Result<Vec<u8>, FontDecodeError> {
+    if data.len() > options.limits.max_encoded_size {
+        return Err(FontDecodeError::LimitExceeded("encoded size"));
+    }
+    match sniff_container(data).ok_or(FontDecodeError::UnknownFormat)? {
+        FontContainer::OpenType | FontContainer::Collection => {
+            crate::sfnt::read_directory(data, 0, &options.limits)?;
+            Ok(data.to_vec())
+        }
+        FontContainer::Woff => {
+            let mut decoder = Woff1Decoder::new(data, &options.limits)?;
+            while !decoder.step(usize::MAX)? {}
+            Ok(decoder.into_font())
+        }
+        FontContainer::Woff2 => {
+            let brotli = brotli.ok_or(FontDecodeError::Unsupported("WOFF2 needs a Brotli decoder"))?;
+            let mut decoder = Woff2Decoder::new(data, options, brotli)?;
+            loop {
+                if let Some(font) = decoder.step(usize::MAX)? {
+                    return Ok(font);
+                }
+            }
+        }
+    }
+}
+

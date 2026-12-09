@@ -116,7 +116,7 @@ pub use i_cursor_factory::ICursorFactory;
 pub use i_cursor_impl::ICursorImpl;
 pub use i_mac_os_top_level_platform_handle::IMacOSTopLevelPlatformHandle;
 pub use i_platform_handle::IPlatformHandle;
-pub use i_platform_settings::{scaled_font_size, IPlatformSettings};
+pub use i_platform_settings::{scaled_font_size, IPlatformSettings, PlatformAccessibilityValues};
 pub use leased_platform_handle::LeasedPlatformHandle;
 pub use platform_color_values::{
     AccentColorShades, ColorContrastPreference, PlatformColorValues, PlatformContrast, PlatformThemeVariant,
@@ -173,6 +173,14 @@ pub use i_text_shaper_impl::ITextShaperImpl;
 /// The loader of the backends of Unix systems (an addition of the port).
 #[cfg(all(unix, not(target_os = "emscripten")))]
 pub mod native_library;
+
+// --- notifications of the operating system (#1276) ---
+
+pub mod notifications;
+
+// --- the jump list of the application (#1276) ---
+
+pub mod jump_list;
 
 // --- storage contracts ---
 

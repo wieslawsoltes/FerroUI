@@ -100,8 +100,10 @@ pub struct TypeInfo {
     #[cfg(all(feature = "full-reflection", not(ferroui_bounded_reflection)))]
     constructor: Option<fn() -> Ref<FerroObject>>,
     handles: Option<fn() -> [TypeId; 2]>,
+    #[cfg(not(ferroui_no_reflection))]
     handle_registration: Option<fn()>,
     interfaces: &'static [TypeOf],
+    #[cfg(not(ferroui_no_reflection))]
     markup: Option<&'static MarkupType>,
     /// What the change handlers of the class itself do with an inherited value
     /// ([`ChangeHandlerLayer`]).
@@ -234,8 +236,10 @@ impl TypeInfo {
             #[cfg(all(feature = "full-reflection", not(ferroui_bounded_reflection)))]
             constructor: None,
             handles: None,
+            #[cfg(not(ferroui_no_reflection))]
             handle_registration: None,
             interfaces: &[],
+            #[cfg(not(ferroui_no_reflection))]
             markup: None,
             change_handlers: ChangeHandlerLayer::Unknown,
         }
@@ -352,8 +356,14 @@ impl TypeInfo {
     /// of types ([`register_all`](Self::register_all)) has it on every thread,
     /// initialised or not, because a property of another class may hold the
     /// null of its handle before anything creates an instance of it.
+    #[cfg(not(ferroui_no_reflection))]
     pub const fn with_handle_registration(mut self, handle_registration: fn()) -> Self {
         self.handle_registration = Some(handle_registration);
+        self
+    }
+
+    #[cfg(ferroui_no_reflection)]
+    pub const fn with_handle_registration(self, _handle_registration: fn()) -> Self {
         self
     }
 
@@ -366,8 +376,14 @@ impl TypeInfo {
 
     /// Attaches the markup metadata of the class ([`ferro_class_info!`],
     /// `markup`).
+    #[cfg(not(ferroui_no_reflection))]
     pub const fn with_markup(mut self, markup: Option<&'static MarkupType>) -> Self {
         self.markup = markup;
+        self
+    }
+
+    #[cfg(ferroui_no_reflection)]
+    pub const fn with_markup(self, _markup: Option<&'static MarkupType>) -> Self {
         self
     }
 
@@ -561,7 +577,14 @@ impl TypeInfo {
     /// none; the metadata of its base classes still applies to it.
     #[inline]
     pub fn markup(&self) -> Option<&'static MarkupType> {
-        self.markup
+        #[cfg(not(ferroui_no_reflection))]
+        {
+            self.markup
+        }
+        #[cfg(ferroui_no_reflection)]
+        {
+            None
+        }
     }
 
     /// The name of the content property of the class: the one it declares,
@@ -569,7 +592,7 @@ impl TypeInfo {
     pub fn content_property(&self) -> Option<&'static str> {
         let mut current = Some(self);
         while let Some(type_) = current {
-            if let Some(content) = type_.markup.and_then(|m| m.content_property) {
+            if let Some(content) = type_.markup().and_then(|m| m.content_property) {
                 return Some(content);
             }
             current = type_.base;
@@ -605,6 +628,7 @@ impl TypeInfo {
         }
         write_registry().insert(type_);
         // As for the types of a table: see `register_all`.
+        #[cfg(not(ferroui_no_reflection))]
         if let Some(handle_registration) = type_.handle_registration {
             crate::data::core::ValueTypes::register_global(handle_registration);
         }
@@ -658,6 +682,7 @@ impl TypeInfo {
                 registry.insert(type_);
             }
         }
+        #[cfg(not(ferroui_no_reflection))]
         for type_ in types {
             if let Some(handle_registration) = type_.handle_registration {
                 crate::data::core::ValueTypes::register_global(handle_registration);
@@ -717,6 +742,21 @@ impl TypeInfo {
     /// name once the application registered it ([`register_all`](Self::register_all)) or used
     /// it (its class was initialised), and a miss is reported as [`TypeNotFound`].
     pub const FULL_REFLECTION: bool = cfg!(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test));
+
+    /// Whether this build looks types and their members up by name beyond its own uses: the
+    /// feature `type-tables` of this crate (bounded or full reflection: the run-time XAML loader,
+    /// hot reload, the designer, the tools, the behaviors' member lookup, the declarative View
+    /// API) or `compiler-metadata` (the markup compiler, which resolves the names of compiled
+    /// documents against the registered properties).
+    ///
+    /// A class may keep a property out of its static initialisation where this is `false` and
+    /// register it on its first use instead, when the property is needed only by a feature the
+    /// application opts into (`IsTextScaleFactorEnabled` of the text controls, #1829): a build
+    /// that looks names up finds it as every other property, and compiled markup, which names the
+    /// accessor of the property, registers it when it sets it. Without either feature a lookup
+    /// by name finds such a property once it was used, as a type is found once it was used
+    /// (docs/binary-size.md, section 4.34).
+    pub const LOOKUP_BY_NAME: bool = cfg!(any(feature = "type-tables", feature = "compiler-metadata", test));
 
     /// Finds a known type by namespace and name.
     pub fn find(namespace: &str, name: &str) -> Option<&'static TypeInfo> {
@@ -1193,6 +1233,20 @@ pub struct Ref<T: ObjectType> {
 }
 
 impl<T: ObjectType> Ref<T> {
+    #[inline(always)]
+    pub(crate) fn into_erased(self) -> Rc<dyn Any> {
+        self.ptr
+    }
+
+    /// Re-tags an erased handle known to point to an instance of `T` (or a subclass).
+    ///
+    /// # Safety
+    /// `ptr` must point to a `FerroObject` whose runtime class is `T` or derives from `T`.
+    #[inline(always)]
+    pub(crate) unsafe fn from_erased_unchecked(ptr: Rc<dyn Any>) -> Self {
+        Ref { ptr, _marker: PhantomData }
+    }
+
     /// Converts the handle to a handle of a base class.
     #[inline]
     pub fn upcast<U: ObjectType>(self) -> Ref<U>
@@ -1351,6 +1405,7 @@ pub const WEAK_REFERENCE_TAG: usize = 0x5745_414B_5245_4631_u64 as usize;
 
 /// A weak reference to an object of class `T` or a class derived from it.
 #[cfg_attr(feature = "tagged-weak-references", repr(C))]
+#[cfg_attr(not(feature = "tagged-weak-references"), repr(transparent))]
 pub struct WeakRef<T: ObjectType> {
     ptr: Weak<dyn Any>,
     #[cfg(feature = "tagged-weak-references")]
@@ -1367,6 +1422,18 @@ impl<T: ObjectType> WeakRef<T> {
             tag: WEAK_REFERENCE_TAG,
             _marker: PhantomData,
         }
+    }
+
+    #[inline(always)]
+    pub(crate) fn into_erased(self) -> Weak<dyn Any> {
+        self.ptr
+    }
+
+    /// # Safety
+    /// `ptr` must be empty or point to a `FerroObject` whose runtime class is `T` or derives from `T`.
+    #[inline(always)]
+    pub(crate) unsafe fn from_erased_unchecked(ptr: Weak<dyn Any>) -> Self {
+        Self::of(ptr)
     }
 }
 

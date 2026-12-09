@@ -322,6 +322,19 @@ pub fn command_bar_button() -> El<ferroui_controls::CommandBarButton> {
     El::new()
 }
 
+pub use ferroui_controls::primitives::CommandBarFlyoutCommandBar;
+
+impl ViewClass for ferroui_controls::primitives::CommandBarFlyoutCommandBar {
+    fn create() -> ferroui_base::Ref<Self> {
+        <ferroui_controls::primitives::CommandBarFlyoutCommandBar>::new()
+    }
+}
+
+/// Starts an element of [`CommandBarFlyoutCommandBar`](ferroui_controls::primitives::CommandBarFlyoutCommandBar).
+pub fn command_bar_flyout_command_bar() -> El<ferroui_controls::primitives::CommandBarFlyoutCommandBar> {
+    El::new()
+}
+
 pub use ferroui_controls::CommandBarSeparator;
 
 impl ViewClass for ferroui_controls::CommandBarSeparator {
@@ -2363,6 +2376,19 @@ pub fn user_control() -> El<ferroui_controls::UserControl> {
     El::new()
 }
 
+pub use ferroui_controls::VariableSizedWrapGrid;
+
+impl ViewClass for ferroui_controls::VariableSizedWrapGrid {
+    fn create() -> ferroui_base::Ref<Self> {
+        <ferroui_controls::VariableSizedWrapGrid>::new()
+    }
+}
+
+/// Starts an element of [`VariableSizedWrapGrid`](ferroui_controls::VariableSizedWrapGrid).
+pub fn variable_sized_wrap_grid() -> El<ferroui_controls::VariableSizedWrapGrid> {
+    El::new()
+}
+
 pub use ferroui_controls::Viewbox;
 
 impl ViewClass for ferroui_controls::Viewbox {
@@ -3602,6 +3628,15 @@ pub trait CommandBarButtonProps: ElementBuilder {
     }
 }
 impl<T: ObjectType + Upcast<ferroui_controls::CommandBarButton>> CommandBarButtonProps for El<T> {}
+
+/// The properties and routed events of [`CommandBarFlyout`](ferroui_controls::CommandBarFlyout).
+pub trait CommandBarFlyoutProps: ElementBuilder {
+    /// Sets [`CommandBarFlyout::always_expanded_property`](ferroui_controls::CommandBarFlyout::always_expanded_property).
+    fn always_expanded<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::CommandBarFlyout>::always_expanded_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::CommandBarFlyout>> CommandBarFlyoutProps for El<T> {}
 
 /// The properties and routed events of [`CommandBarSeparator`](ferroui_controls::CommandBarSeparator).
 pub trait CommandBarSeparatorProps: ElementBuilder {
@@ -5764,6 +5799,20 @@ pub trait KeyBindingProps: ElementBuilder {
     }
 }
 impl<T: ObjectType + Upcast<ferroui_base::input::KeyBinding>> KeyBindingProps for El<T> {}
+
+/// The properties and routed events of [`KeyboardAccelerator`](ferroui_controls::KeyboardAccelerator).
+pub trait KeyboardAcceleratorProps: ElementBuilder {
+    /// Sets [`KeyboardAccelerator::modifiers_property`](ferroui_controls::KeyboardAccelerator::modifiers_property).
+    fn modifiers<M>(self, value: impl IntoProp<ferroui_base::input::KeyModifiers, M>) -> Self {
+        self.prop(<ferroui_controls::KeyboardAccelerator>::modifiers_property(), value)
+    }
+
+    /// Sets [`KeyboardAccelerator::is_enabled_property`](ferroui_controls::KeyboardAccelerator::is_enabled_property).
+    fn is_enabled<M>(self, value: impl IntoProp<bool, M>) -> Self {
+        self.prop(<ferroui_controls::KeyboardAccelerator>::is_enabled_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::KeyboardAccelerator>> KeyboardAcceleratorProps for El<T> {}
 
 /// The properties and routed events of [`LayoutTransformControl`](ferroui_controls::LayoutTransformControl).
 pub trait LayoutTransformControlProps: ElementBuilder {
@@ -9611,6 +9660,15 @@ pub trait StackPanelProps: ElementBuilder {
 }
 impl<T: ObjectType + Upcast<ferroui_controls::StackPanel>> StackPanelProps for El<T> {}
 
+/// The properties and routed events of [`StandardUICommand`](ferroui_controls::StandardUICommand).
+pub trait StandardUICommandProps: ElementBuilder {
+    /// Sets [`StandardUICommand::kind_property`](ferroui_controls::StandardUICommand::kind_property).
+    fn kind<M>(self, value: impl IntoProp<ferroui_controls::StandardUICommandKind, M>) -> Self {
+        self.prop(<ferroui_controls::StandardUICommand>::kind_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::StandardUICommand>> StandardUICommandProps for El<T> {}
+
 /// The properties and routed events of [`StateTrigger`](ferroui_controls::StateTrigger).
 pub trait StateTriggerProps: ElementBuilder {
     /// Sets [`StateTrigger::is_active_property`](ferroui_controls::StateTrigger::is_active_property).
@@ -11481,6 +11539,50 @@ pub trait UniformGridProps: ElementBuilder {
 }
 impl<T: ObjectType + Upcast<ferroui_controls::primitives::UniformGrid>> UniformGridProps for El<T> {}
 
+/// The properties and routed events of [`VariableSizedWrapGrid`](ferroui_controls::VariableSizedWrapGrid).
+pub trait VariableSizedWrapGridProps: ElementBuilder {
+    /// Sets [`VariableSizedWrapGrid::item_height_property`](ferroui_controls::VariableSizedWrapGrid::item_height_property).
+    fn item_height<M>(self, value: impl IntoProp<f64, M>) -> Self {
+        self.prop(<ferroui_controls::VariableSizedWrapGrid>::item_height_property(), value)
+    }
+
+    /// Sets [`VariableSizedWrapGrid::item_width_property`](ferroui_controls::VariableSizedWrapGrid::item_width_property).
+    fn item_width<M>(self, value: impl IntoProp<f64, M>) -> Self {
+        self.prop(<ferroui_controls::VariableSizedWrapGrid>::item_width_property(), value)
+    }
+
+    /// Sets [`VariableSizedWrapGrid::orientation_property`](ferroui_controls::VariableSizedWrapGrid::orientation_property).
+    fn orientation<M>(self, value: impl IntoProp<ferroui_base::layout::Orientation, M>) -> Self {
+        self.prop(<ferroui_controls::VariableSizedWrapGrid>::orientation_property(), value)
+    }
+
+    /// Sets [`VariableSizedWrapGrid::horizontal_children_alignment_property`](ferroui_controls::VariableSizedWrapGrid::horizontal_children_alignment_property).
+    fn horizontal_children_alignment<M>(self, value: impl IntoProp<ferroui_base::layout::HorizontalAlignment, M>) -> Self {
+        self.prop(<ferroui_controls::VariableSizedWrapGrid>::horizontal_children_alignment_property(), value)
+    }
+
+    /// Sets [`VariableSizedWrapGrid::vertical_children_alignment_property`](ferroui_controls::VariableSizedWrapGrid::vertical_children_alignment_property).
+    fn vertical_children_alignment<M>(self, value: impl IntoProp<ferroui_base::layout::VerticalAlignment, M>) -> Self {
+        self.prop(<ferroui_controls::VariableSizedWrapGrid>::vertical_children_alignment_property(), value)
+    }
+
+    /// Sets [`VariableSizedWrapGrid::maximum_rows_or_columns_property`](ferroui_controls::VariableSizedWrapGrid::maximum_rows_or_columns_property).
+    fn maximum_rows_or_columns<M>(self, value: impl IntoProp<i32, M>) -> Self {
+        self.prop(<ferroui_controls::VariableSizedWrapGrid>::maximum_rows_or_columns_property(), value)
+    }
+
+    /// Sets [`VariableSizedWrapGrid::row_span_property`](ferroui_controls::VariableSizedWrapGrid::row_span_property).
+    fn row_span<M>(self, value: impl IntoProp<i32, M>) -> Self {
+        self.prop(<ferroui_controls::VariableSizedWrapGrid>::row_span_property(), value)
+    }
+
+    /// Sets [`VariableSizedWrapGrid::column_span_property`](ferroui_controls::VariableSizedWrapGrid::column_span_property).
+    fn column_span<M>(self, value: impl IntoProp<i32, M>) -> Self {
+        self.prop(<ferroui_controls::VariableSizedWrapGrid>::column_span_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::VariableSizedWrapGrid>> VariableSizedWrapGridProps for El<T> {}
+
 /// The properties and routed events of [`Viewbox`](ferroui_controls::Viewbox).
 pub trait ViewboxProps: ElementBuilder {
     /// Sets [`Viewbox::stretch_property`](ferroui_controls::Viewbox::stretch_property).
@@ -11830,6 +11932,35 @@ pub trait XamlCompositionBrushBaseProps: ElementBuilder {
 }
 impl<T: ObjectType + Upcast<ferroui_base::media::XamlCompositionBrushBase>> XamlCompositionBrushBaseProps for El<T> {}
 
+/// The properties and routed events of [`XamlUICommand`](ferroui_controls::XamlUICommand).
+pub trait XamlUICommandProps: ElementBuilder {
+    /// Sets [`XamlUICommand::label_property`](ferroui_controls::XamlUICommand::label_property).
+    fn label<M>(self, value: impl IntoProp<String, M>) -> Self {
+        self.prop(<ferroui_controls::XamlUICommand>::label_property(), value)
+    }
+
+    /// Sets [`XamlUICommand::icon_source_property`](ferroui_controls::XamlUICommand::icon_source_property).
+    fn icon_source<M>(self, value: impl IntoProp<Option<ferroui_base::Ref<ferroui_controls::IconSource>>, M>) -> Self {
+        self.prop(<ferroui_controls::XamlUICommand>::icon_source_property(), value)
+    }
+
+    /// Sets [`XamlUICommand::access_key_property`](ferroui_controls::XamlUICommand::access_key_property).
+    fn access_key<M>(self, value: impl IntoProp<String, M>) -> Self {
+        self.prop(<ferroui_controls::XamlUICommand>::access_key_property(), value)
+    }
+
+    /// Sets [`XamlUICommand::description_property`](ferroui_controls::XamlUICommand::description_property).
+    fn description<M>(self, value: impl IntoProp<String, M>) -> Self {
+        self.prop(<ferroui_controls::XamlUICommand>::description_property(), value)
+    }
+
+    /// Sets [`XamlUICommand::command_property`](ferroui_controls::XamlUICommand::command_property).
+    fn command<M>(self, value: impl IntoProp<Option<std::rc::Rc<dyn ferroui_base::input::ICommand>>, M>) -> Self {
+        self.prop(<ferroui_controls::XamlUICommand>::command_property(), value)
+    }
+}
+impl<T: ObjectType + Upcast<ferroui_controls::XamlUICommand>> XamlUICommandProps for El<T> {}
+
 /// The attached properties of FerroUI.Base and FerroUI.Controls, named after their owner.
 pub trait AttachedProps: ElementBuilder {
     /// Sets the attached [`AccessKeyHandler::show_access_key_property`](ferroui_base::input::AccessKeyHandler::show_access_key_property).
@@ -11895,6 +12026,16 @@ pub trait AttachedProps: ElementBuilder {
     /// Sets the attached [`AutomationProperties::landmark_type_property`](ferroui_controls::automation::AutomationProperties::landmark_type_property).
     fn automation_properties_landmark_type<M>(self, value: impl IntoProp<Option<ferroui_controls::automation::peers::AutomationLandmarkType>, M>) -> Self {
         self.prop(<ferroui_controls::automation::AutomationProperties>::landmark_type_property(), value)
+    }
+
+    /// Sets the attached [`AutomationProperties::localized_landmark_type_property`](ferroui_controls::automation::AutomationProperties::localized_landmark_type_property).
+    fn automation_properties_localized_landmark_type<M>(self, value: impl IntoProp<Option<String>, M>) -> Self {
+        self.prop(<ferroui_controls::automation::AutomationProperties>::localized_landmark_type_property(), value)
+    }
+
+    /// Sets the attached [`AutomationProperties::full_description_property`](ferroui_controls::automation::AutomationProperties::full_description_property).
+    fn automation_properties_full_description<M>(self, value: impl IntoProp<Option<String>, M>) -> Self {
+        self.prop(<ferroui_controls::automation::AutomationProperties>::full_description_property(), value)
     }
 
     /// Sets the attached [`AutomationProperties::heading_level_property`](ferroui_controls::automation::AutomationProperties::heading_level_property).
@@ -12883,6 +13024,16 @@ pub trait AttachedProps: ElementBuilder {
     /// Sets the attached [`Typography::variants_property`](ferroui_controls::documents::Typography::variants_property).
     fn typography_variants<M>(self, value: impl IntoProp<ferroui_base::media::FontVariants, M>) -> Self {
         self.prop(<ferroui_controls::documents::Typography>::variants_property(), value)
+    }
+
+    /// Sets the attached [`VariableSizedWrapGrid::row_span_property`](ferroui_controls::VariableSizedWrapGrid::row_span_property).
+    fn variable_sized_wrap_grid_row_span<M>(self, value: impl IntoProp<i32, M>) -> Self {
+        self.prop(<ferroui_controls::VariableSizedWrapGrid>::row_span_property(), value)
+    }
+
+    /// Sets the attached [`VariableSizedWrapGrid::column_span_property`](ferroui_controls::VariableSizedWrapGrid::column_span_property).
+    fn variable_sized_wrap_grid_column_span<M>(self, value: impl IntoProp<i32, M>) -> Self {
+        self.prop(<ferroui_controls::VariableSizedWrapGrid>::column_span_property(), value)
     }
 
     /// Sets the attached [`Visual::flow_direction_property`](ferroui_base::Visual::flow_direction_property).

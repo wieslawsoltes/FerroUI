@@ -687,6 +687,7 @@ enum FrnLandmarkType
     LandmarkMain,
     LandmarkNavigation,
     LandmarkSearch,
+    LandmarkCustom,
 }
 
 enum FrnWindowTransparencyMode
@@ -1429,6 +1430,8 @@ interface IFrnAutomationPeer : IUnknown
      bool TextProvider_HasStyles();
      FrnTextSpan TextProvider_GetStyleSpan(int64_t offset);
      IFrnStyledText* TextProvider_GetStyledText(FrnTextSpan span);
+
+     IFrnString* GetLocalizedLandmarkType();
 }
 
 [uuid(2d816ae5-5a93-410a-91a6-e78cf916456d)]
@@ -1526,15 +1529,14 @@ interface IFrnContrastSettings : IUnknown
 // Optional extension, as IFrnAccessibilitySettings: the scroller style the user chose ("Show
 // scroll bars" of the Appearance settings, NSScroller.preferredScrollerStyle): true for overlay
 // scrollers, which hide while they are not used, false for legacy scrollers, which are always
-// shown. The callback runs on the main thread when the style changes
-// (NSPreferredScrollerStyleDidChangeNotification). A FerroUI addition (#1832,
-// docs/porting/native-os-integration.md, section 3.3).
+// shown. A change of the style (NSPreferredScrollerStyleDidChangeNotification) runs the callback
+// of IFrnAccessibilitySettings.RegisterAccessibilityChange on the main thread, so the extension
+// registers nothing of its own. A FerroUI addition (#1832, docs/porting/native-os-integration.md,
+// section 3.3).
 [uuid(9bade7d9-cc87-455d-ae83-a31970541058)]
 interface IFrnScrollerSettings : IUnknown
 {
     bool GetOverlayScrollers();
-    // A null callback unregisters the previous observer.
-    void RegisterScrollerStyleChange(IFrnActionCallback* callback);
 }
 
 [uuid(12edf00d-5803-4d3f-9947-b4840e5e9372)]

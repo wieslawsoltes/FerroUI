@@ -11,8 +11,8 @@ use ferroui_base::input::platform::PlatformHotkeyConfiguration;
 use ferroui_base::input::PointerType;
 use ferroui_base::media::Color;
 use ferroui_base::platform::{
-    ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformColorValues, PlatformContrast,
-    PlatformThemeVariant,
+    ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformAccessibilityValues,
+    PlatformColorValues, PlatformContrast, PlatformThemeVariant,
 };
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::Size;
@@ -82,8 +82,7 @@ impl Default for TextSettings {
 }
 
 impl TextSettings {
-    /// The settings that change the size or the weight of text, which `text_scale_changed` is
-    /// raised for.
+    /// The settings that change the size or the weight of text.
     fn same_text(&self, other: &TextSettings) -> bool {
         self.font_scale == other.font_scale
             && self.font_weight_adjustment == other.font_weight_adjustment
@@ -177,18 +176,29 @@ impl AndroidPlatformSettings {
         old_color_values.contrast_preference() != color_values.contrast_preference()
     }
 
-    /// Reads the text settings again, raises `text_scale_changed` when the size or the weight of
-    /// text changed, and answers whether the animators were turned on or off.
+    /// Reads the text settings again and answers whether the size or the weight of text changed
+    /// or the animators were turned on or off: the accessibility settings the platform raises a
+    /// change for.
     fn update_text_settings(&self, context: &dyn ISettingsContext) -> bool {
         let old = self.text_settings.get();
         let new = context.text_settings();
         self.text_settings.set(new);
 
-        if !old.same_text(&new) {
+        let text_changed = !old.same_text(&new);
+        if text_changed {
             self.text_sizes.borrow_mut().clear();
-            self.base.on_text_scale_changed();
         }
-        old.animators_enabled != new.animators_enabled
+        text_changed || old.animators_enabled != new.animators_enabled
+    }
+
+    /// `Configuration.fontScale`, 1 where the configuration has none.
+    fn font_scale(&self) -> f64 {
+        let font_scale = self.text_settings.get().font_scale;
+        if font_scale > 0.0 {
+            f64::from(font_scale)
+        } else {
+            1.0
+        }
     }
 
     fn update_preferred_application_language(&self, context: &dyn ISettingsContext) {
@@ -272,8 +282,8 @@ impl AndroidPlatformSettings {
             self.update_input_config_values(context.as_ref());
             let contrast_changed = self.update_color_values(context.as_ref());
             self.update_preferred_application_language(context.as_ref());
-            let motion_changed = self.update_text_settings(context.as_ref());
-            if contrast_changed || motion_changed {
+            let text_or_motion_changed = self.update_text_settings(context.as_ref());
+            if contrast_changed || text_or_motion_changed {
                 self.base.on_accessibility_settings_changed();
             }
         }
@@ -341,13 +351,19 @@ impl IPlatformSettings for AndroidPlatformSettings {
         self.base.accessibility_settings_changed(handler)
     }
 
-    /// `Configuration.fontScale`.
-    fn text_scale_factor(&self) -> f64 {
-        let font_scale = self.text_settings.get().font_scale;
-        if font_scale > 0.0 {
-            f64::from(font_scale)
-        } else {
-            1.0
+    /// The font scale (`Configuration.fontScale`), bold text (a positive font weight adjustment,
+    /// API 31) and the high contrast text of the system, which asks for more contrast in the
+    /// colours of the application (Android has no forced colours). Android hides scroll bars that
+    /// are not used, as the default says.
+    fn get_accessibility_values(&self) -> PlatformAccessibilityValues {
+        PlatformAccessibilityValues {
+            text_scale_factor: self.font_scale(),
+            bold_text_enabled: self.text_settings.get().font_weight_adjustment > 0,
+            contrast: match self.color_values.get().contrast_preference() {
+                ColorContrastPreference::High => PlatformContrast::More,
+                ColorContrastPreference::NoPreference => PlatformContrast::Normal,
+            },
+            ..PlatformAccessibilityValues::DEFAULT
         }
     }
 
@@ -356,7 +372,7 @@ impl IPlatformSettings for AndroidPlatformSettings {
     /// small text), asked once for each size.
     fn text_scale(&self, font_size: f64) -> f64 {
         let settings = self.text_settings.get();
-        let factor = self.text_scale_factor();
+        let factor = self.font_scale();
         let context = match &self.context {
             Some(context) if settings.nonlinear_font_scale && factor != 1.0 && font_size > 0.0 => context,
             _ => return font_size * factor,
@@ -374,24 +390,6 @@ impl IPlatformSettings for AndroidPlatformSettings {
         }
         sizes.insert(key, scaled);
         scaled
-    }
-
-    fn text_scale_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-        self.base.text_scale_changed(handler)
-    }
-
-    /// Whether the font weight adjustment of the configuration is positive (bold text, API 31).
-    fn bold_text_enabled(&self) -> bool {
-        self.text_settings.get().font_weight_adjustment > 0
-    }
-
-    /// The high contrast text of the system asks for more contrast in the colours of the
-    /// application; Android has no forced colours.
-    fn contrast(&self) -> PlatformContrast {
-        match self.color_values.get().contrast_preference() {
-            ColorContrastPreference::High => PlatformContrast::More,
-            ColorContrastPreference::NoPreference => PlatformContrast::Normal,
-        }
     }
 }
 
@@ -627,6 +625,11 @@ mod tests {
         Fixture { colors, input, language, registered, text, scaled, settings }
     }
 
+    /// The contrast as the contract object answers it.
+    fn contrast(settings: &AndroidPlatformSettings) -> PlatformContrast {
+        (settings as &dyn IPlatformSettings).contrast()
+    }
+
     fn counter() -> (Rc<Cell<u32>>, Rc<dyn Fn()>) {
         let count = Rc::new(Cell::new(0));
         let handler: Rc<dyn Fn()> = Rc::new({
@@ -763,13 +766,13 @@ mod tests {
     #[test]
     fn normal_text_is_not_scaled_and_animations_play() {
         let f = fixture();
-        assert_eq!(f.settings.text_scale_factor(), 1.0);
-        assert!(!f.settings.bold_text_enabled());
+        assert_eq!(f.settings.get_accessibility_values().text_scale_factor, 1.0);
+        assert!(!f.settings.get_accessibility_values().bold_text_enabled);
         assert!(f.settings.animations_enabled());
-        assert_eq!(f.settings.contrast(), PlatformContrast::Normal);
+        assert_eq!(contrast(&f.settings), PlatformContrast::Normal);
 
         let settings = AndroidPlatformSettings::new(None);
-        assert_eq!(settings.text_scale_factor(), 1.0);
+        assert_eq!(settings.get_accessibility_values().text_scale_factor, 1.0);
         assert_eq!(settings.text_scale(14.0), 14.0);
         assert!(settings.animations_enabled());
     }
@@ -780,7 +783,7 @@ mod tests {
         f.text.set(TextSettings { font_scale: 1.3, ..TextSettings::default() });
         AndroidPlatformSettings::on_receive();
 
-        assert_eq!(f.settings.text_scale_factor(), f64::from(1.3f32));
+        assert_eq!(f.settings.get_accessibility_values().text_scale_factor, f64::from(1.3f32));
         assert_eq!(f.settings.text_scale(10.0), 10.0 * f64::from(1.3f32));
         assert_eq!(f.settings.text_scale(40.0), 40.0 * f64::from(1.3f32));
         assert!(f.scaled.borrow().is_empty(), "the linear curve asks nothing of the system");
@@ -792,7 +795,7 @@ mod tests {
         f.text.set(TextSettings { font_scale: 2.0, nonlinear_font_scale: true, ..TextSettings::default() });
         AndroidPlatformSettings::on_receive();
 
-        assert_eq!(f.settings.text_scale_factor(), 2.0);
+        assert_eq!(f.settings.get_accessibility_values().text_scale_factor, 2.0);
         assert_eq!(f.settings.text_scale(10.0), 20.0);
         // Large text grows less than small text.
         assert_eq!(f.settings.text_scale(32.0), 24.0 + 20.0 * 1.5);
@@ -824,39 +827,38 @@ mod tests {
     }
 
     #[test]
-    fn the_font_scale_and_bold_text_raise_text_scale_changed() {
+    fn the_font_scale_and_bold_text_raise_the_accessibility_settings_change() {
         let f = fixture();
-        let (text_changes, handler) = counter();
-        let _text = f.settings.text_scale_changed(handler);
         let (accessibility_changes, handler) = counter();
         let _accessibility = f.settings.accessibility_settings_changed(handler);
 
         AndroidPlatformSettings::on_receive();
-        assert_eq!(text_changes.get(), 0);
+        assert_eq!(accessibility_changes.get(), 0);
 
         f.text.set(TextSettings { font_scale: 1.15, ..TextSettings::default() });
         AndroidPlatformSettings::on_receive();
-        assert_eq!(text_changes.get(), 1);
+        assert_eq!(accessibility_changes.get(), 1);
 
         // Bold text: the font weight adjustment of the configuration (API 31).
         f.text.set(TextSettings { font_scale: 1.15, font_weight_adjustment: 300, ..TextSettings::default() });
         AndroidPlatformSettings::on_receive();
-        assert_eq!(text_changes.get(), 2);
-        assert!(f.settings.bold_text_enabled());
-        assert_eq!(accessibility_changes.get(), 0);
+        assert_eq!(accessibility_changes.get(), 2);
+        assert!(f.settings.get_accessibility_values().bold_text_enabled);
+
+        // The same settings again raise nothing.
+        AndroidPlatformSettings::on_receive();
+        assert_eq!(accessibility_changes.get(), 2);
 
         // A negative adjustment (lighter text) is not bold text.
         f.text.set(TextSettings { font_scale: 1.15, font_weight_adjustment: -100, ..TextSettings::default() });
         AndroidPlatformSettings::on_receive();
-        assert_eq!(text_changes.get(), 3);
-        assert!(!f.settings.bold_text_enabled());
+        assert_eq!(accessibility_changes.get(), 3);
+        assert!(!f.settings.get_accessibility_values().bold_text_enabled);
     }
 
     #[test]
     fn removing_animations_raises_the_accessibility_settings_change() {
         let f = fixture();
-        let (text_changes, handler) = counter();
-        let _text = f.settings.text_scale_changed(handler);
         let (accessibility_changes, handler) = counter();
         let _accessibility = f.settings.accessibility_settings_changed(handler);
 
@@ -864,7 +866,7 @@ mod tests {
         AndroidPlatformSettings::on_receive();
         assert!(!f.settings.animations_enabled());
         assert_eq!(accessibility_changes.get(), 1);
-        assert_eq!(text_changes.get(), 0);
+        assert_eq!(f.settings.get_accessibility_values().text_scale_factor, 1.0);
 
         f.text.set(TextSettings::default());
         AndroidPlatformSettings::on_receive();
@@ -880,7 +882,7 @@ mod tests {
 
         f.colors.set(ColorInputs { high_contrast: true, ..f.colors.get() });
         AndroidPlatformSettings::on_receive();
-        assert_eq!(f.settings.contrast(), PlatformContrast::More);
+        assert_eq!(contrast(&f.settings), PlatformContrast::More);
         assert_eq!(accessibility_changes.get(), 1);
 
         // A change of another colour value alone is no contrast change.
@@ -890,7 +892,7 @@ mod tests {
 
         f.colors.set(ColorInputs { high_contrast: false, ..f.colors.get() });
         AndroidPlatformSettings::on_receive();
-        assert_eq!(f.settings.contrast(), PlatformContrast::Normal);
+        assert_eq!(contrast(&f.settings), PlatformContrast::Normal);
         assert_eq!(accessibility_changes.get(), 2);
     }
 

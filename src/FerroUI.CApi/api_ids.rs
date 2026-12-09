@@ -5,10 +5,10 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = -6709293865019791819;
+pub(crate) const API_FINGERPRINT: i64 = 8656894366921959433;
 
 /// The classes, by type ID.
-pub(crate) static TYPE_NAMES: [&str; 537] = [
+pub(crate) static TYPE_NAMES: [&str; 543] = [
     "AccessText",
     "AcrylicBrush",
     "AdaptiveTrigger",
@@ -73,6 +73,8 @@ pub(crate) static TYPE_NAMES: [&str; 537] = [
     "ComboBoxItem",
     "CommandBar",
     "CommandBarButton",
+    "CommandBarFlyout",
+    "CommandBarFlyoutCommandBar",
     "CommandBarSeparator",
     "CommandBarToggleButton",
     "ConicGradientBrush",
@@ -201,6 +203,7 @@ pub(crate) static TYPE_NAMES: [&str; 537] = [
     "KeyBinding",
     "KeyFrame",
     "KeySpline",
+    "KeyboardAccelerator",
     "Label",
     "LabelAutomationPeer",
     "LayerWrapper",
@@ -414,6 +417,7 @@ pub(crate) static TYPE_NAMES: [&str; 537] = [
     "SplitView",
     "SplitViewTemplateSettings",
     "StackPanel",
+    "StandardUICommand",
     "StateTrigger",
     "StateTriggerBase",
     "Storyboard",
@@ -522,6 +526,7 @@ pub(crate) static TYPE_NAMES: [&str; 537] = [
     "UnrealizedSelectionPeer",
     "UserControl",
     "UserControlAutomationPeer",
+    "VariableSizedWrapGrid",
     "Viewbox",
     "ViewboxContainer",
     "VirtualizingCarouselPanel",
@@ -546,13 +551,15 @@ pub(crate) static TYPE_NAMES: [&str; 537] = [
     "XamlAmbientLight",
     "XamlCompositionBrushBase",
     "XamlLight",
+    "XamlUICommand",
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1145] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1155] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
+    "AccessKey",
     "AccessKeyHandler.ShowAccessKey",
     "AccessText.ShowAccessKey",
     "ActionButton",
@@ -576,6 +583,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1145] = [
     "AllowSpin",
     "AllowTapRangeSelection",
     "AlternatingRowBackground",
+    "AlwaysExpanded",
     "AlwaysShowHeader",
     "AlwaysUseFallback",
     "Amplitude",
@@ -599,6 +607,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1145] = [
     "AutomationProperties.AutomationId",
     "AutomationProperties.ClassNameOverride",
     "AutomationProperties.ControlTypeOverride",
+    "AutomationProperties.FullDescription",
     "AutomationProperties.HeadingLevel",
     "AutomationProperties.HelpText",
     "AutomationProperties.IsColumnHeader",
@@ -612,6 +621,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1145] = [
     "AutomationProperties.LabeledBy",
     "AutomationProperties.LandmarkType",
     "AutomationProperties.LiveSetting",
+    "AutomationProperties.LocalizedLandmarkType",
     "AutomationProperties.Name",
     "AutomationProperties.PositionInSet",
     "AutomationProperties.SizeOfSet",
@@ -925,6 +935,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1145] = [
     "HidesIfEmpty",
     "HorizontalAlignment",
     "HorizontalAnchorRatio",
+    "HorizontalChildrenAlignment",
     "HorizontalContentAlignment",
     "HorizontalOffset",
     "HorizontalOrientationPadding",
@@ -1172,6 +1183,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1145] = [
     "MiterLimit",
     "ModalTransition",
     "Mode",
+    "Modifiers",
     "MonthFormat",
     "MonthVisible",
     "Name",
@@ -1438,6 +1450,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1145] = [
     "Springiness",
     "StartAngle",
     "StartPoint",
+    "State",
     "StaysOpenOnClick",
     "StepFrequency",
     "Storyboard.TargetName",
@@ -1643,8 +1656,11 @@ pub(crate) static PROPERTY_NAMES: [&str; 1145] = [
     "ValidationMode",
     "Value",
     "ValueMemberBinding",
+    "VariableSizedWrapGrid.ColumnSpan",
+    "VariableSizedWrapGrid.RowSpan",
     "VerticalAlignment",
     "VerticalAnchorRatio",
+    "VerticalChildrenAlignment",
     "VerticalContentAlignment",
     "VerticalOffset",
     "VerticalOrientationPadding",
@@ -1698,7 +1714,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1145] = [
 ];
 
 /// The routed events, by event ID.
-pub(crate) static EVENT_NAMES: [&str; 102] = [
+pub(crate) static EVENT_NAMES: [&str; 103] = [
     "AccessKey",
     "AccessKeyPressed",
     "BackRequested",
@@ -1768,6 +1784,7 @@ pub(crate) static EVENT_NAMES: [&str; 102] = [
     "RefreshCompleted",
     "RefreshRequested",
     "RefreshStarted",
+    "RefreshStateChanged",
     "RequestBringIntoView",
     "RightTapped",
     "ScrollChanged",
