@@ -69,21 +69,32 @@ pub fn register_types() {
         TypeInfo::register_table(TYPES);
         crate::rust_paths::register_rust_paths();
         MarkupType::register_table(MARKUP_TYPES);
-        ItemViewModelList::register();
-        FilterViewModelList::register();
-        ValueTypes::register_global(register_value_types);
         MarkupAssembly::register_table(&ASSEMBLY);
         // The assets (`Assets/`) and the loader table of the compiled markup, which the build
         // of the crate generates: a load of the document of a class by its URI creates an
         // instance of the class, whose constructor populates it. Up front only with the tables
         // of types, where a document is loaded by a URI nothing in the code names (the run-time
         // loader, the designer, hot reload). Without them the constructor of the dialog
-        // registers them (`register_compiled_markup`): every theme registers the types of this
-        // crate, and registered here the dialog, its document and its font were linked into
-        // every application with a theme (docs/binary-size.md, section 4.18).
+        // registers them (`register_compiled_markup` / `register_file_chooser_types`): every theme
+        // registers the types of this crate, and registered here the dialog, its document, its
+        // font, and the file chooser's list/value-type metadata were linked into every application
+        // with a theme (docs/binary-size.md, section 4.18).
         if ValueTypes::TYPE_TABLES {
             register_compiled_markup();
+            register_file_chooser_types();
         }
+    });
+}
+
+/// Registers the file chooser's list metadata and value-type conversions on demand when a
+/// [`ManagedFileChooser`] or [`ManagedFileChooserViewModel`] is constructed (or up front when
+/// full type tables are enabled).
+pub(crate) fn register_file_chooser_types() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        ItemViewModelList::register();
+        FilterViewModelList::register();
+        ValueTypes::register_global(register_value_types);
     });
 }
 
