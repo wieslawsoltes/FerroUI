@@ -81,24 +81,44 @@ impl ScrollPhysicsKind {
 /// system ([`TARGET`](Self::TARGET)), not a member of the platform settings; a backend registers
 /// another value with the service locator only for what it learns at run time
 /// ([`current`](Self::current)).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PlatformScrolling {
     /// The physics `ScrollPhysicsKind::Platform` stands for.
     pub physics: ScrollPhysicsKind,
     /// The edge effect `OverscrollEffect::Platform` stands for.
     pub overscroll_effect: OverscrollEffect,
+    /// The slowest and the fastest fling of touch scrolling, in device-independent pixels per
+    /// second: the velocity of a released scroll gesture is clamped to this range (Android's
+    /// `ViewConfiguration.getScaledMinimumFlingVelocity` and `getScaledMaximumFlingVelocity`,
+    /// which a device configures, #1841). `None` keeps the range of the velocity tracker (50 to
+    /// 8000).
+    pub fling_velocity_range: Option<(f64, f64)>,
 }
 
 impl PlatformScrolling {
     /// FerroUI's standard inertia and no edge effect: Windows and Linux, and the desktop behaviour
     /// a test can ask for on any host ([`enter_scope`](Self::enter_scope)).
-    pub const STANDARD: PlatformScrolling =
-        PlatformScrolling { physics: ScrollPhysicsKind::Standard, overscroll_effect: OverscrollEffect::None };
+    pub const STANDARD: PlatformScrolling = PlatformScrolling {
+        physics: ScrollPhysicsKind::Standard,
+        overscroll_effect: OverscrollEffect::None,
+        fling_velocity_range: None,
+    };
+
+    /// Android 12 and later (#1841): the fling of `OverScroller` and the stretch of `EdgeEffect`,
+    /// with the fling range of the velocity tracker (the 50 and 8000 of `ViewConfiguration`). The
+    /// backend registers what only the device knows: the glow before Android 12 (API 31) and the
+    /// fling velocities of its view configuration.
+    pub const ANDROID: PlatformScrolling = PlatformScrolling {
+        physics: ScrollPhysicsKind::Android,
+        overscroll_effect: OverscrollEffect::Stretch,
+        fling_velocity_range: None,
+    };
 
     /// The scrolling of the target system, fixed when the app is compiled: one row per system.
-    /// [`STANDARD`](Self::STANDARD) everywhere until the platform parts add theirs (#1841 Android,
-    /// #1842 iOS and macOS).
-    pub const TARGET: PlatformScrolling = PlatformScrolling::STANDARD;
+    /// [`ANDROID`](Self::ANDROID) on Android, [`STANDARD`](Self::STANDARD) elsewhere until the
+    /// platform parts add theirs (#1842 iOS and macOS).
+    pub const TARGET: PlatformScrolling =
+        if cfg!(target_os = "android") { PlatformScrolling::ANDROID } else { PlatformScrolling::STANDARD };
 
     /// The scrolling in effect: the value a backend registered with the service locator (one it
     /// learns at run time), else [`TARGET`](Self::TARGET). Asked when a scroll viewer resolves

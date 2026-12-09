@@ -6,15 +6,15 @@
 
 use super::input_diagnostics::{boxed_text, subtle_text, text};
 use ferroui_base::input::InputElementImpl;
-use ferroui_base::input::{OverscrollEffect, ScrollPhysicsKind};
+use ferroui_base::input::PlatformScrolling;
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::media::FontWeight;
-use ferroui_base::platform::{IPlatformSettings, PlatformThemeVariant};
+use ferroui_base::platform::PlatformThemeVariant;
 use ferroui_base::styling::ThemeVariant;
 use ferroui_base::{
-    ferro_class, ferro_class_info, ferro_impl_classes, instantiate, FerroLocator, FerroObjectImpl, LocatorExtensions,
-    Ref, StyledElementImpl, Thickness, VisualImpl,
+    ferro_class, ferro_class_info, ferro_impl_classes, instantiate, FerroObjectImpl, Ref, StyledElementImpl, Thickness,
+    VisualImpl,
 };
 use ferroui_controls::platform::IPlatformHandle;
 use ferroui_controls::{
@@ -107,12 +107,10 @@ impl PlatformListSample {
     }
 }
 
-/// The physics, the effect and the fling velocities the platform reports, as one line.
+/// The physics, the effect and the fling velocities of the system, as one line.
 pub fn platform_physics_description() -> String {
-    let settings = FerroLocator::current().get_service::<dyn IPlatformSettings>();
-    let physics = settings.as_ref().map_or(ScrollPhysicsKind::Standard, |settings| settings.scroll_physics());
-    let effect = settings.as_ref().map_or(OverscrollEffect::None, |settings| settings.overscroll_effect());
-    let velocities = match settings.as_ref().and_then(|settings| settings.fling_velocity_range()) {
+    let PlatformScrolling { physics, overscroll_effect: effect, fling_velocity_range } = PlatformScrolling::current();
+    let velocities = match fling_velocity_range {
         Some((min, max)) => format!("fling {min:.0} to {max:.0} DIP/s"),
         None => "fling range of the velocity tracker".to_string(),
     };

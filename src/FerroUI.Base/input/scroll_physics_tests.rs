@@ -246,6 +246,7 @@ fn platform_resolves_to_the_scrolling_of_the_target_system() {
         let _reported = PlatformScrolling::enter_scope(PlatformScrolling {
             physics: ScrollPhysicsKind::Platform,
             overscroll_effect: OverscrollEffect::Platform,
+            ..PlatformScrolling::STANDARD
         });
         assert_eq!(ScrollPhysicsKind::Platform.resolve(), ScrollPhysicsKind::Standard);
         assert_eq!(OverscrollEffect::Platform.resolve(), OverscrollEffect::None);

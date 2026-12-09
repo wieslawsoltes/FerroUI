@@ -2,8 +2,8 @@ use super::velocity_tracker::VelocityTracker;
 use super::{GestureRecognizer, GestureRecognizerImpl};
 use crate::input::{
     IPointer, Pointer, PointerEventArgs, PointerPressedEventArgs, PointerReleasedEventArgs, PointerType,
-    ScrollGestureEndedEventArgs, ScrollGestureEventArgs, ScrollGestureInertiaStartingEventArgs, ScrollPhysics,
-    StandardScrollPhysics,
+    PlatformScrolling, ScrollGestureEndedEventArgs, ScrollGestureEventArgs, ScrollGestureInertiaStartingEventArgs,
+    ScrollPhysics, StandardScrollPhysics,
 };
 use crate::media::MediaContext;
 use crate::platform::IPlatformSettings;
@@ -209,10 +209,9 @@ impl GestureRecognizerImpl for ScrollGestureRecognizer {
             return;
         }
 
-        // The range of the platform's flings (#1841), asked once per release.
-        let fling_range = FerroLocator::current()
-            .get_service::<dyn IPlatformSettings>()
-            .and_then(|settings| settings.fling_velocity_range())
+        // The range of the system's flings (#1841), asked once per release.
+        let fling_range = PlatformScrolling::current()
+            .fling_velocity_range
             .filter(|(minimum, maximum)| *minimum >= 0.0 && maximum >= minimum);
         let inertia = this
             .velocity_tracker

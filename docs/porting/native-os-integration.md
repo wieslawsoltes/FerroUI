@@ -292,14 +292,16 @@ pull past an edge and dropped when the content is back, and animation frames are
 while an overscroll returns. Tests: `scroll_physics_tests.rs` (each curve against the published
 values) and `scroll_content_presenter_tests_overscroll.rs`.
 
-Android (#1841). `AndroidPlatformSettings` reports `scroll_physics` `Android` (the fling of
-`OverScroller`) and `overscroll_effect` `Stretch` from API 31 (Android 12), `Glow` before, so
-`Platform` scroll viewers move and end like the lists of the system. The view configuration gives
-the rest: the scaled touch slop is the start distance of a scroll gesture (half the tap size, as
-before), and `getScaledMinimumFlingVelocity` and `getScaledMaximumFlingVelocity`, divided by the
-density, are `IPlatformSettings::fling_velocity_range`, which the scroll gesture recognizer clamps
-a released fling to (a defaulted member: other platforms keep the 50 to 8000 of the velocity
-tracker). `ViewConfiguration.getScrollFriction` is the fixed 0.015 of `AndroidScrollPhysics`, so it
+Android (#1841). The row of Android in the target table (`PlatformScrolling::ANDROID`) is the
+fling of `OverScroller` and the stretch. What only the device knows the backend registers with the
+service locator (`AndroidPlatformSettings::scrolling`, read when a scroll viewer asks, not at
+start-up): `Android` physics, `Stretch` from API 31 (Android 12) and `Glow` before, so `Platform`
+scroll viewers move and end like the lists of the system. These are facts of the device, not
+settings a user changes. The view configuration gives the rest: the scaled touch slop is the
+start distance of a scroll gesture (half the tap size, as before), and
+`getScaledMinimumFlingVelocity` and `getScaledMaximumFlingVelocity`, divided by the density, are
+`PlatformScrolling::fling_velocity_range`, which the scroll gesture recognizer clamps a released
+fling to (other systems keep the 50 to 8000 of the velocity tracker). `ViewConfiguration.getScrollFriction` is the fixed 0.015 of `AndroidScrollPhysics`, so it
 is not read. Tests: `android_platform_settings.rs` (the effect by API level, the fling range in
 device-independent pixels). The catalog page "Scroll physics" (section "Window & Platform",
 `samples/ControlCatalog/Pages/scroll_physics_page.rs`) shows a list of the platform beside a
