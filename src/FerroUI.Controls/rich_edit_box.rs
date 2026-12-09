@@ -2673,7 +2673,7 @@ impl ferroui_base::data::core::ValueTypeRegistration for DisabledFormattingAccel
 impl ferroui_base::data::core::ValueTypeRegistration for crate::automation::provider::TextEditChangeType {
     fn register_value_conversions() {
         use ferroui_base::data::core::ValueTypes;
-        ValueTypes::register_nullable::<crate::automation::provider::TextEditChangeType>();
+        ValueTypes::register_nullable_enum::<crate::automation::provider::TextEditChangeType>();
     }
 }
 
