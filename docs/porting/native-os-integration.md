@@ -183,9 +183,9 @@ when "Automatically based on mouse or trackpad" switches with the devices connec
 The contrast and the scroller style are read from AppKit through the Objective-C runtime, so the
 native library, which every application links whole, carries nothing for them.
 `ferroui_native::register_accessibility_settings` registers the service once the platform is set
-up; `with_text_scaling()` of the builder extension of `ferroui-desktop` (in the `ferroui` prelude)
-calls it, and nothing else names it, so an application that does not make that call links none of
-it and reports the default values (forced colours from a high contrast appearance still reach the
+up; `with_accessibility_settings()` of the builder extension of `ferroui-desktop` (in the
+`ferroui` prelude) calls it, and `with_text_scaling()` includes that call. Nothing else names it,
+so an application that makes neither call links none of it and reports the default values (forced colours from a high contrast appearance still reach the
 theme through the colour values).
 
 iOS (#1831). `PlatformSettings` of `ferroui-ios` reads the preferred content size category of the

@@ -2,9 +2,10 @@
 //! contrast" and the scroller style ("Show scroll bars"), which the scroll bars follow. macOS has
 //! no system text size for applications and no bold text setting, so the text scale factor stays 1.
 //!
-//! Registered by `register_accessibility_settings`, which `with_text_scaling` of the builder
-//! extension of `ferroui-desktop` calls once the platform is set up: nothing else names this
-//! module, so an application that does not make that call links none of it. The settings are read
+//! Registered by `register_accessibility_settings`, which `with_accessibility_settings` (and
+//! `with_text_scaling`, which includes it) of the builder extension of `ferroui-desktop` calls once
+//! the platform is set up: nothing else names this module, so an application that makes neither
+//! call links none of it. The settings are read
 //! from AppKit through the Objective-C runtime (`NSWorkspace`, `NSScroller`), so the native
 //! library, which every application links whole, carries nothing for them.
 
@@ -38,7 +39,7 @@ extern "C" {
 
 /// Registers the accessibility settings of macOS as the `IPlatformAccessibilitySettings` service,
 /// over the platform settings already registered; nothing without them. Called once the platform
-/// is set up, by `with_text_scaling` of the builder extension of `ferroui-desktop`.
+/// is set up, by `with_accessibility_settings` of the builder extension of `ferroui-desktop`.
 pub fn register_accessibility_settings() {
     let Some(platform) = FerroLocator::current().get_service::<dyn IPlatformSettings>() else { return };
     let settings: Rc<dyn IPlatformAccessibilitySettings> = MacAccessibilitySettings::new(platform);
