@@ -311,11 +311,7 @@ impl TextLayout {
         let shaped_run_rc: Rc<dyn TextRun> = Rc::new(shaped_run);
         let eop: Rc<dyn TextRun> = Rc::new(TextEndOfParagraph::new());
         let text_source_length = bytes.len() as i32 + eop.length();
-        let next_line_break = Some(Rc::new(TextLineBreak::new(
-            Some(eop.clone()),
-            FlowDirection::LeftToRight,
-            false,
-        )));
+        let next_line_break = Some(TextLineBreak::new_rc(Some(eop.clone()), FlowDirection::LeftToRight, false));
 
         let text_line = TextLineImpl::new(
             vec![shaped_run_rc, eop],
@@ -690,7 +686,7 @@ impl TextLayout {
             // than the width) is not held. A line that ends with white space ends at one (the
             // formatter breaks inside a word only where no opportunity fits, and white space
             // before a word is one); the others are checked.
-            if line.trailing_whitespace_length() == 0 && !TextFormatterImpl::is_break_between(run.text_span(), next_run.text_span()) {
+            if line.trailing_whitespace_length() == 0 && !TextFormatterImpl::is_break_after(&*run, Some(&next_run)) {
                 return None;
             }
 
@@ -1064,8 +1060,7 @@ impl TextLayout {
                         &properties,
                         line_indent,
                     );
-                    self.line_placements.push(LinePlacement { origin, width, properties });
-                    self.update_metrics(&*line, origin, indent, &mut first);
+                    self.place_line(&*line, origin, width, properties, indent, &mut first);
                     self.metrics.height += after;
                     text_lines.push(line);
                 } else if !closed_paragraph {
@@ -1105,8 +1100,7 @@ impl TextLayout {
                 line = line.collapse(&[self.get_collapsing_properties(collapsed_width, &properties)]);
             }
 
-            self.line_placements.push(LinePlacement { origin, width, properties });
-            self.update_metrics(&*line, origin, indent, &mut first);
+            self.place_line(&*line, origin, width, properties, indent, &mut first);
             closed_paragraph = Self::required_break(&*line);
             if closed_paragraph { self.metrics.height += after; }
             text_lines.push(line.clone());
@@ -1135,7 +1129,21 @@ impl TextLayout {
         result
     }
 
-    fn update_metrics(&mut self, current_line: &dyn TextLine, origin: Point, indent: f64, first: &mut bool) {
+    /// Places `current_line` at `origin` with the width and the properties of its paragraph, and
+    /// updates the metrics of the layout with it.
+    // Out of line: the formatted lines and the empty last line are placed the same way.
+    #[inline(never)]
+    fn place_line(
+        &mut self,
+        current_line: &dyn TextLine,
+        origin: Point,
+        width: f64,
+        properties: Rc<dyn TextParagraphProperties>,
+        indent: f64,
+        first: &mut bool,
+    ) {
+        self.line_placements.push(LinePlacement { origin, width, properties });
+
         // An indented line occupies its indent as well, so a host sized to the layout fits it.
         let indent = indent + Self::formatter_line_indent(current_line);
         let metrics = &mut self.metrics;

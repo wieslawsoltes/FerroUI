@@ -716,7 +716,18 @@ impl Window {
             if let Some(title) = &mut title {
                 // SAFETY: a NUL is one byte, never part of another character in UTF-8, so the
                 // text stays valid without its NUL bytes.
-                unsafe { title.as_mut_vec() }.retain(|byte| *byte != 0);
+                let bytes = unsafe { title.as_mut_vec() };
+                // The bytes that are kept move to the front, one pass without the guard of a
+                // general `retain`: a byte has no drop to protect.
+                let mut kept = 0;
+                for index in 0..bytes.len() {
+                    let byte = bytes[index];
+                    if byte != 0 {
+                        bytes[kept] = byte;
+                        kept += 1;
+                    }
+                }
+                bytes.truncate(kept);
             }
             platform_impl.set_title(title.as_deref())
         });

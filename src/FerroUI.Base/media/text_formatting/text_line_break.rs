@@ -35,6 +35,18 @@ impl TextLineBreak {
         }
     }
 
+    /// A line break made by [`new`](Self::new), in an `Rc`. Out of line: the formatter and the
+    /// layout make breaks in five places, and one call is smaller than five copies of the
+    /// allocation and its fields.
+    #[inline(never)]
+    pub(crate) fn new_rc(
+        text_end_of_line: Option<Rc<dyn TextRun>>,
+        flow_direction: FlowDirection,
+        is_split: bool,
+    ) -> Rc<Self> {
+        Rc::new(Self::new(text_end_of_line, flow_direction, is_split))
+    }
+
     pub(crate) fn with_line_metrics_mode(mut self, mode: TextLineMetricsMode) -> Self {
         self.line_metrics_mode = mode;
         self

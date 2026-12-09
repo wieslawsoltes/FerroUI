@@ -104,6 +104,20 @@ HRESULT TopLevelImpl::SetCursor(IFrnCursor *cursor) {
     }
 }
 
+void TopLevelImpl::OnTrackingAreaEvent(NSEvent* event) {
+    // Only react to our own view's tracking area. Other views in the window (the theme frame,
+    // the titlebar, native control hosts) have tracking areas of their own, and reacting to
+    // those would reset the cursor to the arrow in the middle of the content.
+    NSTrackingArea* area = event.trackingArea;
+    if (area != nil && area.owner != View)
+        return;
+
+    if (event.type == NSEventTypeMouseEntered)
+        UpdateCursor();
+    else
+        [[NSCursor arrowCursor] set];
+}
+
 void TopLevelImpl::UpdateCursor() {
     if (cursor != nil) {
         [cursor set];

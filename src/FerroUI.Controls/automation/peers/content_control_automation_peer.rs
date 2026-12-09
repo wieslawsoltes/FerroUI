@@ -4,7 +4,7 @@ use super::{
 use crate::primitives::AccessText;
 use crate::{ContentControl, Control, TextBlock};
 use ferroui_base::data::core::ValueTypes;
-use ferroui_base::{ferro_class, FerroObjectImpl, Ref};
+use ferroui_base::{ferro_class, FerroObjectImpl, Ref, StyledElement};
 
 /// An automation peer which represents a [`ContentControl`].
 #[repr(C)]
@@ -72,14 +72,16 @@ impl AutomationPeerImpl for ContentControlAutomationPeer {
     }
 }
 
-fn first_text(content: &Ref<Control>) -> Option<String> {
-    for logical in content.get_self_and_logical_descendants() {
-        let text = logical.cast::<TextBlock>().and_then(|text_block| text_block.text());
-        if !is_null_or_white_space(&text) {
-            return text;
-        }
+/// The first text that a text block shows in `logical` and its logical descendants, depth first.
+// Recursive and out of line: the walk reads the children of each element from its snapshot,
+// without an iterator that keeps a stack of them.
+#[inline(never)]
+fn first_text(logical: &StyledElement) -> Option<String> {
+    let text = logical.downcast_ref::<TextBlock>().and_then(TextBlock::text);
+    if !is_null_or_white_space(&text) {
+        return text;
     }
-    None
+    logical.logical_children_snapshot()?.iter().find_map(|child| first_text(child))
 }
 
 fn is_null_or_white_space(value: &Option<String>) -> bool {

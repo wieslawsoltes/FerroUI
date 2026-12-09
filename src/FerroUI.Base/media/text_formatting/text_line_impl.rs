@@ -84,7 +84,10 @@ impl TextLineImpl {
 
     /// A line whose box starts `line_indent` from the leading edge of the paragraph and is aligned
     /// within the paragraph width minus that indent.
+    // Out of line: the formatter makes lines in five places, and one call is smaller than five
+    // copies of the allocation and its fields.
     #[allow(clippy::too_many_arguments)]
+    #[inline(never)]
     pub(crate) fn with_line_indent(
         text_runs: Vec<Rc<dyn TextRun>>,
         first_text_source_index: i32,
@@ -120,12 +123,12 @@ impl TextLineImpl {
         x.rectangle().left().total_cmp(&y.rectangle().left())
     }
 
-    /// The logical run table of the line; `None` before [`TextLineImpl::finalize_line`].
     /// The distance from the leading edge of the paragraph at which the box of the line starts.
     pub(crate) fn line_indent(&self) -> f64 {
         self.line_indent
     }
 
+    /// The logical run table of the line; `None` before [`TextLineImpl::finalize_line`].
     pub(crate) fn indexed_text_runs(&self) -> Option<Rc<[IndexedTextRun]>> {
         self.indexed_text_runs.borrow().clone()
     }
@@ -855,16 +858,19 @@ impl TextLineImpl {
             let text_runs = self.text_runs.borrow();
             let end_of_line_index = self.get_end_of_line_run_index();
 
-            if text_runs.len() > 1 && end_of_line_index >= 0 {
-                let end_of_line = text_runs[end_of_line_index as usize].clone();
-
-                *self.text_line_break.borrow_mut() =
-                    Some(Rc::new(TextLineBreak::new(Some(end_of_line), FlowDirection::LeftToRight, false)));
+            // A line that ends at a newline character continues its paragraph. Without a break
+            // the next line would look like the first of a paragraph and take the first-line indent.
+            // One break is made for both cases.
+            let line_break = if text_runs.len() > 1 && end_of_line_index >= 0 {
+                Some((text_runs.get(end_of_line_index as usize).cloned(), FlowDirection::LeftToRight))
             } else if self.text_line_metrics.get().newline_length > 0 {
-                // A line that ends at a newline character continues its paragraph. Without a break
-                // the next line would look like the first of a paragraph and take the first-line indent.
-                *self.text_line_break.borrow_mut() =
-                    Some(Rc::new(TextLineBreak::new(None, self.resolved_flow_direction, false)));
+                Some((None, self.resolved_flow_direction))
+            } else {
+                None
+            };
+
+            if let Some((end_of_line, flow_direction)) = line_break {
+                *self.text_line_break.borrow_mut() = Some(TextLineBreak::new_rc(end_of_line, flow_direction, false));
             }
         }
     }
