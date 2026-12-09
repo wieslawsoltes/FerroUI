@@ -43,12 +43,6 @@ text-editor = ["ferroui-native/text-editor"]
 # The AppKit wheel axes of the wheel events on macOS (`ferroui-native/platform-wheel-delta`), for an
 # application that reads `PointerWheelEventArgs::platform_delta`.
 platform-wheel-delta = ["ferroui-native/platform-wheel-delta"]
-# The accessibility settings of the system as `IPlatformAccessibilitySettings` (#1832): the contrast
-# and the scroll bar setting of macOS (`ferroui-native/accessibility-settings`), the text size and
-# the scroll bar setting of Windows (`ferroui-win32/accessibility-settings`). Opt-in on the desktop,
-# so an application that does not follow them links none of it; without it the platform reports
-# the default values (a desktop application that enables text scaling turns it on too).
-accessibility-settings = ["ferroui-native/accessibility-settings", "ferroui-win32/accessibility-settings"]
 
 [dependencies]
 ferroui-base.workspace = true

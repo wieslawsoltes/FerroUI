@@ -13,7 +13,7 @@
 //! and bold text one weight heavier, both where `IsTextScaleFactorEnabled` is `true` (the
 //! default, inherited).
 //!
-//! An application turns it on with [`AppBuilder::with_text_scaling`](crate::AppBuilder::with_text_scaling)
+//! An application turns it on with [`AppBuilder::with_controls_text_scaling`](crate::AppBuilder::with_controls_text_scaling)
 //! ([`enable`]); the iOS and Android platforms turn it on for every application, as users of a
 //! phone expect, and a desktop application chooses it. Enabling states the two functions the
 //! common paths call ([`Stated`]): the subscription of a top level and the scaling of a size and
@@ -58,7 +58,7 @@ static STATED: OnceLock<Stated> = OnceLock::new();
 /// and bold text settings of the system and follow their changes, and text is drawn with them
 /// where `IsTextScaleFactorEnabled` is `true`. Idempotent. Top levels made before keep the text
 /// at its own size, so an application enables it before it makes its first window
-/// ([`AppBuilder::with_text_scaling`](crate::AppBuilder::with_text_scaling) does so while the
+/// ([`AppBuilder::with_controls_text_scaling`](crate::AppBuilder::with_controls_text_scaling) does so while the
 /// application is set up).
 pub(crate) fn enable() {
     STATED.get_or_init(|| {

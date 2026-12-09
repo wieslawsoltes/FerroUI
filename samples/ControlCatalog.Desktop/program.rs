@@ -296,7 +296,8 @@ fn build_ferro_app_with_renderer(args: &[String], requested: Option<&str>) -> Re
     all(feature = "direct2d", windows)
 ))]
 fn configure_platform(builder: AppBuilder) -> AppBuilder {
-    builder.use_platform_detect()
+    // The text size, contrast and scroll bar settings of the system (#1829, #1832).
+    builder.use_platform_detect().with_text_scaling()
 }
 
 #[cfg(not(any(
