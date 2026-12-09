@@ -175,7 +175,7 @@ members:
 | `animations_enabled` | `ValueAnimator.areAnimatorsEnabled()`: false with "remove animations" (an animator duration scale of 0) |
 
 A font scale, weight, contrast or animator change raises `accessibility_settings_changed`. `use_android()` turns text scaling on
-(`AppBuilder::with_text_scaling`), so every Android application follows the font scale and the
+(`AppBuilder::with_controls_text_scaling`), so every Android application follows the font scale and the
 font weight adjustment. Tests: `android_platform_settings.rs` (the linear and the non-linear
 curve, the cache and its bound, the events).
 
