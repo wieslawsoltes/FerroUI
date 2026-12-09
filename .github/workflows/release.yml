@@ -122,8 +122,10 @@ jobs:
           df -h /
       # The tests of the workspace, as the CI job of a pull request runs them: that job does not
       # run for a push to main, so the commit of a release was not necessarily tested as it is.
+      # The components (Ribbon, FerroBoard) are tested by their own jobs of ci.yml and
+      # ferroribbon.yml: Ribbon's recorded locale data follows a newer macOS than this runner's.
       - name: Test
-        run: cargo test --workspace --locked --no-fail-fast --lib --tests --exclude ferroui-render-backends-comparison --exclude ferroui-vello
+        run: cargo test --workspace --locked --no-fail-fast --lib --tests --exclude ferroui-render-backends-comparison --exclude ferroui-vello --exclude 'ferroboard*' --exclude 'ferroribbon*'
       # The Vello backend and its comparison with the Skia backend apart, tried again twice at most, as
       # the CI job runs them: a scene of a GPU mode on the runner now and then comes out wholly
       # different (docs/porting/vello-backend.md, section 13 and C9); a scene that fails three
