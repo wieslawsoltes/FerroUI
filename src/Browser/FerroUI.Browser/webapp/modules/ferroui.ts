@@ -19,6 +19,7 @@ import { StreamHelper } from "./ferroui/stream";
 import { NativeControlHost } from "./ferroui/nativeControlHost";
 import { ImageDecoding } from "./ferroui/imageDecoding";
 import { FerroAccessibility } from "./ferroui/accessibility";
+import { ImageFetcher } from "./ferroui/imageFetcher";
 
 function getModuleUrl(): string {
     return import.meta.url;
@@ -67,6 +68,7 @@ export {
     NativeControlHost,
     ImageDecoding,
     FerroAccessibility,
+    ImageFetcher,
     StorageModule,
     registerServiceWorker,
     getModuleUrl,

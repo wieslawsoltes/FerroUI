@@ -67,6 +67,23 @@ the parts of the platforms: `NSURLSession` (macOS, iOS), `HttpURLConnection` (An
 (Windows), `fetch()` (browser, where there are no worker threads); libsoup or curl where present
 (Linux) is a follow-up.
 
+**Browser fetcher.** `ferroui-browser` hands `BrowserImageFetcher` over with
+`set_platform_image_fetcher` when the platform registers, so nothing is created before the first
+`http:` image. A fetch is a task of
+the UI dispatcher over a request of the script module (`ImageFetcher` in
+`webapp/modules/ferroui/imageFetcher.ts`): `fetch()` with an `AbortController`
+(`credentials: "same-origin"`), the body read as a stream so that `DownloadProgress` follows the
+chunks against `Content-Length`. The page wakes the task for every chunk and at the end, and at
+least every 250 ms while nothing arrives; a cancelled image (`ImageFetchSink::is_cancelled`)
+aborts the request at the next wake, also before the server has answered. The body is copied
+into the module memory once, at the end. Statuses map to `NotFound` (404, 410), `Forbidden` (401,
+403, 451) and `Network` (other non-2xx); an `AbortError` is `Canceled`, a `TypeError` (the
+network, CORS) is `Network`. An image of another origin needs the CORS headers of its server,
+unlike an `<img>` element. A fetcher the application binds in the locator comes before the
+platform's. Tests: `browser_image_fetcher.rs` (the steps of a fetch and the error mapping) and
+`webapp/tests/image-fetcher.test.mjs` (the streamed body, error statuses, the heartbeat, abort,
+network failures).
+
 **Windows.** The Win32 platform hands `WinHttpImageFetcher` over with `set_platform_image_fetcher`:
 the first image that asks for it loads `winhttp.dll` from the system directory and opens one
 asynchronous WinHTTP
