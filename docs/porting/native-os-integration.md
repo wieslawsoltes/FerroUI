@@ -136,8 +136,9 @@ event; a scroll bar that is attached keeps the root of its tree (the top level o
 in a short thread-local list, and a change expands or collapses the scroll bars of those trees
 again. A scroll bar reads the flag when it is attached, on pointer enter and exit and at the end of
 a thumb drag; nothing else is added. All of it lives with `ScrollBar`, and the top levels do not
-name it, so an application without scroll bars links none of it. The platform parts implement
-the two members; a platform that does not keeps the defaults, and scroll bars hide as before.
+name it, so an application without scroll bars links none of it. The platform parts report the
+setting in `get_accessibility_values` and raise `accessibility_settings_changed` when it changes;
+a platform that does not keeps the default, and scroll bars hide as before.
 
 ### 3.4 Haptic and sound feedback (#1834)
 
