@@ -1,8 +1,10 @@
 //! The text size and bold text settings of the system, applied to the text FerroUI draws (#1829,
 //! docs/porting/native-os-integration.md, section 3.3).
 //!
-//! The platform reports the settings ([`IPlatformSettings::get_accessibility_values`], whose text
-//! scale factor and bold text this module reads, and [`IPlatformSettings::text_scale`]) and raises
+//! The platform reports the settings through its accessibility settings
+//! ([`IPlatformAccessibilitySettings::get_accessibility_values`], whose text scale factor and bold
+//! text this module reads, and [`IPlatformAccessibilitySettings::text_scale`]), a service apart
+//! from the settings object of the start-up, and raises
 //! [`IPlatformSettings::accessibility_settings_changed`] when they change. Each top level reads
 //! them when it is made and on each change into the text settings of the UI thread, and lays its
 //! text out again when the factor or bold text changed: nothing re-creates the tree. The text
@@ -28,7 +30,7 @@ use crate::documents::TextElement;
 use crate::presenters::TextPresenter;
 use crate::{RichTextBlock, TextBlock, TextBox};
 use ferroui_base::media::FontWeight;
-use ferroui_base::platform::IPlatformSettings;
+use ferroui_base::platform::{IPlatformAccessibilitySettings, IPlatformSettings};
 use ferroui_base::reactive::Subscription;
 use ferroui_base::{FerroObject, Ref, Visual};
 use std::cell::{Cell, RefCell};
@@ -59,7 +61,40 @@ static STATED: OnceLock<Stated> = OnceLock::new();
 /// ([`AppBuilder::with_text_scaling`](crate::AppBuilder::with_text_scaling) does so while the
 /// application is set up).
 pub(crate) fn enable() {
-    STATED.get_or_init(|| Stated { subscribe, apply: apply_active });
+    STATED.get_or_init(|| {
+        follow_text_scale_factor_enabled();
+        Stated { subscribe, apply: apply_active }
+    });
+}
+
+/// A change of `IsTextScaleFactorEnabled` lays out again the text of a text block, a text presenter
+/// or a text element while text is scaled or made bolder. The class handlers are added when text
+/// scaling is enabled, so the change handlers of the text classes, which every application links,
+/// do not name the property (docs/binary-size.md, section 10, rule 10). A class handler hears the
+/// changes that reach an element from an ancestor too.
+fn follow_text_scale_factor_enabled() {
+    let changed = TextElement::is_text_scale_factor_enabled_property().changed();
+    changed
+        .add_class_handler::<TextBlock>(|text_block, _| {
+            if is_active() {
+                text_block.invalidate_text_layout();
+            }
+        })
+        .detach();
+    changed
+        .add_class_handler::<TextPresenter>(|presenter, _| {
+            if is_active() {
+                presenter.invalidate_text_layout();
+            }
+        })
+        .detach();
+    changed
+        .add_class_handler::<TextElement>(|element, change| {
+            if is_active() {
+                element.invalidate_format_change(change);
+            }
+        })
+        .detach();
 }
 
 /// The subscription of a top level to the text settings ([`subscribe`]), when the application
@@ -78,7 +113,7 @@ struct TextSettings {
     /// Whether bold text is on.
     bold: Cell<bool>,
     /// The settings that scale text, while the factor is not 1.
-    settings: RefCell<Option<Rc<dyn IPlatformSettings>>>,
+    settings: RefCell<Option<Rc<dyn IPlatformAccessibilitySettings>>>,
 }
 
 ferroui_base::ferro_thread_local! {
@@ -176,7 +211,7 @@ pub(crate) fn bolder(weight: FontWeight) -> FontWeight {
 
 /// Reads the text settings of `settings` into the text settings of the thread and answers the
 /// text scale factor and bold text they have now.
-fn refresh(settings: Option<Rc<dyn IPlatformSettings>>) -> (f64, bool) {
+fn refresh(settings: Option<Rc<dyn IPlatformAccessibilitySettings>>) -> (f64, bool) {
     let (factor, bold) = settings.as_ref().map_or((1.0, false), |settings| {
         let values = settings.get_accessibility_values();
         let factor = values.text_scale_factor;
@@ -202,14 +237,17 @@ fn refresh(settings: Option<Rc<dyn IPlatformSettings>>) -> (f64, bool) {
 /// that changed the text scale factor or bold text, the top level lays its text out again
 /// (WinUI's `CCoreServices::UpdateFontScale`, which invalidates the font size of the whole tree);
 /// a change of another accessibility setting (motion, contrast, scroll bars) lays nothing out.
-/// The subscription holds the top level weakly. Reached through [`subscribe_if_enabled`].
+/// The subscription holds the top level weakly. The values are those of the accessibility
+/// settings of the platform ([`IPlatformAccessibilitySettings::current`]); a platform without them
+/// has the normal text size and no bold text. Reached through [`subscribe_if_enabled`].
 fn subscribe(top_level: &Visual, settings: &Rc<dyn IPlatformSettings>) -> Subscription {
-    let applied = Cell::new(refresh(Some(settings.clone())));
+    let accessibility = <dyn IPlatformAccessibilitySettings>::current();
+    let applied = Cell::new(refresh(accessibility.clone()));
     let top_level = top_level.to_ref().downgrade();
-    let weak_settings: Weak<dyn IPlatformSettings> = Rc::downgrade(settings);
+    let weak_accessibility: Option<Weak<dyn IPlatformAccessibilitySettings>> = accessibility.as_ref().map(Rc::downgrade);
     Subscription::new(settings.accessibility_settings_changed(Rc::new(move || {
         let Some(top_level) = top_level.upgrade() else { return };
-        let now = refresh(weak_settings.upgrade());
+        let now = refresh(weak_accessibility.as_ref().and_then(Weak::upgrade));
         if applied.replace(now) != now {
             invalidate_text(&top_level);
         }

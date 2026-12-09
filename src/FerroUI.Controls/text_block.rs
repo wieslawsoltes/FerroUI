@@ -131,7 +131,6 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextBlock {
                     | "TextLineBounds"
                     | "LayoutRoundingPlacement"
                     | "Inlines"
-                    | "IsTextScaleFactorEnabled"
             ))
         .into()
     });
@@ -191,13 +190,6 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for TextBlock {
             "LayoutRoundingPlacement" => {
                 this.invalidate_visual();
                 this.invalidate_arrange();
-            }
-            // The text size and bold text settings of the system apply to the text or no longer
-            // do (#1829); at the normal size without bold text nothing changes.
-            "IsTextScaleFactorEnabled" => {
-                if crate::text_scaling::is_active() {
-                    this.invalidate_text_layout();
-                }
             }
             "Inlines" => {
                 let (old_value, new_value) = change.get_old_and_new_value::<Option<InlineCollection>>();

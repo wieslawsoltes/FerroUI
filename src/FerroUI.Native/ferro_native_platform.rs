@@ -240,8 +240,14 @@ impl FerroNativePlatform {
             ScreenImpl::new(move |events| factory.create_screens(Some(events)).check())
         };
         let keyboard_device: Rc<dyn IKeyboardDevice> = Self::keyboard_device();
-        let platform_settings: Rc<dyn IPlatformSettings> =
+        let native_settings =
             NativePlatformSettings::new(factory.create_platform_settings().check().expect("the native settings"));
+        // The accessibility settings with the `accessibility-settings` feature only: naming them
+        // links them (#1832).
+        #[cfg(feature = "accessibility-settings")]
+        let accessibility_settings: Rc<dyn ferroui_base::platform::IPlatformAccessibilitySettings> =
+            native_settings.clone();
+        let platform_settings: Rc<dyn IPlatformSettings> = native_settings;
         let windowing_platform: Rc<dyn IWindowingPlatform> = self.clone();
         let render_timer = Arc::new(FerroNativeRenderTimer::new(
             factory.create_platform_render_timer().check().expect("the native render timer"),
@@ -254,6 +260,8 @@ impl FerroNativePlatform {
 
         let activatable_lifetime = Rc::new(MacOSActivatableLifetime::new());
 
+        #[cfg(feature = "accessibility-settings")]
+        locator.bind::<dyn ferroui_base::platform::IPlatformAccessibilitySettings>().to_constant(accessibility_settings);
         locator
             .bind::<dyn ICursorFactory>()
             .to_constant(cursor_factory)
