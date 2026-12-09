@@ -3,9 +3,10 @@
 //! of the documents with a class.
 
 use crate::accents::SystemAccentColors;
-use crate::fluent_theme::FluentTheme;
+use crate::fluent_theme::{DensityStyle, FluentTheme};
 use crate::{ColorPaletteResources, ColorPaletteResourcesCollection};
 use ferroui_base::metadata::{MarkupAssembly, XmlnsDefinition, FERRO_XML_NAMESPACE};
+use ferroui_base::data::core::ValueTypes;
 use ferroui_base::TypeInfo;
 use ferroui_markup_xaml::FerroXamlLoader;
 
@@ -43,6 +44,10 @@ pub fn register_types() {
         TypeInfo::register_namespaces(NAMESPACES);
         TypeInfo::register_table(TYPES);
         crate::rust_paths::register_rust_paths();
+        // `DensityStyle` is declared in ferroui-controls; the theme, whose property it is, registers
+        // its nullable form, so that its code generic over the type is compiled here with the property
+        // (docs/binary-size.md, section 10, rule 6).
+        ValueTypes::register_global(|| ValueTypes::register_nullable::<DensityStyle>());
         MarkupAssembly::register_table(&ASSEMBLY);
         crate::assets::register();
         FerroXamlLoader::register_compiled_xaml(ASSEMBLY.name, crate::compiled_xaml::try_load);
