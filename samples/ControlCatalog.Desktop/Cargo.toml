@@ -57,7 +57,8 @@ ferroui-media-apple = { workspace=true, features=["controls"] }
 ferroui-media-video-apple.workspace=true
 ferroui-media-camera-apple.workspace=true
 ferroui-media-qr-apple.workspace=true
-ferroui-native = { workspace = true }
+# The color and font panels (`system-pickers`), so that the catalog builds the pickers of macOS.
+ferroui-native = { workspace = true, features = ["system-pickers"] }
 ferroui-quartz = { workspace = true, optional = true }
 
 # The native control demo of Linux: a window of the X server and a file chooser of GTK.
