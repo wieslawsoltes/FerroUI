@@ -114,8 +114,9 @@ impl PlatformScrolling {
         fling_velocity_range: None,
     };
 
-    /// iOS (#1842): the deceleration of UIKit's scroll view (its `normal` rate) and its rubber
-    /// band. UIKit fixes both for every app; no setting of the system changes them.
+    /// iOS and macOS (#1842): the deceleration of the scroll views of UIKit and AppKit (UIKit's
+    /// `normal` rate) and their rubber band. The systems fix both for every app; no setting of
+    /// either system changes them.
     pub const APPLE: PlatformScrolling = PlatformScrolling {
         physics: ScrollPhysicsKind::Apple,
         overscroll_effect: OverscrollEffect::RubberBand,
@@ -123,11 +124,11 @@ impl PlatformScrolling {
     };
 
     /// The scrolling of the target system, fixed when the app is compiled: one row per system.
-    /// [`ANDROID`](Self::ANDROID) on Android, [`APPLE`](Self::APPLE) on iOS,
+    /// [`ANDROID`](Self::ANDROID) on Android, [`APPLE`](Self::APPLE) on iOS and macOS,
     /// [`STANDARD`](Self::STANDARD) elsewhere.
     pub const TARGET: PlatformScrolling = if cfg!(target_os = "android") {
         PlatformScrolling::ANDROID
-    } else if cfg!(target_os = "ios") {
+    } else if cfg!(any(target_os = "ios", target_os = "macos")) {
         PlatformScrolling::APPLE
     } else {
         PlatformScrolling::STANDARD

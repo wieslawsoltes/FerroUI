@@ -280,7 +280,8 @@ fn the_glow_needs_no_transform_of_the_content() {
 fn the_physics_of_the_flings_follows_the_attached_property() {
     let _scope = test_scope();
     let (target, _content, _root) = presenter();
-    assert!(target.fling_physics().is_none());
+    // `Platform`: the physics of the target system (the standard inertia is no physics object).
+    assert_eq!(target.fling_physics().is_some(), PlatformScrolling::TARGET.physics != ScrollPhysicsKind::Standard);
     ScrollViewer::set_scroll_physics_on(&target, ScrollPhysicsKind::Standard);
     assert!(target.fling_physics().is_none());
     ScrollViewer::set_scroll_physics_on(&target, ScrollPhysicsKind::Android);
@@ -375,6 +376,8 @@ fn the_momentum_of_a_trackpad_is_absorbed_in_the_frame_that_reaches_the_edge() {
 #[test]
 fn a_mouse_wheel_and_a_trackpad_without_an_edge_effect_stop_at_the_edge() {
     let _scope = test_scope();
+    // The scrolling of the desktop systems on any host (macOS would rubber-band).
+    let _standard = PlatformScrolling::enter_scope(PlatformScrolling::STANDARD);
     let (target, content, root) = presenter();
     trackpad(&target, &root, Some((9, PointerWheelPhase::Began, 0.0)), 50.0);
     assert!(!target.has_overscroll(), "no edge effect: as before");

@@ -292,8 +292,12 @@ pull past an edge and dropped when the content is back, and animation frames are
 while an overscroll returns. Tests: `scroll_physics_tests.rs` (each curve against the published
 values) and `scroll_content_presenter_tests_overscroll.rs`.
 
-macOS (#1842). The platform settings of the macOS backend report `Apple` physics and the
-`RubberBand` effect. A trackpad (or a Magic Mouse) scrolls with wheel events whose phases the view
+macOS (#1842). macOS shares the row of iOS in the target table (`PlatformScrolling::APPLE`):
+`Apple` physics and the `RubberBand` effect, which AppKit gives the scroll views of every app and
+no setting of the system changes (System Settings has the direction and the speed of scrolling,
+which arrive in the deltas of the wheel events, not the deceleration or the elastic edges). So a
+desktop app on macOS has them whichever backend it uses, and the native backend reports nothing.
+A trackpad (or a Magic Mouse) scrolls with wheel events whose phases the view
 sends (`NSEvent.phase` and `momentumPhase`, through the optional `IFrnTopLevelScrollPhaseEvents`
 of the top-level events, patch `0013`); the top level turns them into the gesture of the wheel
 event (`PointerWheelEventArgs::gesture`, a `PointerWheelGesture` of `ferroui-base`:

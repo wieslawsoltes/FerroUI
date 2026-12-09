@@ -274,7 +274,7 @@ fn each_system_has_its_row_in_the_target_table() {
     );
     let expected = if cfg!(target_os = "android") {
         PlatformScrolling::ANDROID
-    } else if cfg!(target_os = "ios") {
+    } else if cfg!(any(target_os = "ios", target_os = "macos")) {
         PlatformScrolling::APPLE
     } else {
         PlatformScrolling::STANDARD
