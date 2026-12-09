@@ -98,6 +98,12 @@ mod predicate_callback;
 #[cfg(target_os = "macos")]
 mod screen_impl;
 #[cfg(target_os = "macos")]
+mod app_notification_manager;
+#[cfg(target_os = "macos")]
+mod badge_notification_manager;
+#[cfg(target_os = "macos")]
+mod jump_list;
+#[cfg(target_os = "macos")]
 mod storage_item;
 
 #[cfg(target_os = "macos")]
@@ -119,6 +125,9 @@ pub use ferro_native_platform_extensions::{FerroNativePlatformOptions, FerroNati
 
 #[cfg(target_os = "macos")]
 pub use self::{
+    app_notification_manager::MacOSAppNotificationManager,
+    badge_notification_manager::MacOSBadgeNotificationManager,
+    jump_list::MacOSJumpList,
     clipboard_impl::ClipboardImpl,
     cursor::{CursorFactory, FerroNativeCursor},
     dispatcher_impl::DispatcherImpl,
@@ -233,6 +242,8 @@ mod tests {
         assert_eq!(size_of::<FrnKey>(), 4);
         assert_eq!(FrnLandmarkType::LandmarkNone.0, -1);
         assert_eq!(FrnLandmarkType::LandmarkBanner.0, 0);
+        // The values are the ones of `AutomationLandmarkType`, which the peer casts.
+        assert_eq!(FrnLandmarkType::LandmarkCustom.0, ferroui_controls::automation::peers::AutomationLandmarkType::Custom as i32);
         assert_eq!(FrnKey::FrnKeyEnter, FrnKey::FrnKeyReturn);
         assert_eq!(format!("{:?}", FrnWindowState(99)), "FrnWindowState(99)");
     }
