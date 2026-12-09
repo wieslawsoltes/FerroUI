@@ -35,8 +35,7 @@ use ferroui_base::input::platform::{
 use ferroui_base::input::{IKeyboardDevice, Key, KeyboardDevice};
 use ferroui_base::media::imaging::IImageFetcher;
 use ferroui_base::platform::{
-    render_interface_supports_open_gl, ICursorFactory, IPlatformGraphics, IPlatformGraphicsContext,
-    IPlatformSettings,
+    render_interface_supports_open_gl, ICursorFactory, IPlatformGraphics, IPlatformSettings,
 };
 use ferroui_base::rendering::composition::Compositor;
 use ferroui_base::rendering::{IRenderLoop, RenderLoop, ThreadProxyRenderTimer};
@@ -362,10 +361,9 @@ impl FerroNativePlatform {
                     let Ok(metal) = MetalPlatformGraphics::new(&factory) else {
                         continue;
                     };
-                    let Ok(context) = metal.try_create_context() else {
+                    if metal.probe().is_err() {
                         continue;
-                    };
-                    context.dispose();
+                    }
                     *self.platform_graphics.borrow_mut() = Some(Arc::new(metal));
                     break;
                 }

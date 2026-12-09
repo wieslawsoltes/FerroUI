@@ -91,6 +91,25 @@ static bool q_default_family(const char *name) {
 static bool q_system_family(const char *name) {
   return name && !strcmp(name, ".AppleSystemUIFont");
 }
+static CFStringRef q_default_family_name(void) {
+  static CFStringRef cached = NULL;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    CTFontDescriptorRef desc =
+        CTFontDescriptorCreateWithAttributes((__bridge CFDictionaryRef)@{});
+    CTFontRef font =
+        desc ? CTFontCreateWithFontDescriptor(desc, 12, NULL) : NULL;
+    if (desc)
+      CFRelease(desc);
+    if (font) {
+      cached = CTFontCopyFamilyName(font);
+      CFRelease(font);
+    }
+    if (!cached)
+      cached = CFSTR("Helvetica");
+  });
+  return cached;
+}
 static CFDataRef empty_data(void) { return CFDataCreate(NULL, NULL, 0); }
 void *q_font(const char *name, int weight, int italic, int stretch) {
   @try {
@@ -132,30 +151,39 @@ void *q_font(const char *name, int weight, int italic, int stretch) {
           }
         }
       } else {
-        // The default family has no name in its descriptor: Core Text gives
-        // its default face for the traits, as it does for the Skia backend.
-        CFStringRef family = q_default_family(name) ? NULL : string(name);
-        if (!family && !q_default_family(name))
+        // The default family resolves from an empty Core Text descriptor (matching
+        // Skia's `legacy_make_typeface`: Helvetica on macOS). Passing an explicit
+        // `kCTFontSymbolicTrait: 0` with no family name caused Core Text to match
+        // the first alphabetical font (`Academy Engraved LET`), which lacks bold
+        // faces and forced synthetic-bold outline rendering on every SemiBold/Bold
+        // label.
+        bool isDefault = q_default_family(name);
+        CFStringRef family =
+            isDefault ? (CFStringRef)CFRetain(q_default_family_name())
+                      : string(name);
+        if (!family)
           return NULL;
         double w = q_native_weight(weight);
-        NSDictionary *traits = @{
-          (__bridge id)kCTFontWeightTrait : @(w),
-          (__bridge id)kCTFontWidthTrait : @((stretch - 5) / 5.0),
-          (__bridge id)kCTFontSymbolicTrait : @(italic ? kCTFontItalicTrait : 0)
-        };
-        NSDictionary *attrs =
-            family ? @{
-              (__bridge id)kCTFontFamilyNameAttribute : (__bridge id)family,
-              (__bridge id)kCTFontTraitsAttribute : traits
+        NSDictionary *traits =
+            italic ? @{
+              (__bridge id)kCTFontWeightTrait : @(w),
+              (__bridge id)kCTFontWidthTrait : @((stretch - 5) / 5.0),
+              (__bridge id)kCTFontSymbolicTrait : @(kCTFontItalicTrait)
             }
-                   : @{(__bridge id)kCTFontTraitsAttribute : traits};
+                   : @{
+                     (__bridge id)kCTFontWeightTrait : @(w),
+                     (__bridge id)kCTFontWidthTrait : @((stretch - 5) / 5.0)
+                   };
+        NSDictionary *attrs = @{
+          (__bridge id)kCTFontFamilyNameAttribute : (__bridge id)family,
+          (__bridge id)kCTFontTraitsAttribute : traits
+        };
         CTFontDescriptorRef desc = CTFontDescriptorCreateWithAttributes(
             (__bridge CFDictionaryRef)attrs);
         font = desc ? CTFontCreateWithFontDescriptor(desc, 12, NULL) : NULL;
         if (desc)
           CFRelease(desc);
-        if (family)
-          CFRelease(family);
+        CFRelease(family);
       }
       return (void *)font;
     }
