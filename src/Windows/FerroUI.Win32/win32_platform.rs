@@ -474,15 +474,15 @@ impl Win32Platform {
         let Some(instance) = Self::try_instance() else {
             return;
         };
+        let Some(timer) = instance.sleep_loop_render_timer.borrow().clone() else {
+            return;
+        };
         let Some(screen) = instance.screen.borrow().clone() else {
             return;
         };
         let max_display_frequency =
             screen.all_platform_screens().iter().map(|screen: &Rc<WinScreen>| screen.frequency()).max().unwrap_or(0).max(60);
-        let timer = instance.sleep_loop_render_timer.borrow().clone();
-        if let Some(timer) = timer {
-            timer.set_desired_fps(max_display_frequency);
-        }
+        timer.set_desired_fps(max_display_frequency);
     }
 
     fn create_message_window() -> isize {
