@@ -68,9 +68,10 @@ pub mod reactiveui;
 
 // The compiled markup of the crate: one module per group of documents (build.rs), and
 // `compiled_markup` with the asset table and the loader of the crate. The emitter clones Copy
-// literals and repeats nullable command setter branches; the allowances are confined to the
-// generated markup, and handwritten code stays checked with -D warnings.
-#[allow(clippy::clone_on_copy, clippy::if_same_then_else)]
+// literals, repeats nullable command setter branches and borrows the context it passes to the
+// service provider; the allowances are confined to the generated markup, and handwritten code
+// stays checked with -D warnings.
+#[allow(clippy::clone_on_copy, clippy::if_same_then_else, clippy::needless_borrow)]
 mod generated {
     ferroui_markup_xaml::include_compiled_xaml!();
 }

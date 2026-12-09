@@ -73,11 +73,9 @@ impl DockHelpers {
             && input.is_effectively_enabled()
             && visual.visual_root().is_some()
     }
+    #[cfg(debug_assertions)]
     fn log_drop_search(message: &str) {
-        #[cfg(debug_assertions)]
         DockLogger::log_debug("DropSearch", message);
-        #[cfg(not(debug_assertions))]
-        let _ = message;
     }
     pub(crate) fn log_drop_areas(root: Option<&Visual>, context: &str) {
         let _ = context;
@@ -237,6 +235,7 @@ impl DockHelpers {
             .as_proportional_dock()
     }
 }
+#[cfg(debug_assertions)]
 fn boolean(value: bool) -> &'static str {
     if value {
         "True"

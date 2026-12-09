@@ -850,9 +850,9 @@ impl PinnedDockControl {
         true
     }
     fn attach_splitter_handlers(&self) {
-        if !self
+        if self
             .splitter()
-            .is_some_and(|s| s.cast::<GridSplitter>().is_some())
+            .is_none_or(|s| s.cast::<GridSplitter>().is_none())
         {
             return;
         }
@@ -890,9 +890,9 @@ impl PinnedDockControl {
             .replace(vec![started, delta, completed]);
     }
     fn detach_splitter_handlers(&self) {
-        if !self
+        if self
             .splitter()
-            .is_some_and(|s| s.cast::<GridSplitter>().is_some())
+            .is_none_or(|s| s.cast::<GridSplitter>().is_none())
         {
             return;
         }

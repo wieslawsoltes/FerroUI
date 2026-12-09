@@ -1,7 +1,4 @@
-use ferroui_base::{
-    metadata::MarkupAssembly,
-    TypeInfo,
-};
+use ferroui_base::TypeInfo;
 ferroui_base::ferro_rust_paths! {classes:[crate::diagnostics::controls::RootDockDebug,crate::diagnostics::controls::DockableDebugView,crate::diagnostics::controls::DockDebugView,crate::diagnostics::controls::DockWindowDebugView,crate::diagnostics::controls::RootDockInfoDebugView,crate::diagnostics::controls::DockDockDebugView,crate::diagnostics::controls::GridDockDebugView,crate::diagnostics::controls::GridDockSplitterDebugView,crate::diagnostics::controls::ProportionalDockDebugView,crate::diagnostics::controls::ProportionalDockSplitterDebugView,crate::diagnostics::controls::StackDockDebugView,crate::diagnostics::controls::WrapDockDebugView,crate::diagnostics::controls::UniformGridDockDebugView,crate::diagnostics::controls::DocumentDockDebugView,crate::diagnostics::controls::ToolDockDebugView,crate::diagnostics::controls::DocumentContentDebugView,crate::diagnostics::controls::ToolContentDebugView,crate::diagnostics::controls::DocumentTemplateDebugView,crate::diagnostics::controls::DocumentDockContentDebugView], types:[crate::diagnostics::controls::RootDockDebugExtensions,crate::diagnostics::behaviors::RootDockDebugBehavior,crate::diagnostics::DockDebugOverlayExtensions], contracts:[], generics:[], generic_contracts:[]}
 
 const NAMESPACES: &[(&str, &str)] = &[

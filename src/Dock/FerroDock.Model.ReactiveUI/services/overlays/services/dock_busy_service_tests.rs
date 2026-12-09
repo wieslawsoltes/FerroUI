@@ -81,7 +81,7 @@ fn queued_updates_and_handler_installation_use_captured_dispatcher_order() {
     service
         .property_changed()
         .add(Rc::new(move |name| seen.borrow_mut().push(name.to_owned())));
-    service.set_reload_handler(Some(Rc::new(|| completed_task())));
+    service.set_reload_handler(Some(Rc::new(completed_task)));
     let handle = service.begin("first".into());
     service.update_message(Some("queued".into()));
     handle.dispose();
@@ -168,7 +168,7 @@ fn run_async_preserves_task_error_identity_and_cancellation_and_handles_synchron
     assert!(task.is_faulted());
     assert!(!service.is_busy());
     assert_eq!(task.exception().unwrap().to_string(), "sync action failed");
-    let task = service.run_async("success".into(), Rc::new(|| completed_task()));
+    let task = service.run_async("success".into(), Rc::new(completed_task));
     assert!(task.is_completed_successfully());
     assert!(!service.is_busy());
 }
@@ -224,14 +224,14 @@ fn reload_replacement_notifications_and_reentrant_handler_changes_release_borrow
             weak.upgrade().unwrap().set_reload_handler(None);
         }
     }));
-    let handler: BusyAction = Rc::new(|| completed_task());
+    let handler: BusyAction = Rc::new(completed_task);
     service.set_reload_handler(Some(handler.clone()));
     assert!(!service.can_reload());
     assert!(!service.reload_command().can_execute(None));
     assert_eq!(&*changes.borrow(), &["CanReload", "CanReload"]);
     service.set_reload_handler(Some(handler.clone()));
     service.set_reload_handler(Some(handler));
-    service.set_reload_handler(Some(Rc::new(|| completed_task())));
+    service.set_reload_handler(Some(Rc::new(completed_task)));
     assert_eq!(changes.borrow().len(), 3);
     service.set_reload_handler(None);
     assert_eq!(changes.borrow().len(), 4);
@@ -364,7 +364,7 @@ fn run_async_captures_begin_failure_and_cleanup_failure_supersedes_work_failure(
     assert!(!service.is_busy());
     assert_eq!(global.ends.get(), 1);
     global.throw_end.set(false);
-    let task = service.run_async("normal".into(), Rc::new(|| completed_task()));
+    let task = service.run_async("normal".into(), Rc::new(completed_task));
     assert!(task.is_completed_successfully());
     assert_eq!(global.ends.get(), 2);
 }
@@ -380,7 +380,7 @@ fn synchronous_local_cleanup_notification_failure_prevents_later_global_disposal
             panic!("local notification failed");
         }
     }));
-    let task = service.run_async("scope".into(), Rc::new(|| completed_task()));
+    let task = service.run_async("scope".into(), Rc::new(completed_task));
     assert!(task.is_faulted());
     assert_eq!(
         task.exception().unwrap().to_string(),
@@ -414,7 +414,7 @@ fn same_and_foreign_synchronization_contexts_cover_both_handler_dispatch_paths()
     let context = Arc::new(Context::default());
     drop(set_current_schedule(Some(context.clone())));
     let service = DockBusyService::new(None, None);
-    service.set_reload_handler(Some(Rc::new(|| completed_task())));
+    service.set_reload_handler(Some(Rc::new(completed_task)));
     assert!(service.can_reload());
     service.begin("inline".into()).dispose();
     assert_eq!(context.posts.load(Ordering::Relaxed), 0);

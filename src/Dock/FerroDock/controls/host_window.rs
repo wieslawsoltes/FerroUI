@@ -732,7 +732,7 @@ impl HostWindow {
         self.pseudo_classes()
             .set(":documentchromecontrolswindow", document_chrome);
     }
-    fn count_visible_tools_and_documents(&self, dockable: Option<Rc<dyn IDockable>>) -> i32 {
+    fn count_visible_tools_and_documents(dockable: Option<Rc<dyn IDockable>>) -> i32 {
         let Some(dockable) = dockable else {
             return 0;
         };
@@ -744,7 +744,7 @@ impl HostWindow {
                 let mut count = 0_i32;
                 for item in items.iter() {
                     count = count
-                        .checked_add(self.count_visible_tools_and_documents(item))
+                        .checked_add(Self::count_visible_tools_and_documents(item))
                         .expect("source checked Sum overflow");
                 }
                 return count;
@@ -753,7 +753,7 @@ impl HostWindow {
         0
     }
     fn chrome_close_click(&self, _e: &RoutedEventArgs) {
-        if self.count_visible_tools_and_documents(
+        if Self::count_visible_tools_and_documents(
             model_projection::root(self.data_context().as_ref()).map(|r| r as Rc<dyn IDockable>),
         ) <= 1
         {
