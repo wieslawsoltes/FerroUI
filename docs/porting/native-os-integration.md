@@ -451,6 +451,10 @@ for each request of the feature, so an application that never asks links and sta
 
 The JSON is read and written in Rust on iOS (`webauthn_json.rs`, host-tested) and with
 `NSJSONSerialization` in the native library on macOS, whose crate has no Objective-C bindings.
+
+On iOS the Rust part (`IosCredentials` and the feature arm of the top level) is the `passkeys`
+feature of `ferroui-ios`, on by default: an application built without it links none of it, and
+`CredentialManager` answers `NotSupported` there.
 ## Passkeys on Android (#1821)
 
 `AndroidCredentials` (`src/Android/FerroUI.Android/platform/android_credentials.rs`, with

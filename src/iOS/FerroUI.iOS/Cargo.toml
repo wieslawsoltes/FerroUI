@@ -181,13 +181,18 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
 ] }
 
 [features]
-default = ["skia", "autofill"]
+default = ["skia", "autofill", "passkeys"]
 # The password AutoFill of the system for the text boxes of the framework (#1819,
 # docs/porting/native-os-integration.md, section 3.1): the autofill feature of the top level and the
 # text content type of the focused field of a form. On by default, as users of a phone expect their
 # saved passwords and one-time codes; an application built without it (`default-features = false`
 # without `autofill`) links none of it, and its text boxes take part in no autofill.
 autofill = []
+# Passkeys through AuthenticationServices (#1821, docs/porting/native-os-integration.md, section
+# 3.1): the credential feature of the top level for `CredentialManager`. On by default, as users of
+# a phone expect their passkeys; an application built without it (`default-features = false`
+# without `passkeys`) links none of it, and `CredentialManager` answers `NotSupported`.
+passkeys = []
 skia = ["dep:ferroui-skia", "dep:ferroui-harfbuzz"]
 # Opt in with --no-default-features to exclude Skia and HarfBuzz entirely.
 quartz-metal = ["dep:ferroui-quartz", "ferroui-quartz/metal"]

@@ -863,7 +863,10 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(autofill));
         }
 
-        // The passkeys of AuthenticationServices (#1821), made for each request of the feature.
+        // The passkeys of AuthenticationServices (#1821), made for each request of the feature; with
+        // the `passkeys` feature only: this arm names the passkeys, so an application built
+        // without the feature links none of it.
+        #[cfg(feature = "passkeys")]
         if feature_type == TypeId::of::<dyn ferroui_base::platform::ICredentialImpl>() {
             let credentials: Rc<dyn ferroui_base::platform::ICredentialImpl> =
                 Rc::new(crate::ios_credentials::IosCredentials::new(self.view.clone()));

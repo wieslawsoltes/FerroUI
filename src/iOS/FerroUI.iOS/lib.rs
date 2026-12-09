@@ -25,6 +25,7 @@ pub mod extensions;
 pub mod ferro_app_delegate;
 pub mod input_handler;
 pub mod insets_manager;
+#[cfg(feature = "passkeys")]
 pub mod ios_credentials;
 pub mod native_control_host_impl;
 pub mod ios_platform_feedback;
