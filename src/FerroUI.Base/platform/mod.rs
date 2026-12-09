@@ -28,8 +28,11 @@ mod surface_orientation;
 mod system_navigation_manager_impl;
 
 pub use alpha_format::AlphaFormat;
-pub use i_bitmap_decoder::{BitmapDecoder, DecodedImage, IBitmapDecoder};
-pub(crate) use i_bitmap_decoder::load_to_size;
+pub use i_bitmap_decoder::{
+    set_platform_bitmap_decoder, BitmapDecoder, DecodedImage, DecodedImageFuture, IAsyncBitmapDecoder, IBitmapDecoder,
+    PlatformBitmapDecoderFactory,
+};
+pub(crate) use i_bitmap_decoder::{current_async_bitmap_decoder, load_to_size};
 pub use i_bitmap_impl::{
     IBitmapImpl, IReadableBitmapImpl, IRenderTargetBitmapImpl, IWriteableBitmapImpl,
     SharedBitmapImpl,

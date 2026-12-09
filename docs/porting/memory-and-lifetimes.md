@@ -170,9 +170,16 @@ decode where they are called. Two additions take the decoding off the UI thread:
   height, mode)`, called on the UI thread, takes the decoder there, runs it on the image worker pool
   (`image_workers.rs`), and gives the `Bitmap` when the future is awaited; a worker that finds the
   future gone skips the decoding. A backend without a decoder (Direct2D, Quartz, ProGPU, the
-  headless platform) or a target without threads (the browser) decodes on the UI thread when the
-  future is polled, as before. Decoders for Direct2D (WIC on a worker), Quartz (ImageIO) and the
-  browser (`createImageBitmap`) are follow-ups of those crates.
+  headless platform) or a target without threads decodes with the platform's decoder (next item)
+  when one is bound, else on the UI thread when the future is polled, as before. Decoders for
+  Direct2D (WIC on a worker) and Quartz (ImageIO) are follow-ups of those crates.
+- **The platform's asynchronous decoder.** `IAsyncBitmapDecoder` (bound in the locator, else the
+  one a platform hands over with `set_platform_bitmap_decoder`, a hook only the decoding of a
+  bitmap image reads, as the hook of the fetcher) decodes without the time of the UI thread
+  although it is called there: `decode(&bytes, width, height, mode)`
+  copies the bytes and gives a `DecodedImageFuture` of a `DecodedImage`, which
+  `Bitmap::from_decoded` turns into a bitmap. `decode_async` asks it when the backend's decoder
+  cannot run on a worker, and decodes on the UI thread when it fails.
 - **A decoded image that belongs to no backend.** `DecodedImage` (pixels, size, stride, pixel and
   alpha format, DPI; `Send`) is what an application's own decoder makes on a worker;
   `Bitmap::from_decoded` turns it into a bitmap on the UI thread, copying the pixels once
@@ -184,11 +191,29 @@ decode where they are called. Two additions take the decoding off the UI thread:
 is decoded on a worker with Skia and Vello; `Bitmap::decode_to_size` is the decode on the calling
 thread with the same size rules.
 
+**Browser.** `ferroui-browser` hands `BrowserBitmapDecoder` over as the `IAsyncBitmapDecoder` with
+`set_platform_bitmap_decoder` when its platform starts. A module built without threads cannot run the backend's decoder on a worker, so its
+images go to one web worker of the page (`image-decode-worker.js`, started by the first image;
+`ImageDecoding` in `webapp/modules/ferroui/imageDecoding.ts`): the bytes are copied out of the
+module memory and transferred, the worker decodes them with `createImageBitmap` (with
+`resizeWidth`/`resizeHeight` and `resizeQuality` from the interpolation mode for a decode size;
+retried without them in a browser that refuses them) or `ImageDecoder` where `createImageBitmap` is
+missing, draws the image into an `OffscreenCanvas` at the decode size and transfers the pixels of
+`getImageData` back (RGBA, not premultiplied). The UI thread copies them into the module memory and
+into a bitmap of the backend: two copies, no decoding. A browser without `OffscreenCanvas` in
+workers, a format it does not read or a canvas over its size limit rejects, and the image is
+decoded on the UI thread as before. A module built with threads keeps the backend's decoder on a
+thread of the module. Tests: `browser_bitmap_decoder.rs` (the resize qualities, the pixel answer)
+and `webapp/tests/image-decoding.test.mjs` (the size rules, the sniffing for `ImageDecoder`, the
+requests against a worker of the test, a failing worker).
+
 **Tests.** `media/imaging/imaging_tests.rs`: a mock backend with a decoder that records its threads
 (three decodes, none on the UI thread, no bitmap made by the UI thread's render interface), the
 fallback on the UI thread without a decoder, `decode_to_size`, and `from_decoded` with a supported
-and an unsupported format.
+and an unsupported format; a platform decoder used when the backend has none (and the fallback when
+it fails), and the backend's decoder used before it.
 
 **Validation.** A 24 MP JPEG through `BitmapImage` on every backend: no UI-thread stall with Skia and
-Vello (frame times of the UI thread while it decodes); the other backends decode on the UI thread
+Vello (frame times of the UI thread while it decodes), and in the browser without threads (the
+decode in the worker; the UI thread only copies); the other backends decode on the UI thread
 until their decoders land.
