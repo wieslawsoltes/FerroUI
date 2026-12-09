@@ -67,15 +67,16 @@ the parts of the platforms: `NSURLSession` (macOS, iOS), `HttpURLConnection` (An
 (Windows), `fetch()` (browser, where there are no worker threads); libsoup or curl where present
 (Linux) is a follow-up.
 
-**Windows.** The Win32 platform binds `WinHttpImageFetcher` lazily: the first lookup of
-`IImageFetcher` loads `winhttp.dll` from the system directory and opens one asynchronous WinHTTP
+**Windows.** The Win32 platform hands `WinHttpImageFetcher` over with `set_platform_image_fetcher`:
+the first image that asks for it loads `winhttp.dll` from the system directory and opens one
+asynchronous WinHTTP
 session (`WINHTTP_FLAG_ASYNC`, the proxy of the system, HTTP/2 where available); start-up loads
 nothing of it. A fetch is a `GET` on that session driven by the status callback on
 the threads of WinHTTP: send, headers (status 404 and 410 are `NotFound`, 401, 403, 407 and 451
 `Forbidden`, other failures `Network`), then the body in 64 KiB chunks with `DownloadProgress`
 from `Content-Length`. Each step checks `ImageFetchSink::is_cancelled` and closes the request
-instead of going on; a body over 256 MiB fails with `Forbidden`. An application binds its own
-fetcher after the platform starts to replace it.
+instead of going on; a body over 256 MiB fails with `Forbidden`. A fetcher an application binds in
+the locator comes before it.
 
 **Linux.** The Linux platform crates have no HTTP stack in the dependency tree (libsoup and curl
 are not linked, and the framework adds no HTTP client of its own), so no fetcher is bound there:
