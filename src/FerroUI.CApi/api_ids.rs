@@ -5,7 +5,7 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = -3536335953308657141;
+pub(crate) const API_FINGERPRINT: i64 = -6341044261863969061;
 
 /// The classes, by type ID.
 pub(crate) static TYPE_NAMES: [&str; 542] = [
@@ -554,7 +554,7 @@ pub(crate) static TYPE_NAMES: [&str; 542] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1149] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1153] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -599,6 +599,8 @@ pub(crate) static PROPERTY_NAMES: [&str; 1149] = [
     "AutoReverse",
     "AutoScrollToSelectedItem",
     "AutoSuggestBox",
+    "Autofill.Group",
+    "Autofill.IsEnabled",
     "AutomaticallyApplySafeAreaPadding",
     "AutomationProperties.AcceleratorKey",
     "AutomationProperties.AccessKey",
@@ -1533,6 +1535,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1149] = [
     "TextInputOptions.Uppercase",
     "TextLineBounds",
     "TextMemberPath",
+    "TextMenu.UseSystemMenu",
     "TextParagraphStyles",
     "TextPresenter.LetterSpacing",
     "TextPresenter.LineHeight",
@@ -1581,6 +1584,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1149] = [
     "ToolTipText",
     "TopCommandBar",
     "TopItems",
+    "TopLevel.AutoInputPanePadding",
     "TopLevel.AutoSafeAreaPadding",
     "TopLevel.SystemBarColor",
     "TopPadding",
