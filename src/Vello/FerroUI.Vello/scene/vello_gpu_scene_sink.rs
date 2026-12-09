@@ -788,6 +788,12 @@ impl VelloGpuSceneSink {
             Some(combined)
         };
 
+        // Full-target covered renders can write directly into `target`, avoiding an extra
+        // `region_texture` allocation, full-frame copy, and `queue.submit`.
+        if covered && x == 0 && y == 0 && width == target.width() && height == target.height() {
+            return self.render_chunks_to_writable_texture(None, target, width, height);
+        }
+
         let region_texture = self.device.with_renderer_state(Self::new_state, |device, state| {
             state
                 .region
