@@ -29,7 +29,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 const STREAM_GAP: Duration = Duration::from_millis(100);
-const MIN_LATE_COST: Duration = Duration::from_micros(250);
+const MIN_LATE_COST: Duration = Duration::from_millis(4);
 const LATE_FRAMES: u32 = 4;
 const LIGHT_FRAMES: u32 = 90;
 
@@ -968,11 +968,12 @@ impl IDrawingContextLayerImpl for ProGpuPipelinedLayer {
                 src_h,
                 Box::new(move |drawable, drawable_view, width, height| {
                     let started = inner.execute_staged_direct(Some((drawable, drawable_view, width, height)));
-                    Box::new(move || {
-                        if let Some(started) = started {
-                            inner.last_frame_cost.set(Some(started.elapsed()));
-                        }
-                    })
+                    // Record submission CPU/encoding cost before `session.dispose()` waits on
+                    // synchronous offscreen GPU readback fences.
+                    if let Some(started) = started {
+                        inner.last_frame_cost.set(Some(started.elapsed()));
+                    }
+                    Box::new(|| {})
                 }),
             ));
             return true;

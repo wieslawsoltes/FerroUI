@@ -126,6 +126,12 @@ Sharing a link, text, an image or a file is a platform service everywhere: users
 - `DataPackage` keeps its values in a `DataTransferItem` under the clipboard's formats, so the platform parts reuse the clipboard conversions, and `to_data_transfer` puts the same package on the clipboard. `encoded_bitmap` reads and encodes the bitmap once (PNG) for the platforms that share an image as bytes or a file.
 - Nothing runs at start-up: the manager is created by `for_top_level`, the platform feature is looked up when the share UI is asked for, and `DataRequested` is not raised where there is no share UI. `DataTransferManager` is in the default XML namespace.
 - Differences from WinUI: docs/porting/DEVIATIONS.md, section Input (#1846).
+- Linking: each platform part is the `share` feature of its backend crate. A feature arm of the top
+  level that makes the share UI names all of its code, so without the feature an application links
+  none of it, and `is_supported` is `false`. On by default on Android and iOS, as users of a phone
+  expect the share sheet; opt-in on the desktop and in the browser (`ferroui-desktop/share`,
+  `ferroui-browser/share`), as the native text menu of the desktop, so that hello world does not
+  grow (docs/binary-size.md, section 10, rule 10).
 
 #### iOS (#1847)
 
@@ -162,7 +168,8 @@ earlier shares; the files of the last share stay until the next one, since a tar
 after the Sharesheet closed. `FerroShareProvider` (read only, not exported, files directly in the
 share folder only) is declared by the manifest of `scripts/android/apk.sh`; an application with
 its own manifest declares it the same way. The theme of `ShareUIOptions` is not applied: the
-Sharesheet follows the system. Tests: `android_share.rs`.
+Sharesheet follows the system. The `share` feature of `ferroui-android` (on by default) compiles
+the Rust part. Tests: `android_share.rs`.
 
 ### 3.7 Native pickers and dropdowns on mobile (#1851)
 
