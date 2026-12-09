@@ -221,8 +221,9 @@ impl IDrawingContextImpl for MockDrawingContext {
 #[derive(Default)]
 pub(super) struct MockBackend {
     created: RefCell<Vec<std::sync::Arc<MockBitmap>>>,
-    /// The decoder that runs on any thread (#1908), when the test asks for one.
-    decoder: Option<Arc<MockDecoder>>,
+    /// The decoder that runs on any thread (#1908), when the test asks for one, and the decoder
+    /// the backend gives for it (both live as long as the process, as a backend's do).
+    decoder: Option<(&'static MockDecoder, &'static crate::platform::BitmapDecoder)>,
 }
 
 /// A decoder of the mock's two-byte images that runs on any thread and records where it ran.
@@ -397,8 +398,8 @@ impl IPlatformRenderInterface for MockBackend {
         }
         self.create(bitmap)
     }
-    fn bitmap_decoder(&self) -> Option<crate::platform::BitmapDecoder> {
-        self.decoder.clone().map(|decoder| crate::platform::BitmapDecoder::Decoder(decoder))
+    fn bitmap_decoder(&self) -> Option<&'static crate::platform::BitmapDecoder> {
+        self.decoder.map(|(_, decoder)| decoder)
     }
     fn create_backend_context(
         &self,
@@ -432,7 +433,10 @@ pub(super) fn with_backend(f: impl FnOnce(&MockBackend)) {
 
 /// The mock backend with a decoder that runs on any thread (#1908).
 pub(super) fn with_decoding_backend(f: impl FnOnce(&MockBackend)) {
-    with_mock_backend(MockBackend { decoder: Some(Arc::new(MockDecoder::default())), ..MockBackend::default() }, f);
+    let decoder: &'static MockDecoder = Box::leak(Box::default());
+    let bitmap_decoder: &'static crate::platform::BitmapDecoder =
+        Box::leak(Box::new(crate::platform::BitmapDecoder::Decoder(decoder)));
+    with_mock_backend(MockBackend { decoder: Some((decoder, bitmap_decoder)), ..MockBackend::default() }, f);
 }
 
 fn with_mock_backend(backend: MockBackend, f: impl FnOnce(&MockBackend)) {
@@ -842,7 +846,7 @@ fn bitmaps_decode_on_a_worker_with_the_decoder_of_the_backend() {
         assert_eq!(10, bitmap.pixel_size().width);
         assert!(run_to_end(Bitmap::decode_async(vec![1], 0, 0, BitmapInterpolationMode::HighQuality)).is_err());
 
-        let threads = backend.decoder.as_ref().unwrap().threads.lock().unwrap().clone();
+        let threads = backend.decoder.unwrap().0.threads.lock().unwrap().clone();
         assert_eq!(threads.len(), 3);
         assert!(threads.iter().all(|thread| *thread != std::thread::current().id()));
         // Nothing was decoded on the UI thread.

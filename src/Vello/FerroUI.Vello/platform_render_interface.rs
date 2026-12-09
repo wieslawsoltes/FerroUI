@@ -154,10 +154,10 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         self.load_bitmap(&mut stream)
     }
 
-    fn bitmap_decoder(&self) -> Option<ferroui_base::platform::BitmapDecoder> {
+    fn bitmap_decoder(&self) -> Option<&'static ferroui_base::platform::BitmapDecoder> {
         // The loading of the bitmaps every application links: decoding off the UI thread adds no
         // code of the backend (docs/binary-size.md, section 4.36).
-        Some(ferroui_base::platform::BitmapDecoder::RenderInterface(&BITMAP_LOADING))
+        Some(&BITMAP_DECODER)
     }
 
     fn load_bitmap(&self, stream: &mut dyn Read) -> io::Result<Arc<ferroui_base::platform::SharedBitmapImpl>> {
@@ -316,3 +316,7 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
 /// takes. Its loading uses none of the options of a render interface (the rendering modes), so one
 /// for the process serves every thread.
 static BITMAP_LOADING: PlatformRenderInterface = PlatformRenderInterface { rendering_modes: Vec::new() };
+
+/// The decoder of the image workers: the loading of [`BITMAP_LOADING`].
+static BITMAP_DECODER: ferroui_base::platform::BitmapDecoder =
+    ferroui_base::platform::BitmapDecoder::RenderInterface(&BITMAP_LOADING);
