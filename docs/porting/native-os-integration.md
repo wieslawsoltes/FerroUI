@@ -196,6 +196,10 @@ made when a control first asks for a picker.
 - **Default.** `is_default` is `true` where the primary pointer is coarse (`(pointer: coarse)`, a
   phone or a tablet), asked once, and `false` on desktops; `PlatformPicker.UseSystemPicker`
   chooses otherwise. There is no font picker in a browser (`is_supported(Font)` is `false`).
+- **Linking.** The Rust part is the `system-pickers` feature of `ferroui-browser` (or
+  `ferroui/system-pickers`), off by default, so a module without it carries none of the pickers
+  and the controls show their drawn flyouts. The script helper stays in `ferroui.js`.
+
 #### macOS (#1855)
 
 The top level of the macOS backend answers `IPlatformPickerImpl` with `MacPlatformPickers`

@@ -3,6 +3,7 @@ use crate::browser_element_bridge::BrowserElementBridge;
 use crate::browser_input_handler::{BrowserInputHandler, IInputTopLevel};
 use crate::browser_insets_manager::BrowserInsetsManager;
 use crate::browser_native_control_host::BrowserNativeControlHost;
+#[cfg(feature = "system-pickers")]
 use crate::browser_platform_picker::BrowserPlatformPicker;
 use crate::clipboard_impl::ClipboardImpl;
 use crate::cursor::CssCursor;
@@ -18,7 +19,7 @@ use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::input::IInputRoot;
 use ferroui_base::platform::storage::{ILauncher, IStorageProvider};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider, IPlatformPickerImpl, ISystemNavigationManagerImpl};
+use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::media::MediaContext;
 use ferroui_base::rendering::composition::Compositor;
@@ -60,7 +61,9 @@ pub struct BrowserTopLevelImpl {
     acrylic_compensation_levels: AcrylicPlatformCompensationLevels,
     /// The element bridge of the view, created when a feature first asks for it.
     element_bridge: OnceCell<Rc<BrowserElementBridge>>,
-    /// The pickers of the view, created when a control first asks for one.
+    /// The pickers of the view, created when a control first asks for one; the `system-pickers`
+    /// feature.
+    #[cfg(feature = "system-pickers")]
     platform_picker: OnceCell<Rc<BrowserPlatformPicker>>,
 
     input: Callback<dyn Fn(Rc<dyn IRawInputEventArgs>)>,
@@ -127,6 +130,7 @@ impl BrowserTopLevelImpl {
                 compositor,
                 acrylic_compensation_levels: AcrylicPlatformCompensationLevels::new(1.0, 1.0, 1.0),
                 element_bridge: OnceCell::new(),
+                #[cfg(feature = "system-pickers")]
                 platform_picker: OnceCell::new(),
                 input: RefCell::new(None),
                 paint: RefCell::new(None),
@@ -291,6 +295,7 @@ impl IDisposable for BrowserTopLevelImpl {
         self.publish_render_surfaces();
 
         // The open picker closes with the view, before the elements of the bridge.
+        #[cfg(feature = "system-pickers")]
         if let Some(picker) = self.platform_picker.get() {
             picker.dismiss();
         }
@@ -352,10 +357,12 @@ impl IOptionalFeatureProvider for BrowserTopLevelImpl {
         }
 
         // Not in the original: the pickers of the input elements and of `<select>` (#1855), made
-        // when a control first asks for one.
-        if feature_type == TypeId::of::<dyn IPlatformPickerImpl>() {
+        // when a control first asks for one. With the `system-pickers` feature only: this arm
+        // names the pickers, so an application built without the feature links none of them.
+        #[cfg(feature = "system-pickers")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformPickerImpl>() {
             self.surface()?;
-            let picker: Rc<dyn IPlatformPickerImpl> =
+            let picker: Rc<dyn ferroui_base::platform::IPlatformPickerImpl> =
                 self.platform_picker.get_or_init(|| BrowserPlatformPicker::new(self.top_level_id)).clone();
             return Some(Rc::new(picker));
         }

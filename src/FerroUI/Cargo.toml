@@ -69,7 +69,7 @@ vello-gpu = ["vello", "ferroui-vello/gpu"]
 # `ferroui-vello`: the CPU reference of `ferroui-render3d` until their GPU executors).
 media3d = ["dep:ferroui-media3d", "ferroui-skia?/media3d", "ferroui-vello?/media3d"]
 # The pickers of the platform for the picker controls (#1855) on the desktop and in the browser.
-system-pickers = ["ferroui-desktop?/system-pickers"]
+system-pickers = ["ferroui-desktop?/system-pickers", "ferroui-browser?/system-pickers"]
 # The headless platform, for tests.
 headless = ["dep:ferroui-headless"]
 # The platform graphics contracts, for a control that draws with the graphics API itself.

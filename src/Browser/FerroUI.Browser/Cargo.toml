@@ -41,6 +41,10 @@ harfbuzz = ["dep:ferroui-harfbuzz"]
 skia = ["dep:ferroui-skia", "harfbuzz"]
 vello = ["dep:ferroui-vello", "harfbuzz"]
 progpu = []
+# The input element pickers and `<select>` of the page for the picker controls (#1855,
+# `browser_platform_picker.rs`). Off by default, so an application without them links none of it;
+# without it the controls show their drawn flyouts.
+system-pickers = []
 
 [dev-dependencies]
 # The tests of the textarea protocol run a RichEditBox in a test application.
