@@ -14,16 +14,21 @@
 #include "AutoFitContentView.h"
 #include <list>
 
+// IFrnHapticFeedback with the `haptics` feature of ferroui-native (FRN_HAPTICS) only.
 class TopLevelImpl : public virtual ComObject,
                      public virtual IFrnTopLevel,
+#if FRN_HAPTICS
                      public virtual IFrnHapticFeedback,
+#endif
                      public INSViewHolder{
     
 public:
     FORWARD_IUNKNOWN()
     BEGIN_INTERFACE_MAP()
     INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
+#if FRN_HAPTICS
     INTERFACE_MAP_ENTRY(IFrnHapticFeedback, IID_IFrnHapticFeedback)
+#endif
     END_INTERFACE_MAP()
     
     virtual ~TopLevelImpl();
@@ -69,8 +74,10 @@ public:
         IFrnDndResultCallback* callback,
         void* sourceHandle) override;
 
+#if FRN_HAPTICS
     // IFrnHapticFeedback: the haptic feedback of the Force Touch trackpad (#1837).
     virtual HRESULT PerformHapticFeedback(FrnHapticFeedbackPattern pattern) override;
+#endif
 
 protected:
     NSCursor *cursor;

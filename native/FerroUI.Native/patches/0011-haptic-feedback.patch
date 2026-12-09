@@ -1,40 +1,51 @@
 diff --git a/native/FerroUI.Native/src/OSX/TopLevelImpl.h b/native/FerroUI.Native/src/OSX/TopLevelImpl.h
-index 98900d0a08..627ec72d81 100644
+index 98900d0a08..71f8226598 100644
 --- a/native/FerroUI.Native/src/OSX/TopLevelImpl.h
 +++ b/native/FerroUI.Native/src/OSX/TopLevelImpl.h
-@@ -16,12 +16,14 @@
+@@ -14,14 +14,21 @@
+ #include "AutoFitContentView.h"
+ #include <list>
  
++// IFrnHapticFeedback with the `haptics` feature of ferroui-native (FRN_HAPTICS) only.
  class TopLevelImpl : public virtual ComObject,
                       public virtual IFrnTopLevel,
++#if FRN_HAPTICS
 +                     public virtual IFrnHapticFeedback,
++#endif
                       public INSViewHolder{
      
  public:
      FORWARD_IUNKNOWN()
      BEGIN_INTERFACE_MAP()
      INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
++#if FRN_HAPTICS
 +    INTERFACE_MAP_ENTRY(IFrnHapticFeedback, IID_IFrnHapticFeedback)
++#endif
      END_INTERFACE_MAP()
      
      virtual ~TopLevelImpl();
-@@ -67,6 +69,9 @@ public:
+@@ -67,6 +74,11 @@ public:
          IFrnDndResultCallback* callback,
          void* sourceHandle) override;
  
++#if FRN_HAPTICS
 +    // IFrnHapticFeedback: the haptic feedback of the Force Touch trackpad (#1837).
 +    virtual HRESULT PerformHapticFeedback(FrnHapticFeedbackPattern pattern) override;
++#endif
 +
  protected:
      NSCursor *cursor;
      virtual void UpdateAppearance();
 diff --git a/native/FerroUI.Native/src/OSX/TopLevelImpl.mm b/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
-index 14bd397799..d0c61841d1 100644
+index 14bd397799..b5be0cbbc3 100644
 --- a/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
 +++ b/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
-@@ -335,6 +335,32 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
+@@ -335,6 +335,35 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
      return S_OK;
  }
  
++// The haptic feedback of the trackpad of the `haptics` feature (FRN_HAPTICS).
++#if FRN_HAPTICS
 +HRESULT TopLevelImpl::PerformHapticFeedback(FrnHapticFeedbackPattern pattern) {
 +    START_COM_CALL;
 +
@@ -60,6 +71,7 @@ index 14bd397799..d0c61841d1 100644
 +        return S_OK;
 +    }
 +}
++#endif // FRN_HAPTICS
 +
  void TopLevelImpl::SetClientSize(NSSize size){
      [View setFrameSize:size];
