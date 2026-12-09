@@ -68,6 +68,8 @@ vello-gpu = ["vello", "ferroui-vello/gpu"]
 # scenes drawn by the render backends the application enables (`media3d` of `ferroui-skia` and
 # `ferroui-vello`: the CPU reference of `ferroui-render3d` until their GPU executors).
 media3d = ["dep:ferroui-media3d", "ferroui-skia?/media3d", "ferroui-vello?/media3d"]
+# The scroll gestures of a trackpad on macOS (`ferroui-desktop/trackpad-scroll`, #1842).
+trackpad-scroll = ["ferroui-desktop?/trackpad-scroll"]
 # The headless platform, for tests.
 headless = ["dep:ferroui-headless"]
 # The platform graphics contracts, for a control that draws with the graphics API itself.

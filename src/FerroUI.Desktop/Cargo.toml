@@ -43,6 +43,10 @@ text-editor = ["ferroui-native/text-editor"]
 # The AppKit wheel axes of the wheel events on macOS (`ferroui-native/platform-wheel-delta`), for an
 # application that reads `PointerWheelEventArgs::platform_delta`.
 platform-wheel-delta = ["ferroui-native/platform-wheel-delta"]
+# The scroll gestures of a trackpad on macOS (`ferroui-native/trackpad-scroll`, #1842): the elastic
+# edges and the momentum of the system in the scroll viewers. Opt-in on the desktop, so an
+# application that does not ask for them links none of it.
+trackpad-scroll = ["ferroui-native/trackpad-scroll"]
 
 [dependencies]
 ferroui-base.workspace = true

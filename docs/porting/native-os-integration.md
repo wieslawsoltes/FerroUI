@@ -243,6 +243,17 @@ edge effect stop at the edge as before. Tests: `mac_os_scroll_phase.rs`, `top_le
 (`scroll_phase_events_carry_the_gesture_of_the_trackpad`) and
 `scroll_content_presenter_tests_overscroll.rs` (the trackpad tests). The overlay or legacy scroll
 bars follow `NSScroller.preferredScrollerStyle` (#1832).
+
+The phases are the `trackpad-scroll` feature of `ferroui-native` (with
+`ferroui-base/trackpad-scroll`: the gesture of the wheel events and `ScrollGestureEnded` in the
+mouse device; the Objective-C part is `FRN_TRACKPAD_SCROLL`), off by default and turned on through
+`ferroui-desktop/trackpad-scroll` or `ferroui/trackpad-scroll` (the ControlCatalog turns it on).
+Every wheel event reaches the top level, and the top-level events object of every window would
+answer the extension, so without a feature every application would link the phases, the gesture
+tracking and the gesture path of the mouse device, used or not. Without it a trackpad scrolls as a
+mouse wheel and stops at the edge, as on main; the rubber band of a touch drag and the physics of
+flings do not depend on it.
+
 iOS (#1842). The platform settings of `ferroui-ios` report `ScrollPhysicsKind::Apple` and
 `OverscrollEffect::RubberBand`, so a `ScrollViewer` with the defaults flings with UIKit's normal
 deceleration rate (0.998 per millisecond) and rubber-bands past its edges against the viewport,
