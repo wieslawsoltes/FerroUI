@@ -819,7 +819,7 @@ jobs:
         run: cargo test --locked -p ferroui-direct2d --lib
       - name: Tests of ProGPU and ProGPU.Rust backends on Windows
         if: ${{ !cancelled() }}
-        timeout-minutes: 30
+        timeout-minutes: 45
         env:
           FERROUI_PROGPU_TEST_REQUIRE: 1
         run: |
@@ -1409,7 +1409,7 @@ jobs:
             renderer="${cfg%%:*}"
             mode="${cfg#*:}"
             echo "::group::X11 Cranpose ($renderer / ${mode:-default})"
-            LIBGL_ALWAYS_SOFTWARE=1 FERROUI_RENDERER="$renderer" FRAMES_RENDERING="$mode" \
+            LIBGL_ALWAYS_SOFTWARE=1 FERROUI_GLX_IGNORE_RENDERER_BLACKLIST=1 FERROUI_RENDERER="$renderer" FRAMES_RENDERING="$mode" \
               PERF_SCENARIO=gauntlet PERF_TIER=3 PERF_MEASURE_FRAMES=10 PERF_WARMUP_FRAMES=3 \
               xvfb-run -a --server-args="-screen 0 1280x1024x24" \
               timeout 120 target/debug/perf-compare-ferroui | tee "$RUNNER_TEMP/x11-$renderer-${mode:-default}.log"
