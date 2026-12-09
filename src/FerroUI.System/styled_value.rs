@@ -64,6 +64,14 @@ pub trait StyledValue: Clone + PartialEq + 'static {
     #[doc(hidden)]
     const MEMBERS: Option<&'static EnumMembers> = None;
 
+    /// The members of the nullable form of an enumeration kept as an [`EnumValue`]: the table of
+    /// `Option<Self>`, its `None` and then `Some` of each member, static values of that type, which
+    /// the conversions of the nullable form read (`ValueTypes::register_nullable_enum` of
+    /// `ferroui_base`). `None` for other types, and for an enumeration whose nullable form is wider
+    /// than the enumeration (one that uses every value of its representation).
+    #[doc(hidden)]
+    const NULLABLE_MEMBERS: Option<&'static EnumMembers> = None;
+
     /// The static value a stored value of a storage type stands for, found in `members` (the
     /// [`MEMBERS`](Self::MEMBERS) of the value type): the member of an enumeration. `None` for
     /// every other storage type.
@@ -197,6 +205,23 @@ macro_rules! __styled_enum {
                     ::core::any::type_name::<$type_>,
                 );
                 ::core::option::Option::Some(&MEMBERS)
+            };
+
+            // The nullable form, `None` and each member, in a table of its own, which only the
+            // registration of the nullable form names.
+            const NULLABLE_MEMBERS: ::core::option::Option<&'static $crate::EnumMembers> = {
+                static MEMBERS: $crate::EnumMembers = $crate::EnumMembers::nullable(
+                    &[
+                        ::core::option::Option::None,
+                        $(::core::option::Option::Some($crate::__styled_enum_variant!($type_, $member $(, $variant)?)),)*
+                    ],
+                    ::core::any::type_name::<::core::option::Option<$type_>>,
+                );
+                if $crate::EnumMembers::keeps_nullable::<$type_>() {
+                    ::core::option::Option::Some(&MEMBERS)
+                } else {
+                    ::core::option::Option::None
+                }
             };
 
             #[inline(always)]
@@ -356,6 +381,30 @@ impl EnumMembers {
             i += 1;
         }
         Self { first: values.as_ptr() as *const dyn Any, len: values.len() as u32, size: size as u8, signed, type_name }
+    }
+
+    /// Whether the nullable form of `T` (`Option<T>`) has a table of its members: a form no wider
+    /// than `T` (the null is a value no member has) or of a type of size zero, whose
+    /// representation is then initialized in every byte, and at most 64 bits wide.
+    #[doc(hidden)]
+    pub const fn keeps_nullable<T>() -> bool {
+        let size = core::mem::size_of::<Option<T>>();
+        (size == core::mem::size_of::<T>() || core::mem::size_of::<T>() == 0) && matches!(size, 1 | 2 | 4 | 8)
+    }
+
+    /// The table of the nullable form of an enumeration, `values` (`None` and then `Some` of each
+    /// member, in the order of the members), with the name of `Option<T>`. Made at compile time,
+    /// in the static the macros declare. The numeric value of an entry is its representation, which
+    /// is the identity of the value: the table only finds and compares entries. Empty when the form
+    /// has no table ([`keeps_nullable`](Self::keeps_nullable)).
+    #[doc(hidden)]
+    pub const fn nullable<T: Any + Sync>(values: &'static [Option<T>], type_name: fn() -> &'static str) -> Self {
+        assert!(values.len() <= u32::MAX as usize, "an enumeration has at most u32::MAX members");
+        let (len, size) = match Self::keeps_nullable::<T>() {
+            true => (values.len(), core::mem::size_of::<Option<T>>()),
+            false => (0, 0),
+        };
+        Self { first: values.as_ptr() as *const dyn Any, len: len as u32, size: size as u8, signed: false, type_name }
     }
 
     /// The number of members.
@@ -678,6 +727,74 @@ mod tests {
     }
 
     styled_enum!(Only { One });
+
+    #[test]
+    fn the_nullable_form_of_an_enumeration_is_a_table_of_its_own() {
+        let nullable = Side::NULLABLE_MEMBERS.expect("a table of the nullable form");
+        assert!(std::ptr::eq(nullable, Side::NULLABLE_MEMBERS.unwrap()));
+        assert_eq!(4, nullable.len());
+        assert_eq!(std::any::TypeId::of::<Option<Side>>(), nullable.type_id());
+        assert_eq!(std::any::type_name::<Option<Side>>(), nullable.type_name());
+        let values: Vec<Option<Side>> =
+            (0..4).map(|i| *nullable.get(i).unwrap().downcast_ref::<Option<Side>>().unwrap()).collect();
+        assert_eq!(vec![None, Some(Side::Left), Some(Side::Right), Some(Side::Top)], values);
+        // An entry is found by its representation.
+        for (index, value) in values.iter().enumerate() {
+            assert_eq!(Some(index), nullable.index_of(nullable.number_of(value).unwrap()));
+        }
+        assert_eq!(None, nullable.number_of(&Side::Left));
+        assert!(f64::NULLABLE_MEMBERS.is_none());
+        // A type of size zero has a nullable form of one byte.
+        let only = Only::NULLABLE_MEMBERS.unwrap();
+        assert_eq!(Some(&Some(Only::One)), only.get(1).and_then(|value| value.downcast_ref::<Option<Only>>()));
+        assert_ne!(only.number(0), only.number(1));
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    #[repr(u8)]
+    #[allow(dead_code)]
+    enum Full {
+        V0, V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21,
+        V22, V23, V24, V25, V26, V27, V28, V29, V30, V31, V32, V33, V34, V35, V36, V37, V38, V39, V40, V41,
+        V42, V43, V44, V45, V46, V47, V48, V49, V50, V51, V52, V53, V54, V55, V56, V57, V58, V59, V60, V61,
+        V62, V63, V64, V65, V66, V67, V68, V69, V70, V71, V72, V73, V74, V75, V76, V77, V78, V79, V80, V81,
+        V82, V83, V84, V85, V86, V87, V88, V89, V90, V91, V92, V93, V94, V95, V96, V97, V98, V99, V100, V101,
+        V102, V103, V104, V105, V106, V107, V108, V109, V110, V111, V112, V113, V114, V115, V116, V117, V118,
+        V119, V120, V121, V122, V123, V124, V125, V126, V127, V128, V129, V130, V131, V132, V133, V134, V135,
+        V136, V137, V138, V139, V140, V141, V142, V143, V144, V145, V146, V147, V148, V149, V150, V151, V152,
+        V153, V154, V155, V156, V157, V158, V159, V160, V161, V162, V163, V164, V165, V166, V167, V168, V169,
+        V170, V171, V172, V173, V174, V175, V176, V177, V178, V179, V180, V181, V182, V183, V184, V185, V186,
+        V187, V188, V189, V190, V191, V192, V193, V194, V195, V196, V197, V198, V199, V200, V201, V202, V203,
+        V204, V205, V206, V207, V208, V209, V210, V211, V212, V213, V214, V215, V216, V217, V218, V219, V220,
+        V221, V222, V223, V224, V225, V226, V227, V228, V229, V230, V231, V232, V233, V234, V235, V236, V237,
+        V238, V239, V240, V241, V242, V243, V244, V245, V246, V247, V248, V249, V250, V251, V252, V253, V254,
+        V255,
+    }
+
+    styled_enum!(Full {
+        V0, V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21,
+        V22, V23, V24, V25, V26, V27, V28, V29, V30, V31, V32, V33, V34, V35, V36, V37, V38, V39, V40, V41,
+        V42, V43, V44, V45, V46, V47, V48, V49, V50, V51, V52, V53, V54, V55, V56, V57, V58, V59, V60, V61,
+        V62, V63, V64, V65, V66, V67, V68, V69, V70, V71, V72, V73, V74, V75, V76, V77, V78, V79, V80, V81,
+        V82, V83, V84, V85, V86, V87, V88, V89, V90, V91, V92, V93, V94, V95, V96, V97, V98, V99, V100, V101,
+        V102, V103, V104, V105, V106, V107, V108, V109, V110, V111, V112, V113, V114, V115, V116, V117, V118,
+        V119, V120, V121, V122, V123, V124, V125, V126, V127, V128, V129, V130, V131, V132, V133, V134, V135,
+        V136, V137, V138, V139, V140, V141, V142, V143, V144, V145, V146, V147, V148, V149, V150, V151, V152,
+        V153, V154, V155, V156, V157, V158, V159, V160, V161, V162, V163, V164, V165, V166, V167, V168, V169,
+        V170, V171, V172, V173, V174, V175, V176, V177, V178, V179, V180, V181, V182, V183, V184, V185, V186,
+        V187, V188, V189, V190, V191, V192, V193, V194, V195, V196, V197, V198, V199, V200, V201, V202, V203,
+        V204, V205, V206, V207, V208, V209, V210, V211, V212, V213, V214, V215, V216, V217, V218, V219, V220,
+        V221, V222, V223, V224, V225, V226, V227, V228, V229, V230, V231, V232, V233, V234, V235, V236, V237,
+        V238, V239, V240, V241, V242, V243, V244, V245, V246, V247, V248, V249, V250, V251, V252, V253, V254,
+        V255,
+    });
+
+    #[test]
+    fn an_enumeration_that_uses_every_value_has_no_table_of_its_nullable_form() {
+        assert_eq!(2, std::mem::size_of::<Option<Full>>());
+        assert!(Full::NULLABLE_MEMBERS.is_none());
+        assert_eq!(Some(255), Full::MEMBERS.unwrap().number_of(&Full::V255));
+    }
 
     #[test]
     fn representations_of_every_width_are_read() {

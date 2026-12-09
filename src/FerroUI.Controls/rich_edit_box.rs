@@ -2659,7 +2659,7 @@ pub(crate) fn register_value_type_table() {
 impl ferroui_base::data::core::ValueTypeRegistration for RichEditCharacterCasing {
     fn register_value_conversions() {
         use ferroui_base::data::core::ValueTypes;
-        ValueTypes::register_nullable::<RichEditCharacterCasing>();
+        ValueTypes::register_nullable_enum::<RichEditCharacterCasing>();
     }
 }
 

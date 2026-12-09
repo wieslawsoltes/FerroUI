@@ -281,19 +281,19 @@ impl ferroui_base::data::core::ValueTypeRegistration for TickList {
 
 impl ferroui_base::data::core::ValueTypeRegistration for TextLayoutRoundingPlacement {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<TextLayoutRoundingPlacement>();
+        ValueTypes::register_nullable_enum::<TextLayoutRoundingPlacement>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for Symbol {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<Symbol>();
+        ValueTypes::register_nullable_enum::<Symbol>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for InfoBarSeverity {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<InfoBarSeverity>();
+        ValueTypes::register_nullable_enum::<InfoBarSeverity>();
     }
 }
 
@@ -389,7 +389,7 @@ impl ferroui_base::data::core::ValueTypeRegistration for crate::ZoomMode {
 
 impl ferroui_base::data::core::ValueTypeRegistration for InfoBarCloseReason {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<InfoBarCloseReason>();
+        ValueTypes::register_nullable_enum::<InfoBarCloseReason>();
     }
 }
 
@@ -401,19 +401,19 @@ impl ferroui_base::data::core::ValueTypeRegistration for crate::KeyboardAccelera
 
 impl ferroui_base::data::core::ValueTypeRegistration for NumberBoxSpinButtonPlacementMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<NumberBoxSpinButtonPlacementMode>();
+        ValueTypes::register_nullable_enum::<NumberBoxSpinButtonPlacementMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for NumberBoxValidationMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<NumberBoxValidationMode>();
+        ValueTypes::register_nullable_enum::<NumberBoxValidationMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for AutoSuggestionBoxTextChangeReason {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<AutoSuggestionBoxTextChangeReason>();
+        ValueTypes::register_nullable_enum::<AutoSuggestionBoxTextChangeReason>();
     }
 }
 

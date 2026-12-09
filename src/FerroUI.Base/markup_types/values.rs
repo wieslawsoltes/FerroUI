@@ -951,7 +951,7 @@ impl crate::data::core::ValueTypeRegistration for Cursor {
 
 impl crate::data::core::ValueTypeRegistration for TextLineBounds {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<TextLineBounds>();
+        ValueTypes::register_nullable_enum::<TextLineBounds>();
     }
 }
 
@@ -1052,6 +1052,6 @@ impl crate::data::core::ValueTypeRegistration for RepeatBehavior {
 
 impl crate::data::core::ValueTypeRegistration for FillBehavior {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<FillBehavior>();
+        ValueTypes::register_nullable_enum::<FillBehavior>();
     }
 }
