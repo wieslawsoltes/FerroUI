@@ -2,7 +2,9 @@
 //! URI, asynchronously, with a decode size and load events.
 
 use super::image_cache::{ImageCache, ImageCacheKey, InFlightEvent};
-use super::image_fetcher::{fetch_channel, progress_percent, IImageFetcher, ImageFetchError, ImageFetchEvent, ImageFetchResult};
+use super::image_fetcher::{
+    current_image_fetcher, fetch_channel, progress_percent, ImageFetchError, ImageFetchEvent, ImageFetchResult,
+};
 use super::{Bitmap, BitmapCreateOptions, BitmapInterpolationMode, DecodePixelType};
 use crate::logging::{LogArea, LogEventLevel, Logger};
 use crate::media::ref_adapter::RefAdapter;
@@ -61,7 +63,8 @@ pub(crate) enum ImageLocation {
     Asset(UriRef),
     /// A file, read on a worker thread.
     File(String),
-    /// An `http:` or `https:` URL, through the bound [`IImageFetcher`].
+    /// An `http:` or `https:` URL, through the [`IImageFetcher`](super::IImageFetcher) of the
+    /// application or the platform.
     Http(url::Url),
 }
 
@@ -97,9 +100,9 @@ struct LoadRequest {
 /// The load is asynchronous and starts when something asks for the image: an `Image` that shows
 /// it, or a handler of [`image_opened`](Self::image_opened), [`image_failed`](Self::image_failed)
 /// or [`download_progress`](Self::download_progress). Files are read on a worker thread, URLs are
-/// fetched by the [`IImageFetcher`] bound in the locator (the application or the platform
-/// supplies it; the framework crates have no HTTP client), and the bitmap is published on the UI
-/// thread. A load is cancelled when the URI or the decode size changes, and when the last
+/// fetched by the [`IImageFetcher`](super::IImageFetcher) an application binds in the locator,
+/// else by the platform's ([`set_platform_image_fetcher`](super::set_platform_image_fetcher); the
+/// framework crates have no HTTP client), and the bitmap is published on the UI thread. A load is cancelled when the URI or the decode size changes, and when the last
 /// subscription goes away (the last `Image` showing the image unloads); a later subscription
 /// loads it again. Neither the image nor the load keeps an `Image` alive.
 ///
@@ -616,7 +619,7 @@ async fn read_location(
                 return Err(ImageFetchError::Forbidden("files are not read on this platform".into()));
             }
         }
-        ImageLocation::Http(url) => match FerroLocator::current().get_service::<dyn IImageFetcher>() {
+        ImageLocation::Http(url) => match current_image_fetcher() {
             Some(fetcher) => fetcher.fetch(&url, sink),
             None => return Err(ImageFetchError::NoFetcher),
         },
