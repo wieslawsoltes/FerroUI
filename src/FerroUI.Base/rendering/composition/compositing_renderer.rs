@@ -14,7 +14,7 @@ use crate::rendering::{
 use crate::threading::DispatcherPriority;
 use crate::utilities::{HandlerList, ReleaseAtRest};
 use crate::visual::CompositionItemPlacements;
-use crate::{Matrix, Point, Rect, Ref, Size, Visual};
+use crate::{Matrix, Point, Rect, Ref, Size, Visual, WeakRef};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -61,11 +61,15 @@ enum VisualSet {
 /// A removal clears the bit at once and leaves the entry in the list, which is compacted when
 /// the stale entries are half of it or the set is read, so that removing is constant time
 /// instead of a scan of the list for every visual that is invalidated while it has no
-/// composition visual. The visuals a set yields are unchanged; a removed visual is released at
-/// the next compaction.
+/// composition visual. The visuals a set yields are unchanged.
+///
+/// The lists refer to their visuals weakly. A visual in a set is in a tree, which owns it, and
+/// one that leaves the tree is released by its last owner at once: the next update pass can be
+/// held back for as long as a batch is in flight or rendering is stopped, and a stale entry must
+/// not keep the visual, or run its destructor while the sets are borrowed.
 struct VisualSets {
     epoch: u64,
-    items: [Vec<Ref<Visual>>; Self::SETS],
+    items: [Vec<WeakRef<Visual>>; Self::SETS],
     /// The visuals of each set.
     live: [usize; Self::SETS],
     /// The entries of each list whose visual was removed.
@@ -122,7 +126,7 @@ impl VisualSets {
         let (bits, bit) = (self.bits(visual), 1 << set as u64);
         if bits & bit == 0 {
             self.set_bits(visual, bits | bit);
-            self.items[set as usize].push(visual.to_ref());
+            self.items[set as usize].push(visual.to_ref().downgrade());
             self.live[set as usize] += 1;
         }
     }
@@ -179,16 +183,17 @@ impl VisualSets {
         let mut items = std::mem::take(&mut self.items[index]);
         items.reverse();
         items.retain(|item| {
-            let bits = self.bits(item);
+            let Some(item) = item.upgrade() else { return false };
+            let bits = self.bits(&item);
             let keep = bits & bit != 0 && bits & kept == 0;
             if keep {
-                self.set_bits(item, bits | kept);
+                self.set_bits(&item, bits | kept);
             }
             keep
         });
         items.reverse();
-        for item in &items {
-            self.set_bits(item, self.bits(item) & !kept);
+        for item in items.iter().filter_map(WeakRef::upgrade) {
+            self.set_bits(&item, self.bits(&item) & !kept);
         }
         self.live[index] = items.len();
         self.items[index] = items;
@@ -203,7 +208,7 @@ impl VisualSets {
         if self.stale[set as usize] > 0 {
             self.compact(set);
         }
-        self.items[set as usize].iter().filter(|item| self.contains(set, item)).cloned().collect()
+        self.items[set as usize].iter().filter_map(WeakRef::upgrade).filter(|item| self.contains(set, item)).collect()
     }
 
     fn is_empty(&self, set: VisualSet) -> bool {
@@ -245,6 +250,11 @@ pub struct CompositingRenderer {
     /// Where the visuals without a composition visual are shown, for the visuals of one update
     /// pass (section 9.47).
     item_placements: RefCell<CompositionItemPlacements>,
+    /// Elided visuals whose `render()` pass was deferred while outside their `ClipToBounds`
+    /// composition holder's padded viewport. Re-checked whenever `geometry_version()` changes.
+    deferred_offscreen: RefCell<Vec<WeakRef<Visual>>>,
+    /// Last `geometry_version()` at which `deferred_offscreen` was checked.
+    deferred_geometry_version: Cell<u64>,
     /// Whether the renderer is placing a composition visual created outside an update pass.
     placing: Cell<bool>,
     queued_update: Cell<bool>,
@@ -293,6 +303,8 @@ impl CompositingRenderer {
             keeping: RefCell::new(None),
             late: RefCell::new(Vec::new()),
             item_placements: RefCell::default(),
+            deferred_offscreen: RefCell::new(Vec::new()),
+            deferred_geometry_version: Cell::new(0),
             placing: Cell::new(false),
             queued_update: Cell::new(false),
             queued_scene_invalidation: Cell::new(false),
@@ -761,6 +773,52 @@ impl CompositingRenderer {
         }
     }
 
+    fn promote_deferred_offscreen(
+        &self,
+        holder_clips: &mut rustc_hash::FxHashMap<usize, Option<(f64, f64, f64, f64)>>,
+    ) {
+        if self.deferred_offscreen.borrow().is_empty() {
+            return;
+        }
+        let gv = crate::visual::deferred_geometry_version();
+        if gv == self.deferred_geometry_version.get() {
+            return;
+        }
+        self.deferred_geometry_version.set(gv);
+        let mut deferred = self.deferred_offscreen.borrow_mut();
+        let mut placements = self.item_placements.borrow_mut();
+        let mut woken = Vec::new();
+        deferred.retain(|weak| {
+            let Some(visual) = weak.upgrade() else {
+                return false;
+            };
+            if !visual.is_attached_to_visual_tree() || !visual.is_deferred_offscreen() {
+                return false;
+            }
+            if !visual.is_effectively_visible() {
+                visual.set_deferred_offscreen(false);
+                visual.mark_skipped_hidden_render();
+                return false;
+            }
+            if visual.own_composition_visual().is_some()
+                || visual.needs_own_composition_visual()
+                || visual.offscreen_clip_holder(&mut placements, holder_clips).is_none()
+            {
+                visual.wake_deferred_subtree(&mut woken);
+                return false;
+            }
+            true
+        });
+        drop(placements);
+        drop(deferred);
+        if !woken.is_empty() {
+            let mut sets = self.sets.borrow_mut();
+            for visual in &woken {
+                sets.add_dirty(visual, false);
+            }
+        }
+    }
+
     fn update_core(&self) {
         self.queued_update.set(false);
         // Before anything is synchronized: a visual that is still out of the tree lets go of
@@ -772,16 +830,48 @@ impl CompositingRenderer {
         // it draws is an item of the composition visual above (section 9.42). The child
         // composition visuals and the items are synchronized after every composition visual of
         // the pass exists.
+        let mut holder_clips: rustc_hash::FxHashMap<usize, Option<(f64, f64, f64, f64)>> =
+            rustc_hash::FxHashMap::default();
+        self.promote_deferred_offscreen(&mut holder_clips);
         let dirty: Vec<Ref<Visual>> = self.sets.borrow_mut().snapshot(VisualSet::Dirty);
         for visual in &dirty {
             // It left the tree since.
             if !visual.is_attached_to_visual_tree() {
                 continue;
             }
+            // Skip recording hidden visuals until they become effectively visible again.
+            if !visual.is_effectively_visible() {
+                visual.mark_skipped_hidden_render();
+                if visual.own_composition_visual().is_some() {
+                    visual.synchronize_composition_properties();
+                    visual.settle_composition_offsets();
+                }
+                continue;
+            }
             // Whether its area is drawn again when it draws what it drew: not when its layout
             // alone invalidated it (section 9.53).
             let redraw = self.sets.borrow().redraws(visual);
             let mut comp = visual.own_composition_visual();
+            // Defer recording elided visuals that lie outside their ClipToBounds holder's
+            // padded viewport until scroll or layout brings them near the viewport.
+            if comp.is_none() && !visual.needs_own_composition_visual() {
+                if visual.has_deferred_offscreen_parent() {
+                    visual.set_deferred_offscreen(true);
+                    continue;
+                }
+                if let Some(holder) =
+                    visual.offscreen_clip_holder(&mut self.item_placements.borrow_mut(), &mut holder_clips)
+                {
+                    if !visual.is_deferred_offscreen() {
+                        visual.set_deferred_offscreen(true);
+                        visual.mark_deferred_ancestors(&holder);
+                        self.deferred_offscreen.borrow_mut().push(visual.to_ref().downgrade());
+                        self.deferred_geometry_version.set(crate::visual::deferred_geometry_version());
+                    }
+                    continue;
+                }
+            }
+            visual.set_deferred_offscreen(false);
             // What it drew as an item of the composition visual above (section 9.42).
             let mut item = if comp.is_none() { visual.composition_item() } else { None };
             if let Some(held) = &item {

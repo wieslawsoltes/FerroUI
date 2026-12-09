@@ -17,6 +17,61 @@ pub trait ICommand {
     /// Occurs when changes occur that affect whether or not the command
     /// should execute. Disposing the returned handle unsubscribes.
     fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable>;
+
+    /// The command as a value of its own type, for a command source that treats a kind of
+    /// command specially (WinUI's command sources take the label, icon and keyboard accelerators
+    /// of an `XamlUICommand`). `None`, the default, for a command that is not looked into.
+    fn as_any(&self) -> Option<&dyn std::any::Any> {
+        None
+    }
+
+    /// Registers an enablement handler and publishes its removal handle.
+    ///
+    /// The default implementation publishes after the legacy registration
+    /// returns. Implementors whose add accessor can run application code
+    /// can override this method to publish immediately after inserting the
+    /// handler, so a reentrant caller can remove it during that accessor.
+    /// Call `publish` once, synchronously. It may dispose the handle immediately,
+    /// so release any borrows of the handler list before calling it.
+    fn register_can_execute_changed(
+        &self,
+        handler: Rc<dyn Fn()>,
+        publish: &mut dyn FnMut(Rc<dyn IDisposable>),
+    ) {
+        publish(self.can_execute_changed(handler));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::reactive::Disposable;
+    use std::cell::Cell;
+
+    struct LegacyCommand;
+
+    impl ICommand for LegacyCommand {
+        fn can_execute(&self, _: Option<&BoxedValue>) -> bool { true }
+        fn execute(&self, _: Option<&BoxedValue>) {}
+        fn can_execute_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+            handler();
+            Disposable::empty()
+        }
+    }
+
+    #[test]
+    fn default_registration_preserves_synchronous_legacy_handlers() {
+        let sender: &dyn ICommand = &LegacyCommand;
+        let calls = Rc::new(Cell::new(0));
+        let seen = calls.clone();
+        let mut publications = 0;
+        sender.register_can_execute_changed(Rc::new(move || seen.set(seen.get() + 1)), &mut |token| {
+            assert_eq!(calls.get(), 1);
+            publications += 1;
+            token.dispose();
+        });
+        assert_eq!(publications, 1);
+    }
 }
 
 impl PartialEq for dyn ICommand {

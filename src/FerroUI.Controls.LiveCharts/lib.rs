@@ -25,7 +25,10 @@ mod register_types;
 pub mod renderer;
 pub mod scene_transition;
 mod series_classes;
+mod tooltip_motion;
 mod visual_elements;
+#[cfg(test)]
+mod animation_tests;
 
 pub use axis::{Axis, DateTimeAxis, TimeSpanAxis};
 pub use chart::{Chart, ChartPointerEventArgs};
@@ -39,7 +42,8 @@ pub use collections::{
 };
 pub use enums::{ChartKind, LegendPosition, MapInteractionMode, TooltipPosition, ZoomAndPanMode};
 pub use ferroui_livecharts::{
-    AxisPosition, BrushSpace, ChartPointFormatter, DataLabelsPosition, DrawnMap, FindingStrategy,
+    AxisPosition, BrushSpace, ChartEasing, ChartPointFormatter, DataLabelsPosition, DrawnMap,
+    EasingFunctions, FindingStrategy,
     GeoLand, GeoTooltipFormatter, GeoTooltipValue, Labeler, Labelers, MapProjection, MapViewport,
     Maps, NodeTooltipFormatter, NodeTooltipPoint, PolarLabelsPosition, PolarScale, RadialAlignment,
     SankeyLabelPosition, SankeyLayoutKind, SeriesKind, ZoomDirection,

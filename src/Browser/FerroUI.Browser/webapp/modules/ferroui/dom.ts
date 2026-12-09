@@ -172,11 +172,16 @@ export class FerroDOM {
     }
 
     public static async setFullscreen(globalThis: Window, isFullscreen: boolean) {
-        if (isFullscreen) {
-            const doc = globalThis.document.documentElement;
-            await doc.requestFullscreen();
-        } else {
-            await globalThis.document.exitFullscreen();
+        try {
+            if (isFullscreen) {
+                const doc = globalThis.document.documentElement;
+                await doc.requestFullscreen?.();
+            } else if (globalThis.document.fullscreenElement != null) {
+                await globalThis.document.exitFullscreen?.();
+            }
+        } catch {
+            // Fullscreen transitions require a transient user gesture in browsers; ignore
+            // rejections when requested programmatically (e.g. via InsetsManager on startup).
         }
     }
 
@@ -301,6 +306,10 @@ export class FerroDOM {
 
     public static getNavigatorLanguage(globalThis: Window): string | null {
         return globalThis.navigator?.language ?? null;
+    }
+
+    public static getNavigatorPlatform(globalThis: Window): string | null {
+        return globalThis.navigator?.platform ?? null;
     }
 
     // Whether the user lets animations play (not in the original): asked for each animation,

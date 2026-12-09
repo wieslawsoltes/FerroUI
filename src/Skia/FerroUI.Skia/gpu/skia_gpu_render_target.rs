@@ -1,5 +1,5 @@
 use super::{ISkiaGpu, ISkiaGpuRenderTarget, ISkiaGrContext, SkiaGpuBackend};
-use crate::drawing_context_impl::{CreateInfo, DrawingContextImpl};
+use crate::drawing_context_impl::{CreateInfo, DrawingContextImpl, FrameEnd};
 use crate::skia_options::SkiaOptions;
 use crate::skia_platform::SkiaPlatform;
 use crate::text_rendering_settings::{TextRenderingSettings, TextRenderingSource};
@@ -133,6 +133,13 @@ impl IRenderTarget for SkiaGpuRenderTarget {
         &self,
         scene_info: &RenderTargetSceneInfo,
     ) -> Result<(Box<dyn IDrawingContextImpl>, RenderTargetDrawingContextProperties), RenderTargetError> {
+        let state = self.render_target.state();
+        if state.is_corrupted {
+            return Err(ferroui_base::RenderTargetCorruptedError::new().into());
+        }
+        if !state.is_ready {
+            return Err(ferroui_base::RenderTargetNotReadyError::new().into());
+        }
         let text_rendering = self.text_rendering.settings(scene_info.scaling, scene_info.transparency_level);
         self.frame_text_rendering.set(text_rendering);
         let session = self.render_target.try_begin_rendering_session(scene_info, &text_rendering.surface_props())?;
@@ -151,21 +158,26 @@ impl IRenderTarget for SkiaGpuRenderTarget {
 
         let gr_context = session.gr_context();
         self.backend.set(Some(gr_context.backend()));
-        let mut context = DrawingContextImpl::new(nfo, vec![Box::new(move || session.dispose())]);
+        let mut context = DrawingContextImpl::with_frame_end(nfo, Vec::new(), Some(FrameEnd::Session(session)));
         // The programs of the runtime effects are made with the second frame
         // of a GPU context (the first paint is not delayed), not with the
-        // frame that first needs them.
-        if prewarm_frame(&gr_context) {
-            context.prewarm_runtime_effects();
-            // Box shadows use Skia's mask-filter path, not the registered
-            // effect graphs. Compile its pipelines on a separate recorder,
-            // before the first hover or connected animation needs them.
-            if gr_context.backend() == SkiaGpuBackend::Graphite && prewarm_effect_pipelines() {
+        // frame that first needs them. On Graphite, run both runtime effects
+        // and animation pipelines on the separate prewarm recorder so the live
+        // frame 2 render pass does not pay shader compilation overhead.
+        if prewarm_frame(&gr_context) && prewarm_effect_pipelines() {
+            if gr_context.backend() == SkiaGpuBackend::Graphite {
                 let prewarm_scene = RenderTargetSceneInfo {
                     size: ferroui_base::PixelSize::new(512, 512),
                     ..scene_info.clone()
                 };
-                self.prewarm_with(&gr_context, &prewarm_scene, &mut prewarm_animation_pipelines);
+                self.prewarm_with(&gr_context, &prewarm_scene, &mut |prewarm_ctx| {
+                    if let Some(skia_ctx) = prewarm_ctx.as_any_mut().downcast_mut::<DrawingContextImpl>() {
+                        skia_ctx.prewarm_runtime_effects();
+                    }
+                    prewarm_animation_pipelines(prewarm_ctx);
+                });
+            } else {
+                context.prewarm_runtime_effects();
             }
         }
 

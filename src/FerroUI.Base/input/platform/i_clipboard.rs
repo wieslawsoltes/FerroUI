@@ -1,6 +1,5 @@
 use super::ClipboardError;
 use crate::input::{IAsyncDataTransfer, LocalBoxFuture};
-use crate::reactive::Subscription;
 use std::rc::Rc;
 
 /// Represents the system clipboard.
@@ -49,20 +48,13 @@ pub trait IClipboard {
         &self,
     ) -> LocalBoxFuture<Result<Option<Rc<dyn IAsyncDataTransfer>>, ClipboardError>>;
 
-    /// Occurs when the content of the clipboard changes (WinUI's `Clipboard.ContentChanged`),
-    /// until the subscription is dropped. The handler reads nothing: the application asks for the
-    /// data when it wants it.
+    /// The clipboard as the implementation of the framework, `None` for another implementation.
     ///
-    /// A change made by another application is reported where
-    /// [`is_content_changed_supported`](Self::is_content_changed_supported) is true; a change
-    /// this clipboard makes is reported on every platform.
-    fn content_changed(&self, _handler: Rc<dyn Fn()>) -> Subscription {
-        Subscription::new(crate::reactive::Disposable::empty())
-    }
-
-    /// Whether [`content_changed`](Self::content_changed) reports the changes of other
-    /// applications on this platform.
-    fn is_content_changed_supported(&self) -> bool {
-        false
+    /// The members that few applications use (`content_changed` and the others of
+    /// [`ClipboardExtensions`](super::ClipboardExtensions)) are reached through it rather than
+    /// declared here, so that an application that does not call them does not carry their code
+    /// (docs/binary-size.md, section 10, rule 10).
+    fn as_clipboard(&self) -> Option<&super::Clipboard> {
+        None
     }
 }

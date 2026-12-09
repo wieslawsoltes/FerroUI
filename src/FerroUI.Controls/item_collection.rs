@@ -1,8 +1,9 @@
-use crate::items_source::{ItemsChangedEventArgs, ItemsSource};
+use crate::items_source::{IItemsList, ItemsChangedEventArgs, ItemsChangedHandler, ItemsSource};
 use crate::ItemsSourceView;
 use ferroui_base::collections::{FerroList, ResetBehavior};
 use ferroui_base::utilities::HandlerList;
 use ferroui_base::BoxedValue;
+use std::any::Any;
 use std::cell::{Cell, RefCell};
 use std::ops::Deref;
 use std::rc::Rc;
@@ -140,6 +141,19 @@ impl ItemCollection {
         self.0.writable.borrow().clone().expect("the collection is in items mode")
     }
 
+    /// The source the view presents: the items source, the default collection, or a view over
+    /// one of them that the control presents instead ([`set_presented_source`](Self::set_presented_source)).
+    pub(crate) fn presented_source(&self) -> ItemsSource {
+        self.0.view.source()
+    }
+
+    /// Presents `source` in place of the items source or the default collection, without
+    /// changing the mode of the collection: a table view presents a sorted view over its items
+    /// (WinUI's sorting of TableView). The items mode keeps writing to its default collection.
+    pub(crate) fn set_presented_source(&self, source: ItemsSource) {
+        self.set_source(source);
+    }
+
     pub(crate) fn set_items_source(&self, value: Option<ItemsSource>) {
         if self.0.mode.get() != Mode::ItemsSource && self.0.view.count() > 0 {
             panic!("Items collection must be empty before using ItemsSource.");
@@ -196,5 +210,39 @@ impl ItemCollection {
             "Operation is not valid while ItemsSource is in use.\
              Access and modify elements with ItemsControl.ItemsSource instead."
         );
+    }
+}
+
+/// The items of an item collection as an untyped, notifying list: what the collection is to an
+/// items control that uses it as its items source (a menu flyout's items, a tab view's tabs).
+pub(crate) struct ItemCollectionList(pub(crate) Rc<ItemsSourceView>);
+
+impl IItemsList for ItemCollectionList {
+    fn count(&self) -> usize {
+        self.0.count()
+    }
+
+    fn get_at(&self, index: usize) -> Option<BoxedValue> {
+        self.0.get_at(index)
+    }
+
+    fn index_of(&self, item: &Option<BoxedValue>) -> i32 {
+        self.0.index_of(item)
+    }
+
+    fn is_notifying(&self) -> bool {
+        true
+    }
+
+    fn add_collection_changed(&self, handler: Rc<ItemsChangedHandler>) -> Option<u64> {
+        Some(self.0.add_collection_changed(handler))
+    }
+
+    fn remove_collection_changed(&self, token: u64) {
+        self.0.remove_collection_changed(token);
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
     }
 }

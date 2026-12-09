@@ -15,7 +15,7 @@ use ferrodock_model::core::{
         DockableRestoredEventArgs, DockableSwappedEventArgs, DockableUndockedEventArgs,
         DockableUnpinnedEventArgs, FocusedDockableChangedEventArgs,
         GlobalDockTrackingChangedEventArgs, WindowActivatedEventArgs, WindowAddedEventArgs,
-        WindowClosedEventArgs, WindowClosingEventArgs, WindowDeactivatedEventArgs,
+        WindowClosedEventArgs, DockWindowClosingEventArgs, WindowDeactivatedEventArgs,
         WindowMoveDragBeginEventArgs, WindowMoveDragEndEventArgs, WindowMoveDragEventArgs,
         WindowOpenedEventArgs, WindowRemovedEventArgs,
     },
@@ -110,7 +110,7 @@ DockableUnpinned(Option<ferroui_base::BoxedValue>,DockableUnpinnedEventArgs) => 
 DockableHidden(Option<ferroui_base::BoxedValue>,DockableHiddenEventArgs) => (|this:&FactoryBaseReference,handler:MarkupDelegate|crate::factory_events::dockable_hidden(&this.model(),handler)),
 DockableRestored(Option<ferroui_base::BoxedValue>,DockableRestoredEventArgs) => (|this:&FactoryBaseReference,handler:MarkupDelegate|crate::factory_events::dockable_restored(&this.model(),handler)),
 WindowOpened(Option<ferroui_base::BoxedValue>,WindowOpenedEventArgs) => (|this:&FactoryBaseReference,handler:MarkupDelegate|crate::factory_events::window_opened(&this.model(),handler)),
-WindowClosing(Option<ferroui_base::BoxedValue>,WindowClosingEventArgs) => (|this:&FactoryBaseReference,handler:MarkupDelegate|crate::factory_events::window_closing(&this.model(),handler)),
+WindowClosing(Option<ferroui_base::BoxedValue>,DockWindowClosingEventArgs) => (|this:&FactoryBaseReference,handler:MarkupDelegate|crate::factory_events::window_closing(&this.model(),handler)),
 WindowClosed(Option<ferroui_base::BoxedValue>,WindowClosedEventArgs) => (|this:&FactoryBaseReference,handler:MarkupDelegate|crate::factory_events::window_closed(&this.model(),handler)),
 WindowAdded(Option<ferroui_base::BoxedValue>,WindowAddedEventArgs) => (|this:&FactoryBaseReference,handler:MarkupDelegate|crate::factory_events::window_added(&this.model(),handler)),
 WindowRemoved(Option<ferroui_base::BoxedValue>,WindowRemovedEventArgs) => (|this:&FactoryBaseReference,handler:MarkupDelegate|crate::factory_events::window_removed(&this.model(),handler)),
@@ -255,7 +255,7 @@ fn Find(Option<Rc<dyn IDock>>,Option<DockablePredicateReference>)->DockableQuery
  ],
 });
 pub(crate) fn register() {
-    MarkupType::register_table(&[FactoryBaseReference::MARKUP]);
+    MarkupType::register_all(&[FactoryBaseReference::MARKUP]);
     ValueTypes::register_nullable::<FactoryBaseReference>();
     ValueTypes::register_nullable::<Rc<dyn IFactory>>();
     ValueTypes::register_reference_identity::<Rc<dyn IFactory>>(|v| Rc::as_ptr(v) as *const ());

@@ -6,7 +6,11 @@ use crate::interop::*;
 use crate::popup_impl::PopupImpl;
 use crate::window_impl::WindowImpl;
 use crate::window_impl_base::WindowBaseParent;
+#[cfg(feature = "text-editor")]
+use ferroui_base::media::{Color, FontWeight};
 use ferroui_base::reactive::Subscription;
+#[cfg(feature = "text-editor")]
+use ferroui_base::Point;
 use ferroui_base::Ref;
 use ferroui_controls::automation::peers::{
     AutomationPeer, ControlAutomationPeer, InteropAutomationPeer, ScrollViewerAutomationPeer,
@@ -15,8 +19,10 @@ use ferroui_controls::automation::provider::{
     IEmbeddedRootProvider, IExpandCollapseProvider, IInvokeProvider, IRangeValueProvider, IRootProvider,
     ISelectionItemProvider, IToggleProvider, IValueProvider,
 };
+#[cfg(feature = "text-editor")]
+use ferroui_controls::automation::provider::{ITextProvider, ITextProvider2, TextSpanOps, TextStyleSpan, TextUnit};
 use ferroui_controls::automation::{
-    AutomationElementIdentifiers, AutomationProperty, AutomationPropertyChangedEventArgs,
+    AutomationElementIdentifiers, AutomationProperty, AutomationPropertyChangedEventArgs, ElementNotEnabledError,
     ExpandCollapsePatternIdentifiers, ExpandCollapseState,
     RangeValuePatternIdentifiers, SelectionItemPatternIdentifiers, SelectionPatternIdentifiers,
     TogglePatternIdentifiers, ValuePatternIdentifiers,
@@ -25,23 +31,43 @@ use ferroui_controls::Control;
 use ferroui_microcom::{ComPtr, HResult};
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::ffi::{c_void, CStr};
+use std::ffi::c_void;
+#[cfg(feature = "text-editor")]
+use std::ops::Range;
 use std::rc::{Rc, Weak};
 
 /// The automation properties whose changes native code is told about, with
 /// the identifier native code knows them by.
 fn property_map() -> [(&'static AutomationProperty, FrnAutomationProperty); 10] {
     [
-        (AutomationElementIdentifiers::automation_id_property(), FrnAutomationProperty::AutomationPeer_AutomationId),
+        (
+            AutomationElementIdentifiers::automation_id_property(),
+            FrnAutomationProperty::AutomationPeer_AutomationId,
+        ),
         (
             AutomationElementIdentifiers::bounding_rectangle_property(),
             FrnAutomationProperty::AutomationPeer_BoundingRectangle,
         ),
-        (AutomationElementIdentifiers::class_name_property(), FrnAutomationProperty::AutomationPeer_ClassName),
-        (AutomationElementIdentifiers::name_property(), FrnAutomationProperty::AutomationPeer_Name),
-        (RangeValuePatternIdentifiers::value_property(), FrnAutomationProperty::RangeValueProvider_Value),
-        (ValuePatternIdentifiers::value_property(), FrnAutomationProperty::ValueProvider_Value),
-        (TogglePatternIdentifiers::toggle_state_property(), FrnAutomationProperty::ToggleProvider_ToggleState),
+        (
+            AutomationElementIdentifiers::class_name_property(),
+            FrnAutomationProperty::AutomationPeer_ClassName,
+        ),
+        (
+            AutomationElementIdentifiers::name_property(),
+            FrnAutomationProperty::AutomationPeer_Name,
+        ),
+        (
+            RangeValuePatternIdentifiers::value_property(),
+            FrnAutomationProperty::RangeValueProvider_Value,
+        ),
+        (
+            ValuePatternIdentifiers::value_property(),
+            FrnAutomationProperty::ValueProvider_Value,
+        ),
+        (
+            TogglePatternIdentifiers::toggle_state_property(),
+            FrnAutomationProperty::ToggleProvider_ToggleState,
+        ),
         (
             ExpandCollapsePatternIdentifiers::expand_collapse_state_property(),
             FrnAutomationProperty::ExpandCollapseProvider_ExpandCollapseState,
@@ -50,7 +76,10 @@ fn property_map() -> [(&'static AutomationProperty, FrnAutomationProperty); 10] 
             SelectionItemPatternIdentifiers::is_selected_property(),
             FrnAutomationProperty::SelectionItemProvider_IsSelected,
         ),
-        (SelectionPatternIdentifiers::selection_property(), FrnAutomationProperty::SelectionProvider_Selection),
+        (
+            SelectionPatternIdentifiers::selection_property(),
+            FrnAutomationProperty::SelectionProvider_Selection,
+        ),
     ]
 }
 
@@ -64,15 +93,11 @@ ferroui_base::ferro_thread_local! {
     /// whole life, so a peer that has a node always maps to the same
     /// wrapper, and with it to the same node.
     ///
-    /// Once native code has set a node, the wrapper is part of a reference
-    /// cycle, as in the reference: the wrapper holds its node, the node holds
-    /// its element strongly (`FrnAutomationNode` in `FrnAutomationNode.h`)
-    /// and the element holds the wrapper (`FrnAccessibilityElement` in
-    /// `automation.mm`). Such a wrapper is therefore never dropped and its
-    /// node never disposed; the native window holds the wrapper of its root
-    /// peer the same way, which keeps the peers of the whole tree alive after
-    /// the window is closed. The reference has the same cycle through the
-    /// object the managed runtime hands to native code.
+    /// The native notification node holds its ARC element weakly. The element
+    /// owns a counted node reference and clears the wrapper's cache when it is
+    /// released. Neither the node nor this weak table creates an ownership
+    /// cycle; external accessibility references may outlive the control, which
+    /// callbacks handle as an unavailable element.
     static WRAPPERS: RefCell<HashMap<usize, Weak<FrnAutomationPeer>>> = RefCell::new(HashMap::new());
 }
 
@@ -84,6 +109,8 @@ fn peer_key(peer: &AutomationPeer) -> usize {
 pub(crate) struct FrnAutomationPeer {
     inner: Ref<AutomationPeer>,
     node: RefCell<Option<ComPtr<IFrnAutomationNode>>>,
+    #[cfg(feature = "text-editor")]
+    has_text_spans: bool,
     /// The handlers on the events of the peer, removed with the wrapper.
     subscriptions: Vec<Subscription>,
 }
@@ -118,21 +145,30 @@ impl FrnAutomationPeer {
                 }))));
             }
 
-            Self { inner, node: RefCell::new(None), subscriptions }
-        })
-    }
+            #[cfg(feature = "text-editor")]
+            let span_text = inner
+                .get_provider::<dyn ITextProvider>()
+                .filter(|text| text.text_span_ops().is_some_and(|ops| ops.supports_spans(text.as_ref())));
+            #[cfg(feature = "text-editor")]
+            if let Some(text) = span_text.as_ref() {
+                let weak = this.clone();
+                if let Ok(selection) = text.text_selection_changed(Rc::new(move || {
+                    if let Some(node) = weak.upgrade().and_then(|this| this.node()) {
+                        node.property_changed(FrnAutomationProperty::TextProvider_Selection);
+                    }
+                })) {
+                    subscriptions.push(Subscription::new(selection));
+                }
+            }
 
-    /// Native accessibility clients can retain peers after their controls are released.
-    /// Keep a live owner for the callback, or report an unavailable element.
-    fn guard_live<R>(&self, default: R, body: impl FnOnce() -> R) -> R {
-        let _owner = match self.inner.cast::<ControlAutomationPeer>() {
-            Some(peer) => match peer.try_owner() {
-                Some(owner) => Some(owner),
-                None => return default,
-            },
-            None => None,
-        };
-        crate::callback_base::guard(default, body)
+            Self {
+                inner,
+                node: RefCell::new(None),
+                #[cfg(feature = "text-editor")]
+                has_text_spans: span_text.is_some(),
+                subscriptions,
+            }
+        })
     }
 
     /// The node native code set on the wrapper, if any.
@@ -170,12 +206,85 @@ impl FrnAutomationPeer {
         })
     }
 
+    /// AppKit can retain an accessibility element after its control has gone.
+    /// Such a node is unavailable, not an exception in the dispatcher's loop.
+    /// A live owner is retained only for this callback, including reentrant
+    /// user code; keeping it in the wrapper would form a control/peer cycle.
+    ///
+    /// The liveness check, the retained owner and the panic boundary are the same for every
+    /// callback, so they run once in [`run_live`](Self::run_live) and each callback carries only
+    /// its body.
+    #[inline]
+    fn guard_live<R>(&self, unavailable: R, body: impl FnOnce() -> R) -> R {
+        let mut body = Some(body);
+        let mut result = None;
+        self.run_live(&mut || result = body.take().map(|body| body()));
+        result.unwrap_or(unavailable)
+    }
+
+    /// Runs `body` while the owner of the peer is alive, inside the panic boundary of native
+    /// callbacks; `body` does not run for a released control.
+    #[inline(never)]
+    fn run_live(&self, body: &mut dyn FnMut()) {
+        let owner = if let Some(peer) = self.inner.cast::<ControlAutomationPeer>() {
+            match peer.try_owner() {
+                Some(owner) => Some(owner),
+                None => return,
+            }
+        } else {
+            None
+        };
+        crate::callback_base::guard((), move || {
+            let _owner = owner;
+            body()
+        })
+    }
+
+    /// A text the peer reads, as the string native code receives, `None` for a released
+    /// control: one body for every text query, each of which names only its reading.
+    #[inline(never)]
+    fn live_text(&self, read: fn(&AutomationPeer) -> Option<String>) -> Option<ComPtr<IFrnString>> {
+        self.guard_live(None, || to_frn_string(read(&self.inner).as_deref()))
+    }
+
     fn is_provider<T: ?Sized + 'static>(&self) -> bool {
         self.inner.get_provider::<T>().is_some()
     }
 
+    #[cfg(feature = "text-editor")]
+    /// Reads the text provider through its span operations, which only some providers offer.
+    fn with_text_ops<T>(
+        &self,
+        read: impl FnOnce(&dyn ITextProvider, &'static dyn TextSpanOps) -> Option<T>,
+    ) -> Option<T> {
+        if !self.has_text_spans {
+            return None;
+        }
+        self.guard_live(None, || {
+            let text = self.inner.get_provider::<dyn ITextProvider>()?;
+            let ops = text.text_span_ops()?;
+            read(text.as_ref(), ops)
+        })
+    }
+
+    #[cfg(feature = "text-editor")]
+    fn text_caret_offsets(&self) -> Option<Range<usize>> {
+        let provider = self.inner.get_provider::<dyn ITextProvider2>()?;
+        provider.get_caret_range().ok()?.range?.text_offsets().ok()?
+    }
+
+    #[cfg(feature = "text-editor")]
+    fn text_span_for_unit(&self, offset: i64, unit: TextUnit) -> FrnTextSpan {
+        self.with_text_ops(|text, ops| ops.unit_span(text, usize::try_from(offset).ok()?, unit))
+            .and_then(text_span_from_offsets)
+            .unwrap_or(UNAVAILABLE_TEXT_SPAN)
+    }
+
     fn on_peer_property_changed(&self, e: &AutomationPropertyChangedEventArgs) {
-        let property = property_map().into_iter().find(|(key, _)| *key == e.property()).map(|(_, value)| value);
+        let property = property_map()
+            .into_iter()
+            .find(|(key, _)| *key == e.property())
+            .map(|(_, value)| value);
         if let Some(property) = property {
             if let Some(node) = self.node() {
                 node.property_changed(property);
@@ -195,10 +304,8 @@ impl Drop for FrnAutomationPeer {
                 }
             }
         });
-        // The finalizer of the reference. Only a wrapper whose node was never
-        // set, or was set by something other than a native element, gets
-        // here: an element keeps the wrapper of its node alive (see
-        // `WRAPPERS`).
+        // Normally the native element clears this cache before releasing its
+        // wrapper. Also dispose nodes supplied by other platform clients.
         if let Some(node) = self.node.get_mut().take() {
             node.dispose();
         }
@@ -249,25 +356,24 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
 
     fn set_node(&self, node: Option<&IFrnAutomationNode>) {
         crate::callback_base::guard((), || {
-            if self.node.borrow().is_some() {
+            if node.is_some() && self.node.borrow().is_some() {
                 panic!("The FrnAutomationPeer already has a node.");
             }
-            // A counted reference, as in the reference. The element that owns
-            // the node deletes it in its `dealloc` without regard to its
-            // reference count (`automation.mm`), so the pointer would dangle
-            // if the element were ever deallocated while the wrapper lives;
-            // the reference cycle described at `WRAPPERS` keeps that from
-            // happening, in the reference as here.
-            *self.node.borrow_mut() = node.map(ComPtr::from_ref);
+            // The native element releases counted references rather than
+            // deleting a node retained by another client. Clearing on element
+            // release allows an externally retained live peer to be acquired
+            // again, without replacing a still-active platform node.
+            let previous = self.node.replace(node.map(ComPtr::from_ref));
+            drop(previous);
         })
     }
 
     fn get_accelerator_key(&self) -> Option<ComPtr<IFrnString>> {
-        self.guard_live(None, || to_frn_string(self.inner.get_accelerator_key().as_deref()))
+        self.live_text(AutomationPeer::get_accelerator_key)
     }
 
     fn get_access_key(&self) -> Option<ComPtr<IFrnString>> {
-        self.guard_live(None, || to_frn_string(self.inner.get_access_key().as_deref()))
+        self.live_text(AutomationPeer::get_access_key)
     }
 
     fn get_automation_control_type(&self) -> FrnAutomationControlType {
@@ -277,7 +383,7 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     }
 
     fn get_automation_id(&self) -> Option<ComPtr<IFrnString>> {
-        self.guard_live(None, || to_frn_string(self.inner.get_automation_id().as_deref()))
+        self.live_text(AutomationPeer::get_automation_id)
     }
 
     fn get_bounding_rectangle(&self) -> FrnRect {
@@ -293,7 +399,7 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     }
 
     fn get_class_name(&self) -> Option<ComPtr<IFrnString>> {
-        self.guard_live(None, || to_frn_string(Some(&self.inner.get_class_name())))
+        self.live_text(|peer| Some(peer.get_class_name()))
     }
 
     fn get_labeled_by(&self) -> Option<ComPtr<IFrnAutomationPeer>> {
@@ -301,7 +407,7 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     }
 
     fn get_name(&self) -> Option<ComPtr<IFrnString>> {
-        self.guard_live(None, || to_frn_string(Some(&self.inner.get_name())))
+        self.live_text(|peer| Some(peer.get_name()))
     }
 
     fn get_parent(&self) -> Option<ComPtr<IFrnAutomationPeer>> {
@@ -545,10 +651,22 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
         self.guard_live(None, || to_frn_string(self.provider::<dyn IValueProvider>().value().as_deref()))
     }
 
-    fn value_provider_set_value(&self, value: Option<&CStr>) {
+    fn value_provider_set_value(&self, value: *const c_void, length: u64) {
         self.guard_live((), || {
-            let value = value.map(|value| value.to_string_lossy().into_owned());
-            if let Err(e) = self.provider::<dyn IValueProvider>().set_value(value.as_deref()) {
+            let value = if value.is_null() {
+                if length != 0 {
+                    return;
+                }
+                None
+            } else {
+                let Ok(length) = isize::try_from(length) else { return };
+                // SAFETY: AppKit supplies a UTF-8 buffer with this byte count
+                // and holds its storage for the duration of this call.
+                let bytes = unsafe { std::slice::from_raw_parts(value.cast::<u8>(), length as usize) };
+                let Ok(value) = std::str::from_utf8(bytes) else { return };
+                Some(value)
+            };
+            if let Err(e) = self.provider::<dyn IValueProvider>().set_value(value) {
                 // The value provider reports any error its setter throws in the reference.
                 crate::callback_base::raise_exception(Box::new(e));
             }
@@ -559,12 +677,24 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
         self.guard_live(false, || self.provider::<dyn IValueProvider>().is_read_only())
     }
 
+    // NSAccessibility has one help text: the help text, then the full description
+    // (AutomationProperties.FullDescription), each when the element has it. Composed here rather
+    // than by a query of its own, which every application would carry.
     fn get_help_text(&self) -> Option<ComPtr<IFrnString>> {
-        self.guard_live(None, || to_frn_string(Some(&self.inner.get_help_text())))
+        self.live_text(|peer| {
+            let mut help = peer.get_help_text();
+            if let Some(description) = peer.get_full_description() {
+                if !help.is_empty() {
+                    help.push('\n');
+                }
+                help.push_str(&description);
+            }
+            Some(help)
+        })
     }
 
     fn get_placeholder_text(&self) -> Option<ComPtr<IFrnString>> {
-        self.guard_live(None, || to_frn_string(Some(&self.inner.get_placeholder_text())))
+        self.live_text(|peer| Some(peer.get_placeholder_text()))
     }
 
     fn get_landmark_type(&self) -> FrnLandmarkType {
@@ -580,6 +710,384 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     fn get_live_setting(&self) -> FrnLiveSetting {
         self.guard_live(FrnLiveSetting::default(), || FrnLiveSetting(self.inner.get_live_setting() as i32))
     }
+
+    fn get_localized_landmark_type(&self) -> Option<ComPtr<IFrnString>> {
+        self.live_text(AutomationPeer::get_localized_landmark_type)
+    }
+
+    fn text_provider_has_ranges(&self) -> bool {
+        TextRanges::text_provider_has_ranges(self)
+    }
+
+    fn text_provider_is_multiline(&self) -> bool {
+        TextRanges::text_provider_is_multiline(self)
+    }
+
+    fn text_provider_can_select(&self) -> bool {
+        TextRanges::text_provider_can_select(self)
+    }
+
+    fn text_provider_get_document_span(&self) -> FrnTextSpan {
+        TextRanges::text_provider_get_document_span(self)
+    }
+
+    fn text_provider_get_selection(&self) -> Option<ComPtr<IFrnTextSpanArray>> {
+        TextRanges::text_provider_get_selection(self)
+    }
+
+    fn text_provider_get_visible_span(&self) -> FrnTextSpan {
+        TextRanges::text_provider_get_visible_span(self)
+    }
+
+    fn text_provider_get_string(&self, span: FrnTextSpan) -> Option<ComPtr<IFrnString>> {
+        TextRanges::text_provider_get_string(self, span)
+    }
+
+    fn text_provider_get_bounds(&self, span: FrnTextSpan) -> FrnRect {
+        TextRanges::text_provider_get_bounds(self, span)
+    }
+
+    fn text_provider_get_character_span(&self, offset: i64) -> FrnTextSpan {
+        TextRanges::text_provider_get_character_span(self, offset)
+    }
+
+    fn text_provider_get_span_from_point(&self, point: FrnPoint) -> FrnTextSpan {
+        TextRanges::text_provider_get_span_from_point(self, point)
+    }
+
+    fn text_provider_select(&self, span: FrnTextSpan) {
+        TextRanges::text_provider_select(self, span)
+    }
+
+    fn text_provider_has_logical_lines(&self) -> bool {
+        TextRanges::text_provider_has_logical_lines(self)
+    }
+
+    fn text_provider_get_line_for_index(&self, offset: i64) -> i64 {
+        TextRanges::text_provider_get_line_for_index(self, offset)
+    }
+
+    fn text_provider_get_range_for_line(&self, index: i64) -> FrnTextSpan {
+        TextRanges::text_provider_get_range_for_line(self, index)
+    }
+
+    fn text_provider_get_insertion_point_line(&self) -> i64 {
+        TextRanges::text_provider_get_insertion_point_line(self)
+    }
+
+    fn text_provider_has_styles(&self) -> bool {
+        TextRanges::text_provider_has_styles(self)
+    }
+
+    fn text_provider_get_style_span(&self, offset: i64) -> FrnTextSpan {
+        TextRanges::text_provider_get_style_span(self, offset)
+    }
+
+    fn text_provider_get_styled_text(&self, span: FrnTextSpan) -> Option<ComPtr<IFrnStyledText>> {
+        TextRanges::text_provider_get_styled_text(self, span)
+    }
+}
+
+/// The text ranges of a text provider with span operations (an editor's), for native
+/// accessibility. With the `text-editor` feature off, native code never asks for them (its
+/// Objective-C text range methods are compiled out) and these answer with nothing.
+trait TextRanges {
+    fn text_provider_has_ranges(&self) -> bool;
+    fn text_provider_is_multiline(&self) -> bool;
+    fn text_provider_can_select(&self) -> bool;
+    fn text_provider_get_document_span(&self) -> FrnTextSpan;
+    fn text_provider_get_selection(&self) -> Option<ComPtr<IFrnTextSpanArray>>;
+    fn text_provider_get_visible_span(&self) -> FrnTextSpan;
+    fn text_provider_get_string(&self, span: FrnTextSpan) -> Option<ComPtr<IFrnString>>;
+    fn text_provider_get_bounds(&self, span: FrnTextSpan) -> FrnRect;
+    fn text_provider_get_character_span(&self, offset: i64) -> FrnTextSpan;
+    fn text_provider_get_span_from_point(&self, point: FrnPoint) -> FrnTextSpan;
+    fn text_provider_select(&self, span: FrnTextSpan);
+    fn text_provider_has_logical_lines(&self) -> bool;
+    fn text_provider_get_line_for_index(&self, offset: i64) -> i64;
+    fn text_provider_get_range_for_line(&self, index: i64) -> FrnTextSpan;
+    fn text_provider_get_insertion_point_line(&self) -> i64;
+    fn text_provider_has_styles(&self) -> bool;
+    fn text_provider_get_style_span(&self, offset: i64) -> FrnTextSpan;
+    fn text_provider_get_styled_text(&self, span: FrnTextSpan) -> Option<ComPtr<IFrnStyledText>>;
+}
+
+#[cfg(feature = "text-editor")]
+impl TextRanges for FrnAutomationPeer {
+    fn text_provider_has_ranges(&self) -> bool {
+        self.guard_live(false, || self.has_text_spans)
+    }
+
+    fn text_provider_is_multiline(&self) -> bool {
+        self.with_text_ops(|text, _| Some(text.is_multiline())).unwrap_or(false)
+    }
+
+    fn text_provider_can_select(&self) -> bool {
+        self.with_text_ops(|text, ops| Some(ops.can_select(text))).unwrap_or(false)
+    }
+
+    fn text_provider_get_document_span(&self) -> FrnTextSpan {
+        self.with_text_ops(|text, ops| ops.document_span(text))
+            .and_then(text_span_from_offsets)
+            .unwrap_or(UNAVAILABLE_TEXT_SPAN)
+    }
+
+    fn text_provider_get_selection(&self) -> Option<ComPtr<IFrnTextSpanArray>> {
+        self.with_text_ops(|text, ops| {
+            let selection = ops.selection(text, self.text_caret_offsets())?;
+            let spans = selection.spans.into_iter().filter_map(text_span_from_offsets).collect();
+            let primary = selection.primary.and_then(text_span_from_offsets);
+            Some(IFrnTextSpanArray::from_impl(TextSpanArray { spans, primary }))
+        })
+    }
+
+    fn text_provider_get_visible_span(&self) -> FrnTextSpan {
+        self.with_text_ops(|text, ops| ops.visible_span(text))
+            .and_then(text_span_from_offsets)
+            .unwrap_or(UNAVAILABLE_TEXT_SPAN)
+    }
+
+    fn text_provider_get_string(&self, span: FrnTextSpan) -> Option<ComPtr<IFrnString>> {
+        self.with_text_ops(|text, ops| to_frn_string(Some(&ops.string(text, text_offsets(span)?)?)))
+    }
+
+    fn text_provider_get_bounds(&self, span: FrnTextSpan) -> FrnRect {
+        let bounds = self.with_text_ops(|text, ops| ops.bounds(text, text_offsets(span)?));
+        to_frn_rect(bounds.unwrap_or_default())
+    }
+
+    fn text_provider_get_character_span(&self, offset: i64) -> FrnTextSpan {
+        self.text_span_for_unit(offset, TextUnit::Character)
+    }
+
+    fn text_provider_get_span_from_point(&self, point: FrnPoint) -> FrnTextSpan {
+        self.with_text_ops(|text, ops| ops.span_from_point(text, Point::new(point.x, point.y)))
+            .and_then(text_span_from_offsets)
+            .unwrap_or(UNAVAILABLE_TEXT_SPAN)
+    }
+
+    fn text_provider_select(&self, span: FrnTextSpan) {
+        let _ = self.with_text_ops(|text, ops| {
+            ops.select(text, text_offsets(span)?);
+            Some(())
+        });
+    }
+
+    fn text_provider_has_logical_lines(&self) -> bool {
+        self.with_text_ops(|text, ops| Some(ops.has_logical_lines(text))).unwrap_or(false)
+    }
+
+    fn text_provider_get_line_for_index(&self, offset: i64) -> i64 {
+        self.with_text_ops(|text, ops| {
+            i64::try_from(ops.line_for_index(text, usize::try_from(offset).ok()?)?).ok()
+        })
+        .unwrap_or(-1)
+    }
+
+    fn text_provider_get_range_for_line(&self, index: i64) -> FrnTextSpan {
+        self.with_text_ops(|text, ops| ops.range_for_line(text, usize::try_from(index).ok()?))
+            .and_then(text_span_from_offsets)
+            .unwrap_or(UNAVAILABLE_TEXT_SPAN)
+    }
+
+    fn text_provider_get_insertion_point_line(&self) -> i64 {
+        self.with_text_ops(|text, ops| {
+            i64::try_from(ops.line_for_index(text, self.text_caret_offsets()?.start)?).ok()
+        })
+        .unwrap_or(-1)
+    }
+
+    fn text_provider_has_styles(&self) -> bool {
+        self.with_text_ops(|text, ops| Some(ops.has_styles(text))).unwrap_or(false)
+    }
+
+    fn text_provider_get_style_span(&self, offset: i64) -> FrnTextSpan {
+        self.text_span_for_unit(offset, TextUnit::Format)
+    }
+
+    fn text_provider_get_styled_text(&self, span: FrnTextSpan) -> Option<ComPtr<IFrnStyledText>> {
+        self.with_text_ops(|text, ops| {
+            let (string, runs) = ops.styled_text(text, text_offsets(span)?)?;
+            let runs = runs.into_iter().map(StyledTextRun::new).collect::<Option<Vec<_>>>()?;
+            Some(IFrnStyledText::from_impl(StyledText { text: string, runs }))
+        })
+    }
+}
+
+#[cfg(not(feature = "text-editor"))]
+impl TextRanges for FrnAutomationPeer {
+    fn text_provider_has_ranges(&self) -> bool {
+        false
+    }
+    fn text_provider_is_multiline(&self) -> bool {
+        false
+    }
+    fn text_provider_can_select(&self) -> bool {
+        false
+    }
+    fn text_provider_get_document_span(&self) -> FrnTextSpan {
+        UNAVAILABLE_TEXT_SPAN
+    }
+    fn text_provider_get_selection(&self) -> Option<ComPtr<IFrnTextSpanArray>> {
+        None
+    }
+    fn text_provider_get_visible_span(&self) -> FrnTextSpan {
+        UNAVAILABLE_TEXT_SPAN
+    }
+    fn text_provider_get_string(&self, span: FrnTextSpan) -> Option<ComPtr<IFrnString>> {
+        let _ = (span,);
+        None
+    }
+    fn text_provider_get_bounds(&self, span: FrnTextSpan) -> FrnRect {
+        let _ = (span,);
+        to_frn_rect(Default::default())
+    }
+    fn text_provider_get_character_span(&self, offset: i64) -> FrnTextSpan {
+        let _ = (offset,);
+        UNAVAILABLE_TEXT_SPAN
+    }
+    fn text_provider_get_span_from_point(&self, point: FrnPoint) -> FrnTextSpan {
+        let _ = (point,);
+        UNAVAILABLE_TEXT_SPAN
+    }
+    fn text_provider_select(&self, span: FrnTextSpan) {
+        let _ = (span,);
+        ()
+    }
+    fn text_provider_has_logical_lines(&self) -> bool {
+        false
+    }
+    fn text_provider_get_line_for_index(&self, offset: i64) -> i64 {
+        let _ = (offset,);
+        -1
+    }
+    fn text_provider_get_range_for_line(&self, index: i64) -> FrnTextSpan {
+        let _ = (index,);
+        UNAVAILABLE_TEXT_SPAN
+    }
+    fn text_provider_get_insertion_point_line(&self) -> i64 {
+        -1
+    }
+    fn text_provider_has_styles(&self) -> bool {
+        false
+    }
+    fn text_provider_get_style_span(&self, offset: i64) -> FrnTextSpan {
+        let _ = (offset,);
+        UNAVAILABLE_TEXT_SPAN
+    }
+    fn text_provider_get_styled_text(&self, span: FrnTextSpan) -> Option<ComPtr<IFrnStyledText>> {
+        let _ = (span,);
+        None
+    }
+}
+
+const UNAVAILABLE_TEXT_SPAN: FrnTextSpan = FrnTextSpan { start: -1, end: -1 };
+
+#[cfg(feature = "text-editor")]
+fn text_offsets(span: FrnTextSpan) -> Option<Range<usize>> {
+    let start = usize::try_from(span.start).ok()?;
+    let end = usize::try_from(span.end).ok()?;
+    (start <= end).then_some(start..end)
+}
+
+#[cfg(feature = "text-editor")]
+fn text_span_from_offsets(offsets: Range<usize>) -> Option<FrnTextSpan> {
+    Some(FrnTextSpan {
+        start: i64::try_from(offsets.start).ok()?,
+        end: i64::try_from(offsets.end).ok()?,
+    })
+}
+
+#[cfg(feature = "text-editor")]
+struct TextSpanArray {
+    spans: Vec<FrnTextSpan>,
+    primary: Option<FrnTextSpan>,
+}
+
+#[cfg(feature = "text-editor")]
+impl IFrnTextSpanArrayImpl for TextSpanArray {
+    fn get_count(&self) -> u32 {
+        self.spans.len().min(u32::MAX as usize) as u32
+    }
+
+    fn get(&self, index: u32) -> FrnTextSpan {
+        self.spans.get(index as usize).copied().unwrap_or(UNAVAILABLE_TEXT_SPAN)
+    }
+
+    fn get_primary(&self) -> FrnTextSpan {
+        self.primary.unwrap_or(UNAVAILABLE_TEXT_SPAN)
+    }
+}
+
+#[cfg(feature = "text-editor")]
+const fn frn_text_color(color: Color) -> FrnColor {
+    FrnColor { alpha: color.a, red: color.r, green: color.g, blue: color.b }
+}
+
+#[cfg(feature = "text-editor")]
+const UNAVAILABLE_TEXT_STYLE: FrnTextStyle = FrnTextStyle {
+    span: UNAVAILABLE_TEXT_SPAN,
+    font_size: 0.0,
+    font_weight: FontWeight::Normal.0,
+    script: 0,
+    italic: false,
+    underline: false,
+    strikethrough: false,
+    has_foreground: false,
+    has_background: false,
+    foreground: frn_text_color(Color::from_argb(0, 0, 0, 0)),
+    background: frn_text_color(Color::from_argb(0, 0, 0, 0)),
+};
+
+#[cfg(feature = "text-editor")]
+struct StyledTextRun {
+    style: FrnTextStyle,
+    font_name: Option<String>,
+}
+
+#[cfg(feature = "text-editor")]
+impl StyledTextRun {
+    fn new(run: TextStyleSpan) -> Option<Self> {
+        let style = FrnTextStyle {
+            span: text_span_from_offsets(run.span)?,
+            font_size: run.font_size,
+            font_weight: run.font_weight,
+            script: run.script,
+            italic: run.italic,
+            underline: run.underline,
+            strikethrough: run.strikethrough,
+            has_foreground: run.foreground.is_some(),
+            has_background: run.background.is_some(),
+            foreground: run.foreground.map_or(UNAVAILABLE_TEXT_STYLE.foreground, frn_text_color),
+            background: run.background.map_or(UNAVAILABLE_TEXT_STYLE.background, frn_text_color),
+        };
+        Some(Self { style, font_name: run.font_name })
+    }
+}
+
+#[cfg(feature = "text-editor")]
+struct StyledText {
+    text: String,
+    runs: Vec<StyledTextRun>,
+}
+
+#[cfg(feature = "text-editor")]
+impl IFrnStyledTextImpl for StyledText {
+    fn get_text(&self) -> Option<ComPtr<IFrnString>> {
+        to_frn_string(Some(&self.text))
+    }
+
+    fn get_run_count(&self) -> u32 {
+        self.runs.len().min(u32::MAX as usize) as u32
+    }
+
+    fn get_style(&self, index: u32) -> FrnTextStyle {
+        self.runs.get(index as usize).map_or(UNAVAILABLE_TEXT_STYLE, |run| run.style)
+    }
+
+    fn get_font_name(&self, index: u32) -> Option<ComPtr<IFrnString>> {
+        to_frn_string(self.runs.get(index as usize)?.font_name.as_deref())
+    }
 }
 
 /// A list of automation peers exposed to native code.
@@ -589,7 +1097,12 @@ pub(crate) struct FrnAutomationPeerArray {
 
 impl FrnAutomationPeerArray {
     pub(crate) fn new(items: &[Ref<AutomationPeer>]) -> Self {
-        Self { items: items.iter().filter_map(|x| FrnAutomationPeer::wrap(Some(x.clone()))).collect() }
+        Self {
+            items: items
+                .iter()
+                .filter_map(|x| FrnAutomationPeer::wrap(Some(x.clone())))
+                .collect(),
+        }
     }
 }
 
@@ -635,10 +1148,23 @@ mod tests {
         peer.bring_into_view();
     }
 
+    #[test]
+    fn a_masked_text_box_is_no_value_provider_for_the_native_layer() {
+        let text_box = ferroui_controls::TextBox::new();
+        text_box.set_text(Some("synthetic fixture"));
+        let peer = FrnAutomationPeer::wrap(Some(ControlAutomationPeer::create_peer_for_element(&text_box)))
+            .expect("native wrapper");
+        assert!(peer.is_value_provider());
+
+        text_box.set_password_char('*');
+        assert!(!peer.is_value_provider());
+        assert!(peer.value_provider_get_value().is_none());
+    }
+
     use crate::frn_string::frn_string_to_string;
     use ferroui_base::threading::Dispatcher;
     use ferroui_controls::automation::AutomationProperties;
-    use ferroui_controls::{Border, Button, CheckBox, Expander, Panel};
+    use ferroui_controls::{Border, Button, CheckBox, Expander, Panel, TextBlock};
     use std::cell::Cell;
 
     struct TestScope {
@@ -647,7 +1173,9 @@ mod tests {
 
     fn test_scope() -> TestScope {
         Control::reset_loaded_queue_for_unit_tests();
-        TestScope { _dispatcher: Dispatcher::unit_test_scope() }
+        TestScope {
+            _dispatcher: Dispatcher::unit_test_scope(),
+        }
     }
 
     impl Drop for TestScope {
@@ -694,6 +1222,194 @@ mod tests {
 
     fn text(s: Option<ComPtr<IFrnString>>) -> Option<String> {
         s.and_then(|s| frn_string_to_string(&s))
+    }
+
+    /// A single native callback inside the real dispatcher's managed frame.
+    /// No window server or Ribbon library is involved in this regression.
+    struct QueryThreading(Box<dyn Fn()>);
+
+    impl IFrnPlatformThreadingInterfaceImpl for QueryThreading {
+        fn get_current_thread_is_loop_thread(&self) -> bool {
+            true
+        }
+        fn set_events(&self, _: Option<&IFrnPlatformThreadingInterfaceEvents>) {}
+        fn create_loop_cancellation(&self) -> Option<ComPtr<IFrnLoopCancellation>> {
+            None
+        }
+        fn run_loop(&self, _: Option<&IFrnLoopCancellation>) {
+            (self.0)();
+        }
+        fn signal(&self) {}
+        fn update_timer(&self, _: i32) {}
+        fn request_background_processing(&self) {}
+    }
+
+    #[test]
+    fn released_control_is_unavailable_to_native_queries_without_dispatcher_panic() {
+        use crate::dispatcher_impl::DispatcherImpl;
+        use ferroui_base::threading::{CancellationToken, IControlledDispatcherImpl};
+        let _scope = test_scope();
+        let control = TextBlock::new();
+        control.set_text(Some("temporary tab label"));
+        let owner = control.downgrade();
+        let bridge = native(&control);
+        assert_eq!(text(bridge.get_name()).as_deref(), Some("temporary tab label"));
+        drop(control);
+        assert!(
+            owner.upgrade().is_none(),
+            "the native bridge must not keep the control alive"
+        );
+        let threading = IFrnPlatformThreadingInterface::from_impl(QueryThreading(Box::new(move || {
+            assert_eq!(bridge.get_automation_control_type().0, 0);
+            assert!(bridge.get_name().is_none());
+            assert!(!bridge.is_control_element());
+            assert!(!bridge.is_enabled());
+            assert!(bridge.get_parent().is_none());
+        })));
+        let dispatcher = DispatcherImpl::new(threading);
+        // Before the correction, each query appears to return an unavailable
+        // value but queues the expired-owner panic. The real dispatcher then
+        // rethrows it here, just as it ended the native application's run loop.
+        dispatcher.run_loop(CancellationToken::none());
+    }
+
+    #[test]
+    fn live_provider_errors_still_reach_the_dispatcher() {
+        use crate::dispatcher_impl::DispatcherImpl;
+        use ferroui_base::threading::{CancellationToken, IControlledDispatcherImpl};
+        let _scope = test_scope();
+        let button = Button::new();
+        button.set_is_enabled(false);
+        let bridge = native(&button);
+        assert!(bridge.is_invoke_provider());
+        let threading = IFrnPlatformThreadingInterface::from_impl(QueryThreading(Box::new(move || {
+            bridge.invoke_provider_invoke();
+        })));
+        let dispatcher = DispatcherImpl::new(threading);
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            dispatcher.run_loop(CancellationToken::none());
+        }));
+        assert!(result.unwrap_err().is::<ElementNotEnabledError>());
+    }
+
+    struct NativePool(*mut c_void);
+
+    #[link(name = "objc")]
+    unsafe extern "C" {
+        fn objc_getClass(name: *const std::ffi::c_char) -> *mut c_void;
+        fn sel_registerName(name: *const std::ffi::c_char) -> *mut c_void;
+        fn objc_msgSend();
+        fn objc_autoreleasePoolPush() -> *mut c_void;
+        fn objc_autoreleasePoolPop(pool: *mut c_void);
+    }
+
+    impl NativePool {
+        fn new() -> Self {
+            // SAFETY: this thread creates and pops its own nested ARC pool.
+            Self(unsafe { objc_autoreleasePoolPush() })
+        }
+    }
+
+    impl Drop for NativePool {
+        fn drop(&mut self) {
+            // SAFETY: this pool is popped exactly once, on its creating thread.
+            unsafe { objc_autoreleasePoolPop(self.0) }
+        }
+    }
+
+    fn acquire_native_element(peer: &IFrnAutomationPeer) -> *mut c_void {
+        // SAFETY: the linked native backend defines this class and selector.
+        // The function pointer matches +acquire:'s exact pointer signature;
+        // the borrowed COM peer lives throughout the synchronous call.
+        unsafe {
+            let class = objc_getClass(c"FrnAccessibilityElement".as_ptr());
+            assert!(!class.is_null());
+            let selector = sel_registerName(c"acquire:".as_ptr());
+            let send: unsafe extern "C" fn(*mut c_void, *mut c_void, *const IFrnAutomationPeer) -> *mut c_void =
+                std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
+            send(class, selector, peer)
+        }
+    }
+
+    #[test]
+    fn native_title_query_is_safe_after_control_release() {
+        use crate::dispatcher_impl::DispatcherImpl;
+        use ferroui_base::threading::{CancellationToken, IControlledDispatcherImpl};
+        let _scope = test_scope();
+        let _pool = NativePool::new();
+        let control = TextBlock::new();
+        let owner = control.downgrade();
+        let bridge = native(&control);
+        let element = acquire_native_element(&bridge);
+        assert!(!element.is_null());
+        drop(control);
+        assert!(owner.upgrade().is_none());
+        let threading = IFrnPlatformThreadingInterface::from_impl(QueryThreading(Box::new(move || {
+            // SAFETY: this live, pool-owned element implements both selectors.
+            // These signatures match AppKit's pointer and BOOL return values.
+            unsafe {
+                let send_id: unsafe extern "C" fn(*mut c_void, *mut c_void) -> *mut c_void =
+                    std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
+                let send_bool: unsafe extern "C" fn(*mut c_void, *mut c_void) -> bool =
+                    std::mem::transmute(objc_msgSend as unsafe extern "C" fn());
+                assert!(send_id(element, sel_registerName(c"accessibilityTitle".as_ptr())).is_null());
+                assert!(!send_bool(
+                    element,
+                    sel_registerName(c"isAccessibilityElement".as_ptr())
+                ));
+                assert!(!send_bool(
+                    element,
+                    sel_registerName(c"isAccessibilityEnabled".as_ptr())
+                ));
+            }
+        })));
+        let dispatcher = DispatcherImpl::new(threading);
+        dispatcher.run_loop(CancellationToken::none());
+    }
+
+    #[test]
+    fn native_element_releases_its_bridge_after_the_last_native_reference() {
+        let _scope = test_scope();
+        let control = TextBlock::new();
+        let wrapper = FrnAutomationPeer::wrap(Some(peer_of(&control))).unwrap();
+        let weak = Rc::downgrade(&wrapper);
+        let bridge = IFrnAutomationPeer::from_impl(wrapper.clone());
+        {
+            let _pool = NativePool::new();
+            assert!(!acquire_native_element(&bridge).is_null());
+            drop(bridge);
+            drop(wrapper);
+            assert!(
+                weak.upgrade().is_some(),
+                "the native element retains its bridge while alive"
+            );
+        }
+        assert!(
+            weak.upgrade().is_none(),
+            "the platform node must not form a permanent ARC/COM/Rust cycle"
+        );
+    }
+
+    #[test]
+    fn released_native_element_clears_its_node_and_can_be_recreated() {
+        let _scope = test_scope();
+        let control = TextBlock::new();
+        let wrapper = FrnAutomationPeer::wrap(Some(peer_of(&control))).unwrap();
+        let bridge = IFrnAutomationPeer::from_impl(wrapper.clone());
+        for _ in 0..2 {
+            let pool = NativePool::new();
+            assert!(!acquire_native_element(&bridge).is_null());
+            let node = bridge.get_node().expect("an active native element has a node");
+            drop(pool);
+            assert!(
+                bridge.get_node().is_none(),
+                "the released element must clear the wrapper cache"
+            );
+            // A retained COM node is safe after its former ARC owner dies.
+            node.children_changed();
+            node.property_changed(FrnAutomationProperty::AutomationPeer_Name);
+            node.focus_changed();
+        }
     }
 
     /// Native code finds the accessibility element of a peer through the
@@ -762,7 +1478,10 @@ mod tests {
 
         assert_eq!(
             *events.properties.borrow(),
-            vec![FrnAutomationProperty::AutomationPeer_AutomationId, FrnAutomationProperty::AutomationPeer_Name]
+            vec![
+                FrnAutomationProperty::AutomationPeer_AutomationId,
+                FrnAutomationProperty::AutomationPeer_Name
+            ]
         );
     }
 
@@ -826,8 +1545,9 @@ mod tests {
         let children = native(&panel).get_children().expect("children");
 
         assert_eq!(children.get_count(), 2);
-        let names: Vec<_> =
-            (0..2).map(|i| text(children.get(i).unwrap().unwrap().get_name()).unwrap_or_default()).collect();
+        let names: Vec<_> = (0..2)
+            .map(|i| text(children.get(i).unwrap().unwrap().get_name()).unwrap_or_default())
+            .collect();
         assert_eq!(names, ["first", "second"]);
         assert_eq!(children.get(2).err(), Some(HResult::INVALIDARG));
 
@@ -844,7 +1564,10 @@ mod tests {
         AutomationProperties::set_help_text(&button, Some("Confirms"));
         let peer = native(&button);
 
-        assert_eq!(peer.get_automation_control_type(), FrnAutomationControlType::AutomationButton);
+        assert_eq!(
+            peer.get_automation_control_type(),
+            FrnAutomationControlType::AutomationButton
+        );
         assert_eq!(text(peer.get_automation_id()), Some("ok-button".to_string()));
         assert_eq!(text(peer.get_name()), Some("OK".to_string()));
         assert_eq!(text(peer.get_help_text()), Some("Confirms".to_string()));
@@ -909,7 +1632,10 @@ mod tests {
 
         assert_eq!(check_box.is_checked(), Some(true));
         assert_eq!(peer.toggle_provider_get_toggle_state(), 1);
-        assert!(events.properties.borrow().contains(&FrnAutomationProperty::ToggleProvider_ToggleState));
+        assert!(events
+            .properties
+            .borrow()
+            .contains(&FrnAutomationProperty::ToggleProvider_ToggleState));
     }
 
     #[test]

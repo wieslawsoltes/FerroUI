@@ -14,6 +14,29 @@ categories.workspace = true
 [lib]
 path = "lib.rs"
 
+[features]
+# The text ranges of an editor's text provider for VoiceOver: the Objective-C text range methods of
+# the accessibility element (character, line, selection and style ranges) and the TextProvider
+# methods of the automation peer behind them. Off by default, so an application without an editor
+# links none of it; `ferroui-edit` turns it on, so every application that links the editor has it.
+# Without it the accessibility of text fields is the one without span support (docs/binary-size.md).
+text-editor = []
+# The web custom formats a browser exchanges application formats with (Chromium's map and its
+# numbered slots) on the macOS clipboard, and the checks of a pasteboard that changes while it is
+# read: the Rust side and clipboard.mm. Off by default, so an application without it has main's
+# clipboard and links none of it; `ferroui-edit` turns it on.
+chromium-clipboard-map = ["ferroui-base/chromium-clipboard-map"]
+# The AppKit wheel axes (`PlatformWheelDelta::MacOS`) of the wheel events: the top-level answers the
+# view's wheel extension. Off by default, so an application that does not read them links none of it;
+# the ribbon turns it on. Without it the wheel events carry no platform data, as on main.
+platform-wheel-delta = []
+# NSAlert as a sheet on the window for a text-only ContentDialog (#1864): FrnAlerts.mm, the IFrnAlerts
+# of the top-level (FRN_ALERTS) and the dialog feature of the top-level. Off by default, so an
+# application that does not show its dialogs as alerts of the platform links none of it; it turns the
+# feature on through the crate it depends on (`ferroui-desktop/alerts`, `ferroui/alerts`). Without
+# it the dialogs are drawn by the framework.
+alerts = []
+
 [dependencies]
 ferroui-base.workspace = true
 ferroui-controls.workspace = true
@@ -25,6 +48,15 @@ ferroui-metal.workspace = true
 ferroui-opengl.workspace = true
 # The URLs of the storage and the activation (C5 of #423).
 url.workspace = true
+
+# The notifications of the UserNotifications framework (`app_notification_manager.rs`, #1276),
+# reached through the Objective-C runtime: the versions the lock file has.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { version = "0.6.5" }
+block2 = { version = "0.6.2" }
+objc2-foundation = { version = "0.3.2", default-features = false, features = [
+    "std", "NSArray", "NSBundle", "NSDictionary", "NSError", "NSObject", "NSSet", "NSString",
+] }
 
 [dev-dependencies]
 ferroui-harfbuzz.workspace = true
@@ -54,6 +86,12 @@ harness = false
 [[test]]
 name = "text_input_options"
 path = "tests/text_input_options.rs"
+harness = false
+
+# The backend as a library of its own, loaded through `ferro_native_library_path` (#1049).
+[[test]]
+name = "native_library_path"
+path = "tests/native_library_path.rs"
 harness = false
 
 # The paints of a window that is shown and resized, counted on the real AppKit view

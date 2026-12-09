@@ -120,6 +120,18 @@ impl Host {
                 wrap,
             ));
         }
+        // A viewbox is a control, not a decorator, but holds one child in its `Child` (as the
+        // `Child` content property of the reference): the child of an element goes there.
+        if control.cast::<ferroui_controls::Viewbox>().is_some() {
+            fn wrap(child: Option<Ref<Control>>) -> BoxedValue {
+                Rc::new(child)
+            }
+            return Some(Host::Typed(
+                control.clone(),
+                ferroui_controls::Viewbox::child_property().as_property(),
+                wrap,
+            ));
+        }
         if let Some(panel) = control.cast::<Panel>() {
             return Some(Host::Panel(panel));
         }
@@ -318,10 +330,29 @@ impl Host {
                 for _ in 0..removed {
                     children.remove_at(start);
                 }
-                for (offset, item) in inserted.iter().enumerate() {
-                    match item {
-                        Placed::Control(control) => children.insert(start + offset, control.clone()),
-                        Placed::Value(_) => panic!("a panel holds controls; text is not a child of a panel (use a TextBlock)"),
+                if inserted.len() >= 2 {
+                    let batch: Vec<Ref<Control>> = inserted
+                        .iter()
+                        .map(|item| match item {
+                            Placed::Control(control) => control.clone(),
+                            Placed::Value(_) => {
+                                panic!("a panel holds controls; text is not a child of a panel (use a TextBlock)")
+                            }
+                        })
+                        .collect();
+                    if start == children.count() {
+                        children.add_range(batch);
+                    } else {
+                        children.insert_range(start, batch);
+                    }
+                } else {
+                    for (offset, item) in inserted.iter().enumerate() {
+                        match item {
+                            Placed::Control(control) => children.insert(start + offset, control.clone()),
+                            Placed::Value(_) => {
+                                panic!("a panel holds controls; text is not a child of a panel (use a TextBlock)")
+                            }
+                        }
                     }
                 }
             }
@@ -827,7 +858,7 @@ fn mount_control(element: ControlElement, host: &Rc<Host>) -> Rc<ControlInstance
     // element, a handler, a mount hook.
     let starts = !element.handlers.is_empty()
         || !element.on_mount.is_empty()
-        || element.props.iter().any(|entry| !matches!(entry.value, PropValue::Value(_)));
+        || element.props.iter().any(|entry| !matches!(entry.value, PropValue::Value(_) | PropValue::TemplateValue(_)));
     let owner = starts.then(Owner::new);
     // Whether a reconciler can reach the instance again: only then is the description of the
     // element (its values, its handlers' cells) kept for the comparison of a patch.
@@ -918,6 +949,11 @@ fn mount_prop(control: &Ref<Control>, property: &'static FerroProperty, value: P
             set_untyped(control, property, boxed.clone());
             MountedProp { property, value, owner: None, element: None }
         }
+        PropValue::TemplateValue(boxed) => {
+            let inner: &dyn ferroui_base::AnyValue = &**boxed;
+            control.set_value_untyped(property, inner.as_any(), BindingPriority::Template);
+            MountedProp { property, value, owner: None, element: None }
+        }
         PropValue::Element(element) => {
             let element = element.borrow_mut().take().unwrap_or_default();
             let owner = Owner::new();
@@ -965,7 +1001,16 @@ fn start_prop(control: &Ref<Control>, property: &'static FerroProperty, value: &
             let expression = control.bind_binding(property, &**binding);
             on_cleanup(move || expression.dispose());
         }
-        PropValue::Value(_) | PropValue::Element(_) | PropValue::TypedElement { .. } => {
+        PropValue::Resource { key, dynamic, convert, priority } => {
+            let binding = crate::resources::ResourceBinding::new(key.clone(), *dynamic, *convert);
+            let expression = control.bind_binding_with_priority(property, &binding, *priority, None);
+            on_cleanup(move || expression.dispose());
+        }
+        PropValue::TemplateBinding(binding) => {
+            let expression = control.bind_binding_with_priority(property, &**binding, BindingPriority::Template, None);
+            on_cleanup(move || expression.dispose());
+        }
+        PropValue::Value(_) | PropValue::TemplateValue(_) | PropValue::Element(_) | PropValue::TypedElement { .. } => {
             unreachable!("handled by mount_prop")
         }
     }
@@ -1518,6 +1563,10 @@ fn describe(instance: &Instance) -> crate::inspect::InstanceNode {
                 PropValue::TwoWay { .. } => "two-way",
                 PropValue::Element(_) | PropValue::TypedElement { .. } => "element",
                 PropValue::Binding(_) => "binding",
+                PropValue::Resource { dynamic: true, .. } => "dynamic resource",
+                PropValue::Resource { dynamic: false, .. } => "static resource",
+                PropValue::TemplateValue(_) => "template value",
+                PropValue::TemplateBinding(_) => "template binding",
             };
             let info = |property: &'static FerroProperty, source: &'static str| {
                 let value = control.control.get_value_untyped(property);

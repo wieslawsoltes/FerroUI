@@ -132,7 +132,8 @@ fn the_entries_of_a_unit_become_runs_called_where_they_were() {
         "::core::result::Result::Ok(styles_0)",
     ]);
     let units = units();
-    let (written, functions) = extract(lines, &units);
+    // One call of `rt::apply_theme_unit` each: the plan without regions (#853).
+    let (written, functions) = with_theme_unit_plan(ThemeUnitPlan::OFF, || extract(lines, &units));
     assert_eq!(written, body(&[
         "let resource_dictionary_0 = ::ferroui_base::controls::ResourceDictionary::new();",
         "rt::apply_theme_unit(active_theme_units(), 1, 0, &context, &resource_dictionary_0)?;",
@@ -188,7 +189,8 @@ fn a_run_ends_at_another_dictionary_and_at_another_unit() {
         END_MARKER,
     ]);
     let units = units();
-    let (written, functions) = extract(lines, &units);
+    // One call of `rt::apply_theme_unit` each: the plan without regions (#853).
+    let (written, functions) = with_theme_unit_plan(ThemeUnitPlan::OFF, || extract(lines, &units));
     assert_eq!(written, body(&[
         "let resource_dictionary_0 = ::ferroui_base::controls::ResourceDictionary::new();",
         "let resource_dictionary_1 = ::ferroui_base::controls::ResourceDictionary::new();",
@@ -284,10 +286,10 @@ fn the_table_lists_every_unit_with_its_runs() {
     assert!(table.ends_with("#[cfg(debug_assertions)]\npub static THEME_UNIT_TYPE_KEYS: &[&[&str]] = &[&[], &[\"Button\"], &[]];\n"), "{table}");
 }
 
-/// #853: the plan is off by default, and the emission of a closure can choose another one.
+/// #853: the plan is on by default, and the emission of a closure can choose another one.
 #[test]
-fn the_plan_of_the_runs_is_off_by_default() {
-    assert_eq!(DEFAULT_THEME_UNIT_PLAN, ThemeUnitPlan::OFF);
+fn the_plan_of_the_runs_is_on_by_default() {
+    assert_eq!(DEFAULT_THEME_UNIT_PLAN, ThemeUnitPlan::ON);
     assert_eq!(ThemeUnitPlan::current(), DEFAULT_THEME_UNIT_PLAN);
     let inner = with_theme_unit_plan(ThemeUnitPlan::ON, || {
         let nested = with_theme_unit_plan(ThemeUnitPlan::OFF.with_regions(true), ThemeUnitPlan::current);
@@ -356,7 +358,7 @@ fn consecutive_runs_into_one_dictionary_are_one_region() {
     let units_after = units.runs();
     // The same runs as without regions.
     let plain = four_units();
-    let (unchanged, plain_functions) = extract(region_body(), &plain);
+    let (unchanged, plain_functions) = with_theme_unit_plan(ThemeUnitPlan::OFF, || extract(region_body(), &plain));
     assert_eq!(functions, plain_functions);
     assert_eq!(units_after, plain.runs());
     assert_eq!(unchanged.iter().filter(|line| line.contains("rt::apply_theme_unit(")).count(), 6);

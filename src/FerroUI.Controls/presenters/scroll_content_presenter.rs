@@ -39,8 +39,21 @@ pub struct ScrollContentPresenter {
     base: ContentPresenter,
     arranging: Cell<bool>,
     extent: Cell<Size>,
-    logical_scroll_subscription: RefCell<Option<Subscription>>,
+    // Not upstream (docs/porting/desktop-performance.md, section 9.107): what is not read in every
+    // layout pass, in a box of its own. In the element it was 432 bytes, which kept the presenter
+    // in a block of 1,536.
+    state: Box<ScrollPresenterState>,
     viewport: Cell<Size>,
+    /// The zoom of the content (WinUI's `ZoomFactor` of the scroll viewer, not upstream).
+    zoom: Cell<f64>,
+}
+
+/// What a scroll content presenter keeps beside its extent, viewport and zoom: the logical
+/// scrolling, the gestures, the scroll anchor, the snap points and the owner
+/// (`ScrollContentPresenter::state`).
+struct ScrollPresenterState {
+    logical_scroll_subscription: RefCell<Option<Subscription>>,
+    updating_logical_scroll: Cell<bool>,
     active_logical_gesture_scrolls: RefCell<Option<HashMap<i32, Vector>>>,
     scroll_gesture_snap_points: RefCell<Option<HashMap<i32, Vector>>>,
     anchor_candidates: RefCell<Option<AnchorCandidates>>,
@@ -62,8 +75,6 @@ pub struct ScrollContentPresenter {
     /// (vertical, then horizontal).
     scroll_snap_points_subscriptions: RefCell<Option<[Rc<dyn IDisposable>; 2]>>,
     is_snap_points_updated: Cell<bool>,
-    /// The zoom of the content (WinUI's `ZoomFactor` of the scroll viewer, not upstream).
-    zoom: Cell<f64>,
 }
 
 ferro_class!(ScrollContentPresenter: ContentPresenter);
@@ -169,9 +180,47 @@ impl VisualImpl for ScrollContentPresenter {
 }
 
 impl LayoutableImpl for ScrollContentPresenter {
+    fn measure_hold_override(this: &Self, constraint: Size) -> Option<ferroui_base::layout::MeasureHold> {
+        let child = match this.child() {
+            Some(child) if this.state.logical_scroll_subscription.borrow().is_none() => child,
+            _ => return Self::parent_measure_hold_override(this, constraint),
+        };
+        let padding = this.get_child_padding();
+        let child_hold = child.measure_hold()?;
+        let hold = if this.can_horizontally_scroll() && this.can_vertically_scroll() {
+            ferroui_base::layout::MeasureHold::ANY
+        } else if this.can_vertically_scroll() {
+            ferroui_base::layout::MeasureHold::new(
+                (child_hold.width.0 + padding.left + padding.right, child_hold.width.1 + padding.left + padding.right),
+                (0.0, f64::INFINITY),
+            )
+        } else if this.can_horizontally_scroll() {
+            ferroui_base::layout::MeasureHold::new(
+                (0.0, f64::INFINITY),
+                (child_hold.height.0 + padding.top + padding.bottom, child_hold.height.1 + padding.top + padding.bottom),
+            )
+        } else {
+            child_hold.inflate(padding.left + padding.right, padding.top + padding.bottom)
+        };
+        // Desired size is clamped by `available_size` at line 212, so hold only while `available_size`
+        // stays at or above the unconstrained child+padding size along non-scrolling axes.
+        let desired = child.desired_size().inflate(padding);
+        let w = if this.can_horizontally_scroll() {
+            (desired.width.max(hold.width.0), f64::INFINITY)
+        } else {
+            (desired.width.max(hold.width.0), hold.width.1)
+        };
+        let h = if this.can_vertically_scroll() {
+            (desired.height.max(hold.height.0), f64::INFINITY)
+        } else {
+            (desired.height.max(hold.height.0), hold.height.1)
+        };
+        Some(ferroui_base::layout::MeasureHold::new(w, h))
+    }
+
     fn measure_override(this: &Self, available_size: Size) -> Size {
         let child = match this.child() {
-            Some(child) if this.logical_scroll_subscription.borrow().is_none() => child,
+            Some(child) if this.state.logical_scroll_subscription.borrow().is_none() => child,
             _ => return Self::parent_measure_override(this, available_size),
         };
 
@@ -193,8 +242,8 @@ impl LayoutableImpl for ScrollContentPresenter {
 
         child.measure(constraint);
 
-        if !this.is_snap_points_updated.get() {
-            this.is_snap_points_updated.set(true);
+        if !this.state.is_snap_points_updated.get() {
+            this.state.is_snap_points_updated.set(true);
             this.update_snap_points();
         }
 
@@ -203,7 +252,7 @@ impl LayoutableImpl for ScrollContentPresenter {
 
     fn arrange_override(this: &Self, final_size: Size) -> Size {
         let child = match this.child() {
-            Some(child) if this.logical_scroll_subscription.borrow().is_none() => child,
+            Some(child) if this.state.logical_scroll_subscription.borrow().is_none() => child,
             _ => return Self::parent_arrange_override(this, final_size),
         };
 
@@ -218,7 +267,7 @@ impl InputElementImpl for ScrollContentPresenter {
         if e.key_modifiers().contains(KeyModifiers::CONTROL) {
             if let Some(owner) = this.owner().filter(|owner| owner.zoom_mode() == crate::ZoomMode::Enabled) {
                 let delta = e.delta().y;
-                if delta != 0.0 && this.logical_scroll_subscription.borrow().is_none() {
+                if delta != 0.0 && this.state.logical_scroll_subscription.borrow().is_none() {
                     let old = this.zoom.get();
                     let zoom = owner.clamp_zoom_factor((old * 1.1f64.powf(delta)) as f32) as f64;
                     let anchor = e.get_position(Some(this));
@@ -320,7 +369,7 @@ impl IScrollable for ScrollContentPresenter {
 impl IScrollAnchorProvider for ScrollContentPresenter {
     fn current_anchor(&self) -> Option<Ref<Control>> {
         self.ensure_anchor_element_selection();
-        self.anchor_element.borrow().clone()
+        self.state.anchor_element.borrow().clone()
     }
 
     fn register_anchor_candidate(&self, element: &Ref<Control>) {
@@ -328,19 +377,19 @@ impl IScrollAnchorProvider for ScrollContentPresenter {
             panic!("An anchor control must be a visual descendent of the ScrollContentPresenter.");
         }
 
-        self.anchor_candidates.borrow_mut().get_or_insert_with(AnchorCandidates::default).add(element);
-        self.is_anchor_element_dirty.set(true);
+        self.state.anchor_candidates.borrow_mut().get_or_insert_with(AnchorCandidates::default).add(element);
+        self.state.is_anchor_element_dirty.set(true);
     }
 
     fn unregister_anchor_candidate(&self, element: &Ref<Control>) {
-        if let Some(candidates) = self.anchor_candidates.borrow_mut().as_mut() {
+        if let Some(candidates) = self.state.anchor_candidates.borrow_mut().as_mut() {
             candidates.remove(element);
         }
-        self.is_anchor_element_dirty.set(true);
+        self.state.is_anchor_element_dirty.set(true);
 
-        let is_anchor = self.anchor_element.borrow().as_ref() == Some(element);
+        let is_anchor = self.state.anchor_element.borrow().as_ref() == Some(element);
         if is_anchor {
-            *self.anchor_element.borrow_mut() = None;
+            *self.state.anchor_element.borrow_mut() = None;
         }
     }
 }
@@ -436,29 +485,32 @@ impl ScrollContentPresenter {
     pub fn construct() -> Self {
         Self {
             base: ContentPresenter::construct(),
+            state: Box::new(ScrollPresenterState {
+                logical_scroll_subscription: RefCell::new(None),
+                updating_logical_scroll: Cell::new(false),
+                active_logical_gesture_scrolls: RefCell::new(None),
+                scroll_gesture_snap_points: RefCell::new(None),
+                anchor_candidates: RefCell::new(None),
+                anchor_element: RefCell::new(None),
+                anchor_element_bounds: Cell::new(Rect::default()),
+                is_anchor_element_dirty: Cell::new(false),
+                are_vertical_snap_points_regular: Cell::new(false),
+                are_horizontal_snap_points_regular: Cell::new(false),
+                horizontal_snap_points: RefCell::new(None),
+                horizontal_snap_point: Cell::new(0.0),
+                vertical_snap_points: RefCell::new(None),
+                vertical_snap_point: Cell::new(0.0),
+                vertical_snap_point_offset: Cell::new(0.0),
+                horizontal_snap_point_offset: Cell::new(0.0),
+                owner_subscriptions: RefCell::new(None),
+                owner: RefCell::new(None),
+                scroll_snap_points_info: RefCell::new(None),
+                scroll_snap_points_subscriptions: RefCell::new(None),
+                is_snap_points_updated: Cell::new(false),
+            }),
             arranging: Cell::new(false),
             extent: Cell::new(Size::default()),
-            logical_scroll_subscription: RefCell::new(None),
             viewport: Cell::new(Size::default()),
-            active_logical_gesture_scrolls: RefCell::new(None),
-            scroll_gesture_snap_points: RefCell::new(None),
-            anchor_candidates: RefCell::new(None),
-            anchor_element: RefCell::new(None),
-            anchor_element_bounds: Cell::new(Rect::default()),
-            is_anchor_element_dirty: Cell::new(false),
-            are_vertical_snap_points_regular: Cell::new(false),
-            are_horizontal_snap_points_regular: Cell::new(false),
-            horizontal_snap_points: RefCell::new(None),
-            horizontal_snap_point: Cell::new(0.0),
-            vertical_snap_points: RefCell::new(None),
-            vertical_snap_point: Cell::new(0.0),
-            vertical_snap_point_offset: Cell::new(0.0),
-            horizontal_snap_point_offset: Cell::new(0.0),
-            owner_subscriptions: RefCell::new(None),
-            owner: RefCell::new(None),
-            scroll_snap_points_info: RefCell::new(None),
-            scroll_snap_points_subscriptions: RefCell::new(None),
-            is_snap_points_updated: Cell::new(false),
             zoom: Cell::new(1.0),
         }
     }
@@ -584,7 +636,7 @@ impl ScrollContentPresenter {
     }
 
     fn owner(&self) -> Option<Ref<ScrollViewer>> {
-        self.owner.borrow().as_ref().and_then(WeakRef::upgrade)
+        self.state.owner.borrow().as_ref().and_then(WeakRef::upgrade)
     }
 
     /// Attempts to bring a portion of the target visual into view by
@@ -737,11 +789,11 @@ impl ScrollContentPresenter {
             return;
         }
 
-        let old_subscriptions = self.owner_subscriptions.borrow_mut().take();
+        let old_subscriptions = self.state.owner_subscriptions.borrow_mut().take();
         if let Some(old_subscriptions) = old_subscriptions {
             old_subscriptions.dispose();
         }
-        *self.owner.borrow_mut() = Some(owner.downgrade());
+        *self.state.owner.borrow_mut() = Some(owner.downgrade());
 
         fn not_disabled(v: ScrollBarVisibility) -> bool {
             v != ScrollBarVisibility::Disabled
@@ -800,14 +852,14 @@ impl ScrollContentPresenter {
             ));
         }
 
-        *self.owner_subscriptions.borrow_mut() =
+        *self.state.owner_subscriptions.borrow_mut() =
             Some(Rc::new(CompositeDisposable::from_disposables(subscription_disposables)));
     }
 
     /// Clears the owning [`ScrollViewer`] and disposes the bindings to it.
     fn detach_from_scroll_viewer(&self) {
-        *self.owner.borrow_mut() = None;
-        let subscriptions = self.owner_subscriptions.borrow_mut().take();
+        *self.state.owner.borrow_mut() = None;
+        let subscriptions = self.state.owner_subscriptions.borrow_mut().take();
         if let Some(subscriptions) = subscriptions {
             subscriptions.dispose();
         }
@@ -835,10 +887,10 @@ impl ScrollContentPresenter {
             // has changed during the arrange then that change wasn't just
             // due to scrolling (as scrolling doesn't adjust relative
             // positions within the child).
-            let anchor_element = self.anchor_element.borrow().clone();
+            let anchor_element = self.state.anchor_element.borrow().clone();
             if let Some(anchor_element) = anchor_element {
                 if let Some(updated_bounds) = Self::try_translate_bounds(&anchor_element, child) {
-                    let anchor_bounds = self.anchor_element_bounds.get();
+                    let anchor_bounds = self.state.anchor_element_bounds.get();
                     if updated_bounds.position() != anchor_bounds.position() {
                         return (updated_bounds.position() - anchor_bounds.position()).into();
                     }
@@ -901,7 +953,7 @@ impl ScrollContentPresenter {
 
         self.set_viewport(final_size);
         self.set_extent(self.compute_extent(child, final_size, padding));
-        self.is_anchor_element_dirty.set(true);
+        self.state.is_anchor_element_dirty.set(true);
 
         final_size
     }
@@ -951,7 +1003,7 @@ impl ScrollContentPresenter {
     /// size. A content that scrolls logically (a virtualizing panel) is not zoomed.
     pub fn set_zoom(&self, zoom: f64, offset: Vector) {
         let zoom = if zoom.is_finite() && zoom > 0.0 { zoom } else { 1.0 };
-        let child = self.child().filter(|_| self.logical_scroll_subscription.borrow().is_none());
+        let child = self.child().filter(|_| self.state.logical_scroll_subscription.borrow().is_none());
         if let Some(child) = &child {
             if zoom != self.zoom.get() {
                 self.zoom.set(zoom);
@@ -1011,7 +1063,7 @@ impl ScrollContentPresenter {
 
             let mut delta = Vector::default();
             if is_logical {
-                if let Some(active) = self.active_logical_gesture_scrolls.borrow().as_ref() {
+                if let Some(active) = self.state.active_logical_gesture_scrolls.borrow().as_ref() {
                     if let Some(value) = active.get(&e.id()) {
                         delta = *value;
                     }
@@ -1057,7 +1109,7 @@ impl ScrollContentPresenter {
             }
 
             if is_logical {
-                self.active_logical_gesture_scrolls
+                self.state.active_logical_gesture_scrolls
                     .borrow_mut()
                     .get_or_insert_with(HashMap::new)
                     .insert(e.id(), delta);
@@ -1066,7 +1118,7 @@ impl ScrollContentPresenter {
             let mut new_offset = Vector::new(x, y);
 
             let snap_point = self
-                .scroll_gesture_snap_points
+                .state.scroll_gesture_snap_points
                 .borrow()
                 .as_ref()
                 .and_then(|points| points.get(&e.id()).copied());
@@ -1109,10 +1161,10 @@ impl ScrollContentPresenter {
     }
 
     fn on_scroll_gesture_ended(&self, e: &ScrollGestureEndedEventArgs) {
-        if let Some(active) = self.active_logical_gesture_scrolls.borrow_mut().as_mut() {
+        if let Some(active) = self.state.active_logical_gesture_scrolls.borrow_mut().as_mut() {
             active.remove(&e.id());
         }
-        if let Some(points) = self.scroll_gesture_snap_points.borrow_mut().as_mut() {
+        if let Some(points) = self.state.scroll_gesture_snap_points.borrow_mut().as_mut() {
             points.remove(&e.id());
         }
 
@@ -1131,7 +1183,7 @@ impl ScrollContentPresenter {
             return;
         }
 
-        self.scroll_gesture_snap_points
+        self.state.scroll_gesture_snap_points
             .borrow_mut()
             .get_or_insert_with(HashMap::new);
 
@@ -1184,7 +1236,7 @@ impl ScrollContentPresenter {
         offset = Vector::new(offset.x + x_distance, offset.y + y_distance);
 
         let snapped = self.snap_offset(offset, Vector::default(), false);
-        let mut points = self.scroll_gesture_snap_points.borrow_mut();
+        let mut points = self.state.scroll_gesture_snap_points.borrow_mut();
         let points = points.get_or_insert_with(HashMap::new);
         points.insert(e.id(), snapped);
     }
@@ -1212,7 +1264,7 @@ impl ScrollContentPresenter {
     }
 
     fn update_scrollable_subscription(&self, child: Option<Ref<Control>>) {
-        let old_subscription = self.logical_scroll_subscription.borrow_mut().take();
+        let old_subscription = self.state.logical_scroll_subscription.borrow_mut().take();
         if let Some(old_subscription) = old_subscription {
             old_subscription.dispose();
         }
@@ -1252,13 +1304,24 @@ impl ScrollContentPresenter {
 
             let target = child.clone();
             let skipped = Cell::new(false);
+            let weak_this = self.to_ref().downgrade();
             let offset =
                 FerroObjectExtensions::get_observable(fo(&self), Self::offset_property()).subscribe_fn(move |x| {
                     if !skipped.replace(true) {
                         return;
                     }
+                    let Some(this) = weak_this.upgrade() else {
+                        return;
+                    };
+                    if this.state.updating_logical_scroll.get()
+                        || this.child().as_ref().is_none_or(|current| !current.ptr_eq(&target))
+                    {
+                        return;
+                    }
                     if let Some(scrollable) = as_logical_scrollable(&target) {
-                        scrollable.set_offset(x);
+                        if scrollable.offset() != x {
+                            scrollable.set_offset(x);
+                        }
                     }
                 });
 
@@ -1268,39 +1331,101 @@ impl ScrollContentPresenter {
                 offset,
                 scroll_invalidated,
             ]));
-            *self.logical_scroll_subscription.borrow_mut() = Some(Subscription::new(subscription));
+            *self.state.logical_scroll_subscription.borrow_mut() = Some(Subscription::new(subscription));
             self.update_from_scrollable(&child);
         }
     }
 
     fn update_from_scrollable(&self, child: &Ref<Control>) {
+        if self.child().as_ref().is_none_or(|current| !current.ptr_eq(child)) {
+            return;
+        }
+        if self.state.updating_logical_scroll.get() {
+            // The active publication rechecks its source snapshot. A nested
+            // invalidation must not feed a partially updated range back into
+            // the child or let older metrics overwrite newer child state.
+            return;
+        }
         let Some(scrollable) = as_logical_scrollable(child) else {
             return;
         };
-        let logical_scroll = self.logical_scroll_subscription.borrow().is_some();
+        let logical_scroll = self.state.logical_scroll_subscription.borrow().is_some();
 
         if logical_scroll != scrollable.is_logical_scroll_enabled() {
             self.update_scrollable_subscription(self.child());
             self.set_current_value(Self::offset_property(), Vector::default());
             self.invalidate_measure();
         } else if scrollable.is_logical_scroll_enabled() {
-            self.set_viewport(scrollable.viewport());
-            self.set_extent(scrollable.extent());
-            self.set_current_value(Self::offset_property(), scrollable.offset());
+            // Compare snapshots without making a stable NaN loop forever;
+            // the final offset still passes through normal finite coercion.
+            let state_bits = |viewport: Size, extent: Size, offset: Vector| {
+                [
+                    viewport.width.to_bits(),
+                    viewport.height.to_bits(),
+                    extent.width.to_bits(),
+                    extent.height.to_bits(),
+                    offset.x.to_bits(),
+                    offset.y.to_bits(),
+                ]
+            };
+            let original_offset = self.offset();
+            let was_updating = self.state.updating_logical_scroll.replace(true);
+            let offset = loop {
+                let viewport = scrollable.viewport();
+                let extent = scrollable.extent();
+                let offset = scrollable.offset();
+
+                // Both setters coerce Offset and propagate metrics to the
+                // owning ScrollViewer, whose binding can coerce it again.
+                // Suppress that transient feedback until the range is whole.
+                self.set_viewport(viewport);
+                self.set_extent(extent);
+                self.set_current_value(Self::offset_property(), offset);
+
+                if self.child().as_ref().is_none_or(|current| !current.ptr_eq(child))
+                    || !scrollable.is_logical_scroll_enabled()
+                {
+                    break None;
+                }
+                if state_bits(viewport, extent, offset)
+                    == state_bits(scrollable.viewport(), scrollable.extent(), scrollable.offset())
+                {
+                    break Some(self.offset());
+                }
+            };
+            self.state.updating_logical_scroll.set(was_updating);
+
+            let Some(offset) = offset else {
+                if let Some(current) = self.child() {
+                    self.update_from_scrollable(&current);
+                }
+                return;
+            };
+            // A changed range can already have coerced Offset while feedback
+            // was suppressed, so its final assignment need not raise a change.
+            // If the effective offset is unchanged, preserve the child's
+            // transient wrap/overscroll position: no property change would
+            // normally have sent a scroll request back to the child.
+            if self.child().as_ref().is_some_and(|current| current.ptr_eq(child))
+                && original_offset != offset
+                && offset != scrollable.offset()
+            {
+                scrollable.set_offset(offset);
+            }
         }
     }
 
     fn ensure_anchor_element_selection(&self) {
-        if !self.is_anchor_element_dirty.get() {
+        if !self.state.is_anchor_element_dirty.get() {
             return;
         }
-        let Some(candidates) = self.anchor_candidates.borrow().as_ref().map(|candidates| candidates.items.clone()) else {
+        let Some(candidates) = self.state.anchor_candidates.borrow().as_ref().map(|candidates| candidates.items.clone()) else {
             return;
         };
 
-        *self.anchor_element.borrow_mut() = None;
-        self.anchor_element_bounds.set(Rect::default());
-        self.is_anchor_element_dirty.set(false);
+        *self.state.anchor_element.borrow_mut() = None;
+        self.state.anchor_element_bounds.set(Rect::default());
+        self.state.is_anchor_element_dirty.set(false);
 
         let Some(child) = self.child() else {
             panic!("The scroll content presenter has anchor candidates but no child.");
@@ -1333,8 +1458,8 @@ impl ScrollContentPresenter {
             // ScrollContentPresenter itself, if they change then we know it
             // wasn't just due to scrolling.
             let unscrolled_bounds = Self::translate_bounds(&best_candidate, &child);
-            *self.anchor_element.borrow_mut() = Some(best_candidate);
-            self.anchor_element_bounds.set(unscrolled_bounds);
+            *self.state.anchor_element.borrow_mut() = Some(best_candidate);
+            self.state.anchor_element_bounds.set(unscrolled_bounds);
         }
     }
 
@@ -1373,37 +1498,37 @@ impl ScrollContentPresenter {
         let scrollable = self.get_scroll_snap_points_info(content.as_ref());
 
         if let Some(scroll_snap_points_info) = scrollable.as_ref().and_then(|s| as_scroll_snap_points_info(s)) {
-            self.are_vertical_snap_points_regular
+            self.state.are_vertical_snap_points_regular
                 .set(scroll_snap_points_info.are_vertical_snap_points_regular());
-            self.are_horizontal_snap_points_regular
+            self.state.are_horizontal_snap_points_regular
                 .set(scroll_snap_points_info.are_horizontal_snap_points_regular());
 
-            if !self.are_vertical_snap_points_regular.get() {
+            if !self.state.are_vertical_snap_points_regular.get() {
                 let points = scroll_snap_points_info
                     .get_irregular_snap_points(Orientation::Vertical, self.vertical_snap_points_alignment());
-                *self.vertical_snap_points.borrow_mut() = Some(points);
+                *self.state.vertical_snap_points.borrow_mut() = Some(points);
             } else {
-                *self.vertical_snap_points.borrow_mut() = Some(Vec::new());
+                *self.state.vertical_snap_points.borrow_mut() = Some(Vec::new());
                 let (snap_point, offset) = scroll_snap_points_info
                     .get_regular_snap_points(Orientation::Vertical, self.vertical_snap_points_alignment());
-                self.vertical_snap_point.set(snap_point);
-                self.vertical_snap_point_offset.set(offset);
+                self.state.vertical_snap_point.set(snap_point);
+                self.state.vertical_snap_point_offset.set(offset);
             }
 
-            if !self.are_horizontal_snap_points_regular.get() {
+            if !self.state.are_horizontal_snap_points_regular.get() {
                 let points = scroll_snap_points_info
                     .get_irregular_snap_points(Orientation::Horizontal, self.horizontal_snap_points_alignment());
-                *self.horizontal_snap_points.borrow_mut() = Some(points);
+                *self.state.horizontal_snap_points.borrow_mut() = Some(points);
             } else {
-                *self.horizontal_snap_points.borrow_mut() = Some(Vec::new());
+                *self.state.horizontal_snap_points.borrow_mut() = Some(Vec::new());
                 let (snap_point, offset) = scroll_snap_points_info
                     .get_regular_snap_points(Orientation::Horizontal, self.horizontal_snap_points_alignment());
-                self.horizontal_snap_point.set(snap_point);
-                self.horizontal_snap_point_offset.set(offset);
+                self.state.horizontal_snap_point.set(snap_point);
+                self.state.horizontal_snap_point_offset.set(offset);
             }
         } else {
-            *self.horizontal_snap_points.borrow_mut() = Some(Vec::new());
-            *self.vertical_snap_points.borrow_mut() = Some(Vec::new());
+            *self.state.horizontal_snap_points.borrow_mut() = Some(Vec::new());
+            *self.state.vertical_snap_points.borrow_mut() = Some(Vec::new());
         }
     }
 
@@ -1421,12 +1546,12 @@ impl ScrollContentPresenter {
         let diff = self.get_alignment_diff();
 
         let has_vertical_points = self
-            .vertical_snap_points
+            .state.vertical_snap_points
             .borrow()
             .as_ref()
             .is_some_and(|points| !points.is_empty());
         if self.vertical_snap_points_type() != SnapPointsType::None
-            && (self.are_vertical_snap_points_regular.get() || has_vertical_points)
+            && (self.state.are_vertical_snap_points_regular.get() || has_vertical_points)
             && (!snap_to_next || direction.y != 0.0)
         {
             let estimated_offset = Vector::new(offset.x, offset.y + diff.y);
@@ -1434,14 +1559,14 @@ impl ScrollContentPresenter {
             let mut next_snap_point = 0.0;
             let mut mid_point = 0.0;
 
-            if self.are_vertical_snap_points_regular.get() {
-                let snap_point = self.vertical_snap_point.get();
+            if self.state.are_vertical_snap_points_regular.get() {
+                let snap_point = self.state.vertical_snap_point.get();
                 previous_snap_point = ((estimated_offset.y / snap_point) as i32) as f64 * snap_point
-                    + self.vertical_snap_point_offset.get();
+                    + self.state.vertical_snap_point_offset.get();
                 next_snap_point = previous_snap_point + snap_point;
                 mid_point = (previous_snap_point + next_snap_point) / 2.0;
             } else if has_vertical_points {
-                if let Some(points) = self.vertical_snap_points.borrow().as_ref() {
+                if let Some(points) = self.state.vertical_snap_points.borrow().as_ref() {
                     (previous_snap_point, next_snap_point) = Self::find_nearest_snap_point(points, estimated_offset.y);
                 }
                 mid_point = (previous_snap_point + next_snap_point) / 2.0;
@@ -1463,12 +1588,12 @@ impl ScrollContentPresenter {
         }
 
         let has_horizontal_points = self
-            .horizontal_snap_points
+            .state.horizontal_snap_points
             .borrow()
             .as_ref()
             .is_some_and(|points| !points.is_empty());
         if self.horizontal_snap_points_type() != SnapPointsType::None
-            && (self.are_horizontal_snap_points_regular.get() || has_horizontal_points)
+            && (self.state.are_horizontal_snap_points_regular.get() || has_horizontal_points)
             && (!snap_to_next || direction.x != 0.0)
         {
             let estimated_offset = Vector::new(offset.x + diff.x, offset.y);
@@ -1476,14 +1601,14 @@ impl ScrollContentPresenter {
             let mut next_snap_point = 0.0;
             let mut mid_point = 0.0;
 
-            if self.are_horizontal_snap_points_regular.get() {
-                let snap_point = self.horizontal_snap_point.get();
+            if self.state.are_horizontal_snap_points_regular.get() {
+                let snap_point = self.state.horizontal_snap_point.get();
                 previous_snap_point = ((estimated_offset.x / snap_point) as i32) as f64 * snap_point
-                    + self.horizontal_snap_point_offset.get();
+                    + self.state.horizontal_snap_point_offset.get();
                 next_snap_point = previous_snap_point + snap_point;
                 mid_point = (previous_snap_point + next_snap_point) / 2.0;
             } else if has_horizontal_points {
-                if let Some(points) = self.horizontal_snap_points.borrow().as_ref() {
+                if let Some(points) = self.state.horizontal_snap_points.borrow().as_ref() {
                     (previous_snap_point, next_snap_point) = Self::find_nearest_snap_point(points, estimated_offset.x);
                 }
                 mid_point = (previous_snap_point + next_snap_point) / 2.0;
@@ -1561,15 +1686,15 @@ impl ScrollContentPresenter {
 
         let snap_points_info = scrollable.filter(|scrollable| as_scroll_snap_points_info(scrollable).is_some());
 
-        let current = self.scroll_snap_points_info.borrow().clone();
+        let current = self.state.scroll_snap_points_info.borrow().clone();
         if snap_points_info != current {
-            let old_subscriptions = self.scroll_snap_points_subscriptions.borrow_mut().take();
+            let old_subscriptions = self.state.scroll_snap_points_subscriptions.borrow_mut().take();
             if let Some([vertical, horizontal]) = old_subscriptions {
                 vertical.dispose();
                 horizontal.dispose();
             }
 
-            *self.scroll_snap_points_info.borrow_mut() = snap_points_info.clone();
+            *self.state.scroll_snap_points_info.borrow_mut() = snap_points_info.clone();
 
             if let Some(info) = snap_points_info
                 .as_ref()
@@ -1583,7 +1708,7 @@ impl ScrollContentPresenter {
                 });
                 let vertical = info.vertical_snap_points_changed(handler.clone());
                 let horizontal = info.horizontal_snap_points_changed(handler);
-                *self.scroll_snap_points_subscriptions.borrow_mut() = Some([vertical, horizontal]);
+                *self.state.scroll_snap_points_subscriptions.borrow_mut() = Some([vertical, horizontal]);
             }
         }
 

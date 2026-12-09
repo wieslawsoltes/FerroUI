@@ -112,8 +112,11 @@ export class FerroExports {
         return FerroExports.group("InputHelper", {
             OnKeyDown: "InputHelper_OnKeyDown",
             OnKeyUp: "InputHelper_OnKeyUp",
+            OnGamepadKey: "InputHelper_OnGamepadKey",
             OnBeforeInput: "InputHelper_OnBeforeInput",
             OnTextInput: "InputHelper_OnTextInput",
+            OnStandaloneDelete: "InputHelper_OnStandaloneDelete",
+            OnReplacementText: "InputHelper_OnReplacementText",
             OnCompositionStart: "InputHelper_OnCompositionStart",
             OnCompositionUpdate: "InputHelper_OnCompositionUpdate",
             OnCompositionEnd: "InputHelper_OnCompositionEnd",
@@ -125,8 +128,11 @@ export class FerroExports {
             OnConnectionCompositionEnd: "InputHelper_OnConnectionCompositionEnd",
             OnPointerMove: "InputHelper_OnPointerMove",
             OnPointerDown: "InputHelper_OnPointerDown",
+            // Not in the original: a primary touch retires the touches whose end was lost.
+            OnTouchSequenceStart: "InputHelper_OnTouchSequenceStart",
             OnPointerUp: "InputHelper_OnPointerUp",
             OnPointerCancel: "InputHelper_OnPointerCancel",
+            OnPointerLeave: "InputHelper_OnPointerLeave",
             OnWheel: "InputHelper_OnWheel",
             OnKeyboardGeometryChange: "InputHelper_OnKeyboardGeometryChange",
             OnLostFocus: "InputHelper_OnLostFocus",

@@ -23,6 +23,8 @@ pub static ASSEMBLY: MarkupAssembly = MarkupAssembly {
     crate_name: "ferroui_controls_treedatagrid",
     xmlns_definitions: &[
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Converters" },
+        XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Models.TreeDataGrid" },
         XmlnsDefinition { xml_namespace: FERRO_XML_NAMESPACE, namespace: "FerroUI.Controls.Primitives" },
     ],
     xmlns_prefixes: &[],
@@ -65,6 +67,20 @@ const TYPES: &[&TypeInfo] = types![
 pub fn register_types() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
+        register_classes();
+        #[cfg(any(test, feature = "document-assets"))]
+        crate::assets::register();
+        crate::compiled_markup::register();
+    });
+}
+
+/// What [`register_types`] registers except the assets and the loader table of the compiled
+/// markup: what building a compiled document of the crate needs, the value types of its bindings
+/// included. The loader table links the build function of every public document;
+/// [`TreeDataGridFluentTheme`](crate::TreeDataGridFluentTheme) needs no table (#1549).
+pub(crate) fn register_classes() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
         ferroui_markup_xaml::register_types();
         ferroui_treedatagrid_core::register_types();
         TypeInfo::register_namespaces(NAMESPACES);
@@ -73,14 +89,9 @@ pub fn register_types() {
         MarkupAssembly::register_table(&ASSEMBLY);
         crate::markup_types::register();
         ValueTypes::register_global(register_value_types);
-        #[cfg(any(test, feature = "document-assets"))]
-        crate::assets::register();
-        crate::compiled_markup::register();
     });
 }
 
-/// What the untyped value conversions must know about the types of this crate: a source handle
-/// a view model exposes binds to the nullable `Source` of the control.
 fn register_value_types() {
     ValueTypes::register_nullable::<crate::TreeDataGridSourceRef>();
 }

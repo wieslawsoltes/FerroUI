@@ -56,12 +56,25 @@ impl<T: PartialEq + 'static> AnyValue for T {
     }
 
     fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
-        other.any_value_as_any().downcast_ref::<T>().is_some_and(|other| value_equals(self, other))
+        data_of_type(other, TypeId::of::<T>()).is_some_and(|other| {
+            // SAFETY: `data_of_type` returned the data of a value whose type is `T`, which `other`
+            // keeps alive for this call.
+            value_equals(self, unsafe { other.cast::<T>().as_ref() })
+        })
     }
 
     fn any_value_type_name(&self) -> &'static str {
         std::any::type_name::<T>()
     }
+}
+
+/// The data of `other` if it holds a value of the type `expected`: the type check of
+/// [`AnyValue::any_value_eq`], out of line, so that each of its copies is the constant of its
+/// type, this call and its typed comparison (#566).
+#[inline(never)]
+fn data_of_type(other: &dyn AnyValue, expected: TypeId) -> Option<std::ptr::NonNull<()>> {
+    let other = other.any_value_as_any();
+    (other.type_id() == expected).then(|| std::ptr::NonNull::from(other).cast())
 }
 
 /// Deviation (DEVIATIONS.md, Property system): the comparer of the reference
@@ -78,20 +91,31 @@ pub fn value_equals<T: PartialEq + 'static>(a: &T, b: &T) -> bool {
     a == b || both_not_a_number(a, b)
 }
 
-#[inline]
+#[inline(always)]
 fn both_not_a_number<T: 'static>(a: &T, b: &T) -> bool {
-    let (a, b): (&dyn Any, &dyn Any) = (a, b);
-    if let (Some(a), Some(b)) = (a.downcast_ref::<f64>(), b.downcast_ref::<f64>()) {
+    // Compare `TypeId` directly before touching values: for every non-float type (99.9% of
+    // monomorphizations) the compiler constant-folds this to `false` without constructing
+    // `&dyn Any` fat pointers or vtables (previously 7.2% of unoptimized LLVM IR).
+    let tid = TypeId::of::<T>();
+    if tid == TypeId::of::<f64>() {
+        // SAFETY: `tid == TypeId::of::<f64>()`.
+        let (a, b) = unsafe { (&*(a as *const T as *const f64), &*(b as *const T as *const f64)) };
         return a.is_nan() && b.is_nan();
     }
-    if let (Some(a), Some(b)) = (a.downcast_ref::<f32>(), b.downcast_ref::<f32>()) {
+    if tid == TypeId::of::<f32>() {
+        // SAFETY: `tid == TypeId::of::<f32>()`.
+        let (a, b) = unsafe { (&*(a as *const T as *const f32), &*(b as *const T as *const f32)) };
         return a.is_nan() && b.is_nan();
     }
-    if let (Some(Some(a)), Some(Some(b))) = (a.downcast_ref::<Option<f64>>(), b.downcast_ref::<Option<f64>>()) {
-        return a.is_nan() && b.is_nan();
+    if tid == TypeId::of::<Option<f64>>() {
+        // SAFETY: `tid == TypeId::of::<Option<f64>>()`.
+        let (a, b) = unsafe { (&*(a as *const T as *const Option<f64>), &*(b as *const T as *const Option<f64>)) };
+        return matches!((a, b), (Some(a), Some(b)) if a.is_nan() && b.is_nan());
     }
-    if let (Some(Some(a)), Some(Some(b))) = (a.downcast_ref::<Option<f32>>(), b.downcast_ref::<Option<f32>>()) {
-        return a.is_nan() && b.is_nan();
+    if tid == TypeId::of::<Option<f32>>() {
+        // SAFETY: `tid == TypeId::of::<Option<f32>>()`.
+        let (a, b) = unsafe { (&*(a as *const T as *const Option<f32>), &*(b as *const T as *const Option<f32>)) };
+        return matches!((a, b), (Some(a), Some(b)) if a.is_nan() && b.is_nan());
     }
     false
 }
@@ -281,7 +305,6 @@ pub(crate) fn copy_converted_property_value(
 
 /// Untyped operations that a property routes to its typed implementation.
 pub(crate) trait PropertyRoutes {
-    fn create_effective_value(&'static self, o: &FerroObject) -> Rc<dyn EffectiveValueDyn>;
     fn route_clear_value(&'static self, o: &FerroObject);
     fn route_coerce_default_value(&'static self, o: &FerroObject);
     fn route_get_value(&'static self, o: &FerroObject) -> BoxedValue;
@@ -384,10 +407,19 @@ struct Hearing {
     /// every class), and the question it asks an object before it runs, where it has one.
     targets: RefCell<Vec<(u64, Option<&'static TypeIdentity>, Option<Question>)>>,
     /// The answers for the classes asked last: a walk over a tree asks for a handful of classes
-    /// in turn. A class sits at the place made of a few bits of its address or at the next one,
-    /// so that two classes the link happens to put at one place do not evict each other.
+    /// in turn. A class sits at the place made of a few bits of its address times `salt`, or at
+    /// the next one, which are compared inline. When a class finds both of its places taken by
+    /// others, another multiplier is chosen that gives every class known a place of its own two
+    /// (#1736), so which classes share a place does not depend on where the link puts their type
+    /// information, and up to `RECENT` classes never reach `by_class` again (#1059). The class
+    /// after those empties the places once, and from then on every class sits at one of its own
+    /// two, on the path it had before.
     recent: [Cell<(*const TypeInfo, Heard)>; RECENT],
+    /// The multiplier of the addresses of the classes that makes their places.
+    salt: Cell<u64>,
     by_class: RefCell<HashMap<*const TypeInfo, Heard, BuildHasherDefault<ClassHasher>>>,
+    /// More classes are known than there are places: each class sits at one of its own two.
+    spilled: Cell<bool>,
     /// The questions of the classes that have some.
     asked: RefCell<Vec<Questions>>,
     /// The questions that reached `by_class`.
@@ -398,11 +430,18 @@ struct Hearing {
 /// The places of `Hearing::recent`.
 const RECENT: usize = 8;
 
-/// The first place of a class in `Hearing::recent`.
+/// The multiplier a `Hearing` starts with (the golden ratio, odd).
+const FIRST_SALT: u64 = 0x9E37_79B9_7F4A_7C15;
+
+/// How many other multipliers are tried for a class whose two places are taken. With `RECENT`
+/// classes, about one multiplier in twenty places each at one of its own two in turn; with
+/// fewer, most do.
+const SALTS_TRIED: u64 = 1024;
+
+/// The first place of a class in `Hearing::recent`: the top bits of its address times `salt`.
 #[inline]
-fn recent_place(class: *const TypeInfo) -> usize {
-    let address = class as usize;
-    ((address >> 4) ^ (address >> 8) ^ (address >> 12)) & (RECENT - 1)
+fn recent_place(class: *const TypeInfo, salt: u64) -> usize {
+    ((class as usize as u64).wrapping_mul(salt) >> (u64::BITS - RECENT.trailing_zeros())) as usize
 }
 
 /// The second place of a class whose first place is `place`.
@@ -437,18 +476,30 @@ impl Hearing {
         Self {
             targets: RefCell::new(Vec::new()),
             recent: std::array::from_fn(|_| Cell::new((std::ptr::null(), Heard::Yes))),
+            salt: Cell::new(FIRST_SALT),
             by_class: RefCell::new(HashMap::default()),
+            spilled: Cell::new(false),
             asked: RefCell::new(Vec::new()),
             #[cfg(test)]
             past_recent: Cell::new(0),
         }
     }
 
-    fn forget(&self) {
+    /// Empties the places of `recent`.
+    #[inline(never)]
+    fn empty_places(&self) {
         for recent in &self.recent {
             recent.set((std::ptr::null(), Heard::Yes));
         }
+    }
+
+    /// Forgets every class: called where the handlers of the property change. One copy, out of
+    /// line: its callers are not on a path that runs often.
+    #[inline(never)]
+    fn forget(&self) {
+        self.empty_places();
         self.by_class.borrow_mut().clear();
+        self.spilled.set(false);
         self.asked.borrow_mut().clear();
     }
 
@@ -467,7 +518,7 @@ impl Hearing {
     /// a place finds one of them at its second place at every step.
     #[inline]
     fn of_class(&self, class: &'static TypeInfo, property: &'static FerroProperty) -> Heard {
-        let place = recent_place(class);
+        let place = recent_place(class, self.salt.get());
         let (recent, heard) = self.recent[place].get();
         if std::ptr::eq(recent, class) {
             return heard;
@@ -482,6 +533,9 @@ impl Hearing {
     #[cold]
     #[inline(never)]
     fn past_recent(&self, place: usize, class: &'static TypeInfo, property: &'static FerroProperty) -> Heard {
+        if !self.spilled.get() {
+            return self.among_the_places(class, property);
+        }
         #[cfg(test)]
         self.past_recent.set(self.past_recent.get() + 1);
         let known = self.by_class.borrow().get(&std::ptr::from_ref(class)).copied();
@@ -492,6 +546,65 @@ impl Hearing {
         });
         self.remember(place, class, heard);
         heard
+    }
+
+    /// The answer for a class asked for the first time while every class known has a place:
+    /// each sits at one of its own two, so a class at neither is new. It goes to an empty one of
+    /// its places; where both are taken, another multiplier gives every class a place of its own
+    /// two ([`place_anew`](Self::place_anew)). Past `RECENT` classes, or where no multiplier
+    /// tried does, the places are emptied once, and from then on [`past_recent`](Self::past_recent)
+    /// answers from the map.
+    #[inline(never)]
+    fn among_the_places(&self, class: &'static TypeInfo, property: &'static FerroProperty) -> Heard {
+        #[cfg(test)]
+        self.past_recent.set(self.past_recent.get() + 1);
+        let heard = self.find(class, property);
+        self.by_class.borrow_mut().insert(class, heard);
+        if !self.take_place(class, heard) && !self.place_anew() {
+            self.spilled.set(true);
+            self.empty_places();
+            // At its first place: every place is empty.
+            self.take_place(class, heard);
+        }
+        heard
+    }
+
+    /// Puts a class at an empty one of its two places for the multiplier of the table; `false`
+    /// where both are taken.
+    #[inline(never)]
+    fn take_place(&self, class: *const TypeInfo, heard: Heard) -> bool {
+        let first = recent_place(class, self.salt.get());
+        let second = second_recent_place(first);
+        let place = if self.recent[first].get().0.is_null() {
+            first
+        } else if self.recent[second].get().0.is_null() {
+            second
+        } else {
+            return false;
+        };
+        self.recent[place].set((class, heard));
+        true
+    }
+
+    /// Looks for a multiplier that gives every class known a place of its own two, taken in turn
+    /// (its first where that is free, else its second), and places them so. The map holds every
+    /// class known, the one that found both of its places taken included. `false` where there are
+    /// more classes than places or none of the multipliers tried does.
+    #[cold]
+    #[inline(never)]
+    fn place_anew(&self) -> bool {
+        let by_class = self.by_class.borrow();
+        if by_class.len() > RECENT {
+            return false;
+        }
+        for _ in 0..SALTS_TRIED {
+            self.salt.set(self.salt.get().wrapping_add(FIRST_SALT << 1) | 1);
+            self.empty_places();
+            if by_class.iter().all(|(class, heard)| self.take_place(*class, *heard)) {
+                return true;
+            }
+        }
+        false
     }
 
     /// Keeps the answer for a class at an empty one of its two places, else at the first. What
@@ -506,7 +619,7 @@ impl Hearing {
         } else if second.get().0.is_null() {
             second.set((class, heard));
         } else {
-            if recent_place(held.0) == place {
+            if recent_place(held.0, self.salt.get()) == place {
                 second.set(held);
             }
             first.set((class, heard));
@@ -520,6 +633,7 @@ impl Hearing {
         questions.iter().flatten().any(|question| question(object))
     }
 
+    #[inline(never)]
     fn find(&self, class: &'static TypeInfo, property: &'static FerroProperty) -> Heard {
         let mut questions: Questions = [None; 3];
         let mut asked = 0;
@@ -610,6 +724,13 @@ impl PropertyChangedObservable {
                 hearing.handler_removed(token);
             }
         }))
+    }
+
+    /// Whether the property has class-wide observers. Controls with expensive
+    /// computed values can avoid materializing notification values when no
+    /// object or property observer exists.
+    pub fn has_observers(&self) -> bool {
+        !self.handlers.is_empty()
     }
 
     /// Subscribes to changes of the property on any object.
@@ -830,8 +951,6 @@ impl FerroProperty {
         }
     }
 
-    /// The codec of a styled property ([`StyledCodec`](crate::styled_property::StyledCodec)).
-    #[inline]
     /// The codec of a styled property, `None` for a direct property.
     #[inline]
     pub(crate) fn styled_codec_if_any(&self) -> Option<&'static dyn crate::styled_property::StyledCodec> {
@@ -1221,6 +1340,7 @@ pub struct StyledPropertyOptions<T> {
     enable_data_validation: bool,
     assign_binding: bool,
     notifying: Option<NotifyingCallback>,
+    binding_writeback_uses_change_value: Option<bool>,
 }
 
 impl<T: StyledValue> StyledPropertyOptions<T> {
@@ -1235,6 +1355,7 @@ impl<T: StyledValue> StyledPropertyOptions<T> {
             enable_data_validation: false,
             assign_binding: false,
             notifying: None,
+            binding_writeback_uses_change_value: None,
         }
     }
 
@@ -1274,6 +1395,14 @@ impl<T: StyledValue> StyledPropertyOptions<T> {
         self
     }
 
+    /// Overrides immediate PropertyChanged binding writeback: a notification
+    /// snapshot (`true`) or the current effective target value (`false`).
+    /// Without an override the existing binding implementation policy is kept.
+    pub fn binding_writeback_uses_change_value(mut self, value: bool) -> Self {
+        self.binding_writeback_uses_change_value = Some(value);
+        self
+    }
+
     /// Whether a binding given for the property in markup is assigned to the
     /// property instead of bound to it; see [`FerroProperty::assign_binding`].
     pub fn assign_binding(mut self, assign_binding: bool) -> Self {
@@ -1298,7 +1427,107 @@ impl<T: StyledValue> StyledPropertyOptions<T> {
             // including properties that never supplied a coercer.
             metadata = metadata.with_registered_coercion(coerce);
         }
+        if let Some(value) = self.binding_writeback_uses_change_value {
+            metadata = metadata.with_binding_writeback_uses_change_value(value);
+        }
         (metadata, self.inherits, self.validate, self.notifying)
+    }
+}
+
+#[cfg(test)]
+mod boxed_equality_tests {
+    // Not from upstream (#566): what comparing two boxed values means.
+    use super::*;
+    use std::mem::MaybeUninit;
+
+    fn boxed<T: PartialEq + 'static>(value: T) -> BoxedValue {
+        Rc::new(value)
+    }
+
+    fn equal(a: &BoxedValue, b: &BoxedValue) -> bool {
+        a.value_eq(&**b)
+    }
+
+    #[test]
+    fn values_of_one_type_compare_by_value() {
+        assert!(equal(&boxed(7i32), &boxed(7i32)));
+        assert!(!equal(&boxed(7i32), &boxed(8i32)));
+        assert!(equal(&boxed("text".to_string()), &boxed("text".to_string())));
+    }
+
+    #[test]
+    fn values_of_two_types_are_not_equal() {
+        assert!(!equal(&boxed(1i32), &boxed(1i64)));
+        assert!(!equal(&boxed(1.0f64), &boxed(1.0f32)));
+        assert!(!equal(&boxed(Some(1.0f64)), &boxed(1.0f64)));
+    }
+
+    #[test]
+    fn floating_point_values_compare_as_the_reference_does() {
+        assert!(equal(&boxed(f64::NAN), &boxed(f64::NAN)));
+        assert!(equal(&boxed(f32::NAN), &boxed(f32::NAN)));
+        assert!(!equal(&boxed(f64::NAN), &boxed(1.0f64)));
+        // `==`: the two zeros are equal, though their bits differ.
+        assert!(equal(&boxed(0.0f64), &boxed(-0.0f64)));
+        assert!(equal(&boxed(0.0f32), &boxed(-0.0f32)));
+    }
+
+    #[test]
+    fn nullable_values_compare_by_their_contents() {
+        assert!(equal(&boxed(Some(f64::NAN)), &boxed(Some(f64::NAN))));
+        assert!(equal(&boxed(Some(0.0f64)), &boxed(Some(-0.0f64))));
+        assert!(equal(&boxed(None::<f64>), &boxed(None::<f64>)));
+        assert!(!equal(&boxed(Some(f64::NAN)), &boxed(None::<f64>)));
+        assert!(!equal(&boxed(Some(1.0f64)), &boxed(Some(2.0f64))));
+    }
+
+    #[test]
+    fn padding_takes_no_part() {
+        #[derive(Clone, Copy, PartialEq)]
+        #[repr(C)]
+        struct Padded {
+            small: u8,
+            large: u32,
+        }
+        let with_padding = |fill: u8| {
+            let mut value = MaybeUninit::<Padded>::uninit();
+            // SAFETY: the bytes are written, then both fields are given valid values.
+            unsafe {
+                value.as_mut_ptr().write_bytes(fill, 1);
+                std::ptr::addr_of_mut!((*value.as_mut_ptr()).small).write(1);
+                std::ptr::addr_of_mut!((*value.as_mut_ptr()).large).write(2);
+                value.assume_init()
+            }
+        };
+        assert!(equal(&boxed(with_padding(0x00)), &boxed(with_padding(0xFF))));
+    }
+
+    /// A value that answers for another one, as the probes of the Dock crates do: its own
+    /// comparison decides, across types.
+    struct Probe(BoxedValue);
+
+    impl AnyValue for Probe {
+        fn any_value_as_any(&self) -> &dyn Any {
+            self.0.as_any()
+        }
+
+        fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
+            std::ptr::addr_eq(self.0.as_any(), other.as_any())
+        }
+
+        fn any_value_type_name(&self) -> &'static str {
+            "probe"
+        }
+    }
+
+    #[test]
+    fn a_value_with_its_own_comparison_keeps_it() {
+        let held = boxed(5i32);
+        let probe: Rc<dyn AnyValue> = Rc::new(Probe(held.clone()));
+        assert!(probe.value_eq(&*held));
+        assert!(!probe.value_eq(&*boxed(5i32)));
+        // The other way round the typed comparison reads the value the probe holds.
+        assert!(held.value_eq(&*probe));
     }
 }
 
@@ -1309,14 +1538,20 @@ mod hearing_tests {
 
     /// Two classes at one first place: of nine addresses, two share one of the eight places.
     fn two_classes_at_one_place() -> (&'static TypeInfo, &'static TypeInfo) {
-        let mut seen: [Option<&'static TypeInfo>; RECENT] = [None; RECENT];
+        let classes = classes_at_one_place(2);
+        (classes[0], classes[1])
+    }
+
+    /// `count` classes at one first place.
+    fn classes_at_one_place(count: usize) -> Vec<&'static TypeInfo> {
+        let mut seen: [Vec<&'static TypeInfo>; RECENT] = std::array::from_fn(|_| Vec::new());
         loop {
             let class: &'static TypeInfo = Box::leak(Box::new(TypeInfo::new("AtOnePlace", None)));
-            let place = recent_place(class);
-            if let Some(other) = seen[place] {
-                return (other, class);
+            let place = recent_place(class, FIRST_SALT);
+            seen[place].push(class);
+            if seen[place].len() == count {
+                return std::mem::take(&mut seen[place]);
             }
-            seen[place] = Some(class);
         }
     }
 
@@ -1324,7 +1559,7 @@ mod hearing_tests {
     fn two_classes_at_one_place_stay_known_across_alternating_questions() {
         let property: &'static FerroProperty = StyledElement::data_context_property();
         let (one, other) = two_classes_at_one_place();
-        assert_eq!(recent_place(one), recent_place(other));
+        assert_eq!(recent_place(one, FIRST_SALT), recent_place(other, FIRST_SALT));
         let hearing = Hearing::new();
         hearing.of_class(one, property);
         hearing.of_class(other, property);
@@ -1341,10 +1576,14 @@ mod hearing_tests {
         let property: &'static FerroProperty = StyledElement::data_context_property();
         let (one, other) = two_classes_at_one_place();
         let hearing = Hearing::new();
-        let place = recent_place(one);
+        // Past eight classes: each class sits at one of its own two places.
+        hearing.spilled.set(true);
+        let place = recent_place(one, FIRST_SALT);
         let stranger: &'static TypeInfo = Box::leak(Box::new(TypeInfo::new("Stranger", None)));
+        for step in 1..RECENT {
+            hearing.recent[(place + step) & (RECENT - 1)].set((stranger, Heard::No));
+        }
         hearing.recent[place].set((one, Heard::No));
-        hearing.recent[second_recent_place(place)].set((stranger, Heard::No));
         hearing.of_class(other, property);
         assert_eq!(hearing.past_recent.get(), 1);
         assert!(matches!(hearing.of_class(one, property), Heard::No), "moved with its answer");
@@ -1363,6 +1602,168 @@ mod hearing_tests {
         hearing.of_class(one, property);
         hearing.of_class(other, property);
         assert_eq!(hearing.past_recent.get(), 4);
+    }
+
+    #[test]
+    fn three_classes_at_one_place_reach_the_map_once() {
+        let property: &'static FerroProperty = StyledElement::data_context_property();
+        let classes = classes_at_one_place(3);
+        let hearing = Hearing::new();
+        for class in &classes {
+            hearing.of_class(class, property);
+        }
+        assert_eq!(hearing.past_recent.get(), 3);
+        for _ in 0..100 {
+            for class in &classes {
+                hearing.of_class(class, property);
+            }
+        }
+        assert_eq!(hearing.past_recent.get(), 3, "each class keeps a place");
+    }
+
+    #[test]
+    fn eight_classes_at_one_place_reach_the_map_once() {
+        let property: &'static FerroProperty = StyledElement::data_context_property();
+        let classes = classes_at_one_place(RECENT);
+        let hearing = Hearing::new();
+        for _ in 0..100 {
+            for class in &classes {
+                hearing.of_class(class, property);
+            }
+        }
+        assert_eq!(hearing.past_recent.get(), RECENT as u32, "as many classes as places");
+    }
+
+    #[test]
+    fn more_classes_than_places_are_answered_by_the_map_and_keep_the_last_asked() {
+        let property: &'static FerroProperty = StyledElement::data_context_property();
+        let classes = classes_at_one_place(RECENT + 4);
+        let hearing = Hearing::new();
+        for _ in 0..10 {
+            for class in &classes {
+                let expected = hearing.find(class, property);
+                let heard = hearing.of_class(class, property);
+                assert_eq!(std::mem::discriminant(&heard), std::mem::discriminant(&expected));
+            }
+        }
+        assert_eq!(hearing.by_class.borrow().len(), RECENT + 4, "the map knows every class");
+        let last = classes[RECENT + 3];
+        let reached = hearing.past_recent.get();
+        hearing.of_class(last, property);
+        assert_eq!(hearing.past_recent.get(), reached, "the class asked last is at its first place");
+    }
+
+    /// #1736: eight classes at one place for the first multiplier, as a link can put them, each
+    /// get a place of their own two from another multiplier, so every walk finds them inline.
+    #[test]
+    fn classes_at_one_place_get_places_of_their_own_two_from_another_multiplier() {
+        let property: &'static FerroProperty = StyledElement::data_context_property();
+        for count in [3, 5, RECENT] {
+            let classes = classes_at_one_place(count);
+            let hearing = Hearing::new();
+            for class in &classes {
+                hearing.of_class(class, property);
+            }
+            assert_ne!(hearing.salt.get(), FIRST_SALT, "{count}: another multiplier");
+            let salt = hearing.salt.get();
+            for class in &classes {
+                let place = recent_place(*class, salt);
+                let at = |place: usize| std::ptr::eq(hearing.recent[place].get().0, *class);
+                assert!(at(place) || at(second_recent_place(place)), "{count}: a place of its own two");
+            }
+            let misses = hearing.past_recent.get();
+            for _ in 0..100 {
+                for class in &classes {
+                    hearing.of_class(class, property);
+                }
+            }
+            assert_eq!(hearing.past_recent.get(), misses, "{count}: no class reaches the map again");
+        }
+    }
+
+    /// The misses of the two-place logic on a walk over `classes`, from empty places at the class
+    /// `start`: `warm` walks are not counted, the `walks` after them are.
+    fn two_place_misses(classes: &[&'static TypeInfo], salt: u64, start: usize, warm: usize, walks: usize) -> u32 {
+        let mut places: [*const TypeInfo; RECENT] = [std::ptr::null(); RECENT];
+        let mut misses = 0;
+        for walk in 0..warm + walks {
+            let from = if walk == 0 { start } else { 0 };
+            for class in &classes[from..] {
+                let class = std::ptr::from_ref(*class);
+                let place = recent_place(class, salt);
+                let second = second_recent_place(place);
+                if std::ptr::eq(places[place], class) || std::ptr::eq(places[second], class) {
+                    continue;
+                }
+                if walk >= warm {
+                    misses += 1;
+                }
+                if places[place].is_null() {
+                    places[place] = class;
+                } else if places[second].is_null() {
+                    places[second] = class;
+                } else {
+                    if recent_place(places[place], salt) == place {
+                        places[second] = places[place];
+                    }
+                    places[place] = class;
+                }
+            }
+        }
+        misses
+    }
+
+    /// What a walk over `classes` costs a `Hearing` once it is warm, and its multiplier.
+    fn misses_of_walks(classes: &[&'static TypeInfo], warm: usize, walks: usize) -> (u32, u64) {
+        let property: &'static FerroProperty = StyledElement::data_context_property();
+        let hearing = Hearing::new();
+        for _ in 0..warm {
+            for class in classes {
+                hearing.of_class(class, property);
+            }
+        }
+        let before = hearing.past_recent.get();
+        for _ in 0..walks {
+            for class in classes {
+                hearing.of_class(class, property);
+            }
+        }
+        (hearing.past_recent.get() - before, hearing.salt.get())
+    }
+
+    #[test]
+    fn past_eight_classes_a_walk_misses_as_the_two_place_logic_does() {
+        const CLASSES: usize = RECENT + 4;
+        let any: Vec<&'static TypeInfo> =
+            (0..CLASSES).map(|_| &*Box::leak(Box::new(TypeInfo::new("AnyPlace", None)))).collect();
+        // The places are emptied at the ninth class, so the two-place logic starts there, with the
+        // multiplier the first eight left. Both sides see the same addresses, so the counts match
+        // whatever the allocator returns; how many misses that is depends on the addresses.
+        let (misses, salt) = misses_of_walks(&any, 3, 20);
+        assert_eq!(misses, two_place_misses(&any, salt, RECENT, 3, 20));
+        let at_one_place = classes_at_one_place(CLASSES);
+        let (misses, salt) = misses_of_walks(&at_one_place, 3, 20);
+        assert_eq!(misses, two_place_misses(&at_one_place, salt, RECENT, 3, 20));
+    }
+
+    #[test]
+    fn no_class_stays_at_a_further_place_past_eight_classes() {
+        let property: &'static FerroProperty = StyledElement::data_context_property();
+        let classes = classes_at_one_place(RECENT + 1);
+        let hearing = Hearing::new();
+        for class in &classes {
+            hearing.of_class(class, property);
+        }
+        let last = classes[RECENT];
+        let place = recent_place(last, hearing.salt.get());
+        for (index, recent) in hearing.recent.iter().enumerate() {
+            let held = recent.get().0;
+            if index == place {
+                assert!(std::ptr::eq(held, last), "the class that came last is at its first place");
+            } else {
+                assert!(held.is_null(), "the place {index} was emptied");
+            }
+        }
     }
 }
 
@@ -1451,7 +1852,8 @@ macro_rules! ferro_property {
             }
             match CELL.get() {
                 ::std::option::Option::Some(property) => property,
-                ::std::option::Option::None => {
+                // The first call on the thread, out of line (`__property_first_use`).
+                ::std::option::Option::None => $crate::__property_first_use(|| {
                     <$owner as $crate::StaticType>::TYPE.ensure_class_init();
                     match CELL.get() {
                         ::std::option::Option::Some(property) => property,
@@ -1466,7 +1868,7 @@ macro_rules! ferro_property {
                             property
                         }
                     }
-                }
+                }),
             }
         }
     };
@@ -1481,15 +1883,29 @@ macro_rules! ferro_property {
             }
             match CELL.get() {
                 ::std::option::Option::Some(property) => property,
-                ::std::option::Option::None => {
+                // The first call on the thread, out of line (`__property_first_use`).
+                ::std::option::Option::None => $crate::__property_first_use(|| {
                     let property: &'static $ty = $body;
                     CELL.set(::std::option::Option::Some(property));
                     $crate::__register_value_markup!(property);
                     property
-                }
+                }),
             }
         }
     };
+}
+
+/// The first use of a property accessor on a thread: the registration, out of line and cold.
+///
+/// An accessor is inlined wherever a property is read or written; only its first call on a thread
+/// registers the property. Called through this function, the registration is one copy per
+/// property rather than a copy at every place the accessor is inlined, and the inlined part is the
+/// read of the thread's cell and a call (docs/binary-size.md, section 10, rule 6).
+#[doc(hidden)]
+#[cold]
+#[inline(never)]
+pub fn __property_first_use<T: ?Sized + 'static>(register: impl FnOnce() -> &'static T) -> &'static T {
+    register()
 }
 
 /// Registers the markup metadata of the value type of a property that is registered

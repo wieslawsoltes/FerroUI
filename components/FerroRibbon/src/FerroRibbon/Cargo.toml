@@ -1,0 +1,87 @@
+[package]
+name = "ferroribbon"
+description = "A ribbon for FerroUI: adaptive layout, command controls, Quick Access, menus, backstage, search, customization and persistence, from Rust and XAML"
+version.workspace = true
+edition = "2024"
+rust-version = "1.93"
+# MIT, with the Apache-2.0 portions named in NOTICE.md (LICENSE-APACHE-2.0.md).
+license = "MIT AND Apache-2.0"
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+categories.workspace = true
+keywords = ["gui", "ui", "ribbon", "xaml", "controls"]
+build = "build.rs"
+links = "ferroribbon_xaml"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+uuid = { workspace = true, features = ["v4"] }
+ferroribbon-core.workspace = true
+ferroui-base.workspace = true
+ferroui-controls.workspace = true
+ferroui-controls-icons.workspace = true
+ferroui-system.workspace = true
+futures-channel.workspace = true
+ferroui-markup-xaml.workspace = true
+# SVG icons (the feature `svg-icons`): parsed into paths (with text as paths), drawn as geometry by
+# the drawing context. In the browser without `system-fonts`: there are no fonts of the system to
+# read, and the feature would add fontdb, fontconfig-parser and a second roxmltree (#1549, item 4).
+usvg = { version = "0.50.0", optional = true, default-features = false, features = ["text"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# The text of an SVG icon is drawn with the fonts of the system on the desktop.
+usvg = { version = "0.50.0", optional = true, default-features = false, features = ["text", "system-fonts"] }
+reqwest = { version = "0.13.5", optional = true, default-features = false, features = ["native-tls", "http2", "system-proxy", "gzip", "deflate"] }
+tokio = { version = "1.54.1", optional = true, features = ["macros", "rt-multi-thread"] }
+
+[target.'cfg(target_os = "emscripten")'.dependencies]
+js-sys = "=0.3.106"
+wasm-bindgen = "=0.2.129"
+web-sys = { version = "=0.3.106", features = [
+    "AbortController", "AbortSignal", "Headers", "ReadableStream",
+    "ReadableStreamDefaultReader", "RequestInit", "Response", "Window",
+] }
+
+[target.'cfg(any(target_os = "linux", target_os = "macos", target_os = "windows", target_os = "emscripten"))'.dependencies]
+ferroribbon-platform.workspace = true
+
+# The scroll panel reads the AppKit wheel axes of wheel events (`PointerWheelEventArgs::platform_delta`):
+# the macOS backend sends them only to applications that turn the feature on.
+[target.'cfg(target_os = "macos")'.dependencies]
+ferroui-native = { workspace = true, features = ["platform-wheel-delta"] }
+
+[build-dependencies]
+ferroui-build-scan.workspace = true
+ferroui-build.workspace = true
+
+[dev-dependencies]
+ferroui-controls = { workspace = true, features = ["testing"] }
+ferroui-base = { workspace = true, features = ["testing"] }
+ferroui-themes-simple = { workspace = true }
+ferroui-headless = { workspace = true, features = ["testing"] }
+ferroui-fonts-inter.workspace = true
+serde_json.workspace = true
+futures-util.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[features]
+# Icons that are SVG documents (`.svg` URIs): parsed with usvg and drawn as geometry. Off by
+# default: an application whose icons are glyphs of the icon font, `PathGeometry` or bitmaps
+# leaves usvg, HarfRust, read-fonts and their tables out (0.77 MB of code in a production browser
+# application, #1549). Without it an SVG icon fails to load and shows nothing.
+svg-icons = ["dep:usvg"]
+# Loads icons named by http(s) URIs on native targets (reqwest, tokio, native TLS).
+http-images = ["dep:reqwest", "dep:tokio"]
+source-button-semantics-reproducer = []
+# In the browser, the Emscripten ICU port with a subset of its data instead of the browser's Intl
+# (ferroribbon-platform, `FERRORIBBON_BROWSER_ICU_LOCALES`).
+browser-icu = ["ferroribbon-platform/browser-icu"]
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "controls"

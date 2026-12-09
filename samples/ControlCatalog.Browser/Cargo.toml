@@ -20,23 +20,51 @@ path = "program.rs"
 
 [dependencies]
 ferroui-media-browser = { workspace = true, features = ["controls", "qr"] }
-ferroui-media-video-browser.workspace = true
-ferroui-media-camera-browser.workspace = true
+ferroui-media-video-browser = { workspace = true }
+ferroui-media-camera-browser = { workspace = true }
 ferroui-media-camera.workspace = true
 ferroui-devtools = { workspace = true, optional = true, default-features = false, features = ["browser"] }
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
 ferroui-browser = { workspace = true }
-ferroui-fonts-inter = { workspace = true }
+# The Inter faces are files of the site that the loader registers before the start, not data of
+# the module (#1549, item 1).
+ferroui-fonts-inter = { workspace = true, features = ["separate-assets"] }
 control-catalog = { path = "../ControlCatalog" }
 wasm-bindgen = { workspace = true }
+# ProGPU browser backend (JS-WebGPU binary bridge: zero `wgpu`, zero `emdawnwebgpu`, zero Skia,
+# zero HarfBuzz). Default render backend of ControlCatalog.Browser.
+ferroui-progpu = { workspace = true, optional = true }
+# Optional Skia backend (`--no-default-features --features skia` or `--features skia`): named to
+# turn on its 3D scenes (`media3d`) on WebGL2.
+ferroui-skia = { workspace = true, optional = true, features = ["media3d"] }
+ferroui-render3d = { workspace = true }
 
-# The Vello render backend beside Skia in the module, chosen with `?Renderer=Vello`
-# (docs/porting/vello-backend.md, section 12). Off by default: the published module is the Skia one.
+# ProGPU is the default browser renderer; Skia and Vello remain opt-in (`?Renderer=Skia` /
+# `?Renderer=Vello` when compiled in).
 [features]
 cdp = ["dep:ferroui-devtools"]
-default = []
-vello = ["ferroui-browser/vello"]
+default = ["progpu"]
+progpu = [
+    "dep:ferroui-progpu",
+    "ferroui-browser/progpu",
+    "ferroui-media-browser/progpu",
+    "ferroui-media-video-browser/progpu",
+    "ferroui-media-camera-browser/progpu",
+]
+skia = [
+    "dep:ferroui-skia",
+    "ferroui-browser/skia",
+    "ferroui-media-browser/skia",
+    "ferroui-media-video-browser/skia",
+    "ferroui-media-camera-browser/skia",
+]
+vello = [
+    "ferroui-browser/vello",
+    "ferroui-media-browser/vello",
+    "ferroui-media-video-browser/vello",
+    "ferroui-media-camera-browser/vello",
+]
 macos-theme = ["control-catalog/macos-theme"]
 material-theme = ["control-catalog/material-theme"]
 

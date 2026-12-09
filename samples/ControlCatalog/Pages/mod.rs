@@ -17,6 +17,8 @@ mod polar_chart_page;
 mod sankey_chart_page;
 mod treemap_chart_page;
 mod geo_map_page;
+mod animated_icon_page;
+mod animated_visual_player_page;
 mod button_spinner_page;
 mod buttons_page;
 mod calendar_date_picker_page;
@@ -29,6 +31,9 @@ mod clipboard_page;
 mod color_picker_page;
 mod combo_box_page;
 mod command_bar_page;
+mod command_bar_flyout_page;
+mod standard_ui_command_page;
+mod xaml_ui_command_page;
 mod connected_animation_demo_page;
 mod container_query_page;
 mod content_demo_page;
@@ -39,6 +44,9 @@ mod custom_drawing;
 // The section Custom effects: the pages of the families of the custom effects gallery (#455).
 pub(crate) mod custom_effects_pages;
 mod custom_drawing_example_control;
+pub(crate) mod implicit_transitions_page;
+pub(crate) mod parallax_view_page;
+pub(crate) mod theme_transitions_page;
 pub(crate) mod renderer_parity_page;
 mod data_validation_page;
 mod dialogs_page;
@@ -46,7 +54,15 @@ mod drag_and_drop_page;
 mod expander_page;
 mod flyouts_page;
 mod focus_page;
+// Not from upstream: input device showcase & live diagnostic pages (Interaction section).
+pub(crate) mod gamepad_page;
+pub(crate) mod input_diagnostics;
+pub(crate) mod keyboard_input_page;
+pub(crate) mod mouse_input_page;
+pub(crate) mod pen_input_page;
+pub(crate) mod touch_input_page;
 mod ferro_board_page;
+mod ferro_edit_page;
 mod headered_content_page;
 mod home_page;
 mod image_page;
@@ -56,20 +72,30 @@ mod icon_element_page;
 mod info_badge_page;
 mod swipe_control_page;
 mod info_bar_page;
+mod help_card_page;
+mod help_overlay_page;
+mod wizard_page;
 mod grid_view_page;
+mod semantic_zoom_page;
 mod list_view_page;
 mod pivot_page;
+mod tab_view_page;
 mod navigation_view_page;
 mod auto_suggest_box_page;
 mod rich_edit_box_page;
+mod markdown_text_block_page;
 mod rich_text_block_page;
 mod number_box_page;
+mod annotated_scroll_bar_page;
+mod scroll_view_page;
 mod radio_buttons_page;
 mod person_picture_page;
 mod pager_control_page;
+mod breadcrumb_bar_page;
 mod rating_control_page;
 mod items_repeater_page;
 mod labels_page;
+mod key_tips_page;
 mod layout_transform_control_page;
 mod list_box_page;
 mod menu_page;
@@ -81,6 +107,10 @@ mod numeric_up_down_page;
 mod open_gl_page;
 mod platform_info_page;
 mod progress_ring_page;
+// Not from upstream: the pages of FerroUI's 3D API (the section "3D", docs/porting/media3d.md).
+mod interaction_3d_page;
+mod transforms_3d_page;
+mod viewport_3d_page;
 mod platform_settings_page;
 mod pointer_canvas;
 mod progress_bar_page;
@@ -97,6 +127,8 @@ mod settings_page;
 mod slider_page;
 mod split_view_page;
 mod tab_control_page;
+mod content_dialog_page;
+mod selector_bar_page;
 mod tab_strip_page;
 mod text_block_page;
 mod text_box_page;
@@ -111,6 +143,7 @@ mod viewbox_page;
 mod web_view_page;
 mod window_customizations_page;
 mod wrap_panel_page;
+mod variable_sized_wrap_grid_page;
 
 #[path = "TextBox/mod.rs"]
 mod text_box;
@@ -163,6 +196,8 @@ pub use polar_chart_page::PolarChartPage;
 pub use sankey_chart_page::SankeyChartPage;
 pub use treemap_chart_page::TreemapChartPage;
 pub use geo_map_page::GeoMapPage;
+pub use animated_icon_page::AnimatedIconPage;
+pub use animated_visual_player_page::AnimatedVisualPlayerPage;
 pub use button_spinner_page::ButtonSpinnerPage;
 pub use buttons_page::{ButtonsPage, RelayCommand};
 pub use calendar_date_picker_page::CalendarDatePickerPage;
@@ -185,6 +220,9 @@ pub use command_bar::{
     CommandBarTogglePage,
 };
 pub use command_bar_page::CommandBarPage;
+pub use command_bar_flyout_page::CommandBarFlyoutPage;
+pub use standard_ui_command_page::StandardUICommandPage;
+pub use xaml_ui_command_page::XamlUICommandPage;
 pub use connected_animation_demo_page::ConnectedAnimationDemoPage;
 pub use container_query_page::ContainerQueryPage;
 pub use content_demo_page::ContentDemoPage;
@@ -211,6 +249,7 @@ pub use flex_page::FlexPage;
 pub use flyouts_page::FlyoutsPage;
 pub use focus_page::FocusPage;
 pub use ferro_board_page::FerroBoardPage;
+pub use ferro_edit_page::FerroEditPage;
 pub use gestures::{GesturePinchRotationPage, GesturePinchZoomPage, GesturePullPage, GestureSwipePage};
 pub use headered_content_page::HeaderedContentPage;
 pub use home_page::HomePage;
@@ -221,23 +260,34 @@ pub use icon_element_page::IconElementPage;
 pub use info_badge_page::InfoBadgePage;
 pub use swipe_control_page::SwipeControlPage;
 pub use info_bar_page::InfoBarPage;
+pub use help_card_page::HelpCardPage;
+pub use help_overlay_page::HelpOverlayPage;
+pub use wizard_page::WizardPage;
 pub use grid_view_page::GridViewPage;
+pub use semantic_zoom_page::SemanticZoomPage;
 pub use list_view_page::ListViewPage;
 pub use pivot_page::PivotPage;
+pub use tab_view_page::TabViewPage;
 pub use progress_ring_page::ProgressRingPage;
+pub use interaction_3d_page::{Cube3D, Interaction3DPage, CUBE_COLOURS, CUBE_NAMES, SELECTED_COLOUR};
+pub use transforms_3d_page::{Transforms3DPage, Transforms3DScene, SPIN_AXES};
+pub use viewport_3d_page::{Viewport3DPage, Viewport3DScene, MATERIAL_COLOURS};
 pub use navigation_view_page::NavigationViewPage;
 pub use auto_suggest_box_page::AutoSuggestBoxPage;
 pub use rich_edit_box_page::RichEditBoxPage;
+pub use markdown_text_block_page::MarkdownTextBlockPage;
 pub use rich_text_block_page::RichTextBlockPage;
 pub use number_box_page::NumberBoxPage;
 pub use radio_buttons_page::RadioButtonsPage;
 pub use person_picture_page::PersonPicturePage;
 pub use pager_control_page::PagerControlPage;
+pub use breadcrumb_bar_page::BreadcrumbBarPage;
 pub use rating_control_page::RatingControlPage;
 pub use items_repeater_page::ItemsRepeaterPage;
 pub use labels_page::LabelsPage;
 pub use layout_transform_control_page::LayoutTransformControlPage;
 pub use list_box_page::ListBoxPage;
+pub use key_tips_page::KeyTipsPage;
 pub use menu_page::MenuPage;
 pub use native_embed_page::{EmbedSample, INativeDemoControl, NativeEmbedPage};
 pub use navigation_demo_page::NavigationDemoPage;
@@ -267,12 +317,16 @@ pub use winui_composition_page::{
 };
 pub use winui_composition_pages::{smoke_run_section, smoke_section_count, smoke_section_header, smoke_show_section};
 pub use winui_materials_page::smoke_set_materials_backdrop;
+pub use annotated_scroll_bar_page::AnnotatedScrollBarPage;
+pub use scroll_view_page::ScrollViewPage;
 pub use scroll_viewer_page::{ScrollViewerPage, ScrollViewerPageViewModel};
 pub use section_page::SectionPage;
 pub use settings_page::SettingsPage;
 pub use slider_page::SliderPage;
 pub use split_view_page::SplitViewPage;
 pub use tab_control_page::TabControlPage;
+pub use content_dialog_page::ContentDialogPage;
+pub use selector_bar_page::SelectorBarPage;
 pub use tab_strip_page::TabStripPage;
 pub use tabbed_demo_page::TabbedDemoPage;
 pub use table_view_page::TableViewPage;
@@ -300,6 +354,7 @@ pub use viewbox_page::ViewboxPage;
 pub use web_view_page::WebViewPage;
 pub use window_customizations_page::WindowCustomizationsPage;
 pub use wrap_panel_page::WrapPanelPage;
+pub use variable_sized_wrap_grid_page::VariableSizedWrapGridPage;
 
 /// The classes of this namespace (`X::TYPE`), per directory.
 pub(crate) const TYPES: &[&[&TypeInfo]] = &[ROOT_TYPES, open_gl::TYPES, text_box::TYPES, command_bar::TYPES, gestures::TYPES, content_page::TYPES, navigation_page::TYPES, drawer_page::TYPES, pips_pager::TYPES, tabbed_page::TYPES, carousel_page_samples::TYPES];
@@ -337,21 +392,34 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     InfoBadgePage::TYPE,
     SwipeControlPage::TYPE,
     InfoBarPage::TYPE,
+    HelpCardPage::TYPE,
+    HelpOverlayPage::TYPE,
+    WizardPage::TYPE,
     ListViewPage::TYPE,
     GridViewPage::TYPE,
+    SemanticZoomPage::TYPE,
     PivotPage::TYPE,
+    TabViewPage::TYPE,
     ProgressRingPage::TYPE,
+    Interaction3DPage::TYPE,
+    Transforms3DPage::TYPE,
+    Viewport3DPage::TYPE,
     NavigationViewPage::TYPE,
     AutoSuggestBoxPage::TYPE,
     RichEditBoxPage::TYPE,
     FerroBoardPage::TYPE,
+    FerroEditPage::TYPE,
+    MarkdownTextBlockPage::TYPE,
     RichTextBlockPage::TYPE,
     NumberBoxPage::TYPE,
     RadioButtonsPage::TYPE,
     PersonPicturePage::TYPE,
     PagerControlPage::TYPE,
+    BreadcrumbBarPage::TYPE,
     RatingControlPage::TYPE,
     ItemsRepeaterPage::TYPE,
+    ScrollViewPage::TYPE,
+    AnnotatedScrollBarPage::TYPE,
     ScrollViewerPage::TYPE,
     PointersPage::TYPE,
     CompositionPage::TYPE,
@@ -381,6 +449,8 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     SankeyChartPage::TYPE,
     TreemapChartPage::TYPE,
     GeoMapPage::TYPE,
+    AnimatedIconPage::TYPE,
+    AnimatedVisualPlayerPage::TYPE,
     ButtonSpinnerPage::TYPE,
     ButtonsPage::TYPE,
     CanvasPage::TYPE,
@@ -389,6 +459,9 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     ColorPickerPage::TYPE,
     ComboBoxPage::TYPE,
     CommandBarPage::TYPE,
+    CommandBarFlyoutPage::TYPE,
+    StandardUICommandPage::TYPE,
+    XamlUICommandPage::TYPE,
     ConnectedAnimationDemoPage::TYPE,
     ContainerQueryPage::TYPE,
     ContentDemoPage::TYPE,
@@ -410,6 +483,7 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     LabelsPage::TYPE,
     LayoutTransformControlPage::TYPE,
     ListBoxPage::TYPE,
+    KeyTipsPage::TYPE,
     MenuPage::TYPE,
     NativeEmbedPage::TYPE,
     NavigationDemoPage::TYPE,
@@ -429,6 +503,8 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     SliderPage::TYPE,
     SplitViewPage::TYPE,
     TabControlPage::TYPE,
+    ContentDialogPage::TYPE,
+    SelectorBarPage::TYPE,
     TabStripPage::TYPE,
     TextBlockPage::TYPE,
     TextBoxPage::TYPE,
@@ -442,6 +518,7 @@ const ROOT_TYPES: &[&TypeInfo] = &[
     WebViewPage::TYPE,
     WindowCustomizationsPage::TYPE,
     WrapPanelPage::TYPE,
+    VariableSizedWrapGridPage::TYPE,
 ];
 
 const ROOT_CLASSES: &[&XamlClass] = &[
@@ -451,21 +528,34 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &InfoBadgePage::XAML_CLASS,
     &SwipeControlPage::XAML_CLASS,
     &InfoBarPage::XAML_CLASS,
+    &HelpCardPage::XAML_CLASS,
+    &HelpOverlayPage::XAML_CLASS,
+    &WizardPage::XAML_CLASS,
     &ListViewPage::XAML_CLASS,
     &GridViewPage::XAML_CLASS,
+    &SemanticZoomPage::XAML_CLASS,
     &PivotPage::XAML_CLASS,
+    &TabViewPage::XAML_CLASS,
     &ProgressRingPage::XAML_CLASS,
+    &Interaction3DPage::XAML_CLASS,
+    &Transforms3DPage::XAML_CLASS,
+    &Viewport3DPage::XAML_CLASS,
     &NavigationViewPage::XAML_CLASS,
     &AutoSuggestBoxPage::XAML_CLASS,
     &RichEditBoxPage::XAML_CLASS,
     &FerroBoardPage::XAML_CLASS,
+    &FerroEditPage::XAML_CLASS,
+    &MarkdownTextBlockPage::XAML_CLASS,
     &RichTextBlockPage::XAML_CLASS,
     &NumberBoxPage::XAML_CLASS,
     &RadioButtonsPage::XAML_CLASS,
     &PersonPicturePage::XAML_CLASS,
     &PagerControlPage::XAML_CLASS,
+    &BreadcrumbBarPage::XAML_CLASS,
     &RatingControlPage::XAML_CLASS,
     &ItemsRepeaterPage::XAML_CLASS,
+    &ScrollViewPage::XAML_CLASS,
+    &AnnotatedScrollBarPage::XAML_CLASS,
     &ScrollViewerPage::XAML_CLASS,
     &PointersPage::XAML_CLASS,
     &CompositionPage::XAML_CLASS,
@@ -495,6 +585,8 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &SankeyChartPage::XAML_CLASS,
     &TreemapChartPage::XAML_CLASS,
     &GeoMapPage::XAML_CLASS,
+    &AnimatedIconPage::XAML_CLASS,
+    &AnimatedVisualPlayerPage::XAML_CLASS,
     &ButtonSpinnerPage::XAML_CLASS,
     &ButtonsPage::XAML_CLASS,
     &CanvasPage::XAML_CLASS,
@@ -503,6 +595,9 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &ColorPickerPage::XAML_CLASS,
     &ComboBoxPage::XAML_CLASS,
     &CommandBarPage::XAML_CLASS,
+    &CommandBarFlyoutPage::XAML_CLASS,
+    &StandardUICommandPage::XAML_CLASS,
+    &XamlUICommandPage::XAML_CLASS,
     &ConnectedAnimationDemoPage::XAML_CLASS,
     &ContainerQueryPage::XAML_CLASS,
     &ContentDemoPage::XAML_CLASS,
@@ -522,6 +617,7 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &LabelsPage::XAML_CLASS,
     &LayoutTransformControlPage::XAML_CLASS,
     &ListBoxPage::XAML_CLASS,
+    &KeyTipsPage::XAML_CLASS,
     &MenuPage::XAML_CLASS,
     &NativeEmbedPage::XAML_CLASS,
     &NavigationDemoPage::XAML_CLASS,
@@ -538,6 +634,8 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &SliderPage::XAML_CLASS,
     &SplitViewPage::XAML_CLASS,
     &TabControlPage::XAML_CLASS,
+    &ContentDialogPage::XAML_CLASS,
+    &SelectorBarPage::XAML_CLASS,
     &TabStripPage::XAML_CLASS,
     &TextBlockPage::XAML_CLASS,
     &TextBoxPage::XAML_CLASS,
@@ -551,6 +649,7 @@ const ROOT_CLASSES: &[&XamlClass] = &[
     &WebViewPage::XAML_CLASS,
     &WindowCustomizationsPage::XAML_CLASS,
     &WrapPanelPage::XAML_CLASS,
+    &VariableSizedWrapGridPage::XAML_CLASS,
 ];
 
 const ROOT_MARKUP_TYPES: &[&MarkupType] =

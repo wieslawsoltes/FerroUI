@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 use super::DockBaseReference;
 use ferrodock_model::core::IGlobalTarget;
-use ferrodock_model::core::Orientation;
+use ferroui_base::layout::Orientation;
 use ferrodock_model::{
     controls::IProportionalDock,
     core::{IDock, IDockable},
@@ -72,7 +72,7 @@ ferroui_base::ferro_markup_type!(class ProportionalDockReference as "Proportiona
  ],
 });
 pub(crate) fn register() {
-    MarkupType::register_table(&[ProportionalDockReference::MARKUP]);
+    MarkupType::register_all(&[ProportionalDockReference::MARKUP]);
     ValueTypes::register_nullable::<Rc<dyn IProportionalDock>>();
     ValueTypes::register_cast::<Rc<dyn IProportionalDock>, Rc<dyn IDockable>>(|model| {
         model.clone()

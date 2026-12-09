@@ -42,16 +42,23 @@ pub struct GlyphTypeface {
     os2_table: Option<OS2Table>,
     cmap_table: CharacterToGlyphMap,
     hm_table: Option<HorizontalMetricsTable>,
-    vm_table: Option<VerticalMetricsTable>,
-    glyf_table: Option<GlyfTable>,
+    head_table: Option<HeadTable>,
+    maxp_table: MaxpTable,
+    /// Vertical metrics loaded lazily on first vertical query (avoids parsing `vhea`/`vmtx`
+    /// during horizontal-only UI startup).
+    vm_table: OnceCell<Option<VerticalMetricsTable>>,
+    /// TrueType `glyf`/`loca` loaded lazily on first outline/bounds query (skipped during
+    /// startup whenever `OS/2` already supplies `cap_height`).
+    glyf_table: OnceCell<Option<GlyfTable>>,
 
     design_languages: Vec<String>,
     supported_languages: Vec<String>,
 
     family_name: String,
     typographic_family_name: String,
-    family_names: HashMap<Locale, String>,
-    face_names: HashMap<Locale, String>,
+    /// Localized family and face name maps built lazily on first `family_names()` / `face_names()`
+    /// call (avoids constructing ICU4X `Locale` entries for every Windows `name` record at startup).
+    localized_names: OnceCell<(HashMap<Locale, String>, HashMap<Locale, String>)>,
     metrics: FontMetrics,
     weight: FontWeight,
     style: FontStyle,
@@ -78,7 +85,7 @@ pub struct GlyphTypeface {
     /// (`glyph_typeface_optical_size.rs`).
     pub(crate) optical_size_axis: OnceCell<Option<(f64, f64)>>,
     /// The instances of the typeface at the optical sizes of texts, by optical size.
-    pub(crate) optical_sizes: RefCell<Vec<(i32, Rc<GlyphTypeface>)>>,
+    pub(crate) optical_sizes: RefCell<Vec<(f64, Rc<GlyphTypeface>)>>,
 }
 
 impl GlyphTypeface {
@@ -120,13 +127,6 @@ impl GlyphTypeface {
             None => None,
         };
 
-        let vh_table = VerticalHeaderTable::try_load(font)?;
-
-        let vm_table = match &vh_table {
-            Some(vh_table) => VerticalMetricsTable::load(font, vh_table.number_of_v_metrics, glyph_count),
-            None => None,
-        };
-
         let mut ascent = 0i32;
         let mut descent = 0i32;
         let mut line_gap = 0i32;
@@ -161,11 +161,14 @@ impl GlyphTypeface {
 
         let head_table = HeadTable::try_load(font)?;
 
-        // Load glyf table once and cache for reuse by glyph bounds and outlines.
-        let glyf_table = match &head_table {
-            Some(head_table) => GlyfTable::try_load(font, head_table, &maxp_table),
-            None => None,
-        };
+        // Only parse the potentially large `glyf`/`loca` tables eagerly if `OS/2` does not
+        // already provide `sCapHeight`; otherwise defer until bounds/outlines are requested.
+        let glyf_table = OnceCell::new();
+        let has_os2_cap_height = os2_table.as_ref().is_some_and(|os2| os2.version >= 2 && os2.cap_height > 0);
+        if !has_os2_cap_height {
+            let loaded = head_table.as_ref().and_then(|ht| GlyfTable::try_load(font, ht, &maxp_table));
+            let _ = glyf_table.set(loaded);
+        }
 
         let is_last_resort = head_table
             .as_ref()
@@ -180,7 +183,13 @@ impl GlyphTypeface {
 
         let design_em_height = Self::get_font_design_em_height(head_table.as_ref());
 
-        let cap_height = Self::get_cap_height(os2_table.as_ref(), &cmap_table, glyf_table.as_ref(), ascent, design_em_height);
+        let cap_height = Self::get_cap_height(
+            os2_table.as_ref(),
+            &cmap_table,
+            glyf_table.get().and_then(Option::as_ref),
+            ascent,
+            design_em_height,
+        );
 
         let metrics = FontMetrics {
             design_em_height,
@@ -217,49 +226,21 @@ impl GlyphTypeface {
             None => family_name.clone(),
         };
 
-        let mut family_names = HashMap::new();
-        let mut face_names = HashMap::new();
-
-        match &name_table {
-            Some(name_table) => {
-                for name_record in name_table.iter() {
-                    let names = if name_record.name_id() == KnownNameIds::FontFamilyName {
-                        &mut family_names
-                    } else if name_record.name_id() == KnownNameIds::FontSubfamilyName {
-                        &mut face_names
-                    } else {
-                        continue;
-                    };
-
-                    if name_record.platform() != PlatformID::Windows || name_record.language_id() == 0 {
-                        continue;
-                    }
-
-                    let culture = Self::get_culture(name_record.language_id() as i32);
-
-                    names.entry(culture).or_insert_with(|| name_record.get_value());
-                }
-            }
-            None => {
-                family_names.insert(Locale::UNKNOWN, family_name.clone());
-                face_names.insert(Locale::UNKNOWN, weight.to_string());
-            }
-        }
-
         Ok(Rc::new(GlyphTypeface {
             platform_typeface: typeface,
             is_disposed: Cell::new(false),
             os2_table,
             cmap_table,
             hm_table,
-            vm_table,
+            head_table,
+            maxp_table,
+            vm_table: OnceCell::new(),
             glyf_table,
             design_languages,
             supported_languages,
             family_name,
             typographic_family_name,
-            family_names,
-            face_names,
+            localized_names: OnceCell::new(),
             metrics,
             weight,
             style,
@@ -339,16 +320,57 @@ impl GlyphTypeface {
         &self.typographic_family_name
     }
 
+    fn localized_names(&self) -> &(HashMap<Locale, String>, HashMap<Locale, String>) {
+        self.localized_names.get_or_init(|| {
+            let mut family_names = HashMap::new();
+            let mut face_names = HashMap::new();
+            let font: &dyn IFontMemory = &*self.platform_typeface;
+            match NameTable::load(font) {
+                Some(name_table) => {
+                    for name_record in name_table.iter() {
+                        let names = if name_record.name_id() == KnownNameIds::FontFamilyName {
+                            &mut family_names
+                        } else if name_record.name_id() == KnownNameIds::FontSubfamilyName {
+                            &mut face_names
+                        } else {
+                            continue;
+                        };
+                        if name_record.platform() != PlatformID::Windows || name_record.language_id() == 0 {
+                            continue;
+                        }
+                        let culture = Self::get_culture(name_record.language_id() as i32);
+                        names.entry(culture).or_insert_with(|| name_record.get_value());
+                    }
+                }
+                None => {
+                    family_names.insert(Locale::UNKNOWN, self.family_name.clone());
+                    face_names.insert(Locale::UNKNOWN, self.weight.to_string());
+                }
+            }
+            (family_names, face_names)
+        })
+    }
+
+    fn vm_table(&self) -> Option<&VerticalMetricsTable> {
+        self.vm_table
+            .get_or_init(|| {
+                let font: &dyn IFontMemory = &*self.platform_typeface;
+                let vh_table = VerticalHeaderTable::try_load(font).ok().flatten()?;
+                VerticalMetricsTable::load(font, vh_table.number_of_v_metrics, self.glyph_count)
+            })
+            .as_ref()
+    }
+
     /// Gets a mapping of culture-specific family names, keyed by the locale of the culture
     /// (the unknown locale `und` for the invariant culture).
     pub fn family_names(&self) -> &HashMap<Locale, String> {
-        &self.family_names
+        &self.localized_names().0
     }
 
     /// Gets a mapping of culture-specific face names, keyed by the locale of the culture
     /// (the unknown locale `und` for the invariant culture).
     pub fn face_names(&self) -> &HashMap<Locale, String> {
-        &self.face_names
+        &self.localized_names().1
     }
 
     /// Gets a mapping of Unicode code points to glyph indices.
@@ -583,13 +605,13 @@ impl GlyphTypeface {
 
     /// Attempts to retrieve the vertical advance height for the specified glyph.
     pub fn try_get_vertical_glyph_advance(&self, glyph_index: u16) -> Option<u16> {
-        self.vm_table.as_ref()?.try_get_advance(glyph_index).ok().flatten()
+        self.vm_table()?.try_get_advance(glyph_index).ok().flatten()
     }
 
     /// Attempts to retrieve the vertical advance heights for a batch of
     /// glyphs. `advances` must be at least as long as `glyph_indices`.
     pub fn try_get_vertical_glyph_advances(&self, glyph_indices: &[u16], advances: &mut [u16]) -> bool {
-        match &self.vm_table {
+        match self.vm_table() {
             Some(vm_table) => vm_table.try_get_advances(glyph_indices, advances).unwrap_or(false),
             None => false,
         }
@@ -631,9 +653,9 @@ impl GlyphTypeface {
             self.hm_table.as_ref().and_then(|table| table.try_get_metrics(glyph).ok().flatten());
 
         let v_metric: Option<VerticalGlyphMetric> =
-            self.vm_table.as_ref().and_then(|table| table.try_get_metrics(glyph).ok().flatten());
+            self.vm_table().and_then(|table| table.try_get_metrics(glyph).ok().flatten());
 
-        let bounds = self.glyf_table.as_ref().and_then(|table| table.try_get_glyph_bounds(glyph as i32));
+        let bounds = self.glyf_table().and_then(|table| table.try_get_glyph_bounds(glyph as i32));
 
         if h_metric.is_none() && v_metric.is_none() && bounds.is_none() {
             return None;
@@ -675,14 +697,15 @@ impl GlyphTypeface {
             panic!("Output span must be at least as long as input span");
         }
 
-        if self.hm_table.is_none() && self.vm_table.is_none() {
+        let vm_table = self.vm_table();
+        if self.hm_table.is_none() && vm_table.is_none() {
             return false;
         }
 
         let count = glyph_indices.len();
 
         let mut h_metrics = vec![HorizontalGlyphMetric::default(); if self.hm_table.is_some() { count } else { 0 }];
-        let mut v_metrics = vec![VerticalGlyphMetric::default(); if self.vm_table.is_some() { count } else { 0 }];
+        let mut v_metrics = vec![VerticalGlyphMetric::default(); if vm_table.is_some() { count } else { 0 }];
 
         // Batch retrieve horizontal and vertical metrics.
         let has_horizontal = self
@@ -690,16 +713,14 @@ impl GlyphTypeface {
             .as_ref()
             .is_some_and(|table| table.try_get_metrics_batch(glyph_indices, &mut h_metrics).unwrap_or(false));
 
-        let has_vertical = self
-            .vm_table
-            .as_ref()
+        let has_vertical = vm_table
             .is_some_and(|table| table.try_get_metrics_batch(glyph_indices, &mut v_metrics).unwrap_or(false));
 
         if !has_horizontal && !has_vertical {
             return false;
         }
 
-        if let Some(glyf_table) = &self.glyf_table {
+        if let Some(glyf_table) = self.glyf_table() {
             // Read all bounding boxes in one batch, so the glyf and loca data
             // are fetched once for the whole run rather than per glyph.
             let mut bounds = vec![GlyphBounds::default(); count];
@@ -747,7 +768,7 @@ impl GlyphTypeface {
             panic!("Output span must be at least as long as input span");
         }
 
-        match &self.glyf_table {
+        match self.glyf_table() {
             Some(glyf_table) => {
                 glyf_table.get_glyph_bounds(glyph_indices, bounds);
                 true
@@ -759,7 +780,12 @@ impl GlyphTypeface {
     /// The font's `glyf` table, when it has TrueType outlines.
     #[allow(dead_code)] // used by glyph outline building
     pub(crate) fn glyf_table(&self) -> Option<&GlyfTable> {
-        self.glyf_table.as_ref()
+        self.glyf_table
+            .get_or_init(|| {
+                let font: &dyn IFontMemory = &*self.platform_typeface;
+                self.head_table.as_ref().and_then(|ht| GlyfTable::try_load(font, ht, &self.maxp_table))
+            })
+            .as_ref()
     }
 
     /// Retrieves the vector outline geometry for the specified glyph, in font design-unit space.
@@ -780,7 +806,7 @@ impl GlyphTypeface {
             return None;
         }
 
-        let glyf_table = self.glyf_table.as_ref()?;
+        let glyf_table = self.glyf_table()?;
 
         let mut builder = platform::render_interface().create_stream_geometry_builder(None);
 
@@ -805,6 +831,7 @@ impl GlyphTypeface {
         if let Some(typeface) = self.text_shaper_typeface.borrow_mut().take() {
             typeface.dispose();
         }
+        self.optical_sizes.borrow_mut().clear();
 
         self.platform_typeface.dispose();
     }

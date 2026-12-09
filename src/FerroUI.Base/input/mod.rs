@@ -17,6 +17,7 @@ mod cursor;
 mod data_format;
 mod data_format_kind;
 mod data_format_of_t;
+mod data_package_operation;
 mod data_transfer;
 mod data_transfer_extensions;
 mod data_transfer_item;
@@ -83,6 +84,7 @@ mod pen_device;
 mod physical_key;
 mod physical_key_extensions;
 mod pinch_event_args;
+mod platform_wheel_delta;
 mod pointer;
 mod pointer_delta_event_args;
 mod pointer_event_args;
@@ -108,6 +110,7 @@ pub use context_requested_event_args::ContextRequestedEventArgs;
 pub use data_format::DataFormat;
 pub use data_format_kind::DataFormatKind;
 pub use data_format_of_t::DataFormatOf;
+pub use data_package_operation::DataPackageOperation;
 pub use data_transfer::DataTransfer;
 pub use data_transfer_extensions::{DataTransferExtensions, DataTransferItems};
 pub use data_transfer_item::DataTransferItem;
@@ -171,6 +174,7 @@ pub use mouse_device::MouseDevice;
 pub use navigation_method::NavigationMethod;
 pub use physical_key::{ParsePhysicalKeyError, PhysicalKey};
 pub use pinch_event_args::{PinchEndedEventArgs, PinchEventArgs};
+pub use platform_wheel_delta::PlatformWheelDelta;
 pub use pointer::{CaptureSource, Pointer};
 pub use pointer_delta_event_args::PointerDeltaEventArgs;
 pub use pointer_event_args::{
@@ -201,3 +205,5 @@ pub use input_scope_name_value::InputScopeNameValue;
 
 #[cfg(test)]
 mod input_scope_tests;
+#[cfg(test)]
+mod pointer_capture_tests;

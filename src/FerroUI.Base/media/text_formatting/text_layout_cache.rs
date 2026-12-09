@@ -40,11 +40,11 @@ pub(crate) const IDLE_CAPACITY: usize = 4096;
 
 /// The text (in UTF-8 bytes) of the layouts nothing holds that are kept: what a layout keeps
 /// grows with its text, so long texts are let go sooner than their number alone would.
-pub(crate) const IDLE_TEXT_CAPACITY: usize = 64 * 1024;
+pub(crate) const IDLE_TEXT_CAPACITY: usize = 256 * 1024;
 
 /// The longest text (in UTF-8 bytes) whose layout is shared: a longer one is a document, which
 /// is rarely shown twice and whose key would cost what it saves.
-pub(crate) const MAX_TEXT_LENGTH: usize = 256;
+pub(crate) const MAX_TEXT_LENGTH: usize = 1024;
 
 /// How many layouts are added between two looks for layouts to let go.
 const SWEEP_INTERVAL: usize = IDLE_CAPACITY / 4;
@@ -128,27 +128,38 @@ impl PlainTextLayoutRequest<'_> {
     /// stops are collections a layout is made of and that can change after it: such a layout
     /// stays with its owner.
     fn is_shareable(&self) -> bool {
-        let run_properties = self.paragraph_properties.default_text_run_properties();
-        self.text.len() <= MAX_TEXT_LENGTH
-            && run_properties.text_decorations().is_none()
-            && run_properties.font_features().is_none()
-            && self.paragraph_properties.text_decorations().is_none()
-            && self.paragraph_properties.tab_stops().is_none()
+        self.text.len() <= MAX_TEXT_LENGTH && is_plain_paragraph(self.paragraph_properties)
     }
 
     fn hash(&self) -> u64 {
-        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        let mut hasher = rustc_hash::FxHasher::default();
         self.text.hash(&mut hasher);
         let run_properties = self.paragraph_properties.default_text_run_properties();
         run_properties.font_rendering_em_size().to_bits().hash(&mut hasher);
         self.max_width.to_bits().hash(&mut hasher);
-        hasher.finish()
+        // SplitMix64 finalizer ensures high-bit entropy for `seen_before` (`hash >> 48`, `hash >> 32`).
+        let mut h = hasher.finish();
+        h ^= h >> 30;
+        h = h.wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        h ^= h >> 27;
+        h = h.wrapping_mul(0x94d0_49bb_1331_11eb);
+        h ^ (h >> 31)
     }
+}
+
+/// Whether the properties have no collection that can change after a layout is made of them:
+/// text decorations, font features and tab stops.
+pub(super) fn is_plain_paragraph(properties: &dyn TextParagraphProperties) -> bool {
+    let run_properties = properties.default_text_run_properties();
+    run_properties.text_decorations().is_none()
+        && run_properties.font_features().is_none()
+        && properties.text_decorations().is_none()
+        && properties.tab_stops().is_none()
 }
 
 /// The values of paragraph properties a layout depends on.
 #[derive(Clone, Copy, PartialEq, Eq)]
-struct ParagraphKey {
+pub(super) struct ParagraphKey {
     flow_direction: FlowDirection,
     text_alignment: TextAlignment,
     text_wrapping: TextWrapping,
@@ -157,6 +168,7 @@ struct ParagraphKey {
     first_line_in_paragraph: bool,
     always_collapsible: bool,
     line_height: u64,
+    minimum_line_height: u64,
     line_spacing: u64,
     indent: u64,
     paragraph_indent: u64,
@@ -166,7 +178,7 @@ struct ParagraphKey {
 }
 
 impl ParagraphKey {
-    fn new(properties: &dyn TextParagraphProperties) -> Self {
+    pub(super) fn new(properties: &dyn TextParagraphProperties) -> Self {
         Self {
             flow_direction: properties.flow_direction(),
             text_alignment: properties.text_alignment(),
@@ -176,6 +188,7 @@ impl ParagraphKey {
             first_line_in_paragraph: properties.first_line_in_paragraph(),
             always_collapsible: properties.always_collapsible(),
             line_height: properties.line_height().to_bits(),
+            minimum_line_height: properties.minimum_line_height().to_bits(),
             line_spacing: properties.line_spacing().to_bits(),
             indent: properties.indent().to_bits(),
             paragraph_indent: properties.paragraph_indent().to_bits(),
@@ -225,7 +238,7 @@ impl Key {
 /// way, now and after any change to an object they refer to: the runs of a layout draw with
 /// the brush object they were made with, so a brush that can change is the same brush as
 /// itself only ([`same_brush`]).
-fn same_run_properties(a: &Rc<dyn TextRunProperties>, b: &Rc<dyn TextRunProperties>) -> bool {
+pub(super) fn same_run_properties(a: &Rc<dyn TextRunProperties>, b: &Rc<dyn TextRunProperties>) -> bool {
     if Rc::ptr_eq(a, b) {
         return true;
     }

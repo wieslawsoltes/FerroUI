@@ -194,6 +194,7 @@ impl FerroAccessHelper {
                 this.base.invalidate_virtual_view_with(peer_view_id, CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION);
             } else if ev.property() == AutomationElementIdentifiers::bounding_rectangle_property()
                 || ev.property() == AutomationElementIdentifiers::class_name_property()
+                || ev.property() == AutomationElementIdentifiers::is_enabled_property()
             {
                 this.base.invalidate_virtual_view(peer_view_id);
             }
@@ -942,6 +943,27 @@ mod tests {
         // A read-only text box is not editable.
         text_box.set_is_read_only(true);
         assert!(!fixture.helper.create_node_for_virtual_view(id).editable);
+    }
+
+    #[test]
+    fn a_text_box_that_becomes_masked_is_invalidated_and_has_no_text() {
+        let _scope = Dispatcher::unit_test_scope();
+        let panel = onscreen!(StackPanel::new(), "");
+        let text_box = onscreen!(TextBox::new(), "Password");
+        text_box.set_text(Some("synthetic fixture"));
+        panel.children().add(text_box.clone());
+
+        let fixture = helper_of(&panel);
+        let id = id_of(&fixture, &text_box);
+        assert_eq!(Some("synthetic fixture".to_string()), fixture.helper.create_node_for_virtual_view(id).text);
+        fixture.host.content_changes.borrow_mut().clear();
+
+        // The system keeps the node it was given until the view is invalidated.
+        text_box.set_password_char('*');
+        assert!(fixture.host.content_changes.borrow().contains(&(id, CONTENT_CHANGE_TYPE_TEXT)));
+        let node = fixture.helper.create_node_for_virtual_view(id);
+        assert_ne!(Some("synthetic fixture".to_string()), node.text);
+        assert_eq!(None, node.text_selection);
     }
 
     #[test]

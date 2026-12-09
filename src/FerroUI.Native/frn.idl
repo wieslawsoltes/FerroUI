@@ -409,6 +409,7 @@ enum FrnAutomationProperty
     ExpandCollapseProvider_ExpandCollapseState,
     SelectionItemProvider_IsSelected,
     SelectionProvider_Selection,
+    TextProvider_Selection,
 }
 
 struct FrnSize
@@ -434,6 +435,12 @@ struct FrnVector
 struct FrnPoint
 {
     double X, Y;
+}
+
+// Half-open UTF-16 bounds. A negative endpoint denotes an unavailable range.
+struct FrnTextSpan
+{
+    int64_t Start, End;
 }
 
 enum FrnScreenOrientation
@@ -477,6 +484,22 @@ struct FrnColor
     byte Red;
     byte Green;
     byte Blue;
+}
+
+// Bounds are relative to the UTF-16 substring returned by IFrnStyledText.
+struct FrnTextStyle
+{
+    FrnTextSpan Span;
+    double FontSize;
+    int FontWeight;
+    int Script;
+    bool Italic;
+    bool Underline;
+    bool Strikethrough;
+    bool HasForeground;
+    bool HasBackground;
+    FrnColor Foreground;
+    FrnColor Background;
 }
 
 enum FrnRawMouseEventType
@@ -664,6 +687,7 @@ enum FrnLandmarkType
     LandmarkMain,
     LandmarkNavigation,
     LandmarkSearch,
+    LandmarkCustom,
 }
 
 enum FrnWindowTransparencyMode
@@ -813,6 +837,15 @@ interface IFrnWindow : IFrnWindowBase
      HRESULT GetWindowZOrder(long*ret);
 }
 
+// Optional wheel-data extension. The original top-level callback ABI is unchanged.
+[uuid(2d952a1b-7ecd-4af0-b132-6371f7b65ec6)]
+interface IFrnTopLevelWheelEvents : IUnknown
+{
+    void RawMouseWheelEvent(u_int64_t timeStamp, FrnInputModifiers modifiers,
+                            FrnPoint point, FrnVector delta,
+                            FrnVector platformDelta, bool isPrecise);
+}
+
 [uuid(fda9c1b3-69e0-43d7-9459-8cc97cb41f6a)]
 interface IFrnTopLevelEvents : IUnknown
 {
@@ -843,6 +876,12 @@ interface IFrnTopLevelEvents : IUnknown
     FrnDragDropEffects DragEvent(FrnDragEventType type, FrnPoint position,
                                          FrnInputModifiers modifiers, FrnDragDropEffects effects,
                                          IFrnClipboard* clipboard, [intptr]void* dataTransferHandle);
+}
+
+[uuid(2cdb7d64-3349-468e-8c85-64ac55a94a3d)]
+interface IFrnTextInputMethodEvents : IUnknown
+{
+    bool RawTextInputMethodCommit(u_int64_t timeStamp, [const] char* text);
 }
 
 [uuid(939b6599-40a8-4710-a4c8-5d72d8f174fb)]
@@ -891,7 +930,8 @@ enum FrnTextInputContentType
     FrnTextInputContentUrl = 1,
     FrnTextInputContentEmailAddress = 2,
     FrnTextInputContentName = 3,
-    FrnTextInputContentTelephoneNumber = 4
+    FrnTextInputContentTelephoneNumber = 4,
+    FrnTextInputContentSecure = 5
 }
 
 // Optional extension of the text input method, as IFrnAccessibilitySettings: the vtable and IID of
@@ -1361,7 +1401,7 @@ interface IFrnAutomationPeer : IUnknown
      
      bool IsValueProvider();
      IFrnString* ValueProvider_GetValue();
-     void ValueProvider_SetValue([const] char* value);
+     void ValueProvider_SetValue([const] void* value, uint64_t length);
      bool ValueProvider_IsReadOnly();
 
      IFrnString* GetHelpText();
@@ -1371,6 +1411,44 @@ interface IFrnAutomationPeer : IUnknown
      int GetHeadingLevel();
 
      FrnLiveSetting GetLiveSetting();
+
+     bool TextProvider_HasRanges();
+     bool TextProvider_IsMultiline();
+     bool TextProvider_CanSelect();
+     FrnTextSpan TextProvider_GetDocumentSpan();
+     IFrnTextSpanArray* TextProvider_GetSelection();
+     FrnTextSpan TextProvider_GetVisibleSpan();
+     IFrnString* TextProvider_GetString(FrnTextSpan span);
+     FrnRect TextProvider_GetBounds(FrnTextSpan span);
+     FrnTextSpan TextProvider_GetCharacterSpan(int64_t offset);
+     FrnTextSpan TextProvider_GetSpanFromPoint(FrnPoint point);
+     void TextProvider_Select(FrnTextSpan span);
+     bool TextProvider_HasLogicalLines();
+     int64_t TextProvider_GetLineForIndex(int64_t offset);
+     FrnTextSpan TextProvider_GetRangeForLine(int64_t index);
+     int64_t TextProvider_GetInsertionPointLine();
+     bool TextProvider_HasStyles();
+     FrnTextSpan TextProvider_GetStyleSpan(int64_t offset);
+     IFrnStyledText* TextProvider_GetStyledText(FrnTextSpan span);
+
+     IFrnString* GetLocalizedLandmarkType();
+}
+
+[uuid(2d816ae5-5a93-410a-91a6-e78cf916456d)]
+interface IFrnTextSpanArray : IUnknown
+{
+    uint GetCount();
+    FrnTextSpan Get(uint index);
+    FrnTextSpan GetPrimary();
+}
+
+[uuid(d3a72052-d368-4600-8451-e04bb9606f07)]
+interface IFrnStyledText : IUnknown
+{
+    IFrnString* GetText();
+    uint GetRunCount();
+    FrnTextStyle GetStyle(uint index);
+    IFrnString* GetFontName(uint index);
 }
 
 [uuid(b00af5da-78af-4b33-bfff-4ce13a6239a9)]
@@ -1461,4 +1539,42 @@ interface IFrnPlatformRenderTimer : IUnknown
     void Start();
     void Stop();
     bool RunsInBackground();
+}
+
+// How a button of an alert (IFrnAlerts) behaves, as bits.
+enum FrnAlertButtonFlags
+{
+    FrnAlertButtonFlagsNone = 0,
+    // Return presses it, and the alert emphasizes it.
+    FrnAlertButtonFlagsDefault = 1,
+    // Escape presses it.
+    FrnAlertButtonFlagsCancel = 2,
+    // Its action destroys data (hasDestructiveAction).
+    FrnAlertButtonFlagsDestructive = 4,
+    FrnAlertButtonFlagsEnabled = 8
+}
+
+// What an alert tells the dialog of the framework that showed it.
+[uuid(243445cd-ea72-4156-8d49-a74fab446dd7)]
+interface IFrnAlertEvents : IUnknown
+{
+    // The alert closed by the button at `index` (in the order they were added), or -1 when it
+    // closed without one; DismissAlert is not reported.
+    void Closed(int index);
+}
+
+// Optional extension of a top level, as IFrnTextMenu: an NSAlert as a sheet on the window of the
+// top level (beginSheetModalForWindow:completionHandler:), with the application's icon, for a
+// text-only ContentDialog of the framework. The buttons are added right to left, as NSAlert
+// adds them. ShowAlert fails when the view has no window. A FerroUI addition (#1864,
+// docs/porting/native-os-integration.md, section 3.9).
+[uuid(bedb8e09-5926-4f12-b3f7-1e8913adce2c)]
+interface IFrnAlerts : IUnknown
+{
+    // Drops an alert being built and starts a new one.
+    HRESULT BeginAlert([const] char* title, [const] char* message);
+    HRESULT AddAlertButton([const] char* text, int flags);
+    HRESULT ShowAlert(IFrnAlertEvents* events);
+    // Ends the sheet of the open alert; its Closed is not sent.
+    void DismissAlert();
 }

@@ -14,7 +14,7 @@ pub trait IGridDockSplitterMetadata {}
 ferroui_base::ferro_markup_type!(interface dyn IGridDockSplitterMetadata as "IGridDockSplitter" {
  namespace:"FerroDock.Model.Controls",this:Rc<dyn IGridDockSplitter>,handles:[Rc<dyn IGridDockSplitter>,Option<Rc<dyn IGridDockSplitter>>],base:Rc<dyn ISplitter>,interfaces:[Rc<dyn ISplitter>],
     attributes:[RequiresDataTemplate],
- properties:[ResizeDirection:ferrodock_model::core::GridResizeDirection{get:|this:&Rc<dyn IGridDockSplitter>|this.resize_direction(),set:|this:&Rc<dyn IGridDockSplitter>,value:ferrodock_model::core::GridResizeDirection|this.set_resize_direction(value)},],
+ properties:[ResizeDirection:ferrodock_model::core::DockGridResizeDirection{get:|this:&Rc<dyn IGridDockSplitter>|this.resize_direction(),set:|this:&Rc<dyn IGridDockSplitter>,value:ferrodock_model::core::DockGridResizeDirection|this.set_resize_direction(value)},],
 
 });
 static METADATA: MarkupType = MarkupType {
@@ -32,7 +32,7 @@ fn notifier(value: &dyn AnyValue) -> Option<&dyn INotifyPropertyChanged> {
 }
 pub(crate) fn register() {
     use ferroui_base::data::core::ValueTypes;
-    MarkupType::register_table(&[&METADATA]);
+    MarkupType::register_all(&[&METADATA]);
     // The notifier descriptor is the registered identity; emitted members still
     // belong to the original public declaration carrier.
     ferroui_base::__ferro_compiler_metadata! {

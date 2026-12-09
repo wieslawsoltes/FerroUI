@@ -85,11 +85,18 @@ pub fn register_types() {
         ferroboard_controls::register_types();
         ferroui_controls_color_picker::register_types();
         ferroui_controls_webview::register_types();
+        ferroui_controls_keytips::register_types();
         ferroui_controls_inking::register_types();
+        ferroui_controls_markdown::register_types();
+        ferroui_animated_visuals::register_types();
         ferroui_controls_repeater::register_types();
+        ferroui_controls_context_help::register_types();
+        ferroui_controls_wizard::register_types();
         ferroui_controls_livecharts::register_types();
         treedatagrid_demo::register_types();
         ferroui_opengl::register_types();
+        // The 3D API: the classes of the scenes of the pages of the section "3D".
+        ferroui_media3d::register_types();
         ferroui_media_video_controls::register_types();
         ferroui_media_camera_controls::register_types();
         crate::media_samples::register_types();

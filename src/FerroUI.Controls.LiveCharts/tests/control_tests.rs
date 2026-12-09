@@ -1140,6 +1140,42 @@ fn scatter_and_column_series_draw_their_geometry_svg_from_markup() {
     assert_eq!(paths(&chart, 1), 1);
 }
 
+/// `GeometrySvg` of a polar line series from markup: each marker is drawn as the path, and a
+/// change is one the chart observes.
+#[test]
+fn polar_line_series_draw_their_geometry_svg_from_markup() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    register_types();
+    let loaded = FerroRuntimeXamlLoader::parse(
+        r##"<lc:PolarChart xmlns:lc="https://ferroui.dev/livecharts">
+          <lc:PolarLineSeries GeometrySvg="M0,0 L10,0 L5,10 Z">
+            <lc:ChartPoint X="0" Y="1" />
+            <lc:ChartPoint X="1" Y="2" />
+          </lc:PolarLineSeries>
+        </lc:PolarChart>"##,
+        Some(&ASSEMBLY),
+    )
+    .unwrap_or_else(|error| panic!("{}; {:?}", error.message(), error.inner_exception()));
+    let chart = from_markup_value::<Ref<PolarChart>>(&Some(loaded)).unwrap();
+    chart.set_animations_speed(0.0);
+    let size = Size::new(400.0, 400.0);
+    let circles = |chart: &PolarChart| {
+        chart
+            .scene(size)
+            .unwrap()
+            .primitives
+            .iter()
+            .filter(|p| p.id.is_some() && matches!(p.geometry, ferroui_livecharts::Geometry::Ellipse(_)))
+            .count()
+    };
+    assert_eq!(circles(&chart), 0);
+    let series = chart.series().get(0).cast::<PolarLineSeries>().unwrap();
+    let revision = chart.revision();
+    series.set_geometry_svg(None);
+    assert!(chart.revision() > revision);
+    assert_eq!(circles(&chart), 2);
+}
+
 /// The tooltip text of a node (`GetPrimaryToolTipText` of `CoreSankeySeries` and
 /// `CoreTreemapSeries`): `<label>: <value>`, and the code-only `ToolTipLabelFormatter` of
 /// `SankeySeries` and `TreemapSeries`, which the chart observes.
@@ -1275,6 +1311,36 @@ fn heat_legend_takes_the_legend_text_size_and_background_of_the_chart() {
         .primitives
         .iter()
         .any(|p| p.id.is_none() && p.style.fill == background));
+}
+
+/// `TooltipTextSize`, `TooltipTextPaint` and `TooltipBackgroundPaint` of a chart (`IChartView`)
+/// from markup, and the code-only `EasingFunction` of its scene transitions.
+#[test]
+fn tooltip_paints_and_easing_function_of_a_chart() {
+    let _app = UnitTestApplication::start(TestServices::styled_window());
+    register_types();
+    let loaded = FerroRuntimeXamlLoader::parse(
+        r##"<lc:CartesianChart xmlns:lc="https://ferroui.dev/livecharts" TooltipTextSize="18"
+              TooltipTextPaint="#FF112233" TooltipBackgroundPaint="#FFEEEEEE" />"##,
+        Some(&ASSEMBLY),
+    )
+    .unwrap_or_else(|error| panic!("{}; {:?}", error.message(), error.inner_exception()));
+    let chart = from_markup_value::<Ref<CartesianChart>>(&Some(loaded)).unwrap();
+    assert_eq!(chart.tooltip_text_size(), Some(18.0));
+    assert_eq!(
+        chart.tooltip_text_paint(),
+        Some(ferroui_base::media::Color::from_rgb(0x11, 0x22, 0x33))
+    );
+    assert_eq!(
+        chart.tooltip_background_paint(),
+        Some(ferroui_base::media::Color::from_rgb(0xEE, 0xEE, 0xEE))
+    );
+    assert_eq!(chart.easing_function(), None);
+    let easing = ferroui_controls_livecharts::ChartEasing::new(
+        ferroui_controls_livecharts::EasingFunctions::lineal,
+    );
+    chart.set_easing_function(Some(easing.clone()));
+    assert_eq!(chart.easing_function(), Some(easing));
 }
 
 /// SKChartingVisualsTests.SKHeatLegend_IsDrawnWhenAttachedToCartesianChartWithHeatSeries and

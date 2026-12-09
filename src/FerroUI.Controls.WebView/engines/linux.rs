@@ -4,11 +4,17 @@
 //! `Unavailable`. GTK belongs to its own thread: the widgets live there, commands go there in
 //! order, and what WebKit reports comes back to the UI thread as [`Report`] values addressed by
 //! the number of the engine, so a report for a closed engine reaches nothing.
+//!
+//! Beyond the commands every engine has: snapshots (`webkit_web_view_get_snapshot`, encoded by
+//! cairo), the link under the pointer as the status text (`mouse-target-changed`), requests for
+//! new windows (`create`), and a proxy and a profile folder of the web view's own (a web context
+//! of its own with its network proxy settings and website data manager).
 
 use super::bridge;
 use crate::engine::{
-    CoreWebView2WebErrorStatus, IWebViewEngine, IWebViewEngineEvents, IWebViewEngineFactory,
-    ScriptCompletion, WebViewError, WebViewNavigation,
+    CoreWebView2EnvironmentOptions, CoreWebView2WebErrorStatus, IWebViewEngine,
+    IWebViewEngineEvents, IWebViewEngineFactory, ScriptCompletion, SnapshotCompletion,
+    WebViewCapabilities, WebViewError, WebViewNavigation,
 };
 use ferroui_base::native_functions;
 use ferroui_base::platform::native_library::{NativeLibrary, NativeLibraryError};
@@ -41,10 +47,15 @@ const NAVIGATION_TYPE_FORM: c_int = 1;
 const LOAD_COMMITTED: c_int = 2;
 const LOAD_FINISHED: c_int = 3;
 const NETWORK_ERROR_CANCELLED: c_int = 302;
+const SNAPSHOT_REGION_VISIBLE: c_int = 0;
+const SNAPSHOT_OPTIONS_NONE: c_int = 0;
+const NETWORK_PROXY_MODE_CUSTOM: c_int = 2;
+const CAIRO_STATUS_SUCCESS: c_int = 0;
+const CAIRO_STATUS_WRITE_ERROR: c_int = 11;
 
 native_functions! {
     /// The functions, as C declares them (a `gboolean` is an `int`).
-    pub(crate) struct WebKitApi(webkit, javascript, gtk, gdk, gobject, glib) {
+    pub(crate) struct WebKitApi(webkit, javascript, gtk, gdk, gobject, glib, cairo) {
         gtk::gtk_window_new: unsafe extern "C" fn(c_int) -> *mut c_void;
         gtk::gtk_window_set_decorated: unsafe extern "C" fn(*mut c_void, c_int);
         gtk::gtk_container_add: unsafe extern "C" fn(*mut c_void, *mut c_void);
@@ -58,6 +69,27 @@ native_functions! {
         gobject::g_signal_handler_disconnect: unsafe extern "C" fn(*mut c_void, c_ulong);
         gobject::g_object_ref: unsafe extern "C" fn(*mut c_void) -> *mut c_void;
         gobject::g_object_unref: unsafe extern "C" fn(*mut c_void);
+        gobject::g_object_new: unsafe extern "C" fn(usize, *const c_char, ...) -> *mut c_void;
+        cairo::cairo_surface_write_to_png_stream:
+            unsafe extern "C" fn(*mut c_void, *const c_void, *mut c_void) -> c_int;
+        cairo::cairo_surface_destroy: unsafe extern "C" fn(*mut c_void);
+        webkit::webkit_web_view_get_type: unsafe extern "C" fn() -> usize;
+        webkit::webkit_web_view_get_snapshot:
+            unsafe extern "C" fn(*mut c_void, c_int, c_int, *mut c_void, *const c_void, *mut c_void);
+        webkit::webkit_web_view_get_snapshot_finish:
+            unsafe extern "C" fn(*mut c_void, *mut c_void, *mut *mut GError) -> *mut c_void;
+        webkit::webkit_hit_test_result_context_is_link: unsafe extern "C" fn(*mut c_void) -> c_int;
+        webkit::webkit_hit_test_result_get_link_uri: unsafe extern "C" fn(*mut c_void) -> *const c_char;
+        webkit::webkit_navigation_action_is_user_gesture: unsafe extern "C" fn(*mut c_void) -> c_int;
+        webkit::webkit_web_context_new: unsafe extern "C" fn() -> *mut c_void;
+        webkit::webkit_web_context_new_with_website_data_manager:
+            unsafe extern "C" fn(*mut c_void) -> *mut c_void;
+        webkit::webkit_website_data_manager_new: unsafe extern "C" fn(*const c_char, ...) -> *mut c_void;
+        webkit::webkit_web_context_set_network_proxy_settings:
+            unsafe extern "C" fn(*mut c_void, c_int, *mut c_void);
+        webkit::webkit_network_proxy_settings_new:
+            unsafe extern "C" fn(*const c_char, *const *const c_char) -> *mut c_void;
+        webkit::webkit_network_proxy_settings_free: unsafe extern "C" fn(*mut c_void);
         glib::g_free: unsafe extern "C" fn(*mut c_void);
         glib::g_error_free: unsafe extern "C" fn(*mut GError);
         javascript::jsc_value_to_string: unsafe extern "C" fn(*mut c_void) -> *mut c_char;
@@ -126,7 +158,8 @@ fn api() -> Result<&'static WebKitApi, WebViewError> {
         let gdk = NativeLibrary::open(c"libgdk-3.so.0")?;
         let gobject = NativeLibrary::open(c"libgobject-2.0.so.0")?;
         let glib = NativeLibrary::open(c"libglib-2.0.so.0")?;
-        WebKitApi::load(&webkit, &javascript, &gtk, &gdk, &gobject, &glib)
+        let cairo = NativeLibrary::open(c"libcairo.so.2")?;
+        WebKitApi::load(&webkit, &javascript, &gtk, &gdk, &gobject, &glib, &cairo)
     })
     .as_ref()
     .map_err(|error| WebViewError::Unavailable(format!("WebKitGTK could not be loaded: {error}")))
@@ -168,6 +201,15 @@ enum Report {
     Script {
         id: u64,
         result: Result<String, String>,
+    },
+    Status(String),
+    NewWindow {
+        uri: String,
+        is_user_initiated: bool,
+    },
+    Snapshot {
+        id: u64,
+        result: Result<Vec<u8>, String>,
     },
 }
 
@@ -253,6 +295,19 @@ fn deliver(engine: u64, report: Report) {
                     Ok(text) => bridge::parse_result(&text),
                     Err(message) => Err(WebViewError::Engine(message)),
                 });
+            }
+        }
+        Report::Status(text) => state.events.status_text_changed(&text),
+        Report::NewWindow {
+            uri,
+            is_user_initiated,
+        } => {
+            state.events.new_window_requested(&uri, is_user_initiated);
+        }
+        Report::Snapshot { id, result } => {
+            let completion = state.snapshots.borrow_mut().remove(&id);
+            if let Some(completion) = completion {
+                completion(result.map_err(WebViewError::Engine));
             }
         }
     }
@@ -366,6 +421,181 @@ unsafe extern "C" fn on_title(web_view: *mut c_void, _property: *mut c_void, dat
     );
 }
 
+unsafe extern "C" fn on_mouse_target(
+    _web_view: *mut c_void,
+    hit: *mut c_void,
+    _modifiers: c_uint,
+    data: *mut c_void,
+) {
+    let Ok(api) = api() else { return };
+    let text = if !hit.is_null() && (api.webkit_hit_test_result_context_is_link)(hit) != 0 {
+        text_of((api.webkit_hit_test_result_get_link_uri)(hit))
+    } else {
+        String::new()
+    };
+    report(engine_of(data), Report::Status(text));
+}
+
+/// A request for a new window: reported, and no view is made for it (the control decides).
+unsafe extern "C" fn on_create(
+    _web_view: *mut c_void,
+    action: *mut c_void,
+    data: *mut c_void,
+) -> *mut c_void {
+    let Ok(api) = api() else {
+        return std::ptr::null_mut();
+    };
+    let request = (api.webkit_navigation_action_get_request)(action);
+    let uri = text_of((api.webkit_uri_request_get_uri)(request));
+    let is_user_initiated = (api.webkit_navigation_action_is_user_gesture)(action) != 0;
+    report(
+        engine_of(data),
+        Report::NewWindow {
+            uri,
+            is_user_initiated,
+        },
+    );
+    std::ptr::null_mut()
+}
+
+struct SnapshotRequest {
+    engine: u64,
+    id: u64,
+}
+
+unsafe extern "C" fn write_png(closure: *mut c_void, data: *const u8, length: c_uint) -> c_int {
+    if closure.is_null() || (data.is_null() && length > 0) {
+        return CAIRO_STATUS_WRITE_ERROR;
+    }
+    let bytes = &mut *(closure as *mut Vec<u8>);
+    if length > 0 {
+        bytes.extend_from_slice(std::slice::from_raw_parts(data, length as usize));
+    }
+    CAIRO_STATUS_SUCCESS
+}
+
+unsafe extern "C" fn on_snapshot_finished(
+    source: *mut c_void,
+    task: *mut c_void,
+    data: *mut c_void,
+) {
+    let request = Box::from_raw(data as *mut SnapshotRequest);
+    let Ok(api) = api() else { return };
+    let mut error = std::ptr::null_mut::<GError>();
+    let surface = (api.webkit_web_view_get_snapshot_finish)(source, task, &mut error);
+    let result = if surface.is_null() {
+        let message = if error.is_null() {
+            "the snapshot failed".to_owned()
+        } else {
+            let message = text_of((*error).message);
+            (api.g_error_free)(error);
+            message
+        };
+        Err(message)
+    } else {
+        let mut bytes = Vec::new();
+        let status = (api.cairo_surface_write_to_png_stream)(
+            surface,
+            write_png as *const c_void,
+            (&mut bytes as *mut Vec<u8>).cast(),
+        );
+        (api.cairo_surface_destroy)(surface);
+        if status == CAIRO_STATUS_SUCCESS {
+            Ok(bytes)
+        } else {
+            Err(format!(
+                "the snapshot could not be encoded (cairo status {status})"
+            ))
+        }
+    };
+    report(
+        request.engine,
+        Report::Snapshot {
+            id: request.id,
+            result,
+        },
+    );
+}
+
+/// What a web view of its own needs, sent to the thread of GTK.
+#[derive(Default)]
+struct ContextOptions {
+    /// The proxy address and the hosts that do not go through it.
+    proxy: Option<(CString, Vec<CString>)>,
+    /// The folder of the profile.
+    folder: Option<CString>,
+}
+
+impl ContextOptions {
+    fn of(options: &CoreWebView2EnvironmentOptions) -> Self {
+        let proxy = options.proxy.as_ref().and_then(|proxy| {
+            let (scheme, host, port) = super::proxy_parts(&proxy.server)?;
+            let scheme = if scheme == "socks" {
+                "socks5"
+            } else {
+                scheme.as_str()
+            };
+            let host = if host.contains(':') {
+                format!("[{host}]")
+            } else {
+                host
+            };
+            let ignore = proxy
+                .bypass_list
+                .iter()
+                .map(|host| host.trim())
+                .filter(|host| !host.is_empty())
+                .map(c_text)
+                .collect();
+            Some((c_text(&format!("{scheme}://{host}:{port}")), ignore))
+        });
+        let folder = options
+            .user_data_folder
+            .as_ref()
+            .map(|folder| c_text(&folder.to_string_lossy()));
+        Self { proxy, folder }
+    }
+
+    fn is_default(&self) -> bool {
+        self.proxy.is_none() && self.folder.is_none()
+    }
+
+    /// A web context with these options; on the thread of GTK. The caller owns it.
+    ///
+    /// # Safety
+    /// On the thread of GTK, which is initialized.
+    unsafe fn create_context(&self, api: &WebKitApi) -> *mut c_void {
+        let context = match &self.folder {
+            Some(folder) => {
+                let cache = c_text(&format!("{}/cache", folder.to_string_lossy()));
+                let manager = (api.webkit_website_data_manager_new)(
+                    c"base-data-directory".as_ptr(),
+                    folder.as_ptr(),
+                    c"base-cache-directory".as_ptr(),
+                    cache.as_ptr(),
+                    std::ptr::null::<c_char>(),
+                );
+                let context = (api.webkit_web_context_new_with_website_data_manager)(manager);
+                (api.g_object_unref)(manager);
+                context
+            }
+            None => (api.webkit_web_context_new)(),
+        };
+        if let Some((uri, ignore)) = &self.proxy {
+            let mut hosts: Vec<*const c_char> = ignore.iter().map(|host| host.as_ptr()).collect();
+            hosts.push(std::ptr::null());
+            let settings = (api.webkit_network_proxy_settings_new)(uri.as_ptr(), hosts.as_ptr());
+            (api.webkit_web_context_set_network_proxy_settings)(
+                context,
+                NETWORK_PROXY_MODE_CUSTOM,
+                settings,
+            );
+            (api.webkit_network_proxy_settings_free)(settings);
+        }
+        context
+    }
+}
+
 /// The address of the page that posted a message is that of the view it is in.
 struct MessageData {
     engine: u64,
@@ -431,10 +661,16 @@ struct Widgets {
     web_view: usize,
     manager: usize,
     message_signal: c_ulong,
+    /// The web context of a web view with options of its own; 0 for the default context.
+    context: usize,
 }
 
 /// Makes the widgets on the thread of GTK; returns them and the window on the X server.
-fn create_widgets(api: &WebKitApi, engine: u64) -> Option<(Widgets, c_ulong)> {
+fn create_widgets(
+    api: &WebKitApi,
+    engine: u64,
+    options: &ContextOptions,
+) -> Option<(Widgets, c_ulong)> {
     let script = c_text(&bridge::document_script(POST_MESSAGE));
     let data = engine as usize as *mut c_void;
     // SAFETY: on the thread of GTK, which is initialized; each object is used as its type, the
@@ -454,7 +690,24 @@ fn create_widgets(api: &WebKitApi, engine: u64) -> Option<(Widgets, c_ulong)> {
             manager,
             MESSAGE_HANDLER.as_ptr(),
         );
-        let web_view = (api.webkit_web_view_new_with_user_content_manager)(manager);
+        let (web_view, context) = if options.is_default() {
+            (
+                (api.webkit_web_view_new_with_user_content_manager)(manager),
+                std::ptr::null_mut(),
+            )
+        } else {
+            // A context of its own, with the content manager: both are construct properties.
+            let context = options.create_context(api);
+            let web_view = (api.g_object_new)(
+                (api.webkit_web_view_get_type)(),
+                c"web-context".as_ptr(),
+                context,
+                c"user-content-manager".as_ptr(),
+                manager,
+                std::ptr::null::<c_char>(),
+            );
+            (web_view, context)
+        };
 
         let connect = |object: *mut c_void, signal: &CStr, callback: *const c_void| {
             (api.g_signal_connect_data)(
@@ -480,6 +733,12 @@ fn create_widgets(api: &WebKitApi, engine: u64) -> Option<(Widgets, c_ulong)> {
         );
         connect(web_view, c"notify::uri", on_uri as *const c_void);
         connect(web_view, c"notify::title", on_title as *const c_void);
+        connect(
+            web_view,
+            c"mouse-target-changed",
+            on_mouse_target as *const c_void,
+        );
+        connect(web_view, c"create", on_create as *const c_void);
         let message_data = Box::into_raw(Box::new(MessageData {
             engine,
             web_view: web_view as usize,
@@ -507,6 +766,9 @@ fn create_widgets(api: &WebKitApi, engine: u64) -> Option<(Widgets, c_ulong)> {
             );
             (api.gtk_widget_destroy)(window);
             (api.g_object_unref)(manager);
+            if !context.is_null() {
+                (api.g_object_unref)(context);
+            }
             return None;
         }
         let xid = (api.gdk_x11_window_get_xid)(gdk_window);
@@ -515,6 +777,7 @@ fn create_widgets(api: &WebKitApi, engine: u64) -> Option<(Widgets, c_ulong)> {
             web_view: web_view as usize,
             manager: manager as usize,
             message_signal,
+            context: context as usize,
         };
         Some((widgets, xid))
     }
@@ -546,6 +809,8 @@ struct EngineState {
     events: Rc<dyn IWebViewEngineEvents>,
     scripts: RefCell<HashMap<u64, ScriptCompletion>>,
     next_script: Cell<u64>,
+    snapshots: RefCell<HashMap<u64, SnapshotCompletion>>,
+    next_snapshot: Cell<u64>,
     navigation: Cell<u64>,
     is_navigating: Cell<bool>,
 }
@@ -654,10 +919,17 @@ impl IWebViewEngine for LinuxEngine {
                 (api.webkit_web_view_stop_loading)(widgets.web_view as *mut c_void);
                 (api.gtk_widget_destroy)(widgets.window as *mut c_void);
                 (api.g_object_unref)(manager);
+                if widgets.context != 0 {
+                    (api.g_object_unref)(widgets.context as *mut c_void);
+                }
             }
         });
         let scripts = std::mem::take(&mut *self.state.scripts.borrow_mut());
         for (_, completion) in scripts {
+            completion(Err(WebViewError::Closed));
+        }
+        let snapshots = std::mem::take(&mut *self.state.snapshots.borrow_mut());
+        for (_, completion) in snapshots {
             completion(Err(WebViewError::Closed));
         }
     }
@@ -718,6 +990,49 @@ impl IWebViewEngine for LinuxEngine {
     fn post_web_message_as_json(&self, json: &str) {
         self.evaluate(bridge::deliver_script(json), None);
     }
+
+    fn capabilities(&self) -> WebViewCapabilities {
+        factory_capabilities()
+    }
+
+    fn capture_preview(&self, completion: SnapshotCompletion) {
+        if self.is_closed.get() {
+            completion(Err(WebViewError::Closed));
+            return;
+        }
+        let id = self.state.next_snapshot.get();
+        self.state.next_snapshot.set(id + 1);
+        self.state.snapshots.borrow_mut().insert(id, completion);
+        let request = SnapshotRequest {
+            engine: self.id,
+            id,
+        };
+        self.on_view(move |api, web_view| {
+            let data = Box::into_raw(Box::new(request));
+            // SAFETY: a live web view on its thread; the callback takes the request back, once.
+            unsafe {
+                (api.webkit_web_view_get_snapshot)(
+                    web_view,
+                    SNAPSHOT_REGION_VISIBLE,
+                    SNAPSHOT_OPTIONS_NONE,
+                    std::ptr::null_mut(),
+                    on_snapshot_finished as *const c_void,
+                    data.cast(),
+                );
+            }
+        });
+    }
+}
+
+/// What every WebKitGTK engine can do.
+fn factory_capabilities() -> WebViewCapabilities {
+    WebViewCapabilities {
+        snapshot: true,
+        status_text: true,
+        proxy: true,
+        new_window_requests: true,
+        ..WebViewCapabilities::default()
+    }
 }
 
 impl Drop for LinuxEngine {
@@ -735,6 +1050,19 @@ impl IWebViewEngineFactory for LinuxEngineFactory {
         parent: Rc<dyn IPlatformHandle>,
         events: Rc<dyn IWebViewEngineEvents>,
     ) -> Result<Rc<dyn IWebViewEngine>, WebViewError> {
+        self.create_with_options(parent, events, &CoreWebView2EnvironmentOptions::default())
+    }
+
+    fn capabilities(&self) -> WebViewCapabilities {
+        factory_capabilities()
+    }
+
+    fn create_with_options(
+        &self,
+        parent: Rc<dyn IPlatformHandle>,
+        events: Rc<dyn IWebViewEngineEvents>,
+        options: &CoreWebView2EnvironmentOptions,
+    ) -> Result<Rc<dyn IWebViewEngine>, WebViewError> {
         if parent.handle_descriptor() != Some("XID") {
             return Err(WebViewError::Unavailable(
                 "WebKitGTK is embedded on X11 only".to_owned(),
@@ -742,8 +1070,9 @@ impl IWebViewEngineFactory for LinuxEngineFactory {
         }
         let api = api()?;
         let id = NEXT_ENGINE.fetch_add(1, Ordering::Relaxed);
+        let context_options = ContextOptions::of(options);
         let created = wait(GtkInteropHelper::run_on_glib_thread(move || {
-            create_widgets(api, id)
+            create_widgets(api, id, &context_options)
         }))
         .map_err(WebViewError::Unavailable)?;
         let (widgets, xid) = created.ok_or_else(|| {
@@ -754,6 +1083,8 @@ impl IWebViewEngineFactory for LinuxEngineFactory {
             events: events.clone(),
             scripts: RefCell::new(HashMap::new()),
             next_script: Cell::new(1),
+            snapshots: RefCell::new(HashMap::new()),
+            next_snapshot: Cell::new(1),
             navigation: Cell::new(0),
             is_navigating: Cell::new(false),
         });

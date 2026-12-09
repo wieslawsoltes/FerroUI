@@ -3,16 +3,14 @@ use crate::clipboard_read_session::ClipboardReadSession;
 use crate::data_transfer_to_frn_clipboard_data_source_wrapper::DataTransferToFrnClipboardDataSourceWrapper;
 use crate::helpers::ClipboardResultExt;
 use crate::interop::*;
-use ferroui_base::input::platform::{ClipboardError, IClipboardChangeImpl, IClipboardImpl, IOwnedClipboardImpl};
+use ferroui_base::input::platform::{ClipboardError, IClipboardImpl, IOwnedClipboardImpl};
 use ferroui_base::input::{IAsyncDataTransfer, LocalBoxFuture};
 use ferroui_base::logging::LogArea;
-use ferroui_base::reactive::{IDisposable, Subscription};
-use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
-use ferroui_microcom::ComPtr;
-use std::cell::{Cell, RefCell};
+use ferroui_base::reactive::IDisposable;
+use ferroui_microcom::{ComPtr, HResult};
+use std::cell::{Cell, Ref, RefCell};
 use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::rc::Rc;
-use std::time::Duration;
 
 /// The system clipboard.
 pub struct ClipboardImpl {
@@ -40,23 +38,38 @@ impl ClipboardImpl {
         ClipboardImpl { native: RefCell::new(Some(native)), last_clear_change_count: Cell::new(i64::MIN) }
     }
 
-    #[track_caller]
-    pub(crate) fn native(&self) -> ComPtr<IFrnClipboard> {
-        match self.native.borrow().clone() {
-            Some(native) => native,
+    /// The native clipboard, borrowed: the one check for a disposed clipboard, out of line. A
+    /// call through it takes no reference of its own (no AddRef and Release).
+    #[inline(never)]
+    fn native_ref(&self) -> Ref<'_, IFrnClipboard> {
+        Ref::map(self.native.borrow(), |native| match native {
+            Some(native) => &**native,
             None => panic!("Cannot access a disposed object: ClipboardImpl"),
-        }
+        })
+    }
+
+    /// A reference of its own to the native clipboard, for a read session that keeps it.
+    fn native(&self) -> ComPtr<IFrnClipboard> {
+        ComPtr::from_ref(&*self.native_ref())
+    }
+
+    /// The change count of the pasteboard: the one native call behind the owner check, the
+    /// change poll of `ContentChanged` and a read, kept out of line so they share it.
+    #[inline(never)]
+    fn native_change_count(&self) -> Result<i64, HResult> {
+        self.native_ref().get_change_count()
     }
 
     fn clear_core(&self) -> Result<(), ClipboardError> {
-        self.last_clear_change_count.set(self.native().clear().clipboard_check()?);
+        self.last_clear_change_count.set(self.native_ref().clear().clipboard_check()?);
         Ok(())
     }
 
     fn try_get_data(&self) -> Result<Option<Rc<dyn IAsyncDataTransfer>>, ClipboardError> {
+        let change_count = self.native_change_count().clipboard_check()?;
         let native = self.native();
-        let change_count = native.get_change_count().clipboard_check()?;
-        let data_transfer = ClipboardDataTransfer::new(ClipboardReadSession::new(native, change_count));
+        let data_transfer =
+            ClipboardDataTransfer::for_clipboard(ClipboardReadSession::new(native, change_count));
 
         if data_transfer.try_formats()?.is_empty() {
             data_transfer.dispose();
@@ -69,40 +82,18 @@ impl ClipboardImpl {
     fn set_data(&self, data_transfer: Rc<dyn IAsyncDataTransfer>) -> Result<(), ClipboardError> {
         self.clear_core()?;
 
-        let source = IFrnClipboardDataSource::from_impl(DataTransferToFrnClipboardDataSourceWrapper::new(
-            data_transfer.to_synchronous(LogArea::MACOS_PLATFORM),
-        ));
-        self.native().set_data(Some(&source)).clipboard_check()
+        let source = IFrnClipboardDataSource::from_impl(
+            DataTransferToFrnClipboardDataSourceWrapper::for_clipboard(
+                data_transfer.to_synchronous(LogArea::MACOS_PLATFORM),
+            ),
+        );
+        self.native_ref().set_data(Some(&source)).clipboard_check()
     }
 
     /// Releases the native clipboard.
     pub fn dispose(&self) {
         let native = self.native.borrow_mut().take();
         drop(native);
-    }
-}
-
-/// How often the change count of the pasteboard is compared while the application listens.
-const CHANGE_POLL_INTERVAL: Duration = Duration::from_millis(500);
-
-impl IClipboardChangeImpl for ClipboardImpl {
-    // NSPasteboard posts no notification of a change: its change count is compared while the
-    // application listens, and only then.
-    fn subscribe_content_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
-        let native = self.native();
-        let last = Cell::new(native.get_change_count().clipboard_check().unwrap_or(i64::MIN));
-        DispatcherTimer::run(
-            move || {
-                if let Ok(count) = native.get_change_count().clipboard_check() {
-                    if count != last.replace(count) {
-                        handler();
-                    }
-                }
-                true
-            },
-            CHANGE_POLL_INTERVAL,
-            DispatcherPriority::BACKGROUND,
-        )
     }
 }
 
@@ -123,16 +114,17 @@ impl IClipboardImpl for ClipboardImpl {
         Some(self)
     }
 
-    fn as_clipboard_change_impl(&self) -> Option<&dyn IClipboardChangeImpl> {
-        Some(self)
+    // NSPasteboard posts no notification of a change: the clipboard compares its change count
+    // while the application listens, and only then.
+    fn change_count(&self) -> Option<i64> {
+        self.native_change_count().ok()
     }
 }
 
 impl IOwnedClipboardImpl for ClipboardImpl {
     fn is_current_owner_async(&self) -> LocalBoxFuture<Result<bool, ClipboardError>> {
         let is_current_owner = self
-            .native()
-            .get_change_count()
+            .native_change_count()
             .clipboard_check()
             .map(|change_count| change_count == self.last_clear_change_count.get());
         Box::pin(std::future::ready(is_current_owner))

@@ -5,23 +5,25 @@ use ferroui_base::layout::{LayoutHelper, Layoutable, LayoutableImpl};
 use crate::utils::LazyBorderRenderHelper;
 use ferroui_base::media::{BackgroundSizing, BoxShadows, DrawingContext, IBrush};
 use ferroui_base::property_store::HotValue;
-use ferroui_base::utilities::MathUtilities;
+use ferroui_base::utilities::{AbsentCell, MathUtilities, OptionCell};
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, CornerRadius, FerroObjectImpl, FerroObjectImplExt,
     FerroProperty, FerroPropertyChangedEventArgs, Ref, Size, StyledElementImpl, StyledProperty,
     StyledPropertyOptions, Thickness, Visual, VisualImpl,
 };
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// A control which decorates a child with a border and background.
 #[repr(C)]
 pub struct Border {
     base: Decorator,
-    layout_thickness: Cell<Option<Thickness>>,
+    // Not upstream (section 9.107): without the tag of an option, as the sizes of a layoutable.
+    layout_thickness: AbsentCell<Thickness>,
     scale: Cell<f64>,
     border_render_helper: LazyBorderRenderHelper,
-    border_visual: RefCell<Option<crate::border_visual::CompositionBorderVisual>>,
+    // A cell without a borrow flag (section 9.107): set once, and read only to set its corner radius.
+    border_visual: OptionCell<crate::border_visual::CompositionBorderVisual>,
     /// Not upstream: the value properties layout and rendering read, kept while the value store
     /// of the border is unchanged (docs/porting/desktop-performance.md, section 9.28).
     kept: HotValue<KeptBorderValues>,
@@ -82,7 +84,7 @@ impl VisualImpl for Border {
         let border_visual = crate::border_visual::CompositionBorderVisual::new(compositor, this);
         border_visual.set_corner_radius(this.corner_radius());
         let result = border_visual.as_draw_list_visual().clone();
-        *this.border_visual.borrow_mut() = Some(border_visual);
+        this.border_visual.set(Some(border_visual));
         result
     }
 }
@@ -98,8 +100,13 @@ ferroui_base::ferro_overrides! { impl FerroObjectImpl for Border {
         match change.property().name() {
             "UseLayoutRounding" | "BorderThickness" => this.layout_thickness.set(None),
             "CornerRadius" => {
-                if let Some(border_visual) = &*this.border_visual.borrow() {
-                    border_visual.set_corner_radius(this.corner_radius());
+                if this.border_visual.is_some() {
+                    let corner_radius = this.corner_radius();
+                    this.border_visual.with(|border_visual| {
+                        if let Some(border_visual) = border_visual {
+                            border_visual.set_corner_radius(corner_radius);
+                        }
+                    });
                 }
             }
             _ => {}
@@ -203,10 +210,10 @@ impl Border {
     pub fn construct() -> Self {
         Self {
             base: Decorator::construct(),
-            layout_thickness: Cell::new(None),
+            layout_thickness: AbsentCell::new(),
             scale: Cell::new(0.0),
             border_render_helper: LazyBorderRenderHelper::default(),
-            border_visual: RefCell::new(None),
+            border_visual: OptionCell::new(),
             kept: HotValue::default(),
         }
     }

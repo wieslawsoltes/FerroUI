@@ -136,6 +136,29 @@ impl ModelSet {
         None
     }
 
+    /// The public spelling of a canonical value handle. Paths of crates in the set
+    /// must be exported; external paths retain the spelling explicitly stated by the
+    /// metadata (and are checked when the independent generated consumer compiles).
+    pub fn public_type_name(&self, text: &str) -> Option<String> {
+        let missing = std::cell::Cell::new(false);
+        let result = self.map_paths(text, &|path| {
+            let mut candidates: Vec<_> = self.exports.iter().filter_map(|(public, declared)| {
+                let suffix = path.strip_prefix(declared)?;
+                (suffix.is_empty() || suffix.starts_with("::")).then_some((declared.len(), public, suffix))
+            }).collect();
+            candidates.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.len().cmp(&b.1.len())).then_with(|| a.1.cmp(b.1)));
+            if let Some((_, public, suffix)) = candidates.first() {
+                return format!("{public}{suffix}");
+            }
+            if self.models.iter().any(|model| path.starts_with(&format!("::{}::", model.crate_name))) {
+                // A type of an audited crate without an export cannot be named downstream.
+                missing.set(true);
+            }
+            path.to_string()
+        });
+        (!missing.get()).then_some(result)
+    }
+
     /// The normalised type text `text` with every absolute path made canonical
     /// ([`canonical_path`](Self::canonical_path)): the text the model of the declaring
     /// crate has for the same type.
@@ -294,13 +317,19 @@ impl ModelSet {
     /// [`read`](Self::read), with the names of the crates (`crate_name`) of the files of `paths`
     /// themselves (#846): the direct dependencies, which the Rust code of the crate can name.
     pub fn read_with_direct(paths: &[PathBuf]) -> Result<(Vec<AssemblyModel>, Vec<PathBuf>, Vec<String>), String> {
-        let mut models: Vec<AssemblyModel> = Vec::new();
-        let mut files = Vec::new();
-        let mut direct = Vec::new();
-        let mut pending: Vec<PathBuf> = paths.iter().rev().cloned().collect();
-        while let Some(path) = pending.pop() {
+        // Each model comes after the models it depends on, as each crate registers its
+        // dependencies before itself at run time: the two type systems then list the assemblies,
+        // and the namespaces of an XML namespace, in the same order (the compiled markup of the
+        // build is the text the run-time emitter writes).
+        fn visit(
+            path: PathBuf,
+            paths: &[PathBuf],
+            models: &mut Vec<AssemblyModel>,
+            files: &mut Vec<PathBuf>,
+            direct: &mut Vec<String>,
+        ) -> Result<(), String> {
             if files.contains(&path) {
-                continue;
+                return Ok(());
             }
             let text = fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
             let model = AssemblyModel::parse(&text).map_err(|error| format!("{}: {error}", path.display()))?;
@@ -310,12 +339,21 @@ impl ModelSet {
             }
             files.push(path);
             if models.iter().any(|known| known.name == model.name) {
-                continue;
+                return Ok(());
             }
-            for dependency in model.dependencies.iter().rev() {
-                pending.push(directory.join(dependency));
+            for dependency in &model.dependencies {
+                visit(directory.join(dependency), paths, models, files, direct)?;
             }
-            models.push(model);
+            if !models.iter().any(|known| known.name == model.name) {
+                models.push(model);
+            }
+            Ok(())
+        }
+        let mut models: Vec<AssemblyModel> = Vec::new();
+        let mut files = Vec::new();
+        let mut direct = Vec::new();
+        for path in paths {
+            visit(path.clone(), paths, &mut models, &mut files, &mut direct)?;
         }
         Ok((models, files, direct))
     }
@@ -387,6 +425,16 @@ mod tests {
         ];
         controls.types = vec![path];
         ModelSet::new(vec![base, other, controls])
+    }
+
+    #[test]
+    fn value_handle_names_use_public_exports_and_reject_private_owned_paths() {
+        let set = set();
+        assert_eq!(set.public_type_name("::base::shapes::shape::Shape"), Some("::base::Shape".into()));
+        assert_eq!(set.public_type_name("Option<::base::media::pen::Pen>"), Some("Option<::base::Pen>".into()));
+        assert_eq!(set.public_type_name("::base::private::Value"), None);
+        assert_eq!(set.public_type_name("::core_models::values::Size"), Some("::core_models::values::Size".into()));
+        assert_eq!(set.public_type_name("Option<::base::private::Value>"), None);
     }
 
     /// Not from upstream: a path is canonical by the longest exported prefix, through the

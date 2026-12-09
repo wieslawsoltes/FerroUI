@@ -1,7 +1,7 @@
 // Copyright (c) Wiesław Šoltés. All rights reserved.
 // Licensed under the MIT license. See LICENSE.TXT in the workspace root.
 use super::DockBaseReference;
-use ferrodock_model::core::Orientation;
+use ferroui_base::layout::Orientation;
 use ferrodock_model::{
     controls::IWrapDock,
     core::{IDock, IDockable},
@@ -71,7 +71,7 @@ ferroui_base::ferro_markup_type!(class WrapDockReference as "WrapDock" {
  ],
 });
 pub(crate) fn register() {
-    MarkupType::register_table(&[WrapDockReference::MARKUP]);
+    MarkupType::register_all(&[WrapDockReference::MARKUP]);
     ValueTypes::register_nullable::<Rc<dyn IWrapDock>>();
     ValueTypes::register_cast::<Rc<dyn IWrapDock>, Rc<dyn IDockable>>(|model| model.clone());
     ValueTypes::register_cast::<Rc<dyn IWrapDock>, Rc<dyn IDock>>(|model| model.clone());

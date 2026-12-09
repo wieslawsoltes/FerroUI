@@ -2,12 +2,16 @@
 //! top-levels, its native handle and the receiver of the native top-level
 //! events.
 
+#[cfg(feature = "platform-wheel-delta")]
+use ferroui_base::input::PlatformWheelDelta;
 use crate::clipboard_data_transfer::ClipboardDataTransfer;
 use crate::clipboard_read_session::ClipboardReadSession;
 use crate::cursor::FerroNativeCursor;
 use crate::deferred_framebuffer::DeferredFramebuffer;
 use crate::ferro_native_drag_source::{data_transfer_from_handle, free_data_transfer_handle};
 use crate::ferro_native_text_input_method::FerroNativeTextInputMethod;
+#[cfg(feature = "alerts")]
+use crate::mac_os_platform_dialog::MacPlatformDialogs;
 use crate::frn_automation_peer::FrnAutomationPeer;
 use crate::helpers::*;
 use crate::interop::*;
@@ -44,7 +48,9 @@ use ferroui_controls::platform::{
 use ferroui_controls::{
     AcrylicPlatformCompensationLevels, Control, TopLevel, WindowResizeReason, WindowTransparencyLevel,
 };
-use ferroui_microcom::{ComPtr, HResult};
+#[cfg(any(feature = "text-editor", feature = "platform-wheel-delta"))]
+use ferroui_microcom::{make_com_with, InterfaceEntry};
+use ferroui_microcom::{ComPtr, HResult, ImplementedBy};
 use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::ffi::{c_void, CStr};
@@ -163,6 +169,10 @@ pub struct TopLevelImpl {
     native_control_host: RefCell<Option<Rc<NativeControlHostImpl>>>,
     platform_behavior_inhibition: RefCell<Option<Rc<PlatformBehaviorInhibition>>>,
     input_method: RefCell<Option<Rc<FerroNativeTextInputMethod>>>,
+    /// The alerts of text-only dialogs as sheets (#1864), made when a dialog first asks; the
+    /// `alerts` feature.
+    #[cfg(feature = "alerts")]
+    dialogs: RefCell<Option<Rc<MacPlatformDialogs>>>,
 
     mouse: Rc<MouseDevice>,
     pen: Rc<PenDevice>,
@@ -204,6 +214,8 @@ impl TopLevelImpl {
             native_control_host: RefCell::new(None),
             platform_behavior_inhibition: RefCell::new(None),
             input_method: RefCell::new(None),
+            #[cfg(feature = "alerts")]
+            dialogs: RefCell::new(None),
             mouse: MouseDevice::primary(),
             pen: PenDevice::new(false),
             keyboard: locator.get_service::<dyn IKeyboardDevice>(),
@@ -459,7 +471,7 @@ impl TopLevelImpl {
         focus_root.cast::<Control>().map(|c| ControlAutomationPeer::create_peer_for_element(&c))
     }
 
-    pub fn raw_text_input_event(&self, time_stamp: u64, text: &str) -> bool {
+    fn raw_text_input_event(&self, time_stamp: u64, text: &str, from_input_method: bool) -> bool {
         let Some(input_root) = self.input_root() else {
             return false;
         };
@@ -471,7 +483,8 @@ impl TopLevelImpl {
         Self::run_jobs_before_input();
 
         let device: Rc<dyn IInputDevice> = keyboard;
-        let args = Rc::new(RawTextInputEventArgs::new(device, time_stamp, input_root, text));
+        let args = RawTextInputEventArgs::new(device, time_stamp, input_root, text);
+        let args = Rc::new(if from_input_method { args.with_input_method_origin() } else { args });
 
         self.invoke_input(args.clone());
 
@@ -513,6 +526,26 @@ impl TopLevelImpl {
         self.invoke_input(args.clone());
 
         args.handled()
+    }
+
+    #[cfg(feature = "platform-wheel-delta")]
+    pub(crate) fn raw_mouse_wheel_event(
+        &self,
+        time_stamp: u64,
+        modifiers: FrnInputModifiers,
+        point: FrnPoint,
+        delta: FrnVector,
+        platform_delta: FrnVector,
+        is_precise: bool,
+    ) {
+        let Some(input_root) = self.input_root() else { return };
+        Self::run_jobs_before_input();
+        self.invoke_input(Rc::new(RawMouseWheelEventArgs::new(
+            self.mouse.clone(), time_stamp, input_root, to_ferro_point(point),
+            Vector::new(delta.x, delta.y), to_raw_input_modifiers(modifiers),
+        ).with_platform_delta(PlatformWheelDelta::MacOS {
+            delta: Vector::new(platform_delta.x, platform_delta.y), is_precise,
+        })));
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -618,6 +651,12 @@ impl TopLevelImpl {
             Some(native) => to_ferro_pixel_point(native.point_to_screen(to_frn_point(point)).check()),
             None => PixelPoint::default(),
         }
+    }
+
+    pub fn client_to_screen_transform(&self) -> Option<ferroui_base::Matrix> {
+        let native = self.native()?;
+        let origin = to_ferro_point(native.point_to_screen(to_frn_point(Point::default())).check());
+        Some(ferroui_base::Matrix::new(1.0, 0.0, 0.0, 1.0, origin.x, origin.y))
     }
 
     pub fn set_cursor(&self, cursor: Option<Rc<dyn ICursorImpl>>) {
@@ -750,7 +789,28 @@ impl TopLevelImpl {
             return Some(Rc::new(screens));
         }
 
+        // The alerts with the `alerts` feature only: this arm names them, so an application built
+        // without the feature links none of it.
+        #[cfg(feature = "alerts")]
+        if feature_type == TypeId::of::<dyn ferroui_controls::platform::IPlatformDialogImpl>() {
+            let dialogs: Rc<dyn ferroui_controls::platform::IPlatformDialogImpl> = self.dialogs()?;
+            return Some(Rc::new(dialogs));
+        }
+
         None
+    }
+
+    /// The alerts of the text-only dialogs of the top-level (#1864); `None` once it is disposed
+    /// or for a native library without them.
+    #[cfg(feature = "alerts")]
+    fn dialogs(&self) -> Option<Rc<MacPlatformDialogs>> {
+        if let Some(dialogs) = self.dialogs.borrow().clone() {
+            return Some(dialogs);
+        }
+        let native = self.native()?.cast::<IFrnAlerts>().ok()?;
+        let dialogs = MacPlatformDialogs::for_native(native);
+        *self.dialogs.borrow_mut() = Some(dialogs.clone());
+        Some(dialogs)
     }
 
     /// The screens service, as the top-level feature.
@@ -782,6 +842,16 @@ impl TopLevelImpl {
         let native_control_host = self.native_control_host.borrow_mut().take();
         if let Some(native_control_host) = native_control_host {
             native_control_host.dispose();
+        }
+
+        // The alerts hold the native top-level; an open alert closes without a choice.
+        #[cfg(feature = "alerts")]
+        {
+            use ferroui_controls::platform::IPlatformDialogImpl as _;
+            let dialogs = self.dialogs.borrow_mut().take();
+            if let Some(dialogs) = dialogs {
+                dialogs.dismiss();
+            }
         }
     }
 
@@ -1123,6 +1193,42 @@ impl IFramebufferRenderTarget for FramebufferRenderTarget {
 /// and window event interfaces when `P` provides the matching members.
 pub(crate) struct TopLevelEvents<P>(pub(crate) Rc<P>);
 
+impl<P: TopLevelParent> TopLevelEvents<P> {
+    /// The events object of a top-level. With the `text-editor` feature it also answers
+    /// `IFrnTextInputMethodEvents`, through which the view tags the text an input method
+    /// commits; without it the view sends every commit as a text input event, as on main.
+    /// With the `platform-wheel-delta` feature it also answers `IFrnTopLevelWheelEvents`,
+    /// through which the view sends the platform wheel data; without it the view sends wheel
+    /// events without it, as on main.
+    pub(crate) fn for_parent<I: ImplementedBy<Self>>(parent: Rc<P>) -> ComPtr<I> {
+        #[cfg(all(feature = "text-editor", feature = "platform-wheel-delta"))]
+        return make_com_with(
+            Self(parent),
+            [InterfaceEntry::of::<IFrnTextInputMethodEvents>(), InterfaceEntry::of::<IFrnTopLevelWheelEvents>()],
+        );
+        #[cfg(all(feature = "text-editor", not(feature = "platform-wheel-delta")))]
+        return make_com_with(Self(parent), [InterfaceEntry::of::<IFrnTextInputMethodEvents>()]);
+        #[cfg(all(not(feature = "text-editor"), feature = "platform-wheel-delta"))]
+        return make_com_with(Self(parent), [InterfaceEntry::of::<IFrnTopLevelWheelEvents>()]);
+        #[cfg(not(any(feature = "text-editor", feature = "platform-wheel-delta")))]
+        ferroui_microcom::make_com(Self(parent))
+    }
+
+    fn dispatch_text(&self, time_stamp: u64, text: Option<&CStr>, from_input_method: bool) -> bool {
+        crate::callback_base::guard(false, || {
+            let text = c_str_to_string(text).unwrap_or_default();
+            self.0.top_level().raw_text_input_event(time_stamp, &text, from_input_method)
+        })
+    }
+}
+
+#[cfg(feature = "text-editor")]
+impl<P: TopLevelParent> IFrnTextInputMethodEventsImpl for TopLevelEvents<P> {
+    fn raw_text_input_method_commit(&self, time_stamp: u64, text: Option<&CStr>) -> bool {
+        self.dispatch_text(time_stamp, text, true)
+    }
+}
+
 /// Disposes the top-level when the `Closed` callback is done, whether it
 /// returned or panicked.
 struct DisposeOnExit<'a, P: TopLevelParent> {
@@ -1139,6 +1245,18 @@ impl<P: TopLevelParent> Drop for DisposeOnExit<'_, P> {
 
 fn c_str_to_string(s: Option<&CStr>) -> Option<String> {
     s.map(|s| s.to_string_lossy().into_owned())
+}
+
+#[cfg(feature = "platform-wheel-delta")]
+impl<P: TopLevelParent> IFrnTopLevelWheelEventsImpl for TopLevelEvents<P> {
+    fn raw_mouse_wheel_event(
+        &self, time_stamp: u64, modifiers: FrnInputModifiers, point: FrnPoint,
+        delta: FrnVector, platform_delta: FrnVector, is_precise: bool,
+    ) {
+        crate::callback_base::guard((), || self.0.top_level().raw_mouse_wheel_event(
+            time_stamp, modifiers, point, delta, platform_delta, is_precise,
+        ));
+    }
 }
 
 impl<P: TopLevelParent> IFrnTopLevelEventsImpl for TopLevelEvents<P> {
@@ -1214,10 +1332,7 @@ impl<P: TopLevelParent> IFrnTopLevelEventsImpl for TopLevelEvents<P> {
     }
 
     fn raw_text_input_event(&self, time_stamp: u64, text: Option<&CStr>) -> bool {
-        crate::callback_base::guard(false, || {
-            let text = c_str_to_string(text).unwrap_or_default();
-            self.0.top_level().raw_text_input_event(time_stamp, &text)
-        })
+        self.dispatch_text(time_stamp, text, false)
     }
 
     fn scaling_changed(&self, scaling: f64) {
@@ -1376,6 +1491,10 @@ macro_rules! impl_top_level_contract {
 
             fn point_to_screen(&self, point: ferroui_base::Point) -> ferroui_base::PixelPoint {
                 $crate::top_level_impl::TopLevelParent::top_level(self).point_to_screen(point)
+            }
+
+            fn client_to_screen_transform(&self) -> Option<ferroui_base::Matrix> {
+                $crate::top_level_impl::TopLevelParent::top_level(self).client_to_screen_transform()
             }
 
             fn set_cursor(&self, cursor: Option<std::rc::Rc<dyn ferroui_base::platform::ICursorImpl>>) {
@@ -1552,6 +1671,56 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "platform-wheel-delta")]
+    fn platform_wheel_extension_preserves_bits_and_emits_once() {
+        let _dispatcher = Dispatcher::unit_test_scope();
+        let _scope = FerroLocator::enter_scope();
+        let (top_level, received) = top_level(true);
+        struct Parent(Rc<TopLevelImpl>);
+        impl TopLevelParent for Parent {
+            fn top_level(&self) -> &Rc<TopLevelImpl> { &self.0 }
+            fn create_popup_core(&self) -> Option<Rc<dyn IPopupImpl>> { None }
+        }
+        let callbacks: ComPtr<IFrnTopLevelEvents> = ferroui_microcom::make_com_with(
+            TopLevelEvents(Rc::new(Parent(top_level))),
+            [ferroui_microcom::InterfaceEntry::of::<IFrnTopLevelWheelEvents>()],
+        );
+        let extension = callbacks.cast::<IFrnTopLevelWheelEvents>().expect("optional wheel extension");
+        let below = f64::from_bits(15.0_f64.to_bits() - 1);
+        for (index, (y, precise)) in [(15.0, true), (below, true), (-2.25, false)].into_iter().enumerate() {
+            let speed = if precise { 50.0 } else { 5.0 };
+            extension.raw_mouse_wheel_event(
+                index as u64, FrnInputModifiers::Shift, FrnPoint { x: 1.5, y: 2.5 },
+                FrnVector { x: 1.0 / speed, y: y / speed },
+                FrnVector { x: 1.0, y }, precise,
+            );
+        }
+        let received = received.borrow();
+        assert_eq!(received.len(), 3);
+        for (index, (y, precise)) in [(15.0, true), (below, true), (-2.25, false)].into_iter().enumerate() {
+            let e = received[index].downcast_ref::<RawMouseWheelEventArgs>().expect("wheel event");
+            let speed = if precise { 50.0 } else { 5.0 };
+            assert_eq!(e.delta(), Vector::new(1.0 / speed, y / speed));
+            assert_eq!(e.platform_delta(), Some(PlatformWheelDelta::MacOS { delta: Vector::new(1.0, y), is_precise: precise }));
+            assert_eq!(e.timestamp(), index as u64);
+            assert_eq!(e.position(), Point::new(1.5, 2.5));
+            assert_eq!(e.input_modifiers(), RawInputModifiers::SHIFT);
+        }
+    }
+
+    #[test]
+    #[cfg(feature = "platform-wheel-delta")]
+    fn platform_wheel_extension_ignores_missing_input_root() {
+        let _dispatcher = Dispatcher::unit_test_scope();
+        let _scope = FerroLocator::enter_scope();
+        let (top_level, received) = top_level(false);
+        top_level.raw_mouse_wheel_event(0, FrnInputModifiers(0),
+            FrnPoint { x: 0.0, y: 0.0 }, FrnVector { x: 0.3, y: 0.3 },
+            FrnVector { x: 15.0, y: 15.0 }, true);
+        assert!(received.borrow().is_empty());
+    }
+
+    #[test]
     fn wheel_and_gesture_events_carry_their_delta() {
         let _dispatcher = Dispatcher::unit_test_scope();
         let _scope = FerroLocator::enter_scope();
@@ -1567,6 +1736,7 @@ mod tests {
         assert_eq!(received.len(), 4);
         let wheel = received[0].downcast_ref::<RawMouseWheelEventArgs>().expect("wheel args");
         assert_eq!(wheel.delta(), Vector::new(1.0, -2.0));
+        assert_eq!(wheel.platform_delta(), None);
         assert_eq!(wheel.position(), Point::new(10.5, 20.25));
         for (index, type_) in
             [(1, RawPointerEventType::Magnify), (2, RawPointerEventType::Rotate), (3, RawPointerEventType::Swipe)]
@@ -1606,7 +1776,7 @@ mod tests {
             Some("a".to_string()),
         );
         assert!(!handled);
-        assert!(!top_level.raw_text_input_event(8, "ä"));
+        assert!(!top_level.raw_text_input_event(8, "ä", false));
 
         {
             let received = received.borrow();
@@ -1630,7 +1800,7 @@ mod tests {
             FrnPhysicalKey::FrnPhysicalKeyNone,
             None,
         ));
-        assert!(top_level.raw_text_input_event(10, "x"));
+        assert!(top_level.raw_text_input_event(10, "x", false));
     }
 
     #[test]
@@ -1658,7 +1828,7 @@ mod tests {
         let (top_level, received) = top_level(false);
 
         mouse(&top_level, FrnRawMouseEventType::Move, FrnPointerDeviceType::Mouse, false);
-        assert!(!top_level.raw_text_input_event(1, "x"));
+        assert!(!top_level.raw_text_input_event(1, "x", false));
         assert!(!top_level.raw_key_event(
             FrnRawKeyEventType::KeyDown,
             1,

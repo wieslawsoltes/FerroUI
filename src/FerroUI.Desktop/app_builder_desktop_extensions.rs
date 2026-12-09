@@ -1,5 +1,10 @@
-#[cfg(not(any(feature = "skia", all(feature = "quartz", target_os = "macos"), all(feature = "direct2d", windows))))]
-compile_error!("Select a desktop rendering backend: skia, quartz on macOS, or direct2d on Windows");
+#[cfg(not(any(
+    feature = "skia",
+    feature = "vello",
+    all(feature = "quartz", target_os = "macos"),
+    all(feature = "direct2d", windows)
+)))]
+compile_error!("Select a desktop rendering backend: skia, vello, quartz on macOS, or direct2d on Windows");
 
 #[cfg(all(windows, feature = "direct2d", feature = "skia"))]
 compile_error!("Use --no-default-features --features direct2d to select the Windows native backend without bundled Skia/ANGLE");
@@ -9,7 +14,8 @@ use ferroui_controls::AppBuilder;
 /// Selects the platform subsystems of a desktop application.
 pub trait AppBuilderDesktopExtensions {
     /// Configures the application for the operating system it runs on:
-    /// The native windowing backend with Skia and HarfBuzz by default.
+    /// The native windowing backend with Skia and HarfBuzz by default. With the feature
+    /// `vello` and without `skia`, the Vello backend and HarfBuzz.
     /// The experimental `quartz` feature selects Core Graphics and Core Text
     /// on macOS 13+ with Software surfaces. `quartz-metal` uses direct Metal GPU
     /// rendering and requires Metal window surfaces.
@@ -18,12 +24,41 @@ pub trait AppBuilderDesktopExtensions {
     /// Panics on an operating system whose windowing backend is not
     /// supported yet (everything but macOS, Windows and Linux).
     fn use_platform_detect(&self) -> AppBuilder;
+
+    /// Registers the notification service of the operating system once the platform services
+    /// are set up, so that `AppNotificationManager` shows the application's notifications in the
+    /// notification center of the system (#1276): the UserNotifications framework on macOS (an
+    /// application in a bundle), the toast notifications on Windows 10 and later (an application
+    /// with an application user model id) and the notification server of the desktop over D-Bus
+    /// on Linux. Without this call, or where the service cannot serve the application,
+    /// `AppNotificationManager::is_supported()` is `false`.
+    fn use_platform_app_notifications(&self) -> AppBuilder;
+
+    /// Registers the badge service of the operating system once the platform services are set
+    /// up, so that `BadgeNotificationManager` shows the badge of the application's icon (#1276):
+    /// the badge of the Dock tile on macOS and the badge of a packaged application (one with a
+    /// package identity) on the taskbar and the Start tile on Windows 10 and later. Linux has no
+    /// common badge service: nothing is registered there. Without this call, or where the service
+    /// cannot serve the application, `BadgeNotificationManager::is_supported()` is `false`.
+    fn use_platform_badge_notifications(&self) -> AppBuilder;
+
+    /// Registers the jump list service of the operating system once the platform services are
+    /// set up, so that `JumpList` sets the shortcuts of the application's icon (#1276): the jump
+    /// list of the taskbar button and the Start menu entry on Windows and the dock menu on macOS.
+    /// Linux has no list an application changes while it runs (the actions of a desktop entry
+    /// are static): nothing is registered there. Without this call `JumpList::is_supported()` is
+    /// `false`.
+    fn use_platform_jump_list(&self) -> AppBuilder;
 }
 
 impl AppBuilderDesktopExtensions for AppBuilder {
     fn use_platform_detect(&self) -> AppBuilder {
         // The default backend retains its HarfBuzz shaper. Quartz supplies Core Text.
-        #[cfg(all(feature = "skia", not(all(feature = "quartz", target_os = "macos")), not(all(feature = "direct2d", windows))))]
+        #[cfg(all(
+            any(feature = "skia", feature = "vello"),
+            not(all(feature = "quartz", target_os = "macos")),
+            not(all(feature = "direct2d", windows))
+        ))]
         load_harf_buzz(self);
 
         #[cfg(target_os = "macos")]
@@ -33,9 +68,13 @@ impl AppBuilderDesktopExtensions for AppBuilder {
             {
                 use ferroui_quartz::QuartzApplicationExtensions;
                 self.use_quartz();
+                #[cfg(feature = "simulated-typefaces")]
+                ferroui_base::media::register_typeface_simulator(ferroui_quartz::typeface_simulator_of);
             }
             #[cfg(all(feature = "skia", not(feature = "quartz")))]
             load_skia(self);
+            #[cfg(all(feature = "vello", not(feature = "skia"), not(feature = "quartz")))]
+            load_vello(self);
         }
 
         #[cfg(windows)]
@@ -45,9 +84,13 @@ impl AppBuilderDesktopExtensions for AppBuilder {
             {
                 use ferroui_direct2d::Direct2DApplicationExtensions;
                 self.use_direct2d();
+                #[cfg(feature = "simulated-typefaces")]
+                ferroui_base::media::register_typeface_simulator(ferroui_direct2d::typeface_simulator_of);
             }
             #[cfg(feature = "skia")]
             load_skia(self);
+            #[cfg(all(feature = "vello", not(feature = "skia"), not(feature = "direct2d")))]
+            load_vello(self);
         }
 
         #[cfg(target_os = "linux")]
@@ -55,6 +98,8 @@ impl AppBuilderDesktopExtensions for AppBuilder {
             load_x11(self);
             #[cfg(feature = "skia")]
             load_skia(self);
+            #[cfg(all(feature = "vello", not(feature = "skia")))]
+            load_vello(self);
         }
 
         #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
@@ -69,7 +114,67 @@ impl AppBuilderDesktopExtensions for AppBuilder {
         #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
         self.clone()
     }
+
+    fn use_platform_app_notifications(&self) -> AppBuilder {
+        self.after_platform_services_setup(|_| register_app_notifications())
+    }
+
+    fn use_platform_badge_notifications(&self) -> AppBuilder {
+        self.after_platform_services_setup(|_| register_badge_notifications())
+    }
+
+    fn use_platform_jump_list(&self) -> AppBuilder {
+        self.after_platform_services_setup(|_| register_jump_list())
+    }
 }
+
+#[cfg(target_os = "macos")]
+fn register_app_notifications() {
+    ferroui_native::MacOSAppNotificationManager::register();
+}
+
+#[cfg(windows)]
+fn register_app_notifications() {
+    ferroui_win32::Win32AppNotificationManager::register();
+}
+
+#[cfg(target_os = "linux")]
+fn register_app_notifications() {
+    ferroui_freedesktop::DBusAppNotificationManager::register();
+}
+
+#[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
+fn register_app_notifications() {}
+
+#[cfg(target_os = "macos")]
+fn register_badge_notifications() {
+    ferroui_native::MacOSBadgeNotificationManager::register();
+}
+
+#[cfg(windows)]
+fn register_badge_notifications() {
+    ferroui_win32::Win32BadgeNotificationManager::register();
+}
+
+/// Linux has no common badge service: some docks show the count of the
+/// `com.canonical.Unity.LauncherEntry` signal of a desktop entry, which is not sent.
+#[cfg(not(any(target_os = "macos", windows)))]
+fn register_badge_notifications() {}
+
+#[cfg(target_os = "macos")]
+fn register_jump_list() {
+    ferroui_native::MacOSJumpList::register();
+}
+
+#[cfg(windows)]
+fn register_jump_list() {
+    ferroui_win32::Win32JumpList::register();
+}
+
+/// Linux has no jump list an application changes while it runs: the actions of a desktop entry
+/// are read from its file.
+#[cfg(not(any(target_os = "macos", windows)))]
+fn register_jump_list() {}
 
 #[cfg(target_os = "macos")]
 fn load_ferro_native(builder: &AppBuilder) {
@@ -93,9 +198,19 @@ fn load_x11(builder: &AppBuilder) {
 fn load_skia(builder: &AppBuilder) {
     use ferroui_skia::SkiaApplicationExtensions;
     builder.use_skia();
+    #[cfg(feature = "simulated-typefaces")]
+    ferroui_base::media::register_typeface_simulator(ferroui_skia::typeface_simulator_of);
 }
 
-#[cfg(feature = "skia")]
+#[cfg(all(feature = "vello", not(feature = "skia"), any(target_os = "macos", windows, target_os = "linux")))]
+fn load_vello(builder: &AppBuilder) {
+    use ferroui_vello::VelloApplicationExtensions;
+    builder.use_vello();
+    #[cfg(feature = "simulated-typefaces")]
+    ferroui_base::media::register_typeface_simulator(ferroui_vello::typeface_simulator_of);
+}
+
+#[cfg(any(feature = "skia", feature = "vello"))]
 fn load_harf_buzz(builder: &AppBuilder) {
     use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
     builder.use_harfbuzz();
@@ -174,5 +289,22 @@ mod direct2d_tests {
         assert_eq!(builder.text_shaping_subsystem_name().as_deref(), Some("DirectWrite"));
         assert_eq!(builder.rendering_subsystem_name().as_deref(), Some("Direct2D"));
         assert_eq!(builder.windowing_subsystem_name().as_deref(), Some("Win32"));
+    }
+}
+
+#[cfg(all(test, target_os = "macos", feature = "vello", not(feature = "skia"), not(feature = "quartz")))]
+mod vello_tests {
+    // Not from upstream (#306).
+    use super::*;
+    use ferroui_controls::Application;
+
+    #[test]
+    fn platform_detect_selects_vello_without_skia() {
+        let builder = AppBuilder::configure::<Application>().use_platform_detect();
+
+        assert_eq!(builder.text_shaping_subsystem_name().as_deref(), Some("HarfBuzz"));
+        assert_eq!(builder.rendering_subsystem_name().as_deref(), Some("Vello"));
+        assert_eq!(builder.windowing_subsystem_name().as_deref(), Some("FerroNative"));
+        assert!(builder.instance().is_none());
     }
 }

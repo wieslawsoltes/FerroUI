@@ -8,11 +8,13 @@ use crate::interop::java::{
 };
 use crate::interop::java_callback::JavaCallback;
 use crate::interop::natives::sdk_int;
-use ferroui_base::input::platform::{ClipboardError, IClipboardChangeImpl, IClipboardImpl, PlatformDataTransfer};
-use ferroui_base::reactive::{Disposable, Subscription};
+use ferroui_base::input::platform::{
+    ClipboardError, IClipboardChangeImpl, IClipboardImpl, OwnClipboardChanges, PlatformDataTransfer,
+};
 use ferroui_base::input::{DataFormat, DataFormatKind, IAsyncDataTransfer, IAsyncDataTransferItem, LocalBoxFuture};
 use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
 use ferroui_base::platform::storage::IStorageItem;
+use ferroui_base::reactive::{Disposable, Subscription};
 use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::rc::Rc;
 
@@ -38,6 +40,9 @@ fn completed<T: 'static>(
 pub(crate) struct ClipboardImpl {
     clipboard_manager: Option<JavaObject>,
     context: Option<JavaObject>,
+    /// The changes this clipboard makes, reported while the application listens: the platform
+    /// does not tell this one of the changes of other applications.
+    own_changes: OwnClipboardChanges,
 }
 
 impl ClipboardImpl {
@@ -50,7 +55,11 @@ impl ClipboardImpl {
             &[JavaValue::String("clipboard")],
         )
         .map(|manager| manager.to_global());
-        Rc::new(ClipboardImpl { clipboard_manager, context: Some(context.clone()) })
+        Rc::new(ClipboardImpl {
+            clipboard_manager,
+            context: Some(context.clone()),
+            own_changes: OwnClipboardChanges::default(),
+        })
     }
 
     fn try_get_data(&self) -> Option<Rc<PlatformDataTransfer>> {
@@ -228,10 +237,12 @@ impl ClipboardImpl {
 
 impl IClipboardChangeImpl for ClipboardImpl {
     // ClipboardManager.addPrimaryClipChangedListener: the system calls the listener on the main
-    // thread, while the application is in the foreground (Android 10 and newer).
+    // thread for every change of the primary clip, this application's own included, while the
+    // application is in the foreground (Android 10 and newer). Without the clipboard manager or the
+    // listener class the clipboard reports the changes it makes itself (OwnClipboardChanges).
     fn subscribe_content_changed(&self, handler: Rc<dyn Fn()>) -> Subscription {
         let (Some(manager), Some(class)) = (self.clipboard_manager.clone(), JavaClass::try_find(CHANGE_LISTENER)) else {
-            return Subscription::new(Disposable::empty());
+            return self.own_changes.subscribe(handler);
         };
         let callback = JavaCallback::new(move |_| {
             handler();
@@ -244,6 +255,10 @@ impl IClipboardChangeImpl for ClipboardImpl {
             drop(callback);
         }))
     }
+
+    fn reports_other_applications(&self) -> bool {
+        self.clipboard_manager.is_some() && JavaClass::try_find(CHANGE_LISTENER).is_some()
+    }
 }
 
 impl IClipboardImpl for ClipboardImpl {
@@ -251,18 +266,20 @@ impl IClipboardImpl for ClipboardImpl {
         completed(|| Ok(self.try_get_data().map(|data| data as Rc<dyn IAsyncDataTransfer>)))
     }
 
+    // The reports of `own_changes` reach a handler only when the system listener is not used:
+    // the listener reports these changes itself.
     fn set_data_async(&self, data_transfer: Rc<dyn IAsyncDataTransfer>) -> LocalBoxFuture<Result<(), ClipboardError>> {
-        Box::pin(Self::set_data(self.clipboard_manager.clone(), data_transfer))
+        self.own_changes.report(Box::pin(Self::set_data(self.clipboard_manager.clone(), data_transfer)))
     }
 
     fn clear_async(&self) -> LocalBoxFuture<Result<(), ClipboardError>> {
-        completed(|| {
+        self.own_changes.report(completed(|| {
             Self::clear(self.clipboard_manager.as_ref());
             Ok(())
-        })
+        }))
     }
 
     fn as_clipboard_change_impl(&self) -> Option<&dyn IClipboardChangeImpl> {
-        self.clipboard_manager.as_ref().map(|_| self as &dyn IClipboardChangeImpl)
+        Some(self)
     }
 }

@@ -27,6 +27,26 @@ window.chrome.webview=webview;\
     )
 }
 
+/// The script that reports the status text where the engine has no report of its own: the
+/// address of the link under the pointer, and an empty text when the pointer leaves it. `post`
+/// is a JavaScript expression of a function taking the text.
+#[cfg(any(target_vendor = "apple", target_os = "android", test))]
+pub(crate) fn status_script(post: &str) -> String {
+    format!(
+        "(function(){{\
+if(window.__ferrouiStatus)return;window.__ferrouiStatus=true;\
+var post={post},last='';\
+var report=function(text){{if(text!==last){{last=text;post(text);}}}};\
+var link=function(node){{\
+while(node&&!((node.tagName==='A'||node.tagName==='AREA')&&typeof node.href==='string'&&node.href))node=node.parentElement;\
+return node?node.href:'';}};\
+document.addEventListener('mouseover',function(e){{report(link(e.target));}},true);\
+document.addEventListener('mouseout',function(e){{if(!e.relatedTarget)report('');}},true);\
+window.addEventListener('blur',function(){{report('');}});\
+}})();"
+    )
+}
+
 /// The script that hands the page a message given as JSON.
 #[cfg_attr(windows, allow(dead_code))]
 pub(crate) fn deliver_script(message_json: &str) -> String {
@@ -79,6 +99,14 @@ mod tests {
             "window.chrome.webview.__ferrouiDeliver(\"{\\\"a\\\":\\\"b\\\"}\");"
         );
         assert!(result_script("say(\"x\")").contains("(0,eval)(\"say(\\\"x\\\")\")"));
+    }
+
+    #[test]
+    fn the_status_script_reports_links_once_per_change() {
+        let script = status_script("send");
+        assert!(script.contains("var post=send,last='';"));
+        assert!(script.contains("'mouseover'"));
+        assert!(script.contains("report('')"));
     }
 
     #[test]

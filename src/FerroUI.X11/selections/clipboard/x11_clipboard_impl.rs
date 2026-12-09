@@ -7,12 +7,13 @@ use crate::selections::clipboard::clipboard_read_session_factory;
 use crate::selections::data_format_helper;
 use crate::selections::selection_data_provider::SelectionDataProvider;
 use crate::selections::selection_data_reader::create_items_async;
-#[allow(deprecated)]
-use crate::selections::selection_helper::{create_event_window, TaskCompletionSource};
+use crate::selections::selection_helper::{create_event_window, ResultSource};
 use crate::x11_platform::FerroX11Platform;
 use crate::x11_structs::XEventName;
 use crate::xlib::{self, Atom, PropertyMode, XEvent, XID};
-use ferroui_base::input::platform::{ClipboardError, IClipboardChangeImpl, IClipboardImpl, IOwnedClipboardImpl};
+use ferroui_base::input::platform::{
+    with_chromium_clipboard_formats, ClipboardError, IClipboardChangeImpl, IClipboardImpl, IOwnedClipboardImpl,
+};
 use ferroui_base::input::{AsyncDataTransferExtensions, DataFormat, IAsyncDataTransfer, LocalBoxFuture};
 use ferroui_base::reactive::{Disposable, IDisposable, Subscription};
 use ferroui_base::utilities::HandlerList;
@@ -28,8 +29,7 @@ pub struct X11ClipboardImpl {
     weak_self: Weak<X11ClipboardImpl>,
     provider: SelectionDataProvider,
     selection: Atom,
-    #[allow(deprecated)]
-    store_atom_tcs: RefCell<Option<Rc<TaskCompletionSource<()>>>>,
+    store_atom_tcs: RefCell<Option<Rc<ResultSource<()>>>>,
     handle: Cell<XID>,
     /// The handlers of the changes of the owner of the selection, and the number of the
     /// `XFixesSelectionNotify` event while there is one.
@@ -69,8 +69,7 @@ impl X11ClipboardImpl {
         &self.provider
     }
 
-    #[allow(deprecated)]
-    fn store_atom_tcs(&self) -> Option<Rc<TaskCompletionSource<()>>> {
+    fn store_atom_tcs(&self) -> Option<Rc<ResultSource<()>>> {
         self.store_atom_tcs.borrow().clone()
     }
 
@@ -108,7 +107,6 @@ impl X11ClipboardImpl {
         }
     }
 
-    #[allow(deprecated)]
     fn store_atoms_in_clipboard_manager(
         &self,
         data_transfer: Rc<dyn IAsyncDataTransfer>,
@@ -153,7 +151,7 @@ impl X11ClipboardImpl {
                 match store_atom_tcs.as_ref() {
                     Some(pending) if !pending.is_completed() => pending.clone(),
                     _ => {
-                        let created = TaskCompletionSource::new();
+                        let created = ResultSource::new();
                         *store_atom_tcs = Some(created.clone());
                         created
                     }
@@ -200,7 +198,7 @@ impl X11ClipboardImpl {
         }
 
         // Get the formats while we're in an async method, since the formats of a data transfer are synchronous.
-        let (data_formats, text_format_atoms) = self.get_data_formats_core_async().await;
+        let (mut data_formats, text_format_atoms) = self.get_data_formats_core_async().await;
         if data_formats.is_empty() {
             return Ok(None);
         }
@@ -212,6 +210,9 @@ impl X11ClipboardImpl {
         // Get the items while we're in an async method. This does not get values, except for the file format.
         let reader =
             ClipboardDataReader::new(&platform, self.selection, text_format_atoms, data_formats.clone(), owner);
+        if self.selection == self.provider.info().atoms().CLIPBOARD {
+            data_formats.extend(reader.read_web_formats(&data_formats).await);
+        }
         let items = create_items_async(&reader).await?;
         Ok(Some(ClipboardDataTransfer::new(reader, data_formats, items)))
     }
@@ -262,6 +263,14 @@ impl IClipboardImpl for X11ClipboardImpl {
     }
 
     fn set_data_async(&self, data_transfer: Rc<dyn IAsyncDataTransfer>) -> LocalBoxFuture<Result<(), ClipboardError>> {
+        let data_transfer = if self.selection == self.provider.info().atoms().CLIPBOARD {
+            match with_chromium_clipboard_formats(data_transfer) {
+                Ok(data_transfer) => data_transfer,
+                Err(error) => return Box::pin(ready(Err(error))),
+            }
+        } else {
+            data_transfer
+        };
         self.provider.set_data_transfer(Some(data_transfer.clone()));
         self.provider.set_owner(self.handle.get());
         self.store_atoms_in_clipboard_manager(data_transfer)

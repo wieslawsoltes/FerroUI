@@ -273,7 +273,7 @@ pub struct DrawingContextImpl {
     color_matrix_stack: Vec<effects::ColorMatrixFrame>,
     /// The pixel operations that are pushed (on the device), innermost
     /// last.
-    #[cfg_attr(not(feature = "hybrid"), allow(dead_code))]
+    #[cfg_attr(not(any(feature = "hybrid", feature = "gpu")), allow(dead_code))]
     pixel_operation_stack: Vec<effects::PixelOperationFrame>,
     /// The clips that are open in the scene of the context.
     open_clips: usize,
@@ -1141,7 +1141,7 @@ impl DrawingContextImpl {
             return;
         };
         let paint = VelloScenePaint { brush, transform: image_transform };
-        self.sink().fill(&rect_path(dest_rect), Fill::NonZero, transform, &paint, blend_mode, anti_alias);
+        self.sink().fill_rect(to_kurbo_rect(dest_rect), transform, &paint, blend_mode, anti_alias);
     }
 
     /// Draws `texture` (premultiplied RGBA of the device the scene is drawn on) as a bitmap: its
@@ -1174,7 +1174,7 @@ impl DrawingContextImpl {
             alpha,
         });
         let paint = VelloScenePaint { brush, transform: image_transform };
-        self.sink().fill(&rect_path(dest_rect), Fill::NonZero, transform, &paint, blend_mode, anti_alias);
+        self.sink().fill_rect(to_kurbo_rect(dest_rect), transform, &paint, blend_mode, anti_alias);
     }
 
     fn geometry_impl(geometry: &dyn IGeometryImpl) -> &dyn GeometryImpl {
@@ -1250,6 +1250,29 @@ impl IDrawingContextImpl for DrawingContextImpl {
         self.sink().fill(&path, Fill::NonZero, Affine::IDENTITY, &paint, BlendMode::new(Mix::Normal, Compose::Copy), false);
     }
 
+    fn draw_color(
+        &mut self,
+        color: Color,
+        blend: ferroui_base::media::imaging::BitmapBlendingMode,
+    ) {
+        let path = self.target_path();
+        let color = Color::from_argb(
+            (f64::from(color.a) * self.current_opacity) as u8,
+            color.r,
+            color.g,
+            color.b,
+        );
+        let paint = VelloScenePaint::solid(to_color(color));
+        self.sink().fill(
+            &path,
+            Fill::NonZero,
+            Affine::IDENTITY,
+            &paint,
+            to_blend_mode(blend),
+            false,
+        );
+    }
+
     fn draw_bitmap(&mut self, source: &dyn IBitmapImpl, opacity: f64, source_rect: Rect, dest_rect: Rect) {
         // A surface of the device of the scene is drawn from where it is.
         #[cfg(any(feature = "hybrid", feature = "gpu"))]
@@ -1268,6 +1291,13 @@ impl IDrawingContextImpl for DrawingContextImpl {
                     self.draw_device_texture(texture, opacity, source_rect, dest_rect);
                 }
             }
+            return;
+        }
+
+        // A frame of a producer in a web page is drawn on its context only.
+        #[cfg(feature = "hybrid-webgl")]
+        if let Some(frame) = source.as_any().downcast_ref::<crate::web_gl::VelloWebGlFrameBitmap>() {
+            self.draw_web_gl_frame(frame, opacity, source_rect, dest_rect);
             return;
         }
 
@@ -1402,11 +1432,12 @@ impl IDrawingContextImpl for DrawingContextImpl {
 
         self.draw_box_shadows(&rect, box_shadows, false);
 
-        let path = rounded_rect_path(rect);
+        let needs_path = pen.is_some() || (brush.is_some() && rect.is_rounded());
+        let path = needs_path.then(|| rounded_rect_path(rect));
 
         if let Some(brush) = brush {
-            if rect.is_rounded() {
-                self.fill_path(brush, rect.rect, &path, Fill::NonZero);
+            if let Some(path) = path.as_ref().filter(|_| rect.is_rounded()) {
+                self.fill_path(brush, rect.rect, path, Fill::NonZero);
             } else {
                 let fill = self.create_paint(brush, rect.rect);
                 let kurbo_rect = to_kurbo_rect(rect.rect);
@@ -1419,7 +1450,9 @@ impl IDrawingContextImpl for DrawingContextImpl {
         self.draw_box_shadows(&rect, box_shadows, true);
 
         if let Some(pen) = pen {
-            self.stroke_path(pen, rect.rect.inflate(pen.thickness() / 2.0), &path);
+            if let Some(path) = path.as_ref() {
+                self.stroke_path(pen, rect.rect.inflate(pen.thickness() / 2.0), path);
+            }
         }
     }
 

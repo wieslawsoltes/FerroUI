@@ -51,6 +51,21 @@ on:
         description: Features of the browser package (`--features` of scripts/build-browser.sh).
         type: string
         default: ''
+      browser-unwind:
+        description: >
+          Build the browser module with the `browser-unwind` profile (`--unwind` of
+          scripts/build-browser.sh), for a package that links code which throws exceptions.
+        type: boolean
+        default: false
+      browser-brotli:
+        description: >
+          Package the browser site with brotli (`--brotli` of scripts/build-browser.sh, #1550): the
+          WebAssembly module as `<module>.wasm.br`, which the loader of the page decodes while it
+          downloads, about a third smaller on the wire than gzip. For GitHub Pages and other hosts that
+          compress with gzip only; a host that negotiates brotli itself should get the plain site. A page
+          that imports the script of its module without the loader cannot use it (docs/apps.md).
+        type: boolean
+        default: false
       browser-script:
         description: >
           Commands run after the site is built and before it is uploaded (bash, in the root of the
@@ -170,6 +185,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           submodules: true
+      - name: Initialize nested ProGPU submodule
+        run: |
+          if [ -d FerroUI/third_party/ProGPU ] || grep -q 'third_party/ProGPU' FerroUI/.gitmodules 2>/dev/null; then
+            git -C FerroUI submodule update --init third_party/ProGPU
+          fi
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
@@ -189,8 +209,8 @@ jobs:
           # shellcheck disable=SC2086
           sudo apt-get install -y --no-install-recommends \
             xvfb xauth libx11-6 libxi6 libxrandr2 libxcursor1 libxfixes3 libxext6 \
-            libgl1 libegl1 libgl1-mesa-dri \
-            libfontconfig1-dev libfreetype6-dev fonts-dejavu-core pkg-config $EXTRA
+            libgl1 libegl1 libgl1-mesa-dri libvulkan1 mesa-vulkan-drivers \
+            libfontconfig1-dev libfreetype6-dev fonts-dejavu-core pkg-config cmake ninja-build $EXTRA
       - name: Compile
         if: inputs.check != ''
         env:
@@ -241,6 +261,17 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           submodules: true
+      - name: Initialize nested ProGPU submodule
+        run: |
+          if [ -d FerroUI/third_party/ProGPU ] || grep -q 'third_party/ProGPU' FerroUI/.gitmodules 2>/dev/null; then
+            git -C FerroUI submodule update --init third_party/ProGPU
+          fi
+      - name: Install native build tools (cmake, ninja)
+        run: |
+          if ! command -v ninja >/dev/null 2>&1 || ! command -v cmake >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends cmake ninja-build
+          fi
       - uses: ./FerroUI/.github/actions/browser-toolchain
         with:
           cache-key: browser
@@ -250,10 +281,12 @@ jobs:
         env:
           PACKAGE: ${{ inputs.browser-package }}
           FEATURES: ${{ inputs.browser-features }}
+          UNWIND: ${{ inputs.browser-unwind && '1' || '' }}
+          BROTLI: ${{ inputs.browser-brotli && '1' || '' }}
         run: |
           site="$GITHUB_WORKSPACE/target/site"
           FERROUI_BROWSER_WORKSPACE="$GITHUB_WORKSPACE" FerroUI/scripts/build-browser.sh "$PACKAGE" \
-            --out "$site" ${FEATURES:+--features "$FEATURES"}
+            --out "$site" ${FEATURES:+--features "$FEATURES"} ${UNWIND:+--unwind} ${BROTLI:+--brotli}
           echo "dir=$site" >> "$GITHUB_OUTPUT"
       - name: Script
         if: inputs.browser-script != ''
@@ -295,16 +328,17 @@ jobs:
         env:
           PACKAGE: ${{ inputs.browser-package }}
           FEATURES: ${{ inputs.browser-features }}
+          PROFILE: ${{ inputs.browser-unwind && 'browser-unwind' || 'browser' }}
         run: |
           out="$GITHUB_WORKSPACE/target/size-report"
           mkdir -p "$out"
           config=()
           grep -qsF "FerroUI/.cargo/config.toml" .cargo/config.toml || config=(--config FerroUI/.cargo/config.toml)
           name="${PACKAGE//-/_}"
-          cargo rustc --locked --profile browser --target wasm32-unknown-emscripten "${config[@]}" \
+          cargo rustc --locked --profile "$PROFILE" --target wasm32-unknown-emscripten "${config[@]}" \
             -p "$PACKAGE" --bin "$PACKAGE" ${FEATURES:+--features "$FEATURES"} \
             -- -C link-arg=--profiling-funcs "-Clink-arg=-Wl,--Map=$out/$name.map"
-          cp "${CARGO_TARGET_DIR:-target}/wasm32-unknown-emscripten/browser/$name.wasm" "$out/$name.named.wasm"
+          cp "${CARGO_TARGET_DIR:-target}/wasm32-unknown-emscripten/$PROFILE/$name.wasm" "$out/$name.named.wasm"
           # llvm-cxxfilt of the Emscripten SDK demangles the names.
           PATH="$EMSDK/upstream/bin:$PATH" python3 -I FerroUI/scripts/browser/wasm-size-report.py \
             "$out/$name.named.wasm" --map "$out/$name.map" --top 40 --functions 40 --data 40 --marginal > "$out/report.md"
@@ -345,6 +379,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/site"
           tar -xf "$RUNNER_TEMP/pages/artifact.tar" -C "$RUNNER_TEMP/site"
           echo "SITE=$RUNNER_TEMP/site" >> "$GITHUB_ENV"
+      - name: Install Vulkan SwiftShader drivers for headless Chrome WebGPU
+        run: |
+          if ! dpkg -s mesa-vulkan-drivers >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends libvulkan1 mesa-vulkan-drivers
+          fi
       - name: Setup
         if: inputs.browser-tests-setup != ''
         env:
@@ -364,6 +404,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           submodules: true
+      - name: Initialize nested ProGPU submodule
+        run: |
+          if [ -d FerroUI/third_party/ProGPU ] || grep -q 'third_party/ProGPU' FerroUI/.gitmodules 2>/dev/null; then
+            git -C FerroUI submodule update --init third_party/ProGPU
+          fi
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
         with:
           targets: aarch64-linux-android
@@ -403,6 +448,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           submodules: true
+      - name: Initialize nested ProGPU submodule
+        run: |
+          if [ -d FerroUI/third_party/ProGPU ] || grep -q 'third_party/ProGPU' FerroUI/.gitmodules 2>/dev/null; then
+            git -C FerroUI submodule update --init third_party/ProGPU
+          fi
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
         with:
           targets: aarch64-apple-ios-sim

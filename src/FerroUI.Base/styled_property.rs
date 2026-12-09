@@ -131,12 +131,21 @@ impl<T: PropertyValue> StyledProperty<T> {
     // Inlined into every read of a value: an unset property is the common case of the reads of a
     // layout pass, per child. With `#[inline]` alone it became a call of its own when the typed
     // read of the codec added a caller (`PanelMeasureArrange`, +3 % instructions, #997).
+    // The metadata lookup (a table search and an `Rc`) is out of line, so the always-inlined read
+    // stays small enough for every caller of `ValueStore::get_value`.
     #[inline(always)]
     fn default_for(&self, host: impl FnOnce() -> &'static TypeInfo) -> T {
         if let Some(value) = &*self.single_default_value.borrow() {
             return value.clone();
         }
-        self.get_metadata(host()).default_value().clone()
+        self.metadata_default(host())
+    }
+
+    // The default of a property whose metadata is overridden for some class: the cold branch of
+    // `default_for`.
+    #[inline(never)]
+    fn metadata_default(&self, type_: &'static TypeInfo) -> T {
+        self.get_metadata(type_).default_value().clone()
     }
 
     /// A binding keeps the first fallback it observes for its owner, even if
@@ -293,13 +302,7 @@ fn install_styled_routes(base: &'static FerroProperty, routes: &'static StyledRo
 }
 
 /// A stored value of a property whose value type is `T`, as a `T`.
-#[inline]
-fn stored_value<T: StyledValue>(value: &dyn Any) -> T {
-    match value.downcast_ref::<T::Storage>() {
-        Some(value) => T::from_storage(value.clone()),
-        None => panic!("a stored value of a property is not of its storage type"),
-    }
-}
+// (removed unused stored_value helper; `StyledCodec::with_values` borrows via `with_storage_trusted`)
 
 /// The operations of the routes of a styled property that depend on its value type: implemented
 /// by `StyledProperty<T>`, one table for each value type. Everything else the routes do is in
@@ -390,7 +393,7 @@ impl<T: StyledValue> StyledCodec for StyledProperty<T> {
     }
 
     fn get_value_boxed(&'static self, o: &FerroObject) -> BoxedValue {
-        Rc::new(o.get_value(self))
+        Rc::new(o.values().get_value_outlined(o, self))
     }
 
     fn set_local_boxed(&'static self, o: &FerroObject, value: BoxedValue) {
@@ -453,13 +456,20 @@ impl<T: StyledValue> StyledCodec for StyledProperty<T> {
         if !T::Storage::SHARED_STORAGE {
             return f(old, new);
         }
-        let new = stored_value::<T>(new);
-        match old {
-            Some(old) => {
-                let old = stored_value::<T>(old);
-                f(Some(&old), &new);
-            }
-            None => f(None, &new),
+        let new = new
+            .downcast_ref::<T::Storage>()
+            .expect("a stored value of a property is not of its storage type");
+        // SAFETY: `EffectiveValue<T::Storage>` only stores values created by `T::into_storage`.
+        unsafe {
+            T::with_storage_trusted(new, |new| match old {
+                Some(old) => {
+                    let old = old
+                        .downcast_ref::<T::Storage>()
+                        .expect("a stored value of a property is not of its storage type");
+                    T::with_storage_trusted(old, |old| f(Some(old), new));
+                }
+                None => f(None, new),
+            });
         }
     }
 
@@ -511,10 +521,6 @@ impl StyledRoutes {
 }
 
 impl PropertyRoutes for StyledRoutes {
-    fn create_effective_value(&'static self, o: &FerroObject) -> Rc<dyn EffectiveValueDyn> {
-        self.codec().create_effective_value(o)
-    }
-
     fn route_clear_value(&'static self, o: &FerroObject) {
         o.values().clear_value(o, self.property());
     }

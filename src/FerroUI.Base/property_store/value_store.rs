@@ -19,7 +19,7 @@ use crate::{
 };
 use std::any::Any;
 use std::cell::{Cell, OnceCell, RefCell};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 type EffectiveValueRef = Rc<dyn EffectiveValueDyn>;
 
@@ -75,12 +75,23 @@ crate::ferro_thread_local! {
     static REEVALUATION_LISTS: RefCell<Vec<Vec<EffectiveValueRef>>> = const { RefCell::new(Vec::new()) };
 }
 
-/// The local value bindings of a store (`ValueStore::local_bindings`).
+crate::ferro_thread_local! {
+    /// The local binding expressions being started on this thread, innermost last. One stack for
+    /// the thread, not a list in each store: a store holds no state for what lasts only a call.
+    static INITIALIZING_LOCAL_EXPRESSIONS: RefCell<Vec<Weak<dyn BindingExpressionBase>>> =
+        const { RefCell::new(Vec::new()) };
+}
+
+/// The rare part of a store (`ValueStore::local_bindings`), allocated on first use: its local
+/// value bindings and the object-owned data slots of its owner.
 #[derive(Default)]
 struct LocalBindings {
     bindings: RefCell<Vec<(u32, Rc<dyn IDisposable>)>>,
     /// The local value bindings that are binding expressions.
     expressions: RefCell<Vec<(u32, Rc<dyn BindingExpressionBase>)>>,
+    /// The object-owned data of the owner (`FerroObject::instance_data`): few objects hold any,
+    /// so it lives here and not in every object.
+    instance_data: OptionCell<Box<crate::ferro_object::InstanceDataMap>>,
 }
 
 /// Stores the styled property values of a [`FerroObject`] and resolves the
@@ -201,6 +212,16 @@ impl ValueStore {
         self.local_bindings.get_or_init(Default::default)
     }
 
+    /// The object-owned data slots of the owner, when the rare part of the store exists.
+    pub(crate) fn instance_data(&self) -> Option<&OptionCell<Box<crate::ferro_object::InstanceDataMap>>> {
+        self.local_bindings.get().map(|local| &local.instance_data)
+    }
+
+    /// The object-owned data slots of the owner, allocating the rare part of the store.
+    pub(crate) fn instance_data_or_create(&self) -> &OptionCell<Box<crate::ferro_object::InstanceDataMap>> {
+        &self.local_bindings().instance_data
+    }
+
     /// Whether the store keeps the lists of its local value bindings.
     #[cfg(test)]
     pub(crate) fn has_local_bindings(&self) -> bool {
@@ -224,6 +245,12 @@ impl ValueStore {
                 self.reevaluate_effective_values(owner, None);
             }
         }
+    }
+
+    /// Makes the end of the current styling pass reevaluate every value.
+    #[cfg(test)]
+    pub(crate) fn request_reevaluation(&self) {
+        self.reevaluation_pending.set(true);
     }
 
     pub fn add_frame(&self, owner: &FerroObject, frame: Rc<dyn ValueFrame>) {
@@ -342,7 +369,10 @@ impl ValueStore {
             self.dispose_existing_local_value_binding(property);
             let disposable: Rc<dyn IDisposable> = source.clone();
             self.set_local_value_binding(property, disposable);
-            self.local_bindings().expressions.borrow_mut().push((property.id(), source.clone()));
+            let local = self.local_bindings();
+            local.expressions.borrow_mut().push((property.id(), source.clone()));
+            INITIALIZING_LOCAL_EXPRESSIONS.with(|stack| stack.borrow_mut().push(Rc::downgrade(&source)));
+            let _initializing = LocalBindingInitializationGuard;
             source.attach(SinkRef::Store(owner.to_weak()), None, owner, property, BindingPriority::LocalValue);
             source.start(true);
         } else {
@@ -421,6 +451,24 @@ impl ValueStore {
             }
         }
         local()
+    }
+
+    pub fn get_local_expression(&self, property: &'static FerroProperty) -> Option<Rc<dyn BindingExpressionBase>> {
+        self.local_bindings.get()?.expressions
+            .borrow()
+            .iter()
+            .find(|(id, _)| *id == property.id())
+            .map(|(_, expression)| expression.clone())
+    }
+
+    pub fn is_local_binding_expression_initializing(&self, property: &FerroProperty) -> bool {
+        let Some(local) = self.local_bindings.get() else { return false };
+        let current = local.expressions.borrow().iter()
+            .find(|(id, _)| *id == property.id()).map(|(_, expression)| Rc::downgrade(expression));
+        current.is_some_and(|current| {
+            INITIALIZING_LOCAL_EXPRESSIONS
+                .with(|stack| stack.borrow().iter().any(|expression| Weak::ptr_eq(expression, &current)))
+        })
     }
 
     #[cfg(all(debug_assertions, feature = "hot-reload"))]
@@ -552,11 +600,59 @@ impl ValueStore {
         #[cfg(all(debug_assertions, feature = "hot-reload"))]
         self.record_local_write(property);
         if let Some(effective) = self.get_effective_value(property) {
-            if effective.priority() == BindingPriority::LocalValue || effective.is_overriden_current_value() {
+            let overridden = effective.is_overriden_current_value();
+            if effective.priority() == BindingPriority::LocalValue || overridden {
+                effective.set_is_overriden_current_value(false);
+                self.reevaluate_effective_value(owner, property, Some(effective), None, true);
+            } else if effective.clears_coercion_on_clear() {
+                // A local value hidden by an animation is not what this clear removes.
+                if effective.base_priority() == BindingPriority::LocalValue {
+                    self.reset_coercion(owner, property);
+                } else {
+                    self.reevaluate_effective_value(owner, property, Some(effective), None, true);
+                }
+            }
+        }
+    }
+
+    pub fn clear_local_value(&self, owner: &FerroObject, property: &'static FerroProperty) {
+        #[cfg(all(debug_assertions, feature = "hot-reload"))]
+        self.record_local_write(property);
+        if let Some(effective) = self.get_effective_value(property) {
+            if effective.base_priority() == BindingPriority::LocalValue {
                 effective.set_is_overriden_current_value(false);
                 self.reevaluate_effective_value(owner, property, Some(effective), None, true);
             }
         }
+    }
+
+    pub fn clear_local_value_and_binding(&self, owner: &FerroObject, property: &'static FerroProperty) {
+        // Detach before invoking source disposal. Its completion callback must
+        // not clear the input or notify halfway through this operation.
+        if let Some(local) = self.local_bindings.get() {
+            let binding = {
+                let mut bindings = local.bindings.borrow_mut();
+                bindings.iter().position(|(id, _)| *id == property.id())
+                    .map(|index| bindings.remove(index).1)
+            };
+            let expression = {
+                let mut expressions = local.expressions.borrow_mut();
+                expressions.iter().position(|(id, _)| *id == property.id())
+                    .map(|index| expressions.remove(index).1)
+            };
+            // The expression is already detached, so its completion does not clear this state.
+            let had_validation = expression.as_ref().is_some_and(|e| e.is_data_validation_enabled());
+            if let Some(binding) = binding {
+                binding.dispose();
+            }
+            drop(expression);
+            self.clear_local_value(owner, property);
+            if had_validation {
+                owner.on_update_data_validation(property, BindingValueType::UNSET_VALUE, None);
+            }
+            return;
+        }
+        self.clear_local_value(owner, property);
     }
 
     pub fn set_value<T: StyledValue>(
@@ -582,6 +678,8 @@ impl ValueStore {
 
     /// The value of `property` with a priority other than the local value, as the store keeps
     /// it: an entry of the immediate value frame of the priority.
+    #[cold]
+    #[inline(never)]
     fn set_frame_value<S: StyledValue>(
         &self,
         owner: &FerroObject,
@@ -601,6 +699,7 @@ impl ValueStore {
         self.set_current_stored_value(owner, property.as_property(), value.into_storage());
     }
 
+    #[inline(never)]
     fn set_current_stored_value<S: StyledValue>(
         &self,
         owner: &FerroObject,
@@ -634,13 +733,18 @@ impl ValueStore {
 
     /// The value of a styled property: the effective value, else the inherited
     /// value, else the default value.
+    // Small enough to be inlined into every accessor, and the accessors into their callers, as
+    // in v0.5.0: the cold parts are out of line (`inherited_or_default`, the metadata default of
+    // `StyledProperty::default_for`). Forced inline, it made the accessors too large to be
+    // inlined themselves in the fat-LTO dist build (#1506).
     #[inline]
     pub fn get_value<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>) -> T {
         // <!> Performance critical method.
         {
             let values = self.effective_values.borrow();
             if let Some(index) = Self::find(&values, property.id()) {
-                return T::from_storage(cast_effective_value::<T::Storage>(&*values[index].1).value());
+                // SAFETY: effective value slot was created exclusively for `StyledProperty<T>`.
+                return unsafe { T::from_storage_trusted(cast_effective_value::<T::Storage>(&*values[index].1).value()) };
             }
         }
         if property.inherits() {
@@ -648,6 +752,13 @@ impl ValueStore {
         } else {
             property.get_default_value_for(owner)
         }
+    }
+
+    /// Out-of-line read for cold untyped vtable adapters (`StyledCodec::get_value_boxed`) so
+    /// every styled property type does not duplicate the inlined `get_value` body.
+    #[inline(never)]
+    pub(crate) fn get_value_outlined<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>) -> T {
+        self.get_value(owner, property)
     }
 
     pub fn with_value<T: StyledValue, R>(
@@ -662,7 +773,9 @@ impl ValueStore {
             property.inherits().then(|| self.try_get_inherited_value(property)).flatten()
         });
         match value {
-            Some(value) => cast_effective_value::<T::Storage>(&*value).with_value(|value| T::with_storage(value, read)),
+            // SAFETY: effective value slot was created exclusively for `StyledProperty<T>`.
+            Some(value) => cast_effective_value::<T::Storage>(&*value)
+                .with_value(|value| unsafe { T::with_storage_trusted(value, read) }),
             None => read(property.get_metadata_for(owner).default_value()),
         }
     }
@@ -674,7 +787,8 @@ impl ValueStore {
         // The stored value converted where it is read, with no function of its own between: the
         // read of an inherited value of a type that is its own storage type is the read of main.
         match self.try_get_inherited_value(property) {
-            Some(value) => T::from_storage(cast_effective_value::<T::Storage>(&*value).value()),
+            // SAFETY: inherited effective value slot was created exclusively for `StyledProperty<T>`.
+            Some(value) => unsafe { T::from_storage_trusted(cast_effective_value::<T::Storage>(&*value).value()) },
             None => property.get_default_value_for(owner),
         }
     }
@@ -700,6 +814,16 @@ impl ValueStore {
         }
     }
 
+    pub fn reset_coercion(&self, owner: &FerroObject, property: &'static FerroProperty) {
+        if let Some(value) = self.get_effective_value(property) {
+            value.reset_coercion(owner);
+            if value.can_remove() {
+                self.remove_effective_value(owner, property);
+                value.dispose_and_raise_unset(owner);
+            }
+        }
+    }
+
     #[inline]
     pub fn coerce_default_value<T: StyledValue>(&self, owner: &FerroObject, property: &'static StyledProperty<T>) {
         let metadata = property.get_metadata_for(owner);
@@ -709,6 +833,8 @@ impl ValueStore {
         self.coerce_default_stored_value(owner, property.as_property(), &metadata.for_storage());
     }
 
+    #[cold]
+    #[inline(never)]
     fn coerce_default_stored_value<S: StyledValue>(
         &self,
         owner: &FerroObject,
@@ -732,12 +858,23 @@ impl ValueStore {
     }
 
     pub fn get_base_value<T: StyledValue>(&self, property: &'static StyledProperty<T>) -> Option<T> {
-        self.get_stored_base_value::<T::Storage>(property).map(T::from_storage)
+        // SAFETY: effective value slot was created exclusively for `StyledProperty<T>`.
+        self.get_stored_base_value::<T::Storage>(property).map(|v| unsafe { T::from_storage_trusted(v) })
     }
 
     fn get_stored_base_value<S: StyledValue>(&self, property: &FerroProperty) -> Option<S> {
         let effective = self.get_effective_value(property)?;
         cast_effective_value::<S>(&*effective).try_get_base_value()
+    }
+
+    pub fn get_local_value<T: StyledValue>(&self, property: &'static StyledProperty<T>) -> Option<T> {
+        // SAFETY: effective value slot was created exclusively for `StyledProperty<T>`.
+        self.get_stored_local_value::<T::Storage>(property).map(|v| unsafe { T::from_storage_trusted(v) })
+    }
+
+    fn get_stored_local_value<S: StyledValue>(&self, property: &FerroProperty) -> Option<S> {
+        let effective = self.get_effective_value(property)?;
+        cast_effective_value::<S>(&*effective).try_get_local_value()
     }
 
     /// Finds the effective value of an inherited property on the nearest
@@ -874,9 +1011,9 @@ impl ValueStore {
         self.on_inheritance_ancestor_changed(owner, new_ancestor.as_ref());
 
         // Raise PropertyChanged events where necessary on this object and
-        // inheritance children. Each pair leaves the list as its turn comes,
-        // in the order it was added, and the pairs after it stay in the list
-        // until theirs.
+        // inheritance children. The pairs whose values differ stay in the
+        // list, in the order they were added, and are raised property by
+        // property (`inherited_values_changed`).
         //
         // Deviation (DEVIATIONS.md, Property system): the dictionary of the
         // original is sorted by property ID, so it raises the properties in
@@ -884,7 +1021,7 @@ impl ValueStore {
         // found (the nearest old ancestor first, each store by property ID,
         // then the properties only the new ancestors hold). The two orders
         // are the same when all the values come from one store.
-        for v in values.drain(..) {
+        values.retain(|v| {
             crate::perf_count!(InheritedValuesCompared);
             let same = match (&v.old, &v.new) {
                 (Some(a), Some(b)) => std::ptr::addr_eq(Rc::as_ptr(a), Rc::as_ptr(b)),
@@ -892,9 +1029,13 @@ impl ValueStore {
             };
             if !same {
                 crate::perf_count!(InheritedValuesDiffering);
-                self.inherited_value_changed(owner, v.property, v.old.as_deref(), v.new.as_deref());
             }
+            !same
+        });
+        if !values.is_empty() {
+            self.inherited_values_changed(owner, &values);
         }
+        values.clear();
 
         // Give the list, now empty, back to the pool.
         let _ = OLD_NEW_VALUES_POOL.try_with(|pool| {
@@ -930,6 +1071,9 @@ impl ValueStore {
         }
     }
 
+    // Inlined into the activation of a style instance, the path of every class or pseudo-class
+    // change (pinned: thin LTO stopped inlining it after unrelated changes of the store).
+    #[inline]
     pub fn on_frame_activation_changed(&self, owner: &FerroObject, frame: &Rc<dyn ValueFrame>) {
         match frame.base().entry_count() {
             0 => {}
@@ -953,7 +1097,6 @@ impl ValueStore {
         });
         if !is_self {
             self.inheritance_ancestor.set(ancestor.map(Ref::downgrade));
-            inheritance_generation::advance();
             if self.inherited_value_count.get() > 0 {
                 return;
             }
@@ -1223,6 +1366,62 @@ impl ValueStore {
         true
     }
 
+    /// Raises the changes of the inherited `values` that differ after a change of the
+    /// inheritance parent, property by property: the change of one property on the object and
+    /// on its inheritance children comes before the change of the next property on any of them
+    /// (upstream: `SetInheritanceParent` calls `InheritedValueChanged` once for each property,
+    /// and each call walks the subtree).
+    ///
+    /// Raising is all that walk does where no property notifies its change. One walk for all
+    /// the properties first looks for something that hears one of them
+    /// (`inherited_values_heard`); where nothing does, the changes have nobody to reach and that
+    /// walk was the only one. Where something does, or a property notifies its change, the walks
+    /// of the properties follow one by one in the upstream order: a handler of a change may
+    /// change the tree or the values the later walks go through.
+    fn inherited_values_changed(&self, owner: &FerroObject, values: &[OldNewValue]) {
+        let walks_one_by_one = values.len() == 1
+            || values.len() > u64::BITS as usize
+            || values.iter().any(|v| v.property.notifying().is_some())
+            || {
+                let all = if values.len() == u64::BITS as usize { u64::MAX } else { (1u64 << values.len()) - 1 };
+                self.inherited_values_heard(owner, values, all)
+            };
+        if walks_one_by_one {
+            for v in values {
+                self.inherited_value_changed(owner, v.property, v.old.as_deref(), v.new.as_deref());
+            }
+        }
+    }
+
+    /// Whether the change of one of the inherited `values` in `active` (a bit for each index of
+    /// `values`) is heard on `owner` or on an inheritance child below it that it reaches: the
+    /// walk of `inherited_value_changed` for all those properties at once, without raising
+    /// anything. A property set on an object stops there, as it stops that walk.
+    fn inherited_values_heard(&self, owner: &FerroObject, values: &[OldNewValue], mut active: u64) -> bool {
+        let mut remaining = active;
+        while remaining != 0 {
+            let index = remaining.trailing_zeros() as usize;
+            remaining &= remaining - 1;
+            crate::perf_count!(InheritedValueWalkVisits);
+            let property = values[index].property;
+            if self.is_set(property) {
+                active &= !(1u64 << index);
+            } else if owner.hears_inherited(property) {
+                return true;
+            }
+        }
+        if active == 0 {
+            return false;
+        }
+        let mut heard = false;
+        owner.for_each_inheritance_child(|child| {
+            if !heard {
+                heard = child.values().inherited_values_heard(child, values, active);
+            }
+        });
+        heard
+    }
+
     fn inherited_value_changed(
         &self,
         owner: &FerroObject,
@@ -1274,6 +1473,14 @@ impl ValueStore {
             // Don't reevaluate if a styling pass is in effect, reevaluation
             // will be done when it has finished.
             if self.styling.get() > 0 {
+                // The pending pass does not know this was a clear: a property that opted out of
+                // coercion on reevaluation records it on the value now. Every other value is left
+                // to the pass, as before the option existed.
+                if ignore_local_value {
+                    if let Some(current) = current.as_ref().filter(|current| current.clears_coercion_on_clear()) {
+                        record_deferred_clear(&**current, changed_value_entry.is_some());
+                    }
+                }
                 self.reevaluation_pending.set(true);
                 return;
             }
@@ -1283,7 +1490,7 @@ impl ValueStore {
             // Notify the existing effective value that reevaluation is starting.
             crate::perf_count!(SingleValueReevaluations);
             if let Some(current) = &current {
-                current.begin_reevaluation(ignore_local_value);
+                current.begin_reevaluation(ignore_local_value, changed_value_entry.is_some());
             }
 
             // Iterate the frames to get the effective value.
@@ -1338,14 +1545,14 @@ impl ValueStore {
             }
 
             if let Some(current) = &current {
-                current.end_reevaluation(owner);
+                current.finish_reevaluation(owner);
 
                 if current.can_remove() {
                     if current.base_priority() == BindingPriority::Unset {
                         self.remove_effective_value(owner, property);
                         current.dispose_and_raise_unset(owner);
                     } else {
-                        current.remove_animation_and_raise(owner);
+                        current.remove_animation(owner);
                     }
                 }
 
@@ -1378,7 +1585,7 @@ impl ValueStore {
             // no copy of the list is needed for the visit.
             for (_, value) in self.effective_values.borrow().iter() {
                 crate::perf_count!(ReevaluatedEffectiveValues);
-                value.begin_reevaluation(false);
+                value.begin_reevaluation(false, changed_value_entry.is_some());
             }
 
             // Iterate the frames, setting and creating effective values.
@@ -1427,7 +1634,7 @@ impl ValueStore {
             values.extend(self.effective_values.borrow().iter().map(|(_, v)| v.clone()));
             for value in values.iter().rev() {
                 let property = value.property();
-                value.end_reevaluation(owner);
+                value.finish_reevaluation(owner);
                 if value.can_remove() {
                     self.remove_effective_value(owner, property);
                     value.dispose_and_raise_unset(owner);
@@ -1462,17 +1669,33 @@ impl ValueStore {
         // - As long as the SetCurrentValue wasn't overriding the value from the
         //   value entry under consideration
         // - Or if it was, the value entry under consideration has changed; or
-        if entry_priority == current.priority() && current.is_overriden_current_value() {
-            let is_current_entry = current.value_entry().is_some_and(|e| entry_ptr_eq(&e, entry));
-            let is_changed_entry = changed_value_entry.is_some_and(|e| entry_ptr_eq(e, entry));
-            if !is_current_entry || is_changed_entry {
-                return true;
-            }
+        if entry_priority == current.priority()
+            && current.is_overriden_current_value()
+            && Self::overrides_current_value(entry, current, changed_value_entry)
+        {
+            return true;
         }
 
         // The value is a non-animation value and its priority is higher than
         // the current effective value's base priority.
         entry_priority > BindingPriority::Animation && entry_priority < current.base_priority()
+    }
+
+    /// Whether `entry` replaces a value set by `set_current_value`: it is not the entry the
+    /// current value overrode, or that entry has changed.
+    // Out of line: a current value is rare, and the release of the entry it holds made
+    // `has_higher_priority` too large to be inlined into the loops of the reevaluation in the
+    // fat-LTO dist build, a call more for every entry (styling_subsystem::SetterApply).
+    #[cold]
+    #[inline(never)]
+    fn overrides_current_value(
+        entry: &Rc<dyn IValueEntry>,
+        current: &dyn EffectiveValueDyn,
+        changed_value_entry: Option<&Rc<dyn IValueEntry>>,
+    ) -> bool {
+        let is_current_entry = current.value_entry().is_some_and(|e| entry_ptr_eq(&e, entry));
+        let is_changed_entry = changed_value_entry.is_some_and(|e| entry_ptr_eq(e, entry));
+        !is_current_entry || is_changed_entry
     }
 
     #[inline]
@@ -1556,6 +1779,14 @@ struct EvaluatingGuard<'a>(&'a Cell<u32>);
 
 /// A store dropped with effective values of inheriting properties no longer holds them
 /// (`FerroProperty::holders`).
+/// Records a clear of a value of a property that opted out of coercion on reevaluation, while a
+/// styling pass defers its reevaluation.
+#[cold]
+#[inline(never)]
+fn record_deferred_clear(current: &dyn EffectiveValueDyn, changed_value_entry: bool) {
+    current.begin_reevaluation(true, changed_value_entry);
+}
+
 impl Drop for ValueStore {
     fn drop(&mut self) {
         for (_, value) in self.effective_values.get_mut().iter() {
@@ -1564,6 +1795,15 @@ impl Drop for ValueStore {
                 property.remove_holder();
             }
         }
+    }
+}
+
+struct LocalBindingInitializationGuard;
+
+impl Drop for LocalBindingInitializationGuard {
+    fn drop(&mut self) {
+        let popped = INITIALIZING_LOCAL_EXPRESSIONS.with(|stack| stack.borrow_mut().pop());
+        debug_assert!(popped.is_some());
     }
 }
 

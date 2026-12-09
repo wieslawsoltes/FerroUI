@@ -85,7 +85,9 @@ python3 FerroUI/scripts/apps/sync-workspace.py --check   # what CI runs
 - **Profiles.** `release` (thin LTO), `fast-release` (for running locally), `dist` (what is shipped
   and measured, with the theme crates at `opt-level = "z"`; docs/binary-size.md, section 4.14) and
   `browser` (size-optimised, with the per-package optimisation levels of the framework's hot
-  crates; docs/porting/browser-platform.md, section 18), with `release-unwind` and `dist-unwind`.
+  crates; docs/porting/browser-platform.md, section 18), with `release-unwind`, `dist-unwind` and
+  `browser-unwind` (for a browser module that links code which throws exceptions; the input
+  `browser-unwind` of the application workflow builds with it).
   Cargo reads profiles only from the root manifest of the workspace it builds, so these settings
   reach the application through the block alone: without it a `dist` build of the application is
   its own profile (or none), with every crate at the level it states and unwinding on panic.
@@ -100,6 +102,53 @@ python3 FerroUI/scripts/apps/sync-workspace.py --check   # what CI runs
   cp FerroUI/Cargo.lock Cargo.lock
   cargo metadata --format-version 1 > /dev/null
   ```
+
+### Theme trimming in an application without markup
+
+An application whose markup is compiled gets its themes trimmed by its build: the build writes the
+table of the units of each theme the documents construct, and only those units, with the controls
+their templates name, are linked (docs/xaml-themes.md, section 3). An application whose interface
+is Rust code (the builders, `rsx!` or the components of `ferroui-view`, or code that constructs
+controls) has no document that constructs the theme, so it states the theme and constructs it from
+the table:
+
+```rust
+// build.rs
+fn main() {
+    ferroui_build::Build::from_env().type_system(ferroui_build::TypeSystem::Model).theme("WinUITheme").run();
+}
+```
+
+```rust
+// main.rs
+ferroui_markup_xaml::include_compiled_xaml!();
+use compiled_markup::THEME_PARTS_FERROUI_THEMES_WINUI_WINUITHEME as THEME_PARTS;
+
+let theme = ferroui_themes_winui::WinUITheme::with_parts(None, THEME_PARTS);
+```
+
+The build reads the sources of the crate for the roots (the classes the code names and the
+builders it calls) and keeps their units; `samples/HelloWorld.Builders` is the smallest example.
+`WinUITheme::new()` is every unit of the theme: every control, the dialogs (0.44 MB of a production
+browser application, with the font of the About dialog) and the media controls (0.16 MB). A
+production browser application kept 97 of 178 units this way. A control the code reaches only
+through a string or a name the build cannot see is stated in
+`[package.metadata.ferroui] theme-roots = ["..."]`; a debug build logs a lookup of a control
+theme that was trimmed.
+
+The styles of a control library are constructed the same way, with the typed constructor of the
+library's theme, not by loading the document by its URI after the library's `register_types()`:
+the loader table that `register_types()` registers names the build function of every public
+document of the library and links all of them.
+
+```rust
+styles.add(ferroui_controls_color_picker::ColorPickerFluentTheme::new().as_style());
+styles.add(ferroui_controls_treedatagrid::TreeDataGridFluentTheme::new().as_style());
+```
+
+An application that loads its own markup with the run-time loader, and so needs the classes of the
+colour picker registered by name, registers them with `ferroui_controls_color_picker::register_classes()`
+instead of `register_types()` (the gallery's ColorPicker page, `samples/WinUIGallery`).
 
 ## 3. Cargo configuration
 
@@ -123,6 +172,47 @@ cargo --config FerroUI/.cargo/compiler-cache.toml build --locked   # sccache as 
 cargo --config FerroUI/.cargo/build-tools.toml build --locked      # optimised source scanner
 ```
 
+### The export trie of an executable
+
+On macOS and iOS, outside the dev profile, `ferroui_build::Build` links the binary targets of the
+package with `-Wl,-no_exported_symbols` (#1049). A `cdylib` or `staticlib` keeps its exports.
+
+- An application without `Build` gets the same with a one-line `build.rs` and `ferroui-build` in
+  its `[build-dependencies]`:
+
+  ```rust
+  fn main() {
+      ferroui_build::strip_executable_exports();
+  }
+  ```
+
+- An application whose plug-ins resolve names from the executable (`-bundle_loader`, a flat
+  namespace, `dlsym(RTLD_DEFAULT, ..)` on its own names) keeps the trie:
+
+  ```toml
+  [package.metadata.ferroui]
+  executable-exports = true
+  ```
+
+Without the trie, `dladdr` finds no name in the executable, so a crash report of a `dist` build is
+symbolicated with its dSYM.
+
+### Compiler and LLVM size-trimming options for `dist`
+
+Applications that ship with `--profile dist` can combine three compiler/toolchain options documented
+in [docs/binary-size.md](binary-size.md#435-compiler-driven-oop-generics-and-roots-trimming):
+
+- **ARM64 LLVM Machine Outliner (pure stable Rust, full compatibility):**
+  `RUSTFLAGS="-C llvm-args=-enable-machine-outliner=always" cargo build --profile dist`
+  (about 19.5 % smaller stripped macOS ARM64 binaries, neutral startup, lower peak RSS).
+- **Compiled-only reflection stripping (pure stable Rust, no runtime string reflection):**
+  add `--cfg ferroui_no_reflection` in `RUSTFLAGS` (about 8.0 % smaller on its own, or 25.2 %
+  combined with the ARM64 Machine Outliner).
+- **LLVM New Pass Manager LTO plugin (`FerroUI/tools/ferroui-llvm-pass`):**
+  run `FerroUI/scripts/ferroui-llvm-trim.py` on stable Rust to perform whole-program
+  constant-parameterized generic merging (`ferroui-merge-similar`) and dead OOP root trimming
+  (`ferroui-oop-trim`), reaching up to 30.0 % smaller stripped binaries and 35.1 % smaller `__text`.
+
 ### The Graphite Metal ownership fix
 
 On macOS FerroUI draws with Skia's Graphite on Metal, and the Skia that `skia-bindings` 0.153.3
@@ -137,8 +227,10 @@ manifest. Cargo applies a patch only in the workspace that declares it:
   to the application (`FerroUI/external/rust-skia-bindings`). Nothing else is needed.
 - **An application built from the published crates** has to declare the patch itself, until a
   released `skia-bindings` carries the fix. The binding of the FerroUI release the application
-  uses is the one to take: copy `external/rust-skia-bindings` of that release into the application
-  (for example as `third_party/skia-bindings`) and name it in the root manifest:
+  uses is the one to take. Each release has it as a file of its GitHub release,
+  `skia-bindings-0.153.3-ferroui-<version>.tar.gz`, with a `.sha256` file beside it: check the
+  SHA-256, unpack it into `third_party/` (it unpacks as `skia-bindings/`), and name it in the root
+  manifest:
 
   ```toml
   [patch.crates-io]
@@ -187,6 +279,34 @@ FERROUI_BROWSER_WORKSPACE=$PWD FerroUI/scripts/build-browser.sh my-app-browser
 The site is written to `target/browser/my-app-browser`; serve that directory with any static web
 server. `node FerroUI/scripts/apps/smoke-site.mjs target/browser/my-app-browser` runs the smoke test of
 CI against it (Chrome is found on the system, or set `CHROME`).
+
+### Asset files of the site instead of data of the module
+
+The rules for what an application and its libraries put in a browser module are in
+docs/binary-size.md, section 10 (embedded data, typed theme constructors, no system features on
+`wasm32`, no duplicate crate versions).
+
+
+Large assets a browser module does not need inside it can be files of the site. A crate whose build
+writes asset files to `$OUT_DIR/browser-site/assets/<assembly>/` with an asset list
+`assets/<assembly>.json` that says `"loader": true` leaves them out of the module;
+`build-browser.sh` names them in the host page (`<meta name="ferroui-assets">`), and
+`ferroui-loader.js` fetches them while the module downloads and registers them with the asset loader
+of the module (its export `ferrouiRegisterAsset`) before `createRuntime` resolves, so before the
+application starts. The host page must load the module through `ferroui-loader.js`.
+
+The Inter fonts do this with the feature `separate-assets` of `ferroui-fonts-inter` (a build for
+the browser only; desktop and mobile builds keep them embedded). Its default feature `all-weights`
+adds Thin and Light to the four standard weights; an application that names neither turns the
+default features off:
+
+```toml
+# The browser host
+ferroui-fonts-inter = { version = "...", default-features = false, features = ["separate-assets"] }
+```
+
+The six faces are 1.88 MB of the module (0.93 MB with gzip); the two light weights are 0.62 MB of
+it. The ControlCatalog site uses `separate-assets` (#1549, item 1).
 
 ### Android and iOS hosts
 
@@ -249,7 +369,7 @@ All jobs run on `ubuntu-latest`, except the iOS bundle (`macos-15`):
 | Deploy to GitHub Pages | runs of main only, after the other jobs passed |
 
 Inputs: `test`, `check`, `apt-packages` (extra Ubuntu packages), `script`, `browser-package`,
-`browser-features`, `browser-script`, `smoke` (default `true`), `smoke-ignore` (regular expressions,
+`browser-features`, `browser-brotli` (default `false`, below), `browser-script`, `smoke` (default `true`), `smoke-ignore` (regular expressions,
 one per line, of smoke errors to leave out), `browser-tests`, `browser-tests-pull-request` (the
 lines for pull requests when they differ, for example fewer of the slow ones) and `browser-tests-setup`, `android` and
 `ios` (the arguments of the packaging scripts; empty: no package), `pages` (default `true`),
@@ -289,6 +409,46 @@ gh api -X POST repos/FerroUI/MyApp/pages -f build_type=workflow
 
 The site is then published at `https://ferroui.com/MyApp/` (the custom domain of the
 organization Pages site) by every push to main.
+
+### Brotli for GitHub Pages
+
+GitHub Pages compresses the WebAssembly module with gzip only. With `browser-brotli: true` the
+browser job builds the site with `build-browser.sh --brotli`: the module is published as
+`<module>.wasm.br` (brotli 11, about a third smaller on the wire than gzip) and the loader of the
+page decodes it while it downloads, with the browser's own brotli `DecompressionStream` where there
+is one and a small decoder module of the site otherwise. A later visit compiles the decoded module
+kept in Cache Storage and downloads nothing. How it works and what it was measured at:
+docs/porting/browser-platform.md, section 24.
+
+```yaml
+jobs:
+  app:
+    uses: wieslawsoltes/FerroUI/.github/workflows/app.yml@main
+    with:
+      browser-package: my-app-browser
+      browser-brotli: true
+```
+
+When to turn it on:
+
+- **A host that compresses with gzip only** (GitHub Pages, a plain static server): turn it on for a
+  module of several megabytes. For the ControlCatalog (42.51 MB raw) it sent 5.07 MB less and gave
+  the first frame of a first visit 4 s earlier at 10 Mbit/s, 1 s at 50 Mbit/s and 0.55 s at 200
+  Mbit/s; only on a connection faster than about 200 Mbit/s with a slow processor is it up to
+  0.2 s later, and later visits are as fast or faster (section 24). A small module gains little.
+- **A host that negotiates brotli itself** (`Content-Encoding: br`: Cloudflare Pages, Netlify, most
+  CDNs): leave it off and serve the plain `.wasm`. The host sends the same bytes, the browser
+  decodes them as it downloads, and nothing has to be kept in Cache Storage.
+- **The host page must load the module through `ferroui-loader.js`** (`loadModule`, or
+  `withSiteModule(createRuntime, "./my-app.js")` for a page that imports the script of the module
+  itself); the packaging refuses a site whose page does neither. Application `main.js` files that
+  use `loadModule` need no change.
+
+Locally: `FERROUI_BROWSER_WORKSPACE=$PWD FerroUI/scripts/build-browser.sh my-app-browser --brotli`
+(`--brotli-quality <1..11>`, `--keep-raw-wasm` to keep the plain module as a fallback and for
+measuring both). The decoder is built from the FerroUI submodule for `wasm32-unknown-unknown`, which
+`FerroUI/scripts/browser/setup.sh` adds to the pinned toolchain. `module-sizes.mjs` reports the bytes
+on the wire.
 
 ## 7. Updating FerroUI
 

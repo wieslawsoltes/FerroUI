@@ -7,6 +7,7 @@ mod i_insets_manager;
 mod i_menu_interaction_handler;
 mod i_native_application_commands;
 mod i_native_control_host_impl;
+mod i_platform_dialog_impl;
 mod i_platform_feedback;
 mod i_platform_handle;
 mod i_platform_icon_loader;
@@ -39,7 +40,10 @@ mod win32_properties;
 mod dialogs;
 mod in_process_drag_source;
 mod x11_properties;
-pub use dialogs::{IMountedVolumeInfoProvider, IStorageProviderFactory, MountedVolumeInfo};
+pub use dialogs::{
+    managed_storage_fallback, IMountedVolumeInfoProvider, IStorageProviderFactory, MountedVolumeInfo,
+    MANAGED_STORAGE_FALLBACK_KEY,
+};
 pub use in_process_drag_source::InProcessDragSource;
 pub use x11_properties::X11Properties;
 
@@ -52,6 +56,10 @@ pub use i_insets_manager::{IInsetsManager, InsetsManagerBase, SafeAreaChangedArg
 pub use i_native_application_commands::INativeApplicationCommands;
 pub use i_native_control_host_impl::{
     INativeControlHostControlTopLevelAttachment, INativeControlHostDestroyableControlHandle, INativeControlHostImpl,
+};
+pub use i_platform_dialog_impl::{
+    IPlatformDialogImpl, PlatformActionSheetItem, PlatformActionSheetRequest, PlatformAlertRequest,
+    PlatformDialogCompletion, PlatformDialogOperation,
 };
 pub use i_platform_feedback::{FeedbackAction, FeedbackType, IPlatformFeedback};
 pub use i_platform_handle::IPlatformHandle;
