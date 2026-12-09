@@ -104,6 +104,28 @@ probe for all four asset/document tables, including test-only document bytes.
 Against the PR base, the result includes both this catalog fix and its
 TreeDataGrid dependency's SampleBuild fix. It is not a cold compilation result.
 
+### Hybrid development profile (`fast-dev`)
+
+```sh
+cargo run --profile fast-dev
+cargo test --profile fast-dev
+# Or apply the same dependency overrides to the default `dev` profile:
+cargo --config .cargo/fast-dev.toml run
+```
+
+For applications consuming FerroUI crates (from crates.io, git, or a submodule excluded from the
+application workspace), `[profile.fast-dev]` (in `Cargo.toml`, synced by
+`scripts/apps/sync-workspace.py`) and `.cargo/fast-dev.toml` compile dependencies with `dist`'s
+per-crate optimisation levels (`opt-level = 3`, themes and cold crates at `"z"`), `debug = false`,
+`overflow-checks = false`, and `incremental = false`, while keeping workspace crates at full `dev`
+settings (full debug info, incremental compilation, unwinding, and `debug-assertions` preserved so
+hot reload, hot patch, the component inspector and trimmed-theme diagnostics keep working). In the
+measured external consumer benchmark, incremental app edits dropped from **10.25 s** (`dev`) to
+**3.06 s**, `target/` shrank from **13.54 GB** to **1.41 GB**, and theme construction matched
+`dist` (**2.36 ms** vs **25.68 ms** in `dev`), at the cost of a slower uncached first build. See
+[Hybrid development build profile (`fast-dev`)](build-profiles-hybrid-dev.md) for the full
+Cargo/FerroUI analysis, measurements, debugger overrides and `sccache` interaction.
+
 ### Optimize the source scanner's implementation
 
 ```sh

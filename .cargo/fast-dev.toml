@@ -1,0 +1,66 @@
+# Opt-in hybrid development configuration for the default `dev` profile (and `test`,
+# which inherits `dev`).
+#
+# Usage (stable Cargo):
+#   cargo --config .cargo/fast-dev.toml run -p <app>
+#   cargo --config FerroUI/.cargo/fast-dev.toml run      # from a submodule application
+#
+# Or enable it permanently for an application's default `cargo run` / `cargo test` by
+# including it from the application's `.cargo/config.toml`:
+#   include = ["../FerroUI/.cargo/config.toml", "../FerroUI/.cargo/fast-dev.toml"]
+#
+# Cargo does not load this file automatically. The default `dev`, `release`, `dist` and
+# `browser` profiles of the FerroUI workspace remain unchanged.
+#
+# Effect: compiles non-workspace dependencies (crates.io, git, and external path
+# dependencies such as a FerroUI submodule) with `dist`'s per-crate optimisation levels,
+# no debug info, no overflow checks and no incremental cache, while keeping workspace
+# crates (your application) at full `dev` settings (`opt-level = 0`, full debug info,
+# incremental compilation, debug assertions, overflow checks and unwinding).
+# `debug-assertions` stays inherited (`true`) so `ferroui-hot-reload`, `ferroui-hot-patch`,
+# `ferroui-view` inspector hooks and trimmed-theme diagnostics keep working.
+#
+# To step into a specific dependency in a debugger, override it back to debug (specific
+# package overrides merge with `package."*"`, so set both `opt-level` and `debug`):
+#   cargo --config FerroUI/.cargo/fast-dev.toml \
+#     --config 'profile.dev.package.ferroui-controls.opt-level=0' \
+#     --config 'profile.dev.package.ferroui-controls.debug=true' \
+#     run
+#
+# See docs/build-profiles-hybrid-dev.md for measurements, tradeoffs and Cargo limits.
+
+[profile.dev.package."*"]
+opt-level = 3
+debug = false
+overflow-checks = false
+incremental = false
+
+[profile.dev.package.ferroui-themes-winui]
+opt-level = "z"
+
+[profile.dev.package.ferroui-themes-fluent]
+opt-level = "z"
+
+[profile.dev.package.ferroui-themes-simple]
+opt-level = "z"
+
+[profile.dev.package.ferroui-themes-macos]
+opt-level = "z"
+
+[profile.dev.package.ferroui-themes-material]
+opt-level = "z"
+
+[profile.dev.package.ferroui-dialogs]
+opt-level = "z"
+
+[profile.dev.package.ferroui-remote-protocol]
+opt-level = "z"
+
+[profile.dev.package.ferroui-headless]
+opt-level = "z"
+
+[profile.dev.package.ferroui-headless-vnc]
+opt-level = "z"
+
+[profile.dev.package.ferroui-diagnostics]
+opt-level = "z"

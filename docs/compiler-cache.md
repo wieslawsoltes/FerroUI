@@ -109,11 +109,15 @@ without sccache, for a long edit-compile session on a few crates.
 
 ## Profiles
 
-The cache works for every profile, and each profile has its own entries. To try an application
-with optimised code, `--profile fast-release` builds without link-time optimisation, so the
-cached crates are linked directly instead of being optimised again as one program; `release`
-and `dist` still run their link-time optimisation on every build of an executable (see
-[Binary size](binary-size.md#6-the-settings-applications-should-use)).
+The cache works for every profile, and each profile has its own entries. For an external
+application consuming FerroUI as a submodule, `--profile fast-dev` (or `.cargo/fast-dev.toml`)
+sets `incremental = false` on dependencies only, so `sccache` caches every FerroUI path-dependency
+crate while your application's workspace crates keep incremental compilation enabled (see
+[Hybrid development build profile (`fast-dev`)](build-profiles-hybrid-dev.md#6-combining-fast-dev-with-sccache)).
+To try an application with optimised code everywhere, `--profile fast-release` builds without
+link-time optimisation, so the cached crates are linked directly instead of being optimised again
+as one program; `release` and `dist` still run their link-time optimisation on every build of an
+executable (see [Binary size](binary-size.md#6-the-settings-applications-should-use)).
 
 ## CI
 

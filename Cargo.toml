@@ -684,6 +684,62 @@ panic = "abort"
 inherits = "release"
 panic = "unwind"
 
+# Hybrid development profile (`cargo run --profile fast-dev`, `cargo test --profile fast-dev`):
+# compiles dependencies (crates.io, git, and external path dependencies such as a FerroUI submodule)
+# with `dist`'s per-crate optimisation levels and no debug info, while workspace crates (the
+# application) stay at full `dev` settings (`opt-level = 0`, full debug info, incremental
+# compilation, debug assertions, overflow checks and unwinding). Cargo forbids `lto` and `panic` in
+# per-package overrides, so LTO stays off (fast incremental links of the application) and unwinding
+# stays on (tests, hot reload, the Designer, previewer and DevTools). `debug-assertions` stays
+# inherited (`true`) because `ferroui-hot-reload`, `ferroui-hot-patch`, `ferroui-view` inspector
+# hooks, `ferroui-base`/`ferroui-markup-xaml` hot-reload hooks and trimmed-theme diagnostics are
+# gated on `cfg(debug_assertions)`. `incremental = false` applies to dependencies only, avoiding
+# multi-gigabyte incremental caches on submodule path dependencies and allowing `sccache` to cache
+# them while the application remains incremental. Inside the FerroUI workspace itself, `ferroui-*`
+# crates are workspace members, so this profile optimises third-party dependencies there; it is
+# aimed at applications consuming FerroUI crates (docs/build-profiles-hybrid-dev.md).
+[profile.fast-dev]
+inherits = "dev"
+
+[profile.fast-dev.package."*"]
+opt-level = 3
+debug = false
+overflow-checks = false
+incremental = false
+
+# Compiled theme markup and cold framework crates match `dist` (`opt-level = "z"`): smaller
+# dependency `.rlib`s and faster incremental linking with no start-up regression
+# (docs/binary-size.md, section 4.14; docs/build-profiles-hybrid-dev.md).
+[profile.fast-dev.package.ferroui-themes-winui]
+opt-level = "z"
+
+[profile.fast-dev.package.ferroui-themes-fluent]
+opt-level = "z"
+
+[profile.fast-dev.package.ferroui-themes-simple]
+opt-level = "z"
+
+[profile.fast-dev.package.ferroui-themes-macos]
+opt-level = "z"
+
+[profile.fast-dev.package.ferroui-themes-material]
+opt-level = "z"
+
+[profile.fast-dev.package.ferroui-dialogs]
+opt-level = "z"
+
+[profile.fast-dev.package.ferroui-remote-protocol]
+opt-level = "z"
+
+[profile.fast-dev.package.ferroui-headless]
+opt-level = "z"
+
+[profile.fast-dev.package.ferroui-headless-vnc]
+opt-level = "z"
+
+[profile.fast-dev.package.ferroui-diagnostics]
+opt-level = "z"
+
 # Optimised code for running an application locally (`cargo run --profile fast-release -p <app>`):
 # the optimisation level of release, without link-time optimisation across crates. The last step
 # of an executable then links the optimised crates instead of optimising the whole program again,
