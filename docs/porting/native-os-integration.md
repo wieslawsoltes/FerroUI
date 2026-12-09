@@ -113,11 +113,16 @@ The core (#1829) is in place:
   found once it was used (docs/binary-size.md, section 4.34).
 - **Enabling.** The iOS and Android platforms turn text scaling on for every application, as
   users of a phone expect; a desktop or browser application turns it on with one call,
-  `AppBuilder::with_text_scaling()`, as the native text menu of the desktop is opt-in. Enabling
-  states the two functions the common paths call (the subscription of a top level and the
-  scaling of a size and a weight), and the top levels and the text elements reach text scaling
-  only through them, so an application that does not enable it links none of it: hello world
-  does not grow (docs/binary-size.md, section 10, rule 10).
+  `with_text_scaling()` of the builder extension of its platform (`AppBuilderDesktopExtensions` of
+  `ferroui-desktop`, `BrowserAppBuilder` of `ferroui-browser`, both in the `ferroui` prelude). The
+  call does two things: it registers the accessibility settings of the platform
+  (`IPlatformAccessibilitySettings`) once the platform is set up, a step only a crate that knows
+  the backend can name, and it turns on the part of the controls
+  (`AppBuilder::with_controls_text_scaling`, which knows no platform). Enabling states the two
+  functions the common paths call (the subscription of a top level and the scaling of a size and
+  a weight), and the top levels and the text elements reach text scaling only through them, so an
+  application that does not call it links none of it, the platform's part included: hello world
+  does not grow (docs/binary-size.md, section 10, rule 10). No Cargo feature is involved.
 - **Changes.** With text scaling on, each top level reads the settings when it is made and, on
   `accessibility_settings_changed`, lays its text out again when the text scale factor or bold
   text changed; nothing re-creates the tree.
@@ -195,8 +200,9 @@ Windows (#1832):
   core's scroll bar setting above). Before Windows 10 version 1903 there is no `IUISettings5`:
   scroll bars hide.
 - **Events.** The system raises the `UISettings` events on a thread of its own; their handlers post
-  `WM_UI_SETTINGS_CHANGED` to the message window, whose thread reads the setting again and raises
-  `accessibility_settings_changed` only when it changed.
+  the change to the dispatcher of the UI thread, which reads the setting again and raises
+  `accessibility_settings_changed` only when it changed. The message window of the platform has
+  nothing for them.
 - **Motion and contrast.** `AnimationsEnabled` is read for each animation as before, and
   `SPI_SETCLIENTAREAANIMATION` now raises `accessibility_settings_changed`. High contrast is the
   contrast theme reading of #560, reported by `contrast()` as forced colors.
@@ -204,43 +210,42 @@ Windows (#1832):
   is made (one `UISettings` activation, which also registers the events); the scroll bar setting
   is read when the first scroll bar is attached. An application without text scaling and without
   scroll bars reads neither and registers no event.
-- **Feature.** The text size and the scroll bar setting, the `IPlatformAccessibilitySettings` of
-  `Win32PlatformSettings`, its registration and the handling of `WM_UI_SETTINGS_CHANGED` are the
-  `accessibility-settings` feature of `ferroui-win32`, off by default: an application that follows
-  them (a desktop application that enables text scaling among them) turns it on through
-  `ferroui-desktop/accessibility-settings` (or `ferroui/accessibility-settings`). Without it
-  Windows reports the default values; motion and the contrast theme are reported either way.
+- **Registration.** The text size and the scroll bar setting are the
+  `IPlatformAccessibilitySettings` of `Win32PlatformSettings`, which
+  `ferroui_win32::register_accessibility_settings` registers once the platform is set up;
+  `with_text_scaling()` of the builder extension of `ferroui-desktop` (in the `ferroui` prelude)
+  calls it, and nothing else names the accessibility settings or the `UISettings` events, so an
+  application that does not make that call links none of it and reports the default values.
+  Motion and the contrast theme are reported either way.
 
 macOS (#1832). macOS has no system text size for applications (no Dynamic Type) and no bold
-text setting, so the text scale factor stays 1. `NativePlatformSettings` reads the rest from
-`NSWorkspace` and `NSScroller` through optional native interfaces of the platform settings
-(`PlatformSettings.mm`, patch `0012`; `IFrnPlatformSettings` keeps its vtable), and reports the
-last three in `get_accessibility_values`:
+text setting, so the text scale factor stays 1. Motion and transparency stay members of the
+platform settings (`NativePlatformSettings`); the contrast and the scroller style are the
+`IPlatformAccessibilitySettings` of `MacAccessibilitySettings` (`mac_os_accessibility_settings.rs`),
+over the platform settings, whose members it forwards:
 
 | Setting | macOS | FerroUI |
 |---|---|---|
 | Reduce motion | `accessibilityDisplayShouldReduceMotion` (`IFrnAccessibilitySettings`) | `animations_enabled` `false` |
 | Reduce transparency | `accessibilityDisplayShouldReduceTransparency` (`IFrnAccessibilitySettings`) | `transparency_enabled` `false` |
-| Increase contrast | `accessibilityDisplayShouldIncreaseContrast` (`IFrnContrastSettings`) | `contrast` `More`; the colour values keep the high contrast preference and system colours of #560 |
+| Increase contrast | `NSWorkspace.accessibilityDisplayShouldIncreaseContrast` | `contrast` `More`; the colour values keep the high contrast preference and system colours of #560 |
 | A high contrast appearance of the application | `NSAppearanceNameAccessibilityHighContrast*` | `contrast` `ForcedColors` |
-| Show scroll bars | `NSScroller.preferredScrollerStyle` (`IFrnScrollerSettings`): overlay or legacy | `auto_hide_scroll_bars` `true` for overlay, `false` for legacy |
+| Show scroll bars | `NSScroller.preferredScrollerStyle`: overlay or legacy | `auto_hide_scroll_bars` `true` for overlay, `false` for legacy |
 
-The first four change with `NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification`, the
-scroller style with `NSPreferredScrollerStyleDidChangeNotification`, which macOS also posts when
-"Automatically based on mouse or trackpad" switches with the devices connected. The native
-accessibility observer follows both, so each raises `accessibility_settings_changed` (and
-`color_values_changed` when the colours change); the scroller extension registers nothing of its
-own, and the settings object keeps nothing for it (the interface is asked for when the values are
-read), so an application that never reads the scroller style carries no field, callback or
-observer for it.
+The first four change with `NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification`, which
+the native accessibility observer of the platform settings follows, so each raises
+`accessibility_settings_changed` (and `color_values_changed` when the colours change). The
+scroller style changes with `NSPreferredScrollerStyleDidChangeNotification`, which macOS also posts
+when "Automatically based on mouse or trackpad" switches with the devices connected:
+`MacAccessibilitySettings` observes it and raises its own `accessibility_settings_changed`.
 
-The last three, the `IPlatformAccessibilitySettings` of `NativePlatformSettings` and its
-registration, and the native part of the scroller style (`FRN_ACCESSIBILITY_SETTINGS`: the
-`IFrnScrollerSettings` extension and its observer) are the `accessibility-settings` feature of
-`ferroui-native`, off by default: an application that follows them turns it on through
-`ferroui-desktop/accessibility-settings` (or `ferroui/accessibility-settings`). Without it macOS
-reports the default values (forced colours from a high contrast appearance stay, through the colour
-values); motion and transparency are reported either way.
+The contrast and the scroller style are read from AppKit through the Objective-C runtime, so the
+native library, which every application links whole, carries nothing for them.
+`ferroui_native::register_accessibility_settings` registers the service once the platform is set
+up; `with_text_scaling()` of the builder extension of `ferroui-desktop` (in the `ferroui` prelude)
+calls it, and nothing else names it, so an application that does not make that call links none of
+it and reports the default values (forced colours from a high contrast appearance still reach the
+theme through the colour values).
 
 iOS (#1831). `PlatformSettings` of `ferroui-ios` reads the preferred content size category of the
 application and scales text on the curve of the iOS text styles: the sizes of caption 2, caption 1,

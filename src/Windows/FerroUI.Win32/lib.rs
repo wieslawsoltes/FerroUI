@@ -137,7 +137,7 @@ pub use win32_dispatcher_impl::Win32DispatcherImpl;
 #[cfg(windows)]
 pub use win32_platform::{Win32ApplicationExtensions, Win32Platform};
 #[cfg(windows)]
-pub use win32_platform_settings::Win32PlatformSettings;
+pub use win32_platform_settings::{register_accessibility_settings, Win32PlatformSettings};
 #[cfg(windows)]
 pub use win_screen::WinScreen;
 #[cfg(windows)]

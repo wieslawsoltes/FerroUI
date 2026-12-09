@@ -49,6 +49,20 @@ pub trait AppBuilderDesktopExtensions {
     /// are static): nothing is registered there. Without this call `JumpList::is_supported()` is
     /// `false`.
     fn use_platform_jump_list(&self) -> AppBuilder;
+
+    /// Makes the text of the application follow the text size and bold text settings of the
+    /// system (WinUI's `UISettings.TextScaleFactor`), and the scroll bars and the contrast follow
+    /// the accessibility settings of the platform (#1829, #1832): registers the accessibility
+    /// settings of the operating system (`IPlatformAccessibilitySettings`) once the platform
+    /// services are set up, and turns on the text scaling of the controls
+    /// (`AppBuilder::with_controls_text_scaling`). Text is drawn at the size the platform scales it
+    /// to where `IsTextScaleFactorEnabled` is `true` (the default).
+    ///
+    /// An application that does not call it links none of it: the platform's part is named only
+    /// here (docs/binary-size.md, section 10, rule 10). macOS reports the contrast and the scroller
+    /// style but no text size; Linux reports none of them. It applies to the windows made after the
+    /// call, so it is made while the application is configured.
+    fn with_text_scaling(&self) -> AppBuilder;
 }
 
 impl AppBuilderDesktopExtensions for AppBuilder {
@@ -126,7 +140,25 @@ impl AppBuilderDesktopExtensions for AppBuilder {
     fn use_platform_jump_list(&self) -> AppBuilder {
         self.after_platform_services_setup(|_| register_jump_list())
     }
+
+    fn with_text_scaling(&self) -> AppBuilder {
+        self.after_platform_services_setup(|_| register_accessibility_settings()).with_controls_text_scaling()
+    }
 }
+
+#[cfg(target_os = "macos")]
+fn register_accessibility_settings() {
+    ferroui_native::register_accessibility_settings();
+}
+
+#[cfg(windows)]
+fn register_accessibility_settings() {
+    ferroui_win32::register_accessibility_settings();
+}
+
+/// The other systems register no accessibility settings: their values are the defaults.
+#[cfg(not(any(target_os = "macos", windows)))]
+fn register_accessibility_settings() {}
 
 #[cfg(target_os = "macos")]
 fn register_app_notifications() {

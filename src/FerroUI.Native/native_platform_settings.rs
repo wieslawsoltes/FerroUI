@@ -8,8 +8,6 @@ use ferroui_base::platform::{
     ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformColorValues, PlatformThemeVariant,
     SystemColors,
 };
-#[cfg(feature = "accessibility-settings")]
-use ferroui_base::platform::{IPlatformAccessibilitySettings, PlatformAccessibilityValues, PlatformContrast};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::Size;
 use ferroui_microcom::ComPtr;
@@ -129,8 +127,6 @@ impl IFrnActionCallbackImpl for AccessibilityChangeCallback {
             if let Some(settings) = self.settings.upgrade() {
                 // Increase Contrast can change the appearance together with
                 // motion/transparency, even when the color callback is absent.
-                // The native observer also runs for a change of the scroller
-                // style (#1832).
                 settings.on_color_values_changed();
                 settings.base.on_accessibility_settings_changed();
             }
@@ -309,36 +305,6 @@ impl IPlatformSettings for NativePlatformSettings {
     }
 }
 
-/// The accessibility settings of macOS (the `accessibility-settings` feature), registered beside
-/// the platform settings.
-#[cfg(feature = "accessibility-settings")]
-impl IPlatformAccessibilitySettings for NativePlatformSettings {
-    /// "Increase contrast" is more contrast (#1832); a high contrast appearance of the
-    /// application is forced colours. The colour values keep reporting both as high contrast
-    /// (#560). The overlay scrollers of macOS hide while they are not used; the legacy ones are
-    /// always shown (#1832): asked of the optional scroller extension of the native library when
-    /// the values are read, so that the settings object keeps nothing for it; a library without
-    /// the extension reports overlay scrollers. The native accessibility observer also follows
-    /// the scroller style, so its change raises `accessibility_settings_changed`. macOS reports
-    /// no text scale factor or bold text to applications.
-    fn get_accessibility_values(&self) -> PlatformAccessibilityValues {
-        let contrast = if self.contrast_settings.as_ref().is_some_and(|settings| settings.get_increase_contrast()) {
-            PlatformContrast::More
-        } else {
-            match to_theme(self.platform_settings.get_platform_theme()) {
-                Some((_, ColorContrastPreference::High)) => PlatformContrast::ForcedColors,
-                _ => PlatformContrast::Normal,
-            }
-        };
-        let auto_hide_scroll_bars = self
-            .platform_settings
-            .cast::<IFrnScrollerSettings>()
-            .ok()
-            .is_none_or(|settings| settings.get_overlay_scrollers());
-        PlatformAccessibilityValues { contrast, auto_hide_scroll_bars, ..PlatformAccessibilityValues::DEFAULT }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -353,17 +319,10 @@ mod tests {
         power_callback: RefCell<Option<ComPtr<IFrnActionCallback>>>,
         increase_contrast: Cell<bool>,
         system_colors: Cell<[u32; 8]>,
-        legacy_scrollers: Cell<bool>,
     }
 
     struct FakePlatformSettings {
         accessibility: Rc<AccessibilityState>,
-    }
-
-    /// The contrast as the accessibility settings answer it.
-    #[cfg(feature = "accessibility-settings")]
-    fn contrast(settings: &NativePlatformSettings) -> PlatformContrast {
-        (settings as &dyn IPlatformAccessibilitySettings).contrast()
     }
 
     impl IFrnPlatformSettingsImpl for FakePlatformSettings {
@@ -405,12 +364,6 @@ mod tests {
         }
     }
 
-    impl IFrnScrollerSettingsImpl for FakePlatformSettings {
-        fn get_overlay_scrollers(&self) -> bool {
-            !self.accessibility.legacy_scrollers.get()
-        }
-    }
-
     impl IFrnAccessibilitySettingsImpl for FakePlatformSettings {
         fn get_reduce_motion(&self) -> bool {
             self.accessibility.reduce_motion.get()
@@ -441,81 +394,6 @@ mod tests {
         assert!(settings.animations_enabled());
         assert!(settings.transparency_enabled());
         assert!(state.callback.borrow().is_none());
-        // No scroller extension: overlay scrollers; no contrast extension: normal contrast.
-        #[cfg(feature = "accessibility-settings")]
-        {
-            let values = settings.get_accessibility_values();
-            assert!(values.auto_hide_scroll_bars);
-            assert_eq!(values.contrast, PlatformContrast::Normal);
-            assert_eq!(values, PlatformAccessibilityValues::DEFAULT);
-        }
-    }
-
-    #[test]
-    #[cfg(feature = "accessibility-settings")]
-    fn scroller_extension_reports_the_style_and_its_change_is_an_accessibility_change() {
-        let state = Rc::new(AccessibilityState::default());
-        let native = make_com_with::<IFrnPlatformSettings, _, 2>(
-            FakePlatformSettings { accessibility: state.clone() },
-            [InterfaceEntry::of::<IFrnAccessibilitySettings>(), InterfaceEntry::of::<IFrnScrollerSettings>()],
-        );
-        let settings = NativePlatformSettings::new(native);
-        assert!(settings.get_accessibility_values().auto_hide_scroll_bars);
-        let seen = Rc::new(RefCell::new(Vec::new()));
-        let subscription = {
-            let seen = seen.clone();
-            let settings_weak = Rc::downgrade(&settings);
-            settings.accessibility_settings_changed(Rc::new(move || {
-                if let Some(settings) = settings_weak.upgrade() {
-                    seen.borrow_mut().push(settings.get_accessibility_values().auto_hide_scroll_bars);
-                }
-            }))
-        };
-        // The native accessibility observer also runs for a change of the scroller style.
-        let callback = state.callback.borrow().clone().expect("native accessibility callback");
-        // "Show scroll bars: Always": legacy scrollers.
-        state.legacy_scrollers.set(true);
-        callback.run();
-        assert!(!settings.get_accessibility_values().auto_hide_scroll_bars);
-        state.legacy_scrollers.set(false);
-        callback.run();
-        assert_eq!(*seen.borrow(), [false, true]);
-
-        subscription.dispose();
-        callback.run();
-        assert_eq!(seen.borrow().len(), 2);
-        drop(settings);
-        assert!(state.callback.borrow().is_none(), "drop unregisters the native accessibility observer");
-    }
-
-    #[test]
-    #[cfg(feature = "accessibility-settings")]
-    fn increase_contrast_is_more_contrast() {
-        let state = Rc::new(AccessibilityState::default());
-        let native = make_com_with::<IFrnPlatformSettings, _, 2>(
-            FakePlatformSettings { accessibility: state.clone() },
-            [InterfaceEntry::of::<IFrnAccessibilitySettings>(), InterfaceEntry::of::<IFrnContrastSettings>()],
-        );
-        let settings = NativePlatformSettings::new(native);
-        assert_eq!(contrast(&settings), PlatformContrast::Normal);
-        let seen = Rc::new(RefCell::new(Vec::new()));
-        let _subscription = {
-            let seen = seen.clone();
-            let settings_weak = Rc::downgrade(&settings);
-            settings.accessibility_settings_changed(Rc::new(move || {
-                if let Some(settings) = settings_weak.upgrade() {
-                    seen.borrow_mut().push(contrast(&settings));
-                }
-            }))
-        };
-        state.increase_contrast.set(true);
-        state.callback.borrow().clone().expect("native notification callback").run();
-        assert_eq!(contrast(&settings), PlatformContrast::More);
-        // The colour values keep the high contrast preference of #560.
-        assert!(settings.get_color_values().is_high_contrast());
-        state.increase_contrast.set(false);
-        state.callback.borrow().clone().expect("native notification callback").run();
-        assert_eq!(*seen.borrow(), [PlatformContrast::More, PlatformContrast::Normal]);
     }
 
     #[test]
@@ -674,11 +552,5 @@ mod tests {
         let accessibility = settings.accessibility_settings.as_ref().expect("current native accessibility interface");
         assert_eq!(settings.animations_enabled(), !accessibility.get_reduce_motion());
         assert_eq!(settings.transparency_enabled(), !accessibility.get_reduce_transparency());
-        #[cfg(feature = "accessibility-settings")]
-        {
-            let scrollers =
-                settings.platform_settings.cast::<IFrnScrollerSettings>().expect("current native scroller interface");
-            assert_eq!(settings.get_accessibility_values().auto_hide_scroll_bars, scrollers.get_overlay_scrollers());
-        }
     }
 }

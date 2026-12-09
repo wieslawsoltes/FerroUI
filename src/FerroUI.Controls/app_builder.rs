@@ -294,12 +294,16 @@ impl AppBuilder {
     /// scales it to and one weight heavier with bold text, where `IsTextScaleFactorEnabled` is
     /// `true` (the default), and laid out again when the settings change (#1829).
     ///
-    /// The iOS and Android platforms turn it on for every application; a desktop or browser
-    /// application turns it on with this call. Until it is on, nothing of text scaling is
-    /// linked into the application (docs/porting/native-os-integration.md, section 3.3). It
-    /// applies to the windows made after the call, so it is made while the application is
-    /// configured.
-    pub fn with_text_scaling(&self) -> AppBuilder {
+    /// The part of the controls only, which knows no platform: the step of the `with_text_scaling`
+    /// of a platform's builder extension (`AppBuilderDesktopExtensions` of `ferroui-desktop`,
+    /// `BrowserAppBuilder` of `ferroui-browser`), which also registers the accessibility settings
+    /// of the platform (`IPlatformAccessibilitySettings`), and of the Android and iOS platforms,
+    /// which turn it on for every application. An application calls `with_text_scaling` of its
+    /// platform; called alone this follows the settings of a platform that registered them
+    /// itself. Until it is called, nothing of text scaling is linked into the application
+    /// (docs/porting/native-os-integration.md, section 3.3). It applies to the windows made after
+    /// the call, so it is made while the application is configured.
+    pub fn with_controls_text_scaling(&self) -> AppBuilder {
         crate::text_scaling::enable();
         self.clone()
     }
