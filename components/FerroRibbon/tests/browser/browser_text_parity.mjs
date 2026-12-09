@@ -6,7 +6,8 @@
 //   jsc -m tests/browser/browser_text_parity.mjs              (macOS: JavaScriptCore)
 //
 // JavaScriptCore on macOS uses the system's ICU data, which the desktop backend reads too: the
-// whole table must match there. Other engines carry ICU data of their own; the collation data
+// whole table must match there, but for the number fields the system owns and changes between its
+// releases, which must be present (`system_owned_fields` of browser_parity.rs). Other engines carry ICU data of their own; the collation data
 // is the same in a release of CLDR, but number symbols of some locales differ between Apple's
 // data and the upstream data (`--collation-only` leaves numbers out).
 import * as text from "../../src/FerroRibbon.Platform/browser_text.js";
@@ -117,10 +118,17 @@ if (!args.includes("--collation-only")) {
         "percent negative pattern", "NaN", "infinity", "negative sign", "positive sign", "digits",
         "per mille",
     ];
+    // The fields the operating system owns and changes between its releases, as in
+    // `system_owned_fields` of browser_parity.rs: present, not compared with the record.
+    const systemOwned = { "de-AT": ["group"], "ar-SA": ["currency symbol"] };
     for (const { culture, fields } of table.numbers) {
         const actual = text.ferroRibbonNumberConventions(culture, currencies).split("\u0000");
         fields.forEach((expected, at) => {
-            if (actual[at] !== expected) {
+            if ((systemOwned[culture] ?? []).includes(names[at])) {
+                if (!actual[at]) {
+                    fail(`${culture}: ${names[at]} is missing`);
+                }
+            } else if (actual[at] !== expected) {
                 fail(`${culture}: ${names[at]} ${JSON.stringify(actual[at])}, desktop ${JSON.stringify(expected)}`);
             }
         });
