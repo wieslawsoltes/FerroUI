@@ -46,9 +46,15 @@ ferroui-controls = { workspace = true, features = ["testing"] }
 skia-safe.workspace = true
 
 [features]
-default = ["skia"]
+default = ["skia", "alerts"]
 # Opt out with `--no-default-features` to exclude Skia and HarfBuzz when using ProGPU.
 skia = ["dep:ferroui-skia", "dep:ferroui-harfbuzz"]
+# The AlertDialog of the system for a text-only ContentDialog (#1864,
+# docs/porting/native-os-integration.md, section 3.9): the dialog feature of the top level. On by
+# default, as users of a phone expect the alerts of the platform; an application built with
+# `default-features = false` and without it links none of it, and its dialogs are drawn by the
+# framework.
+alerts = []
 # The Vulkan rendering mode (`AndroidRenderingMode::Vulkan`), which an application names in
 # `AndroidPlatformOptions::rendering_mode`; the default order (EGL, then software) does not change.
 # It gives the Skia backend its Vulkan GPU (Ganesh on Vulkan beside Ganesh on OpenGL ES), from the
