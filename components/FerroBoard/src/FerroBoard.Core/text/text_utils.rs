@@ -176,6 +176,12 @@ impl TextUtils {
         normalize(&filtered, CanonicalForm::C)
     }
     pub fn base_char(c: u16) -> Result<u16, super::NormalizationError> {
+        // ASCII code units have no canonical decomposition or combining marks; avoiding
+        // Utf16Text allocation and full NFD normalization eliminates hundreds of thousands
+        // of allocations when indexing glide dictionaries.
+        if c <= 0x7f {
+            return Ok(u16::from((c as u8).to_ascii_lowercase()));
+        }
         use super::normalization::{CanonicalForm, normalize};
         let normalized = normalize(&Utf16Text::from_units(vec![c]), CanonicalForm::D)?;
         Ok(

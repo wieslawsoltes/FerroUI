@@ -7,7 +7,8 @@ on:
     # Based on main only: a part of a stack runs these jobs through stack-top.yml.
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
-    # The component is a workspace of its own, which the workspace runs of ci.yml do not build.
+    # The component's crates are members of the workspace, which the workspace runs of ci.yml leave
+    # out (docs/release-components.md, section 3.1).
     paths:
       - '.github/workflows/ferroribbon.yml'
       - 'components/FerroRibbon/**'
@@ -90,7 +91,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
-          workspaces: components/FerroRibbon
+          key: ferroribbon
           save-if: ${{ github.ref == 'refs/heads/main' }}
           cache-on-failure: true
       - name: System packages
@@ -112,7 +113,10 @@ jobs:
       # With the SVG icons, whose decoder and its tests are behind the feature `svg-icons`; the
       # browser sample builds the crate without it (#1549, item 4).
       - name: Test the libraries and their consumers
-        run: ${{ matrix.wrapper }} cargo test --locked --no-fail-fast --features ferroribbon/svg-icons
+        run: >
+          ${{ matrix.wrapper }} cargo test --locked --no-fail-fast --features ferroribbon/svg-icons
+          -p ferroribbon-core -p ferroribbon -p ferroribbon-platform
+          -p ferroribbon-core-consumer -p ferroribbon-markup-consumer -p ferroribbon-search-consumer
       - name: The library without SVG icons (the default)
         run: ${{ matrix.wrapper }} cargo check --locked -p ferroribbon
       # The browser's text services (src/FerroRibbon.Platform/browser_text.js) against the parity
