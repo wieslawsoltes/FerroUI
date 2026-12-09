@@ -2029,10 +2029,11 @@ example by 9,936. These reached it from start-up:
 
 - **The bitmap converter of the XAML runtime library.** Every application with markup links
   `BitmapTypeConverter::convert_from` (its conversion is registered with the types of the library),
-  and its branch for web URLs created a `BitmapImage`. The branch now converts through the
-  conversion of text to an `IImage` (`ValueTypes::try_convert` to `Rc<dyn IImage>`), which
-  `BitmapImage::register_value_conversions` registers with the class of `Image`: the converter
-  names no bitmap image, and an application without an `Image` control links none of the loader.
+  and its branch for web URLs created a `BitmapImage`. The converter is back to the one of main:
+  the markup compiler makes the text of a web URL set to an image `new BitmapImage(new Uri(..))`
+  (the markup constructor `BitmapImage(Uri)`), so only code made from markup with such a URL names
+  a bitmap image. A branch that converted through the registered conversion of text to an `IImage`
+  instead still cost 448 bytes in every application, the code of the branch itself.
 - **The platform's fetcher, bound at start-up.** Each platform bound its `IImageFetcher` in the
   locator with `to_lazy`, so the fetcher, its native session and its callbacks were linked by the
   start of the platform even though they were created on first use. A platform now hands the

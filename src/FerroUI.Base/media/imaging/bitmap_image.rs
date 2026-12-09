@@ -137,7 +137,12 @@ pub struct BitmapImage {
 }
 
 ferro_class!(BitmapImage: FerroObject);
-crate::ferro_class_info!(BitmapImage { new: BitmapImage::new, interfaces: [std::rc::Rc<dyn crate::media::IImage>] });
+crate::ferro_class_info!(BitmapImage {
+    new: BitmapImage::new,
+    interfaces: [std::rc::Rc<dyn crate::media::IImage>],
+    // `BitmapImage(Uri)`: what the markup compiler makes of the text of a web URL set to an image.
+    markup: { constructors: [(Uri) => BitmapImage::with_uri_source] },
+});
 
 impl FerroObjectImpl for BitmapImage {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {

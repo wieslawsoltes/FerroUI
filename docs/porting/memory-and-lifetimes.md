@@ -88,16 +88,18 @@ the image, which the image takes through `IImage::resolve_for_context` (a logica
 source changes: a bitmap image measures when its bitmap arrives. `IImage::subscribe_load` reports
 each load that ends while the subscription lives (a bitmap image whose URI changes loads again).
 
-**XAML and bindings.** `BitmapImage::register_value_conversions`, called by the class
-initialisation of `Image`, registers the conversions of text (`from_text`: an absolute URI, an
-absolute file path, or a relative asset URI) and of `Uri` to `Rc<dyn IImage>` and its nullable
-form, so `Source="{Binding PhotoUrl}"` works. `BitmapTypeConverter` turns an `http:` or `https:`
-URL into a bitmap image through the same conversion of text (an `IImage`; an image brush still
-needs a bitmap), so `<Image Source="https://..."/>` loads when shown; file and asset text keeps the
-synchronous decode of the converter, so start-up is unchanged. The converter is linked by every
-application with markup, and it names no bitmap image itself: an application without an `Image`
-control links none of the loader (docs/binary-size.md, section 4.36). Without the conversion (no
-`Image` was ever made) the converter reads the URL as the URI of an asset, as it did before.
+**XAML and bindings.** The markup compiler makes the text of an `http:` or `https:` URL set to an
+image (a property of `IImage`) a bitmap image of the URL, `new BitmapImage(new Uri(text,
+UriKind.Absolute))` through the markup constructor `BitmapImage(Uri)`
+(`FerroXamlIlLanguageParseIntrinsics`), so `<Image Source="https://..."/>` loads when shown; the
+run-time loader shares the conversion. File and asset text keeps the synchronous decode of
+`BitmapTypeConverter`, so start-up is unchanged, and an image brush still needs a bitmap. The
+converter is linked by every application with markup and is the one of main: only the code made
+from markup with a web URL names a bitmap image (docs/binary-size.md, section 4.36).
+`BitmapImage::register_value_conversions`, called by the class initialisation of `Image`, registers
+the conversions of text (`from_text`: an absolute URI, an absolute file path, or a relative asset
+URI) and of `Uri` to `Rc<dyn IImage>` and its nullable form, so `Source="{Binding PhotoUrl}"`
+works; an application without an `Image` control links none of the loader.
 `<BitmapImage UriSource="..." DecodePixelWidth="200"/>` works as an object element without a
 prefix.
 
@@ -106,8 +108,8 @@ progress from another thread, cancellation on the last unsubscription and on a n
 the worker pool, decode sizes and the logical scaling, the binding conversions),
 `media/imaging/image_fetcher.rs` (the sink and the receiver), `media/imaging/image_workers.rs`,
 `ferroui-controls` `image_tests.rs` (download cancelled when the image unloads, restarted when it
-returns, cancelled when the source is cleared; text bound to the source), and
-`ferroui-markup-xaml` `converters_tests.rs` (web URLs).
+returns, cancelled when the source is cleared; text bound to the source), and the markup
+compiler's `ferro_xaml_il_language_parse_intrinsics_tests.rs` (web URLs set to an image).
 
 ## 2. ImageCache: a shared, bounded cache of decoded images (#1907)
 
