@@ -128,7 +128,7 @@ pub trait IPlatformSettings {
     }
 }
 
-impl dyn IPlatformSettings {
+impl<'a> dyn IPlatformSettings + 'a {
     /// The contrast the user asks for in the system settings: normal, more contrast, or forced
     /// colors. What the platform reports ([`PlatformAccessibilityValues::contrast`]), and forced
     /// colors where it reports none while its colour values ask for high contrast
