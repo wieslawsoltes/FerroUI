@@ -41,6 +41,13 @@ harfbuzz = ["dep:ferroui-harfbuzz"]
 skia = ["dep:ferroui-skia", "harfbuzz"]
 vello = ["dep:ferroui-vello", "harfbuzz"]
 progpu = []
+# The autofill of the browser for the text boxes of the framework (#1820,
+# docs/porting/native-os-integration.md, section 3.1): the forms that mirror the autofill sessions,
+# the hidden input element of the focused field and the feature arm of the top level. Off by
+# default, so an application without sign-in or address forms links none of it; it turns the
+# feature on through the crate it depends on (`ferroui/autofill`). Without it the text boxes take
+# part in no autofill in the browser.
+autofill = []
 
 [dev-dependencies]
 # The tests of the textarea protocol run a RichEditBox in a test application.

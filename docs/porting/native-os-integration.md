@@ -141,6 +141,11 @@ Browsers fill and save only real inputs of a form and show their suggestions for
   pending; the form mirror is where it goes.
 - **Cost.** Nothing exists before a text box that takes part gets the focus; the bridge and the
   form are made with the first focused field that has a token.
+- **Feature.** The Rust part (`BrowserAutofill`, the feature arm of the top level and the two
+  exports of `autofill_helper.rs`) is the `autofill` feature of `ferroui-browser`, off by default:
+  an application with sign-in or address forms turns it on through `ferroui/autofill`. Without it
+  the text boxes take part in no autofill in the browser.
+
 #### Autofill on iOS and macOS (#1819)
 
 Both platforms fill through the text input object of the focused field, so their
