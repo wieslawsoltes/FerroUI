@@ -148,6 +148,96 @@ pub struct ProGpuEngine {
     thread: Cell<ThreadId>,
     /// The entry of the outline log the engine holds the glyph outlines up to.
     outlines_seen: Cell<u64>,
+    #[cfg(not(target_os = "emscripten"))]
+    pipeline_record_path: Option<std::path::PathBuf>,
+    #[cfg(not(target_os = "emscripten"))]
+    rendered_frames: Cell<u32>,
+    #[cfg(not(target_os = "emscripten"))]
+    prewarm_started: Cell<bool>,
+    #[cfg(not(target_os = "emscripten"))]
+    saved_pipeline_keys: Cell<u64>,
+}
+
+#[cfg(not(target_os = "emscripten"))]
+fn pipeline_record_cache_path(format: TargetFormat) -> Option<std::path::PathBuf> {
+    if std::env::var("FERROUI_SHADER_CACHE").is_ok_and(|value| {
+        matches!(value.trim().to_ascii_lowercase().as_str(), "off" | "0" | "false" | "no" | "none")
+    }) {
+        return None;
+    }
+    if let Some(raw) = std::env::var_os("FERROUI_PROGPU_PIPELINE_CACHE") {
+        let s = raw.to_string_lossy();
+        let trimmed = s.trim();
+        if trimmed.is_empty()
+            || matches!(trimmed.to_ascii_lowercase().as_str(), "off" | "0" | "false" | "no" | "none")
+        {
+            return None;
+        }
+        return Some(std::path::PathBuf::from(raw));
+    }
+    #[cfg(test)]
+    if std::env::var_os("FERROUI_SHADER_CACHE_DIR").is_none() {
+        return None;
+    }
+    let root = if let Some(dir) = std::env::var_os("FERROUI_SHADER_CACHE_DIR") {
+        std::path::PathBuf::from(dir)
+    } else {
+        #[cfg(target_os = "macos")]
+        {
+            std::path::PathBuf::from(std::env::var_os("HOME")?).join("Library/Caches")
+        }
+        #[cfg(windows)]
+        {
+            std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA")?)
+        }
+        #[cfg(not(any(target_os = "macos", windows)))]
+        {
+            if let Some(xdg) = std::env::var_os("XDG_CACHE_HOME").filter(|v| !v.is_empty()) {
+                std::path::PathBuf::from(xdg)
+            } else {
+                std::path::PathBuf::from(std::env::var_os("HOME")?).join(".cache")
+            }
+        }
+    };
+    let exe = std::env::current_exe().ok()?;
+    let exe_name = exe
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .filter(|name| !name.is_empty())
+        .unwrap_or_else(|| "ferroui".to_string());
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for &b in exe_name.as_bytes() {
+        hash ^= u64::from(b);
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    let fmt = match format {
+        TargetFormat::Bgra8 => "bgra8",
+        TargetFormat::Rgba8 => "rgba8",
+    };
+    #[cfg(target_os = "macos")]
+    {
+        if std::env::var_os("FERROUI_SHADER_CACHE_DIR").is_none() {
+            return Some(root.join(&exe_name).join("progpu").join(format!("cpp-{fmt}-{hash:016x}.pgpr")));
+        }
+    }
+    Some(root.join("ferroui").join("progpu").join(format!("cpp-{fmt}-{hash:016x}.pgpr")))
+}
+
+#[cfg(not(target_os = "emscripten"))]
+fn write_bytes_atomic(path: &std::path::Path, bytes: &[u8]) {
+    if bytes.is_empty() {
+        return;
+    }
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let tmp = path.with_extension(format!("pgpr.tmp.{}", std::process::id()));
+    if std::fs::write(&tmp, bytes).is_ok() {
+        if std::fs::rename(&tmp, path).is_err() {
+            let _ = std::fs::write(path, bytes);
+            let _ = std::fs::remove_file(&tmp);
+        }
+    }
 }
 
 /// The most outlines and segments of one registration call: far below what the engine takes in
@@ -227,6 +317,11 @@ impl ProGpuDevice {
 
     /// Whether this device has been marked lost.
     pub fn is_lost(&self) -> bool {
+        #[cfg(target_os = "emscripten")]
+        if crate::targets::browser_is_device_lost() {
+            self.mark_lost();
+            return true;
+        }
         self.lost.load(Ordering::Acquire)
     }
 
@@ -477,6 +572,26 @@ impl ProGpuDevice {
         }
     }
 
+    /// Reports whether the underlying WebGPU adapter is a software/CPU rasterizer (e.g. lavapipe,
+    /// SwiftShader, Microsoft Basic Render Driver / WARP).
+    #[cfg(not(target_os = "emscripten"))]
+    pub(crate) fn is_software_adapter(&self) -> bool {
+        if self.adapter.is_null() {
+            return false;
+        }
+        self.enter();
+        // SAFETY: `self.adapter` is live; `info` is zero-initialized and its members are freed.
+        unsafe {
+            let mut info: WGPUAdapterInfo = std::mem::zeroed();
+            if wgpuAdapterGetInfo(self.adapter, &mut info) != WGPUStatus_Success {
+                return false;
+            }
+            let is_cpu = info.adapterType == WGPUAdapterType_CPU;
+            wgpuAdapterInfoFreeMembers(info);
+            is_cpu
+        }
+    }
+
     /// Reports the underlying WebGPU adapter backend type (`Vulkan`, `D3D12`, `OpenGLES`, etc.).
     #[cfg(any(target_os = "linux", target_os = "android", windows))]
     pub(crate) fn backend_type(&self) -> WGPUBackendType {
@@ -703,11 +818,15 @@ impl ProGpuDevice {
         height: u32,
         flip_y: bool,
     ) -> bool {
-        if dst_texture.is_null() || frame_id == 0 || width == 0 || height == 0 {
+        if dst_texture.is_null() || frame_id == 0 || width == 0 || height == 0 || self.is_lost() {
             return false;
         }
-        // SAFETY: `dst_texture` is a synthetic browser bridge texture handle owned by this device.
+        // SAFETY: queries JS WebGPU readiness and copies `frame_id` into a bridge texture handle
+        // owned by this device. Never enqueue opcode 74 before `device` is ready.
         unsafe {
+            if progpu_native_sys::browser::progpu_native_browser_bridge_is_ready() == 0 {
+                return false;
+            }
             progpu_native_sys::browser::progpu_native_browser_bridge_copy_external_video_frame(
                 0,
                 dst_texture as usize,
@@ -717,6 +836,21 @@ impl ProGpuDevice {
                 u32::from(flip_y),
             ) != 0
         }
+    }
+
+    #[cfg(all(not(target_os = "emscripten"), test))]
+    pub(crate) fn copy_external_video_frame(
+        &self,
+        dst_texture: WGPUTexture,
+        frame_id: u32,
+        width: u32,
+        height: u32,
+        flip_y: bool,
+    ) -> bool {
+        if dst_texture.is_null() || frame_id == 0 || width == 0 || height == 0 || self.is_lost() {
+            return false;
+        }
+        crate::browser_external_objects::invoke_test_copy_hook(self, dst_texture, frame_id, width, height, flip_y)
     }
 
     /// The WebGPU instance.
@@ -1155,6 +1289,10 @@ impl ProGpuEngine {
                 format,
                 thread: Cell::new(std::thread::current().id()),
                 outlines_seen: Cell::new(0),
+                pipeline_record_path: pipeline_record_cache_path(format),
+                rendered_frames: Cell::new(0),
+                prewarm_started: Cell::new(false),
+                saved_pipeline_keys: Cell::new(0),
             };
             instance.maybe_prewarm_from_env();
             Ok(instance)
@@ -1163,16 +1301,81 @@ impl ProGpuEngine {
         }
     }
 
-    /// If `FERROUI_PROGPU_PIPELINE_CACHE` points to an existing pipeline record file, loads it
-    /// and starts worker-thread pipeline prewarming before the first frame (#480, #481, #1586).
+    /// Loads any persisted `PGPR` pipeline record and starts worker-thread pipeline prewarming
+    /// before the first frame (#480, #481, #1586).
     #[cfg(not(target_os = "emscripten"))]
     fn maybe_prewarm_from_env(&self) {
-        let Some(path) = std::env::var_os("FERROUI_PROGPU_PIPELINE_CACHE") else {
+        let Some(path) = self.pipeline_record_path.as_ref() else {
             return;
         };
-        if let Ok(bytes) = std::fs::read(&path) {
+        if let Ok(bytes) = std::fs::read(path) {
             if !bytes.is_empty() && self.read_pipeline_record(&bytes) {
-                let _ = self.prewarm();
+                if self.prewarm() {
+                    self.prewarm_started.set(true);
+                }
+            }
+        }
+    }
+
+    /// Whether post-Frame-1 background pipeline prewarming should run automatically for this
+    /// engine. Skipped under `#[cfg(test)]` (matching `pipeline_record_cache_path`) and on
+    /// software/CPU adapters (lavapipe/SwiftShader/WARP) where background shader compilation
+    /// competes directly with CPU rendering.
+    #[cfg(not(target_os = "emscripten"))]
+    fn should_auto_prewarm(&self) -> bool {
+        match std::env::var("FERROUI_PROGPU_PREWARM").as_deref() {
+            Ok("0") | Ok("false") | Ok("off") => return false,
+            Ok("1") | Ok("true") | Ok("on") => return true,
+            _ => {}
+        }
+        if cfg!(test) {
+            return false;
+        }
+        !self.device.is_software_adapter()
+    }
+
+    /// Starts background worker-thread prewarming after the first presented frame on cold
+    /// launches (0 ms startup impact) and persists the observed `PGPR` pipeline record whenever
+    /// new pipeline families are observed so restarts benefit even on signal exit.
+    #[cfg(not(target_os = "emscripten"))]
+    fn note_frame_rendered(&self) {
+        let frame = self.rendered_frames.get().saturating_add(1);
+        self.rendered_frames.set(frame);
+        if frame == 1 && !self.prewarm_started.get() && self.should_auto_prewarm() {
+            self.prewarm_started.set(true);
+            let _ = self.prewarm();
+        }
+        if frame != 2 && frame != 16 && frame % 32 != 0 {
+            return;
+        }
+        let Some(path) = self.pipeline_record_path.clone() else {
+            return;
+        };
+        let used = self.pipeline_record_used_keys();
+        if used == 0 || (frame > 16 && used <= self.saved_pipeline_keys.get()) {
+            return;
+        }
+        let record = self.write_pipeline_record();
+        if !record.is_empty() {
+            self.saved_pipeline_keys.set(used);
+            let _ = std::thread::Builder::new()
+                .name("ferroui-progpu-pgpr-save".into())
+                .spawn(move || write_bytes_atomic(&path, &record));
+        }
+    }
+
+    /// Returns the number of pipeline keys recorded by this engine so far.
+    pub fn pipeline_record_used_keys(&self) -> u64 {
+        // SAFETY: `self.enter()` returns a live engine handle on its owner thread.
+        unsafe {
+            let mut info: progpu_native_pipeline_record_info = std::mem::zeroed();
+            info.struct_size = std::mem::size_of::<progpu_native_pipeline_record_info>() as u32;
+            if progpu_native_engine_get_pipeline_record_info(self.enter(), &mut info)
+                == PROGPU_NATIVE_STATUS_SUCCESS
+            {
+                info.used_keys
+            } else {
+                0
             }
         }
     }
@@ -1234,6 +1437,23 @@ impl ProGpuEngine {
     pub fn prewarm(&self) -> bool {
         // SAFETY: `self.enter()` returns a live engine handle.
         unsafe { progpu_native_engine_prewarm(self.enter()) == PROGPU_NATIVE_STATUS_SUCCESS }
+    }
+
+    /// Prewarms up to `max_families` queued pipeline families on the owner thread and returns how
+    /// many queued families remain. Used for incremental idle prewarming on single-threaded hosts
+    /// such as browser WebAssembly.
+    pub fn prewarm_step(&self, max_families: u32) -> Option<u32> {
+        let mut remaining = 0u32;
+        // SAFETY: `self.enter()` returns a live engine handle; `remaining` is a valid out-pointer.
+        unsafe {
+            if progpu_native_engine_prewarm_step(self.enter(), max_families, &mut remaining)
+                == PROGPU_NATIVE_STATUS_SUCCESS
+            {
+                Some(remaining)
+            } else {
+                None
+            }
+        }
     }
 
     /// Queries the progress of background pipeline prewarming (#481).
@@ -1523,6 +1743,8 @@ impl ProGpuEngine {
                 &mut metrics,
             );
             if status == PROGPU_NATIVE_STATUS_SUCCESS {
+                #[cfg(not(target_os = "emscripten"))]
+                self.note_frame_rendered();
                 Ok(())
             } else {
                 Err(format!(
@@ -1584,6 +1806,8 @@ impl ProGpuEngine {
             metrics.struct_size = std::mem::size_of::<progpu_native_scene_frame_metrics>() as u32;
             let status = progpu_native_engine_render_scene(self.enter(), &frame, &mut metrics);
             if status == PROGPU_NATIVE_STATUS_SUCCESS {
+                #[cfg(not(target_os = "emscripten"))]
+                self.note_frame_rendered();
                 Ok(metrics)
             } else {
                 Err(format!("the engine could not render the scene (status {status}): {}", self.last_error()))
@@ -1600,11 +1824,9 @@ impl Drop for ProGpuEngine {
             return;
         }
         #[cfg(not(target_os = "emscripten"))]
-        if let Some(path) = std::env::var_os("FERROUI_PROGPU_PIPELINE_CACHE") {
+        if let Some(path) = self.pipeline_record_path.as_ref() {
             let record = self.write_pipeline_record();
-            if !record.is_empty() {
-                let _ = std::fs::write(&path, &record);
-            }
+            write_bytes_atomic(path, &record);
         }
         // SAFETY: the engine is owned here and goes before the device it retains.
         unsafe { progpu_native_engine_destroy(self.enter()) };
