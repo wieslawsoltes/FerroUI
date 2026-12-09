@@ -342,23 +342,27 @@ index 0000000000..62c4c546a6
 +
 +@end
 diff --git a/native/FerroUI.Native/src/OSX/FrnView.mm b/native/FerroUI.Native/src/OSX/FrnView.mm
-index 59aea73125..da5b860a34 100644
+index 59aea73125..00e164a178 100644
 --- a/native/FerroUI.Native/src/OSX/FrnView.mm
 +++ b/native/FerroUI.Native/src/OSX/FrnView.mm
-@@ -7,6 +7,7 @@
+@@ -7,6 +7,9 @@
  #include "FrnTextInputDispatch.h"
  #endif
  #include "FrnView.h"
++#if FRN_TEXT_MENU
 +#include "FrnTextMenu.h"
++#endif
  #include "automation.h"
  #import "WindowInterfaces.h"
  #import "WindowImpl.h"
-@@ -166,6 +167,20 @@
+@@ -166,6 +169,23 @@
      return true;
  }
  
 +// The Services of the selected text of an open text menu (FrnTextMenu, #1797): the menu is the
-+// requestor, for the context menu and the application's Services menu alike.
++// requestor, for the context menu and the application's Services menu alike. With the `text-menu`
++// feature of ferroui-native (FRN_TEXT_MENU) only.
++#if FRN_TEXT_MENU
 +- (id)validRequestorForSendType:(NSPasteboardType)sendType returnType:(NSPasteboardType)returnType
 +{
 +    auto parent = _parent.tryGet();
@@ -370,6 +374,7 @@ index 59aea73125..da5b860a34 100644
 +    }
 +    return [super validRequestorForSendType:sendType returnType:returnType];
 +}
++#endif
 +
  - (BOOL)acceptsFirstMouse:(NSEvent *)event
  {

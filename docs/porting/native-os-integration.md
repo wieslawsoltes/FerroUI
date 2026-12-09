@@ -213,7 +213,13 @@ drawn by the framework on the GPU at the scale of the window and given to the me
 row); a menu with icons opens once they are drawn, which is one frame for an icon drawn the first
 time. A chosen item is reported after the menu closed; a new menu, `hide` and the disposal of the
 top level drop the events of the old one. The opening and the key equivalents are shared with the
-text menu (#1797) and the application menu (`FrnMenuPresenter.mm`).
+text menu (#1797) and the application menu (`FrnMenuPresenter.mm`). As the text menu of the desktop
+(`text-menu`, `FRN_TEXT_MENU`), all of it, the Rust part (`MacPlatformMenu` and the feature arm of
+the top level) and the Objective-C part (`FRN_PLATFORM_MENU`: `FrnPlatformMenu.mm`, the
+`IFrnPlatformMenu` of the top level and the opening of `FrnMenuPresenter.mm`), is the
+`platform-menu` feature of `ferroui-native`, off by default: an application turns it on through
+`ferroui-desktop/platform-menu` (or `ferroui`, `ferroui-view`, `ferroui-capi`). Without it the
+menus are drawn by the framework, as before. Android and iOS always link their platform menus.
 #### iOS and iPadOS (#1859)
 
 - **Context menus.** The view has a `UIContextMenuInteraction` (`IosPlatformMenu`,

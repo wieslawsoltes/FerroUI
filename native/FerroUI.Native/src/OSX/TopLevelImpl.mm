@@ -6,16 +6,24 @@
 #include "TopLevelImpl.h"
 #include "FrnTextInputMethod.h"
 #include "FrnView.h"
+#if FRN_TEXT_MENU
 #include "FrnTextMenu.h"
+#endif
+#if FRN_PLATFORM_MENU
 #include "FrnPlatformMenu.h"
+#endif
 #include "common.h"
 #include "clipboard.h"
 
 TopLevelImpl::~TopLevelImpl() {
+#if FRN_TEXT_MENU
     [TextMenu hide];
     TextMenu = nil;
+#endif
+#if FRN_PLATFORM_MENU
     [PlatformMenu hide];
     PlatformMenu = nil;
+#endif
     View = nullptr;
 }
 
@@ -341,6 +349,8 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
     return S_OK;
 }
 
+// The context menu of a text view of the `text-menu` feature (FRN_TEXT_MENU).
+#if FRN_TEXT_MENU
 HRESULT TopLevelImpl::ShowTextMenu(FrnRect anchor, int commands, const char* selectedText, bool editable,
                                    IFrnTextMenuEvents* events) {
     START_COM_CALL;
@@ -367,7 +377,10 @@ void TopLevelImpl::HideTextMenu() {
     START_COM_CALL;
     [TextMenu hide];
 }
+#endif // FRN_TEXT_MENU
 
+// The menus of MenuFlyout and ContextMenu of the `platform-menu` feature (FRN_PLATFORM_MENU).
+#if FRN_PLATFORM_MENU
 HRESULT TopLevelImpl::BeginPlatformMenu() {
     START_COM_CALL;
 
@@ -455,6 +468,7 @@ void TopLevelImpl::HidePlatformMenu() {
     START_COM_CALL;
     [PlatformMenu hide];
 }
+#endif // FRN_PLATFORM_MENU
 
 void TopLevelImpl::SetClientSize(NSSize size){
     [View setFrameSize:size];

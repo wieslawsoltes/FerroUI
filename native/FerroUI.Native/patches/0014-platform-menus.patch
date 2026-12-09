@@ -25,15 +25,18 @@ index 0000000000..02f4bb8d9c
 +void FrnSetMenuItemKeyEquivalent(NSMenuItem* _Nonnull item, FrnKey key, FrnInputModifiers modifiers);
 diff --git a/native/FerroUI.Native/src/OSX/FrnMenuPresenter.mm b/native/FerroUI.Native/src/OSX/FrnMenuPresenter.mm
 new file mode 100644
-index 0000000000..be3850098c
+index 0000000000..5734b17cc1
 --- /dev/null
 +++ b/native/FerroUI.Native/src/OSX/FrnMenuPresenter.mm
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,58 @@
 +#import <AppKit/AppKit.h>
 +#include "FrnMenuPresenter.h"
 +#include "FrnView.h"
 +#include "KeyTransform.h"
 +
++// The opening of the text menu and the platform menus, with either feature of ferroui-native
++// (FRN_TEXT_MENU, FRN_PLATFORM_MENU) only; the key equivalents below serve the application menu.
++#if FRN_TEXT_MENU || FRN_PLATFORM_MENU
 +void FrnPopUpMenu(NSMenu* menu, FrnView* view, FrnRect anchor)
 +{
 +    if (anchor.Width > 0 || anchor.Height > 0)
@@ -58,6 +61,7 @@ index 0000000000..be3850098c
 +                                        pressure:1.0];
 +    [NSMenu popUpContextMenu:menu withEvent:event forView:view];
 +}
++#endif
 +
 +void FrnSetMenuItemKeyEquivalent(NSMenuItem* item, FrnKey key, FrnInputModifiers modifiers)
 +{
@@ -118,10 +122,12 @@ index 0000000000..8c14f462d4
 +@end
 diff --git a/native/FerroUI.Native/src/OSX/FrnPlatformMenu.mm b/native/FerroUI.Native/src/OSX/FrnPlatformMenu.mm
 new file mode 100644
-index 0000000000..269824f97f
+index 0000000000..4953b719fe
 --- /dev/null
 +++ b/native/FerroUI.Native/src/OSX/FrnPlatformMenu.mm
-@@ -0,0 +1,197 @@
+@@ -0,0 +1,201 @@
++// The `platform-menu` feature of ferroui-native (FRN_PLATFORM_MENU): without it nothing of this file is compiled.
++#if FRN_PLATFORM_MENU
 +#import <AppKit/AppKit.h>
 +#include "FrnPlatformMenu.h"
 +#include "FrnMenuPresenter.h"
@@ -319,18 +325,22 @@ index 0000000000..269824f97f
 +}
 +
 +@end
++
++#endif // FRN_PLATFORM_MENU
 diff --git a/native/FerroUI.Native/src/OSX/FrnTextMenu.mm b/native/FerroUI.Native/src/OSX/FrnTextMenu.mm
-index 62c4c546a6..04e36a347a 100644
+index 62c4c546a6..daadb5bfbf 100644
 --- a/native/FerroUI.Native/src/OSX/FrnTextMenu.mm
 +++ b/native/FerroUI.Native/src/OSX/FrnTextMenu.mm
-@@ -1,5 +1,6 @@
+@@ -1,5 +1,8 @@
++// The `text-menu` feature of ferroui-native (FRN_TEXT_MENU): without it nothing of this file is compiled.
++#if FRN_TEXT_MENU
  #import <AppKit/AppKit.h>
  #include "FrnTextMenu.h"
 +#include "FrnMenuPresenter.h"
  #include "FrnView.h"
  
  // The title of a standard item of the menus of AppKit's text views, in the language of the
-@@ -129,23 +130,13 @@ static bool IsText(NSPasteboardType type)
+@@ -129,23 +132,13 @@ static bool IsText(NSPasteboardType type)
      }
  
      NSMenu* menu = [self buildMenu];
@@ -359,35 +369,60 @@ index 62c4c546a6..04e36a347a 100644
      _menu = nil;
      [self closed:generation];
  }
+@@ -302,3 +295,5 @@ static bool IsText(NSPasteboardType type)
+ }
+ 
+ @end
++
++#endif // FRN_TEXT_MENU
 diff --git a/native/FerroUI.Native/src/OSX/TopLevelImpl.h b/native/FerroUI.Native/src/OSX/TopLevelImpl.h
-index d489ecdfe2..435fc8699c 100644
+index d489ecdfe2..fb4856003e 100644
 --- a/native/FerroUI.Native/src/OSX/TopLevelImpl.h
 +++ b/native/FerroUI.Native/src/OSX/TopLevelImpl.h
-@@ -15,10 +15,12 @@
+@@ -15,17 +15,30 @@
  #include <list>
  
  @class FrnTextMenu;
 +@class FrnPlatformMenu;
  
++// IFrnTextMenu with the `text-menu` feature of ferroui-native (FRN_TEXT_MENU) only, IFrnPlatformMenu
++// with its `platform-menu` feature (FRN_PLATFORM_MENU) only.
  class TopLevelImpl : public virtual ComObject,
                       public virtual IFrnTopLevel,
++#if FRN_TEXT_MENU
                       public virtual IFrnTextMenu,
++#endif
++#if FRN_PLATFORM_MENU
 +                     public virtual IFrnPlatformMenu,
++#endif
                       public INSViewHolder{
      
  public:
-@@ -26,6 +28,7 @@ public:
+     FORWARD_IUNKNOWN()
      BEGIN_INTERFACE_MAP()
      INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
++#if FRN_TEXT_MENU
      INTERFACE_MAP_ENTRY(IFrnTextMenu, IID_IFrnTextMenu)
++#endif
++#if FRN_PLATFORM_MENU
 +    INTERFACE_MAP_ENTRY(IFrnPlatformMenu, IID_IFrnPlatformMenu)
++#endif
      END_INTERFACE_MAP()
      
      virtual ~TopLevelImpl();
-@@ -77,6 +80,16 @@ public:
+@@ -71,11 +84,25 @@ public:
+         IFrnDndResultCallback* callback,
+         void* sourceHandle) override;
+ 
++#if FRN_TEXT_MENU
+     // IFrnTextMenu: the context menu of a text view (FrnTextMenu.mm, #1797).
+     virtual HRESULT ShowTextMenu(FrnRect anchor, int commands, const char* selectedText, bool editable,
+                                  IFrnTextMenuEvents* events) override;
      virtual void MoveTextMenu(FrnRect anchor) override;
      virtual void HideTextMenu() override;
- 
++#endif
++
++#if FRN_PLATFORM_MENU
 +    // IFrnPlatformMenu: the NSMenu of a MenuFlyout or a ContextMenu (FrnPlatformMenu.mm, #1858).
 +    virtual HRESULT BeginPlatformMenu() override;
 +    virtual HRESULT AddPlatformMenuItem(int parent, int id, const char* title, int flags, FrnKey key,
@@ -397,43 +432,71 @@ index d489ecdfe2..435fc8699c 100644
 +                                             bool isTemplate, void* pixels, int length) override;
 +    virtual HRESULT ShowPlatformMenu(FrnRect anchor, IFrnPlatformMenuEvents* events) override;
 +    virtual void HidePlatformMenu() override;
-+
++#endif
+ 
  protected:
      NSCursor *cursor;
-     virtual void UpdateAppearance();
-@@ -88,6 +101,8 @@ public:
+@@ -86,8 +113,14 @@ public:
+     ComPtr<FrnTextInputMethod> InputMethod;
+     ComPtr<IFrnTopLevelEvents> TopLevelEvents;
      FrnView *View;
++#if FRN_TEXT_MENU
      // The context menu of a text view, made by the first ShowTextMenu.
      FrnTextMenu *TextMenu;
++#endif
++#if FRN_PLATFORM_MENU
 +    // The menu of a MenuFlyout or a ContextMenu, made by the first BeginPlatformMenu.
 +    FrnPlatformMenu *PlatformMenu;
++#endif
                           
      void UpdateCursor();
      virtual void SetClientSize(NSSize size);
 diff --git a/native/FerroUI.Native/src/OSX/TopLevelImpl.mm b/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
-index 227584d2f9..9b729755cf 100644
+index 227584d2f9..5e4f1c2544 100644
 --- a/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
 +++ b/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
-@@ -7,12 +7,15 @@
+@@ -6,13 +6,24 @@
+ #include "TopLevelImpl.h"
  #include "FrnTextInputMethod.h"
  #include "FrnView.h"
++#if FRN_TEXT_MENU
  #include "FrnTextMenu.h"
++#endif
++#if FRN_PLATFORM_MENU
 +#include "FrnPlatformMenu.h"
++#endif
  #include "common.h"
  #include "clipboard.h"
  
  TopLevelImpl::~TopLevelImpl() {
++#if FRN_TEXT_MENU
      [TextMenu hide];
      TextMenu = nil;
++#endif
++#if FRN_PLATFORM_MENU
 +    [PlatformMenu hide];
 +    PlatformMenu = nil;
++#endif
      View = nullptr;
  }
  
-@@ -365,6 +368,94 @@ void TopLevelImpl::HideTextMenu() {
-     [TextMenu hide];
+@@ -338,6 +349,8 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
+     return S_OK;
  }
  
++// The context menu of a text view of the `text-menu` feature (FRN_TEXT_MENU).
++#if FRN_TEXT_MENU
+ HRESULT TopLevelImpl::ShowTextMenu(FrnRect anchor, int commands, const char* selectedText, bool editable,
+                                    IFrnTextMenuEvents* events) {
+     START_COM_CALL;
+@@ -364,6 +377,98 @@ void TopLevelImpl::HideTextMenu() {
+     START_COM_CALL;
+     [TextMenu hide];
+ }
++#endif // FRN_TEXT_MENU
++
++// The menus of MenuFlyout and ContextMenu of the `platform-menu` feature (FRN_PLATFORM_MENU).
++#if FRN_PLATFORM_MENU
 +HRESULT TopLevelImpl::BeginPlatformMenu() {
 +    START_COM_CALL;
 +
@@ -521,10 +584,10 @@ index 227584d2f9..9b729755cf 100644
 +    START_COM_CALL;
 +    [PlatformMenu hide];
 +}
-+
++#endif // FRN_PLATFORM_MENU
+ 
  void TopLevelImpl::SetClientSize(NSSize size){
      [View setFrameSize:size];
- }
 diff --git a/native/FerroUI.Native/src/OSX/menu.mm b/native/FerroUI.Native/src/OSX/menu.mm
 index 1a4e26a098..d44cc3e53a 100644
 --- a/native/FerroUI.Native/src/OSX/menu.mm

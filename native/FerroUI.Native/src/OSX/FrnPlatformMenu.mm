@@ -1,3 +1,5 @@
+// The `platform-menu` feature of ferroui-native (FRN_PLATFORM_MENU): without it nothing of this file is compiled.
+#if FRN_PLATFORM_MENU
 #import <AppKit/AppKit.h>
 #include "FrnPlatformMenu.h"
 #include "FrnMenuPresenter.h"
@@ -195,3 +197,5 @@
 }
 
 @end
+
+#endif // FRN_PLATFORM_MENU

@@ -50,6 +50,10 @@ platform-wheel-delta = ["ferroui-native/platform-wheel-delta"]
 # time. Without it the text controls show the menus of the framework. Android and iOS always link
 # their text menus (docs/porting/native-text-services.md).
 text-menu = ["ferroui-native/text-menu", "ferroui-win32/text-menu"]
+# The menus of the platform for `MenuFlyout` and `ContextMenu`: the NSMenu of macOS
+# (`ferroui-native/platform-menu`, #1858). Opt-in on the desktop, as `text-menu`; without it the
+# menus are drawn by the framework. Android and iOS always link their platform menus.
+platform-menu = ["ferroui-native/platform-menu"]
 
 [dependencies]
 ferroui-base.workspace = true

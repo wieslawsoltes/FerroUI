@@ -17,18 +17,28 @@
 @class FrnTextMenu;
 @class FrnPlatformMenu;
 
+// IFrnTextMenu with the `text-menu` feature of ferroui-native (FRN_TEXT_MENU) only, IFrnPlatformMenu
+// with its `platform-menu` feature (FRN_PLATFORM_MENU) only.
 class TopLevelImpl : public virtual ComObject,
                      public virtual IFrnTopLevel,
+#if FRN_TEXT_MENU
                      public virtual IFrnTextMenu,
+#endif
+#if FRN_PLATFORM_MENU
                      public virtual IFrnPlatformMenu,
+#endif
                      public INSViewHolder{
     
 public:
     FORWARD_IUNKNOWN()
     BEGIN_INTERFACE_MAP()
     INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
+#if FRN_TEXT_MENU
     INTERFACE_MAP_ENTRY(IFrnTextMenu, IID_IFrnTextMenu)
+#endif
+#if FRN_PLATFORM_MENU
     INTERFACE_MAP_ENTRY(IFrnPlatformMenu, IID_IFrnPlatformMenu)
+#endif
     END_INTERFACE_MAP()
     
     virtual ~TopLevelImpl();
@@ -74,12 +84,15 @@ public:
         IFrnDndResultCallback* callback,
         void* sourceHandle) override;
 
+#if FRN_TEXT_MENU
     // IFrnTextMenu: the context menu of a text view (FrnTextMenu.mm, #1797).
     virtual HRESULT ShowTextMenu(FrnRect anchor, int commands, const char* selectedText, bool editable,
                                  IFrnTextMenuEvents* events) override;
     virtual void MoveTextMenu(FrnRect anchor) override;
     virtual void HideTextMenu() override;
+#endif
 
+#if FRN_PLATFORM_MENU
     // IFrnPlatformMenu: the NSMenu of a MenuFlyout or a ContextMenu (FrnPlatformMenu.mm, #1858).
     virtual HRESULT BeginPlatformMenu() override;
     virtual HRESULT AddPlatformMenuItem(int parent, int id, const char* title, int flags, FrnKey key,
@@ -89,6 +102,7 @@ public:
                                              bool isTemplate, void* pixels, int length) override;
     virtual HRESULT ShowPlatformMenu(FrnRect anchor, IFrnPlatformMenuEvents* events) override;
     virtual void HidePlatformMenu() override;
+#endif
 
 protected:
     NSCursor *cursor;
@@ -99,10 +113,14 @@ public:
     ComPtr<FrnTextInputMethod> InputMethod;
     ComPtr<IFrnTopLevelEvents> TopLevelEvents;
     FrnView *View;
+#if FRN_TEXT_MENU
     // The context menu of a text view, made by the first ShowTextMenu.
     FrnTextMenu *TextMenu;
+#endif
+#if FRN_PLATFORM_MENU
     // The menu of a MenuFlyout or a ContextMenu, made by the first BeginPlatformMenu.
     FrnPlatformMenu *PlatformMenu;
+#endif
                          
     void UpdateCursor();
     virtual void SetClientSize(NSSize size);

@@ -1,3 +1,5 @@
+// The `text-menu` feature of ferroui-native (FRN_TEXT_MENU): without it nothing of this file is compiled.
+#if FRN_TEXT_MENU
 #import <AppKit/AppKit.h>
 #include "FrnTextMenu.h"
 #include "FrnMenuPresenter.h"
@@ -293,3 +295,5 @@ static bool IsText(NSPasteboardType type)
 }
 
 @end
+
+#endif // FRN_TEXT_MENU

@@ -10,7 +10,9 @@ use crate::cursor::FerroNativeCursor;
 use crate::deferred_framebuffer::DeferredFramebuffer;
 use crate::ferro_native_drag_source::{data_transfer_from_handle, free_data_transfer_handle};
 use crate::ferro_native_text_input_method::FerroNativeTextInputMethod;
+#[cfg(feature = "platform-menu")]
 use crate::mac_os_platform_menu::MacPlatformMenu;
+#[cfg(feature = "text-menu")]
 use crate::mac_os_text_menu::MacTextMenu;
 use crate::frn_automation_peer::FrnAutomationPeer;
 use crate::helpers::*;
@@ -35,7 +37,7 @@ use ferroui_base::platform::surfaces::{
 };
 use ferroui_base::platform::{
     ICursorFactory, ICursorImpl, ILockedFramebuffer, IMacOSTopLevelPlatformHandle, IPlatformBehaviorInhibition,
-    IPlatformMenuImpl, ITextMenuImpl, RenderTargetSceneInfo,
+    RenderTargetSceneInfo,
 };
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
@@ -169,9 +171,13 @@ pub struct TopLevelImpl {
     native_control_host: RefCell<Option<Rc<NativeControlHostImpl>>>,
     platform_behavior_inhibition: RefCell<Option<Rc<PlatformBehaviorInhibition>>>,
     input_method: RefCell<Option<Rc<FerroNativeTextInputMethod>>>,
-    /// The context menu of a text view (#1797), made when a text control first asks for it.
+    /// The context menu of a text view (#1797), made when a text control first asks for it; the
+    /// `text-menu` feature.
+    #[cfg(feature = "text-menu")]
     text_menu: RefCell<Option<Rc<MacTextMenu>>>,
-    /// The `NSMenu`s of `MenuFlyout` and `ContextMenu` (#1858), made when a menu first asks.
+    /// The `NSMenu`s of `MenuFlyout` and `ContextMenu` (#1858), made when a menu first asks; the
+    /// `platform-menu` feature.
+    #[cfg(feature = "platform-menu")]
     platform_menu: RefCell<Option<Rc<MacPlatformMenu>>>,
 
     mouse: Rc<MouseDevice>,
@@ -214,7 +220,9 @@ impl TopLevelImpl {
             native_control_host: RefCell::new(None),
             platform_behavior_inhibition: RefCell::new(None),
             input_method: RefCell::new(None),
+            #[cfg(feature = "text-menu")]
             text_menu: RefCell::new(None),
+            #[cfg(feature = "platform-menu")]
             platform_menu: RefCell::new(None),
             mouse: MouseDevice::primary(),
             pen: PenDevice::new(false),
@@ -789,13 +797,18 @@ impl TopLevelImpl {
             return Some(Rc::new(screens));
         }
 
-        if feature_type == TypeId::of::<dyn ITextMenuImpl>() {
-            let text_menu: Rc<dyn ITextMenuImpl> = self.text_menu()?;
+        // The text menu with the `text-menu` feature only, the platform menus with the
+        // `platform-menu` feature only: these arms name them, so an application built without the
+        // features links none of them.
+        #[cfg(feature = "text-menu")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::ITextMenuImpl>() {
+            let text_menu: Rc<dyn ferroui_base::platform::ITextMenuImpl> = self.text_menu()?;
             return Some(Rc::new(text_menu));
         }
 
-        if feature_type == TypeId::of::<dyn IPlatformMenuImpl>() {
-            let platform_menu: Rc<dyn IPlatformMenuImpl> = self.platform_menu()?;
+        #[cfg(feature = "platform-menu")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformMenuImpl>() {
+            let platform_menu: Rc<dyn ferroui_base::platform::IPlatformMenuImpl> = self.platform_menu()?;
             return Some(Rc::new(platform_menu));
         }
 
@@ -804,6 +817,7 @@ impl TopLevelImpl {
 
     /// The context menu of a text view of the top-level (#1797); `None` once it is disposed or
     /// for a native library without it.
+    #[cfg(feature = "text-menu")]
     fn text_menu(&self) -> Option<Rc<MacTextMenu>> {
         if let Some(text_menu) = self.text_menu.borrow().clone() {
             return Some(text_menu);
@@ -816,6 +830,7 @@ impl TopLevelImpl {
 
     /// The `NSMenu`s of the menus of the framework of the top level (#1858); `None` once it is
     /// disposed or for a native library without them.
+    #[cfg(feature = "platform-menu")]
     fn platform_menu(&self) -> Option<Rc<MacPlatformMenu>> {
         if let Some(platform_menu) = self.platform_menu.borrow().clone() {
             return Some(platform_menu);
@@ -859,13 +874,19 @@ impl TopLevelImpl {
         }
 
         // The menu holds the native top-level.
-        let text_menu = self.text_menu.borrow_mut().take();
-        if let Some(text_menu) = text_menu {
-            text_menu.hide();
+        #[cfg(feature = "text-menu")]
+        {
+            let text_menu = self.text_menu.borrow_mut().take();
+            if let Some(text_menu) = text_menu {
+                text_menu.hide();
+            }
         }
-        let platform_menu = self.platform_menu.borrow_mut().take();
-        if let Some(platform_menu) = platform_menu {
-            platform_menu.hide();
+        #[cfg(feature = "platform-menu")]
+        {
+            let platform_menu = self.platform_menu.borrow_mut().take();
+            if let Some(platform_menu) = platform_menu {
+                platform_menu.hide();
+            }
         }
     }
 

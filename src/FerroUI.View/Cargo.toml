@@ -47,6 +47,9 @@ quartz-metal = ["quartz", "ferroui-quartz/metal"]
 # text view on macOS and of an edit control on Windows for the text controls, chosen at run time by
 # `TextMenu.UseSystemMenu`. Opt-in; with `desktop`, `desktop-platform` or a Vello feature.
 text-menu = ["ferroui-desktop?/text-menu"]
+# The menus of the platform for `MenuFlyout` and `ContextMenu` on the desktop
+# (`ferroui-desktop/platform-menu`), chosen at run time by `PlatformMenu.UseSystemMenu`. Opt-in; with `desktop`, `desktop-platform` or a Vello feature.
+platform-menu = ["ferroui-desktop?/platform-menu"]
 # XAML in a component (`load_xaml`, `use_xaml`): the XAML runtime library and its run-time loader.
 xaml = ["dep:ferroui-markup-xaml", "dep:ferroui-markup-xaml-loader", "ferroui-base/type-tables"]
 # The builders of the other crates of controls (`scripts/generate_view_builders.py`, GROUPS).

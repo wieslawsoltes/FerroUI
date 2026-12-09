@@ -3,6 +3,9 @@
 #include "FrnView.h"
 #include "KeyTransform.h"
 
+// The opening of the text menu and the platform menus, with either feature of ferroui-native
+// (FRN_TEXT_MENU, FRN_PLATFORM_MENU) only; the key equivalents below serve the application menu.
+#if FRN_TEXT_MENU || FRN_PLATFORM_MENU
 void FrnPopUpMenu(NSMenu* menu, FrnView* view, FrnRect anchor)
 {
     if (anchor.Width > 0 || anchor.Height > 0)
@@ -27,6 +30,7 @@ void FrnPopUpMenu(NSMenu* menu, FrnView* view, FrnRect anchor)
                                         pressure:1.0];
     [NSMenu popUpContextMenu:menu withEvent:event forView:view];
 }
+#endif
 
 void FrnSetMenuItemKeyEquivalent(NSMenuItem* item, FrnKey key, FrnInputModifiers modifiers)
 {
