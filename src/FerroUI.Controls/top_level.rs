@@ -1445,9 +1445,9 @@ impl TopLevel {
     /// theme revisits that choice when the platform colours or the high contrast variant
     /// of the theme change. The frame of a top level in the high contrast
     /// variant follows the window colour of the system colours (light for "High Contrast
-    /// White"), which can change while the variant stays. It also follows the text size and
-    /// bold text settings of the platform (#1829, `text_scaling`) and its scroll bar setting
-    /// (#1832, `ScrollBar`).
+    /// White"), which can change while the variant stays. With text scaling enabled
+    /// ([`AppBuilder::with_text_scaling`](crate::AppBuilder::with_text_scaling)) it also follows
+    /// the text size and bold text settings of the platform (#1829, `text_scaling`).
     fn subscribe_theme_settings(&self) {
         let weak = self.to_ref().downgrade();
         let on_change: Rc<dyn Fn()> = Rc::new(move || {
@@ -1462,17 +1462,18 @@ impl TopLevel {
                 }
             }
         });
-        let mut subscriptions = Vec::with_capacity(4);
+        let mut subscriptions = Vec::with_capacity(2);
         if let Some(platform_settings) = self.platform_settings() {
             let on_change = on_change.clone();
             let subscription = platform_settings.color_values_changed(Rc::new(move |_| on_change()));
             subscriptions.push(Subscription::new(subscription));
-            // The text size and bold text settings of the system (#1829): read now, before the
-            // first layout, and the text laid out again on each change.
-            subscriptions.push(crate::text_scaling::subscribe(self, &platform_settings));
-            // The scroll bar setting of the system (#1832): read when a scroll bar first asks,
-            // the scroll bars updated on each change.
-            subscriptions.push(crate::primitives::subscribe_scroll_bar_settings(self, &platform_settings));
+            // The text size and bold text settings of the system (#1829), where the application
+            // enabled text scaling: read now, before the first layout, and the text laid out
+            // again on each change. Called through what enabling stated, so that an application
+            // that does not enable it links none of it.
+            if let Some(subscription) = crate::text_scaling::subscribe_if_enabled(self, &platform_settings) {
+                subscriptions.push(subscription);
+            }
         }
         subscriptions.push(Subscription::new(ThemeVariant::high_contrast_variant_changed(on_change)));
         *self.theme_settings_subscriptions.borrow_mut() = subscriptions;
