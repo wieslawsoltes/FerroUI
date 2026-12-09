@@ -374,3 +374,15 @@ impl<TOwner: crate::ObjectType, T: PropertyValue> Registrable for crate::DirectP
         Some(base)
     }
 }
+
+// A direct property registered with the class of its owner erased (`FerroProperty::register_direct_erased`).
+impl<T: PropertyValue> Registrable for DirectPropertyBase<T> {
+    fn as_registered_property(&'static self) -> &'static FerroProperty {
+        self
+    }
+
+    #[allow(private_interfaces)]
+    fn as_direct(&'static self) -> Option<&'static dyn DirectPropertyDyn> {
+        Some(self)
+    }
+}
