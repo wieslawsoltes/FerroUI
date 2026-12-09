@@ -96,7 +96,7 @@ impl IPlatformAccessibilitySettings for FakeTextSettings {
 }
 
 fn start(settings: &Rc<FakeTextSettings>) -> UnitTestApplicationScope {
-    // What `AppBuilder::with_text_scaling` does: the windows of the test follow the settings.
+    // What `AppBuilder::with_controls_text_scaling` does: the windows of the test follow the settings.
     enable();
     let app = UnitTestApplication::start(TestServices::styled_window().with_platform_settings(settings.clone()));
     // A platform that reports the settings registers its settings as its accessibility settings.
