@@ -12,6 +12,7 @@
 //! only for what the runtime carried to the main thread.
 
 pub mod accessibility_helper;
+#[cfg(feature = "autofill")]
 pub mod autofill_helper;
 pub mod canvas_helper;
 pub mod completion_helper;

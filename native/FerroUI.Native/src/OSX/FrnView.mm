@@ -1342,13 +1342,19 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
 {
     // A secure entry offers only Roman input sources, as NSSecureTextField does, so
     // that no composing input method sees its keys. A password field of the autofill
-    // is one too.
+    // is one too (the `autofill` feature of ferroui-native, FRN_AUTOFILL).
+#if FRN_AUTOFILL
     bool secure = contentType == FrnTextInputContentSecure || contentType == FrnTextInputContentPassword ||
         contentType == FrnTextInputContentNewPassword;
     [self inputContext].allowedInputSourceLocales =
         secure ? @[ NSAllRomanInputSourcesLocaleIdentifier ] : nil;
+#else
+    [self inputContext].allowedInputSourceLocales =
+        contentType == FrnTextInputContentSecure ? @[ NSAllRomanInputSourcesLocaleIdentifier ] : nil;
+#endif
 
     NSTextContentType nativeType = nil;
+#if FRN_AUTOFILL
     // The types of the password AutoFill came with macOS 11.
     if (@available(macOS 11.0, *))
     {
@@ -1362,6 +1368,7 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
             default: break;
         }
     }
+#endif
     // These public semantic types were added in macOS 14. Earlier supported
     // systems retain the default; no private string constants are invented.
     if (@available(macOS 14.0, *))
@@ -1372,6 +1379,7 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
             case FrnTextInputContentEmailAddress: nativeType = NSTextContentTypeEmailAddress; break;
             case FrnTextInputContentName: nativeType = NSTextContentTypeName; break;
             case FrnTextInputContentTelephoneNumber: nativeType = NSTextContentTypeTelephoneNumber; break;
+#if FRN_AUTOFILL
             case FrnTextInputContentNewPassword: nativeType = NSTextContentTypeNewPassword; break;
             case FrnTextInputContentGivenName: nativeType = NSTextContentTypeGivenName; break;
             case FrnTextInputContentMiddleName: nativeType = NSTextContentTypeMiddleName; break;
@@ -1383,6 +1391,7 @@ static bool KeyboardInputSourceComposes(NSString* sourceId)
             case FrnTextInputContentAddressState: nativeType = NSTextContentTypeAddressState; break;
             case FrnTextInputContentPostalCode: nativeType = NSTextContentTypePostalCode; break;
             case FrnTextInputContentCountryName: nativeType = NSTextContentTypeCountryName; break;
+#endif
             default: break;
         }
     }
