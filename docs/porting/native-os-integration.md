@@ -95,8 +95,15 @@ The core (#1829) is in place:
   `RichTextBlock`, `Control` (`TemplatedControl`, so `TextBox` and the icons), `ContentPresenter`
   and `FontIconSource`. Where it is `true`, text is drawn at `text_scale(FontSize)` and, with bold
   text, one weight heavier. As in WinUI the glyph of `FontIcon` and `SymbolIcon` keeps its size.
-- **Changes.** Each top level reads the settings when it is made and lays its text out again on
-  `text_scale_changed`; nothing re-creates the tree.
+- **Enabling.** The iOS and Android platforms turn text scaling on for every application, as
+  users of a phone expect; a desktop or browser application turns it on with one call,
+  `AppBuilder::with_text_scaling()`, as the native text menu of the desktop is opt-in. Enabling
+  states the two functions the common paths call (the subscription of a top level and the
+  scaling of a size and a weight), and the top levels and the text elements reach text scaling
+  only through them, so an application that does not enable it links none of it: hello world
+  does not grow (docs/binary-size.md, section 10, rule 10).
+- **Changes.** With text scaling on, each top level reads the settings when it is made and lays
+  its text out again on `text_scale_changed`; nothing re-creates the tree.
 - **Cost.** At the normal size without bold text a text path loads one process-wide flag and does
   nothing else; no platform call, property read or allocation is added.
 - **Override.** An application overrides a setting by registering its own `IPlatformSettings`
@@ -112,11 +119,13 @@ scrollbars" on Windows, "Show scroll bars" on macOS). While the platform asks fo
 are always shown, a `ScrollBar` that may hide stays expanded (`IsExpanded`) as with
 `AllowAutoHide="False"`, which every theme draws as the full scroll bar, as WinUI's `ScrollViewer`
 keeps its indicators expanded. The setting is read when the first scroll bar of the UI thread is
-attached and kept in one thread-local flag; each top level subscribes to the change event when it
-is made (reading nothing) and, on a change, expands or collapses the scroll bars of its tree again.
-A scroll bar reads the flag when it is attached, on pointer enter and exit and at the end of a
-thumb drag; nothing else is added. The platform parts implement the two members; a platform that
-does not keeps the defaults, and scroll bars hide as before.
+attached and kept in one thread-local flag, and the same first read subscribes to the change
+event; a scroll bar that is attached keeps the root of its tree (the top level or the popup root)
+in a short thread-local list, and a change expands or collapses the scroll bars of those trees
+again. A scroll bar reads the flag when it is attached, on pointer enter and exit and at the end of
+a thumb drag; nothing else is added. All of it lives with `ScrollBar`, and the top levels do not
+name it, so an application without scroll bars links none of it. The platform parts implement
+the two members; a platform that does not keeps the defaults, and scroll bars hide as before.
 
 Android (#1830). `AndroidPlatformSettings` reads the font scale and the font weight adjustment of
 the configuration, the high contrast text and whether animators play, at start and again when the

@@ -10,6 +10,14 @@
 //! the text through the curve of the platform, and bold text one weight heavier, both where
 //! `IsTextScaleFactorEnabled` is `true` (the default, inherited).
 //!
+//! An application turns it on with [`AppBuilder::with_text_scaling`](crate::AppBuilder::with_text_scaling)
+//! ([`enable`]); the iOS and Android platforms turn it on for every application, as users of a
+//! phone expect, and a desktop application chooses it. Enabling states the two functions the
+//! common paths call ([`Stated`]): the subscription of a top level and the scaling of a size and
+//! a weight. The top levels and the text elements reach the module only through them, so an
+//! application that does not enable text scaling links none of it (docs/binary-size.md,
+//! section 10, rule 10, and the pattern of section 4.21).
+//!
 //! Text at the normal size without bold text costs one load of a process-wide flag: the flag is
 //! raised the first time a thread of the process has text scaling or bold text on, and until
 //! then the text paths ask nothing else (no thread-local read, no property read, no call to the
@@ -25,10 +33,40 @@ use ferroui_base::{FerroObject, Ref, Visual};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::OnceLock;
 
 /// Raised the first time a thread of the process has text scaling or bold text on, and never
 /// lowered: until then text is drawn at its own size and weight without asking more.
 static EVER_ACTIVE: AtomicBool = AtomicBool::new(false);
+
+/// What enabling text scaling states for the common paths of the process: set once by
+/// [`enable`], read by the top levels ([`subscribe_if_enabled`]) and by the text elements
+/// ([`apply`]). The common paths name only this table, never the functions it holds.
+struct Stated {
+    /// Reads the settings for a top level and follows their changes ([`subscribe`]).
+    subscribe: fn(&Visual, &Rc<dyn IPlatformSettings>) -> Subscription,
+    /// The size and weight text of an element is drawn with ([`apply_active`]).
+    apply: fn(&FerroObject, f64, FontWeight) -> (f64, FontWeight),
+}
+
+static STATED: OnceLock<Stated> = OnceLock::new();
+
+/// Turns text scaling on for the process: the top levels made from now on read the text size
+/// and bold text settings of the system and follow their changes, and text is drawn with them
+/// where `IsTextScaleFactorEnabled` is `true`. Idempotent. Top levels made before keep the text
+/// at its own size, so an application enables it before it makes its first window
+/// ([`AppBuilder::with_text_scaling`](crate::AppBuilder::with_text_scaling) does so while the
+/// application is set up).
+pub(crate) fn enable() {
+    STATED.get_or_init(|| Stated { subscribe, apply: apply_active });
+}
+
+/// The subscription of a top level to the text settings ([`subscribe`]), when the application
+/// enabled text scaling; `None`, reading nothing, when it did not.
+#[inline]
+pub(crate) fn subscribe_if_enabled(top_level: &Visual, settings: &Rc<dyn IPlatformSettings>) -> Option<Subscription> {
+    STATED.get().map(|stated| (stated.subscribe)(top_level, settings))
+}
 
 /// The text settings of the UI thread, as the top levels of the thread last read them.
 struct TextSettings {
@@ -75,7 +113,7 @@ pub(crate) fn apply(element: &FerroObject, font_size: f64, font_weight: FontWeig
     if !EVER_ACTIVE.load(Ordering::Relaxed) {
         return (font_size, font_weight);
     }
-    apply_active(element, font_size, font_weight)
+    apply_stated(element, font_size, font_weight)
 }
 
 /// The font size text of `element` is drawn with ([`apply`] without the weight).
@@ -84,10 +122,19 @@ pub(crate) fn font_size(element: &FerroObject, font_size: f64) -> f64 {
     if !EVER_ACTIVE.load(Ordering::Relaxed) {
         return font_size;
     }
-    apply_active(element, font_size, FontWeight::Normal).0
+    apply_stated(element, font_size, FontWeight::Normal).0
 }
 
+/// [`apply_active`] through what enabling stated: the flag is raised only by the settings of a
+/// top level that enabling subscribed, so the table is set whenever this is reached.
 #[inline(never)]
+fn apply_stated(element: &FerroObject, font_size: f64, font_weight: FontWeight) -> (f64, FontWeight) {
+    match STATED.get() {
+        Some(stated) => (stated.apply)(element, font_size, font_weight),
+        None => (font_size, font_weight),
+    }
+}
+
 fn apply_active(element: &FerroObject, font_size: f64, font_weight: FontWeight) -> (f64, FontWeight) {
     let (factor, bold, settings) = TEXT_SETTINGS.with(|settings| {
         if !settings.active.get() {
@@ -152,8 +199,8 @@ fn refresh(settings: Option<Rc<dyn IPlatformSettings>>) -> bool {
 /// each [`text_scale_changed`](IPlatformSettings::text_scale_changed) the top level lays its
 /// text out again when text was or is scaled or made bolder (WinUI's
 /// `CCoreServices::UpdateFontScale`, which invalidates the font size of the whole tree). The
-/// subscription holds the top level weakly.
-pub(crate) fn subscribe(top_level: &Visual, settings: &Rc<dyn IPlatformSettings>) -> Subscription {
+/// subscription holds the top level weakly. Reached through [`subscribe_if_enabled`].
+fn subscribe(top_level: &Visual, settings: &Rc<dyn IPlatformSettings>) -> Subscription {
     let applied = Cell::new(refresh(Some(settings.clone())));
     let top_level = top_level.to_ref().downgrade();
     let weak_settings: Weak<dyn IPlatformSettings> = Rc::downgrade(settings);
