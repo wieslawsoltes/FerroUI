@@ -335,6 +335,8 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
     return S_OK;
 }
 
+// The haptic feedback of the trackpad of the `haptics` feature (FRN_HAPTICS).
+#if FRN_HAPTICS
 HRESULT TopLevelImpl::PerformHapticFeedback(FrnHapticFeedbackPattern pattern) {
     START_COM_CALL;
 
@@ -360,6 +362,7 @@ HRESULT TopLevelImpl::PerformHapticFeedback(FrnHapticFeedbackPattern pattern) {
         return S_OK;
     }
 }
+#endif // FRN_HAPTICS
 
 void TopLevelImpl::SetClientSize(NSSize size){
     [View setFrameSize:size];

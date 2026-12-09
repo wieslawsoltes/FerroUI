@@ -289,8 +289,8 @@ public func runApp(_ start: @escaping () throws -> Void) throws {
 
 let ferroAbiVersionOfBindings: Int32 = 1
 let ferroBufferTooSmall: Int32 = -14
-let ferroApiFingerprintOfBindings: Int64 = -1645180800914180308
-let ferroSelectionFingerprintOfBindings: Int64 = -2870694032076247943
+let ferroApiFingerprintOfBindings: Int64 = 7731964353206764782
+let ferroSelectionFingerprintOfBindings: Int64 = -3629269700008315781
 
 func ferroRegisterTypes() {
     _ = Library.function("ferro_type_button", (@convention(c) () -> Int64).self)()
@@ -530,13 +530,13 @@ extension StyledElementProtocol {
 public protocol VisualProtocol: StyledElementProtocol {}
 
 public struct Visual: VisualProtocol, Hashable {
-    public static let typeId: Int64 = 524
+    public static let typeId: Int64 = 525
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Visual.typeId) }
     /// Visual.FlowDirection (attached). Defines the `FlowDirection` attached property.
-    public static func getFlowDirection(_ target: some FerroObjectProtocol) -> FlowDirection { FlowDirection(rawValue: ferroGetI64Value(target.handle, 1115)) }
-    public static func setFlowDirection(_ target: some FerroObjectProtocol, _ newValue: FlowDirection) { ferroSetI64Value(target.handle, 1115, newValue.rawValue) }
+    public static func getFlowDirection(_ target: some FerroObjectProtocol) -> FlowDirection { FlowDirection(rawValue: ferroGetI64Value(target.handle, 1118)) }
+    public static func setFlowDirection(_ target: some FerroObjectProtocol, _ newValue: FlowDirection) { ferroSetI64Value(target.handle, 1118, newValue.rawValue) }
 }
 
 extension VisualProtocol {
@@ -563,7 +563,7 @@ extension VisualProtocol {
         nonmutating set { ferroSetStringValue(handle, 283, newValue) }
     }
     /// HasMirrorTransform. Defines the `HasMirrorTransform` property.
-    public var hasMirrorTransform: Bool { ferroGetBoolValue(handle, 362) }
+    public var hasMirrorTransform: Bool { ferroGetBoolValue(handle, 361) }
     /// IsVisible. Defines the `IsVisible` property.
     public var isVisible: Bool {
         get { ferroGetBoolValue(handle, 509) }
@@ -590,11 +590,11 @@ extension VisualProtocol {
         nonmutating set { ferroSetStringValue(handle, 776, newValue) }
     }
     /// VisualParent. Defines the `VisualParent` property.
-    public var visualParent: FerroObject { ferroGetObjectValue(handle, 1116) }
+    public var visualParent: FerroObject { ferroGetObjectValue(handle, 1119) }
     /// ZIndex. Defines the `ZIndex` property.
     public var zIndex: Int64 {
-        get { ferroGetI64Value(handle, 1145) }
-        nonmutating set { ferroSetI64Value(handle, 1145, newValue) }
+        get { ferroGetI64Value(handle, 1148) }
+        nonmutating set { ferroSetI64Value(handle, 1148, newValue) }
     }
 }
 
@@ -613,13 +613,13 @@ extension LayoutableProtocol {
     public var desiredSize: String { ferroGetStringValue(handle, 239) }
     /// Height. Defines the `Height` property.
     public var height: Double {
-        get { ferroGetF64Value(handle, 375) }
-        nonmutating set { ferroSetF64Value(handle, 375, newValue) }
+        get { ferroGetF64Value(handle, 374) }
+        nonmutating set { ferroSetF64Value(handle, 374, newValue) }
     }
     /// HorizontalAlignment. Defines the `HorizontalAlignment` property.
     public var horizontalAlignment: HorizontalAlignment {
-        get { HorizontalAlignment(rawValue: ferroGetI64Value(handle, 379)) }
-        nonmutating set { ferroSetI64Value(handle, 379, newValue.rawValue) }
+        get { HorizontalAlignment(rawValue: ferroGetI64Value(handle, 378)) }
+        nonmutating set { ferroSetI64Value(handle, 378, newValue.rawValue) }
     }
     /// Margin. Defines the `Margin` property.
     public var margin: String {
@@ -660,13 +660,13 @@ extension LayoutableProtocol {
     }
     /// VerticalAlignment. Defines the `VerticalAlignment` property.
     public var verticalAlignment: VerticalAlignment {
-        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1099)) }
-        nonmutating set { ferroSetI64Value(handle, 1099, newValue.rawValue) }
+        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1101)) }
+        nonmutating set { ferroSetI64Value(handle, 1101, newValue.rawValue) }
     }
     /// Width. Defines the `Width` property.
     public var width: Double {
-        get { ferroGetF64Value(handle, 1122) }
-        nonmutating set { ferroSetF64Value(handle, 1122, newValue) }
+        get { ferroGetF64Value(handle, 1125) }
+        nonmutating set { ferroSetF64Value(handle, 1125, newValue) }
     }
 }
 
@@ -1089,8 +1089,8 @@ extension ContentControlProtocol {
     }
     /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
     public var verticalContentAlignment: VerticalAlignment {
-        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1101)) }
-        nonmutating set { ferroSetI64Value(handle, 1101, newValue.rawValue) }
+        get { VerticalAlignment(rawValue: ferroGetI64Value(handle, 1104)) }
+        nonmutating set { ferroSetI64Value(handle, 1104, newValue.rawValue) }
     }
 }
 
@@ -1376,7 +1376,7 @@ extension TopLevelProtocol {
 public protocol WindowBaseProtocol: TopLevelProtocol {}
 
 public struct WindowBase: WindowBaseProtocol, Hashable {
-    public static let typeId: Int64 = 533
+    public static let typeId: Int64 = 534
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
 }
@@ -1397,7 +1397,7 @@ extension WindowBaseProtocol {
 public protocol WindowProtocol: WindowBaseProtocol {}
 
 public struct Window: WindowProtocol, Hashable {
-    public static let typeId: Int64 = 531
+    public static let typeId: Int64 = 532
     public let handle: UInt64
     public init(handle: UInt64) { self.handle = handle }
     public init() { self.handle = ferroCreateObject(Window.typeId) }
@@ -1460,26 +1460,26 @@ extension WindowProtocol {
         nonmutating set { ferroSetStringValue(handle, 1005, newValue) }
     }
     /// WindowDecorationMargin. Defines the `WindowDecorationMargin` property.
-    public var windowDecorationMargin: String { ferroGetStringValue(handle, 1125) }
+    public var windowDecorationMargin: String { ferroGetStringValue(handle, 1128) }
     /// WindowDecorations. Defines the `WindowDecorations` property.
     public var windowDecorations: WindowDecorations {
-        get { WindowDecorations(rawValue: ferroGetI64Value(handle, 1127)) }
-        nonmutating set { ferroSetI64Value(handle, 1127, newValue.rawValue) }
+        get { WindowDecorations(rawValue: ferroGetI64Value(handle, 1130)) }
+        nonmutating set { ferroSetI64Value(handle, 1130, newValue.rawValue) }
     }
     /// WindowDecorationsTheme. Defines the `WindowDecorationsTheme` property.
     public var windowDecorationsTheme: FerroObject {
-        get { ferroGetObjectValue(handle, 1128) }
-        nonmutating set { ferroSetObjectValue(handle, 1128, newValue.handle) }
+        get { ferroGetObjectValue(handle, 1131) }
+        nonmutating set { ferroSetObjectValue(handle, 1131, newValue.handle) }
     }
     /// WindowStartupLocation. Defines the `WindowStartupLocation` property.
     public var windowStartupLocation: WindowStartupLocation {
-        get { WindowStartupLocation(rawValue: ferroGetI64Value(handle, 1131)) }
-        nonmutating set { ferroSetI64Value(handle, 1131, newValue.rawValue) }
+        get { WindowStartupLocation(rawValue: ferroGetI64Value(handle, 1134)) }
+        nonmutating set { ferroSetI64Value(handle, 1134, newValue.rawValue) }
     }
     /// WindowState. Represents the currently effective window state (normal, minimized, maximized).
     public var windowState: WindowState {
-        get { WindowState(rawValue: ferroGetI64Value(handle, 1132)) }
-        nonmutating set { ferroSetI64Value(handle, 1132, newValue.rawValue) }
+        get { WindowState(rawValue: ferroGetI64Value(handle, 1135)) }
+        nonmutating set { ferroSetI64Value(handle, 1135, newValue.rawValue) }
     }
     /// WindowClosed: the sender is valid for the call. Routed event that can be used for global
     /// tracking of window destruction.

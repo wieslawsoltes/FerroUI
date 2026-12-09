@@ -1618,24 +1618,32 @@ fn uniformGrid() = ferro_create(typeId: 512)
 // userControl() -> int: creates a UserControl. Provides the base class for defining a new
 // control that encapsulates related existing controls and provides its own logic.
 fn userControl() = ferro_create(typeId: 516)
+// variableSizedWrapGrid() -> int: creates a VariableSizedWrapGrid. A grid of tiles of one cell
+// size where each child spans a number of rows and columns (`VariableSizedWrapGrid.RowSpan`,
+// `VariableSizedWrapGrid.ColumnSpan`): the children fill the cells of a line in the
+// `Orientation` (top to bottom for `Vertical`, the default) and wrap to the next line at the
+// panel's edge or after `MaximumRowsOrColumns` cells. The cell size is `ItemWidth` by
+// `ItemHeight`, or the desired size of the first child where they are not set. A child whose
+// tile does not fit any more is not shown.
+fn variableSizedWrapGrid() = ferro_create(typeId: 518)
 // viewbox() -> int: creates a Viewbox. A control used to scale a single child.
-fn viewbox() = ferro_create(typeId: 518)
+fn viewbox() = ferro_create(typeId: 519)
 // virtualizingCarouselPanel() -> int: creates a VirtualizingCarouselPanel. A panel used by
 // [`Carousel`] to display the current item.
-fn virtualizingCarouselPanel() = ferro_create(typeId: 520)
+fn virtualizingCarouselPanel() = ferro_create(typeId: 521)
 // virtualizingStackPanel() -> int: creates a VirtualizingStackPanel. Arranges and virtualizes
 // content on a single line that is oriented either horizontally or vertically.
-fn virtualizingStackPanel() = ferro_create(typeId: 522)
+fn virtualizingStackPanel() = ferro_create(typeId: 523)
 // visual() -> int: creates a Visual. Base class for controls that provides rendering and
 // related visual properties. The visual class represents elements that have a visual on-screen
 // representation and stores all the information needed for a renderer to render the control.
 // To traverse the visual tree, use the methods in the `visual_tree` module.
-fn visual() = ferro_create(typeId: 524)
+fn visual() = ferro_create(typeId: 525)
 // visualBrush() -> int: creates a VisualBrush. Paints an area with a [`Visual`].
-fn visualBrush() = ferro_create(typeId: 525)
+fn visualBrush() = ferro_create(typeId: 526)
 // visualLayerManager() -> int: creates a VisualLayerManager. A control that manages multiple
 // layers such as adorners, overlays, text selectors, and popups.
-fn visualLayerManager() = ferro_create(typeId: 526)
+fn visualLayerManager() = ferro_create(typeId: 527)
 // visualState() -> int: creates a VisualState. A visual state: the values its
 // [`setters`](Self::setters) set while it is the current state of its
 // [`VisualStateGroup`](super::VisualStateGroup). The [`storyboard`](Self::storyboard) of the
@@ -1647,14 +1655,14 @@ fn visualLayerManager() = ferro_create(typeId: 526)
 // (docs/porting/winui-calculator-gaps.md, section 5.5). Deviation
 // (docs/porting/winui-controls.md, VisualStateManager): `x:Name` names the state but does not
 // register it in the name scope, so `find_name` does not find it.
-fn visualState() = ferro_create(typeId: 527)
+fn visualState() = ferro_create(typeId: 528)
 // visualStateGroup() -> int: creates a VisualStateGroup. A group of mutually exclusive
 // [`VisualState`]s: at most one of them is the [`current_state`](Self::current_state) of the
 // group, null at first. The groups of an element are the attached
 // [`VisualStateManager::visual_state_groups_property`](super::VisualStateManager::visual_state_groups_property);
 // `VisualStateManager::go_to_state` changes the state of the group that has the state of the
 // name it is given.
-fn visualStateGroup() = ferro_create(typeId: 528)
+fn visualStateGroup() = ferro_create(typeId: 529)
 // visualStateManager() -> int: creates a VisualStateManager. Manages the visual states of
 // controls and the transitions between them. The visual states of an element are the
 // [`visual_state_groups_property`](Self::visual_state_groups_property) attached to the root of
@@ -1664,7 +1672,7 @@ fn visualStateGroup() = ferro_create(typeId: 528)
 // custom manager derives from this class, overrides
 // [`go_to_state_core`](VisualStateManagerImpl::go_to_state_core) and is set on the root with
 // [`set_custom_visual_state_manager`](Self::set_custom_visual_state_manager).
-fn visualStateManager() = ferro_create(typeId: 529)
+fn visualStateManager() = ferro_create(typeId: 530)
 // visualTransition() -> int: creates a VisualTransition. How a
 // [`VisualStateGroup`](super::VisualStateGroup) changes from one state to another when
 // `GoToState` is called with transitions (WinUI's `VisualTransition`). A transition applies
@@ -1674,9 +1682,9 @@ fn visualStateManager() = ferro_create(typeId: 529)
 // [`generated_easing_function`](Self::generated_easing_function), animations it generates from
 // the values of the old state to those of the new one; the setters and the storyboard of the
 // new state apply when they have completed.
-fn visualTransition() = ferro_create(typeId: 530)
+fn visualTransition() = ferro_create(typeId: 531)
 // window() -> int: creates a Window. A top-level window.
-fn window() = ferro_create(typeId: 531)
+fn window() = ferro_create(typeId: 532)
 // windowDrawnDecorations() -> int: creates a WindowDrawnDecorations. Manages client-side
 // window decorations (app-drawn window frame). This is a logical element that holds the
 // decorations template and properties. The host of the top-level extracts the overlay,
@@ -1684,24 +1692,24 @@ fn window() = ferro_create(typeId: 531)
 // tree. Pseudo-classes: `:normal`, `:maximized`, `:fullscreen`, `:has-shadow`, `:has-border`,
 // `:has-titlebar`, `:has-maximize`, `:has-fullscreen`, `:has-minimize`, `:has-close`,
 // `:has-title`.
-fn windowDrawnDecorations() = ferro_create(typeId: 535)
+fn windowDrawnDecorations() = ferro_create(typeId: 536)
 // windowDrawnDecorationsContent() -> int: creates a WindowDrawnDecorationsContent. Holds the
 // template content for [`WindowDrawnDecorations`](super::WindowDrawnDecorations). Contains
 // three visual slots: underlay, overlay, and fullscreen popover.
-fn windowDrawnDecorationsContent() = ferro_create(typeId: 536)
+fn windowDrawnDecorationsContent() = ferro_create(typeId: 537)
 // windowNotificationManager() -> int: creates a WindowNotificationManager. An
 // [`INotificationManager`] that displays notifications in a window.
-fn windowNotificationManager() = ferro_create(typeId: 537)
+fn windowNotificationManager() = ferro_create(typeId: 538)
 // wrapPanel() -> int: creates a WrapPanel. Positions child elements in sequential position
 // from left to right, breaking content to the next line at the edge of the containing box.
 // Subsequent ordering happens sequentially from top to bottom or from right to left, depending
 // on the value of the `Orientation` property.
-fn wrapPanel() = ferro_create(typeId: 538)
+fn wrapPanel() = ferro_create(typeId: 539)
 // xamlAmbientLight() -> int: creates a XamlAmbientLight. The ambient light of Reveal (WinUI's
 // internal `XamlAmbientLight`), also usable on its own: an ambient composition light of its
 // [`color`](Self::color) that lights the targets of its id; the attached
 // [`is_target`](Self::is_target_property) makes an element or a brush a target.
-fn xamlAmbientLight() = ferro_create(typeId: 539)
+fn xamlAmbientLight() = ferro_create(typeId: 540)
 // xamlUiCommand() -> int: creates a XamlUICommand. A command that carries the user experience
 // of the command with it (WinUI's `XamlUICommand`): a [`label`](Self::label), an
 // [`icon_source`](Self::icon_source), the
@@ -1723,7 +1731,7 @@ fn xamlAmbientLight() = ferro_create(typeId: 539)
 // `AutomationProperties.AccessKey` and the description as their
 // `AutomationProperties.HelpText` and tool tip. None of this code runs in an application that
 // creates no `XamlUICommand`.
-fn xamlUiCommand() = ferro_create(typeId: 542)
+fn xamlUiCommand() = ferro_create(typeId: 543)
 
 // ---- properties ----------------------------------------------------------------------------
 
@@ -4636,57 +4644,47 @@ fn groupPadding(object, value) = {
 // getGroupPadding(object: int) -> string: reads GroupPadding (ItemsStackPanel, ItemsWrapGrid);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
 fn getGroupPadding(object) = "${ferro_get_cstr_or(object: object, property: 359, fallback: "")}"
-// hapticFeedbackIsEnabled(object: int, value: bool) -> int: sets HapticFeedback.IsEnabled
-// (HapticFeedback). Defines the `IsEnabled` attached property.
-fn hapticFeedbackIsEnabled(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 360, value: value ? toInt8(1) : toInt8(0))
-    object
-}
-// getHapticFeedbackIsEnabled(object: int) -> bool: reads HapticFeedback.IsEnabled
-// (HapticFeedback); the fallback of its kind when the read fails (`failure()` tells): a plain
-// value, no Result.
-fn getHapticFeedbackIsEnabled(object) = ferro_get_bool_or(object: object, property: 360, fallback: toInt8(0)) != toInt8(0)
 // getHasBorder(object: int) -> bool: reads HasBorder (WindowDrawnDecorations); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getHasBorder(object) = ferro_get_bool_or(object: object, property: 361, fallback: toInt8(0)) != toInt8(0)
+fn getHasBorder(object) = ferro_get_bool_or(object: object, property: 360, fallback: toInt8(0)) != toInt8(0)
 // getHasMirrorTransform(object: int) -> bool: reads HasMirrorTransform (Visual); the fallback
 // of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getHasMirrorTransform(object) = ferro_get_bool_or(object: object, property: 362, fallback: toInt8(0)) != toInt8(0)
+fn getHasMirrorTransform(object) = ferro_get_bool_or(object: object, property: 361, fallback: toInt8(0)) != toInt8(0)
 // getHasOverflowContent(object: int) -> bool: reads HasOverflowContent (RichTextBlock); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getHasOverflowContent(object) = ferro_get_bool_or(object: object, property: 363, fallback: toInt8(0)) != toInt8(0)
+fn getHasOverflowContent(object) = ferro_get_bool_or(object: object, property: 362, fallback: toInt8(0)) != toInt8(0)
 // getHasSecondaryCommands(object: int) -> bool: reads HasSecondaryCommands (CommandBar); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getHasSecondaryCommands(object) = ferro_get_bool_or(object: object, property: 364, fallback: toInt8(0)) != toInt8(0)
+fn getHasSecondaryCommands(object) = ferro_get_bool_or(object: object, property: 363, fallback: toInt8(0)) != toInt8(0)
 // hasShadow(object: int, value: bool) -> int: sets HasShadow (NavigationPage,
 // WindowDrawnDecorations). Defines the `HasShadow` property.
 fn hasShadow(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 365, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 364, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getHasShadow(object: int) -> bool: reads HasShadow (NavigationPage, WindowDrawnDecorations);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getHasShadow(object) = ferro_get_bool_or(object: object, property: 365, fallback: toInt8(0)) != toInt8(0)
+fn getHasShadow(object) = ferro_get_bool_or(object: object, property: 364, fallback: toInt8(0)) != toInt8(0)
 // getHasTitleBar(object: int) -> bool: reads HasTitleBar (WindowDrawnDecorations); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getHasTitleBar(object) = ferro_get_bool_or(object: object, property: 366, fallback: toInt8(0)) != toInt8(0)
+fn getHasTitleBar(object) = ferro_get_bool_or(object: object, property: 365, fallback: toInt8(0)) != toInt8(0)
 // hasUnrealizedChildren(object: int, value: bool) -> int: sets HasUnrealizedChildren
 // (NavigationViewItem). Defines the `HasUnrealizedChildren` property: whether the item has
 // children that the application adds when it expands.
 fn hasUnrealizedChildren(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 367, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 366, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getHasUnrealizedChildren(object: int) -> bool: reads HasUnrealizedChildren
 // (NavigationViewItem); the fallback of its kind when the read fails (`failure()` tells): a
 // plain value, no Result.
-fn getHasUnrealizedChildren(object) = ferro_get_bool_or(object: object, property: 367, fallback: toInt8(0)) != toInt8(0)
+fn getHasUnrealizedChildren(object) = ferro_get_bool_or(object: object, property: 366, fallback: toInt8(0)) != toInt8(0)
 // header(object: int, value: string) -> int: sets Header (HeaderedContentControl,
 // HeaderedItemsControl, HeaderedSelectingItemsControl, ListViewBase, NativeMenuItem,
 // NavigationView, NumberBox, Page, PivotItem, RichEditBox, TabViewItem, TableViewColumn).
 // Defines the `Header` property.
 fn header(object, value) = {
-    let _ = ferro_set_str(object: object, property: 368, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 367, text: value, length: -1)
     object
 }
 // headerObject(object: int, value: int) -> int: sets Header (HeaderedContentControl,
@@ -4694,114 +4692,121 @@ fn header(object, value) = {
 // NavigationView, NumberBox, Page, PivotItem, RichEditBox, TabViewItem, TableViewColumn) to an
 // object; 0 is null.
 fn headerObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 368, value: value)
+    let _ = ferro_set_handle(object: object, property: 367, value: value)
     object
 }
 // getHeader(object: int) -> string: reads Header (HeaderedContentControl,
 // HeaderedItemsControl, HeaderedSelectingItemsControl, ListViewBase, NativeMenuItem,
 // NavigationView, NumberBox, Page, PivotItem, RichEditBox, TabViewItem, TableViewColumn); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getHeader(object) = "${ferro_get_cstr_or(object: object, property: 368, fallback: "")}"
+fn getHeader(object) = "${ferro_get_cstr_or(object: object, property: 367, fallback: "")}"
 // headerBackground(object: int, value: string) -> int: sets HeaderBackground (Calendar,
 // CalendarItem). Defines the `HeaderBackground` property.
 fn headerBackground(object, value) = {
-    let _ = ferro_set_str(object: object, property: 369, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 368, text: value, length: -1)
     object
 }
 // getHeaderBackground(object: int) -> string: reads HeaderBackground (Calendar, CalendarItem);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getHeaderBackground(object) = "${ferro_get_cstr_or(object: object, property: 369, fallback: "")}"
+fn getHeaderBackground(object) = "${ferro_get_cstr_or(object: object, property: 368, fallback: "")}"
 // headerContainerStyleObject(object: int, value: int) -> int: sets HeaderContainerStyle
 // (GroupStyle) to an object; 0 is null.
 fn headerContainerStyleObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 370, value: value)
+    let _ = ferro_set_handle(object: object, property: 369, value: value)
     object
 }
 // headerFocusVisualPlacement(object: int, value: PivotHeaderFocusVisualPlacement) -> int: sets
 // HeaderFocusVisualPlacement (Pivot). Defines the `HeaderFocusVisualPlacement` property.
 fn headerFocusVisualPlacement(object, value) = {
-    let _ = ferro_set_str(object: object, property: 371, text: pivotHeaderFocusVisualPlacementName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 370, text: pivotHeaderFocusVisualPlacementName(value: value), length: -1)
     object
 }
 // headerThemeObject(object: int, value: int) -> int: sets HeaderTheme (TableViewColumn) to an
 // object; 0 is null.
 fn headerThemeObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 373, value: value)
+    let _ = ferro_set_handle(object: object, property: 372, value: value)
     object
 }
 // headerToolTip(object: int, value: string) -> int: sets HeaderToolTip (TableViewColumn).
 // Defines the `HeaderToolTip` property (WinUI).
 fn headerToolTip(object, value) = {
-    let _ = ferro_set_str(object: object, property: 374, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 373, text: value, length: -1)
     object
 }
 // headerToolTipObject(object: int, value: int) -> int: sets HeaderToolTip (TableViewColumn) to
 // an object; 0 is null.
 fn headerToolTipObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 374, value: value)
+    let _ = ferro_set_handle(object: object, property: 373, value: value)
     object
 }
 // getHeaderToolTip(object: int) -> string: reads HeaderToolTip (TableViewColumn); the fallback
 // of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getHeaderToolTip(object) = "${ferro_get_cstr_or(object: object, property: 374, fallback: "")}"
+fn getHeaderToolTip(object) = "${ferro_get_cstr_or(object: object, property: 373, fallback: "")}"
 // height(object: int, value: float) -> int: sets Height (Layoutable, RowDefinition). Defines
 // the `Height` property.
 fn height(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 375, value: value)
+    let _ = ferro_set_f64(object: object, property: 374, value: value)
     object
 }
 // heightText(object: int, value: string) -> int: sets Height (Layoutable, RowDefinition).
 // Defines the `Height` property.
 fn heightText(object, value) = {
-    let _ = ferro_set_str(object: object, property: 375, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 374, text: value, length: -1)
     object
 }
 // getHeight(object: int) -> float: reads Height (Layoutable, RowDefinition); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getHeight(object) = ferro_get_f64_or(object: object, property: 375, fallback: 0.0)
+fn getHeight(object) = ferro_get_f64_or(object: object, property: 374, fallback: 0.0)
 // hideDelay(object: int, value: string) -> int: sets HideDelay (ScrollBar). Defines the
 // `HideDelay` property.
 fn hideDelay(object, value) = {
-    let _ = ferro_set_str(object: object, property: 376, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 375, text: value, length: -1)
     object
 }
 // getHideDelay(object: int) -> string: reads HideDelay (ScrollBar); the fallback of its kind
 // when the read fails (`failure()` tells): a plain value, no Result.
-fn getHideDelay(object) = "${ferro_get_cstr_or(object: object, property: 376, fallback: "")}"
+fn getHideDelay(object) = "${ferro_get_cstr_or(object: object, property: 375, fallback: "")}"
 // hidePromptOnLeave(object: int, value: bool) -> int: sets HidePromptOnLeave (MaskedTextBox).
 // Defines the `HidePromptOnLeave` property.
 fn hidePromptOnLeave(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 377, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 376, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getHidePromptOnLeave(object: int) -> bool: reads HidePromptOnLeave (MaskedTextBox); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getHidePromptOnLeave(object) = ferro_get_bool_or(object: object, property: 377, fallback: toInt8(0)) != toInt8(0)
+fn getHidePromptOnLeave(object) = ferro_get_bool_or(object: object, property: 376, fallback: toInt8(0)) != toInt8(0)
 // hidesIfEmpty(object: int, value: bool) -> int: sets HidesIfEmpty (GroupStyle). Defines the
 // `HidesIfEmpty` property.
 fn hidesIfEmpty(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 378, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 377, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getHidesIfEmpty(object: int) -> bool: reads HidesIfEmpty (GroupStyle); the fallback of its
 // kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getHidesIfEmpty(object) = ferro_get_bool_or(object: object, property: 378, fallback: toInt8(0)) != toInt8(0)
+fn getHidesIfEmpty(object) = ferro_get_bool_or(object: object, property: 377, fallback: toInt8(0)) != toInt8(0)
 // horizontalAlignment(object: int, value: HorizontalAlignment) -> int: sets
 // HorizontalAlignment (Layoutable). Defines the `HorizontalAlignment` property.
 fn horizontalAlignment(object, value) = {
-    let _ = ferro_set_str(object: object, property: 379, text: horizontalAlignmentName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 378, text: horizontalAlignmentName(value: value), length: -1)
     object
 }
 // horizontalAnchorRatio(object: int, value: float) -> int: sets HorizontalAnchorRatio
 // (ScrollPresenter, ScrollView). Defines the `HorizontalAnchorRatio` property (default 0).
 fn horizontalAnchorRatio(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 380, value: value)
+    let _ = ferro_set_f64(object: object, property: 379, value: value)
     object
 }
 // getHorizontalAnchorRatio(object: int) -> float: reads HorizontalAnchorRatio
 // (ScrollPresenter, ScrollView); the fallback of its kind when the read fails (`failure()`
 // tells): a plain value, no Result.
-fn getHorizontalAnchorRatio(object) = ferro_get_f64_or(object: object, property: 380, fallback: 0.0)
+fn getHorizontalAnchorRatio(object) = ferro_get_f64_or(object: object, property: 379, fallback: 0.0)
+// horizontalChildrenAlignment(object: int, value: HorizontalAlignment) -> int: sets
+// HorizontalChildrenAlignment (VariableSizedWrapGrid). Defines the
+// `HorizontalChildrenAlignment` property (`Left` by default).
+fn horizontalChildrenAlignment(object, value) = {
+    let _ = ferro_set_str(object: object, property: 380, text: horizontalAlignmentName(value: value), length: -1)
+    object
+}
 // horizontalContentAlignment(object: int, value: HorizontalAlignment) -> int: sets
 // HorizontalContentAlignment (CalendarDatePicker, ComboBox, ContentControl, ContentPage,
 // ContentPresenter, DrawerPage, NumericUpDown, TabControl, TableViewColumn, TextBox). Defines
@@ -5989,13 +5994,14 @@ fn itemFormat(object, value) = {
 // of its kind when the read fails (`failure()` tells): a plain value, no Result.
 fn getItemFormat(object) = "${ferro_get_cstr_or(object: object, property: 520, fallback: "")}"
 // itemHeight(object: int, value: float) -> int: sets ItemHeight (DateTimePickerPanel,
-// WrapPanel). Defines the `ItemHeight` property.
+// VariableSizedWrapGrid, WrapPanel). Defines the `ItemHeight` property.
 fn itemHeight(object, value) = {
     let _ = ferro_set_f64(object: object, property: 521, value: value)
     object
 }
-// getItemHeight(object: int) -> float: reads ItemHeight (DateTimePickerPanel, WrapPanel); the
-// fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
+// getItemHeight(object: int) -> float: reads ItemHeight (DateTimePickerPanel,
+// VariableSizedWrapGrid, WrapPanel); the fallback of its kind when the read fails (`failure()`
+// tells): a plain value, no Result.
 fn getItemHeight(object) = ferro_get_f64_or(object: object, property: 521, fallback: 0.0)
 // itemInfoObject(object: int, value: int) -> int: sets ItemInfo (RatingControl) to an object;
 // 0 is null.
@@ -6012,14 +6018,15 @@ fn itemSpacing(object, value) = {
 // getItemSpacing(object: int) -> float: reads ItemSpacing (WrapPanel); the fallback of its
 // kind when the read fails (`failure()` tells): a plain value, no Result.
 fn getItemSpacing(object) = ferro_get_f64_or(object: object, property: 524, fallback: 0.0)
-// itemWidth(object: int, value: float) -> int: sets ItemWidth (WrapPanel). Defines the
-// `ItemWidth` property.
+// itemWidth(object: int, value: float) -> int: sets ItemWidth (VariableSizedWrapGrid,
+// WrapPanel). Defines the `ItemWidth` property: the width of a cell, or NaN (the default) for
+// the desired width of the first child.
 fn itemWidth(object, value) = {
     let _ = ferro_set_f64(object: object, property: 527, value: value)
     object
 }
-// getItemWidth(object: int) -> float: reads ItemWidth (WrapPanel); the fallback of its kind
-// when the read fails (`failure()` tells): a plain value, no Result.
+// getItemWidth(object: int) -> float: reads ItemWidth (VariableSizedWrapGrid, WrapPanel); the
+// fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
 fn getItemWidth(object) = ferro_get_f64_or(object: object, property: 527, fallback: 0.0)
 // itemWidthBottom(object: int, value: float) -> int: sets ItemWidthBottom (CommandBar).
 // Defines the `ItemWidthBottom` property.
@@ -6608,14 +6615,15 @@ fn maximumText(object, value) = {
 // tells): a plain value, no Result.
 fn getMaximum(object) = ferro_get_f64_or(object: object, property: 603, fallback: 0.0)
 // maximumRowsOrColumns(object: int, value: int) -> int: sets MaximumRowsOrColumns
-// (ItemsWrapGrid). Defines the `MaximumRowsOrColumns` property: the items of a row (or a
-// column) at most; -1 (WinUI's default) wraps at the edge only.
+// (ItemsWrapGrid, VariableSizedWrapGrid). Defines the `MaximumRowsOrColumns` property: the
+// items of a row (or a column) at most; -1 (WinUI's default) wraps at the edge only.
 fn maximumRowsOrColumns(object, value) = {
     let _ = ferro_set_i64(object: object, property: 604, value: value)
     object
 }
-// getMaximumRowsOrColumns(object: int) -> int: reads MaximumRowsOrColumns (ItemsWrapGrid); the
-// fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
+// getMaximumRowsOrColumns(object: int) -> int: reads MaximumRowsOrColumns (ItemsWrapGrid,
+// VariableSizedWrapGrid); the fallback of its kind when the read fails (`failure()` tells): a
+// plain value, no Result.
 fn getMaximumRowsOrColumns(object) = ferro_get_i64_or(object: object, property: 604, fallback: 0)
 // menuObject(object: int, value: int) -> int: sets Menu (NativeMenuItem, TrayIcon) to an
 // object; 0 is null.
@@ -7125,15 +7133,16 @@ fn openPaneLength(object, value) = {
 fn getOpenPaneLength(object) = ferro_get_f64_or(object: object, property: 669, fallback: 0.0)
 // orientation(object: int, value: Orientation) -> int: sets Orientation (PipsPager,
 // ProgressBar, RefreshVisualizer, ScrollBar, Slider, StackPanel, TickBar, Track,
-// VirtualizingStackPanel, WrapPanel). Defines the `Orientation` property.
+// VariableSizedWrapGrid, VirtualizingStackPanel, WrapPanel). Defines the `Orientation`
+// property.
 fn orientation(object, value) = {
     let _ = ferro_set_str(object: object, property: 670, text: orientationName(value: value), length: -1)
     object
 }
 // orientationRefreshVisualizerOrientation(object: int, value: RefreshVisualizerOrientation) ->
 // int: sets Orientation (PipsPager, ProgressBar, RefreshVisualizer, ScrollBar, Slider,
-// StackPanel, TickBar, Track, VirtualizingStackPanel, WrapPanel). Defines the `Orientation`
-// property.
+// StackPanel, TickBar, Track, VariableSizedWrapGrid, VirtualizingStackPanel, WrapPanel).
+// Defines the `Orientation` property.
 fn orientationRefreshVisualizerOrientation(object, value) = {
     let _ = ferro_set_str(object: object, property: 670, text: refreshVisualizerOrientationName(value: value), length: -1)
     object
@@ -10670,146 +10679,177 @@ fn valueMemberBinding(object, value) = {
 // getValueMemberBinding(object: int) -> string: reads ValueMemberBinding (AutoCompleteBox);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
 fn getValueMemberBinding(object) = "${ferro_get_cstr_or(object: object, property: 1098, fallback: "")}"
+// variableSizedWrapGridColumnSpan(object: int, value: int) -> int: sets
+// VariableSizedWrapGrid.ColumnSpan (VariableSizedWrapGrid). Defines the `ColumnSpan` attached
+// property: the number of columns a child's tile spans (a value of zero or less is one; 1 by
+// default).
+fn variableSizedWrapGridColumnSpan(object, value) = {
+    let _ = ferro_set_i64(object: object, property: 1099, value: value)
+    object
+}
+// getVariableSizedWrapGridColumnSpan(object: int) -> int: reads
+// VariableSizedWrapGrid.ColumnSpan (VariableSizedWrapGrid); the fallback of its kind when the
+// read fails (`failure()` tells): a plain value, no Result.
+fn getVariableSizedWrapGridColumnSpan(object) = ferro_get_i64_or(object: object, property: 1099, fallback: 0)
+// variableSizedWrapGridRowSpan(object: int, value: int) -> int: sets
+// VariableSizedWrapGrid.RowSpan (VariableSizedWrapGrid). Defines the `RowSpan` attached
+// property: the number of rows a child's tile spans (a value of zero or less is one; 1 by
+// default).
+fn variableSizedWrapGridRowSpan(object, value) = {
+    let _ = ferro_set_i64(object: object, property: 1100, value: value)
+    object
+}
+// getVariableSizedWrapGridRowSpan(object: int) -> int: reads VariableSizedWrapGrid.RowSpan
+// (VariableSizedWrapGrid); the fallback of its kind when the read fails (`failure()` tells): a
+// plain value, no Result.
+fn getVariableSizedWrapGridRowSpan(object) = ferro_get_i64_or(object: object, property: 1100, fallback: 0)
 // verticalAlignment(object: int, value: VerticalAlignment) -> int: sets VerticalAlignment
 // (Layoutable). Defines the `VerticalAlignment` property.
 fn verticalAlignment(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1099, text: verticalAlignmentName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1101, text: verticalAlignmentName(value: value), length: -1)
     object
 }
 // verticalAnchorRatio(object: int, value: float) -> int: sets VerticalAnchorRatio
 // (ScrollPresenter, ScrollView). Defines the `VerticalAnchorRatio` property (default 0).
 fn verticalAnchorRatio(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 1100, value: value)
+    let _ = ferro_set_f64(object: object, property: 1102, value: value)
     object
 }
 // getVerticalAnchorRatio(object: int) -> float: reads VerticalAnchorRatio (ScrollPresenter,
 // ScrollView); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getVerticalAnchorRatio(object) = ferro_get_f64_or(object: object, property: 1100, fallback: 0.0)
+fn getVerticalAnchorRatio(object) = ferro_get_f64_or(object: object, property: 1102, fallback: 0.0)
+// verticalChildrenAlignment(object: int, value: VerticalAlignment) -> int: sets
+// VerticalChildrenAlignment (VariableSizedWrapGrid). Defines the `VerticalChildrenAlignment`
+// property (`Top` by default).
+fn verticalChildrenAlignment(object, value) = {
+    let _ = ferro_set_str(object: object, property: 1103, text: verticalAlignmentName(value: value), length: -1)
+    object
+}
 // verticalContentAlignment(object: int, value: VerticalAlignment) -> int: sets
 // VerticalContentAlignment (CalendarDatePicker, ComboBox, ContentControl, ContentPage,
 // ContentPresenter, DatePicker, DrawerPage, NumericUpDown, TabControl, TextBox, TimePicker).
 // Defines the `VerticalContentAlignment` property.
 fn verticalContentAlignment(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1101, text: verticalAlignmentName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1104, text: verticalAlignmentName(value: value), length: -1)
     object
 }
 // verticalOffset(object: int, value: float) -> int: sets VerticalOffset (ContextMenu, Popup,
 // PopupFlyoutBase). Defines the `VerticalOffset` property.
 fn verticalOffset(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 1102, value: value)
+    let _ = ferro_set_f64(object: object, property: 1105, value: value)
     object
 }
 // getVerticalOffset(object: int) -> float: reads VerticalOffset (ContextMenu, Popup,
 // PopupFlyoutBase); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getVerticalOffset(object) = ferro_get_f64_or(object: object, property: 1102, fallback: 0.0)
+fn getVerticalOffset(object) = ferro_get_f64_or(object: object, property: 1105, fallback: 0.0)
 // verticalOrientationPadding(object: int, value: string) -> int: sets
 // VerticalOrientationPadding (InfoBarPanel). Defines the `VerticalOrientationPadding`
 // property.
 fn verticalOrientationPadding(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1103, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1106, text: value, length: -1)
     object
 }
 // getVerticalOrientationPadding(object: int) -> string: reads VerticalOrientationPadding
 // (InfoBarPanel); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getVerticalOrientationPadding(object) = "${ferro_get_cstr_or(object: object, property: 1103, fallback: "")}"
+fn getVerticalOrientationPadding(object) = "${ferro_get_cstr_or(object: object, property: 1106, fallback: "")}"
 // verticalScrollBarVisibility(object: int, value: ScrollingScrollBarVisibility) -> int: sets
 // VerticalScrollBarVisibility (ScrollView). Defines the `VerticalScrollBarVisibility` property
 // (default `Auto`).
 fn verticalScrollBarVisibility(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1104, text: scrollingScrollBarVisibilityName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1107, text: scrollingScrollBarVisibilityName(value: value), length: -1)
     object
 }
 // verticalScrollChainMode(object: int, value: ScrollingChainMode) -> int: sets
 // VerticalScrollChainMode (ScrollPresenter, ScrollView). Defines the `VerticalScrollChainMode`
 // property (default `Auto`).
 fn verticalScrollChainMode(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1105, text: scrollingChainModeName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1108, text: scrollingChainModeName(value: value), length: -1)
     object
 }
 // verticalScrollMode(object: int, value: ScrollingScrollMode) -> int: sets VerticalScrollMode
 // (ScrollPresenter, ScrollView). Defines the `VerticalScrollMode` property (default `Auto`).
 fn verticalScrollMode(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1106, text: scrollingScrollModeName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1109, text: scrollingScrollModeName(value: value), length: -1)
     object
 }
 // verticalScrollRailMode(object: int, value: ScrollingRailMode) -> int: sets
 // VerticalScrollRailMode (ScrollPresenter, ScrollView). Defines the `VerticalScrollRailMode`
 // property (default `Enabled`).
 fn verticalScrollRailMode(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1107, text: scrollingRailModeName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1110, text: scrollingRailModeName(value: value), length: -1)
     object
 }
 // verticalSpacing(object: int, value: float) -> int: sets VerticalSpacing (DockPanel). Defines
 // the `VerticalSpacing` property.
 fn verticalSpacing(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 1108, value: value)
+    let _ = ferro_set_f64(object: object, property: 1111, value: value)
     object
 }
 // getVerticalSpacing(object: int) -> float: reads VerticalSpacing (DockPanel); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getVerticalSpacing(object) = ferro_get_f64_or(object: object, property: 1108, fallback: 0.0)
+fn getVerticalSpacing(object) = ferro_get_f64_or(object: object, property: 1111, fallback: 0.0)
 // viewboxOf(object: int, value: string) -> int: sets Viewbox (DrawingImage). Defines the
 // `Viewbox` property.
 fn viewboxOf(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1109, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1112, text: value, length: -1)
     object
 }
 // getViewbox(object: int) -> string: reads Viewbox (DrawingImage); the fallback of its kind
 // when the read fails (`failure()` tells): a plain value, no Result.
-fn getViewbox(object) = "${ferro_get_cstr_or(object: object, property: 1109, fallback: "")}"
+fn getViewbox(object) = "${ferro_get_cstr_or(object: object, property: 1112, fallback: "")}"
 // viewport(object: int, value: string) -> int: sets Viewport (ScrollContentPresenter,
 // ScrollGestureRecognizer, ScrollViewer). Defines the `Viewport` property.
 fn viewport(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1110, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1113, text: value, length: -1)
     object
 }
 // getViewport(object: int) -> string: reads Viewport (ScrollContentPresenter,
 // ScrollGestureRecognizer, ScrollViewer); the fallback of its kind when the read fails
 // (`failure()` tells): a plain value, no Result.
-fn getViewport(object) = "${ferro_get_cstr_or(object: object, property: 1110, fallback: "")}"
+fn getViewport(object) = "${ferro_get_cstr_or(object: object, property: 1113, fallback: "")}"
 // viewportFraction(object: int, value: float) -> int: sets ViewportFraction (Carousel).
 // Defines the `ViewportFraction` property.
 fn viewportFraction(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 1111, value: value)
+    let _ = ferro_set_f64(object: object, property: 1114, value: value)
     object
 }
 // getViewportFraction(object: int) -> float: reads ViewportFraction (Carousel); the fallback
 // of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getViewportFraction(object) = ferro_get_f64_or(object: object, property: 1111, fallback: 0.0)
+fn getViewportFraction(object) = ferro_get_f64_or(object: object, property: 1114, fallback: 0.0)
 // viewportSize(object: int, value: float) -> int: sets ViewportSize (ScrollBar, Track).
 // Defines the `ViewportSize` property.
 fn viewportSize(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 1112, value: value)
+    let _ = ferro_set_f64(object: object, property: 1115, value: value)
     object
 }
 // getViewportSize(object: int) -> float: reads ViewportSize (ScrollBar, Track); the fallback
 // of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getViewportSize(object) = ferro_get_f64_or(object: object, property: 1112, fallback: 0.0)
+fn getViewportSize(object) = ferro_get_f64_or(object: object, property: 1115, fallback: 0.0)
 // visibility(object: int, value: ScrollBarVisibility) -> int: sets Visibility (ScrollBar).
 // Defines the `Visibility` property.
 fn visibility(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1113, text: scrollBarVisibilityName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1116, text: scrollBarVisibilityName(value: value), length: -1)
     object
 }
 // visualObject(object: int, value: int) -> int: sets Visual (VisualBrush) to an object; 0 is
 // null.
 fn visualObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 1114, value: value)
+    let _ = ferro_set_handle(object: object, property: 1117, value: value)
     object
 }
 // visualFlowDirection(object: int, value: FlowDirection) -> int: sets Visual.FlowDirection
 // (Visual). Defines the `FlowDirection` attached property.
 fn visualFlowDirection(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1115, text: flowDirectionName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1118, text: flowDirectionName(value: value), length: -1)
     object
 }
 // visualStateManagerCustomVisualStateManagerObject(object: int, value: int) -> int: sets
 // VisualStateManager.CustomVisualStateManager (VisualStateManager) to an object; 0 is null.
 fn visualStateManagerCustomVisualStateManagerObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 1117, value: value)
+    let _ = ferro_set_handle(object: object, property: 1120, value: value)
     object
 }
 // visualStateManagerVisualStateGroups(object: int, value: string) -> int: sets
@@ -10819,17 +10859,17 @@ fn visualStateManagerCustomVisualStateManagerObject(object, value) = {
 // collection when the element has none, which is what markup's property element syntax
 // (`<VisualStateManager.VisualStateGroups>`) adds the groups to.
 fn visualStateManagerVisualStateGroups(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1118, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1121, text: value, length: -1)
     object
 }
 // getVisualStateManagerVisualStateGroups(object: int) -> string: reads
 // VisualStateManager.VisualStateGroups (VisualStateManager); the fallback of its kind when the
 // read fails (`failure()` tells): a plain value, no Result.
-fn getVisualStateManagerVisualStateGroups(object) = "${ferro_get_cstr_or(object: object, property: 1118, fallback: "")}"
+fn getVisualStateManagerVisualStateGroups(object) = "${ferro_get_cstr_or(object: object, property: 1121, fallback: "")}"
 // visualizerObject(object: int, value: int) -> int: sets Visualizer (RefreshContainer) to an
 // object; 0 is null.
 fn visualizerObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 1119, value: value)
+    let _ = ferro_set_handle(object: object, property: 1122, value: value)
     object
 }
 // waylandPropertiesAppId(object: int, value: string) -> int: sets WaylandProperties.AppId
@@ -10841,50 +10881,50 @@ fn visualizerObject(object, value) = {
 // against the filename of the application's installed `.desktop` file (for example, using
 // `org.example.myapp` to match `org.example.myapp.desktop`).
 fn waylandPropertiesAppId(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1120, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1123, text: value, length: -1)
     object
 }
 // getWaylandPropertiesAppId(object: int) -> string: reads WaylandProperties.AppId
 // (WaylandProperties); the fallback of its kind when the read fails (`failure()` tells): a
 // plain value, no Result.
-fn getWaylandPropertiesAppId(object) = "${ferro_get_cstr_or(object: object, property: 1120, fallback: "")}"
+fn getWaylandPropertiesAppId(object) = "${ferro_get_cstr_or(object: object, property: 1123, fallback: "")}"
 // weekNumberRule(object: int, value: CalendarWeekRule) -> int: sets WeekNumberRule (Calendar,
 // CalendarDatePicker). Defines the `WeekNumberRule` property.
 fn weekNumberRule(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1121, text: calendarWeekRuleName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1124, text: calendarWeekRuleName(value: value), length: -1)
     object
 }
 // width(object: int, value: float) -> int: sets Width (ColumnDefinition, Layoutable,
 // TableViewColumn). Defines the `Width` property.
 fn width(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 1122, value: value)
+    let _ = ferro_set_f64(object: object, property: 1125, value: value)
     object
 }
 // widthText(object: int, value: string) -> int: sets Width (ColumnDefinition, Layoutable,
 // TableViewColumn). Defines the `Width` property.
 fn widthText(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1122, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1125, text: value, length: -1)
     object
 }
 // getWidth(object: int) -> float: reads Width (ColumnDefinition, Layoutable, TableViewColumn);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getWidth(object) = ferro_get_f64_or(object: object, property: 1122, fallback: 0.0)
+fn getWidth(object) = ferro_get_f64_or(object: object, property: 1125, fallback: 0.0)
 // win32PropertiesNonClientHitTestResult(object: int, value: Win32HitTestValue) -> int: sets
 // Win32Properties.NonClientHitTestResult (Win32Properties). Defines the
 // `NonClientHitTestResult` attached property: the non-client hit test result of a visual.
 fn win32PropertiesNonClientHitTestResult(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1123, text: win32HitTestValueName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1126, text: win32HitTestValueName(value: value), length: -1)
     object
 }
 // win32PropertiesWindowCornerPreference(object: int, value: WindowCornerPreference) -> int:
 // sets Win32Properties.WindowCornerPreference (Win32Properties).
 fn win32PropertiesWindowCornerPreference(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1124, text: windowCornerPreferenceName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1127, text: windowCornerPreferenceName(value: value), length: -1)
     object
 }
 // getWindowDecorationMargin(object: int) -> string: reads WindowDecorationMargin (Window); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getWindowDecorationMargin(object) = "${ferro_get_cstr_or(object: object, property: 1125, fallback: "")}"
+fn getWindowDecorationMargin(object) = "${ferro_get_cstr_or(object: object, property: 1128, fallback: "")}"
 // windowDecorationPropertiesElementRole(object: int, value: WindowDecorationsElementRole) ->
 // int: sets WindowDecorationProperties.ElementRole (WindowDecorationProperties). Defines the
 // `ElementRole` attached property. Marks a visual element with a specific role for non-client
@@ -10892,184 +10932,184 @@ fn getWindowDecorationMargin(object) = "${ferro_get_cstr_or(object: object, prop
 // children. Setting an element role only has an effect if the
 // `ExtendClientAreaToDecorationsHint` of the window is true.
 fn windowDecorationPropertiesElementRole(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1126, text: windowDecorationsElementRoleName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1129, text: windowDecorationsElementRoleName(value: value), length: -1)
     object
 }
 // windowDecorations(object: int, value: WindowDecorations) -> int: sets WindowDecorations
 // (Window). Defines the `WindowDecorations` property.
 fn windowDecorations(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1127, text: windowDecorationsName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1130, text: windowDecorationsName(value: value), length: -1)
     object
 }
 // windowDecorationsThemeObject(object: int, value: int) -> int: sets WindowDecorationsTheme
 // (Window) to an object; 0 is null.
 fn windowDecorationsThemeObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 1128, value: value)
+    let _ = ferro_set_handle(object: object, property: 1131, value: value)
     object
 }
 // windowDrawnDecorationsTitleBarDecorations(object: int, value: string) -> int: sets
 // WindowDrawnDecorations.TitleBarDecorations (WindowDrawnDecorations). Defines the
 // `TitleBarDecorations` attached property.
 fn windowDrawnDecorationsTitleBarDecorations(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1129, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1132, text: value, length: -1)
     object
 }
 // getWindowDrawnDecorationsTitleBarDecorations(object: int) -> string: reads
 // WindowDrawnDecorations.TitleBarDecorations (WindowDrawnDecorations); the fallback of its
 // kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getWindowDrawnDecorationsTitleBarDecorations(object) = "${ferro_get_cstr_or(object: object, property: 1129, fallback: "")}"
+fn getWindowDrawnDecorationsTitleBarDecorations(object) = "${ferro_get_cstr_or(object: object, property: 1132, fallback: "")}"
 // windowManagerAddShadowHint(object: int, value: bool) -> int: sets WindowManagerAddShadowHint
 // (ContextMenu, Popup, PopupRoot). Defines the `WindowManagerAddShadowHint` property.
 fn windowManagerAddShadowHint(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 1130, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 1133, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getWindowManagerAddShadowHint(object: int) -> bool: reads WindowManagerAddShadowHint
 // (ContextMenu, Popup, PopupRoot); the fallback of its kind when the read fails (`failure()`
 // tells): a plain value, no Result.
-fn getWindowManagerAddShadowHint(object) = ferro_get_bool_or(object: object, property: 1130, fallback: toInt8(0)) != toInt8(0)
+fn getWindowManagerAddShadowHint(object) = ferro_get_bool_or(object: object, property: 1133, fallback: toInt8(0)) != toInt8(0)
 // windowStartupLocation(object: int, value: WindowStartupLocation) -> int: sets
 // WindowStartupLocation (Window). Defines the `WindowStartupLocation` property.
 fn windowStartupLocation(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1131, text: windowStartupLocationName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1134, text: windowStartupLocationName(value: value), length: -1)
     object
 }
 // windowState(object: int, value: WindowState) -> int: sets WindowState (Window). Represents
 // the currently effective window state (normal, minimized, maximized).
 fn windowState(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1132, text: windowStateName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1135, text: windowStateName(value: value), length: -1)
     object
 }
 // wrap(object: int, value: FlexWrap) -> int: sets Wrap (FlexPanel). Defines the `Wrap`
 // property.
 fn wrap(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1133, text: flexWrapName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1136, text: flexWrapName(value: value), length: -1)
     object
 }
 // wrapMode(object: int, value: PipsPagerWrapMode) -> int: sets WrapMode (PipsPager). Defines
 // the `WrapMode` property.
 fn wrapMode(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1134, text: pipsPagerWrapModeName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1137, text: pipsPagerWrapModeName(value: value), length: -1)
     object
 }
 // wrapSelection(object: int, value: bool) -> int: sets WrapSelection (SelectingItemsControl).
 // Defines the `WrapSelection` property.
 fn wrapSelection(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 1135, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 1138, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getWrapSelection(object: int) -> bool: reads WrapSelection (SelectingItemsControl); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getWrapSelection(object) = ferro_get_bool_or(object: object, property: 1135, fallback: toInt8(0)) != toInt8(0)
+fn getWrapSelection(object) = ferro_get_bool_or(object: object, property: 1138, fallback: toInt8(0)) != toInt8(0)
 // x(object: int, value: float) -> int: sets X (TranslateTransform).
 fn x(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 1136, value: value)
+    let _ = ferro_set_f64(object: object, property: 1139, value: value)
     object
 }
 // getX(object: int) -> float: reads X (TranslateTransform); the fallback of its kind when the
 // read fails (`failure()` tells): a plain value, no Result.
-fn getX(object) = ferro_get_f64_or(object: object, property: 1136, fallback: 0.0)
+fn getX(object) = ferro_get_f64_or(object: object, property: 1139, fallback: 0.0)
 // x11PropertiesNetWmWindowType(object: int, value: X11NetWmWindowType) -> int: sets
 // X11Properties.NetWmWindowType (X11Properties). Defines the `NetWmWindowType` attached
 // property: the window type hint of the window.
 fn x11PropertiesNetWmWindowType(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1137, text: x11NetWmWindowTypeName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1140, text: x11NetWmWindowTypeName(value: value), length: -1)
     object
 }
 // x11PropertiesWmClass(object: int, value: string) -> int: sets X11Properties.WmClass
 // (X11Properties). Defines the `WmClass` attached property: the window class of the window.
 fn x11PropertiesWmClass(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1138, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1141, text: value, length: -1)
     object
 }
 // getX11PropertiesWmClass(object: int) -> string: reads X11Properties.WmClass (X11Properties);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getX11PropertiesWmClass(object) = "${ferro_get_cstr_or(object: object, property: 1138, fallback: "")}"
+fn getX11PropertiesWmClass(object) = "${ferro_get_cstr_or(object: object, property: 1141, fallback: "")}"
 // xyFocusNavigationModes(object: int, value: string) -> int: sets XYFocus.NavigationModes
 // (XYFocus). Defines the XY focus navigation modes that are enabled for the element.
 fn xyFocusNavigationModes(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1139, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1142, text: value, length: -1)
     object
 }
 // getXyFocusNavigationModes(object: int) -> string: reads XYFocus.NavigationModes (XYFocus);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getXyFocusNavigationModes(object) = "${ferro_get_cstr_or(object: object, property: 1139, fallback: "")}"
+fn getXyFocusNavigationModes(object) = "${ferro_get_cstr_or(object: object, property: 1142, fallback: "")}"
 // xamlAmbientLightIsTarget(object: int, value: bool) -> int: sets XamlAmbientLight.IsTarget
 // (XamlAmbientLight). `IsTarget` (attached): the ambient lights light the element or brush it
 // is set on.
 fn xamlAmbientLightIsTarget(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 1140, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 1143, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getXamlAmbientLightIsTarget(object: int) -> bool: reads XamlAmbientLight.IsTarget
 // (XamlAmbientLight); the fallback of its kind when the read fails (`failure()` tells): a
 // plain value, no Result.
-fn getXamlAmbientLightIsTarget(object) = ferro_get_bool_or(object: object, property: 1140, fallback: toInt8(0)) != toInt8(0)
+fn getXamlAmbientLightIsTarget(object) = ferro_get_bool_or(object: object, property: 1143, fallback: toInt8(0)) != toInt8(0)
 // y(object: int, value: float) -> int: sets Y (TranslateTransform).
 fn y(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 1142, value: value)
+    let _ = ferro_set_f64(object: object, property: 1145, value: value)
     object
 }
 // getY(object: int) -> float: reads Y (TranslateTransform); the fallback of its kind when the
 // read fails (`failure()` tells): a plain value, no Result.
-fn getY(object) = ferro_get_f64_or(object: object, property: 1142, fallback: 0.0)
+fn getY(object) = ferro_get_f64_or(object: object, property: 1145, fallback: 0.0)
 // yearFormat(object: int, value: string) -> int: sets YearFormat (DatePicker,
 // DatePickerPresenter). Defines the `YearFormat` property.
 fn yearFormat(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1143, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1146, text: value, length: -1)
     object
 }
 // getYearFormat(object: int) -> string: reads YearFormat (DatePicker, DatePickerPresenter);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getYearFormat(object) = "${ferro_get_cstr_or(object: object, property: 1143, fallback: "")}"
+fn getYearFormat(object) = "${ferro_get_cstr_or(object: object, property: 1146, fallback: "")}"
 // yearVisible(object: int, value: bool) -> int: sets YearVisible (DatePicker,
 // DatePickerPresenter). Defines the `YearVisible` property.
 fn yearVisible(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 1144, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 1147, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getYearVisible(object: int) -> bool: reads YearVisible (DatePicker, DatePickerPresenter);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getYearVisible(object) = ferro_get_bool_or(object: object, property: 1144, fallback: toInt8(0)) != toInt8(0)
+fn getYearVisible(object) = ferro_get_bool_or(object: object, property: 1147, fallback: toInt8(0)) != toInt8(0)
 // zIndex(object: int, value: int) -> int: sets ZIndex (Visual). Defines the `ZIndex` property.
 fn zIndex(object, value) = {
-    let _ = ferro_set_i64(object: object, property: 1145, value: value)
+    let _ = ferro_set_i64(object: object, property: 1148, value: value)
     object
 }
 // getZIndex(object: int) -> int: reads ZIndex (Visual); the fallback of its kind when the read
 // fails (`failure()` tells): a plain value, no Result.
-fn getZIndex(object) = ferro_get_i64_or(object: object, property: 1145, fallback: 0)
+fn getZIndex(object) = ferro_get_i64_or(object: object, property: 1148, fallback: 0)
 // zoomChainMode(object: int, value: ScrollingChainMode) -> int: sets ZoomChainMode
 // (ScrollPresenter, ScrollView). Defines the `ZoomChainMode` property (default `Auto`).
 fn zoomChainMode(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1146, text: scrollingChainModeName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1149, text: scrollingChainModeName(value: value), length: -1)
     object
 }
 // getZoomFactor(object: int) -> float: reads ZoomFactor (ScrollViewer); the fallback of its
 // kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getZoomFactor(object) = ferro_get_f64_or(object: object, property: 1147, fallback: 0.0)
+fn getZoomFactor(object) = ferro_get_f64_or(object: object, property: 1150, fallback: 0.0)
 // zoomMode(object: int, value: ScrollingZoomMode) -> int: sets ZoomMode (ScrollPresenter,
 // ScrollView, ScrollViewer). Defines the `ZoomMode` property (default `Disabled`).
 fn zoomMode(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1148, text: scrollingZoomModeName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1151, text: scrollingZoomModeName(value: value), length: -1)
     object
 }
 // zoomModeZoomMode(object: int, value: ZoomMode) -> int: sets ZoomMode (ScrollPresenter,
 // ScrollView, ScrollViewer). Defines the `ZoomMode` property (default `Disabled`).
 fn zoomModeZoomMode(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1148, text: zoomModeName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1151, text: zoomModeName(value: value), length: -1)
     object
 }
 // zoomedInViewObject(object: int, value: int) -> int: sets ZoomedInView (SemanticZoom) to an
 // object; 0 is null.
 fn zoomedInViewObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 1149, value: value)
+    let _ = ferro_set_handle(object: object, property: 1152, value: value)
     object
 }
 // zoomedOutViewObject(object: int, value: int) -> int: sets ZoomedOutView (SemanticZoom) to an
 // object; 0 is null.
 fn zoomedOutViewObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 1150, value: value)
+    let _ = ferro_set_handle(object: object, property: 1153, value: value)
     object
 }
 

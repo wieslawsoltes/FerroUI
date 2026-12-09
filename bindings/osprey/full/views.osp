@@ -1160,34 +1160,43 @@ fn uniformGrid(attrs, children) = Element { elementType: 512, elementAttrs: attr
 // the class UserControl. Provides the base class for defining a new control that encapsulates
 // related existing controls and provides its own logic.
 fn userControl(attrs, children) = Element { elementType: 516, elementAttrs: attrs, elementChildren: children }
+// variableSizedWrapGrid(attrs: List<Attr<M>>, children: List<Element<M>>) -> Element<M>: an
+// element of the class VariableSizedWrapGrid. A grid of tiles of one cell size where each
+// child spans a number of rows and columns (`VariableSizedWrapGrid.RowSpan`,
+// `VariableSizedWrapGrid.ColumnSpan`): the children fill the cells of a line in the
+// `Orientation` (top to bottom for `Vertical`, the default) and wrap to the next line at the
+// panel's edge or after `MaximumRowsOrColumns` cells. The cell size is `ItemWidth` by
+// `ItemHeight`, or the desired size of the first child where they are not set. A child whose
+// tile does not fit any more is not shown.
+fn variableSizedWrapGrid(attrs, children) = Element { elementType: 518, elementAttrs: attrs, elementChildren: children }
 // viewbox(attrs: List<Attr<M>>) -> Element<M>: an element of the class Viewbox. A control used
 // to scale a single child.
-fn viewbox(attrs) = Element { elementType: 518, elementAttrs: attrs, elementChildren: [] }
+fn viewbox(attrs) = Element { elementType: 519, elementAttrs: attrs, elementChildren: [] }
 // virtualizingCarouselPanel(attrs: List<Attr<M>>, children: List<Element<M>>) -> Element<M>:
 // an element of the class VirtualizingCarouselPanel. A panel used by [`Carousel`] to display
 // the current item.
-fn virtualizingCarouselPanel(attrs, children) = Element { elementType: 520, elementAttrs: attrs, elementChildren: children }
+fn virtualizingCarouselPanel(attrs, children) = Element { elementType: 521, elementAttrs: attrs, elementChildren: children }
 // virtualizingStackPanel(attrs: List<Attr<M>>, children: List<Element<M>>) -> Element<M>: an
 // element of the class VirtualizingStackPanel. Arranges and virtualizes content on a single
 // line that is oriented either horizontally or vertically.
-fn virtualizingStackPanel(attrs, children) = Element { elementType: 522, elementAttrs: attrs, elementChildren: children }
+fn virtualizingStackPanel(attrs, children) = Element { elementType: 523, elementAttrs: attrs, elementChildren: children }
 // visualLayerManager(attrs: List<Attr<M>>, children: List<Element<M>>) -> Element<M>: an
 // element of the class VisualLayerManager. A control that manages multiple layers such as
 // adorners, overlays, text selectors, and popups.
-fn visualLayerManager(attrs, children) = Element { elementType: 526, elementAttrs: attrs, elementChildren: children }
+fn visualLayerManager(attrs, children) = Element { elementType: 527, elementAttrs: attrs, elementChildren: children }
 // window(attrs: List<Attr<M>>, children: List<Element<M>>) -> Element<M>: an element of the
 // class Window. A top-level window.
-fn window(attrs, children) = Element { elementType: 531, elementAttrs: attrs, elementChildren: children }
+fn window(attrs, children) = Element { elementType: 532, elementAttrs: attrs, elementChildren: children }
 // windowNotificationManager(attrs: List<Attr<M>>) -> Element<M>: an element of the class
 // WindowNotificationManager. An [`INotificationManager`] that displays notifications in a
 // window.
-fn windowNotificationManager(attrs) = Element { elementType: 537, elementAttrs: attrs, elementChildren: [] }
+fn windowNotificationManager(attrs) = Element { elementType: 538, elementAttrs: attrs, elementChildren: [] }
 // wrapPanel(attrs: List<Attr<M>>, children: List<Element<M>>) -> Element<M>: an element of the
 // class WrapPanel. Positions child elements in sequential position from left to right,
 // breaking content to the next line at the edge of the containing box. Subsequent ordering
 // happens sequentially from top to bottom or from right to left, depending on the value of the
 // `Orientation` property.
-fn wrapPanel(attrs, children) = Element { elementType: 538, elementAttrs: attrs, elementChildren: children }
+fn wrapPanel(attrs, children) = Element { elementType: 539, elementAttrs: attrs, elementChildren: children }
 
 // ---- attributes of properties ----------------------------------------------------------------
 
@@ -1878,41 +1887,41 @@ fn groupHeaderPlacement(value) = AttrText { attrTextProperty: 356, attrTextValue
 fn groupName(value) = AttrText { attrTextProperty: 358, attrTextValue: value }
 // groupPadding(value: string) -> Attr<M>: sets GroupPadding (ItemsStackPanel, ItemsWrapGrid).
 fn groupPadding(value) = AttrText { attrTextProperty: 359, attrTextValue: value }
-// hapticFeedbackIsEnabled(value: bool) -> Attr<M>: sets HapticFeedback.IsEnabled
-// (HapticFeedback).
-fn hapticFeedbackIsEnabled(value) = AttrBool { attrBoolProperty: 360, attrBoolValue: value }
 // hasShadow(value: bool) -> Attr<M>: sets HasShadow (NavigationPage, WindowDrawnDecorations).
-fn hasShadow(value) = AttrBool { attrBoolProperty: 365, attrBoolValue: value }
+fn hasShadow(value) = AttrBool { attrBoolProperty: 364, attrBoolValue: value }
 // hasUnrealizedChildren(value: bool) -> Attr<M>: sets HasUnrealizedChildren
 // (NavigationViewItem).
-fn hasUnrealizedChildren(value) = AttrBool { attrBoolProperty: 367, attrBoolValue: value }
+fn hasUnrealizedChildren(value) = AttrBool { attrBoolProperty: 366, attrBoolValue: value }
 // header(value: string) -> Attr<M>: sets Header (HeaderedContentControl, HeaderedItemsControl,
 // HeaderedSelectingItemsControl, ListViewBase, NativeMenuItem, NavigationView, NumberBox,
 // Page, PivotItem, RichEditBox, TabViewItem, TableViewColumn).
-fn header(value) = AttrText { attrTextProperty: 368, attrTextValue: value }
+fn header(value) = AttrText { attrTextProperty: 367, attrTextValue: value }
 // headerBackground(value: string) -> Attr<M>: sets HeaderBackground (Calendar, CalendarItem).
-fn headerBackground(value) = AttrText { attrTextProperty: 369, attrTextValue: value }
+fn headerBackground(value) = AttrText { attrTextProperty: 368, attrTextValue: value }
 // headerFocusVisualPlacement(value: PivotHeaderFocusVisualPlacement) -> Attr<M>: sets
 // HeaderFocusVisualPlacement (Pivot).
-fn headerFocusVisualPlacement(value) = AttrText { attrTextProperty: 371, attrTextValue: pivotHeaderFocusVisualPlacementName(value: value) }
+fn headerFocusVisualPlacement(value) = AttrText { attrTextProperty: 370, attrTextValue: pivotHeaderFocusVisualPlacementName(value: value) }
 // headerToolTip(value: string) -> Attr<M>: sets HeaderToolTip (TableViewColumn).
-fn headerToolTip(value) = AttrText { attrTextProperty: 374, attrTextValue: value }
+fn headerToolTip(value) = AttrText { attrTextProperty: 373, attrTextValue: value }
 // height(value: float) -> Attr<M>: sets Height (Layoutable, RowDefinition).
-fn height(value) = AttrNumber { attrNumberProperty: 375, attrNumberValue: value }
+fn height(value) = AttrNumber { attrNumberProperty: 374, attrNumberValue: value }
 // heightText(value: string) -> Attr<M>: sets Height (Layoutable, RowDefinition).
-fn heightText(value) = AttrText { attrTextProperty: 375, attrTextValue: value }
+fn heightText(value) = AttrText { attrTextProperty: 374, attrTextValue: value }
 // hideDelay(value: string) -> Attr<M>: sets HideDelay (ScrollBar).
-fn hideDelay(value) = AttrText { attrTextProperty: 376, attrTextValue: value }
+fn hideDelay(value) = AttrText { attrTextProperty: 375, attrTextValue: value }
 // hidePromptOnLeave(value: bool) -> Attr<M>: sets HidePromptOnLeave (MaskedTextBox).
-fn hidePromptOnLeave(value) = AttrBool { attrBoolProperty: 377, attrBoolValue: value }
+fn hidePromptOnLeave(value) = AttrBool { attrBoolProperty: 376, attrBoolValue: value }
 // hidesIfEmpty(value: bool) -> Attr<M>: sets HidesIfEmpty (GroupStyle).
-fn hidesIfEmpty(value) = AttrBool { attrBoolProperty: 378, attrBoolValue: value }
+fn hidesIfEmpty(value) = AttrBool { attrBoolProperty: 377, attrBoolValue: value }
 // horizontalAlignment(value: HorizontalAlignment) -> Attr<M>: sets HorizontalAlignment
 // (Layoutable).
-fn horizontalAlignment(value) = AttrText { attrTextProperty: 379, attrTextValue: horizontalAlignmentName(value: value) }
+fn horizontalAlignment(value) = AttrText { attrTextProperty: 378, attrTextValue: horizontalAlignmentName(value: value) }
 // horizontalAnchorRatio(value: float) -> Attr<M>: sets HorizontalAnchorRatio (ScrollPresenter,
 // ScrollView).
-fn horizontalAnchorRatio(value) = AttrNumber { attrNumberProperty: 380, attrNumberValue: value }
+fn horizontalAnchorRatio(value) = AttrNumber { attrNumberProperty: 379, attrNumberValue: value }
+// horizontalChildrenAlignment(value: HorizontalAlignment) -> Attr<M>: sets
+// HorizontalChildrenAlignment (VariableSizedWrapGrid).
+fn horizontalChildrenAlignment(value) = AttrText { attrTextProperty: 380, attrTextValue: horizontalAlignmentName(value: value) }
 // horizontalContentAlignment(value: HorizontalAlignment) -> Attr<M>: sets
 // HorizontalContentAlignment (CalendarDatePicker, ComboBox, ContentControl, ContentPage,
 // ContentPresenter, DrawerPage, NumericUpDown, TabControl, TableViewColumn, TextBox).
@@ -2189,11 +2198,12 @@ fn isZoomOutButtonEnabled(value) = AttrBool { attrBoolProperty: 513, attrBoolVal
 fn isZoomedInViewActive(value) = AttrBool { attrBoolProperty: 514, attrBoolValue: value }
 // itemFormat(value: string) -> Attr<M>: sets ItemFormat (DateTimePickerPanel).
 fn itemFormat(value) = AttrText { attrTextProperty: 520, attrTextValue: value }
-// itemHeight(value: float) -> Attr<M>: sets ItemHeight (DateTimePickerPanel, WrapPanel).
+// itemHeight(value: float) -> Attr<M>: sets ItemHeight (DateTimePickerPanel,
+// VariableSizedWrapGrid, WrapPanel).
 fn itemHeight(value) = AttrNumber { attrNumberProperty: 521, attrNumberValue: value }
 // itemSpacing(value: float) -> Attr<M>: sets ItemSpacing (WrapPanel).
 fn itemSpacing(value) = AttrNumber { attrNumberProperty: 524, attrNumberValue: value }
-// itemWidth(value: float) -> Attr<M>: sets ItemWidth (WrapPanel).
+// itemWidth(value: float) -> Attr<M>: sets ItemWidth (VariableSizedWrapGrid, WrapPanel).
 fn itemWidth(value) = AttrNumber { attrNumberProperty: 527, attrNumberValue: value }
 // itemWidthBottom(value: float) -> Attr<M>: sets ItemWidthBottom (CommandBar).
 fn itemWidthBottom(value) = AttrNumber { attrNumberProperty: 528, attrNumberValue: value }
@@ -2344,7 +2354,8 @@ fn maximum(value) = AttrNumber { attrNumberProperty: 603, attrNumberValue: value
 // maximumText(value: string) -> Attr<M>: sets Maximum (NumberBox, NumericUpDown, ProgressRing,
 // RangeBase, TickBar, Track).
 fn maximumText(value) = AttrText { attrTextProperty: 603, attrTextValue: value }
-// maximumRowsOrColumns(value: int) -> Attr<M>: sets MaximumRowsOrColumns (ItemsWrapGrid).
+// maximumRowsOrColumns(value: int) -> Attr<M>: sets MaximumRowsOrColumns (ItemsWrapGrid,
+// VariableSizedWrapGrid).
 fn maximumRowsOrColumns(value) = AttrInteger { attrIntegerProperty: 604, attrIntegerValue: value }
 // menuItemsSource(value: string) -> Attr<M>: sets MenuItemsSource (NavigationView,
 // NavigationViewItem).
@@ -2466,12 +2477,12 @@ fn opacityMask(value) = AttrText { attrTextProperty: 668, attrTextValue: value }
 // NavigationViewTemplateSettings, SplitView).
 fn openPaneLength(value) = AttrNumber { attrNumberProperty: 669, attrNumberValue: value }
 // orientation(value: Orientation) -> Attr<M>: sets Orientation (PipsPager, ProgressBar,
-// RefreshVisualizer, ScrollBar, Slider, StackPanel, TickBar, Track, VirtualizingStackPanel,
-// WrapPanel).
+// RefreshVisualizer, ScrollBar, Slider, StackPanel, TickBar, Track, VariableSizedWrapGrid,
+// VirtualizingStackPanel, WrapPanel).
 fn orientation(value) = AttrText { attrTextProperty: 670, attrTextValue: orientationName(value: value) }
 // orientationRefreshVisualizerOrientation(value: RefreshVisualizerOrientation) -> Attr<M>:
 // sets Orientation (PipsPager, ProgressBar, RefreshVisualizer, ScrollBar, Slider, StackPanel,
-// TickBar, Track, VirtualizingStackPanel, WrapPanel).
+// TickBar, Track, VariableSizedWrapGrid, VirtualizingStackPanel, WrapPanel).
 fn orientationRefreshVisualizerOrientation(value) = AttrText { attrTextProperty: 670, attrTextValue: refreshVisualizerOrientationName(value: value) }
 // oscillations(value: int) -> Attr<M>: sets Oscillations (ElasticEase).
 fn oscillations(value) = AttrInteger { attrIntegerProperty: 671, attrIntegerValue: value }
@@ -3369,119 +3380,128 @@ fn value(value) = AttrText { attrTextProperty: 1097, attrTextValue: value }
 fn valueNumber(value) = AttrNumber { attrNumberProperty: 1097, attrNumberValue: value }
 // valueMemberBinding(value: string) -> Attr<M>: sets ValueMemberBinding (AutoCompleteBox).
 fn valueMemberBinding(value) = AttrText { attrTextProperty: 1098, attrTextValue: value }
+// variableSizedWrapGridColumnSpan(value: int) -> Attr<M>: sets
+// VariableSizedWrapGrid.ColumnSpan (VariableSizedWrapGrid).
+fn variableSizedWrapGridColumnSpan(value) = AttrInteger { attrIntegerProperty: 1099, attrIntegerValue: value }
+// variableSizedWrapGridRowSpan(value: int) -> Attr<M>: sets VariableSizedWrapGrid.RowSpan
+// (VariableSizedWrapGrid).
+fn variableSizedWrapGridRowSpan(value) = AttrInteger { attrIntegerProperty: 1100, attrIntegerValue: value }
 // verticalAlignment(value: VerticalAlignment) -> Attr<M>: sets VerticalAlignment (Layoutable).
-fn verticalAlignment(value) = AttrText { attrTextProperty: 1099, attrTextValue: verticalAlignmentName(value: value) }
+fn verticalAlignment(value) = AttrText { attrTextProperty: 1101, attrTextValue: verticalAlignmentName(value: value) }
 // verticalAnchorRatio(value: float) -> Attr<M>: sets VerticalAnchorRatio (ScrollPresenter,
 // ScrollView).
-fn verticalAnchorRatio(value) = AttrNumber { attrNumberProperty: 1100, attrNumberValue: value }
+fn verticalAnchorRatio(value) = AttrNumber { attrNumberProperty: 1102, attrNumberValue: value }
+// verticalChildrenAlignment(value: VerticalAlignment) -> Attr<M>: sets
+// VerticalChildrenAlignment (VariableSizedWrapGrid).
+fn verticalChildrenAlignment(value) = AttrText { attrTextProperty: 1103, attrTextValue: verticalAlignmentName(value: value) }
 // verticalContentAlignment(value: VerticalAlignment) -> Attr<M>: sets VerticalContentAlignment
 // (CalendarDatePicker, ComboBox, ContentControl, ContentPage, ContentPresenter, DatePicker,
 // DrawerPage, NumericUpDown, TabControl, TextBox, TimePicker).
-fn verticalContentAlignment(value) = AttrText { attrTextProperty: 1101, attrTextValue: verticalAlignmentName(value: value) }
+fn verticalContentAlignment(value) = AttrText { attrTextProperty: 1104, attrTextValue: verticalAlignmentName(value: value) }
 // verticalOffset(value: float) -> Attr<M>: sets VerticalOffset (ContextMenu, Popup,
 // PopupFlyoutBase).
-fn verticalOffset(value) = AttrNumber { attrNumberProperty: 1102, attrNumberValue: value }
+fn verticalOffset(value) = AttrNumber { attrNumberProperty: 1105, attrNumberValue: value }
 // verticalOrientationPadding(value: string) -> Attr<M>: sets VerticalOrientationPadding
 // (InfoBarPanel).
-fn verticalOrientationPadding(value) = AttrText { attrTextProperty: 1103, attrTextValue: value }
+fn verticalOrientationPadding(value) = AttrText { attrTextProperty: 1106, attrTextValue: value }
 // verticalScrollBarVisibility(value: ScrollingScrollBarVisibility) -> Attr<M>: sets
 // VerticalScrollBarVisibility (ScrollView).
-fn verticalScrollBarVisibility(value) = AttrText { attrTextProperty: 1104, attrTextValue: scrollingScrollBarVisibilityName(value: value) }
+fn verticalScrollBarVisibility(value) = AttrText { attrTextProperty: 1107, attrTextValue: scrollingScrollBarVisibilityName(value: value) }
 // verticalScrollChainMode(value: ScrollingChainMode) -> Attr<M>: sets VerticalScrollChainMode
 // (ScrollPresenter, ScrollView).
-fn verticalScrollChainMode(value) = AttrText { attrTextProperty: 1105, attrTextValue: scrollingChainModeName(value: value) }
+fn verticalScrollChainMode(value) = AttrText { attrTextProperty: 1108, attrTextValue: scrollingChainModeName(value: value) }
 // verticalScrollMode(value: ScrollingScrollMode) -> Attr<M>: sets VerticalScrollMode
 // (ScrollPresenter, ScrollView).
-fn verticalScrollMode(value) = AttrText { attrTextProperty: 1106, attrTextValue: scrollingScrollModeName(value: value) }
+fn verticalScrollMode(value) = AttrText { attrTextProperty: 1109, attrTextValue: scrollingScrollModeName(value: value) }
 // verticalScrollRailMode(value: ScrollingRailMode) -> Attr<M>: sets VerticalScrollRailMode
 // (ScrollPresenter, ScrollView).
-fn verticalScrollRailMode(value) = AttrText { attrTextProperty: 1107, attrTextValue: scrollingRailModeName(value: value) }
+fn verticalScrollRailMode(value) = AttrText { attrTextProperty: 1110, attrTextValue: scrollingRailModeName(value: value) }
 // verticalSpacing(value: float) -> Attr<M>: sets VerticalSpacing (DockPanel).
-fn verticalSpacing(value) = AttrNumber { attrNumberProperty: 1108, attrNumberValue: value }
+fn verticalSpacing(value) = AttrNumber { attrNumberProperty: 1111, attrNumberValue: value }
 // viewboxOf(value: string) -> Attr<M>: sets Viewbox (DrawingImage).
-fn viewboxOf(value) = AttrText { attrTextProperty: 1109, attrTextValue: value }
+fn viewboxOf(value) = AttrText { attrTextProperty: 1112, attrTextValue: value }
 // viewport(value: string) -> Attr<M>: sets Viewport (ScrollContentPresenter,
 // ScrollGestureRecognizer, ScrollViewer).
-fn viewport(value) = AttrText { attrTextProperty: 1110, attrTextValue: value }
+fn viewport(value) = AttrText { attrTextProperty: 1113, attrTextValue: value }
 // viewportFraction(value: float) -> Attr<M>: sets ViewportFraction (Carousel).
-fn viewportFraction(value) = AttrNumber { attrNumberProperty: 1111, attrNumberValue: value }
+fn viewportFraction(value) = AttrNumber { attrNumberProperty: 1114, attrNumberValue: value }
 // viewportSize(value: float) -> Attr<M>: sets ViewportSize (ScrollBar, Track).
-fn viewportSize(value) = AttrNumber { attrNumberProperty: 1112, attrNumberValue: value }
+fn viewportSize(value) = AttrNumber { attrNumberProperty: 1115, attrNumberValue: value }
 // visibility(value: ScrollBarVisibility) -> Attr<M>: sets Visibility (ScrollBar).
-fn visibility(value) = AttrText { attrTextProperty: 1113, attrTextValue: scrollBarVisibilityName(value: value) }
+fn visibility(value) = AttrText { attrTextProperty: 1116, attrTextValue: scrollBarVisibilityName(value: value) }
 // visualFlowDirection(value: FlowDirection) -> Attr<M>: sets Visual.FlowDirection (Visual).
-fn visualFlowDirection(value) = AttrText { attrTextProperty: 1115, attrTextValue: flowDirectionName(value: value) }
+fn visualFlowDirection(value) = AttrText { attrTextProperty: 1118, attrTextValue: flowDirectionName(value: value) }
 // visualStateManagerVisualStateGroups(value: string) -> Attr<M>: sets
 // VisualStateManager.VisualStateGroups (VisualStateManager).
-fn visualStateManagerVisualStateGroups(value) = AttrText { attrTextProperty: 1118, attrTextValue: value }
+fn visualStateManagerVisualStateGroups(value) = AttrText { attrTextProperty: 1121, attrTextValue: value }
 // waylandPropertiesAppId(value: string) -> Attr<M>: sets WaylandProperties.AppId
 // (WaylandProperties).
-fn waylandPropertiesAppId(value) = AttrText { attrTextProperty: 1120, attrTextValue: value }
+fn waylandPropertiesAppId(value) = AttrText { attrTextProperty: 1123, attrTextValue: value }
 // weekNumberRule(value: CalendarWeekRule) -> Attr<M>: sets WeekNumberRule (Calendar,
 // CalendarDatePicker).
-fn weekNumberRule(value) = AttrText { attrTextProperty: 1121, attrTextValue: calendarWeekRuleName(value: value) }
+fn weekNumberRule(value) = AttrText { attrTextProperty: 1124, attrTextValue: calendarWeekRuleName(value: value) }
 // width(value: float) -> Attr<M>: sets Width (ColumnDefinition, Layoutable, TableViewColumn).
-fn width(value) = AttrNumber { attrNumberProperty: 1122, attrNumberValue: value }
+fn width(value) = AttrNumber { attrNumberProperty: 1125, attrNumberValue: value }
 // widthText(value: string) -> Attr<M>: sets Width (ColumnDefinition, Layoutable,
 // TableViewColumn).
-fn widthText(value) = AttrText { attrTextProperty: 1122, attrTextValue: value }
+fn widthText(value) = AttrText { attrTextProperty: 1125, attrTextValue: value }
 // win32PropertiesNonClientHitTestResult(value: Win32HitTestValue) -> Attr<M>: sets
 // Win32Properties.NonClientHitTestResult (Win32Properties).
-fn win32PropertiesNonClientHitTestResult(value) = AttrText { attrTextProperty: 1123, attrTextValue: win32HitTestValueName(value: value) }
+fn win32PropertiesNonClientHitTestResult(value) = AttrText { attrTextProperty: 1126, attrTextValue: win32HitTestValueName(value: value) }
 // win32PropertiesWindowCornerPreference(value: WindowCornerPreference) -> Attr<M>: sets
 // Win32Properties.WindowCornerPreference (Win32Properties).
-fn win32PropertiesWindowCornerPreference(value) = AttrText { attrTextProperty: 1124, attrTextValue: windowCornerPreferenceName(value: value) }
+fn win32PropertiesWindowCornerPreference(value) = AttrText { attrTextProperty: 1127, attrTextValue: windowCornerPreferenceName(value: value) }
 // windowDecorationPropertiesElementRole(value: WindowDecorationsElementRole) -> Attr<M>: sets
 // WindowDecorationProperties.ElementRole (WindowDecorationProperties).
-fn windowDecorationPropertiesElementRole(value) = AttrText { attrTextProperty: 1126, attrTextValue: windowDecorationsElementRoleName(value: value) }
+fn windowDecorationPropertiesElementRole(value) = AttrText { attrTextProperty: 1129, attrTextValue: windowDecorationsElementRoleName(value: value) }
 // windowDecorations(value: WindowDecorations) -> Attr<M>: sets WindowDecorations (Window).
-fn windowDecorations(value) = AttrText { attrTextProperty: 1127, attrTextValue: windowDecorationsName(value: value) }
+fn windowDecorations(value) = AttrText { attrTextProperty: 1130, attrTextValue: windowDecorationsName(value: value) }
 // windowDrawnDecorationsTitleBarDecorations(value: string) -> Attr<M>: sets
 // WindowDrawnDecorations.TitleBarDecorations (WindowDrawnDecorations).
-fn windowDrawnDecorationsTitleBarDecorations(value) = AttrText { attrTextProperty: 1129, attrTextValue: value }
+fn windowDrawnDecorationsTitleBarDecorations(value) = AttrText { attrTextProperty: 1132, attrTextValue: value }
 // windowManagerAddShadowHint(value: bool) -> Attr<M>: sets WindowManagerAddShadowHint
 // (ContextMenu, Popup, PopupRoot).
-fn windowManagerAddShadowHint(value) = AttrBool { attrBoolProperty: 1130, attrBoolValue: value }
+fn windowManagerAddShadowHint(value) = AttrBool { attrBoolProperty: 1133, attrBoolValue: value }
 // windowStartupLocation(value: WindowStartupLocation) -> Attr<M>: sets WindowStartupLocation
 // (Window).
-fn windowStartupLocation(value) = AttrText { attrTextProperty: 1131, attrTextValue: windowStartupLocationName(value: value) }
+fn windowStartupLocation(value) = AttrText { attrTextProperty: 1134, attrTextValue: windowStartupLocationName(value: value) }
 // windowState(value: WindowState) -> Attr<M>: sets WindowState (Window).
-fn windowState(value) = AttrText { attrTextProperty: 1132, attrTextValue: windowStateName(value: value) }
+fn windowState(value) = AttrText { attrTextProperty: 1135, attrTextValue: windowStateName(value: value) }
 // wrap(value: FlexWrap) -> Attr<M>: sets Wrap (FlexPanel).
-fn wrap(value) = AttrText { attrTextProperty: 1133, attrTextValue: flexWrapName(value: value) }
+fn wrap(value) = AttrText { attrTextProperty: 1136, attrTextValue: flexWrapName(value: value) }
 // wrapMode(value: PipsPagerWrapMode) -> Attr<M>: sets WrapMode (PipsPager).
-fn wrapMode(value) = AttrText { attrTextProperty: 1134, attrTextValue: pipsPagerWrapModeName(value: value) }
+fn wrapMode(value) = AttrText { attrTextProperty: 1137, attrTextValue: pipsPagerWrapModeName(value: value) }
 // wrapSelection(value: bool) -> Attr<M>: sets WrapSelection (SelectingItemsControl).
-fn wrapSelection(value) = AttrBool { attrBoolProperty: 1135, attrBoolValue: value }
+fn wrapSelection(value) = AttrBool { attrBoolProperty: 1138, attrBoolValue: value }
 // x(value: float) -> Attr<M>: sets X (TranslateTransform).
-fn x(value) = AttrNumber { attrNumberProperty: 1136, attrNumberValue: value }
+fn x(value) = AttrNumber { attrNumberProperty: 1139, attrNumberValue: value }
 // x11PropertiesNetWmWindowType(value: X11NetWmWindowType) -> Attr<M>: sets
 // X11Properties.NetWmWindowType (X11Properties).
-fn x11PropertiesNetWmWindowType(value) = AttrText { attrTextProperty: 1137, attrTextValue: x11NetWmWindowTypeName(value: value) }
+fn x11PropertiesNetWmWindowType(value) = AttrText { attrTextProperty: 1140, attrTextValue: x11NetWmWindowTypeName(value: value) }
 // x11PropertiesWmClass(value: string) -> Attr<M>: sets X11Properties.WmClass (X11Properties).
-fn x11PropertiesWmClass(value) = AttrText { attrTextProperty: 1138, attrTextValue: value }
+fn x11PropertiesWmClass(value) = AttrText { attrTextProperty: 1141, attrTextValue: value }
 // xyFocusNavigationModes(value: string) -> Attr<M>: sets XYFocus.NavigationModes (XYFocus).
-fn xyFocusNavigationModes(value) = AttrText { attrTextProperty: 1139, attrTextValue: value }
+fn xyFocusNavigationModes(value) = AttrText { attrTextProperty: 1142, attrTextValue: value }
 // xamlAmbientLightIsTarget(value: bool) -> Attr<M>: sets XamlAmbientLight.IsTarget
 // (XamlAmbientLight).
-fn xamlAmbientLightIsTarget(value) = AttrBool { attrBoolProperty: 1140, attrBoolValue: value }
+fn xamlAmbientLightIsTarget(value) = AttrBool { attrBoolProperty: 1143, attrBoolValue: value }
 // y(value: float) -> Attr<M>: sets Y (TranslateTransform).
-fn y(value) = AttrNumber { attrNumberProperty: 1142, attrNumberValue: value }
+fn y(value) = AttrNumber { attrNumberProperty: 1145, attrNumberValue: value }
 // yearFormat(value: string) -> Attr<M>: sets YearFormat (DatePicker, DatePickerPresenter).
-fn yearFormat(value) = AttrText { attrTextProperty: 1143, attrTextValue: value }
+fn yearFormat(value) = AttrText { attrTextProperty: 1146, attrTextValue: value }
 // yearVisible(value: bool) -> Attr<M>: sets YearVisible (DatePicker, DatePickerPresenter).
-fn yearVisible(value) = AttrBool { attrBoolProperty: 1144, attrBoolValue: value }
+fn yearVisible(value) = AttrBool { attrBoolProperty: 1147, attrBoolValue: value }
 // zIndex(value: int) -> Attr<M>: sets ZIndex (Visual).
-fn zIndex(value) = AttrInteger { attrIntegerProperty: 1145, attrIntegerValue: value }
+fn zIndex(value) = AttrInteger { attrIntegerProperty: 1148, attrIntegerValue: value }
 // zoomChainMode(value: ScrollingChainMode) -> Attr<M>: sets ZoomChainMode (ScrollPresenter,
 // ScrollView).
-fn zoomChainMode(value) = AttrText { attrTextProperty: 1146, attrTextValue: scrollingChainModeName(value: value) }
+fn zoomChainMode(value) = AttrText { attrTextProperty: 1149, attrTextValue: scrollingChainModeName(value: value) }
 // zoomMode(value: ScrollingZoomMode) -> Attr<M>: sets ZoomMode (ScrollPresenter, ScrollView,
 // ScrollViewer).
-fn zoomMode(value) = AttrText { attrTextProperty: 1148, attrTextValue: scrollingZoomModeName(value: value) }
+fn zoomMode(value) = AttrText { attrTextProperty: 1151, attrTextValue: scrollingZoomModeName(value: value) }
 // zoomModeZoomMode(value: ZoomMode) -> Attr<M>: sets ZoomMode (ScrollPresenter, ScrollView,
 // ScrollViewer).
-fn zoomModeZoomMode(value) = AttrText { attrTextProperty: 1148, attrTextValue: zoomModeName(value: value) }
+fn zoomModeZoomMode(value) = AttrText { attrTextProperty: 1151, attrTextValue: zoomModeName(value: value) }
 
 // ---- attributes of events ------------------------------------------------------------------
 

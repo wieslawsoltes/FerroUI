@@ -19,7 +19,7 @@ fn stackPanel() = ferro_create(typeId: 408)
 // textBlock() -> int: creates a TextBlock. A control that displays a block of text.
 fn textBlock() = ferro_create(typeId: 463)
 // window() -> int: creates a Window. A top-level window.
-fn window() = ferro_create(typeId: 531)
+fn window() = ferro_create(typeId: 532)
 
 // ---- properties ----------------------------------------------------------------------------
 
@@ -338,26 +338,26 @@ fn getForeground(object) = "${ferro_get_cstr_or(object: object, property: 333, f
 fn getFrameSize(object) = "${ferro_get_cstr_or(object: object, property: 336, fallback: "")}"
 // getHasMirrorTransform(object: int) -> bool: reads HasMirrorTransform (Visual); the fallback
 // of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getHasMirrorTransform(object) = ferro_get_bool_or(object: object, property: 362, fallback: toInt8(0)) != toInt8(0)
+fn getHasMirrorTransform(object) = ferro_get_bool_or(object: object, property: 361, fallback: toInt8(0)) != toInt8(0)
 // height(object: int, value: float) -> int: sets Height (Layoutable, RowDefinition). Defines
 // the `Height` property.
 fn height(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 375, value: value)
+    let _ = ferro_set_f64(object: object, property: 374, value: value)
     object
 }
 // heightText(object: int, value: string) -> int: sets Height (Layoutable, RowDefinition).
 // Defines the `Height` property.
 fn heightText(object, value) = {
-    let _ = ferro_set_str(object: object, property: 375, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 374, text: value, length: -1)
     object
 }
 // getHeight(object: int) -> float: reads Height (Layoutable, RowDefinition); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getHeight(object) = ferro_get_f64_or(object: object, property: 375, fallback: 0.0)
+fn getHeight(object) = ferro_get_f64_or(object: object, property: 374, fallback: 0.0)
 // horizontalAlignment(object: int, value: HorizontalAlignment) -> int: sets
 // HorizontalAlignment (Layoutable). Defines the `HorizontalAlignment` property.
 fn horizontalAlignment(object, value) = {
-    let _ = ferro_set_str(object: object, property: 379, text: horizontalAlignmentName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 378, text: horizontalAlignmentName(value: value), length: -1)
     object
 }
 // horizontalContentAlignment(object: int, value: HorizontalAlignment) -> int: sets
@@ -553,15 +553,16 @@ fn opacityMask(object, value) = {
 fn getOpacityMask(object) = "${ferro_get_cstr_or(object: object, property: 668, fallback: "")}"
 // orientation(object: int, value: Orientation) -> int: sets Orientation (PipsPager,
 // ProgressBar, RefreshVisualizer, ScrollBar, Slider, StackPanel, TickBar, Track,
-// VirtualizingStackPanel, WrapPanel). Defines the `Orientation` property.
+// VariableSizedWrapGrid, VirtualizingStackPanel, WrapPanel). Defines the `Orientation`
+// property.
 fn orientation(object, value) = {
     let _ = ferro_set_str(object: object, property: 670, text: orientationName(value: value), length: -1)
     object
 }
 // orientationRefreshVisualizerOrientation(object: int, value: RefreshVisualizerOrientation) ->
 // int: sets Orientation (PipsPager, ProgressBar, RefreshVisualizer, ScrollBar, Slider,
-// StackPanel, TickBar, Track, VirtualizingStackPanel, WrapPanel). Defines the `Orientation`
-// property.
+// StackPanel, TickBar, Track, VariableSizedWrapGrid, VirtualizingStackPanel, WrapPanel).
+// Defines the `Orientation` property.
 fn orientationRefreshVisualizerOrientation(object, value) = {
     let _ = ferro_set_str(object: object, property: 670, text: refreshVisualizerOrientationName(value: value), length: -1)
     object
@@ -873,7 +874,7 @@ fn getUseWinUiMeasureRounding(object) = ferro_get_bool_or(object: object, proper
 // verticalAlignment(object: int, value: VerticalAlignment) -> int: sets VerticalAlignment
 // (Layoutable). Defines the `VerticalAlignment` property.
 fn verticalAlignment(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1099, text: verticalAlignmentName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1101, text: verticalAlignmentName(value: value), length: -1)
     object
 }
 // verticalContentAlignment(object: int, value: VerticalAlignment) -> int: sets
@@ -881,65 +882,65 @@ fn verticalAlignment(object, value) = {
 // ContentPresenter, DatePicker, DrawerPage, NumericUpDown, TabControl, TextBox, TimePicker).
 // Defines the `VerticalContentAlignment` property.
 fn verticalContentAlignment(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1101, text: verticalAlignmentName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1104, text: verticalAlignmentName(value: value), length: -1)
     object
 }
 // visualFlowDirection(object: int, value: FlowDirection) -> int: sets Visual.FlowDirection
 // (Visual). Defines the `FlowDirection` attached property.
 fn visualFlowDirection(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1115, text: flowDirectionName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1118, text: flowDirectionName(value: value), length: -1)
     object
 }
 // width(object: int, value: float) -> int: sets Width (ColumnDefinition, Layoutable,
 // TableViewColumn). Defines the `Width` property.
 fn width(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 1122, value: value)
+    let _ = ferro_set_f64(object: object, property: 1125, value: value)
     object
 }
 // widthText(object: int, value: string) -> int: sets Width (ColumnDefinition, Layoutable,
 // TableViewColumn). Defines the `Width` property.
 fn widthText(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1122, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 1125, text: value, length: -1)
     object
 }
 // getWidth(object: int) -> float: reads Width (ColumnDefinition, Layoutable, TableViewColumn);
 // the fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getWidth(object) = ferro_get_f64_or(object: object, property: 1122, fallback: 0.0)
+fn getWidth(object) = ferro_get_f64_or(object: object, property: 1125, fallback: 0.0)
 // getWindowDecorationMargin(object: int) -> string: reads WindowDecorationMargin (Window); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getWindowDecorationMargin(object) = "${ferro_get_cstr_or(object: object, property: 1125, fallback: "")}"
+fn getWindowDecorationMargin(object) = "${ferro_get_cstr_or(object: object, property: 1128, fallback: "")}"
 // windowDecorations(object: int, value: WindowDecorations) -> int: sets WindowDecorations
 // (Window). Defines the `WindowDecorations` property.
 fn windowDecorations(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1127, text: windowDecorationsName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1130, text: windowDecorationsName(value: value), length: -1)
     object
 }
 // windowDecorationsThemeObject(object: int, value: int) -> int: sets WindowDecorationsTheme
 // (Window) to an object; 0 is null.
 fn windowDecorationsThemeObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 1128, value: value)
+    let _ = ferro_set_handle(object: object, property: 1131, value: value)
     object
 }
 // windowStartupLocation(object: int, value: WindowStartupLocation) -> int: sets
 // WindowStartupLocation (Window). Defines the `WindowStartupLocation` property.
 fn windowStartupLocation(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1131, text: windowStartupLocationName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1134, text: windowStartupLocationName(value: value), length: -1)
     object
 }
 // windowState(object: int, value: WindowState) -> int: sets WindowState (Window). Represents
 // the currently effective window state (normal, minimized, maximized).
 fn windowState(object, value) = {
-    let _ = ferro_set_str(object: object, property: 1132, text: windowStateName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 1135, text: windowStateName(value: value), length: -1)
     object
 }
 // zIndex(object: int, value: int) -> int: sets ZIndex (Visual). Defines the `ZIndex` property.
 fn zIndex(object, value) = {
-    let _ = ferro_set_i64(object: object, property: 1145, value: value)
+    let _ = ferro_set_i64(object: object, property: 1148, value: value)
     object
 }
 // getZIndex(object: int) -> int: reads ZIndex (Visual); the fallback of its kind when the read
 // fails (`failure()` tells): a plain value, no Result.
-fn getZIndex(object) = ferro_get_i64_or(object: object, property: 1145, fallback: 0)
+fn getZIndex(object) = ferro_get_i64_or(object: object, property: 1148, fallback: 0)
 
 // ---- events --------------------------------------------------------------------------------
 

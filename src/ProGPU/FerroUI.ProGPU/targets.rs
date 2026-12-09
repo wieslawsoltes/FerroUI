@@ -165,16 +165,25 @@ pub(crate) use browser_webgpu::is_device_lost as browser_is_device_lost;
 mod browser_webgpu {
     use super::*;
     use crate::device::TargetFormat;
+    use ferroui_base::media::effects::ImmutableCustomEffect;
+    use ferroui_base::rendering::composition::effects::{
+        effect_prewarm_all_effects_since, effect_prewarm_generation,
+    };
+    use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
     use ferroui_base::RenderTargetCorruptedError;
     use progpu_native_sys::browser::{
         progpu_native_browser_bridge_begin_frame, progpu_native_browser_bridge_end_frame,
-        progpu_native_browser_bridge_is_ready, progpu_native_browser_bridge_preferred_format,
+        progpu_native_browser_bridge_flush, progpu_native_browser_bridge_is_ready,
+        progpu_native_browser_bridge_preferred_format, progpu_native_browser_bridge_set_async_pipelines,
         progpu_native_browser_bridge_sync_limits,
     };
     use progpu_native_sys::progpu::{
         PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM, PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM,
     };
     use progpu_native_sys::webgpu::WGPUTextureView;
+    use std::cell::Cell;
+    use std::collections::VecDeque;
+    use std::time::Duration;
     use wasm_bindgen::prelude::wasm_bindgen;
 
     #[wasm_bindgen(inline_js = "
@@ -215,6 +224,16 @@ export function progpuJsIsDeviceLost() {
     const bridge = globalThis.__ferrouiProGpuBridge;
     return (bridge && typeof bridge.isDeviceLost === 'function' && bridge.isDeviceLost()) ? 1 : 0;
 }
+export function progpuJsIsFallbackAdapter() {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.isFallbackAdapter === 'function' && bridge.isFallbackAdapter()) ? 1 : 0;
+}
+export function progpuJsPendingAsyncPipelineCount() {
+    const bridge = globalThis.__ferrouiProGpuBridge;
+    return (bridge && typeof bridge.pendingAsyncPipelineCount === 'function')
+        ? (bridge.pendingAsyncPipelineCount() >>> 0)
+        : 0;
+}
 ")]
     extern "C" {
         #[wasm_bindgen(js_name = progpuSubmitPacket)]
@@ -235,6 +254,10 @@ export function progpuJsIsDeviceLost() {
         fn js_read_texture_rgba8(texture_handle: u32, width: u32, height: u32, dst_ptr: u32) -> i32;
         #[wasm_bindgen(js_name = progpuJsIsDeviceLost)]
         fn js_is_device_lost() -> i32;
+        #[wasm_bindgen(js_name = progpuJsIsFallbackAdapter)]
+        fn js_is_fallback_adapter() -> i32;
+        #[wasm_bindgen(js_name = progpuJsPendingAsyncPipelineCount)]
+        fn js_pending_async_pipeline_count() -> u32;
     }
 
     pub(crate) fn is_device_lost() -> bool {
@@ -284,11 +307,53 @@ export function progpuJsIsDeviceLost() {
         js_max_bind_groups()
     }
 
+    struct BrowserPrewarmState {
+        builtin_done: Cell<bool>,
+        offscreen_done: Cell<bool>,
+        timer_running: Cell<bool>,
+        disposed: Cell<bool>,
+        seen_effect_generation: Cell<u64>,
+        pending_custom_effects: RefCell<VecDeque<ImmutableCustomEffect>>,
+    }
+
+    impl BrowserPrewarmState {
+        fn new() -> Self {
+            Self {
+                builtin_done: Cell::new(false),
+                offscreen_done: Cell::new(false),
+                timer_running: Cell::new(false),
+                disposed: Cell::new(false),
+                seen_effect_generation: Cell::new(0),
+                pending_custom_effects: RefCell::new(VecDeque::new()),
+            }
+        }
+
+        fn enqueue_new_custom_effects(&self) {
+            let gen = effect_prewarm_generation();
+            let seen = self.seen_effect_generation.get();
+            if gen > seen {
+                let added = effect_prewarm_all_effects_since(seen);
+                self.seen_effect_generation.set(gen);
+                if !added.is_empty() {
+                    self.pending_custom_effects.borrow_mut().extend(added);
+                }
+            }
+        }
+
+        fn has_work(&self) -> bool {
+            self.enqueue_new_custom_effects();
+            !self.builtin_done.get()
+                || !self.offscreen_done.get()
+                || !self.pending_custom_effects.borrow().is_empty()
+        }
+    }
+
     pub(crate) struct BrowserWebGpuRenderTarget {
         gpu: Rc<Gpu>,
         surface: RefCell<Option<Rc<dyn IBrowserWebGpuPlatformSurface>>>,
         engine: RefCell<Option<(TargetFormat, Rc<ProGpuEngine>)>>,
         scene: Rc<RefCell<Option<SceneBuilder>>>,
+        prewarm: Rc<BrowserPrewarmState>,
     }
 
     impl BrowserWebGpuRenderTarget {
@@ -298,7 +363,84 @@ export function progpuJsIsDeviceLost() {
                 surface: RefCell::new(Some(surface)),
                 engine: RefCell::new(None),
                 scene: Rc::new(RefCell::new(None)),
+                prewarm: Rc::new(BrowserPrewarmState::new()),
             }
+        }
+
+        fn schedule_idle_prewarm(
+            prewarm: &Rc<BrowserPrewarmState>,
+            gpu: &Rc<Gpu>,
+            engine: &Rc<ProGpuEngine>,
+            target_id: u32,
+        ) {
+            // Skip speculative background prewarming on software/fallback WebGPU adapters
+            // (e.g. SwiftShader/llvmpipe/WARP), where CPU shader JIT competes directly with
+            // frame rendering and can stall the GPU process for tens of seconds.
+            if prewarm.disposed.get()
+                || prewarm.timer_running.get()
+                || js_is_fallback_adapter() != 0
+                || !prewarm.has_work()
+            {
+                return;
+            }
+            prewarm.timer_running.set(true);
+            let prewarm_cb = prewarm.clone();
+            let gpu_cb = gpu.clone();
+            let engine_cb = engine.clone();
+            let _timer = DispatcherTimer::with_callback(
+                Duration::from_millis(25),
+                DispatcherPriority::BACKGROUND,
+                move |timer| {
+                    if prewarm_cb.disposed.get()
+                        || is_device_lost()
+                        || js_is_fallback_adapter() != 0
+                        || unsafe { progpu_native_browser_bridge_is_ready() } == 0
+                    {
+                        prewarm_cb.timer_running.set(false);
+                        timer.stop();
+                        return;
+                    }
+                    // Backpressure: wait for in-flight async pipeline compilations to finish
+                    // before dispatching the next batch so slower GPUs never build a backlog.
+                    if js_pending_async_pipeline_count() > 0 {
+                        return;
+                    }
+                    prewarm_cb.enqueue_new_custom_effects();
+                    // Compile pipelines off the WebGPU command stream via createRenderPipelineAsync /
+                    // createComputePipelineAsync so idle prewarming never stalls rendering or input.
+                    unsafe {
+                        progpu_native_browser_bridge_set_async_pipelines(1);
+                    }
+                    if !prewarm_cb.builtin_done.get() {
+                        match engine_cb.prewarm_step(2) {
+                            Some(0) | None => prewarm_cb.builtin_done.set(true),
+                            Some(_) => {}
+                        }
+                    } else if !prewarm_cb.offscreen_done.get() {
+                        match gpu_cb.offscreen() {
+                            Some(offscreen) if !Rc::ptr_eq(offscreen, &engine_cb) => {
+                                match offscreen.prewarm_step(2) {
+                                    Some(0) | None => prewarm_cb.offscreen_done.set(true),
+                                    Some(_) => {}
+                                }
+                            }
+                            _ => prewarm_cb.offscreen_done.set(true),
+                        }
+                    } else if let Some(effect) = prewarm_cb.pending_custom_effects.borrow_mut().pop_front() {
+                        if let Some(effects) = gpu_cb.effects() {
+                            let _ = effects.prewarm_custom_effect(&effect);
+                        }
+                    }
+                    unsafe {
+                        let _ = progpu_native_browser_bridge_flush(target_id);
+                        progpu_native_browser_bridge_set_async_pipelines(0);
+                    }
+                    if !prewarm_cb.has_work() {
+                        prewarm_cb.timer_running.set(false);
+                        timer.stop();
+                    }
+                },
+            );
         }
 
         fn ensure_engine(&self) -> Option<(TargetFormat, Rc<ProGpuEngine>)> {
@@ -351,6 +493,9 @@ export function progpuJsIsDeviceLost() {
             let Some(surface) = self.surface.borrow().clone() else {
                 return Err(RenderTargetCorruptedError::new_with_message("The browser WebGPU surface was disposed.").into());
             };
+            if is_device_lost() {
+                return Err(RenderTargetCorruptedError::new_with_message("The browser WebGPU device was lost.").into());
+            }
             if !surface.is_webgpu_ready() {
                 return Err(RenderTargetNotReadyError::new().into());
             }
@@ -367,7 +512,10 @@ export function progpuJsIsDeviceLost() {
             {
                 return Err(RenderTargetNotReadyError::new().into());
             }
-            let (width, height) = (size.width as u32, size.height as u32);
+            let max_dim = js_max_texture_dim_2d().max(1);
+            let width = (size.width as u32).min(max_dim);
+            let height = (size.height as u32).min(max_dim);
+            let render_size = PixelSize::new(width as i32, height as i32);
             let native_format = match format {
                 TargetFormat::Rgba8 => PROGPU_NATIVE_TEXTURE_FORMAT_RGBA8_UNORM as u32,
                 TargetFormat::Bgra8 => PROGPU_NATIVE_TEXTURE_FORMAT_BGRA8_UNORM as u32,
@@ -375,13 +523,19 @@ export function progpuJsIsDeviceLost() {
             let target_id = surface.target_id();
             let scene = self.scene.borrow_mut().take().unwrap_or_default();
             let slot = self.scene.clone();
+            let prewarm = self.prewarm.clone();
+            let gpu_for_prewarm = self.gpu.clone();
             let context = ProGpuDrawingContext::with_gpu(
                 scene,
                 Some(self.gpu.clone()),
                 Some(Box::new(move |mut recording| {
+                    if is_device_lost() {
+                        *slot.borrow_mut() = Some(recording.scene);
+                        return;
+                    }
                     // Resize the canvas atomically right before acquiring the swapchain texture
                     // so we never clear the WebGPU canvas before a frame is ready to render.
-                    surface.update_canvas_size(size);
+                    surface.update_canvas_size(render_size);
                     let mut tex: usize = 0;
                     let mut view: usize = 0;
                     // SAFETY: acquires swapchain texture/view handle in the PGPU command stream.
@@ -403,12 +557,13 @@ export function progpuJsIsDeviceLost() {
                         unsafe {
                             progpu_native_browser_bridge_end_frame(target_id, tex, view);
                         }
-                        surface.on_frame_presented(size, scaling);
+                        surface.on_frame_presented(render_size, scaling);
+                        Self::schedule_idle_prewarm(&prewarm, &gpu_for_prewarm, &engine, target_id);
                     }
                     *slot.borrow_mut() = Some(recording.scene);
                 })),
             )
-            .with_viewport(size);
+            .with_viewport(render_size);
             Ok((Box::new(context), RenderTargetDrawingContextProperties { previous_frame_is_retained: false }))
         }
 
@@ -416,6 +571,9 @@ export function progpuJsIsDeviceLost() {
             let Some(surface) = self.surface.borrow().clone() else {
                 return PlatformRenderTargetState::DISPOSED;
             };
+            if is_device_lost() {
+                return PlatformRenderTargetState::CORRUPTED;
+            }
             if !surface.is_webgpu_ready() {
                 return PlatformRenderTargetState::NOT_READY_TRY_LATER;
             }
@@ -427,6 +585,7 @@ export function progpuJsIsDeviceLost() {
         }
 
         fn dispose(&self) {
+            self.prewarm.disposed.set(true);
             *self.scene.borrow_mut() = None;
             *self.engine.borrow_mut() = None;
             self.surface.borrow_mut().take();
@@ -442,11 +601,15 @@ mod metal {
     use super::*;
     use crate::device::TargetFormat;
     use crate::groups::GroupTree;
+    use ferroui_base::rendering::composition::effects::{
+        effect_prewarm_all_effects_since, effect_prewarm_generation,
+    };
     use ferroui_base::RenderTargetCorruptedError;
     use ferroui_metal::IMetalPlatformSurfaceRenderTarget;
     use progpu_native_sys::webgpu::{
         WGPUTextureFormat_BGRA8Unorm, WGPUTextureUsage_CopyDst, WGPUTextureUsage_RenderAttachment,
     };
+    use std::cell::Cell;
 
     pub(crate) struct MetalRenderTarget {
         gpu: Rc<Gpu>,
@@ -454,12 +617,19 @@ mod metal {
         target: RefCell<Option<Rc<dyn IMetalPlatformSurfaceRenderTarget>>>,
         scene: Rc<RefCell<Option<SceneBuilder>>>,
         tree: Rc<RefCell<GroupTree>>,
+        seen_effect_generation: Rc<Cell<u64>>,
+        offscreen_prewarm_started: Rc<Cell<bool>>,
     }
 
     /// Whether frames of windows are sent as groups: with `FERROUI_PROGPU_GROUPS=1`.
     fn groups_on() -> bool {
         static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
         *ON.get_or_init(|| std::env::var("FERROUI_PROGPU_GROUPS").is_ok_and(|value| value.trim() == "1"))
+    }
+
+    fn custom_effect_prewarm_enabled() -> bool {
+        static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *ON.get_or_init(|| std::env::var("FERROUI_PROGPU_PREWARM").as_deref() != Ok("0"))
     }
 
     impl MetalRenderTarget {
@@ -476,6 +646,8 @@ mod metal {
                 target: RefCell::new(Some(target)),
                 scene: Rc::new(RefCell::new(None)),
                 tree: Rc::new(RefCell::new(GroupTree::new())),
+                seen_effect_generation: Rc::new(Cell::new(0)),
+                offscreen_prewarm_started: Rc::new(Cell::new(false)),
             })
         }
     }
@@ -535,7 +707,14 @@ mod metal {
 
             let use_groups = groups_on();
             let scene = self.scene.borrow_mut().take().unwrap_or_default();
-            let (gpu, engine, slot, tree) = (self.gpu.clone(), self.engine.clone(), self.scene.clone(), self.tree.clone());
+            let (gpu, engine, slot, tree, seen_effect_generation, offscreen_prewarm_started) = (
+                self.gpu.clone(),
+                self.engine.clone(),
+                self.scene.clone(),
+                self.tree.clone(),
+                self.seen_effect_generation.clone(),
+                self.offscreen_prewarm_started.clone(),
+            );
             let context = ProGpuDrawingContext::with_gpu(
                 scene,
                 Some(self.gpu.clone()),
@@ -679,6 +858,29 @@ mod metal {
                     session.dispose();
                     if let Some(done) = on_present_done {
                         done();
+                    }
+                    // Prewarm the RGBA8 offscreen engine (used by layer effects and offscreen
+                    // layers) on ProGPU's background worker thread, plus any registered custom
+                    // shader effects on the render thread after Frame 1 is already presented.
+                    if custom_effect_prewarm_enabled() {
+                        if !offscreen_prewarm_started.replace(true) {
+                            if let Some(offscreen) = gpu.offscreen() {
+                                let _ = offscreen.prewarm();
+                            }
+                        }
+                        let gen = effect_prewarm_generation();
+                        let seen = seen_effect_generation.get();
+                        if gen > seen {
+                            seen_effect_generation.set(gen);
+                            let effects = effect_prewarm_all_effects_since(seen);
+                            if !effects.is_empty() {
+                                if let Some(layer_effects) = gpu.effects() {
+                                    for effect in &effects {
+                                        let _ = layer_effects.prewarm_custom_effect(effect);
+                                    }
+                                }
+                            }
+                        }
                     }
                     crate::perf::window_frame();
                     *slot.borrow_mut() = Some(recording.scene);

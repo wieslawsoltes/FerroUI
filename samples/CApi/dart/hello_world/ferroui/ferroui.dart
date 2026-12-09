@@ -442,8 +442,8 @@ extension type HostView(int handle) implements FerroObject {
 
 const int _abiVersion = 1;
 const int _bufferTooSmall = -14;
-const int _apiFingerprint = -1645180800914180308;
-const int _selectionFingerprint = -2870694032076247943;
+const int _apiFingerprint = 7731964353206764782;
+const int _selectionFingerprint = -3629269700008315781;
 
 void _registerTypes() {
   for (final entry in const ['ferro_type_button', 'ferro_type_stack_panel', 'ferro_type_text_block', 'ferro_type_window']) {
@@ -623,7 +623,7 @@ extension type StyledElement._(int handle) implements Animatable {
 /// information needed for a renderer to render the control. To traverse the visual tree, use
 /// the methods in the `visual_tree` module.
 extension type Visual._(int handle) implements StyledElement {
-  static const int typeId = 524;
+  static const int typeId = 525;
   factory Visual() => Visual._(_create(typeId));
   Visual.of(FerroObject object) : this._(object.handle);
   /// Bounds. Defines the `Bounds` property.
@@ -641,7 +641,7 @@ extension type Visual._(int handle) implements StyledElement {
   String get effect => _getString(handle, 283);
   set effect(String value) => _setString(handle, 283, value);
   /// HasMirrorTransform. Defines the `HasMirrorTransform` property.
-  bool get hasMirrorTransform => _getBool(handle, 362);
+  bool get hasMirrorTransform => _getBool(handle, 361);
   /// IsVisible. Defines the `IsVisible` property.
   bool get isVisible => _getBool(handle, 509);
   set isVisible(bool value) => _setBool(handle, 509, value);
@@ -658,13 +658,13 @@ extension type Visual._(int handle) implements StyledElement {
   String get renderTransformOrigin => _getString(handle, 776);
   set renderTransformOrigin(String value) => _setString(handle, 776, value);
   /// Visual.FlowDirection (attached). Defines the `FlowDirection` attached property.
-  static FlowDirection getFlowDirection(FerroObject target) => FlowDirection(_getI64(target.handle, 1115));
-  static void setFlowDirection(FerroObject target, FlowDirection value) => _setI64(target.handle, 1115, value.value);
+  static FlowDirection getFlowDirection(FerroObject target) => FlowDirection(_getI64(target.handle, 1118));
+  static void setFlowDirection(FerroObject target, FlowDirection value) => _setI64(target.handle, 1118, value.value);
   /// VisualParent. Defines the `VisualParent` property.
-  FerroObject get visualParent => FerroObject(_getObject(handle, 1116));
+  FerroObject get visualParent => FerroObject(_getObject(handle, 1119));
   /// ZIndex. Defines the `ZIndex` property.
-  int get zIndex => _getI64(handle, 1145);
-  set zIndex(int value) => _setI64(handle, 1145, value);
+  int get zIndex => _getI64(handle, 1148);
+  set zIndex(int value) => _setI64(handle, 1148, value);
 }
 
 /// Implements layout-related functionality for a control.
@@ -675,11 +675,11 @@ extension type Layoutable._(int handle) implements Visual {
   /// DesiredSize. Defines the `DesiredSize` property.
   String get desiredSize => _getString(handle, 239);
   /// Height. Defines the `Height` property.
-  double get height => _getF64(handle, 375);
-  set height(double value) => _setF64(handle, 375, value);
+  double get height => _getF64(handle, 374);
+  set height(double value) => _setF64(handle, 374, value);
   /// HorizontalAlignment. Defines the `HorizontalAlignment` property.
-  HorizontalAlignment get horizontalAlignment => HorizontalAlignment(_getI64(handle, 379));
-  set horizontalAlignment(HorizontalAlignment value) => _setI64(handle, 379, value.value);
+  HorizontalAlignment get horizontalAlignment => HorizontalAlignment(_getI64(handle, 378));
+  set horizontalAlignment(HorizontalAlignment value) => _setI64(handle, 378, value.value);
   /// Margin. Defines the `Margin` property.
   String get margin => _getString(handle, 583);
   set margin(String value) => _setString(handle, 583, value);
@@ -704,11 +704,11 @@ extension type Layoutable._(int handle) implements Visual {
   bool get useWinUiMeasureRounding => _getBool(handle, 1094);
   set useWinUiMeasureRounding(bool value) => _setBool(handle, 1094, value);
   /// VerticalAlignment. Defines the `VerticalAlignment` property.
-  VerticalAlignment get verticalAlignment => VerticalAlignment(_getI64(handle, 1099));
-  set verticalAlignment(VerticalAlignment value) => _setI64(handle, 1099, value.value);
+  VerticalAlignment get verticalAlignment => VerticalAlignment(_getI64(handle, 1101));
+  set verticalAlignment(VerticalAlignment value) => _setI64(handle, 1101, value.value);
   /// Width. Defines the `Width` property.
-  double get width => _getF64(handle, 1122);
-  set width(double value) => _setF64(handle, 1122, value);
+  double get width => _getF64(handle, 1125);
+  set width(double value) => _setF64(handle, 1125, value);
 }
 
 /// Base class for objects that raise routed events.
@@ -972,8 +972,8 @@ extension type ContentControl._(int handle) implements TemplatedControl {
   HorizontalAlignment get horizontalContentAlignment => HorizontalAlignment(_getI64(handle, 381));
   set horizontalContentAlignment(HorizontalAlignment value) => _setI64(handle, 381, value.value);
   /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
-  VerticalAlignment get verticalContentAlignment => VerticalAlignment(_getI64(handle, 1101));
-  set verticalContentAlignment(VerticalAlignment value) => _setI64(handle, 1101, value.value);
+  VerticalAlignment get verticalContentAlignment => VerticalAlignment(_getI64(handle, 1104));
+  set verticalContentAlignment(VerticalAlignment value) => _setI64(handle, 1104, value.value);
 }
 
 /// A standard button control.
@@ -1163,7 +1163,7 @@ extension type TopLevel._(int handle) implements ContentControl {
 /// `Window` and `PopupRoot`. It handles scheduling layout, styling and rendering as well as
 /// tracking the window client size and window activation.
 extension type WindowBase._(int handle) implements TopLevel {
-  static const int typeId = 533;
+  static const int typeId = 534;
   WindowBase.of(FerroObject object) : this._(object.handle);
   /// IsActive. Defines the `IsActive` property.
   bool get isActive => _getBool(handle, 423);
@@ -1176,7 +1176,7 @@ extension type WindowBase._(int handle) implements TopLevel {
 
 /// A top-level window.
 extension type Window._(int handle) implements WindowBase {
-  static const int typeId = 531;
+  static const int typeId = 532;
   factory Window() => Window._(_create(typeId));
   Window.of(FerroObject object) : this._(object.handle);
   /// CanMaximize. Defines the `CanMaximize` property.
@@ -1216,20 +1216,20 @@ extension type Window._(int handle) implements WindowBase {
   String get title => _getString(handle, 1005);
   set title(String value) => _setString(handle, 1005, value);
   /// WindowDecorationMargin. Defines the `WindowDecorationMargin` property.
-  String get windowDecorationMargin => _getString(handle, 1125);
+  String get windowDecorationMargin => _getString(handle, 1128);
   /// WindowDecorations. Defines the `WindowDecorations` property.
-  WindowDecorations get windowDecorations => WindowDecorations(_getI64(handle, 1127));
-  set windowDecorations(WindowDecorations value) => _setI64(handle, 1127, value.value);
+  WindowDecorations get windowDecorations => WindowDecorations(_getI64(handle, 1130));
+  set windowDecorations(WindowDecorations value) => _setI64(handle, 1130, value.value);
   /// WindowDecorationsTheme. Defines the `WindowDecorationsTheme` property.
-  FerroObject get windowDecorationsTheme => FerroObject(_getObject(handle, 1128));
-  set windowDecorationsTheme(FerroObject value) => _setObject(handle, 1128, value.handle);
+  FerroObject get windowDecorationsTheme => FerroObject(_getObject(handle, 1131));
+  set windowDecorationsTheme(FerroObject value) => _setObject(handle, 1131, value.handle);
   /// WindowStartupLocation. Defines the `WindowStartupLocation` property.
-  WindowStartupLocation get windowStartupLocation => WindowStartupLocation(_getI64(handle, 1131));
-  set windowStartupLocation(WindowStartupLocation value) => _setI64(handle, 1131, value.value);
+  WindowStartupLocation get windowStartupLocation => WindowStartupLocation(_getI64(handle, 1134));
+  set windowStartupLocation(WindowStartupLocation value) => _setI64(handle, 1134, value.value);
   /// WindowState. Represents the currently effective window state (normal, minimized,
   /// maximized).
-  WindowState get windowState => WindowState(_getI64(handle, 1132));
-  set windowState(WindowState value) => _setI64(handle, 1132, value.value);
+  WindowState get windowState => WindowState(_getI64(handle, 1135));
+  set windowState(WindowState value) => _setI64(handle, 1135, value.value);
   /// WindowClosed: the sender is valid for the call. Routed event that can be used for global
   /// tracking of window destruction.
   Subscription onWindowClosed(void Function(Window sender) handler) =>
