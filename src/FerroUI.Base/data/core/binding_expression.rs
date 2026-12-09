@@ -519,9 +519,6 @@ impl BindingExpression {
         }
     }
 
-    // Out of line: the target change handler is made for every two-way binding, and the check
-    // runs only while a value is published.
-    #[inline(never)]
     fn is_published_value(&self) -> bool {
         // A handler of the change being published can stop the binding.
         if !self.base.is_running() {
