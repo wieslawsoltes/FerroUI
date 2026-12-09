@@ -185,9 +185,10 @@ Windows (#1832):
 - **Registration.** The text size and the scroll bar setting are the
   `IPlatformAccessibilitySettings` of `Win32PlatformSettings`, which
   `ferroui_win32::register_accessibility_settings` registers once the platform is set up;
-  `with_text_scaling()` of the builder extension of `ferroui-desktop` (in the `ferroui` prelude)
-  calls it, and nothing else names the accessibility settings or the `UISettings` events, so an
-  application that does not make that call links none of it and reports the default values.
+  `with_accessibility_settings()` of the builder extension of `ferroui-desktop` (in the `ferroui`
+  prelude) calls it, `with_text_scaling()` includes that call, and nothing else names the
+  accessibility settings or the `UISettings` events, so an application that makes neither call
+  links none of it and reports the default values.
   Motion and the contrast theme are reported either way.
 
 macOS (#1832). macOS has no system text size for applications (no Dynamic Type) and no bold

@@ -284,9 +284,9 @@ mod imp {
     /// Registers the accessibility settings of Windows (the text size and the scroll bar setting
     /// of `UISettings`, #1832) as the `IPlatformAccessibilitySettings` service, over the platform
     /// settings of the platform of this thread; nothing without it. Called once the platform is
-    /// set up, by `with_text_scaling` of the builder extension of `ferroui-desktop`; nothing else
-    /// names the accessibility settings, so an application that does not make that call links
-    /// none of them.
+    /// set up, by `with_accessibility_settings` of the builder extension of `ferroui-desktop`
+    /// (which `with_text_scaling` includes); nothing else names the accessibility settings, so an
+    /// application that makes neither call links none of them.
     pub fn register_accessibility_settings() {
         let Some(platform) = crate::win32_platform::Win32Platform::try_instance() else { return };
         let settings = platform.win32_platform_settings.borrow().clone();
