@@ -2019,6 +2019,46 @@ toolchain plugin over invasive per-control boilerplate:
 | + LLVM plugin (`2-stage` + `--oop-trim=force` + Machine Outliner, no cfg) | 6.87 MB | -2.80 MB (-29.0 %) | 5.03 MB | 1.30 MB | 617.5 ms | 96.01 MB |
 | + `--cfg ferroui_no_reflection` + LLVM plugin (`2-stage` + Machine Outliner) | **6.77 MB** | **-2.90 MB (-30.0 %)** | **4.98 MB** | **1.27 MB** | **612.2 ms** | **90.10 MB** |
 
+### 4.36 Bitmap images are linked with the first image that loads one (#1906, #1908)
+
+`BitmapImage` brings a loader (the load task, the fetch channel, the worker pool of the files and
+of the decoding, the shared cache of decoded images) and the platform parts it uses (the fetcher of
+`http:` and `https:` images of each platform). Before the review of the images stack all of it was
+in every application: hello world's `dist` build grew by 125,824 bytes of `__text`, and the window
+example by 9,936. These reached it from start-up:
+
+- **The bitmap converter of the XAML runtime library.** Every application with markup links
+  `BitmapTypeConverter::convert_from` (its conversion is registered with the types of the library),
+  and its branch for web URLs created a `BitmapImage`. The branch now converts through the
+  conversion of text to an `IImage` (`ValueTypes::try_convert` to `Rc<dyn IImage>`), which
+  `BitmapImage::register_value_conversions` registers with the class of `Image`: the converter
+  names no bitmap image, and an application without an `Image` control links none of the loader.
+- **The platform's fetcher, bound at start-up.** Each platform bound its `IImageFetcher` in the
+  locator with `to_lazy`, so the fetcher, its native session and its callbacks were linked by the
+  start of the platform even though they were created on first use. A platform now hands the
+  function that makes it to `set_platform_image_fetcher`, an inlined write of a constant into a
+  hook that only the loading of a bitmap image reads. In an application that loads no image the
+  hook is written and never read: the fat link-time optimisation of `dist` removes the write, the
+  hook and the function, and with them everything only the fetcher reaches (`release`, whose thin
+  link-time optimisation works on parts of the program, keeps them). The native side keeps
+  to the same rule: what the fetcher calls is a function of its own, not a member of an object the
+  platform creates, and it defines no Objective-C class at build time (the classes of the native
+  library are always linked). The browser hands over its decoder of images in a web worker
+  (`IAsyncBitmapDecoder`, #1908) the same way, with `set_platform_bitmap_decoder`.
+- **The decoders of the backends, members of the render interface (#1908).** Skia and Vello gave
+  a decoder object of their own from `IPlatformRenderInterface::bitmap_decoder`, a member of an
+  object every application creates, so the decoder and what it called were linked everywhere; a
+  second member, `load_bitmap_from_decoded`, had a default body in every vtable. The member now
+  gives `BitmapDecoder::RenderInterface`, a render interface of the backend that lives as long as
+  the process: the decoding on the workers calls its `load_bitmap`, `load_bitmap_to_width`,
+  `load_bitmap_to_height` and `resize_bitmap`, the loading every application already links, and
+  the dispatch to them is code of `ferroui-base` that only the decoding reaches. The member itself
+  is a few instructions that name a static. `load_bitmap_from_decoded` is gone:
+  `Bitmap::from_decoded` copies through `load_bitmap_from_pixels`.
+
+The rule of section 10, item 10, applies to each: what few applications use is not reached from
+what every application runs.
+
 ## 5. What an executable is made of
 
 ### 5.1 Sections (macOS, release, unstripped)
