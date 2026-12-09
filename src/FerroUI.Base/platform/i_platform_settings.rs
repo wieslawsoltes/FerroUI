@@ -1,6 +1,6 @@
 use super::PlatformColorValues;
 use crate::input::platform::PlatformHotkeyConfiguration;
-use crate::input::{OverscrollEffect, PointerType, ScrollPhysicsKind};
+use crate::input::PointerType;
 use crate::reactive::{Disposable, IDisposable};
 use crate::Size;
 use std::rc::Rc;
@@ -91,22 +91,5 @@ pub trait IPlatformSettings {
     /// empty subscription, for platforms that do not report it.
     fn energy_saver_changed(&self, _handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
         Disposable::empty()
-    }
-
-    /// The physics of touch scrolling on this platform, which `ScrollViewer.ScrollPhysics`
-    /// `Platform` stands for: the fling of Android's `OverScroller` on Android, the deceleration
-    /// of the scroll views of iOS and macOS there. The default is FerroUI's standard inertia, for
-    /// the desktop platforms. A FerroUI addition (#1840, docs/porting/native-os-integration.md).
-    fn scroll_physics(&self) -> ScrollPhysicsKind {
-        ScrollPhysicsKind::Standard
-    }
-
-    /// The effect a scroll viewer shows past an edge on this platform, which
-    /// `ScrollViewer.OverscrollEffect` `Platform` stands for: the stretch on Android 12 and
-    /// later, the glow before, the rubber band on iOS and macOS. The default is none, for Windows,
-    /// Linux and the browser. Backends should query the current value rather than cache it.
-    /// A FerroUI addition (#1840).
-    fn overscroll_effect(&self) -> OverscrollEffect {
-        OverscrollEffect::None
     }
 }

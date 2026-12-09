@@ -274,10 +274,16 @@ choose them, on a scroll viewer, a page, a window or in an application style:
   composition transform, with the zoom); the glow is a composition shape visual over the content
   (the cap of a circle in the accent colour, with the opacity and height of `EdgeEffect.onPull`).
 
-`Platform` is what the platform settings report: `IPlatformSettings::scroll_physics` and
-`overscroll_effect`, by default `Standard` and `None` (Windows, Linux, the browser and, until
-#1842, macOS). The platform parts set them: #1841 (Android: stretch, glow before Android 12),
-#1842 (iOS and macOS: rubber band, trackpad momentum), #1844 (browser).
+`Platform` is the scrolling of the system, `PlatformScrolling::current()`. No system makes it a
+setting (no preference of iOS, macOS or Android changes how scroll views decelerate and end), so
+it is a constant of the target system in one table beside the scroll physics
+(`PlatformScrolling::TARGET`, by `cfg(target_os)`), not a member of `IPlatformSettings`, whose
+every member each backend links. A backend registers a `PlatformScrolling` with the service
+locator only for what it learns at run time. By default `Standard` and `None` (Windows, Linux, the
+browser and, until #1842, macOS). The platform parts add their rows: #1841 (Android: stretch, glow
+before Android 12), #1842 (iOS and macOS: rubber band, trackpad momentum), #1844 (browser).
+Tests that need the desktop behaviour on any host enter `PlatformScrolling::enter_scope` with
+`PlatformScrolling::STANDARD`.
 
 Cost: nothing changes while the content is within its edges. The presenter reads the attached
 properties only when a touch gesture could not be taken whole by the offsets, the recognizer only
