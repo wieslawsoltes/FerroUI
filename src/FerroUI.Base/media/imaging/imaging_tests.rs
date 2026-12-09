@@ -955,7 +955,7 @@ fn the_decoder_of_the_backend_comes_before_the_decoder_of_the_platform() {
         let bitmap = run_to_end(Bitmap::decode_async(vec![5, 3], 0, 0, BitmapInterpolationMode::HighQuality)).unwrap();
         assert_eq!(PixelSize::new(5, 3), bitmap.pixel_size());
         assert_eq!(0, decoder.calls.get());
-        assert_eq!(1, backend.decoder.as_ref().unwrap().threads.lock().unwrap().len());
+        assert_eq!(1, backend.decoder.unwrap().0.threads.lock().unwrap().len());
     });
 }
 
