@@ -43,6 +43,11 @@ text-editor = ["ferroui-native/text-editor"]
 # The AppKit wheel axes of the wheel events on macOS (`ferroui-native/platform-wheel-delta`), for an
 # application that reads `PointerWheelEventArgs::platform_delta`.
 platform-wheel-delta = ["ferroui-native/platform-wheel-delta"]
+# The share UI of the platform for `DataTransferManager` (#1848): the sharing service picker of
+# macOS (`ferroui-native/share`) and the share UI of Windows (`ferroui-win32/share`). Opt-in on the
+# desktop, so an application that does not share links none of it; without it
+# `DataTransferManager::is_supported` is `false`.
+share = ["ferroui-native/share", "ferroui-win32/share"]
 
 [dependencies]
 ferroui-base.workspace = true
@@ -61,6 +66,9 @@ ferroui-direct2d = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ferroui-x11.workspace = true
+# The notification server of the desktop (`use_platform_app_notifications`, #1276); the X11
+# platform depends on the crate already.
+ferroui-freedesktop.workspace = true
 
 [dev-dependencies]
 # The example opens a window before the compositing renderer exists and

@@ -46,6 +46,12 @@ ferroui-controls = { workspace = true, features = ["testing"] }
 skia-safe.workspace = true
 
 [features]
+default = ["share"]
+# The Sharesheet for `DataTransferManager` (#1847, docs/porting/native-os-integration.md, section
+# 3.6). On by default, as the share UI users of a phone expect; with `default-features = false` an
+# application that does not share leaves it out, and `DataTransferManager::is_supported` is then
+# `false`.
+share = []
 # The Vulkan rendering mode (`AndroidRenderingMode::Vulkan`), which an application names in
 # `AndroidPlatformOptions::rendering_mode`; the default order (EGL, then software) does not change.
 # It gives the Skia backend its Vulkan GPU (Ganesh on Vulkan beside Ganesh on OpenGL ES), from the

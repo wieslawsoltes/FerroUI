@@ -2185,8 +2185,11 @@ mod imp {
                 return Some(Rc::new(clipboard));
             }
 
+            // The share UI of the system for this window (#1848), made when it is asked for, with
+            // the `share` feature only: this arm names the share, so an application built without
+            // the feature links none of it.
+            #[cfg(feature = "share")]
             if feature_type == TypeId::of::<dyn ferroui_base::platform::IShareImpl>() {
-                // The share UI of the system for this window (#1848), made when it is asked for.
                 let share: Rc<dyn ferroui_base::platform::IShareImpl> = crate::win32_share::Win32Share::new(self.hwnd.get());
                 return Some(Rc::new(share));
             }

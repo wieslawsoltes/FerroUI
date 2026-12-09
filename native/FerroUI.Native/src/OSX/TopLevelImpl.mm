@@ -6,7 +6,9 @@
 #include "TopLevelImpl.h"
 #include "FrnTextInputMethod.h"
 #include "FrnView.h"
+#if FRN_SHARE
 #include "FrnSharePicker.h"
+#endif
 #include "common.h"
 #include "clipboard.h"
 
@@ -336,6 +338,8 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
     return S_OK;
 }
 
+// The sharing service picker of the `share` feature (FRN_SHARE).
+#if FRN_SHARE
 HRESULT TopLevelImpl::BeginShare(const char* subject) {
     START_COM_CALL;
 
@@ -411,6 +415,7 @@ HRESULT TopLevelImpl::ShowSharePicker(FrnRect anchor, bool hasAnchor, IFrnShareE
         return [SharePicker showAt:anchor hasAnchor:hasAnchor events:events] ? S_OK : E_FAIL;
     }
 }
+#endif // FRN_SHARE
 
 void TopLevelImpl::SetClientSize(NSSize size){
     [View setFrameSize:size];
