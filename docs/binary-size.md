@@ -2041,7 +2041,7 @@ example by 9,936. These reached it from start-up:
   hook that only the loading of a bitmap image reads. In an application that loads no image the
   hook is written and never read: the fat link-time optimisation of `dist` removes the write, the
   hook and the function, and with them everything only the fetcher reaches (`release`, whose thin
-  link-time optimisation works on parts of the program, keeps them). The native side keeps
+  link-time optimisation works on parts of the program, may keep them). The native side keeps
   to the same rule: what the fetcher calls is a function of its own, not a member of an object the
   platform creates, and it defines no Objective-C class at build time (the classes of the native
   library are always linked). The browser hands over its decoder of images in a web worker
