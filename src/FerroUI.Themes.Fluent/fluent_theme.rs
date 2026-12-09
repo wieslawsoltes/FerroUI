@@ -11,8 +11,8 @@ use ferroui_base::metadata::{from_markup_value, IServiceProvider};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::styling::{IStyle, Styles, ThemeVariant};
 use ferroui_base::{
-    ferro_class, ferro_class_info, ferro_properties, instantiate, BoxedValue, DirectAccessors, DirectPropertyBase,
-    FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroPropertyChangedEventArgs, Ref,
+    ferro_class, ferro_class_info, ferro_properties, instantiate, BoxedValue, DirectPropertyBase, FerroObject,
+    FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Ref,
 };
 use ferroui_markup_xaml::xaml_il::runtime::compiled as rt;
 use ferroui_markup_xaml::XamlLoadError;
@@ -20,7 +20,6 @@ use std::cell::{Cell, OnceCell};
 use std::rc::Rc;
 
 pub use ferroui_controls::DensityStyle;
-use ferroui_controls::ThemeDensity;
 
 /// Includes the fluent theme in an application.
 #[repr(C)]
@@ -69,13 +68,15 @@ impl FerroObjectImpl for FluentTheme {
 
 ferro_properties! {
     impl FluentTheme {
-        /// Defines the `DensityStyle` property, registered by `ThemeDensity` of ferroui-controls, which
-        /// compiles the code generic over `DensityStyle` once for every theme.
+        /// Defines the `DensityStyle` property. `DensityStyle` is a `SharedDirectValue`: the code
+        /// generic over it is compiled in ferroui-controls, once for every theme.
         pub fn density_style_property() -> DirectPropertyBase<DensityStyle> {
-            ThemeDensity::register_property(DirectAccessors::new::<FluentTheme>(
+            FerroProperty::register_direct_shared::<FluentTheme, _>(
+                "DensityStyle",
                 |o| o.density_style(),
                 Some(|o, v| o.set_density_style(v)),
-            ))
+                DensityStyle::Normal,
+            )
         }
     }
 }
@@ -198,7 +199,7 @@ impl FluentTheme {
     }
 
     pub fn set_density_style(&self, value: DensityStyle) {
-        ThemeDensity::set_density_style(self, Self::density_style_property(), &self.density_style, value);
+        self.set_and_raise_cell_shared(Self::density_style_property(), &self.density_style, value);
     }
 
     /// The colour palettes of the theme, by theme variant.

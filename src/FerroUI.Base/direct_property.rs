@@ -406,6 +406,59 @@ impl<T: PropertyValue> DirectAccessors<T> {
     }
 }
 
+/// A value type whose own crate compiles the code of its direct properties for the classes of
+/// every crate: the routes of a property, its metadata, the boxing of its values and the raising
+/// of its changes, which are generic over the value type. A class declares such a property with
+/// [`FerroProperty::register_direct_shared`] and sets its field with
+/// [`FerroObject::set_and_raise_cell_shared`], which are inlined into calls of the functions of
+/// this trait, so its crate compiles none of that code. Without the trait each crate that declares
+/// a property of the type compiles the code again, since a build without shared generics compiles
+/// a generic instance once per crate that uses it (docs/binary-size.md, section 10, rule 6).
+///
+/// The implementation, in the crate of the type, is two functions that are not generic, each the
+/// call of the generic function it stands for:
+///
+/// ```ignore
+/// impl SharedDirectValue for DensityStyle {
+///     #[inline(never)]
+///     fn register_direct_property(
+///         name: &str,
+///         accessors: DirectAccessors<Self>,
+///         unset_value: Self,
+///     ) -> &'static DirectPropertyBase<Self> {
+///         FerroProperty::register_direct_erased(name, accessors, unset_value)
+///     }
+///
+///     #[inline(never)]
+///     fn set_direct_cell(
+///         object: &FerroObject,
+///         property: &'static DirectPropertyBase<Self>,
+///         field: &Cell<Self>,
+///         value: Self,
+///     ) -> bool {
+///         object.set_and_raise_cell(property, field, value)
+///     }
+/// }
+/// ```
+pub trait SharedDirectValue: PropertyValue + Copy {
+    /// Registers a direct property of the type on the class of `accessors`:
+    /// [`FerroProperty::register_direct_erased`].
+    fn register_direct_property(
+        name: &str,
+        accessors: DirectAccessors<Self>,
+        unset_value: Self,
+    ) -> &'static DirectPropertyBase<Self>;
+
+    /// Sets `field`, the field of the direct property `property` of `object`, to `value` and
+    /// raises the change when the value changes: [`FerroObject::set_and_raise_cell`].
+    fn set_direct_cell(
+        object: &FerroObject,
+        property: &'static DirectPropertyBase<Self>,
+        field: &std::cell::Cell<Self>,
+        value: Self,
+    ) -> bool;
+}
+
 impl<T: PropertyValue> DirectPropertyBase<T> {
     /// Creates the property of the class of `accessors` and registers it on the class
     /// ([`FerroProperty::register_direct_erased`]).
