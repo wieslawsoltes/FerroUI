@@ -109,8 +109,20 @@ TARGETS = {
         # `--workspace --lib --tests` without these packages (still built where another needs them).
         "workspace": True,
         "exclude": ("ferroui-render-backends-comparison", "ferroui-vello",
-                    "ferroui-benchmarks", "ferroui-treedatagrid-benchmarks"),
-        "roots": [root("ferroui-markup-xaml")],
+                    "ferroui-benchmarks", "ferroui-treedatagrid-benchmarks",
+                    # `--exclude 'ferroribbon*'`: Ribbon is built by ferroribbon.yml.
+                    "ferroribbon-core", "ferroribbon", "ferroribbon-platform", "ferroribbon-sample",
+                    "ferroribbon-native-probe", "ferroribbon-browser", "ferroribbon-core-consumer",
+                    "ferroribbon-markup-consumer", "ferroribbon-search-consumer",
+                    # `--exclude 'ferroboard*'`: the FerroBoard step builds the libraries, the
+                    # sample and the consumer again (below), not the browser and mobile hosts.
+                    "ferroboard-browser", "ferroboard-ios", "ferroboard-android",
+                    "ferroboard-native-android"),
+        "roots": [root("ferroui-markup-xaml")] + [root(name) for name in (
+            # The FerroBoard step (components/FerroBoard/scripts/check_component.py).
+            "ferroboard-core", "ferroboard-core-ferro", "ferroboard-controls", "ferroboard-sample",
+            "ferroboard-native-consumer",
+        )],
     },
     "macos": {
         "platform": MACOS,
