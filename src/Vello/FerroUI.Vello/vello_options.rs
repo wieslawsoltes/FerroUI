@@ -58,7 +58,7 @@ impl Default for VelloOptions {
                 Some(VelloRenderingMode::Cpu),
             ],
             use_opacity_save_layer: false,
-            max_image_texture_bytes: crate::scene::image_textures::IMAGE_TEXTURE_BUDGET,
+            max_image_texture_bytes: crate::scene::IMAGE_TEXTURE_BUDGET,
         }
     }
 }

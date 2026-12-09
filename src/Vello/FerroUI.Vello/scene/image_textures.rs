@@ -16,9 +16,7 @@ pub(crate) const IMAGE_TEXTURE_LIFETIME: u64 = 16;
 /// the textures fit [`IMAGE_TEXTURE_BUDGET`].
 pub(crate) const IMAGE_TEXTURE_IDLE_LIFETIME: u64 = 3600;
 
-/// The default of the bytes of the textures of images the renders keep beyond those they drew in
-/// the last [`IMAGE_TEXTURE_LIFETIME`] renders: those drawn the longest ago are released first.
-pub(crate) const IMAGE_TEXTURE_BUDGET: u64 = 128 * 1024 * 1024;
+pub(crate) use super::IMAGE_TEXTURE_BUDGET;
 
 /// The budget in use: `VelloOptions::max_image_texture_bytes` of the render interface last made
 /// (#1910). The sinks of every window share it.

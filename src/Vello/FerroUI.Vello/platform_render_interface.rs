@@ -40,6 +40,7 @@ impl PlatformRenderInterface {
     /// Creates the render interface of the given options.
     pub fn new(options: VelloOptions) -> Self {
         // The budget of the textures of images of every sink (#1910).
+        #[cfg(any(feature = "hybrid", feature = "gpu", feature = "hybrid-webgl"))]
         crate::scene::image_textures::set_image_texture_budget(options.max_image_texture_bytes);
         Self { rendering_modes: options.rendering_mode_order() }
     }
