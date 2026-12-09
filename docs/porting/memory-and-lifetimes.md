@@ -110,3 +110,41 @@ the worker pool, decode sizes and the logical scaling, the binding conversions),
 `ferroui-controls` `image_tests.rs` (download cancelled when the image unloads, restarted when it
 returns, cancelled when the source is cleared; text bound to the source), and the markup
 compiler's `ferro_xaml_il_language_parse_intrinsics_tests.rs` (web URLs set to an image).
+
+## 2. ImageCache: a shared, bounded cache of decoded images (#1907)
+
+`ferroui_base::media::imaging::ImageCache` is the cache of decoded bitmaps of the UI thread
+(bitmaps belong to the thread whose render interface made them), on by default:
+
+- **Key.** `ImageCacheKey`: the URI (absolute; a relative asset URI resolved against the image's
+  base URI; a file as `file:<path>`) and the decode size in device pixels. A logical decode size
+  is keyed by the device pixels it became, so two scalings are two entries.
+- **Budget.** At most `budget_bytes` (64 MiB by default) in at most `max_entries` bitmaps (512),
+  the bytes of a bitmap being its pixels (`width * height * bits / 8`, 4 bytes a pixel when its
+  format is not readable). The least recently used go first (`BTreeMap` of use ticks, O(log n)
+  per use). A bitmap larger than the whole budget is never held by the cache.
+- **Weak once evicted.** An evicted entry keeps a `Weak<Bitmap>`: while an image still shows the
+  bitmap, a new request shares it (and takes it back into the budget); when the last image drops
+  it, it is released, and the dead entry is pruned. The cache therefore never keeps a bitmap alive
+  beyond its budget, and never makes a second copy of one that is alive.
+- **Shared loads.** Loads of the same key that run at the same time join one load
+  (`ImageCache::join_load`, `InFlight`): one download, one decode, every image gets the same
+  `Rc<Bitmap>` and the download progress. Each image's interest is a guard; the shared load is
+  aborted when the last interested image cancels (its URI changed, it unloaded).
+- **Opt-out.** `BitmapCreateOptions::IGNORE_IMAGE_CACHE` on a `BitmapImage` loads its own bitmap and
+  adds nothing; `ImageCache::set_enabled(false)` turns the cache off for every image.
+- **API.** `get`, `insert` (returns the bitmap to show: an existing one that is alive, so that the
+  images share it), `set_budget_bytes`, `set_max_entries`, `trim(bytes)`, `clear`, `statistics`
+  (`ImageCacheStatistics`: used bytes, strong and weak entries, shared loads in flight, hits,
+  misses, evictions; the diagnostics counters read it). An application trims or clears it when the
+  platform reports low memory.
+
+**Gate benchmark.** `rendering::ImageCacheScrolling` (`tests/FerroUI.Benchmarks/rendering/image_cache_benchmark.rs`):
+a list of 20 visible rows scrolled over 400 distinct thumbnails with a budget of 64, so every
+operation looks up, inserts and evicts; its test checks that the used bytes never exceed the
+budget.
+
+**Tests.** `media/imaging/image_cache_tests.rs`: sharing by key, eviction order, weak sharing of an
+evicted bitmap that is shown, a bitmap over the budget, the entry count, trim and clear, the
+disabled cache, ten bitmap images of one URI sharing one read and one bitmap, `IgnoreImageCache`,
+and a shared download cancelled only when no image wants it.

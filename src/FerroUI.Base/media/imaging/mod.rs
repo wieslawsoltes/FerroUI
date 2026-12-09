@@ -15,6 +15,7 @@ mod bitmap_image_options;
 mod bitmap_memory;
 mod cropped_bitmap;
 mod i_bitmap;
+mod image_cache;
 mod image_fetcher;
 mod image_workers;
 mod jpeg_bitmap_encoder_options;
@@ -33,6 +34,7 @@ pub use bitmap_memory::BitmapMemory;
 pub use bitmap_encoder_options::BitmapEncoderOptions;
 pub use cropped_bitmap::{CroppedBitmap, CroppedBitmapImpl, CroppedBitmapImplExt, CroppedBitmapVTable};
 pub use i_bitmap::IBitmap;
+pub use image_cache::{ImageCache, ImageCacheKey, ImageCacheStatistics};
 pub use image_fetcher::{
     set_platform_image_fetcher, IImageFetcher, ImageFetchError, ImageFetchResult, ImageFetchSink,
     PlatformImageFetcherFactory,
@@ -44,5 +46,7 @@ pub use writeable_bitmap::WriteableBitmap;
 
 #[cfg(test)]
 mod bitmap_image_tests;
+#[cfg(test)]
+mod image_cache_tests;
 #[cfg(test)]
 mod imaging_tests;
