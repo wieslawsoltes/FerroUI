@@ -337,6 +337,15 @@ impl Win32Platform {
         // The helper of the non-pumping wait is bound here by the
         // reference: the base library has no contract for it.
 
+        // The fetcher of http and https images (#1906) on WinHTTP, made on first use, after a
+        // fetcher the application binds in the locator. A hook only the loading of a bitmap image
+        // reads, so that an application that loads none keeps none of it (docs/binary-size.md,
+        // section 4.36).
+        ferroui_base::media::imaging::set_platform_image_fetcher(|| {
+            crate::win32_image_fetcher::WinHttpImageFetcher::new()
+                .map(|fetcher| Rc::new(fetcher) as Rc<dyn ferroui_base::media::imaging::IImageFetcher>)
+        });
+
         let platform_graphics: Option<Arc<dyn IPlatformGraphics>> = match &options.custom_platform_graphics {
             Some(custom_platform_graphics) => {
                 if !options.custom_platform_graphics_is_compatible() {
