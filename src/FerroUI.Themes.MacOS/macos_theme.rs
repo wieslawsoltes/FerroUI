@@ -13,8 +13,9 @@ use ferroui_base::platform::{ColorContrastPreference, IPlatformSettings};
 use ferroui_base::reactive::{IDisposable, Subscription};
 use ferroui_base::styling::{IStyle, Styles, ThemeVariant};
 use ferroui_base::{
-    ferro_class, ferro_class_info, ferro_markup_enum, ferro_properties, instantiate, BoxedValue, DirectProperty,
-    FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Ref,
+    ferro_class, ferro_class_info, ferro_markup_enum, ferro_properties, instantiate, BoxedValue, DirectAccessors,
+    DirectProperty, DirectPropertyBase, FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
+    FerroPropertyChangedEventArgs, Ref,
 };
 use ferroui_markup_xaml::xaml_il::runtime::compiled as rt;
 use ferroui_markup_xaml::XamlLoadError;
@@ -28,7 +29,6 @@ ferroui_base::ferro_thread_local! {
 
 pub use ferroui_controls::DensityStyle;
 use ferroui_controls::ThemeDensity;
-use ferroui_base::AttachedProperty;
 
 /// macOS 26 control sizes. Values are in device-independent points.
 /// Large and extra-large controls use capsule outlines; the smaller sizes
@@ -66,6 +66,7 @@ impl ControlSize {
 pub struct MacOSTheme {
     base: Styles,
     compact_styles: OnceCell<Ref<ResourceDictionary>>,
+    density_style: Cell<DensityStyle>,
     control_size: Cell<ControlSize>,
     reduce_motion: Cell<bool>,
     reduce_transparency: Cell<bool>,
@@ -103,7 +104,7 @@ impl FerroObjectImpl for MacOSTheme {
         Self::parent_on_property_changed(this, change);
 
         if [
-            ThemeDensity::property(),
+            Self::density_style_property().as_property(),
             Self::control_size_property().as_property(),
             Self::reduce_motion_property().as_property(),
             Self::reduce_transparency_property().as_property(),
@@ -119,7 +120,7 @@ impl FerroObjectImpl for MacOSTheme {
 }
 
 ferro_properties! {
-    impl MacOSTheme, also [MacOSTheme::register_density_style] {
+    impl MacOSTheme {
         pub fn control_size_property() -> DirectProperty<MacOSTheme, ControlSize> {
             FerroProperty::register_direct::<MacOSTheme, _>("ControlSize", |o| o.control_size(), Some(|o, v| o.set_control_size(v)), ControlSize::Regular)
         }
@@ -138,22 +139,14 @@ ferro_properties! {
         pub fn accent_color_property() -> DirectProperty<MacOSTheme, Option<Color>> {
             FerroProperty::register_direct::<MacOSTheme, _>("AccentColor", |o| o.accent_color(), Some(|o, v| o.set_accent_color(v)), None)
         }
-    }
-}
-
-// The `DensityStyle` property is the one of `ThemeDensity` in ferroui-controls, registered on this
-// class: the theme names no code that is generic over `DensityStyle`, which ferroui-controls
-// compiles once for every theme.
-impl MacOSTheme {
-    /// Defines the `DensityStyle` property (`ThemeDensity`'s, registered on this class).
-    pub fn density_style_property() -> &'static AttachedProperty<DensityStyle> {
-        ThemeDensity::theme_property()
-    }
-
-    /// Registers the `DensityStyle` property on this class (named by its `ferro_properties!`
-    /// block).
-    fn register_density_style() {
-        ThemeDensity::add_owner(<MacOSTheme as ferroui_base::StaticType>::TYPE);
+        /// Defines the `DensityStyle` property, registered by `ThemeDensity` of ferroui-controls, which
+        /// compiles the code generic over `DensityStyle` once for every theme.
+        pub fn density_style_property() -> DirectPropertyBase<DensityStyle> {
+            ThemeDensity::register_property(DirectAccessors::new::<MacOSTheme>(
+                |o| o.density_style(),
+                Some(|o, v| o.set_density_style(v)),
+            ))
+        }
     }
 }
 
@@ -170,7 +163,7 @@ impl MacOSTheme {
     /// Field initialisation; see [`Styles::construct`].
     pub fn construct() -> Self {
         Self {
-            base: Styles::construct(), compact_styles: OnceCell::new(),
+            base: Styles::construct(), compact_styles: OnceCell::new(), density_style: Cell::new(DensityStyle::Normal),
             control_size: Cell::new(ControlSize::Regular), reduce_motion: Cell::new(false),
             reduce_transparency: Cell::new(false), increase_contrast: Cell::new(false),
             window_active: Cell::new(true), accent_color: Cell::new(None),
@@ -266,11 +259,11 @@ impl MacOSTheme {
 
     /// The density style of the theme (normal, compact).
     pub fn density_style(&self) -> DensityStyle {
-        ThemeDensity::get_density_style(self)
+        self.density_style.get()
     }
 
     pub fn set_density_style(&self, value: DensityStyle) {
-        ThemeDensity::set_density_style(self, value);
+        ThemeDensity::set_density_style(self, Self::density_style_property(), &self.density_style, value);
     }
 
     pub fn control_size(&self) -> ControlSize { self.control_size.get() }
@@ -333,7 +326,7 @@ impl MacOSTheme {
         if let Some(value) = crate::settings_resources::resolve(self, key, theme) {
             return Some(value);
         }
-        if self.density_style() == DensityStyle::Compact {
+        if self.density_style.get() == DensityStyle::Compact {
             if let Some(value) = self.compact_styles.get().and_then(|styles| styles.try_get_resource(key, theme)) {
                 return Some(value);
             }

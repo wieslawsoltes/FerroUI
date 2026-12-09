@@ -11,23 +11,23 @@ use ferroui_base::metadata::{from_markup_value, IServiceProvider};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::styling::{IStyle, Styles, ThemeVariant};
 use ferroui_base::{
-    ferro_class, ferro_class_info, ferro_properties, instantiate, BoxedValue, FerroObject, FerroObjectImpl,
-    FerroObjectImplExt, FerroPropertyChangedEventArgs, Ref,
+    ferro_class, ferro_class_info, ferro_properties, instantiate, BoxedValue, DirectAccessors, DirectPropertyBase,
+    FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroPropertyChangedEventArgs, Ref,
 };
 use ferroui_markup_xaml::xaml_il::runtime::compiled as rt;
 use ferroui_markup_xaml::XamlLoadError;
-use std::cell::OnceCell;
+use std::cell::{Cell, OnceCell};
 use std::rc::Rc;
 
 pub use ferroui_controls::DensityStyle;
 use ferroui_controls::ThemeDensity;
-use ferroui_base::AttachedProperty;
 
 /// Includes the fluent theme in an application.
 #[repr(C)]
 pub struct FluentTheme {
     base: Styles,
     compact_styles: OnceCell<Ref<ResourceDictionary>>,
+    density_style: Cell<DensityStyle>,
     palettes: OnceCell<Ref<ColorPaletteResourcesCollection>>,
     /// The type keys of the control themes the units of the theme leave out, for the diagnostic of
     /// a lookup that misses one (#568, step 3). Debug builds only.
@@ -59,7 +59,7 @@ impl FerroObjectImpl for FluentTheme {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
-        if change.property() == ThemeDensity::property() {
+        if change.property() == Self::density_style_property().as_property() {
             if let Some(owner) = this.owner() {
                 owner.notify_hosted_resources_changed(ResourcesChangedEventArgs::create());
             }
@@ -68,22 +68,15 @@ impl FerroObjectImpl for FluentTheme {
 }
 
 ferro_properties! {
-    impl FluentTheme, also [FluentTheme::register_density_style] {}
-}
-
-// The `DensityStyle` property is the one of `ThemeDensity` in ferroui-controls, registered on this
-// class: the theme names no code that is generic over `DensityStyle`, which ferroui-controls
-// compiles once for every theme.
-impl FluentTheme {
-    /// Defines the `DensityStyle` property (`ThemeDensity`'s, registered on this class).
-    pub fn density_style_property() -> &'static AttachedProperty<DensityStyle> {
-        ThemeDensity::theme_property()
-    }
-
-    /// Registers the `DensityStyle` property on this class (named by its `ferro_properties!`
-    /// block).
-    fn register_density_style() {
-        ThemeDensity::add_owner(<FluentTheme as ferroui_base::StaticType>::TYPE);
+    impl FluentTheme {
+        /// Defines the `DensityStyle` property, registered by `ThemeDensity` of ferroui-controls, which
+        /// compiles the code generic over `DensityStyle` once for every theme.
+        pub fn density_style_property() -> DirectPropertyBase<DensityStyle> {
+            ThemeDensity::register_property(DirectAccessors::new::<FluentTheme>(
+                |o| o.density_style(),
+                Some(|o, v| o.set_density_style(v)),
+            ))
+        }
     }
 }
 
@@ -96,6 +89,7 @@ impl FluentTheme {
         Self {
             base: Styles::construct(),
             compact_styles: OnceCell::new(),
+            density_style: Cell::new(DensityStyle::Normal),
             palettes: OnceCell::new(),
             #[cfg(debug_assertions)]
             trimmed: std::cell::RefCell::new(Vec::new()),
@@ -200,11 +194,11 @@ impl FluentTheme {
 
     /// The density style of the fluent theme (normal, compact).
     pub fn density_style(&self) -> DensityStyle {
-        ThemeDensity::get_density_style(self)
+        self.density_style.get()
     }
 
     pub fn set_density_style(&self, value: DensityStyle) {
-        ThemeDensity::set_density_style(self, value);
+        ThemeDensity::set_density_style(self, Self::density_style_property(), &self.density_style, value);
     }
 
     /// The colour palettes of the theme, by theme variant.
@@ -216,7 +210,7 @@ impl FluentTheme {
     /// checked first when the density style is compact.
     pub fn try_get_resource(&self, key: &ResourceKey, theme: Option<&ThemeVariant>) -> Option<ResourceValue> {
         // DensityStyle dictionary should be checked first
-        if self.density_style() == DensityStyle::Compact {
+        if self.density_style.get() == DensityStyle::Compact {
             if let Some(value) = self.compact_styles.get().and_then(|styles| styles.try_get_resource(key, theme)) {
                 return Some(value);
             }

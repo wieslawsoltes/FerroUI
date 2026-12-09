@@ -319,16 +319,17 @@ impl GauntletView {
     }
 
     fn on_frame(&self) {
-        #[cfg(all(windows, feature = "renderer-measurement"))]
-        if crate::measurement::on_frame() { return; }
+        let visual: &Visual = self;
+        let top_level = TopLevel::get_top_level(Some(visual));
+        if crate::measurement::on_frame(top_level.as_deref()) {
+            return;
+        }
         if !self.first_frame_logged.get() {
             self.first_frame_logged.set(true);
             Launch::log("PERF first_frame");
         }
         let frame = Clock::advance();
         report_frame_rate();
-        let visual: &Visual = self;
-        let top_level = TopLevel::get_top_level(Some(visual));
         let scaling = top_level.as_ref().map_or(1.0, |top_level| top_level.render_scaling());
         // The width is set once per frame: everything below is measured again.
         self.content
@@ -340,41 +341,35 @@ impl GauntletView {
         }
         if let Some(top_level) = top_level {
             let view = self.to_ref();
-            #[cfg(all(windows, feature = "renderer-measurement"))]
             crate::measurement::request_next_scene(&top_level, move || view.on_frame());
-            #[cfg(not(all(windows, feature = "renderer-measurement")))]
-            top_level.request_animation_frame(move |_| view.on_frame());
         }
     }
 }
 
-/// With `PERF_REPORT=1`, prints `PERF fps N` once a second: the times the animation frame callback
-/// ran, for comparing builds of FerroUI. A callback is not a picture: the frames are the batches
-/// the compositor committed, which a build with the feature `counters` prints beside it as
-/// `PERF batches N` (the harness counts presented frames from outside instead). The two are equal
-/// when every render pass commits what its animation frame changed (desktop-performance.md,
-/// section 9.46).
+/// With `PERF_REPORT=1` (or a host log sink on mobile/browser), logs `PERF fps N` once a second.
 pub(crate) fn report_frame_rate() {
     ferroui_base::ferro_thread_local! {
-        static REPORT: Option<(Cell<std::time::Instant>, Cell<u32>)> =
-            std::env::var_os("PERF_REPORT").map(|_| (Cell::new(std::time::Instant::now()), Cell::new(0)));
+        static REPORT: std::cell::RefCell<Option<(std::time::Instant, u32)>> = const { std::cell::RefCell::new(None) };
     }
-    REPORT.with(|report| {
-        let Some((since, frames)) = report else { return };
-        frames.set(frames.get() + 1);
-        let elapsed = since.get().elapsed();
+    if !Launch::reports_frame_rate() {
+        return;
+    }
+    REPORT.with_borrow_mut(|slot| {
+        let (since, frames) = slot.get_or_insert_with(|| (std::time::Instant::now(), 0));
+        *frames += 1;
+        let elapsed = since.elapsed();
         if elapsed.as_secs_f64() >= 1.0 {
-            println!("PERF fps {:.1}", f64::from(frames.get()) / elapsed.as_secs_f64());
+            Launch::log(&format!("PERF fps {:.1}", f64::from(*frames) / elapsed.as_secs_f64()));
             #[cfg(feature = "counters")]
             {
                 use ferroui_base::diagnostics::perf_counters::{snapshot, PerfCounter};
                 ferroui_base::ferro_thread_local! { static BATCHES: Cell<u64> = Cell::new(0); }
                 let batches = snapshot().get(PerfCounter::CompositionBatchesCommitted);
                 let since_last = BATCHES.with(|last| batches - last.replace(batches));
-                println!("PERF batches {:.1}", since_last as f64 / elapsed.as_secs_f64());
+                Launch::log(&format!("PERF batches {:.1}", since_last as f64 / elapsed.as_secs_f64()));
             }
-            since.set(std::time::Instant::now());
-            frames.set(0);
+            *since = std::time::Instant::now();
+            *frames = 0;
         }
     });
 }

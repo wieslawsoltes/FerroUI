@@ -79,7 +79,7 @@ ferroui-native = { workspace = true, optional = true }
 ferroui-x11 = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "android")'.dependencies]
-ferroui-android = { workspace = true, optional = true }
+ferroui-android = { workspace = true, optional = true, features = ["skia"] }
 
 [dev-dependencies]
 # The C header is generated from the sources of this crate (`include/ferroui.h`); a unit test
