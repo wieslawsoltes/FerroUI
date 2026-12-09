@@ -1,5 +1,6 @@
 use super::{
-    Flyout, FlyoutBaseImpl, MenuFlyoutPresenter, PopupFlyoutBase, PopupFlyoutBaseImpl, PopupFlyoutBaseImplExt,
+    Flyout, FlyoutBaseImpl, FlyoutBaseImplExt, MenuFlyoutPresenter, PopupFlyoutBase, PopupFlyoutBaseImpl,
+    PopupFlyoutBaseImplExt,
 };
 use crate::item_collection::{ItemCollection, ItemCollectionList};
 use crate::items_source::ItemsSource;
@@ -35,12 +36,16 @@ ferro_class_info!(MenuFlyout {
         ],
     },
 });
-impl FlyoutBaseImpl for MenuFlyout {
-    // A menu of radio items of one group is a list to pick from (#1852).
-    fn try_show_platform_picker(this: &Self, placement_target: &Control) -> bool {
-        crate::PlatformPicker::try_show_for_menu_flyout(placement_target, this)
+ferroui_base::ferro_overrides! { impl FlyoutBaseImpl for MenuFlyout {
+    // A menu of radio items of one group is a list to pick from: the item picker of the platform
+    // shows it in place of the menu (#1852). Not in the original, where `ShowAt` is sealed: the
+    // check sits here so that only an application that shows a `MenuFlyout` links it.
+    fn show_at(this: &Self, placement_target: &Control) {
+        if !crate::PlatformPicker::try_show_for_menu_flyout(placement_target, this) {
+            Self::parent_show_at(this, placement_target);
+        }
     }
-}
+} }
 
 impl FerroObjectImpl for MenuFlyout {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {

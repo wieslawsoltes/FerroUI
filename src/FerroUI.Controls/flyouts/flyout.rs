@@ -1,5 +1,6 @@
 use super::{
-    FlyoutBaseImpl, FlyoutPresenter, PopupFlyoutBase, PopupFlyoutBaseImpl, PopupFlyoutBaseImplExt,
+    FlyoutBaseImpl, FlyoutBaseImplExt, FlyoutPresenter, PopupFlyoutBase, PopupFlyoutBaseImpl,
+    PopupFlyoutBaseImplExt,
 };
 use crate::templates::IDataTemplate;
 use crate::{ContentControl, Control};
@@ -24,12 +25,16 @@ ferro_class!(Flyout: PopupFlyoutBase);
 ferroui_base::ferro_class_info!(Flyout { new: Flyout::new });
 ferro_impl_classes!(Flyout: FerroObjectImpl);
 
-impl FlyoutBaseImpl for Flyout {
-    // A flyout whose content is a drawn picker (#1852).
-    fn try_show_platform_picker(this: &Self, placement_target: &Control) -> bool {
-        crate::PlatformPicker::try_show_for_flyout(placement_target, this)
+ferroui_base::ferro_overrides! { impl FlyoutBaseImpl for Flyout {
+    // A flyout whose content is a drawn picker shows the picker of the platform in its place
+    // (#1852). Not in the original, where `ShowAt` is sealed: the check sits here so that only an
+    // application that shows a `Flyout` links it, and the callers of `show_at` stay as they are.
+    fn show_at(this: &Self, placement_target: &Control) {
+        if !crate::PlatformPicker::try_show_for_flyout(placement_target, this) {
+            Self::parent_show_at(this, placement_target);
+        }
     }
-}
+} }
 
 impl PopupFlyoutBaseImpl for Flyout {
     fn create_presenter(this: &Self) -> Ref<Control> {
