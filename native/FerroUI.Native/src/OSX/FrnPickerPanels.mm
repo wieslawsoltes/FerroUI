@@ -1,3 +1,7 @@
+// The `system-pickers` feature of ferroui-native (FRN_SYSTEM_PICKERS): without it nothing of the
+// panels is compiled, the top-level does not answer IFrnPickerPanels and the controls show their
+// drawn flyouts.
+#if FRN_SYSTEM_PICKERS
 #import <AppKit/AppKit.h>
 #include "FrnPickerPanels.h"
 
@@ -166,3 +170,5 @@ enum class PickerPanel
 }
 
 @end
+
+#endif // FRN_SYSTEM_PICKERS

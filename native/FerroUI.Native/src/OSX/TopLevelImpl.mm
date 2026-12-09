@@ -6,7 +6,9 @@
 #include "TopLevelImpl.h"
 #include "FrnTextInputMethod.h"
 #include "FrnView.h"
+#if FRN_SYSTEM_PICKERS
 #include "FrnPickerPanels.h"
+#endif
 #include "common.h"
 #include "clipboard.h"
 
@@ -336,6 +338,8 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
     return S_OK;
 }
 
+// The color and font panels of the `system-pickers` feature (FRN_SYSTEM_PICKERS).
+#if FRN_SYSTEM_PICKERS
 HRESULT TopLevelImpl::ShowColorPanel(unsigned int argb, bool showsAlpha, IFrnPickerPanelEvents* events) {
     START_COM_CALL;
 
@@ -370,6 +374,7 @@ void TopLevelImpl::ClosePickerPanel() {
         [[FrnPickerPanels shared] close];
     }
 }
+#endif // FRN_SYSTEM_PICKERS
 
 void TopLevelImpl::SetClientSize(NSSize size){
     [View setFrameSize:size];

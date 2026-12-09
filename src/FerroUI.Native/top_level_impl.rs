@@ -10,6 +10,7 @@ use crate::cursor::FerroNativeCursor;
 use crate::deferred_framebuffer::DeferredFramebuffer;
 use crate::ferro_native_drag_source::{data_transfer_from_handle, free_data_transfer_handle};
 use crate::ferro_native_text_input_method::FerroNativeTextInputMethod;
+#[cfg(feature = "system-pickers")]
 use crate::mac_os_platform_pickers::MacPlatformPickers;
 use crate::frn_automation_peer::FrnAutomationPeer;
 use crate::helpers::*;
@@ -34,7 +35,7 @@ use ferroui_base::platform::surfaces::{
 };
 use ferroui_base::platform::{
     ICursorFactory, ICursorImpl, ILockedFramebuffer, IMacOSTopLevelPlatformHandle, IPlatformBehaviorInhibition,
-    IPlatformPickerImpl, RenderTargetSceneInfo,
+    RenderTargetSceneInfo,
 };
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
@@ -168,7 +169,9 @@ pub struct TopLevelImpl {
     native_control_host: RefCell<Option<Rc<NativeControlHostImpl>>>,
     platform_behavior_inhibition: RefCell<Option<Rc<PlatformBehaviorInhibition>>>,
     input_method: RefCell<Option<Rc<FerroNativeTextInputMethod>>>,
-    /// The color and font panels as pickers (#1855), made when a control first asks for them.
+    /// The color and font panels as pickers (#1855), made when a control first asks for them;
+    /// the `system-pickers` feature.
+    #[cfg(feature = "system-pickers")]
     pickers: RefCell<Option<Rc<MacPlatformPickers>>>,
 
     mouse: Rc<MouseDevice>,
@@ -211,6 +214,7 @@ impl TopLevelImpl {
             native_control_host: RefCell::new(None),
             platform_behavior_inhibition: RefCell::new(None),
             input_method: RefCell::new(None),
+            #[cfg(feature = "system-pickers")]
             pickers: RefCell::new(None),
             mouse: MouseDevice::primary(),
             pen: PenDevice::new(false),
@@ -785,8 +789,11 @@ impl TopLevelImpl {
             return Some(Rc::new(screens));
         }
 
-        if feature_type == TypeId::of::<dyn IPlatformPickerImpl>() {
-            let pickers: Rc<dyn IPlatformPickerImpl> = self.pickers()?;
+        // The panels with the `system-pickers` feature only: this arm names them, so an
+        // application built without the feature links none of them.
+        #[cfg(feature = "system-pickers")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IPlatformPickerImpl>() {
+            let pickers: Rc<dyn ferroui_base::platform::IPlatformPickerImpl> = self.pickers()?;
             return Some(Rc::new(pickers));
         }
 
@@ -795,6 +802,7 @@ impl TopLevelImpl {
 
     /// The color and font panels as the pickers of the controls of the top-level (#1855);
     /// `None` once it is disposed or for a native library without them.
+    #[cfg(feature = "system-pickers")]
     fn pickers(&self) -> Option<Rc<MacPlatformPickers>> {
         if let Some(pickers) = self.pickers.borrow().clone() {
             return Some(pickers);
@@ -837,9 +845,12 @@ impl TopLevelImpl {
         }
 
         // The pickers hold the native top-level; an open panel is dismissed.
-        let pickers = self.pickers.borrow_mut().take();
-        if let Some(pickers) = pickers {
-            pickers.dismiss();
+        #[cfg(feature = "system-pickers")]
+        {
+            let pickers = self.pickers.borrow_mut().take();
+            if let Some(pickers) = pickers {
+                pickers.dismiss();
+            }
         }
     }
 

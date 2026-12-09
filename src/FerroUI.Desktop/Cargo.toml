@@ -43,6 +43,10 @@ text-editor = ["ferroui-native/text-editor"]
 # The AppKit wheel axes of the wheel events on macOS (`ferroui-native/platform-wheel-delta`), for an
 # application that reads `PointerWheelEventArgs::platform_delta`.
 platform-wheel-delta = ["ferroui-native/platform-wheel-delta"]
+# The color and font panels of macOS as the pickers of the picker controls
+# (`ferroui-native/system-pickers`, #1855). Opt-in on the desktop, so an application without them
+# links none of it; without it the controls show their drawn flyouts.
+system-pickers = ["ferroui-native/system-pickers"]
 
 [dependencies]
 ferroui-base.workspace = true
