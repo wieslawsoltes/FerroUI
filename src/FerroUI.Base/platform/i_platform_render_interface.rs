@@ -164,10 +164,10 @@ pub trait IPlatformRenderInterface: 'static {
     /// thread (#1908). `None` (the default): images are decoded on the UI thread.
     ///
     /// Every application creates the render interface and links this member: it answers with a
-    /// render interface of the backend ([`BitmapDecoder::RenderInterface`](super::BitmapDecoder))
-    /// whose bitmap loading runs on any thread, so that what the decoding needs is the loading
-    /// every application has (docs/binary-size.md, sections 4.36 and 10).
-    fn bitmap_decoder(&self) -> Option<super::BitmapDecoder> {
+    /// `static` of the backend, best a render interface whose bitmap loading runs on any thread
+    /// ([`BitmapDecoder::RenderInterface`](super::BitmapDecoder)), so that what the decoding needs
+    /// is the loading every application has (docs/binary-size.md, sections 4.36 and 10).
+    fn bitmap_decoder(&self) -> Option<&'static super::BitmapDecoder> {
         None
     }
 

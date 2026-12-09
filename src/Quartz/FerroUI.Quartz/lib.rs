@@ -215,8 +215,10 @@ impl IPlatformRenderInterface for QuartzRenderInterface {
     fn load_bitmap(&self, s: &mut dyn Read) -> io::Result<Arc<SharedBitmapImpl>> {
         Ok(Arc::new(Bitmap::decode(s)?))
     }
-    fn bitmap_decoder(&self) -> Option<ferroui_base::platform::BitmapDecoder> {
-        Some(ferroui_base::platform::BitmapDecoder::Decoder(Arc::new(ImageIoDecoder)))
+    fn bitmap_decoder(&self) -> Option<&'static ferroui_base::platform::BitmapDecoder> {
+        static DECODER: ferroui_base::platform::BitmapDecoder =
+            ferroui_base::platform::BitmapDecoder::Decoder(&ImageIoDecoder);
+        Some(&DECODER)
     }
     fn load_writeable_bitmap_to_width(
         &self,
