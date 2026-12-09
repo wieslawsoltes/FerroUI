@@ -143,7 +143,8 @@ a platform that does not keeps the default, and scroll bars hide as before.
 macOS (#1832). macOS has no system text size for applications (no Dynamic Type) and no bold
 text setting, so the text scale factor stays 1. `NativePlatformSettings` reads the rest from
 `NSWorkspace` and `NSScroller` through optional native interfaces of the platform settings
-(`PlatformSettings.mm`, patch `0012`; `IFrnPlatformSettings` keeps its vtable):
+(`PlatformSettings.mm`, patch `0012`; `IFrnPlatformSettings` keeps its vtable), and reports the
+last three in `get_accessibility_values`:
 
 | Setting | macOS | FerroUI |
 |---|---|---|
@@ -153,13 +154,14 @@ text setting, so the text scale factor stays 1. `NativePlatformSettings` reads t
 | A high contrast appearance of the application | `NSAppearanceNameAccessibilityHighContrast*` | `contrast` `ForcedColors` |
 | Show scroll bars | `NSScroller.preferredScrollerStyle` (`IFrnScrollerSettings`): overlay or legacy | `auto_hide_scroll_bars` `true` for overlay, `false` for legacy |
 
-The first four change with `NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification`
-(`accessibility_settings_changed`, and `color_values_changed` when the colours change), the
-scroller style with `NSPreferredScrollerStyleDidChangeNotification`
-(`auto_hide_scroll_bars_changed`), which macOS also posts when "Automatically based on mouse or
-trackpad" switches with the devices connected. The observer of the scroller style is registered
-with the first subscriber of `auto_hide_scroll_bars_changed`, the first scroll bar of the
-application, so an application without scroll bars registers none at start-up.
+The first four change with `NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification`, the
+scroller style with `NSPreferredScrollerStyleDidChangeNotification`, which macOS also posts when
+"Automatically based on mouse or trackpad" switches with the devices connected. The native
+accessibility observer follows both, so each raises `accessibility_settings_changed` (and
+`color_values_changed` when the colours change); the scroller extension registers nothing of its
+own, and the settings object keeps nothing for it (the interface is asked for when the values are
+read), so an application that never reads the scroller style carries no field, callback or
+observer for it.
 iOS (#1831). `PlatformSettings` of `ferroui-ios` reads the preferred content size category of the
 application and scales text on the curve of the iOS text styles: the sizes of caption 2, caption 1,
 footnote, subheadline, callout, body, title 3, title 2, title 1 and large title at the default

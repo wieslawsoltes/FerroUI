@@ -22,12 +22,6 @@
 -(void)invalidate;
 @end
 
-@interface CocoaScrollerStyleObserver : NSObject
--(id)initWithCallback:(IFrnActionCallback *)callback;
--(void)scrollerStyleDidChange:(NSNotification *)notification;
--(void)invalidate;
-@end
-
 // Keep IFrnPlatformSettings' original vtable intact. New runtimes discover the
 // optional interface with QueryInterface and can still load an older native lib.
 class PlatformSettings : public ComObject,
@@ -41,7 +35,6 @@ class PlatformSettings : public ComObject,
     CocoaLocaleObserver* localeObserver = nil;
     CocoaAccessibilityObserver* accessibilityObserver = nil;
     CocoaPowerObserver* powerObserver = nil;
-    CocoaScrollerStyleObserver* scrollerStyleObserver = nil;
 
     BEGIN_INTERFACE_MAP()
     INTERFACE_MAP_ENTRY(IFrnPlatformSettings, IID_IFrnPlatformSettings)
@@ -60,7 +53,6 @@ public:
         RegisterLanguageChange(nullptr);
         RegisterAccessibilityChange(nullptr);
         RegisterPowerChange(nullptr);
-        RegisterScrollerStyleChange(nullptr);
     }
 
     virtual FrnPlatformThemeVariant GetPlatformTheme() override
@@ -178,6 +170,7 @@ public:
         {
             [accessibilityObserver invalidate];
             [center removeObserver:accessibilityObserver];
+            [NSNotificationCenter.defaultCenter removeObserver:accessibilityObserver];
             accessibilityObserver = nil;
         }
         if (callback != nullptr)
@@ -187,6 +180,14 @@ public:
                        selector:@selector(accessibilityOptionsDidChange:)
                            name:NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification
                          object:nil];
+            // The scroller style of IFrnScrollerSettings (#1832) is followed with the
+            // accessibility settings: it changes when the user changes "Show scroll bars", or
+            // with the pointing devices connected while it is "Automatically based on mouse or
+            // trackpad".
+            [NSNotificationCenter.defaultCenter addObserver:accessibilityObserver
+                                                   selector:@selector(accessibilityOptionsDidChange:)
+                                                       name:NSPreferredScrollerStyleDidChangeNotification
+                                                     object:nil];
         }
     }
     
@@ -224,25 +225,6 @@ public:
     virtual bool GetOverlayScrollers() override
     {
         return [NSScroller preferredScrollerStyle] == NSScrollerStyleOverlay;
-    }
-
-    virtual void RegisterScrollerStyleChange(IFrnActionCallback *callback) override
-    {
-        auto center = NSNotificationCenter.defaultCenter;
-        if (scrollerStyleObserver != nil)
-        {
-            [scrollerStyleObserver invalidate];
-            [center removeObserver:scrollerStyleObserver];
-            scrollerStyleObserver = nil;
-        }
-        if (callback != nullptr)
-        {
-            scrollerStyleObserver = [[CocoaScrollerStyleObserver alloc] initWithCallback:callback];
-            [center addObserver:scrollerStyleObserver
-                       selector:@selector(scrollerStyleDidChange:)
-                           name:NSPreferredScrollerStyleDidChangeNotification
-                         object:nil];
-        }
     }
 
     virtual bool GetIncreaseContrast() override
@@ -430,44 +412,6 @@ private:
 
 // The power state notification is posted on any thread: the callback runs on the main thread.
 - (void)powerStateDidChange:(NSNotification *)notification {
-    if ([NSThread isMainThread]) {
-        [self invokeCallback];
-    } else {
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [self invokeCallback];
-        });
-    }
-}
-@end
-
-@implementation CocoaScrollerStyleObserver
-{
-    ComPtr<IFrnActionCallback> _callback;
-}
-
-- (id)initWithCallback:(IFrnActionCallback *)callback {
-    self = [super init];
-    if (self) {
-        _callback = callback;
-    }
-    return self;
-}
-
-- (void)invalidate {
-    _callback = nullptr;
-}
-
-- (void)invokeCallback {
-    // Keep the COM callback alive even when a subscriber unregisters during the call.
-    auto callback = _callback;
-    if (callback != nullptr) {
-        callback->Run();
-    }
-}
-
-// The style changes when the user changes "Show scroll bars", or with the pointing devices
-// connected while it is "Automatically based on mouse or trackpad".
-- (void)scrollerStyleDidChange:(NSNotification *)notification {
     if ([NSThread isMainThread]) {
         [self invokeCallback];
     } else {
