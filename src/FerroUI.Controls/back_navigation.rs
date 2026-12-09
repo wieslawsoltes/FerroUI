@@ -10,11 +10,21 @@
 //! as in WinUI, where the application wires it to `Frame.GoBack`. Following the system back is not
 //! in WinUI, where the application handles `SystemNavigationManager.BackRequested` itself;
 //! `SystemNavigationManager.IsBackGestureEnabled="False"` keeps that behaviour.
+//!
+//! Back navigation is in use from the first of: a navigation control attached to a top level
+//! (`BackNavigation::register`), a handler of a back gesture event of a top level, or a platform
+//! whose system back needs it from the start (Android and iOS, `AppBuilder::with_back_navigation`).
+//! Its first use states the functions the top level calls ([`stated`]); the top level reaches this
+//! module only through them, so an application without back navigation links none of it
+//! (docs/binary-size.md, section 10, rule 10). Until then a system back raises `BackRequested`
+//! alone, as before.
 
 use crate::{Control, TopLevel};
 use ferroui_base::platform::{BackGestureEventArgs, BackGestureTransition, ISystemNavigationManagerImpl};
 use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::reactive::Subscription;
+use ferroui_base::FerroPropertyChangedEventArgs;
+use std::sync::OnceLock;
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::{
     ferro_properties, ferro_property, ferro_static_type, AttachedProperty, FerroProperty, Ref, StyledPropertyOptions,
@@ -95,6 +105,62 @@ pub(crate) trait BackNavigationHandler {
     }
 }
 
+/// What the first use of back navigation states for the top levels: the only names of this module
+/// in their code.
+pub(crate) struct Stated {
+    /// Raises `BackRequested` for a system back and goes back when it is not handled
+    /// ([`TopLevel::raise_system_back_requested`]).
+    pub(crate) raise_system_back_requested: fn(&TopLevel, &RoutedEventArgs),
+    /// Follows the back gesture of the platform ([`TopLevel::connect_back_gesture`]).
+    pub(crate) connect: fn(&TopLevel, &Rc<dyn ISystemNavigationManagerImpl>),
+    /// A property of the top level changed; whether it was `IsBackGestureEnabled`.
+    pub(crate) property_changed: fn(&TopLevel, &FerroPropertyChangedEventArgs<'_>) -> bool,
+}
+
+static STATED: OnceLock<Stated> = OnceLock::new();
+
+/// What back navigation stated, once it is in use; `None` before.
+#[inline]
+pub(crate) fn stated() -> Option<&'static Stated> {
+    STATED.get()
+}
+
+/// Puts back navigation in use for the process: the top levels made from now on connect the back
+/// gesture of the platform, and an unhandled system back goes back in their navigation controls.
+/// Idempotent.
+pub(crate) fn enable() -> &'static Stated {
+    STATED.get_or_init(|| Stated {
+        raise_system_back_requested: TopLevel::raise_system_back_requested,
+        connect: TopLevel::connect_back_gesture,
+        property_changed,
+    })
+}
+
+/// Puts back navigation in use and follows the back gesture of the platform for `top_level`, made
+/// before back navigation was in use.
+pub(crate) fn follow(top_level: &TopLevel) {
+    enable();
+    if top_level.back_navigation().manager.borrow().is_some() {
+        return;
+    }
+    if let Some(manager) = top_level.optional_feature::<dyn ISystemNavigationManagerImpl>() {
+        top_level.connect_back_gesture(&manager);
+    }
+}
+
+/// `SystemNavigationManager.IsBackGestureEnabled` of a top level changed: the platform hears it
+/// while the top level follows its back.
+fn property_changed(top_level: &TopLevel, change: &FerroPropertyChangedEventArgs<'_>) -> bool {
+    if change.property() != SystemNavigationManager::is_back_gesture_enabled_property().as_property() {
+        return false;
+    }
+    let navigation = top_level.back_navigation();
+    if navigation.tracks_platform() {
+        navigation.enabled_changed(SystemNavigationManager::get_is_back_gesture_enabled(top_level));
+    }
+    true
+}
+
 #[derive(Clone)]
 struct BackTarget {
     element: WeakRef<Control>,
@@ -123,6 +189,8 @@ impl BackNavigation {
     /// were dropped or moved to another top level are removed here and when a back resolves.
     pub(crate) fn register(element: &Control, handler: &'static dyn BackNavigationHandler) {
         let Some(top_level) = TopLevel::get_top_level(Some(element)) else { return };
+        // The first navigation control of a top level puts back navigation in use.
+        follow(&top_level);
         let navigation = top_level.back_navigation();
         let element_ref = element.to_ref();
         let mut targets = navigation.targets.borrow_mut();
@@ -277,29 +345,23 @@ impl BackNavigation {
     }
 }
 
-/// Where a back request of a top level comes from. Internal: WinUI's `BackRequestedEventArgs`
-/// carries only `Handled`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum BackRequestOrigin {
-    /// The system back of the platform (`ISystemNavigationManagerImpl::back_requested`): the
-    /// back button or the back gesture of a phone, the completion of a back gesture.
-    SystemNavigation,
-    /// A back key of the hotkey configuration (Alt+Left, BrowserBack).
-    Keyboard,
-    /// The back button of a mouse (XButton1).
-    Pointer,
-}
-
 impl TopLevel {
-    /// Raises `BackRequested` with `e`. For the system back of the platform, when the
+    /// The navigation controls of the top level and its running back gesture, made on first use.
+    pub(crate) fn back_navigation(&self) -> &BackNavigation {
+        self.back_navigation
+            .get_or_init(|| Rc::new(BackNavigation::default()) as Rc<dyn std::any::Any>)
+            .downcast_ref::<BackNavigation>()
+            .expect("the back navigation of a top level")
+    }
+
+    /// Raises `BackRequested` with `e` for the system back of the platform and, when the
     /// application did not handle it, goes back in the navigation controls of the top level and
-    /// ends a running back gesture; a back from input raises the event only, as in WinUI.
-    pub(crate) fn raise_back_requested(&self, e: &RoutedEventArgs, origin: BackRequestOrigin) {
+    /// ends a running back gesture. A back from input raises the event only, as in WinUI (the top
+    /// level does that itself).
+    pub(crate) fn raise_system_back_requested(&self, e: &RoutedEventArgs) {
         e.set_routed_event(Some(Self::back_requested_event()));
         self.raise_event(e);
-        if origin == BackRequestOrigin::SystemNavigation {
-            self.back_navigation().complete(self, e);
-        }
+        self.back_navigation().complete(self, e);
     }
 
     /// Follows the back gesture of the platform's system navigation (#1824). The handlers stay

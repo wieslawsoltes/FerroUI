@@ -103,6 +103,15 @@ where the application wires it to `Frame.GoBack`; the top level carries the orig
   cancellation, a cancelled `Navigating` or a handled `BackRequested` springs back. The release
   animates with the facades' transitions (250 ms) and the frame then resets the transforms and lets
   go of the extra page; without a compositor it ends at once.
+- Cost. Back navigation is in use from the first navigation control attached to a top level
+  (`Frame`, `NavigationView`), the first handler of a back gesture event of a top level, or
+  `AppBuilder::with_back_navigation()`, which the Android and iOS platforms call because their
+  system back reaches the application only through it. Its first use states the functions the top
+  level calls (the default action of a system back, the connection of the gesture, the change of
+  `IsBackGestureEnabled`), connects the top levels made before it, and makes the state of a top
+  level on demand; the top level names nothing else of it. An application without navigation
+  controls links none of it, and its system back raises `BackRequested` alone, as before. A back
+  from input (the back keys, the back mouse button) raises `BackRequested` as before in either case.
 
 Left for the platform issues: Android registers its `OnBackAnimationCallback` (#1825; it also
 needs to know when nothing can go back, so the system shows back to home), iOS adds the edge pan

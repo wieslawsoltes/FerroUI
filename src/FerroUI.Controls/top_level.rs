@@ -72,8 +72,10 @@ pub struct TopLevel {
     /// variant follows the system colours.
     theme_settings_subscriptions: RefCell<Vec<Subscription>>,
     back_gesture_subscription: RefCell<Option<Subscription>>,
-    /// The navigation controls of the top level and the running back gesture (#1824).
-    back_navigation: crate::back_navigation::BackNavigation,
+    /// The navigation controls of the top level and the running back gesture (#1824), made when
+    /// back navigation is first used: type-erased, so that a top level of an application without
+    /// back navigation names none of its code (`back_navigation.rs`).
+    pub(crate) back_navigation: std::cell::OnceCell<Rc<dyn std::any::Any>>,
     resources_changed_subscription: RefCell<Option<Subscription>>,
     platform_impl_bindings: RefCell<PlatformImplBindings>,
     scaling: Cell<f64>,
@@ -136,11 +138,9 @@ impl FerroObjectImpl for TopLevel {
             this.invalidate_child_insets_padding();
         } else if change.property() == Self::system_backdrop_property().as_property() {
             this.connect_system_backdrop();
-        } else if this.back_navigation.tracks_platform()
-            && change.property()
-                == crate::SystemNavigationManager::is_back_gesture_enabled_property().as_property()
-        {
-            this.back_navigation.enabled_changed(crate::SystemNavigationManager::get_is_back_gesture_enabled(this));
+        } else if crate::back_navigation::stated().is_some_and(|stated| (stated.property_changed)(this, change)) {
+            // `SystemNavigationManager.IsBackGestureEnabled` of the top level (#1824), once back
+            // navigation is in use.
         } else {
             let actions = this.platform_impl_bindings.borrow().get(&property_key(change.property())).cloned();
             if let Some(actions) = actions {
@@ -548,7 +548,7 @@ impl TopLevel {
             application_theme_subscription: RefCell::new(None),
             theme_settings_subscriptions: RefCell::new(Vec::new()),
             back_gesture_subscription: RefCell::new(None),
-            back_navigation: Default::default(),
+            back_navigation: std::cell::OnceCell::new(),
             resources_changed_subscription: RefCell::new(None),
             platform_impl_bindings: RefCell::new(HashMap::new()),
             scaling: Cell::new(1.0),
@@ -819,13 +819,20 @@ impl TopLevel {
                     if let Some(this) = weak.upgrade() {
                         e.set_routed_event(Some(Self::back_requested_event()));
                         let e = e.clone();
-                        let _ = Dispatcher::ui_thread().invoke_local(move || {
-                            this.raise_back_requested(&e, crate::back_navigation::BackRequestOrigin::SystemNavigation)
+                        // With back navigation in use (#1824) the navigation controls take an
+                        // unhandled system back; otherwise the event alone is raised, as before.
+                        let _ = Dispatcher::ui_thread().invoke_local(move || match crate::back_navigation::stated() {
+                            Some(stated) => (stated.raise_system_back_requested)(&this, &e),
+                            None => this.raise_event(&*e),
                         });
                     }
                 }
             }));
-            self.connect_back_gesture(&system_navigation_manager);
+            // The back gesture of the platform, once back navigation is in use (it connects the
+            // top levels made before it when a navigation control registers).
+            if let Some(stated) = crate::back_navigation::stated() {
+                (stated.connect)(self, &system_navigation_manager);
+            }
         }
 
         let input_manager = self.input_manager.borrow().clone();
@@ -847,7 +854,7 @@ impl TopLevel {
             return;
         }
 
-        let mut back_requested = None;
+        let mut back_requested = false;
 
         if let Some(raw_key_event_args) = e.downcast_ref::<RawKeyEventArgs>() {
             if raw_key_event_args.type_() == RawKeyEventType::KeyDown {
@@ -861,22 +868,19 @@ impl TopLevel {
                     key_event.key_device_type = raw_key_event_args.key_device_type();
                     key_event.key_symbol = raw_key_event_args.key_symbol();
 
-                    if hotkeys.back.iter().any(|key| key.matches(Some(&key_event))) {
-                        back_requested = Some(crate::back_navigation::BackRequestOrigin::Keyboard);
-                    }
+                    back_requested = hotkeys.back.iter().any(|key| key.matches(Some(&key_event)));
                 }
             }
         } else if let Some(pointer_event_args) = e.downcast_ref::<RawPointerEventArgs>() {
-            if pointer_event_args.type_() == RawPointerEventType::XButton1Down {
-                back_requested = Some(crate::back_navigation::BackRequestOrigin::Pointer);
-            }
+            back_requested = pointer_event_args.type_() == RawPointerEventType::XButton1Down;
         }
 
-        if let Some(origin) = back_requested {
+        // A back from input raises `BackRequested` only, as in WinUI (#1824).
+        if back_requested {
             let back_requested_event_args = Rc::new(RoutedEventArgs::with_event(Self::back_requested_event()));
             let this = self.to_ref();
             let args = back_requested_event_args.clone();
-            let _ = Dispatcher::ui_thread().invoke_local(move || this.raise_back_requested(&args, origin));
+            let _ = Dispatcher::ui_thread().invoke_local(move || this.raise_event(&*args));
 
             e.set_handled(back_requested_event_args.handled());
         }
@@ -1035,6 +1039,8 @@ impl TopLevel {
         &self,
         handler: impl Fn(&Interactive, &BackGestureEventArgs) + 'static,
     ) -> RoutedEventHandlerToken {
+        // A handler of the gesture puts back navigation in use (#1824).
+        crate::back_navigation::follow(self);
         self.add_handler(Self::back_gesture_started_event(), handler)
     }
 
@@ -1043,6 +1049,8 @@ impl TopLevel {
         &self,
         handler: impl Fn(&Interactive, &BackGestureEventArgs) + 'static,
     ) -> RoutedEventHandlerToken {
+        // A handler of the gesture puts back navigation in use (#1824).
+        crate::back_navigation::follow(self);
         self.add_handler(Self::back_gesture_progressed_event(), handler)
     }
 
@@ -1052,12 +1060,9 @@ impl TopLevel {
         &self,
         handler: impl Fn(&Interactive, &BackGestureEventArgs) + 'static,
     ) -> RoutedEventHandlerToken {
+        // A handler of the gesture puts back navigation in use (#1824).
+        crate::back_navigation::follow(self);
         self.add_handler(Self::back_gesture_cancelled_event(), handler)
-    }
-
-    /// The navigation controls of the top level and its running back gesture.
-    pub(crate) fn back_navigation(&self) -> &crate::back_navigation::BackNavigation {
-        &self.back_navigation
     }
 
     /// The layout manager of the top-level.
@@ -1189,7 +1194,7 @@ impl TopLevel {
         self.scaling.get()
     }
 
-    fn optional_feature<T: ?Sized + 'static>(&self) -> Option<Rc<T>> {
+    pub(crate) fn optional_feature<T: ?Sized + 'static>(&self) -> Option<Rc<T>> {
         let platform_impl = self.platform_impl()?;
         let provider: &dyn IOptionalFeatureProvider = &*platform_impl;
         provider.try_get::<T>()
