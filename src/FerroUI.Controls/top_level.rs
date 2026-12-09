@@ -1446,7 +1446,7 @@ impl TopLevel {
     /// of the theme change. The frame of a top level in the high contrast
     /// variant follows the window colour of the system colours (light for "High Contrast
     /// White"), which can change while the variant stays. With text scaling enabled
-    /// ([`AppBuilder::with_text_scaling`](crate::AppBuilder::with_text_scaling)) it also follows
+    /// ([`AppBuilder::with_controls_text_scaling`](crate::AppBuilder::with_controls_text_scaling)) it also follows
     /// the text size and bold text settings of the platform (#1829, `text_scaling`).
     fn subscribe_theme_settings(&self) {
         let weak = self.to_ref().downgrade();

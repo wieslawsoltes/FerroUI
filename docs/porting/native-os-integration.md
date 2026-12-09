@@ -113,11 +113,16 @@ The core (#1829) is in place:
   found once it was used (docs/binary-size.md, section 4.34).
 - **Enabling.** The iOS and Android platforms turn text scaling on for every application, as
   users of a phone expect; a desktop or browser application turns it on with one call,
-  `AppBuilder::with_text_scaling()`, as the native text menu of the desktop is opt-in. Enabling
-  states the two functions the common paths call (the subscription of a top level and the
-  scaling of a size and a weight), and the top levels and the text elements reach text scaling
-  only through them, so an application that does not enable it links none of it: hello world
-  does not grow (docs/binary-size.md, section 10, rule 10).
+  `with_text_scaling()` of the builder extension of its platform (`AppBuilderDesktopExtensions` of
+  `ferroui-desktop`, `BrowserAppBuilder` of `ferroui-browser`, both in the `ferroui` prelude). The
+  call does two things: it registers the accessibility settings of the platform
+  (`IPlatformAccessibilitySettings`) once the platform is set up, a step only a crate that knows
+  the backend can name, and it turns on the part of the controls
+  (`AppBuilder::with_controls_text_scaling`, which knows no platform). Enabling states the two
+  functions the common paths call (the subscription of a top level and the scaling of a size and
+  a weight), and the top levels and the text elements reach text scaling only through them, so an
+  application that does not call it links none of it, the platform's part included: hello world
+  does not grow (docs/binary-size.md, section 10, rule 10). No Cargo feature is involved.
 - **Changes.** With text scaling on, each top level reads the settings when it is made and, on
   `accessibility_settings_changed`, lays its text out again when the text scale factor or bold
   text changed; nothing re-creates the tree.
