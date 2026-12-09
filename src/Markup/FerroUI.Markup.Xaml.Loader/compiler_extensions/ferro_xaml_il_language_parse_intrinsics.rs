@@ -470,6 +470,46 @@ impl FerroXamlIlLanguageParseIntrinsics {
             return Ok(Some(result));
         }
 
+        // Not upstream (#1906): the text of an `http:` or `https:` URL set to an image is a bitmap
+        // image of the URL, `new BitmapImage(new Uri(text, UriKind.Absolute))`, which loads when it
+        // is shown. Made where the markup is, so that the converter of image text, which every
+        // application with markup links, names no bitmap image (docs/binary-size.md, section 4.36).
+        if let Some((i_image, bitmap_image, bitmap_image_constructor)) = &types.web_image {
+            let url = text.trim();
+            if type_.equals(&**i_image) && is_web_url(url) {
+                if Uri::try_create(url, UriKind::Absolute).is_none() {
+                    return return_on_parse_error(format!(
+                        "Unable to parse text \"{url}\" as a {} uri",
+                        uri_kind_name(UriKind::Absolute)
+                    ));
+                }
+                let uri: Rc<dyn IXamlAstValueNode> = XamlAstNewClrObjectNode::new(
+                    &**node,
+                    XamlAstClrTypeReference::new(&**node, types.uri.clone(), false),
+                    types.uri_constructor.clone(),
+                    vec![
+                        XamlConstantNode::new(
+                            &**node,
+                            context.configuration().well_known_types().string.clone(),
+                            XamlValue::String(url.to_string()),
+                        )?,
+                        XamlConstantNode::new(
+                            &**node,
+                            types.uri_kind.clone(),
+                            XamlValue::Int32(uri_kind_value(UriKind::Absolute)),
+                        )?,
+                    ],
+                );
+                let result = XamlAstNewClrObjectNode::new(
+                    &**node,
+                    XamlAstClrTypeReference::new(&**node, bitmap_image.clone(), false),
+                    bitmap_image_constructor.clone(),
+                    vec![uri],
+                );
+                return Ok(Some(result));
+            }
+        }
+
         if type_.equals(&*types.theme_variant) {
             let variant_text = text.trim();
             let found_const_property = types.theme_variant.properties().into_iter().find(|p| {
@@ -740,6 +780,13 @@ fn uri_kind_name(kind: UriKind) -> &'static str {
         UriKind::Absolute => "Absolute",
         UriKind::Relative => "Relative",
     }
+}
+
+/// Whether `text` is an `http:` or `https:` URL: an image the network gives (#1906).
+pub(crate) fn is_web_url(text: &str) -> bool {
+    let starts_with =
+        |prefix: &[u8]| text.as_bytes().get(..prefix.len()).is_some_and(|head| head.eq_ignore_ascii_case(prefix));
+    starts_with(b"http://") || starts_with(b"https://")
 }
 
 /// `(int) kind` of `System.UriKind`.

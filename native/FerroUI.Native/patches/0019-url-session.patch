@@ -1,10 +1,15 @@
 diff --git a/native/FerroUI.Native/src/OSX/FrnUrlSession.mm b/native/FerroUI.Native/src/OSX/FrnUrlSession.mm
 new file mode 100644
-index 000000000..9a8f5fdbb
+index 000000000..4f2367fd8
 --- /dev/null
 +++ b/native/FerroUI.Native/src/OSX/FrnUrlSession.mm
-@@ -0,0 +1,163 @@
-+#include "common.h"
+@@ -0,0 +1,168 @@
++// Not common.h: it defines a category of NSScreen, and every file that includes it links another
++// copy of its method (an Objective-C method is never stripped).
++#include "comimpl.h"
++#include "ferro-native.h"
++#import <Foundation/Foundation.h>
++#include <climits>
 +#include <objc/runtime.h>
 +#include <os/lock.h>
 +#include <unordered_map>
