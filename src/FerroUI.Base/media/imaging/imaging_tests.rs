@@ -954,3 +954,39 @@ fn the_decoder_of_the_backend_comes_before_the_decoder_of_the_platform() {
         assert_eq!(1, backend.decoder.as_ref().unwrap().threads.lock().unwrap().len());
     });
 }
+
+thread_local! {
+    /// The decoder the platform hook of the test makes: only on the thread of that test, so that
+    /// the hook, which is of the process, makes no decoder for the other tests.
+    static PLATFORM_DECODER_OF_TEST: RefCell<Option<Rc<MockAsyncDecoder>>> = const { RefCell::new(None) };
+}
+
+fn platform_decoder_of_test() -> Option<Rc<dyn crate::platform::IAsyncBitmapDecoder>> {
+    PLATFORM_DECODER_OF_TEST
+        .with(|decoder| decoder.borrow().clone().map(|decoder| decoder as Rc<dyn crate::platform::IAsyncBitmapDecoder>))
+}
+
+#[test]
+fn the_decoder_the_platform_hands_over_decodes_unless_one_is_bound() {
+    let _dispatcher = crate::threading::Dispatcher::unit_test_scope();
+    with_backend(|_| {
+        let platform = Rc::new(MockAsyncDecoder::default());
+        PLATFORM_DECODER_OF_TEST.with(|decoder| *decoder.borrow_mut() = Some(platform.clone()));
+        crate::platform::set_platform_bitmap_decoder(platform_decoder_of_test);
+
+        let bitmap = run_to_end(Bitmap::decode_async(vec![5, 3], 0, 0, BitmapInterpolationMode::HighQuality)).unwrap();
+        assert_eq!(PixelSize::new(5, 3), bitmap.pixel_size());
+        assert_eq!(1, platform.calls.get());
+
+        // A decoder bound in the locator comes first.
+        let bound = Rc::new(MockAsyncDecoder::default());
+        FerroLocator::current_mutable()
+            .bind::<dyn crate::platform::IAsyncBitmapDecoder>()
+            .to_constant(bound.clone());
+        run_to_end(Bitmap::decode_async(vec![5, 3], 0, 0, BitmapInterpolationMode::HighQuality)).unwrap();
+        assert_eq!(1, bound.calls.get());
+        assert_eq!(1, platform.calls.get());
+
+        PLATFORM_DECODER_OF_TEST.with(|decoder| *decoder.borrow_mut() = None);
+    });
+}

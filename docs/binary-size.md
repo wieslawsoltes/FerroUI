@@ -2043,7 +2043,8 @@ example by 9,936. These reached it from start-up:
   link-time optimisation works on parts of the program, keeps them). The native side keeps
   to the same rule: what the fetcher calls is a function of its own, not a member of an object the
   platform creates, and it defines no Objective-C class at build time (the classes of the native
-  library are always linked).
+  library are always linked). The browser hands over its decoder of images in a web worker
+  (`IAsyncBitmapDecoder`, #1908) the same way, with `set_platform_bitmap_decoder`.
 - **The decoders of the backends, members of the render interface (#1908).** Skia and Vello gave
   a decoder object of their own from `IPlatformRenderInterface::bitmap_decoder`, a member of an
   object every application creates, so the decoder and what it called were linked everywhere; a

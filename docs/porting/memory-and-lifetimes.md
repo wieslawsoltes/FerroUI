@@ -170,8 +170,10 @@ decode where they are called. Two additions take the decoding off the UI thread:
   headless platform) or a target without threads decodes with the platform's decoder (next item)
   when one is bound, else on the UI thread when the future is polled, as before. Decoders for
   Direct2D (WIC on a worker) and Quartz (ImageIO) are follow-ups of those crates.
-- **The platform's asynchronous decoder.** `IAsyncBitmapDecoder` (in the locator) decodes without
-  the time of the UI thread although it is called there: `decode(&bytes, width, height, mode)`
+- **The platform's asynchronous decoder.** `IAsyncBitmapDecoder` (bound in the locator, else the
+  one a platform hands over with `set_platform_bitmap_decoder`, a hook only the decoding of a
+  bitmap image reads, as the hook of the fetcher) decodes without the time of the UI thread
+  although it is called there: `decode(&bytes, width, height, mode)`
   copies the bytes and gives a `DecodedImageFuture` of a `DecodedImage`, which
   `Bitmap::from_decoded` turns into a bitmap. `decode_async` asks it when the backend's decoder
   cannot run on a worker, and decodes on the UI thread when it fails.
@@ -186,8 +188,8 @@ decode where they are called. Two additions take the decoding off the UI thread:
 is decoded on a worker with Skia and Vello; `Bitmap::decode_to_size` is the decode on the calling
 thread with the same size rules.
 
-**Browser.** `ferroui-browser` binds `BrowserBitmapDecoder` as the `IAsyncBitmapDecoder` with
-`to_lazy`. A module built without threads cannot run the backend's decoder on a worker, so its
+**Browser.** `ferroui-browser` hands `BrowserBitmapDecoder` over as the `IAsyncBitmapDecoder` with
+`set_platform_bitmap_decoder` when its platform starts. A module built without threads cannot run the backend's decoder on a worker, so its
 images go to one web worker of the page (`image-decode-worker.js`, started by the first image;
 `ImageDecoding` in `webapp/modules/ferroui/imageDecoding.ts`): the bytes are copied out of the
 module memory and transferred, the worker decodes them with `createImageBitmap` (with

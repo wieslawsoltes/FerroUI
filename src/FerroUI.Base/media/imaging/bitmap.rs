@@ -97,10 +97,7 @@ impl Bitmap {
         interpolation_mode: BitmapInterpolationMode,
     ) -> impl std::future::Future<Output = std::io::Result<Bitmap>> + 'static {
         let decoder = platform::render_interface().bitmap_decoder();
-        let platform_decoder = {
-            use crate::LocatorExtensions;
-            crate::FerroLocator::current().get_service::<dyn crate::platform::IAsyncBitmapDecoder>()
-        };
+        let platform_decoder = platform::current_async_bitmap_decoder();
         let bytes = std::sync::Arc::new(bytes);
         async move {
             if let Some(decoder) = decoder {
