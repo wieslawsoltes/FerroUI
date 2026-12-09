@@ -156,6 +156,7 @@ pub(crate) fn setting_change(changed_setting: Option<&str>) -> Option<SettingCha
 /// platform (`WM_APP + 1`): the system raises the events on a thread of its own, and the
 /// platform settings are state of the UI thread. Its `wParam` is one of
 /// [`UI_SETTINGS_TEXT_SCALE`] and [`UI_SETTINGS_SCROLL_BARS`].
+#[cfg_attr(not(feature = "accessibility-settings"), allow(dead_code))]
 pub(crate) const WM_UI_SETTINGS_CHANGED: u32 = 0x8000 + 1;
 
 /// The `wParam` of [`WM_UI_SETTINGS_CHANGED`] for `UISettings.TextScaleFactorChanged`.
@@ -166,6 +167,7 @@ pub(crate) const UI_SETTINGS_SCROLL_BARS: usize = 2;
 
 /// What a [`WM_UI_SETTINGS_CHANGED`] stands for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(not(feature = "accessibility-settings"), allow(dead_code))]
 pub(crate) enum UISettingsChange {
     /// The text size ("Text size" of the accessibility settings).
     TextScale,
@@ -174,6 +176,7 @@ pub(crate) enum UISettingsChange {
 }
 
 /// The change a [`WM_UI_SETTINGS_CHANGED`] with this `wParam` stands for.
+#[cfg_attr(not(feature = "accessibility-settings"), allow(dead_code))]
 pub(crate) fn ui_settings_change_of(w_param: usize) -> Option<UISettingsChange> {
     match w_param {
         UI_SETTINGS_TEXT_SCALE => Some(UISettingsChange::TextScale),
@@ -209,7 +212,9 @@ mod imp {
     use ferroui_base::input::platform::PlatformHotkeyConfiguration;
     use ferroui_base::input::PointerType;
     use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
-    use ferroui_base::platform::{DefaultPlatformSettings, IPlatformSettings, PlatformAccessibilityValues};
+    use ferroui_base::platform::{DefaultPlatformSettings, IPlatformSettings};
+    #[cfg(feature = "accessibility-settings")]
+    use ferroui_base::platform::{IPlatformAccessibilitySettings, PlatformAccessibilityValues};
     use ferroui_base::reactive::IDisposable;
     use ferroui_base::Size;
     use ferroui_microcom::{ComPtr, HResult, Interface};
@@ -431,7 +436,9 @@ mod imp {
         /// A `UISettings` event was posted to the message window ([`WM_UI_SETTINGS_CHANGED`]):
         /// reads the setting again and raises
         /// [`IPlatformSettings::accessibility_settings_changed`] when it differs from the one
-        /// kept (the text size, or the scroll bar setting).
+        /// kept (the text size, or the scroll bar setting). Reached with the
+        /// `accessibility-settings` feature only.
+        #[cfg_attr(not(feature = "accessibility-settings"), allow(dead_code))]
         pub(crate) fn on_ui_settings_changed(&self, change: UISettingsChange) {
             let changed = match change {
                 UISettingsChange::TextScale => {
@@ -743,6 +750,19 @@ mod imp {
             self.base.accessibility_settings_changed(handler)
         }
 
+        fn energy_saver_enabled(&self) -> bool {
+            Self::read_energy_saver()
+        }
+
+        fn energy_saver_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+            self.base.energy_saver_changed(handler)
+        }
+    }
+
+    /// The accessibility settings of Windows (the `accessibility-settings` feature), registered
+    /// beside the platform settings.
+    #[cfg(feature = "accessibility-settings")]
+    impl IPlatformAccessibilitySettings for Win32PlatformSettings {
         /// The text size and the scroll bar setting of `UISettings` (#1832); the contrast is
         /// left to the colour values (a contrast theme is forced colours), as Windows has no
         /// "more contrast" of its own, and bold text is not a setting of Windows.
@@ -752,14 +772,6 @@ mod imp {
                 auto_hide_scroll_bars: self.auto_hide_scroll_bars(),
                 ..PlatformAccessibilityValues::DEFAULT
             }
-        }
-
-        fn energy_saver_enabled(&self) -> bool {
-            Self::read_energy_saver()
-        }
-
-        fn energy_saver_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
-            self.base.energy_saver_changed(handler)
         }
     }
 }
@@ -914,10 +926,10 @@ mod tests {
         assert_eq!(text_scale_factor_from(f64::INFINITY), 1.0);
     }
 
-    #[cfg(windows)]
+    #[cfg(all(windows, feature = "accessibility-settings"))]
     #[test]
     fn the_platform_settings_report_the_text_size_and_scroll_bar_settings_of_the_system() {
-        use ferroui_base::platform::IPlatformSettings;
+        use ferroui_base::platform::{IPlatformAccessibilitySettings, IPlatformSettings};
         use std::cell::Cell;
         use std::rc::Rc;
 

@@ -48,7 +48,9 @@ ferroui-media-windows = {workspace=true,features=["controls"]}
 ferroui-media-video-windows.workspace=true
 ferroui-media-camera-windows.workspace=true
 ferroui-media-opengl.workspace=true
-ferroui-win32 = { workspace = true, default-features = false }
+# The accessibility settings of Windows (`accessibility-settings`): the text size and the scroll bar
+# setting the catalog follows.
+ferroui-win32 = { workspace = true, default-features = false, features = ["accessibility-settings"] }
 ferroui-direct2d = { workspace = true, optional = true, features = ["media-controls"] }
 
 # The options of a smoke run on macOS (`FERROUI_SMOKE_RENDERING`).
@@ -57,7 +59,9 @@ ferroui-media-apple = { workspace=true, features=["controls"] }
 ferroui-media-video-apple.workspace=true
 ferroui-media-camera-apple.workspace=true
 ferroui-media-qr-apple.workspace=true
-ferroui-native = { workspace = true }
+# The accessibility settings of macOS (`accessibility-settings`): the contrast and the scroll bar
+# setting the catalog follows.
+ferroui-native = { workspace = true, features = ["accessibility-settings"] }
 ferroui-quartz = { workspace = true, optional = true }
 
 # The native control demo of Linux: a window of the X server and a file chooser of GTK.

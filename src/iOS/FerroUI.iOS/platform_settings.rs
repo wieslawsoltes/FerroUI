@@ -13,8 +13,8 @@ use ferroui_base::input::platform::PlatformHotkeyConfiguration;
 use ferroui_base::input::PointerType;
 use ferroui_base::media::Color;
 use ferroui_base::platform::{
-    ColorContrastPreference, DefaultPlatformSettings, IPlatformSettings, PlatformAccessibilityValues,
-    PlatformColorValues, PlatformContrast,
+    ColorContrastPreference, DefaultPlatformSettings, IPlatformAccessibilitySettings, IPlatformSettings,
+    PlatformAccessibilityValues, PlatformColorValues, PlatformContrast,
     PlatformThemeVariant,
 };
 use ferroui_base::reactive::IDisposable;
@@ -330,7 +330,11 @@ impl IPlatformSettings for PlatformSettings {
     fn accessibility_settings_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
         self.base.accessibility_settings_changed(handler)
     }
+}
 
+/// The accessibility settings of iOS, registered beside the platform settings (text scaling is on
+/// for every iOS application, so they are always read).
+impl IPlatformAccessibilitySettings for PlatformSettings {
     /// The scale of the body style at the preferred content size category
     /// (Dynamic Type), bold text, and the contrast: iOS has no forced
     /// colours; increase contrast (the darker system colours, which is also
@@ -620,9 +624,9 @@ mod tests {
         ]
     }
 
-    /// The contrast as the contract object answers it.
+    /// The contrast as the accessibility settings answer it.
     fn contrast(settings: &PlatformSettings) -> PlatformContrast {
-        (settings as &dyn IPlatformSettings).contrast()
+        (settings as &dyn IPlatformAccessibilitySettings).contrast()
     }
 
     fn counter() -> (Rc<Cell<u32>>, Rc<dyn Fn()>) {

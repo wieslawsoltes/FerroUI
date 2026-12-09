@@ -13,9 +13,9 @@ use crate::screen_impl::ScreenImpl;
 use crate::win32_dispatcher_impl::{Win32DispatcherImpl, SIGNAL_L, SIGNAL_W};
 use crate::win32_gl_manager::Win32GlManager;
 use crate::win32_platform_options::{Win32DpiAwareness, Win32PlatformOptions};
-use crate::win32_platform_settings::{
-    setting_change_of, ui_settings_change_of, SettingChange, Win32PlatformSettings, WM_UI_SETTINGS_CHANGED,
-};
+use crate::win32_platform_settings::{setting_change_of, SettingChange, Win32PlatformSettings};
+#[cfg(feature = "accessibility-settings")]
+use crate::win32_platform_settings::{ui_settings_change_of, WM_UI_SETTINGS_CHANGED};
 use crate::win_screen::WinScreen;
 use crate::window_impl::WindowImpl;
 use crate::wnd_proc_guard;
@@ -300,6 +300,11 @@ impl Win32Platform {
         let keyboard_device: Rc<dyn IKeyboardDevice> = WindowsKeyboardDevice::instance();
         let win32_platform_settings = Win32PlatformSettings::new();
         *instance.win32_platform_settings.borrow_mut() = Some(win32_platform_settings.clone());
+        // The accessibility settings with the `accessibility-settings` feature only: naming them
+        // links them (#1832).
+        #[cfg(feature = "accessibility-settings")]
+        let accessibility_settings: Rc<dyn ferroui_base::platform::IPlatformAccessibilitySettings> =
+            win32_platform_settings.clone();
         let platform_settings: Rc<dyn IPlatformSettings> = win32_platform_settings;
         let render_loop: Arc<dyn IRenderLoop> = RenderLoop::from_timer(render_timer);
         let windowing_platform: Rc<dyn IWindowingPlatform> = instance.clone();
@@ -311,6 +316,8 @@ impl Win32Platform {
         hotkeys.open_context_menu.push(KeyGesture::new(Key::F10, KeyModifiers::SHIFT));
 
         let locator = FerroLocator::current_mutable();
+        #[cfg(feature = "accessibility-settings")]
+        locator.bind::<dyn ferroui_base::platform::IPlatformAccessibilitySettings>().to_constant(accessibility_settings);
         locator
             .bind::<dyn IClipboardImpl>()
             .to_constant(clipboard_impl)
@@ -454,8 +461,10 @@ impl Win32Platform {
             }
         }
 
+        // A `UISettings` event, posted from the thread the system raised it on (#1832); the
+        // `accessibility-settings` feature, which registers the events.
+        #[cfg(feature = "accessibility-settings")]
         if msg == WM_UI_SETTINGS_CHANGED {
-            // A `UISettings` event, posted from the thread the system raised it on (#1832).
             let win32_platform_settings = self.win32_platform_settings.borrow().clone();
             if let (Some(win32_platform_settings), Some(change)) = (win32_platform_settings, ui_settings_change_of(w_param)) {
                 win32_platform_settings.on_ui_settings_changed(change);

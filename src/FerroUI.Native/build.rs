@@ -139,6 +139,10 @@ fn main() {
         if env::var_os("CARGO_FEATURE_TEXT_EDITOR").is_some() {
             b.define("FRN_TEXT_EDITOR", "1");
         }
+        // The scroller style of the `accessibility-settings` feature (PlatformSettings.mm).
+        if env::var_os("CARGO_FEATURE_ACCESSIBILITY_SETTINGS").is_some() {
+            b.define("FRN_ACCESSIBILITY_SETTINGS", "1");
+        }
         // The web custom formats of the `chromium-clipboard-map` feature (clipboard.mm).
         if env::var_os("CARGO_FEATURE_CHROMIUM_CLIPBOARD_MAP").is_some() {
             b.define("FRN_WEB_CUSTOM_FORMATS", "1");
