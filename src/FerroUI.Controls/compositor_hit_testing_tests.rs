@@ -1220,3 +1220,70 @@ fn hit_test_geometry_should_handle_line_target() {
         &[ghr(&line, IntersectionResult::Intersects)],
     );
 }
+
+#[test]
+fn light_dismiss_overlay_layer_with_many_composition_children_does_not_panic_on_hit_test() {
+    use crate::primitives::LightDismissOverlayLayer;
+    use ferroui_base::input::InputElement;
+
+    let s = CompositorTestServices::new(Size::new(600.0, 400.0));
+    let canvas = Canvas::new();
+    canvas.set_width(600.0);
+    canvas.set_height(400.0);
+
+    // Populate >= 32 controls that each own a composition visual (via opacity < 1.0) so the
+    // parent composition visual builds a `CompositionHitTestAabbTree`.
+    let mut borders = Vec::new();
+    for i in 0..40 {
+        let item = Border::new();
+        item.set_width(40.0);
+        item.set_height(40.0);
+        item.set_background(Some(Brushes::red()));
+        item.set_opacity(0.99);
+        Canvas::set_left(&item, (i % 10) as f64 * 50.0);
+        Canvas::set_top(&item, (i / 10) as f64 * 50.0);
+        canvas.children().add(item.clone());
+        borders.push(item);
+    }
+
+    // Give `borders[0]` a descendant (like a `MenuItem` inside a `Menu`) so
+    // `input_pass_through_element.is_visual_ancestor_of(&hit)` evaluates to `true`.
+    let pass_through_child = Border::new();
+    pass_through_child.set_width(40.0);
+    pass_through_child.set_height(40.0);
+    pass_through_child.set_background(Some(Brushes::blue()));
+    borders[0].set_child(pass_through_child.clone());
+
+    let overlay = LightDismissOverlayLayer::new();
+    overlay.set_width(600.0);
+    overlay.set_height(400.0);
+    canvas.children().add(overlay.clone());
+
+    s.set_content(&canvas);
+    s.run_jobs();
+
+    // Activate light dismiss with `borders[0]` as the pass-through element (mirroring opening
+    // a Menu popup while the menu bar stays interactive).
+    let pass_through: Ref<InputElement> = borders[0].to_ref().upcast();
+    let registration = overlay.register(Some(&pass_through));
+    s.run_jobs();
+
+    // Hit-testing over the pass-through element triggers `LightDismissOverlayLayer::hit_test`,
+    // which performs a re-entrant `input_hit_test_filtered` on `TopLevel`.
+    let hit_pass_through = s.top_level().input_hit_test(Point::new(10.0, 10.0));
+    assert_eq!(
+        hit_pass_through.map(|e| e.upcast::<Visual>()),
+        Some(pass_through_child.to_ref().upcast::<Visual>())
+    );
+
+    // Hit-testing outside the pass-through element lands on the light-dismiss overlay.
+    let hit_outside = s.top_level().input_hit_test(Point::new(60.0, 10.0));
+    assert_eq!(hit_outside.map(|e| e.upcast::<Visual>()), Some(overlay.to_ref().upcast::<Visual>()));
+
+    // Closing the popup and synchronizing children must succeed without borrow errors.
+    registration.dispose();
+    canvas.children().remove(&overlay);
+    s.run_jobs();
+    let hit_after = s.top_level().input_hit_test(Point::new(60.0, 10.0));
+    assert_eq!(hit_after.map(|e| e.upcast::<Visual>()), Some(borders[1].to_ref().upcast::<Visual>()));
+}
