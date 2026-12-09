@@ -170,6 +170,18 @@ impl AccessText {
         Some(text)
     }
 
+    /// The text of `text_block` as an automation peer names it: the text of an `AccessText`
+    /// without its access-key marker, as it is shown (`Standard _button` is named
+    /// `Standard button`, #1509), and the text of any other text block as it is.
+    pub fn automation_text(text_block: &TextBlock) -> Option<String> {
+        let text = text_block.text();
+        if text_block.is::<AccessText>() {
+            Self::remove_access_key_marker(text.as_deref())
+        } else {
+            text
+        }
+    }
+
     /// The byte index of the first underscore that is not followed by
     /// another one.
     pub(crate) fn find_access_key_marker(text: &str) -> Option<usize> {
