@@ -595,6 +595,8 @@ jobs:
       # declarations, not code that libclang compiles. The image of Visual Studio 2022 is no
       # way out: it builds the binding, and the smoke runs through ANGLE do not end on it.
       BINDGEN_EXTRA_CLANG_ARGS: -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH
+      # ProGPU.Native builds with clang-cl against the same MSVC 14.52 STL headers.
+      CXXFLAGS: -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH
     defaults:
       run:
         shell: bash

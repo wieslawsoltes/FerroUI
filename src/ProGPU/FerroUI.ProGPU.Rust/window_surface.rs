@@ -17,6 +17,7 @@ use ferroui_base::{PixelSize, RenderTargetCorruptedError, RenderTargetNotReadyEr
 use ferroui_controls::platform::INativePlatformHandleSurface;
 use std::any::TypeId;
 use std::cell::{Cell, RefCell};
+#[cfg(any(windows, target_os = "android"))]
 use std::num::NonZeroIsize;
 use std::ptr::NonNull;
 use std::rc::Rc;
@@ -68,7 +69,7 @@ impl WindowDisplay {
             }
         };
         // SAFETY: null opens the environment's X display; closed once in Drop after surfaces drop.
-        let display = NonNull::new(unsafe { (xlib.XOpenDisplay)(ptr::null()) });
+        let display = NonNull::new(unsafe { (xlib.XOpenDisplay)(std::ptr::null()) });
         match display {
             Some(display) => Some(Rc::new(Self { xlib, display })),
             None => {
