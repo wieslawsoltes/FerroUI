@@ -154,6 +154,12 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         self.load_bitmap(&mut stream)
     }
 
+    fn bitmap_decoder(&self) -> Option<&'static ferroui_base::platform::BitmapDecoder> {
+        // The loading of the bitmaps every application links: decoding off the UI thread adds no
+        // code of the backend (docs/binary-size.md, section 4.36).
+        Some(&BITMAP_DECODER)
+    }
+
     fn load_bitmap(&self, stream: &mut dyn Read) -> io::Result<Arc<ferroui_base::platform::SharedBitmapImpl>> {
         Ok(Arc::new(ImmutableBitmap::from_stream(stream)?))
     }
@@ -303,3 +309,14 @@ impl IPlatformRenderInterface for PlatformRenderInterface {
         Rc::new(VelloRegionImpl::new())
     }
 }
+
+/// The render interface the image workers load bitmaps with (#1908): the codecs and the scaling of
+/// the bitmaps of the backend run on the CPU without state of their own, and its bitmaps are shared
+/// between threads, so an image is decoded on a worker straight into the bitmap the UI thread then
+/// takes. Its loading uses none of the options of a render interface (the rendering modes), so one
+/// for the process serves every thread.
+static BITMAP_LOADING: PlatformRenderInterface = PlatformRenderInterface { rendering_modes: Vec::new() };
+
+/// The decoder of the image workers: the loading of [`BITMAP_LOADING`].
+static BITMAP_DECODER: ferroui_base::platform::BitmapDecoder =
+    ferroui_base::platform::BitmapDecoder::RenderInterface(&BITMAP_LOADING);

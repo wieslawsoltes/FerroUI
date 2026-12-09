@@ -2045,6 +2045,16 @@ example by 9,936. These reached it from start-up:
   to the same rule: what the fetcher calls is a function of its own, not a member of an object the
   platform creates, and it defines no Objective-C class at build time (the classes of the native
   library are always linked).
+- **The decoders of the backends, members of the render interface (#1908).** Skia and Vello gave
+  a decoder object of their own from `IPlatformRenderInterface::bitmap_decoder`, a member of an
+  object every application creates, so the decoder and what it called were linked everywhere; a
+  second member, `load_bitmap_from_decoded`, had a default body in every vtable. The member now
+  gives `BitmapDecoder::RenderInterface`, a render interface of the backend that lives as long as
+  the process: the decoding on the workers calls its `load_bitmap`, `load_bitmap_to_width`,
+  `load_bitmap_to_height` and `resize_bitmap`, the loading every application already links, and
+  the dispatch to them is code of `ferroui-base` that only the decoding reaches. The member itself
+  is a few instructions that give a static (`&'static BitmapDecoder`). `load_bitmap_from_decoded` is gone:
+  `Bitmap::from_decoded` copies through `load_bitmap_from_pixels`.
 
 The rule of section 10, item 10, applies to each: what few applications use is not reached from
 what every application runs.
