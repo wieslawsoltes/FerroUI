@@ -687,6 +687,7 @@ enum FrnLandmarkType
     LandmarkMain,
     LandmarkNavigation,
     LandmarkSearch,
+    LandmarkCustom,
 }
 
 enum FrnWindowTransparencyMode
@@ -1445,6 +1446,8 @@ interface IFrnAutomationPeer : IUnknown
      bool TextProvider_HasStyles();
      FrnTextSpan TextProvider_GetStyleSpan(int64_t offset);
      IFrnStyledText* TextProvider_GetStyledText(FrnTextSpan span);
+
+     IFrnString* GetLocalizedLandmarkType();
 }
 
 [uuid(2d816ae5-5a93-410a-91a6-e78cf916456d)]

@@ -46,6 +46,13 @@ ferroui-controls = { workspace = true, features = ["testing"] }
 skia-safe.workspace = true
 
 [features]
+default = ["autofill"]
+# The autofill framework of the system for the text boxes of the framework (#1818,
+# docs/porting/native-os-integration.md, section 3.1): the virtual autofill structure of the view
+# and the autofill feature of the top level. On by default, as users of a phone expect their saved
+# passwords and addresses; an application built with `default-features = false` and without it
+# links none of it, and its text boxes take part in no autofill.
+autofill = []
 # The Vulkan rendering mode (`AndroidRenderingMode::Vulkan`), which an application names in
 # `AndroidPlatformOptions::rendering_mode`; the default order (EGL, then software) does not change.
 # It gives the Skia backend its Vulkan GPU (Ganesh on Vulkan beside Ganesh on OpenGL ES), from the

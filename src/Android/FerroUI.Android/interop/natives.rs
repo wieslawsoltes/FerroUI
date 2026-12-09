@@ -130,6 +130,7 @@ pub unsafe fn on_load(vm: *mut c_void, build: fn() -> AppBuilder) -> i32 {
             FERRO_INPUT_CONNECTION,
             NATIVE_CLICK_LISTENER,
             crate::platform::storage::android_storage_item::STORAGE_HELPER,
+            crate::platform::android_app_notification_manager::NOTIFICATION_HELPER,
             PLATFORM_HELPER,
             CONFIGURATION_CHANGED_RECEIVER,
         ]);
@@ -250,12 +251,15 @@ fn register_all() {
                     view_motion_event as unsafe extern "system" fn(_, _, _, _, _, _, _, _, _, _, _, _, _, _) -> _
                 ),
                 // The autofill natives are on the view, whose class is registered anyway: the
-                // autofill adds no class to the start-up (#1818).
+                // autofill adds no class to the start-up (#1818). With the `autofill` feature
+                // only; without it the view never makes its autofill, which calls them.
+                #[cfg(feature = "autofill")]
                 native!(
                     c"nativeAutofillStructure",
                     c"(JLorg/ferroui/android/FerroAutofill;)V",
                     view_autofill_structure as unsafe extern "system" fn(_, _, _, _)
                 ),
+                #[cfg(feature = "autofill")]
                 native!(
                     c"nativeAutofillFill",
                     c"(JILjava/lang/String;)Z",
@@ -636,6 +640,7 @@ unsafe extern "system" fn text_menu_item(_env: *mut JNIEnv, _class: jobject, han
 
 /// The autofill framework asks for the virtual structure of the view (#1818): the fields of the
 /// active form go to `sink`, the `FerroAutofill` that builds the `ViewStructure`.
+#[cfg(feature = "autofill")]
 unsafe extern "system" fn view_autofill_structure(_env: *mut JNIEnv, _class: jobject, handle: jlong, sink: jobject) {
     guard((), || {
         // SAFETY: `sink` is the argument of the method, a reference or null.
@@ -650,6 +655,7 @@ unsafe extern "system" fn view_autofill_structure(_env: *mut JNIEnv, _class: job
 }
 
 /// The autofill service fills a virtual child of the view (#1818).
+#[cfg(feature = "autofill")]
 unsafe extern "system" fn view_autofill_fill(
     _env: *mut JNIEnv,
     _class: jobject,
@@ -1257,4 +1263,30 @@ unsafe extern "system" fn helper_insets_global_layout(_env: *mut JNIEnv, _class:
 
 unsafe extern "system" fn helper_displays_changed(_env: *mut JNIEnv, _class: jobject, handle: jlong) {
     guard((), || AndroidScreens::on_displays_changed(handle));
+}
+
+/// Registers the native method of the jump list's helper (#1276): called when the application
+/// registers the jump list, so that an application without it registers nothing more.
+pub(crate) fn register_shortcut_natives(helper: &JavaClass) {
+    // SAFETY: the function is declared below with the parameters of its signature, after the
+    // environment and the class: a string.
+    unsafe {
+        register_natives(
+            helper,
+            &[native!(
+                c"nativeInvoked",
+                c"(Ljava/lang/String;)V",
+                shortcut_invoked as unsafe extern "system" fn(_, _, _)
+            )],
+        );
+    }
+}
+
+unsafe extern "system" fn shortcut_invoked(_env: *mut JNIEnv, _class: jobject, arguments: jobject) {
+    guard((), || {
+        // SAFETY: `arguments` is the argument of the method, a string.
+        if let Some(arguments) = unsafe { read_string(arguments) } {
+            ferroui_base::platform::jump_list::JumpList::raise_item_invoked(&arguments);
+        }
+    });
 }
