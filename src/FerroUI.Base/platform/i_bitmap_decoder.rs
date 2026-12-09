@@ -37,9 +37,10 @@ impl DecodedImage {
 }
 
 /// How a backend whose bitmaps can be made on any thread decodes on the image workers
-/// ([`IPlatformRenderInterface::bitmap_decoder`]). Both decode straight into a bitmap of the
-/// backend, so the pixels are not copied again on the UI thread.
-#[derive(Clone)]
+/// ([`IPlatformRenderInterface::bitmap_decoder`]), as long as the process lives (a backend gives a
+/// `static`). Both decode straight into a bitmap of the backend, so the pixels are not copied again
+/// on the UI thread.
+#[derive(Clone, Copy)]
 pub enum BitmapDecoder {
     /// The bitmap loading of the render interface runs on any thread: its `load_bitmap`,
     /// `load_bitmap_to_width`, `load_bitmap_to_height` and `resize_bitmap` are called on the image
@@ -50,7 +51,7 @@ pub enum BitmapDecoder {
     /// section 4.36).
     RenderInterface(&'static (dyn IPlatformRenderInterface + Sync)),
     /// A decoder of the backend's own.
-    Decoder(Arc<dyn IBitmapDecoder>),
+    Decoder(&'static dyn IBitmapDecoder),
 }
 
 impl BitmapDecoder {

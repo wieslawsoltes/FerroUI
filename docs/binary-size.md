@@ -2053,7 +2053,7 @@ example by 9,936. These reached it from start-up:
   the process: the decoding on the workers calls its `load_bitmap`, `load_bitmap_to_width`,
   `load_bitmap_to_height` and `resize_bitmap`, the loading every application already links, and
   the dispatch to them is code of `ferroui-base` that only the decoding reaches. The member itself
-  is a few instructions that name a static. `load_bitmap_from_decoded` is gone:
+  is a few instructions that give a static (`&'static BitmapDecoder`). `load_bitmap_from_decoded` is gone:
   `Bitmap::from_decoded` copies through `load_bitmap_from_pixels`.
 
 The rule of section 10, item 10, applies to each: what few applications use is not reached from
