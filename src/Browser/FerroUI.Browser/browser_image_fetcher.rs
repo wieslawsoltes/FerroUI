@@ -1,12 +1,14 @@
 //! The [`IImageFetcher`] of the browser: `http:` and `https:` images of a `BitmapImage` are
 //! fetched with `fetch()` and an `AbortController` (#1906).
 //!
-//! Bound by the platform (`BrowserWindowingPlatform::register`) with `to_lazy`: nothing is created
-//! until the first `http:` image asks for the fetcher. A fetch runs as a task of the UI dispatcher
+//! Handed over by the platform (`BrowserWindowingPlatform::register`) with
+//! `set_platform_image_fetcher`, a hook only the loading of a bitmap image reads: nothing is created
+//! until the first `http:` image asks for the fetcher, and a module that loads no image keeps none
+//! of it. A fetch runs as a task of the UI dispatcher
 //! that waits on the request of the page; the page wakes it for every chunk of the body and at the
 //! end, and at least every [`HEARTBEAT_MS`] while nothing arrives, so a cancelled image (its URI
 //! changed, nothing shows it any more) aborts the request while the server has not answered yet.
-//! An application that binds its own fetcher after start-up replaces this one.
+//! A fetcher the application binds in the locator comes before this one.
 //!
 //! `fetch()` follows the rules of the page: an image of another origin is read only when its
 //! server sends the CORS headers (`Access-Control-Allow-Origin`).

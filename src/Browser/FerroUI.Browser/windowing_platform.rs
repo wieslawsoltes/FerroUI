@@ -13,7 +13,7 @@ use crate::rendering::BrowserSharedRenderLoop;
 use crate::win_stubs::IconLoaderStub;
 use ferroui_base::input::platform::{KeyGestureFormatInfo, PlatformHotkeyConfiguration};
 use ferroui_base::input::{IKeyboardDevice, KeyboardDevice};
-use ferroui_base::media::imaging::IImageFetcher;
+use ferroui_base::media::imaging::{set_platform_image_fetcher, IImageFetcher};
 use ferroui_base::platform::{
     set_platform_bitmap_decoder, IAsyncBitmapDecoder, ICursorFactory, IPlatformSettings, IRuntimePlatform,
     ISystemNavigationManagerImpl,
@@ -123,11 +123,12 @@ impl BrowserWindowingPlatform {
             .bind_to_self(Rc::new(KeyGestureFormatInfo::new(Some(HashMap::new()), "Cmd", "Ctrl", "Alt", "Shift")))
             .bind::<dyn IActivatableLifetime>()
             .to_constant(activatable_lifetime.clone())
-            .bind_to_self(activatable_lifetime)
-            // The fetch() fetcher of http and https images, created by the first such image
-            // (#1906). An application that binds its own after start-up replaces it.
-            .bind::<dyn IImageFetcher>()
-            .to_lazy(|| Some(Rc::new(BrowserImageFetcher) as Rc<dyn IImageFetcher>));
+            .bind_to_self(activatable_lifetime);
+        // The fetch() fetcher of http and https images, created by the first such image (#1906),
+        // after a fetcher the application binds in the locator. A hook only the loading of a bitmap
+        // image reads, so that a module that loads none keeps none of it (docs/binary-size.md,
+        // section 4.36).
+        set_platform_image_fetcher(|| Some(Rc::new(BrowserImageFetcher) as Rc<dyn IImageFetcher>));
         // The decoder of images in a web worker, created by the first image decoded without
         // threads (#1908): a hook only the decoding of a bitmap image reads, so that a module that
         // decodes no image keeps none of it (docs/binary-size.md, section 4.36).
