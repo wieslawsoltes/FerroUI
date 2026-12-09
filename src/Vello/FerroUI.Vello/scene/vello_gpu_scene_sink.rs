@@ -238,6 +238,10 @@ pub struct VelloGpuSceneSink {
     stand_ins: HashMap<u64, peniko::ImageData>,
     /// How many images of each size the scene paints with.
     place_counts: HashMap<ImagePlace, usize>,
+    /// Completed scene chunks flushed ahead of the active `scene` when a mega-scene approaches
+    /// Vello 0.11's hardcoded GPU bump-allocator limits (`bin_data = 262k`, `lines = 2M`).
+    /// Empty for all ordinary scenes (zero overhead on the fast path).
+    overflow_chunks: Vec<Scene>,
     /// The fragment that is being recorded.
     fragment: Option<FragmentRecording>,
 }
@@ -273,6 +277,7 @@ impl VelloGpuSceneSink {
             images: Vec::new(),
             stand_ins: HashMap::new(),
             place_counts: HashMap::new(),
+            overflow_chunks: Vec::new(),
             fragment: None,
         }
     }
@@ -316,6 +321,44 @@ impl VelloGpuSceneSink {
     fn drawing(&mut self) {
         self.first_clips = None;
         self.recording();
+        self.maybe_split_overflow_chunk();
+    }
+
+    /// Splits the active `vello::Scene` into an intermediate chunk before it can overflow Vello
+    /// 0.11's hardcoded GPU bump-allocator buffers (`bin_data = 262,144`, `lines = 2,097,152`),
+    /// which would otherwise silently drop the entire frame to blank transparent pixels.
+    fn maybe_split_overflow_chunk(&mut self) {
+        const MAX_CHUNK_PATHS: u32 = 32_000;
+        const MAX_CHUNK_DRAWS: usize = 32_000;
+        const MAX_CHUNK_PATH_TAGS: usize = 160_000;
+
+        if self.fragment.is_some() {
+            return;
+        }
+        let enc = self.scene.encoding();
+        if enc.n_paths < MAX_CHUNK_PATHS
+            && enc.draw_tags.len() < MAX_CHUNK_DRAWS
+            && enc.path_tags.len() < MAX_CHUNK_PATH_TAGS
+        {
+            return;
+        }
+        if !self.open.iter().all(|open| matches!(open, Open::Clip(_))) {
+            return;
+        }
+
+        let mut completed = std::mem::replace(&mut self.scene, Scene::new());
+        for _ in &self.open {
+            completed.pop_layer();
+        }
+        self.overflow_chunks.push(completed);
+        for open in &self.open {
+            if let Open::Clip(clip) = open {
+                match &clip.shape {
+                    OpenClipShape::Path(path) => self.scene.push_clip_layer(clip.fill_rule, clip.transform, path),
+                    OpenClipShape::Rect(rect) => self.scene.push_clip_layer(clip.fill_rule, clip.transform, rect),
+                }
+            }
+        }
     }
 
     /// Something is recorded: after the clips that bound the scene were
@@ -341,6 +384,11 @@ impl VelloGpuSceneSink {
             bounded.pop_layer();
         }
         let offset = Affine::translate((f64::from(self.origin.0), f64::from(self.origin.1)));
+        for chunk in &mut self.overflow_chunks {
+            let mut shifted = Scene::new();
+            shifted.append(chunk, Some(offset));
+            *chunk = shifted;
+        }
         self.scene.append(&bounded, Some(offset));
 
         self.origin = (0, 0);
@@ -607,6 +655,74 @@ impl VelloGpuSceneSink {
         result
     }
 
+    /// Renders `self.overflow_chunks` (if any) followed by `self.scene` into a writable
+    /// `Rgba8Unorm | STORAGE_BINDING` texture, optionally prepending `first_prefix` before chunk 0.
+    fn render_chunks_to_writable_texture(
+        &mut self,
+        first_prefix: Option<Scene>,
+        target: &wgpu::Texture,
+        width: u32,
+        height: u32,
+    ) -> Result<(), String> {
+        let view = target.create_view(&wgpu::TextureViewDescriptor::default());
+        if self.overflow_chunks.is_empty() {
+            let combined = first_prefix.map(|mut prefix| {
+                prefix.append(&self.scene, None);
+                prefix
+            });
+            let scene = combined.as_ref().unwrap_or(&self.scene);
+            let (images, anti_aliasing) = (&self.images, self.anti_aliasing);
+            return self.device.with_renderer_state(Self::new_state, |device, state| {
+                Self::render(scene, images, anti_aliasing, device, state, &view, width, height)
+            });
+        }
+
+        let mut chunks = std::mem::take(&mut self.overflow_chunks);
+        chunks.push(std::mem::take(&mut self.scene));
+        let scratch = crate::gpu::VelloDeviceTexture::new(
+            &self.device,
+            width,
+            height,
+            crate::gpu::VelloTextureAlpha::Straight,
+        );
+        let scratch_paint = VelloScenePaint {
+            brush: VelloSceneBrush::Texture(VelloSceneTexture {
+                texture: scratch.clone(),
+                x_extend: peniko::Extend::Pad,
+                y_extend: peniko::Extend::Pad,
+                quality: peniko::ImageQuality::Low,
+                alpha: 1.0,
+            }),
+            transform: Affine::IDENTITY,
+        };
+        let scratch_brush = self.brush(&scratch_paint);
+        let area = Rect::new(0.0, 0.0, f64::from(width), f64::from(height));
+        let anti_aliasing = self.anti_aliasing;
+        let mut prefix_slot = first_prefix;
+
+        for (index, chunk) in chunks.into_iter().enumerate() {
+            let combined = if index == 0 {
+                prefix_slot.take().map(|mut prefix| {
+                    prefix.append(&chunk, None);
+                    prefix
+                })
+            } else {
+                self.device
+                    .copy_texture_region(target, (0, 0), scratch.texture(), (0, 0), (width, height));
+                let mut next = Scene::new();
+                next.fill(Fill::NonZero, Affine::IDENTITY, &scratch_brush, None, &area);
+                next.append(&chunk, None);
+                Some(next)
+            };
+            let scene = combined.as_ref().unwrap_or(&chunk);
+            let images = &self.images;
+            self.device.with_renderer_state(Self::new_state, |device, state| {
+                Self::render(scene, images, anti_aliasing, device, state, &view, width, height)
+            })?;
+        }
+        Ok(())
+    }
+
     /// Renders the scene over what a texture of the device holds (one the
     /// compute shaders write, of colors that are not premultiplied), the
     /// `cleared` rectangles made transparent first: the scene of the
@@ -627,7 +743,7 @@ impl VelloGpuSceneSink {
             rect.x0 <= region.x0 && rect.y0 <= region.y0 && rect.x1 >= region.x1 && rect.y1 >= region.y1
         });
 
-        let combined = if covered {
+        let prefix = if covered {
             None
         } else {
             // What the target holds in the region, as the first paint of
@@ -669,31 +785,28 @@ impl VelloGpuSceneSink {
                     combined.pop_layer();
                 }
             }
-            combined.append(&self.scene, None);
             Some(combined)
         };
 
-        let scene = combined.as_ref().unwrap_or(&self.scene);
-        let (images, anti_aliasing) = (&self.images, self.anti_aliasing);
-        // Taken out of the state until it is copied: the lock is not held between the render and
-        // the copy, and another thread may render on this device in between.
-        let rendered = self.device.with_renderer_state(Self::new_state, |device, state| {
-            let region = state
+        // Full-target covered renders can write directly into `target`, avoiding an extra
+        // `region_texture` allocation, full-frame copy, and `queue.submit`.
+        if covered && x == 0 && y == 0 && width == target.width() && height == target.height() {
+            return self.render_chunks_to_writable_texture(None, target, width, height);
+        }
+
+        let region_texture = self.device.with_renderer_state(Self::new_state, |device, state| {
+            state
                 .region
                 .take()
                 .filter(|texture| texture.width() == width && texture.height() == height)
-                .unwrap_or_else(|| device.create_rgba_texture(width, height, Self::TARGET_USAGE));
-            let view = region.create_view(&wgpu::TextureViewDescriptor::default());
-            if let Err(error) = Self::render(scene, images, anti_aliasing, device, state, &view, width, height) {
-                state.region = Some(region);
-                return Err(error);
-            }
-            Ok::<_, String>(region)
-        })?;
-
-        self.device.copy_texture_region(&rendered, (0, 0), target, (x, y), (width, height));
-        self.device.with_renderer_state(Self::new_state, |_, state| state.region = Some(rendered));
-        Ok(())
+                .unwrap_or_else(|| device.create_rgba_texture(width, height, Self::TARGET_USAGE))
+        });
+        let rendered = self.render_chunks_to_writable_texture(prefix, &region_texture, width, height);
+        if rendered.is_ok() {
+            self.device.copy_texture_region(&region_texture, (0, 0), target, (x, y), (width, height));
+        }
+        self.device.with_renderer_state(Self::new_state, |_, state| state.region = Some(region_texture));
+        rendered
     }
 
     fn new_state(_device: &VelloWgpuDevice) -> GpuRendererState {
@@ -1312,12 +1425,7 @@ impl IVelloSceneSink for VelloGpuSceneSink {
         }
         let (width, height) = (u32::from(self.width), u32::from(self.height));
         let texture = self.device.create_rgba_texture(width, height, Self::TARGET_USAGE);
-        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-        let (scene, images, anti_aliasing) = (&self.scene, &self.images, self.anti_aliasing);
-
-        let rendered = self.device.with_renderer_state(Self::new_state, |device, state| {
-            Self::render(scene, images, anti_aliasing, device, state, &view, width, height)
-        });
+        let rendered = self.render_chunks_to_writable_texture(None, &texture, width, height);
 
         match rendered {
             Ok(()) => {
@@ -1337,42 +1445,31 @@ impl IVelloSceneSink for VelloGpuSceneSink {
         }
 
         let (width, height) = (u32::from(self.width), u32::from(self.height));
-        let (scene, images, anti_aliasing) = (&self.scene, &self.images, self.anti_aliasing);
-        let format = target.texture.format();
-        let target_view = target.texture.create_view(&wgpu::TextureViewDescriptor::default());
 
         // A texture the compute shaders can write (the texture of a layer)
         // is rendered into as it is: it then holds colors that are not
         // premultiplied, which is what this renderer samples from it.
-        if format == wgpu::TextureFormat::Rgba8Unorm
-            && target.texture.usage().contains(wgpu::TextureUsages::STORAGE_BINDING)
-        {
-            return self.device.with_renderer_state(Self::new_state, |device, state| {
-                Self::render(scene, images, anti_aliasing, device, state, &target_view, width, height)
-            });
+        if writable {
+            return self.render_chunks_to_writable_texture(None, target.texture, width, height);
         }
 
         // Taken out of the state until it is copied: the lock is not held between the render and
         // the copy, and another thread may render on this device in between.
-        let (intermediate, view) = self.device.with_renderer_state(Self::new_state, |device, state| {
-            let intermediate = state
+        let intermediate = self.device.with_renderer_state(Self::new_state, |device, state| {
+            state
                 .intermediate
                 .take()
                 .filter(|texture| texture.width() == width && texture.height() == height)
-                .unwrap_or_else(|| device.create_rgba_texture(width, height, Self::TARGET_USAGE));
+                .unwrap_or_else(|| device.create_rgba_texture(width, height, Self::TARGET_USAGE))
+        });
+        let rendered = self.render_chunks_to_writable_texture(None, &intermediate, width, height);
+        if rendered.is_ok() {
             let view = intermediate.create_view(&wgpu::TextureViewDescriptor::default());
-
-            if let Err(error) = Self::render(scene, images, anti_aliasing, device, state, &view, width, height) {
-                state.intermediate = Some(intermediate);
-                return Err(error);
-            }
-            Ok::<_, String>((intermediate, view))
-        })?;
-
-        // The renderer's output is not premultiplied; the texture of a
-        // window holds premultiplied pixels.
-        self.device.copy_texture_to_texture(&view, target.texture, true);
+            // The renderer's output is not premultiplied; the texture of a
+            // window holds premultiplied pixels.
+            self.device.copy_texture_to_texture(&view, target.texture, true);
+        }
         self.device.with_renderer_state(Self::new_state, |_, state| state.intermediate = Some(intermediate));
-        Ok(())
+        rendered
     }
 }

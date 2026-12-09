@@ -491,12 +491,21 @@ impl FerroView {
 
     /// The text content type of the focused field of a form in the autofill of the platform
     /// (#1819), once a text box of the view took part in it.
+    #[cfg(feature = "autofill")]
     pub(crate) fn autofill_content_type(&self) -> Option<crate::text_input_responder::AutofillTextContentType> {
         self.ivars().state.get()?.top_level_impl.autofill.get()?.content_type()
     }
 
+    /// No autofill without the `autofill` feature.
+    #[cfg(not(feature = "autofill"))]
+    #[inline(always)]
+    pub(crate) fn autofill_content_type(&self) -> Option<crate::text_input_responder::AutofillTextContentType> {
+        None
+    }
+
     /// Ends the editing of the keyboard of this view, as `set_client(None)` does: the view takes
     /// the first responder back from the text input responder (#1819, a committed form).
+    #[cfg(feature = "autofill")]
     pub(crate) fn end_text_input(&self) {
         if self.is_driving_text() {
             self.becomeFirstResponder();
@@ -675,7 +684,9 @@ pub struct TopLevelImpl {
     feedback: Rc<dyn IPlatformFeedback>,
     /// The edit menu of the system (#1795).
     text_menu: Rc<crate::ios_text_menu::IosTextMenu>,
-    /// The password AutoFill of the system (#1819), created when a text box first takes part.
+    /// The password AutoFill of the system (#1819), created when a text box first takes part;
+    /// the `autofill` feature.
+    #[cfg(feature = "autofill")]
     autofill: OnceCell<Rc<crate::ios_autofill::IosAutofill>>,
     text_input_method: Rc<dyn ITextInputMethodImpl>,
     input_pane: Rc<dyn IInputPane>,
@@ -707,6 +718,7 @@ impl TopLevelImpl {
             insets_manager: insets_manager.clone(),
             feedback: Rc::new(IosPlatformFeedback::new(Weak::from_retained(view))),
             text_menu: Rc::new(crate::ios_text_menu::IosTextMenu::new(Weak::from_retained(view))),
+            #[cfg(feature = "autofill")]
             autofill: OnceCell::new(),
             text_input_method: Rc::new(ViewTextInputMethod { view: Weak::from_retained(view) }),
             input_pane: UIKitInputPane::instance(),
@@ -834,18 +846,14 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(self.feedback.clone()));
         }
 
-        // The passkeys of AuthenticationServices (#1821), made for each request of the feature.
-        if feature_type == TypeId::of::<dyn ferroui_base::platform::ICredentialImpl>() {
-            let credentials: Rc<dyn ferroui_base::platform::ICredentialImpl> =
-                Rc::new(crate::ios_credentials::IosCredentials::new(self.view.clone()));
-            return Some(Rc::new(credentials));
-        }
-
         if feature_type == TypeId::of::<dyn ferroui_base::platform::ITextMenuImpl>() {
             let text_menu: Rc<dyn ferroui_base::platform::ITextMenuImpl> = self.text_menu.clone();
             return Some(Rc::new(text_menu));
         }
 
+        // The password AutoFill with the `autofill` feature only: this arm names the autofill, so
+        // an application built without the feature links none of it.
+        #[cfg(feature = "autofill")]
         if feature_type == TypeId::of::<dyn ferroui_base::platform::IAutofillImpl>() {
             let autofill = self
                 .autofill
@@ -853,6 +861,16 @@ impl IOptionalFeatureProvider for TopLevelImpl {
                 .clone();
             let autofill: Rc<dyn ferroui_base::platform::IAutofillImpl> = autofill;
             return Some(Rc::new(autofill));
+        }
+
+        // The passkeys of AuthenticationServices (#1821), made for each request of the feature; with
+        // the `passkeys` feature only: this arm names the passkeys, so an application built
+        // without the feature links none of it.
+        #[cfg(feature = "passkeys")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::ICredentialImpl>() {
+            let credentials: Rc<dyn ferroui_base::platform::ICredentialImpl> =
+                Rc::new(crate::ios_credentials::IosCredentials::new(self.view.clone()));
+            return Some(Rc::new(credentials));
         }
 
         None

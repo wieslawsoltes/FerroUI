@@ -5,10 +5,10 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = -6341044261863969061;
+pub(crate) const API_FINGERPRINT: i64 = 7731964353206764782;
 
 /// The classes, by type ID.
-pub(crate) static TYPE_NAMES: [&str; 542] = [
+pub(crate) static TYPE_NAMES: [&str; 543] = [
     "AccessText",
     "AcrylicBrush",
     "AdaptiveTrigger",
@@ -526,6 +526,7 @@ pub(crate) static TYPE_NAMES: [&str; 542] = [
     "UnrealizedSelectionPeer",
     "UserControl",
     "UserControlAutomationPeer",
+    "VariableSizedWrapGrid",
     "Viewbox",
     "ViewboxContainer",
     "VirtualizingCarouselPanel",
@@ -599,8 +600,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1153] = [
     "AutoReverse",
     "AutoScrollToSelectedItem",
     "AutoSuggestBox",
-    "Autofill.Group",
-    "Autofill.IsEnabled",
     "AutomaticallyApplySafeAreaPadding",
     "AutomationProperties.AcceleratorKey",
     "AutomationProperties.AccessKey",
@@ -936,6 +935,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1153] = [
     "HidesIfEmpty",
     "HorizontalAlignment",
     "HorizontalAnchorRatio",
+    "HorizontalChildrenAlignment",
     "HorizontalContentAlignment",
     "HorizontalOffset",
     "HorizontalOrientationPadding",
@@ -1535,7 +1535,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1153] = [
     "TextInputOptions.Uppercase",
     "TextLineBounds",
     "TextMemberPath",
-    "TextMenu.UseSystemMenu",
     "TextParagraphStyles",
     "TextPresenter.LetterSpacing",
     "TextPresenter.LineHeight",
@@ -1584,7 +1583,6 @@ pub(crate) static PROPERTY_NAMES: [&str; 1153] = [
     "ToolTipText",
     "TopCommandBar",
     "TopItems",
-    "TopLevel.AutoInputPanePadding",
     "TopLevel.AutoSafeAreaPadding",
     "TopLevel.SystemBarColor",
     "TopPadding",
@@ -1656,8 +1654,11 @@ pub(crate) static PROPERTY_NAMES: [&str; 1153] = [
     "ValidationMode",
     "Value",
     "ValueMemberBinding",
+    "VariableSizedWrapGrid.ColumnSpan",
+    "VariableSizedWrapGrid.RowSpan",
     "VerticalAlignment",
     "VerticalAnchorRatio",
+    "VerticalChildrenAlignment",
     "VerticalContentAlignment",
     "VerticalOffset",
     "VerticalOrientationPadding",

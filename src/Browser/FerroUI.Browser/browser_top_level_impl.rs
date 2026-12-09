@@ -1,4 +1,5 @@
 use crate::browser_app_builder::BrowserPlatformOptions;
+#[cfg(feature = "autofill")]
 use crate::browser_autofill::BrowserAutofill;
 use crate::browser_credential_impl::BrowserCredentialImpl;
 use crate::browser_element_bridge::BrowserElementBridge;
@@ -19,9 +20,7 @@ use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::input::IInputRoot;
 use ferroui_base::platform::storage::{ILauncher, IStorageProvider};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{
-    IAutofillImpl, ICredentialImpl, ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl,
-};
+use ferroui_base::platform::{ICredentialImpl, ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::media::MediaContext;
 use ferroui_base::rendering::composition::Compositor;
@@ -63,7 +62,9 @@ pub struct BrowserTopLevelImpl {
     acrylic_compensation_levels: AcrylicPlatformCompensationLevels,
     /// The element bridge of the view, created when a feature first asks for it.
     element_bridge: OnceCell<Rc<BrowserElementBridge>>,
-    /// The autofill of the view, created when a text box that takes part first gets the focus.
+    /// The autofill of the view, created when a text box that takes part first gets the focus;
+    /// the `autofill` feature.
+    #[cfg(feature = "autofill")]
     autofill: OnceCell<Rc<BrowserAutofill>>,
     /// The passkeys of the view (#1821), created when `CredentialManager` first asks.
     credentials: OnceCell<Rc<BrowserCredentialImpl>>,
@@ -132,6 +133,7 @@ impl BrowserTopLevelImpl {
                 compositor,
                 acrylic_compensation_levels: AcrylicPlatformCompensationLevels::new(1.0, 1.0, 1.0),
                 element_bridge: OnceCell::new(),
+                #[cfg(feature = "autofill")]
                 autofill: OnceCell::new(),
                 credentials: OnceCell::new(),
                 input: RefCell::new(None),
@@ -265,6 +267,7 @@ impl BrowserTopLevelImpl {
     }
 
     /// The autofill of the view if a text box has asked for it (`browser_autofill.rs`).
+    #[cfg(feature = "autofill")]
     pub(crate) fn created_autofill(&self) -> Option<Rc<BrowserAutofill>> {
         self.autofill.get().cloned()
     }
@@ -308,6 +311,7 @@ impl IDisposable for BrowserTopLevelImpl {
         }
 
         // The forms of the autofill go with the view, before the elements of the bridge they use.
+        #[cfg(feature = "autofill")]
         if let Some(autofill) = self.autofill.get() {
             autofill.dispose();
         }
@@ -377,10 +381,12 @@ impl IOptionalFeatureProvider for BrowserTopLevelImpl {
         }
 
         // Not in the original: the autofill of the browser (#1820), asked for when a text box that
-        // takes part first gets the focus, and made then.
-        if feature_type == TypeId::of::<dyn IAutofillImpl>() {
+        // takes part first gets the focus, and made then; with the `autofill` feature only: this
+        // arm names the autofill, so an application built without the feature links none of it.
+        #[cfg(feature = "autofill")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::IAutofillImpl>() {
             self.surface()?;
-            let autofill: Rc<dyn IAutofillImpl> = self
+            let autofill: Rc<dyn ferroui_base::platform::IAutofillImpl> = self
                 .autofill
                 .get_or_init(|| {
                     let autofill = BrowserAutofill::new(self.container.clone(), self.top_level_id);

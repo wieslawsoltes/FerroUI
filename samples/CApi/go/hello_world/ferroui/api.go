@@ -2,8 +2,8 @@
 
 package ferroui
 
-const apiFingerprint int64 = -6341044261863969061
-const selectionFingerprint int64 = -3693231680070333507
+const apiFingerprint int64 = 7731964353206764782
+const selectionFingerprint int64 = -3629269700008315781
 
 // BackgroundSizing: Defines how a background is drawn relative to its border.
 type BackgroundSizing int64
@@ -172,9 +172,9 @@ func NewAnimatable() (Animatable, error) {
 }
 
 // Transitions reads Transitions. Defines the `Transitions` property.
-func (o Animatable) Transitions() string { return getString(o.h, 1038) }
+func (o Animatable) Transitions() string { return getString(o.h, 1035) }
 // SetTransitions writes Transitions.
-func (o Animatable) SetTransitions(value string) error { return setString(o.h, 1038, value) }
+func (o Animatable) SetTransitions(value string) error { return setString(o.h, 1035, value) }
 
 // StyledElement: Extends an [`Animatable`] with the following features: - An inherited
 // `DataContext`. - Implements the logical tree. - A collection of class strings for custom
@@ -195,38 +195,38 @@ func (o StyledElement) ActualThemeVariant() string { return getString(o.h, 10) }
 func (o StyledElement) SetActualThemeVariant(value string) error { return setString(o.h, 10, value) }
 
 // DataContext reads DataContext. Defines the `DataContext` property.
-func (o StyledElement) DataContext() string { return getString(o.h, 213) }
+func (o StyledElement) DataContext() string { return getString(o.h, 211) }
 // DataContextObject is the object the property holds, with one reference counted: release it.
-func (o StyledElement) DataContextObject() Object { return getObject(o.h, 213) }
+func (o StyledElement) DataContextObject() Object { return getObject(o.h, 211) }
 // SetDataContext writes DataContext.
-func (o StyledElement) SetDataContext(value string) error { return setString(o.h, 213, value) }
+func (o StyledElement) SetDataContext(value string) error { return setString(o.h, 211, value) }
 // SetDataContextObject writes DataContext to an object; nil is null.
-func (o StyledElement) SetDataContextObject(value Wrapper) error { return setObject(o.h, 213, value) }
+func (o StyledElement) SetDataContextObject(value Wrapper) error { return setObject(o.h, 211, value) }
 
 // Name reads Name. Defines the `Name` property.
-func (o StyledElement) Name() string { return getString(o.h, 631) }
+func (o StyledElement) Name() string { return getString(o.h, 630) }
 // SetName writes Name.
-func (o StyledElement) SetName(value string) error { return setString(o.h, 631, value) }
+func (o StyledElement) SetName(value string) error { return setString(o.h, 630, value) }
 
 // Parent reads Parent. Defines the `Parent` property.
 // Parent is the object the property holds, with one reference counted: release it.
-func (o StyledElement) Parent() Object { return getObject(o.h, 699) }
+func (o StyledElement) Parent() Object { return getObject(o.h, 698) }
 
 // RequestedThemeVariant reads RequestedThemeVariant. Defines the RequestedThemeVariant
 // property: the theme variant requested for an element and its descendants.
-func (o StyledElement) RequestedThemeVariant() string { return getString(o.h, 780) }
+func (o StyledElement) RequestedThemeVariant() string { return getString(o.h, 779) }
 // SetRequestedThemeVariant writes RequestedThemeVariant.
-func (o StyledElement) SetRequestedThemeVariant(value string) error { return setString(o.h, 780, value) }
+func (o StyledElement) SetRequestedThemeVariant(value string) error { return setString(o.h, 779, value) }
 
 // TemplatedParent reads TemplatedParent. Defines the `TemplatedParent` property.
 // TemplatedParent is the object the property holds, with one reference counted: release it.
-func (o StyledElement) TemplatedParent() Object { return getObject(o.h, 941) }
+func (o StyledElement) TemplatedParent() Object { return getObject(o.h, 940) }
 
 // Theme reads Theme. Defines the `Theme` property.
 // Theme is the object the property holds, with one reference counted: release it.
-func (o StyledElement) Theme() Object { return getObject(o.h, 993) }
+func (o StyledElement) Theme() Object { return getObject(o.h, 991) }
 // SetTheme writes Theme to an object; nil is null.
-func (o StyledElement) SetTheme(value Wrapper) error { return setObject(o.h, 993, value) }
+func (o StyledElement) SetTheme(value Wrapper) error { return setObject(o.h, 991, value) }
 
 // Visual: Base class for controls that provides rendering and related visual properties. The
 // visual class represents elements that have a visual on-screen representation and stores all
@@ -236,63 +236,63 @@ type Visual struct{ StyledElement }
 
 // NewVisual creates a Visual, with one reference counted.
 func NewVisual() (Visual, error) {
-	object, err := create(524)
+	object, err := create(525)
 	return As[Visual](object), err
 }
 
 // Bounds reads Bounds. Defines the `Bounds` property.
-func (o Visual) Bounds() string { return getString(o.h, 98) }
+func (o Visual) Bounds() string { return getString(o.h, 96) }
 
 // CacheMode reads CacheMode. Defines the `CacheMode` property.
 // CacheMode is the object the property holds, with one reference counted: release it.
-func (o Visual) CacheMode() Object { return getObject(o.h, 105) }
+func (o Visual) CacheMode() Object { return getObject(o.h, 103) }
 // SetCacheMode writes CacheMode to an object; nil is null.
-func (o Visual) SetCacheMode(value Wrapper) error { return setObject(o.h, 105, value) }
+func (o Visual) SetCacheMode(value Wrapper) error { return setObject(o.h, 103, value) }
 
 // Clip reads Clip. Defines the `Clip` property.
 // Clip is the object the property holds, with one reference counted: release it.
-func (o Visual) Clip() Object { return getObject(o.h, 157) }
+func (o Visual) Clip() Object { return getObject(o.h, 155) }
 // SetClip writes Clip to an object; nil is null.
-func (o Visual) SetClip(value Wrapper) error { return setObject(o.h, 157, value) }
+func (o Visual) SetClip(value Wrapper) error { return setObject(o.h, 155, value) }
 
 // ClipToBounds reads ClipToBounds. Defines the `ClipToBounds` property.
-func (o Visual) ClipToBounds() bool { return getBool(o.h, 159) }
+func (o Visual) ClipToBounds() bool { return getBool(o.h, 157) }
 // SetClipToBounds writes ClipToBounds.
-func (o Visual) SetClipToBounds(value bool) error { return setBool(o.h, 159, value) }
+func (o Visual) SetClipToBounds(value bool) error { return setBool(o.h, 157, value) }
 
 // Effect reads Effect. Defines the `Effect` property.
-func (o Visual) Effect() string { return getString(o.h, 285) }
+func (o Visual) Effect() string { return getString(o.h, 283) }
 // SetEffect writes Effect.
-func (o Visual) SetEffect(value string) error { return setString(o.h, 285, value) }
+func (o Visual) SetEffect(value string) error { return setString(o.h, 283, value) }
 
 // HasMirrorTransform reads HasMirrorTransform. Defines the `HasMirrorTransform` property.
-func (o Visual) HasMirrorTransform() bool { return getBool(o.h, 363) }
+func (o Visual) HasMirrorTransform() bool { return getBool(o.h, 361) }
 
 // IsVisible reads IsVisible. Defines the `IsVisible` property.
-func (o Visual) IsVisible() bool { return getBool(o.h, 510) }
+func (o Visual) IsVisible() bool { return getBool(o.h, 509) }
 // SetIsVisible writes IsVisible.
-func (o Visual) SetIsVisible(value bool) error { return setBool(o.h, 510, value) }
+func (o Visual) SetIsVisible(value bool) error { return setBool(o.h, 509, value) }
 
 // Opacity reads Opacity. Defines the `Opacity` property.
-func (o Visual) Opacity() float64 { return getF64(o.h, 668) }
+func (o Visual) Opacity() float64 { return getF64(o.h, 667) }
 // SetOpacity writes Opacity.
-func (o Visual) SetOpacity(value float64) error { return setF64(o.h, 668, value) }
+func (o Visual) SetOpacity(value float64) error { return setF64(o.h, 667, value) }
 
 // OpacityMask reads OpacityMask. Defines the `OpacityMask` property.
-func (o Visual) OpacityMask() string { return getString(o.h, 669) }
+func (o Visual) OpacityMask() string { return getString(o.h, 668) }
 // SetOpacityMask writes OpacityMask.
-func (o Visual) SetOpacityMask(value string) error { return setString(o.h, 669, value) }
+func (o Visual) SetOpacityMask(value string) error { return setString(o.h, 668, value) }
 
 // RenderTransform reads RenderTransform. Defines the `RenderTransform` property.
-func (o Visual) RenderTransform() string { return getString(o.h, 776) }
+func (o Visual) RenderTransform() string { return getString(o.h, 775) }
 // SetRenderTransform writes RenderTransform.
-func (o Visual) SetRenderTransform(value string) error { return setString(o.h, 776, value) }
+func (o Visual) SetRenderTransform(value string) error { return setString(o.h, 775, value) }
 
 // RenderTransformOrigin reads RenderTransformOrigin. Defines the `RenderTransformOrigin`
 // property.
-func (o Visual) RenderTransformOrigin() string { return getString(o.h, 777) }
+func (o Visual) RenderTransformOrigin() string { return getString(o.h, 776) }
 // SetRenderTransformOrigin writes RenderTransformOrigin.
-func (o Visual) SetRenderTransformOrigin(value string) error { return setString(o.h, 777, value) }
+func (o Visual) SetRenderTransformOrigin(value string) error { return setString(o.h, 776, value) }
 
 // VisualFlowDirection reads the attached property Visual.FlowDirection. Defines the
 // `FlowDirection` attached property.
@@ -319,59 +319,59 @@ func NewLayoutable() (Layoutable, error) {
 }
 
 // DesiredSize reads DesiredSize. Defines the `DesiredSize` property.
-func (o Layoutable) DesiredSize() string { return getString(o.h, 241) }
+func (o Layoutable) DesiredSize() string { return getString(o.h, 239) }
 
 // Height reads Height. Defines the `Height` property.
-func (o Layoutable) Height() float64 { return getF64(o.h, 376) }
+func (o Layoutable) Height() float64 { return getF64(o.h, 374) }
 // SetHeight writes Height.
-func (o Layoutable) SetHeight(value float64) error { return setF64(o.h, 376, value) }
+func (o Layoutable) SetHeight(value float64) error { return setF64(o.h, 374, value) }
 
 // HorizontalAlignment reads HorizontalAlignment. Defines the `HorizontalAlignment` property.
-func (o Layoutable) HorizontalAlignment() HorizontalAlignment { return HorizontalAlignment(getI64(o.h, 380)) }
+func (o Layoutable) HorizontalAlignment() HorizontalAlignment { return HorizontalAlignment(getI64(o.h, 378)) }
 // SetHorizontalAlignment writes HorizontalAlignment.
-func (o Layoutable) SetHorizontalAlignment(value HorizontalAlignment) error { return setI64(o.h, 380, int64(value)) }
+func (o Layoutable) SetHorizontalAlignment(value HorizontalAlignment) error { return setI64(o.h, 378, int64(value)) }
 
 // Margin reads Margin. Defines the `Margin` property.
-func (o Layoutable) Margin() string { return getString(o.h, 584) }
+func (o Layoutable) Margin() string { return getString(o.h, 583) }
 // SetMargin writes Margin.
-func (o Layoutable) SetMargin(value string) error { return setString(o.h, 584, value) }
+func (o Layoutable) SetMargin(value string) error { return setString(o.h, 583, value) }
 
 // MaxHeight reads MaxHeight. Defines the `MaxHeight` property.
-func (o Layoutable) MaxHeight() float64 { return getF64(o.h, 593) }
+func (o Layoutable) MaxHeight() float64 { return getF64(o.h, 592) }
 // SetMaxHeight writes MaxHeight.
-func (o Layoutable) SetMaxHeight(value float64) error { return setF64(o.h, 593, value) }
+func (o Layoutable) SetMaxHeight(value float64) error { return setF64(o.h, 592, value) }
 
 // MaxWidth reads MaxWidth. Defines the `MaxWidth` property.
-func (o Layoutable) MaxWidth() float64 { return getF64(o.h, 601) }
+func (o Layoutable) MaxWidth() float64 { return getF64(o.h, 600) }
 // SetMaxWidth writes MaxWidth.
-func (o Layoutable) SetMaxWidth(value float64) error { return setF64(o.h, 601, value) }
+func (o Layoutable) SetMaxWidth(value float64) error { return setF64(o.h, 600, value) }
 
 // MinHeight reads MinHeight. Defines the `MinHeight` property.
-func (o Layoutable) MinHeight() float64 { return getF64(o.h, 613) }
+func (o Layoutable) MinHeight() float64 { return getF64(o.h, 612) }
 // SetMinHeight writes MinHeight.
-func (o Layoutable) SetMinHeight(value float64) error { return setF64(o.h, 613, value) }
+func (o Layoutable) SetMinHeight(value float64) error { return setF64(o.h, 612, value) }
 
 // MinWidth reads MinWidth. Defines the `MinWidth` property.
-func (o Layoutable) MinWidth() float64 { return getF64(o.h, 615) }
+func (o Layoutable) MinWidth() float64 { return getF64(o.h, 614) }
 // SetMinWidth writes MinWidth.
-func (o Layoutable) SetMinWidth(value float64) error { return setF64(o.h, 615, value) }
+func (o Layoutable) SetMinWidth(value float64) error { return setF64(o.h, 614, value) }
 
 // UseLayoutRounding reads UseLayoutRounding. Defines the `UseLayoutRounding` property.
-func (o Layoutable) UseLayoutRounding() bool { return getBool(o.h, 1093) }
+func (o Layoutable) UseLayoutRounding() bool { return getBool(o.h, 1090) }
 // SetUseLayoutRounding writes UseLayoutRounding.
-func (o Layoutable) SetUseLayoutRounding(value bool) error { return setBool(o.h, 1093, value) }
+func (o Layoutable) SetUseLayoutRounding(value bool) error { return setBool(o.h, 1090, value) }
 
 // UseWinUiMeasureRounding reads UseWinUiMeasureRounding. Defines the inherited
 // `UseWinUiMeasureRounding` property. When layout rounding is enabled, this uses WinUI's
 // physical-pixel rounding for layout sizes, offsets and border insets.
-func (o Layoutable) UseWinUiMeasureRounding() bool { return getBool(o.h, 1097) }
+func (o Layoutable) UseWinUiMeasureRounding() bool { return getBool(o.h, 1094) }
 // SetUseWinUiMeasureRounding writes UseWinUiMeasureRounding.
-func (o Layoutable) SetUseWinUiMeasureRounding(value bool) error { return setBool(o.h, 1097, value) }
+func (o Layoutable) SetUseWinUiMeasureRounding(value bool) error { return setBool(o.h, 1094, value) }
 
 // VerticalAlignment reads VerticalAlignment. Defines the `VerticalAlignment` property.
-func (o Layoutable) VerticalAlignment() VerticalAlignment { return VerticalAlignment(getI64(o.h, 1102)) }
+func (o Layoutable) VerticalAlignment() VerticalAlignment { return VerticalAlignment(getI64(o.h, 1101)) }
 // SetVerticalAlignment writes VerticalAlignment.
-func (o Layoutable) SetVerticalAlignment(value VerticalAlignment) error { return setI64(o.h, 1102, int64(value)) }
+func (o Layoutable) SetVerticalAlignment(value VerticalAlignment) error { return setI64(o.h, 1101, int64(value)) }
 
 // Width reads Width. Defines the `Width` property.
 func (o Layoutable) Width() float64 { return getF64(o.h, 1125) }
@@ -406,43 +406,43 @@ func (o InputElement) AllowFocusOnInteraction() bool { return getBool(o.h, 24) }
 func (o InputElement) SetAllowFocusOnInteraction(value bool) error { return setBool(o.h, 24, value) }
 
 // Focusable reads Focusable. Defines the `Focusable` property.
-func (o InputElement) Focusable() bool { return getBool(o.h, 323) }
+func (o InputElement) Focusable() bool { return getBool(o.h, 321) }
 // SetFocusable writes Focusable.
-func (o InputElement) SetFocusable(value bool) error { return setBool(o.h, 323, value) }
+func (o InputElement) SetFocusable(value bool) error { return setBool(o.h, 321, value) }
 
 // IsEffectivelyEnabled reads IsEffectivelyEnabled. Defines the `IsEffectivelyEnabled`
 // property.
-func (o InputElement) IsEffectivelyEnabled() bool { return getBool(o.h, 445) }
+func (o InputElement) IsEffectivelyEnabled() bool { return getBool(o.h, 444) }
 
 // IsEnabled reads IsEnabled. Defines the `IsEnabled` property.
-func (o InputElement) IsEnabled() bool { return getBool(o.h, 446) }
+func (o InputElement) IsEnabled() bool { return getBool(o.h, 445) }
 // SetIsEnabled writes IsEnabled.
-func (o InputElement) SetIsEnabled(value bool) error { return setBool(o.h, 446, value) }
+func (o InputElement) SetIsEnabled(value bool) error { return setBool(o.h, 445, value) }
 
 // IsFocused reads IsFocused. Defines the `IsFocused` property.
-func (o InputElement) IsFocused() bool { return getBool(o.h, 451) }
+func (o InputElement) IsFocused() bool { return getBool(o.h, 450) }
 
 // IsHitTestVisible reads IsHitTestVisible. Defines the `IsHitTestVisible` property.
-func (o InputElement) IsHitTestVisible() bool { return getBool(o.h, 456) }
+func (o InputElement) IsHitTestVisible() bool { return getBool(o.h, 455) }
 // SetIsHitTestVisible writes IsHitTestVisible.
-func (o InputElement) SetIsHitTestVisible(value bool) error { return setBool(o.h, 456, value) }
+func (o InputElement) SetIsHitTestVisible(value bool) error { return setBool(o.h, 455, value) }
 
 // IsKeyboardFocusWithin reads IsKeyboardFocusWithin. Defines the `IsKeyboardFocusWithin`
 // property.
-func (o InputElement) IsKeyboardFocusWithin() bool { return getBool(o.h, 465) }
+func (o InputElement) IsKeyboardFocusWithin() bool { return getBool(o.h, 464) }
 
 // IsPointerOver reads IsPointerOver. Defines the `IsPointerOver` property.
-func (o InputElement) IsPointerOver() bool { return getBool(o.h, 481) }
+func (o InputElement) IsPointerOver() bool { return getBool(o.h, 480) }
 
 // IsTabStop reads IsTabStop. Defines the `IsTabStop` property.
-func (o InputElement) IsTabStop() bool { return getBool(o.h, 498) }
+func (o InputElement) IsTabStop() bool { return getBool(o.h, 497) }
 // SetIsTabStop writes IsTabStop.
-func (o InputElement) SetIsTabStop(value bool) error { return setBool(o.h, 498, value) }
+func (o InputElement) SetIsTabStop(value bool) error { return setBool(o.h, 497, value) }
 
 // TabIndex reads TabIndex. Defines the `TabIndex` property.
-func (o InputElement) TabIndex() int64 { return getI64(o.h, 919) }
+func (o InputElement) TabIndex() int64 { return getI64(o.h, 918) }
 // SetTabIndex writes TabIndex.
-func (o InputElement) SetTabIndex(value int64) error { return setI64(o.h, 919, value) }
+func (o InputElement) SetTabIndex(value int64) error { return setI64(o.h, 918, value) }
 
 // OnContextCanceled subscribes to ContextCanceled; the sender is valid for the call. Provides
 // event data for the `ContextCanceled` event.
@@ -658,24 +658,24 @@ func NewControl() (Control, error) {
 
 // ContextFlyout reads ContextFlyout. Defines the `ContextFlyout` property.
 // ContextFlyout is the object the property holds, with one reference counted: release it.
-func (o Control) ContextFlyout() Object { return getObject(o.h, 201) }
+func (o Control) ContextFlyout() Object { return getObject(o.h, 199) }
 // SetContextFlyout writes ContextFlyout to an object; nil is null.
-func (o Control) SetContextFlyout(value Wrapper) error { return setObject(o.h, 201, value) }
+func (o Control) SetContextFlyout(value Wrapper) error { return setObject(o.h, 199, value) }
 
 // ContextMenu reads ContextMenu. Defines the `ContextMenu` property.
 // ContextMenu is the object the property holds, with one reference counted: release it.
-func (o Control) ContextMenu() Object { return getObject(o.h, 202) }
+func (o Control) ContextMenu() Object { return getObject(o.h, 200) }
 // SetContextMenu writes ContextMenu to an object; nil is null.
-func (o Control) SetContextMenu(value Wrapper) error { return setObject(o.h, 202, value) }
+func (o Control) SetContextMenu(value Wrapper) error { return setObject(o.h, 200, value) }
 
 // Tag reads Tag. Defines the `Tag` property.
-func (o Control) Tag() string { return getString(o.h, 934) }
+func (o Control) Tag() string { return getString(o.h, 933) }
 // TagObject is the object the property holds, with one reference counted: release it.
-func (o Control) TagObject() Object { return getObject(o.h, 934) }
+func (o Control) TagObject() Object { return getObject(o.h, 933) }
 // SetTag writes Tag.
-func (o Control) SetTag(value string) error { return setString(o.h, 934, value) }
+func (o Control) SetTag(value string) error { return setString(o.h, 933, value) }
 // SetTagObject writes Tag to an object; nil is null.
-func (o Control) SetTagObject(value Wrapper) error { return setObject(o.h, 934, value) }
+func (o Control) SetTagObject(value Wrapper) error { return setObject(o.h, 933, value) }
 
 // OnLoaded subscribes to Loaded; the sender is valid for the call. Defines the `Loaded` event.
 func (o Control) OnLoaded(handler func(Control)) (Subscription, error) {
@@ -710,81 +710,81 @@ func NewTemplatedControl() (TemplatedControl, error) {
 }
 
 // Background reads Background. Defines the `Background` property.
-func (o TemplatedControl) Background() string { return getString(o.h, 75) }
+func (o TemplatedControl) Background() string { return getString(o.h, 73) }
 // SetBackground writes Background.
-func (o TemplatedControl) SetBackground(value string) error { return setString(o.h, 75, value) }
+func (o TemplatedControl) SetBackground(value string) error { return setString(o.h, 73, value) }
 
 // BackgroundSizing reads BackgroundSizing. Defines the `BackgroundSizing` property.
-func (o TemplatedControl) BackgroundSizing() BackgroundSizing { return BackgroundSizing(getI64(o.h, 76)) }
+func (o TemplatedControl) BackgroundSizing() BackgroundSizing { return BackgroundSizing(getI64(o.h, 74)) }
 // SetBackgroundSizing writes BackgroundSizing.
-func (o TemplatedControl) SetBackgroundSizing(value BackgroundSizing) error { return setI64(o.h, 76, int64(value)) }
+func (o TemplatedControl) SetBackgroundSizing(value BackgroundSizing) error { return setI64(o.h, 74, int64(value)) }
 
 // BorderBrush reads BorderBrush. Defines the `BorderBrush` property.
-func (o TemplatedControl) BorderBrush() string { return getString(o.h, 92) }
+func (o TemplatedControl) BorderBrush() string { return getString(o.h, 90) }
 // SetBorderBrush writes BorderBrush.
-func (o TemplatedControl) SetBorderBrush(value string) error { return setString(o.h, 92, value) }
+func (o TemplatedControl) SetBorderBrush(value string) error { return setString(o.h, 90, value) }
 
 // BorderThickness reads BorderThickness. Defines the `BorderThickness` property.
-func (o TemplatedControl) BorderThickness() string { return getString(o.h, 93) }
+func (o TemplatedControl) BorderThickness() string { return getString(o.h, 91) }
 // SetBorderThickness writes BorderThickness.
-func (o TemplatedControl) SetBorderThickness(value string) error { return setString(o.h, 93, value) }
+func (o TemplatedControl) SetBorderThickness(value string) error { return setString(o.h, 91, value) }
 
 // CornerRadius reads CornerRadius. Defines the `CornerRadius` property.
-func (o TemplatedControl) CornerRadius() string { return getString(o.h, 203) }
+func (o TemplatedControl) CornerRadius() string { return getString(o.h, 201) }
 // SetCornerRadius writes CornerRadius.
-func (o TemplatedControl) SetCornerRadius(value string) error { return setString(o.h, 203, value) }
+func (o TemplatedControl) SetCornerRadius(value string) error { return setString(o.h, 201, value) }
 
 // FontFamily reads FontFamily. Defines the `FontFamily` property.
-func (o TemplatedControl) FontFamily() string { return getString(o.h, 324) }
+func (o TemplatedControl) FontFamily() string { return getString(o.h, 322) }
 // SetFontFamily writes FontFamily.
-func (o TemplatedControl) SetFontFamily(value string) error { return setString(o.h, 324, value) }
+func (o TemplatedControl) SetFontFamily(value string) error { return setString(o.h, 322, value) }
 
 // FontFeatures reads FontFeatures. Defines the `FontFeatures` property.
-func (o TemplatedControl) FontFeatures() string { return getString(o.h, 325) }
+func (o TemplatedControl) FontFeatures() string { return getString(o.h, 323) }
 // SetFontFeatures writes FontFeatures.
-func (o TemplatedControl) SetFontFeatures(value string) error { return setString(o.h, 325, value) }
+func (o TemplatedControl) SetFontFeatures(value string) error { return setString(o.h, 323, value) }
 
 // FontSize reads FontSize. Defines the `FontSize` property.
-func (o TemplatedControl) FontSize() float64 { return getF64(o.h, 326) }
+func (o TemplatedControl) FontSize() float64 { return getF64(o.h, 324) }
 // SetFontSize writes FontSize.
-func (o TemplatedControl) SetFontSize(value float64) error { return setF64(o.h, 326, value) }
+func (o TemplatedControl) SetFontSize(value float64) error { return setF64(o.h, 324, value) }
 
 // FontStretch reads FontStretch. Defines the `FontStretch` property.
-func (o TemplatedControl) FontStretch() FontStretch { return FontStretch(getI64(o.h, 327)) }
+func (o TemplatedControl) FontStretch() FontStretch { return FontStretch(getI64(o.h, 325)) }
 // SetFontStretch writes FontStretch.
-func (o TemplatedControl) SetFontStretch(value FontStretch) error { return setI64(o.h, 327, int64(value)) }
+func (o TemplatedControl) SetFontStretch(value FontStretch) error { return setI64(o.h, 325, int64(value)) }
 
 // FontStyle reads FontStyle. Defines the `FontStyle` property.
-func (o TemplatedControl) FontStyle() FontStyle { return FontStyle(getI64(o.h, 328)) }
+func (o TemplatedControl) FontStyle() FontStyle { return FontStyle(getI64(o.h, 326)) }
 // SetFontStyle writes FontStyle.
-func (o TemplatedControl) SetFontStyle(value FontStyle) error { return setI64(o.h, 328, int64(value)) }
+func (o TemplatedControl) SetFontStyle(value FontStyle) error { return setI64(o.h, 326, int64(value)) }
 
 // FontWeight reads FontWeight. Defines the `FontWeight` property.
-func (o TemplatedControl) FontWeight() string { return getString(o.h, 329) }
+func (o TemplatedControl) FontWeight() string { return getString(o.h, 327) }
 // SetFontWeight writes FontWeight.
-func (o TemplatedControl) SetFontWeight(value string) error { return setString(o.h, 329, value) }
+func (o TemplatedControl) SetFontWeight(value string) error { return setString(o.h, 327, value) }
 
 // Foreground reads Foreground. Defines the `Foreground` property.
-func (o TemplatedControl) Foreground() string { return getString(o.h, 335) }
+func (o TemplatedControl) Foreground() string { return getString(o.h, 333) }
 // SetForeground writes Foreground.
-func (o TemplatedControl) SetForeground(value string) error { return setString(o.h, 335, value) }
+func (o TemplatedControl) SetForeground(value string) error { return setString(o.h, 333, value) }
 
 // LetterSpacing reads LetterSpacing. Defines the `LetterSpacing` property.
-func (o TemplatedControl) LetterSpacing() float64 { return getF64(o.h, 568) }
+func (o TemplatedControl) LetterSpacing() float64 { return getF64(o.h, 567) }
 // SetLetterSpacing writes LetterSpacing.
-func (o TemplatedControl) SetLetterSpacing(value float64) error { return setF64(o.h, 568, value) }
+func (o TemplatedControl) SetLetterSpacing(value float64) error { return setF64(o.h, 567, value) }
 
 // Padding reads Padding. Defines the `Padding` property.
-func (o TemplatedControl) Padding() string { return getString(o.h, 678) }
+func (o TemplatedControl) Padding() string { return getString(o.h, 677) }
 // SetPadding writes Padding.
-func (o TemplatedControl) SetPadding(value string) error { return setString(o.h, 678, value) }
+func (o TemplatedControl) SetPadding(value string) error { return setString(o.h, 677, value) }
 
 // TemplatedControlIsTemplateFocusTarget reads the attached property
 // TemplatedControl.IsTemplateFocusTarget. Defines the `IsTemplateFocusTarget` attached
 // property.
-func TemplatedControlIsTemplateFocusTarget(target Wrapper) bool { return getBool(target.Handle(), 940) }
+func TemplatedControlIsTemplateFocusTarget(target Wrapper) bool { return getBool(target.Handle(), 939) }
 // TemplatedControlSetIsTemplateFocusTarget writes the attached property TemplatedControl.IsTemplateFocusTarget.
-func TemplatedControlSetIsTemplateFocusTarget(target Wrapper, value bool) error { return setBool(target.Handle(), 940, value) }
+func TemplatedControlSetIsTemplateFocusTarget(target Wrapper, value bool) error { return setBool(target.Handle(), 939, value) }
 
 // OnTemplateApplied subscribes to TemplateApplied; the sender is valid for the call. Defines
 // the `TemplateApplied` routed event.
@@ -802,19 +802,19 @@ func NewContentControl() (ContentControl, error) {
 }
 
 // Content reads Content. Defines the `Content` property.
-func (o ContentControl) Content() string { return getString(o.h, 194) }
+func (o ContentControl) Content() string { return getString(o.h, 192) }
 // ContentObject is the object the property holds, with one reference counted: release it.
-func (o ContentControl) ContentObject() Object { return getObject(o.h, 194) }
+func (o ContentControl) ContentObject() Object { return getObject(o.h, 192) }
 // SetContent writes Content.
-func (o ContentControl) SetContent(value string) error { return setString(o.h, 194, value) }
+func (o ContentControl) SetContent(value string) error { return setString(o.h, 192, value) }
 // SetContentObject writes Content to an object; nil is null.
-func (o ContentControl) SetContentObject(value Wrapper) error { return setObject(o.h, 194, value) }
+func (o ContentControl) SetContentObject(value Wrapper) error { return setObject(o.h, 192, value) }
 
 // HorizontalContentAlignment reads HorizontalContentAlignment. Defines the
 // `HorizontalContentAlignment` property.
-func (o ContentControl) HorizontalContentAlignment() HorizontalAlignment { return HorizontalAlignment(getI64(o.h, 382)) }
+func (o ContentControl) HorizontalContentAlignment() HorizontalAlignment { return HorizontalAlignment(getI64(o.h, 381)) }
 // SetHorizontalContentAlignment writes HorizontalContentAlignment.
-func (o ContentControl) SetHorizontalContentAlignment(value HorizontalAlignment) error { return setI64(o.h, 382, int64(value)) }
+func (o ContentControl) SetHorizontalContentAlignment(value HorizontalAlignment) error { return setI64(o.h, 381, int64(value)) }
 
 // VerticalContentAlignment reads VerticalContentAlignment. Defines the
 // `VerticalContentAlignment` property.
@@ -832,42 +832,42 @@ func NewButton() (Button, error) {
 }
 
 // ClickMode reads ClickMode. Defines the `ClickMode` property.
-func (o Button) ClickMode() ClickMode { return ClickMode(getI64(o.h, 155)) }
+func (o Button) ClickMode() ClickMode { return ClickMode(getI64(o.h, 153)) }
 // SetClickMode writes ClickMode.
-func (o Button) SetClickMode(value ClickMode) error { return setI64(o.h, 155, int64(value)) }
+func (o Button) SetClickMode(value ClickMode) error { return setI64(o.h, 153, int64(value)) }
 
 // CommandParameter reads CommandParameter. Defines the `CommandParameter` property.
-func (o Button) CommandParameter() string { return getString(o.h, 177) }
+func (o Button) CommandParameter() string { return getString(o.h, 175) }
 // CommandParameterObject is the object the property holds, with one reference counted: release it.
-func (o Button) CommandParameterObject() Object { return getObject(o.h, 177) }
+func (o Button) CommandParameterObject() Object { return getObject(o.h, 175) }
 // SetCommandParameter writes CommandParameter.
-func (o Button) SetCommandParameter(value string) error { return setString(o.h, 177, value) }
+func (o Button) SetCommandParameter(value string) error { return setString(o.h, 175, value) }
 // SetCommandParameterObject writes CommandParameter to an object; nil is null.
-func (o Button) SetCommandParameterObject(value Wrapper) error { return setObject(o.h, 177, value) }
+func (o Button) SetCommandParameterObject(value Wrapper) error { return setObject(o.h, 175, value) }
 
 // Flyout reads Flyout. Defines the `Flyout` property.
 // Flyout is the object the property holds, with one reference counted: release it.
-func (o Button) Flyout() Object { return getObject(o.h, 319) }
+func (o Button) Flyout() Object { return getObject(o.h, 317) }
 // SetFlyout writes Flyout to an object; nil is null.
-func (o Button) SetFlyout(value Wrapper) error { return setObject(o.h, 319, value) }
+func (o Button) SetFlyout(value Wrapper) error { return setObject(o.h, 317, value) }
 
 // HotKey reads HotKey. Defines the `HotKey` property.
-func (o Button) HotKey() string { return getString(o.h, 390) }
+func (o Button) HotKey() string { return getString(o.h, 389) }
 // SetHotKey writes HotKey.
-func (o Button) SetHotKey(value string) error { return setString(o.h, 390, value) }
+func (o Button) SetHotKey(value string) error { return setString(o.h, 389, value) }
 
 // IsCancel reads IsCancel. Defines the `IsCancel` property.
-func (o Button) IsCancel() bool { return getBool(o.h, 431) }
+func (o Button) IsCancel() bool { return getBool(o.h, 430) }
 // SetIsCancel writes IsCancel.
-func (o Button) SetIsCancel(value bool) error { return setBool(o.h, 431, value) }
+func (o Button) SetIsCancel(value bool) error { return setBool(o.h, 430, value) }
 
 // IsDefault reads IsDefault. Defines the `IsDefault` property.
-func (o Button) IsDefault() bool { return getBool(o.h, 439) }
+func (o Button) IsDefault() bool { return getBool(o.h, 438) }
 // SetIsDefault writes IsDefault.
-func (o Button) SetIsDefault(value bool) error { return setBool(o.h, 439, value) }
+func (o Button) SetIsDefault(value bool) error { return setBool(o.h, 438, value) }
 
 // IsPressed reads IsPressed. Defines the `IsPressed` property.
-func (o Button) IsPressed() bool { return getBool(o.h, 482) }
+func (o Button) IsPressed() bool { return getBool(o.h, 481) }
 
 // OnClick subscribes to Click; the sender is valid for the call. Defines the `Click` event.
 func (o Button) OnClick(handler func(Button)) (Subscription, error) {
@@ -886,9 +886,9 @@ func NewPanel() (Panel, error) {
 }
 
 // Background reads Background. Defines the `Background` property.
-func (o Panel) Background() string { return getString(o.h, 75) }
+func (o Panel) Background() string { return getString(o.h, 73) }
 // SetBackground writes Background.
-func (o Panel) SetBackground(value string) error { return setString(o.h, 75, value) }
+func (o Panel) SetBackground(value string) error { return setString(o.h, 73, value) }
 
 // StackPanel: A panel which lays out its children horizontally or vertically.
 type StackPanel struct{ Panel }
@@ -912,14 +912,14 @@ func (o StackPanel) AreVerticalSnapPointsRegular() bool { return getBool(o.h, 38
 func (o StackPanel) SetAreVerticalSnapPointsRegular(value bool) error { return setBool(o.h, 38, value) }
 
 // Orientation reads Orientation. Defines the `Orientation` property.
-func (o StackPanel) Orientation() Orientation { return Orientation(getI64(o.h, 671)) }
+func (o StackPanel) Orientation() Orientation { return Orientation(getI64(o.h, 670)) }
 // SetOrientation writes Orientation.
-func (o StackPanel) SetOrientation(value Orientation) error { return setI64(o.h, 671, int64(value)) }
+func (o StackPanel) SetOrientation(value Orientation) error { return setI64(o.h, 670, int64(value)) }
 
 // Spacing reads Spacing. Defines the `Spacing` property.
-func (o StackPanel) Spacing() float64 { return getF64(o.h, 888) }
+func (o StackPanel) Spacing() float64 { return getF64(o.h, 887) }
 // SetSpacing writes Spacing.
-func (o StackPanel) SetSpacing(value float64) error { return setF64(o.h, 888, value) }
+func (o StackPanel) SetSpacing(value float64) error { return setF64(o.h, 887, value) }
 
 // OnHorizontalSnapPointsChanged subscribes to HorizontalSnapPointsChanged; the sender is valid
 // for the call. Defines the `HorizontalSnapPointsChanged` event.
@@ -943,126 +943,126 @@ func NewTextBlock() (TextBlock, error) {
 }
 
 // Background reads Background. Defines the `Background` property.
-func (o TextBlock) Background() string { return getString(o.h, 75) }
+func (o TextBlock) Background() string { return getString(o.h, 73) }
 // SetBackground writes Background.
-func (o TextBlock) SetBackground(value string) error { return setString(o.h, 75, value) }
+func (o TextBlock) SetBackground(value string) error { return setString(o.h, 73, value) }
 
 // FontFamily reads FontFamily. Defines the `FontFamily` property.
-func (o TextBlock) FontFamily() string { return getString(o.h, 324) }
+func (o TextBlock) FontFamily() string { return getString(o.h, 322) }
 // SetFontFamily writes FontFamily.
-func (o TextBlock) SetFontFamily(value string) error { return setString(o.h, 324, value) }
+func (o TextBlock) SetFontFamily(value string) error { return setString(o.h, 322, value) }
 
 // FontFeatures reads FontFeatures. Defines the `FontFeatures` property.
-func (o TextBlock) FontFeatures() string { return getString(o.h, 325) }
+func (o TextBlock) FontFeatures() string { return getString(o.h, 323) }
 // SetFontFeatures writes FontFeatures.
-func (o TextBlock) SetFontFeatures(value string) error { return setString(o.h, 325, value) }
+func (o TextBlock) SetFontFeatures(value string) error { return setString(o.h, 323, value) }
 
 // FontSize reads FontSize. Defines the `FontSize` property.
-func (o TextBlock) FontSize() float64 { return getF64(o.h, 326) }
+func (o TextBlock) FontSize() float64 { return getF64(o.h, 324) }
 // SetFontSize writes FontSize.
-func (o TextBlock) SetFontSize(value float64) error { return setF64(o.h, 326, value) }
+func (o TextBlock) SetFontSize(value float64) error { return setF64(o.h, 324, value) }
 
 // FontStretch reads FontStretch. Defines the `FontStretch` property.
-func (o TextBlock) FontStretch() FontStretch { return FontStretch(getI64(o.h, 327)) }
+func (o TextBlock) FontStretch() FontStretch { return FontStretch(getI64(o.h, 325)) }
 // SetFontStretch writes FontStretch.
-func (o TextBlock) SetFontStretch(value FontStretch) error { return setI64(o.h, 327, int64(value)) }
+func (o TextBlock) SetFontStretch(value FontStretch) error { return setI64(o.h, 325, int64(value)) }
 
 // FontStyle reads FontStyle. Defines the `FontStyle` property.
-func (o TextBlock) FontStyle() FontStyle { return FontStyle(getI64(o.h, 328)) }
+func (o TextBlock) FontStyle() FontStyle { return FontStyle(getI64(o.h, 326)) }
 // SetFontStyle writes FontStyle.
-func (o TextBlock) SetFontStyle(value FontStyle) error { return setI64(o.h, 328, int64(value)) }
+func (o TextBlock) SetFontStyle(value FontStyle) error { return setI64(o.h, 326, int64(value)) }
 
 // FontWeight reads FontWeight. Defines the `FontWeight` property.
-func (o TextBlock) FontWeight() string { return getString(o.h, 329) }
+func (o TextBlock) FontWeight() string { return getString(o.h, 327) }
 // SetFontWeight writes FontWeight.
-func (o TextBlock) SetFontWeight(value string) error { return setString(o.h, 329, value) }
+func (o TextBlock) SetFontWeight(value string) error { return setString(o.h, 327, value) }
 
 // Foreground reads Foreground. Defines the `Foreground` property.
-func (o TextBlock) Foreground() string { return getString(o.h, 335) }
+func (o TextBlock) Foreground() string { return getString(o.h, 333) }
 // SetForeground writes Foreground.
-func (o TextBlock) SetForeground(value string) error { return setString(o.h, 335, value) }
+func (o TextBlock) SetForeground(value string) error { return setString(o.h, 333, value) }
 
 // Inlines reads Inlines. Defines the `Inlines` property.
-func (o TextBlock) Inlines() string { return getString(o.h, 416) }
+func (o TextBlock) Inlines() string { return getString(o.h, 415) }
 // SetInlines writes Inlines.
-func (o TextBlock) SetInlines(value string) error { return setString(o.h, 416, value) }
+func (o TextBlock) SetInlines(value string) error { return setString(o.h, 415, value) }
 
 // IsTextTrimmed reads IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout
 // trimmed the text, read only.
-func (o TextBlock) IsTextTrimmed() bool { return getBool(o.h, 503) }
+func (o TextBlock) IsTextTrimmed() bool { return getBool(o.h, 502) }
 
 // LetterSpacing reads LetterSpacing. Defines the `LetterSpacing` property.
-func (o TextBlock) LetterSpacing() float64 { return getF64(o.h, 568) }
+func (o TextBlock) LetterSpacing() float64 { return getF64(o.h, 567) }
 // SetLetterSpacing writes LetterSpacing.
-func (o TextBlock) SetLetterSpacing(value float64) error { return setF64(o.h, 568, value) }
+func (o TextBlock) SetLetterSpacing(value float64) error { return setF64(o.h, 567, value) }
 
 // Padding reads Padding. Defines the `Padding` property.
-func (o TextBlock) Padding() string { return getString(o.h, 678) }
+func (o TextBlock) Padding() string { return getString(o.h, 677) }
 // SetPadding writes Padding.
-func (o TextBlock) SetPadding(value string) error { return setString(o.h, 678, value) }
+func (o TextBlock) SetPadding(value string) error { return setString(o.h, 677, value) }
 
 // Text reads Text. Defines the `Text` property.
-func (o TextBlock) Text() string { return getString(o.h, 942) }
+func (o TextBlock) Text() string { return getString(o.h, 941) }
 // SetText writes Text.
-func (o TextBlock) SetText(value string) error { return setString(o.h, 942, value) }
+func (o TextBlock) SetText(value string) error { return setString(o.h, 941, value) }
 
 // TextBlockBaselineOffset reads the attached property TextBlock.BaselineOffset. Defines the
 // `BaselineOffset` attached property.
-func TextBlockBaselineOffset(target Wrapper) float64 { return getF64(target.Handle(), 944) }
+func TextBlockBaselineOffset(target Wrapper) float64 { return getF64(target.Handle(), 943) }
 // TextBlockSetBaselineOffset writes the attached property TextBlock.BaselineOffset.
-func TextBlockSetBaselineOffset(target Wrapper, value float64) error { return setF64(target.Handle(), 944, value) }
+func TextBlockSetBaselineOffset(target Wrapper, value float64) error { return setF64(target.Handle(), 943, value) }
 
 // TextBlockLayoutRoundingPlacement reads the attached property
 // TextBlock.LayoutRoundingPlacement. Defines the `LayoutRoundingPlacement` attached property:
 // where a text block puts the height layout rounding adds to it (a FerroUI addition).
 // Inherited, so that a theme sets it once on the top-level.
-func TextBlockLayoutRoundingPlacement(target Wrapper) TextLayoutRoundingPlacement { return TextLayoutRoundingPlacement(getI64(target.Handle(), 945)) }
+func TextBlockLayoutRoundingPlacement(target Wrapper) TextLayoutRoundingPlacement { return TextLayoutRoundingPlacement(getI64(target.Handle(), 944)) }
 // TextBlockSetLayoutRoundingPlacement writes the attached property TextBlock.LayoutRoundingPlacement.
-func TextBlockSetLayoutRoundingPlacement(target Wrapper, value TextLayoutRoundingPlacement) error { return setI64(target.Handle(), 945, int64(value)) }
+func TextBlockSetLayoutRoundingPlacement(target Wrapper, value TextLayoutRoundingPlacement) error { return setI64(target.Handle(), 944, int64(value)) }
 
 // TextBlockLineHeight reads the attached property TextBlock.LineHeight. Defines the
 // `LineHeight` property.
-func TextBlockLineHeight(target Wrapper) float64 { return getF64(target.Handle(), 946) }
+func TextBlockLineHeight(target Wrapper) float64 { return getF64(target.Handle(), 945) }
 // TextBlockSetLineHeight writes the attached property TextBlock.LineHeight.
-func TextBlockSetLineHeight(target Wrapper, value float64) error { return setF64(target.Handle(), 946, value) }
+func TextBlockSetLineHeight(target Wrapper, value float64) error { return setF64(target.Handle(), 945, value) }
 
 // TextBlockLineSpacing reads the attached property TextBlock.LineSpacing. Defines the
 // `LineSpacing` property.
-func TextBlockLineSpacing(target Wrapper) float64 { return getF64(target.Handle(), 947) }
+func TextBlockLineSpacing(target Wrapper) float64 { return getF64(target.Handle(), 946) }
 // TextBlockSetLineSpacing writes the attached property TextBlock.LineSpacing.
-func TextBlockSetLineSpacing(target Wrapper, value float64) error { return setF64(target.Handle(), 947, value) }
+func TextBlockSetLineSpacing(target Wrapper, value float64) error { return setF64(target.Handle(), 946, value) }
 
 // TextBlockMaxLines reads the attached property TextBlock.MaxLines. Defines the `MaxLines`
 // property.
-func TextBlockMaxLines(target Wrapper) int64 { return getI64(target.Handle(), 948) }
+func TextBlockMaxLines(target Wrapper) int64 { return getI64(target.Handle(), 947) }
 // TextBlockSetMaxLines writes the attached property TextBlock.MaxLines.
-func TextBlockSetMaxLines(target Wrapper, value int64) error { return setI64(target.Handle(), 948, value) }
+func TextBlockSetMaxLines(target Wrapper, value int64) error { return setI64(target.Handle(), 947, value) }
 
 // TextBlockTextAlignment reads the attached property TextBlock.TextAlignment. Defines the
 // `TextAlignment` property.
-func TextBlockTextAlignment(target Wrapper) TextAlignment { return TextAlignment(getI64(target.Handle(), 949)) }
+func TextBlockTextAlignment(target Wrapper) TextAlignment { return TextAlignment(getI64(target.Handle(), 948)) }
 // TextBlockSetTextAlignment writes the attached property TextBlock.TextAlignment.
-func TextBlockSetTextAlignment(target Wrapper, value TextAlignment) error { return setI64(target.Handle(), 949, int64(value)) }
+func TextBlockSetTextAlignment(target Wrapper, value TextAlignment) error { return setI64(target.Handle(), 948, int64(value)) }
 
 // TextBlockTextLineBounds reads the attached property TextBlock.TextLineBounds. Defines the
 // `TextLineBounds` attached property: how the box of each line is bounded above and below (a
 // FerroUI addition after WinUI's `TextBlock.TextLineBounds`, DEVIATIONS.md, Text block).
 // Inherited, as the other attached text properties, so that a content presenter sets it for
 // the text of its content.
-func TextBlockTextLineBounds(target Wrapper) TextLineBounds { return TextLineBounds(getI64(target.Handle(), 950)) }
+func TextBlockTextLineBounds(target Wrapper) TextLineBounds { return TextLineBounds(getI64(target.Handle(), 949)) }
 // TextBlockSetTextLineBounds writes the attached property TextBlock.TextLineBounds.
-func TextBlockSetTextLineBounds(target Wrapper, value TextLineBounds) error { return setI64(target.Handle(), 950, int64(value)) }
+func TextBlockSetTextLineBounds(target Wrapper, value TextLineBounds) error { return setI64(target.Handle(), 949, int64(value)) }
 
 // TextBlockTextWrapping reads the attached property TextBlock.TextWrapping. Defines the
 // `TextWrapping` property.
-func TextBlockTextWrapping(target Wrapper) TextWrapping { return TextWrapping(getI64(target.Handle(), 952)) }
+func TextBlockTextWrapping(target Wrapper) TextWrapping { return TextWrapping(getI64(target.Handle(), 951)) }
 // TextBlockSetTextWrapping writes the attached property TextBlock.TextWrapping.
-func TextBlockSetTextWrapping(target Wrapper, value TextWrapping) error { return setI64(target.Handle(), 952, int64(value)) }
+func TextBlockSetTextWrapping(target Wrapper, value TextWrapping) error { return setI64(target.Handle(), 951, int64(value)) }
 
 // TextDecorations reads TextDecorations. Defines the `TextDecorations` property.
-func (o TextBlock) TextDecorations() string { return getString(o.h, 957) }
+func (o TextBlock) TextDecorations() string { return getString(o.h, 956) }
 // SetTextDecorations writes TextDecorations.
-func (o TextBlock) SetTextDecorations(value string) error { return setString(o.h, 957, value) }
+func (o TextBlock) SetTextDecorations(value string) error { return setString(o.h, 956, value) }
 
 // OnIsTextTrimmedChanged subscribes to IsTextTrimmedChanged; the sender is valid for the call.
 // Defines the `IsTextTrimmedChanged` routed event, raised on the text block when
@@ -1081,42 +1081,34 @@ type TopLevel struct{ ContentControl }
 func (o TopLevel) ActualTransparencyLevel() string { return getString(o.h, 11) }
 
 // ClientSize reads ClientSize. Defines the `ClientSize` property.
-func (o TopLevel) ClientSize() string { return getString(o.h, 156) }
+func (o TopLevel) ClientSize() string { return getString(o.h, 154) }
 
 // FrameSize reads FrameSize. Defines the `FrameSize` property.
-func (o TopLevel) FrameSize() string { return getString(o.h, 338) }
-
-// TopLevelAutoInputPanePadding reads the attached property TopLevel.AutoInputPanePadding.
-// Defines the AutoInputPanePadding attached property: whether the main view of the top-level
-// gets bottom padding for the part of it the input pane (the soft keyboard) covers, so that
-// the focused element can be scrolled above it (#1810). Not in the original.
-func TopLevelAutoInputPanePadding(target Wrapper) bool { return getBool(target.Handle(), 1030) }
-// TopLevelSetAutoInputPanePadding writes the attached property TopLevel.AutoInputPanePadding.
-func TopLevelSetAutoInputPanePadding(target Wrapper, value bool) error { return setBool(target.Handle(), 1030, value) }
+func (o TopLevel) FrameSize() string { return getString(o.h, 336) }
 
 // TopLevelAutoSafeAreaPadding reads the attached property TopLevel.AutoSafeAreaPadding.
 // Defines the AutoSafeAreaPadding attached property.
-func TopLevelAutoSafeAreaPadding(target Wrapper) bool { return getBool(target.Handle(), 1031) }
+func TopLevelAutoSafeAreaPadding(target Wrapper) bool { return getBool(target.Handle(), 1028) }
 // TopLevelSetAutoSafeAreaPadding writes the attached property TopLevel.AutoSafeAreaPadding.
-func TopLevelSetAutoSafeAreaPadding(target Wrapper, value bool) error { return setBool(target.Handle(), 1031, value) }
+func TopLevelSetAutoSafeAreaPadding(target Wrapper, value bool) error { return setBool(target.Handle(), 1028, value) }
 
 // TopLevelSystemBarColor reads the attached property TopLevel.SystemBarColor. Defines the
 // SystemBarColor attached property.
-func TopLevelSystemBarColor(target Wrapper) Object { return getObject(target.Handle(), 1032) }
+func TopLevelSystemBarColor(target Wrapper) Object { return getObject(target.Handle(), 1029) }
 // TopLevelSetSystemBarColor writes the attached property TopLevel.SystemBarColor to an object.
-func TopLevelSetSystemBarColor(target Wrapper, value Wrapper) error { return setObject(target.Handle(), 1032, value) }
+func TopLevelSetSystemBarColor(target Wrapper, value Wrapper) error { return setObject(target.Handle(), 1029, value) }
 
 // TransparencyBackgroundFallback reads TransparencyBackgroundFallback. Defines the
 // `TransparencyBackgroundFallback` property.
-func (o TopLevel) TransparencyBackgroundFallback() string { return getString(o.h, 1040) }
+func (o TopLevel) TransparencyBackgroundFallback() string { return getString(o.h, 1037) }
 // SetTransparencyBackgroundFallback writes TransparencyBackgroundFallback.
-func (o TopLevel) SetTransparencyBackgroundFallback(value string) error { return setString(o.h, 1040, value) }
+func (o TopLevel) SetTransparencyBackgroundFallback(value string) error { return setString(o.h, 1037, value) }
 
 // TransparencyLevelHint reads TransparencyLevelHint. Defines the `TransparencyLevelHint`
 // property.
-func (o TopLevel) TransparencyLevelHint() string { return getString(o.h, 1041) }
+func (o TopLevel) TransparencyLevelHint() string { return getString(o.h, 1038) }
 // SetTransparencyLevelHint writes TransparencyLevelHint.
-func (o TopLevel) SetTransparencyLevelHint(value string) error { return setString(o.h, 1041, value) }
+func (o TopLevel) SetTransparencyLevelHint(value string) error { return setString(o.h, 1038, value) }
 
 // OnBackRequested subscribes to BackRequested; the sender is valid for the call. Defines the
 // `BackRequested` event.
@@ -1130,84 +1122,84 @@ func (o TopLevel) OnBackRequested(handler func(TopLevel)) (Subscription, error) 
 type WindowBase struct{ TopLevel }
 
 // IsActive reads IsActive. Defines the `IsActive` property.
-func (o WindowBase) IsActive() bool { return getBool(o.h, 424) }
+func (o WindowBase) IsActive() bool { return getBool(o.h, 423) }
 
 // Owner reads Owner. Defines the `Owner` property.
 // Owner is the object the property holds, with one reference counted: release it.
-func (o WindowBase) Owner() Object { return getObject(o.h, 677) }
+func (o WindowBase) Owner() Object { return getObject(o.h, 676) }
 
 // Topmost reads Topmost. Defines the `Topmost` property.
-func (o WindowBase) Topmost() bool { return getBool(o.h, 1035) }
+func (o WindowBase) Topmost() bool { return getBool(o.h, 1032) }
 // SetTopmost writes Topmost.
-func (o WindowBase) SetTopmost(value bool) error { return setBool(o.h, 1035, value) }
+func (o WindowBase) SetTopmost(value bool) error { return setBool(o.h, 1032, value) }
 
 // Window: A top-level window.
 type Window struct{ WindowBase }
 
 // NewWindow creates a Window, with one reference counted.
 func NewWindow() (Window, error) {
-	object, err := create(531)
+	object, err := create(532)
 	return As[Window](object), err
 }
 
 // CanMaximize reads CanMaximize. Defines the `CanMaximize` property.
-func (o Window) CanMaximize() bool { return getBool(o.h, 118) }
+func (o Window) CanMaximize() bool { return getBool(o.h, 116) }
 // SetCanMaximize writes CanMaximize.
-func (o Window) SetCanMaximize(value bool) error { return setBool(o.h, 118, value) }
+func (o Window) SetCanMaximize(value bool) error { return setBool(o.h, 116, value) }
 
 // CanMinimize reads CanMinimize. Defines the `CanMinimize` property.
-func (o Window) CanMinimize() bool { return getBool(o.h, 119) }
+func (o Window) CanMinimize() bool { return getBool(o.h, 117) }
 // SetCanMinimize writes CanMinimize.
-func (o Window) SetCanMinimize(value bool) error { return setBool(o.h, 119, value) }
+func (o Window) SetCanMinimize(value bool) error { return setBool(o.h, 117, value) }
 
 // CanResize reads CanResize. Defines the `CanResize` property.
-func (o Window) CanResize() bool { return getBool(o.h, 124) }
+func (o Window) CanResize() bool { return getBool(o.h, 122) }
 // SetCanResize writes CanResize.
-func (o Window) SetCanResize(value bool) error { return setBool(o.h, 124, value) }
+func (o Window) SetCanResize(value bool) error { return setBool(o.h, 122, value) }
 
 // ClosingBehavior reads ClosingBehavior. Defines the `ClosingBehavior` property.
-func (o Window) ClosingBehavior() WindowClosingBehavior { return WindowClosingBehavior(getI64(o.h, 171)) }
+func (o Window) ClosingBehavior() WindowClosingBehavior { return WindowClosingBehavior(getI64(o.h, 169)) }
 // SetClosingBehavior writes ClosingBehavior.
-func (o Window) SetClosingBehavior(value WindowClosingBehavior) error { return setI64(o.h, 171, int64(value)) }
+func (o Window) SetClosingBehavior(value WindowClosingBehavior) error { return setI64(o.h, 169, int64(value)) }
 
 // ExtendClientAreaTitleBarHeightHint reads ExtendClientAreaTitleBarHeightHint. Defines the
 // `ExtendClientAreaTitleBarHeightHint` property.
-func (o Window) ExtendClientAreaTitleBarHeightHint() float64 { return getF64(o.h, 298) }
+func (o Window) ExtendClientAreaTitleBarHeightHint() float64 { return getF64(o.h, 296) }
 // SetExtendClientAreaTitleBarHeightHint writes ExtendClientAreaTitleBarHeightHint.
-func (o Window) SetExtendClientAreaTitleBarHeightHint(value float64) error { return setF64(o.h, 298, value) }
+func (o Window) SetExtendClientAreaTitleBarHeightHint(value float64) error { return setF64(o.h, 296, value) }
 
 // ExtendClientAreaToDecorationsHint reads ExtendClientAreaToDecorationsHint. Defines the
 // `ExtendClientAreaToDecorationsHint` property.
-func (o Window) ExtendClientAreaToDecorationsHint() bool { return getBool(o.h, 299) }
+func (o Window) ExtendClientAreaToDecorationsHint() bool { return getBool(o.h, 297) }
 // SetExtendClientAreaToDecorationsHint writes ExtendClientAreaToDecorationsHint.
-func (o Window) SetExtendClientAreaToDecorationsHint(value bool) error { return setBool(o.h, 299, value) }
+func (o Window) SetExtendClientAreaToDecorationsHint(value bool) error { return setBool(o.h, 297, value) }
 
 // IsExtendedIntoWindowDecorations reads IsExtendedIntoWindowDecorations. Defines the
 // `IsExtendedIntoWindowDecorations` property.
-func (o Window) IsExtendedIntoWindowDecorations() bool { return getBool(o.h, 449) }
+func (o Window) IsExtendedIntoWindowDecorations() bool { return getBool(o.h, 448) }
 
 // OffScreenMargin reads OffScreenMargin. Defines the `OffScreenMargin` property.
-func (o Window) OffScreenMargin() string { return getString(o.h, 662) }
+func (o Window) OffScreenMargin() string { return getString(o.h, 661) }
 
 // ShowActivated reads ShowActivated. Defines the `ShowActivated` property.
-func (o Window) ShowActivated() bool { return getBool(o.h, 861) }
+func (o Window) ShowActivated() bool { return getBool(o.h, 860) }
 // SetShowActivated writes ShowActivated.
-func (o Window) SetShowActivated(value bool) error { return setBool(o.h, 861, value) }
+func (o Window) SetShowActivated(value bool) error { return setBool(o.h, 860, value) }
 
 // ShowInTaskbar reads ShowInTaskbar. Enables or disables the taskbar icon.
-func (o Window) ShowInTaskbar() bool { return getBool(o.h, 866) }
+func (o Window) ShowInTaskbar() bool { return getBool(o.h, 865) }
 // SetShowInTaskbar writes ShowInTaskbar.
-func (o Window) SetShowInTaskbar(value bool) error { return setBool(o.h, 866, value) }
+func (o Window) SetShowInTaskbar(value bool) error { return setBool(o.h, 865, value) }
 
 // SizeToContent reads SizeToContent. Defines the `SizeToContent` property.
-func (o Window) SizeToContent() string { return getString(o.h, 875) }
+func (o Window) SizeToContent() string { return getString(o.h, 874) }
 // SetSizeToContent writes SizeToContent.
-func (o Window) SetSizeToContent(value string) error { return setString(o.h, 875, value) }
+func (o Window) SetSizeToContent(value string) error { return setString(o.h, 874, value) }
 
 // Title reads Title. Defines the `Title` property.
-func (o Window) Title() string { return getString(o.h, 1007) }
+func (o Window) Title() string { return getString(o.h, 1005) }
 // SetTitle writes Title.
-func (o Window) SetTitle(value string) error { return setString(o.h, 1007, value) }
+func (o Window) SetTitle(value string) error { return setString(o.h, 1005, value) }
 
 // WindowDecorationMargin reads WindowDecorationMargin. Defines the `WindowDecorationMargin`
 // property.

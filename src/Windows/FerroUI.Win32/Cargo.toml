@@ -43,6 +43,12 @@ vulkan = ["dep:ferroui-skia", "ferroui-skia/vulkan"]
 # `ferroui-capi`), so an application without it (a hello world) links none of it. Without it the
 # text controls show the menus of the framework (docs/porting/native-text-services.md).
 text-menu = []
+# Passkeys through the WebAuthn API of the system for `CredentialManager` (#1821): the credential
+# feature of the top-level (`win32_credentials.rs`). Off by default, here and in `ferroui-desktop`,
+# so an application that does not sign in with passkeys links none of it; it turns the feature on
+# through the crate it depends on (`ferroui-desktop/passkeys`, `ferroui/passkeys`). Without it
+# `CredentialManager` answers `NotSupported` on Windows.
+passkeys = []
 
 [dependencies]
 ferroui-base.workspace = true
