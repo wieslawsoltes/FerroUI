@@ -15,8 +15,8 @@ use ferroui_base::metadata::{from_markup_value, into_markup_value, IServiceProvi
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::styling::{IStyle, Styles, ThemeVariant};
 use ferroui_base::{
-    ferro_class, ferro_class_info, ferro_properties, instantiate, BoxedValue,
-    DirectProperty, FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
+    ferro_class, ferro_class_info, ferro_properties, instantiate, BoxedValue, DirectAccessors,
+    DirectProperty, DirectPropertyBase, FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty,
     FerroPropertyChangedEventArgs, Ref,
 };
 use ferroui_markup_xaml::xaml_il::runtime::compiled as rt;
@@ -31,13 +31,13 @@ ferroui_base::ferro_thread_local! {
 
 pub use ferroui_controls::DensityStyle;
 use ferroui_controls::ThemeDensity;
-use ferroui_base::AttachedProperty;
 
 /// Includes the Android Material theme in an application.
 #[repr(C)]
 pub struct MaterialTheme {
     base: Styles,
     compact_styles: OnceCell<Ref<ResourceDictionary>>,
+    density_style: Cell<DensityStyle>,
     motion_scheme: Cell<MaterialMotionScheme>,
     reduced_motion: Cell<bool>,
     pub(crate) motion_policy: crate::motion::MaterialMotionPolicy,
@@ -70,7 +70,7 @@ impl FerroObjectImpl for MaterialTheme {
     fn on_property_changed(this: &Self, change: &FerroPropertyChangedEventArgs<'_>) {
         Self::parent_on_property_changed(this, change);
 
-        if change.property() == ThemeDensity::property() {
+        if change.property() == Self::density_style_property().as_property() {
             if let Some(owner) = this.owner() {
                 owner.notify_hosted_resources_changed(ResourcesChangedEventArgs::create());
             }
@@ -84,7 +84,7 @@ impl FerroObjectImpl for MaterialTheme {
 }
 
 ferro_properties! {
-    impl MaterialTheme, also [MaterialTheme::register_density_style] {
+    impl MaterialTheme {
         /// The Material spring scheme used by control transitions.
         pub fn motion_scheme_property() -> DirectProperty<MaterialTheme, MaterialMotionScheme> {
             FerroProperty::register_direct::<MaterialTheme, _>(
@@ -97,22 +97,14 @@ ferro_properties! {
                 "ReducedMotion", |o| o.reduced_motion(), Some(|o, v| o.set_reduced_motion(v)), false,
             )
         }
-    }
-}
-
-// The `DensityStyle` property is the one of `ThemeDensity` in ferroui-controls, registered on this
-// class: the theme names no code that is generic over `DensityStyle`, which ferroui-controls
-// compiles once for every theme.
-impl MaterialTheme {
-    /// Defines the `DensityStyle` property (`ThemeDensity`'s, registered on this class).
-    pub fn density_style_property() -> &'static AttachedProperty<DensityStyle> {
-        ThemeDensity::theme_property()
-    }
-
-    /// Registers the `DensityStyle` property on this class (named by its `ferro_properties!`
-    /// block).
-    fn register_density_style() {
-        ThemeDensity::add_owner(<MaterialTheme as ferroui_base::StaticType>::TYPE);
+        /// Defines the `DensityStyle` property, registered by `ThemeDensity` of ferroui-controls, which
+        /// compiles the code generic over `DensityStyle` once for every theme.
+        pub fn density_style_property() -> DirectPropertyBase<DensityStyle> {
+            ThemeDensity::register_property(DirectAccessors::new::<MaterialTheme>(
+                |o| o.density_style(),
+                Some(|o, v| o.set_density_style(v)),
+            ))
+        }
     }
 }
 
@@ -133,6 +125,7 @@ impl MaterialTheme {
         Self {
             base: Styles::construct(),
             compact_styles: OnceCell::new(),
+            density_style: Cell::new(DensityStyle::Normal),
             motion_scheme: Cell::new(MaterialMotionScheme::Expressive),
             reduced_motion: Cell::new(false),
             motion_policy: Default::default(),
@@ -246,11 +239,11 @@ impl MaterialTheme {
 
     /// The density style of the theme (normal, compact).
     pub fn density_style(&self) -> DensityStyle {
-        ThemeDensity::get_density_style(self)
+        self.density_style.get()
     }
 
     pub fn set_density_style(&self, value: DensityStyle) {
-        ThemeDensity::set_density_style(self, value);
+        ThemeDensity::set_density_style(self, Self::density_style_property(), &self.density_style, value);
     }
 
     /// Replaces every color role and its state brushes atomically for a variant.
@@ -318,7 +311,7 @@ impl MaterialTheme {
         key: &ResourceKey,
         theme: Option<&ThemeVariant>,
     ) -> Option<ResourceValue> {
-        if self.density_style() == DensityStyle::Compact {
+        if self.density_style.get() == DensityStyle::Compact {
             if let Some(value) = self
                 .compact_styles
                 .get()

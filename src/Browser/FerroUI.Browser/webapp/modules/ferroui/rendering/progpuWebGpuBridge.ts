@@ -385,6 +385,13 @@ export class ProGpuWebGpuBridge {
 
     public packetsSubmitted = 0;
     public commandsExecuted = 0;
+    public pipelinesCreated = 0;
+    public shadersCreated = 0;
+    public texturesCreated = 0;
+    public texturePixelsUploaded = 0;
+    public renderPasses = 0;
+    public clears = 0;
+    public bytesUploaded = 0;
     public validationErrors: string[] = [];
 
     public static get(): ProGpuWebGpuBridge {
@@ -983,6 +990,7 @@ export class ProGpuWebGpuBridge {
                 if (viewFormats.length > 0) {
                     desc.viewFormats = viewFormats;
                 }
+                this.texturesCreated++;
                 this.resources.set(h, device.createTexture(desc));
                 break;
             }
@@ -1051,6 +1059,7 @@ export class ProGpuWebGpuBridge {
                 const h = view.getUint32(p, true);
                 const len = view.getUint32(p + 4, true);
                 const code = this.textDecoder.decode(heapU8.slice(p + 8, p + 8 + len));
+                this.shadersCreated++;
                 this.resources.set(h, device.createShaderModule({ code }));
                 break;
             }
@@ -1286,6 +1295,7 @@ export class ProGpuWebGpuBridge {
                 if (fragment != null) {
                     desc.fragment = fragment;
                 }
+                this.pipelinesCreated++;
                 if (this.asyncPipelineMode && typeof device.createRenderPipelineAsync === "function") {
                     this.pendingAsyncPipelines.set(h, { kind: "render", desc });
                     void device.createRenderPipelineAsync(desc).then(
@@ -1484,6 +1494,10 @@ export class ProGpuWebGpuBridge {
                         ds.stencilStoreOp = STORE_OPS[stencilStoreOpVal];
                     }
                     desc.depthStencilAttachment = ds;
+                }
+                this.renderPasses++;
+                if (Array.isArray(desc.colorAttachments) && desc.colorAttachments.some((a: any) => a?.loadOp === "clear")) {
+                    this.clears++;
                 }
                 this.resources.set(h, enc.beginRenderPass(desc));
                 break;
@@ -1687,6 +1701,7 @@ export class ProGpuWebGpuBridge {
                 const dataSize = view.getUint32(p + 16, true);
                 if (buf != null && dataSize > 0) {
                     const upload = makeUploadView(heapU8, p + 24, dataSize);
+                    this.bytesUploaded += dataSize;
                     device.queue.writeBuffer(buf, bufOffset, upload, 0, dataSize);
                 }
                 break;
@@ -1703,6 +1718,8 @@ export class ProGpuWebGpuBridge {
                     if (bytesPerRow !== U32_UNDEFINED) { layout.bytesPerRow = bytesPerRow; }
                     if (rowsPerImage !== U32_UNDEFINED) { layout.rowsPerImage = rowsPerImage; }
                     const upload = makeUploadView(heapU8, p + 56, dataSize);
+                    this.bytesUploaded += dataSize;
+                    this.texturePixelsUploaded += (ext.width ?? 0) * (ext.height ?? 0);
                     device.queue.writeTexture(dst, upload, layout, ext);
                 }
                 break;

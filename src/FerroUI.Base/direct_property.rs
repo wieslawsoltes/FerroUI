@@ -377,6 +377,51 @@ impl<TOwner: ObjectType, T: PropertyValue> DirectProperty<TOwner, T> {
     }
 }
 
+/// The getter and setter of a direct property with the class that declares them, the class erased
+/// from the type: what [`FerroProperty::register_direct_erased`] registers a property with. Made
+/// from the accessors of the class by [`new`](Self::new), which is inlined: a crate that only
+/// passes them to a function of another crate compiles nothing generic over the value type.
+pub struct DirectAccessors<T: PropertyValue> {
+    owner: &'static TypeInfo,
+    getter: unsafe fn(&FerroObject) -> T,
+    setter: Option<unsafe fn(&FerroObject, T)>,
+}
+
+impl<T: PropertyValue> DirectAccessors<T> {
+    /// The accessors of a direct property of the class `TOwner`; `setter` is `None` for a
+    /// read-only property.
+    #[inline(always)]
+    pub fn new<TOwner: ObjectType>(getter: fn(&TOwner) -> T, setter: Option<fn(&TOwner, T)>) -> Self {
+        Self {
+            owner: TOwner::TYPE,
+            getter: DirectProperty::<TOwner, T>::erase_getter(getter),
+            setter: DirectProperty::<TOwner, T>::erase_setter(setter),
+        }
+    }
+
+    /// The class that declares the accessors.
+    #[inline]
+    pub fn owner(&self) -> &'static TypeInfo {
+        self.owner
+    }
+}
+
+impl<T: PropertyValue> DirectPropertyBase<T> {
+    /// Creates the property of the class of `accessors` and registers it on the class
+    /// ([`FerroProperty::register_direct_erased`]).
+    pub(crate) fn register_erased(
+        name: &str,
+        accessors: DirectAccessors<T>,
+        metadata: DirectPropertyMetadata<T>,
+    ) -> &'static Self {
+        let DirectAccessors { owner, getter, setter } = accessors;
+        let property: &'static Self = Box::leak(Box::new(Self::new(name, owner, getter, setter, metadata)));
+        property.base.set_routes(property);
+        FerroPropertyRegistry::instance().register(owner, property);
+        property
+    }
+}
+
 // The owner check and failures of the accessors, compiled once instead of once for each owner and value type.
 
 #[inline]
