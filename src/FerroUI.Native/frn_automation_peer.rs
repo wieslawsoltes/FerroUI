@@ -256,6 +256,13 @@ impl FrnAutomationPeer {
         self.guard_live(None, || to_frn_string(read(&self.inner).as_deref()))
     }
 
+    /// A yes-or-no query of the peer, `false` for a released control: one body for every such
+    /// query, each of which names only its reading, as for the texts.
+    #[inline(never)]
+    fn live_bool(&self, read: fn(&Self) -> bool) -> bool {
+        self.guard_live(false, || read(self))
+    }
+
     fn is_provider<T: ?Sized + 'static>(&self) -> bool {
         self.inner.get_provider::<T>().is_some()
     }
@@ -454,23 +461,23 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     }
 
     fn has_keyboard_focus(&self) -> bool {
-        self.guard_live(false, || self.inner.has_keyboard_focus())
+        self.live_bool(|this| this.inner.has_keyboard_focus())
     }
 
     fn is_content_element(&self) -> bool {
-        self.guard_live(false, || self.inner.is_content_element())
+        self.live_bool(|this| this.inner.is_content_element())
     }
 
     fn is_control_element(&self) -> bool {
-        self.guard_live(false, || self.inner.is_control_element())
+        self.live_bool(|this| this.inner.is_control_element())
     }
 
     fn is_enabled(&self) -> bool {
-        self.guard_live(false, || self.inner.is_enabled())
+        self.live_bool(|this| this.inner.is_enabled())
     }
 
     fn is_keyboard_focusable(&self) -> bool {
-        self.guard_live(false, || self.inner.is_keyboard_focusable())
+        self.live_bool(|this| this.inner.is_keyboard_focusable())
     }
 
     fn set_focus(&self) {
@@ -478,7 +485,7 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     }
 
     fn show_context_menu(&self) -> bool {
-        self.guard_live(false, || self.inner.show_context_menu())
+        self.live_bool(|this| this.inner.show_context_menu())
     }
 
     fn bring_into_view(&self) {
@@ -501,7 +508,7 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     }
 
     fn is_interop_peer(&self) -> bool {
-        self.guard_live(false, || self.inner.is::<InteropAutomationPeer>())
+        self.live_bool(|this| this.inner.is::<InteropAutomationPeer>())
     }
 
     fn interop_peer_get_native_control_handle(&self) -> *mut c_void {
@@ -515,7 +522,7 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     }
 
     fn is_root_provider(&self) -> bool {
-        self.guard_live(false, || self.is_provider::<dyn IRootProvider>())
+        self.live_bool(|this| this.is_provider::<dyn IRootProvider>())
     }
 
     fn root_provider_get_window(&self) -> Option<ComPtr<IFrnWindowBase>> {
@@ -537,7 +544,7 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     }
 
     fn is_embedded_root_provider(&self) -> bool {
-        self.guard_live(false, || self.is_provider::<dyn IEmbeddedRootProvider>())
+        self.live_bool(|this| this.is_provider::<dyn IEmbeddedRootProvider>())
     }
 
     fn embedded_root_provider_get_focus(&self) -> Option<ComPtr<IFrnAutomationPeer>> {
@@ -554,20 +561,20 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     }
 
     fn is_expand_collapse_provider(&self) -> bool {
-        self.guard_live(false, || self.is_provider::<dyn IExpandCollapseProvider>())
+        self.live_bool(|this| this.is_provider::<dyn IExpandCollapseProvider>())
     }
 
     fn expand_collapse_provider_get_is_expanded(&self) -> bool {
-        self.guard_live(false, || {
+        self.live_bool(|this| {
             matches!(
-                self.provider::<dyn IExpandCollapseProvider>().expand_collapse_state(),
+                this.provider::<dyn IExpandCollapseProvider>().expand_collapse_state(),
                 ExpandCollapseState::Expanded | ExpandCollapseState::PartiallyExpanded
             )
         })
     }
 
     fn expand_collapse_provider_get_shows_menu(&self) -> bool {
-        self.guard_live(false, || self.provider::<dyn IExpandCollapseProvider>().shows_menu())
+        self.live_bool(|this| this.provider::<dyn IExpandCollapseProvider>().shows_menu())
     }
 
     fn expand_collapse_provider_expand(&self) {
@@ -579,7 +586,7 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     }
 
     fn is_invoke_provider(&self) -> bool {
-        self.guard_live(false, || self.is_provider::<dyn IInvokeProvider>())
+        self.live_bool(|this| this.is_provider::<dyn IInvokeProvider>())
     }
 
     fn invoke_provider_invoke(&self) {
@@ -587,7 +594,7 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     }
 
     fn is_range_value_provider(&self) -> bool {
-        self.guard_live(false, || self.is_provider::<dyn IRangeValueProvider>())
+        self.live_bool(|this| this.is_provider::<dyn IRangeValueProvider>())
     }
 
     fn range_value_provider_get_value(&self) -> f64 {
@@ -617,15 +624,15 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     }
 
     fn range_value_provider_is_read_only(&self) -> bool {
-        self.guard_live(false, || self.provider::<dyn IRangeValueProvider>().is_read_only())
+        self.live_bool(|this| this.provider::<dyn IRangeValueProvider>().is_read_only())
     }
 
     fn is_selection_item_provider(&self) -> bool {
-        self.guard_live(false, || self.is_provider::<dyn ISelectionItemProvider>())
+        self.live_bool(|this| this.is_provider::<dyn ISelectionItemProvider>())
     }
 
     fn selection_item_provider_is_selected(&self) -> bool {
-        self.guard_live(false, || self.provider::<dyn ISelectionItemProvider>().is_selected())
+        self.live_bool(|this| this.provider::<dyn ISelectionItemProvider>().is_selected())
     }
 
     fn selection_item_provider_select(&self) {
@@ -659,7 +666,7 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     }
 
     fn is_toggle_provider(&self) -> bool {
-        self.guard_live(false, || self.is_provider::<dyn IToggleProvider>())
+        self.live_bool(|this| this.is_provider::<dyn IToggleProvider>())
     }
 
     fn toggle_provider_get_toggle_state(&self) -> i32 {
@@ -671,7 +678,7 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     }
 
     fn is_value_provider(&self) -> bool {
-        self.guard_live(false, || self.is_provider::<dyn IValueProvider>())
+        self.live_bool(|this| this.is_provider::<dyn IValueProvider>())
     }
 
     fn value_provider_get_value(&self) -> Option<ComPtr<IFrnString>> {
@@ -701,7 +708,7 @@ impl IFrnAutomationPeerImpl for FrnAutomationPeer {
     }
 
     fn value_provider_is_read_only(&self) -> bool {
-        self.guard_live(false, || self.provider::<dyn IValueProvider>().is_read_only())
+        self.live_bool(|this| this.provider::<dyn IValueProvider>().is_read_only())
     }
 
     // NSAccessibility has one help text: the help text, then the full description
@@ -850,7 +857,7 @@ trait TextRanges {
 #[cfg(feature = "text-editor")]
 impl TextRanges for FrnAutomationPeer {
     fn text_provider_has_ranges(&self) -> bool {
-        self.guard_live(false, || self.has_text_spans)
+        self.live_bool(|this| this.has_text_spans)
     }
 
     fn text_provider_is_multiline(&self) -> bool {
