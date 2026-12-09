@@ -296,8 +296,9 @@ impl AppBuilder {
     ///
     /// The part of the controls only, which knows no platform: the step of the `with_text_scaling`
     /// of a platform's builder extension (`AppBuilderDesktopExtensions` of `ferroui-desktop`,
-    /// `BrowserAppBuilder` of `ferroui-browser`), which also registers the accessibility settings
-    /// of the platform (`IPlatformAccessibilitySettings`), and of the Android and iOS platforms,
+    /// `BrowserAppBuilder` of `ferroui-browser`), which first registers the accessibility settings
+    /// of the platform (`IPlatformAccessibilitySettings`, its `with_accessibility_settings`), and
+    /// of the Android and iOS platforms,
     /// which turn it on for every application. An application calls `with_text_scaling` of its
     /// platform; called alone this follows the settings of a platform that registered them
     /// itself. Until it is called, nothing of text scaling is linked into the application
