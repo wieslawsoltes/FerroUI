@@ -26,6 +26,7 @@ pub mod ferro_app_delegate;
 pub mod input_handler;
 pub mod insets_manager;
 pub mod native_control_host_impl;
+#[cfg(feature = "alerts")]
 pub mod ios_platform_dialog;
 pub mod ios_platform_feedback;
 pub mod ios_screens;
