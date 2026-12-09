@@ -936,6 +936,7 @@ pub fn markup_types() -> Vec<(&'static ::ferroui_base::metadata::MarkupType, &'s
         (<::ferroui_controls::ContextMenuEventArgs as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "ferroui_controls::ContextMenuEventArgs", false),
         (<::ferroui_controls::ContextMenuOpeningRoutedEvent as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "ferroui_controls::ContextMenuOpeningRoutedEvent", false),
         (<::ferroui_controls::Controls as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "ferroui_controls::Controls", false),
+        (<::ferroui_controls::DensityStyle as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "ferroui_controls::DensityStyle", false),
         (<::ferroui_controls::Design as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "ferroui_controls::Design", false),
         (<::ferroui_controls::DisabledFormattingAccelerators as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "ferroui_controls::DisabledFormattingAccelerators", false),
         (<::ferroui_controls::Dock as ::ferroui_base::metadata::MarkupTyped>::MARKUP, "ferroui_controls::Dock", false),
