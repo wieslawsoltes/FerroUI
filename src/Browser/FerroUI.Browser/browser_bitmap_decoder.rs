@@ -4,7 +4,8 @@
 //! `OffscreenCanvas` and read back as RGBA pixels, which the UI thread copies into a bitmap of the
 //! backend (`Bitmap::from_decoded`).
 //!
-//! Bound by the platform with `to_lazy`; the worker starts with the first image.
+//! Handed over by the platform with `set_platform_bitmap_decoder` (a hook only the decoding of a
+//! bitmap image reads); made, and the worker started, by the first image.
 //! `Bitmap::decode_async` asks it only when the backend's decoder cannot run on a thread of the
 //! module (a module built without threads), and decodes on the UI thread when it fails (a browser
 //! without `OffscreenCanvas` in workers, a format the browser does not read, a canvas over the

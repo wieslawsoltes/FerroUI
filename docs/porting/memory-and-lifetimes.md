@@ -20,7 +20,7 @@ its behaviour and what the build Mac validates.
 |---|---|---|
 | relative, `ferres:`, `resm:` and every other scheme | the `IAssetLoader` of the locator, with `base_uri` for a relative URI | UI thread (a dispatcher job; assets are in memory or in the package) |
 | `file:` | `std::fs::read` | a worker of the image pool (`image_workers.rs`: at most 4 threads, started on the first file) |
-| `http:`, `https:` | the `IImageFetcher` bound in the locator | the fetcher's own thread or asynchronous stack |
+| `http:`, `https:` | the `IImageFetcher` bound in the locator, else the platform's (`set_platform_image_fetcher`) | the fetcher's own thread or asynchronous stack |
 
 **HTTP.** The framework crates have no HTTP client in their dependency tree (the only one in
 `Cargo.lock`, `ureq`, is an optional dependency of the web fonts and of the collaboration host),
@@ -30,7 +30,7 @@ and adding one to `ferroui-base` would grow every application. The loader is the
 thread, and tells the fetcher when to stop (`is_cancelled`, or the handler registered with
 `on_cancelled`, which runs once when the image drops the fetch, so a platform task is cancelled at
 once rather than at its next chunk). Dropping every clone of the sink without completing fails the
-load. An application binds one in the locator:
+load. An application can bind its own in the locator, which is used before the platform's:
 
 ```rust
 use ferroui_base::media::imaging::{IImageFetcher, ImageFetchError, ImageFetchSink};
@@ -56,16 +56,22 @@ impl IImageFetcher for HttpImages {
 FerroLocator::current_mutable().bind::<dyn IImageFetcher>().to_constant(Rc::new(HttpImages));
 ```
 
-Without a fetcher an `http:` image fails with `ImageFetchError::NoFetcher` (logged, `ImageFailed`).
-Platform fetchers on the platforms' own HTTP stacks are follow-ups of the platform crates:
-`NSURLSession` (macOS, iOS), `HttpURLConnection` (Android), WinHTTP (Windows), `fetch()` (browser,
-where there are no worker threads), libsoup or curl where present (Linux).
+A platform crate hands its fetcher over when it starts with
+`set_platform_image_fetcher(create)`: `create` makes the fetcher on the thread of the first
+`http:` or `https:` image, which keeps it. The hook is a constant function written once and read
+only by the loading of a bitmap image, so the platform binds no service and starts no session for
+it, and in an application that loads no image the link-time optimisation of a shipped build drops
+the hook and the fetcher it names (docs/binary-size.md, section 4.36). Without a fetcher an `http:`
+image fails with `ImageFetchError::NoFetcher` (logged, `ImageFailed`). The platform fetchers are
+the parts of the platforms: `NSURLSession` (macOS, iOS), `HttpURLConnection` (Android), WinHTTP
+(Windows), `fetch()` (browser, where there are no worker threads); libsoup or curl where present
+(Linux) is a follow-up.
 
 **Apple fetchers.** iOS (`ferroui_ios::image_fetcher::IosImageFetcher`) and macOS (the URL session
-of the native library, `IFrnUrlSession`, behind `ferroui_native::mac_os_image_fetcher`) bind an
-`IImageFetcher` with `to_lazy` when the platform starts: the session is made by the first `http:` or
-`https:` image, so an application without one creates none, and a fetcher the application binds
-later replaces it. One `NSURLSession` of the default configuration serves every image: the shared
+of the native library, `IFrnUrlSession`, behind `ferroui_native::mac_os_image_fetcher`) hand an `IImageFetcher` over
+with `set_platform_image_fetcher` when the platform starts: the session is made by the first `http:`
+or `https:` image, so an application without one creates none, and a fetcher the application binds
+in the locator comes before it. One `NSURLSession` of the default configuration serves every image: the shared
 URL cache and cookie storage, App Transport Security (plain `http:` fails with
 `ImageFetchError::Forbidden` unless the application's `Info.plist` allows it). Each image is a data
 task whose delegate runs on a serial operation queue of the session, collects the bytes, reports
@@ -73,7 +79,8 @@ the progress (`countOfBytesExpectedToReceive`, unknown when the response declare
 completes the sink; the cancel handler of the sink cancels the task when the image no longer
 wants it. HTTP 404 and 410 are `NotFound`, 401 and 403 `Forbidden`, other statuses outside 2xx
 `Network`; `NSURLErrorCancelled` is `Canceled`.
-**Android.** The Android platform binds `AndroidImageFetcher` (created on the first fetch), so
+
+**Android.** The Android platform hands `AndroidImageFetcher` over (created on the first fetch), so
 `http:` and `https:` images work without code in the application: `HttpURLConnection` through the
 Java helper `ImageFetch`, on at most four download threads, cancelled by disconnecting the
 connection when the sink is cancelled (docs/porting/android-platform.md, section 7.2).
@@ -100,15 +107,18 @@ the image, which the image takes through `IImage::resolve_for_context` (a logica
 source changes: a bitmap image measures when its bitmap arrives. `IImage::subscribe_load` reports
 each load that ends while the subscription lives (a bitmap image whose URI changes loads again).
 
-**XAML and bindings.** `BitmapTypeConverter` turns an `http:` or `https:` URL into a bitmap image
-(an image source; an image brush still needs a bitmap), so `<Image Source="https://..."/>` loads
-when shown; file and asset text keeps the synchronous decode of the converter, so start-up is
-unchanged. `<BitmapImage UriSource="..." DecodePixelWidth="200"/>` works as an object element
-without a prefix. `BitmapImage::register_value_conversions`, called by the class initialisation of
-`Image`, registers the conversions of text (`from_text`: an absolute URI, an absolute file path, or
-a relative asset URI) and of `Uri` to `Rc<dyn IImage>` and its nullable form, so
-`Source="{Binding PhotoUrl}"` works. An application without an `Image` control links none of the
-loader.
+**XAML and bindings.** `BitmapImage::register_value_conversions`, called by the class
+initialisation of `Image`, registers the conversions of text (`from_text`: an absolute URI, an
+absolute file path, or a relative asset URI) and of `Uri` to `Rc<dyn IImage>` and its nullable
+form, so `Source="{Binding PhotoUrl}"` works. `BitmapTypeConverter` turns an `http:` or `https:`
+URL into a bitmap image through the same conversion of text (an `IImage`; an image brush still
+needs a bitmap), so `<Image Source="https://..."/>` loads when shown; file and asset text keeps the
+synchronous decode of the converter, so start-up is unchanged. The converter is linked by every
+application with markup, and it names no bitmap image itself: an application without an `Image`
+control links none of the loader (docs/binary-size.md, section 4.36). Without the conversion (no
+`Image` was ever made) the converter reads the URL as the URI of an asset, as it did before.
+`<BitmapImage UriSource="..." DecodePixelWidth="200"/>` works as an object element without a
+prefix.
 
 **Tests.** `media/imaging/bitmap_image_tests.rs` (demand, assets, failures, the fetcher with
 progress from another thread, cancellation on the last unsubscription and on a new URI, files on
@@ -161,43 +171,45 @@ and a shared download cancelled only when no image wants it.
 `Bitmap::from_*` and `decode_to_*` ask the render interface of the UI thread's locator, so they
 decode where they are called. Two additions take the decoding off the UI thread:
 
-- **The backend's decoder.** `IPlatformRenderInterface::bitmap_decoder()` (default `None`) gives an
-  `IBitmapDecoder` (`Send + Sync`) whose `decode(bytes, width, height, interpolation_mode)` runs on
-  any thread and makes a bitmap of the backend directly (`Arc<SharedBitmapImpl>`), so the pixels
-  are not copied again on the UI thread. Skia and Vello return one: their codecs and their CPU
-  scaling keep no state of their own and their immutable bitmaps are shared between threads
-  already (the render thread draws them). `Bitmap::decode_async(bytes, width, height, mode)`,
+- **The backend's decoder.** `IPlatformRenderInterface::bitmap_decoder()` (default `None`) gives a
+  `BitmapDecoder` whose `decode(bytes, width, height, interpolation_mode)` runs on any thread and
+  makes a bitmap of the backend directly (`Arc<SharedBitmapImpl>`), so the pixels are not copied
+  again on the UI thread. It is either `BitmapDecoder::RenderInterface`, a render interface of the
+  backend that lives as long as the process (`&'static (dyn IPlatformRenderInterface + Sync)`),
+  whose `load_bitmap`, `load_bitmap_to_width`, `load_bitmap_to_height` and `resize_bitmap` run on
+  the worker, or `BitmapDecoder::Decoder`, an `IBitmapDecoder` (`Send + Sync`) of the backend's
+  own. Skia and Vello give their render interface: their codecs and their CPU scaling keep no
+  state of their own and their immutable bitmaps are shared between threads already (the render
+  thread draws them), and their loading is code every application links, so the member of the
+  render interface, which every application links too, reaches no new code (docs/binary-size.md,
+  section 4.36). `Bitmap::decode_async(bytes, width, height, mode)`,
   called on the UI thread, takes the decoder there, runs it on the image worker pool
   (`image_workers.rs`), and gives the `Bitmap` when the future is awaited; a worker that finds the
-  future gone skips the decoding. A backend without a decoder (Direct2D, ProGPU, the headless
-  platform) or a target without threads (the browser) decodes on the UI thread when the future is
-  polled, as before. Quartz has one (ImageIO, below). Decoders for Direct2D (WIC on a worker) and
-  the browser (`createImageBitmap`) are follow-ups of those crates.
-  future gone skips the decoding. A backend without a decoder (Quartz, ProGPU, the
-  headless platform) or a target without threads (the browser) decodes on the UI thread when the
-  future is polled, as before. Decoders for Quartz (ImageIO) and the browser
-  (`createImageBitmap`) are follow-ups of those crates; Direct2D's is below.
-  future gone skips the decoding. A backend without a decoder (Direct2D, Quartz, ProGPU, the
-  headless platform) or a target without threads decodes with the platform's decoder (next item)
-  when one is bound, else on the UI thread when the future is polled, as before. Decoders for
-  Direct2D (WIC on a worker) and Quartz (ImageIO) are follow-ups of those crates.
-- **The platform's asynchronous decoder.** `IAsyncBitmapDecoder` (in the locator) decodes without
-  the time of the UI thread although it is called there: `decode(&bytes, width, height, mode)`
+  future gone skips the decoding. A backend without a decoder (ProGPU, the headless
+  platform) or a target without threads decodes with the platform's decoder (next item) when there
+  is one, else on the UI thread when the future is polled, as before. The decoders of Quartz and
+  Direct2D are below.
+- **The platform's asynchronous decoder.** `IAsyncBitmapDecoder` (bound in the locator, else the
+  one a platform hands over with `set_platform_bitmap_decoder`, a hook only the decoding of a
+  bitmap image reads, as the hook of the fetcher) decodes without the time of the UI thread
+  although it is called there: `decode(&bytes, width, height, mode)`
   copies the bytes and gives a `DecodedImageFuture` of a `DecodedImage`, which
   `Bitmap::from_decoded` turns into a bitmap. `decode_async` asks it when the backend's decoder
   cannot run on a worker, and decodes on the UI thread when it fails.
 - **A decoded image that belongs to no backend.** `DecodedImage` (pixels, size, stride, pixel and
   alpha format, DPI; `Send`) is what an application's own decoder makes on a worker;
-  `Bitmap::from_decoded` turns it into a bitmap on the UI thread through
-  `IPlatformRenderInterface::load_bitmap_from_decoded`, whose default copies the pixels once
-  (`load_bitmap_from_pixels`) and which a backend can override to take them over. A format the
-  backend does not hold is converted to RGBA8888 as `from_pixels` does.
+  `Bitmap::from_decoded` turns it into a bitmap on the UI thread, copying the pixels once
+  (`load_bitmap_from_pixels`). A format the backend does not hold is converted to RGBA8888 as
+  `from_pixels` does. No member of the render interface takes the pixels over: no backend did, and
+  a member every application links for it would cost them all.
 
 `BitmapImage` decodes with `decode_async`, so an image read from a file or fetched from the network
 is decoded on a worker with Skia and Vello; `Bitmap::decode_to_size` is the decode on the calling
 thread with the same size rules.
 
-**Quartz.** The Quartz backend (macOS, iOS) returns a decoder over ImageIO (`Bitmap::decode_at_size`,
+**Quartz.** The Quartz backend (macOS, iOS) gives a decoder of its own (`BitmapDecoder::Decoder`,
+linked with the backend, as its loading draws the decoded image into the surface instead) over
+ImageIO (`Bitmap::decode_at_size`,
 `q_decode_at_size` and `q_render_image` in `native.m`). On the worker, `CGImageSource` decodes at
 once (`kCGImageSourceShouldCacheImmediately`): for a decode size smaller than the image, a thumbnail
 (`CGImageSourceCreateThumbnailAtIndex`, `kCGImageSourceThumbnailMaxPixelSize` just large enough to
@@ -208,7 +220,11 @@ surface (a Metal texture with the `metal` feature) on the worker; the shared loc
 renderer is held only for the creation and the upload of the texture, never while ImageIO decodes.
 The EXIF orientation is not applied, as in the decode on the UI thread. The synchronous paths
 (`load_bitmap`, `load_bitmap_to_width`, ...) are unchanged.
-**Direct2D.** The Direct2D backend returns `WicBitmapDecoder` (`wic_decoder.rs`): the worker decodes
+
+**Direct2D.** The Direct2D backend gives a decoder of its own, `BitmapDecoder::Decoder` with
+`WicBitmapDecoder` (`wic_decoder.rs`), since its loading decodes with the imaging factory of the
+backend under the lock of the backend; the decoder is therefore linked with the backend (making it
+the loading of the backend, as Skia and Vello do, needs a run on Windows). The worker decodes
 with an imaging factory of its own thread (`IWICImagingFactory`, created on the thread's first
 image; the thread joins the implicit MTA with `CoIncrementMTAUsage`), without the lock of the
 backend, so the renderer and the UI thread go on while it decodes. A decode size goes through the
@@ -218,8 +234,10 @@ premultiplied BGRA, so a JPEG is scaled while it decodes; one with transparency 
 first. Only the upload of the finished pixels to the bitmap of the backend takes the lock. The
 encoded image and the decode size are kept to decode the image again after a device loss, as the
 decoding on the UI thread keeps the encoded image.
-**Browser.** `ferroui-browser` binds `BrowserBitmapDecoder` as the `IAsyncBitmapDecoder` with
-`to_lazy`. A module built without threads cannot run the backend's decoder on a worker, so its
+
+**Browser.** `ferroui-browser` hands `BrowserBitmapDecoder` over as the `IAsyncBitmapDecoder` with
+`set_platform_bitmap_decoder` when its platform starts. A module built without threads cannot run
+the backend's decoder on a worker, so its
 images go to one web worker of the page (`image-decode-worker.js`, started by the first image;
 `ImageDecoding` in `webapp/modules/ferroui/imageDecoding.ts`): the bytes are copied out of the
 module memory and transferred, the worker decodes them with `createImageBitmap` (with

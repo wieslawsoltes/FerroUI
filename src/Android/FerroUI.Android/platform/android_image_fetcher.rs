@@ -8,8 +8,8 @@
 //! nothing shows it) is cancelled by a watcher thread that disconnects the connection, so a blocked
 //! connect or read ends at once and the worker is free for the next image.
 //!
-//! The platform binds the fetcher in the locator when it is set up, created on its first use; an
-//! application that binds its own `IImageFetcher` after that replaces it. The application needs
+//! The platform hands the fetcher over when it is set up (`set_platform_image_fetcher`), created
+//! on its first use; an `IImageFetcher` the application binds in the locator comes before it. The application needs
 //! `android.permission.INTERNET`, and plain `http:` only works where its network security
 //! configuration allows cleartext traffic (refused by default since API 28: the image fails with
 //! [`ImageFetchError::Forbidden`]).

@@ -222,6 +222,45 @@ fn http_images_fail_without_a_fetcher() {
     });
 }
 
+thread_local! {
+    /// The fetcher the platform hook of the test makes: only on the thread of that test, so that
+    /// the hook, which is of the process, makes no fetcher for the other tests.
+    static PLATFORM_FETCHER_OF_TEST: RefCell<Option<Rc<RecordingFetcher>>> = const { RefCell::new(None) };
+}
+
+fn platform_fetcher_of_test() -> Option<Rc<dyn IImageFetcher>> {
+    PLATFORM_FETCHER_OF_TEST.with(|fetcher| fetcher.borrow().clone().map(|fetcher| fetcher as Rc<dyn IImageFetcher>))
+}
+
+#[test]
+fn http_images_use_the_fetcher_of_the_platform_unless_one_is_bound() {
+    let _dispatcher = Dispatcher::unit_test_scope();
+    with_backend(|_| {
+        let platform = Rc::new(RecordingFetcher::default());
+        PLATFORM_FETCHER_OF_TEST.with(|fetcher| *fetcher.borrow_mut() = Some(platform.clone()));
+        super::set_platform_image_fetcher(platform_fetcher_of_test);
+
+        let image = BitmapImage::with_uri_source(uri("https://example.com/photo.jpg"));
+        let _opened = image.image_opened(|| {});
+        run_jobs();
+        assert_eq!(platform.requests.borrow().len(), 1);
+        assert!(image.is_loading());
+
+        // A fetcher bound in the locator (the application's own) comes first.
+        let bound = Rc::new(RecordingFetcher::default());
+        FerroLocator::current_mutable().bind::<dyn IImageFetcher>().to_constant(bound.clone());
+        let other = BitmapImage::with_uri_source(uri("https://example.com/other.jpg"));
+        let _other_opened = other.image_opened(|| {});
+        run_jobs();
+        assert_eq!(bound.requests.borrow().len(), 1);
+        assert_eq!(platform.requests.borrow().len(), 1);
+
+        platform.requests.borrow_mut().clear();
+        bound.requests.borrow_mut().clear();
+        PLATFORM_FETCHER_OF_TEST.with(|fetcher| *fetcher.borrow_mut() = None);
+    });
+}
+
 #[test]
 fn a_load_is_cancelled_when_the_last_subscription_ends_and_restarts_later() {
     with_services(|_, fetcher| {
