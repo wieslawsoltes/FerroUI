@@ -50,18 +50,26 @@ pub trait AppBuilderDesktopExtensions {
     /// `false`.
     fn use_platform_jump_list(&self) -> AppBuilder;
 
-    /// Makes the text of the application follow the text size and bold text settings of the
-    /// system (WinUI's `UISettings.TextScaleFactor`), and the scroll bars and the contrast follow
-    /// the accessibility settings of the platform (#1829, #1832): registers the accessibility
-    /// settings of the operating system (`IPlatformAccessibilitySettings`) once the platform
-    /// services are set up, and turns on the text scaling of the controls
-    /// (`AppBuilder::with_controls_text_scaling`). Text is drawn at the size the platform scales it
-    /// to where `IsTextScaleFactorEnabled` is `true` (the default).
+    /// Makes the application follow the accessibility settings of the operating system (#1832):
+    /// registers them (`IPlatformAccessibilitySettings`) once the platform services are set up, so
+    /// that the scroll bars follow the scroll bar style of the system ("Show scroll bars" on
+    /// macOS, "Always show scrollbars" on Windows) and `contrast()` reports its contrast setting.
     ///
-    /// An application that does not call it links none of it: the platform's part is named only
-    /// here (docs/binary-size.md, section 10, rule 10). macOS reports the contrast and the scroller
-    /// style but no text size; Linux reports none of them. It applies to the windows made after the
-    /// call, so it is made while the application is configured.
+    /// An application that does not call it (or [`with_text_scaling`](Self::with_text_scaling),
+    /// which includes it) links none of it: the platform's part is named only here
+    /// (docs/binary-size.md, section 10, rule 10), and the values are the defaults. macOS reports
+    /// the contrast and the scroller style but no text size; Linux reports none of them.
+    fn with_accessibility_settings(&self) -> AppBuilder;
+
+    /// Makes the text of the application follow the text size and bold text settings of the
+    /// system (WinUI's `UISettings.TextScaleFactor`, #1829): the accessibility settings of the
+    /// operating system ([`with_accessibility_settings`](Self::with_accessibility_settings)), then
+    /// the text scaling of the controls (`AppBuilder::with_controls_text_scaling`). Text is drawn
+    /// at the size the platform scales it to where `IsTextScaleFactorEnabled` is `true` (the
+    /// default).
+    ///
+    /// An application that does not call it links none of it. It applies to the windows made after
+    /// the call, so it is made while the application is configured.
     fn with_text_scaling(&self) -> AppBuilder;
 }
 
@@ -141,8 +149,12 @@ impl AppBuilderDesktopExtensions for AppBuilder {
         self.after_platform_services_setup(|_| register_jump_list())
     }
 
+    fn with_accessibility_settings(&self) -> AppBuilder {
+        self.after_platform_services_setup(|_| register_accessibility_settings())
+    }
+
     fn with_text_scaling(&self) -> AppBuilder {
-        self.after_platform_services_setup(|_| register_accessibility_settings()).with_controls_text_scaling()
+        self.with_accessibility_settings().with_controls_text_scaling()
     }
 }
 
