@@ -114,11 +114,14 @@ The core (#1829) is in place:
 - **Enabling.** The iOS and Android platforms turn text scaling on for every application, as
   users of a phone expect; a desktop or browser application turns it on with one call,
   `with_text_scaling()` of the builder extension of its platform (`AppBuilderDesktopExtensions` of
-  `ferroui-desktop`, `BrowserAppBuilder` of `ferroui-browser`, both in the `ferroui` prelude). The
-  call does two things: it registers the accessibility settings of the platform
-  (`IPlatformAccessibilitySettings`) once the platform is set up, a step only a crate that knows
-  the backend can name, and it turns on the part of the controls
-  (`AppBuilder::with_controls_text_scaling`, which knows no platform). Enabling states the two
+  `ferroui-desktop`, which the `ferroui` prelude re-exports, or `BrowserAppBuilder` of
+  `ferroui-browser`). The call does two things: it registers the accessibility settings of the
+  platform (`IPlatformAccessibilitySettings`) once the platform is set up, which is
+  `with_accessibility_settings()` of the same extension, a step only a crate that knows the
+  backend can name, and it turns on the part of the controls
+  (`AppBuilder::with_controls_text_scaling`, which knows no platform). An application that follows
+  only the contrast and the scroll bar style of the system calls `with_accessibility_settings()`
+  alone. Enabling states the two
   functions the common paths call (the subscription of a top level and the scaling of a size and
   a weight), and the top levels and the text elements reach text scaling only through them, so an
   application that does not call it links none of it, the platform's part included: hello world
@@ -151,7 +154,10 @@ a thumb drag; nothing else is added. All of it lives with `ScrollBar`, and the t
 name it, so an application without scroll bars links none of it. The platform parts report the
 setting in `get_accessibility_values` of their `IPlatformAccessibilitySettings` and raise
 `accessibility_settings_changed` when it changes; a platform that does not keeps the default, and
-scroll bars hide as before.
+scroll bars hide as before. On the desktop and in the browser an application follows the setting
+with `with_accessibility_settings()` of the builder extension of its platform (or
+`with_text_scaling()`, which includes it), which registers those settings; Android and iOS register
+theirs for every application.
 
 #### Browser settings (#1833)
 
@@ -213,9 +219,10 @@ Windows (#1832):
 - **Registration.** The text size and the scroll bar setting are the
   `IPlatformAccessibilitySettings` of `Win32PlatformSettings`, which
   `ferroui_win32::register_accessibility_settings` registers once the platform is set up;
-  `with_text_scaling()` of the builder extension of `ferroui-desktop` (in the `ferroui` prelude)
-  calls it, and nothing else names the accessibility settings or the `UISettings` events, so an
-  application that does not make that call links none of it and reports the default values.
+  `with_accessibility_settings()` of the builder extension of `ferroui-desktop` (in the `ferroui`
+  prelude) calls it, `with_text_scaling()` includes that call, and nothing else names the
+  accessibility settings or the `UISettings` events, so an application that makes neither call
+  links none of it and reports the default values.
   Motion and the contrast theme are reported either way.
 
 macOS (#1832). macOS has no system text size for applications (no Dynamic Type) and no bold
@@ -242,9 +249,9 @@ when "Automatically based on mouse or trackpad" switches with the devices connec
 The contrast and the scroller style are read from AppKit through the Objective-C runtime, so the
 native library, which every application links whole, carries nothing for them.
 `ferroui_native::register_accessibility_settings` registers the service once the platform is set
-up; `with_text_scaling()` of the builder extension of `ferroui-desktop` (in the `ferroui` prelude)
-calls it, and nothing else names it, so an application that does not make that call links none of
-it and reports the default values (forced colours from a high contrast appearance still reach the
+up; `with_accessibility_settings()` of the builder extension of `ferroui-desktop` (in the
+`ferroui` prelude) calls it, and `with_text_scaling()` includes that call. Nothing else names it,
+so an application that makes neither call links none of it and reports the default values (forced colours from a high contrast appearance still reach the
 theme through the colour values).
 
 iOS (#1831). `PlatformSettings` of `ferroui-ios` reads the preferred content size category of the
@@ -260,7 +267,7 @@ when first asked for and again on `UIContentSizeCategory.didChangeNotification`,
 raises `accessibility_settings_changed` when it changed), reduce motion (`animations_enabled`), reduce transparency
 (`transparency_enabled`) and increase contrast (the contrast `More`; iOS has no forced colours) are
 read from UIAccessibility when asked; their notifications raise `accessibility_settings_changed`.
-`use_ios()` turns text scaling on (`AppBuilder::with_text_scaling`), so every iOS application
+`use_ios()` turns text scaling on (`AppBuilder::with_controls_text_scaling`), so every iOS application
 follows Dynamic Type and Bold Text.
 
 Android (#1830). `AndroidPlatformSettings` reads the font scale and the font weight adjustment of
@@ -279,7 +286,7 @@ members:
 | `animations_enabled` | `ValueAnimator.areAnimatorsEnabled()`: false with "remove animations" (an animator duration scale of 0) |
 
 A font scale, weight, contrast or animator change raises `accessibility_settings_changed`. `use_android()` turns text scaling on
-(`AppBuilder::with_text_scaling`), so every Android application follows the font scale and the
+(`AppBuilder::with_controls_text_scaling`), so every Android application follows the font scale and the
 font weight adjustment. Tests: `android_platform_settings.rs` (the linear and the non-linear
 curve, the cache and its bound, the events).
 
