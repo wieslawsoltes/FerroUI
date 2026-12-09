@@ -1251,7 +1251,8 @@ impl MarkupTyped for KeyTypeMetadata {
             m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
                 from_value: |v| {
                     i32::try_from(v).ok().map(|v| {
-                        std::rc::Rc::new(ferroboard_core::keys::KeyType(v)) as ferroui_base::BoxedValue
+                        std::rc::Rc::new(ferroboard_core::keys::KeyType(v))
+                            as ferroui_base::BoxedValue
                     })
                 },
                 to_value: |v| {
@@ -2104,7 +2105,8 @@ impl MarkupTyped for KeyIconMetadata {
             m.enum_values = Some(&ferroui_base::metadata::MarkupEnumValues::Functions {
                 from_value: |v| {
                     i32::try_from(v).ok().map(|v| {
-                        std::rc::Rc::new(ferroboard_core::keys::KeyIcon(v)) as ferroui_base::BoxedValue
+                        std::rc::Rc::new(ferroboard_core::keys::KeyIcon(v))
+                            as ferroui_base::BoxedValue
                     })
                 },
                 to_value: |v| {

@@ -300,7 +300,7 @@ impl StyledValue for EnumValue {
 /// What hands out a member as a value of its type (`&'static dyn Any`), finds the member of a
 /// numeric value or reads the numeric value of a value reads the table with the code below, which
 /// every enumeration shares: an enumeration costs its data, and no code of its own
-/// (docs/binary-size.md, section 4.27).
+/// (docs/binary-size.md, section 4.36).
 ///
 /// The members are an array of values of the type, in the order of the declaration. The
 /// representation of a member is its numeric value, the discriminant (the table checks that when it

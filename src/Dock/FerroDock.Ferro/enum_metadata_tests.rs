@@ -31,10 +31,7 @@ fn runtime_enum_metadata_retains_original_values_and_rejects_unknown_numbers() {
         assert_eq!(member.value, expected as i64);
         let value = member.get(metadata).unwrap();
         assert_eq!(value.downcast_ref::<DockOperation>(), Some(&expected));
-        assert_eq!(
-            metadata.enum_to_value(&*value),
-            Some(expected as i64)
-        );
+        assert_eq!(metadata.enum_to_value(&*value), Some(expected as i64));
         let converted = metadata.enum_from_value(expected as i64).unwrap();
         assert_eq!(converted.downcast_ref::<DockOperation>(), Some(&expected));
     }
