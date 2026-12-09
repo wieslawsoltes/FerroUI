@@ -452,6 +452,95 @@ static NSRecursiveLock *quartz_lock(void) {
   });
   return lock;
 }
+static id<MTLCommandQueue> ensure_queue(QMetalRenderer *r) {
+  if (!r.queue)
+    r.queue = [r.device newCommandQueueWithMaxCommandBufferCount:4096];
+  return r.queue;
+}
+static id<MTLRenderPipelineState> make_blended_render_pipeline(
+    QMetalRenderer *r, NSString *vs, NSString *fs) {
+  NSError *error = nil;
+  MTLRenderPipelineDescriptor *desc = [MTLRenderPipelineDescriptor new];
+  desc.vertexFunction = [r.library newFunctionWithName:vs];
+  desc.fragmentFunction = [r.library newFunctionWithName:fs];
+  desc.colorAttachments[0].pixelFormat = r.canvasFormat;
+  desc.colorAttachments[0].blendingEnabled = YES;
+  desc.colorAttachments[0].sourceRGBBlendFactor = MTLBlendFactorOne;
+  desc.colorAttachments[0].sourceAlphaBlendFactor = MTLBlendFactorOne;
+  desc.colorAttachments[0].destinationRGBBlendFactor =
+      MTLBlendFactorOneMinusSourceAlpha;
+  desc.colorAttachments[0].destinationAlphaBlendFactor =
+      MTLBlendFactorOneMinusSourceAlpha;
+  id<MTLRenderPipelineState> pso =
+      [r.device newRenderPipelineStateWithDescriptor:desc error:&error];
+  if (!pso)
+    NSLog(@"Quartz render pipeline %@/%@ failed: %@", vs, fs, error);
+  return pso;
+}
+static id<MTLComputePipelineState> make_compute_pipeline(QMetalRenderer *r,
+                                                         NSString *fn) {
+  NSError *error = nil;
+  id<MTLComputePipelineState> pso = [r.device
+      newComputePipelineStateWithFunction:[r.library newFunctionWithName:fn]
+                                    error:&error];
+  if (!pso)
+    NSLog(@"Quartz compute pipeline %@ failed: %@", fn, error);
+  return pso;
+}
+static id<MTLRenderPipelineState> ensure_draw_pipeline(QMetalRenderer *r,
+                                                       NSUInteger kind) {
+  switch (kind) {
+  case 0:
+    if (!r.pathPipeline)
+      r.pathPipeline =
+          make_blended_render_pipeline(r, @"draw_vertex", @"path_fragment");
+    return r.pathPipeline;
+  case 2:
+    if (!r.imagePipeline)
+      r.imagePipeline =
+          make_blended_render_pipeline(r, @"image_vertex", @"image_fragment");
+    return r.imagePipeline;
+  case 3:
+    if (!r.rectImagePipeline)
+      r.rectImagePipeline = make_blended_render_pipeline(
+          r, @"rect_image_vertex", @"rect_image_fragment");
+    return r.rectImagePipeline;
+  case 4:
+    if (!r.solidPipeline)
+      r.solidPipeline =
+          make_blended_render_pipeline(r, @"solid_vertex", @"solid_fragment");
+    return r.solidPipeline;
+  case 5:
+    if (!r.shadowPipeline)
+      r.shadowPipeline =
+          make_blended_render_pipeline(r, @"shadow_vertex", @"shadow_fragment");
+    return r.shadowPipeline;
+  default:
+    return r.draw;
+  }
+}
+static id<MTLComputePipelineState> ensure_paint_pipeline(QMetalRenderer *r) {
+  if (!r.paint)
+    r.paint = make_compute_pipeline(r, @"paint");
+  return r.paint;
+}
+static id<MTLComputePipelineState>
+ensure_convert_frame_pipeline(QMetalRenderer *r) {
+  if (!r.convertFrame)
+    r.convertFrame = make_compute_pipeline(r, @"convert_frame");
+  return r.convertFrame;
+}
+static id<MTLComputePipelineState>
+ensure_layer_filter_pipeline(QMetalRenderer *r) {
+  if (!r.layerFilter)
+    r.layerFilter = make_compute_pipeline(r, @"layer_filter");
+  return r.layerFilter;
+}
+static id<MTLComputePipelineState> ensure_gaussian_pipeline(QMetalRenderer *r) {
+  if (!r.gaussian)
+    r.gaussian = make_compute_pipeline(r, @"gaussian_pass");
+  return r.gaussian;
+}
 static QMetalRenderer *renderer(void) {
   static QMetalRenderer *r;
   static dispatch_once_t once;
@@ -475,7 +564,8 @@ static QMetalRenderer *renderer(void) {
       r.separateDestination =
           r.device.readWriteTextureSupport < MTLReadWriteTextureTier2 ||
           (forceSeparate && !strcmp(forceSeparate, "1"));
-      r.queue = [r.device newCommandQueueWithMaxCommandBufferCount:4096];
+      // Queue is created lazily (or adopted directly via qm_attach_queue) so
+      // windowed apps avoid creating and discarding a 4096-slot queue + sync.
       NSError *error = nil;
       const unsigned char *aotBytes =
           r.separateDestination ? q_metal_metallib_sep : q_metal_metallib_rw;
@@ -500,63 +590,21 @@ static QMetalRenderer *renderer(void) {
         r = nil;
         return;
       }
-      r.paint = [r.device
-          newComputePipelineStateWithFunction:[r.library
-                                                  newFunctionWithName:@"paint"]
-                                        error:&error];
-      if (!r.paint) {
+      // Only compile the three baseline Frame-1 render pipelines eagerly; all
+      // specialized render and compute pipelines compile lazily on first use.
+      r.draw = make_blended_render_pipeline(r, @"draw_vertex", @"draw_fragment");
+      r.solidPipeline =
+          make_blended_render_pipeline(r, @"solid_vertex", @"solid_fragment");
+      if (!r.draw || !r.solidPipeline) {
         r = nil;
         return;
       }
-      MTLRenderPipelineDescriptor *draw = [MTLRenderPipelineDescriptor new];
-      draw.vertexFunction = [r.library newFunctionWithName:@"draw_vertex"];
-      draw.fragmentFunction = [r.library newFunctionWithName:@"draw_fragment"];
-      draw.colorAttachments[0].pixelFormat = r.canvasFormat;
-      draw.colorAttachments[0].blendingEnabled = YES;
-      draw.colorAttachments[0].sourceRGBBlendFactor = MTLBlendFactorOne;
-      draw.colorAttachments[0].sourceAlphaBlendFactor = MTLBlendFactorOne;
-      draw.colorAttachments[0].destinationRGBBlendFactor =
-          MTLBlendFactorOneMinusSourceAlpha;
-      draw.colorAttachments[0].destinationAlphaBlendFactor =
-          MTLBlendFactorOneMinusSourceAlpha;
-      r.draw = [r.device newRenderPipelineStateWithDescriptor:draw
-                                                        error:&error];
-      if (!r.draw) {
-        NSLog(@"Quartz draw pipeline failed: %@", error);
-        r = nil;
-        return;
-      }
-      draw.fragmentFunction = [r.library newFunctionWithName:@"path_fragment"];
-      r.pathPipeline = [r.device newRenderPipelineStateWithDescriptor:draw
-                                                                error:&error];
-      draw.vertexFunction = [r.library newFunctionWithName:@"image_vertex"];
-      draw.fragmentFunction = [r.library newFunctionWithName:@"image_fragment"];
-      r.imagePipeline = [r.device newRenderPipelineStateWithDescriptor:draw
-                                                                 error:&error];
-      draw.vertexFunction =
-          [r.library newFunctionWithName:@"rect_image_vertex"];
-      draw.fragmentFunction =
-          [r.library newFunctionWithName:@"rect_image_fragment"];
-      r.rectImagePipeline =
-          [r.device newRenderPipelineStateWithDescriptor:draw error:&error];
-      draw.vertexFunction = [r.library newFunctionWithName:@"solid_vertex"];
-      draw.fragmentFunction = [r.library newFunctionWithName:@"solid_fragment"];
-      r.solidPipeline = [r.device newRenderPipelineStateWithDescriptor:draw
-                                                                 error:&error];
-      draw.vertexFunction = [r.library newFunctionWithName:@"shadow_vertex"];
-      draw.fragmentFunction = [r.library newFunctionWithName:@"shadow_fragment"];
-      r.shadowPipeline = [r.device newRenderPipelineStateWithDescriptor:draw
-                                                                  error:&error];
-      if (!r.pathPipeline || !r.imagePipeline || !r.rectImagePipeline ||
-          !r.solidPipeline || !r.shadowPipeline) {
-        NSLog(@"Quartz specialized pipeline failed: %@", error);
-        r = nil;
-        return;
-      }
-      draw.vertexFunction = [r.library newFunctionWithName:@"solid_vertex"];
-      draw.fragmentFunction = [r.library newFunctionWithName:@"clear_fragment"];
-      draw.colorAttachments[0].blendingEnabled = NO;
-      r.clearPipeline = [r.device newRenderPipelineStateWithDescriptor:draw
+      MTLRenderPipelineDescriptor *clear = [MTLRenderPipelineDescriptor new];
+      clear.vertexFunction = [r.library newFunctionWithName:@"solid_vertex"];
+      clear.fragmentFunction = [r.library newFunctionWithName:@"clear_fragment"];
+      clear.colorAttachments[0].pixelFormat = r.canvasFormat;
+      clear.colorAttachments[0].blendingEnabled = NO;
+      r.clearPipeline = [r.device newRenderPipelineStateWithDescriptor:clear
                                                                  error:&error];
       if (!r.clearPipeline) {
         r = nil;
@@ -566,26 +614,6 @@ static QMetalRenderer *renderer(void) {
       r.drawEdges = [NSMutableData new];
       r.drawImages = [NSMutableData new];
       r.scratchKey = [NSMutableData dataWithCapacity:1024];
-      r.convertFrame =
-          [r.device newComputePipelineStateWithFunction:
-                        [r.library newFunctionWithName:@"convert_frame"]
-                                                  error:&error];
-      if (!r.convertFrame) {
-        r = nil;
-        return;
-      }
-      r.layerFilter =
-          [r.device newComputePipelineStateWithFunction:
-                        [r.library newFunctionWithName:@"layer_filter"]
-                                                  error:&error];
-      r.gaussian =
-          [r.device newComputePipelineStateWithFunction:
-                        [r.library newFunctionWithName:@"gaussian_pass"]
-                                                  error:&error];
-      if (!r.layerFilter || !r.gaussian) {
-        r = nil;
-        return;
-      }
       r.texturePool = [NSMutableDictionary new];
       r.edgeCache = [NSMutableDictionary new];
       r.coverageImages = [NSMutableDictionary new];
@@ -618,7 +646,7 @@ static QMetalRenderer *renderer(void) {
       r.pathCache = CFDictionaryCreateMutable(NULL, 0, &pathKeys,
                                               &kCFTypeDictionaryValueCallBacks);
       r.event = [r.device newSharedEvent];
-      if (!r.queue || !r.event || !r.glyphCache || !r.glyphImages ||
+      if (!r.event || !r.glyphCache || !r.glyphImages ||
           !r.strikes ||
           !r.preparedRuns || !r.pathCache || !r.coveragePaths ||
           !r.rectanglePaths) {
@@ -685,7 +713,7 @@ static void commit(id<MTLCommandBuffer> cb) {
 static id<MTLCommandBuffer> raw_batch_buffer(void) {
   QMetalRenderer *r = renderer();
   if (!r.pending) {
-    r.pending = [r.queue commandBuffer];
+    r.pending = [ensure_queue(r) commandBuffer];
     if (!r.pending) {
       qm_record_fault(qm_generation());
       return nil;
@@ -886,12 +914,12 @@ static void flush_draws(void) {
       [r.encoderInputs addObject:r.drawImage];
     if (r.drawClip)
       [r.encoderInputs addObject:r.drawClip];
-    [enc setRenderPipelineState:r.drawKind == 0   ? r.pathPipeline
-                                : r.drawKind == 2 ? r.imagePipeline
-                                : r.drawKind == 3 ? r.rectImagePipeline
-                                : r.drawKind == 4 ? r.solidPipeline
-                                : r.drawKind == 5 ? r.shadowPipeline
-                                                  : r.draw];
+    id<MTLRenderPipelineState> pso = ensure_draw_pipeline(r, r.drawKind);
+    if (!pso) {
+      qm_record_fault(qm_generation());
+      return;
+    }
+    [enc setRenderPipelineState:pso];
     if (r.drawCount) {
       if (inlineDraws)
         [enc setVertexBytes:vertexData.bytes
@@ -1726,7 +1754,13 @@ static void dispatch(QMetalSurface *s, id<MTLTexture> target, QParams p,
     qm_record_fault(qm_generation());
     return;
   }
-  [enc setComputePipelineState:r.paint];
+  id<MTLComputePipelineState> paintPso = ensure_paint_pipeline(r);
+  if (!paintPso) {
+    [enc endEncoding];
+    qm_record_fault(qm_generation());
+    return;
+  }
+  [enc setComputePipelineState:paintPso];
   [enc setTexture:target atIndex:0];
   [enc setTexture:state.clip ?: r.white atIndex:1];
   [enc setTexture:image ?: r.white atIndex:2];
@@ -2003,7 +2037,9 @@ int qm_attach_queue(void *rawQueue) {
   id<MTLCommandQueue> queue = (__bridge id<MTLCommandQueue>)rawQueue;
   if (queue.device.registryID != r.device.registryID)
     return 0;
-  if (queue != r.queue) {
+  if (!r.queue) {
+    r.queue = queue;
+  } else if (queue != r.queue) {
     uint64_t value = ++r.eventValue;
     [batch_buffer() encodeSignalEvent:r.event value:value];
     flush_batch();
@@ -3691,9 +3727,11 @@ void qm_statistics(uint64_t *out, size_t count) {
   // Diagnostics include completion errors from everything previously submitted.
   LOCK if (!r) return;
   flush_batch();
-  id<MTLCommandBuffer> done = [r.queue commandBuffer];
-  commit(done);
-  [done waitUntilCompleted];
+  if (r.queue) {
+    id<MTLCommandBuffer> done = [r.queue commandBuffer];
+    commit(done);
+    [done waitUntilCompleted];
+  }
   for (size_t i = 0; i < MIN(count, 9); i++)
     out[i] = atomic_load(&counters[i]);
   UNLOCK
@@ -3718,7 +3756,12 @@ int qm_convert_frame(void *surface, void *rawTexture, int rec709, int flipped,
   if (!cb || !e)
     return 0;
   s.storage.dirty = CGRectMake(0, 0, s.texture.width, s.texture.height);
-  [e setComputePipelineState:r.convertFrame];
+  id<MTLComputePipelineState> convertPso = ensure_convert_frame_pipeline(r);
+  if (!convertPso) {
+    [e endEncoding];
+    return 0;
+  }
+  [e setComputePipelineState:convertPso];
   [e setTexture:s.texture atIndex:0];
   [e setTexture:source atIndex:1];
   vector_uint4 mode = {rec709, flipped, opaque, 0};
@@ -3972,10 +4015,13 @@ void qm_blur(void *surface, double sigma, double ax, double ay, double bx,
 #endif
   {
     // General affine covariance: convolve on each transformed local axis.
-    vector_float4 axis = {ax, ay, sigma, 0};
-    filter_compute(s, r.gaussian, &axis, sizeof(axis), 0, nil);
-    axis = (vector_float4){bx, by, sigma, 0};
-    filter_compute(s, r.gaussian, &axis, sizeof(axis), 0, nil);
+    id<MTLComputePipelineState> gaussianPso = ensure_gaussian_pipeline(r);
+    if (gaussianPso) {
+      vector_float4 axis = {ax, ay, sigma, 0};
+      filter_compute(s, gaussianPso, &axis, sizeof(axis), 0, nil);
+      axis = (vector_float4){bx, by, sigma, 0};
+      filter_compute(s, gaussianPso, &axis, sizeof(axis), 0, nil);
+    }
   }
   UNLOCK
 }
@@ -3985,7 +4031,9 @@ void qm_filter(void *surface, int kind, const float *data, size_t length,
   QMetalSurface *s = (__bridge QMetalSurface *)surface;
   id<MTLTexture> other =
       secondary ? ((__bridge QMetalSurface *)secondary).texture : nil;
-  filter_compute(s, r.layerFilter, data, length * sizeof(float), kind, other);
+  id<MTLComputePipelineState> filterPso = ensure_layer_filter_pipeline(r);
+  if (filterPso)
+    filter_compute(s, filterPso, data, length * sizeof(float), kind, other);
   UNLOCK
 }
 
