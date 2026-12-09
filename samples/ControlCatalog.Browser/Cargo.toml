@@ -26,7 +26,8 @@ ferroui-media-camera.workspace = true
 ferroui-devtools = { workspace = true, optional = true, default-features = false, features = ["browser"] }
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
-ferroui-browser = { workspace = true }
+# The contrast of the page as accessibility settings (`accessibility-settings`).
+ferroui-browser = { workspace = true, features = ["accessibility-settings"] }
 # The Inter faces are files of the site that the loader registers before the start, not data of
 # the module (#1549, item 1).
 ferroui-fonts-inter = { workspace = true, features = ["separate-assets"] }
