@@ -145,7 +145,9 @@ is `ShareUIOptions::selection_rect`, or the middle of the view without one. `Sha
 the controller's interface style. `completionWithItemsHandler` resolves the share: `Shared` with
 the activity type as the target, `Cancelled`, or `ShareError::Platform` with the error's
 description; a sheet released without calling it is a cancellation. A package without any of these
-items is `NoData`. Tests: the items of a package and the result mapping.
+items is `NoData`. The `share` feature of `ferroui-ios` (on by default) compiles it. Tests: the
+items of a package and the result mapping.
+
 #### Android (#1847)
 
 `AndroidShare`, created by the top level of an activity on first use, shows the Sharesheet:
