@@ -1607,14 +1607,14 @@ impl MarkupType {
     /// by handle (the text of an enumeration member, the parsing of text) then knows the type
     /// with the tables of types trimmed. With `full-reflection` the tables already hold
     /// every type, and this does nothing.
-    #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
+    #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), ferroui_no_reflection, test))]
     #[inline(always)]
     pub fn register_used(type_: &'static MarkupType) {
         let _ = type_;
     }
 
     /// Trimmed (without `full-reflection`): see the other definition.
-    #[cfg(not(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test)))]
+    #[cfg(not(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), ferroui_no_reflection, test)))]
     pub fn register_used(type_: &'static MarkupType) {
         registry().write().unwrap_or_else(|e| e.into_inner()).insert(type_);
     }
@@ -1622,12 +1622,12 @@ impl MarkupType {
     /// [`Self::register_used`] for the metadata of `T`, which is asked of the crate that
     /// declares `T` ([`MarkupTyped::__markup`]). With the tables of types every type is
     /// registered already and nothing is asked.
-    #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test))]
+    #[cfg(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), ferroui_no_reflection, test))]
     #[inline(always)]
     pub fn register_used_of<T: MarkupTyped + ?Sized>() {}
 
     /// Trimmed (without `full-reflection`): see the other definition.
-    #[cfg(not(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), test)))]
+    #[cfg(not(any(all(feature = "full-reflection", not(ferroui_bounded_reflection)), ferroui_no_reflection, test)))]
     #[inline]
     pub fn register_used_of<T: MarkupTyped + ?Sized>() {
         Self::register_used(T::__markup());
