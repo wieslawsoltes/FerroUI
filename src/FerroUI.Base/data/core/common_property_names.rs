@@ -19,7 +19,7 @@ pub(crate) fn is_indexer_update(source: Option<&dyn crate::AnyValue>, property_n
     // An indexer name as long as `Item` is `Item` itself.
     is_indexer_change(property_name)
         && (property_name.len() == INDEXER_NAME.len()
-            || !source.is_some_and(|source| ModelTypes::find_notify_collection_changed(source).is_some()))
+            || source.is_none_or(|source| ModelTypes::find_notify_collection_changed(source).is_none()))
 }
 
 #[cfg(test)]

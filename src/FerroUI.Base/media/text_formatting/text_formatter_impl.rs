@@ -51,7 +51,7 @@ impl TextFormatterImpl {
         let next_line_break = cached
             .text_end_of_line
             .as_ref()
-            .map(|text_end_of_line| TextLineBreak::new_rc(Some(text_end_of_line.clone()), resolved_flow_direction, false));
+            .map(|end_of_line| TextLineBreak::new_rc(Some(end_of_line.clone()), resolved_flow_direction, false));
 
         match paragraph_properties.text_wrapping() {
             TextWrapping::NoWrap => {
@@ -1387,7 +1387,7 @@ impl TextFormatter for TextFormatterImpl {
 
         let next_line_break = text_end_of_line
             .as_ref()
-            .map(|text_end_of_line| TextLineBreak::new_rc(Some(text_end_of_line.clone()), resolved_flow_direction, false));
+            .map(|end_of_line| TextLineBreak::new_rc(Some(end_of_line.clone()), resolved_flow_direction, false));
 
         // Store shaped runs in cache for reuse. The cache takes its own references;
         // the formatter keeps the fresh-from-shape references for the current line.
