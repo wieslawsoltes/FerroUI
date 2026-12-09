@@ -14,8 +14,8 @@ Two checks, each against the list of the known cases with their reasons
   build a way to be a file of the site instead (docs/apps.md, section 5).
 - **Duplicate crate versions** (`--duplicates`, needs `cargo`): the crates that are in the
   dependency graph of the browser catalog (`wasm32-unknown-emscripten`) and of the desktop facade
-  in two versions (`cargo tree -d`), and the same for each component workspace under
-  `components/`.
+  in two versions (`cargo tree -d`), and the same for the crates of each component under
+  `components/` (members of the workspace, docs/release-components.md, section 3.1).
 
 Without `--check` the report is printed and the exit status is 0. With `--check` a case that is
 not in the list fails (status 1), and so does an embedded-file entry of the list that matches
@@ -26,6 +26,7 @@ matches nothing is reported, not failed (another pull request's lock file update
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -173,25 +174,26 @@ def duplicates() -> list[tuple[str, int, str]]:
         (ROOT, ["-p", "control-catalog-browser", "--target", "wasm32-unknown-emscripten"], "browser"),
         (ROOT, ["-p", "ferroui-desktop", "--target", "all"], "desktop"),
     ]
-    for component in sorted((ROOT / "components").iterdir()):
-        if (component / "Cargo.toml").exists():
-            graphs.append((component, ["--workspace", "--target", "wasm32-unknown-emscripten"], f"{component.name}-browser"))
+    # The crates of a component, samples included, as the browser builds them: the members of the
+    # workspace below its directory.
+    metadata = subprocess.run(
+        ["cargo", "metadata", "--locked", "--no-deps", "--format-version", "1"],
+        cwd=ROOT, capture_output=True, text=True, check=True,
+    )
+    members = json.loads(metadata.stdout)["packages"]
+    for component in sorted(path for path in (ROOT / "components").iterdir() if path.is_dir()):
+        selection = []
+        for package in sorted(members, key=lambda package: package["name"]):
+            if Path(package["manifest_path"]).resolve().is_relative_to(component.resolve()):
+                selection += ["-p", package["name"]]
+        if selection:
+            graphs.append((ROOT, [*selection, "--target", "wasm32-unknown-emscripten"], f"{component.name}-browser"))
     found = []
     for directory, arguments, label in graphs:
-        # The lock files of the components lag behind the versions of the path crates of this
-        # repository between releases: their graph is resolved without `--locked`, and the lock
-        # file is put back as it was.
-        lock = directory / "Cargo.lock"
-        saved = lock.read_bytes() if lock.exists() else None
-        locked = ["--locked"] if directory == ROOT else []
-        try:
-            result = subprocess.run(
-                ["cargo", "tree", *locked, "-d", "-e", "normal,no-proc-macro", "--depth", "0", *arguments],
-                cwd=directory, capture_output=True, text=True,
-            )
-        finally:
-            if saved is not None and lock.read_bytes() != saved:
-                lock.write_bytes(saved)
+        result = subprocess.run(
+            ["cargo", "tree", "--locked", "-d", "-e", "normal,no-proc-macro", "--depth", "0", *arguments],
+            cwd=directory, capture_output=True, text=True,
+        )
         if result.returncode != 0:
             raise SystemExit(f"cargo tree failed for {label}:\n{result.stderr}")
         names: dict[str, list[str]] = {}
