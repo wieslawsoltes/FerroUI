@@ -1,5 +1,6 @@
 //! The fetcher of `http:` and `https:` images of iOS (#1906): an `IImageFetcher` over a data task
-//! of an `NSURLSession`, bound in the locator by the platform and created on first use.
+//! of an `NSURLSession`, handed over by the platform (`set_platform_image_fetcher`) and created on
+//! first use.
 //!
 //! One session of the default configuration (the shared URL cache and cookie storage, App
 //! Transport Security) serves every image; its delegate runs on a serial operation queue of its

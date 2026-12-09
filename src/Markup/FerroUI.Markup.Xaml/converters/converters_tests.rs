@@ -382,8 +382,10 @@ fn web_urls_convert_to_bitmap_images_that_load_when_shown() {
     assert!(!is_web_url("ferres://app/a.png"));
     assert!(!is_web_url("http:"));
 
-    // No asset loader and no render interface are needed: nothing is read until the image is
-    // shown.
+    // The conversion of text to an `IImage` is registered by the class of the controls that
+    // show images; it gives the bitmap image. No asset loader and no render interface are needed:
+    // nothing is read until the image is shown.
+    BitmapImage::register_value_conversions();
     let converted = BitmapTypeConverter::new()
         .convert_from(None, None, Some(&boxed("https://example.com/photo.jpg".to_string())))
         .unwrap()
