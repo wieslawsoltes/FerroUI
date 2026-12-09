@@ -288,6 +288,22 @@ impl AppBuilder {
         self.after_setup(move |_| action(&FontManager::current()))
     }
 
+    /// Makes the text of the application follow the text size and bold text settings of the
+    /// system (WinUI's `UISettings.TextScaleFactor`, iOS Dynamic Type and Bold Text, the font
+    /// scale and font weight adjustment of Android): text is drawn at the size the platform
+    /// scales it to and one weight heavier with bold text, where `IsTextScaleFactorEnabled` is
+    /// `true` (the default), and laid out again when the settings change (#1829).
+    ///
+    /// The iOS and Android platforms turn it on for every application; a desktop or browser
+    /// application turns it on with this call. Until it is on, nothing of text scaling is
+    /// linked into the application (docs/porting/native-os-integration.md, section 3.3). It
+    /// applies to the windows made after the call, so it is made while the application is
+    /// configured.
+    pub fn with_text_scaling(&self) -> AppBuilder {
+        crate::text_scaling::enable();
+        self.clone()
+    }
+
     /// Sets up the platform-specific services for the [`Application`].
     fn setup(&self) {
         if self.inner.runtime_platform_services_initializer.borrow().is_none() {
