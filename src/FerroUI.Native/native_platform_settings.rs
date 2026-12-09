@@ -72,6 +72,8 @@ fn to_system_colors(color: impl Fn(i32) -> u32) -> Option<SystemColors> {
 
 /// The platform settings of the macOS backend.
 pub struct NativePlatformSettings {
+    /// The settings themselves, for the callbacks of the observers registered on first use.
+    this: Weak<NativePlatformSettings>,
     base: DefaultPlatformSettings,
     platform_settings: ComPtr<IFrnPlatformSettings>,
     accessibility_settings: Option<ComPtr<IFrnAccessibilitySettings>>,
@@ -84,6 +86,10 @@ pub struct NativePlatformSettings {
     /// The optional scroller extension of the native library: overlay or legacy scrollers
     /// (#1832).
     scroller_settings: Option<ComPtr<IFrnScrollerSettings>>,
+    /// Whether the observer of the scroller style is registered: with the first subscriber of
+    /// `auto_hide_scroll_bars_changed` (the first scroll bar of the application), so that an
+    /// application without scroll bars registers none.
+    scroller_observed: Cell<bool>,
     color_values: Cell<Option<PlatformColorValues>>,
     last_language: RefCell<Option<String>>,
 }
@@ -167,13 +173,15 @@ impl NativePlatformSettings {
         let power_settings = platform_settings.cast::<IFrnPowerSettings>().ok();
         let contrast_settings = platform_settings.cast::<IFrnContrastSettings>().ok();
         let scroller_settings = platform_settings.cast::<IFrnScrollerSettings>().ok();
-        let this = Rc::new(NativePlatformSettings {
+        let this = Rc::new_cyclic(|this| NativePlatformSettings {
+            this: this.clone(),
             base: DefaultPlatformSettings::new(),
             platform_settings,
             accessibility_settings,
             power_settings,
             contrast_settings,
             scroller_settings,
+            scroller_observed: Cell::new(false),
             color_values: Cell::new(None),
             last_language: RefCell::new(None),
         });
@@ -190,11 +198,6 @@ impl NativePlatformSettings {
         if let Some(settings) = &this.power_settings {
             let callback = IFrnActionCallback::from_impl(PowerChangeCallback { settings: Rc::downgrade(&this) });
             settings.register_power_change(Some(&callback));
-        }
-        if let Some(settings) = &this.scroller_settings {
-            let callback =
-                IFrnActionCallback::from_impl(ScrollerStyleChangeCallback { settings: Rc::downgrade(&this) });
-            settings.register_scroller_style_change(Some(&callback));
         }
         this
     }
@@ -256,7 +259,7 @@ impl Drop for NativePlatformSettings {
         if let Some(settings) = &self.power_settings {
             settings.register_power_change(None);
         }
-        if let Some(settings) = &self.scroller_settings {
+        if let Some(settings) = self.scroller_settings.as_ref().filter(|_| self.scroller_observed.get()) {
             settings.register_scroller_style_change(None);
         }
     }
@@ -350,7 +353,14 @@ impl IPlatformSettings for NativePlatformSettings {
         self.scroller_settings.as_ref().is_none_or(|settings| settings.get_overlay_scrollers())
     }
 
+    /// The observer of the scroller style is registered with the first subscriber.
     fn auto_hide_scroll_bars_changed(&self, handler: Rc<dyn Fn()>) -> Rc<dyn IDisposable> {
+        if let Some(settings) = &self.scroller_settings {
+            if !self.scroller_observed.replace(true) {
+                let callback = IFrnActionCallback::from_impl(ScrollerStyleChangeCallback { settings: self.this.clone() });
+                settings.register_scroller_style_change(Some(&callback));
+            }
+        }
         self.base.auto_hide_scroll_bars_changed(handler)
     }
 }
@@ -471,6 +481,7 @@ mod tests {
         );
         let settings = NativePlatformSettings::new(native);
         assert!(settings.auto_hide_scroll_bars());
+        assert!(state.scroller_callback.borrow().is_none(), "no native scroller observer before the first subscriber");
         let seen = Rc::new(RefCell::new(Vec::new()));
         let subscription = {
             let seen = seen.clone();

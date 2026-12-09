@@ -144,7 +144,9 @@ The first four change with `NSWorkspaceAccessibilityDisplayOptionsDidChangeNotif
 (`accessibility_settings_changed`, and `color_values_changed` when the colours change), the
 scroller style with `NSPreferredScrollerStyleDidChangeNotification`
 (`auto_hide_scroll_bars_changed`), which macOS also posts when "Automatically based on mouse or
-trackpad" switches with the devices connected.
+trackpad" switches with the devices connected. The observer of the scroller style is registered
+with the first subscriber of `auto_hide_scroll_bars_changed`, the first scroll bar of the
+application, so an application without scroll bars registers none at start-up.
 iOS (#1831). `PlatformSettings` of `ferroui-ios` reads the preferred content size category of the
 application and scales text on the curve of the iOS text styles: the sizes of caption 2, caption 1,
 footnote, subheadline, callout, body, title 3, title 2, title 1 and large title at the default
