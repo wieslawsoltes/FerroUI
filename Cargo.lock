@@ -618,6 +618,8 @@ dependencies = [
  "ferroui-media-camera-android",
  "ferroui-media-video",
  "ferroui-media-video-android",
+ "ferroui-progpu",
+ "ferroui-progpu-rust",
  "ferroui-skia",
 ]
 
@@ -692,6 +694,8 @@ dependencies = [
  "ferroui-build",
  "ferroui-controls",
  "ferroui-ios",
+ "ferroui-progpu",
+ "ferroui-progpu-rust",
  "ferroui-quartz",
  "ferroui-skia",
  "objc2",
@@ -2731,6 +2735,8 @@ dependencies = [
  "ferroui-base",
  "ferroui-controls",
  "ferroui-frame-benchmarks",
+ "ferroui-progpu",
+ "ferroui-progpu-rust",
 ]
 
 [[package]]
@@ -2741,6 +2747,8 @@ dependencies = [
  "ferroui-controls",
  "ferroui-frame-benchmarks",
  "ferroui-ios",
+ "ferroui-progpu",
+ "ferroui-progpu-rust",
 ]
 
 [[package]]
@@ -3438,6 +3446,7 @@ dependencies = [
  "objc2-metal",
  "progpu",
  "wgpu 31.0.1",
+ "x11-dl",
 ]
 
 [[package]]
@@ -3618,6 +3627,8 @@ dependencies = [
  "ferroui-harfbuzz",
  "ferroui-headless",
  "ferroui-metal",
+ "ferroui-progpu",
+ "ferroui-progpu-rust",
  "ferroui-render3d",
  "ferroui-skia",
  "ferroui-svg",
@@ -4465,9 +4476,48 @@ dependencies = [
  "ferroui-skia",
  "ferroui-themes-fluent",
  "ferroui-vello",
+ "ferroui-wayland",
  "ferroui-win32",
+ "ferroui-x11",
  "serde_json",
  "url",
+]
+
+[[package]]
+name = "gauntlet-benchmark-android"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-android",
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-progpu",
+ "ferroui-progpu-rust",
+ "gauntlet-benchmark",
+]
+
+[[package]]
+name = "gauntlet-benchmark-browser"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-browser",
+ "ferroui-controls",
+ "ferroui-progpu",
+ "ferroui-skia",
+ "gauntlet-benchmark",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "gauntlet-benchmark-ios"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-controls",
+ "ferroui-ios",
+ "ferroui-progpu",
+ "ferroui-progpu-rust",
+ "gauntlet-benchmark",
 ]
 
 [[package]]
