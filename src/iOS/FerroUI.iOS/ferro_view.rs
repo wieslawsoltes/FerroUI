@@ -624,7 +624,8 @@ pub struct TopLevelImpl {
     view: Weak<FerroView>,
     pub(crate) insets_manager: Rc<InsetsManager>,
     feedback: Rc<dyn IPlatformFeedback>,
-    /// The share sheet (#1847), created on first use.
+    /// The share sheet (#1847), created on first use; the `share` feature.
+    #[cfg(feature = "share")]
     share: OnceCell<Rc<crate::ios_share::IosShare>>,
     text_input_method: Rc<dyn ITextInputMethodImpl>,
     input_pane: Rc<dyn IInputPane>,
@@ -655,6 +656,7 @@ impl TopLevelImpl {
             view: Weak::from_retained(view),
             insets_manager: insets_manager.clone(),
             feedback: Rc::new(IosPlatformFeedback::new(Weak::from_retained(view))),
+            #[cfg(feature = "share")]
             share: OnceCell::new(),
             text_input_method: Rc::new(ViewTextInputMethod { view: Weak::from_retained(view) }),
             input_pane: UIKitInputPane::instance(),
@@ -778,6 +780,9 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(service));
         }
 
+        // The share sheet with the `share` feature only: this arm names the share, so an
+        // application built without the feature links none of it.
+        #[cfg(feature = "share")]
         if feature_type == TypeId::of::<dyn ferroui_base::platform::IShareImpl>() {
             let share = self.share.get_or_init(|| crate::ios_share::IosShare::new(self.view.clone()));
             let share: Rc<dyn ferroui_base::platform::IShareImpl> = share.clone();

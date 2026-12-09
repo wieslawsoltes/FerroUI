@@ -181,7 +181,12 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
 ] }
 
 [features]
-default = ["skia"]
+default = ["skia", "share"]
+# The share sheet for `DataTransferManager` (#1847, docs/porting/native-os-integration.md, section
+# 3.6). On by default, as the share UI users of a phone expect; an application built without it
+# (`default-features = false` without `share`) links none of it, and
+# `DataTransferManager::is_supported` is then `false`.
+share = []
 skia = ["dep:ferroui-skia", "dep:ferroui-harfbuzz"]
 # Opt in with --no-default-features to exclude Skia and HarfBuzz entirely.
 quartz-metal = ["dep:ferroui-quartz", "ferroui-quartz/metal"]
