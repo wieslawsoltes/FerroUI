@@ -131,7 +131,8 @@ Windows (#1832):
 
 - **Text size.** `UISettings.TextScaleFactor` (`IUISettings2`, 1 to 2.25), read on first use and
   kept; `TextScaleFactorChanged` is registered then. Text follows WinUI's curve, the default of
-  `text_scale`.
+  `text_scale`, in an application that turns text scaling on (`AppBuilder::with_text_scaling`;
+  WinUI always follows it, FerroUI leaves the choice to a desktop application for binary size).
 - **Scroll bars.** `UISettings.AutoHideScrollBars` (`IUISettings5`) is the core's
   `IPlatformSettings::auto_hide_scroll_bars`, read on first use and kept; its change raises
   `auto_hide_scroll_bars_changed`. With "Always show scrollbars" the scroll bars stay expanded (the
@@ -143,9 +144,10 @@ Windows (#1832):
 - **Motion and contrast.** `AnimationsEnabled` is read for each animation as before, and
   `SPI_SETCLIENTAREAANIMATION` now raises `accessibility_settings_changed`. High contrast is the
   contrast theme reading of #560, reported by `contrast` as forced colors.
-- **Cost.** Nothing at start-up: the factor is read when the first window is made (one
-  `UISettings` activation, which also registers the events) and the scroll bar setting when the
-  first scroll bar is attached.
+- **Cost.** Nothing at start-up: with text scaling on, the factor is read when the first window
+  is made (one `UISettings` activation, which also registers the events); the scroll bar setting
+  is read when the first scroll bar is attached. An application without text scaling and without
+  scroll bars reads neither and registers no event.
 macOS (#1832). macOS has no system text size for applications (no Dynamic Type) and no bold
 text setting, so the text scale factor stays 1. `NativePlatformSettings` reads the rest from
 `NSWorkspace` and `NSScroller` through optional native interfaces of the platform settings
