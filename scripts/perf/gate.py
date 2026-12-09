@@ -1196,10 +1196,11 @@ def device_application(side: Side) -> str:
     return f"{DEVICE_APPLICATION}.{side.name}"
 
 
-def device_build_args(device: Device) -> list[str]:
+def device_build_args(side: Side, device: Device) -> list[str]:
+    extra = [] if side.backend == "skia" else ["--no-default-features", "--features", side.backend]
     if device.kind == "android":
-        return ["build", "-p", ANDROID_PACKAGE, "--lib", "--target", device.target, "--release"]
-    return ["build", "-p", IOS_PACKAGE, "--target", device.target, "--release", "--bin", IOS_BINARY]
+        return ["build", "-p", ANDROID_PACKAGE, "--lib", "--target", device.target, "--release", *extra]
+    return ["build", "-p", IOS_PACKAGE, "--target", device.target, "--release", "--bin", IOS_BINARY, *extra]
 
 
 def build_device(side: Side, device: Device, scratch: Path, logs: Path, echo: bool) -> None:
@@ -1211,7 +1212,7 @@ def build_device(side: Side, device: Device, scratch: Path, logs: Path, echo: bo
     name = f"Frames {side.name}"
     if device.kind == "android":
         env = android_environment(side.root)
-        run_cargo(side, device_build_args(device), env, logs / f"build-window-{side.name}.log", echo)
+        run_cargo(side, device_build_args(side, device), env, logs / f"build-window-{side.name}.log", echo)
         command = [
             "bash", str(side.root / "scripts/android/apk.sh"), "package", "--package", ANDROID_PACKAGE, "--release",
             "--abi", device.abi, "--application-id", application, "--label", name, "--out", str(out), "--no-cargo",
@@ -1225,7 +1226,7 @@ def build_device(side: Side, device: Device, scratch: Path, logs: Path, echo: bo
         run_tool(device.adb("install", "-r", package), log=logs / f"install-window-{side.name}.log")
     else:
         sdk = run_tool(["xcrun", "--sdk", "iphonesimulator", "--show-sdk-path"]).strip()
-        run_cargo(side, device_build_args(device), {"SDKROOT": sdk}, logs / f"build-window-{side.name}.log", echo)
+        run_cargo(side, device_build_args(side, device), {"SDKROOT": sdk}, logs / f"build-window-{side.name}.log", echo)
         command = [
             "bash", str(side.root / "scripts/ios/bundle.sh"), "--package", IOS_PACKAGE, "--bin", IOS_BINARY,
             "--target", device.target, "--profile", "release", "--bundle-id", application, "--name", name,
@@ -1287,6 +1288,8 @@ def run_device_window(side: Side, device: Device, scene: str, seconds: float, lo
             )
     else:
         env = {**os.environ, "SIMCTL_CHILD_FRAMES_SCENE": scene, "SIMCTL_CHILD_PERF_REPORT": "1"}
+        if side.backend != "skia":
+            env["SIMCTL_CHILD_FERROUI_RENDERER"] = side.backend
         launch = ["xcrun", "simctl", "launch", "--console-pty", "--terminate-running-process", device.simulator, application]
         try:
             report = read_perf(launch, env, None, seconds, log, echo)
