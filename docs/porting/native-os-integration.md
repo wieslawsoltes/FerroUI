@@ -170,6 +170,15 @@ accessibility observer follows both, so each raises `accessibility_settings_chan
 own, and the settings object keeps nothing for it (the interface is asked for when the values are
 read), so an application that never reads the scroller style carries no field, callback or
 observer for it.
+
+The last three, the `IPlatformAccessibilitySettings` of `NativePlatformSettings` and its
+registration, and the native part of the scroller style (`FRN_ACCESSIBILITY_SETTINGS`: the
+`IFrnScrollerSettings` extension and its observer) are the `accessibility-settings` feature of
+`ferroui-native`, off by default: an application that follows them turns it on through
+`ferroui-desktop/accessibility-settings` (or `ferroui/accessibility-settings`). Without it macOS
+reports the default values (forced colours from a high contrast appearance stay, through the colour
+values); motion and transparency are reported either way.
+
 iOS (#1831). `PlatformSettings` of `ferroui-ios` reads the preferred content size category of the
 application and scales text on the curve of the iOS text styles: the sizes of caption 2, caption 1,
 footnote, subheadline, callout, body, title 3, title 2, title 1 and large title at the default
