@@ -170,6 +170,13 @@ Windows (#1832):
   is made (one `UISettings` activation, which also registers the events); the scroll bar setting
   is read when the first scroll bar is attached. An application without text scaling and without
   scroll bars reads neither and registers no event.
+- **Feature.** The text size and the scroll bar setting, the `IPlatformAccessibilitySettings` of
+  `Win32PlatformSettings`, its registration and the handling of `WM_UI_SETTINGS_CHANGED` are the
+  `accessibility-settings` feature of `ferroui-win32`, off by default: an application that follows
+  them (a desktop application that enables text scaling among them) turns it on through
+  `ferroui-desktop/accessibility-settings` (or `ferroui/accessibility-settings`). Without it
+  Windows reports the default values; motion and the contrast theme are reported either way.
+
 macOS (#1832). macOS has no system text size for applications (no Dynamic Type) and no bold
 text setting, so the text scale factor stays 1. `NativePlatformSettings` reads the rest from
 `NSWorkspace` and `NSScroller` through optional native interfaces of the platform settings
