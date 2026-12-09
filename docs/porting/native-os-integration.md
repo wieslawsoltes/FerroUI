@@ -146,7 +146,7 @@ namespace `org.freedesktop.appearance`):
 - **Motion.** `reduced-motion` (1 is reduced) is `animations_enabled`, read at start and on
   `SettingChanged`.
 - **Contrast.** `contrast` (1 is higher contrast) was already the contrast preference of the colour
-  values (#560); `contrast` reports it as forced colours. A change of either now also raises
+  values (#560); `contrast()` reports it as forced colours. A change of either now also raises
   `accessibility_settings_changed`, as does a first read that differs from the defaults.
 - **Accent colour.** `accent-color`, as before.
 - **Text size and scroll bars.** Not in the portal namespace. GNOME folds `text-scaling-factor`

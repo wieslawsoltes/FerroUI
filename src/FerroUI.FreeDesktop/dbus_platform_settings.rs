@@ -625,7 +625,9 @@ mod tests {
         assert!(settings.animations_enabled());
         pump_until(|| !settings.animations_enabled());
         assert_eq!(announced.get(), 1);
-        assert_eq!(settings.contrast(), PlatformContrast::Normal);
+        // The contrast as the contract object answers it.
+        let contrast = || (&*settings as &dyn IPlatformSettings).contrast();
+        assert_eq!(contrast(), PlatformContrast::Normal);
 
         // The user turns animations on again, then the same value once more: one change.
         f.connections.emit(PATH, INTERFACE, "SettingChanged", &(APPEARANCE, "reduced-motion", Variant::U32(0)));
@@ -636,7 +638,7 @@ mod tests {
 
         // High contrast: forced colours, announced with the colour values.
         f.connections.emit(PATH, INTERFACE, "SettingChanged", &(APPEARANCE, "contrast", Variant::U32(1)));
-        pump_until(|| settings.contrast() == PlatformContrast::ForcedColors);
+        pump_until(|| contrast() == PlatformContrast::ForcedColors);
         assert_eq!(announced.get(), 3);
         let _ = &f.values;
     }
