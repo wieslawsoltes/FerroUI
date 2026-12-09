@@ -7,6 +7,7 @@
 
 #import <Foundation/Foundation.h>
 #import <Metal/Metal.h>
+#import <TargetConditionals.h>
 #import <dispatch/dispatch.h>
 #import <objc/runtime.h>
 #import <os/lock.h>
@@ -39,6 +40,11 @@ static NewComputePipelineState fronted_compute_pso_original[FRONTED_CLASSES];
 static int fronted_count = 0;
 
 static bool binary_archive_disabled(void) {
+#if TARGET_OS_SIMULATOR
+    // Apple's iOS Simulator Metal device reports `architecture == nil`, causing
+    // `-[_MTLBinaryArchive serializeToURL:error:]` to abort inside `MTLLoader`.
+    return true;
+#else
     const char* cache_env = getenv("FERROUI_SHADER_CACHE");
     if (cache_env != NULL && (strcmp(cache_env, "0") == 0 || strcmp(cache_env, "off") == 0 || strcmp(cache_env, "false") == 0)) {
         return true;
@@ -52,6 +58,7 @@ static bool binary_archive_disabled(void) {
         return true;
     }
     return false;
+#endif
 }
 
 static dispatch_queue_t binary_archive_queue(void) {
@@ -325,6 +332,26 @@ static id<MTLComputePipelineState> compute_pso_with_descriptor(
     return fronted_compute_pso_original[idx](self, _cmd, descriptor, options, reflection, error);
 }
 
+#if TARGET_OS_SIMULATOR
+// Apple's iOS Simulator `MTLSimDevice` advertises `newIndirectCommandBufferWithDescriptor:...`
+// via `respondsToSelector:` but unconditionally aborts (`not supported in the simulator`) when
+// called (for example by `wgpu-hal 31`'s startup ICB probe). Return `nil` per Metal's documented
+// contract so callers cleanly fall back to direct draw encoding.
+static id<MTLIndirectCommandBuffer> simulator_no_icb(
+    id self,
+    SEL _cmd,
+    MTLIndirectCommandBufferDescriptor* descriptor,
+    NSUInteger maxCommandCount,
+    MTLResourceOptions options) __attribute__((ns_returns_retained)) {
+    (void)self;
+    (void)_cmd;
+    (void)descriptor;
+    (void)maxCommandCount;
+    (void)options;
+    return nil;
+}
+#endif
+
 static Method find_method_on_hierarchy(id device, SEL selector, Class* out_owner) {
     for (Class cls = object_getClass(device); cls != Nil; cls = class_getSuperclass(cls)) {
         unsigned int count = 0;
@@ -387,6 +414,13 @@ bool ferroui_metal_shader_libraries_install(void* device_pointer) {
             fronted_compute_pso_original[slot] = (NewComputePipelineState)method_getImplementation(cpso_method);
             method_setImplementation(cpso_method, (IMP)compute_pso_with_descriptor);
         }
+#if TARGET_OS_SIMULATOR
+        Method icb_method = find_method_on_hierarchy(
+            device, @selector(newIndirectCommandBufferWithDescriptor:maxCommandCount:options:), NULL);
+        if (icb_method != NULL) {
+            method_setImplementation(icb_method, (IMP)simulator_no_icb);
+        }
+#endif
         installed = true;
     }
     os_unfair_lock_unlock(&fronted_lock);
