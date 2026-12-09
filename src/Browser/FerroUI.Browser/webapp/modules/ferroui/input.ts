@@ -1,8 +1,11 @@
 import { CaretHelper } from "./caretHelper";
+import { keyboardRectOf } from "./inputPaneGeometry";
 import { FerroExports } from "./ferroExports";
+import { subscribeGamepadEvents } from "./gamepad";
 import { StorageItem } from "../storage/storageItem";
 import {
-    applyMaskedInput, applyTextInputOptions, isUnforwardedMaskedInsertion, rememberMaskedText, restoreMaskedText
+    applyInputElementOptions, applyMaskedInput, applyTextInputOptions, isUnforwardedMaskedInsertion, rememberMaskedText,
+    restoreMaskedText
 } from "./inputOptions";
 import { ViewBox, viewBoxOf, viewPoint } from "./pointerPosition";
 import { readTextSelection, setTextInputState as writeTextInputState, subscribeTextInput, TextInputElement, writeTextSelection } from "./textInput";
@@ -136,6 +139,29 @@ export class InputHelper {
         }
 
         return format === "text/plain" || format === "text/html" || format === "image/png";
+    }
+
+    private static clipboardChangeListener?: () => void;
+
+    // The clipboardchange event of the Clipboard API: in Chromium-based browsers, not yet in
+    // Firefox or Safari. Nothing is read: the application asks for the data when it wants it.
+    public static isClipboardChangeSupported(globalThis: any): boolean {
+        const clipboard = globalThis?.navigator?.clipboard;
+        return clipboard != null && "onclipboardchange" in clipboard;
+    }
+
+    public static listenToClipboardChanges(globalThis: any, listen: boolean): void {
+        const clipboard = globalThis?.navigator?.clipboard;
+        if (clipboard == null) {
+            return;
+        }
+        if (listen && InputHelper.clipboardChangeListener === undefined) {
+            InputHelper.clipboardChangeListener = () => FerroExports.InputHelper?.OnClipboardChange();
+            clipboard.addEventListener("clipboardchange", InputHelper.clipboardChangeListener);
+        } else if (!listen && InputHelper.clipboardChangeListener !== undefined) {
+            clipboard.removeEventListener("clipboardchange", InputHelper.clipboardChangeListener);
+            InputHelper.clipboardChangeListener = undefined;
+        }
     }
 
     public static createWriteableClipboardSource(): WriteableClipboardSource {
@@ -399,6 +425,10 @@ export class InputHelper {
         const paneSub = this.subscribeKeyboardGeometryChange(element, topLevelId);
         // Not in the original, which never tells the framework that the view lost the focus.
         const focusSub = this.subscribeFocusEvents(element, topLevelId);
+        // Not in the original: poll the browser Gamepad API when a controller is connected.
+        const gamepadSub = subscribeGamepadEvents(element, (isDown, code, key) => {
+            FerroExports.InputHelper?.OnGamepadKey?.(topLevelId, isDown, code, key);
+        });
 
         return () => {
             keySub();
@@ -407,6 +437,7 @@ export class InputHelper {
             dndSub();
             paneSub();
             focusSub();
+            gamepadSub();
         };
     }
 
@@ -473,6 +504,16 @@ export class InputHelper {
 
     private static readonly handledDeleteKeys = new WeakSet<EventTarget>();
 
+    // Not in the original, which passes the key of the event as it is. A key pressed while the
+    // input method composes belongs to the input method: the Enter or Space that picks a
+    // candidate, the arrows that move through them. Chrome and Firefox report "Process" for it on
+    // some systems and the literal key on others (macOS), with `isComposing` set. The framework
+    // gets "Process" (`Key::ImeProcessed`, with the physical key in `code`) in both cases, so a
+    // shortcut of the application on Enter does not run while a candidate is picked.
+    private static keyOf(args: KeyboardEvent): string {
+        return args.isComposing ? "Process" : args.key;
+    }
+
     public static subscribeKeyEvents(element: HTMLInputElement, topLevelId: number) {
         // Differs from the original, which awaits the answer of the framework and prevents the
         // default action afterwards: the answer is synchronous, so that the decision is made while
@@ -485,7 +526,7 @@ export class InputHelper {
             this.pasteKeyDown = pasteShortcut ? args : undefined;
             try {
                 const handled: boolean =
-                    FerroExports.InputHelper?.OnKeyDown(topLevelId, args.code, args.key, this.getModifiers(args)) ?? false;
+                    FerroExports.InputHelper?.OnKeyDown(topLevelId, args.code, this.keyOf(args), this.getModifiers(args)) ?? false;
                 // A browser that reports a delete key with the input method code keeps its
                 // default action, which arrives as a delete input event after this key has
                 // already deleted.
@@ -507,7 +548,7 @@ export class InputHelper {
         const keyUpHandler = (args: KeyboardEvent) => {
             this.handledDeleteKeys.delete(element);
             const handled: boolean =
-                FerroExports.InputHelper?.OnKeyUp(topLevelId, args.code, args.key, this.getModifiers(args)) ?? false;
+                FerroExports.InputHelper?.OnKeyUp(topLevelId, args.code, this.keyOf(args), this.getModifiers(args)) ?? false;
             if (this.shouldPreventDefault(args, handled)) {
                 args.preventDefault();
             }
@@ -779,11 +820,23 @@ export class InputHelper {
             const [x, y] = viewPoint(box, args.clientX, args.clientY);
             FerroExports.InputHelper?.OnPointerMove(
                 topLevelId, args.pointerType, args.pointerId, x, y,
-                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0, this.getModifiers(args), eventAge(args), args);
+                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0,
+                args.width ?? 0, args.height ?? 0,
+                this.getModifiers(args), eventAge(args), args);
             args.preventDefault();
         };
 
+        // Not in the original: the touches that are down, for the pinch of Safari's gesture events
+        // below, and the time of the last wheel event with Control.
+        const touches = new Set<number>();
+        let lastControlWheel = -Infinity;
+        const trackTouch = (args: PointerEvent, down: boolean) => {
+            if (args.pointerType !== "touch") { return; }
+            if (down) { touches.add(args.pointerId); } else { touches.delete(args.pointerId); }
+        };
+
         const pointerDownHandler = (args: PointerEvent) => {
+            trackTouch(args, true);
             if (isForNativeControl(args)) {
                 return;
             }
@@ -791,9 +844,17 @@ export class InputHelper {
             const focusScope = root instanceof ShadowRoot ? root : element.ownerDocument;
             const focused = focusScope.activeElement;
             const [x, y] = positionOf(args);
+            // Not in the original. A primary touch starts a new touch sequence: no other touch
+            // is down then. Touches whose end the page never received (it was hidden, or the
+            // browser dropped the events) are cancelled before this one goes down.
+            if (args.pointerType === "touch" && args.isPrimary && args.isTrusted) {
+                FerroExports.InputHelper?.OnTouchSequenceStart(topLevelId, args.pointerId);
+            }
             FerroExports.InputHelper?.OnPointerDown(
                 topLevelId, args.pointerType, args.pointerId, args.button, x, y,
-                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0, this.getModifiers(args), eventAge(args));
+                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0,
+                args.width ?? 0, args.height ?? 0,
+                this.getModifiers(args), eventAge(args));
             // Canceling the pointer event also cancels the browser's focus assignment.
             // A press on non-focusable canvas content still enters the view.
             if (args.isPrimary && args.button === 0 &&
@@ -804,24 +865,40 @@ export class InputHelper {
         };
 
         const pointerUpHandler = (args: PointerEvent) => {
+            trackTouch(args, false);
             if (isForNativeControl(args)) {
                 return;
             }
             const [x, y] = positionOf(args);
             FerroExports.InputHelper?.OnPointerUp(
                 topLevelId, args.pointerType, args.pointerId, args.button, x, y,
-                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0, this.getModifiers(args), eventAge(args));
+                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0,
+                args.width ?? 0, args.height ?? 0,
+                this.getModifiers(args), eventAge(args));
             args.preventDefault();
         };
 
         const pointerCancelHandler = (args: PointerEvent) => {
+            trackTouch(args, false);
             if (isForNativeControl(args)) {
                 return;
             }
             const [x, y] = positionOf(args);
             FerroExports.InputHelper?.OnPointerCancel(
                 topLevelId, args.pointerType, args.pointerId, x, y,
-                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0, this.getModifiers(args), eventAge(args));
+                args.pressure, args.tiltX, args.tiltY, args.twist ?? 0,
+                args.width ?? 0, args.height ?? 0,
+                this.getModifiers(args), eventAge(args));
+        };
+
+        const pointerLeaveHandler = (args: PointerEvent) => {
+            if (isForNativeControl(args)) {
+                return;
+            }
+            const [x, y] = positionOf(args);
+            FerroExports.InputHelper?.OnPointerLeave?.(
+                topLevelId, args.pointerType, args.pointerId, x, y,
+                this.getModifiers(args), eventAge(args));
         };
 
         // Differs from the original, which does not pass the unit of the deltas: a browser reports
@@ -830,10 +907,47 @@ export class InputHelper {
             if (isForNativeControl(args)) {
                 return;
             }
+            if (args.ctrlKey) { lastControlWheel = args.timeStamp; }
             const [x, y] = positionOf(args);
             FerroExports.InputHelper?.OnWheel(
                 topLevelId, x, y, args.deltaX, args.deltaY, args.deltaMode, this.getModifiers(args));
             args.preventDefault();
+        };
+
+        // Not in the original. Safari on macOS reports the pinch of a trackpad as gesture events
+        // (`gesturestart`, `gesturechange`, `gestureend`, with the scale since the start) instead
+        // of the wheel events with Control that other browsers send for it, and zooms the whole
+        // page when they are not prevented. The pinch reaches the framework as those wheel
+        // events, with Chromium's step: deltaY = -100 * ln(scale / previous scale) pixels. A pinch
+        // of touches (Safari on iOS) arrives as touch pointers and is left to them; a browser
+        // that also sends the wheel events is not counted twice.
+        // WebKit's GestureEvent, which the DOM types of TypeScript do not have.
+        type GestureEvent = MouseEvent & { readonly scale?: number };
+        let gestureScale = 1;
+        const validScale = (scale: unknown): scale is number => typeof scale === "number" && Number.isFinite(scale) && scale > 0;
+        const gestureStartHandler = (args: Event) => {
+            args.preventDefault();
+            const scale = (args as GestureEvent).scale;
+            gestureScale = validScale(scale) ? scale : 1;
+        };
+        const gestureChangeHandler = (args: Event) => {
+            args.preventDefault();
+            const gesture = args as GestureEvent;
+            const scale = gesture.scale;
+            if (!validScale(scale)) { return; }
+            const previous = gestureScale;
+            gestureScale = scale;
+            if (touches.size > 0 || args.timeStamp - lastControlWheel < 100 || isForNativeControl(args)) { return; }
+            const [x, y] = positionOf(gesture);
+            let modifiers = RawInputModifiers.Control;
+            if (gesture.altKey) { modifiers |= RawInputModifiers.Alt; }
+            if (gesture.shiftKey) { modifiers |= RawInputModifiers.Shift; }
+            if (gesture.metaKey) { modifiers |= RawInputModifiers.Meta; }
+            FerroExports.InputHelper?.OnWheel(topLevelId, x, y, 0, -100 * Math.log(scale / previous), 0, modifiers);
+        };
+        const gestureEndHandler = (args: Event) => {
+            args.preventDefault();
+            gestureScale = 1;
         };
 
         element.addEventListener("pointermove", pointerMoveHandler);
@@ -841,6 +955,10 @@ export class InputHelper {
         element.addEventListener("pointerup", pointerUpHandler);
         element.addEventListener("wheel", wheelHandler);
         element.addEventListener("pointercancel", pointerCancelHandler);
+        element.addEventListener("gesturestart", gestureStartHandler);
+        element.addEventListener("gesturechange", gestureChangeHandler);
+        element.addEventListener("gestureend", gestureEndHandler);
+        element.addEventListener("pointerleave", pointerLeaveHandler);
 
         return () => {
             // Differs from the original, which removes a "pointerover" listener that was never
@@ -849,7 +967,11 @@ export class InputHelper {
             element.removeEventListener("pointerdown", pointerDownHandler);
             element.removeEventListener("pointerup", pointerUpHandler);
             element.removeEventListener("pointercancel", pointerCancelHandler);
+            element.removeEventListener("pointerleave", pointerLeaveHandler);
             element.removeEventListener("wheel", wheelHandler);
+            element.removeEventListener("gesturestart", gestureStartHandler);
+            element.removeEventListener("gesturechange", gestureChangeHandler);
+            element.removeEventListener("gestureend", gestureEndHandler);
         };
     }
 
@@ -950,6 +1072,26 @@ export class InputHelper {
             };
         }
 
+        // Not in the original, which reports no keyboard without the VirtualKeyboard API. There
+        // (Safari on iOS, Firefox on Android) the keyboard shows as a visual viewport that ends
+        // above it (`keyboardRectOf`). Only changes are reported.
+        const viewport = globalThis.visualViewport;
+        if (viewport != null) {
+            let last = "0,0,0,0";
+            const update = () => {
+                const rect = keyboardRectOf(element.getBoundingClientRect(), viewport);
+                if (rect == null || rect.join() === last) { return; }
+                last = rect.join();
+                FerroExports.InputHelper?.OnKeyboardGeometryChange(topLevelId, rect[0], rect[1], rect[2], rect[3]);
+            };
+            viewport.addEventListener("resize", update);
+            viewport.addEventListener("scroll", update);
+            return () => {
+                viewport.removeEventListener("resize", update);
+                viewport.removeEventListener("scroll", update);
+            };
+        }
+
         return () => { };
     }
 
@@ -990,6 +1132,12 @@ export class InputHelper {
     public static setInputOptions(input: TextInputElement, inputMode: string, enterKeyHint: string,
         capitalization: string, suggestions: boolean, sensitive: boolean, language: string): void {
         applyTextInputOptions(input, inputMode, enterKeyHint, capitalization, suggestions, sensitive, language);
+    }
+
+    // Not in the original: the keyboard hints of a client of the input element (TextBox).
+    public static setInputElementOptions(input: HTMLInputElement, inputMode: string, enterKeyHint: string,
+        capitalization: string, language: string): void {
+        applyInputElementOptions(input, inputMode, enterKeyHint, capitalization, language);
     }
 
     public static focusElement(inputElement: HTMLElement) {
@@ -1063,7 +1211,10 @@ export class InputHelper {
             if (buttons & 4) { modifiers |= RawInputModifiers.MiddleMouseButton; }
             if (buttons & 8) { modifiers |= RawInputModifiers.XButton1MouseButton; }
             if (buttons & 16) { modifiers |= RawInputModifiers.XButton2MouseButton; }
-            if (buttons & 32) { modifiers |= RawInputModifiers.PenEraser; }
+            if (buttons & 32) { modifiers |= RawInputModifiers.PenEraser | RawInputModifiers.PenInverted; }
+        }
+        if ((args as PointerEvent).pointerType === "pen" && (args as PointerEvent).button === 5) {
+            modifiers |= RawInputModifiers.PenEraser | RawInputModifiers.PenInverted;
         }
 
         return modifiers;

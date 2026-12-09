@@ -25,19 +25,20 @@ pub use imp::Win32DispatcherImpl;
 mod imp {
     use super::*;
     use crate::interop::unmanaged_methods::{
-        dispatch_message, get_last_error, get_message, kill_timer, msg_wait_for_multiple_objects_ex, post_message,
-        set_timer, translate_message, MsgWaitForMultipleObjectsFlags, QueueStatusFlags, WindowsMessage,
+        dispatch_message, get_last_error, get_message, kill_timer, msg_wait_for_multiple_objects_ex, peek_message,
+        post_message, post_quit_message, set_timer, translate_message, MsgWaitForMultipleObjectsFlags,
+        QueueStatusFlags, WindowsMessage,
     };
     use crate::win32_platform::TIMERID_DISPATCHER;
     use crate::wnd_proc_guard;
     use ferroui_base::logging::{LogArea, LogEventLevel, Logger};
     use ferroui_base::threading::{
         CancellationToken, DispatcherImplEvent, IControlledDispatcherImpl, IDispatcherImpl,
-        IDispatcherImplWithPendingInput, IDispatcherSignal,
+        IDispatcherImplWithPendingInput, IDispatcherSignal, IHostPumpedDispatcherImpl,
     };
     use std::sync::Arc;
     use std::thread::{self, ThreadId};
-    use std::time::Instant;
+    use std::time::{Duration, Instant};
 
     /// The cross-thread wake-up: posts the signal message to the message
     /// window.
@@ -132,6 +133,10 @@ mod imp {
         fn as_controlled(&self) -> Option<&dyn IControlledDispatcherImpl> {
             Some(self)
         }
+
+        fn as_host_pumped(&self) -> Option<&dyn IHostPumpedDispatcherImpl> {
+            Some(self)
+        }
     }
 
     impl IDispatcherImplWithPendingInput for Win32DispatcherImpl {
@@ -182,6 +187,48 @@ mod imp {
                 panic!("MsgWaitForMultipleObjectsEx failed with the error code {}", get_last_error());
             }
             result == 0
+        }
+    }
+
+    // Not from upstream: a host that owns the thread (#1490). A host with a message loop of its
+    // own (the runner of a Flutter application, a native application) needs no pump: the signal
+    // and the timer are messages of the message window, which its loop dispatches. A host without
+    // one takes the messages of the thread here.
+    impl IHostPumpedDispatcherImpl for Win32DispatcherImpl {
+        fn pump(&self, timeout_ms: i64) {
+            let start = Instant::now();
+            let deadline = start + Duration::from_millis(timeout_ms.max(0) as u64);
+            let mut handled = false;
+            loop {
+                match peek_message() {
+                    Some(msg) => {
+                        if msg.message() == WindowsMessage::WM_QUIT {
+                            // The quit message belongs to the loop of the host.
+                            post_quit_message(msg.w_param() as i32);
+                            return;
+                        }
+                        translate_message(&msg);
+                        dispatch_message(&msg);
+                        wnd_proc_guard::resume_pending();
+                        handled = true;
+                        if Instant::now() >= deadline {
+                            return;
+                        }
+                    }
+                    None => {
+                        let now = Instant::now();
+                        if handled || now >= deadline {
+                            return;
+                        }
+                        let wait = (deadline - now).as_millis().min(u128::from(u32::MAX - 1)) as u32;
+                        msg_wait_for_multiple_objects_ex(
+                            wait,
+                            QueueStatusFlags::QS_ALLINPUT,
+                            MsgWaitForMultipleObjectsFlags::MWMO_INPUTAVAILABLE,
+                        );
+                    }
+                }
+            }
         }
     }
 

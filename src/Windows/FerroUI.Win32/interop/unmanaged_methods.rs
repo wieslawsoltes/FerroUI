@@ -3003,6 +3003,25 @@ mod native {
     /// A message taken from the queue of the thread.
     pub struct Msg(wm::MSG);
 
+    impl Msg {
+        /// The number of the message.
+        pub fn message(&self) -> u32 {
+            self.0.message
+        }
+
+        /// The `wParam` of the message.
+        pub fn w_param(&self) -> usize {
+            self.0.wParam
+        }
+    }
+
+    /// `PostQuitMessage`: puts `WM_QUIT` with `exit_code` back on the queue of the thread, for
+    /// the loop that owns it.
+    pub fn post_quit_message(exit_code: i32) {
+        // SAFETY: a plain value.
+        unsafe { wm::PostQuitMessage(exit_code) };
+    }
+
     /// Waits for a message of the calling thread. Greater than zero for a
     /// message, zero for `WM_QUIT`, negative for an error.
     pub fn get_message() -> (i32, Msg) {
@@ -4065,6 +4084,19 @@ mod native {
     pub fn close_clipboard() -> bool {
         // SAFETY: no arguments.
         unsafe { dx::CloseClipboard() != 0 }
+    }
+
+    /// Asks the system to post `WM_CLIPBOARDUPDATE` to `hwnd` after each change of the
+    /// clipboard.
+    pub fn add_clipboard_format_listener(hwnd: isize) -> bool {
+        // SAFETY: a window of the calling thread.
+        unsafe { dx::AddClipboardFormatListener(h(hwnd)) != 0 }
+    }
+
+    /// Stops [`add_clipboard_format_listener`].
+    pub fn remove_clipboard_format_listener(hwnd: isize) -> bool {
+        // SAFETY: a window of the calling thread.
+        unsafe { dx::RemoveClipboardFormatListener(h(hwnd)) != 0 }
     }
 
     /// Empties the clipboard, which the caller has open.

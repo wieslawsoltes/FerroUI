@@ -35,10 +35,18 @@ quartz-runtime-shaders = ["quartz-metal", "ferroui-quartz/runtime-shaders"]
 # The text range accessibility of an editor's text provider on macOS (`ferroui-native/text-editor`).
 # `ferroui-edit` turns it on through `ferroui-native`; this forwards it for an application that
 # implements span operations of its own.
+# Simulated bold and oblique faces of the web fonts share the font data of their
+# source face: the backend's typeface simulator is registered. Without it a simulated face is made
+# from a copy of the font, and an application links no simulator.
+simulated-typefaces = []
 text-editor = ["ferroui-native/text-editor"]
 # The AppKit wheel axes of the wheel events on macOS (`ferroui-native/platform-wheel-delta`), for an
 # application that reads `PointerWheelEventArgs::platform_delta`.
 platform-wheel-delta = ["ferroui-native/platform-wheel-delta"]
+# The alerts of the platform for a text-only ContentDialog (#1864): NSAlert sheets on macOS
+# (`ferroui-native/alerts`). Opt-in on the desktop, so an application that does not use them links
+# none of it; without it the dialogs are drawn by the framework.
+alerts = ["ferroui-native/alerts"]
 
 [dependencies]
 ferroui-base.workspace = true
@@ -57,6 +65,9 @@ ferroui-direct2d = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ferroui-x11.workspace = true
+# The notification server of the desktop (`use_platform_app_notifications`, #1276); the X11
+# platform depends on the crate already.
+ferroui-freedesktop.workspace = true
 
 [dev-dependencies]
 # The example opens a window before the compositing renderer exists and

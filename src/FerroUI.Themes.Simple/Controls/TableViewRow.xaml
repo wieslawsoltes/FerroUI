@@ -67,6 +67,14 @@
 
     </Style>
 
+    <!-- Density of the table (WinUI): the table gives the row its
+         pseudo-classes, as the styles of the control theme of the table do not reach it. -->
+    <Style Selector="^:compact">
+      <Setter Property="Padding" Value="2,0" />
+    </Style>
+    <Style Selector="^:comfortable">
+      <Setter Property="Padding" Value="2,4" />
+    </Style>
   </ControlTheme>
 
 </ResourceDictionary>
