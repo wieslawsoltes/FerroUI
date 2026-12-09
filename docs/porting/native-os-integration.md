@@ -114,11 +114,14 @@ The core (#1829) is in place:
 - **Enabling.** The iOS and Android platforms turn text scaling on for every application, as
   users of a phone expect; a desktop or browser application turns it on with one call,
   `with_text_scaling()` of the builder extension of its platform (`AppBuilderDesktopExtensions` of
-  `ferroui-desktop`, `BrowserAppBuilder` of `ferroui-browser`, both in the `ferroui` prelude). The
-  call does two things: it registers the accessibility settings of the platform
-  (`IPlatformAccessibilitySettings`) once the platform is set up, a step only a crate that knows
-  the backend can name, and it turns on the part of the controls
-  (`AppBuilder::with_controls_text_scaling`, which knows no platform). Enabling states the two
+  `ferroui-desktop`, which the `ferroui` prelude re-exports, or `BrowserAppBuilder` of
+  `ferroui-browser`). The call does two things: it registers the accessibility settings of the
+  platform (`IPlatformAccessibilitySettings`) once the platform is set up, which is
+  `with_accessibility_settings()` of the same extension, a step only a crate that knows the
+  backend can name, and it turns on the part of the controls
+  (`AppBuilder::with_controls_text_scaling`, which knows no platform). An application that follows
+  only the contrast and the scroll bar style of the system calls `with_accessibility_settings()`
+  alone. Enabling states the two
   functions the common paths call (the subscription of a top level and the scaling of a size and
   a weight), and the top levels and the text elements reach text scaling only through them, so an
   application that does not call it links none of it, the platform's part included: hello world
@@ -151,7 +154,10 @@ a thumb drag; nothing else is added. All of it lives with `ScrollBar`, and the t
 name it, so an application without scroll bars links none of it. The platform parts report the
 setting in `get_accessibility_values` of their `IPlatformAccessibilitySettings` and raise
 `accessibility_settings_changed` when it changes; a platform that does not keeps the default, and
-scroll bars hide as before.
+scroll bars hide as before. On the desktop and in the browser an application follows the setting
+with `with_accessibility_settings()` of the builder extension of its platform (or
+`with_text_scaling()`, which includes it), which registers those settings; Android and iOS register
+theirs for every application.
 
 Android (#1830). `AndroidPlatformSettings` reads the font scale and the font weight adjustment of
 the configuration, the high contrast text and whether animators play, at start and again when the

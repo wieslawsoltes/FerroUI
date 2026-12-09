@@ -2483,9 +2483,12 @@ job); its list of known cases, each with its reason, is `scripts/conventions/siz
     registers the platform's service once the platform is set up and then turns on the part of
     the controls, which knows no platform. The platform's implementation is then named only from
     that call, so an application links it when it makes the call and not otherwise, with no Cargo
-    feature. Case: `with_text_scaling()` and `IPlatformAccessibilitySettings` (#1829, #1832): a
-    member of `IPlatformSettings` added 24 bytes and the registration of the service at the start
-    of the macOS platform 940 bytes to the hello world `dist` of macOS.
+    feature. Name each such call for what it does, and let a broader call include the narrower
+    one rather than make one stand for the other. Case: `IPlatformAccessibilitySettings` (#1829,
+    #1832), registered by `with_accessibility_settings()` (the system contrast and scroll bar
+    style) and by `with_text_scaling()`, which calls it and then turns on the text scaling of the
+    controls: a member of `IPlatformSettings` added 24 bytes and the registration of the service at
+    the start of the macOS platform 940 bytes to the hello world `dist` of macOS.
 
 11. **Prefer compiler/language features and toolchain passes over invasive manual boilerplate for
     OOP generics and root trimming.** Share identical-layout handle storage via
