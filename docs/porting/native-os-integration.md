@@ -191,8 +191,10 @@ culture, and honours the range; the time wheels use the locale with the requeste
 (`@hours=h23` or `h12`) and the largest minute interval not above the increment that divides an
 hour. A picker closed without a change reports `None`. An item that cannot be picked sends the wheel
 back to the last one that could. UIKit has no public way to show a pop-up `UIMenu` except from a
-tap on its own button, so lists use the wheel; the request's title is not shown. Tests: the
-conversions (dates, times, colors, intervals, calendars, locales, rows) in `ios_platform_picker.rs`.
+tap on its own button, so lists use the wheel; the request's title is not shown. The
+`system-pickers` feature of `ferroui-ios` (on by default) compiles it. Tests: the conversions
+(dates, times, colors, intervals, calendars, locales, rows) in `ios_platform_picker.rs`.
+
 #### Android (#1853)
 
 `AndroidPlatformPickers`, created by the top level on first use, shows the pickers of the system
