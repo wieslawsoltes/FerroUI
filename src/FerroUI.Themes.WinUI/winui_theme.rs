@@ -16,7 +16,7 @@ use ferroui_base::metadata::{from_markup_value, IServiceProvider};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::styling::{IStyle, Styles, ThemeVariant};
 use ferroui_base::{
-    ferro_class, ferro_class_info, ferro_properties, instantiate, BoxedValue, DirectProperty, DirectPropertyBase,
+    ferro_class, ferro_class_info, ferro_properties, instantiate, BoxedValue, DirectProperty,
     FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Ref,
 };
 use ferroui_markup_xaml::xaml_il::runtime::compiled as rt;
@@ -84,10 +84,9 @@ impl FerroObjectImpl for WinUITheme {
 
 ferro_properties! {
     impl WinUITheme {
-        /// Defines the `DensityStyle` property. `DensityStyle` is a `SharedDirectValue`: the code
-        /// generic over it is compiled in ferroui-controls, once for every theme.
-        pub fn density_style_property() -> DirectPropertyBase<DensityStyle> {
-            FerroProperty::register_direct_shared::<WinUITheme, _>(
+        /// Defines the `DensityStyle` property.
+        pub fn density_style_property() -> DirectProperty<WinUITheme, DensityStyle> {
+            FerroProperty::register_direct::<WinUITheme, _>(
                 "DensityStyle",
                 |o| o.density_style(),
                 Some(|o, v| o.set_density_style(v)),
@@ -236,7 +235,7 @@ impl WinUITheme {
     }
 
     pub fn set_density_style(&self, value: DensityStyle) {
-        self.set_and_raise_cell_shared(Self::density_style_property(), &self.density_style, value);
+        self.set_and_raise_cell(Self::density_style_property(), &self.density_style, value);
     }
 
     /// Whether the theme follows the contrast setting of the system (WinUI's behaviour, the
