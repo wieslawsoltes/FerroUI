@@ -478,6 +478,12 @@ A sign-in page starts the conditional request when it is shown and keeps a "sign
 passkey" button for the modal `get_passkey`; after a modal call that did not sign in, it starts
 the conditional request again.
 
+`BrowserCredentialImpl` and the feature arm of the top level are the `passkeys` feature of
+`ferroui-browser`, off by default: an application that signs in with passkeys turns it on through
+`ferroui/passkeys`. The passkeys in the autofill suggestions need the `autofill` feature too, which
+makes the form mirror. Without `passkeys` `CredentialManager` answers `NotSupported` in the
+browser.
+
 Tests: `browser_credential_impl.rs` (the error mapping, the host without a page, the conditional
 request: the token while it waits, a settle, a drop, a new request, a modal call and the
 disposal), `browser_autofill_tests.rs` (the `webauthn` tokens, a form mirrored while a request

@@ -25,6 +25,7 @@ mod browser_badge_notification_manager;
 #[cfg(feature = "autofill")]
 mod browser_autofill;
 mod browser_clipboard_data_transfer;
+#[cfg(feature = "passkeys")]
 mod browser_credential_impl;
 mod browser_clipboard_data_transfer_item;
 mod browser_data_format_helper;
@@ -66,6 +67,7 @@ pub use browser_app_builder::{
     register_progpu_renderer, BrowserAccessibilityMode, BrowserAppBuilder, BrowserPlatformOptions, BrowserRenderer,
     BrowserRenderingMode,
 };
+#[cfg(feature = "passkeys")]
 pub use browser_credential_impl::BrowserCredentialImpl;
 pub use browser_element_bridge::{
     BrowserElement, BrowserElementAction, BrowserElementBridge, BrowserElementCompletion, BrowserElementError,

@@ -425,7 +425,9 @@ impl BrowserAutofill {
     /// A conditional passkey request of the view began to wait (`true`) or none waits any more
     /// (`false`, `browser_credential_impl.rs`): the sign-in fields of the open forms take or drop
     /// the `webauthn` token, on their mirrors and on the hidden input element while it stands for
-    /// one. Fields mirrored later take the token of the moment.
+    /// one. Fields mirrored later take the token of the moment. Called with the `passkeys`
+    /// feature only.
+    #[cfg_attr(not(feature = "passkeys"), allow(dead_code))]
     pub(crate) fn set_conditional_mediation(&self, waiting: bool) {
         if self.conditional_mediation.replace(waiting) == waiting {
             return;

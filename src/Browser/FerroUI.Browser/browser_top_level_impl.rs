@@ -1,6 +1,7 @@
 use crate::browser_app_builder::BrowserPlatformOptions;
 #[cfg(feature = "autofill")]
 use crate::browser_autofill::BrowserAutofill;
+#[cfg(feature = "passkeys")]
 use crate::browser_credential_impl::BrowserCredentialImpl;
 use crate::browser_element_bridge::BrowserElementBridge;
 use crate::browser_input_handler::{BrowserInputHandler, IInputTopLevel};
@@ -20,7 +21,7 @@ use ferroui_base::input::text_input::ITextInputMethodImpl;
 use ferroui_base::input::IInputRoot;
 use ferroui_base::platform::storage::{ILauncher, IStorageProvider};
 use ferroui_base::platform::surfaces::IPlatformRenderSurface;
-use ferroui_base::platform::{ICredentialImpl, ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl};
+use ferroui_base::platform::{ICursorImpl, IOptionalFeatureProvider, ISystemNavigationManagerImpl};
 use ferroui_base::reactive::IDisposable;
 use ferroui_base::media::MediaContext;
 use ferroui_base::rendering::composition::Compositor;
@@ -66,7 +67,9 @@ pub struct BrowserTopLevelImpl {
     /// the `autofill` feature.
     #[cfg(feature = "autofill")]
     autofill: OnceCell<Rc<BrowserAutofill>>,
-    /// The passkeys of the view (#1821), created when `CredentialManager` first asks.
+    /// The passkeys of the view (#1821), created when `CredentialManager` first asks; the
+    /// `passkeys` feature.
+    #[cfg(feature = "passkeys")]
     credentials: OnceCell<Rc<BrowserCredentialImpl>>,
 
     input: Callback<dyn Fn(Rc<dyn IRawInputEventArgs>)>,
@@ -135,6 +138,7 @@ impl BrowserTopLevelImpl {
                 element_bridge: OnceCell::new(),
                 #[cfg(feature = "autofill")]
                 autofill: OnceCell::new(),
+                #[cfg(feature = "passkeys")]
                 credentials: OnceCell::new(),
                 input: RefCell::new(None),
                 paint: RefCell::new(None),
@@ -306,6 +310,7 @@ impl IDisposable for BrowserTopLevelImpl {
 
         // A conditional passkey request ends with the view, before the forms whose fields it
         // lists passkeys for.
+        #[cfg(feature = "passkeys")]
         if let Some(credentials) = self.credentials.get() {
             credentials.dispose();
         }
@@ -373,9 +378,11 @@ impl IOptionalFeatureProvider for BrowserTopLevelImpl {
         }
 
         // Passkeys through navigator.credentials (#1821), created on use; one per view, which
-        // holds its conditional request.
-        if feature_type == TypeId::of::<dyn ICredentialImpl>() {
-            let credentials: Rc<dyn ICredentialImpl> =
+        // holds its conditional request. With the `passkeys` feature only: this arm names the
+        // passkeys, so an application built without the feature links none of it.
+        #[cfg(feature = "passkeys")]
+        if feature_type == TypeId::of::<dyn ferroui_base::platform::ICredentialImpl>() {
+            let credentials: Rc<dyn ferroui_base::platform::ICredentialImpl> =
                 self.credentials.get_or_init(|| Rc::new(BrowserCredentialImpl::new(self.top_level_id))).clone();
             return Some(Rc::new(credentials));
         }
@@ -390,10 +397,12 @@ impl IOptionalFeatureProvider for BrowserTopLevelImpl {
                 .autofill
                 .get_or_init(|| {
                     let autofill = BrowserAutofill::new(self.container.clone(), self.top_level_id);
-                    // A conditional passkey request may wait already (#1821).
-                    let waiting =
-                        self.credentials.get().is_some_and(|credentials| credentials.is_conditional_request_waiting());
-                    autofill.set_conditional_mediation(waiting);
+                    // A conditional passkey request may wait already (#1821, the `passkeys`
+                    // feature).
+                    #[cfg(feature = "passkeys")]
+                    autofill.set_conditional_mediation(
+                        self.credentials.get().is_some_and(|credentials| credentials.is_conditional_request_waiting()),
+                    );
                     autofill
                 })
                 .clone();
