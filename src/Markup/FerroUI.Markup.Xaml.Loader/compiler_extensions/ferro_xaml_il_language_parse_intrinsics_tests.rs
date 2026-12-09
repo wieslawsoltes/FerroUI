@@ -501,6 +501,29 @@ fn uri() {
 }
 
 #[test]
+fn web_urls_set_to_an_image_are_bitmap_images() {
+    let fw = create_test_framework();
+    let node = convert(&fw, " https://example.org/photo.jpg ", "FerroUI.Media.IImage");
+    assert_eq!(clr_type_name(&node), "FerroUI.Media.Imaging.BitmapImage");
+    let object = new_object(&node);
+    let (_, _, constructor) = fw.types.web_image.as_ref().expect("the bitmap image of the test framework");
+    assert!(object.constructor.equals(&**constructor));
+    let arguments = object.arguments.borrow().clone();
+    let uri = new_object(&arguments[0]);
+    assert!(uri.constructor.equals(&*fw.types.uri_constructor));
+    let uri_arguments = uri.arguments.borrow().clone();
+    assert_eq!(constant(&uri_arguments[0]), XamlValue::String("https://example.org/photo.jpg".to_string()));
+    assert_eq!(constant(&uri_arguments[1]), XamlValue::Int32(1));
+
+    assert!(super::is_web_url("HTTP://example.org/a.png"));
+    assert!(!super::is_web_url("http:"));
+    assert!(!super::is_web_url("ferres://app/a.png"));
+    // Other image text is left to the converter of images, and so is a web URL set to a bitmap.
+    assert!(try_convert(&fw, "/Assets/photo.png", &fw.t("FerroUI.Media.IImage")).unwrap().is_none());
+    assert!(try_convert(&fw, "https://example.org/a.png", &fw.t("FerroUI.Media.Imaging.Bitmap")).unwrap().is_none());
+}
+
+#[test]
 fn theme_variant() {
     let fw = create_test_framework();
     let node = convert(&fw, " Dark ", "FerroUI.Styling.ThemeVariant");
