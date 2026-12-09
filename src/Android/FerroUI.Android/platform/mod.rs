@@ -14,6 +14,7 @@ pub(crate) mod android_launcher;
 pub(crate) mod android_native_control_host_impl;
 pub(crate) mod android_platform_feedback;
 pub(crate) mod android_platform_settings;
+#[cfg(feature = "share")]
 pub(crate) mod android_share;
 pub(crate) mod android_screens;
 pub(crate) mod android_system_navigation_manager;
