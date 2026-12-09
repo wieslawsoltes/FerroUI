@@ -847,6 +847,7 @@ impl TopLevelImpl {
         // The pickers hold the native top-level; an open panel is dismissed.
         #[cfg(feature = "system-pickers")]
         {
+            use ferroui_base::platform::IPlatformPickerImpl as _;
             let pickers = self.pickers.borrow_mut().take();
             if let Some(pickers) = pickers {
                 pickers.dismiss();
