@@ -532,3 +532,70 @@ fn a_plain_image_asks_for_no_variant_and_no_load() {
     assert_eq!(source.load_queries.get(), 0, "no load watch for a plain image");
     assert_eq!(image.desired_size(), Size::new(100., 50.), "the uniform stretch of the plain image");
 }
+
+/// A fetcher that keeps every request: the test answers them.
+#[derive(Default)]
+struct RecordingFetcher {
+    requests: RefCell<Vec<ferroui_base::media::imaging::ImageFetchSink>>,
+}
+
+impl ferroui_base::media::imaging::IImageFetcher for RecordingFetcher {
+    fn fetch(&self, _url: &url::Url, sink: ferroui_base::media::imaging::ImageFetchSink) {
+        self.requests.borrow_mut().push(sink);
+    }
+}
+
+#[test]
+fn a_bitmap_image_downloads_while_shown_and_is_cancelled_when_its_image_unloads() {
+    use ferroui_base::media::imaging::{BitmapImage, IImageFetcher};
+    use ferroui_base::utilities::Uri;
+    use ferroui_base::{FerroLocator, LocatorExtensions};
+
+    let _scope = test_scope();
+    let locator = FerroLocator::enter_scope();
+    let fetcher = Rc::new(RecordingFetcher::default());
+    FerroLocator::current_mutable().bind::<dyn IImageFetcher>().to_constant(fetcher.clone());
+
+    let source = BitmapImage::with_uri_source(Uri::absolute("https://example.com/photo.jpg").unwrap());
+    let image = Image::new();
+    image.set_source(Some(source.clone().into()));
+    let root = TestRoot::with_child(image.clone());
+    Dispatcher::ui_thread().run_jobs(None);
+    assert_eq!(fetcher.requests.borrow().len(), 1);
+    assert!(source.is_loading());
+
+    // Unloading the image (a page navigated away from, a recycled row) cancels the download.
+    root.set_child(None);
+    Dispatcher::ui_thread().run_jobs(None);
+    assert!(fetcher.requests.borrow()[0].is_cancelled());
+    assert!(!source.is_loading());
+
+    // Shown again, it downloads again.
+    root.set_child(Some(image.clone().upcast()));
+    Dispatcher::ui_thread().run_jobs(None);
+    assert_eq!(fetcher.requests.borrow().len(), 2);
+    assert!(!fetcher.requests.borrow()[1].is_cancelled());
+
+    // A source taken away cancels its download too; the image holds no handler of the load.
+    image.set_source(None);
+    assert!(fetcher.requests.borrow()[1].is_cancelled());
+    assert!(!source.is_loading());
+    drop(root);
+
+    fetcher.requests.borrow_mut().clear();
+    locator.dispose();
+}
+
+#[test]
+fn text_bound_to_the_source_becomes_a_bitmap_image() {
+    use ferroui_base::data::core::{ValueType, ValueTypes};
+    use ferroui_base::media::imaging::BitmapImage;
+
+    let _scope = test_scope();
+    // The class initialisation of the image registers the conversions.
+    let _image = Image::new();
+    let text: ferroui_base::BoxedValue = Rc::new("https://example.com/photo.jpg".to_string());
+    let converted = ValueTypes::try_convert(Some(&text), ValueType::of::<Option<Rc<dyn IImage>>>()).flatten();
+    let image = converted.and_then(|value| value.downcast_ref::<Option<Rc<dyn IImage>>>().cloned().flatten());
+    assert!(image.is_some_and(|image| image.as_any().is::<BitmapImage>()));
+}

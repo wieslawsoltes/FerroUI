@@ -696,6 +696,8 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <crate::rendering::composition::system_backdrops::MicaKind as MarkupTyped>::MARKUP,
     <crate::rendering::composition::system_backdrops::DesktopAcrylicKind as MarkupTyped>::MARKUP,
     <crate::media::AcrylicBrushBackgroundSource as MarkupTyped>::MARKUP,
+    <crate::media::imaging::DecodePixelType as MarkupTyped>::MARKUP,
+    <crate::media::imaging::BitmapCreateOptions as MarkupTyped>::MARKUP,
 ];
 
 /// Registers what the untyped value conversions need of the types of this file that
@@ -752,6 +754,8 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<crate::rendering::composition::system_backdrops::MicaKind>();
     ValueTypes::register_used::<crate::rendering::composition::system_backdrops::DesktopAcrylicKind>();
     ValueTypes::register_used::<crate::media::AcrylicBrushBackgroundSource>();
+    ValueTypes::register_used::<crate::media::imaging::DecodePixelType>();
+    ValueTypes::register_used::<crate::media::imaging::BitmapCreateOptions>();
     ValueTypes::register_used::<Thickness>();
     ValueTypes::register_used::<Rect>();
     ValueTypes::register_used::<KeyGesture>();
@@ -976,6 +980,18 @@ impl crate::data::core::ValueTypeRegistration for crate::rendering::composition:
 impl crate::data::core::ValueTypeRegistration for crate::media::AcrylicBrushBackgroundSource {
     fn register_value_conversions() {
         ValueTypes::register_nullable::<crate::media::AcrylicBrushBackgroundSource>();
+    }
+}
+
+impl crate::data::core::ValueTypeRegistration for crate::media::imaging::DecodePixelType {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::media::imaging::DecodePixelType>();
+    }
+}
+
+impl crate::data::core::ValueTypeRegistration for crate::media::imaging::BitmapCreateOptions {
+    fn register_value_conversions() {
+        ValueTypes::register_nullable::<crate::media::imaging::BitmapCreateOptions>();
     }
 }
 

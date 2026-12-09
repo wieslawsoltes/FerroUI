@@ -2019,6 +2019,36 @@ toolchain plugin over invasive per-control boilerplate:
 | + LLVM plugin (`2-stage` + `--oop-trim=force` + Machine Outliner, no cfg) | 6.87 MB | -2.80 MB (-29.0 %) | 5.03 MB | 1.30 MB | 617.5 ms | 96.01 MB |
 | + `--cfg ferroui_no_reflection` + LLVM plugin (`2-stage` + Machine Outliner) | **6.77 MB** | **-2.90 MB (-30.0 %)** | **4.98 MB** | **1.27 MB** | **612.2 ms** | **90.10 MB** |
 
+### 4.36 Bitmap images are linked with the first image that loads one (#1906, #1908)
+
+`BitmapImage` brings a loader (the load task, the fetch channel, the worker pool of the files and
+of the decoding, the shared cache of decoded images) and the platform parts it uses (the fetcher of
+`http:` and `https:` images of each platform). Before the review of the images stack all of it was
+in every application: hello world's `dist` build grew by 125,824 bytes of `__text`, and the window
+example by 9,936. These reached it from start-up:
+
+- **The bitmap converter of the XAML runtime library.** Every application with markup links
+  `BitmapTypeConverter::convert_from` (its conversion is registered with the types of the library),
+  and its branch for web URLs created a `BitmapImage`. The converter is back to the one of main:
+  the markup compiler makes the text of a web URL set to an image `new BitmapImage(new Uri(..))`
+  (the markup constructor `BitmapImage(Uri)`), so only code made from markup with such a URL names
+  a bitmap image. A branch that converted through the registered conversion of text to an `IImage`
+  instead still cost 448 bytes in every application, the code of the branch itself.
+- **The platform's fetcher, bound at start-up.** Each platform bound its `IImageFetcher` in the
+  locator with `to_lazy`, so the fetcher, its native session and its callbacks were linked by the
+  start of the platform even though they were created on first use. A platform now hands the
+  function that makes it to `set_platform_image_fetcher`, an inlined write of a constant into a
+  hook that only the loading of a bitmap image reads. In an application that loads no image the
+  hook is written and never read: the fat link-time optimisation of `dist` removes the write, the
+  hook and the function, and with them everything only the fetcher reaches (`release`, whose thin
+  link-time optimisation works on parts of the program, may keep them). The native side keeps
+  to the same rule: what the fetcher calls is a function of its own, not a member of an object the
+  platform creates, and it defines no Objective-C class at build time (the classes of the native
+  library are always linked).
+
+The rule of section 10, item 10, applies to each: what few applications use is not reached from
+what every application runs.
+
 ## 5. What an executable is made of
 
 ### 5.1 Sections (macOS, release, unstripped)
