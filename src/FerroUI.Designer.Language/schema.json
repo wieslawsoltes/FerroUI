@@ -1472,6 +1472,57 @@
     ]
   },
   {
+    "name": "BitmapImage",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_base::media::imaging::BitmapImage",
+    "base": "FerroObject",
+    "constructible": true,
+    "properties": {
+      "UriSource": {
+        "name": "UriSource",
+        "type_name": "Option<Uri>",
+        "documentation": "BitmapImage.UriSource: Option<Uri>",
+        "values": [],
+        "attached": false
+      },
+      "DecodePixelWidth": {
+        "name": "DecodePixelWidth",
+        "type_name": "i32",
+        "documentation": "BitmapImage.DecodePixelWidth: i32",
+        "values": [],
+        "attached": false
+      },
+      "DecodePixelHeight": {
+        "name": "DecodePixelHeight",
+        "type_name": "i32",
+        "documentation": "BitmapImage.DecodePixelHeight: i32",
+        "values": [],
+        "attached": false
+      },
+      "DecodePixelType": {
+        "name": "DecodePixelType",
+        "type_name": "DecodePixelType",
+        "documentation": "BitmapImage.DecodePixelType: DecodePixelType",
+        "values": [
+          "Physical",
+          "Logical"
+        ],
+        "attached": false
+      },
+      "CreateOptions": {
+        "name": "CreateOptions",
+        "type_name": "BitmapCreateOptions",
+        "documentation": "BitmapImage.CreateOptions: BitmapCreateOptions",
+        "values": [],
+        "attached": false
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Media.Imaging",
+      "clr-namespace:FerroUI.Media.Imaging;assembly=FerroUI.Base"
+    ]
+  },
+  {
     "name": "Block",
     "namespace": "https://github.com/ferroui",
     "documentation": "ferroui_controls::documents::Block",
