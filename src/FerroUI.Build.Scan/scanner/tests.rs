@@ -1341,6 +1341,29 @@ fn real_crates_are_scanned_without_skipping_a_declaration() {
     assert!(read == linked.model, "the linked model read back from its text differs from the scanned one");
 }
 
+/// The direct property of a value type whose crate compiles the code of its direct properties
+/// (`SharedDirectValue`): the accessor returns `DirectPropertyBase<T>` and registers the property
+/// with `FerroProperty::register_direct_shared::<Owner, _>("Name", getter, setter, unset)`. It
+/// is a direct property of the value type `T`, named by the literal, of the owner of the type
+/// arguments, and read-only when the setter is `None`.
+#[test]
+fn a_shared_direct_property_is_read_as_a_direct_property() {
+    let parse = |text: &str| -> Tokens { tokens_of(text.parse().expect("tokens")) };
+    let (kind, value_type) = property_type(&parse("DirectPropertyBase<DensityStyle>")).expect("a property definition");
+    assert_eq!((kind, text_of(&value_type)), (RegisteredKind::Direct, "DensityStyle".to_string()));
+
+    let registration = read_registration(&parse(
+        "FerroProperty::register_direct_shared::<WinUITheme, _>(\"DensityStyle\", |o| o.density_style(), Some(|o, v| o.set_density_style(v)), DensityStyle::Normal)",
+    ));
+    assert_eq!(registration.kind, RegistrationModel::Declared);
+    assert_eq!(registration.name.as_deref(), Some("DensityStyle"));
+    assert_eq!(registration.type_arguments.first().map(|owner| text_of(owner)), Some("WinUITheme".to_string()));
+    assert!(!registration.read_only);
+
+    let read_only = read_registration(&parse("FerroProperty::register_direct_shared::<WinUITheme, _>(\"DensityStyle\", |o| o.density_style(), None, DensityStyle::Normal)"));
+    assert!(read_only.read_only);
+}
+
 fn registration_directory() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).with_file_name("FerroUI.Build.Scan").join("tests").join("fixtures").join("registration")
 }
