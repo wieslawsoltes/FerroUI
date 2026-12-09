@@ -8,6 +8,10 @@
 //! feature of the crate (`hybrid`, `gpu`) and in need of a graphics device.
 
 mod i_vello_scene_sink;
+/// The default of the bytes of the textures of images the renders keep beyond those they drew in
+/// the last [`IMAGE_TEXTURE_LIFETIME`] renders: those drawn the longest ago are released first.
+pub(crate) const IMAGE_TEXTURE_BUDGET: u64 = 128 * 1024 * 1024;
+
 #[cfg(any(feature = "hybrid", feature = "gpu", feature = "hybrid-webgl", test))]
 pub(crate) mod image_textures;
 mod vello_cpu_scene_sink;

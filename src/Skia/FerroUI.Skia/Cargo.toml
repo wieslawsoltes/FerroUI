@@ -124,6 +124,12 @@ media3d = ["dep:ferroui-render3d", "ferroui-metal/scene3d", "ferroui-opengl/scen
 # patched bindings' Graphite Vulkan backend textures, FERROUI-PATCH.md). Off by default; the CI job
 # `graphite-vulkan.yml` builds and tests it. Ganesh stays the GPU of the default build.
 graphite-vulkan = ["vulkan", "skia-safe/graphite", "dep:skia-bindings"]
+# The budget of the textures of the uploaded images Graphite keeps after the frames stopped drawing
+# them (#1910, docs/porting/gpu-rendering.md, "The budgets of the image textures"):
+# `SkiaOptions::max_gpu_resource_size_bytes`. Off by default, so an application that does not bound
+# its image textures links none of the sweep; without it Graphite keeps the textures of the images
+# still held, as before. Ganesh applies the option as its resource cache limit either way.
+gpu-image-budget = []
 
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]

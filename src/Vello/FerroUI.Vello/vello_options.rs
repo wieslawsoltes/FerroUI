@@ -35,6 +35,13 @@ pub struct VelloOptions {
     /// Use a layer to apply opacity, so that every visual is rendered to
     /// its own layer when opacity is applied.
     pub use_opacity_save_layer: bool,
+
+    /// The bytes of the GPU textures of images that are kept after the renders stopped drawing
+    /// them, before the least recently drawn are released (#1910): 128 MiB by default. A texture
+    /// drawn in the last 16 renders is always kept; one not drawn for 3600 renders is released
+    /// whatever the budget. The same meaning as `SkiaOptions::max_gpu_resource_size_bytes` for
+    /// the images of Skia Graphite.
+    pub max_image_texture_bytes: u64,
 }
 
 impl Default for VelloOptions {
@@ -51,6 +58,7 @@ impl Default for VelloOptions {
                 Some(VelloRenderingMode::Cpu),
             ],
             use_opacity_save_layer: false,
+            max_image_texture_bytes: crate::scene::IMAGE_TEXTURE_BUDGET,
         }
     }
 }

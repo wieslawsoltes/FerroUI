@@ -120,6 +120,33 @@ textures of Vello (`scene/image_textures.rs`): the same passes make no upload, a
 stay at the display's interval (99th percentile 10.3 ms at 120 Hz). An application that has to
 hold less sets the option lower. Skia's own default (`None`) is 256 MiB.
 
+## The budgets of the image textures (#1910)
+
+Each backend has one option, with the same meaning: the bytes of the GPU textures of images that
+are kept after the frames stopped drawing them, before the least recently drawn are released (and
+uploaded again when they are drawn). The defaults are those of before.
+
+| Backend | Option | Default | Kept whatever the budget | Released whatever the budget |
+|---|---|---|---|---|
+| Vello (GPU and hybrid modes, WebGL) | `VelloOptions::max_image_texture_bytes` | 128 MiB | the textures drawn in the last 16 renders | a texture not drawn for 3600 renders |
+| Skia Ganesh | `SkiaOptions::max_gpu_resource_size_bytes` (Skia's resource cache limit, every resource) | 128 MiB | what the frame in flight uses | by Skia's own purging |
+| Skia Graphite, with the feature `gpu-image-budget` of `ferroui-skia` | `SkiaOptions::max_gpu_resource_size_bytes` (the textures of the uploaded images that are still held) | 128 MiB | the images drawn in the last 16 flushes | the textures of images nothing holds any more, at the next sweep |
+
+Vello applies the option of the render interface last made to the sinks of every window
+(`scene/image_textures.rs`, a process-wide budget); Graphite applies it per context through
+`ISkiaGrContext::set_resource_cache_limit`, which Graphite ignored before (its resource budget is
+fixed when the context is made). Graphite sweeps with every flush while images are uploaded and
+every 60 flushes otherwise (`UPLOADED_IMAGE_SWEEP_INTERVAL`), dropping the released images and then
+the least recently drawn ones beyond the budget (`drop_unused_images_over_budget`).
+
+The Graphite budget is behind the feature `gpu-image-budget` of `ferroui-skia`, off by default, so
+that an application that does not bound its image textures links none of the sweep (it measured
++1,580 bytes in the hello world sample). Without the feature Graphite keeps the texture of every
+image that is still held, as before, and releases the others at the next sweep.
+
+Tests: `the_budget_of_the_options_bounds_the_textures_kept` (Vello) and
+`unused_images_are_dropped_least_recently_drawn_first_beyond_the_budget` (Graphite).
+
 ## The iOS simulator: no destination reads in shaders
 
 Skia turns framebuffer fetch on for the Metal devices of the Apple GPU family (`MtlCaps`: `fFBFetchSupport` when the family is Apple, in Graphite and in Ganesh), and the simulator's Metal device reports that family: it is the GPU of the Mac. The simulator's Metal compiler rejects framebuffer fetch ("reading from a rendertarget is not supported"), so a draw whose shader reads its destination gets no pipeline, and Graphite then fails on it (a null pipeline in `QueueManager::addRecording`, a crash of the application). The runtime blenders of the multiply layer of the lights and of the pixel operations read their destination, and since the GPU route of those effects (#456) the prewarm of a context's second frame draws each of them: every application crashed in the simulator after a few frames.
