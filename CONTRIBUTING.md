@@ -12,7 +12,10 @@ The CI runners are limited, so a pull request uses them once, when its code is f
 1. Build and test the change locally (the commands of the jobs are in the workflows and in
    [docs/ci.md](docs/ci.md)); `scripts/ci/changed_areas.py` says which jobs CI would run for it.
 2. Open the pull request as a draft (`gh pr create --draft`), or split the work into a stack of
-   drafts. A draft runs no workflow.
+   drafts. A draft runs no workflow. A stack is one line, never a tree: the parts of one area
+   (a core and its platform parts, say) follow each other, each based on the one before it, so
+   the area has one top and runs CI once. Two parts based on the same branch would each be a
+   top and each run the full checks.
 3. Mark only the top part of the stack ready (`gh pr ready <number>`). It runs the checks of every
    file of the whole stack; the parts below it run nothing heavy.
 4. Land the stack when the top is green: `scripts/stack/stack.py land <number>` (it marks the parts

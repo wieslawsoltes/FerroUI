@@ -9,7 +9,7 @@ use std::{
     cell::RefCell,
     collections::HashMap,
     sync::{
-        Arc,
+        Arc, LazyLock,
         atomic::{AtomicI32, Ordering},
     },
 };
@@ -70,22 +70,24 @@ impl PartialEq for FuzzyMatch {
     }
 }
 impl Eq for FuzzyMatch {}
+#[derive(Clone)]
 struct WordEntry {
     word: Utf16Text,
-    frequency: AtomicI32,
+    frequency: i32,
 }
 impl WordEntry {
     fn frequency(&self) -> i32 {
-        self.frequency.load(Ordering::Relaxed)
+        self.frequency
     }
     fn pair(&self) -> (Utf16Text, i32) {
-        (self.word.clone(), self.frequency())
+        (self.word.clone(), self.frequency)
     }
 }
+#[derive(Clone)]
 struct Node {
     unit: u16,
     children: Vec<usize>,
-    entries: Vec<Arc<WordEntry>>,
+    entries: Vec<usize>,
     max_frequency: i32,
 }
 impl Node {
@@ -98,10 +100,11 @@ impl Node {
         }
     }
 }
+#[derive(Clone)]
 struct State {
     nodes: Vec<Node>,
-    words: HashMap<Utf16Text, Arc<WordEntry>>,
-    order: Vec<Arc<WordEntry>>,
+    words: HashMap<Utf16Text, usize>,
+    order: Vec<WordEntry>,
 }
 impl State {
     fn child(&self, node: usize, unit: u16) -> Option<usize> {
@@ -111,19 +114,120 @@ impl State {
             .copied()
             .find(|&i| self.nodes[i].unit == unit)
     }
-    fn find(&self, key: &Utf16Text) -> Option<usize> {
+    fn find(&self, key: &[u16]) -> Option<usize> {
         let mut node = 0;
-        for &c in key.units() {
+        for &c in key {
             node = self.child(node, c)?;
         }
         Some(node)
     }
+    fn insert_entry(&mut self, word: Utf16Text, key: &[u16], frequency: i32) {
+        let mut node = 0;
+        self.nodes[node].max_frequency = self.nodes[node].max_frequency.max(frequency);
+        for &unit in key {
+            node = if let Some(child) = self.child(node, unit) {
+                child
+            } else {
+                let child = self.nodes.len();
+                self.nodes.push(Node::new(unit));
+                self.nodes[node].children.push(child);
+                child
+            };
+            self.nodes[node].max_frequency = self.nodes[node].max_frequency.max(frequency);
+        }
+        if let Some(&idx) = self.words.get(&word) {
+            let existing = &mut self.order[idx].frequency;
+            if frequency > *existing {
+                *existing = frequency;
+            }
+        } else {
+            let idx = self.order.len();
+            self.order.push(WordEntry {
+                word: word.clone(),
+                frequency,
+            });
+            self.words.insert(word, idx);
+            self.nodes[node].entries.push(idx);
+        }
+    }
 }
+
+fn load_bundled_english_state() -> Option<(Arc<State>, i32)> {
+    use serde::de::{Deserializer, MapAccess, Visitor};
+    let json = EmbeddedResources::read_utf8("dict/en.json").ok()??;
+    struct DictVisitor {
+        state: State,
+        max_frequency: i32,
+        ascii_buf: Vec<u16>,
+    }
+    impl<'de> Visitor<'de> for &mut DictVisitor {
+        type Value = ();
+        fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("a JSON object mapping words to frequencies")
+        }
+        fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<(), A::Error> {
+            while let Some((raw_word, value)) =
+                map.next_entry::<std::borrow::Cow<'de, str>, serde_json::Value>()?
+            {
+                let Some(frequency) = value.as_i64().and_then(|v| i32::try_from(v).ok()) else {
+                    continue;
+                };
+                let trimmed = raw_word.trim();
+                if trimmed.is_empty() {
+                    continue;
+                }
+                if trimmed.is_ascii() {
+                    self.ascii_buf.clear();
+                    self.ascii_buf.extend(trimmed.bytes().map(u16::from));
+                    let word = Utf16Text::from_units(self.ascii_buf.as_slice());
+                    for u in &mut self.ascii_buf {
+                        *u = u16::from((*u as u8).to_ascii_lowercase());
+                    }
+                    self.state.insert_entry(word, &self.ascii_buf, frequency);
+                } else {
+                    let utf16: Utf16Text = trimmed.into();
+                    let word = Utf16Text::from_units(trim(utf16.units()));
+                    if word.is_empty() {
+                        continue;
+                    }
+                    let Ok(key) = WordDictionary::normalize(&word) else {
+                        continue;
+                    };
+                    self.state.insert_entry(word, key.units(), frequency);
+                }
+                if frequency > self.max_frequency {
+                    self.max_frequency = frequency;
+                }
+            }
+            Ok(())
+        }
+    }
+    let mut visitor = DictVisitor {
+        state: State {
+            nodes: {
+                let mut nodes = Vec::with_capacity(120_000);
+                nodes.push(Node::new(0));
+                nodes
+            },
+            words: HashMap::with_capacity(50_000),
+            order: Vec::with_capacity(50_000),
+        },
+        max_frequency: 1,
+        ascii_buf: Vec::with_capacity(64),
+    };
+    let mut de = serde_json::Deserializer::from_str(&json);
+    de.deserialize_map(&mut visitor).ok()?;
+    Some((Arc::new(visitor.state), visitor.max_frequency))
+}
+
+static BUNDLED_ENGLISH: LazyLock<Option<(Arc<State>, i32)>> =
+    LazyLock::new(load_bundled_english_state);
+
 /// Shared, synchronous dictionary. Callbacks execute under a reentrant lock, like the source Monitor.
 /// Interior borrows are never retained while invoking extension callbacks.
 pub struct WordDictionary {
     language_tag: Option<Utf16Text>,
-    gate: ReentrantMutex<RefCell<State>>,
+    gate: ReentrantMutex<RefCell<Arc<State>>>,
     max_frequency: AtomicI32,
 }
 impl Default for WordDictionary {
@@ -139,11 +243,11 @@ impl WordDictionary {
     pub fn new_nullable(language_tag: Option<Utf16Text>) -> Self {
         Self {
             language_tag,
-            gate: ReentrantMutex::new(RefCell::new(State {
+            gate: ReentrantMutex::new(RefCell::new(Arc::new(State {
                 nodes: vec![Node::new(0)],
                 words: HashMap::new(),
                 order: Vec::new(),
-            })),
+            }))),
             max_frequency: AtomicI32::new(1),
         }
     }
@@ -163,6 +267,15 @@ impl WordDictionary {
             .order
             .iter()
             .map(|w| w.word.clone())
+            .collect()
+    }
+    pub(crate) fn word_frequencies(&self) -> Vec<(Utf16Text, i32)> {
+        self.gate
+            .lock()
+            .borrow()
+            .order
+            .iter()
+            .map(|w| (w.word.clone(), 1.max(w.frequency())))
             .collect()
     }
     pub fn normalize(word: &Utf16Text) -> Result<Utf16Text, NormalizationError> {
@@ -238,47 +351,43 @@ impl WordDictionary {
         Ok(dict)
     }
     pub fn load_bundled_english() -> DictionaryResult<Self> {
-        let json = EmbeddedResources::read_text("dict/en.json")
+        if let Some((state, max_frequency)) = BUNDLED_ENGLISH.as_ref() {
+            return Ok(Self {
+                language_tag: Some("en".into()),
+                gate: ReentrantMutex::new(RefCell::new(Arc::clone(state))),
+                max_frequency: AtomicI32::new(*max_frequency),
+            });
+        }
+        let json = EmbeddedResources::read_utf8("dict/en.json")
             .map_err(DictionaryError::Resource)?
-            .unwrap_or_else(|| "{}".into());
-        Self::from_json(
-            &json
-                .to_utf8()
-                .map_err(|_| DictionaryError::UnsupportedJsonUtf16)?,
-            "en".into(),
-        )
+            .unwrap_or_else(|| "{}".to_owned());
+        Self::from_json(&json, "en".into())
     }
     pub fn add(&self, word: &Utf16Text, frequency: i32) -> DictionaryResult<()> {
-        let word = Utf16Text::from_units(trim(word.units()).to_vec());
-        if word.is_empty() {
+        let trimmed = trim(word.units());
+        if trimmed.is_empty() {
             return Ok(());
         }
-        let key = Self::normalize(&word)?;
-        let guard = self.gate.lock();
-        let mut state = guard.borrow_mut();
-        let mut node = 0;
-        state.nodes[node].max_frequency = state.nodes[node].max_frequency.max(frequency);
-        for &unit in key.units() {
-            node = if let Some(child) = state.child(node, unit) {
-                child
-            } else {
-                let child = state.nodes.len();
-                state.nodes.push(Node::new(unit));
-                state.nodes[node].children.push(child);
-                child
-            };
-            state.nodes[node].max_frequency = state.nodes[node].max_frequency.max(frequency);
-        }
-        if let Some(entry) = state.words.get(&word) {
-            entry.frequency.fetch_max(frequency, Ordering::Relaxed);
+        let word = if trimmed.len() == word.units().len() {
+            word.clone()
         } else {
-            let entry = Arc::new(WordEntry {
-                word: word.clone(),
-                frequency: AtomicI32::new(frequency),
-            });
-            state.words.insert(word, entry.clone());
-            state.order.push(entry.clone());
-            state.nodes[node].entries.push(entry);
+            Utf16Text::from_units(trimmed)
+        };
+        if trimmed.len() <= 64 && trimmed.iter().all(|&u| u <= 0x7f) {
+            let mut buf = [0u16; 64];
+            for (dst, &src) in buf.iter_mut().zip(trimmed.iter()) {
+                *dst = u16::from((src as u8).to_ascii_lowercase());
+            }
+            let guard = self.gate.lock();
+            let mut state_ref = guard.borrow_mut();
+            let state = Arc::make_mut(&mut *state_ref);
+            state.insert_entry(word, &buf[..trimmed.len()], frequency);
+        } else {
+            let key = Self::normalize(&word)?;
+            let guard = self.gate.lock();
+            let mut state_ref = guard.borrow_mut();
+            let state = Arc::make_mut(&mut *state_ref);
+            state.insert_entry(word, key.units(), frequency);
         }
         self.max_frequency.fetch_max(frequency, Ordering::Relaxed);
         Ok(())
@@ -296,16 +405,17 @@ impl WordDictionary {
         let guard = self.gate.lock();
         let word = word.ok_or(DictionaryError::ArgumentNull("key"))?;
         let state = guard.borrow();
-        if let Some(entry) = state.words.get(word) {
-            return Ok(1.max(entry.frequency()));
+        if let Some(&idx) = state.words.get(word) {
+            return Ok(1.max(state.order[idx].frequency()));
         }
         let key = Self::normalize(word)?;
         Ok(state
-            .find(&key)
+            .find(key.units())
             .and_then(|node| {
                 state.nodes[node]
                     .entries
                     .iter()
+                    .map(|&idx| &state.order[idx])
                     .find(|e| ordinal_ignore_case_equal(&e.word, word))
             })
             .map_or(0, |e| 1.max(e.frequency())))
@@ -314,8 +424,12 @@ impl WordDictionary {
         let guard = self.gate.lock();
         let key = Self::normalize(word)?;
         let state = guard.borrow();
-        Ok(state.find(&key).map_or_else(Vec::new, |i| {
-            state.nodes[i].entries.iter().map(|e| e.pair()).collect()
+        Ok(state.find(key.units()).map_or_else(Vec::new, |i| {
+            state.nodes[i]
+                .entries
+                .iter()
+                .map(|&idx| state.order[idx].pair())
+                .collect()
         }))
     }
     pub fn complete(
@@ -325,15 +439,13 @@ impl WordDictionary {
     ) -> DictionaryResult<Vec<(Utf16Text, i32)>> {
         let key = Self::normalize(prefix)?;
         let mut best = Vec::new();
-        {
-            let guard = self.gate.lock();
-            let state = guard.borrow();
-            let Some(node) = state.find(&key) else {
-                return Ok(Vec::new());
-            };
-            collect(&state, node, &mut best, max, 0)?;
-        }
-        Ok(best.iter().map(|e| e.pair()).collect())
+        let guard = self.gate.lock();
+        let state = guard.borrow();
+        let Some(node) = state.find(key.units()) else {
+            return Ok(Vec::new());
+        };
+        collect(&state, node, &mut best, max, 0)?;
+        Ok(best.iter().map(|&idx| state.order[idx].pair()).collect())
     }
     pub fn find_similar(
         &self,
@@ -377,7 +489,7 @@ impl WordDictionary {
             let mut max = state.nodes[node]
                 .entries
                 .iter()
-                .map(|e| e.frequency())
+                .map(|&idx| state.order[idx].frequency())
                 .max()
                 .unwrap_or(0);
             for i in 0..state.nodes[node].children.len() {
@@ -386,25 +498,28 @@ impl WordDictionary {
             state.nodes[node].max_frequency = state.nodes[node].max_frequency.max(max);
             max
         }
-        rebuild(&mut self.gate.lock().borrow_mut(), 0);
+        let guard = self.gate.lock();
+        let mut state_ref = guard.borrow_mut();
+        rebuild(Arc::make_mut(&mut *state_ref), 0);
     }
 }
 fn collect(
     state: &State,
     node: usize,
-    best: &mut Vec<Arc<WordEntry>>,
+    best: &mut Vec<usize>,
     max: i32,
     depth: usize,
 ) -> DictionaryResult<()> {
-    for entry in &state.nodes[node].entries {
+    for &entry_idx in &state.nodes[node].entries {
+        let freq = state.order[entry_idx].frequency();
         let mut i = best.len();
-        while i > 0 && best[i - 1].frequency() < entry.frequency() {
+        while i > 0 && state.order[best[i - 1]].frequency() < freq {
             i -= 1;
         }
         if (i as i64) >= max as i64 {
             continue;
         }
-        best.insert(i, entry.clone());
+        best.insert(i, entry_idx);
         if best.len() as i64 > max as i64 {
             best.pop();
         }
@@ -415,10 +530,7 @@ fn collect(
     for &child in &state.nodes[node].children {
         if best.len() as i64 >= max as i64
             && state.nodes[child].max_frequency
-                <= best
-                    .last()
-                    .ok_or(DictionaryError::CompletionIndex)?
-                    .frequency()
+                <= state.order[*best.last().ok_or(DictionaryError::CompletionIndex)?].frequency()
         {
             continue;
         }
@@ -438,7 +550,7 @@ struct Search<'a> {
 impl Search<'_> {
     fn children(
         &mut self,
-        gate: &RefCell<State>,
+        gate: &RefCell<Arc<State>>,
         node: usize,
         previous_char: u16,
         previous_row: &[f64],
@@ -472,7 +584,7 @@ impl Search<'_> {
     }
     fn node(
         &mut self,
-        gate: &RefCell<State>,
+        gate: &RefCell<Arc<State>>,
         node: usize,
         previous_char: u16,
         previous_row: &[f64],
@@ -511,7 +623,8 @@ impl Search<'_> {
         }
         if current_row[self.key.len()] <= self.max_distance {
             let state = gate.borrow();
-            for entry in &state.nodes[node].entries {
+            for &idx in &state.nodes[node].entries {
+                let entry = &state.order[idx];
                 self.results.push(FuzzyMatch {
                     word: entry.word.clone(),
                     frequency: entry.frequency(),
@@ -578,21 +691,21 @@ mod tests {
         .unwrap();
         {
             let guard = dict.gate.lock();
-            let state = guard.borrow();
-            state.words[&Utf16Text::from("ab")]
-                .frequency
-                .store(2, Ordering::Relaxed);
+            let mut state_ref = guard.borrow_mut();
+            let state = Arc::make_mut(&mut *state_ref);
+            let idx = state.words[&Utf16Text::from("ab")];
+            state.order[idx].frequency = 2;
         }
         dict.rebuild_max_frequencies();
         let guard = dict.gate.lock();
         let state = guard.borrow();
         assert_eq!(state.nodes[0].max_frequency, 5);
         assert_eq!(
-            state.nodes[state.find(&"a".into()).unwrap()].max_frequency,
+            state.nodes[state.find(Utf16Text::from("a").units()).unwrap()].max_frequency,
             5
         );
         assert_eq!(
-            state.nodes[state.find(&"b".into()).unwrap()].max_frequency,
+            state.nodes[state.find(Utf16Text::from("b").units()).unwrap()].max_frequency,
             0
         );
         assert_eq!(dict.max_frequency(), 5);
