@@ -87,3 +87,68 @@ test("ProGPU main-thread WebGPU bridge accepts direct VideoFrame handoff without
         delete globalThis.__ferrouiProGpuBridge;
     }
 });
+test("ProGPU main-thread transfer waits for async WebGPU initialization and handles cancellation",async()=>{
+    frames=[];globalThis.__worker=undefined;
+    let resolveInit;
+    let ready=false;
+    globalThis.__ferrouiProGpuBridge={
+        isActive:()=>true,
+        isReady:()=>ready,
+        isDeviceLost:()=>false,
+        ensureInitialized:()=>new Promise(resolve=>{resolveInit=resolve;})
+    };
+    try {
+        assert.equal(SharedGlFrames.canTransfer(),true);
+        const first=SharedGlFrames.beginTransfer(new Video(),16,16,true);
+        let settled=false;first.ready.then(()=>{settled=true;});
+        await tick();assert.equal(settled,false);
+        ready=true;resolveInit(true);
+        await first.ready;assert.equal(settled,true);
+        await SharedGlFrames.discard(first.id);
+        assert.deepEqual(frames.map(f=>f.closed),[1,1]);
+
+        frames=[];ready=false;
+        const cancelled=SharedGlFrames.beginTransfer(new Video(),16,16,true);
+        const rejected=assert.rejects(cancelled.ready,/cancelled/i);
+        await SharedGlFrames.discard(cancelled.id);
+        await rejected;
+        resolveInit(true);
+        await tick();
+        assert.deepEqual(frames.map(f=>f.closed),[1,1]);
+    } finally {
+        delete globalThis.__ferrouiProGpuBridge;
+    }
+});
+test("ProGPU lost WebGPU device refuses new main-thread transfers",()=>{
+    globalThis.__worker=undefined;
+    globalThis.__ferrouiProGpuBridge={isActive:()=>false,isReady:()=>false,isDeviceLost:()=>true};
+    try {
+        assert.equal(SharedGlFrames.canTransfer(),false);
+        assert.throws(()=>SharedGlFrames.beginTransfer(new Video(),16,16,false),/render worker/);
+    } finally {
+        delete globalThis.__ferrouiProGpuBridge;
+    }
+});
+test("render worker delays media receipt until ProGPU WebGPU device finishes initializing",async()=>{
+    frames=[];let resolveInit;let ready=false;
+    globalThis.__ferrouiProGpuBridge={
+        isActive:()=>true,
+        isReady:()=>ready,
+        isDeviceLost:()=>false,
+        ensureInitialized:()=>new Promise(resolve=>{resolveInit=resolve;})
+    };
+    try {
+        const transfer=start();
+        let receiptReady=false;transfer.ready.then(()=>{receiptReady=true;});
+        __worker.deliver();
+        await tick();assert.equal(receiptReady,false,"worker must not acknowledge before WebGPU device exists");
+        ready=true;resolveInit(true);
+        await transfer.ready;assert.equal(receiptReady,true);
+        const taken=SharedGlFrames.takeTransferredVideoFrame(transfer.id,16,16);
+        assert.equal(taken,frames[0]);taken.close();
+        await SharedGlFrames.discard(transfer.id);
+        assert.equal(frames[0].closed,1);
+    } finally {
+        delete globalThis.__ferrouiProGpuBridge;
+    }
+});
