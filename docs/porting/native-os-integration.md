@@ -123,6 +123,14 @@ macOS to the `NSHapticFeedbackManager` patterns, `SelectionChanged` and `Alignme
 threshold and selection changes once reordering is ported (`CanReorderItems` is accepted and not
 yet implemented).
 
+`HapticFeedback` is linked with its first use. The class (`HapticFeedback.IsEnabled` and the
+`perform_feedback` that follows it) is initialised by the first use of its property: a control
+that plays a haptic (`HapticFeedback::perform`), `get_is_enabled` or `set_is_enabled`, or markup
+that sets `IsEnabled`. The initialisation states that `perform_feedback`, which the common path of
+`PlatformFeedbackExtensions::perform_feedback` calls from then on (docs/binary-size.md, section 10,
+rule 10); until then that path is upstream's and names nothing of `HapticFeedback`, so a window
+application without such controls links none of it. The long press a hold adds to an element
+without a feedback type of its own plays once `HapticFeedback` is in use.
 iOS (#1837). `IosPlatformFeedback` keeps one UIKit generator per kind, created the first time the
 kind plays (nothing at start-up), from the view on iOS 17.5 and later
 (`feedbackGeneratorForView:`) and from the application before:
