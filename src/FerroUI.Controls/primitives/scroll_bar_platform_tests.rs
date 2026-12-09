@@ -122,8 +122,7 @@ fn every_top_level_follows_a_change_of_the_setting() {
     assert!(first.is_expanded());
     assert!(second.is_expanded());
 
-    // The first top level to hear of the change reads it for the thread; the second updates its
-    // scroll bar too.
+    // One change updates the scroll bars of both top levels.
     settings.set(true);
     assert!(!first.is_expanded());
     assert!(!second.is_expanded());
