@@ -455,6 +455,12 @@ The JSON is read and written in Rust on iOS (`webauthn_json.rs`, host-tested) an
 On iOS the Rust part (`IosCredentials` and the feature arm of the top level) is the `passkeys`
 feature of `ferroui-ios`, on by default: an application built without it links none of it, and
 `CredentialManager` answers `NotSupported` there.
+On macOS all of it, the Rust part (`MacCredentials` and the feature arm of the top level) and the
+Objective-C part (`FRN_PASSKEYS`: `FrnPasskeys.mm` and the `IFrnPasskeys` extension of the factory),
+is the `passkeys` feature of `ferroui-native`, off by default: an application that signs in with
+passkeys turns it on through `ferroui-desktop/passkeys` (or `ferroui/passkeys`). Without it
+`CredentialManager` answers `NotSupported` on macOS. The native library carries the change as patch
+`0020` of `native/FerroUI.Native/patches/`.
 ## Passkeys on Android (#1821)
 
 `AndroidCredentials` (`src/Android/FerroUI.Android/platform/android_credentials.rs`, with

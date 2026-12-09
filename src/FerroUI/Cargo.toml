@@ -30,6 +30,9 @@ text-menu = ["ferroui-desktop?/text-menu"]
 # (#1819, #1820: `ferroui-desktop/autofill`, `ferroui-browser/autofill`). Android and iOS have
 # theirs by default.
 autofill = ["ferroui-desktop?/autofill", "ferroui-browser?/autofill"]
+# Passkeys for `CredentialManager` on the desktop (#1821, `ferroui-desktop/passkeys`). Android and iOS
+# have theirs by default.
+passkeys = ["ferroui-desktop?/passkeys"]
 # The themes.
 fluent = ["dep:ferroui-themes-fluent"]
 simple = ["dep:ferroui-themes-simple"]

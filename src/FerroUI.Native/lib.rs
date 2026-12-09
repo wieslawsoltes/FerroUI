@@ -73,7 +73,7 @@ mod helpers;
 mod icon_loader;
 #[cfg(target_os = "macos")]
 mod mac_os_activatable_lifetime;
-#[cfg(target_os = "macos")]
+#[cfg(all(target_os = "macos", feature = "passkeys"))]
 mod mac_os_credentials;
 
 #[cfg(target_os = "macos")]

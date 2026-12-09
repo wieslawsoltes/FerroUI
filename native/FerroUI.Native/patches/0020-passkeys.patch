@@ -1,11 +1,15 @@
 diff --git a/native/FerroUI.Native/src/OSX/FrnPasskeys.mm b/native/FerroUI.Native/src/OSX/FrnPasskeys.mm
 new file mode 100644
-index 0000000000..43fae24163
+index 0000000000..8679762a22
 --- /dev/null
 +++ b/native/FerroUI.Native/src/OSX/FrnPasskeys.mm
-@@ -0,0 +1,368 @@
+@@ -0,0 +1,374 @@
++// The `passkeys` feature of ferroui-native (FRN_PASSKEYS): without it nothing of the passkeys is
++// compiled and the factory does not answer IFrnPasskeys.
++#if FRN_PASSKEYS
 +#include "common.h"
 +#include "TopLevelImpl.h"
++#include "FrnView.h"
 +#import <AuthenticationServices/AuthenticationServices.h>
 +#include <dlfcn.h>
 +#import <objc/message.h>
@@ -372,15 +376,19 @@ index 0000000000..43fae24163
 +        return LoadAuthenticationServices();
 +    return false;
 +}
++
++#endif // FRN_PASSKEYS
 diff --git a/native/FerroUI.Native/src/OSX/main.mm b/native/FerroUI.Native/src/OSX/main.mm
-index 22337d8d5e..f99c0347e0 100644
+index bc4d176856..203d54605a 100644
 --- a/native/FerroUI.Native/src/OSX/main.mm
 +++ b/native/FerroUI.Native/src/OSX/main.mm
-@@ -201,11 +201,23 @@ public:
+@@ -201,11 +201,31 @@ public:
  
  static ComPtr<IFrnGCHandleDeallocatorCallback> _deallocator;
  static ComPtr<IFrnDispatcher> _dispatcher;
--class FerroNative : public ComSingleObject<IFerroNativeFactory, &IID_IFerroNativeFactory>
++// The passkeys of the `passkeys` feature of ferroui-native (FRN_PASSKEYS): without it the factory
++// has no extension and is the single interface object it was.
++#if FRN_PASSKEYS
 +// FrnPasskeys.mm (#1821).
 +extern HRESULT FrnStartPasskeyRequest(bool create, IFrnTopLevel* topLevel, const char* optionsJson,
 +                                      IFrnPasskeyEvents* events, IFrnPasskeyRequest** ppv);
@@ -390,21 +398,27 @@ index 22337d8d5e..f99c0347e0 100644
 +class FerroNative : public ComObject,
 +                    public virtual IFerroNativeFactory,
 +                    public virtual IFrnPasskeys
++#else
+ class FerroNative : public ComSingleObject<IFerroNativeFactory, &IID_IFerroNativeFactory>
++#endif
  {
      
  public:
      FORWARD_IUNKNOWN()
++#if FRN_PASSKEYS
 +    BEGIN_INTERFACE_MAP()
 +    INTERFACE_MAP_ENTRY(IFerroNativeFactory, IID_IFerroNativeFactory)
 +    INTERFACE_MAP_ENTRY(IFrnPasskeys, IID_IFrnPasskeys)
 +    END_INTERFACE_MAP()
++#endif
      
      virtual ~FerroNative() override
      {
-@@ -494,6 +506,26 @@ public:
+@@ -496,6 +516,28 @@ public:
          }
      }
  
++#if FRN_PASSKEYS
 +    // IFrnPasskeys: passkeys through AuthenticationServices (FrnPasskeys.mm).
 +    virtual bool IsPasskeySupported() override
 +    {
@@ -424,6 +438,7 @@ index 22337d8d5e..f99c0347e0 100644
 +        START_COM_CALL;
 +        return FrnStartPasskeyRequest(false, topLevel, optionsJson, events, ppv);
 +    }
++#endif
 +
  };
  

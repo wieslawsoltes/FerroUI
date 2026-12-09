@@ -790,7 +790,10 @@ impl TopLevelImpl {
             return Some(Rc::new(screens));
         }
 
-        // The passkeys of AuthenticationServices (#1821), made for each request of the feature.
+        // The passkeys of AuthenticationServices (#1821), made for each request of the feature;
+        // with the `passkeys` feature only: this arm names the passkeys, so an application built
+        // without the feature links none of it.
+        #[cfg(feature = "passkeys")]
         if feature_type == TypeId::of::<dyn ferroui_base::platform::ICredentialImpl>() {
             let factory = FerroLocator::current().get_service::<ComPtr<IFerroNativeFactory>>()?;
             let credentials: Rc<dyn ferroui_base::platform::ICredentialImpl> =

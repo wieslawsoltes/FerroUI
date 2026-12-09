@@ -144,6 +144,11 @@ fn main() {
         if env::var_os("CARGO_FEATURE_AUTOFILL").is_some() {
             b.define("FRN_AUTOFILL", "1");
         }
+        // The passkeys of the `passkeys` feature (FrnPasskeys.mm and the IFrnPasskeys extension of
+        // the factory in main.mm).
+        if env::var_os("CARGO_FEATURE_PASSKEYS").is_some() {
+            b.define("FRN_PASSKEYS", "1");
+        }
         // The web custom formats of the `chromium-clipboard-map` feature (clipboard.mm).
         if env::var_os("CARGO_FEATURE_CHROMIUM_CLIPBOARD_MAP").is_some() {
             b.define("FRN_WEB_CUSTOM_FORMATS", "1");

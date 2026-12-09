@@ -43,6 +43,12 @@ text-menu = []
 # feature on through the crate it depends on (`ferroui-desktop/autofill`, `ferroui/autofill`).
 # Without it the text boxes of a form take part in no autofill on macOS.
 autofill = []
+# Passkeys through AuthenticationServices for `CredentialManager` (#1821): FrnPasskeys.mm, the
+# IFrnPasskeys extension of the factory (FRN_PASSKEYS) and the credential feature of the top-level.
+# Off by default, so an application that does not sign in with passkeys links none of it; it turns
+# the feature on through the crate it depends on (`ferroui-desktop/passkeys`, `ferroui/passkeys`).
+# Without it `CredentialManager` answers `NotSupported` on macOS.
+passkeys = []
 
 [dependencies]
 ferroui-base.workspace = true

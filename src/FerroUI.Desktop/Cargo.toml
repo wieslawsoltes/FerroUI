@@ -54,6 +54,10 @@ text-menu = ["ferroui-native/text-menu", "ferroui-win32/text-menu"]
 # (`ferroui-native/autofill`). Opt-in on the desktop, so an application without sign-in or address
 # forms links none of it; without it the text boxes take part in no autofill.
 autofill = ["ferroui-native/autofill"]
+# Passkeys for `CredentialManager` (#1821): AuthenticationServices on macOS
+# (`ferroui-native/passkeys`). Opt-in on the desktop, so an application that does not sign in with
+# passkeys links none of it; without it `CredentialManager` answers `NotSupported`.
+passkeys = ["ferroui-native/passkeys"]
 
 [dependencies]
 ferroui-base.workspace = true
