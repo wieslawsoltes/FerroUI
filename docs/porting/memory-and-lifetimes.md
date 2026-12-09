@@ -20,7 +20,7 @@ its behaviour and what the build Mac validates.
 |---|---|---|
 | relative, `ferres:`, `resm:` and every other scheme | the `IAssetLoader` of the locator, with `base_uri` for a relative URI | UI thread (a dispatcher job; assets are in memory or in the package) |
 | `file:` | `std::fs::read` | a worker of the image pool (`image_workers.rs`: at most 4 threads, started on the first file) |
-| `http:`, `https:` | the `IImageFetcher` bound in the locator | the fetcher's own thread or asynchronous stack |
+| `http:`, `https:` | the `IImageFetcher` bound in the locator, else the platform's (`set_platform_image_fetcher`) | the fetcher's own thread or asynchronous stack |
 
 **HTTP.** The framework crates have no HTTP client in their dependency tree (the only one in
 `Cargo.lock`, `ureq`, is an optional dependency of the web fonts and of the collaboration host),
@@ -28,7 +28,8 @@ and adding one to `ferroui-base` would grow every application. The loader is the
 `IImageFetcher`: `fetch(&url, ImageFetchSink)` is called on the UI thread, and the sink
 (`Send + Sync`) takes `report_progress(received, total)` and one `complete(result)` from any
 thread, and tells the fetcher when to stop (`is_cancelled`). Dropping every clone of the sink
-without completing fails the load. An application binds one in the locator:
+without completing fails the load. An application can bind its own in the locator, which is used
+before the platform's:
 
 ```rust
 use ferroui_base::media::imaging::{IImageFetcher, ImageFetchError, ImageFetchSink};
@@ -54,10 +55,16 @@ impl IImageFetcher for HttpImages {
 FerroLocator::current_mutable().bind::<dyn IImageFetcher>().to_constant(Rc::new(HttpImages));
 ```
 
-Without a fetcher an `http:` image fails with `ImageFetchError::NoFetcher` (logged, `ImageFailed`).
-Platform fetchers on the platforms' own HTTP stacks are follow-ups of the platform crates:
-`NSURLSession` (macOS, iOS), `HttpURLConnection` (Android), WinHTTP (Windows), `fetch()` (browser,
-where there are no worker threads), libsoup or curl where present (Linux).
+A platform crate hands its fetcher over when it starts with
+`set_platform_image_fetcher(create)`: `create` makes the fetcher on the thread of the first
+`http:` or `https:` image, which keeps it. The hook is a constant function written once and read
+only by the loading of a bitmap image, so the platform binds no service and starts no session for
+it, and in an application that loads no image the link-time optimisation of a shipped build drops
+the hook and the fetcher it names (docs/binary-size.md, section 4.36). Without a fetcher an `http:`
+image fails with `ImageFetchError::NoFetcher` (logged, `ImageFailed`). The platform fetchers are
+the parts of the platforms: `NSURLSession` (macOS, iOS), `HttpURLConnection` (Android), WinHTTP
+(Windows), `fetch()` (browser, where there are no worker threads); libsoup or curl where present
+(Linux) is a follow-up.
 
 **When a load runs.** A load starts when something asks for the image: a load subscription of an
 `Image` control (`IImage::subscribe_load`) or a handler of one of the three events. It runs as a
@@ -81,15 +88,18 @@ the image, which the image takes through `IImage::resolve_for_context` (a logica
 source changes: a bitmap image measures when its bitmap arrives. `IImage::subscribe_load` reports
 each load that ends while the subscription lives (a bitmap image whose URI changes loads again).
 
-**XAML and bindings.** `BitmapTypeConverter` turns an `http:` or `https:` URL into a bitmap image
-(an image source; an image brush still needs a bitmap), so `<Image Source="https://..."/>` loads
-when shown; file and asset text keeps the synchronous decode of the converter, so start-up is
-unchanged. `<BitmapImage UriSource="..." DecodePixelWidth="200"/>` works as an object element
-without a prefix. `BitmapImage::register_value_conversions`, called by the class initialisation of
-`Image`, registers the conversions of text (`from_text`: an absolute URI, an absolute file path, or
-a relative asset URI) and of `Uri` to `Rc<dyn IImage>` and its nullable form, so
-`Source="{Binding PhotoUrl}"` works. An application without an `Image` control links none of the
-loader.
+**XAML and bindings.** `BitmapImage::register_value_conversions`, called by the class
+initialisation of `Image`, registers the conversions of text (`from_text`: an absolute URI, an
+absolute file path, or a relative asset URI) and of `Uri` to `Rc<dyn IImage>` and its nullable
+form, so `Source="{Binding PhotoUrl}"` works. `BitmapTypeConverter` turns an `http:` or `https:`
+URL into a bitmap image through the same conversion of text (an `IImage`; an image brush still
+needs a bitmap), so `<Image Source="https://..."/>` loads when shown; file and asset text keeps the
+synchronous decode of the converter, so start-up is unchanged. The converter is linked by every
+application with markup, and it names no bitmap image itself: an application without an `Image`
+control links none of the loader (docs/binary-size.md, section 4.36). Without the conversion (no
+`Image` was ever made) the converter reads the URL as the URI of an asset, as it did before.
+`<BitmapImage UriSource="..." DecodePixelWidth="200"/>` works as an object element without a
+prefix.
 
 **Tests.** `media/imaging/bitmap_image_tests.rs` (demand, assets, failures, the fetcher with
 progress from another thread, cancellation on the last unsubscription and on a new URI, files on
