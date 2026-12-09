@@ -57,9 +57,7 @@ ferroui-media-apple = { workspace=true, features=["controls"] }
 ferroui-media-video-apple.workspace=true
 ferroui-media-camera-apple.workspace=true
 ferroui-media-qr-apple.workspace=true
-# The accessibility settings of macOS (`accessibility-settings`): the contrast and the scroll bar
-# setting the catalog follows.
-ferroui-native = { workspace = true, features = ["accessibility-settings"] }
+ferroui-native = { workspace = true }
 ferroui-quartz = { workspace = true, optional = true }
 
 # The native control demo of Linux: a window of the X server and a file chooser of GTK.
