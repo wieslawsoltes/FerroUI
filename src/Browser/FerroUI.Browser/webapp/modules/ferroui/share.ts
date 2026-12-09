@@ -41,10 +41,12 @@ export function shareDataOf(
 export class ShareHelper {
     public static isSupported(): boolean {
         const nav = globalThis.navigator as Navigator | undefined;
-        return !!nav && typeof nav.share === "function" && globalThis.isSecureContext !== false;
+        return !!nav && typeof nav.share === "function" && globalThis.isSecureContext;
     }
 
-    public static share(
+    // An async function runs up to its first `await` within the call, so `navigator.share` is
+    // still called within the transient activation when there are no storage items to read.
+    public static async share(
         title: string | null | undefined,
         text: string | null | undefined,
         url: string | null | undefined,
@@ -58,27 +60,23 @@ export class ShareHelper {
             // A copy: the bytes are a view of the memory of the module.
             files.push(new File([image.slice()], "image.png", { type: "image/png" }));
         }
-        const share = (all: File[]) => {
+        const share = async (all: File[]): Promise<void> => {
             const data = shareDataOf(title, text, url, all, canShare);
             if (data.title === undefined && data.text === undefined && data.url === undefined && data.files === undefined) {
-                return Promise.reject(new DOMException("The browser cannot share these files", "NotSupportedError"));
+                throw new DOMException("The browser cannot share these files", "NotSupportedError");
             }
-            return nav.share(data);
+            await nav.share(data);
         };
         if (items.length === 0) {
             // Within the gesture: nothing is awaited before the call.
-            try {
-                return share(files);
-            } catch (error) {
-                return Promise.reject(error);
-            }
+            await share(files);
+            return;
         }
         // Files of storage items are read first; the transient activation lasts for that.
-        return Promise.all(items.map(fileOf)).then(read => {
-            for (const file of read) {
-                if (file) files.push(file);
-            }
-            return share(files);
-        });
+        const read = await Promise.all(items.map(fileOf));
+        for (const file of read) {
+            if (file) files.push(file);
+        }
+        await share(files);
     }
 }
