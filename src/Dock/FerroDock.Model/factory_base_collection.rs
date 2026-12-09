@@ -69,7 +69,7 @@ impl FactoryBase {
         dock.visible_dockables()
             .expect("source visible list exists")
             .add(dockable);
-        self.update_is_empty(dock);
+        Self::update_is_empty(dock);
     }
 
     /// Inserts into the current visible list and updates empty state and opened counts.
@@ -86,7 +86,7 @@ impl FactoryBase {
         dock.visible_dockables()
             .expect("source visible list exists")
             .insert(list_index(index), dockable);
-        self.update_is_empty(dock);
+        Self::update_is_empty(dock);
     }
 
     /// Removes a matching visible item, when a list exists, then updates container state.
@@ -101,7 +101,7 @@ impl FactoryBase {
                 .expect("source visible list exists")
                 .remove(&dockable);
         }
-        self.update_is_empty(dock);
+        Self::update_is_empty(dock);
     }
 
     /// Clears a nonempty visible list and updates state even when no list exists.
@@ -118,7 +118,7 @@ impl FactoryBase {
                 .expect("source visible list exists")
                 .clear();
         }
-        self.update_is_empty(dock);
+        Self::update_is_empty(dock);
     }
 
     /// Removes the current visible item at an index, then updates container state.
@@ -129,7 +129,7 @@ impl FactoryBase {
                 .expect("source visible list exists")
                 .remove_at(list_index(index));
         }
-        self.update_is_empty(dock);
+        Self::update_is_empty(dock);
     }
 
     /// Chooses the preceding child (or first child), leaving a splitter replacement unselected.
