@@ -1472,6 +1472,7 @@ impl TextLine for TextLineImpl {
 
                 // The loop condition is upstream's (it tests `i`, not `j`); the loop
                 // ends through the bounds check and the return below.
+                #[allow(clippy::while_immutable_condition)]
                 while i <= right_to_left_index {
                     if j > text_runs_length - 1 {
                         break;

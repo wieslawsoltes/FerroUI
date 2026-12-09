@@ -266,6 +266,14 @@ impl TextLayout {
         if run_properties.font_features().is_some() {
             return None;
         }
+        let is_trimming_none = Rc::ptr_eq(text_trimming, &<dyn TextTrimming>::none());
+        let no_wrap_no_trim = paragraph_properties.text_wrapping() == TextWrapping::NoWrap && is_trimming_none;
+        if !no_wrap_no_trim
+            && max_width.is_finite()
+            && (bytes.len() as f64) * run_properties.effective_font_rendering_em_size() * 0.45 > max_width
+        {
+            return None;
+        }
         let glyph_typeface = run_properties.cached_glyph_typeface();
         if !bytes.iter().all(|&b| (0x20..0x7F).contains(&b) && glyph_typeface.covers_ascii(u16::from(b))) {
             return None;
@@ -292,9 +300,7 @@ impl TextLayout {
 
         let shaped_buffer = TextShaper::current().shape_text(&utf16_mem, &shaper_options);
         let total_advance = shaped_buffer.total_glyph_advance();
-        let is_trimming_none = Rc::ptr_eq(text_trimming, &<dyn TextTrimming>::none());
         let fits = max_width.is_infinite() || (total_advance.is_finite() && total_advance + 1e-6 < max_width);
-        let no_wrap_no_trim = paragraph_properties.text_wrapping() == TextWrapping::NoWrap && is_trimming_none;
         if !fits && !no_wrap_no_trim {
             return None;
         }
