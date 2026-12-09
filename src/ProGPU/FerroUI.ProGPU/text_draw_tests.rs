@@ -23,7 +23,7 @@ fn engine() -> Option<ProGpuEngine> {
     match ProGpuDevice::new().and_then(|device| ProGpuEngine::new(&Rc::new(device), TargetFormat::Rgba8)) {
         Ok(engine) => Some(engine),
         Err(error) => {
-            eprintln!("skipped: {error}");
+            crate::skip_or_fail_gpu_test(&error);
             None
         }
     }

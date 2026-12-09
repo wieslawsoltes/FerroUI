@@ -1,17 +1,21 @@
 [package]
 name = "ferroribbon-core"
-description = "UI-independent RibbonSpace algorithms and models for FerroRibbon"
+description = "The models of the FerroUI Ribbon without controls: commands, adaptive layout, KeyTips, search, customization and state"
 version.workspace = true
-edition.workspace = true
-rust-version.workspace = true
-license.workspace = true
-publish = false
+edition = "2024"
+rust-version = "1.93"
+license = "MIT"
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+categories.workspace = true
+keywords = ["gui", "ui", "ribbon", "xaml", "controls"]
 
 [lib]
 path = "lib.rs"
 
 [dependencies]
-uuid.workspace = true
+uuid = { workspace = true, features = ["v4"] }
 bitflags.workspace = true
 ferroui-system.workspace = true
 ferroui-reactive.workspace = true
@@ -23,5 +27,9 @@ futures-util.workspace = true
 serde_json.workspace = true
 futures-executor.workspace = true
 
-[lints]
-workspace = true
+[lints.rust]
+unsafe_code = "forbid"
+
+# The group of the crate in the table of the README (docs/release.md).
+[package.metadata.release]
+group = "controls"
