@@ -78,7 +78,7 @@ public:
     FrnView *View;
                          
     void UpdateCursor();
-    void OnTrackingAreaEvent(NSEvent* event);
+    void OnTrackingAreaEvent(NSEvent* __unsafe_unretained event);
     virtual void SetClientSize(NSSize size);
 };
 

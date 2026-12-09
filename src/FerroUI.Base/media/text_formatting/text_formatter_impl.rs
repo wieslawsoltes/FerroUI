@@ -1171,8 +1171,9 @@ impl TextFormatterImpl {
     #[inline(never)]
     pub(crate) fn is_break_after(run: &dyn TextRun, next: Option<&Rc<dyn TextRun>>) -> bool {
         const WINDOW: usize = 32;
-        // The text of the shaped run is read through its type, not through the trait.
-        let Some(next) = next.and_then(|next| next.downcast_ref::<ShapedTextRun>()) else { return false };
+        // Both texts are read through the trait: one call each, where reading the text of the
+        // shaped run through its type copies the bounds checks of its memory here.
+        let Some(next) = next.filter(|next| next.is::<ShapedTextRun>()) else { return false };
         let (before, after) = (run.text_span(), next.text_span());
         if after.is_empty() {
             return false;

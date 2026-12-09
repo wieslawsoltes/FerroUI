@@ -711,26 +711,7 @@ impl Window {
             }
         }).detach();
 
-        // A native title ends at an embedded NUL: the NULs are removed, in place.
-        self.bind_impl(Self::title_property(), |_, platform_impl, mut title| {
-            if let Some(title) = &mut title {
-                // SAFETY: a NUL is one byte, never part of another character in UTF-8, so the
-                // text stays valid without its NUL bytes.
-                let bytes = unsafe { title.as_mut_vec() };
-                // The bytes that are kept move to the front, one pass without the guard of a
-                // general `retain`: a byte has no drop to protect.
-                let mut kept = 0;
-                for index in 0..bytes.len() {
-                    let byte = bytes[index];
-                    if byte != 0 {
-                        bytes[kept] = byte;
-                        kept += 1;
-                    }
-                }
-                bytes.truncate(kept);
-            }
-            platform_impl.set_title(title.as_deref())
-        });
+        self.bind_impl(Self::title_property(), |_, platform_impl, title| set_platform_title(&**platform_impl, title));
         self.bind_impl(Self::icon_property(), |this, _, icon| this.set_effective_icon(icon));
         self.bind_impl(Self::can_resize_property(), |_, platform_impl, can_resize| platform_impl.can_resize(can_resize));
         self.bind_impl(Self::can_minimize_property(), |_, platform_impl, can_minimize| {
@@ -1849,4 +1830,29 @@ impl Window {
             platform_impl.set_icon(icon.map(|icon| icon.platform_impl()));
         }
     }
+}
+
+/// Gives the platform the title of a window without its NULs: a native title ends at an embedded
+/// NUL, so the NULs are removed, in place.
+// Out of line: the binding closure keeps only the call, and the title reaches the platform in
+// one place.
+#[inline(never)]
+fn set_platform_title(platform_impl: &dyn IWindowImpl, mut title: Option<String>) {
+    if let Some(title) = &mut title {
+        // SAFETY: a NUL is one byte, never part of another character in UTF-8, so the text stays
+        // valid without its NUL bytes.
+        let bytes = unsafe { title.as_mut_vec() };
+        // The bytes that are kept move to the front, one pass without the guard of a general
+        // `retain`: a byte has no drop to protect.
+        let mut kept = 0;
+        for index in 0..bytes.len() {
+            let byte = bytes[index];
+            if byte != 0 {
+                bytes[kept] = byte;
+                kept += 1;
+            }
+        }
+        bytes.truncate(kept);
+    }
+    platform_impl.set_title(title.as_deref())
 }

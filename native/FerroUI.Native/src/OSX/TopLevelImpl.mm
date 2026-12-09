@@ -104,18 +104,25 @@ HRESULT TopLevelImpl::SetCursor(IFrnCursor *cursor) {
     }
 }
 
-void TopLevelImpl::OnTrackingAreaEvent(NSEvent* event) {
+void TopLevelImpl::OnTrackingAreaEvent(NSEvent* __unsafe_unretained event) {
     // Only react to our own view's tracking area. Other views in the window (the theme frame,
     // the titlebar, native control hosts) have tracking areas of their own, and reacting to
     // those would reset the cursor to the arrow in the middle of the content.
-    NSTrackingArea* area = event.trackingArea;
-    if (area != nil && area.owner != View)
-        return;
+    // The event outlives the call and the objects read from it are only compared or messaged
+    // once, so none of them is retained.
+    NSTrackingArea* __unsafe_unretained area = event.trackingArea;
+    if (area != nil) {
+        id __unsafe_unretained owner = area.owner;
+        if (owner != View)
+            return;
+    }
 
-    if (event.type == NSEventTypeMouseEntered)
+    if (event.type == NSEventTypeMouseEntered) {
         UpdateCursor();
-    else
-        [[NSCursor arrowCursor] set];
+    } else {
+        NSCursor* __unsafe_unretained arrow = NSCursor.arrowCursor;
+        [arrow set];
+    }
 }
 
 void TopLevelImpl::UpdateCursor() {

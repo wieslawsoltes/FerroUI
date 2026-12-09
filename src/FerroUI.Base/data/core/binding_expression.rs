@@ -527,10 +527,7 @@ impl BindingExpression {
         if !self.base.is_running() {
             return false;
         }
-        // The unset marker counts whatever the target holds: for it the target falls back to its
-        // default value. Both are asked in one comparison.
-        let target_value = self.target_value();
-        self.base.has_value_or_unset(target_value.as_ref().map(Option::as_ref), true)
+        self.base.has_unset_value() || self.target_value().is_some_and(|current| self.base.has_value(current.as_ref()))
     }
 
     /// The value of the target property, as the source is written with it; `None` without a

@@ -39,12 +39,16 @@ impl AutomationPeerImpl for ContentControlAutomationPeer {
                 .or_else(|| child_peer.map(|peer| peer.get_name()));
 
             if !is_null_or_white_space(&child_name) {
-                child_name
-            } else if let Some(content) = owner.content().as_ref().and_then(Control::from_boxed) {
+                return child_name;
+            }
+
+            // The content is read once for both cases.
+            let content = owner.content();
+            if let Some(content) = content.as_ref().and_then(Control::from_boxed) {
                 // A control displays as its type name, so use the first text it shows instead.
                 first_text(&content)
             } else {
-                let name = owner.content().map(|content| ValueTypes::to_display_string(Some(&content)));
+                let name = content.map(|content| ValueTypes::to_display_string(Some(&content)));
                 // A presenter that recognizes access keys shows text content through an
                 // `AccessText`, which hides the marker (#1509).
                 if owner.presenter().is_some_and(|presenter| presenter.recognizes_access_key()) {

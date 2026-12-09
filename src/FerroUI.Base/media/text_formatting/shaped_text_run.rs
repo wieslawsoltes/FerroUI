@@ -23,6 +23,9 @@ pub struct ShapedTextRun {
 }
 
 impl ShapedTextRun {
+    // Out of line: the formatter, the layout and the justification make runs in about ten places,
+    // and one call is smaller than a copy of the metrics of the typeface in each.
+    #[inline(never)]
     pub fn new(shaped_buffer: Rc<ShapedBuffer>, properties: Rc<dyn TextRunProperties>) -> Self {
         let text_metrics = TextMetrics::new(&properties.cached_glyph_typeface(), properties.effective_font_rendering_em_size());
 

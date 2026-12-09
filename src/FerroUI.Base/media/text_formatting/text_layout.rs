@@ -1060,7 +1060,8 @@ impl TextLayout {
                         &properties,
                         line_indent,
                     );
-                    self.place_line(&*line, origin, width, properties, indent, &mut first);
+                    self.line_placements.push(LinePlacement { origin, width, properties });
+                    self.update_metrics(&*line, origin, indent, &mut first);
                     self.metrics.height += after;
                     text_lines.push(line);
                 } else if !closed_paragraph {
@@ -1100,7 +1101,8 @@ impl TextLayout {
                 line = line.collapse(&[self.get_collapsing_properties(collapsed_width, &properties)]);
             }
 
-            self.place_line(&*line, origin, width, properties, indent, &mut first);
+            self.line_placements.push(LinePlacement { origin, width, properties });
+            self.update_metrics(&*line, origin, indent, &mut first);
             closed_paragraph = Self::required_break(&*line);
             if closed_paragraph { self.metrics.height += after; }
             text_lines.push(line.clone());
@@ -1129,21 +1131,9 @@ impl TextLayout {
         result
     }
 
-    /// Places `current_line` at `origin` with the width and the properties of its paragraph, and
-    /// updates the metrics of the layout with it.
-    // Out of line: the formatted lines and the empty last line are placed the same way.
+    // Out of line: the formatted lines and the empty last line update the metrics the same way.
     #[inline(never)]
-    fn place_line(
-        &mut self,
-        current_line: &dyn TextLine,
-        origin: Point,
-        width: f64,
-        properties: Rc<dyn TextParagraphProperties>,
-        indent: f64,
-        first: &mut bool,
-    ) {
-        self.line_placements.push(LinePlacement { origin, width, properties });
-
+    fn update_metrics(&mut self, current_line: &dyn TextLine, origin: Point, indent: f64, first: &mut bool) {
         // An indented line occupies its indent as well, so a host sized to the layout fits it.
         let indent = indent + Self::formatter_line_indent(current_line);
         let metrics = &mut self.metrics;
