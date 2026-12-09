@@ -2442,17 +2442,16 @@ job); its list of known cases, each with its reason, is `scripts/conventions/siz
    property accessor (`ferro_property!`) was inlined with the registration its first call makes,
    and moving that branch to one out-of-line function per property (`__property_first_use`) took
    117,632 bytes of code out of the macOS dist hello world (2026-12-05).
-   A generic instance is also compiled once per crate that uses it (`dist` shares no generics), so
-   a value type of one crate whose properties are declared in several crates is compiled in each:
-   implement `SharedDirectValue` for the type in its crate (two `#[inline(never)]` functions that
-   call `FerroProperty::register_direct_erased` and `FerroObject::set_and_raise_cell`), and declare
-   and set the properties of other crates with `FerroProperty::register_direct_shared` and
-   `set_and_raise_cell_shared`, which are inlined into those calls: the other crates compile
-   nothing generic over the type. The accessor returns `DirectPropertyBase<T>`, which the build
-   scanner reads as a direct property. Case: the `DensityStyle` of the four themes, one enum in
-   `ferroui-controls` (#1279); a per-theme `DirectProperty<Theme, DensityStyle>` added 224 bytes
-   to the macOS dist hello world, and one attached styled property of `ferroui-controls` added
-   3,676.
+   A generic instance is also compiled once per crate that uses it (`dist` shares no generics), and
+   with the optimisation level of that crate: a theme crate is built for size (`opt-level = "z"`)
+   and `ferroui-controls` for speed. A value type of one crate whose property is declared in another
+   keeps the code of the property (its routes, the boxing of its values, the raising of its
+   changes, its nullable form) in the crate of the property, where it was before the type moved,
+   and the crate of the type compiles only its markup. Case: the `DensityStyle` of the four themes,
+   one enum in `ferroui-controls` whose property each theme declares and whose nullable form each
+   theme registers (#1279). Measured on the macOS dist hello world (WinUI theme): the code of the
+   property compiled in `ferroui-controls` instead (a non-generic registration there) added 2,148
+   bytes, and one attached styled property of `ferroui-controls` added 3,676.
 7. **Do not build per-type descriptors with code that is instantiated per type when the
    entries are shared; keep no single function above about 50 kB in the size report.** Make the
    shared entries once, type-erased, and adapt them to each type (or use a static table). Case:

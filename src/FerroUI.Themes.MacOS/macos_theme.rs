@@ -14,8 +14,7 @@ use ferroui_base::reactive::{IDisposable, Subscription};
 use ferroui_base::styling::{IStyle, Styles, ThemeVariant};
 use ferroui_base::{
     ferro_class, ferro_class_info, ferro_markup_enum, ferro_properties, instantiate, BoxedValue, DirectProperty,
-    DirectPropertyBase, FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs,
-    Ref,
+    FerroObject, FerroObjectImpl, FerroObjectImplExt, FerroProperty, FerroPropertyChangedEventArgs, Ref,
 };
 use ferroui_markup_xaml::xaml_il::runtime::compiled as rt;
 use ferroui_markup_xaml::XamlLoadError;
@@ -138,10 +137,9 @@ ferro_properties! {
         pub fn accent_color_property() -> DirectProperty<MacOSTheme, Option<Color>> {
             FerroProperty::register_direct::<MacOSTheme, _>("AccentColor", |o| o.accent_color(), Some(|o, v| o.set_accent_color(v)), None)
         }
-        /// Defines the `DensityStyle` property. `DensityStyle` is a `SharedDirectValue`: the code
-        /// generic over it is compiled in ferroui-controls, once for every theme.
-        pub fn density_style_property() -> DirectPropertyBase<DensityStyle> {
-            FerroProperty::register_direct_shared::<MacOSTheme, _>(
+        /// Defines the `DensityStyle` property.
+        pub fn density_style_property() -> DirectProperty<MacOSTheme, DensityStyle> {
+            FerroProperty::register_direct::<MacOSTheme, _>(
                 "DensityStyle",
                 |o| o.density_style(),
                 Some(|o, v| o.set_density_style(v)),
@@ -264,7 +262,7 @@ impl MacOSTheme {
     }
 
     pub fn set_density_style(&self, value: DensityStyle) {
-        self.set_and_raise_cell_shared(Self::density_style_property(), &self.density_style, value);
+        self.set_and_raise_cell(Self::density_style_property(), &self.density_style, value);
     }
 
     pub fn control_size(&self) -> ControlSize { self.control_size.get() }
