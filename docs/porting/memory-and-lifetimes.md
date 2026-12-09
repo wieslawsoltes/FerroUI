@@ -188,7 +188,10 @@ decode where they are called. Two additions take the decoding off the UI thread:
 is decoded on a worker with Skia and Vello; `Bitmap::decode_to_size` is the decode on the calling
 thread with the same size rules.
 
-**Direct2D.** The Direct2D backend returns `WicBitmapDecoder` (`wic_decoder.rs`): the worker decodes
+**Direct2D.** The Direct2D backend gives a decoder of its own, `BitmapDecoder::Decoder` with
+`WicBitmapDecoder` (`wic_decoder.rs`), since its loading decodes with the imaging factory of the
+backend under the lock of the backend; the decoder is therefore linked with the backend (making it
+the loading of the backend, as Skia and Vello do, needs a run on Windows). The worker decodes
 with an imaging factory of its own thread (`IWICImagingFactory`, created on the thread's first
 image; the thread joins the implicit MTA with `CoIncrementMTAUsage`), without the lock of the
 backend, so the renderer and the UI thread go on while it decodes. A decode size goes through the
