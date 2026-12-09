@@ -297,6 +297,7 @@ impl IDisposable for BrowserTopLevelImpl {
         // The open picker closes with the view, before the elements of the bridge.
         #[cfg(feature = "system-pickers")]
         if let Some(picker) = self.platform_picker.get() {
+            use ferroui_base::platform::IPlatformPickerImpl as _;
             picker.dismiss();
         }
 
