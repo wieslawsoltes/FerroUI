@@ -2,16 +2,20 @@
 //! fetcher of `http:` and `https:` URIs that the application or the platform supplies
 //! ([`IImageFetcher`]), and the end of a fetch it reports to ([`ImageFetchSink`]).
 //!
-//! FerroUI has no HTTP client of its own in the framework crates: an application binds a fetcher
-//! in the locator (`FerroLocator::current_mutable().bind::<dyn IImageFetcher>()`), backed by the
-//! HTTP stack of its platform or a client it already uses. Without one, an image with an `http:`
-//! or `https:` URI fails with [`ImageFetchError::NoFetcher`]. Application assets and `file:` URIs
-//! need no fetcher.
+//! FerroUI has no HTTP client of its own in the framework crates. An application can bind a
+//! fetcher in the locator (`FerroLocator::current_mutable().bind::<dyn IImageFetcher>()`), backed
+//! by a client it already uses; otherwise the fetcher of the platform is used, which the platform
+//! hands over when it starts ([`set_platform_image_fetcher`]). Without either, an image with an
+//! `http:` or `https:` URI fails with [`ImageFetchError::NoFetcher`]. Application assets and
+//! `file:` URIs need no fetcher.
 
+use crate::{FerroLocator, LocatorExtensions};
+use std::cell::OnceCell;
 use std::fmt;
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, AtomicPtr, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::task::{Context, Poll, Waker};
 
@@ -24,7 +28,8 @@ pub enum ImageFetchError {
     Forbidden(String),
     /// The network or the file system failed.
     Network(String),
-    /// No [`IImageFetcher`] is bound in the locator for an `http:` or `https:` URI.
+    /// No [`IImageFetcher`] is bound in the locator, and the platform has none, for an `http:` or
+    /// `https:` URI.
     NoFetcher,
     /// The fetch was cancelled: the URI changed, or nothing shows the image any more.
     Canceled,
@@ -36,9 +41,7 @@ impl fmt::Display for ImageFetchError {
             ImageFetchError::NotFound => f.write_str("the image was not found"),
             ImageFetchError::Forbidden(reason) => write!(f, "the image may not be fetched: {reason}"),
             ImageFetchError::Network(reason) => write!(f, "the image could not be fetched: {reason}"),
-            ImageFetchError::NoFetcher => f.write_str(
-                "no IImageFetcher is bound in the locator to fetch http and https images",
-            ),
+            ImageFetchError::NoFetcher => f.write_str("no IImageFetcher fetches http and https images here"),
             ImageFetchError::Canceled => f.write_str("the image fetch was cancelled"),
         }
     }
@@ -61,15 +64,62 @@ pub type ImageFetchResult = Result<Vec<u8>, ImageFetchError>;
 
 /// Fetches the bytes of an `http:` or `https:` image for [`BitmapImage`](super::BitmapImage).
 ///
-/// Bound in the locator by the application or a platform crate. [`fetch`](Self::fetch) is called
-/// on the UI thread and must not block it: the work runs on another thread or on the platform's
-/// asynchronous HTTP stack, and reports to the [`ImageFetchSink`] from any thread.
+/// Bound in the locator by the application, or handed over by a platform crate when it starts
+/// ([`set_platform_image_fetcher`]). [`fetch`](Self::fetch) is called on the UI thread and must not
+/// block it: the work runs on another thread or on the platform's asynchronous HTTP stack, and
+/// reports to the [`ImageFetchSink`] from any thread.
 pub trait IImageFetcher {
     /// Starts fetching `url`. Report the progress with [`ImageFetchSink::report_progress`] and the
     /// outcome once with [`ImageFetchSink::complete`]; stop early when
     /// [`ImageFetchSink::is_cancelled`] turns true. Dropping every clone of the sink without
     /// completing it fails the fetch.
     fn fetch(&self, url: &url::Url, sink: ImageFetchSink);
+}
+
+/// What makes the fetcher of the platform on the thread of the first `http:` or `https:` image.
+pub type PlatformImageFetcherFactory = fn() -> Option<Rc<dyn IImageFetcher>>;
+
+/// The factory of the fetcher of the platform ([`set_platform_image_fetcher`]), as a pointer: null
+/// until a platform sets it.
+static PLATFORM_FETCHER: AtomicPtr<()> = AtomicPtr::new(std::ptr::null_mut());
+
+/// Hands over the fetcher of the platform: `create` makes it on the thread of the first `http:` or
+/// `https:` image, which keeps it. Called by a platform crate when it starts; a fetcher bound in
+/// the locator (an application's own) is used before it.
+///
+/// The platform's part of the images of the network is reached only through this hook, which
+/// only the loading of a bitmap image reads (#1906): the platform starts no session and binds no
+/// service, and in an application that loads no image the hook is written and never read, so the
+/// link-time optimisation of a shipped build removes it with the fetcher it names
+/// (docs/binary-size.md, section 4.36). Inlined, so that `create` is a constant at the store.
+#[inline(always)]
+pub fn set_platform_image_fetcher(create: PlatformImageFetcherFactory) {
+    PLATFORM_FETCHER.store(create as *mut (), Ordering::Release);
+}
+
+/// The fetcher of the `http:` and `https:` images of this thread: the one bound in the locator,
+/// else the platform's, made by the first image that asks for it and kept for the thread.
+pub(crate) fn current_image_fetcher() -> Option<Rc<dyn IImageFetcher>> {
+    if let Some(fetcher) = FerroLocator::current().get_service::<dyn IImageFetcher>() {
+        return Some(fetcher);
+    }
+    thread_local! {
+        static PLATFORM: OnceCell<Rc<dyn IImageFetcher>> = const { OnceCell::new() };
+    }
+    PLATFORM.with(|platform| {
+        if let Some(fetcher) = platform.get() {
+            return Some(fetcher.clone());
+        }
+        let create = PLATFORM_FETCHER.load(Ordering::Acquire);
+        if create.is_null() {
+            return None;
+        }
+        // SAFETY: the only value other than null is a `PlatformImageFetcherFactory`, stored by
+        // `set_platform_image_fetcher`.
+        let create = unsafe { std::mem::transmute::<*mut (), PlatformImageFetcherFactory>(create) };
+        let fetcher = create()?;
+        Some(platform.get_or_init(|| fetcher).clone())
+    })
 }
 
 /// What a fetch reports: the bytes received so far and the total when it is known, or the

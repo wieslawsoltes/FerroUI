@@ -219,9 +219,10 @@ impl IPlatformRenderInterface for Direct2DRenderInterface {
     fn load_bitmap_from_file(&self, p: &str) -> io::Result<Arc<SharedBitmapImpl>> {
         self.load_bitmap(&mut std::fs::File::open(p)?)
     }
-    fn bitmap_decoder(&self) -> Option<Arc<dyn IBitmapDecoder>> {
-        // WIC on the image workers, each with its own factory (#1908).
-        Some(Arc::new(wic_decoder::WicBitmapDecoder))
+    fn bitmap_decoder(&self) -> Option<BitmapDecoder> {
+        // WIC on the image workers, each with its own factory (#1908). A decoder of the backend's
+        // own: the loading of the backend decodes with the factory of the backend under its lock.
+        Some(BitmapDecoder::Decoder(Arc::new(wic_decoder::WicBitmapDecoder)))
     }
     fn load_bitmap(&self, s: &mut dyn Read) -> io::Result<Arc<SharedBitmapImpl>> {
         Ok(Arc::new(Bitmap::decode(s)?))
