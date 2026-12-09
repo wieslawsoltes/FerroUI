@@ -145,12 +145,13 @@ application and scales text on the curve of the iOS text styles: the sizes of ca
 footnote, subheadline, callout, body, title 3, title 2, title 1 and large title at the default
 category (11 to 34 points) and at the user's (`UIFontMetrics.scaledValue(for:compatibleWith:)`),
 joined by straight lines, so FerroUI's 14-pixel body text scales between footnote and
-subheadline and large text as the titles do. `text_scale_factor` is the scale of the body style.
+subheadline and large text as the titles do. `text_scale_factor` (of `get_accessibility_values`)
+is the scale of the body style.
 At the default category (`Large`) no curve is made and text keeps its size. The curve is read
 when first asked for and again on `UIContentSizeCategory.didChangeNotification`, which raises
-`text_scale_changed` when it changed. Bold text (`isBoldTextEnabled`, its notification raises
-`text_scale_changed`), reduce motion (`animations_enabled`), reduce transparency
-(`transparency_enabled`) and increase contrast (`contrast` `More`; iOS has no forced colours) are
+`accessibility_settings_changed` when it changed. Bold text (`isBoldTextEnabled`, its notification
+raises `accessibility_settings_changed` when it changed), reduce motion (`animations_enabled`), reduce transparency
+(`transparency_enabled`) and increase contrast (the contrast `More`; iOS has no forced colours) are
 read from UIAccessibility when asked; their notifications raise `accessibility_settings_changed`.
 `use_ios()` turns text scaling on (`AppBuilder::with_text_scaling`), so every iOS application
 follows Dynamic Type and Bold Text.
