@@ -73,32 +73,22 @@ impl Bitmap {
         height: i32,
         interpolation_mode: BitmapInterpolationMode,
     ) -> std::io::Result<Bitmap> {
-        let mut stream = std::io::Cursor::new(bytes);
-        match (width.max(0), height.max(0)) {
-            (0, 0) => Bitmap::from_stream(&mut stream),
-            (width, 0) => Bitmap::decode_to_width(&mut stream, width, interpolation_mode),
-            (0, height) => Bitmap::decode_to_height(&mut stream, height, interpolation_mode),
-            (width, height) => {
-                let bitmap = Bitmap::from_stream(&mut stream)?;
-                if bitmap.pixel_size() == PixelSize::new(width, height) {
-                    return Ok(bitmap);
-                }
-                Ok(bitmap.create_scaled_bitmap(PixelSize::new(width, height), interpolation_mode))
-            }
-        }
+        let render_interface = platform::render_interface();
+        platform::load_to_size(&*render_interface, bytes, width, height, interpolation_mode)
+            .map(Bitmap::from_impl)
     }
 
     /// Decodes `bytes` without stalling the thread that awaits it (#1908), to the size of
     /// [`decode_to_size`](Self::decode_to_size). Called on the UI thread; the future is awaited
     /// there.
     ///
-    /// When the backend has a decoder that runs on any thread
+    /// When the backend decodes on any thread
     /// ([`IPlatformRenderInterface::bitmap_decoder`](crate::platform::IPlatformRenderInterface::bitmap_decoder):
     /// Skia and Vello), the bytes are decoded on a worker thread straight into a bitmap of the
-    /// backend, and the UI thread only takes the result. Otherwise (a backend without one, or a
+    /// backend, and the UI thread only takes the result. Otherwise (a backend that does not, or a
     /// target without threads) the [`IAsyncBitmapDecoder`](crate::platform::IAsyncBitmapDecoder)
-    /// of the platform decodes when one is bound in the locator (the browser), and the image is
-    /// decoded on the UI thread when the future is polled when there is none or it fails.
+    /// of the platform decodes when there is one (the browser), and the image is decoded on the UI
+    /// thread when the future is polled when there is none or it fails.
     /// Dropping the future before the worker starts skips the decoding.
     pub fn decode_async(
         bytes: Vec<u8>,
@@ -141,16 +131,11 @@ impl Bitmap {
     }
 
     /// Creates a bitmap of an image decoded elsewhere (#1908): by the application's own decoder on
-    /// a worker thread. Called on the UI thread. The backend takes the pixels over when it can
-    /// ([`IPlatformRenderInterface::load_bitmap_from_decoded`](crate::platform::IPlatformRenderInterface::load_bitmap_from_decoded));
-    /// a format it cannot hold is converted to RGBA8888, as [`from_pixels`](Self::from_pixels) does.
+    /// a worker thread, or by the decoder of the platform. Called on the UI thread. The pixels are
+    /// copied into a bitmap of the backend, and a format it cannot hold is converted to RGBA8888,
+    /// as [`from_pixels`](Self::from_pixels) does.
     pub fn from_decoded(image: crate::platform::DecodedImage) -> Bitmap {
-        let factory = platform::render_interface();
-        if factory.is_supported_bitmap_pixel_format(image.format) {
-            Bitmap::from_impl(factory.load_bitmap_from_decoded(image))
-        } else {
-            Bitmap::from_pixels(image.format, image.alpha_format, &image.pixels, image.size, image.dpi, image.stride)
-        }
+        Bitmap::from_pixels(image.format, image.alpha_format, &image.pixels, image.size, image.dpi, image.stride)
     }
 
     /// Loads a bitmap from a file.
