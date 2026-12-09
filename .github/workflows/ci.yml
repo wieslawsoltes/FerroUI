@@ -369,7 +369,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.linux == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # About 70 minutes on a usual runner; a slow one takes half again as long for the tests (two
+    # runs of main were cancelled at 90 minutes in the last step with every test passing).
+    timeout-minutes: 120
     env:
       CARGO_PROFILE_DEV_DEBUG: 0
       CARGO_PROFILE_TEST_DEBUG: 0
