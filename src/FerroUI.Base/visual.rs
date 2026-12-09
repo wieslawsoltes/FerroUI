@@ -50,7 +50,7 @@ const ELIDED_HAS_DEFERRED: u8 = 64;
 /// How many composition visuals, and how many visuals, the move of a visual without a
 /// composition visual re-positions below it before the visual gets a composition visual of
 /// its own instead.
-const ELIDED_MOVE_VISUALS: u32 = 16;
+pub(crate) const ELIDED_MOVE_VISUALS: u32 = 16;
 const ELIDED_MOVE_NODES: u32 = 48;
 
 /// Base class for controls that provides rendering and related visual
@@ -245,6 +245,14 @@ ferro_class! {
         /// `clip_to_bounds` is set; `None` for a plain rectangular clip.
         /// (Upstream: the `IVisualWithRoundRectClip` interface.)
         fn clip_to_bounds_radius(this) -> Option<crate::CornerRadius>;
+        /// Whether the visual provides a custom hit test (upstream: `visual is ICustomHitTest`).
+        ///
+        /// Checked during composition updates when deciding whether a visual needs its own
+        /// composition visual and whether subtree-bounds hit-test culling must be disabled,
+        /// so implementations whose [`custom_hit_test`](Self::custom_hit_test) runs re-entrant
+        /// hit tests (such as `LightDismissOverlayLayer`) can override this without executing
+        /// `custom_hit_test(Point::default())` during the render pass.
+        fn has_custom_hit_test(this) -> bool;
         /// The custom hit test of the visual at a point in its own
         /// coordinates; `None` when the visual has none and is hit by what
         /// it occupies or draws. (Upstream: the `ICustomHitTest` interface;
@@ -511,7 +519,10 @@ impl VisualImpl for Visual {
             if e.attachment_point().is_some_and(|ep| ep.ptr_eq(parent)) {
                 renderer.recalculate_children(parent);
             }
-            if Self::z_index_property().as_property().holders() != 0 && this.z_index() != 0 {
+            // `holders` counts the stores of inheriting properties only: ZIndex does not
+            // inherit, so the value itself says whether the parent sorts its children. A Z
+            // index set before the visual joined its parent is only seen here.
+            if this.z_index() != 0 {
                 parent.has_non_uniform_z_index_children.set(true);
             }
         }
@@ -584,6 +595,10 @@ impl VisualImpl for Visual {
 
     fn clip_to_bounds_radius(_this: &Self) -> Option<crate::CornerRadius> {
         None
+    }
+
+    fn has_custom_hit_test(this: &Self) -> bool {
+        this.custom_hit_test(crate::Point::default()).is_some()
     }
 
     fn custom_hit_test(_this: &Self, _point: crate::Point) -> Option<bool> {
@@ -1684,7 +1699,7 @@ impl Visual {
             || inputs.has_effect
             || inputs.has_render_transform
             || self.requires_composition_visual()
-            || self.custom_hit_test(crate::Point::default()).is_some()
+            || self.has_custom_hit_test()
     }
 
     /// Whether something outside the synchronisation of the visual tree may read or animate the
