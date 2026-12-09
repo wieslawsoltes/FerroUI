@@ -9449,7 +9449,7 @@
   {
     "name": "ImageFailedEventArgs",
     "namespace": "https://github.com/ferroui",
-    "documentation": "ImageFailedEventArgs",
+    "documentation": "ferroui_controls::ImageFailedEventArgs",
     "base": "IRoutedEventArgs",
     "constructible": false,
     "properties": {
@@ -18069,6 +18069,38 @@
     "namespace_aliases": [
       "using:FerroUI.Controls.Primitives",
       "clr-namespace:FerroUI.Controls.Primitives;assembly=FerroUI.Controls"
+    ]
+  },
+  {
+    "name": "PlatformDialog",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::PlatformDialog",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "UseSystemDialog": {
+        "name": "UseSystemDialog",
+        "type_name": "Option<bool>",
+        "documentation": "PlatformDialog.UseSystemDialog: Option<bool>",
+        "values": [],
+        "attached": true
+      },
+      "DestructiveButton": {
+        "name": "DestructiveButton",
+        "type_name": "ContentDialogButton",
+        "documentation": "PlatformDialog.DestructiveButton: ContentDialogButton",
+        "values": [
+          "None",
+          "Primary",
+          "Secondary",
+          "Close"
+        ],
+        "attached": true
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
     ]
   },
   {
