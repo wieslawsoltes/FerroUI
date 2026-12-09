@@ -44,9 +44,10 @@ text-editor = ["ferroui-native/text-editor"]
 # application that reads `PointerWheelEventArgs::platform_delta`.
 platform-wheel-delta = ["ferroui-native/platform-wheel-delta"]
 # The share UI of the platform for `DataTransferManager` (#1848): the sharing service picker of
-# macOS (`ferroui-native/share`). Opt-in on the desktop, so an application that does not share
-# links none of it; without it `DataTransferManager::is_supported` is `false`.
-share = ["ferroui-native/share"]
+# macOS (`ferroui-native/share`) and the share UI of Windows (`ferroui-win32/share`). Opt-in on the
+# desktop, so an application that does not share links none of it; without it
+# `DataTransferManager::is_supported` is `false`.
+share = ["ferroui-native/share", "ferroui-win32/share"]
 
 [dependencies]
 ferroui-base.workspace = true

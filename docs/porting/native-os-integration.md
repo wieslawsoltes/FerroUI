@@ -144,11 +144,14 @@ Sharing a link, text, an image or a file is a platform service everywhere: users
   the target's application user model ID; `ShareCanceled` (Windows 10 version 2004 and later), or
   before it the destruction of the package, to cancelled. The desktop interop takes no anchor and no
   theme, so `ShareUIOptions` is not used; folders are not shared. `is_supported` is `true` where
-  `DataTransferManager` and its interop interface are present.
+  `DataTransferManager` and its interop interface are present. It is the `share` feature of
+  `ferroui-win32`, off by default; an application that shares turns it on through
+  `ferroui-desktop/share`.
 - **Linux.** There is no share portal: the X11 and Wayland top levels have no `IShareImpl`, so
   `DataTransferManager::is_supported` is `false` and `show_share_ui` fails with `NotSupported`
   without raising `DataRequested`. An application offers its own targets there (the Email portal is
   reached through the launcher).
+
 #### macOS (#1848)
 
 The top level of the macOS backend answers `IShareImpl` with `MacShare`

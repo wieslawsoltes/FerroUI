@@ -29,6 +29,12 @@ default = ["angle"]
 # says so, and the backend goes on to the next mode of the options: software rendering.
 angle = ["dep:mozangle"]
 native-d3d11 = []
+# The share UI of Windows for `DataTransferManager` (#1848): `ShowShareUIForWindow` and the
+# conversion of the package to values of the Windows Runtime (`win32_share.rs`). Off by default, so
+# an application that does not share links none of it; it turns the feature on through the crate
+# it depends on (`ferroui-desktop/share`, `ferroui/share`). Without it a window has no share UI and
+# `DataTransferManager::is_supported` is `false`.
+share = []
 # The Skia backend with its Vulkan GPU, which draws in the rendering mode `Vulkan` (an application
 # names it in `Win32PlatformOptions::rendering_mode`; the default order, ANGLE then software, does
 # not change). Off by default: no published binary of Skia for Windows has Vulkan beside OpenGL,
