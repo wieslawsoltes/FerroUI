@@ -1316,6 +1316,22 @@ impl FerroProperty {
     ) -> &'static crate::DirectPropertyBase<TValue> {
         crate::DirectPropertyBase::register_erased(name, accessors, DirectPropertyMetadata::new(Some(unset_value)))
     }
+
+    /// Registers a direct property as [`register_direct`](Self::register_direct) does, for a
+    /// value type whose crate compiles the code of its direct properties
+    /// ([`SharedDirectValue`](crate::SharedDirectValue)): inlined into the call of
+    /// [`register_direct_property`](crate::SharedDirectValue::register_direct_property) of the
+    /// type, so the crate that declares the property compiles nothing generic over the value
+    /// type. The property is a [`DirectPropertyBase`](crate::DirectPropertyBase).
+    #[inline(always)]
+    pub fn register_direct_shared<TOwner: ObjectType, TValue: crate::SharedDirectValue>(
+        name: &str,
+        getter: fn(&TOwner) -> TValue,
+        setter: Option<fn(&TOwner, TValue)>,
+        unset_value: TValue,
+    ) -> &'static crate::DirectPropertyBase<TValue> {
+        TValue::register_direct_property(name, crate::DirectAccessors::new(getter, setter), unset_value)
+    }
 }
 
 impl PartialEq for FerroProperty {

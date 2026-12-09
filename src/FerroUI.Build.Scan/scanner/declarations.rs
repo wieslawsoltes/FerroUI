@@ -927,8 +927,10 @@ fn alias_of(body: &[TokenTree]) -> Option<Tokens> {
 }
 
 /// The kind and the value type of a registered property, from the type of its accessor
-/// (`StyledProperty<T>`, `AttachedProperty<T>`, `DirectProperty<Owner, T>`); nothing for
-/// any other type.
+/// (`StyledProperty<T>`, `AttachedProperty<T>`, `DirectProperty<Owner, T>`, and
+/// `DirectPropertyBase<T>`, the direct property of a value type whose crate compiles the code of
+/// its direct properties, `FerroProperty::register_direct_shared::<Owner, _>`); nothing for any
+/// other type.
 pub(crate) fn property_type(return_type: &[TokenTree]) -> Option<(crate::model::RegisteredKind, Tokens)> {
     use crate::model::RegisteredKind;
     let (head, mut arguments) = generic_type(return_type)?;
@@ -936,6 +938,7 @@ pub(crate) fn property_type(return_type: &[TokenTree]) -> Option<(crate::model::
         "StyledProperty" => (RegisteredKind::Styled, 1),
         "AttachedProperty" => (RegisteredKind::Attached, 1),
         "DirectProperty" => (RegisteredKind::Direct, 2),
+        "DirectPropertyBase" => (RegisteredKind::Direct, 1),
         _ => return None,
     };
     if arguments.len() != count {

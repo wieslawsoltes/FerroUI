@@ -2444,13 +2444,15 @@ job); its list of known cases, each with its reason, is `scripts/conventions/siz
    117,632 bytes of code out of the macOS dist hello world (2026-12-05).
    A generic instance is also compiled once per crate that uses it (`dist` shares no generics), so
    a value type of one crate whose properties are declared in several crates is compiled in each:
-   let the crate of the type register the property of each class through a non-generic function
-   (`FerroProperty::register_direct_erased` with the class's `DirectAccessors`, generic over the
-   value type only) and raise its changes through another, so the other crates compile nothing
-   generic over the type. Case: the `DensityStyle` of the four themes, one enum in
-   `ferroui-controls` whose direct property each theme registers and sets through `ThemeDensity`
-   (#1279); a per-theme `DirectProperty<Theme, DensityStyle>` added 224 bytes to the macOS dist
-   hello world, and one attached styled property of `ferroui-controls` added 3,676.
+   implement `SharedDirectValue` for the type in its crate (two `#[inline(never)]` functions that
+   call `FerroProperty::register_direct_erased` and `FerroObject::set_and_raise_cell`), and declare
+   and set the properties of other crates with `FerroProperty::register_direct_shared` and
+   `set_and_raise_cell_shared`, which are inlined into those calls: the other crates compile
+   nothing generic over the type. The accessor returns `DirectPropertyBase<T>`, which the build
+   scanner reads as a direct property. Case: the `DensityStyle` of the four themes, one enum in
+   `ferroui-controls` (#1279); a per-theme `DirectProperty<Theme, DensityStyle>` added 224 bytes
+   to the macOS dist hello world, and one attached styled property of `ferroui-controls` added
+   3,676.
 7. **Do not build per-type descriptors with code that is instantiated per type when the
    entries are shared; keep no single function above about 50 kB in the size report.** Make the
    shared entries once, type-erased, and adapt them to each type (or use a static table). Case:
