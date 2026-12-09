@@ -25,8 +25,6 @@ pub struct FboSkiaSurface {
     can_blit: bool,
 }
 
-const TRUE_FALSE: [bool; 2] = [true, false];
-
 impl FboSkiaSurface {
     /// Creates the framebuffer object and the Skia surface over it, with the
     /// given surface properties. The context must be current.
@@ -74,7 +72,15 @@ impl FboSkiaSurface {
 
         let mut success = false;
         let mut depth_stencil = 0;
-        for use_stencil8 in TRUE_FALSE {
+        let stencil_order = if gl_context.version().type_() == GlProfileType::OpenGLES {
+            [true, false]
+        } else {
+            // Desktop OpenGL drivers commonly reject standalone GL_STENCIL_INDEX8 FBO attachments
+            // and expect combined GL_DEPTH24_STENCIL8; trying the combined format first avoids an
+            // extra glCheckFramebufferStatus round-trip and renderbuffer re-creation on startup.
+            [false, true]
+        };
+        for use_stencil8 in stencil_order {
             depth_stencil = gl.gen_renderbuffer();
             gl.bind_renderbuffer(GL_RENDERBUFFER, depth_stencil);
 
