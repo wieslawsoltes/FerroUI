@@ -2065,6 +2065,20 @@ example by 9,936. These reached it from start-up:
 The rule of section 10, item 10, applies to each: what few applications use is not reached from
 what every application runs.
 
+Measured on macOS (arm64), Skia, `dist`, `__text` of the link map, the top of the images stack
+against main:
+
+| Build | Before the review (against `655933e33`) | After (`dbeac7a1b` against `ef5a56e4e`) |
+|---|---:|---:|
+| hello world | +125,824 | +12 |
+| `hello_window` | +9,936 | +12 |
+
+The 12 bytes are `bitmap_decoder` of the render interface of Skia, the query of section 10, item
+10 (three instructions that give the static decoder); nothing of the loader, the cache, the
+workers, the fetcher or its native session is linked. A `release` build keeps the fetcher of the
+platform: its thin link-time optimisation does not remove a hook written in one crate and read in
+another.
+
 ## 5. What an executable is made of
 
 ### 5.1 Sections (macOS, release, unstripped)
