@@ -42,17 +42,24 @@ use ferroui_controls::{
     TextBlock, TextBlockImpl, Viewbox, VirtualizingStackPanel,
 };
 use std::cell::{Cell, OnceCell};
+#[cfg(not(target_os = "emscripten"))]
 use std::path::PathBuf;
 use std::rc::Rc;
+#[cfg(not(target_os = "emscripten"))]
 use std::sync::mpsc::{self, Receiver};
+use std::sync::OnceLock;
+#[cfg(not(target_os = "emscripten"))]
 use std::thread;
 
-/// The tokens of the chat as they leave the data layer: a thread of its own sends them through a
-/// bounded queue and waits while the screen is behind.
+/// The tokens of the chat as they leave the data layer: on native targets a thread of its own
+/// sends them through a bounded queue; on single-threaded Emscripten they are produced lazily on
+/// demand with the exact same deterministic sequence.
+#[cfg(not(target_os = "emscripten"))]
 struct ChatFeed {
     tokens: Receiver<ChatToken>,
 }
 
+#[cfg(not(target_os = "emscripten"))]
 impl ChatFeed {
     fn new() -> Self {
         let (sender, tokens) = mpsc::sync_channel(ChatData::TOKENS_PER_FRAME as usize * 4);
@@ -78,19 +85,47 @@ impl ChatFeed {
     }
 }
 
-/// The chat's pictures and the monospaced face, read from the folders `PERF_CHAT` and `PERF_FONTS`
-/// name.
+#[cfg(target_os = "emscripten")]
+struct ChatFeed {
+    count: Cell<i32>,
+}
+
+#[cfg(target_os = "emscripten")]
+impl ChatFeed {
+    fn new() -> Self {
+        Self { count: Cell::new(0) }
+    }
+
+    fn try_take(&self) -> Option<ChatToken> {
+        let next = self.count.get().wrapping_add(1);
+        self.count.set(next);
+        Some(ChatData::token_after(next))
+    }
+}
+
+/// Embedded fallback spinner SVG matching the upstream Cranpose `progress.svg` structure.
+const FALLBACK_PROGRESS_SVG: &str = r##"<svg width="24" height="24" viewBox="0 0 24 24"><path d="M 12 2 A 10 10 0 1 1 2 12" stroke="#60A5FA" stroke-width="2.5" stroke-linecap="round"/><path d="M 12 2 A 10 10 0 0 1 22 12" stroke="#2563EB" stroke-width="2.5" stroke-linecap="round"/></svg>"##;
+
+/// The chat's pictures and the monospaced face, read from `PERF_CHAT` and `PERF_FONTS` with
+/// self-contained embedded fallbacks for mobile and browser hosts.
 struct ChatAssets;
 
 impl ChatAssets {
-    /// The path of `file` in the folder `PERF_CHAT` names (default `chat-assets`).
-    fn path(file: &str) -> PathBuf {
-        std::env::var_os("PERF_CHAT").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("chat-assets")).join(file)
-    }
-
-    fn read(file: &str) -> Vec<u8> {
-        let path = Self::path(file);
-        std::fs::read(&path).unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()))
+    /// Tries to read `file` from `PERF_CHAT` (default `chat-assets`).
+    fn try_read(file: &str) -> Option<Vec<u8>> {
+        #[cfg(not(target_os = "emscripten"))]
+        {
+            let path = std::env::var_os("PERF_CHAT")
+                .map(PathBuf::from)
+                .unwrap_or_else(|| PathBuf::from("chat-assets"))
+                .join(file);
+            return std::fs::read(&path).ok();
+        }
+        #[cfg(target_os = "emscripten")]
+        {
+            let _ = file;
+            None
+        }
     }
 
     /// The frames of the animated picture, decoded once for every block that shows it.
@@ -102,11 +137,14 @@ impl ChatAssets {
     }
 
     fn decode_gif() -> Rc<[Rc<dyn IImage>]> {
-        let picture = chat_gif::decode(&Self::read("spin.gif"))
-            .unwrap_or_else(|error| panic!("cannot decode {}: {error}", Self::path("spin.gif").display()));
-        let (width, height) = (picture.width, picture.height);
-        picture
-            .frames
+        let (width, height, frames) = if let Some(bytes) = Self::try_read("spin.gif") {
+            let picture = chat_gif::decode(&bytes)
+                .unwrap_or_else(|error| panic!("cannot decode spin.gif: {error}"));
+            (picture.width, picture.height, picture.frames)
+        } else {
+            Self::fallback_gif_frames()
+        };
+        frames
             .iter()
             .map(|rgba| {
                 let bitmap = WriteableBitmap::new(
@@ -127,6 +165,36 @@ impl ChatAssets {
                 Rc::new(bitmap) as Rc<dyn IImage>
             })
             .collect()
+    }
+
+    fn fallback_gif_frames() -> (usize, usize, Vec<Vec<u8>>) {
+        let size = 32usize;
+        let center = (size as f32) * 0.5;
+        let mut frames = Vec::with_capacity(8);
+        for f in 0..8 {
+            let angle = (f as f32) * std::f32::consts::TAU / 8.0;
+            let dx = angle.cos() * 9.0;
+            let dy = angle.sin() * 9.0;
+            let mut rgba = vec![0u8; size * size * 4];
+            for y in 0..size {
+                for x in 0..size {
+                    let px = x as f32 + 0.5 - center;
+                    let py = y as f32 + 0.5 - center;
+                    let dist = (px * px + py * py).sqrt();
+                    let dot = ((px - dx).powi(2) + (py - dy).powi(2)).sqrt();
+                    let off = (y * size + x) * 4;
+                    if dot <= 4.0 {
+                        rgba[off..off + 4].copy_from_slice(&[96, 165, 250, 255]);
+                    } else if (dist - 9.0).abs() <= 2.0 {
+                        rgba[off..off + 4].copy_from_slice(&[51, 65, 85, 255]);
+                    } else {
+                        rgba[off..off + 4].copy_from_slice(&[15, 23, 42, 255]);
+                    }
+                }
+            }
+            frames.push(rgba);
+        }
+        (size, size, frames)
     }
 
     /// The value of the attribute `name` in the text of the tag `tag`.
@@ -151,7 +219,7 @@ impl ChatAssets {
 
     /// The spinner of the status line: the paths of `progress.svg` on a canvas of its size.
     fn spinner() -> Ref<Canvas> {
-        let bytes = Self::read("progress.svg");
+        let bytes = Self::try_read("progress.svg").unwrap_or_else(|| FALLBACK_PROGRESS_SVG.as_bytes().to_vec());
         let svg = String::from_utf8_lossy(&bytes);
         // The text of each start tag, up to its `>`.
         let tags = |name: &str| -> Vec<String> {
@@ -197,15 +265,25 @@ pub struct DeviceMono {
     key: url::Url,
 }
 
+static MONO_FAMILY: OnceLock<&'static str> = OnceLock::new();
+
 impl DeviceMono {
-    pub const FAMILY: &'static str = "fonts:Mono#DejaVu Sans Mono";
+    pub fn family() -> &'static str {
+        MONO_FAMILY.get().copied().unwrap_or("fonts:Mono#DejaVu Sans Mono")
+    }
 
     pub fn new() -> Self {
         let collection = Self {
             base: FontCollectionBase::new(),
             key: UriRef::parse_absolute("fonts:Mono").expect("the key of the collection"),
         };
-        let mut stream = std::io::Cursor::new(Launch::read_font("DejaVuSansMono.ttf"));
+        let (bytes, used_fallback) = Launch::read_font_with_fallback("DejaVuSansMono.ttf");
+        let _ = MONO_FAMILY.set(if used_fallback {
+            "fonts:Mono#Noto Mono"
+        } else {
+            "fonts:Mono#DejaVu Sans Mono"
+        });
+        let mut stream = std::io::Cursor::new(bytes);
         FontCollectionBase::try_add_glyph_typeface_from_stream(&collection, &mut stream);
         collection
     }
@@ -618,7 +696,7 @@ impl CodeBlock {
     fn new(code: &'static str) -> Ref<Self> {
         let white = Swatches::get().white.clone();
         let body = TextBlock::new();
-        body.set_font_family(FontFamily::new(DeviceMono::FAMILY));
+        body.set_font_family(FontFamily::new(DeviceMono::family()));
         body.set_font_size(f64::from(ChatData::CODE_TEXT));
         body.set_line_height(f64::from(ChatData::CODE_TEXT) * TextLeading::EM);
         body.set_foreground(Some(white.clone()));
