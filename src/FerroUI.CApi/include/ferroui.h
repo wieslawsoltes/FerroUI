@@ -1998,17 +1998,20 @@ FerroStatus ferro_buffer_release(int64_t lock);
 int64_t ferro_buffer_generation(FerroHandle object);
 
 // Copies the pixels of the rectangle `x`, `y`, `width`, `height` of the memory of `object` into
-// `pixels` (rows `stride` bytes apart, in the pixel format of the memory): a lock, a copy and a
-// release in one call, for a language that cannot use the pointer of a lock. UI thread only.
+// `pixels` (`capacity` bytes, rows `stride` bytes apart, in the pixel format of the memory; the
+// last row needs only its pixels, fewer bytes are [`FERRO_BUFFER_TOO_SMALL`]): a lock, a copy and
+// a release in one call, for a language that cannot use the pointer of a lock. UI thread only.
 FerroStatus ferro_buffer_read(FerroHandle object,
                               int32_t x,
                               int32_t y,
                               int32_t width,
                               int32_t height,
                               int32_t stride,
-                              uint8_t *pixels);
+                              uint8_t *pixels,
+                              int64_t capacity);
 
-// Copies `pixels` (rows `stride` bytes apart, in the pixel format of the memory) into the
+// Copies `pixels` (`length` bytes, rows `stride` bytes apart, in the pixel format of the memory;
+// the last row needs only its pixels, fewer bytes are [`FERRO_BUFFER_TOO_SMALL`]) into the
 // rectangle `x`, `y`, `width`, `height` of the memory of `object`, and releases it as a lock that
 // wrote does (the generation is raised, what shows it is invalidated): one copy, for a language
 // that cannot use the pointer of a lock. UI thread only.
@@ -2018,7 +2021,8 @@ FerroStatus ferro_buffer_write(FerroHandle object,
                                int32_t width,
                                int32_t height,
                                int32_t stride,
-                               const uint8_t *pixels);
+                               const uint8_t *pixels,
+                               int64_t length);
 
 // The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the end;
 // an empty string when none has failed. Successful calls leave it as it is (as `errno`). The text
@@ -2457,16 +2461,18 @@ int64_t ferro_event_id(const char *name,
 // conversion. UI thread only.
 FerroHandle ferro_bitmap_create(int32_t width, int32_t height, int32_t format, int32_t alpha);
 
-// A bitmap with a copy of `pixels`: `height` rows of `width` pixels of the format `format` and
-// the alpha format `alpha`, `stride` bytes apart (the last row needs only its pixels). Its handle
-// with one reference counted, or `0` (the failure recorded). The bitmap is not writeable (it can
+// A bitmap with a copy of `pixels` (`length` bytes): `height` rows of `width` pixels of the format
+// `format` and the alpha format `alpha`, `stride` bytes apart (the last row needs only its
+// pixels; fewer bytes are [`FERRO_BUFFER_TOO_SMALL`]). Its handle with one reference counted, or
+// `0` (the failure recorded). The bitmap is not writeable (it can
 // be locked for reading): the renderer keeps it as it draws it best. UI thread only.
 FerroHandle ferro_bitmap_from_pixels(int32_t width,
                                      int32_t height,
                                      int32_t format,
                                      int32_t alpha,
+                                     int32_t stride,
                                      const uint8_t *pixels,
-                                     int32_t stride);
+                                     int64_t length);
 
 // A bitmap decoded from `length` bytes of an encoded image (PNG, JPEG, WebP, and what else the
 // renderer of the platform decodes): its handle with one reference counted, or `0` with

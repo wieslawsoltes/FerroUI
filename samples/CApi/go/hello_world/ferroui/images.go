@@ -57,7 +57,7 @@ func NewBitmap(width, height, format, alpha int32) (Bitmap, error) {
 // NewBitmapFromPixels makes a bitmap with a copy of pixels, rows stride bytes apart.
 func NewBitmapFromPixels(width, height int32, pixels []byte, stride, format, alpha int32) (Bitmap, error) {
 	return issuedBitmap(C.ferro_bitmap_from_pixels(C.int32_t(width), C.int32_t(height), C.int32_t(format),
-		C.int32_t(alpha), bytesOf(pixels), C.int32_t(stride)))
+		C.int32_t(alpha), C.int32_t(stride), bytesOf(pixels), C.int64_t(len(pixels))))
 }
 
 // DecodeBitmap decodes the bytes of a PNG, a JPEG or a WebP.
@@ -96,13 +96,13 @@ func (b Bitmap) Generation() (uint64, error) {
 // WritePixels copies pixels into a rectangle (one copy, a lock and a release).
 func (b Bitmap) WritePixels(x, y, width, height int32, pixels []byte, stride int32) error {
 	return check(C.ferro_buffer_write(C.FerroHandle(b.h), C.int32_t(x), C.int32_t(y), C.int32_t(width),
-		C.int32_t(height), C.int32_t(stride), bytesOf(pixels)))
+		C.int32_t(height), C.int32_t(stride), bytesOf(pixels), C.int64_t(len(pixels))))
 }
 
 // ReadPixels copies the pixels of a rectangle into pixels, rows stride bytes apart.
 func (b Bitmap) ReadPixels(x, y, width, height int32, pixels []byte, stride int32) error {
 	return check(C.ferro_buffer_read(C.FerroHandle(b.h), C.int32_t(x), C.int32_t(y), C.int32_t(width),
-		C.int32_t(height), C.int32_t(stride), bytesOf(pixels)))
+		C.int32_t(height), C.int32_t(stride), bytesOf(pixels), C.int64_t(len(pixels))))
 }
 
 // BufferLock is the memory of an object locked (docs/c-abi.md, section 20): Memory is its bytes,
