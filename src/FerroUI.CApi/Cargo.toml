@@ -27,7 +27,7 @@ path = "lib.rs"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [features]
-default = ["desktop", "type-tables"]
+default = ["desktop", "type-tables", "headless"]
 # The tables of every type (`ferroui-base/full-reflection`): every class, property and event is found
 # by name from the start (`ferro_type_id`), and markup can name any type. Without it (the by-use
 # mode, docs/c-abi.md, section 16) a class is known once it is registered by its entry
@@ -44,9 +44,6 @@ type-tables = ["ferroui-base/full-reflection"]
 # Linux), and places views in windows of the host.
 desktop = [
     "dep:ferroui-desktop",
-    "dep:ferroui-headless",
-    "dep:ferroui-skia",
-    "dep:ferroui-fonts-inter",
     "dep:ferroui-themes-fluent",
     "dep:ferroui-markup-xaml",
     "dep:ferroui-native",
@@ -58,6 +55,12 @@ desktop = [
 # `ferro_app_init_hosted` and shows content in a `FerroView` it creates (`ferro_view_create` with
 # `FERRO_VIEW_ANDROID`).
 android = ["desktop", "dep:ferroui-android"]
+# `FERROUI_HEADLESS=1` and `ferro_window_capture_png` (docs/c-abi.md, section 20): the headless platform,
+# Skia on the CPU and the embedded Inter family. In the full library (a default feature); the by-use and
+# per-application libraries (`--no-default-features --features desktop`) leave it out, so an application
+# that never captures does not carry the headless platform or the fonts. Without it the capture call and
+# `FERROUI_HEADLESS=1` return `FERRO_NOT_SUPPORTED`.
+headless = ["desktop", "dep:ferroui-headless", "dep:ferroui-skia", "dep:ferroui-fonts-inter"]
 # `ferro_markup_load` and `ferro_markup_find` (#1490, docs/c-abi.md, section 18): XAML loaded at run
 # time with the run-time loader. Off by default, so a library of controls built in code does not
 # carry the XAML compiler; without it both functions return `FERRO_NOT_SUPPORTED`.
