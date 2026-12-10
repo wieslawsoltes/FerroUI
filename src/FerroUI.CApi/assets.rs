@@ -317,10 +317,12 @@ fn complete(id: i64, code: FerroStatus) -> bool {
     true
 }
 
+/// A callback of a fetch that ended: the function, its token, the request and its status.
+type DoneCall = (unsafe extern "C" fn(i64, i64, FerroStatus) -> i64, i64, i64, FerroStatus);
+
 ferroui_base::ferro_thread_local! {
     /// The callbacks of fetches that ended, until the dispatcher calls them.
-    static DONE: RefCell<Vec<(unsafe extern "C" fn(i64, i64, FerroStatus) -> i64, i64, i64, FerroStatus)>> =
-        const { RefCell::new(Vec::new()) };
+    static DONE: RefCell<Vec<DoneCall>> = const { RefCell::new(Vec::new()) };
 }
 
 unsafe extern "C" fn call_done(_token: i64) -> i64 {
