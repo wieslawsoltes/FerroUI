@@ -213,7 +213,7 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<Symbol>();
     // The themes, whose property it is, register the nullable form of DensityStyle at start-up;
     // with the tables of types it is registered here too.
-    ValueTypes::register_nullable::<crate::DensityStyle>();
+    ValueTypes::register_nullable_enum::<crate::DensityStyle>();
     ValueTypes::register_used::<InfoBarSeverity>();
     ValueTypes::register_used::<crate::ZoomMode>();
     ValueTypes::register_used::<crate::ListViewSelectionMode>();
@@ -287,205 +287,205 @@ impl ferroui_base::data::core::ValueTypeRegistration for TickList {
 
 impl ferroui_base::data::core::ValueTypeRegistration for TextLayoutRoundingPlacement {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<TextLayoutRoundingPlacement>();
+        ValueTypes::register_nullable_enum::<TextLayoutRoundingPlacement>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for Symbol {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<Symbol>();
+        ValueTypes::register_nullable_enum::<Symbol>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for InfoBarSeverity {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<InfoBarSeverity>();
+        ValueTypes::register_nullable_enum::<InfoBarSeverity>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::ListViewSelectionMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::ListViewSelectionMode>();
+        ValueTypes::register_nullable_enum::<crate::ListViewSelectionMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::ScrollIntoViewAlignment {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::ScrollIntoViewAlignment>();
+        ValueTypes::register_nullable_enum::<crate::ScrollIntoViewAlignment>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::ListViewReorderMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::ListViewReorderMode>();
+        ValueTypes::register_nullable_enum::<crate::ListViewReorderMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::IncrementalLoadingTrigger {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::IncrementalLoadingTrigger>();
+        ValueTypes::register_nullable_enum::<crate::IncrementalLoadingTrigger>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::ItemsUpdatingScrollMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::ItemsUpdatingScrollMode>();
+        ValueTypes::register_nullable_enum::<crate::ItemsUpdatingScrollMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::GroupHeaderPlacement {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::GroupHeaderPlacement>();
+        ValueTypes::register_nullable_enum::<crate::GroupHeaderPlacement>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::TabViewWidthMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::TabViewWidthMode>();
+        ValueTypes::register_nullable_enum::<crate::TabViewWidthMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::TabViewCloseButtonOverlayMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::TabViewCloseButtonOverlayMode>();
+        ValueTypes::register_nullable_enum::<crate::TabViewCloseButtonOverlayMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::PivotHeaderFocusVisualPlacement {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::PivotHeaderFocusVisualPlacement>();
+        ValueTypes::register_nullable_enum::<crate::PivotHeaderFocusVisualPlacement>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::PivotSlideInAnimationGroup {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::PivotSlideInAnimationGroup>();
+        ValueTypes::register_nullable_enum::<crate::PivotSlideInAnimationGroup>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::StandardUICommandKind {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::StandardUICommandKind>();
+        ValueTypes::register_nullable_enum::<crate::StandardUICommandKind>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::SwipeMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::SwipeMode>();
+        ValueTypes::register_nullable_enum::<crate::SwipeMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::SwipeBehaviorOnInvoked {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::SwipeBehaviorOnInvoked>();
+        ValueTypes::register_nullable_enum::<crate::SwipeBehaviorOnInvoked>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::animation::EasingMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::animation::EasingMode>();
+        ValueTypes::register_nullable_enum::<crate::animation::EasingMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::ZoomMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::ZoomMode>();
+        ValueTypes::register_nullable_enum::<crate::ZoomMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for InfoBarCloseReason {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<InfoBarCloseReason>();
+        ValueTypes::register_nullable_enum::<InfoBarCloseReason>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::KeyboardAcceleratorPlacementMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::KeyboardAcceleratorPlacementMode>();
+        ValueTypes::register_nullable_enum::<crate::KeyboardAcceleratorPlacementMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for NumberBoxSpinButtonPlacementMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<NumberBoxSpinButtonPlacementMode>();
+        ValueTypes::register_nullable_enum::<NumberBoxSpinButtonPlacementMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for NumberBoxValidationMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<NumberBoxValidationMode>();
+        ValueTypes::register_nullable_enum::<NumberBoxValidationMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for AutoSuggestionBoxTextChangeReason {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<AutoSuggestionBoxTextChangeReason>();
+        ValueTypes::register_nullable_enum::<AutoSuggestionBoxTextChangeReason>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::PagerControlDisplayMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::PagerControlDisplayMode>();
+        ValueTypes::register_nullable_enum::<crate::PagerControlDisplayMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::TableViewGridLinesVisibility {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::TableViewGridLinesVisibility>();
+        ValueTypes::register_nullable_enum::<crate::TableViewGridLinesVisibility>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::TableViewFrozenEdge {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::TableViewFrozenEdge>();
+        ValueTypes::register_nullable_enum::<crate::TableViewFrozenEdge>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::TableViewEditAction {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::TableViewEditAction>();
+        ValueTypes::register_nullable_enum::<crate::TableViewEditAction>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::TableViewDensity {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::TableViewDensity>();
+        ValueTypes::register_nullable_enum::<crate::TableViewDensity>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::TableViewSortDirection {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::TableViewSortDirection>();
+        ValueTypes::register_nullable_enum::<crate::TableViewSortDirection>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::TableViewSortCycle {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::TableViewSortCycle>();
+        ValueTypes::register_nullable_enum::<crate::TableViewSortCycle>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::PagerControlButtonVisibility {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::PagerControlButtonVisibility>();
+        ValueTypes::register_nullable_enum::<crate::PagerControlButtonVisibility>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::media::ApplicationTheme {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::media::ApplicationTheme>();
+        ValueTypes::register_nullable_enum::<crate::media::ApplicationTheme>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::media::RevealBrushState {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::media::RevealBrushState>();
+        ValueTypes::register_nullable_enum::<crate::media::RevealBrushState>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::media::FocusVisualKind {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::media::FocusVisualKind>();
+        ValueTypes::register_nullable_enum::<crate::media::FocusVisualKind>();
     }
 }
 
@@ -498,43 +498,43 @@ impl ferroui_base::data::core::ValueTypeRegistration for GridLength {
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::ScrollingScrollBarVisibility {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::ScrollingScrollBarVisibility>();
+        ValueTypes::register_nullable_enum::<crate::ScrollingScrollBarVisibility>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::ScrollingContentOrientation {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::ScrollingContentOrientation>();
+        ValueTypes::register_nullable_enum::<crate::ScrollingContentOrientation>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::ScrollingInteractionState {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::ScrollingInteractionState>();
+        ValueTypes::register_nullable_enum::<crate::ScrollingInteractionState>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::ScrollingScrollMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::ScrollingScrollMode>();
+        ValueTypes::register_nullable_enum::<crate::ScrollingScrollMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::ScrollingZoomMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::ScrollingZoomMode>();
+        ValueTypes::register_nullable_enum::<crate::ScrollingZoomMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::ScrollingChainMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::ScrollingChainMode>();
+        ValueTypes::register_nullable_enum::<crate::ScrollingChainMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::ScrollingRailMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::ScrollingRailMode>();
+        ValueTypes::register_nullable_enum::<crate::ScrollingRailMode>();
     }
 }
 
@@ -546,18 +546,18 @@ impl ferroui_base::data::core::ValueTypeRegistration for crate::ScrollingInputKi
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::ScrollingAnimationMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::ScrollingAnimationMode>();
+        ValueTypes::register_nullable_enum::<crate::ScrollingAnimationMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::ScrollingSnapPointsMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::ScrollingSnapPointsMode>();
+        ValueTypes::register_nullable_enum::<crate::ScrollingSnapPointsMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for crate::AnnotatedScrollBarScrollingEventKind {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::AnnotatedScrollBarScrollingEventKind>();
+        ValueTypes::register_nullable_enum::<crate::AnnotatedScrollBarScrollingEventKind>();
     }
 }

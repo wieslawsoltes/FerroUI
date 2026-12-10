@@ -325,7 +325,7 @@ fn enumeration_members_are_found_by_name() {
             let value = member.get(type_).unwrap();
             assert_eq!(Some(ValueType::of_value(&*value)), type_.handle(), "{type_:?}.{}", member.name);
             // The numeric value converts back to the member.
-            let from_value = (type_.enum_from_value.unwrap())(member.value).unwrap();
+            let from_value = type_.enum_from_value(member.value).unwrap();
             assert!(ValueTypes::identity_equals(Some(&from_value), Some(&value)), "{type_:?}.{}", member.name);
         }
     }
