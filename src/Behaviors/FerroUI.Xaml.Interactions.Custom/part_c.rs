@@ -344,7 +344,7 @@ fn register_value_types() {
     ValueTypes::register_nullable::<crate::WriteableBitmapRef>();
     ValueTypes::register_nullable::<Rc<dyn crate::IWriteableBitmapRenderer>>();
     // Window/
-    ValueTypes::register_nullable::<crate::WindowActionType>();
+    ValueTypes::register_nullable_enum::<crate::WindowActionType>();
     ValueTypes::register_element_ref::<ferroui_controls::Window>();
     // Button/
     ValueTypes::register_element_ref::<ferroui_controls::Button>();
@@ -352,7 +352,7 @@ fn register_value_types() {
     ValueTypes::register_nullable::<Rc<dyn crate::ICursorProvider>>();
     ValueTypes::register_element_ref::<ferroui_base::input::InputElement>();
     // ScrollViewer/
-    ValueTypes::register_nullable::<crate::ChangeSize>();
+    ValueTypes::register_nullable_enum::<crate::ChangeSize>();
     ValueTypes::register_element_ref::<ferroui_controls::ScrollViewer>();
     // ContextDialogs/
     ValueTypes::register_element_ref::<crate::ContextDialogBehavior>();

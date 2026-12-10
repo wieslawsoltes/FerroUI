@@ -181,6 +181,7 @@ When one of these fails, the WinUI control is a separate type. The additions (W7
 | `ItemsControl` | `ItemTemplateSelector: Option<Rc<dyn IDataTemplateSelector>>` | `None`: the template of an item is the item template or a data template that matches, as upstream | `ItemsControl.ItemTemplateSelector` |
 | `ContentControl`, `ContentPresenter` | `ContentTemplateSelector: Option<Rc<dyn IDataTemplateSelector>>` | `None`: the template of data content is the content template or a data template that matches, as upstream | `ContentControl.ContentTemplateSelector` |
 | `AutoCompleteBox` | `QuerySubmitted` (routed, bubbling) with `AutoCompleteBoxQuerySubmittedEventArgs` | no handler: nothing changes; Enter is marked handled only when the drop-down is open, as upstream | `AutoSuggestBox.QuerySubmitted` |
+| `TextBox` | `IsSpellCheckEnabled: bool` with the underlines and the proofing items of section 10.15 | `true` (WinUI's default), and no spell checker is registered unless the application asks for one: nothing is checked or drawn | `TextBox.IsSpellCheckEnabled` |
 
 Not added: the WinUI text-changed reason of AutoSuggestBox (AutoCompleteBox's routed `TextChanged` keeps its upstream arguments), the NaN semantics and validation mode of NumberBox, and the header and description of NumberBox (they belong to the layout of the upstream templates).
 
@@ -583,7 +584,7 @@ Phase G4 completes the pages that had native examples for a reviewed subset only
 | StackPanel | 1 of 1 | ported | `layout_samples.rs` | `layout_samples_tests.rs` |
 | RelativePanel | 1 of 1 | ported | `Pages/RelativePanel.xaml` (no code-behind upstream) | `layout_samples_tests.rs` |
 | TextBlock | 5 of 5; the selectable text is a `SelectableTextBlock` with `IsTextSelectionEnabled` | ported | `Pages/TextBlock.xaml` (no code-behind upstream) | `text_input_samples_tests.rs` |
-| TextBox | 3 ported, 1 partial: no IsSpellCheckEnabled | partial | `Pages/TextBox.xaml` (no code-behind upstream) | `text_input_samples_tests.rs` |
+| TextBox | 4 ported: the multi-line box checks its spelling (section 10.15) | ported | `Pages/TextBox.xaml` (no code-behind upstream) | `text_input_samples_tests.rs` |
 | PasswordBox | 3 partial: no PasswordBox (a TextBox with a PasswordChar) | partial | `input_samples.rs` | `tests.rs`, `text_input_samples_tests.rs` |
 | NumberBox | 3 of 3 | ported | `text_input_samples.rs` | `text_input_samples_tests.rs` |
 | ProgressBar | 1 ported, 1 partial: no ShowPaused or ShowError | partial | `status_samples.rs` | `status_samples_tests.rs` |
@@ -764,6 +765,47 @@ of the calendar (`calendar/calendar_system.rs`); the dates stay `DateTime` value
 | The week numbers (none in WinUI). | `IsWeekNumberVisible` counts the Gregorian weeks of the days. | A FerroUI addition, left as it is. |
 | `IsGroupLabelVisible` (false by default) shows the abbreviated month name on the first day of each month (`CalendarViewGeneratorMonthViewHost::UpdateLabel`); the chrome creates the label text block the first time it is needed (`CalendarViewBaseItemChrome::UpdateLabelText`). | `Calendar.IsGroupLabelVisible`: the calendar gives the first day of each month of the month view the name of its calendar system (`month_abbreviation`, the name of the year view) and the `:grouplabel` pseudo-class. The theme style of that pseudo-class sets a template with the text block `PART_GroupLabel` (in the WinUI, macOS and Material themes 8 px with the margin 0,2,0,0 from `CalendarViewFirstOfMonthLabelFontSize` and `CalendarViewFirstOfMonthLabelMargin`, centred at the top, in the foreground of the day; the same in Fluent; above the day in Simple, whose cells are too small to draw over the day). | A style cannot add an element on demand; only the labelled days swap their template, so a calendar without labels formats no name and creates no element. |
 | `IsGroupLabelVisible` also labels the first month of each year in the scrolling year view with the year (`CalendarViewGeneratorYearViewHost::UpdateLabel`, `FirstOfYearDecadeLabel*`); the decade view has no label. | Not shown. | FerroUI's year view shows the months of one year under a header with that year, so the label would repeat the header (CLB-5 of the theme deviations). |
+
+### 10.15 TextBox spell checking (#1261)
+
+`src/FerroUI.Base/platform/i_spell_checker.rs` (the contract), `src/FerroUI.Controls/text_box_spell_check.rs`
+(the checks, the edits that keep the underlines, the proofing items) and the underlines of
+`presenters/text_presenter.rs`; the checkers of the platforms are `MacOSSpellChecker`
+(`ferroui-native`, `NSSpellChecker`), `Win32SpellChecker` (`ferroui-win32`, the spell checking API
+of Windows: `ISpellCheckerFactory`, `win32_com/spellcheck.idl`), `IosSpellChecker`
+(`ferroui-ios`, `UITextChecker`) and `AndroidSpellChecker` (`ferroui-android`, a
+`SpellCheckerSession` of the text services through the Java class `SpellCheckerHelper`). Tests:
+`text_box_spell_check_tests` (`ferroui-controls`, with a checker of the tests),
+`tests/spell_checker.rs` of `ferroui-native` (AppKit on the main thread), `spell_checker_tests`
+of `ferroui-android` (the reading of the session's results, on the host),
+`text_box_examples_keep_the_source_properties` (gallery).
+
+An application asks for the checker of its platform with `use_platform_spell_checker()` of
+`AppBuilderDesktopExtensions` (macOS, Windows), of `IosApplicationExtensions` or of
+`AndroidApplicationExtensions`, or registers any `ISpellChecker` with
+`ferroui_base::platform::register_spell_checker`; nothing registers one by default, so an
+application that does not check spelling links no checker and starts as before (on Android the
+Java class of the session is not even looked up). `ferroui_base::platform::spell_checker()` is
+`None` where spell checking is not available.
+
+Android's session answers asynchronously: `getSentenceSuggestions` sends the text with a sequence
+number, and the result arrives on the looper of the UI thread, which completes the check it
+answers (a check the session never answers has no result, as the contract allows). The
+suggestions of a misspelled word come with the result (five per word, as the text views of the
+system ask for) and are kept for the menu, which asks for them without waiting. One session per
+language; the language of the settings of the spell checker when it has no dictionary for the
+box's language. Where the user turned the spell checker off, the session is not opened and
+nothing is checked (asked again by the next check).
+
+| WinUI | FerroUI | Why |
+|---|---|---|
+| RichEdit checks the spelling through the text services of Windows while the text changes. | The text box checks its committed text through the registered checker at the background priority of the dispatcher after a change (the changes before it runs make one check); an edit keeps the underlines of the words it does not touch, moved, until the result arrives; the word the caret ends while the box has the focus is not underlined (it is still being typed). The language is `TextElement.Language` (a checker without that language uses the language of the user's settings). | The checkers of the platforms are services of their own; the result of a check is for the text it was asked for. |
+| Spell checking is on by default (`m_isSpellCheckEnabled = true`), off for the input scope `PersonalFullName`. | `true`; never for a password box (a `PasswordChar`) or a read-only box. | FerroUI's TextBox has no input scope of its own; a password is never sent to a checker. |
+| RichEdit draws the red wavy underline. | The presenter strokes one wavy line (period 4, amplitude 1, the red `#E81123`) under the rectangles of the misspelled words through the drawing context: the GPU path of every backend. A word the pre-edit text of an input method splits is not underlined while it is there. | The underline is part of the presenter's drawing. |
+| `ProofingMenuFlyout`: up to three suggestions, a separator, "Add to dictionary" and "Ignore", opened from the proofing button of `TextCommandBarFlyout`. | The same items at the top of the text box's context menu flyout (a `MenuFlyout`), followed by a separator, while it is open for a misspelled word at the pointer (or at the caret, for the keyboard); they are removed when it closes. No `ProofingMenuFlyout` property. The strings are the theme strings `StringTextFlyoutAddToDictionaryText` and `StringTextFlyoutIgnoreText`, or their English text. | FerroUI's themes have no command bar flyout (section 5.1); the menu flyout of the theme is shared by the text boxes, so the items are added for one opening. |
+| "Ignore" ignores the word in the text services of Windows; "Add to dictionary" adds it to the user's dictionary. | `ISpellChecker::ignore_word` (for the session: the spell document of `NSSpellChecker`, the `ISpellChecker` of Windows, the `UITextChecker`; on Android the checker leaves the word out of the results itself) and `add_to_dictionary` (`learnWord`, `ISpellChecker::Add`, `UITextChecker.learnWord`; on Android the word is ignored and the dialog of the settings that adds a word to the user's dictionary opens, `USER_DICTIONARY_INSERT`, as for the text views of the system). | The services of the platforms; an Android application cannot write the user's dictionary itself, and its session has no ignored words. |
+| Repeated words ("Delete repeated word") and autocorrection ("Stop correcting"). | Not ported: the checkers report misspelled words only (Windows' repeated words are left out). | The other platforms do not report them. |
+| Every platform of WinUI is Windows. | No checker on Linux (X11 has no spell checking service; a library such as Enchant is not a service of the platform) and in the browser (the DOM checks only the elements it shows, and FerroUI draws its text itself). There `spell_checker()` is `None` and a text box checks nothing. | Where the platform has no checker, spell checking is not available. |
 
 ### 10.16 XamlUICommand and StandardUICommand (#1270)
 
