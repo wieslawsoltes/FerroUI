@@ -282,7 +282,8 @@ of their markup):
   display is suppressed) of #1276, whose IDs keep the settings of the users, and the important one
   (`org.ferroui.android.notifications.important`, high importance: the `High` priority and the
   `Reminder`, `Alarm`, `IncomingCall` and `Urgent` scenarios, which also set the category
-  `reminder`, `alarm`, `call` or `msg`). `unregister_all` removes the notifications and deletes the
+  `reminder`, `alarm`, `call` or `msg`). Each channel is named after the application (its label),
+  as the channels of #1276 are. `unregister_all` removes the notifications and deletes the
   channels.
 - **Content.** The first text is the title, the other texts and the status of the progress bar the
   body (big text style); the attribution text is the sub text; the time stamp is shown; the

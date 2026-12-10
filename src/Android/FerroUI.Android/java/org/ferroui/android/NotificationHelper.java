@@ -146,18 +146,22 @@ final class NotificationHelper {
         }
     }
 
-    /** Creates the channels of the application; creating them again keeps the settings of the user. */
+    /**
+     * Creates the channels of the application, each named after the application as #1276 names
+     * its channels; creating them again keeps the settings of the user.
+     */
     static void ensureChannels(Context context) {
         NotificationManager manager = manager(context);
         if (manager == null) {
             return;
         }
+        CharSequence label = context.getApplicationInfo().loadLabel(context.getPackageManager());
         manager.createNotificationChannel(new NotificationChannel(
-                CHANNEL_ID, "Notifications", NotificationManager.IMPORTANCE_DEFAULT));
+                CHANNEL_ID, label, NotificationManager.IMPORTANCE_DEFAULT));
         manager.createNotificationChannel(new NotificationChannel(
-                IMPORTANT_CHANNEL_ID, "Important notifications", NotificationManager.IMPORTANCE_HIGH));
+                IMPORTANT_CHANNEL_ID, label, NotificationManager.IMPORTANCE_HIGH));
         manager.createNotificationChannel(new NotificationChannel(
-                SILENT_CHANNEL_ID, "Silent notifications", NotificationManager.IMPORTANCE_LOW));
+                SILENT_CHANNEL_ID, label, NotificationManager.IMPORTANCE_LOW));
     }
 
     /** Removes the notifications and the channels, and with them the settings of the user. */
