@@ -11,5 +11,5 @@ ferro_markup_enum!(ComparisonConditionType { Equal, NotEqual, LessThan, LessThan
 pub(super) const TYPES: &[&MarkupType] = &[<ComparisonConditionType as MarkupTyped>::MARKUP];
 
 pub(super) fn register_value_types() {
-    ValueTypes::register_nullable::<ComparisonConditionType>();
+    ValueTypes::register_nullable_enum::<ComparisonConditionType>();
 }

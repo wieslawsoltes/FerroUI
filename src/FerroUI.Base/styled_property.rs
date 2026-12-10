@@ -1,6 +1,6 @@
 use crate::data::{BindingError, BindingNotification, BindingPriority, BindingValue, BindingValueType};
 use crate::ferro_property::{
-    copy_converted_property_value, take_boxed_value, unpack_binding_value, BoxedPayloadSlot,
+    copy_converted_property_value, own_box, take_boxed_value, unpack_binding_value, BoxedPayloadSlot,
     FerroPropertyInit, NotifyingCallback, PayloadSlot, PropertyRoutes,
 };
 use crate::ferro_property_metadata::MetadataTable;
@@ -49,7 +49,7 @@ impl<T: PropertyValue> StyledProperty<T> {
         validate: Option<Box<dyn Fn(&T) -> bool>>,
         notifying: Option<NotifyingCallback>,
         is_attached: bool,
-        members: &'static [(i64, &'static dyn Any)],
+        members: Option<&'static crate::EnumMembers>,
     ) -> Self {
         let default_value = metadata.default_value().clone();
         if let Some(validate) = &validate {
@@ -230,8 +230,9 @@ fn routes_already_set() -> ! {
 /// own, which then holds exactly the property's value type. Compiled once; the
 /// typed operations are the routes of the property.
 pub(crate) fn resolve_boxed_binding_value(property: &FerroProperty, value: &BoxedValue) -> BindingValue<BoxedValue> {
-    if value.value_type_id() == property.property_type() {
-        BindingValue::new(value.clone())
+    let any = value.as_any();
+    if any.type_id() == property.property_type() {
+        BindingValue::new(own_box(property, value, any))
     } else if let Some(value) = property.routes().route_unpack_binding_value(value.as_any()) {
         value
     } else {
