@@ -32,6 +32,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { open, sleep } from "./harness.mjs";
 import { drive, inDrawer, waitUntilReady } from "./catalog-pages.mjs";
 import { GL_WORK_COUNTS, GL_WORK_PROBE, readGlWork } from "./gl-work.mjs";
+import { GPU_PIPELINE_PROBE, gpuPipelineCount, gpuPipelinesSince } from "./gpu-pipelines.mjs";
 
 /** The pages of the route, and the section of the drawer that holds the first two. */
 export const ROUTE = ["Buttons", "CheckBox", "Home"];
@@ -62,20 +63,26 @@ export const BUDGET = {
     },
 };
 
-// Non-vacuous WebGPU budgets for ProGPU browser sites: zero validation errors, zero new pipeline
-// compilations on repeat visits (verifying pipeline caching), and bounded texture allocations. The
-// pipelines a switch is charged with are those its frames make: the idle prewarm of a GPU adapter
+// Non-vacuous WebGPU budgets for ProGPU browser sites: zero validation errors, no pipeline linked
+// again (verifying pipeline caching), and bounded texture allocations. The pipelines a switch is
+// charged with are those its frames make: the idle prewarm of a GPU adapter
 // (src/ProGPU/FerroUI.ProGPU/targets.rs, `schedule_idle_prewarm`) makes pipelines no page asked for
-// yet, between the frames and at times of its own; they are counted apart (`prewarmed`).
+// yet, between the frames and at times of its own; they are counted apart (`prewarmed`). Of the
+// pipelines of a switch (`programs`), `relinked` are those of a descriptor linked before in the
+// session (gpu-pipelines.mjs): a cache that did not hold, which no switch may do. A pipeline linked
+// for the first time is not one, also when a page shown again links it: a pipeline that only a state
+// of an animation needs (the composite of an opacity group while an element fades, the clip masks
+// of a layer that is clipped) is linked by the first frame that draws that state, and the few frames
+// of a switch on SwiftShader fall on such a state by chance, in whichever switch. They are printed.
 export const WEBGPU_BUDGET = {
     first: {
-        Buttons: { validationErrors: 0, textures: 32, texturePixels: 8_000_000 },
-        CheckBox: { validationErrors: 0, textures: 24, texturePixels: 4_000_000 },
+        Buttons: { validationErrors: 0, relinked: 0, textures: 32, texturePixels: 8_000_000 },
+        CheckBox: { validationErrors: 0, relinked: 0, textures: 24, texturePixels: 4_000_000 },
     },
     again: {
-        Buttons: { validationErrors: 0, programs: 0, textures: 16, texturePixels: 4_000_000 },
-        CheckBox: { validationErrors: 0, programs: 0, textures: 16, texturePixels: 4_000_000 },
-        Home: { validationErrors: 0, programs: 0, textures: 24, texturePixels: 8_000_000 },
+        Buttons: { validationErrors: 0, relinked: 0, textures: 16, texturePixels: 4_000_000 },
+        CheckBox: { validationErrors: 0, relinked: 0, textures: 16, texturePixels: 4_000_000 },
+        Home: { validationErrors: 0, relinked: 0, textures: 24, texturePixels: 8_000_000 },
     },
 };
 
@@ -147,7 +154,7 @@ export async function measure(site, { rounds = 3, width = 1400, height = 900, an
         && /(?:__ferrouiProGpuBridge|progpuSubmitPacket)/.test(fs.readFileSync(moduleScript, "utf8"));
     const page = drive(await open(directory, {
         query: `?RenderingMode=${progpuSite ? "WebGPU" : "WebGL2"}${threaded ? "&RenderThread=false" : ""}${query}`, width, height, angle,
-        isolated: threaded, initScript: GL_WORK_PROBE, navigate: !address,
+        isolated: threaded, initScript: `${GL_WORK_PROBE};\n${GPU_PIPELINE_PROBE}`, navigate: !address,
     }));
     try {
         if (address) { await page.send("Page.navigate", { url: address }); }
@@ -177,6 +184,7 @@ export async function measure(site, { rounds = 3, width = 1400, height = 900, an
             const entry = await page.find(text, inDrawer);
             const before = Number((await page.rendering()).frames);
             const bridgeBefore = isWebGpu ? await readBridge() : null;
+            const linkedBefore = isWebGpu ? await gpuPipelineCount(page) : 0;
             await page.evaluate(`(__ferroNavigation.target = ${JSON.stringify(text)}, __ferroNavigation.start = 0, __ferroNavigation.before = __ferroNavigation.pixels(), 0)`);
             await page.clickElement(entry);
             await page.until(`the page "${text}" is shown`, (s) => s.page === text && !s.navigating, 60_000);
@@ -185,10 +193,14 @@ export async function measure(site, { rounds = 3, width = 1400, height = 900, an
             let work;
             if (isWebGpu) {
                 const bridgeAfter = await readBridge();
+                // What the frames of the switch linked (the prewarm's are asynchronous, apart).
+                const links = (await gpuPipelinesSince(page, linkedBefore)).filter((link) => !link.asynchronous);
                 work = {
                     draws: Math.max(0, bridgeAfter.commands - bridgeBefore.commands),
                     programs: Math.max(0, (bridgeAfter.pipelines - bridgeAfter.prewarmed) - (bridgeBefore.pipelines - bridgeBefore.prewarmed)),
                     prewarmed: Math.max(0, bridgeAfter.prewarmed - bridgeBefore.prewarmed),
+                    relinked: links.filter((link) => link.relinked).length,
+                    linked: links.map((link) => `${link.relinked ? "relinked " : ""}${link.summary}`),
                     shaders: Math.max(0, bridgeAfter.shaders - bridgeBefore.shaders),
                     textures: Math.max(0, bridgeAfter.textures - bridgeBefore.textures),
                     texturePixels: Math.max(0, bridgeAfter.texturePixels - bridgeBefore.texturePixels),
@@ -246,7 +258,7 @@ export async function measure(site, { rounds = 3, width = 1400, height = 900, an
             if (of("first").length) { first[text] = of("first")[0]; }
             if (of("again").length) {
                 const fields = isWebGpu
-                    ? ["frames", "shownMs", "endedMs", "paintedMs", ...GL_WORK_COUNTS, "prewarmed", "packets", "shaders", "bytesUploaded", "validationErrors"]
+                    ? ["frames", "shownMs", "endedMs", "paintedMs", ...GL_WORK_COUNTS, "prewarmed", "relinked", "packets", "shaders", "bytesUploaded", "validationErrors"]
                     : ["frames", "shownMs", "endedMs", "paintedMs", ...GL_WORK_COUNTS];
                 again[text] = Object.fromEntries(fields.map((name) => [name, median(of("again").map((n) => n[name] ?? 0))]));
             }
@@ -276,7 +288,7 @@ export function overBudget(result, budget = undefined) {
 
 /** The lines of a table of a result: a row for each page and visit. */
 export function table(result) {
-    const columns = ["frames", "draws", "programs", ...(result.rendering?.kind === "webgpu" ? ["prewarmed"] : []), "textures", "texturePixels", "masks", "maskPixels", "framebufferBinds", "clears", "shownMs", "endedMs", "paintedMs"];
+    const columns = ["frames", "draws", "programs", ...(result.rendering?.kind === "webgpu" ? ["relinked", "prewarmed"] : []), "textures", "texturePixels", "masks", "maskPixels", "framebufferBinds", "clears", "shownMs", "endedMs", "paintedMs"];
     const rows = [["switch to", ...columns]];
     for (const [visit, label] of [["first", "first visit"], ["again", "shown again"]]) {
         for (const [text, numbers] of Object.entries(result[visit])) { rows.push([`${text}, ${label}`, ...columns.map((name) => String(numbers[name]))]); }

@@ -1147,6 +1147,7 @@ FerroUI.Controls.TextBox.InnerLeftContent: Option<Rc<dyn AnyValue>> = (null); On
 FerroUI.Controls.TextBox.InnerRightContent: Option<Rc<dyn AnyValue>> = (null); OneWay
 FerroUI.Controls.TextBox.IsInactiveSelectionHighlightEnabled: bool = True; OneWay
 FerroUI.Controls.TextBox.IsReadOnly: bool = False; OneWay
+FerroUI.Controls.TextBox.IsSpellCheckEnabled: bool = True; OneWay
 FerroUI.Controls.TextBox.IsUndoEnabled: bool = True; OneWay
 FerroUI.Controls.TextBox.MaxLength: i32 = 0; OneWay
 FerroUI.Controls.TextBox.MaxLines: i32 = 0; OneWay
