@@ -4,7 +4,9 @@ library (`scripts/capi/app_library.py`) and the generators of bindings, so that 
 bindings of one manifest agree on its fingerprint.
 
 A manifest names classes (`classes`) and, optionally, the groups of calls of the ABI it uses
-(`abi`, a subset of `GROUPS`; all of them when it is left out). The core calls (handles, IDs,
+(`abi`, a subset of `GROUPS`; the groups of `DEFAULT_GROUPS` when it is left out: the groups of
+`OPT_IN` are exported only to the manifests that name them, so that a call added to the ABI does
+not grow the library of an application that does not use it). The core calls (handles, IDs,
 values, events, the application and the thread) are always there. It can also list the
 `properties` and `events` the application uses, which narrow its generated bindings. A manifest
 can be collected from the sources of the application (`scripts/capi/collect_manifest.py`).
@@ -20,6 +22,25 @@ GROUPS = {
     "controls": ("ferro_class_", "ferro_property_register", "ferro_draw_", "ferro_layout_", "ferro_object_",
                  "ferro_panel_", "ferro_template_part", "ferro_raise"),
 }
+
+# The groups a manifest without `abi` has: the groups of before the groups of `OPT_IN`.
+DEFAULT_GROUPS = ("controls", "frames", "signals")
+
+# The groups of calls a manifest names to have them (#2081): every group added after
+# `DEFAULT_GROUPS`, so that a manifest that does not name it exports nothing of it.
+OPT_IN = {
+    # Asynchronous operations (docs/c-abi.md, section 20).
+    "operations": ("ferro_operation_",),
+    # The platform services (section 21): data in several formats, the clipboard, drag and drop, the pickers, the
+    # launcher, notifications.
+    "services": ("ferro_data_", "ferro_clipboard_", "ferro_drag_", "ferro_event_drag_", "ferro_event_set_drag_effects",
+                 "ferro_pick_", "ferro_launch_", "ferro_notification_", "ferro_notifications_"),
+    # Lists, templates, the selection of items and commands (section 22); `ferro_selection_fingerprint` is a core
+    # call.
+    "collections": ("ferro_list_", "ferro_items_", "ferro_selection_count", "ferro_selection_index",
+                    "ferro_selection_select", "ferro_selection_deselect", "ferro_selection_clear", "ferro_command_"),
+}
+GROUPS.update(OPT_IN)
 
 
 def group_of(function):
@@ -70,7 +91,7 @@ class AppSelection:
                 self.classes.append(name)
         self.classes.sort()
         self.entries = [by_name[name]["entry"] for name in self.classes if by_name[name].get("entry")]
-        groups = manifest.get("abi", sorted(GROUPS))
+        groups = manifest.get("abi", sorted(DEFAULT_GROUPS))
         unknown = set(groups) - set(GROUPS)
         if unknown:
             raise SystemExit(f"unknown groups of calls in the manifest: {sorted(unknown)} (known: {sorted(GROUPS)})")
