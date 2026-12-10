@@ -638,15 +638,25 @@ What it measures:
   fails or a filter that selects no test is a row `FAILED` in the table and exit status 1; a
   build that fails is exit status 2. A change that adds a counter-asserting test adds its filter
   to `COUNTER_CHECKS`.
-- **The frame gate** (`samples/GauntletBenchmark/tests/frame_gate.rs`): the gauntlet at tier 16
-  and the still wall at tier 20 in a headless window of 1280 x 820 points at a scaling of 2, as
-  the desktop program opens them, rendered through the compositor into a raster Skia framebuffer
-  in the render-thread mode of the desktop (`Compositor::with_render_thread`), with no pointer
-  device. The screens drive their own frames through the top level's animation frame callback,
-  which advances the frame index once a frame, so nothing depends on wall time; 60 frames of
-  warm-up, then 240 measured (`--warmup`, `--frames`). Per scenario: the UI thread's busy time a
-  frame (animation callback, layout, recording, commit), the render thread's time a frame, and
-  the wall time a frame. Alone:
+- **The frame gate** (`samples/GauntletBenchmark/tests/frame_gate.rs`): the gauntlet at tier 16,
+  the still wall at tier 20, and the patchwork at tier 17 in a headless window of 1280 x 820
+  points at a scaling of 2, as the desktop program opens them, rendered through the compositor
+  into a raster Skia framebuffer or a Metal offscreen surface (`GATE_SURFACE=metal` / `--surface
+  metal`) in the render-thread mode of the desktop (`Compositor::with_render_thread`), with no
+  pointer device. The screens drive their own frames through the top level's animation frame
+  callback, which advances the frame index once a frame, so nothing depends on wall time; 60
+  frames of warm-up, then 240 measured (`--warmup`, `--frames`). Per scenario: the UI thread's
+  busy time a frame (animation callback, layout, recording, commit), the render thread's time a
+  frame, the wall time a frame, **and over-time stability statistics** (`wall_p50_ms`,
+  `wall_p95_ms`, `wall_p99_ms`, `wall_max_ms`, `worst_window_ms` 16-frame rolling burst,
+  `early_mean_ms` -> `late_mean_ms` `drift_ratio`, `spike_count` / `spike_pct`, and a 24-bucket
+  sequential `timeline_ms` of `[bucket_mean_ms, bucket_max_ms]`). Because averages alone miss
+  periodic cache/atlas flushes and progressive over-time drops (such as `patchwork/17`),
+  `scripts/perf/gate.py` gates on tail percentiles, worst rolling window, drift ratio, and spike
+  rate in addition to the mean, prints shared-scale terminal sparklines, embeds Mermaid
+  `xychart-beta` over-time graphs in `--markdown`, and writes a standalone multi-panel SVG when
+  `--graph <path.svg>` is passed. Set `GATE_SAMPLES_JSON=<path>` to dump raw per-frame
+  wall/UI/render timings when pinpointing the exact frame index of a spike. Alone:
 
   ```sh
   cargo test -p gauntlet-benchmark --release --test frame_gate -- --ignored --nocapture --test-threads=1
