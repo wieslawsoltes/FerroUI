@@ -1197,8 +1197,8 @@ impl ScrollContentPresenter {
 
         // The distance the inertia covers until its speed is down to the end speed: the integral
         // of `speed * INERTIAL_RESISTANCE^t` up to that time, as the recognizer moves it (it
-        // integrates the speed between its frames). Differs from upstream, which sums the speed
-        // over frames of 16 ms, as its recognizer moved the inertia.
+        // integrates the speed between its frames). Deviation (DEVIATIONS.md, Input): upstream sums
+        // the speed over frames of 16 ms, as its recognizer moved the inertia.
         fn get_distance(speed: f64) -> f64 {
             let end = ScrollGestureRecognizer::INERTIAL_SCROLL_SPEED_END;
             if speed.is_nan() || speed.abs() <= end {

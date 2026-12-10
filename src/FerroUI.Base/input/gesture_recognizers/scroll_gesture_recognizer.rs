@@ -519,13 +519,14 @@ impl ScrollGestureRecognizer {
     /// covers from `from` to `to` seconds after the release: the integral of
     /// its speed, `inertia * INERTIAL_RESISTANCE^t`.
     ///
-    /// Differs from upstream, which moves by the speed at the tick times the
-    /// time since the tick before: the distance of a flick then depends on
-    /// the frame rate, a little at 60 frames a second (1.6 % less) and almost
-    /// wholly when the frames take long (a first frame two and a half seconds
-    /// after the release moved a flick by 4 % of its distance, one after five
-    /// seconds by less than a pixel). The integral is the same however the
-    /// time is split into frames.
+    /// Deviation (DEVIATIONS.md, Input): upstream's `OnAnimationRequested`
+    /// moves by the speed at the tick times the time since the tick before:
+    /// the distance of a flick then depends on the frame rate, a little at 60
+    /// frames a second (1.6 % less) and almost wholly when the frames take
+    /// long (a first frame two and a half seconds after the release moved a
+    /// flick by 4 % of its distance, one after five seconds by less than a
+    /// pixel). The integral is the same however the time is split into
+    /// frames.
     fn inertia_distance(inertia: Vector, from: f64, to: f64) -> Vector {
         let resistance = Self::INERTIAL_RESISTANCE;
         inertia * ((resistance.powf(from) - resistance.powf(to)) / -resistance.ln())
