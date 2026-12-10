@@ -279,7 +279,7 @@ impl<T: StyledValue> StyledProperty<T> {
         is_attached: bool,
     ) -> &'static Self {
         let property: &'static Self = Box::leak(Box::new(Self::new(
-            name, owner_type, host_type, metadata, inherits, validate, notifying, is_attached, T::MEMBERS,
+            name, owner_type, host_type, metadata, inherits, validate, notifying, is_attached, T::members(),
         )));
         property.install_routes();
         property
@@ -695,7 +695,7 @@ impl<T: StyledValue> AttachedProperty<T> {
     ) -> &'static Self {
         let property: &'static Self = Box::leak(Box::new(Self {
             base: StyledProperty::new(
-                name, owner_type, host_type, metadata, inherits, validate, notifying, true, T::MEMBERS,
+                name, owner_type, host_type, metadata, inherits, validate, notifying, true, T::members(),
             ),
         }));
         property.base.install_routes();
