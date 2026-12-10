@@ -247,6 +247,45 @@ static void test_lifetimes(void) {
     CHECK_STATUS(FERRO_OK, ferro_weak_free(weak));
 }
 
+/* Host integration (#2113): an asset of a scheme of the host, and frames paced by the host. */
+static FerroStatus asset_loader(int64_t token, const char *uri, int64_t length, int64_t request) {
+    (void)token;
+    if (length == (int64_t)strlen("capp://hello") && memcmp(uri, "capp://hello", (size_t)length) == 0) {
+        return ferro_asset_add_bytes(request, (const uint8_t *)"hi", 2);
+    }
+    return FERRO_NOT_FOUND;
+}
+
+static int64_t fetched;
+
+static int64_t asset_done(int64_t token, int64_t request, FerroStatus status) {
+    CHECK(token == 3 && request > 0 && status == FERRO_OK);
+    fetched += 1;
+    return 0;
+}
+
+static int64_t frame_requests;
+
+static void frame_request(int64_t token) {
+    frame_requests += token;
+}
+
+static void test_host(void) {
+    CHECK_STATUS(FERRO_OK, ferro_asset_scheme("capp", -1, asset_loader, 0));
+    CHECK(ferro_asset_fetch("capp://hello", -1, asset_done, 3) > 0);
+    CHECK(fetched == 0);
+    CHECK_STATUS(FERRO_OK, ferro_run_jobs());
+    CHECK(fetched == 1);
+    CHECK_STATUS(FERRO_OK, ferro_asset_evict("capp://hello", -1));
+    CHECK(ferro_asset_fetch("nobody://x", -1, NULL, 0) < 0);
+    CHECK_STATUS(FERRO_INVALID_ARGUMENT, ferro_asset_scheme("not a scheme", -1, asset_loader, 0));
+
+    CHECK_STATUS(FERRO_OK, ferro_app_frames_from_host(frame_request, 1));
+    CHECK_STATUS(FERRO_INVALID_STATE, ferro_app_frames_from_host(frame_request, 1));
+    CHECK(ferro_app_frame(16000) == 0);
+    CHECK(!ferro_app_wants_frame());
+}
+
 static int64_t clicks;
 
 static int64_t on_click(int64_t token, FerroHandle sender, int64_t arg) {
@@ -612,6 +651,7 @@ int main(void) {
     test_tagged_values();
     test_api_table();
     test_lifetimes();
+    test_host();
 
     if (failures != 0) {
         fprintf(stderr, "abi_test: %d of %d checks failed\n", failures, checks);

@@ -31,6 +31,9 @@ pub use managed_hit_tester::ManagedHitTester;
 #[cfg(not(target_family = "wasm"))]
 mod auto_reset_event;
 mod first_frame;
+// Frames paced by a host and the clock of a host (#2113), for the C ABI.
+#[cfg(feature = "host-frames")]
+pub mod host_frames;
 mod default_render_timer;
 mod i_render_loop;
 mod i_render_loop_task;

@@ -35,7 +35,11 @@
 //!   `ferro_release_any`, releases queued by another thread and their drain, a wrapper and a weak
 //!   handle read back.
 //!
-//! `cargo bench -p ferroui-capi --no-default-features --features values,api-table,lifetimes --bench call_overhead`. No window and no
+//! - assets served by the host (section 29, with the feature `assets`): a load of 4 kB through the
+//!   loader of a scheme, and of the same asset kept by a fetch.
+//!
+//! `cargo bench -p ferroui-capi --no-default-features --features values,api-table,lifetimes,assets,host-frames --bench
+//! call_overhead`. No window and no
 //! renderer: the thread is the UI thread through `ferro_init`. Each case alternates between two
 //! values (a write of the value a property already has is skipped by the property system), runs
 //! `ITERATIONS` times per sample, and the median of `SAMPLES` samples is printed in nanoseconds
@@ -538,6 +542,8 @@ fn main() {
     function_table(handle, font_size);
     #[cfg(feature = "lifetimes")]
     lifetimes(handle);
+    #[cfg(feature = "assets")]
+    assets();
     controls();
 }
 
@@ -937,5 +943,41 @@ fn lifetimes(handle: FerroHandle) {
         report_abi("lifetimes: ferro_weak_get + release", get);
         assert_eq!(ferro_weak_free(weak), FERRO_OK);
     }
+}
+
+static ASSET: [u8; 4096] = [7; 4096];
+
+#[cfg(feature = "assets")]
+unsafe extern "C" fn bench_loader(_token: i64, _uri: *const c_char, _length: i64, request: i64) -> FerroStatus {
+    // SAFETY: memory of the binary, lent for the process.
+    unsafe { ferro_asset_add_borrowed(request, ASSET.as_ptr(), ASSET.len() as i64, None, std::ptr::null_mut()) }
+}
+
+/// Assets served by the host (#2113, docs/c-abi.md, section 29): a load of the framework of a 4 kB
+/// asset of a scheme of the host, lent without a copy, and of the same asset kept by a fetch.
+#[cfg(feature = "assets")]
+fn assets() {
+    use ferroui_base::platform::AssetLoader;
+    use ferroui_base::utilities::UriRef;
+    use std::io::Read;
+
+    if !selected("assets:") {
+        return;
+    }
+    // SAFETY: a literal scheme.
+    assert_eq!(unsafe { ferro_asset_scheme(c"bench".as_ptr(), -1, Some(bench_loader), 0) }, FERRO_OK);
+    let read = |uri: &UriRef| {
+        let mut stream = AssetLoader::open(uri, None).expect("the asset");
+        let mut bytes = [0u8; 4096];
+        stream.read_exact(&mut bytes).expect("4 kB");
+        black_box(bytes[4095]);
+    };
+    let loaded = UriRef::parse("bench://loaded").expect("a URI");
+    let host = measure_n(ITERATIONS / 10, |_| read(&loaded));
+    // SAFETY: a literal URI.
+    assert!(unsafe { ferro_asset_fetch(c"bench://kept".as_ptr(), -1, None, 0) } > 0);
+    let kept = UriRef::parse("bench://kept").expect("a URI");
+    let from_cache = measure_n(ITERATIONS / 10, |_| read(&kept));
+    report("assets: load 4 kB (from the loader / kept)", host, from_cache);
 }
 

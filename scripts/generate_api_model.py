@@ -239,7 +239,7 @@ def param_of(text):
 
 
 # The callback types of the hand-written parts of #2081 (tagged values, ...).
-HAND_WRITTEN_CALLBACKS = ("FerroEventValuesFn",)
+HAND_WRITTEN_CALLBACKS = ("FerroEventValuesFn", "FerroAssetFn", "FerroAssetDoneFn", "FerroClockFn")
 
 
 # ---- the frame layout ------------------------------------------------------------------------

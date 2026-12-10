@@ -35,6 +35,10 @@ OPTIONAL_GROUPS = {
     # Handle lifetimes for languages with a garbage collector (section 28, #2112).
     "lifetimes": ("ferro_release_any", "ferro_release_drain", "ferro_release_pending", "ferro_weak_", "ferro_wrapper_",
                   "ferro_handle_count", "ferro_handle_counts"),
+    # Assets served by the host (section 29, #2113).
+    "assets": ("ferro_asset_",),
+    # Frames paced by the host and its clock (section 29, #2113).
+    "host": ("ferro_app_frames_from_host", "ferro_app_frame", "ferro_app_wants_frame", "ferro_app_set_clock"),
 }
 
 # The Cargo feature of `ferroui-capi` of each optional group.
@@ -42,6 +46,8 @@ GROUP_FEATURES = {
     "values": "values",
     "api": "api-table",
     "lifetimes": "lifetimes",
+    "assets": "assets",
+    "host": "host-frames",
 }
 
 

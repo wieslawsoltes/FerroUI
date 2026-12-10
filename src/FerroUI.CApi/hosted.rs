@@ -263,7 +263,7 @@ mod platform {
     use crate::error::Result;
 
     /// The platform of the operating system, with the options of an embedded application.
-    #[cfg(all(feature = "desktop", not(target_os = "android")))]
+    #[cfg(all(feature = "desktop", not(any(target_os = "android", target_os = "ios", target_family = "wasm"))))]
     pub(super) fn set_up(flags: i64) -> Result<()> {
         use crate::error::Error;
         use ferroui_controls::{AppBuilder, Application};
@@ -311,10 +311,43 @@ mod platform {
         Ok(())
     }
 
+    /// iOS: the host runs `UIApplicationMain` and its application delegate; the platform is set up
+    /// without one, for views placed in the host's view hierarchy (#2113).
+    #[cfg(all(feature = "ios", target_os = "ios"))]
+    pub(super) fn set_up(_flags: i64) -> Result<()> {
+        use crate::error::Error;
+        use ferroui_controls::{AppBuilder, Application};
+        use ferroui_ios::platform::IosApplicationExtensions;
+
+        let builder = AppBuilder::configure::<Application>().use_ios().setup_without_starting();
+        let application = builder
+            .instance()
+            .ok_or_else(|| Error::new(crate::FERRO_ERROR, "the application was not set up"))?;
+        application.styles().add(crate::app::theme().as_style());
+        Ok(())
+    }
+
+    /// The browser: the page runs the event loop; the platform is set up without a view, for views
+    /// placed in elements of the page (#2113).
+    #[cfg(all(feature = "browser", target_family = "wasm"))]
+    pub(super) fn set_up(_flags: i64) -> Result<()> {
+        use crate::error::Error;
+        use ferroui_browser::BrowserAppBuilder;
+        use ferroui_controls::{AppBuilder, Application};
+
+        AppBuilder::configure::<Application>().setup_browser_app(None);
+        let application =
+            Application::current().ok_or_else(|| Error::new(crate::FERRO_ERROR, "the application was not set up"))?;
+        application.styles().add(crate::app::theme().as_style());
+        Ok(())
+    }
+
     /// No platform: the managed loop of the framework, which the dispatcher of `ferro_init` runs.
     #[cfg(not(any(
-        all(feature = "desktop", not(target_os = "android")),
-        all(feature = "android", target_os = "android")
+        all(feature = "desktop", not(any(target_os = "android", target_os = "ios", target_family = "wasm"))),
+        all(feature = "android", target_os = "android"),
+        all(feature = "ios", target_os = "ios"),
+        all(feature = "browser", target_family = "wasm")
     )))]
     pub(super) fn set_up(_flags: i64) -> Result<()> {
         Ok(())
@@ -362,6 +395,12 @@ mod views {
         /// A view the host created (Android).
         #[cfg(all(feature = "android", target_os = "android"))]
         Android(std::rc::Rc<ferroui_android::FerroView>),
+        /// A `UIView` of the platform in the host's view hierarchy (iOS).
+        #[cfg(all(feature = "ios", target_os = "ios"))]
+        Ios(objc2::rc::Retained<ferroui_ios::FerroView>),
+        /// A view over an element of the page (the browser).
+        #[cfg(all(feature = "browser", target_family = "wasm"))]
+        Browser(std::rc::Rc<ferroui_browser::FerroView>),
     }
 
     impl HostView {
@@ -411,6 +450,18 @@ mod views {
                     let _ = (x, y, width, height);
                     Ok(())
                 }
+                #[cfg(all(feature = "ios", target_os = "ios"))]
+                Kind::Ios(_) => {
+                    // SAFETY: the native view of an open view, on the main thread.
+                    unsafe { appkit::set_frame(self.native as *mut c_void, appkit::Rect { x, y, width, height }) };
+                    Ok(())
+                }
+                // The page lays the element out.
+                #[cfg(all(feature = "browser", target_family = "wasm"))]
+                Kind::Browser(_) => {
+                    let _ = (x, y, width, height);
+                    Ok(())
+                }
                 #[allow(unreachable_patterns)]
                 _ => {
                     let _ = (x, y, width, height);
@@ -436,6 +487,14 @@ mod views {
                 // The Java view is the host's: the library lets go of it.
                 #[cfg(all(feature = "android", target_os = "android"))]
                 Kind::Android(view) => drop(view),
+                #[cfg(all(feature = "ios", target_os = "ios"))]
+                Kind::Ios(view) => {
+                    // SAFETY: the native view of an open view, on the main thread.
+                    unsafe { appkit::remove_from_superview(self.native as *mut c_void) };
+                    view.dispose();
+                }
+                #[cfg(all(feature = "browser", target_family = "wasm"))]
+                Kind::Browser(view) => view.dispose(),
             }
         }
     }
@@ -494,6 +553,31 @@ mod views {
                 .ok_or_else(|| Error::new(crate::FERRO_INVALID_STATE, "the FerroView is disposed"))?;
             return Ok(HostView { root, native: parent as usize, kind: Kind::Android(view) });
         }
+        #[cfg(all(feature = "ios", target_os = "ios"))]
+        if kind == crate::FERRO_VIEW_DETACHED || kind == crate::FERRO_VIEW_UIVIEW {
+            let main_thread = objc2::MainThreadMarker::new()
+                .ok_or_else(|| Error::new(crate::FERRO_WRONG_THREAD, "a UIView is made on the main thread"))?;
+            let view = ferroui_ios::FerroView::new(main_thread);
+            let native = objc2::rc::Retained::as_ptr(&view) as usize;
+            if !parent.is_null() {
+                // SAFETY: the caller gives a `UIView *` of the host, on the main thread.
+                unsafe { appkit::add_subview(parent, native as *mut c_void) };
+            }
+            return Ok(HostView { root: view.top_level(), native, kind: Kind::Ios(view) });
+        }
+        #[cfg(all(feature = "browser", target_family = "wasm"))]
+        if kind == crate::FERRO_VIEW_BROWSER {
+            use ferroui_browser::interop::dom_helper;
+            use ferroui_browser::BrowserWindowingPlatform;
+            // SAFETY: the caller gives the NUL-terminated ID of an element of the page.
+            let id = unsafe { std::ffi::CStr::from_ptr(parent as *const std::ffi::c_char) }
+                .to_str()
+                .map_err(|_| Error::new(crate::FERRO_INVALID_UTF8, "the ID of the element is not UTF-8"))?;
+            let host = dom_helper::get_element_by_id(id, &BrowserWindowingPlatform::global_this())
+                .ok_or_else(|| Error::new(crate::FERRO_NOT_FOUND, format!("the page has no element {id}")))?;
+            let view = ferroui_browser::FerroView::with_host(host);
+            return Ok(HostView { root: view.top_level().upcast(), native: parent as usize, kind: Kind::Browser(view) });
+        }
         Err(Error::new(
             FERRO_NOT_SUPPORTED,
             format!("views of the kind {kind} are not supported on this platform or in this build"),
@@ -516,8 +600,9 @@ mod views {
         Ok((root, native))
     }
 
-    /// The few messages of AppKit a view needs, through the runtime of Objective-C.
-    #[cfg(all(feature = "desktop", target_os = "macos"))]
+    /// The few messages of AppKit (and of UIKit, which has the same three) a view needs, through
+    /// the runtime of Objective-C.
+    #[cfg(all(feature = "desktop", any(target_os = "macos", all(feature = "ios", target_os = "ios"))))]
     mod appkit {
         use std::ffi::{c_char, c_void};
 

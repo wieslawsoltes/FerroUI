@@ -359,12 +359,32 @@ pub struct FerroApi {
     pub handle_count: Option<unsafe extern "C" fn() -> i64>,
     /// [`ferro_handle_counts`](crate::ferro_handle_counts).
     pub handle_counts: Option<unsafe extern "C" fn(types: *mut i64, counts: *mut i64, capacity: i64) -> i64>,
+    /// [`ferro_asset_scheme`](crate::ferro_asset_scheme).
+    pub asset_scheme: Option<unsafe extern "C" fn(scheme: *const c_char, length: i64, loader: FerroAssetFn, token: i64) -> FerroStatus>,
+    /// [`ferro_asset_add_bytes`](crate::ferro_asset_add_bytes).
+    pub asset_add_bytes: Option<unsafe extern "C" fn(request: i64, data: *const u8, length: i64) -> FerroStatus>,
+    /// [`ferro_asset_add_borrowed`](crate::ferro_asset_add_borrowed).
+    pub asset_add_borrowed: Option<unsafe extern "C" fn(request: i64, data: *const u8, length: i64, release: FerroReleaseFn, user_data: *mut c_void) -> FerroStatus>,
+    /// [`ferro_asset_complete`](crate::ferro_asset_complete).
+    pub asset_complete: Option<unsafe extern "C" fn(request: i64, code: FerroStatus, message: *const c_char, length: i64) -> FerroStatus>,
+    /// [`ferro_asset_fetch`](crate::ferro_asset_fetch).
+    pub asset_fetch: Option<unsafe extern "C" fn(uri: *const c_char, length: i64, done: FerroAssetDoneFn, token: i64) -> i64>,
+    /// [`ferro_asset_evict`](crate::ferro_asset_evict).
+    pub asset_evict: Option<unsafe extern "C" fn(uri: *const c_char, length: i64) -> FerroStatus>,
+    /// [`ferro_app_frames_from_host`](crate::ferro_app_frames_from_host).
+    pub app_frames_from_host: Option<unsafe extern "C" fn(request: FerroWakeFn, token: i64) -> FerroStatus>,
+    /// [`ferro_app_frame`](crate::ferro_app_frame).
+    pub app_frame: Option<unsafe extern "C" fn(time_us: i64) -> i64>,
+    /// [`ferro_app_wants_frame`](crate::ferro_app_wants_frame).
+    pub app_wants_frame: Option<unsafe extern "C" fn() -> bool>,
+    /// [`ferro_app_set_clock`](crate::ferro_app_set_clock).
+    pub app_set_clock: Option<unsafe extern "C" fn(clock: FerroClockFn, token: i64) -> FerroStatus>,
     // ---- end of the entries ----
 }
 
 /// The number of entries of [`FerroApi`].
 #[cfg(feature = "api-table")]
-pub(crate) const ENTRIES: i32 = 157;
+pub(crate) const ENTRIES: i32 = 167;
 
 /// Fills the entries of the calls this library has and selects.
 #[cfg(feature = "api-table")]
@@ -542,4 +562,24 @@ pub(crate) fn fill(table: &mut FerroApi) {
     entry!(table, handle_count, ferro_handle_count);
     #[cfg(feature = "lifetimes")]
     entry!(table, handle_counts, ferro_handle_counts);
+    #[cfg(feature = "assets")]
+    entry!(table, asset_scheme, ferro_asset_scheme);
+    #[cfg(feature = "assets")]
+    entry!(table, asset_add_bytes, ferro_asset_add_bytes);
+    #[cfg(feature = "assets")]
+    entry!(table, asset_add_borrowed, ferro_asset_add_borrowed);
+    #[cfg(feature = "assets")]
+    entry!(table, asset_complete, ferro_asset_complete);
+    #[cfg(feature = "assets")]
+    entry!(table, asset_fetch, ferro_asset_fetch);
+    #[cfg(feature = "assets")]
+    entry!(table, asset_evict, ferro_asset_evict);
+    #[cfg(feature = "host-frames")]
+    entry!(table, app_frames_from_host, ferro_app_frames_from_host);
+    #[cfg(feature = "host-frames")]
+    entry!(table, app_frame, ferro_app_frame);
+    #[cfg(feature = "host-frames")]
+    entry!(table, app_wants_frame, ferro_app_wants_frame);
+    #[cfg(feature = "host-frames")]
+    entry!(table, app_set_clock, ferro_app_set_clock);
 }

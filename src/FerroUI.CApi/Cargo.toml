@@ -27,7 +27,7 @@ path = "lib.rs"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [features]
-default = ["desktop", "type-tables", "values", "api-table", "lifetimes"]
+default = ["desktop", "type-tables", "values", "api-table", "lifetimes", "assets", "host-frames"]
 # The tables of every type (`ferroui-base/full-reflection`): every class, property and event is found
 # by name from the start (`ferro_type_id`), and markup can name any type. Without it (the by-use
 # mode, docs/c-abi.md, section 16) a class is known once it is registered by its entry
@@ -74,6 +74,18 @@ api-table = []
 # leak counts. In the full library; a library for one application has them with the group
 # `lifetimes` of its manifest.
 lifetimes = []
+# Assets served by the host (#2113, docs/c-abi.md, section 29): loaders of URI schemes of the host,
+# synchronous and asynchronous, with fetched assets kept. With the group `assets` of a manifest.
+assets = ["dep:url"]
+# Frames paced by the host and its clock (#2113, section 29): `ferro_app_frames_from_host`,
+# `ferro_app_frame`, `ferro_app_set_clock`. With the group `host` of a manifest.
+host-frames = ["ferroui-base/host-frames"]
+# The host-driven mode on iOS (#2113, section 29): the platform of `ferroui-ios` set up without an
+# application delegate, and views (`FERRO_VIEW_UIVIEW`) in the host's view hierarchy.
+ios = ["desktop", "dep:ferroui-ios", "dep:objc2"]
+# The host-driven mode in the browser (#2113, section 29): the platform of `ferroui-browser` set up
+# without a view, and views (`FERRO_VIEW_BROWSER`) over elements of the page.
+browser = ["desktop", "dep:ferroui-browser"]
 
 [dependencies]
 ferroui-base = { workspace = true }
@@ -85,6 +97,8 @@ ferroui-themes-fluent = { workspace = true, optional = true }
 ferroui-markup-xaml = { workspace = true, optional = true }
 # The run-time XAML loader of `ferro_markup_load` (feature `markup`).
 ferroui-markup-xaml-loader = { workspace = true, optional = true, features = ["runtime"] }
+# The URLs of the asset loader the library wraps (feature `assets`).
+url = { workspace = true, optional = true }
 
 # The platform options of the host-driven mode, and the views placed in windows of a host.
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -92,6 +106,15 @@ ferroui-native = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ferroui-x11 = { workspace = true, optional = true }
+
+# The host-driven mode on iOS (feature `ios`).
+[target.'cfg(target_os = "ios")'.dependencies]
+ferroui-ios = { workspace = true, optional = true, features = ["skia"] }
+objc2 = { version = "=0.6.5", optional = true }
+
+# The host-driven mode in the browser (feature `browser`).
+[target.'cfg(target_family = "wasm")'.dependencies]
+ferroui-browser = { workspace = true, optional = true, features = ["skia"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 ferroui-android = { workspace = true, optional = true, features = ["skia"] }

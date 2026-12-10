@@ -45,6 +45,9 @@
 //! - **Lifetimes for garbage-collected languages**: [`ferro_release_any`] from a finalizer on any
 //!   thread, weak handles ([`ferro_weak_new`]), one wrapper pointer per object with a destroy
 //!   function ([`ferro_wrapper_set`]) and leak counts ([`ferro_handle_counts`]).
+//! - **Host integration**: assets of URI schemes of the host ([`ferro_asset_scheme`]), frames paced
+//!   by the host and its clock ([`ferro_app_frames_from_host`]), and the host-driven mode on iOS and
+//!   in the browser (`FERRO_VIEW_UIVIEW`, `FERRO_VIEW_BROWSER`).
 //! - **Function table** ([`ferro_get_api`]): one versioned, append-only table of every call of the
 //!   library for a binding that opens it at run time, with what the library has (feature
 //!   discovery).
@@ -55,6 +58,12 @@
 #![allow(clippy::missing_safety_doc)]
 
 mod app;
+// Assets served by the host (#2113), behind the feature `assets`.
+#[cfg(feature = "assets")]
+mod assets;
+// Frames paced by the host and its clock (#2113), behind the feature `host-frames`.
+#[cfg(feature = "host-frames")]
+mod host_frames;
 // The function table and feature discovery (#2111).
 mod api;
 // The function table, written by scripts/capi/generate_api_table.py.
@@ -96,6 +105,13 @@ mod values;
 
 pub use api::*;
 pub use api_table::FerroApi;
+#[cfg(feature = "assets")]
+pub use assets::{
+    ferro_asset_add_borrowed, ferro_asset_add_bytes, ferro_asset_complete, ferro_asset_evict, ferro_asset_fetch,
+    ferro_asset_scheme, FerroAssetDoneFn, FerroAssetFn, FERRO_ASSET_PENDING,
+};
+#[cfg(feature = "host-frames")]
+pub use host_frames::{ferro_app_frame, ferro_app_frames_from_host, ferro_app_set_clock, ferro_app_wants_frame, FerroClockFn};
 pub use app::{ferro_app_run, ferro_close, ferro_quit, ferro_show};
 pub use hosted::{
     ferro_app_init_hosted, ferro_app_loop_kind, ferro_app_next_wake, ferro_app_pump, ferro_app_set_wake,
@@ -213,6 +229,12 @@ pub const FERRO_VIEW_HWND: i64 = 2;
 pub const FERRO_VIEW_X11: i64 = 3;
 /// [`ferro_view_create`]: `parent` is the native handle of a `FerroView` (Android).
 pub const FERRO_VIEW_ANDROID: i64 = 4;
+/// [`ferro_view_create`]: `parent` is a `UIView *` (iOS, the feature `ios`); the view is added as
+/// its subview.
+pub const FERRO_VIEW_UIVIEW: i64 = 5;
+/// [`ferro_view_create`]: `parent` is the NUL-terminated ID of an element of the page (the
+/// browser, the feature `browser`); the view shows its content in the element.
+pub const FERRO_VIEW_BROWSER: i64 = 6;
 
 /// The start callback of [`ferro_app_run`]: called on the UI thread once the application is set
 /// up, with the token given to `ferro_app_run`. It returns `0` to run the main loop; any other

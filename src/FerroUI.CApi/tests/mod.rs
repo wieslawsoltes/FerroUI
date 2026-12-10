@@ -3,12 +3,16 @@
 //! one thread that the tests share ([`support::ui`]).
 
 mod abi_tests;
+#[cfg(feature = "assets")]
+mod assets_tests;
 #[cfg(feature = "api-table")]
 mod api_tests;
 mod events_tests;
 mod foreign_tests;
 mod frame_tests;
 mod header_tests;
+#[cfg(feature = "host-frames")]
+mod host_frames_tests;
 mod hosted_tests;
 #[cfg(feature = "lifetimes")]
 mod lifetimes_tests;

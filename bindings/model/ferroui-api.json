@@ -60,6 +60,183 @@
     "doc": "Runs an application on the platform of the operating system (macOS, Windows or Linux, with the Fluent theme): makes the calling thread the UI thread ([`ferro_init`](crate::ferro_init); on macOS it must be the main thread), sets the application up, calls `on_start(token)`, and runs the main loop until the last window shown with [`ferro_show`] closes or [`ferro_quit`] is called; then returns [`FERRO_OK`](crate::FERRO_OK). `on_start` creates the windows and shows them; if it returns a value other than `0` the loop does not run and the result is [`FERRO_START_FAILED`](crate::FERRO_START_FAILED). `options` is reserved and must be `NULL` in ABI version 1. Runs once per process ([`FERRO_INVALID_STATE`] the second time). With the environment variable `FERROUI_SMOKE_EXIT_MS=<n>` the windows close after `n` milliseconds, as for every sample of the repository (the smoke runs of continuous integration). A build without the desktop platform (the feature `desktop` of `ferroui-capi`) returns [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED)."
    },
    {
+    "name": "ferro_asset_scheme",
+    "returns": "status",
+    "params": [
+     {
+      "name": "scheme",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "loader",
+      "type": "callback:FerroAssetFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Registers `loader` for the URIs of `scheme` (`app`, without `:` or `//`; any case): every load of the framework of such a URI asks it ([`FerroAssetFn`]). `NULL` removes the loader of the scheme. The library wraps the asset loader of the framework once (URIs of other schemes go to the loader of the platform), and again when the platform bound another loader since: register the schemes once the application is set up (in the start callback, after `ferro_app_init_hosted`). UI thread only."
+   },
+   {
+    "name": "ferro_asset_add_bytes",
+    "returns": "status",
+    "params": [
+     {
+      "name": "request",
+      "type": "i64"
+     },
+     {
+      "name": "data",
+      "type": "bytes"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Adds `length` bytes at `data` to the content of request `request`, copied (the shape of adding bytes to an operation of the ABI). UI thread only."
+   },
+   {
+    "name": "ferro_asset_add_borrowed",
+    "returns": "status",
+    "params": [
+     {
+      "name": "request",
+      "type": "i64"
+     },
+     {
+      "name": "data",
+      "type": "bytes"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "release",
+      "type": "callback:FerroReleaseFn"
+     },
+     {
+      "name": "user_data",
+      "type": "pointer"
+     }
+    ],
+    "doc": "Adds `length` bytes at `data` to the content of request `request` without a copy: the library reads them in place (an archive mapped into memory, bytes of the binary) and calls `release(user_data)` once it is done with them (`release` may be `NULL` for memory that lives for the process). On a failure `release` is called before this returns. UI thread only."
+   },
+   {
+    "name": "ferro_asset_complete",
+    "returns": "status",
+    "params": [
+     {
+      "name": "request",
+      "type": "i64"
+     },
+     {
+      "name": "code",
+      "type": "status"
+     },
+     {
+      "name": "message",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Ends request `request`, which its loader returned [`FERRO_ASSET_PENDING`] for: `code` `0` makes the bytes added to it the content of the asset, a negative status is its failure (`message`, as UTF-8 with a length, is recorded; it may be `NULL`). The shape of the completion of an operation of the ABI. UI thread only."
+   },
+   {
+    "name": "ferro_asset_fetch",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "uri",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "done",
+      "type": "callback:FerroAssetDoneFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Asks the loader of its scheme for the asset `uri` ahead of its use, and keeps what it gets: the loads of the framework of that URI (which are synchronous) are then served from it, with no call to the loader, until [`ferro_asset_evict`]. Returns the request ID, or a negative status; `done` (which may be `NULL`) is called with its status once the request ends, from the dispatcher of the UI thread (never inside this call). UI thread only."
+   },
+   {
+    "name": "ferro_asset_evict",
+    "returns": "status",
+    "params": [
+     {
+      "name": "uri",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Forgets what a fetch kept for `uri`: the next load asks the loader again. The memory is given back once no stream reads it. [`FERRO_NOT_FOUND`] when nothing was kept. UI thread only."
+   },
+   {
+    "name": "ferro_app_frames_from_host",
+    "returns": "status",
+    "params": [
+     {
+      "name": "request",
+      "type": "FerroWakeFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Makes the host pace the frames: every render loop the platform makes from now on renders when the host calls [`ferro_app_frame`], and calls `request(token)` (on any thread; it only schedules a frame on the host's loop, as the wake function of `ferro_app_set_wake` does) when it has work and wants the next frame. Call it before the application is set up (`ferro_app_init_hosted`); once per process ([`FERRO_INVALID_STATE`] after the first). Any thread."
+   },
+   {
+    "name": "ferro_app_frame",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "time_us",
+      "type": "i64"
+     }
+    ],
+    "doc": "Renders one frame at the time `time_us` of the host (microseconds, the clock of [`ferro_app_set_clock`] when there is one): what the render loops have to do (animations, the commit and the render of the compositors). Returns `1` when they want another frame (the host schedules one for its next vertical sync), `0` when they are idle until the request function is called again, or a negative status ([`FERRO_INVALID_STATE`] without [`ferro_app_frames_from_host`]). UI thread only."
+   },
+   {
+    "name": "ferro_app_wants_frame",
+    "returns": "bool",
+    "params": [],
+    "doc": "Whether a render loop wants a frame now (the host schedules one while this is true). Any thread."
+   },
+   {
+    "name": "ferro_app_set_clock",
+    "returns": "status",
+    "params": [
+     {
+      "name": "clock",
+      "type": "callback:FerroClockFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Makes `clock(token)` the time of the compositors the platform makes from now on (the time of their animations), in place of the monotonic clock of the system: a host that runs at a time of its own (a game paused, a recording rendered frame by frame) gives it. Call it before the application is set up; once per process ([`FERRO_INVALID_STATE`] after the first). Any thread."
+   },
+   {
     "name": "ferro_get_api",
     "returns": "status",
     "params": [
@@ -2380,6 +2557,56 @@
     ],
     "doc": "The start callback of [`ferro_app_run`]: called on the UI thread once the application is set up, with the token given to `ferro_app_run`. It returns `0` to run the main loop; any other value ends `ferro_app_run` with [`FERRO_START_FAILED`]."
    },
+   "FerroAssetFn": {
+    "returns": "status",
+    "params": [
+     {
+      "name": "token",
+      "type": "i64"
+     },
+     {
+      "name": "uri",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "request",
+      "type": "i64"
+     }
+    ],
+    "doc": "The loader of a scheme ([`ferro_asset_scheme`]): called on the UI thread with its token, the URI (UTF-8 with its length, borrowed for the call) and a request ID. It adds the bytes of the asset to the request ([`ferro_asset_add_bytes`], [`ferro_asset_add_borrowed`]) and returns `0`, or returns [`FERRO_ASSET_PENDING`] and completes it later ([`ferro_asset_complete`]), or a negative status ([`FERRO_NOT_FOUND`]: no such asset)."
+   },
+   "FerroReleaseFn": {
+    "returns": "void",
+    "params": [
+     {
+      "name": "user_data",
+      "type": "pointer"
+     }
+    ],
+    "doc": "Releases the user data of a subscription ([`ferro_subscribe_data`]) once the handler is removed: by [`ferro_unsubscribe`], or when the object goes away."
+   },
+   "FerroAssetDoneFn": {
+    "returns": "i64",
+    "params": [
+     {
+      "name": "token",
+      "type": "i64"
+     },
+     {
+      "name": "request",
+      "type": "i64"
+     },
+     {
+      "name": "status",
+      "type": "status"
+     }
+    ],
+    "doc": "The function [`ferro_asset_fetch`] calls when its request ends: on the UI thread, from the dispatcher, with its token, the request and its status. The shape of the completion callbacks of the ABI."
+   },
    "FerroWakeFn": {
     "returns": "void",
     "params": [
@@ -2389,6 +2616,16 @@
      }
     ],
     "doc": "The wake callback of a host-driven application ([`ferro_app_set_wake`]): called with its token on any thread when the UI thread needs [`ferro_app_pump`]. It returns nothing, so that a language can make it a message to its event loop (a listener of Dart)."
+   },
+   "FerroClockFn": {
+    "returns": "i64",
+    "params": [
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "The clock of a host ([`ferro_app_set_clock`]): called with its token on any thread, it returns the time in microseconds, monotonic, from any origin."
    },
    "FerroEventFn": {
     "returns": "i64",
@@ -2425,16 +2662,6 @@
      }
     ],
     "doc": "The handler of an event with user data ([`ferro_subscribe_data`]): as [`FerroEventFn`], with the user data in place of the token."
-   },
-   "FerroReleaseFn": {
-    "returns": "void",
-    "params": [
-     {
-      "name": "user_data",
-      "type": "pointer"
-     }
-    ],
-    "doc": "Releases the user data of a subscription ([`ferro_subscribe_data`]) once the handler is removed: by [`ferro_unsubscribe`], or when the object goes away."
    },
    "FerroCreateFn": {
     "returns": "status",
@@ -2578,6 +2805,16 @@
     "doc": "[`ferro_view_create`]: `parent` is the native handle of a `FerroView` (Android)."
    },
    {
+    "name": "FERRO_VIEW_UIVIEW",
+    "value": 5,
+    "doc": "[`ferro_view_create`]: `parent` is a `UIView *` (iOS, the feature `ios`); the view is added as its subview."
+   },
+   {
+    "name": "FERRO_VIEW_BROWSER",
+    "value": 6,
+    "doc": "[`ferro_view_create`]: `parent` is the NUL-terminated ID of an element of the page (the browser, the feature `browser`); the view shows its content in the element."
+   },
+   {
     "name": "FERRO_FEATURE_TYPE_TABLES",
     "value": 1,
     "doc": "[`FerroApi::features`]: every class can be found by name (the tables of types)."
@@ -2613,6 +2850,26 @@
     "doc": "[`FerroApi::features`]: handle lifetimes for garbage-collected languages (`ferro_release_any`)."
    },
    {
+    "name": "FERRO_FEATURE_ASSETS",
+    "value": 128,
+    "doc": "[`FerroApi::features`]: assets served by the host (`ferro_asset_scheme`)."
+   },
+   {
+    "name": "FERRO_FEATURE_HOST_FRAMES",
+    "value": 256,
+    "doc": "[`FerroApi::features`]: frames paced by the host and its clock (`ferro_app_frame`)."
+   },
+   {
+    "name": "FERRO_FEATURE_IOS",
+    "value": 512,
+    "doc": "[`FerroApi::features`]: the host-driven mode on iOS."
+   },
+   {
+    "name": "FERRO_FEATURE_BROWSER",
+    "value": 1024,
+    "doc": "[`FerroApi::features`]: the host-driven mode in the browser."
+   },
+   {
     "name": "FERRO_GROUP_FRAMES",
     "value": 1,
     "doc": "[`FerroApi::groups`]: frames (`ferro_frame_*`)."
@@ -2641,6 +2898,16 @@
     "name": "FERRO_GROUP_LIFETIMES",
     "value": 32,
     "doc": "[`FerroApi::groups`]: handle lifetimes for garbage-collected languages."
+   },
+   {
+    "name": "FERRO_GROUP_ASSETS",
+    "value": 64,
+    "doc": "[`FerroApi::groups`]: assets served by the host."
+   },
+   {
+    "name": "FERRO_GROUP_HOST",
+    "value": 128,
+    "doc": "[`FerroApi::groups`]: frames paced by the host and its clock."
    },
    {
     "name": "FERRO_PLATFORM_OTHER",
@@ -2936,6 +3203,11 @@
     "name": "FERRO_START_FAILED",
     "value": -16,
     "doc": "The start callback of [`ferro_app_run`] returned a value other than `0`."
+   },
+   {
+    "name": "FERRO_ASSET_PENDING",
+    "value": 1,
+    "doc": "The status of an asynchronous call that has not ended: what a loader returns when it completes the request later. The value of `FERRO_PENDING` of the completions of the ABI."
    }
   ]
  },

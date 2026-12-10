@@ -45,6 +45,14 @@
 // [`ferro_view_create`]: `parent` is the native handle of a `FerroView` (Android).
 #define FERRO_VIEW_ANDROID 4
 
+// [`ferro_view_create`]: `parent` is a `UIView *` (iOS, the feature `ios`); the view is added as
+// its subview.
+#define FERRO_VIEW_UIVIEW 5
+
+// [`ferro_view_create`]: `parent` is the NUL-terminated ID of an element of the page (the
+// browser, the feature `browser`); the view shows its content in the element.
+#define FERRO_VIEW_BROWSER 6
+
 // [`FerroApi::features`]: every class can be found by name (the tables of types).
 #define FERRO_FEATURE_TYPE_TABLES 1
 
@@ -67,6 +75,18 @@
 // [`FerroApi::features`]: handle lifetimes for garbage-collected languages (`ferro_release_any`).
 #define FERRO_FEATURE_LIFETIMES 64
 
+// [`FerroApi::features`]: assets served by the host (`ferro_asset_scheme`).
+#define FERRO_FEATURE_ASSETS 128
+
+// [`FerroApi::features`]: frames paced by the host and its clock (`ferro_app_frame`).
+#define FERRO_FEATURE_HOST_FRAMES 256
+
+// [`FerroApi::features`]: the host-driven mode on iOS.
+#define FERRO_FEATURE_IOS 512
+
+// [`FerroApi::features`]: the host-driven mode in the browser.
+#define FERRO_FEATURE_BROWSER 1024
+
 // [`FerroApi::groups`]: frames (`ferro_frame_*`).
 #define FERRO_GROUP_FRAMES 1
 
@@ -84,6 +104,12 @@
 
 // [`FerroApi::groups`]: handle lifetimes for garbage-collected languages.
 #define FERRO_GROUP_LIFETIMES 32
+
+// [`FerroApi::groups`]: assets served by the host.
+#define FERRO_GROUP_ASSETS 64
+
+// [`FerroApi::groups`]: frames paced by the host and its clock.
+#define FERRO_GROUP_HOST 128
 
 // [`FerroApi::platform`]: none of the others (a build without a platform of its own).
 #define FERRO_PLATFORM_OTHER 0
@@ -232,10 +258,30 @@ typedef uint64_t FerroHandle;
 // value ends `ferro_app_run` with [`FERRO_START_FAILED`].
 typedef int64_t (*FerroStartFn)(int64_t token);
 
+// The loader of a scheme ([`ferro_asset_scheme`]): called on the UI thread with its token, the URI
+// (UTF-8 with its length, borrowed for the call) and a request ID. It adds the bytes of the asset
+// to the request ([`ferro_asset_add_bytes`], [`ferro_asset_add_borrowed`]) and returns `0`, or
+// returns [`FERRO_ASSET_PENDING`] and completes it later ([`ferro_asset_complete`]), or a
+// negative status ([`FERRO_NOT_FOUND`]: no such asset).
+typedef FerroStatus (*FerroAssetFn)(int64_t token, const char *uri, int64_t length, int64_t request);
+
+// Releases the user data of a subscription ([`ferro_subscribe_data`]) once the handler is
+// removed: by [`ferro_unsubscribe`], or when the object goes away.
+typedef void (*FerroReleaseFn)(void *user_data);
+
+// The function [`ferro_asset_fetch`] calls when its request ends: on the UI thread, from the
+// dispatcher, with its token, the request and its status. The shape of the completion callbacks
+// of the ABI.
+typedef int64_t (*FerroAssetDoneFn)(int64_t token, int64_t request, FerroStatus status);
+
 // The wake callback of a host-driven application ([`ferro_app_set_wake`]): called with its token
 // on any thread when the UI thread needs [`ferro_app_pump`]. It returns nothing, so that a
 // language can make it a message to its event loop (a listener of Dart).
 typedef void (*FerroWakeFn)(int64_t token);
+
+// The clock of a host ([`ferro_app_set_clock`]): called with its token on any thread, it returns
+// the time in microseconds, monotonic, from any origin.
+typedef int64_t (*FerroClockFn)(int64_t token);
 
 // The handler of an event ([`ferro_subscribe`]): called on the UI thread with the token of the
 // subscription, the handle of the object the handler is attached to (borrowed for the call:
@@ -246,10 +292,6 @@ typedef int64_t (*FerroEventFn)(int64_t token, FerroHandle sender, int64_t arg);
 // The handler of an event with user data ([`ferro_subscribe_data`]): as [`FerroEventFn`], with
 // the user data in place of the token.
 typedef int64_t (*FerroEventDataFn)(void *user_data, FerroHandle sender, int64_t arg);
-
-// Releases the user data of a subscription ([`ferro_subscribe_data`]) once the handler is
-// removed: by [`ferro_unsubscribe`], or when the object goes away.
-typedef void (*FerroReleaseFn)(void *user_data);
 
 // Called once for every new instance of a class, with the data of the class
 // ([`ferro_class_set_data`]) and the instance (borrowed for the call); the callback gives the
@@ -842,6 +884,36 @@ typedef struct {
     int64_t (*handle_count)(void);
     // [`ferro_handle_counts`](crate::ferro_handle_counts).
     int64_t (*handle_counts)(int64_t *types, int64_t *counts, int64_t capacity);
+    // [`ferro_asset_scheme`](crate::ferro_asset_scheme).
+    FerroStatus (*asset_scheme)(const char *scheme,
+                                int64_t length,
+                                FerroAssetFn loader,
+                                int64_t token);
+    // [`ferro_asset_add_bytes`](crate::ferro_asset_add_bytes).
+    FerroStatus (*asset_add_bytes)(int64_t request, const uint8_t *data, int64_t length);
+    // [`ferro_asset_add_borrowed`](crate::ferro_asset_add_borrowed).
+    FerroStatus (*asset_add_borrowed)(int64_t request,
+                                      const uint8_t *data,
+                                      int64_t length,
+                                      FerroReleaseFn release,
+                                      void *user_data);
+    // [`ferro_asset_complete`](crate::ferro_asset_complete).
+    FerroStatus (*asset_complete)(int64_t request,
+                                  FerroStatus code,
+                                  const char *message,
+                                  int64_t length);
+    // [`ferro_asset_fetch`](crate::ferro_asset_fetch).
+    int64_t (*asset_fetch)(const char *uri, int64_t length, FerroAssetDoneFn done, int64_t token);
+    // [`ferro_asset_evict`](crate::ferro_asset_evict).
+    FerroStatus (*asset_evict)(const char *uri, int64_t length);
+    // [`ferro_app_frames_from_host`](crate::ferro_app_frames_from_host).
+    FerroStatus (*app_frames_from_host)(FerroWakeFn request, int64_t token);
+    // [`ferro_app_frame`](crate::ferro_app_frame).
+    int64_t (*app_frame)(int64_t time_us);
+    // [`ferro_app_wants_frame`](crate::ferro_app_wants_frame).
+    bool (*app_wants_frame)(void);
+    // [`ferro_app_set_clock`](crate::ferro_app_set_clock).
+    FerroStatus (*app_set_clock)(FerroClockFn clock, int64_t token);
 } FerroApi;
 
 // The call succeeded.
@@ -899,6 +971,10 @@ typedef struct {
 // The start callback of [`ferro_app_run`] returned a value other than `0`.
 #define FERRO_START_FAILED -16
 
+// The status of an asynchronous call that has not ended: what a loader returns when it completes
+// the request later. The value of `FERRO_PENDING` of the completions of the ABI.
+#define FERRO_ASSET_PENDING 1
+
 #ifdef __cplusplus
 extern "C" {
 #endif // __cplusplus
@@ -937,6 +1013,77 @@ FerroStatus ferro_quit(void);
 // A build without the desktop platform (the feature `desktop` of `ferroui-capi`) returns
 // [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED).
 FerroStatus ferro_app_run(const void *options, FerroStartFn on_start, int64_t token);
+
+// Registers `loader` for the URIs of `scheme` (`app`, without `:` or `//`; any case): every load of
+// the framework of such a URI asks it ([`FerroAssetFn`]). `NULL` removes the loader of the scheme.
+// The library wraps the asset loader of the framework once (URIs of other schemes go to the loader
+// of the platform), and again when the platform bound another loader since: register the schemes
+// once the application is set up (in the start callback, after `ferro_app_init_hosted`). UI
+// thread only.
+FerroStatus ferro_asset_scheme(const char *scheme,
+                               int64_t length,
+                               FerroAssetFn loader,
+                               int64_t token);
+
+// Adds `length` bytes at `data` to the content of request `request`, copied (the shape of adding
+// bytes to an operation of the ABI). UI thread only.
+FerroStatus ferro_asset_add_bytes(int64_t request, const uint8_t *data, int64_t length);
+
+// Adds `length` bytes at `data` to the content of request `request` without a copy: the library
+// reads them in place (an archive mapped into memory, bytes of the binary) and calls
+// `release(user_data)` once it is done with them (`release` may be `NULL` for memory that lives for
+// the process). On a failure `release` is called before this returns. UI thread only.
+FerroStatus ferro_asset_add_borrowed(int64_t request,
+                                     const uint8_t *data,
+                                     int64_t length,
+                                     FerroReleaseFn release,
+                                     void *user_data);
+
+// Ends request `request`, which its loader returned [`FERRO_ASSET_PENDING`] for: `code` `0` makes
+// the bytes added to it the content of the asset, a negative status is its failure (`message`, as
+// UTF-8 with a length, is recorded; it may be `NULL`). The shape of the completion of an operation
+// of the ABI. UI thread only.
+FerroStatus ferro_asset_complete(int64_t request,
+                                 FerroStatus code,
+                                 const char *message,
+                                 int64_t length);
+
+// Asks the loader of its scheme for the asset `uri` ahead of its use, and keeps what it gets: the
+// loads of the framework of that URI (which are synchronous) are then served from it, with no call
+// to the loader, until [`ferro_asset_evict`]. Returns the request ID, or a negative status; `done`
+// (which may be `NULL`) is called with its status once the request ends, from the dispatcher of
+// the UI thread (never inside this call). UI thread only.
+int64_t ferro_asset_fetch(const char *uri, int64_t length, FerroAssetDoneFn done, int64_t token);
+
+// Forgets what a fetch kept for `uri`: the next load asks the loader again. The memory is given
+// back once no stream reads it. [`FERRO_NOT_FOUND`] when nothing was kept. UI thread only.
+FerroStatus ferro_asset_evict(const char *uri, int64_t length);
+
+// Makes the host pace the frames: every render loop the platform makes from now on renders when
+// the host calls [`ferro_app_frame`], and calls `request(token)` (on any thread; it only
+// schedules a frame on the host's loop, as the wake function of `ferro_app_set_wake` does) when it
+// has work and wants the next frame. Call it before the application is set up
+// (`ferro_app_init_hosted`); once per process ([`FERRO_INVALID_STATE`] after the first). Any
+// thread.
+FerroStatus ferro_app_frames_from_host(FerroWakeFn request, int64_t token);
+
+// Renders one frame at the time `time_us` of the host (microseconds, the clock of
+// [`ferro_app_set_clock`] when there is one): what the render loops have to do (animations, the
+// commit and the render of the compositors). Returns `1` when they want another frame (the host
+// schedules one for its next vertical sync), `0` when they are idle until the request function is
+// called again, or a negative status ([`FERRO_INVALID_STATE`] without
+// [`ferro_app_frames_from_host`]). UI thread only.
+int64_t ferro_app_frame(int64_t time_us);
+
+// Whether a render loop wants a frame now (the host schedules one while this is true). Any
+// thread.
+bool ferro_app_wants_frame(void);
+
+// Makes `clock(token)` the time of the compositors the platform makes from now on (the time of
+// their animations), in place of the monotonic clock of the system: a host that runs at a time of
+// its own (a game paused, a recording rendered frame by frame) gives it. Call it before the
+// application is set up; once per process ([`FERRO_INVALID_STATE`] after the first). Any thread.
+FerroStatus ferro_app_set_clock(FerroClockFn clock, int64_t token);
 
 // Writes the address of the function table of the library to `*table` ([`FerroApi`]): one
 // pointer per call of the ABI, null for a call the library does not have, and at its head what

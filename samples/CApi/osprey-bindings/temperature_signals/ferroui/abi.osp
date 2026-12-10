@@ -273,6 +273,25 @@ extern fn ferro_quit() -> int32
 // without the desktop platform (the feature `desktop` of `ferroui-capi`) returns
 // [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED).
 extern fn ferro_app_run(options: Ptr, onStart: fn(int) -> int, token: int) -> int32
+// Ends request `request`, which its loader returned [`FERRO_ASSET_PENDING`] for: `code` `0`
+// makes the bytes added to it the content of the asset, a negative status is its failure
+// (`message`, as UTF-8 with a length, is recorded; it may be `NULL`). The shape of the
+// completion of an operation of the ABI. UI thread only.
+extern fn ferro_asset_complete(request: int, code: int32, message: string, length: int) -> int32
+// Forgets what a fetch kept for `uri`: the next load asks the loader again. The memory is
+// given back once no stream reads it. [`FERRO_NOT_FOUND`] when nothing was kept. UI thread
+// only.
+extern fn ferro_asset_evict(uri: string, length: int) -> int32
+// Renders one frame at the time `time_us` of the host (microseconds, the clock of
+// [`ferro_app_set_clock`] when there is one): what the render loops have to do (animations,
+// the commit and the render of the compositors). Returns `1` when they want another frame (the
+// host schedules one for its next vertical sync), `0` when they are idle until the request
+// function is called again, or a negative status ([`FERRO_INVALID_STATE`] without
+// [`ferro_app_frames_from_host`]). UI thread only.
+extern fn ferro_app_frame(timeUs: int) -> int
+// Whether a render loop wants a frame now (the host schedules one while this is true). Any
+// thread.
+extern fn ferro_app_wants_frame() -> int8
 // The optional parts the library was built with (`FERRO_FEATURE_*`), as the head of the table
 // of [`ferro_get_api`] states them, for a binding that does not read the table. Any thread.
 extern fn ferro_api_features() -> int
@@ -814,7 +833,7 @@ fn registerTypes() = {
 extern fn osprey_ffi_null() -> Ptr
 
 // Not declared, because Osprey cannot pass what they take (a pointer to a result, a buffer,
-// UTF-16, bytes) or return (a string that can be NULL): ferro_get_api, ferro_app_set_wake, ferro_view_native_handle, ferro_subscribe_data, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_wrapper_set, ferro_handle_counts, ferro_signal_table, ferro_set_values, ferro_set_value, ferro_get_values, ferro_get_value, ferro_subscribe_values, ferro_post_data, ferro_timer_start, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
+// UTF-16, bytes) or return (a string that can be NULL): ferro_asset_scheme, ferro_asset_add_bytes, ferro_asset_add_borrowed, ferro_asset_fetch, ferro_app_frames_from_host, ferro_app_set_clock, ferro_get_api, ferro_app_set_wake, ferro_view_native_handle, ferro_subscribe_data, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_wrapper_set, ferro_handle_counts, ferro_signal_table, ferro_set_values, ferro_set_value, ferro_get_values, ferro_get_value, ferro_subscribe_values, ferro_post_data, ferro_timer_start, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
 
 // ---- enumerations ----------------------------------------------------------------------------
 
