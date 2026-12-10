@@ -569,6 +569,12 @@ static void test_services(void) {
     CHECK(ferro_launch_uri(button, "https://example.com", -1) == FERRO_INVALID_STATE);
     CHECK_STATUS(FERRO_OK, ferro_release(button));
 
+    /* A drop target. */
+    FerroHandle target = create("Border");
+    CHECK_STATUS(FERRO_OK, ferro_drag_allow(target, true));
+    CHECK(ferro_subscribe(target, ferro_event_id("DragDrop.Drop", -1), on_click, 0) > 0);
+    CHECK_STATUS(FERRO_OK, ferro_release(target));
+
     /* A drag starts from the handler of a pointer press only. */
     data = ferro_data_new();
     CHECK(ferro_drag_start(data, FERRO_DRAG_COPY) == FERRO_INVALID_STATE);
