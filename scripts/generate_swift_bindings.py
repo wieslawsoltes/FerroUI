@@ -533,10 +533,10 @@ private let ferroBufferRelease = Library.function("ferro_buffer_release", (@conv
 private let ferroBufferGeneration = Library.function("ferro_buffer_generation", (@convention(c) (UInt64) -> Int64).self)
 private let ferroBufferRead = Library.function(
     "ferro_buffer_read",
-    (@convention(c) (UInt64, Int32, Int32, Int32, Int32, UnsafeMutablePointer<UInt8>?, Int32) -> Int32).self)
+    (@convention(c) (UInt64, Int32, Int32, Int32, Int32, Int32, UnsafeMutablePointer<UInt8>?) -> Int32).self)
 private let ferroBufferWrite = Library.function(
     "ferro_buffer_write",
-    (@convention(c) (UInt64, Int32, Int32, Int32, Int32, UnsafePointer<UInt8>?, Int32) -> Int32).self)
+    (@convention(c) (UInt64, Int32, Int32, Int32, Int32, Int32, UnsafePointer<UInt8>?) -> Int32).self)
 
 private func ferroIssued(_ handle: UInt64) throws -> UInt64 {
     if handle == 0 { throw FerroError(status: Int64(ferroLastErrorCode()), message: lastError()) }
@@ -592,7 +592,7 @@ public struct Bitmap: FerroObjectProtocol, Hashable {
 
     /// Copies `pixels` into a rectangle (one copy, a lock and a release).
     public func writePixels(x: Int32, y: Int32, width: Int32, height: Int32, pixels: [UInt8], stride: Int32) throws {
-        let status = pixels.withUnsafeBufferPointer { ferroBufferWrite(handle, x, y, width, height, $0.baseAddress, stride) }
+        let status = pixels.withUnsafeBufferPointer { ferroBufferWrite(handle, x, y, width, height, stride, $0.baseAddress) }
         try ferroCheck(status)
     }
 
@@ -600,7 +600,7 @@ public struct Bitmap: FerroObjectProtocol, Hashable {
     public func readPixels(x: Int32, y: Int32, width: Int32, height: Int32, stride: Int32) throws -> [UInt8] {
         var pixels = [UInt8](repeating: 0, count: Int(stride) * Int(height))
         let status = pixels.withUnsafeMutableBufferPointer {
-            ferroBufferRead(handle, x, y, width, height, $0.baseAddress, stride)
+            ferroBufferRead(handle, x, y, width, height, stride, $0.baseAddress)
         }
         try ferroCheck(status)
         return pixels

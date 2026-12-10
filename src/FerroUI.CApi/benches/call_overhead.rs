@@ -37,6 +37,16 @@
 //!   the Rust control; a write and a read of a registered property against a built-in one of the
 //!   same kind (`MinWidth`: a number that affects the measure).
 //!
+//! - shared buffers (section 20): a lock and a release of a writeable bitmap through the ABI
+//!   (`ferro_buffer_lock` and `ferro_buffer_release`) against the lock in Rust, and a write of
+//!   16 by 16 pixels in one copy (`ferro_buffer_write`) against the lock, the copy and the release
+//!   in Rust. The bitmaps live in memory (the renderer of the image tests): the line measures the
+//!   ABI, not the upload of a backend.
+//!
+//! - text measurement (section 21): a line measured through the ABI (`ferro_text_measure`, and a
+//!   layout made and its metrics read) against `TextLayout` in Rust, with the fonts of the text
+//!   tests (fixed advances, no shaping of a platform).
+//!
 //! `CALL_OVERHEAD_FILTER=<text>` runs only the cases whose name contains the text, and
 //! `CALL_OVERHEAD_SCALE=<n>` multiplies the operations per sample (a long run of one case for a
 //! profiler).
@@ -60,6 +70,9 @@ use std::hint::black_box;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
+
+#[path = "../tests/memory_renderer.rs"]
+mod memory_renderer;
 
 const ITERATIONS: u32 = 100_000;
 const SAMPLES: usize = 9;
@@ -522,6 +535,8 @@ fn main() {
     }
 
     controls();
+    buffers();
+    text_measurement();
 }
 
 /// A control written in Rust: what the class registered through the ABI does, for comparison.
@@ -576,6 +591,119 @@ static SWATCH_BRUSH_ID: AtomicU64 = AtomicU64::new(0);
 unsafe extern "C" fn swatch_render(_: *mut c_void, _: FerroHandle, context: i64) -> FerroStatus {
     let brush = SWATCH_BRUSH_ID.load(Ordering::Relaxed) as i64;
     ferro_draw_rect(context, 0.0, 0.0, 40.0, 20.0, 2.0, 2.0, brush, 0)
+}
+
+/// Text measurement (section 21; #2074) against the same layout in Rust.
+fn text_measurement() {
+    use ferroui_base::media::text_formatting::testing::TextTestScope;
+    use ferroui_base::media::text_formatting::{TextLayout, TextLayoutOptions};
+    use ferroui_base::media::Typeface;
+    if !["text: measure a line", "text: a layout and its metrics"].iter().any(|name| selected(name)) {
+        return;
+    }
+    let _fonts = TextTestScope::new();
+    let lines = ["Hello, World!", "Clicked 1 time"];
+    let rust = || {
+        measure(|i| {
+            let options = TextLayoutOptions { font_size: 14.0, ..TextLayoutOptions::default() };
+            let layout = TextLayout::new(lines[(i & 1) as usize], Typeface::default_typeface(), options);
+            black_box((layout.width_including_trailing_whitespace(), layout.height()));
+        })
+    };
+    if selected("text: measure a line") {
+        let abi = measure(|i| {
+            let line = lines[(i & 1) as usize];
+            let (mut width, mut height) = (0.0, 0.0);
+            // SAFETY: a pointer and the length of a Rust string; pointers to locals.
+            let code = unsafe { ferro_text_measure(line.as_ptr().cast(), line.len() as i64, 14.0, &mut width, &mut height) };
+            debug_assert_eq!(code, FERRO_OK);
+            black_box((width, height));
+        });
+        report("text: measure a line (ferro_text_measure)", rust(), abi);
+    }
+    if selected("text: a layout and its metrics") {
+        let abi = measure(|i| {
+            let line = lines[(i & 1) as usize];
+            // SAFETY: a pointer and the length of a Rust string; NULL is the default family.
+            let layout = unsafe {
+                ferro_text_layout_create(line.as_ptr().cast(), line.len() as i64, std::ptr::null(), 0, 14.0, 400, FERRO_FONT_NORMAL)
+            };
+            debug_assert_ne!(layout, 0);
+            black_box((ferro_text_layout_width(layout), ferro_text_layout_height(layout)));
+            let code = ferro_release(layout);
+            debug_assert_eq!(code, FERRO_OK);
+        });
+        report("text: a layout, its size and its release", rust(), abi);
+    }
+}
+
+/// The shared-buffer pattern (section 20; #2069) against the same work in Rust.
+fn buffers() {
+    use ferroui_base::media::imaging::WriteableBitmap;
+    use ferroui_base::platform::{AlphaFormat, IPlatformRenderInterface, PixelFormats};
+    use ferroui_base::{FerroLocator, PixelSize, Vector};
+    if !["buffers: lock and release", "buffers: write 16 x 16 pixels"].iter().any(|name| selected(name)) {
+        return;
+    }
+    let renderer: Rc<dyn IPlatformRenderInterface> = Rc::new(memory_renderer::MemoryRenderer);
+    FerroLocator::current_mutable().bind::<dyn IPlatformRenderInterface>().to_constant(renderer);
+    let size = 64;
+    let rust = WriteableBitmap::new(
+        PixelSize::new(size, size),
+        Vector::new(96.0, 96.0),
+        Some(PixelFormats::BGRA8888),
+        Some(AlphaFormat::Premul),
+    );
+    let bitmap = ferro_bitmap_create(size, size, FERRO_PIXEL_BGRA8888, FERRO_ALPHA_PREMUL);
+    assert_ne!(bitmap, 0);
+    if selected("buffers: lock and release") {
+        let rust_lock = measure(|_| {
+            let lock = rust.lock();
+            black_box(lock.address());
+            lock.dispose();
+        });
+        let abi_lock = measure(|_| {
+            let mut buffer = FerroBuffer {
+                layout: 0,
+                format: 0,
+                alpha: 0,
+                width: 0,
+                height: 0,
+                stride: 0,
+                data: std::ptr::null_mut(),
+                length: 0,
+                generation: 0,
+            };
+            // SAFETY: a pointer to a local.
+            let lock = unsafe { ferro_buffer_lock(bitmap, FERRO_BUFFER_READ_WRITE, &mut buffer) };
+            debug_assert!(lock > 0);
+            black_box(buffer.data);
+            let code = ferro_buffer_release(lock);
+            debug_assert_eq!(code, FERRO_OK);
+        });
+        report("buffers: lock and release", rust_lock, abi_lock);
+    }
+    if selected("buffers: write 16 x 16 pixels") {
+        let pixels: Vec<u8> = (0..16 * 16 * 4).map(|n| n as u8).collect();
+        let rust_write = measure(|_| {
+            let lock = rust.lock();
+            let stride = lock.row_bytes() as usize;
+            lock.with_data(&mut |data| {
+                for row in 0..16 {
+                    data[row * stride..row * stride + 64].copy_from_slice(&pixels[row * 64..row * 64 + 64]);
+                }
+            });
+            lock.dispose();
+        });
+        let abi_write = measure(|i| {
+            let at = (i & 1) as i32;
+            // SAFETY: 16 rows of 64 bytes.
+            let code = unsafe { ferro_buffer_write(bitmap, at, at, 16, 16, 64, pixels.as_ptr()) };
+            debug_assert_eq!(code, FERRO_OK);
+        });
+        report("buffers: write 16 x 16 pixels (one copy)", rust_write, abi_write);
+    }
+    assert_eq!(ferro_release(bitmap), FERRO_OK);
 }
 
 /// Controls written through the ABI against the same control in Rust.

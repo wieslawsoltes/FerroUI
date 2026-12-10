@@ -496,8 +496,8 @@ _bitmap_native_format = _fn("ferro_bitmap_native_format", _I)
 _buffer_lock = _fn("ferro_buffer_lock", _I, _H, _S, _c.POINTER(_Buffer))
 _buffer_release = _fn("ferro_buffer_release", _S, _I)
 _buffer_generation = _fn("ferro_buffer_generation", _I, _H)
-_buffer_read = _fn("ferro_buffer_read", _S, _H, _S, _S, _S, _S, _c.c_void_p, _S)
-_buffer_write = _fn("ferro_buffer_write", _S, _H, _S, _S, _S, _S, _c.c_char_p, _S)
+_buffer_read = _fn("ferro_buffer_read", _S, _H, _S, _S, _S, _S, _S, _c.c_void_p)
+_buffer_write = _fn("ferro_buffer_write", _S, _H, _S, _S, _S, _S, _S, _c.c_char_p)
 
 
 _last_error_code = _fn("ferro_last_error_code", _S)
@@ -590,12 +590,12 @@ class Bitmap(FerroObject):
 
     def write_pixels(self, x, y, width, height, pixels, stride):
         """Copies `pixels` into a rectangle (one copy, a lock and a release)."""
-        _check(_buffer_write(self.handle, x, y, width, height, bytes(pixels), stride))
+        _check(_buffer_write(self.handle, x, y, width, height, stride, bytes(pixels)))
 
     def read_pixels(self, x, y, width, height, stride):
         """A copy of the pixels of a rectangle, rows `stride` bytes apart."""
         out = (_c.c_ubyte * (stride * height))()
-        _check(_buffer_read(self.handle, x, y, width, height, out, stride))
+        _check(_buffer_read(self.handle, x, y, width, height, stride, out))
         return bytes(out)
 '''
 

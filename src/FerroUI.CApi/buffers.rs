@@ -431,8 +431,8 @@ pub unsafe extern "C" fn ferro_buffer_read(
     y: i32,
     width: i32,
     height: i32,
-    pixels: *mut u8,
     stride: i32,
+    pixels: *mut u8,
 ) -> FerroStatus {
     // SAFETY: the caller passes the buffer as documented.
     status(|| unsafe { copy(object, x, y, width, height, pixels, stride, false) })
@@ -450,8 +450,8 @@ pub unsafe extern "C" fn ferro_buffer_write(
     y: i32,
     width: i32,
     height: i32,
-    pixels: *const u8,
     stride: i32,
+    pixels: *const u8,
 ) -> FerroStatus {
     // SAFETY: the caller passes the pixels as documented; they are only read.
     status(|| unsafe { copy(object, x, y, width, height, pixels.cast_mut(), stride, true) })

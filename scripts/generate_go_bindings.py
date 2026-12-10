@@ -237,13 +237,13 @@ func (b Bitmap) Generation() (uint64, error) {
 // WritePixels copies pixels into a rectangle (one copy, a lock and a release).
 func (b Bitmap) WritePixels(x, y, width, height int32, pixels []byte, stride int32) error {
 	return check(C.ferro_buffer_write(C.FerroHandle(b.h), C.int32_t(x), C.int32_t(y), C.int32_t(width),
-		C.int32_t(height), bytesOf(pixels), C.int32_t(stride)))
+		C.int32_t(height), C.int32_t(stride), bytesOf(pixels)))
 }
 
 // ReadPixels copies the pixels of a rectangle into pixels, rows stride bytes apart.
 func (b Bitmap) ReadPixels(x, y, width, height int32, pixels []byte, stride int32) error {
 	return check(C.ferro_buffer_read(C.FerroHandle(b.h), C.int32_t(x), C.int32_t(y), C.int32_t(width),
-		C.int32_t(height), bytesOf(pixels), C.int32_t(stride)))
+		C.int32_t(height), C.int32_t(stride), bytesOf(pixels)))
 }
 
 // BufferLock is the memory of an object locked (docs/c-abi.md, section 20): Memory is its bytes,
