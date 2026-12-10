@@ -24,6 +24,33 @@ pub trait AppBuilderDesktopExtensions {
     /// Panics on an operating system whose windowing backend is not
     /// supported yet (everything but macOS, Windows and Linux).
     fn use_platform_detect(&self) -> AppBuilder;
+
+    /// Registers the notification service of the operating system once the platform services
+    /// are set up, so that `AppNotificationManager` shows the application's notifications in the
+    /// notification center of the system (#1276): the UserNotifications framework on macOS (an
+    /// application in a bundle), the toast notifications on Windows 10 and later (an application
+    /// with an application user model id) and, on Linux, the notification server of the desktop
+    /// over D-Bus, or the notification portal in a Flatpak or Snap sandbox (in a Flatpak,
+    /// `AppNotificationManager::register` takes the application ID on the session bus, so that a
+    /// notification starts the application). Without this call, or where the service cannot serve
+    /// the application, `AppNotificationManager::is_supported()` is `false`.
+    fn use_platform_app_notifications(&self) -> AppBuilder;
+
+    /// Registers the badge service of the operating system once the platform services are set
+    /// up, so that `BadgeNotificationManager` shows the badge of the application's icon (#1276):
+    /// the badge of the Dock tile on macOS and the badge of a packaged application (one with a
+    /// package identity) on the taskbar and the Start tile on Windows 10 and later. Linux has no
+    /// common badge service: nothing is registered there. Without this call, or where the service
+    /// cannot serve the application, `BadgeNotificationManager::is_supported()` is `false`.
+    fn use_platform_badge_notifications(&self) -> AppBuilder;
+
+    /// Registers the jump list service of the operating system once the platform services are
+    /// set up, so that `JumpList` sets the shortcuts of the application's icon (#1276): the jump
+    /// list of the taskbar button and the Start menu entry on Windows and the dock menu on macOS.
+    /// Linux has no list an application changes while it runs (the actions of a desktop entry
+    /// are static): nothing is registered there. Without this call `JumpList::is_supported()` is
+    /// `false`.
+    fn use_platform_jump_list(&self) -> AppBuilder;
 }
 
 impl AppBuilderDesktopExtensions for AppBuilder {
@@ -89,7 +116,67 @@ impl AppBuilderDesktopExtensions for AppBuilder {
         #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
         self.clone()
     }
+
+    fn use_platform_app_notifications(&self) -> AppBuilder {
+        self.after_platform_services_setup(|_| register_app_notifications())
+    }
+
+    fn use_platform_badge_notifications(&self) -> AppBuilder {
+        self.after_platform_services_setup(|_| register_badge_notifications())
+    }
+
+    fn use_platform_jump_list(&self) -> AppBuilder {
+        self.after_platform_services_setup(|_| register_jump_list())
+    }
 }
+
+#[cfg(target_os = "macos")]
+fn register_app_notifications() {
+    ferroui_native::MacOSAppNotificationManager::register();
+}
+
+#[cfg(windows)]
+fn register_app_notifications() {
+    ferroui_win32::Win32AppNotificationManager::register();
+}
+
+#[cfg(target_os = "linux")]
+fn register_app_notifications() {
+    ferroui_freedesktop::DBusAppNotificationManager::register();
+}
+
+#[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
+fn register_app_notifications() {}
+
+#[cfg(target_os = "macos")]
+fn register_badge_notifications() {
+    ferroui_native::MacOSBadgeNotificationManager::register();
+}
+
+#[cfg(windows)]
+fn register_badge_notifications() {
+    ferroui_win32::Win32BadgeNotificationManager::register();
+}
+
+/// Linux has no common badge service: some docks show the count of the
+/// `com.canonical.Unity.LauncherEntry` signal of a desktop entry, which is not sent.
+#[cfg(not(any(target_os = "macos", windows)))]
+fn register_badge_notifications() {}
+
+#[cfg(target_os = "macos")]
+fn register_jump_list() {
+    ferroui_native::MacOSJumpList::register();
+}
+
+#[cfg(windows)]
+fn register_jump_list() {
+    ferroui_win32::Win32JumpList::register();
+}
+
+/// Linux has no jump list an application changes while it runs: the actions of a desktop entry
+/// are read from its file.
+#[cfg(not(any(target_os = "macos", windows)))]
+fn register_jump_list() {}
 
 #[cfg(target_os = "macos")]
 fn load_ferro_native(builder: &AppBuilder) {

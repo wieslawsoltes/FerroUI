@@ -9,9 +9,9 @@ use ferroui_base::{
     ferro_class, ferro_class_info, ferro_properties, instantiate, BoxedValue, DirectProperty, FerroObject,
     FerroObjectImpl, FerroProperty, Ref, StyledElementImpl, StyledProperty,
 };
-use ferroui_controls::app_notifications::{
-    AppNotification, AppNotificationBuilder, AppNotificationButton, AppNotificationButtonStyle, AppNotificationError,
-    AppNotificationManager, AppNotificationScenario,
+use ferroui_base::platform::notifications::{
+    AppNotification, AppNotificationBuilder, AppNotificationButton, AppNotificationButtonStyle, AppNotificationManager,
+    AppNotificationScenario,
 };
 use ferroui_xaml_interactivity::{StyledElementAction, StyledElementActionImpl};
 use std::cell::OnceCell;
@@ -150,14 +150,13 @@ ferroui_base::ferro_markup_type!(class AppNotificationButtonDefinitions {
     ],
 });
 
-/// Shows a system notification of the application through
-/// [`AppNotificationManager::default`]: a title, a line of text and an optional second one, an
+/// Shows a system notification of the application through [`AppNotificationManager`]: a title, a line of text and an optional second one, an
 /// optional hero image, the arguments delivered when the notification is activated, a tag, a
 /// group, a scenario and the buttons (the content of the action in markup).
 ///
-/// The action returns `false` where the platform has no notification service, when it refuses
-/// the notification, or when the notification has more buttons than one holds. The activations
-/// arrive at `AppNotificationManager::notification_invoked` once the application registered.
+/// The action returns `false` where notifications are not supported or the platform refuses the
+/// notification. The clicks arrive at `AppNotificationManager::notification_invoked` once the
+/// application registered.
 #[repr(C)]
 pub struct ShowAppNotificationAction {
     base: StyledElementAction,
@@ -232,9 +231,8 @@ impl StyledElementActionImpl for ShowAppNotificationAction {
         if !this.is_enabled() {
             return Some(Rc::new(false));
         }
-        let shown = this
-            .build_notification()
-            .and_then(|notification| AppNotificationManager::default().show(&notification));
+        let mut notification = this.build_notification();
+        let shown = AppNotificationManager.show(&mut notification);
         Some(Rc::new(shown.is_ok()))
     }
 }
@@ -251,7 +249,7 @@ impl ShowAppNotificationAction {
     }
 
     /// The notification the action shows, built from its properties.
-    pub fn build_notification(&self) -> Result<AppNotification, AppNotificationError> {
+    pub fn build_notification(&self) -> AppNotification {
         let mut builder = AppNotificationBuilder::new().add_text(self.title().unwrap_or_default());
         if let Some(text) = self.text() {
             builder = builder.add_text(text);
@@ -260,7 +258,7 @@ impl ShowAppNotificationAction {
             builder = builder.add_text(text);
         }
         if let Some(image) = self.hero_image() {
-            builder = builder.set_hero_image(image);
+            builder = builder.set_hero_image(image.to_string());
         }
         if let Some(arguments) = self.arguments() {
             builder = builder.add_encoded_arguments(&arguments);

@@ -1,7 +1,5 @@
 #include "common.h"
 #include "FrnString.h"
-#include "FrnNotifications.h"
-#include <memory>
 
 @interface CocoaThemeObserver : NSObject
 -(id)initWithCallback:(IFrnActionCallback *)callback;
@@ -30,29 +28,18 @@ class PlatformSettings : public ComObject,
                          public virtual IFrnPlatformSettings,
                          public virtual IFrnAccessibilitySettings,
                          public virtual IFrnPowerSettings,
-                         public virtual IFrnContrastSettings,
-                         public virtual IFrnNotifications
+                         public virtual IFrnContrastSettings
 {
     CocoaThemeObserver* observer = nil;
     CocoaLocaleObserver* localeObserver = nil;
     CocoaAccessibilityObserver* accessibilityObserver = nil;
     CocoaPowerObserver* powerObserver = nil;
-    // The notification center, made at the first call of IFrnNotifications (#1868).
-    std::unique_ptr<FrnNotificationCenter> notifications;
-
-    FrnNotificationCenter& Notifications()
-    {
-        if (notifications == nullptr)
-            notifications = std::make_unique<FrnNotificationCenter>();
-        return *notifications;
-    }
 
     BEGIN_INTERFACE_MAP()
     INTERFACE_MAP_ENTRY(IFrnPlatformSettings, IID_IFrnPlatformSettings)
     INTERFACE_MAP_ENTRY(IFrnAccessibilitySettings, IID_IFrnAccessibilitySettings)
     INTERFACE_MAP_ENTRY(IFrnPowerSettings, IID_IFrnPowerSettings)
     INTERFACE_MAP_ENTRY(IFrnContrastSettings, IID_IFrnContrastSettings)
-    INTERFACE_MAP_ENTRY(IFrnNotifications, IID_IFrnNotifications)
     END_INTERFACE_MAP()
 
 public:
@@ -222,71 +209,6 @@ public:
                              object:nil];
             }
         }
-    }
-
-    // IFrnNotifications: the notification center (FrnNotifications.mm, #1868).
-    virtual bool IsNotificationCenterAvailable() override
-    {
-        return Notifications().IsNotificationCenterAvailable();
-    }
-
-    virtual HRESULT RegisterNotifications(IFrnNotificationEvents* events) override
-    {
-        START_COM_CALL;
-        if (events == nullptr)
-            return E_POINTER;
-        return Notifications().RegisterNotifications(events);
-    }
-
-    virtual void UnregisterNotifications() override
-    {
-        START_COM_CALL;
-        if (notifications != nullptr)
-            notifications->UnregisterNotifications();
-    }
-
-    virtual int GetNotificationAuthorization() override
-    {
-        return Notifications().GetNotificationAuthorization();
-    }
-
-    virtual HRESULT RequestNotificationPermission(IFrnNotificationPermissionCallback* callback) override
-    {
-        START_COM_CALL;
-        return Notifications().RequestNotificationPermission(callback);
-    }
-
-    virtual HRESULT BeginNotification(const char* identifier, const char* title, const char* subtitle,
-                                      const char* body, const char* argument, const char* tag, const char* group,
-                                      int flags) override
-    {
-        START_COM_CALL;
-        return Notifications().BeginNotification(identifier, title, subtitle, body, argument, tag, group, flags);
-    }
-
-    virtual HRESULT AddNotificationButton(const char* title, const char* argument, int flags, const char* inputId,
-                                          const char* inputPlaceholder) override
-    {
-        START_COM_CALL;
-        return Notifications().AddNotificationButton(title, argument, flags, inputId, inputPlaceholder);
-    }
-
-    virtual HRESULT AddNotificationAttachment(const char* path) override
-    {
-        START_COM_CALL;
-        return Notifications().AddNotificationAttachment(path);
-    }
-
-    virtual HRESULT ShowNotification() override
-    {
-        START_COM_CALL;
-        return Notifications().ShowNotification();
-    }
-
-    virtual HRESULT RemoveNotifications(const char* identifier, const char* tag, const char* group, bool all) override
-    {
-        START_COM_CALL;
-        return Notifications().RemoveNotifications(identifier, tag, group, all);
     }
 
     virtual bool GetIncreaseContrast() override

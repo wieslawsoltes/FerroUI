@@ -275,10 +275,14 @@ mod uikit {
                     window.makeKeyAndVisible();
                 }
 
-                // The response to a notification that launched the
+                // The response to the notification that launched the
                 // application is delivered after the launch, to the
-                // delegate of the center set by then (#1867).
-                crate::ios_notifications::install_center_delegate(MainThreadMarker::from(self), true);
+                // delegate the notification center has by then (#1867):
+                // the notification service sets it when the setup
+                // created the service and the application registered for
+                // notifications in an earlier run. Otherwise this reads a
+                // value of the thread, or the flag of the user defaults.
+                crate::app_notification_manager::set_delegate_at_launch();
 
                 true
             }

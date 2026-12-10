@@ -364,14 +364,7 @@ impl FerroX11Platform {
             .bind::<dyn IMountedVolumeInfoProvider>()
             .to_constant(mounted_volumes)
             .bind::<dyn IPlatformLifetimeEventsImpl>()
-            .to_constant(lifetime_events)
-            // The system notifications (#1868), made on first use.
-            .bind::<dyn ferroui_controls::platform::INotificationImpl>()
-            .to_lazy(|| {
-                let notifications: Rc<dyn ferroui_controls::platform::INotificationImpl> =
-                    ferroui_freedesktop::DBusNotifications::new();
-                Some(notifications)
-            });
+            .to_constant(lifetime_events);
 
         let x11_screens = X11Screens::new(self);
         let _ = self.x11_screens.set(x11_screens.clone());
@@ -391,25 +384,29 @@ impl FerroX11Platform {
             *self.xi2.borrow_mut() = XI2Manager::try_create(self);
         }
 
-        let graphics = Self::initialize_graphics(&options, &mut |rendering_mode| match rendering_mode {
-            X11RenderingMode::Glx => {
-                let glx = Arc::new(GlxPlatformGraphics::try_create(&info, &options.gl_profiles)?);
-                let _ = self.glx_graphics.set(glx.clone());
-                Some(glx as Arc<dyn IPlatformGraphics>)
-            }
-            X11RenderingMode::Egl => {
-                let egl = Arc::new(X11EglPlatformGraphics::try_create(&info, &options.gl_profiles)?);
-                let _ = self.egl_graphics.set(egl.clone());
-                Some(egl as Arc<dyn IPlatformGraphics>)
-            }
-            X11RenderingMode::Vulkan => {
-                let vulkan_options = FerroLocator::current().get_service::<VulkanOptions>().map(|options| (*options).clone());
-                let vulkan = VulkanSupport::try_initialize(&info, vulkan_options)?;
-                let _ = self.vulkan_graphics.set(vulkan.clone());
-                Some(vulkan as Arc<dyn IPlatformGraphics>)
-            }
-            X11RenderingMode::Software => None,
-        });
+        let graphics = if !ferroui_base::platform::render_interface_supports_open_gl() {
+            None
+        } else {
+            Self::initialize_graphics(&options, &mut |rendering_mode| match rendering_mode {
+                X11RenderingMode::Glx => {
+                    let glx = Arc::new(GlxPlatformGraphics::try_create(&info, &options.gl_profiles)?);
+                    let _ = self.glx_graphics.set(glx.clone());
+                    Some(glx as Arc<dyn IPlatformGraphics>)
+                }
+                X11RenderingMode::Egl => {
+                    let egl = Arc::new(X11EglPlatformGraphics::try_create(&info, &options.gl_profiles)?);
+                    let _ = self.egl_graphics.set(egl.clone());
+                    Some(egl as Arc<dyn IPlatformGraphics>)
+                }
+                X11RenderingMode::Vulkan => {
+                    let vulkan_options = FerroLocator::current().get_service::<VulkanOptions>().map(|options| (*options).clone());
+                    let vulkan = VulkanSupport::try_initialize(&info, vulkan_options)?;
+                    let _ = self.vulkan_graphics.set(vulkan.clone());
+                    Some(vulkan as Arc<dyn IPlatformGraphics>)
+                }
+                X11RenderingMode::Software => None,
+            })
+        };
         if let Some(graphics) = &graphics {
             locator.bind::<Arc<dyn IPlatformGraphics>>().to_constant(Rc::new(graphics.clone()));
         }
