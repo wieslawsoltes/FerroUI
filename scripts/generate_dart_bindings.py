@@ -616,6 +616,173 @@ def _word_count(prop):
     return len(prop["words"])
 
 
+# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 20): the wrappers of the group of
+# calls `images`, emitted when the selection has it.
+IMAGES = r"""
+/// The pixel formats, alpha formats and accesses of the shared-buffer pattern.
+const int pixelBgra8888 = 1;
+const int pixelRgba8888 = 2;
+const int pixelRgb565 = 3;
+const int pixelGray8 = 4;
+const int alphaPremul = 0;
+const int alphaUnpremul = 1;
+const int alphaOpaque = 2;
+const int bufferRead = 1;
+const int bufferWrite = 2;
+const int bufferReadWrite = 3;
+
+final class _Buffer extends ffi.Struct {
+  @ffi.Uint32()
+  external int layout;
+  @ffi.Int32()
+  external int format;
+  @ffi.Int32()
+  external int alpha;
+  @ffi.Int32()
+  external int width;
+  @ffi.Int32()
+  external int height;
+  @ffi.Int32()
+  external int stride;
+  external ffi.Pointer<ffi.Uint8> data;
+  @ffi.Int64()
+  external int length;
+  @ffi.Uint64()
+  external int generation;
+}
+
+final _ferroLastErrorCode = _lib.lookupFunction<ffi.Int32 Function(), int Function()>('ferro_last_error_code');
+final _ferroBitmapCreate = _lib.lookupFunction<ffi.Uint64 Function(ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32),
+    int Function(int, int, int, int)>('ferro_bitmap_create');
+final _ferroBitmapFromPixels = _lib.lookupFunction<
+    ffi.Uint64 Function(ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Pointer<ffi.Uint8>, ffi.Int32),
+    int Function(int, int, int, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_bitmap_from_pixels');
+final _ferroBitmapDecode = _lib.lookupFunction<ffi.Uint64 Function(ffi.Pointer<ffi.Uint8>, ffi.Int64, ffi.Int32),
+    int Function(ffi.Pointer<ffi.Uint8>, int, int)>('ferro_bitmap_decode');
+final _ferroBitmapPixelWidth =
+    _lib.lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_bitmap_pixel_width');
+final _ferroBitmapPixelHeight =
+    _lib.lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_bitmap_pixel_height');
+final _ferroBitmapNativeFormat =
+    _lib.lookupFunction<ffi.Int64 Function(), int Function()>('ferro_bitmap_native_format');
+final _ferroBufferLock = _lib.lookupFunction<ffi.Int64 Function(ffi.Uint64, ffi.Int32, ffi.Pointer<_Buffer>),
+    int Function(int, int, ffi.Pointer<_Buffer>)>('ferro_buffer_lock');
+final _ferroBufferRelease =
+    _lib.lookupFunction<ffi.Int32 Function(ffi.Int64), int Function(int)>('ferro_buffer_release');
+final _ferroBufferGeneration =
+    _lib.lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_buffer_generation');
+final _ferroBufferRead = _lib.lookupFunction<
+    ffi.Int32 Function(ffi.Uint64, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Pointer<ffi.Uint8>, ffi.Int32),
+    int Function(int, int, int, int, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_buffer_read');
+final _ferroBufferWrite = _lib.lookupFunction<
+    ffi.Int32 Function(ffi.Uint64, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Pointer<ffi.Uint8>, ffi.Int32),
+    int Function(int, int, int, int, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_buffer_write');
+
+int _issued(int handle) {
+  if (handle == 0) {
+    throw FerroError(_ferroLastErrorCode(), _lastError());
+  }
+  return handle;
+}
+
+int _value(int result) {
+  if (result < 0) {
+    throw FerroError(result, _lastError());
+  }
+  return result;
+}
+
+/// Runs `call` with a native copy of `bytes`.
+T _withBytes<T>(List<int> bytes, T Function(ffi.Pointer<ffi.Uint8>) call) {
+  final data = pkg.malloc<ffi.Uint8>(bytes.isEmpty ? 1 : bytes.length);
+  try {
+    data.asTypedList(bytes.length).setAll(0, bytes);
+    return call(data);
+  } finally {
+    pkg.malloc.free(data);
+  }
+}
+
+/// A bitmap (docs/c-abi.md, section 20): the `Source` of an `Image` or an `ImageBrush`. A writeable
+/// one is written in place through [lock].
+extension type Bitmap._(int handle) implements FerroObject {
+  /// A writeable bitmap, transparent.
+  factory Bitmap.create(int width, int height, {int format = pixelBgra8888, int alpha = alphaPremul}) =>
+      Bitmap._(_issued(_ferroBitmapCreate(width, height, format, alpha)));
+
+  /// A bitmap with a copy of `pixels`, rows `stride` bytes apart.
+  factory Bitmap.fromPixels(int width, int height, List<int> pixels, int stride,
+          {int format = pixelBgra8888, int alpha = alphaPremul}) =>
+      Bitmap._(_issued(_withBytes(pixels, (data) => _ferroBitmapFromPixels(width, height, format, alpha, data, stride))));
+
+  /// A bitmap decoded from the bytes of a PNG, a JPEG or a WebP.
+  factory Bitmap.decode(List<int> bytes, {bool writeable = false}) =>
+      Bitmap._(_issued(_withBytes(bytes, (data) => _ferroBitmapDecode(data, bytes.length, writeable ? 1 : 0))));
+
+  /// The pixel format the renderer keeps without a conversion.
+  static int nativeFormat() => _value(_ferroBitmapNativeFormat());
+
+  int get pixelWidth => _value(_ferroBitmapPixelWidth(handle));
+  int get pixelHeight => _value(_ferroBitmapPixelHeight(handle));
+
+  /// Raised by every release of a lock that wrote.
+  int get generation => _value(_ferroBufferGeneration(handle));
+
+  BufferLock lock([int access = bufferWrite]) => BufferLock(this, access);
+
+  /// Copies `pixels` into a rectangle (one copy, a lock and a release).
+  void writePixels(int x, int y, int width, int height, List<int> pixels, int stride) =>
+      _check(_withBytes(pixels, (data) => _ferroBufferWrite(handle, x, y, width, height, data, stride)));
+
+  /// A copy of the pixels of a rectangle, rows `stride` bytes apart.
+  List<int> readPixels(int x, int y, int width, int height, int stride) {
+    final length = stride * height;
+    final data = pkg.malloc<ffi.Uint8>(length);
+    try {
+      _check(_ferroBufferRead(handle, x, y, width, height, data, stride));
+      return List<int>.of(data.asTypedList(length));
+    } finally {
+      pkg.malloc.free(data);
+    }
+  }
+}
+
+/// The memory of an object locked (docs/c-abi.md, section 20): [memory] is its bytes, the memory
+/// itself, rows [stride] bytes apart, valid until [release], which raises the generation of the
+/// content after a write and shows the new pixels.
+class BufferLock {
+  factory BufferLock(FerroObject object, [int access = bufferWrite]) {
+    final buffer = pkg.calloc<_Buffer>();
+    try {
+      final lock = _value(_ferroBufferLock(object.handle, access, buffer));
+      final ref = buffer.ref;
+      return BufferLock._(lock, ref.format, ref.alpha, ref.width, ref.height, ref.stride, ref.generation,
+          ref.data.asTypedList(ref.length));
+    } finally {
+      pkg.calloc.free(buffer);
+    }
+  }
+
+  BufferLock._(this._lock, this.format, this.alpha, this.width, this.height, this.stride, this.generation, this.memory);
+
+  int _lock;
+  final int format;
+  final int alpha;
+  final int width;
+  final int height;
+  final int stride;
+  final int generation;
+  final List<int> memory;
+
+  /// Gives the memory back; [memory] is no longer valid.
+  void release() {
+    final lock = _lock;
+    _lock = 0;
+    _check(_ferroBufferRelease(lock));
+  }
+}
+"""
+
 def generate(model, manifest=None):
     selection = Selection(model, manifest)
     properties = {prop["name"]: prop for prop in model["properties"]}
@@ -628,6 +795,8 @@ def generate(model, manifest=None):
               f"const int _bufferTooSmall = {statuses['FERRO_BUFFER_TOO_SMALL']};",
               f"const int _apiFingerprint = {model['fingerprint']};",
               f"const int _selectionFingerprint = {selection.fingerprint};", ""]
+    if "images" in selection.groups:
+        lines += IMAGES.strip("\n").split("\n") + [""]
     entries = [] if selection.full else [cls["entry"] for cls in model["classes"] if cls.get("entry") and selection.cls(cls)]
     lines.append("void _registerTypes() {")
     if entries:

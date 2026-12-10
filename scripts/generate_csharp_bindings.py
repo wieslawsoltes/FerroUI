@@ -437,6 +437,164 @@ def attached_lines(prop, declaration, taken):
     return lines
 
 
+# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 20): the wrappers of the group of
+# calls `images`, emitted when the selection has it.
+IMAGES = r"""
+    internal static unsafe partial class Native
+    {
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_last_error_code();
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_bitmap_create(int width, int height, int format, int alpha);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_bitmap_from_pixels(int width, int height, int format, int alpha, byte* pixels, int stride);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_bitmap_decode(byte* data, long length, int flags);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_bitmap_pixel_width(ulong bitmap);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_bitmap_pixel_height(ulong bitmap);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_bitmap_native_format();
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_buffer_lock(ulong handle, int access, FerroBuffer* buffer);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_buffer_release(long lockId);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_buffer_generation(ulong handle);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_buffer_read(ulong handle, int x, int y, int width, int height, byte* pixels, int stride);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_buffer_write(ulong handle, int x, int y, int width, int height, byte* pixels, int stride);
+
+        internal static ulong Issued(ulong handle)
+        {
+            if (handle == 0)
+            {
+                throw new FerroException(ferro_last_error_code(), LastError());
+            }
+            return handle;
+        }
+
+        internal static long Value(long result)
+        {
+            if (result < 0)
+            {
+                throw new FerroException((int)result, LastError());
+            }
+            return result;
+        }
+    }
+
+    /// <summary>The memory of a lock (docs/c-abi.md, section 20), as the C ABI describes it.</summary>
+    [global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Sequential)]
+    public struct FerroBuffer
+    {
+        public uint Layout;
+        public int Format;
+        public int Alpha;
+        public int Width;
+        public int Height;
+        public int Stride;
+        public global::System.IntPtr Data;
+        public long Length;
+        public ulong Generation;
+    }
+
+    /// <summary>A bitmap (docs/c-abi.md, section 20): the `Source` of an `Image` or an `ImageBrush`. A
+    /// writeable one is written in place through <see cref="Lock"/>.</summary>
+    public readonly unsafe struct Bitmap : IFerroObject
+    {
+        public const int Bgra8888 = 1;
+        public const int Rgba8888 = 2;
+        public const int Rgb565 = 3;
+        public const int Gray8 = 4;
+        public const int Premul = 0;
+        public const int Unpremul = 1;
+        public const int Opaque = 2;
+
+        public Bitmap(ulong handle) { Handle = handle; }
+
+        public ulong Handle { get; }
+
+        /// <summary>A writeable bitmap, transparent.</summary>
+        public static Bitmap Create(int width, int height, int format = Bgra8888, int alpha = Premul) =>
+            new Bitmap(Native.Issued(Native.ferro_bitmap_create(width, height, format, alpha)));
+
+        /// <summary>A bitmap with a copy of the pixels, rows `stride` bytes apart.</summary>
+        public static Bitmap FromPixels(int width, int height, global::System.ReadOnlySpan<byte> pixels, int stride,
+            int format = Bgra8888, int alpha = Premul)
+        {
+            fixed (byte* data = pixels)
+            {
+                return new Bitmap(Native.Issued(Native.ferro_bitmap_from_pixels(width, height, format, alpha, data, stride)));
+            }
+        }
+
+        /// <summary>A bitmap decoded from the bytes of a PNG, a JPEG or a WebP.</summary>
+        public static Bitmap Decode(global::System.ReadOnlySpan<byte> bytes, bool writeable = false)
+        {
+            fixed (byte* data = bytes)
+            {
+                return new Bitmap(Native.Issued(Native.ferro_bitmap_decode(data, bytes.Length, writeable ? 1 : 0)));
+            }
+        }
+
+        /// <summary>The pixel format the renderer keeps without a conversion.</summary>
+        public static int NativeFormat() => (int)Native.Value(Native.ferro_bitmap_native_format());
+
+        public int PixelWidth => (int)Native.Value(Native.ferro_bitmap_pixel_width(Handle));
+        public int PixelHeight => (int)Native.Value(Native.ferro_bitmap_pixel_height(Handle));
+
+        /// <summary>Raised by every release of a lock that wrote.</summary>
+        public ulong Generation => (ulong)Native.Value(Native.ferro_buffer_generation(Handle));
+
+        public BufferLock Lock(int access = BufferLock.Write) => new BufferLock(this, access);
+
+        /// <summary>Copies the pixels into a rectangle (one copy, a lock and a release).</summary>
+        public void WritePixels(int x, int y, int width, int height, global::System.ReadOnlySpan<byte> pixels, int stride)
+        {
+            fixed (byte* data = pixels)
+            {
+                Native.Check(Native.ferro_buffer_write(Handle, x, y, width, height, data, stride));
+            }
+        }
+
+        /// <summary>Copies the pixels of a rectangle into `pixels`, rows `stride` bytes apart.</summary>
+        public void ReadPixels(int x, int y, int width, int height, global::System.Span<byte> pixels, int stride)
+        {
+            fixed (byte* data = pixels)
+            {
+                Native.Check(Native.ferro_buffer_read(Handle, x, y, width, height, data, stride));
+            }
+        }
+    }
+
+    /// <summary>The memory of an object locked (docs/c-abi.md, section 20): <see cref="Memory"/> is its
+    /// bytes, the memory itself, rows <see cref="FerroBuffer.Stride"/> bytes apart, valid until it is
+    /// disposed, which raises the generation of the content after a write and shows the new pixels.</summary>
+    public sealed unsafe class BufferLock : global::System.IDisposable
+    {
+        public const int Read = 1;
+        public const int Write = 2;
+        public const int ReadWrite = 3;
+
+        private long id;
+
+        public BufferLock(IFerroObject target, int access = Write)
+        {
+            FerroBuffer buffer;
+            id = Native.Value(Native.ferro_buffer_lock(target.Handle, access, &buffer));
+            Buffer = buffer;
+        }
+
+        public FerroBuffer Buffer { get; }
+
+        public global::System.Span<byte> Memory =>
+            id == 0 ? default : new global::System.Span<byte>((void*)Buffer.Data, checked((int)Buffer.Length));
+
+        public global::System.Span<byte> Row(int y) => Memory.Slice(y * Buffer.Stride, Buffer.Stride);
+
+        public void Dispose()
+        {
+            var released = id;
+            id = 0;
+            if (released != 0)
+            {
+                Native.Check(Native.ferro_buffer_release(released));
+            }
+        }
+    }
+"""
+
 def generate(model, manifest=None):
     selection = Selection(model, manifest)
     properties = {prop["name"]: prop for prop in model["properties"]}
@@ -457,6 +615,8 @@ def generate(model, manifest=None):
     lines.append("        {")
     lines += [f"            {entry}();" for entry in entries]
     lines += ["        }", "    }", ""]
+    if "images" in selection.groups:
+        lines += IMAGES.strip("\n").split("\n") + [""]
     used = set()
     for cls in classes:
         for prop_name in cls["properties"]:

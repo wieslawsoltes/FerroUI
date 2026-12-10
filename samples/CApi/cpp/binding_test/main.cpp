@@ -140,6 +140,34 @@ static void test_errors() {
     CHECK(thrown);
 }
 
+// Bitmaps belong to the renderer of an application: without one (these tests) they throw with their
+// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 20).
+static void test_images() {
+    try {
+        auto bitmap = Bitmap::create(8, 8);
+        {
+            auto lock = bitmap.lock();
+            CHECK(lock.buffer().width == 8 && lock.buffer().stride >= 32);
+            lock.row(0)[0] = 7;
+        }
+        CHECK(bitmap.generation() == 2);
+        std::uint8_t pixel[4] = {};
+        bitmap.read_pixels(0, 0, 1, 1, pixel, 4);
+        CHECK(pixel[0] == 7);
+    } catch (const Error& error) {
+        CHECK(error.status() == FERRO_NOT_SUPPORTED);
+    }
+    auto button = Button::create();
+    bool thrown = false;
+    try {
+        BufferLock lock(button);
+    } catch (const Error& error) {
+        thrown = true;
+        CHECK(error.status() == FERRO_NOT_SUPPORTED);
+    }
+    CHECK(thrown);
+}
+
 int main() {
     if (ferro_init() != FERRO_OK) {
         std::fprintf(stderr, "ferro_init: %s\n", ferro_last_error());
@@ -153,6 +181,7 @@ int main() {
         test_handles();
         test_events();
         test_errors();
+        test_images();
     } catch (const std::exception& error) {
         std::fprintf(stderr, "unexpected: %s\n", error.what());
         return 1;

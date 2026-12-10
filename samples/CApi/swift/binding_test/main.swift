@@ -124,6 +124,32 @@ func testErrors() throws {
     try border.release()
 }
 
+// Bitmaps belong to the renderer of an application: without one (these tests) they throw with their
+// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 20).
+func testImages() throws {
+    let notSupported: Int64 = -12
+    do {
+        let bitmap = try Bitmap.create(width: 8, height: 8)
+        let lock = try bitmap.lock()
+        check(lock.width == 8 && lock.stride >= 32, "the memory of a lock")
+        lock.memory[0] = 7
+        try lock.release()
+        check(try bitmap.generation == 2, "a release after a write raises the generation")
+        check(try bitmap.readPixels(x: 0, y: 0, width: 1, height: 1, stride: 4)[0] == 7, "read back")
+        try bitmap.release()
+    } catch let error as FerroError {
+        check(error.status == notSupported, "a bitmap needs a renderer")
+    }
+    let button = Button()
+    do {
+        _ = try BufferLock(button)
+        check(false, "a button has no memory to lock")
+    } catch let error as FerroError {
+        check(error.status == notSupported, "with its status")
+    }
+    try button.release()
+}
+
 func testMarkup() throws {
     let root = try loadMarkup(
         "<StackPanel xmlns=\"https://github.com/ferroui\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">"
@@ -144,6 +170,7 @@ do {
     try testWrappers()
     try testEvents()
     try testErrors()
+    try testImages()
     if let markup = getenv("FERROUI_MARKUP"), String(cString: markup) == "1" {
         try testMarkup()
     }

@@ -122,6 +122,33 @@ void testErrors() {
   border.release();
 }
 
+// Bitmaps belong to the renderer of an application: without one (these tests) they throw with their
+// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 20).
+void testImages() {
+  const notSupported = -12;
+  try {
+    final bitmap = Bitmap.create(8, 8);
+    final lock = bitmap.lock();
+    check(lock.width == 8 && lock.stride >= 32, 'the memory of a lock');
+    lock.memory[0] = 7;
+    lock.release();
+    check(bitmap.generation == 2, 'a release after a write raises the generation');
+    check(bitmap.readPixels(0, 0, 1, 1, 4)[0] == 7, 'read back');
+    bitmap.release();
+  } on FerroError catch (error) {
+    check(error.status == notSupported, 'a bitmap needs a renderer');
+  }
+  final button = Button();
+  var thrown = false;
+  try {
+    BufferLock(button);
+  } on FerroError catch (error) {
+    thrown = error.status == notSupported;
+  }
+  check(thrown, 'a button has no memory to lock');
+  button.release();
+}
+
 void main() {
   init();
   checkLibrary();
@@ -131,5 +158,6 @@ void main() {
   testWrappers();
   testEvents();
   testErrors();
+  testImages();
   print('ok: $checks checks');
 }

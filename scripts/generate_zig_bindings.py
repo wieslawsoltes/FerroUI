@@ -382,6 +382,141 @@ def strings(names):
     return "&.{" + ", ".join(f'"{name}"' for name in names) + "}"
 
 
+# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 20): the wrappers of the group of
+# calls `images`, emitted when the selection has it.
+IMAGES = r"""
+/// The memory of a lock (docs/c-abi.md, section 20), as the C ABI describes it.
+pub const Buffer = extern struct {
+    layout: u32,
+    format: i32,
+    alpha: i32,
+    width: i32,
+    height: i32,
+    stride: i32,
+    data: [*]u8,
+    length: i64,
+    generation: u64,
+};
+
+pub const pixel_bgra8888: i32 = 1;
+pub const pixel_rgba8888: i32 = 2;
+pub const pixel_rgb565: i32 = 3;
+pub const pixel_gray8: i32 = 4;
+pub const alpha_premul: i32 = 0;
+pub const alpha_unpremul: i32 = 1;
+pub const alpha_opaque: i32 = 2;
+pub const buffer_read: i32 = 1;
+pub const buffer_write: i32 = 2;
+pub const buffer_read_write: i32 = 3;
+
+const images = struct {
+    extern "ferroui_capi" fn ferro_bitmap_create(width: i32, height: i32, format: i32, alpha: i32) Handle;
+    extern "ferroui_capi" fn ferro_bitmap_from_pixels(width: i32, height: i32, format: i32, alpha: i32, pixels: [*]const u8, stride: i32) Handle;
+    extern "ferroui_capi" fn ferro_bitmap_decode(data: [*]const u8, length: i64, flags: i32) Handle;
+    extern "ferroui_capi" fn ferro_bitmap_pixel_width(bitmap: Handle) i64;
+    extern "ferroui_capi" fn ferro_bitmap_pixel_height(bitmap: Handle) i64;
+    extern "ferroui_capi" fn ferro_bitmap_native_format() i64;
+    extern "ferroui_capi" fn ferro_buffer_lock(object: Handle, access: i32, buffer: ?*Buffer) i64;
+    extern "ferroui_capi" fn ferro_buffer_release(lock: i64) Status;
+    extern "ferroui_capi" fn ferro_buffer_generation(object: Handle) i64;
+    extern "ferroui_capi" fn ferro_buffer_read(object: Handle, x: i32, y: i32, width: i32, height: i32, pixels: [*]u8, stride: i32) Status;
+    extern "ferroui_capi" fn ferro_buffer_write(object: Handle, x: i32, y: i32, width: i32, height: i32, pixels: [*]const u8, stride: i32) Status;
+};
+
+fn imageIssued(handle: Handle) Error!Handle {
+    if (handle == 0) return error.FerroFailed;
+    return handle;
+}
+
+fn imageValue(result: i64) Error!i64 {
+    if (result < 0) return error.FerroFailed;
+    return result;
+}
+
+/// A bitmap (docs/c-abi.md, section 20): the `Source` of an `Image` or an `ImageBrush`. A writeable
+/// one is written in place through `lock`.
+pub const Bitmap = struct {
+    handle: Handle,
+
+    /// A writeable bitmap, transparent.
+    pub fn create(width: i32, height: i32, format: i32, alpha: i32) Error!Bitmap {
+        return .{ .handle = try imageIssued(images.ferro_bitmap_create(width, height, format, alpha)) };
+    }
+
+    /// A bitmap with a copy of `pixels`, rows `stride` bytes apart.
+    pub fn fromPixels(width: i32, height: i32, pixels: []const u8, stride: i32, format: i32, alpha: i32) Error!Bitmap {
+        return .{ .handle = try imageIssued(images.ferro_bitmap_from_pixels(width, height, format, alpha, pixels.ptr, stride)) };
+    }
+
+    /// A bitmap decoded from the bytes of a PNG, a JPEG or a WebP.
+    pub fn decode(bytes: []const u8, writeable: bool) Error!Bitmap {
+        return .{ .handle = try imageIssued(images.ferro_bitmap_decode(bytes.ptr, @intCast(bytes.len), if (writeable) 1 else 0)) };
+    }
+
+    /// The pixel format the renderer keeps without a conversion.
+    pub fn nativeFormat() Error!i32 {
+        return @intCast(try imageValue(images.ferro_bitmap_native_format()));
+    }
+
+    pub fn pixelWidth(self: Bitmap) Error!i32 {
+        return @intCast(try imageValue(images.ferro_bitmap_pixel_width(self.handle)));
+    }
+
+    pub fn pixelHeight(self: Bitmap) Error!i32 {
+        return @intCast(try imageValue(images.ferro_bitmap_pixel_height(self.handle)));
+    }
+
+    /// Raised by every release of a lock that wrote.
+    pub fn generation(self: Bitmap) Error!u64 {
+        return @intCast(try imageValue(images.ferro_buffer_generation(self.handle)));
+    }
+
+    pub fn lock(self: Bitmap, access: i32) Error!BufferLock {
+        return BufferLock.init(self, access);
+    }
+
+    /// Copies `pixels` into a rectangle (one copy, a lock and a release).
+    pub fn writePixels(self: Bitmap, x: i32, y: i32, width: i32, height: i32, pixels: []const u8, stride: i32) Error!void {
+        return check(images.ferro_buffer_write(self.handle, x, y, width, height, pixels.ptr, stride));
+    }
+
+    /// Copies the pixels of a rectangle into `pixels`, rows `stride` bytes apart.
+    pub fn readPixels(self: Bitmap, x: i32, y: i32, width: i32, height: i32, pixels: []u8, stride: i32) Error!void {
+        return check(images.ferro_buffer_read(self.handle, x, y, width, height, pixels.ptr, stride));
+    }
+
+    pub fn release(self: Bitmap) Error!void {
+        return check(c.ferro_release(self.handle));
+    }
+};
+
+/// The memory of an object locked (docs/c-abi.md, section 20): `memory()` is its bytes, the memory
+/// itself, rows `buffer.stride` bytes apart, valid until `release`, which raises the generation of
+/// the content after a write and shows the new pixels.
+pub const BufferLock = struct {
+    id: i64,
+    buffer: Buffer,
+
+    /// Locks the memory of an object (any struct with a `handle`).
+    pub fn init(object: anytype, access: i32) Error!BufferLock {
+        var buffer: Buffer = undefined;
+        const id = try imageValue(images.ferro_buffer_lock(object.handle, access, &buffer));
+        return .{ .id = id, .buffer = buffer };
+    }
+
+    pub fn memory(self: BufferLock) []u8 {
+        return self.buffer.data[0..@intCast(self.buffer.length)];
+    }
+
+    /// Gives the memory back; `memory()` is no longer valid.
+    pub fn release(self: *BufferLock) Error!void {
+        const id = self.id;
+        self.id = 0;
+        return check(images.ferro_buffer_release(id));
+    }
+};
+"""
+
 def generate(model, manifest=None):
     selection = Selection(model, manifest)
     by_name = {cls["name"]: cls for cls in model["classes"]}
@@ -392,6 +527,8 @@ def generate(model, manifest=None):
     lines += ["", f"const abi_version: i32 = {model['abi_version']};",
               f"const api_fingerprint: i64 = {model['fingerprint']};",
               f"const selection_fingerprint: i64 = {selection.fingerprint};", ""]
+    if "images" in selection.groups:
+        lines += IMAGES.strip("\n").split("\n") + [""]
     entries = [] if selection.full else [cls["entry"] for cls in model["classes"] if cls.get("entry") and selection.cls(cls)]
     lines.append("fn registerTypes() void {")
     for entry in entries:

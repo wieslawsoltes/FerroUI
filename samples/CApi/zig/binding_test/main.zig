@@ -101,6 +101,29 @@ fn testErrors() !void {
     try border.release();
 }
 
+// Bitmaps belong to the renderer of an application: without one (these tests) they fail with their
+// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 20).
+fn testImages() !void {
+    const not_supported: i32 = -12;
+    if (ui.Bitmap.create(8, 8, ui.pixel_bgra8888, ui.alpha_premul)) |bitmap| {
+        var lock = try bitmap.lock(ui.buffer_write);
+        check(lock.buffer.width == 8 and lock.buffer.stride >= 32, "the memory of a lock");
+        lock.memory()[0] = 7;
+        try lock.release();
+        check(try bitmap.generation() == 2, "a release after a write raises the generation");
+        var pixel: [4]u8 = undefined;
+        try bitmap.readPixels(0, 0, 1, 1, &pixel, 4);
+        check(pixel[0] == 7, "read back");
+        try bitmap.release();
+    } else |_| {
+        check(ui.lastErrorCode() == not_supported, "a bitmap needs a renderer");
+    }
+    const button = try ui.Button.create();
+    check(if (ui.BufferLock.init(button, ui.buffer_read)) |_| false else |_| true, "a button has no memory to lock");
+    check(ui.lastErrorCode() == not_supported, "with its status");
+    try button.release();
+}
+
 fn testMarkup() !void {
     const root = try ui.loadMarkup(
         "<StackPanel xmlns=\"https://github.com/ferroui\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">" ++
@@ -122,6 +145,7 @@ pub fn main() !void {
     try testWrappers();
     try testEvents();
     try testErrors();
+    try testImages();
     if (std.c.getenv("FERROUI_MARKUP")) |markup| {
         if (std.mem.eql(u8, std.mem.span(markup), "1")) try testMarkup();
     }

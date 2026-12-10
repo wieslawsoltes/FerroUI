@@ -144,6 +144,30 @@ func testErrors() {
 	check(strings.Contains(failure.Message, "Text"), "with the message of the library")
 }
 
+// Bitmaps belong to the renderer of an application: without one (these tests) they fail with their
+// status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 20).
+func testImages() {
+	var failure *ferroui.Error
+	bitmap, err := ferroui.NewBitmap(8, 8, ferroui.PixelBGRA8888, ferroui.AlphaPremul)
+	if err != nil {
+		check(errors.As(err, &failure) && failure.Status == -12, "a bitmap needs a renderer")
+	} else {
+		lock := must(ferroui.LockBuffer(bitmap, ferroui.BufferWrite))
+		check(lock.Width == 8 && lock.Stride >= 32, "the memory of a lock")
+		lock.Memory[0] = 7
+		ok(lock.Release())
+		check(must(bitmap.Generation()) == 2, "a release after a write raises the generation")
+		pixel := make([]byte, 4)
+		ok(bitmap.ReadPixels(0, 0, 1, 1, pixel, 4))
+		check(pixel[0] == 7, "read back")
+		ok(bitmap.Release())
+	}
+	button := must(ferroui.NewButton())
+	defer button.Release()
+	_, err = ferroui.LockBuffer(button, ferroui.BufferRead)
+	check(errors.As(err, &failure) && failure.Status == -12, "a button has no memory to lock")
+}
+
 func main() {
 	ok(ferroui.Init())
 	ok(ferroui.CheckLibrary())
@@ -153,5 +177,6 @@ func main() {
 	testWrappers()
 	testEvents()
 	testErrors()
+	testImages()
 	fmt.Printf("ok: %d checks\n", checks)
 }

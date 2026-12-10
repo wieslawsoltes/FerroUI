@@ -134,6 +134,43 @@ internal static class Program
         border.Release();
     }
 
+    // Bitmaps belong to the renderer of an application: without one (these tests) they throw with their
+    // status, never crash; with one, the whole shared-buffer pattern (docs/c-abi.md, section 20).
+    private static void TestImages()
+    {
+        const int NotSupported = -12;
+        try
+        {
+            var bitmap = Bitmap.Create(8, 8);
+            using (var locked = bitmap.Lock())
+            {
+                Check(locked.Buffer.Width == 8 && locked.Buffer.Stride >= 32, "the memory of a lock");
+                locked.Row(0)[0] = 7;
+            }
+            Check(bitmap.Generation == 2, "a release after a write raises the generation");
+            Span<byte> pixel = stackalloc byte[4];
+            bitmap.ReadPixels(0, 0, 1, 1, pixel, 4);
+            Check(pixel[0] == 7, "read back");
+            bitmap.Release();
+        }
+        catch (FerroException error)
+        {
+            Check(error.Status == NotSupported, "a bitmap needs a renderer");
+        }
+        var button = Button.Create();
+        var thrown = false;
+        try
+        {
+            using var locked = new BufferLock(button);
+        }
+        catch (FerroException error)
+        {
+            thrown = error.Status == NotSupported;
+        }
+        Check(thrown, "a button has no memory to lock");
+        button.Release();
+    }
+
     private static int Main()
     {
         Ferro.Init();
@@ -144,6 +181,7 @@ internal static class Program
         TestWrappers();
         TestEvents();
         TestErrors();
+        TestImages();
         Console.WriteLine($"ok: {checks} checks");
         return 0;
     }

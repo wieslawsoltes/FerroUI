@@ -448,6 +448,146 @@ def attached_lines(prop, declaration, taken):
     return lines
 
 
+# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 20): the wrappers of the group of
+# calls `images`, emitted when the selection has it. Swift initializes these globals lazily, so a
+# library without the group is asked for none of them.
+IMAGES = r"""
+private let ferroLastErrorCode = Library.function("ferro_last_error_code", (@convention(c) () -> Int32).self)
+private let ferroBitmapCreate = Library.function(
+    "ferro_bitmap_create", (@convention(c) (Int32, Int32, Int32, Int32) -> UInt64).self)
+private let ferroBitmapFromPixels = Library.function(
+    "ferro_bitmap_from_pixels", (@convention(c) (Int32, Int32, Int32, Int32, UnsafePointer<UInt8>?, Int32) -> UInt64).self)
+private let ferroBitmapDecode = Library.function(
+    "ferro_bitmap_decode", (@convention(c) (UnsafePointer<UInt8>?, Int64, Int32) -> UInt64).self)
+private let ferroBitmapPixelWidth = Library.function("ferro_bitmap_pixel_width", (@convention(c) (UInt64) -> Int64).self)
+private let ferroBitmapPixelHeight = Library.function("ferro_bitmap_pixel_height", (@convention(c) (UInt64) -> Int64).self)
+private let ferroBitmapNativeFormat = Library.function("ferro_bitmap_native_format", (@convention(c) () -> Int64).self)
+private let ferroBufferLock = Library.function(
+    "ferro_buffer_lock", (@convention(c) (UInt64, Int32, UnsafeMutableRawPointer?) -> Int64).self)
+private let ferroBufferRelease = Library.function("ferro_buffer_release", (@convention(c) (Int64) -> Int32).self)
+private let ferroBufferGeneration = Library.function("ferro_buffer_generation", (@convention(c) (UInt64) -> Int64).self)
+private let ferroBufferRead = Library.function(
+    "ferro_buffer_read",
+    (@convention(c) (UInt64, Int32, Int32, Int32, Int32, UnsafeMutablePointer<UInt8>?, Int32) -> Int32).self)
+private let ferroBufferWrite = Library.function(
+    "ferro_buffer_write",
+    (@convention(c) (UInt64, Int32, Int32, Int32, Int32, UnsafePointer<UInt8>?, Int32) -> Int32).self)
+
+private func ferroIssued(_ handle: UInt64) throws -> UInt64 {
+    if handle == 0 { throw FerroError(status: Int64(ferroLastErrorCode()), message: lastError()) }
+    return handle
+}
+
+private func ferroValue(_ result: Int64) throws -> Int64 {
+    if result < 0 { throw FerroError(status: result, message: lastError()) }
+    return result
+}
+
+/// A bitmap (docs/c-abi.md, section 20): the `Source` of an `Image` or an `ImageBrush`. A writeable
+/// one is written in place through `lock()`.
+public struct Bitmap: FerroObjectProtocol, Hashable {
+    public static let bgra8888: Int32 = 1
+    public static let rgba8888: Int32 = 2
+    public static let rgb565: Int32 = 3
+    public static let gray8: Int32 = 4
+    public static let premul: Int32 = 0
+    public static let unpremul: Int32 = 1
+    public static let opaque: Int32 = 2
+
+    public let handle: UInt64
+    public init(handle: UInt64) { self.handle = handle }
+
+    /// A writeable bitmap, transparent.
+    public static func create(width: Int32, height: Int32, format: Int32 = bgra8888, alpha: Int32 = premul) throws -> Bitmap {
+        Bitmap(handle: try ferroIssued(ferroBitmapCreate(width, height, format, alpha)))
+    }
+
+    /// A bitmap with a copy of `pixels`, rows `stride` bytes apart.
+    public static func fromPixels(width: Int32, height: Int32, pixels: [UInt8], stride: Int32, format: Int32 = bgra8888,
+                                  alpha: Int32 = premul) throws -> Bitmap {
+        let handle = pixels.withUnsafeBufferPointer { ferroBitmapFromPixels(width, height, format, alpha, $0.baseAddress, stride) }
+        return Bitmap(handle: try ferroIssued(handle))
+    }
+
+    /// A bitmap decoded from the bytes of a PNG, a JPEG or a WebP.
+    public static func decode(_ bytes: [UInt8], writeable: Bool = false) throws -> Bitmap {
+        let handle = bytes.withUnsafeBufferPointer { ferroBitmapDecode($0.baseAddress, Int64($0.count), writeable ? 1 : 0) }
+        return Bitmap(handle: try ferroIssued(handle))
+    }
+
+    /// The pixel format the renderer keeps without a conversion.
+    public static func nativeFormat() throws -> Int32 { Int32(try ferroValue(ferroBitmapNativeFormat())) }
+
+    public var pixelWidth: Int32 { get throws { Int32(try ferroValue(ferroBitmapPixelWidth(handle))) } }
+    public var pixelHeight: Int32 { get throws { Int32(try ferroValue(ferroBitmapPixelHeight(handle))) } }
+    /// Raised by every release of a lock that wrote.
+    public var generation: UInt64 { get throws { UInt64(try ferroValue(ferroBufferGeneration(handle))) } }
+
+    public func lock(_ access: Int32 = BufferLock.write) throws -> BufferLock { try BufferLock(self, access) }
+
+    /// Copies `pixels` into a rectangle (one copy, a lock and a release).
+    public func writePixels(x: Int32, y: Int32, width: Int32, height: Int32, pixels: [UInt8], stride: Int32) throws {
+        let status = pixels.withUnsafeBufferPointer { ferroBufferWrite(handle, x, y, width, height, $0.baseAddress, stride) }
+        try ferroCheck(status)
+    }
+
+    /// A copy of the pixels of a rectangle, rows `stride` bytes apart.
+    public func readPixels(x: Int32, y: Int32, width: Int32, height: Int32, stride: Int32) throws -> [UInt8] {
+        var pixels = [UInt8](repeating: 0, count: Int(stride) * Int(height))
+        let status = pixels.withUnsafeMutableBufferPointer {
+            ferroBufferRead(handle, x, y, width, height, $0.baseAddress, stride)
+        }
+        try ferroCheck(status)
+        return pixels
+    }
+}
+
+/// The memory of an object locked (docs/c-abi.md, section 20): `memory` is its bytes, the memory
+/// itself, rows `stride` bytes apart, valid until `release()` (or the end of the lock), which raises
+/// the generation of the content after a write and shows the new pixels.
+public final class BufferLock {
+    public static let read: Int32 = 1
+    public static let write: Int32 = 2
+    public static let readWrite: Int32 = 3
+
+    private var id: Int64
+    public let format: Int32
+    public let alpha: Int32
+    public let width: Int32
+    public let height: Int32
+    public let stride: Int32
+    public let generation: UInt64
+    public let memory: UnsafeMutableBufferPointer<UInt8>
+
+    public init(_ object: some FerroObjectProtocol, _ access: Int32 = BufferLock.write) throws {
+        // The FerroBuffer of the C ABI: 48 bytes, read at the offsets of its fields.
+        let buffer = UnsafeMutableRawPointer.allocate(byteCount: 48, alignment: 8)
+        defer { buffer.deallocate() }
+        id = try ferroValue(ferroBufferLock(object.handle, access, buffer))
+        format = buffer.load(fromByteOffset: 4, as: Int32.self)
+        alpha = buffer.load(fromByteOffset: 8, as: Int32.self)
+        width = buffer.load(fromByteOffset: 12, as: Int32.self)
+        height = buffer.load(fromByteOffset: 16, as: Int32.self)
+        stride = buffer.load(fromByteOffset: 20, as: Int32.self)
+        let data = buffer.load(fromByteOffset: 24, as: UnsafeMutablePointer<UInt8>?.self)
+        let length = buffer.load(fromByteOffset: 32, as: Int64.self)
+        generation = buffer.load(fromByteOffset: 40, as: UInt64.self)
+        memory = UnsafeMutableBufferPointer(start: data, count: Int(length))
+    }
+
+    /// Gives the memory back; `memory` is no longer valid.
+    public func release() throws {
+        let lock = id
+        id = 0
+        if lock != 0 { try ferroCheck(ferroBufferRelease(lock)) }
+    }
+
+    deinit {
+        if id != 0 { _ = ferroBufferRelease(id) }
+    }
+}
+"""
+
 def generate(model, manifest=None):
     selection = Selection(model, manifest)
     properties = {prop["name"]: prop for prop in model["properties"]}
@@ -460,6 +600,8 @@ def generate(model, manifest=None):
               f"let ferroBufferTooSmall: Int32 = {statuses['FERRO_BUFFER_TOO_SMALL']}",
               f"let ferroApiFingerprintOfBindings: Int64 = {model['fingerprint']}",
               f"let ferroSelectionFingerprintOfBindings: Int64 = {selection.fingerprint}", ""]
+    if "images" in selection.groups:
+        lines += IMAGES.strip("\n").split("\n") + [""]
     entries = [] if selection.full else [cls["entry"] for cls in model["classes"] if cls.get("entry") and selection.cls(cls)]
     lines.append("func ferroRegisterTypes() {")
     for entry in entries:

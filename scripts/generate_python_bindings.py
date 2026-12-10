@@ -385,6 +385,140 @@ def run_app(start):
     _check(_app_run(None, on_start, 0))
 '''
 
+# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 20): the wrappers of the group of
+# calls `images`, emitted when the selection has it.
+IMAGES = r'''
+
+PIXEL_BGRA8888 = 1
+PIXEL_RGBA8888 = 2
+PIXEL_RGB565 = 3
+PIXEL_GRAY8 = 4
+ALPHA_PREMUL = 0
+ALPHA_UNPREMUL = 1
+ALPHA_OPAQUE = 2
+BUFFER_READ = 1
+BUFFER_WRITE = 2
+BUFFER_READ_WRITE = 3
+
+
+class _Buffer(_c.Structure):
+    _fields_ = [("layout", _c.c_uint32), ("format", _c.c_int32), ("alpha", _c.c_int32), ("width", _c.c_int32),
+                ("height", _c.c_int32), ("stride", _c.c_int32), ("data", _c.c_void_p), ("length", _c.c_int64),
+                ("generation", _c.c_uint64)]
+
+
+_bitmap_create = _fn("ferro_bitmap_create", _H, _S, _S, _S, _S)
+_bitmap_from_pixels = _fn("ferro_bitmap_from_pixels", _H, _S, _S, _S, _S, _c.c_char_p, _S)
+_bitmap_decode = _fn("ferro_bitmap_decode", _H, _c.c_char_p, _I, _S)
+_bitmap_pixel_width = _fn("ferro_bitmap_pixel_width", _I, _H)
+_bitmap_pixel_height = _fn("ferro_bitmap_pixel_height", _I, _H)
+_bitmap_native_format = _fn("ferro_bitmap_native_format", _I)
+_buffer_lock = _fn("ferro_buffer_lock", _I, _H, _S, _c.POINTER(_Buffer))
+_buffer_release = _fn("ferro_buffer_release", _S, _I)
+_buffer_generation = _fn("ferro_buffer_generation", _I, _H)
+_buffer_read = _fn("ferro_buffer_read", _S, _H, _S, _S, _S, _S, _c.c_void_p, _S)
+_buffer_write = _fn("ferro_buffer_write", _S, _H, _S, _S, _S, _S, _c.c_char_p, _S)
+
+
+_last_error_code = _fn("ferro_last_error_code", _S)
+
+
+def _issued(handle):
+    if handle == 0:
+        raise FerroError(_last_error_code(), _error_text())
+    return handle
+
+
+def _value(result):
+    if result < 0:
+        raise FerroError(result, _error_text())
+    return result
+
+
+class BufferLock:
+    """The memory of an object locked for `access` (docs/c-abi.md, section 20): `memory` is its
+    bytes (a ctypes array over the memory itself: no copy), `address` their address, rows `stride`
+    bytes apart. Valid until `release`, or the end of a `with` block, which raises the generation of
+    the content after a write and shows the new pixels."""
+
+    __slots__ = ("_lock", "format", "alpha", "width", "height", "stride", "address", "length", "generation",
+                 "memory")
+
+    def __init__(self, target, access=BUFFER_WRITE):
+        buffer = _Buffer()
+        self._lock = _value(_buffer_lock(target.handle, access, _c.byref(buffer)))
+        self.format, self.alpha = buffer.format, buffer.alpha
+        self.width, self.height, self.stride = buffer.width, buffer.height, buffer.stride
+        self.address, self.length, self.generation = buffer.data, buffer.length, buffer.generation
+        self.memory = (_c.c_ubyte * buffer.length).from_address(buffer.data)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.release()
+
+    def release(self):
+        if self._lock:
+            self.memory = None
+            lock, self._lock = self._lock, 0
+            _check(_buffer_release(lock))
+
+
+class Bitmap(FerroObject):
+    """A bitmap (docs/c-abi.md, section 20): the `Source` of an `Image` or an `ImageBrush`. A
+    writeable one is written in place through `lock()`."""
+
+    __slots__ = ()
+
+    @classmethod
+    def create(cls, width, height, format=PIXEL_BGRA8888, alpha=ALPHA_PREMUL):  # noqa: A002
+        """A writeable bitmap, transparent."""
+        return cls(_issued(_bitmap_create(width, height, format, alpha)))
+
+    @classmethod
+    def from_pixels(cls, width, height, pixels, stride, format=PIXEL_BGRA8888, alpha=ALPHA_PREMUL):  # noqa: A002
+        """A bitmap with a copy of `pixels` (bytes, rows `stride` apart)."""
+        return cls(_issued(_bitmap_from_pixels(width, height, format, alpha, bytes(pixels), stride)))
+
+    @classmethod
+    def decode(cls, data, writeable=False):
+        """A bitmap decoded from the bytes of a PNG, a JPEG or a WebP."""
+        data = bytes(data)
+        return cls(_issued(_bitmap_decode(data, len(data), 1 if writeable else 0)))
+
+    @staticmethod
+    def native_format():
+        """The pixel format the renderer keeps without a conversion."""
+        return _value(_bitmap_native_format())
+
+    @property
+    def pixel_width(self):
+        return _value(_bitmap_pixel_width(self.handle))
+
+    @property
+    def pixel_height(self):
+        return _value(_bitmap_pixel_height(self.handle))
+
+    @property
+    def generation(self):
+        """Raised by every release of a lock that wrote."""
+        return _value(_buffer_generation(self.handle))
+
+    def lock(self, access=BUFFER_WRITE):
+        return BufferLock(self, access)
+
+    def write_pixels(self, x, y, width, height, pixels, stride):
+        """Copies `pixels` into a rectangle (one copy, a lock and a release)."""
+        _check(_buffer_write(self.handle, x, y, width, height, bytes(pixels), stride))
+
+    def read_pixels(self, x, y, width, height, stride):
+        """A copy of the pixels of a rectangle, rows `stride` bytes apart."""
+        out = (_c.c_ubyte * (stride * height))()
+        _check(_buffer_read(self.handle, x, y, width, height, out, stride))
+        return bytes(out)
+'''
+
 
 def snake(words):
     return "_".join(words)
@@ -516,6 +650,8 @@ def generate(model, manifest=None):
               f"_BUFFER_TOO_SMALL = {statuses['FERRO_BUFFER_TOO_SMALL']}",
               f"_API_FINGERPRINT = {model['fingerprint']}",
               f"_SELECTION_FINGERPRINT = {selection.fingerprint}", "", ""]
+    if "images" in selection.groups:
+        lines += IMAGES.strip("\n").split("\n") + ["", ""]
     entries = [] if selection.full else [cls["entry"] for cls in model["classes"] if cls.get("entry") and selection.cls(cls)]
     lines.append("def _register_types():")
     if entries:

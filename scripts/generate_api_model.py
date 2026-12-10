@@ -152,6 +152,8 @@ C_TYPES = {
     "const uint8_t*": "bytes",
     "const void*": "pointer",
     "void*": "pointer",
+    "uint8_t*": "bytes_buffer",
+    "FerroBuffer*": "buffer",
     "int64_t*": "out_i64",
     "double*": "out_f64",
     "bool*": "out_bool",
@@ -318,6 +320,37 @@ SIGNAL_LAYOUT = {
     "apply": "ferro_signals_apply, the start of every frame commit and the end of every dispatch",
 }
 
+# Memory shared with the language (docs/c-abi.md, section 20): the one pattern of the ABI for a
+# buffer of pixels. A lock maps the memory of an object and describes it in `FerroBuffer` (the
+# fields below, in this order, with their offsets); the language reads and writes the rows in
+# place and releases the lock. A language that cannot read a structure passes NULL and asks
+# `ferro_buffer_field` for each field.
+BUFFER_LAYOUT = {
+    "lock": "ferro_buffer_lock",
+    "release": "ferro_buffer_release",
+    "field": "ferro_buffer_field",
+    "layout_version": 1,
+    "size": 48,
+    "fields": [
+        {"field": "layout", "type": "u32", "offset": 0, "doc": "the version of the layout"},
+        {"field": "format", "type": "i32", "offset": 4, "doc": "the pixel format"},
+        {"field": "alpha", "type": "i32", "offset": 8, "doc": "the alpha format"},
+        {"field": "width", "type": "i32", "offset": 12, "doc": "in pixels"},
+        {"field": "height", "type": "i32", "offset": 16, "doc": "in pixels"},
+        {"field": "stride", "type": "i32", "offset": 20, "doc": "the bytes from one row to the next"},
+        {"field": "data", "type": "pointer", "offset": 24, "doc": "the first byte of the first row"},
+        {"field": "length", "type": "i64", "offset": 32, "doc": "stride * height"},
+        {"field": "generation", "type": "u64", "offset": 40,
+         "doc": "raised by every release of a lock that wrote, from 1"},
+    ],
+    "access": [{"value": 1, "name": "read"}, {"value": 2, "name": "write"}, {"value": 3, "name": "read_write"}],
+    "pixel_formats": [
+        {"value": 1, "name": "bgra8888", "bytes": 4}, {"value": 2, "name": "rgba8888", "bytes": 4},
+        {"value": 3, "name": "rgb565", "bytes": 2}, {"value": 4, "name": "gray8", "bytes": 1},
+    ],
+    "alpha_formats": [{"value": 0, "name": "premul"}, {"value": 1, "name": "unpremul"}, {"value": 2, "name": "opaque"}],
+}
+
 # Controls written in another language (docs/c-abi.md, section 15): what a backend needs to
 # present a class registered through the ABI the way its language writes a class.
 CONTROL_LAYOUT = {
@@ -481,6 +514,7 @@ def build():
         "frame": FRAME_LAYOUT,
         "signals": SIGNAL_LAYOUT,
         "controls": CONTROL_LAYOUT,
+        "buffers": BUFFER_LAYOUT,
         "classes": out_classes,
         "properties": out_properties,
         "events": out_events,

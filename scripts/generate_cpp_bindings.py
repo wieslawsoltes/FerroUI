@@ -273,6 +273,98 @@ protected:
 };
 """
 
+# Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 20): the wrappers of the group of
+# calls `images`, emitted when the selection has it.
+IMAGES = r"""
+/// The memory of an object locked for `access` (docs/c-abi.md, section 20): the rows are read and
+/// written in place through `buffer()` and `row(y)`; the destructor (or `release`) gives the memory
+/// back, which raises the generation of the content after a write and shows the new pixels.
+class BufferLock {
+public:
+    BufferLock(const Object& object, std::int32_t access = FERRO_BUFFER_WRITE) {
+        lock_ = ferro_buffer_lock(object.handle(), access, &buffer_);
+        if (lock_ <= 0) {
+            detail::fail(static_cast<FerroStatus>(lock_));
+        }
+    }
+    BufferLock(const BufferLock&) = delete;
+    BufferLock& operator=(const BufferLock&) = delete;
+    BufferLock(BufferLock&& other) noexcept : lock_(std::exchange(other.lock_, 0)), buffer_(other.buffer_) {}
+    ~BufferLock() {
+        if (lock_ != 0) {
+            ferro_buffer_release(lock_);
+        }
+    }
+
+    const FerroBuffer& buffer() const noexcept { return buffer_; }
+    std::uint8_t* row(std::int32_t y) const noexcept {
+        return buffer_.data + static_cast<std::ptrdiff_t>(y) * buffer_.stride;
+    }
+    /// Gives the memory back now; the pointers of `buffer()` are no longer valid.
+    void release() { detail::check(ferro_buffer_release(std::exchange(lock_, 0))); }
+
+private:
+    std::int64_t lock_ = 0;
+    FerroBuffer buffer_{};
+};
+
+/// A bitmap (docs/c-abi.md, section 20): the `Source` of an `Image` or an `ImageBrush`. A
+/// writeable one is written in place through a `BufferLock`.
+class Bitmap final : public ObjectApi<Bitmap> {
+public:
+    using ObjectApi<Bitmap>::ObjectApi;
+
+    /// A writeable bitmap, transparent.
+    static Bitmap create(std::int32_t width, std::int32_t height, std::int32_t format = FERRO_PIXEL_BGRA8888,
+                         std::int32_t alpha = FERRO_ALPHA_PREMUL) {
+        return issued(ferro_bitmap_create(width, height, format, alpha));
+    }
+    /// A bitmap with a copy of `pixels`, rows `stride` bytes apart.
+    static Bitmap from_pixels(std::int32_t width, std::int32_t height, const void* pixels, std::int32_t stride,
+                              std::int32_t format = FERRO_PIXEL_BGRA8888, std::int32_t alpha = FERRO_ALPHA_PREMUL) {
+        return issued(ferro_bitmap_from_pixels(width, height, format, alpha, static_cast<const std::uint8_t*>(pixels),
+                                               stride));
+    }
+    /// A bitmap decoded from the bytes of a PNG, a JPEG or a WebP.
+    static Bitmap decode(const void* data, std::size_t length, bool writeable = false) {
+        return issued(ferro_bitmap_decode(static_cast<const std::uint8_t*>(data), static_cast<std::int64_t>(length),
+                                          writeable ? FERRO_BITMAP_WRITEABLE : 0));
+    }
+    /// The pixel format the renderer keeps without a conversion.
+    static std::int32_t native_format() { return static_cast<std::int32_t>(value(ferro_bitmap_native_format())); }
+
+    std::int32_t pixel_width() const { return static_cast<std::int32_t>(value(ferro_bitmap_pixel_width(handle()))); }
+    std::int32_t pixel_height() const { return static_cast<std::int32_t>(value(ferro_bitmap_pixel_height(handle()))); }
+    /// Raised by every release of a lock that wrote.
+    std::uint64_t generation() const { return static_cast<std::uint64_t>(value(ferro_buffer_generation(handle()))); }
+    BufferLock lock(std::int32_t access = FERRO_BUFFER_WRITE) const { return BufferLock(*this, access); }
+    /// Copies `pixels` into a rectangle (one copy, a lock and a release).
+    void write_pixels(std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height, const void* pixels,
+                      std::int32_t stride) {
+        detail::check(ferro_buffer_write(handle(), x, y, width, height, static_cast<const std::uint8_t*>(pixels), stride));
+    }
+    /// Copies the pixels of a rectangle into `pixels`, rows `stride` bytes apart.
+    void read_pixels(std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height, void* pixels,
+                     std::int32_t stride) const {
+        detail::check(ferro_buffer_read(handle(), x, y, width, height, static_cast<std::uint8_t*>(pixels), stride));
+    }
+
+private:
+    static Bitmap issued(FerroHandle handle) {
+        if (handle == 0) {
+            detail::fail(ferro_last_error_code());
+        }
+        return Bitmap(detail::Adopt{}, handle);
+    }
+    static std::int64_t value(std::int64_t result) {
+        if (result < 0) {
+            detail::fail(static_cast<FerroStatus>(result));
+        }
+        return result;
+    }
+};
+"""
+
 RUN = r"""
 /// Checks that the library is the one of these bindings: its ABI, the model its IDs come from, and
 /// the selection it was built for (0 is a library of every class).
@@ -550,6 +642,8 @@ def generate(model, manifest=None):
     lines += RUNTIME.rstrip("\n").split("\n")
     lines += ["", f"inline constexpr std::int64_t api_fingerprint = {_int64(model['fingerprint'])};",
               f"inline constexpr std::int64_t selection_fingerprint = {_int64(selection.fingerprint)};", ""]
+    if "images" in selection.groups:
+        lines += IMAGES.strip("\n").split("\n") + [""]
     # The enumerations the classes of the selection use.
     used = set()
     classes = ordered(model, selection)
