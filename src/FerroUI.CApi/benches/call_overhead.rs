@@ -37,6 +37,11 @@
 //!   the Rust control; a write and a read of a registered property against a built-in one of the
 //!   same kind (`MinWidth`: a number that affects the measure).
 //!
+//! - asynchronous operations (section 20): a whole round trip of an operation of the caller (make,
+//!   attach a completion callback, add a text result, complete, the callback from the dispatcher,
+//!   read the result, release) against one job posted to the dispatcher and run, the floor of any
+//!   completion delivered from the dispatcher.
+//!
 //! `CALL_OVERHEAD_FILTER=<text>` runs only the cases whose name contains the text, and
 //! `CALL_OVERHEAD_SCALE=<n>` multiplies the operations per sample (a long run of one case for a
 //! profiler).
@@ -522,6 +527,47 @@ fn main() {
     }
 
     controls();
+    operations();
+}
+
+static COMPLETED: AtomicU64 = AtomicU64::new(0);
+
+unsafe extern "C" fn on_completed(token: i64, _operation: i64, _status: FerroStatus) -> i64 {
+    COMPLETED.fetch_add(token as u64, Ordering::Relaxed);
+    0
+}
+
+/// Asynchronous operations (docs/c-abi.md, section 20).
+fn operations() {
+    if !selected("operation: round trip") {
+        return;
+    }
+    use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+    let dispatcher = Dispatcher::ui_thread();
+    static POSTED: AtomicU64 = AtomicU64::new(0);
+    let rust = measure_n(10_000, |_| {
+        dispatcher.post(
+            || {
+                POSTED.fetch_add(1, Ordering::Relaxed);
+            },
+            DispatcherPriority::NORMAL,
+        );
+        dispatcher.run_jobs(None);
+    });
+    let abi = measure_n(10_000, |_| {
+        let operation = ferro_operation_new();
+        ferro_operation_on_complete(operation, Some(on_completed), 1);
+        // SAFETY: a NUL-terminated literal.
+        unsafe {
+            ferro_operation_add_str(operation, c"done".as_ptr(), -1);
+            ferro_operation_complete(operation, FERRO_OK, std::ptr::null(), 0);
+        }
+        ferro_run_jobs();
+        black_box(ferro_operation_cstr(operation, 0));
+        ferro_operation_release(operation);
+    });
+    assert!(COMPLETED.load(Ordering::Relaxed) > 0);
+    report("operation: round trip (vs one posted job)", rust, abi);
 }
 
 /// A control written in Rust: what the class registered through the ABI does, for comparison.
