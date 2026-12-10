@@ -914,7 +914,7 @@ impl ModelEmitTypes {
     /// | Registration | Casts |
     /// |---|---|
     /// | `register_cast::<A, B>` | `A` to `B`: any two types |
-    /// | `register_nullable::<T>` | `T` to `Option<T>` |
+    /// | `register_nullable::<T>`, `register_nullable_enum::<T>` | `T` to `Option<T>` |
     /// | `register_reference::<T>` | between `T`, `Rc<T>` and `Option<Rc<T>>` |
     /// | `register_object::<T>` | `Ref<T>` to `Option<Ref<T>>` |
     /// | `register_element_ref::<T>` | between `Ref<T>`, `ElementRef<T>` and their nullable forms |
