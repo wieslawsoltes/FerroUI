@@ -10,7 +10,7 @@
     "name": "ferro_abi_version",
     "returns": "i32",
     "params": [],
-    "doc": "The version of the ABI ([`FERRO_ABI_VERSION`]). A binding checks it before its first call. Any thread."
+    "doc": "The version of the ABI ([`FERRO_ABI_VERSION`]). A binding checks it before its first call. Never fails. Any thread."
    },
    {
     "name": "ferro_show",
@@ -186,7 +186,7 @@
     "name": "ferro_last_error",
     "returns": "utf8",
     "params": [],
-    "doc": "The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the end; an empty string when none has failed. Successful calls leave it as it is (as `errno`). The text stays valid until the next failure on the thread. Any thread."
+    "doc": "The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the end; an empty string when none has failed. Successful calls leave it as it is (as `errno`). The text stays valid until the next failure on the thread. Never fails. Any thread."
    },
    {
     "name": "ferro_last_error_code",
@@ -220,7 +220,7 @@
       "type": "handle"
      }
     ],
-    "doc": "The vertical position of the pointer of the routed event being handled; see [`ferro_event_x`]. UI thread only."
+    "doc": "The vertical position of the pointer of the routed event being handled; see [`ferro_event_x`] (NaN on a failure, recorded). UI thread only."
    },
    {
     "name": "ferro_event_button",
@@ -312,7 +312,7 @@
       "type": "callback:FerroReleaseFn"
      }
     ],
-    "doc": "[`ferro_subscribe`] with a `void *` in place of the token: `function` is called with `user_data`, and `release` (which may be `NULL`) is called with it once the handler is gone, removed by [`ferro_unsubscribe`] or dropped with its object. If the subscription fails, `release` is called before this returns. UI thread only."
+    "doc": "[`ferro_subscribe`] with a `void *` in place of the token: `function` is called with `user_data`, and `release` (which may be `NULL`) is called with it once the handler is gone, removed by [`ferro_unsubscribe`] or dropped with its object. Returns a positive subscription ID for [`ferro_unsubscribe`], or a negative status; if the subscription fails, `release` is called before this returns. UI thread only."
    },
    {
     "name": "ferro_unsubscribe",
@@ -567,7 +567,7 @@
       "type": "handle"
      }
     ],
-    "doc": "The data of an instance of a foreign class (`NULL` for none or on a failure, recorded). UI thread only."
+    "doc": "The data of an instance of a foreign class: the pointer given to [`ferro_object_set_data`], owned by the caller until the release function of the instance is called with it (`NULL` for none or on a failure, recorded). UI thread only."
    },
    {
     "name": "ferro_property_register",
@@ -1285,13 +1285,13 @@
     "name": "ferro_frame_event_text",
     "returns": "utf8",
     "params": [],
-    "doc": "The text of the value property of the event being dispatched, NUL-terminated and owned by the library until the next event; empty for a binding without a value property or outside a dispatch. UI thread only."
+    "doc": "The text of the value property of the event being dispatched, NUL-terminated and owned by the library until the next event; empty for a binding without a value property or outside a dispatch. Never fails. UI thread only."
    },
    {
     "name": "ferro_frame_event_f64",
     "returns": "f64",
     "params": [],
-    "doc": "The value property of the event being dispatched as a number (`0` when it is not one). UI thread only."
+    "doc": "The value property of the event being dispatched as a number (`0` when it is not one). Never fails. UI thread only."
    },
    {
     "name": "ferro_frame_find",
@@ -1367,13 +1367,13 @@
     "name": "ferro_api_fingerprint",
     "returns": "i64",
     "params": [],
-    "doc": "The fingerprint of the stable IDs of this library: the one of the API model it was built with (`bindings/model/ferroui-api.json`). A binding generated from the model compares it with its own at start; a different value means its ID constants are not the IDs of this library. Any thread."
+    "doc": "The fingerprint of the stable IDs of this library: the one of the API model it was built with (`bindings/model/ferroui-api.json`). A binding generated from the model compares it with its own at start; a different value means its ID constants are not the IDs of this library. Never fails. Any thread."
    },
    {
     "name": "ferro_selection_fingerprint",
     "returns": "i64",
     "params": [],
-    "doc": "The fingerprint of the selection of classes and calls the library was built for (`scripts/capi/app_library.py`, docs/c-abi.md, section 17): `0` for a library of every class and call (the full and the by-use builds of the crate). A binding generated from the same selection has the same value (`selectionFingerprint()` of the Osprey bindings, `FERRO_APP_SELECTION_FINGERPRINT` of the C header the generator writes); a binding accepts a library whose value is `0` or its own. Any thread."
+    "doc": "The fingerprint of the selection of classes and calls the library was built for (`scripts/capi/app_library.py`, docs/c-abi.md, section 17): `0` for a library of every class and call (the full and the by-use builds of the crate). A binding generated from the same selection has the same value (`selectionFingerprint()` of the Osprey bindings, `FERRO_APP_SELECTION_FINGERPRINT` of the C header the generator writes); a binding accepts a library whose value is `0` or its own. Never fails. Any thread."
    },
    {
     "name": "ferro_type_id",
@@ -1418,7 +1418,7 @@
       "type": "i64"
      }
     ],
-    "doc": "The event ID of the name `name` (`Click`): a routed event of the class of the object or of a base class, or an event its metadata declares; `Button.Click` is the routed event a class owns, for a handler on an ancestor of the objects that raise it. As for [`ferro_property_id`], the ID is the name, checked when it is first used with a class. Any thread."
+    "doc": "The event ID of the name `name` (`Click`): a routed event of the class of the object or of a base class, or an event its metadata declares; `Button.Click` is the routed event a class owns, for a handler on an ancestor of the objects that raise it. As for [`ferro_property_id`], the ID is the name, checked when it is first used with a class. A negative status for a name that is `NULL` or not UTF-8. Any thread."
    },
    {
     "name": "ferro_markup_load",
@@ -1696,7 +1696,7 @@
       "type": "i64"
      }
     ],
-    "doc": "Clears `changed` bits of the slot for a language that cannot write memory, and returns whether it was set. Any thread."
+    "doc": "Clears `changed` bits of the slot for a language that cannot write memory, and returns whether it was set; `false` for a slot that is not in the table (recorded). Any thread."
    },
    {
     "name": "ferro_init",
@@ -1708,7 +1708,7 @@
     "name": "ferro_is_ui_thread",
     "returns": "bool",
     "params": [],
-    "doc": "Whether the calling thread is the UI thread. Any thread."
+    "doc": "Whether the calling thread is the UI thread. Never fails. Any thread."
    },
    {
     "name": "ferro_post",
@@ -1738,7 +1738,7 @@
       "type": "pointer"
      }
     ],
-    "doc": "[`ferro_post`] with a `void *` for the work in place of a token: runs `function(user_data)` on the UI thread once. Work that is still queued when the application ends does not run, and its user data is not released."
+    "doc": "[`ferro_post`] with a `void *` for the work in place of a token: runs `function(user_data)` on the UI thread once. Work that is still queued when the application ends does not run, and its user data is not released. Any thread, the UI thread included (the work then runs later, not inside the call)."
    },
    {
     "name": "ferro_run_jobs",

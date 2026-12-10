@@ -1230,3 +1230,72 @@ the next wake, background processing runs in the next pump.
 their sizing and input; the Flutter sample on each; the pump of the X11 loop and of the Windows
 message queue from a host without a loop of its own; the cost of a pump against the loop of the
 platform.
+
+## 20. The quality guard
+
+The C ABI does not lose quality: every pull request that changes the ABI, the header, the API
+model, the bindings or their generators runs the job `C ABI quality guard` of `capi.yml`, which
+needs no build and is required. Its checks are scripts of the standard library of Python, run the
+same way locally:
+
+```sh
+python3 scripts/release/capi_abi_check.py --git origin/main   # compatibility
+python3 scripts/release/capi_conventions.py                   # conventions and the hand-written core
+python3 scripts/release/capi_conventions.py --list            # every finding, the baseline included
+python3 -m unittest discover -s scripts/release -p 'test_capi_*.py'
+```
+
+### 20.1 Compatibility
+
+`capi_abi_check.py` compares the header with main's. Every declaration of main's header (a
+function, a constant, a callback type, a structure with its fields in order) must be in the new
+one unchanged, apart from the names of parameters.
+
+- A removal or a change needs `FERRO_ABI_VERSION` raised by exactly one
+  (docs/release-components.md, section 1.4).
+- Additions keep the version: a raise without a break fails, as a break without a raise does.
+- A statement of either header that the checker cannot read as a declaration fails, so a new
+  kind of declaration is compared, not skipped.
+
+### 20.2 Conventions
+
+`capi_conventions.py` lints every declaration of the header and every function of the API model
+(`abi.functions`, and the entries a generator marks `"generated": true`). Hand-written and
+generated functions are held to the same rules:
+
+| Rule | What it asks |
+| --- | --- |
+| `doc` | a documentation comment on every function and callback type |
+| `threading` | the comment says `UI thread only.` or `Any thread.` |
+| `ownership` | a returned handle is `reference counted` (the caller releases it) or `borrowed`; a returned pointer says who owns it and until when |
+| `status` | the function returns `FerroStatus`, or its comment says what a failure returns (a negative status, `0` or `NULL` on a failure, recorded, an error code) or that it never fails |
+| `string-length` | a string or a block of bytes is followed by its length, an `int64_t` |
+| `out-last` | out-parameters (a pointer written through; a buffer, its capacity, its length) come after every other parameter |
+| `callback-user-data` | the first parameter of a callback type is a `void *` or an `int64_t` token or tag |
+| `naming` | `ferro_<area>_<verb>` in lower case, `Ferro<Name>` types, `Ferro<Name>Fn` callback types, `FERRO_<NAME>` constants |
+
+The baseline, `bindings/model/conventions-baseline.json`, lists the findings that are on purpose,
+each with its reason: the single-word verbs of layer 1 (`ferro_create`, `ferro_retain`,
+`ferro_subscribe`, ...), named before the scheme and called by every binding, and the
+NUL-terminated fallback of `ferro_get_cstr_or`. The list only shrinks: an entry that finds nothing
+any more fails the check, and so does an entry without a reason. A new function meets every rule.
+
+### 20.3 The hand-written core
+
+`bindings/model/hand-written.json` lists the functions, types and constants written by hand. A
+generator (#2107) never emits, shadows or changes them, and generated code may call them. The
+check fails when:
+
+- a Rust file of the crate whose first line says `@generated` (as `api_types.rs` and
+  `api_ids.rs` do) declares a name of the core, or the model marks an entry of it generated;
+- a name of the core is not in the header, or is defined in no hand-written file;
+- a declaration of the header is neither in the core nor generated. A pull request that adds a
+  hand-written function, type or constant adds its name to the core;
+- the ABI version of the model is not the header's.
+
+**For the other C ABI stacks.** The parts of #2081 add each new hand-written name to
+`hand-written.json`, write comments that meet the rules (every new function says its thread and,
+when it does not return `FerroStatus`, its failure), and keep `FERRO_ABI_VERSION` unless main's
+declarations change. The generator of #2107 writes its Rust files with `@generated` in their
+first line and marks its model entries `"generated": true`, and its output passes the same lint.
+

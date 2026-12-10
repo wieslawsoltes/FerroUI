@@ -12,9 +12,15 @@ old header must be in the new one unchanged:
 - a function with its return type and parameters.
 
 A declaration that is only in the new header is an addition, which keeps the ABI version. A
-declaration that is gone or changed breaks the ABI, which is allowed only when `FERRO_ABI_VERSION` of
-the new header is larger than that of the old one. The exit status is 1 when the ABI is broken
-without the version raised, else 0, with the additions and the breaks listed.
+declaration that is gone or changed breaks the ABI, which needs `FERRO_ABI_VERSION` of the new header
+to be the old one plus one. The check is strict (#2109):
+- a break without the version raised fails;
+- a version raised without a break fails (additions keep it), and so does one raised by more than
+  one or lowered;
+- a statement of either header that the parser does not read as a declaration fails, so that a new
+  kind of declaration is compared, not skipped.
+The exit status is 1 when one of these fails, else 0, with the additions and the breaks listed. The
+conventions of the declarations and the hand-written core are checked by `capi_conventions.py`.
 
 `--git <ref>` takes the old header from that commit (`git show <ref>:<path>`); the new one is the
 file of the working tree unless it is given.
@@ -80,8 +86,9 @@ def split_top_level(text):
     return parts
 
 
-def declarations(text):
-    """The declarations of a header: {name: (kind, signature)}."""
+def declarations(text, unread=None):
+    """The declarations of a header: {name: (kind, signature)}. The statements that are not
+    declarations are added to `unread` when it is a list."""
     result = {}
     text = strip_comments(text)
     for match in re.finditer(r"^\s*#\s*define\s+([A-Za-z_][A-Za-z0-9_]*)[ \t]+([^\n]+)$", text, flags=re.M):
@@ -96,6 +103,8 @@ def declarations(text):
         kind, name, signature = classify(statement)
         if name:
             result[name] = (kind, signature)
+        elif unread is not None:
+            unread.append(normalize(statement))
     return result
 
 
@@ -154,6 +163,28 @@ def version(found):
         return None
 
 
+def unread_statements(text):
+    """The statements of a header that the parser does not read as declarations."""
+    unread = []
+    declarations(text, unread)
+    return unread
+
+
+def verdict(breaks, old_version, new_version):
+    """The error of a comparison, or None: see the documentation of the module."""
+    if old_version is None or new_version is None:
+        return f"{VERSION} not found in both headers"
+    if new_version < old_version:
+        return f"{VERSION} went down ({old_version} -> {new_version})"
+    if breaks and new_version == old_version:
+        return f"the ABI is broken without raising {VERSION} (docs/release-components.md, section 1.4)"
+    if not breaks and new_version != old_version:
+        return f"{VERSION} was raised without a break: additions keep the version"
+    if new_version > old_version + 1:
+        return f"{VERSION} was raised by more than one ({old_version} -> {new_version})"
+    return None
+
+
 def compare(old_text, new_text):
     """(additions, breaks, old version, new version)."""
     old, new = declarations(old_text), declarations(new_text)
@@ -194,23 +225,22 @@ def main():
         old_name = options.headers[0]
     new_text = open(new_path, encoding="utf-8").read()
     additions, breaks, old_version, new_version = compare(old_text, new_text)
-    if old_version is None or new_version is None:
-        print(f"error: {VERSION} not found in both headers", file=sys.stderr)
-        return 1
     print(f"ABI {old_version} ({old_name}) -> {new_version} ({new_path}): "
           f"{len(additions)} additions, {len(breaks)} breaks")
     for name in additions:
         print(f"  added {name}")
     for line in breaks:
         print(f"  {line}")
-    if new_version < old_version:
-        print(f"error: {VERSION} went down", file=sys.stderr)
-        return 1
-    if breaks and new_version == old_version:
-        print(f"error: the ABI is broken without raising {VERSION} (docs/release-components.md, section 1.4)",
-              file=sys.stderr)
-        return 1
-    return 0
+    failed = False
+    for name, text in ((old_name, old_text), (new_path, new_text)):
+        for statement in unread_statements(text):
+            print(f"error: {name}: a statement that is not read as a declaration: {statement}", file=sys.stderr)
+            failed = True
+    error = verdict(breaks, old_version, new_version)
+    if error:
+        print(f"error: {error}", file=sys.stderr)
+        failed = True
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
