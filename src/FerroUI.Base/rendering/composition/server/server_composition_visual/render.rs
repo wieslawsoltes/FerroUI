@@ -7,11 +7,22 @@ use crate::rendering::composition::server::{
     render_scope, CompositorPools, IDirtyRectTracker, LitContent, ServerDrawItems, ServerVisualRenderContext,
 };
 use crate::{Matrix, Vector};
+use smallvec::SmallVec;
 use std::rc::Rc;
 
 pub(super) struct RenderContext<'a> {
     pub(super) canvas: &'a mut dyn IDrawingContextImpl,
     dirty_rects: Option<Rc<dyn IDirtyRectTracker>>,
+    /// Individual finalized dirty rectangles in world space (empty when using single clip).
+    dirty_world_rects: SmallVec<[LtrbRect; 16]>,
+    /// Cached walk-space dirty rects & origin for `(cached_walk_transform, cached_walk_clip)`
+    /// so `next_child` transforms the rects once per container instead of once per child hit.
+    cached_walk_valid: bool,
+    cached_walk_straight: bool,
+    cached_walk_transform: Matrix,
+    cached_walk_clip: LtrbRect,
+    cached_walk_rects: SmallVec<[LtrbRect; 16]>,
+    cached_walk_origin: LtrbRect,
     pub(super) pools: &'a CompositorPools,
     render_children: bool,
     walk_context: TreeWalkContext,
@@ -49,11 +60,18 @@ impl<'a> RenderContext<'a> {
         skip_root_visual_transform: bool,
         rendering_to_bitmap_cache: bool,
     ) -> Self {
+        let mut dirty_world_rects = SmallVec::new();
         if let Some(tracker) = &dirty_rects {
             let dirty_clip = tracker.combined_rect();
             let is_single = tracker.is_single_dirty_rect_tracker();
             if is_single {
                 dirty_rects = None;
+            } else {
+                tracker.collect_dirty_rects(&mut dirty_world_rects);
+                dirty_world_rects.retain(|r| !r.is_zero_size());
+                if dirty_world_rects.len() <= 1 {
+                    dirty_world_rects.clear();
+                }
             }
             clip = clip.intersect_or_empty(dirty_clip);
         }
@@ -63,6 +81,13 @@ impl<'a> RenderContext<'a> {
         Self {
             canvas,
             dirty_rects,
+            dirty_world_rects,
+            cached_walk_valid: false,
+            cached_walk_straight: false,
+            cached_walk_transform: Matrix::IDENTITY,
+            cached_walk_clip: LtrbRect::default(),
+            cached_walk_rects: SmallVec::new(),
+            cached_walk_origin: LtrbRect::default(),
             pools,
             render_children,
             root_visual,
@@ -221,41 +246,82 @@ fn span_in_walk_space(from: f64, to: f64, scale: f64, offset: f64) -> Option<(f6
 }
 
 impl RenderContext<'_> {
-    /// The clip of the walk and the origin of the world, in the space the walk is in and each a
-    /// little larger than it is (section 9.48). `None` with a transform that turns or skews: the
-    /// bounds of a child in the world are then not those of its bounds here.
-    fn clip_and_origin_in_walk_space(&self) -> Option<(LtrbRect, LtrbRect)> {
+    /// Refreshes the cached walk-space dirty clip rectangles and world origin for the current
+    /// `(walk_context.transform, walk_context.clip)`. Returns `false` when the transform turns
+    /// or skews so bounds in walk space cannot be checked directly.
+    fn ensure_walk_space_clips(&mut self) -> bool {
         let m = self.walk_context.transform;
+        let clip = self.walk_context.clip;
+        if self.cached_walk_valid && self.cached_walk_transform == m && self.cached_walk_clip == clip {
+            return self.cached_walk_straight;
+        }
+        self.cached_walk_valid = true;
+        self.cached_walk_transform = m;
+        self.cached_walk_clip = clip;
+        self.cached_walk_rects.clear();
         let straight = m.m12 == 0.0 && m.m21 == 0.0 && !m.contains_perspective();
         if !straight || m.m11 == 0.0 || m.m22 == 0.0 || !(m.m11 + m.m22 + m.m31 + m.m32).is_finite() {
-            return None;
+            self.cached_walk_straight = false;
+            return false;
         }
-        let clip = self.walk_context.clip;
-        let (left, right) = span_in_walk_space(clip.left, clip.right, m.m11, m.m31)?;
-        let (top, bottom) = span_in_walk_space(clip.top, clip.bottom, m.m22, m.m32)?;
-        let (origin_left, origin_right) = span_in_walk_space(0.0, 0.0, m.m11, m.m31)?;
-        let (origin_top, origin_bottom) = span_in_walk_space(0.0, 0.0, m.m22, m.m32)?;
-        Some((
-            LtrbRect::new(left, top, right, bottom),
-            LtrbRect::new(origin_left, origin_top, origin_right, origin_bottom),
-        ))
+        let Some((origin_left, origin_right)) = span_in_walk_space(0.0, 0.0, m.m11, m.m31) else {
+            self.cached_walk_straight = false;
+            return false;
+        };
+        let Some((origin_top, origin_bottom)) = span_in_walk_space(0.0, 0.0, m.m22, m.m32) else {
+            self.cached_walk_straight = false;
+            return false;
+        };
+        self.cached_walk_origin = LtrbRect::new(origin_left, origin_top, origin_right, origin_bottom);
+
+        if self.dirty_world_rects.is_empty() {
+            let Some((left, right)) = span_in_walk_space(clip.left, clip.right, m.m11, m.m31) else {
+                self.cached_walk_straight = false;
+                return false;
+            };
+            let Some((top, bottom)) = span_in_walk_space(clip.top, clip.bottom, m.m22, m.m32) else {
+                self.cached_walk_straight = false;
+                return false;
+            };
+            self.cached_walk_rects.push(LtrbRect::new(left, top, right, bottom));
+        } else {
+            for dirty in &self.dirty_world_rects {
+                let clipped = clip.intersect_or_empty(*dirty);
+                if clipped.is_zero_size() {
+                    continue;
+                }
+                let Some((left, right)) = span_in_walk_space(clipped.left, clipped.right, m.m11, m.m31) else {
+                    self.cached_walk_straight = false;
+                    return false;
+                };
+                let Some((top, bottom)) = span_in_walk_space(clipped.top, clipped.bottom, m.m22, m.m32) else {
+                    self.cached_walk_straight = false;
+                    return false;
+                };
+                self.cached_walk_rects.push(LtrbRect::new(left, top, right, bottom));
+            }
+        }
+        self.cached_walk_straight = true;
+        true
     }
 }
 
 impl IServerTreeVisitor for RenderContext<'_> {
     fn next_child(&mut self, container: &Rc<ServerCompositionVisual>, from: usize, _count: usize) -> usize {
-        // A child whose bounds in the world do not meet the clip of the walk is counted and left
-        // (`handle_pre_graph_transform_clip_opacity`): the clip of the child is within the clip
-        // of the walk, or it is the empty rectangle at the origin of the world, which only bounds
-        // around that origin meet. The table has the bounds of every child, and tells the
-        // children that are left without a look at them. A render that stops at a visual, or
-        // whose next visual is drawn without its transform, looks at every visual.
+        // A child whose bounds in the world do not meet any active dirty clip of the walk is
+        // counted and left (`handle_pre_graph_transform_clip_opacity`): the clip of the child is
+        // within the clip of the walk, or it is the empty rectangle at the origin of the world,
+        // which only bounds around that origin meet. The table has the bounds of every child, and
+        // tells the children that are left without a look at them. A render that stops at a visual,
+        // or whose next visual is drawn without its transform, looks at every visual.
         if self.stop_at.is_some() || self.skip_next_visual_transform {
             return from;
         }
         let Some(children) = container.children() else { return from };
-        let Some((clip, origin)) = self.clip_and_origin_in_walk_space() else { return from };
-        let next = children.next_child_in(from, clip, origin);
+        if !self.ensure_walk_space_clips() {
+            return from;
+        }
+        let next = children.next_child_in_rects(from, &self.cached_walk_rects, self.cached_walk_origin);
         if next > from {
             self.visited_visuals += (next - from) as i32;
             if container.has_draw_items() {
