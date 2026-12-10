@@ -15,9 +15,9 @@
 //! holds a counted reference to its object, so the memory stays valid until the release even when
 //! the language releases the handle of the object in between.
 //!
-//! **Sources.** What can be locked is a [`BufferProvider`]: the bitmaps of `images.rs`, and what a
+//! **Providers.** What can be locked is a [`BufferProvider`]: the bitmaps of `images.rs`, and what a
 //! later part registers with [`register_provider`] (a function that answers for the objects of its
-//! kind). The pattern, the fields and the rules stay the same for every source.
+//! kind). The pattern, the fields and the rules stay the same for every provider.
 
 use crate::error::{status, status_or_value, Error, Result};
 use crate::handles;
@@ -109,20 +109,20 @@ pub(crate) trait BufferProvider {
     fn lock(&self, access: i32) -> Result<Rc<dyn ILockedFramebuffer>>;
 
     /// Called once after the framebuffer of a lock was disposed: `written` when the lock could
-    /// write. A source raises its generation and invalidates what shows it.
+    /// write. A provider raises its generation and invalidates what shows it.
     fn unlocked(&self, written: bool);
 
     /// The generation of the content.
     fn generation(&self) -> u64;
 }
 
-/// Answers whether an object is a source of a kind, and gives it.
+/// Answers whether an object is a provider of a kind, and gives it.
 pub(crate) type ProviderOf = fn(&Ref<FerroObject>) -> Option<Rc<dyn BufferProvider>>;
 
-/// A lock that runs: the object it keeps alive, its source, its memory and its access.
+/// A lock that runs: the object it keeps alive, its provider, its memory and its access.
 struct Lock {
     object: Ref<FerroObject>,
-    source: Rc<dyn BufferProvider>,
+    provider: Rc<dyn BufferProvider>,
     framebuffer: Rc<dyn ILockedFramebuffer>,
     access: i32,
 }
@@ -135,18 +135,18 @@ struct Slot {
 struct Locks {
     slots: Vec<Slot>,
     free: Vec<u32>,
-    /// The kinds of sources, registered by the first call that makes an object of the kind.
+    /// The kinds of providers, registered by the first call that makes an object of the kind.
     providers: Vec<ProviderOf>,
 }
 
 static LOCKS: UiCell<Locks> = UiCell::new(Locks { slots: Vec::new(), free: Vec::new(), providers: Vec::new() });
 
-/// Registers a kind of source: `source_of` answers for the objects of the kind. Called by the
+/// Registers a kind of provider: `answers` answers for the objects of the kind. Called by the
 /// first call that makes such an object, so a program that makes none links none of it.
-pub(crate) fn register_provider(source_of: ProviderOf) -> Result<()> {
+pub(crate) fn register_provider(answers: ProviderOf) -> Result<()> {
     LOCKS.with(|locks| {
-        if !locks.providers.iter().any(|known| std::ptr::fn_addr_eq(*known, source_of)) {
-            locks.providers.push(source_of);
+        if !locks.providers.iter().any(|known| std::ptr::fn_addr_eq(*known, answers)) {
+            locks.providers.push(answers);
         }
     })
 }
@@ -238,7 +238,7 @@ fn describe(lock: &Lock) -> FerroBuffer {
         stride,
         data: framebuffer.address(),
         length: i64::from(stride) * i64::from(size.height),
-        generation: lock.source.generation(),
+        generation: lock.provider.generation(),
     }
 }
 
@@ -266,9 +266,9 @@ pub unsafe extern "C" fn ferro_buffer_lock(object: FerroHandle, access: i32, buf
         if locked {
             return Err(Error::new(FERRO_INVALID_STATE, "the object is locked already: release its lock first"));
         }
-        let source = provider_of(&object)?;
-        let framebuffer = source.lock(access)?;
-        let lock = Lock { object, source, framebuffer, access };
+        let provider = provider_of(&object)?;
+        let framebuffer = provider.lock(access)?;
+        let lock = Lock { object, provider, framebuffer, access };
         if !buffer.is_null() {
             // SAFETY: checked for NULL; the caller passes a pointer to a `FerroBuffer`.
             unsafe { buffer.write(describe(&lock)) };
@@ -328,7 +328,7 @@ pub extern "C" fn ferro_buffer_release(lock: i64) -> FerroStatus {
         let taken = taken.ok_or_else(|| bad_lock(lock))?;
         // Out of the table: what the release runs (an invalidation) may lock again.
         taken.framebuffer.dispose();
-        taken.source.unlocked(taken.access & FERRO_BUFFER_WRITE != 0);
+        taken.provider.unlocked(taken.access & FERRO_BUFFER_WRITE != 0);
         drop(taken);
         Ok(())
     })
