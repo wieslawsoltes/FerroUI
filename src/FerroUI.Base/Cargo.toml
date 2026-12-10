@@ -26,6 +26,8 @@ autotests = false
 path = "lib.rs"
 
 [features]
+# On-demand per-window UI profiling, enabled by the runtime inspector.
+ui-profiling = []
 # The JSON of Chromium's custom clipboard format map, which exchanges application formats with a
 # browser. Off by default: an application that does not enable it neither publishes nor reads the
 # map and links no JSON library. Enabled by `ferroui-edit`.
