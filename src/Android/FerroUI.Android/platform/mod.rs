@@ -12,6 +12,8 @@ pub(crate) mod android_insets_manager;
 pub(crate) mod android_launcher;
 #[cfg(target_os = "android")]
 pub(crate) mod android_native_control_host_impl;
+#[cfg(feature = "alerts")]
+pub(crate) mod android_platform_dialog;
 pub(crate) mod android_platform_feedback;
 pub(crate) mod android_text_magnifier;
 pub(crate) mod android_text_menu;
