@@ -78,6 +78,8 @@ mod mac_os_activatable_lifetime;
 mod mac_os_mounted_volume_info_provider;
 #[cfg(target_os = "macos")]
 mod mac_os_native_menu_commands;
+#[cfg(all(target_os = "macos", feature = "alerts"))]
+mod mac_os_platform_dialog;
 #[cfg(target_os = "macos")]
 mod menu_action_callback;
 #[cfg(target_os = "macos")]
