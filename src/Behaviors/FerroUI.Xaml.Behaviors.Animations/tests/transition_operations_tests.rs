@@ -19,10 +19,22 @@ fn add_remove_and_clear_manage_transitions() {
     let second = DoubleTransition::new();
     second.set_property(Some(Layoutable::width_property().as_property()));
 
-    assert!(TransitionOperations::add(Some(element), Some(first.upcast_ref::<TransitionBase>())));
-    assert!(TransitionOperations::add(Some(element), Some(second.upcast_ref::<TransitionBase>())));
-    assert_eq!(target.transitions().map(|transitions| transitions.count()), Some(2));
-    assert!(TransitionOperations::remove(Some(element), Some(first.upcast_ref::<TransitionBase>())));
+    assert!(TransitionOperations::add(
+        Some(element),
+        Some(first.upcast_ref::<TransitionBase>())
+    ));
+    assert!(TransitionOperations::add(
+        Some(element),
+        Some(second.upcast_ref::<TransitionBase>())
+    ));
+    assert_eq!(
+        target.transitions().map(|transitions| transitions.count()),
+        Some(2)
+    );
+    assert!(TransitionOperations::remove(
+        Some(element),
+        Some(first.upcast_ref::<TransitionBase>())
+    ));
     assert_eq!(target.transitions().expect("transitions").count(), 1);
     assert!(TransitionOperations::clear(Some(element)));
     assert_eq!(target.transitions().expect("transitions").count(), 0);
@@ -39,7 +51,10 @@ fn replace_returns_previous_collection() {
     let result = TransitionOperations::replace(&target, Some(replacement.clone()));
 
     assert!(result.expect("the previous collection").ptr_eq(&previous));
-    assert!(target.transitions().expect("the replacement").ptr_eq(&replacement));
+    assert!(target
+        .transitions()
+        .expect("the replacement")
+        .ptr_eq(&replacement));
 }
 
 #[test]
@@ -60,8 +75,9 @@ fn observe_reports_current_and_replacement_collections_until_disposed() {
 
     {
         let observed = observed.clone();
-        let subscription =
-            TransitionOperations::observe(&target, move |transitions| observed.borrow_mut().push(transitions));
+        let subscription = TransitionOperations::observe(&target, move |transitions| {
+            observed.borrow_mut().push(transitions)
+        });
         target.set_transitions(Some(replacement.clone()));
         subscription.dispose();
     }
@@ -71,7 +87,10 @@ fn observe_reports_current_and_replacement_collections_until_disposed() {
     let observed = observed.borrow();
     assert_eq!(observed.len(), 2);
     assert!(observed[0].is_none());
-    assert!(observed[1].as_ref().expect("the replacement").ptr_eq(&replacement));
+    assert!(observed[1]
+        .as_ref()
+        .expect("the replacement")
+        .ptr_eq(&replacement));
 }
 
 // Not ported: Observe_RejectsMissingArguments - argument-null validation, which Rust's types make impossible
