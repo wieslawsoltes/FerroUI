@@ -52,20 +52,8 @@ open FerroBoard.Keys # #1280, FerroBoard: its assembly is declared outside regis
 open FerroBoard.Layouts # #1280, FerroBoard: its assembly is declared outside register_types.rs and was not read before
 open FerroBoard.Settings # #1280, FerroBoard: its assembly is declared outside register_types.rs and was not read before
 open FerroBoard.Text # #1280, FerroBoard: its assembly is declared outside register_types.rs and was not read before
-open FerroUI.Diagnostics.Behaviors # #1280, decision 4: DevTools details, proposed *.Internal
-open FerroUI.Diagnostics.Controls # #1280, decision 4: DevTools details, proposed *.Internal
 open FerroUI.LiveCharts # #1281
 open FerroUI.LiveCharts.Core # #1281
-open FerroUI.Themes.Fluent.Accents # #1280, decision 4: theme details, proposed *.Internal
-open FerroUI.Themes.MacOS.Accents # #1280, decision 4: theme details, proposed *.Internal
-open FerroUI.Themes.MacOS.Converters # #1280, decision 4: theme details, proposed *.Internal
-open FerroUI.Themes.MacOS.Primitives # #1280, decision 4: theme details, proposed *.Internal
-open FerroUI.Themes.Material.Accents # #1280, decision 4: theme details, proposed *.Internal
-open FerroUI.Themes.Material.Converters # #1280, decision 4: theme details, proposed *.Internal
-open FerroUI.Themes.Material.Primitives # #1280, decision 4: theme details, proposed *.Internal
-open FerroUI.Themes.WinUI.Accents # #1280, decision 4: theme details, proposed *.Internal
-open FerroUI.Themes.WinUI.Converters # #1280, decision 4: theme details, proposed *.Internal
-open FerroUI.Themes.WinUI.Primitives # #1280, decision 4: theme details, proposed *.Internal
 open ReactiveUI.FerroUI # #1281
 
 # Other XML namespaces, kept as aliases once their types are mapped (#1281).
@@ -78,16 +66,9 @@ uri https://github.com/ferroui/charts # #1281
 uri https://github.com/protranslate/xaml # #1281
 
 # Names in two namespaces. The decisions are in docs/porting/default-xml-namespace.md.
-collision Application # decision 4
 collision AreaSeries # decision 3
 collision Axis # decision 3
 collision Chart # decision 3
 collision ChartSeriesCollection # decision 3
-collision ColumnDefinition # decision 4
-collision CornerRadiusToThicknessConverter # decision 4
-collision CornerRadiusToThicknessConverterKind # decision 4
 collision DateTimeAxis # decision 3
-collision InfoBarPanel # decision 4
 collision LineSeries # decision 3
-collision SystemAccentColors # decision 4
-collision TabViewEqualWidthPanel # decision 4
