@@ -150,9 +150,7 @@ pub extern "C" fn ferro_log_set_sink(function: FerroLogFn, token: i64, minimum_l
         // The sink before ours: the current one, unless it is ours, then the one ours forwards to.
         let current = Logger::sink();
         let previous = match (&*installed, current) {
-            (Some(ours), Some(current))
-                if std::ptr::addr_eq(Arc::as_ptr(&current), Arc::as_ptr(ours) as *const ForeignSink) =>
-            {
+            (Some(ours), Some(current)) if std::ptr::addr_eq(Arc::as_ptr(&current), Arc::as_ptr(ours)) => {
                 ours.previous.clone()
             }
             (_, current) => current,
