@@ -3,7 +3,26 @@
 The rules of the code are in [docs/porting/PORTING-GUIDE.md](docs/porting/PORTING-GUIDE.md); how
 pull requests are stacked and landed is in
 [docs/stacked-pull-requests.md](docs/stacked-pull-requests.md); CI is described in
-[docs/ci.md](docs/ci.md). This file adds the rules for binary size, which CI checks in part.
+[docs/ci.md](docs/ci.md). This file adds the rules for compiler warnings and binary size, which CI checks.
+
+## No compiler warnings (mandatory)
+
+Every crate of this repository builds without compiler warnings: the framework crates, the
+components, tools, tests, samples and benchmarks, on every target and feature set CI builds. An
+application that builds against FerroUI then sees warnings from its own code only. A pull request
+that adds a warning does not land; CI builds every crate with warnings as errors (#2051).
+
+- Fix the cause. Remove dead code; put code that only some targets or features use under the
+  `cfg` of its callers; use the current name of a deprecated item.
+- No `#![allow(...)]` at crate or module level to hide a warning. An `#[allow(...)]` on a single
+  item is acceptable only with a comment that says why the warning cannot be avoided (for example
+  in generated code, whose use the generator cannot know).
+- Generated code (compiled XAML, view builders, type tables) compiles without warnings in the
+  crate that includes it; fix the generator, not its output.
+- Check the targets and features a change touches before pushing: `cargo check` of the changed
+  crates for each target CI builds them for, with and without their optional features. A warning
+  that only one target or feature shows is still a warning.
+- Clippy runs separately with `-D warnings` (docs/ci.md).
 
 ## Validate locally, then use CI once
 
