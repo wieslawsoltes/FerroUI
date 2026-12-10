@@ -69,6 +69,16 @@ in a fixed order, without time stamps. With the input `publish`, the workflow up
 and a `SHA256SUMS` file to the release `release` of `REVISION` (a pre-release); without it they stay
 workflow artifacts for 30 days.
 
+PDFium's build bundles C and C++ libraries (FreeType, libjpeg-turbo, zlib, ICU, lcms2, OpenJPEG,
+Abseil, PartitionAlloc) whose global symbols other libraries of the same binary define as well; Skia
+carries its own libjpeg-turbo, FreeType, zlib and ICU. The build script of `ferroui-pdfium-sys`
+therefore links a renamed copy of the library: every global symbol it defines, except PDFium's C
+API (`FPDF*`, `FORM_*`, `FSDK_*`), gets the prefix `ferroui_pdfium_` with `llvm-objcopy
+--redefine-syms` (rustup's `rust-objcopy`, or `FERROUI_PDFIUM_OBJCOPY`), in its definitions and in
+the references between PDFium's own objects. The names come from the archive's symbol index, and
+the index of the copy is checked: a name left unrenamed is a build error. PDFium's code and the
+archives stay as built; on Windows, names that a linker directive of an object names keep theirs.
+
 The workflow runs only when started by hand (`workflow_dispatch`, optionally for a list of targets)
 or called by another workflow (`workflow_call`), never on a pull request. The browser target
 (`wasm32-unknown-emscripten`) is not built yet: PDFium's build has no Emscripten toolchain, and

@@ -19,7 +19,16 @@
 //! nothing (null handles, zeros), `ferroui_pdfium_sys::is_linked()` is false, and the PDF control
 //! shows that the build has no PDFium. `FERROUI_PDFIUM_REQUIRED=1` turns that into a build error.
 //!
-//! Only the standard library, plus `curl` and `tar` for a download or an archive.
+//! PDFium bundles C and C++ libraries (FreeType, libjpeg-turbo, zlib, ICU, lcms2, OpenJPEG, Abseil,
+//! PartitionAlloc) that other libraries of the same binary carry too, Skia among them. Two
+//! definitions of one global symbol are a link error, or one copy silently replaces the other, so
+//! the build script renames every global symbol the library defines, except PDFium's C API, with
+//! the prefix `ferroui_pdfium_` (see `seal`) and links the renamed copy. PDFium's code is unchanged:
+//! its own references are renamed with its definitions.
+//!
+//! Only the standard library, plus `curl` and `tar` for a download or an archive, and
+//! `llvm-objcopy` for the renaming: the one rustup installs with rustc (`rust-objcopy`), or
+//! `FERROUI_PDFIUM_OBJCOPY`.
 
 use std::env;
 use std::fmt::Write as _;
@@ -37,6 +46,7 @@ fn main() {
         "FERROUI_PDFIUM_DOWNLOAD",
         "FERROUI_PDFIUM_URL",
         "FERROUI_PDFIUM_REQUIRED",
+        "FERROUI_PDFIUM_OBJCOPY",
         "CARGO_NET_OFFLINE",
         "DOCS_RS",
     ] {
@@ -66,7 +76,8 @@ fn main() {
         Err(error) => panic!("ferroui-pdfium-sys: {error}"),
     };
 
-    link(&root, &target);
+    let lib = seal(&root.join("lib"), &target, &out_dir).unwrap_or_else(|error| panic!("ferroui-pdfium-sys: {error}"));
+    link(&root, &lib, &target);
     println!("cargo::rustc-cfg=ferroui_pdfium_linked");
     println!("cargo::metadata=linked=1");
     println!("cargo::metadata=root={}", root.display());
@@ -219,9 +230,9 @@ fn download(url: &str, path: &Path) -> Result<(), String> {
     fs::rename(&partial, path).map_err(|e| format!("cannot move the download to {}: {e}", path.display()))
 }
 
-/// Emits the search path, the library and what `pdfium.link` lists for the target.
-fn link(root: &Path, target: &str) {
-    let lib = root.join("lib");
+/// Emits the search path of the renamed library (`lib`), the library and what `pdfium.link` of
+/// `root` lists for the target.
+fn link(root: &Path, lib: &Path, target: &str) {
     println!("cargo::rustc-link-search=native={}", lib.display());
     println!("cargo::rustc-link-lib=static=pdfium");
 
@@ -245,6 +256,258 @@ fn link(root: &Path, target: &str) {
     if target.contains("apple") && !lines.contains("framework=Security") {
         println!("cargo::rustc-link-lib=framework=Security");
     }
+}
+
+/// The prefix of the renamed symbols (after the leading `_` of Apple targets).
+const SYMBOL_PREFIX: &str = "ferroui_pdfium_";
+
+/// The file name of the static library in `lib/`.
+fn library_file(target: &str) -> &'static str {
+    if target.contains("windows-msvc") { "pdfium.lib" } else { "libpdfium.a" }
+}
+
+/// Whether `symbol` (as the object files spell it) is PDFium's C API, which keeps its name: the
+/// functions of PDFium's public headers and of the patch all begin with `FPDF`, `FORM_` or `FSDK_`.
+fn is_api(symbol: &str, apple: bool) -> bool {
+    let name = if apple { symbol.strip_prefix('_').unwrap_or(symbol) } else { symbol };
+    name.starts_with("FPDF") || name.starts_with("FORM_") || name.starts_with("FSDK_")
+}
+
+fn is_renamed(symbol: &str, apple: bool) -> bool {
+    let name = if apple { symbol.strip_prefix('_').unwrap_or(symbol) } else { symbol };
+    name.starts_with(SYMBOL_PREFIX)
+}
+
+fn renamed(symbol: &str, apple: bool) -> String {
+    match symbol.strip_prefix('_') {
+        Some(name) if apple => format!("_{SYMBOL_PREFIX}{name}"),
+        _ => format!("{SYMBOL_PREFIX}{symbol}"),
+    }
+}
+
+/// Writes a copy of the library of `lib_dir` in which every global symbol it defines, except
+/// PDFium's C API, carries `SYMBOL_PREFIX`, and returns the folder of the copy.
+///
+/// The symbols are the ones of the archive's symbol index (every global definition of its objects,
+/// hidden ones and C++ ones included); `llvm-objcopy --redefine-syms` renames them in every object
+/// of the archive, definitions and references alike, so PDFium's objects still find each other
+/// and nothing outside it can bind to them or clash with them. The index of the copy is checked
+/// afterwards: a name the tool left as it was is a build error.
+///
+/// On Windows, a name that a linker directive of an object names (`/INCLUDE:`, `/ALTERNATENAME:`,
+/// e.g. the thread callbacks of the partition allocator) keeps its name: the directive is text the
+/// renaming does not reach.
+fn seal(lib_dir: &Path, target: &str, out_dir: &Path) -> Result<PathBuf, String> {
+    let file = library_file(target);
+    let input = lib_dir.join(file);
+    let data = fs::read(&input).map_err(|e| format!("cannot read {}: {e}", input.display()))?;
+    let apple = target.contains("apple");
+    let kept = if target.contains("windows") { directive_symbols(&data) } else { Vec::new() };
+
+    let mut symbols = archive_symbols(&data).map_err(|e| format!("{}: {e}", input.display()))?;
+    symbols.sort_unstable();
+    symbols.dedup();
+    let mut map = String::from("# The symbols of PDFium's bundled libraries and internals, renamed (build.rs, seal).\n");
+    let mut arguments = Vec::new();
+    for symbol in &symbols {
+        if is_api(symbol, apple) || is_renamed(symbol, apple) || kept.contains(symbol) {
+            continue;
+        }
+        let new = renamed(symbol, apple);
+        // The map file separates names with white space and starts comments with `#`.
+        if symbol.contains(|c: char| c.is_whitespace() || c == '#') {
+            arguments.push(format!("--redefine-sym={symbol}={new}"));
+        } else {
+            writeln!(map, "{symbol} {new}").expect("write to a string");
+        }
+    }
+
+    let dir = out_dir.join("pdfium-renamed");
+    fs::create_dir_all(&dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
+    let map_path = dir.join("symbols.txt");
+    fs::write(&map_path, map).map_err(|e| format!("cannot write {}: {e}", map_path.display()))?;
+    let partial = dir.join(format!("{file}.partial"));
+    let tool = objcopy(target)?;
+    let output = Command::new(&tool)
+        .arg(format!("--redefine-syms={}", map_path.display()))
+        .args(&arguments)
+        .arg(&input)
+        .arg(&partial)
+        .output()
+        .map_err(|e| format!("cannot run {}: {e}", tool.display()))?;
+    if !output.status.success() {
+        let _ = fs::remove_file(&partial);
+        return Err(format!(
+            "{} could not rename the symbols of {}: {}",
+            tool.display(),
+            input.display(),
+            String::from_utf8_lossy(&output.stderr).trim()
+        ));
+    }
+
+    let data = fs::read(&partial).map_err(|e| format!("cannot read {}: {e}", partial.display()))?;
+    let left: Vec<String> = archive_symbols(&data)
+        .map_err(|e| format!("{} (renamed): {e}", input.display()))?
+        .into_iter()
+        .filter(|symbol| !is_api(symbol, apple) && !is_renamed(symbol, apple) && !kept.contains(symbol))
+        .collect();
+    if !left.is_empty() {
+        let _ = fs::remove_file(&partial);
+        return Err(format!(
+            "{} left {} symbols of {} unrenamed, e.g. {}",
+            tool.display(),
+            left.len(),
+            input.display(),
+            left.iter().take(5).cloned().collect::<Vec<_>>().join(", ")
+        ));
+    }
+    let library = dir.join(file);
+    fs::rename(&partial, &library).map_err(|e| format!("cannot move the renamed library to {}: {e}", library.display()))?;
+    Ok(dir)
+}
+
+/// `llvm-objcopy`: `FERROUI_PDFIUM_OBJCOPY`, else the copy rustup installs with rustc
+/// (`<sysroot>/lib/rustlib/<host>/bin/rust-objcopy`), else `llvm-objcopy` on the `PATH`, else, for
+/// ELF targets, GNU `objcopy`.
+fn objcopy(target: &str) -> Result<PathBuf, String> {
+    if let Some(tool) = env::var_os("FERROUI_PDFIUM_OBJCOPY") {
+        return Ok(PathBuf::from(tool));
+    }
+    let host = env::var("HOST").unwrap_or_default();
+    let exe = if host.contains("windows") { ".exe" } else { "" };
+    if let Some(rustc) = env::var_os("RUSTC") {
+        if let Ok(output) = Command::new(rustc).args(["--print", "sysroot"]).output() {
+            if output.status.success() {
+                let sysroot = PathBuf::from(String::from_utf8_lossy(&output.stdout).trim());
+                let tool = sysroot.join("lib").join("rustlib").join(&host).join("bin").join(format!("rust-objcopy{exe}"));
+                if tool.is_file() {
+                    return Ok(tool);
+                }
+            }
+        }
+    }
+    let elf = !target.contains("apple") && !target.contains("windows");
+    for name in ["llvm-objcopy", "objcopy"] {
+        if name == "objcopy" && !elf {
+            continue;
+        }
+        let tool = PathBuf::from(format!("{name}{exe}"));
+        if Command::new(&tool).arg("--version").output().is_ok_and(|output| output.status.success()) {
+            return Ok(tool);
+        }
+    }
+    Err("cannot rename the symbols of PDFium's bundled libraries: no llvm-objcopy (rustup's rust-objcopy, \
+         llvm-objcopy on the PATH, or FERROUI_PDFIUM_OBJCOPY)"
+        .to_owned())
+}
+
+/// The names of an archive's symbol index: GNU and COFF (`/`, `/SYM64/`) or BSD (`__.SYMDEF`,
+/// `__.SYMDEF_64`, sorted or not).
+fn archive_symbols(data: &[u8]) -> Result<Vec<String>, String> {
+    if data.starts_with(b"!<thin>\n") {
+        return Err("a thin archive; the library must contain its objects".to_owned());
+    }
+    if !data.starts_with(b"!<arch>\n") {
+        return Err("not a static library (no archive signature)".to_owned());
+    }
+    // The index is the first member; a COFF library's second linker member repeats it.
+    let header = data.get(8..68).ok_or("no symbol index (the library is empty)")?;
+    let size = std::str::from_utf8(&header[48..58])
+        .ok()
+        .and_then(|text| text.trim().parse::<usize>().ok())
+        .ok_or("the first member header has no size")?;
+    let body = data.get(68..68 + size).ok_or("the first member is cut off")?;
+    let field = String::from_utf8_lossy(&header[..16]);
+    let field = field.trim_end();
+    let (name, body) = match field.strip_prefix("#1/") {
+        Some(length) => {
+            let length: usize = length.parse().map_err(|_| "the first member name is malformed")?;
+            let name = body.get(..length).ok_or("the first member name is cut off")?;
+            (String::from_utf8_lossy(name).trim_end_matches('\0').to_owned(), &body[length..])
+        }
+        None => (field.to_owned(), body),
+    };
+    let symbols = match name.as_str() {
+        "/" => gnu_symbols(body, 4),
+        "/SYM64/" => gnu_symbols(body, 8),
+        "__.SYMDEF" | "__.SYMDEF SORTED" => bsd_symbols(body, 4),
+        "__.SYMDEF_64" | "__.SYMDEF_64 SORTED" => bsd_symbols(body, 8),
+        _ => return Err("no symbol index (run ranlib on the library)".to_owned()),
+    };
+    symbols.ok_or_else(|| format!("the symbol index `{name}` is malformed"))
+}
+
+fn read_uint(data: &[u8], at: usize, width: usize, big_endian: bool) -> Option<usize> {
+    let bytes = data.get(at..at.checked_add(width)?)?;
+    let fold = |value: u64, byte: &u8| (value << 8) | u64::from(*byte);
+    let value = if big_endian { bytes.iter().fold(0, fold) } else { bytes.iter().rev().fold(0, fold) };
+    usize::try_from(value).ok()
+}
+
+/// The NUL-terminated name at `at`, and its length in bytes.
+fn c_string(data: &[u8], at: usize) -> Option<(String, usize)> {
+    let rest = data.get(at..)?;
+    let end = rest.iter().position(|&byte| byte == 0).unwrap_or(rest.len());
+    Some((String::from_utf8_lossy(&rest[..end]).into_owned(), end))
+}
+
+/// GNU and COFF: the count, the member offsets (big-endian), then the names, NUL-terminated.
+fn gnu_symbols(body: &[u8], width: usize) -> Option<Vec<String>> {
+    let count = read_uint(body, 0, width, true)?;
+    let mut at = width.checked_add(count.checked_mul(width)?)?;
+    let mut names = Vec::with_capacity(count);
+    for _ in 0..count {
+        let (name, length) = c_string(body, at)?;
+        at += length + 1;
+        names.push(name);
+    }
+    Some(names)
+}
+
+/// BSD: the size of the entries (name offset, member offset), the entries, the size of the names,
+/// the names; little-endian, as on Apple's platforms.
+fn bsd_symbols(body: &[u8], width: usize) -> Option<Vec<String>> {
+    let entries = read_uint(body, 0, width, false)?;
+    let strings_at = width.checked_add(entries)?.checked_add(width)?;
+    let strings_size = read_uint(body, width + entries, width, false)?;
+    let strings = body.get(strings_at..strings_at.checked_add(strings_size)?)?;
+    let mut names = Vec::with_capacity(entries / (2 * width));
+    for entry in (0..entries / (2 * width)).map(|index| width + index * 2 * width) {
+        let name_at = read_uint(body, entry, width, false)?;
+        names.push(c_string(strings, name_at)?.0);
+    }
+    Some(names)
+}
+
+/// The symbols that linker directives of a COFF library name (`/INCLUDE:x`, `/ALTERNATENAME:x=y`,
+/// in either `/` or `-` form, any case). A `.drectve` section is not terminated: a name ends at the
+/// first byte that is not printable ASCII.
+fn directive_symbols(data: &[u8]) -> Vec<String> {
+    let mut names = Vec::new();
+    let lower: Vec<u8> = data.iter().map(u8::to_ascii_lowercase).collect();
+    for directive in [&b"include:"[..], &b"alternatename:"[..]] {
+        let mut from = 0;
+        while let Some(found) = find_bytes(&lower[from..], directive) {
+            let at = from + found;
+            from = at + directive.len();
+            if at == 0 || !matches!(lower[at - 1], b'/' | b'-') {
+                continue;
+            }
+            let end = data[from..]
+                .iter()
+                .position(|&byte| !byte.is_ascii_graphic() || byte == b'"')
+                .map_or(data.len(), |length| from + length);
+            let value = String::from_utf8_lossy(&data[from..end]).into_owned();
+            names.extend(value.split('=').filter(|name| !name.is_empty()).map(str::to_owned));
+        }
+    }
+    names.sort_unstable();
+    names.dedup();
+    names
+}
+
+fn find_bytes(haystack: &[u8], needle: &[u8]) -> Option<usize> {
+    haystack.windows(needle.len()).position(|window| window == needle)
 }
 
 /// What a folder without `pdfium.link` links: the libraries `scripts/pdfium/build.py` writes.
