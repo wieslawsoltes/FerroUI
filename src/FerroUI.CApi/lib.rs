@@ -67,7 +67,7 @@ mod tree;
 mod types;
 mod values;
 
-pub use app::{ferro_app_run, ferro_close, ferro_quit, ferro_show};
+pub use app::{ferro_app_run, ferro_close, ferro_quit, ferro_show, ferro_window_capture_png};
 pub use hosted::{
     ferro_app_init_hosted, ferro_app_loop_kind, ferro_app_next_wake, ferro_app_pump, ferro_app_set_wake,
     ferro_app_wait_handle, ferro_view_close, ferro_view_create, ferro_view_native_handle, ferro_view_set_bounds,

@@ -1153,3 +1153,29 @@ the next wake, background processing runs in the next pump.
 their sizing and input; the Flutter sample on each; the pump of the X11 loop and of the Windows
 message queue from a host without a loop of its own; the cost of a pump against the loop of the
 platform.
+
+## 20. Headless capture
+
+A host that tests what it draws needs the pixels, not only the tree: a screenshot to compare with a
+committed golden. With the environment variable `FERROUI_HEADLESS=1`, `ferro_app_run` sets the
+application up on the headless platform (`ferroui-headless`) instead of the platform of the
+operating system. It draws with Skia on the CPU at one pixel per unit, and the embedded Inter family
+(`ferroui-fonts-inter`) is the default font, so neither a graphics device nor a font of the machine
+reaches the pixels and no display is needed. Everything else runs as it does on the desktop: the
+start callback, `ferro_show`, timers, `ferro_close` and `ferro_quit`.
+
+| Function | What it does |
+| --- | --- |
+| `ferro_window_capture_png(window, path, length)` | lays the shown window out, renders it and writes the frame to the file at `path` (UTF-8, as `ferro_set_str` takes text) as a PNG of the window's size, replacing the file |
+
+It refuses a `NULL` path (`FERRO_NULL_POINTER`), an empty one (`FERRO_INVALID_ARGUMENT`), a handle
+that is not a window (`FERRO_TYPE_MISMATCH`), a window that is not shown (`FERRO_INVALID_STATE`) and
+any platform other than the headless one (`FERRO_NOT_SUPPORTED`). A file that cannot be written is
+`FERRO_ERROR` with the reason in `ferro_last_error`. Two captures of the same window in the same state
+write the same bytes. UI thread only.
+
+`samples/CApi/capture_test.c` (`make -C samples/CApi test-capture`) captures a window, captures it
+again unchanged, changes its text and its width, and checks each refusal.
+
+**To validate.** Byte-identical captures of the same window across macOS, Windows and Linux; text in
+scripts Inter does not cover falls back to the fonts of the machine.

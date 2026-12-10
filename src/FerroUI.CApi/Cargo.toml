@@ -44,6 +44,9 @@ type-tables = ["ferroui-base/full-reflection"]
 # Linux), and places views in windows of the host.
 desktop = [
     "dep:ferroui-desktop",
+    "dep:ferroui-headless",
+    "dep:ferroui-skia",
+    "dep:ferroui-fonts-inter",
     "dep:ferroui-themes-fluent",
     "dep:ferroui-markup-xaml",
     "dep:ferroui-native",
@@ -64,6 +67,11 @@ markup = ["dep:ferroui-markup-xaml-loader"]
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
 ferroui-desktop = { workspace = true, optional = true }
+# `FERROUI_HEADLESS=1`: `ferro_app_run` on the headless platform, which renders with Skia on the CPU and the
+# embedded Inter family, and `ferro_window_capture_png` (docs/c-abi.md, section 20).
+ferroui-headless = { workspace = true, optional = true }
+ferroui-skia = { workspace = true, optional = true }
+ferroui-fonts-inter = { workspace = true, optional = true }
 ferroui-themes-fluent = { workspace = true, optional = true }
 # The units of the Fluent theme the class entries name (`api_types.rs`), and the parts table the
 # theme is constructed with in the by-use mode.
