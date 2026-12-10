@@ -49,7 +49,7 @@ function matchesAutofill(element: Element): boolean {
 export function isAutofillInput(event: Event, element: Element): boolean {
     const isInputEvent = typeof InputEvent !== "undefined" && event instanceof InputEvent;
     if (!isInputEvent) return true;
-    return (event as InputEvent).inputType === "insertReplacementText" && matchesAutofill(element);
+    return event.inputType === "insertReplacementText" && matchesAutofill(element);
 }
 
 // The `name` of an input of a token: its field name, without a trailing `webauthn`.
