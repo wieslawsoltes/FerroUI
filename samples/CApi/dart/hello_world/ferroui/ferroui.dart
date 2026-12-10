@@ -442,8 +442,8 @@ extension type HostView(int handle) implements FerroObject {
 
 const int _abiVersion = 1;
 const int _bufferTooSmall = -14;
-const int _apiFingerprint = 6386595349462046514;
-const int _selectionFingerprint = -7552640281997248803;
+const int _apiFingerprint = -2164522386777208888;
+const int _selectionFingerprint = 6513106038615732714;
 
 void _registerTypes() {
   for (final entry in const ['ferro_type_button', 'ferro_type_stack_panel', 'ferro_type_text_block', 'ferro_type_window']) {
@@ -581,8 +581,8 @@ extension type Animatable._(int handle) implements FerroObject {
   factory Animatable() => Animatable._(_create(typeId));
   Animatable.of(FerroObject object) : this._(object.handle);
   /// Transitions. Defines the `Transitions` property.
-  String get transitions => _getString(handle, 1037);
-  set transitions(String value) => _setString(handle, 1037, value);
+  String get transitions => _getString(handle, 1041);
+  set transitions(String value) => _setString(handle, 1041, value);
 }
 
 /// Extends an [`Animatable`] with the following features: - An inherited `DataContext`. -
@@ -598,24 +598,24 @@ extension type StyledElement._(int handle) implements Animatable {
   String get actualThemeVariant => _getString(handle, 10);
   set actualThemeVariant(String value) => _setString(handle, 10, value);
   /// DataContext. Defines the `DataContext` property.
-  String get dataContext => _getString(handle, 211);
-  set dataContext(String value) => _setString(handle, 211, value);
-  FerroObject get dataContextObject => FerroObject(_getObject(handle, 211));
-  set dataContextObject(FerroObject value) => _setObject(handle, 211, value.handle);
+  String get dataContext => _getString(handle, 213);
+  set dataContext(String value) => _setString(handle, 213, value);
+  FerroObject get dataContextObject => FerroObject(_getObject(handle, 213));
+  set dataContextObject(FerroObject value) => _setObject(handle, 213, value.handle);
   /// Name. Defines the `Name` property.
-  String get name => _getString(handle, 630);
-  set name(String value) => _setString(handle, 630, value);
+  String get name => _getString(handle, 632);
+  set name(String value) => _setString(handle, 632, value);
   /// Parent. Defines the `Parent` property.
-  FerroObject get parent => FerroObject(_getObject(handle, 698));
+  FerroObject get parent => FerroObject(_getObject(handle, 700));
   /// RequestedThemeVariant. Defines the RequestedThemeVariant property: the theme variant
   /// requested for an element and its descendants.
-  String get requestedThemeVariant => _getString(handle, 781);
-  set requestedThemeVariant(String value) => _setString(handle, 781, value);
+  String get requestedThemeVariant => _getString(handle, 783);
+  set requestedThemeVariant(String value) => _setString(handle, 783, value);
   /// TemplatedParent. Defines the `TemplatedParent` property.
-  FerroObject get templatedParent => FerroObject(_getObject(handle, 942));
+  FerroObject get templatedParent => FerroObject(_getObject(handle, 944));
   /// Theme. Defines the `Theme` property.
-  FerroObject get theme => FerroObject(_getObject(handle, 993));
-  set theme(FerroObject value) => _setObject(handle, 993, value.handle);
+  FerroObject get theme => FerroObject(_getObject(handle, 996));
+  set theme(FerroObject value) => _setObject(handle, 996, value.handle);
 }
 
 /// Base class for controls that provides rendering and related visual properties. The visual
@@ -627,44 +627,44 @@ extension type Visual._(int handle) implements StyledElement {
   factory Visual() => Visual._(_create(typeId));
   Visual.of(FerroObject object) : this._(object.handle);
   /// Bounds. Defines the `Bounds` property.
-  String get bounds => _getString(handle, 96);
+  String get bounds => _getString(handle, 98);
   /// CacheMode. Defines the `CacheMode` property.
-  FerroObject get cacheMode => FerroObject(_getObject(handle, 103));
-  set cacheMode(FerroObject value) => _setObject(handle, 103, value.handle);
+  FerroObject get cacheMode => FerroObject(_getObject(handle, 105));
+  set cacheMode(FerroObject value) => _setObject(handle, 105, value.handle);
   /// Clip. Defines the `Clip` property.
-  FerroObject get clip => FerroObject(_getObject(handle, 155));
-  set clip(FerroObject value) => _setObject(handle, 155, value.handle);
+  FerroObject get clip => FerroObject(_getObject(handle, 157));
+  set clip(FerroObject value) => _setObject(handle, 157, value.handle);
   /// ClipToBounds. Defines the `ClipToBounds` property.
-  bool get clipToBounds => _getBool(handle, 157);
-  set clipToBounds(bool value) => _setBool(handle, 157, value);
+  bool get clipToBounds => _getBool(handle, 159);
+  set clipToBounds(bool value) => _setBool(handle, 159, value);
   /// Effect. Defines the `Effect` property.
-  String get effect => _getString(handle, 283);
-  set effect(String value) => _setString(handle, 283, value);
+  String get effect => _getString(handle, 285);
+  set effect(String value) => _setString(handle, 285, value);
   /// HasMirrorTransform. Defines the `HasMirrorTransform` property.
-  bool get hasMirrorTransform => _getBool(handle, 361);
+  bool get hasMirrorTransform => _getBool(handle, 363);
   /// IsVisible. Defines the `IsVisible` property.
-  bool get isVisible => _getBool(handle, 509);
-  set isVisible(bool value) => _setBool(handle, 509, value);
+  bool get isVisible => _getBool(handle, 511);
+  set isVisible(bool value) => _setBool(handle, 511, value);
   /// Opacity. Defines the `Opacity` property.
-  double get opacity => _getF64(handle, 667);
-  set opacity(double value) => _setF64(handle, 667, value);
+  double get opacity => _getF64(handle, 669);
+  set opacity(double value) => _setF64(handle, 669, value);
   /// OpacityMask. Defines the `OpacityMask` property.
-  String get opacityMask => _getString(handle, 668);
-  set opacityMask(String value) => _setString(handle, 668, value);
+  String get opacityMask => _getString(handle, 670);
+  set opacityMask(String value) => _setString(handle, 670, value);
   /// RenderTransform. Defines the `RenderTransform` property.
-  String get renderTransform => _getString(handle, 777);
-  set renderTransform(String value) => _setString(handle, 777, value);
+  String get renderTransform => _getString(handle, 779);
+  set renderTransform(String value) => _setString(handle, 779, value);
   /// RenderTransformOrigin. Defines the `RenderTransformOrigin` property.
-  String get renderTransformOrigin => _getString(handle, 778);
-  set renderTransformOrigin(String value) => _setString(handle, 778, value);
+  String get renderTransformOrigin => _getString(handle, 780);
+  set renderTransformOrigin(String value) => _setString(handle, 780, value);
   /// Visual.FlowDirection (attached). Defines the `FlowDirection` attached property.
-  static FlowDirection getFlowDirection(FerroObject target) => FlowDirection(_getI64(target.handle, 1120));
-  static void setFlowDirection(FerroObject target, FlowDirection value) => _setI64(target.handle, 1120, value.value);
+  static FlowDirection getFlowDirection(FerroObject target) => FlowDirection(_getI64(target.handle, 1124));
+  static void setFlowDirection(FerroObject target, FlowDirection value) => _setI64(target.handle, 1124, value.value);
   /// VisualParent. Defines the `VisualParent` property.
-  FerroObject get visualParent => FerroObject(_getObject(handle, 1121));
+  FerroObject get visualParent => FerroObject(_getObject(handle, 1125));
   /// ZIndex. Defines the `ZIndex` property.
-  int get zIndex => _getI64(handle, 1150);
-  set zIndex(int value) => _setI64(handle, 1150, value);
+  int get zIndex => _getI64(handle, 1154);
+  set zIndex(int value) => _setI64(handle, 1154, value);
 }
 
 /// Implements layout-related functionality for a control.
@@ -673,42 +673,42 @@ extension type Layoutable._(int handle) implements Visual {
   factory Layoutable() => Layoutable._(_create(typeId));
   Layoutable.of(FerroObject object) : this._(object.handle);
   /// DesiredSize. Defines the `DesiredSize` property.
-  String get desiredSize => _getString(handle, 239);
+  String get desiredSize => _getString(handle, 241);
   /// Height. Defines the `Height` property.
-  double get height => _getF64(handle, 374);
-  set height(double value) => _setF64(handle, 374, value);
+  double get height => _getF64(handle, 376);
+  set height(double value) => _setF64(handle, 376, value);
   /// HorizontalAlignment. Defines the `HorizontalAlignment` property.
-  HorizontalAlignment get horizontalAlignment => HorizontalAlignment(_getI64(handle, 378));
-  set horizontalAlignment(HorizontalAlignment value) => _setI64(handle, 378, value.value);
+  HorizontalAlignment get horizontalAlignment => HorizontalAlignment(_getI64(handle, 380));
+  set horizontalAlignment(HorizontalAlignment value) => _setI64(handle, 380, value.value);
   /// Margin. Defines the `Margin` property.
-  String get margin => _getString(handle, 583);
-  set margin(String value) => _setString(handle, 583, value);
+  String get margin => _getString(handle, 585);
+  set margin(String value) => _setString(handle, 585, value);
   /// MaxHeight. Defines the `MaxHeight` property.
-  double get maxHeight => _getF64(handle, 592);
-  set maxHeight(double value) => _setF64(handle, 592, value);
+  double get maxHeight => _getF64(handle, 594);
+  set maxHeight(double value) => _setF64(handle, 594, value);
   /// MaxWidth. Defines the `MaxWidth` property.
-  double get maxWidth => _getF64(handle, 600);
-  set maxWidth(double value) => _setF64(handle, 600, value);
+  double get maxWidth => _getF64(handle, 602);
+  set maxWidth(double value) => _setF64(handle, 602, value);
   /// MinHeight. Defines the `MinHeight` property.
-  double get minHeight => _getF64(handle, 612);
-  set minHeight(double value) => _setF64(handle, 612, value);
+  double get minHeight => _getF64(handle, 614);
+  set minHeight(double value) => _setF64(handle, 614, value);
   /// MinWidth. Defines the `MinWidth` property.
-  double get minWidth => _getF64(handle, 614);
-  set minWidth(double value) => _setF64(handle, 614, value);
+  double get minWidth => _getF64(handle, 616);
+  set minWidth(double value) => _setF64(handle, 616, value);
   /// UseLayoutRounding. Defines the `UseLayoutRounding` property.
-  bool get useLayoutRounding => _getBool(handle, 1092);
-  set useLayoutRounding(bool value) => _setBool(handle, 1092, value);
+  bool get useLayoutRounding => _getBool(handle, 1096);
+  set useLayoutRounding(bool value) => _setBool(handle, 1096, value);
   /// UseWinUiMeasureRounding. Defines the inherited `UseWinUiMeasureRounding` property. When
   /// layout rounding is enabled, this uses WinUI's physical-pixel rounding for layout sizes,
   /// offsets and border insets.
-  bool get useWinUiMeasureRounding => _getBool(handle, 1096);
-  set useWinUiMeasureRounding(bool value) => _setBool(handle, 1096, value);
+  bool get useWinUiMeasureRounding => _getBool(handle, 1100);
+  set useWinUiMeasureRounding(bool value) => _setBool(handle, 1100, value);
   /// VerticalAlignment. Defines the `VerticalAlignment` property.
-  VerticalAlignment get verticalAlignment => VerticalAlignment(_getI64(handle, 1103));
-  set verticalAlignment(VerticalAlignment value) => _setI64(handle, 1103, value.value);
+  VerticalAlignment get verticalAlignment => VerticalAlignment(_getI64(handle, 1107));
+  set verticalAlignment(VerticalAlignment value) => _setI64(handle, 1107, value.value);
   /// Width. Defines the `Width` property.
-  double get width => _getF64(handle, 1127);
-  set width(double value) => _setF64(handle, 1127, value);
+  double get width => _getF64(handle, 1131);
+  set width(double value) => _setF64(handle, 1131, value);
 }
 
 /// Base class for objects that raise routed events.
@@ -731,28 +731,28 @@ extension type InputElement._(int handle) implements Interactive {
   bool get allowFocusOnInteraction => _getBool(handle, 24);
   set allowFocusOnInteraction(bool value) => _setBool(handle, 24, value);
   /// Focusable. Defines the `Focusable` property.
-  bool get focusable => _getBool(handle, 321);
-  set focusable(bool value) => _setBool(handle, 321, value);
+  bool get focusable => _getBool(handle, 323);
+  set focusable(bool value) => _setBool(handle, 323, value);
   /// IsEffectivelyEnabled. Defines the `IsEffectivelyEnabled` property.
-  bool get isEffectivelyEnabled => _getBool(handle, 444);
+  bool get isEffectivelyEnabled => _getBool(handle, 446);
   /// IsEnabled. Defines the `IsEnabled` property.
-  bool get isEnabled => _getBool(handle, 445);
-  set isEnabled(bool value) => _setBool(handle, 445, value);
+  bool get isEnabled => _getBool(handle, 447);
+  set isEnabled(bool value) => _setBool(handle, 447, value);
   /// IsFocused. Defines the `IsFocused` property.
-  bool get isFocused => _getBool(handle, 450);
+  bool get isFocused => _getBool(handle, 452);
   /// IsHitTestVisible. Defines the `IsHitTestVisible` property.
-  bool get isHitTestVisible => _getBool(handle, 455);
-  set isHitTestVisible(bool value) => _setBool(handle, 455, value);
+  bool get isHitTestVisible => _getBool(handle, 457);
+  set isHitTestVisible(bool value) => _setBool(handle, 457, value);
   /// IsKeyboardFocusWithin. Defines the `IsKeyboardFocusWithin` property.
-  bool get isKeyboardFocusWithin => _getBool(handle, 464);
+  bool get isKeyboardFocusWithin => _getBool(handle, 466);
   /// IsPointerOver. Defines the `IsPointerOver` property.
-  bool get isPointerOver => _getBool(handle, 480);
+  bool get isPointerOver => _getBool(handle, 482);
   /// IsTabStop. Defines the `IsTabStop` property.
-  bool get isTabStop => _getBool(handle, 497);
-  set isTabStop(bool value) => _setBool(handle, 497, value);
+  bool get isTabStop => _getBool(handle, 499);
+  set isTabStop(bool value) => _setBool(handle, 499, value);
   /// TabIndex. Defines the `TabIndex` property.
-  int get tabIndex => _getI64(handle, 920);
-  set tabIndex(int value) => _setI64(handle, 920, value);
+  int get tabIndex => _getI64(handle, 922);
+  set tabIndex(int value) => _setI64(handle, 922, value);
   /// ContextCanceled: the sender is valid for the call. Provides event data for the
   /// `ContextCanceled` event.
   Subscription onContextCanceled(void Function(InputElement sender) handler) =>
@@ -876,16 +876,16 @@ extension type Control._(int handle) implements InputElement {
   factory Control() => Control._(_create(typeId));
   Control.of(FerroObject object) : this._(object.handle);
   /// ContextFlyout. Defines the `ContextFlyout` property.
-  FerroObject get contextFlyout => FerroObject(_getObject(handle, 199));
-  set contextFlyout(FerroObject value) => _setObject(handle, 199, value.handle);
+  FerroObject get contextFlyout => FerroObject(_getObject(handle, 201));
+  set contextFlyout(FerroObject value) => _setObject(handle, 201, value.handle);
   /// ContextMenu. Defines the `ContextMenu` property.
-  FerroObject get contextMenu => FerroObject(_getObject(handle, 200));
-  set contextMenu(FerroObject value) => _setObject(handle, 200, value.handle);
+  FerroObject get contextMenu => FerroObject(_getObject(handle, 202));
+  set contextMenu(FerroObject value) => _setObject(handle, 202, value.handle);
   /// Tag. Defines the `Tag` property.
-  String get tag => _getString(handle, 935);
-  set tag(String value) => _setString(handle, 935, value);
-  FerroObject get tagObject => FerroObject(_getObject(handle, 935));
-  set tagObject(FerroObject value) => _setObject(handle, 935, value.handle);
+  String get tag => _getString(handle, 937);
+  set tag(String value) => _setString(handle, 937, value);
+  FerroObject get tagObject => FerroObject(_getObject(handle, 937));
+  set tagObject(FerroObject value) => _setObject(handle, 937, value.handle);
   /// Loaded: the sender is valid for the call. Defines the `Loaded` event.
   Subscription onLoaded(void Function(Control sender) handler) =>
       _subscribe(handle, 37, (sender) => handler(Control._(sender)));
@@ -907,51 +907,51 @@ extension type TemplatedControl._(int handle) implements Control {
   factory TemplatedControl() => TemplatedControl._(_create(typeId));
   TemplatedControl.of(FerroObject object) : this._(object.handle);
   /// Background. Defines the `Background` property.
-  String get background => _getString(handle, 73);
-  set background(String value) => _setString(handle, 73, value);
+  String get background => _getString(handle, 75);
+  set background(String value) => _setString(handle, 75, value);
   /// BackgroundSizing. Defines the `BackgroundSizing` property.
-  BackgroundSizing get backgroundSizing => BackgroundSizing(_getI64(handle, 74));
-  set backgroundSizing(BackgroundSizing value) => _setI64(handle, 74, value.value);
+  BackgroundSizing get backgroundSizing => BackgroundSizing(_getI64(handle, 76));
+  set backgroundSizing(BackgroundSizing value) => _setI64(handle, 76, value.value);
   /// BorderBrush. Defines the `BorderBrush` property.
-  String get borderBrush => _getString(handle, 90);
-  set borderBrush(String value) => _setString(handle, 90, value);
+  String get borderBrush => _getString(handle, 92);
+  set borderBrush(String value) => _setString(handle, 92, value);
   /// BorderThickness. Defines the `BorderThickness` property.
-  String get borderThickness => _getString(handle, 91);
-  set borderThickness(String value) => _setString(handle, 91, value);
+  String get borderThickness => _getString(handle, 93);
+  set borderThickness(String value) => _setString(handle, 93, value);
   /// CornerRadius. Defines the `CornerRadius` property.
-  String get cornerRadius => _getString(handle, 201);
-  set cornerRadius(String value) => _setString(handle, 201, value);
+  String get cornerRadius => _getString(handle, 203);
+  set cornerRadius(String value) => _setString(handle, 203, value);
   /// FontFamily. Defines the `FontFamily` property.
-  String get fontFamily => _getString(handle, 322);
-  set fontFamily(String value) => _setString(handle, 322, value);
+  String get fontFamily => _getString(handle, 324);
+  set fontFamily(String value) => _setString(handle, 324, value);
   /// FontFeatures. Defines the `FontFeatures` property.
-  String get fontFeatures => _getString(handle, 323);
-  set fontFeatures(String value) => _setString(handle, 323, value);
+  String get fontFeatures => _getString(handle, 325);
+  set fontFeatures(String value) => _setString(handle, 325, value);
   /// FontSize. Defines the `FontSize` property.
-  double get fontSize => _getF64(handle, 324);
-  set fontSize(double value) => _setF64(handle, 324, value);
+  double get fontSize => _getF64(handle, 326);
+  set fontSize(double value) => _setF64(handle, 326, value);
   /// FontStretch. Defines the `FontStretch` property.
-  FontStretch get fontStretch => FontStretch(_getI64(handle, 325));
-  set fontStretch(FontStretch value) => _setI64(handle, 325, value.value);
+  FontStretch get fontStretch => FontStretch(_getI64(handle, 327));
+  set fontStretch(FontStretch value) => _setI64(handle, 327, value.value);
   /// FontStyle. Defines the `FontStyle` property.
-  FontStyle get fontStyle => FontStyle(_getI64(handle, 326));
-  set fontStyle(FontStyle value) => _setI64(handle, 326, value.value);
+  FontStyle get fontStyle => FontStyle(_getI64(handle, 328));
+  set fontStyle(FontStyle value) => _setI64(handle, 328, value.value);
   /// FontWeight. Defines the `FontWeight` property.
-  String get fontWeight => _getString(handle, 327);
-  set fontWeight(String value) => _setString(handle, 327, value);
+  String get fontWeight => _getString(handle, 329);
+  set fontWeight(String value) => _setString(handle, 329, value);
   /// Foreground. Defines the `Foreground` property.
-  String get foreground => _getString(handle, 333);
-  set foreground(String value) => _setString(handle, 333, value);
+  String get foreground => _getString(handle, 335);
+  set foreground(String value) => _setString(handle, 335, value);
   /// LetterSpacing. Defines the `LetterSpacing` property.
-  double get letterSpacing => _getF64(handle, 567);
-  set letterSpacing(double value) => _setF64(handle, 567, value);
+  double get letterSpacing => _getF64(handle, 569);
+  set letterSpacing(double value) => _setF64(handle, 569, value);
   /// Padding. Defines the `Padding` property.
-  String get padding => _getString(handle, 677);
-  set padding(String value) => _setString(handle, 677, value);
+  String get padding => _getString(handle, 679);
+  set padding(String value) => _setString(handle, 679, value);
   /// TemplatedControl.IsTemplateFocusTarget (attached). Defines the `IsTemplateFocusTarget`
   /// attached property.
-  static bool getIsTemplateFocusTarget(FerroObject target) => _getBool(target.handle, 941);
-  static void setIsTemplateFocusTarget(FerroObject target, bool value) => _setBool(target.handle, 941, value);
+  static bool getIsTemplateFocusTarget(FerroObject target) => _getBool(target.handle, 943);
+  static void setIsTemplateFocusTarget(FerroObject target, bool value) => _setBool(target.handle, 943, value);
   /// TemplateApplied: the sender is valid for the call. Defines the `TemplateApplied` routed
   /// event.
   Subscription onTemplateApplied(void Function(TemplatedControl sender) handler) =>
@@ -964,16 +964,16 @@ extension type ContentControl._(int handle) implements TemplatedControl {
   factory ContentControl() => ContentControl._(_create(typeId));
   ContentControl.of(FerroObject object) : this._(object.handle);
   /// Content. Defines the `Content` property.
-  String get content => _getString(handle, 192);
-  set content(String value) => _setString(handle, 192, value);
-  FerroObject get contentObject => FerroObject(_getObject(handle, 192));
-  set contentObject(FerroObject value) => _setObject(handle, 192, value.handle);
+  String get content => _getString(handle, 194);
+  set content(String value) => _setString(handle, 194, value);
+  FerroObject get contentObject => FerroObject(_getObject(handle, 194));
+  set contentObject(FerroObject value) => _setObject(handle, 194, value.handle);
   /// HorizontalContentAlignment. Defines the `HorizontalContentAlignment` property.
-  HorizontalAlignment get horizontalContentAlignment => HorizontalAlignment(_getI64(handle, 381));
-  set horizontalContentAlignment(HorizontalAlignment value) => _setI64(handle, 381, value.value);
+  HorizontalAlignment get horizontalContentAlignment => HorizontalAlignment(_getI64(handle, 383));
+  set horizontalContentAlignment(HorizontalAlignment value) => _setI64(handle, 383, value.value);
   /// VerticalContentAlignment. Defines the `VerticalContentAlignment` property.
-  VerticalAlignment get verticalContentAlignment => VerticalAlignment(_getI64(handle, 1106));
-  set verticalContentAlignment(VerticalAlignment value) => _setI64(handle, 1106, value.value);
+  VerticalAlignment get verticalContentAlignment => VerticalAlignment(_getI64(handle, 1110));
+  set verticalContentAlignment(VerticalAlignment value) => _setI64(handle, 1110, value.value);
 }
 
 /// A standard button control.
@@ -982,27 +982,27 @@ extension type Button._(int handle) implements ContentControl {
   factory Button() => Button._(_create(typeId));
   Button.of(FerroObject object) : this._(object.handle);
   /// ClickMode. Defines the `ClickMode` property.
-  ClickMode get clickMode => ClickMode(_getI64(handle, 153));
-  set clickMode(ClickMode value) => _setI64(handle, 153, value.value);
+  ClickMode get clickMode => ClickMode(_getI64(handle, 155));
+  set clickMode(ClickMode value) => _setI64(handle, 155, value.value);
   /// CommandParameter. Defines the `CommandParameter` property.
-  String get commandParameter => _getString(handle, 175);
-  set commandParameter(String value) => _setString(handle, 175, value);
-  FerroObject get commandParameterObject => FerroObject(_getObject(handle, 175));
-  set commandParameterObject(FerroObject value) => _setObject(handle, 175, value.handle);
+  String get commandParameter => _getString(handle, 177);
+  set commandParameter(String value) => _setString(handle, 177, value);
+  FerroObject get commandParameterObject => FerroObject(_getObject(handle, 177));
+  set commandParameterObject(FerroObject value) => _setObject(handle, 177, value.handle);
   /// Flyout. Defines the `Flyout` property.
-  FerroObject get flyout => FerroObject(_getObject(handle, 317));
-  set flyout(FerroObject value) => _setObject(handle, 317, value.handle);
+  FerroObject get flyout => FerroObject(_getObject(handle, 319));
+  set flyout(FerroObject value) => _setObject(handle, 319, value.handle);
   /// HotKey. Defines the `HotKey` property.
-  String get hotKey => _getString(handle, 389);
-  set hotKey(String value) => _setString(handle, 389, value);
+  String get hotKey => _getString(handle, 391);
+  set hotKey(String value) => _setString(handle, 391, value);
   /// IsCancel. Defines the `IsCancel` property.
-  bool get isCancel => _getBool(handle, 430);
-  set isCancel(bool value) => _setBool(handle, 430, value);
+  bool get isCancel => _getBool(handle, 432);
+  set isCancel(bool value) => _setBool(handle, 432, value);
   /// IsDefault. Defines the `IsDefault` property.
-  bool get isDefault => _getBool(handle, 438);
-  set isDefault(bool value) => _setBool(handle, 438, value);
+  bool get isDefault => _getBool(handle, 440);
+  set isDefault(bool value) => _setBool(handle, 440, value);
   /// IsPressed. Defines the `IsPressed` property.
-  bool get isPressed => _getBool(handle, 481);
+  bool get isPressed => _getBool(handle, 483);
   /// Click: the sender is valid for the call. Defines the `Click` event.
   Subscription onClick(void Function(Button sender) handler) =>
       _subscribe(handle, 6, (sender) => handler(Button._(sender)));
@@ -1015,8 +1015,8 @@ extension type Panel._(int handle) implements Control {
   factory Panel() => Panel._(_create(typeId));
   Panel.of(FerroObject object) : this._(object.handle);
   /// Background. Defines the `Background` property.
-  String get background => _getString(handle, 73);
-  set background(String value) => _setString(handle, 73, value);
+  String get background => _getString(handle, 75);
+  set background(String value) => _setString(handle, 75, value);
 }
 
 /// A panel which lays out its children horizontally or vertically.
@@ -1031,11 +1031,11 @@ extension type StackPanel._(int handle) implements Panel {
   bool get areVerticalSnapPointsRegular => _getBool(handle, 38);
   set areVerticalSnapPointsRegular(bool value) => _setBool(handle, 38, value);
   /// Orientation. Defines the `Orientation` property.
-  Orientation get orientation => Orientation(_getI64(handle, 670));
-  set orientation(Orientation value) => _setI64(handle, 670, value.value);
+  Orientation get orientation => Orientation(_getI64(handle, 672));
+  set orientation(Orientation value) => _setI64(handle, 672, value.value);
   /// Spacing. Defines the `Spacing` property.
-  double get spacing => _getF64(handle, 889);
-  set spacing(double value) => _setF64(handle, 889, value);
+  double get spacing => _getF64(handle, 891);
+  set spacing(double value) => _setF64(handle, 891, value);
   /// HorizontalSnapPointsChanged: the sender is valid for the call. Defines the
   /// `HorizontalSnapPointsChanged` event.
   Subscription onHorizontalSnapPointsChanged(void Function(StackPanel sender) handler) =>
@@ -1052,76 +1052,76 @@ extension type TextBlock._(int handle) implements Control {
   factory TextBlock() => TextBlock._(_create(typeId));
   TextBlock.of(FerroObject object) : this._(object.handle);
   /// Background. Defines the `Background` property.
-  String get background => _getString(handle, 73);
-  set background(String value) => _setString(handle, 73, value);
+  String get background => _getString(handle, 75);
+  set background(String value) => _setString(handle, 75, value);
   /// FontFamily. Defines the `FontFamily` property.
-  String get fontFamily => _getString(handle, 322);
-  set fontFamily(String value) => _setString(handle, 322, value);
+  String get fontFamily => _getString(handle, 324);
+  set fontFamily(String value) => _setString(handle, 324, value);
   /// FontFeatures. Defines the `FontFeatures` property.
-  String get fontFeatures => _getString(handle, 323);
-  set fontFeatures(String value) => _setString(handle, 323, value);
+  String get fontFeatures => _getString(handle, 325);
+  set fontFeatures(String value) => _setString(handle, 325, value);
   /// FontSize. Defines the `FontSize` property.
-  double get fontSize => _getF64(handle, 324);
-  set fontSize(double value) => _setF64(handle, 324, value);
+  double get fontSize => _getF64(handle, 326);
+  set fontSize(double value) => _setF64(handle, 326, value);
   /// FontStretch. Defines the `FontStretch` property.
-  FontStretch get fontStretch => FontStretch(_getI64(handle, 325));
-  set fontStretch(FontStretch value) => _setI64(handle, 325, value.value);
+  FontStretch get fontStretch => FontStretch(_getI64(handle, 327));
+  set fontStretch(FontStretch value) => _setI64(handle, 327, value.value);
   /// FontStyle. Defines the `FontStyle` property.
-  FontStyle get fontStyle => FontStyle(_getI64(handle, 326));
-  set fontStyle(FontStyle value) => _setI64(handle, 326, value.value);
+  FontStyle get fontStyle => FontStyle(_getI64(handle, 328));
+  set fontStyle(FontStyle value) => _setI64(handle, 328, value.value);
   /// FontWeight. Defines the `FontWeight` property.
-  String get fontWeight => _getString(handle, 327);
-  set fontWeight(String value) => _setString(handle, 327, value);
+  String get fontWeight => _getString(handle, 329);
+  set fontWeight(String value) => _setString(handle, 329, value);
   /// Foreground. Defines the `Foreground` property.
-  String get foreground => _getString(handle, 333);
-  set foreground(String value) => _setString(handle, 333, value);
+  String get foreground => _getString(handle, 335);
+  set foreground(String value) => _setString(handle, 335, value);
   /// Inlines. Defines the `Inlines` property.
-  String get inlines => _getString(handle, 415);
-  set inlines(String value) => _setString(handle, 415, value);
+  String get inlines => _getString(handle, 417);
+  set inlines(String value) => _setString(handle, 417, value);
   /// IsTextTrimmed. Defines the `IsTextTrimmed` property: whether the layout trimmed the text,
   /// read only.
-  bool get isTextTrimmed => _getBool(handle, 502);
+  bool get isTextTrimmed => _getBool(handle, 504);
   /// LetterSpacing. Defines the `LetterSpacing` property.
-  double get letterSpacing => _getF64(handle, 567);
-  set letterSpacing(double value) => _setF64(handle, 567, value);
+  double get letterSpacing => _getF64(handle, 569);
+  set letterSpacing(double value) => _setF64(handle, 569, value);
   /// Padding. Defines the `Padding` property.
-  String get padding => _getString(handle, 677);
-  set padding(String value) => _setString(handle, 677, value);
+  String get padding => _getString(handle, 679);
+  set padding(String value) => _setString(handle, 679, value);
   /// Text. Defines the `Text` property.
-  String get text => _getString(handle, 943);
-  set text(String value) => _setString(handle, 943, value);
+  String get text => _getString(handle, 945);
+  set text(String value) => _setString(handle, 945, value);
   /// TextBlock.BaselineOffset (attached). Defines the `BaselineOffset` attached property.
-  static double getBaselineOffset(FerroObject target) => _getF64(target.handle, 945);
-  static void setBaselineOffset(FerroObject target, double value) => _setF64(target.handle, 945, value);
+  static double getBaselineOffset(FerroObject target) => _getF64(target.handle, 947);
+  static void setBaselineOffset(FerroObject target, double value) => _setF64(target.handle, 947, value);
   /// TextBlock.LayoutRoundingPlacement (attached). Defines the `LayoutRoundingPlacement`
   /// attached property: where a text block puts the height layout rounding adds to it (a
   /// FerroUI addition). Inherited, so that a theme sets it once on the top-level.
-  static TextLayoutRoundingPlacement getLayoutRoundingPlacement(FerroObject target) => TextLayoutRoundingPlacement(_getI64(target.handle, 946));
-  static void setLayoutRoundingPlacement(FerroObject target, TextLayoutRoundingPlacement value) => _setI64(target.handle, 946, value.value);
+  static TextLayoutRoundingPlacement getLayoutRoundingPlacement(FerroObject target) => TextLayoutRoundingPlacement(_getI64(target.handle, 948));
+  static void setLayoutRoundingPlacement(FerroObject target, TextLayoutRoundingPlacement value) => _setI64(target.handle, 948, value.value);
   /// TextBlock.LineHeight (attached). Defines the `LineHeight` property.
-  static double getLineHeight(FerroObject target) => _getF64(target.handle, 947);
-  static void setLineHeight(FerroObject target, double value) => _setF64(target.handle, 947, value);
+  static double getLineHeight(FerroObject target) => _getF64(target.handle, 949);
+  static void setLineHeight(FerroObject target, double value) => _setF64(target.handle, 949, value);
   /// TextBlock.LineSpacing (attached). Defines the `LineSpacing` property.
-  static double getLineSpacing(FerroObject target) => _getF64(target.handle, 948);
-  static void setLineSpacing(FerroObject target, double value) => _setF64(target.handle, 948, value);
+  static double getLineSpacing(FerroObject target) => _getF64(target.handle, 950);
+  static void setLineSpacing(FerroObject target, double value) => _setF64(target.handle, 950, value);
   /// TextBlock.MaxLines (attached). Defines the `MaxLines` property.
-  static int getMaxLines(FerroObject target) => _getI64(target.handle, 949);
-  static void setMaxLines(FerroObject target, int value) => _setI64(target.handle, 949, value);
+  static int getMaxLines(FerroObject target) => _getI64(target.handle, 951);
+  static void setMaxLines(FerroObject target, int value) => _setI64(target.handle, 951, value);
   /// TextBlock.TextAlignment (attached). Defines the `TextAlignment` property.
-  static TextAlignment getTextAlignment(FerroObject target) => TextAlignment(_getI64(target.handle, 950));
-  static void setTextAlignment(FerroObject target, TextAlignment value) => _setI64(target.handle, 950, value.value);
+  static TextAlignment getTextAlignment(FerroObject target) => TextAlignment(_getI64(target.handle, 952));
+  static void setTextAlignment(FerroObject target, TextAlignment value) => _setI64(target.handle, 952, value.value);
   /// TextBlock.TextLineBounds (attached). Defines the `TextLineBounds` attached property: how
   /// the box of each line is bounded above and below (a FerroUI addition after WinUI's
   /// `TextBlock.TextLineBounds`, DEVIATIONS.md, Text block). Inherited, as the other attached
   /// text properties, so that a content presenter sets it for the text of its content.
-  static TextLineBounds getTextLineBounds(FerroObject target) => TextLineBounds(_getI64(target.handle, 951));
-  static void setTextLineBounds(FerroObject target, TextLineBounds value) => _setI64(target.handle, 951, value.value);
+  static TextLineBounds getTextLineBounds(FerroObject target) => TextLineBounds(_getI64(target.handle, 953));
+  static void setTextLineBounds(FerroObject target, TextLineBounds value) => _setI64(target.handle, 953, value.value);
   /// TextBlock.TextWrapping (attached). Defines the `TextWrapping` property.
-  static TextWrapping getTextWrapping(FerroObject target) => TextWrapping(_getI64(target.handle, 953));
-  static void setTextWrapping(FerroObject target, TextWrapping value) => _setI64(target.handle, 953, value.value);
+  static TextWrapping getTextWrapping(FerroObject target) => TextWrapping(_getI64(target.handle, 955));
+  static void setTextWrapping(FerroObject target, TextWrapping value) => _setI64(target.handle, 955, value.value);
   /// TextDecorations. Defines the `TextDecorations` property.
-  String get textDecorations => _getString(handle, 958);
-  set textDecorations(String value) => _setString(handle, 958, value);
+  String get textDecorations => _getString(handle, 960);
+  set textDecorations(String value) => _setString(handle, 960, value);
   /// IsTextTrimmedChanged: the sender is valid for the call. Defines the `IsTextTrimmedChanged`
   /// routed event, raised on the text block when [`is_text_trimmed`](Self::is_text_trimmed)
   /// changes.
@@ -1138,22 +1138,28 @@ extension type TopLevel._(int handle) implements ContentControl {
   /// ActualTransparencyLevel. Defines the `ActualTransparencyLevel` property.
   String get actualTransparencyLevel => _getString(handle, 11);
   /// ClientSize. Defines the `ClientSize` property.
-  String get clientSize => _getString(handle, 154);
+  String get clientSize => _getString(handle, 156);
   /// FrameSize. Defines the `FrameSize` property.
-  String get frameSize => _getString(handle, 336);
+  String get frameSize => _getString(handle, 338);
+  /// TopLevel.AutoInputPanePadding (attached). Defines the AutoInputPanePadding attached
+  /// property: whether the main view of the top-level gets bottom padding for the part of it
+  /// the input pane (the soft keyboard) covers, so that the focused element can be scrolled
+  /// above it (#1810). Not in the original.
+  static bool getAutoInputPanePadding(FerroObject target) => _getBool(target.handle, 1033);
+  static void setAutoInputPanePadding(FerroObject target, bool value) => _setBool(target.handle, 1033, value);
   /// TopLevel.AutoSafeAreaPadding (attached). Defines the AutoSafeAreaPadding attached
   /// property.
-  static bool getAutoSafeAreaPadding(FerroObject target) => _getBool(target.handle, 1030);
-  static void setAutoSafeAreaPadding(FerroObject target, bool value) => _setBool(target.handle, 1030, value);
+  static bool getAutoSafeAreaPadding(FerroObject target) => _getBool(target.handle, 1034);
+  static void setAutoSafeAreaPadding(FerroObject target, bool value) => _setBool(target.handle, 1034, value);
   /// TopLevel.SystemBarColor (attached). Defines the SystemBarColor attached property.
-  static FerroObject getSystemBarColor(FerroObject target) => FerroObject(_getObject(target.handle, 1031));
-  static void setSystemBarColor(FerroObject target, FerroObject value) => _setObject(target.handle, 1031, value.handle);
+  static FerroObject getSystemBarColor(FerroObject target) => FerroObject(_getObject(target.handle, 1035));
+  static void setSystemBarColor(FerroObject target, FerroObject value) => _setObject(target.handle, 1035, value.handle);
   /// TransparencyBackgroundFallback. Defines the `TransparencyBackgroundFallback` property.
-  String get transparencyBackgroundFallback => _getString(handle, 1039);
-  set transparencyBackgroundFallback(String value) => _setString(handle, 1039, value);
+  String get transparencyBackgroundFallback => _getString(handle, 1043);
+  set transparencyBackgroundFallback(String value) => _setString(handle, 1043, value);
   /// TransparencyLevelHint. Defines the `TransparencyLevelHint` property.
-  String get transparencyLevelHint => _getString(handle, 1040);
-  set transparencyLevelHint(String value) => _setString(handle, 1040, value);
+  String get transparencyLevelHint => _getString(handle, 1044);
+  set transparencyLevelHint(String value) => _setString(handle, 1044, value);
   /// BackRequested: the sender is valid for the call. Defines the `BackRequested` event.
   Subscription onBackRequested(void Function(TopLevel sender) handler) =>
       _subscribe(handle, 3, (sender) => handler(TopLevel._(sender)));
@@ -1166,12 +1172,12 @@ extension type WindowBase._(int handle) implements TopLevel {
   static const int typeId = 534;
   WindowBase.of(FerroObject object) : this._(object.handle);
   /// IsActive. Defines the `IsActive` property.
-  bool get isActive => _getBool(handle, 423);
+  bool get isActive => _getBool(handle, 425);
   /// Owner. Defines the `Owner` property.
-  FerroObject get owner => FerroObject(_getObject(handle, 676));
+  FerroObject get owner => FerroObject(_getObject(handle, 678));
   /// Topmost. Defines the `Topmost` property.
-  bool get topmost => _getBool(handle, 1034);
-  set topmost(bool value) => _setBool(handle, 1034, value);
+  bool get topmost => _getBool(handle, 1038);
+  set topmost(bool value) => _setBool(handle, 1038, value);
 }
 
 /// A top-level window.
@@ -1180,56 +1186,56 @@ extension type Window._(int handle) implements WindowBase {
   factory Window() => Window._(_create(typeId));
   Window.of(FerroObject object) : this._(object.handle);
   /// CanMaximize. Defines the `CanMaximize` property.
-  bool get canMaximize => _getBool(handle, 116);
-  set canMaximize(bool value) => _setBool(handle, 116, value);
+  bool get canMaximize => _getBool(handle, 118);
+  set canMaximize(bool value) => _setBool(handle, 118, value);
   /// CanMinimize. Defines the `CanMinimize` property.
-  bool get canMinimize => _getBool(handle, 117);
-  set canMinimize(bool value) => _setBool(handle, 117, value);
+  bool get canMinimize => _getBool(handle, 119);
+  set canMinimize(bool value) => _setBool(handle, 119, value);
   /// CanResize. Defines the `CanResize` property.
-  bool get canResize => _getBool(handle, 122);
-  set canResize(bool value) => _setBool(handle, 122, value);
+  bool get canResize => _getBool(handle, 124);
+  set canResize(bool value) => _setBool(handle, 124, value);
   /// ClosingBehavior. Defines the `ClosingBehavior` property.
-  WindowClosingBehavior get closingBehavior => WindowClosingBehavior(_getI64(handle, 169));
-  set closingBehavior(WindowClosingBehavior value) => _setI64(handle, 169, value.value);
+  WindowClosingBehavior get closingBehavior => WindowClosingBehavior(_getI64(handle, 171));
+  set closingBehavior(WindowClosingBehavior value) => _setI64(handle, 171, value.value);
   /// ExtendClientAreaTitleBarHeightHint. Defines the `ExtendClientAreaTitleBarHeightHint`
   /// property.
-  double get extendClientAreaTitleBarHeightHint => _getF64(handle, 296);
-  set extendClientAreaTitleBarHeightHint(double value) => _setF64(handle, 296, value);
+  double get extendClientAreaTitleBarHeightHint => _getF64(handle, 298);
+  set extendClientAreaTitleBarHeightHint(double value) => _setF64(handle, 298, value);
   /// ExtendClientAreaToDecorationsHint. Defines the `ExtendClientAreaToDecorationsHint`
   /// property.
-  bool get extendClientAreaToDecorationsHint => _getBool(handle, 297);
-  set extendClientAreaToDecorationsHint(bool value) => _setBool(handle, 297, value);
+  bool get extendClientAreaToDecorationsHint => _getBool(handle, 299);
+  set extendClientAreaToDecorationsHint(bool value) => _setBool(handle, 299, value);
   /// IsExtendedIntoWindowDecorations. Defines the `IsExtendedIntoWindowDecorations` property.
-  bool get isExtendedIntoWindowDecorations => _getBool(handle, 448);
+  bool get isExtendedIntoWindowDecorations => _getBool(handle, 450);
   /// OffScreenMargin. Defines the `OffScreenMargin` property.
-  String get offScreenMargin => _getString(handle, 661);
+  String get offScreenMargin => _getString(handle, 663);
   /// ShowActivated. Defines the `ShowActivated` property.
-  bool get showActivated => _getBool(handle, 862);
-  set showActivated(bool value) => _setBool(handle, 862, value);
+  bool get showActivated => _getBool(handle, 864);
+  set showActivated(bool value) => _setBool(handle, 864, value);
   /// ShowInTaskbar. Enables or disables the taskbar icon.
-  bool get showInTaskbar => _getBool(handle, 867);
-  set showInTaskbar(bool value) => _setBool(handle, 867, value);
+  bool get showInTaskbar => _getBool(handle, 869);
+  set showInTaskbar(bool value) => _setBool(handle, 869, value);
   /// SizeToContent. Defines the `SizeToContent` property.
-  String get sizeToContent => _getString(handle, 876);
-  set sizeToContent(String value) => _setString(handle, 876, value);
+  String get sizeToContent => _getString(handle, 878);
+  set sizeToContent(String value) => _setString(handle, 878, value);
   /// Title. Defines the `Title` property.
-  String get title => _getString(handle, 1007);
-  set title(String value) => _setString(handle, 1007, value);
+  String get title => _getString(handle, 1010);
+  set title(String value) => _setString(handle, 1010, value);
   /// WindowDecorationMargin. Defines the `WindowDecorationMargin` property.
-  String get windowDecorationMargin => _getString(handle, 1130);
+  String get windowDecorationMargin => _getString(handle, 1134);
   /// WindowDecorations. Defines the `WindowDecorations` property.
-  WindowDecorations get windowDecorations => WindowDecorations(_getI64(handle, 1132));
-  set windowDecorations(WindowDecorations value) => _setI64(handle, 1132, value.value);
+  WindowDecorations get windowDecorations => WindowDecorations(_getI64(handle, 1136));
+  set windowDecorations(WindowDecorations value) => _setI64(handle, 1136, value.value);
   /// WindowDecorationsTheme. Defines the `WindowDecorationsTheme` property.
-  FerroObject get windowDecorationsTheme => FerroObject(_getObject(handle, 1133));
-  set windowDecorationsTheme(FerroObject value) => _setObject(handle, 1133, value.handle);
+  FerroObject get windowDecorationsTheme => FerroObject(_getObject(handle, 1137));
+  set windowDecorationsTheme(FerroObject value) => _setObject(handle, 1137, value.handle);
   /// WindowStartupLocation. Defines the `WindowStartupLocation` property.
-  WindowStartupLocation get windowStartupLocation => WindowStartupLocation(_getI64(handle, 1136));
-  set windowStartupLocation(WindowStartupLocation value) => _setI64(handle, 1136, value.value);
+  WindowStartupLocation get windowStartupLocation => WindowStartupLocation(_getI64(handle, 1140));
+  set windowStartupLocation(WindowStartupLocation value) => _setI64(handle, 1140, value.value);
   /// WindowState. Represents the currently effective window state (normal, minimized,
   /// maximized).
-  WindowState get windowState => WindowState(_getI64(handle, 1137));
-  set windowState(WindowState value) => _setI64(handle, 1137, value.value);
+  WindowState get windowState => WindowState(_getI64(handle, 1141));
+  set windowState(WindowState value) => _setI64(handle, 1141, value.value);
   /// WindowClosed: the sender is valid for the call. Routed event that can be used for global
   /// tracking of window destruction.
   Subscription onWindowClosed(void Function(Window sender) handler) =>

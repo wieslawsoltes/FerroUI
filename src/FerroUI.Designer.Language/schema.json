@@ -1084,6 +1084,36 @@
     ]
   },
   {
+    "name": "Autofill",
+    "namespace": "https://github.com/ferroui",
+    "documentation": "ferroui_controls::Autofill",
+    "base": null,
+    "constructible": false,
+    "properties": {
+      "IsEnabled": {
+        "name": "IsEnabled",
+        "type_name": "bool",
+        "documentation": "Autofill.IsEnabled: bool",
+        "values": [
+          "True",
+          "False"
+        ],
+        "attached": true
+      },
+      "Group": {
+        "name": "Group",
+        "type_name": "Option<String>",
+        "documentation": "Autofill.Group: Option<String>",
+        "values": [],
+        "attached": true
+      }
+    },
+    "namespace_aliases": [
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
+    ]
+  },
+  {
     "name": "AutomationPeer",
     "namespace": "https://github.com/ferroui",
     "documentation": "ferroui_controls::automation::peers::AutomationPeer",
@@ -28169,7 +28199,21 @@
           "Name",
           "Password",
           "Social",
-          "Search"
+          "Search",
+          "UserName",
+          "NewPassword",
+          "OneTimeCode",
+          "TelephoneNumber",
+          "GivenName",
+          "MiddleName",
+          "FamilyName",
+          "StreetAddress",
+          "AddressLine1",
+          "AddressLine2",
+          "AddressCity",
+          "AddressState",
+          "PostalCode",
+          "CountryName"
         ],
         "attached": true
       },
@@ -29575,6 +29619,16 @@
         "type_name": "Option<Ref<SolidColorBrush>>",
         "documentation": "TopLevel.SystemBarColor: Option<Ref<SolidColorBrush>>",
         "values": [],
+        "attached": true
+      },
+      "AutoInputPanePadding": {
+        "name": "AutoInputPanePadding",
+        "type_name": "bool",
+        "documentation": "TopLevel.AutoInputPanePadding: bool",
+        "values": [
+          "True",
+          "False"
+        ],
         "attached": true
       },
       "AutoSafeAreaPadding": {
