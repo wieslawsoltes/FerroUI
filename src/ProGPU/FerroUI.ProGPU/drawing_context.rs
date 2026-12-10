@@ -18,7 +18,7 @@
 //!   was: the frames of the effects, at the end of this file. Everything is drawn by the GPU.
 
 use crate::bitmap::ProGpuBitmap;
-use crate::geometry::{path_data_of, PathData};
+use crate::geometry::{path_data_of, transformed_source_of, AnalyticShape, PathData};
 use crate::glyph_run::{Placement, ProGpuGlyphRun};
 use crate::gpu::{Gpu, GpuTexture, Recording, SampledTexture};
 use crate::groups::{FragmentKey, GroupContent, GroupFrame, IdHasher, Piece, ProGpuFragment};
@@ -26,7 +26,7 @@ use crate::layer::ProGpuLayer;
 use crate::notes;
 use crate::scene::{SceneBuildError, SceneBuilder, NO_INDEX};
 use ferroui_base::media::imaging::{BitmapBlendingMode, BitmapInterpolationMode};
-use ferroui_base::media::{BoxShadows, Color, EdgeMode, GradientSpreadMethod, IBrush, IPen, RenderOptions, TextOptions, TextRenderingMode};
+use ferroui_base::media::{BoxShadows, Color, EdgeMode, GradientSpreadMethod, IBrush, IPen, PenLineJoin, RenderOptions, TextOptions, TextRenderingMode};
 use ferroui_base::media::effects::{IEffect, ImmutableCustomEffect};
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::{
@@ -124,9 +124,22 @@ fn text_coverage_transfer(color: progpu_native_color) -> u32 {
     TEXT_COVERAGE_TRANSFERS[((lightness as u32) >> 6).min(3) as usize]
 }
 
-/// The steps of the raster scale of text under a transform that is not upright: eight to a
-/// doubling, so a scale that animates does not fill the atlas with a raster per frame.
-const FREE_SCALE_STEPS: f64 = 8.0;
+/// Mipmap steps per doubling of `pixels_per_em` for non-snapped/zoomed `Placement::Free` text:
+/// two steps per octave (`sqrt(2)` spacing, rounded up via `ceil` so texels are always 1.0x..1.41x
+/// supersampled and shared across all font sizes in the glyph atlas).
+const FREE_MIP_STEPS_PER_OCTAVE: f64 = 2.0;
+
+/// Minimum and maximum quantized `pixels_per_em` for `Placement::Free` text.
+const FREE_MIN_RASTER_EM_PX: f64 = 4.0;
+const FREE_MAX_RASTER_EM_PX: f64 = 256.0;
+
+/// True when `scale` is a standard crisp UI/DPI scale (quarter-integer steps in `[0.5, 4.0]`:
+/// `0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, ..., 4.0`). Continuous/arbitrary zoom scales use
+/// quantized `Placement::Free` so zooming does not re-rasterize every glyph on every frame.
+#[inline]
+fn is_snapped_ui_scale(scale: f64) -> bool {
+    (0.5..=4.0).contains(&scale) && (scale * 4.0 - (scale * 4.0).round()).abs() <= 1e-4
+}
 
 /// The sigma of a blur radius, as the other backends convert it.
 pub(crate) fn blur_radius_to_sigma(radius: f64) -> f32 {
@@ -346,6 +359,14 @@ enum ClipEntry {
 /// What a layer of the stack is, to pop it.
 enum LayerEntry {
     Layer,
+    /// A `SourceOver` opacity-1.0 compositing layer whose `FORCE_ISOLATION` flag is enabled lazily
+    /// only if a child operation inside requires isolated compositing (non-SourceOver blend, clear,
+    /// effect, etc.). When all children use `SourceOver`, associativity makes direct drawing exact
+    /// without allocating an offscreen render target or splitting the render pass.
+    Compositing {
+        arena_offset: u32,
+        isolated: bool,
+    },
     TileMask(Box<tile_brush::TileMask>),
     /// An effect layer that temporarily replaced the active recording clip/mask with its expanded
     /// input bounds while attaching the parent clip/mask to the layer's composite output.
@@ -1624,9 +1645,11 @@ impl ProGpuDrawingContext {
         let origin = ferroui_base::platform::IGlyphRunImpl::baseline_origin(run);
         let aliased = self.aliased_text();
         let upright = axis_aligned(&transform) && transform.m11 > 0.0 && (transform.m11 - transform.m22).abs() <= 1e-6 * transform.m11;
-        // Upright text: glyphs at whole device pixels under the identity transform. Any other
-        // transform: glyphs in the units of the run, through the transform.
-        let (placement, base, atlas_to_logical_scale) = if upright {
+        let snapped_upright = upright && is_snapped_ui_scale(transform.m11);
+        // Upright text at standard UI/DPI scales: glyphs at whole device pixels under the identity
+        // transform. Continuous zoom scales or rotated/skewed transforms: quantized glyphs in the
+        // units of the run, drawn through the transform so zooming reuses atlas rasters.
+        let (placement, base, atlas_to_logical_scale) = if snapped_upright {
             let device = transform.transform(origin);
             let base_x = device.x.floor();
             let (base_y, fraction_y) = if run.all_zero_y() {
@@ -1644,11 +1667,15 @@ impl ProGpuDrawingContext {
             (placement, base, 1.0)
         } else {
             let scale = transform.get_determinant().abs().sqrt();
-            if !(scale.is_finite() && scale > 0.0) {
+            let em_size = ferroui_base::platform::IGlyphRunImpl::font_rendering_em_size(run);
+            if !(scale.is_finite() && scale > 0.0 && em_size.is_finite() && em_size > 0.0) {
                 return;
             }
-            let scale = 2f64.powf((scale.log2() * FREE_SCALE_STEPS).round() / FREE_SCALE_STEPS) as f32;
-            (Placement::Free { scale }, origin, 1.0 / scale)
+            let target_px = (em_size * scale).clamp(FREE_MIN_RASTER_EM_PX, FREE_MAX_RASTER_EM_PX);
+            let step = (target_px.log2() * FREE_MIP_STEPS_PER_OCTAVE - 1e-6).ceil();
+            let pixels_per_em = (2f64.powf(step / FREE_MIP_STEPS_PER_OCTAVE)
+                .clamp(FREE_MIN_RASTER_EM_PX, FREE_MAX_RASTER_EM_PX)) as f32;
+            (Placement::Free { pixels_per_em }, origin, (em_size / f64::from(pixels_per_em)) as f32)
         };
         let tight_bounds = transform_bounds(ferroui_base::platform::IGlyphRunImpl::bounds(run), &transform);
         let bounds = tight_bounds.inflate(1.0);
@@ -1659,7 +1686,7 @@ impl ProGpuDrawingContext {
         if font.face.has_color_tables() && self.draw_color_run(run, color) {
             return;
         }
-        if upright && self.subpixel_text(aliased) && self.clip_region.is_none() {
+        if snapped_upright && self.subpixel_text(aliased) && self.clip_region.is_none() {
             if self.draw_lcd_run(run, placement, base, color) {
                 return;
             }
@@ -1676,7 +1703,7 @@ impl ProGpuDrawingContext {
         } else {
             None
         };
-        let Some(state) = (if upright {
+        let Some(state) = (if snapped_upright {
             self.glyph_state_for_bounds_with_clip(bounds, 0.0, region_clip)
         } else {
             self.state_for_bounds_with_clip(bounds, region_clip)
@@ -2809,12 +2836,65 @@ impl ProGpuDrawingContext {
         mask
     }
 
+    fn try_draw_analytic_shape(&mut self, brush: Option<&dyn IBrush>, pen: Option<&dyn IPen>, shape: AnalyticShape) -> (bool, bool) {
+        if !invertible(&self.current.transform) {
+            return (false, false);
+        }
+        match shape {
+            AnalyticShape::RoundedRect(rrect) => {
+                let rrect = Self::clamp_rounded_rect(rrect);
+                let uniform = rrect.is_uniform()
+                    && (rrect.radii_top_left.x - rrect.radii_top_left.y).abs() <= 1e-4 * rrect.radii_top_left.x.max(1.0);
+                if !uniform {
+                    return (false, false);
+                }
+                let radius = rrect.radii_top_left.x;
+                let analytic_pen = pen.filter(|pen| {
+                    pen.dash_style().is_none() && (radius > 0.0 || pen.line_join() == PenLineJoin::Miter)
+                });
+                let fill_ok = brush.is_some();
+                let stroke_ok = analytic_pen.is_some();
+                if fill_ok || stroke_ok {
+                    self.draw_rectangle(brush, analytic_pen, rrect, &BoxShadows::default());
+                }
+                (fill_ok || brush.is_none(), stroke_ok || pen.is_none())
+            }
+            AnalyticShape::Ellipse(rect) => {
+                let analytic_pen = pen.filter(|pen| pen.dash_style().is_none());
+                let fill_ok = brush.is_some();
+                let stroke_ok = analytic_pen.is_some();
+                if fill_ok || stroke_ok {
+                    self.draw_ellipse(brush, analytic_pen, rect);
+                }
+                (fill_ok || brush.is_none(), stroke_ok || pen.is_none())
+            }
+        }
+    }
+
+    fn mark_compositing_layers_isolated(&mut self) {
+        for entry in &mut self.layers {
+            if let LayerEntry::Compositing { arena_offset, isolated } = entry {
+                if !*isolated {
+                    *isolated = true;
+                    let offset = *arena_offset;
+                    if let Some(scene) = self.scene.as_mut() {
+                        scene.set_layer_force_isolation(offset);
+                    }
+                    self.has_effects = true;
+                }
+            }
+        }
+    }
+
     fn push_scene_layer(&mut self, bounds: Option<Rect>, opacity: f64, blend_mode: u32) {
         self.push_scene_layer_with_flags(bounds, opacity, blend_mode, 0);
     }
 
     fn push_scene_layer_with_flags(&mut self, bounds: Option<Rect>, opacity: f64, blend_mode: u32, extra_flags: u32) {
-        if blend_mode != PROGPU_NATIVE_BLEND_SRC_OVER as u32 || (extra_flags & PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION as u32) != 0 {
+        if blend_mode != PROGPU_NATIVE_BLEND_SRC_OVER as u32 {
+            self.mark_compositing_layers_isolated();
+            self.has_effects = true;
+        } else if (extra_flags & PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION as u32) != 0 {
             self.has_effects = true;
         }
         let mut target = bounds.map(|bounds| transform_bounds(bounds, &self.current.transform));
@@ -2876,7 +2956,7 @@ impl ProGpuDrawingContext {
         }
         if let Some(entry) = self.layers.pop() {
             match entry {
-                LayerEntry::Layer => {}
+                LayerEntry::Layer | LayerEntry::Compositing { .. } => {}
                 LayerEntry::TileMask(mask) => self.apply_tile_mask(*mask),
                 LayerEntry::EffectLayer { clip_rect, mask, analytic, clip_region } => {
                     self.flush_analytic();
@@ -2957,6 +3037,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     }
 
     fn clear(&mut self, color: Color) {
+        self.mark_compositing_layers_isolated();
         if self.current.mask != NO_INDEX {
             // The engine clears through a clip rectangle; under a coverage mask, compose a
             // source-mode layer masked by the active clip so pixels inside the mask are replaced
@@ -3032,6 +3113,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         // touched.
         let blend_mode = native_blend(blend);
         if blend_mode != PROGPU_NATIVE_BLEND_SRC_OVER as u32 {
+            self.mark_compositing_layers_isolated();
             self.has_effects = true;
         }
         let mut layer_bounds = self.current.clip_rect;
@@ -3225,10 +3307,39 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
 
     fn draw_geometry(&mut self, brush: Option<&dyn IBrush>, pen: Option<&dyn IPen>, geometry: &dyn IGeometryImpl) {
         let Some(data) = path_data_of(geometry) else { return };
+        let mut brush = brush;
+        let mut active_pen = pen.filter(|pen| pen.thickness() > 0.0 && pen.brush().is_some());
+        let direct_shape = data.analytic_shape();
+        if let Some(shape) = direct_shape {
+            let (fill_done, stroke_done) = self.try_draw_analytic_shape(brush, active_pen, shape);
+            if fill_done {
+                brush = None;
+            }
+            if stroke_done {
+                active_pen = None;
+            }
+            if brush.is_none() && active_pen.is_none() {
+                return;
+            }
+        } else if brush.is_some() && active_pen.is_none() {
+            if let Some((src, xform)) = transformed_source_of(geometry) {
+                if let Some(shape) = src.analytic_shape() {
+                    let saved = self.current.transform;
+                    self.current.transform = xform * saved;
+                    self.transform_changed();
+                    let (fill_done, _) = self.try_draw_analytic_shape(brush, None, shape);
+                    self.current.transform = saved;
+                    self.transform_changed();
+                    if fill_done {
+                        return;
+                    }
+                }
+            }
+        }
         if let Some(brush) = brush {
             self.fill_path(&data, brush);
         }
-        if let Some(pen) = pen.filter(|pen| pen.thickness() > 0.0) {
+        if let Some(pen) = active_pen {
             if let Some(stroke_brush) = pen.brush() {
                 if !self.stroke_path(&data, pen, stroke_brush.as_ref()) {
                     let outline = data.widen(pen);
@@ -3518,6 +3629,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         // (e.g. `AcrylicBrush`) can allocate their inflated halo (`wide = rect.inflate(reach)`),
         // while clipping the layer's composite output to `bounds` (and any active clip region)
         // via `COMPOSITE_STATE` / `mask_resource_index`.
+        self.mark_compositing_layers_isolated();
         self.has_effects = true;
         let target = transform_bounds(bounds, &self.current.transform);
         let mut clip = match self.current.clip_rect {
@@ -3659,6 +3771,48 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             self.push_empty_clip();
             return;
         }
+        if let Some(shape) = data.analytic_shape() {
+            match shape {
+                AnalyticShape::RoundedRect(rrect) => {
+                    self.push_clip_rounded(rrect);
+                    return;
+                }
+                AnalyticShape::Ellipse(rect) => {
+                    let r = Vector::new(rect.width * 0.5, rect.height * 0.5);
+                    self.push_clip_rounded(RoundedRect {
+                        rect,
+                        radii_top_left: r,
+                        radii_top_right: r,
+                        radii_bottom_right: r,
+                        radii_bottom_left: r,
+                    });
+                    return;
+                }
+            }
+        }
+        if let Some((src, xform)) = transformed_source_of(clip) {
+            if let Some(shape) = src.analytic_shape() {
+                let saved = self.current.transform;
+                self.current.transform = xform * saved;
+                self.transform_changed();
+                match shape {
+                    AnalyticShape::RoundedRect(rrect) => self.push_clip_rounded(rrect),
+                    AnalyticShape::Ellipse(rect) => {
+                        let r = Vector::new(rect.width * 0.5, rect.height * 0.5);
+                        self.push_clip_rounded(RoundedRect {
+                            rect,
+                            radii_top_left: r,
+                            radii_top_right: r,
+                            radii_bottom_right: r,
+                            radii_bottom_left: r,
+                        });
+                    }
+                }
+                self.current.transform = saved;
+                self.transform_changed();
+                return;
+            }
+        }
         let mask = self.vector_mask(&data, PROGPU_NATIVE_CLIP_INTERSECT as u32);
         self.push_mask_clip(mask);
     }
@@ -3684,10 +3838,37 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     }
 
     fn try_push_compositing_layer(&mut self, blend: BitmapBlendingMode, opacity: f64, _bounds: Rect) -> bool {
-        // A compositing layer must always materialize an isolated offscreen buffer — even for
-        // SourceOver at opacity 1.0 — so child Source/DestinationOut/blend operations compose
-        // against the isolated group instead of overwriting the backdrop behind it.
-        self.push_scene_layer_with_flags(None, opacity, native_blend(blend), PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION as u32);
+        let blend_mode = native_blend(blend);
+        if blend_mode == PROGPU_NATIVE_BLEND_SRC_OVER as u32 && opacity >= 1.0 && self.clip_region.is_none() {
+            // Defer `FORCE_ISOLATION` until a child operation inside this group actually requires
+            // an isolated offscreen buffer (e.g. non-SourceOver blend, clear, effect). For pure
+            // SourceOver subtrees (like Figma/FerroDesign `Normal` frames), associativity makes
+            // direct drawing exact with zero offscreen texture or render pass overhead.
+            let target = self.current.clip_rect;
+            let layer = progpu_native_scene_layer {
+                struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
+                flags: if target.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32 } else { 0 },
+                bounds: target.map(image_rect).unwrap_or(progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }),
+                opacity: 1.0,
+                blend_mode,
+                mask_resource_index: NO_INDEX,
+                effect_resource_index: NO_INDEX,
+                content_revision: 0,
+                composite_revision: 0,
+                reserved0: 0,
+                reserved1: 0,
+            };
+            let result = self.scene().push_layer_with_offset(&layer);
+            if let Some(arena_offset) = self.record(result) {
+                self.layers.push(LayerEntry::Compositing { arena_offset, isolated: false });
+            } else {
+                self.layers.push(LayerEntry::Layer);
+            }
+            return true;
+        }
+        // A non-SourceOver or translucent compositing layer must always materialize an isolated
+        // offscreen buffer.
+        self.push_scene_layer_with_flags(None, opacity, blend_mode, PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION as u32);
         true
     }
 
@@ -4876,6 +5057,7 @@ impl ProGpuDrawingContext {
     /// clip inside the layer is expanded to the layer's own bounds, matching Skia's `saveLayer`
     /// filter-bounds semantics (needed for `EffectBorderMode::Hard` blurs such as `AcrylicBrush`).
     fn push_effect_layer(&mut self, clip_rect: Option<Rect>, effect: u32) {
+        self.mark_compositing_layers_isolated();
         self.has_effects = true;
         let target = clip_rect.map(|bounds| transform_bounds(bounds, &self.current.transform));
         let saved_clip = self.current.clip_rect;
@@ -4996,6 +5178,7 @@ impl IDrawingContextImplWithEffects for ProGpuDrawingContext {
     /// matrix pass; a shader effect is its program, run by the layer effects of the engine. A
     /// custom effect without a factory here is drawn unchanged, as on Skia.
     fn push_effect(&mut self, clip_rect: Option<Rect>, effect: &dyn IEffect) {
+        self.mark_compositing_layers_isolated();
         if effect.as_any().is::<ImmutableLuminanceToAlphaEffect>() {
             // The luminance of the premultiplied colour as the alpha, black.
             let matrix = ColorMatrix::luminance_to_alpha();
@@ -5173,6 +5356,7 @@ impl IDrawingContextImplWithScene3D for ProGpuDrawingContext {
         }
         let Some(gpu) = self.gpu.clone() else { return false };
         self.refuse_fragment();
+        self.mark_compositing_layers_isolated();
         self.has_effects = true;
         let m = self.current.transform;
         let (size, scale) = ferroui_render3d::scene_pixel_size(bounds, (m.m11, m.m12), (m.m21, m.m22));
