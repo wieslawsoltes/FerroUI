@@ -1541,6 +1541,44 @@ interface IFrnPlatformRenderTimer : IUnknown
     bool RunsInBackground();
 }
 
+// How a button of an alert (IFrnAlerts) behaves, as bits.
+enum FrnAlertButtonFlags
+{
+    FrnAlertButtonFlagsNone = 0,
+    // Return presses it, and the alert emphasizes it.
+    FrnAlertButtonFlagsDefault = 1,
+    // Escape presses it.
+    FrnAlertButtonFlagsCancel = 2,
+    // Its action destroys data (hasDestructiveAction).
+    FrnAlertButtonFlagsDestructive = 4,
+    FrnAlertButtonFlagsEnabled = 8
+}
+
+// What an alert tells the dialog of the framework that showed it.
+[uuid(243445cd-ea72-4156-8d49-a74fab446dd7)]
+interface IFrnAlertEvents : IUnknown
+{
+    // The alert closed by the button at `index` (in the order they were added), or -1 when it
+    // closed without one; DismissAlert is not reported.
+    void Closed(int index);
+}
+
+// Optional extension of a top level, as IFrnTextMenu: an NSAlert as a sheet on the window of the
+// top level (beginSheetModalForWindow:completionHandler:), with the application's icon, for a
+// text-only ContentDialog of the framework. The buttons are added right to left, as NSAlert
+// adds them. ShowAlert fails when the view has no window. A FerroUI addition (#1864,
+// docs/porting/native-os-integration.md, section 3.9).
+[uuid(bedb8e09-5926-4f12-b3f7-1e8913adce2c)]
+interface IFrnAlerts : IUnknown
+{
+    // Drops an alert being built and starts a new one.
+    HRESULT BeginAlert([const] char* title, [const] char* message);
+    HRESULT AddAlertButton([const] char* text, int flags);
+    HRESULT ShowAlert(IFrnAlertEvents* events);
+    // Ends the sheet of the open alert; its Closed is not sent.
+    void DismissAlert();
+}
+
 // What the color and font panels tell the picker of the framework that opened them.
 [uuid(97650804-e372-4c5d-88e4-e7c049a8041d)]
 interface IFrnPickerPanelEvents : IUnknown

@@ -139,6 +139,11 @@ fn main() {
         if env::var_os("CARGO_FEATURE_TEXT_EDITOR").is_some() {
             b.define("FRN_TEXT_EDITOR", "1");
         }
+        // The alert sheets of the `alerts` feature (FrnAlerts.mm and the IFrnAlerts of the
+        // top-level).
+        if env::var_os("CARGO_FEATURE_ALERTS").is_some() {
+            b.define("FRN_ALERTS", "1");
+        }
         // The color and font panels of the `system-pickers` feature (FrnPickerPanels.mm and the
         // IFrnPickerPanels of the top-level).
         if env::var_os("CARGO_FEATURE_SYSTEM_PICKERS").is_some() {
