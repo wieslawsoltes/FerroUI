@@ -62,6 +62,20 @@ export const BUDGET = {
     },
 };
 
+// Non-vacuous WebGPU budgets for ProGPU browser sites: zero validation errors, zero new pipeline
+// compilations on repeat visits (verifying pipeline caching), and bounded texture allocations.
+export const WEBGPU_BUDGET = {
+    first: {
+        Buttons: { validationErrors: 0, textures: 32, texturePixels: 8_000_000 },
+        CheckBox: { validationErrors: 0, textures: 24, texturePixels: 4_000_000 },
+    },
+    again: {
+        Buttons: { validationErrors: 0, programs: 0, textures: 16, texturePixels: 4_000_000 },
+        CheckBox: { validationErrors: 0, programs: 0, textures: 16, texturePixels: 4_000_000 },
+        Home: { validationErrors: 0, programs: 0, textures: 24, texturePixels: 8_000_000 },
+    },
+};
+
 const median = (values) => {
     const sorted = [...values].sort((a, b) => a - b);
     return sorted.length % 2 ? sorted[(sorted.length - 1) / 2] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
@@ -141,7 +155,18 @@ export async function measure(site, { rounds = 3, width = 1400, height = 900, an
         if (slowdown > 1) { await page.send("Emulation.setCPUThrottlingRate", { rate: slowdown }); }
 
         const readBridge = async () => JSON.parse(await page.evaluate(
-            `JSON.stringify({ packets: globalThis.__ferrouiProGpuBridge?.packetsSubmitted ?? 0, commands: globalThis.__ferrouiProGpuBridge?.commandsExecuted ?? 0, errors: globalThis.__ferrouiProGpuBridge?.validationErrors?.length ?? 0 })`
+            `JSON.stringify({
+                packets: globalThis.__ferrouiProGpuBridge?.packetsSubmitted ?? 0,
+                commands: globalThis.__ferrouiProGpuBridge?.commandsExecuted ?? 0,
+                pipelines: globalThis.__ferrouiProGpuBridge?.pipelinesCreated ?? 0,
+                shaders: globalThis.__ferrouiProGpuBridge?.shadersCreated ?? 0,
+                textures: globalThis.__ferrouiProGpuBridge?.texturesCreated ?? 0,
+                texturePixels: globalThis.__ferrouiProGpuBridge?.texturePixelsUploaded ?? 0,
+                renderPasses: globalThis.__ferrouiProGpuBridge?.renderPasses ?? 0,
+                clears: globalThis.__ferrouiProGpuBridge?.clears ?? 0,
+                bytesUploaded: globalThis.__ferrouiProGpuBridge?.bytesUploaded ?? 0,
+                errors: globalThis.__ferrouiProGpuBridge?.validationErrors?.length ?? 0,
+            })`
         ));
 
         const go = async (text) => {
@@ -156,10 +181,17 @@ export async function measure(site, { rounds = 3, width = 1400, height = 900, an
             let work;
             if (isWebGpu) {
                 const bridgeAfter = await readBridge();
-                const zeroCounts = Object.fromEntries(GL_WORK_COUNTS.map((name) => [name, 0]));
                 work = {
-                    ...zeroCounts,
                     draws: Math.max(0, bridgeAfter.commands - bridgeBefore.commands),
+                    programs: Math.max(0, bridgeAfter.pipelines - bridgeBefore.pipelines),
+                    shaders: Math.max(0, bridgeAfter.shaders - bridgeBefore.shaders),
+                    textures: Math.max(0, bridgeAfter.textures - bridgeBefore.textures),
+                    texturePixels: Math.max(0, bridgeAfter.texturePixels - bridgeBefore.texturePixels),
+                    masks: 0,
+                    maskPixels: 0,
+                    framebufferBinds: Math.max(0, bridgeAfter.renderPasses - bridgeBefore.renderPasses),
+                    clears: Math.max(0, bridgeAfter.clears - bridgeBefore.clears),
+                    bytesUploaded: Math.max(0, bridgeAfter.bytesUploaded - bridgeBefore.bytesUploaded),
                     packets: Math.max(0, bridgeAfter.packets - bridgeBefore.packets),
                     validationErrors: bridgeAfter.errors,
                 };
@@ -196,7 +228,10 @@ export async function measure(site, { rounds = 3, width = 1400, height = 900, an
             const of = (visit) => navigations.filter((n) => n.page === text && n.visit === visit);
             if (of("first").length) { first[text] = of("first")[0]; }
             if (of("again").length) {
-                again[text] = Object.fromEntries(["frames", "shownMs", "endedMs", "paintedMs", ...GL_WORK_COUNTS].map((name) => [name, median(of("again").map((n) => n[name]))]));
+                const fields = isWebGpu
+                    ? ["frames", "shownMs", "endedMs", "paintedMs", ...GL_WORK_COUNTS, "packets", "shaders", "bytesUploaded", "validationErrors"]
+                    : ["frames", "shownMs", "endedMs", "paintedMs", ...GL_WORK_COUNTS];
+                again[text] = Object.fromEntries(fields.map((name) => [name, median(of("again").map((n) => n[name] ?? 0))]));
             }
         }
         return { rendering, navigations, first, again };
@@ -207,11 +242,12 @@ export async function measure(site, { rounds = 3, width = 1400, height = 900, an
 }
 
 /** The switches of a result that are over the budget, as lines of text; none when it is kept. */
-export function overBudget(result, budget = BUDGET) {
+export function overBudget(result, budget = undefined) {
+    const activeBudget = budget ?? (result?.rendering?.kind === "webgpu" ? WEBGPU_BUDGET : BUDGET);
     const over = [];
     for (const visit of ["first", "again"]) {
         for (const [text, numbers] of Object.entries(result[visit])) {
-            for (const [name, limit] of Object.entries(budget[visit][text] ?? {})) {
+            for (const [name, limit] of Object.entries(activeBudget[visit]?.[text] ?? {})) {
                 if (numbers[name] > limit) {
                     over.push(`${text}, ${visit === "first" ? "first visit" : "shown again"}: ${name} ${numbers[name]}, the budget is ${limit}`);
                 }
