@@ -5,7 +5,7 @@
 use crate::accents::SystemAccentColors;
 use crate::fluent_theme::{DensityStyle, FluentTheme};
 use crate::{ColorPaletteResources, ColorPaletteResourcesCollection};
-use ferroui_base::metadata::{MarkupAssembly, MarkupType, MarkupTyped, XmlnsDefinition, FERRO_XML_NAMESPACE};
+use ferroui_base::metadata::{MarkupAssembly, XmlnsDefinition, FERRO_XML_NAMESPACE};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::TypeInfo;
 use ferroui_markup_xaml::FerroXamlLoader;
@@ -33,8 +33,6 @@ const TYPES: &[&TypeInfo] = &[
     SystemAccentColors::TYPE,
 ];
 
-const MARKUP_TYPES: &[&MarkupType] = &[<DensityStyle as MarkupTyped>::MARKUP];
-
 /// Registers the namespaces, the types, the assembly, the embedded
 /// documents and the document loader of this crate (and of the crates it is
 /// built on). Cheap and idempotent.
@@ -46,7 +44,9 @@ pub fn register_types() {
         TypeInfo::register_namespaces(NAMESPACES);
         TypeInfo::register_table(TYPES);
         crate::rust_paths::register_rust_paths();
-        MarkupType::register_table(MARKUP_TYPES);
+        // `DensityStyle` is declared in ferroui-controls; the theme, whose property it is, registers
+        // its nullable form with the tables of the enumeration (docs/binary-size.md, section 10, rule 6;
+        // section 4.36).
         ValueTypes::register_global(|| ValueTypes::register_nullable_enum::<DensityStyle>());
         MarkupAssembly::register_table(&ASSEMBLY);
         crate::assets::register();

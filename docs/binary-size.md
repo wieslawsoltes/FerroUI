@@ -2521,6 +2521,18 @@ job); its list of known cases, each with its reason, is `scripts/conventions/siz
    property accessor (`ferro_property!`) was inlined with the registration its first call makes,
    and moving that branch to one out-of-line function per property (`__property_first_use`) took
    117,632 bytes of code out of the macOS dist hello world (2026-12-05).
+   A generic instance is also compiled once per crate that uses it (`dist` shares no generics), and
+   with the optimisation level of that crate: a theme crate is built for size (`opt-level = "z"`)
+   and `ferroui-controls` for speed. A value type of one crate whose property is declared in another
+   keeps the code of the property (its routes, the boxing of its values, the raising of its
+   changes, its nullable form) in the crate of the property, where it was before the type moved,
+   and the crate of the type compiles only its markup. Case: the `DensityStyle` of the four themes,
+   one enum in `ferroui-controls` whose property each theme declares and whose nullable form each
+   theme registers (#1279). Measured on the macOS dist hello world (WinUI theme): this form adds 224
+   bytes (the markup of the enum, compiled in `ferroui-controls` for speed, boxes the enum with a
+   second copy of its `AnyValue` code); the code of the property compiled in `ferroui-controls`
+   instead (a non-generic registration there) added 2,148, and one attached styled property of
+   `ferroui-controls` added 3,676.
 7. **Do not build per-type descriptors with code that is instantiated per type when the
    entries are shared; keep no single function above about 50 kB in the size report.** Make the
    shared entries once, type-erased, and adapt them to each type (or use a static table). Case:

@@ -103,6 +103,9 @@ pub(super) const TYPES: &[&MarkupType] = &[
     <TextLayoutRoundingPlacement as MarkupTyped>::MARKUP,
     // WinUI's Symbol, declared next to the type (docs/porting/winui-controls.md).
     <Symbol as MarkupTyped>::MARKUP,
+    // The density of the themes, declared next to the type; each theme, whose property it is,
+    // registers its nullable form at start-up.
+    <crate::DensityStyle as MarkupTyped>::MARKUP,
     // The enumerations and the event arguments of WinUI's InfoBar, declared next to the types.
     <InfoBarSeverity as MarkupTyped>::MARKUP,
     <InfoBarCloseReason as MarkupTyped>::MARKUP,
@@ -208,6 +211,9 @@ pub(super) fn register_value_type_table() {
     ValueTypes::register_used::<TickList>();
     ValueTypes::register_used::<TextLayoutRoundingPlacement>();
     ValueTypes::register_used::<Symbol>();
+    // The themes, whose property it is, register the nullable form of DensityStyle at start-up;
+    // with the tables of types it is registered here too.
+    ValueTypes::register_nullable_enum::<crate::DensityStyle>();
     ValueTypes::register_used::<InfoBarSeverity>();
     ValueTypes::register_used::<crate::ZoomMode>();
     ValueTypes::register_used::<crate::ListViewSelectionMode>();

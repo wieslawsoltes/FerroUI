@@ -35,7 +35,6 @@ const TYPES: &[&TypeInfo] =
     &[WinUITheme::TYPE, SystemAccentColors::TYPE, SystemColors::TYPE, InfoBarPanel::TYPE, TabViewEqualWidthPanel::TYPE];
 
 const MARKUP_TYPES: &[&MarkupType] = &[
-    <DensityStyle as MarkupTyped>::MARKUP,
     <CornerRadiusToThicknessConverter as MarkupTyped>::MARKUP,
     <CornerRadiusToThicknessConverterKind as MarkupTyped>::MARKUP,
 ];
@@ -64,6 +63,9 @@ pub fn register_types() {
 /// What the untyped value conversions must know about the types of this crate: the nullable
 /// forms of the enumerations and of the converter, and the converter as its contract.
 fn register_value_types() {
+    // `DensityStyle` is declared in ferroui-controls; the theme, whose property it is, registers
+    // its nullable form with the tables of the enumeration (docs/binary-size.md, section 10, rule 6;
+    // section 4.36).
     ValueTypes::register_nullable_enum::<DensityStyle>();
     ValueTypes::register_nullable_enum::<CornerRadiusToThicknessConverterKind>();
     ValueTypes::register_nullable::<Rc<CornerRadiusToThicknessConverter>>();
