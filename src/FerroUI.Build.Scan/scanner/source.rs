@@ -22,7 +22,7 @@ use super::tokens::{
     ParseError, Tokens, TypeEnd,
 };
 use super::{codes, Diagnostic, InvocationCounts, ScanOptions, ScannedFile, Severity, SourceReferences};
-use crate::model::VALUE_REGISTRATIONS;
+use crate::model::value_registration;
 
 // The three APIs insert the same assignability pair into ValueTypes. The boxed form
 // only gives the runtime predicate access to the actual shared box; the fallible form
@@ -164,7 +164,9 @@ pub(crate) struct RawCast {
 }
 
 /// `ValueTypes::register_<registration>::<Types..>(..)`, for the registrations but
-/// `register_cast` ([`VALUE_REGISTRATIONS`](crate::model::VALUE_REGISTRATIONS)).
+/// `register_cast` ([`VALUE_REGISTRATIONS`](crate::model::VALUE_REGISTRATIONS)); a function
+/// that makes one under a name of its own is read as it
+/// ([`VALUE_REGISTRATION_FORMS`](crate::model::VALUE_REGISTRATION_FORMS)).
 pub(crate) struct RawValueType {
     pub registration: String,
     pub types: Vec<Tokens>,
@@ -376,7 +378,7 @@ impl Source {
                 // What the definition of a declaration macro registers, it registers for the
                 // declarations, which are read where the macro is invoked.
                 calls_of(&tokens, "ValueTypes", DECLARATION_MACROS, &mut |function| {
-                    if let Some(registration) = function.strip_prefix("register_").filter(|name| VALUE_REGISTRATIONS.iter().any(|(known, _)| known == name)) {
+                    if let Some((registration, _)) = function.strip_prefix("register_").and_then(value_registration) {
                         self.value_calls.entry(canonical_registration(registration).to_string()).or_default().0 += 1;
                     }
                 });
@@ -1817,7 +1819,7 @@ impl<'ast> Visit<'ast> for RegistrationFinder {
         }
         let line = last.ident.span().start().line;
         let name = last.ident.to_string();
-        let registration = name.strip_prefix("register_").and_then(|name| VALUE_REGISTRATIONS.iter().find(|(known, _)| *known == name));
+        let registration = name.strip_prefix("register_").and_then(value_registration);
         let (Some((registration, count)), Some(types)) = (registration, type_arguments_of(last)) else { return };
         if types.len() != *count {
             return;
@@ -1905,7 +1907,7 @@ impl Source {
         let mut stated: Vec<(String, Vec<Tokens>, usize)> = Vec::new();
         stated_calls_of(tokens, "ValueTypes", &mut |function, types, line| stated.push((function.to_string(), types, line)));
         for (function, types, line) in stated {
-            let Some((registration, count)) = function.strip_prefix("register_").and_then(|name| VALUE_REGISTRATIONS.iter().find(|(known, _)| *known == name)) else {
+            let Some((registration, count)) = function.strip_prefix("register_").and_then(value_registration) else {
                 continue;
             };
             if types.len() != *count {
@@ -1977,7 +1979,7 @@ impl Source {
                     let mut calls: BTreeMap<String, usize> = BTreeMap::new();
                     for (_, transcriber) in &rules {
                         calls_of(transcriber, "ValueTypes", &[], &mut |function| {
-                            if let Some(registration) = function.strip_prefix("register_").filter(|name| VALUE_REGISTRATIONS.iter().any(|(known, _)| known == name)) {
+                            if let Some((registration, _)) = function.strip_prefix("register_").and_then(value_registration) {
                                 *calls.entry(canonical_registration(registration).to_string()).or_default() += 1;
                             }
                         });
@@ -2145,5 +2147,43 @@ mod boxed_cast_tests {
         assert!(source.value_types.iter().any(|value| value.value.registration == "nullable" && text_of(&value.value.types[0]) == "Size"));
         assert!(source.casts.iter().any(|cast| text_of(&cast.value.from) == "Other" && text_of(&cast.value.to) == "Size"));
         assert_eq!(source.value_calls.get("nullable").map_or(0, |calls| calls.1), 1);
+    }
+    /// Not from upstream (#2036): the nullable form of an enumeration registered with its
+    /// tables (`register_nullable_enum`) is a nullable registration, read and counted as one,
+    /// wherever it is written: in a function, in a closure handed on, in a registration of a
+    /// value type.
+    #[test]
+    fn the_nullable_form_of_an_enumeration_registered_with_its_tables_is_read() {
+        let directory = std::env::temp_dir().join(format!("ferroui-scan-nullable-enum-{}", std::process::id()));
+        std::fs::create_dir_all(&directory).unwrap();
+        let lib = directory.join("lib.rs");
+        let text = "use ferroui_base::data::core::{ValueTypeRegistration, ValueTypes};\n\
+            pub enum Mode { First, Second }\n\
+            pub enum Side { Left, Right }\n\
+            pub enum Kind { One, Two }\n\
+            impl ValueTypeRegistration for Mode {\n\
+                fn register_value_conversions() {\n\
+                    ValueTypes::register_nullable_enum::<Mode>();\n\
+                }\n\
+            }\n\
+            pub fn register_types() {\n\
+                ValueTypes::register_global(|| ValueTypes::register_nullable_enum::<Side>());\n\
+                ValueTypes::register_nullable_enum::<crate::Kind>();\n\
+            }\n";
+        std::fs::write(&lib, text).unwrap();
+        let source = Source::read(&ScanOptions::new("nullable_enum", lib));
+        let _ = std::fs::remove_dir_all(&directory);
+        for name in ["Mode", "Side", "crate::Kind"] {
+            assert!(
+                source.value_types.iter().any(|value| value.value.registration == "nullable" && text_of(&value.value.types[0]) == name),
+                "{name}"
+            );
+        }
+        assert!(source.value_types.iter().all(|value| value.value.registration == "nullable"));
+        assert_eq!(source.value_calls.get("nullable"), Some(&(3, 3)));
+        assert!(!source.value_calls.contains_key("nullable_enum"));
+        assert_eq!(value_registration("nullable_enum"), Some(&("nullable", 1)));
+        assert_eq!(value_registration("nullable"), Some(&("nullable", 1)));
+        assert_eq!(value_registration("nullable_other"), None);
     }
 }
