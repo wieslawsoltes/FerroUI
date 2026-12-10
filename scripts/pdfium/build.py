@@ -67,9 +67,9 @@ APPLE_LINK = ["lib:dylib=c++", "lib:framework=CoreFoundation", "lib:framework=Co
               "lib:framework=CoreText", "lib:framework=Security"]
 LINUX_LINK = ["lib:dylib=stdc++", "lib:dylib=m", "lib:dylib=pthread"]
 ANDROID_LINK = ["lib:dylib=c++_shared", "lib:dylib=log"]
-# The library is built with the static C runtime (/MT); the Rust binary uses the dynamic one.
-WINDOWS_LINK = ["lib:dylib=gdi32", "lib:dylib=user32", "lib:dylib=advapi32",
-                "arg:/NODEFAULTLIB:libcmt.lib", "arg:/NODEFAULTLIB:libcpmt.lib"]
+# The library is built with the dynamic C runtime (/MD), as Rust binaries are (see
+# `use_dynamic_crt`), so it links no runtime of its own.
+WINDOWS_LINK = ["lib:dylib=gdi32", "lib:dylib=user32", "lib:dylib=advapi32"]
 
 TARGETS = {
     "aarch64-apple-darwin": {"runner": "macos-15", "os": "mac", "cpu": "arm64", "link": APPLE_LINK},
@@ -190,11 +190,38 @@ def guard_ios_test_template(pdfium):
         handle.write(text.replace(IOS_CERTS_USE, IOS_CERTS_GUARD))
 
 
+# Chromium's build gives desktop Windows the static C runtime (/MT) outside component builds. A Rust
+# binary links the dynamic one (/MD, msvcrt and msvcprt, in debug builds too), and objects of both
+# in one link fail (LNK2038 for `RuntimeLibrary`, LNK2005 for the C++ library). The Windows targets
+# switch the default to the dynamic runtime in Chromium's build configuration (not in PDFium's
+# sources), which also gives the release /MD to every object; nothing else of the build changes.
+WIN_CRT_CONFIG = os.path.join("build", "config", "win", "BUILD.gn")
+WIN_STATIC_CRT = '      # Desktop Windows: static CRT.\n      configs = [ ":static_crt" ]'
+WIN_DYNAMIC_CRT = '      # Desktop Windows: the dynamic CRT, as Rust binaries link it (FerroUI).\n      configs = [ ":dynamic_crt" ]'
+
+
+def use_dynamic_crt(pdfium):
+    """Makes the dynamic C runtime the default of the Windows build; a no-op when already done."""
+    path = os.path.join(pdfium, WIN_CRT_CONFIG)
+    with open(path, encoding="utf-8", newline="") as handle:
+        text = handle.read()
+    if WIN_DYNAMIC_CRT in text.replace("\r\n", "\n"):
+        return
+    newline = "\r\n" if "\r\n" in text else "\n"
+    static = WIN_STATIC_CRT.replace("\n", newline)
+    if text.count(static) != 1:
+        raise SystemExit(f"{WIN_CRT_CONFIG}: expected one desktop `static_crt` default; Chromium's build changed")
+    with open(path, "w", encoding="utf-8", newline="") as handle:
+        handle.write(text.replace(static, WIN_DYNAMIC_CRT.replace("\n", newline)))
+
+
 def build(work, target):
     pdfium = os.path.join(work, "pdfium")
     run([sys.executable, os.path.join(ROOT, "scripts", "pdfium", "apply_patch.py"), pdfium])
     if TARGETS[target]["os"] == "ios":
         guard_ios_test_template(pdfium)
+    if TARGETS[target]["os"] == "win":
+        use_dynamic_crt(pdfium)
     out = os.path.join(pdfium, "out", target)
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "args.gn"), "w", encoding="utf-8") as handle:
