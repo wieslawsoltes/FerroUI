@@ -14,11 +14,16 @@
 #include "AutoFitContentView.h"
 #include <list>
 
+@class FrnAlerts;
 @class FrnSharePicker;
 
-// IFrnSharePicker with the `share` feature of ferroui-native (FRN_SHARE) only.
+// IFrnAlerts with the `alerts` feature of ferroui-native (FRN_ALERTS) only, IFrnSharePicker with
+// its `share` feature (FRN_SHARE) only.
 class TopLevelImpl : public virtual ComObject,
                      public virtual IFrnTopLevel,
+#if FRN_ALERTS
+                     public virtual IFrnAlerts,
+#endif
 #if FRN_SHARE
                      public virtual IFrnSharePicker,
 #endif
@@ -28,6 +33,9 @@ public:
     FORWARD_IUNKNOWN()
     BEGIN_INTERFACE_MAP()
     INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
+#if FRN_ALERTS
+    INTERFACE_MAP_ENTRY(IFrnAlerts, IID_IFrnAlerts)
+#endif
 #if FRN_SHARE
     INTERFACE_MAP_ENTRY(IFrnSharePicker, IID_IFrnSharePicker)
 #endif
@@ -76,6 +84,13 @@ public:
         IFrnDndResultCallback* callback,
         void* sourceHandle) override;
 
+#if FRN_ALERTS
+    // IFrnAlerts: an NSAlert as a sheet on the window (FrnAlerts.mm, #1864).
+    virtual HRESULT BeginAlert(const char* title, const char* message) override;
+    virtual HRESULT AddAlertButton(const char* text, int flags) override;
+    virtual HRESULT ShowAlert(IFrnAlertEvents* events) override;
+    virtual void DismissAlert() override;
+#endif
 #if FRN_SHARE
     // IFrnSharePicker: the sharing service picker (FrnSharePicker.mm, #1848).
     virtual HRESULT BeginShare(const char* subject) override;
@@ -95,6 +110,10 @@ public:
     ComPtr<FrnTextInputMethod> InputMethod;
     ComPtr<IFrnTopLevelEvents> TopLevelEvents;
     FrnView *View;
+#if FRN_ALERTS
+    // The alerts of the top level, made by the first BeginAlert.
+    FrnAlerts *Alerts;
+#endif
 #if FRN_SHARE
     // The sharing service picker, made by the first BeginShare.
     FrnSharePicker *SharePicker;

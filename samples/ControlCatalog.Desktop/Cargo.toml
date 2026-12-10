@@ -57,8 +57,9 @@ ferroui-media-apple = { workspace=true, features=["controls"] }
 ferroui-media-video-apple.workspace=true
 ferroui-media-camera-apple.workspace=true
 ferroui-media-qr-apple.workspace=true
-# The sharing service picker (`share`), so that the catalog builds the share UI of macOS.
-ferroui-native = { workspace = true, features = ["share"] }
+# The NSAlert sheets of text-only dialogs (`alerts`) and the sharing service picker (`share`), so
+# that the catalog builds the share UI of macOS.
+ferroui-native = { workspace = true, features = ["alerts", "share"] }
 ferroui-quartz = { workspace = true, optional = true }
 
 # The native control demo of Linux: a window of the X server and a file chooser of GTK.

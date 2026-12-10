@@ -36,7 +36,7 @@ impl GpuTexture {
         })
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) fn new_with_format(
         device: &Rc<ProGpuDevice>,
         width: u32,
@@ -102,7 +102,7 @@ pub(crate) struct SampledTexture {
 }
 
 /// Direct present strategy passed from `ProGpuPipelinedLayer::blit_replacing` into `MetalRenderTarget`.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 pub(crate) enum PresentBlit {
     Copy(Rc<GpuTexture>, Box<dyn FnOnce()>, Box<dyn FnOnce()>),
     RenderAndCopy(
@@ -127,7 +127,7 @@ pub(crate) struct Recording {
     pub(crate) groups: Option<GroupFrame>,
     pub(crate) frame_clear: Option<progpu_native_color>,
     pub(crate) has_effects: bool,
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) present_blit: Option<PresentBlit>,
 }
 
@@ -242,7 +242,7 @@ pub(crate) struct Gpu {
     device: Rc<ProGpuDevice>,
     effects: OnceCell<Option<Rc<LayerEffects>>>,
     offscreen: OnceCell<Option<Rc<ProGpuEngine>>>,
-    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows))]
+    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows, target_os = "android"))]
     bgra_layer: OnceCell<Option<Rc<ProGpuEngine>>>,
     textures: RefCell<Vec<Rc<GpuTexture>>>,
     bitmap_textures: RefCell<HashMap<u64, (i32, Rc<GpuTexture>)>>,
@@ -256,7 +256,7 @@ impl Gpu {
             device: Rc::new(device),
             effects: OnceCell::new(),
             offscreen: OnceCell::new(),
-            #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows))]
+            #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows, target_os = "android"))]
             bgra_layer: OnceCell::new(),
             textures: RefCell::new(Vec::new()),
             bitmap_textures: RefCell::new(HashMap::new()),
@@ -379,7 +379,7 @@ impl Gpu {
             .as_ref()
     }
 
-    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows))]
+    #[cfg(any(target_os = "macos", target_os = "ios", target_os = "linux", windows, target_os = "android"))]
     pub(crate) fn bgra_layer(&self) -> Option<&Rc<ProGpuEngine>> {
         self.bgra_layer
             .get_or_init(|| self.engine(TargetFormat::Bgra8))

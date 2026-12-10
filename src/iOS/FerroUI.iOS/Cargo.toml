@@ -128,6 +128,7 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
     "UIAccessibilityElement",
     "UIActivity",
     "UIActivityViewController",
+    "UIAlertController",
     "UIApplication",
     "UIColor",
     "UICommand",
@@ -181,7 +182,13 @@ objc2-ui-kit = { version = "=0.3.2", default-features = false, features = [
 ] }
 
 [features]
-default = ["skia", "share"]
+default = ["skia", "alerts", "share"]
+# The alerts and action sheets of the platform (UIAlertController) for a text-only ContentDialog
+# (#1864, docs/porting/native-os-integration.md, section 3.9): the dialog feature of the top level.
+# On by default, as users of a phone expect the alerts of the platform; an application built
+# without it (`default-features = false` without `alerts`) links none of it, and its dialogs are
+# drawn by the framework.
+alerts = []
 # The share sheet for `DataTransferManager` (#1847, docs/porting/native-os-integration.md, section
 # 3.6). On by default, as the share UI users of a phone expect; an application built without it
 # (`default-features = false` without `share`) links none of it, and
