@@ -364,8 +364,9 @@ impl FerroObject {
         previous.and_then(|value| value.downcast::<T>().ok())
     }
 
-    /// Whether the rare part of the value store was allocated (for the tests of the slots).
-    #[cfg(test)]
+    /// Whether the rare part of the value store was allocated (for the tests of the slots, which
+    /// measure the build that ships: 64-bit, without tagged weak references).
+    #[cfg(all(test, target_pointer_width = "64", not(feature = "tagged-weak-references")))]
     pub(crate) fn values_have_rare_part(&self) -> bool {
         self.values.instance_data().is_some()
     }
