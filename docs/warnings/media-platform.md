@@ -2,7 +2,8 @@
 
 Part of the warning-free builds epic (#2052), ticket #2054. These warnings are left in the code on
 purpose: a fix would change code on a frame or render path of the media crates or of the Quartz
-drawing context, so it needs a run of the local performance gate first. The code is unchanged and carries no `allow` for them.
+drawing context, so it needs a run of the local performance gate first. The code is unchanged and
+carries no `allow` for them.
 
 | File:line | Lint | Builds | Why a fix could affect performance | What a fix needs |
 |---|---|---|---|---|
