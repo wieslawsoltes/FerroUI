@@ -84,10 +84,15 @@ or called by another workflow (`workflow_call`), never on a pull request. The br
 (`wasm32-unknown-emscripten`) is not built yet: PDFium's build has no Emscripten toolchain, and
 adding one means patching its build files beyond the read-only patch.
 
-Open points for the first run, recorded here so that the validation settles them: the static C
-runtime of the Windows build (the link manifest drops `libcmt`/`libcpmt` so that the library links
-into a Rust binary with the dynamic runtime), and the C++ runtime the Android build links
-(`c++_shared`).
+The Windows targets use the dynamic C runtime (`/MD`), as Rust binaries do, in debug builds too:
+Chromium's build gives desktop Windows the static one (`/MT`), and objects of both runtimes in one
+link fail (LNK2038, LNK2005). `build.py` switches the default of `build/config/win/BUILD.gn`
+(Chromium's build configuration, not PDFium's sources) from `static_crt` to `dynamic_crt` before
+`gn gen`, and stops if that block changed. The archives of release `pdfium-7533-ferroui1` for the
+two Windows targets were republished with it (same tag: the PDFium commit and the patch are
+unchanged).
+
+Open point for the validation: the C++ runtime the Android build links (`c++_shared`).
 
 ## Moving to a new revision
 
