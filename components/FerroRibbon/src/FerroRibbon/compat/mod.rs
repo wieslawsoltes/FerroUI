@@ -4,8 +4,6 @@
 // The icons, `Orientation` and `ContentDialogButton` are the framework's: one type per name in the
 // default XML namespace.
 pub(crate) use ferroui_base::layout::Orientation;
-#[cfg(test)]
-pub(crate) use ferroui_controls::Symbol;
 pub(crate) use ferroui_controls::{
     ContentDialogButton, FontIcon, FontIconSource, IconSource, PathIconSource, SymbolIcon,
     SymbolIconSource,

@@ -2,11 +2,11 @@ use crate::{
     compat::ImageIcon, controls::RibbonItemHelper, primitives::RibbonIconPresenter, tests::run,
 };
 use ferroui_base::{
-    Rect, Ref, Size,
+    Rect, Size,
     media::{DrawingContext, IImage},
     threading::Dispatcher,
 };
-use ferroui_controls::{Control, Grid, Image, Viewbox, Window};
+use ferroui_controls::{Control, Image, Viewbox, Window};
 use std::rc::Rc;
 struct TestImage(Size);
 impl IImage for TestImage {
@@ -17,9 +17,6 @@ impl IImage for TestImage {
     fn as_any(&self) -> &dyn std::any::Any {
         self
     }
-}
-fn root(icon: &ImageIcon) -> Ref<Grid> {
-    icon.visual_children().get(0).cast::<Grid>().unwrap()
 }
 #[test]
 fn image_uri_failures_leave_the_ribbon_presenter_replaceable() {
@@ -110,12 +107,9 @@ fn source_menu_uri_whitespace_uses_the_exact_selected_native_resource() {
 #[test]
 fn uri_controls_use_deferred_provider_results_and_cancel_released_sources() {
     run(|| {
-        use crate::{
-            compat::BitmapIcon,
-            primitives::{
-                RibbonDeferredImage, RibbonImageFuture, RibbonImageKind, RibbonImageLoadError,
-                RibbonImageProvider, observe_image_loads,
-            },
+        use crate::primitives::{
+            RibbonDeferredImage, RibbonImageFuture, RibbonImageKind, RibbonImageLoadError,
+            RibbonImageProvider, observe_image_loads,
         };
         use ferroui_base::{
             FerroLocator,
