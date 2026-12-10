@@ -172,6 +172,10 @@ const MARKUP_TYPES: &[&MarkupType] = &[
     <crate::SplitViewStateSetters as MarkupTyped>::MARKUP,
     // Notifications/
     <crate::AppNotificationButtonDefinitions as MarkupTyped>::MARKUP,
+    // The enumerations of the properties of `ShowAppNotificationAction` and its buttons, declared
+    // with the system notifications of ferroui-base and registered here, where markup uses them.
+    <ferroui_base::platform::notifications::AppNotificationScenario as MarkupTyped>::MARKUP,
+    <ferroui_base::platform::notifications::AppNotificationButtonStyle as MarkupTyped>::MARKUP,
     // RenderTarget/
     <dyn crate::IRenderTargetBitmapRenderHost as MarkupTyped>::MARKUP,
     <dyn crate::IRenderTargetBitmapRenderer as MarkupTyped>::MARKUP,
@@ -330,6 +334,8 @@ fn register_value_types() {
     ValueTypes::register_nullable::<Rc<dyn ferroui_controls::INotification>>();
     ValueTypes::register_element_ref::<ferroui_controls::NotificationCard>();
     ValueTypes::register_nullable::<crate::AppNotificationButtonDefinitions>();
+    ValueTypes::register_used::<ferroui_base::platform::notifications::AppNotificationScenario>();
+    ValueTypes::register_used::<ferroui_base::platform::notifications::AppNotificationButtonStyle>();
     // RenderTarget/
     ValueTypes::register_nullable::<Rc<dyn crate::IRenderTargetBitmapRenderHost>>();
     ValueTypes::register_nullable::<Rc<dyn crate::IRenderTargetBitmapRenderer>>();
