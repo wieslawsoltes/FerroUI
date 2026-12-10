@@ -33,11 +33,19 @@ impl IAutomationEventSink for Win32AutomationEventSink {
         if let Some(node) = AutomationNode::get_or_create(Some(source)) {
             // Native strings/SAFEARRAY are owned only for this synchronous call.
             // An ordinary peer needs no TextEdit pattern or existing COM node.
-            UiaCoreProviderApi::uia_raise_text_edit_text_changed_event(
+            let status = UiaCoreProviderApi::uia_raise_text_edit_text_changed_event(
                 Some(&node),
                 TextEditChangeType(event.change_type as i32),
                 &event.changed_data,
             );
+            if cfg!(feature = "uia-trace") {
+                let id = AutomationNode::id_for_peer(source).unwrap_or(0);
+                super::trace::event(
+                    super::trace::Node(id),
+                    format_args!("TextEditTextChanged {}", event.change_type as i32),
+                    status,
+                );
+            }
         }
     }
 }
