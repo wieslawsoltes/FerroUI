@@ -581,7 +581,8 @@ pub extern "C" fn ferro_clipboard_get_text(element: FerroHandle) -> i64 {
 /// Reads the bytes on the clipboard of the window of `element` in the format `kind` and `name`
 /// ([`FERRO_FORMAT_APPLICATION`], [`FERRO_FORMAT_PLATFORM`], or `Text` of [`FERRO_FORMAT_UNIVERSAL`]
 /// as UTF-8): an asynchronous operation whose result is one item of bytes, or no item when the
-/// clipboard has nothing in the format. UI thread only.
+/// clipboard has nothing in the format. A negative status at once for an element that is not in a
+/// window or a format the kind does not take. UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_clipboard_get_bytes(
     element: FerroHandle,
@@ -598,7 +599,7 @@ pub unsafe extern "C" fn ferro_clipboard_get_bytes(
 
 /// Reads the files and folders on the clipboard of the window of `element`: an asynchronous
 /// operation whose result is one text item per file, its local path (its URI when it has none).
-/// UI thread only.
+/// A negative status at once for an element that is not in a window. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_clipboard_get_files(element: FerroHandle) -> i64 {
     status_or_value(|| clipboard_of(element)?.map_or_else(no_clipboard, read_files))
@@ -606,7 +607,8 @@ pub extern "C" fn ferro_clipboard_get_files(element: FerroHandle) -> i64 {
 
 /// Reads the formats on the clipboard of the window of `element`: an asynchronous operation whose
 /// result is one text item per format, its identifier (`Text`, `File`, an identifier of an
-/// application, a name of the platform). UI thread only.
+/// application, a name of the platform). A negative status at once for an element that is not in a
+/// window. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_clipboard_get_formats(element: FerroHandle) -> i64 {
     status_or_value(|| clipboard_of(element)?.map_or_else(no_clipboard, read_formats))
@@ -636,7 +638,8 @@ pub extern "C" fn ferro_clipboard_set(element: FerroHandle, data: i64) -> i64 {
 }
 
 /// Places text (UTF-8, `length` bytes, negative for NUL-terminated) on the clipboard of the window
-/// of `element`: [`ferro_clipboard_set`] with a data object of that text. UI thread only.
+/// of `element`: [`ferro_clipboard_set`] with a data object of that text. A negative status at once
+/// for an element that is not in a window. UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_clipboard_set_text(element: FerroHandle, text: *const c_char, length: i64) -> i64 {
     status_or_value(|| {
@@ -652,7 +655,8 @@ pub unsafe extern "C" fn ferro_clipboard_set_text(element: FerroHandle, text: *c
     })
 }
 
-/// Clears the clipboard of the window of `element`: an asynchronous operation. UI thread only.
+/// Clears the clipboard of the window of `element`: an asynchronous operation, or a negative status
+/// at once for an element that is not in a window. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_clipboard_clear(element: FerroHandle) -> i64 {
     status_or_value(|| clipboard_of(element)?.map_or_else(no_clipboard, |clipboard| write(clipboard, None)))
