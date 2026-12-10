@@ -7,8 +7,6 @@ use crate::{examples, tests::start};
 use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::layout::HorizontalAlignment;
 use ferroui_base::{BoxedValue, Ref};
-#[cfg(feature = "theme")]
-use ferroui_controls::templates::ITemplateOf as _;
 use ferroui_controls::{
     Button, ComboBox, Control, ItemsStackPanel, ItemsUpdatingScrollMode, ListView, ListViewSelectionMode, TextBlock,
     TextBox,

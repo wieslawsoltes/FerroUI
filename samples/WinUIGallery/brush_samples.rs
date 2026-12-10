@@ -191,6 +191,8 @@ fn wire_spacing(root: &Ref<Control>) {
 
 /// The rows of the type ramp, the source's TypographyControls: the example, the resource name of
 /// its style (a ControlTheme of the WinUI theme), the size and line height, and the variable font.
+// Only the tests read the ramp.
+#[cfg(test)]
 pub(crate) const TYPE_RAMP: [(&str, &str, &str, &str); 9] = [
     ("Caption", "CaptionTextBlockStyle", "12/16 epx", "Small, Regular"),
     ("Body", "BodyTextBlockStyle", "14/20 epx", "Text, Regular"),

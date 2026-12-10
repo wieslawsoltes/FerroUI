@@ -74,6 +74,7 @@ impl TableViewSampleItem {
         self.property_changed.raise("Category");
     }
 
+    #[cfg(test)]
     pub(crate) fn value(&self) -> i32 {
         self.value
     }
