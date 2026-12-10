@@ -222,6 +222,18 @@ static void test_system() {
     CHECK(ferro_release(button) == FERRO_OK);
 }
 
+static std::int64_t on_log(std::int64_t, std::int64_t, const char*, const char*) {
+    return 0;
+}
+
+// The log sink (docs/c-abi.md, section 25).
+static void test_diagnostics() {
+    CHECK(ferro_log_set_sink(on_log, 0, FERRO_LOG_WARNING) == FERRO_OK);
+    CHECK(ferro_log_set_sink(nullptr, 0, FERRO_LOG_VERBOSE) == FERRO_OK);
+    CHECK(ferro_release(0) == FERRO_BAD_HANDLE);
+    CHECK(ferro_last_error_location() != nullptr);
+}
+
 int main() {
     if (ferro_init() != FERRO_OK) {
         std::fprintf(stderr, "ferro_init: %s\n", ferro_last_error());
@@ -235,6 +247,7 @@ int main() {
         test_handles();
         test_events();
         test_errors();
+        test_diagnostics();
         test_system();
         test_theming();
         test_lists();

@@ -261,6 +261,18 @@ def test_system():
     check(setting(1) in (0, 1, -12), "dark mode, or no platform")
 
 
+def test_diagnostics():
+    """The log sink (docs/c-abi.md, section 25)."""
+    import ctypes as c
+
+    fn, i64, s32 = _ferroui._fn, _ferroui._I, _ferroui._S
+    sink = c.CFUNCTYPE(i64, i64, i64, c.c_char_p, c.c_char_p)
+    set_sink = fn("ferro_log_set_sink", s32, sink, i64, i64)
+    keep = sink(lambda token, level, area, message: 0)
+    check(set_sink(keep, 0, 3) == 0, "a sink from warnings up")
+    check(set_sink(sink(), 0, 0) == 0, "the sink taken out")
+
+
 if __name__ == "__main__":
     init()
     check_library()
@@ -270,6 +282,7 @@ if __name__ == "__main__":
     test_wrappers()
     test_events()
     test_errors()
+    test_diagnostics()
     test_system()
     test_theming()
     test_lists()
