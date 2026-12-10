@@ -61,8 +61,8 @@ pub extern "C" fn ferro_app_frame(time_us: i64) -> i64 {
     })
 }
 
-/// Whether a render loop wants a frame now (the host schedules one while this is true). Any
-/// thread.
+/// Whether a render loop wants a frame now (the host schedules one while this is true). Never
+/// fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_app_wants_frame() -> bool {
     host_frames::timer().is_some_and(|timer| timer.wants_frame())

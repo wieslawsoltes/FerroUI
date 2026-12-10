@@ -241,7 +241,7 @@ static void test_lifetimes(void) {
     CHECK_STATUS(FERRO_OK, ferro_release(again));
     CHECK(ferro_handle_count() > 0);
     int64_t types[4], counts[4];
-    CHECK(ferro_handle_counts(types, counts, 4) >= 1);
+    CHECK(ferro_handle_counts(4, types, counts) >= 1);
     CHECK_STATUS(FERRO_OK, ferro_release(button));
     CHECK(destroyed == 7);
     CHECK(ferro_weak_get(weak) == 0);
