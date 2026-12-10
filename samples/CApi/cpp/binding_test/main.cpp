@@ -140,6 +140,45 @@ static void test_errors() {
     CHECK(thrown);
 }
 
+static std::int64_t completed_with = 0;
+
+static std::int64_t on_operation_complete(std::int64_t token, std::int64_t, FerroStatus status) {
+    completed_with = token * 100 + status;
+    return 0;
+}
+
+// An asynchronous operation (docs/c-abi.md, section 20): completed by the host here, as a picker
+// or a read of the clipboard is completed by the platform.
+static void test_operations() {
+    std::int64_t operation = ferro_operation_new();
+    CHECK(operation > 0);
+    CHECK(ferro_operation_status(operation) == FERRO_PENDING);
+    CHECK(ferro_operation_on_complete(operation, on_operation_complete, 5) == FERRO_OK);
+    CHECK(ferro_operation_add_str(operation, "picked.wav", -1) == FERRO_OK);
+    CHECK(ferro_operation_complete(operation, FERRO_OK, nullptr, 0) == FERRO_OK);
+    CHECK(completed_with == 0);
+    CHECK(ferro_run_jobs() == FERRO_OK);
+    CHECK(completed_with == 500);
+    CHECK(std::string(ferro_operation_cstr(operation, 0)) == "picked.wav");
+    CHECK(ferro_operation_release(operation) == FERRO_OK);
+}
+
+// A data object in several formats (docs/c-abi.md, section 21): what the clipboard and a drag carry.
+static void test_data() {
+    std::int64_t data = ferro_data_new();
+    CHECK(data > 0);
+    CHECK(ferro_data_add_text(data, "hello", -1) == FERRO_OK);
+    const std::uint8_t track[3] = {1, 2, 3};
+    CHECK(ferro_data_add_bytes(data, FERRO_FORMAT_APPLICATION, "com.example.track", -1, track, 3) == FERRO_OK);
+    CHECK(std::string(ferro_data_text(data)) == "hello");
+    CHECK(ferro_data_contains(data, FERRO_FORMAT_APPLICATION, "com.example.track", -1));
+    const std::uint8_t* bytes = nullptr;
+    std::int64_t length = 0;
+    CHECK(ferro_data_bytes(data, FERRO_FORMAT_APPLICATION, "com.example.track", -1, &bytes, &length) == FERRO_OK);
+    CHECK(length == 3 && bytes[2] == 3);
+    CHECK(ferro_data_release(data) == FERRO_OK);
+}
+
 int main() {
     if (ferro_init() != FERRO_OK) {
         std::fprintf(stderr, "ferro_init: %s\n", ferro_last_error());
@@ -153,6 +192,8 @@ int main() {
         test_handles();
         test_events();
         test_errors();
+        test_data();
+        test_operations();
     } catch (const std::exception& error) {
         std::fprintf(stderr, "unexpected: %s\n", error.what());
         return 1;
