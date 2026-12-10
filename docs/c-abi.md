@@ -1289,8 +1289,9 @@ whether the call succeeded or not (the platform reads the data lazily, when it i
 
 ### 21.3 Drag and drop
 
-- **As a target**, an element sets `DragDrop.AllowDrop` (`ferro_set_bool`) and subscribes to the
-  attached events `DragDrop.DragEnter`, `DragDrop.DragOver`, `DragDrop.DragLeave` and
+- **As a target**, an element is made a drop target with `ferro_drag_allow(element, true)`, which
+  sets its `DragDrop.AllowDrop` and registers the routed events of drag and drop, and then
+  subscribes to `DragDrop.DragEnter`, `DragDrop.DragOver`, `DragDrop.DragLeave` and
   `DragDrop.Drop` (`ferro_subscribe`). Inside the handler, `ferro_event_drag_data()` gives the data
   of the drag as a data object (read only; the handler releases it), `ferro_event_drag_effects()`
   the effects the dragging side allows, and `ferro_event_set_drag_effects(effects)` what the drop would do
@@ -1340,10 +1341,10 @@ application needs a bundle), `FERRO_ACCESS_DENIED` when the user or a policy tur
 
 **Tests.** `src/FerroUI.CApi/tests/services_tests.rs`: data objects with text, bytes in formats of
 the application and of the platform, and files; the checks of formats; the clipboard through a
-clipboard of the process that implements the framework's interface (text, bytes, formats, files,
-a refused read, a clear); the services refused for an element that is not in a window, with the
-data taken over; a drop target that reads the data of a drag and sets its effects; the pickers
-through a storage provider of the test (chosen files and folders, a cancel, a platform without
-pickers); the launcher through a launcher of the test; notifications without a service and with
-one (the ID, the arguments, the handler of clicks with its argument and input). `abi_test.c` tests
-the data objects and the checks from C.
+clipboard of the process that implements the framework's interface (text, bytes, formats, files, a
+refused read, a clear); the services refused for an element that is not in a window, with the data
+taken over; a drop target made with `ferro_drag_allow` that reads the data of a drag and sets its
+effects; the pickers through a storage provider of the test (chosen files and folders, a cancel, a
+platform without pickers); the launcher through a launcher of the test; notifications without a
+service and with one (the ID, the arguments, the handler of clicks with its argument and input).
+`abi_test.c` tests the data objects and the checks from C.
