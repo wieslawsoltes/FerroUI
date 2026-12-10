@@ -38,7 +38,13 @@ unsafe extern "C" fn loader(token: i64, uri: *const c_char, length: i64, request
         "hostfiles://lent" => {
             // SAFETY: memory of the binary, lent with a release function.
             unsafe {
-                ferro_asset_add_borrowed(request, LENT.as_ptr(), LENT.len() as i64, Some(release), 1 as *mut c_void)
+                ferro_asset_add_borrowed(
+                    request,
+                    LENT.as_ptr(),
+                    LENT.len() as i64,
+                    Some(release),
+                    std::ptr::without_provenance_mut::<c_void>(1),
+                )
             }
         }
         "hostfiles://later" => {
