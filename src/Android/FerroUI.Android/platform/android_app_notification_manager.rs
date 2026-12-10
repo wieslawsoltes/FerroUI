@@ -6,7 +6,8 @@
 //! of the application: the default one, the important one (high importance: the `High` priority
 //! and the `Reminder`, `Alarm`, `IncomingCall` and `Urgent` scenarios, which also set the category
 //! of the notification) and the silent one (low importance: a muted notification and one whose
-//! display is suppressed).
+//! display is suppressed). Each channel is named after the application, as the channels of #1276
+//! are.
 //!
 //! The first text is the title, the other texts and the status of the progress bar are the body
 //! (big text style), and the attribution text is the sub text. The time stamp is shown, the
