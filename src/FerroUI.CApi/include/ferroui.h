@@ -106,6 +106,44 @@
 // [`ferro_buffer_field`]: the generation of the content when it was locked.
 #define FERRO_BUFFER_FIELD_GENERATION 8
 
+// [`FerroInputFn`]: the wheel turned over the instance (`FERRO_EVENT_WHEEL_*`).
+#define FERRO_INPUT_WHEEL 1
+
+// [`FerroInputFn`]: text was typed or committed by an input method (`ferro_event_text`).
+#define FERRO_INPUT_TEXT 2
+
+// [`FerroInputFn`]: the instance got the keyboard focus (`FERRO_EVENT_NAVIGATION_METHOD`).
+#define FERRO_INPUT_GOT_FOCUS 3
+
+// [`FerroInputFn`]: the instance lost the keyboard focus.
+#define FERRO_INPUT_LOST_FOCUS 4
+
+// [`FerroInputFn`]: the instance lost the capture of a pointer.
+#define FERRO_INPUT_CAPTURE_LOST 5
+
+// [`FerroInputFn`]: a pointer entered the instance.
+#define FERRO_INPUT_POINTER_ENTERED 6
+
+// [`FerroInputFn`]: a pointer left the instance.
+#define FERRO_INPUT_POINTER_EXITED 7
+
+// [`FerroInputFn`]: the instance was tapped (a click or a touch).
+#define FERRO_INPUT_TAPPED 8
+
+// [`FerroInputFn`]: the instance was tapped twice.
+#define FERRO_INPUT_DOUBLE_TAPPED 9
+
+// [`FerroInputFn`]: the instance was tapped with the right button (or a long press).
+#define FERRO_INPUT_RIGHT_TAPPED 10
+
+// [`FerroInputFn`]: a touch is held on the instance.
+#define FERRO_INPUT_HOLDING 11
+
+// [`FerroInputFn`]: the composition of an input method changed (`ferro_event_text` is its text,
+// empty when it ended; `FERRO_EVENT_CARET` its caret). A class gets it with
+// [`ferro_class_set_text_input`].
+#define FERRO_INPUT_COMPOSITION 12
+
 // A pointer was pressed on the instance.
 #define FERRO_POINTER_PRESSED 1
 
@@ -210,6 +248,186 @@
 
 // [`ferro_draw_image`]: the best interpolation.
 #define FERRO_INTERPOLATION_HIGH 4
+
+// The Alt key (Option on macOS) is held ([`FERRO_EVENT_MODIFIERS`]).
+#define FERRO_MODIFIER_ALT 1
+
+// The Control key is held.
+#define FERRO_MODIFIER_CONTROL 2
+
+// The Shift key is held.
+#define FERRO_MODIFIER_SHIFT 4
+
+// The Meta key (Command on macOS, Windows on Windows) is held.
+#define FERRO_MODIFIER_META 8
+
+// [`FERRO_EVENT_POINTER_TYPE`]: a mouse.
+#define FERRO_POINTER_MOUSE 0
+
+// [`FERRO_EVENT_POINTER_TYPE`]: a touch contact.
+#define FERRO_POINTER_TOUCH 1
+
+// [`FERRO_EVENT_POINTER_TYPE`]: a pen.
+#define FERRO_POINTER_PEN 2
+
+// [`FERRO_EVENT_KEY_DEVICE`]: a keyboard.
+#define FERRO_KEY_DEVICE_KEYBOARD 0
+
+// [`FERRO_EVENT_KEY_DEVICE`]: a gamepad (its buttons arrive as keys).
+#define FERRO_KEY_DEVICE_GAMEPAD 1
+
+// [`FERRO_EVENT_KEY_DEVICE`]: a remote control.
+#define FERRO_KEY_DEVICE_REMOTE 2
+
+// [`FERRO_EVENT_BUTTONS`]: the left button is down.
+#define FERRO_BUTTON_LEFT 1
+
+// [`FERRO_EVENT_BUTTONS`]: the right button is down.
+#define FERRO_BUTTON_RIGHT 2
+
+// [`FERRO_EVENT_BUTTONS`]: the middle button is down.
+#define FERRO_BUTTON_MIDDLE 4
+
+// [`FERRO_EVENT_BUTTONS`]: the barrel button of a pen is down.
+#define FERRO_BUTTON_BARREL 8
+
+// [`FERRO_EVENT_BUTTONS`]: the pen is its eraser.
+#define FERRO_BUTTON_ERASER 16
+
+// [`FERRO_EVENT_ROUTE`], [`ferro_subscribe_routes`]: on the element itself.
+#define FERRO_ROUTE_DIRECT 1
+
+// [`FERRO_EVENT_ROUTE`], [`ferro_subscribe_routes`]: from the root down to the source, before the
+// bubbling.
+#define FERRO_ROUTE_TUNNEL 2
+
+// [`FERRO_EVENT_ROUTE`], [`ferro_subscribe_routes`]: from the source up to the root.
+#define FERRO_ROUTE_BUBBLE 4
+
+// [`ferro_event_value`]: the key modifiers held (`FERRO_MODIFIER_*`).
+#define FERRO_EVENT_MODIFIERS 1
+
+// [`ferro_event_value`]: the key, the value of the `Key` enumeration of the model.
+#define FERRO_EVENT_KEY 2
+
+// [`ferro_event_value`]: the physical key, where it is on the keyboard whatever the layout (the
+// value of `PhysicalKey`).
+#define FERRO_EVENT_PHYSICAL_KEY 3
+
+// [`ferro_event_value`]: the device of a key event (`FERRO_KEY_DEVICE_*`).
+#define FERRO_EVENT_KEY_DEVICE 4
+
+// [`ferro_event_value`]: `1` for a key-down event of a key held down (a repeat), `0` for its
+// first press.
+#define FERRO_EVENT_REPEAT 5
+
+// [`ferro_event_value`]: the ID of the pointer: each touch contact has its own.
+#define FERRO_EVENT_POINTER_ID 6
+
+// [`ferro_event_value`]: the kind of pointer (`FERRO_POINTER_*`).
+#define FERRO_EVENT_POINTER_TYPE 7
+
+// [`ferro_event_value`]: `1` for the primary pointer (the first touch contact).
+#define FERRO_EVENT_PRIMARY 8
+
+// [`ferro_event_value`]: the pressure of a pen or a touch, from `0` to `1` (`0.5` without one).
+#define FERRO_EVENT_PRESSURE 9
+
+// [`ferro_event_value`]: the twist of a pen, in degrees.
+#define FERRO_EVENT_TWIST 10
+
+// [`ferro_event_value`]: the tilt of a pen along x, in degrees.
+#define FERRO_EVENT_TILT_X 11
+
+// [`ferro_event_value`]: the tilt of a pen along y, in degrees.
+#define FERRO_EVENT_TILT_Y 12
+
+// [`ferro_event_value`]: the width of the contact of a touch.
+#define FERRO_EVENT_CONTACT_WIDTH 13
+
+// [`ferro_event_value`]: the height of the contact of a touch.
+#define FERRO_EVENT_CONTACT_HEIGHT 14
+
+// [`ferro_event_value`]: the buttons down (`FERRO_BUTTON_*`).
+#define FERRO_EVENT_BUTTONS 15
+
+// [`ferro_event_value`]: the number of clicks of a press (`2` for a double click).
+#define FERRO_EVENT_CLICK_COUNT 16
+
+// [`ferro_event_value`]: the time of a pointer event in milliseconds.
+#define FERRO_EVENT_TIMESTAMP 17
+
+// [`ferro_event_value`]: the horizontal delta of a wheel, in lines.
+#define FERRO_EVENT_WHEEL_X 18
+
+// [`ferro_event_value`]: the vertical delta of a wheel, in lines.
+#define FERRO_EVENT_WHEEL_Y 19
+
+// [`ferro_event_value`]: the horizontal delta of a wheel in pixels, from a device that reports
+// them (a trackpad); [`FERRO_NOT_SUPPORTED`] otherwise.
+#define FERRO_EVENT_WHEEL_PIXELS_X 20
+
+// [`ferro_event_value`]: the vertical delta of a wheel in pixels; see
+// [`FERRO_EVENT_WHEEL_PIXELS_X`].
+#define FERRO_EVENT_WHEEL_PIXELS_Y 21
+
+// [`ferro_event_value`]: the scale of a pinch since it started.
+#define FERRO_EVENT_SCALE 22
+
+// [`ferro_event_value`]: the angle of a pinch (a rotation) since it started, in degrees.
+#define FERRO_EVENT_ANGLE 23
+
+// [`ferro_event_value`]: the angle of a pinch since its last event, in degrees.
+#define FERRO_EVENT_ANGLE_DELTA 24
+
+// [`ferro_event_value`]: the horizontal delta of a pan (a scroll gesture) or of a touchpad
+// gesture.
+#define FERRO_EVENT_DELTA_X 25
+
+// [`ferro_event_value`]: the vertical delta of a pan or of a touchpad gesture.
+#define FERRO_EVENT_DELTA_Y 26
+
+// [`ferro_event_value`]: `1` when the event is handled.
+#define FERRO_EVENT_HANDLED 27
+
+// [`ferro_event_value`]: the route the event is on (`FERRO_ROUTE_*`).
+#define FERRO_EVENT_ROUTE 28
+
+// [`ferro_event_value`]: how the focus moved, for a focus event: `0` unspecified, `1` tab, `2` a
+// directional key (XY navigation), `3` a pointer.
+#define FERRO_EVENT_NAVIGATION_METHOD 29
+
+// [`ferro_event_value`]: the caret in the composition of an input method, a byte offset into
+// [`ferro_event_text`] (`-1` without one).
+#define FERRO_EVENT_CARET 30
+
+// [`ferro_event_value`]: `1` when text input comes from an input method (a composition that was
+// committed) rather than from a key.
+#define FERRO_EVENT_FROM_INPUT_METHOD 31
+
+// [`ferro_focus_move`]: the next element of the tab order.
+#define FERRO_NAVIGATE_NEXT 0
+
+// [`ferro_focus_move`]: the previous element of the tab order.
+#define FERRO_NAVIGATE_PREVIOUS 1
+
+// [`ferro_focus_move`]: the first element of the tab order.
+#define FERRO_NAVIGATE_FIRST 2
+
+// [`ferro_focus_move`]: the last element of the tab order.
+#define FERRO_NAVIGATE_LAST 3
+
+// [`ferro_focus_move`]: the nearest element to the left (XY navigation).
+#define FERRO_NAVIGATE_LEFT 4
+
+// [`ferro_focus_move`]: the nearest element to the right.
+#define FERRO_NAVIGATE_RIGHT 5
+
+// [`ferro_focus_move`]: the nearest element above.
+#define FERRO_NAVIGATE_UP 6
+
+// [`ferro_focus_move`]: the nearest element below.
+#define FERRO_NAVIGATE_DOWN 7
 
 // A free slot.
 #define FERRO_SIGNAL_FREE 0
@@ -372,6 +590,11 @@ typedef FerroStatus (*FerroKeyFn)(void *data,
                                   int32_t kind,
                                   int64_t key,
                                   int64_t modifiers);
+
+// The input of an instance beyond presses, releases, moves and keys (`FERRO_INPUT_*`): the
+// callback reads the data of the event with `ferro_event_value` and `ferro_event_text`. A status
+// of `1` marks the event as handled.
+typedef FerroStatus (*FerroInputFn)(void *data, FerroHandle object, int32_t kind);
 
 // Called when an instance goes away, with its data, so that the language releases it.
 typedef void (*FerroReleaseDataFn)(void *data);
@@ -2208,6 +2431,18 @@ FerroStatus ferro_focus(FerroHandle object);
 // only.
 int64_t ferro_subscribe(FerroHandle object, int64_t event, FerroEventFn function, int64_t token);
 
+// [`ferro_subscribe`] on the routes `routes` of a routed event (`FERRO_ROUTE_DIRECT`, `_TUNNEL`,
+// `_BUBBLE`, combined): a tunnel handler on an ancestor sees the event before the element it is
+// raised on (a preview: a container that takes the keys of its children); `handled_too` also
+// calls it for events a handler before it marked handled. An event that is not routed has no
+// routes: it is subscribed as [`ferro_subscribe`] does. UI thread only.
+int64_t ferro_subscribe_routes(FerroHandle object,
+                               int64_t event,
+                               int32_t routes,
+                               bool handled_too,
+                               FerroEventFn function,
+                               int64_t token);
+
 // [`ferro_subscribe`] to the one dispatcher of the thread
 // ([`ferro_frame_dispatcher`](crate::ferro_frame_dispatcher)): every raise of the event calls it
 // with `tag`, the sender and the argument, as an event bound in a frame does (the event text
@@ -2282,6 +2517,28 @@ FerroStatus ferro_class_on_pointer(int64_t class_id, FerroPointerFn callback);
 
 // Sets the callback of key presses and releases on an instance. UI thread only.
 FerroStatus ferro_class_on_key(int64_t class_id, FerroKeyFn callback);
+
+// Sets the callback of the other input of an instance (`FERRO_INPUT_*`: the wheel, text input,
+// the focus, the end of a pointer capture, a pointer entering and leaving, taps, a held touch,
+// the composition of an input method): it reads the data of the event with `ferro_event_value`
+// and `ferro_event_text`, and `1` marks the event as handled. The key and pointer callbacks read
+// the same data. UI thread only.
+FerroStatus ferro_class_on_input(int64_t class_id, FerroInputFn callback);
+
+// Makes the instances of a class take text input from an input method (`enabled`): the input
+// method composes text for them (a candidate window for Chinese, Japanese, Korean, dead keys,
+// dictation), its composition goes to the input callback as [`FERRO_INPUT_COMPOSITION`], and the
+// committed text as [`FERRO_INPUT_TEXT`]. An instance takes it while it has the keyboard focus
+// (set `Focusable`). UI thread only.
+FerroStatus ferro_class_set_text_input(int64_t class_id, bool enabled);
+
+// Places the caret of an instance of a class that takes text input (in its coordinates): the
+// input method shows its candidate window there. UI thread only.
+FerroStatus ferro_text_input_set_caret(FerroHandle object,
+                                       double x,
+                                       double y,
+                                       double width,
+                                       double height);
 
 // Sets the data of the class, given to its create callback. UI thread only.
 FerroStatus ferro_class_set_data(int64_t class_id, void *data);
@@ -2821,6 +3078,40 @@ FerroStatus ferro_draw_image(int64_t context,
                              double width,
                              double height,
                              int32_t interpolation);
+
+// One field of the event being handled (`FERRO_EVENT_*`), as a number: integers (key codes, IDs,
+// bits) are exact. From inside the handler of a routed event or an input callback of a class;
+// NaN on a failure (recorded: [`FERRO_INVALID_STATE`] outside a handler, [`FERRO_NOT_SUPPORTED`]
+// for a field the event does not have). UI thread only.
+double ferro_event_value(int32_t field);
+
+// The text of the event being handled: the text of text input (`TextInput`, a committed
+// composition), the composition of an input method (`FERRO_INPUT_COMPOSITION` of a class), or the
+// character of a key event (its symbol); NUL-terminated, owned by the library until the next call
+// of `ferro_event_text` on the thread. `NULL` on a failure (recorded). UI thread only.
+const char *ferro_event_text(void);
+
+// Marks the event being handled as handled (`true`), so the handlers further along its route that
+// do not ask for handled events do not see it, or as not handled. UI thread only, in a handler.
+FerroStatus ferro_event_set_handled(bool handled);
+
+// The object the event being handled was raised on first (its original source, which a handler
+// on an ancestor tells apart from the sender), with one reference counted (release it), or `0`
+// (recorded). UI thread only, in a handler.
+FerroHandle ferro_event_source(void);
+
+// Captures the pointer of the pointer event being handled to `object` (an input element): its
+// moves and its release go to the object until the capture ends, also outside the object (a
+// drag of a fader). `0` releases the capture. A `PointerCaptureLost` event (or
+// `FERRO_INPUT_CAPTURE_LOST` of a class) tells when it ends. UI thread only, in a handler.
+FerroStatus ferro_event_capture(FerroHandle object);
+
+// Moves the keyboard focus from the focus of the window of `from` (an element of that window) in
+// `direction` (`FERRO_NAVIGATE_*`): the tab order (next, previous, first, last), or XY navigation
+// to the nearest element in a direction, as the arrow keys of a keyboard, the directional pad of
+// a gamepad or a remote move it. [`FERRO_INVALID_STATE`] when nothing takes the focus that way.
+// UI thread only.
+FerroStatus ferro_focus_move(FerroHandle from, int32_t direction);
 
 // Loads `text` as XAML and returns the handle of the object of its root element, with one
 // reference counted. `length` is the length of the text in bytes; a negative length means a
