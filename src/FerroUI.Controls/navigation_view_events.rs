@@ -277,25 +277,25 @@ pub(crate) fn register_value_type_table() {
 
 impl ferroui_base::data::core::ValueTypeRegistration for NavigationViewDisplayMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<NavigationViewDisplayMode>();
+        ValueTypes::register_nullable_enum::<NavigationViewDisplayMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for NavigationViewPaneDisplayMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<NavigationViewPaneDisplayMode>();
+        ValueTypes::register_nullable_enum::<NavigationViewPaneDisplayMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for NavigationViewBackButtonVisible {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<NavigationViewBackButtonVisible>();
+        ValueTypes::register_nullable_enum::<NavigationViewBackButtonVisible>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for NavigationViewSelectionFollowsFocus {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<NavigationViewSelectionFollowsFocus>();
+        ValueTypes::register_nullable_enum::<NavigationViewSelectionFollowsFocus>();
     }
 }
 
