@@ -3,7 +3,8 @@
 
     python3 scripts/capi/size_report.py --source <tree> --profile release --json out.json \
         [--markdown summary.md] [--label measured] [--work <dir>]
-    python3 scripts/capi/size_report.py --compare measured.json baseline.json [--markdown summary.md]
+    python3 scripts/capi/size_report.py --compare measured.json baseline.json [--markdown summary.md] \
+        [--gate] [--allow-growth hello_world,gauge]
 
 Builds `ferroui-capi` of the tree `--source` with the profile, in the full mode (the default
 features) and, where the tree has it, the by-use mode (`--no-default-features --features
@@ -16,8 +17,25 @@ against each library on macOS:
 
 For each it records the size as written and stripped, `size -m` of the stripped static program
 (the `__TEXT` segment and the `__text` section), the stripped dynamic library, and the static
-program by crate from the link map (`size_by_crate.py`). `--compare` writes the table of two
-reports (the ref against the baseline). The script measures any tree, also one from before it
+program by crate from the link map (`size_by_crate.py`).
+
+With the by-use library it also measures the cases of the C ABI size gate (docs/c-abi.md, section
+17.2; #2119), where the tree has `scripts/capi/app_library.py`:
+
+- the per-application libraries of the sample manifests (`APPS`): the exports of each selection
+  (`app_library.py`, which also writes its fingerprint) linked from the by-use archive into a
+  stripped shared library with dead stripping and a link map. The archive is built once: a
+  selection changes only the value of the fingerprint the library returns, not its size;
+- the pay-for-use rows: the hello world classes with the core calls alone, and with each area of
+  the model (`areas`) added, and the growth of the library each area adds;
+- the root check of each per-application library: its exported `ferro_` symbols (`nm`) are the
+  export list of the selection, and its link map names no `ferro_` function outside it (no call
+  of an unselected area). `--compare` writes the table of two
+reports (the ref against the baseline). With `--gate` it also holds the ref to the rules of the
+size gate and exits with 1 when one fails: the per-application libraries and the static by-use
+programs at +0 against the baseline (`--allow-growth` names the manifests that use the change,
+whose growth is reported); each area within its pay-for-use budget; the root check clean. The
+growth of the full library is reported with its crates, not held. The script measures any tree, also one from before it
 existed: the workflow runs the copy of its own commit with `--source`.
 
 Cargo is `cargo`, or `$CARGO`; `--cargo-config` adds `--config` values to its builds; the target
@@ -36,6 +54,15 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import size_by_crate  # noqa: E402
 
 SAMPLES = ("hello_world", "gauge")
+# The manifests of the per-application libraries of the size gate, by name.
+APPS = {
+    "hello_world": "samples/CApi/hello_world.ferroui.json",
+    "gauge": "samples/CApi/gauge.ferroui.json",
+    "counter": "samples/CApi/osprey-bindings/counter/ferroui.json",
+    "temperature_signals": "samples/CApi/osprey-bindings/temperature_signals/ferroui.json",
+}
+# The manifest the pay-for-use rows add each area to.
+PAY_FOR_USE_BASE = "hello_world"
 MODES = {
     "full": [],
     "by-use": ["--no-default-features", "--features", "desktop"],
@@ -163,7 +190,112 @@ def measure_mode(source, profile, mode, work, options):
             },
         }
         os.remove(link_map)
+    if mode == "by-use":
+        apps = measure_apps(source, directory, archive, native)
+        if apps:
+            result["apps"] = apps
     return result
+
+
+def defined_exports(path):
+    """The `ferro_` symbols a shared library exports (`nm -gU`), without the leading underscore."""
+    output = subprocess.run(["nm", "-gU", path], text=True, capture_output=True, check=True).stdout
+    return sorted({line.split()[-1][1:] for line in output.splitlines()
+                   if line.split() and line.split()[-1].startswith("_ferro_")})
+
+
+def abi_functions(source):
+    """The functions of the ABI of a tree: the calls of its model and the entries of its classes.
+    Other `ferro_` symbols of the native code a library links (the glue of a renderer) are not
+    calls of the ABI and are not selected."""
+    with open(os.path.join(source, "bindings", "model", "ferroui-api.json"), encoding="utf-8") as file:
+        model = json.load(file)
+    return ({function["name"] for function in model["abi"]["functions"]}
+            | {cls["entry"] for cls in model["classes"] if cls.get("entry")})
+
+
+def linked_functions(link_map, functions=None):
+    """The `ferro_` functions of the ABI a link map has in its symbol table (exact C names, not the
+    mangled names of Rust), of `functions` when it is given."""
+    found, live = set(), False
+    with open(link_map, encoding="utf-8", errors="replace") as file:
+        for line in file:
+            if line.startswith("# Symbols:"):
+                live = True
+            elif line.startswith("# Dead Stripped Symbols:"):
+                break
+            elif live:
+                match = re.match(r"0x[0-9A-Fa-f]+\s+0x[0-9A-Fa-f]+\s+\[\s*\d+\]\s+_(ferro_[a-z0-9_]+)\s*$", line)
+                if match and (functions is None or match.group(1) in functions):
+                    found.add(match.group(1))
+    return sorted(found)
+
+
+def link_app(name, manifest, source, directory, archive, native):
+    """The library of one manifest: its exports from the tree's `app_library.py`, linked from the
+    by-use archive. Returns its sizes, its exports and what the root check found."""
+    out = os.path.join(directory, "apps", name)
+    os.makedirs(out, exist_ok=True)
+    run([sys.executable, os.path.join(source, "scripts", "capi", "app_library.py"), manifest, "--out", out], cwd=source,
+        capture=True)
+    with open(os.path.join(out, "selection.json"), encoding="utf-8") as file:
+        selection = json.load(file)
+    with open(os.path.join(out, "exports.txt"), encoding="utf-8") as file:
+        exports = sorted(line.strip()[1:] for line in file if line.strip())
+    dylib = os.path.join(out, "libferroui_capi.dylib")
+    link_map = dylib + ".map"
+    run(["cc", "-dynamiclib", "-o", dylib, "-install_name", "@rpath/libferroui_capi.dylib",
+         f"-Wl,-exported_symbols_list,{os.path.join(out, 'exports.txt')}", "-Wl,-dead_strip",
+         *[f"-Wl,-u,_{export}" for export in exports], archive, *native, f"-Wl,-map,{link_map}"])
+    exported = defined_exports(dylib)
+    linked = linked_functions(link_map, abi_functions(source))
+    os.remove(link_map)
+    problems = []
+    if exported != exports:
+        missing, extra = sorted(set(exports) - set(exported)), sorted(set(exported) - set(exports))
+        problems.append(f"exports differ from the selection: {len(missing)} missing {missing[:5]}, "
+                        f"{len(extra)} extra {extra[:5]}")
+    outside = sorted(set(linked) - set(exports))
+    if outside:
+        problems.append(f"the link map has {len(outside)} functions outside the selection: {outside[:8]}")
+    return {
+        "manifest": os.path.relpath(manifest, source),
+        "fingerprint": selection.get("fingerprint"),
+        "exports": len(exports),
+        "dylib": os.path.getsize(dylib),
+        "dylib_stripped": stripped_copy(dylib, keep_exports=True),
+        "root_problems": problems,
+    }
+
+
+def measure_apps(source, directory, archive, native):
+    """The cases of the size gate on the by-use archive of the tree: the libraries of `APPS`, and
+    the pay-for-use rows of the areas of its model. Nothing for a tree without
+    `scripts/capi/app_library.py`."""
+    if not os.path.exists(os.path.join(source, "scripts", "capi", "app_library.py")):
+        return {}
+    apps = {}
+    for name, manifest in APPS.items():
+        path = os.path.join(source, manifest)
+        if os.path.exists(path):
+            apps[name] = link_app(name, path, source, directory, archive, native)
+    with open(os.path.join(source, "bindings", "model", "ferroui-api.json"), encoding="utf-8") as file:
+        areas = json.load(file).get("areas", [])
+    with open(os.path.join(source, APPS[PAY_FOR_USE_BASE]), encoding="utf-8") as file:
+        classes = json.load(file).get("classes", [])
+    variants = os.path.join(directory, "pay-for-use")
+    os.makedirs(variants, exist_ok=True)
+    pay_for_use = {}
+    for area in [None, *areas]:
+        label = "core" if area is None else area["name"]
+        manifest = os.path.join(variants, f"{label}.ferroui.json")
+        with open(manifest, "w", encoding="utf-8") as file:
+            json.dump({"classes": classes, "abi": [] if area is None else [area["name"]]}, file)
+        linked = link_app(f"pay-for-use-{label}", manifest, source, directory, archive, native)
+        pay_for_use[label] = {"dylib_stripped": linked["dylib_stripped"], "exports": linked["exports"],
+                              "budget_bytes": None if area is None else area.get("budget_bytes"),
+                              "root_problems": linked["root_problems"]}
+    return {"libraries": apps, "pay_for_use": pay_for_use}
 
 
 def mb(value):
@@ -191,6 +323,20 @@ def report_markdown(report):
         top = list(crates.items())[:10]
         lines.append(f"`hello_world.c`, {mode}, static, by crate (MB of symbols, total "
                      f"{mb(sum(crates.values()))}): " + ", ".join(f"{name} {mb(size)}" for name, size in top))
+        lines.append("")
+    apps = report["modes"].get("by-use", {}).get("apps")
+    if apps:
+        lines.append("Per-application libraries (by use, stripped): " + ", ".join(
+            f"`{name}` {mb(data['dylib_stripped'])} ({data['exports']} exports)" for name, data in apps["libraries"].items()))
+        core = apps["pay_for_use"].get("core", {}).get("dylib_stripped")
+        lines.append("")
+        lines.append("Pay for use, the hello world classes with one area added: " + ", ".join(
+            f"{label} {data['dylib_stripped'] - core:+,} bytes" + (f" (budget {data['budget_bytes']:,})" if data["budget_bytes"] else "")
+            for label, data in apps["pay_for_use"].items() if label != "core" and core))
+        lines.append("")
+        problems = [f"`{name}`: {problem}" for name, data in [*apps["libraries"].items(), *apps["pay_for_use"].items()]
+                    for problem in data["root_problems"]]
+        lines.append("Root check: " + ("; ".join(problems) if problems else "every library exports its selection and links no call outside it"))
         lines.append("")
     if "by-use" not in report["modes"]:
         lines.append("The tree has no by-use mode (the feature `type-tables` of ferroui-capi).")
@@ -222,6 +368,79 @@ def compare_markdown(measured, baseline):
     return "\n".join(lines) + "\n"
 
 
+def gate(measured, baseline, allowed):
+    """The rules of the size gate on the ref (`measured`) against the baseline: the lines of its
+    table and the failures."""
+    lines = [f"### C ABI size gate: `{measured['label']}` against `{baseline['label']}`, profile `{measured['profile']}`", "",
+             "| Case | Ref | Baseline | Change | Rule | Verdict |", "| --- | ---: | ---: | ---: | --- | --- |"]
+    failures = []
+
+    def row(case, ref, base, rule, held):
+        change = ref - base if ref is not None and base is not None else None
+        if ref is None:
+            verdict = "missing"
+            failures.append(f"{case}: missing in the ref")
+        elif base is None:
+            verdict = "new"
+        elif change > 0 and held:
+            verdict = "FAILED"
+            failures.append(f"{case}: {change:+,} bytes")
+        elif change > 0:
+            verdict = "grows (reported)"
+        else:
+            verdict = "ok"
+        cell = lambda value: f"{value:,}" if value is not None else "-"  # noqa: E731
+        lines.append(f"| {case} | {cell(ref)} | {cell(base)} | {f'{change:+,}' if change is not None else ''} | {rule} | {verdict} |")
+
+    ref_use, base_use = measured["modes"].get("by-use", {}), baseline["modes"].get("by-use", {})
+    ref_apps = ref_use.get("apps", {}).get("libraries", {})
+    base_apps = base_use.get("apps", {}).get("libraries", {})
+    for name in APPS:
+        if name not in ref_apps and name not in base_apps:
+            continue
+        held = name not in allowed
+        row(f"`{name}` library", ref_apps.get(name, {}).get("dylib_stripped"), base_apps.get(name, {}).get("dylib_stripped"),
+            "+0" if held else "uses the change", held)
+    for sample in SAMPLES:
+        found = [report.get("samples", {}).get(sample, {}).get("static", {}).get("stripped") for report in (ref_use, base_use)]
+        held = sample not in allowed
+        row(f"`{sample}.c` static, by use", found[0], found[1], "+0" if held else "uses the change", held)
+    ref_full, base_full = measured["modes"].get("full", {}), baseline["modes"].get("full", {})
+    row("full library", ref_full.get("library", {}).get("dylib_stripped"), base_full.get("library", {}).get("dylib_stripped"),
+        "reported", False)
+    row("by-use library", ref_use.get("library", {}).get("dylib_stripped"), base_use.get("library", {}).get("dylib_stripped"),
+        "reported", False)
+    pay = ref_use.get("apps", {}).get("pay_for_use", {})
+    core = pay.get("core", {}).get("dylib_stripped")
+    for label, data in pay.items():
+        if label == "core" or core is None:
+            continue
+        growth, budget = data["dylib_stripped"] - core, data.get("budget_bytes")
+        if budget is None:
+            verdict = "no budget yet (reported)"
+        elif growth > budget:
+            verdict = "FAILED"
+            failures.append(f"pay for use, {label}: {growth:+,} bytes over its budget of {budget:,}")
+        else:
+            verdict = "ok"
+        rule = f"budget {budget:,}" if budget is not None else "no budget"
+        lines.append(f"| pay for use: {label} | {growth:+,} | | | {rule} | {verdict} |")
+    for name, data in [*ref_apps.items(), *pay.items()]:
+        for problem in data.get("root_problems", []):
+            failures.append(f"root check, {name}: {problem}")
+    crates_ref = ref_full.get("samples", {}).get("hello_world", {}).get("static", {}).get("crates", {})
+    crates_base = base_full.get("samples", {}).get("hello_world", {}).get("static", {}).get("crates", {})
+    moved = sorted(((name, crates_ref.get(name, 0) - crates_base.get(name, 0)) for name in set(crates_ref) | set(crates_base)),
+                   key=lambda item: -abs(item[1]))
+    moved = [(name, change) for name, change in moved if change][:10]
+    lines.append("")
+    if moved:
+        lines.append("Full mode, `hello_world.c` static, by crate: " + ", ".join(f"{name} {change:+,}" for name, change in moved))
+        lines.append("")
+    lines.append("Size gate: " + ("FAILED: " + "; ".join(failures) if failures else "passed") + ".")
+    return "\n".join(lines) + "\n", failures
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--source", help="the tree to measure")
@@ -232,13 +451,21 @@ def main():
     parser.add_argument("--markdown", help="append the table here")
     parser.add_argument("--cargo-config", action="append", default=[], help="a --config value for cargo")
     parser.add_argument("--compare", nargs=2, metavar=("REF", "BASELINE"), help="compare two reports")
+    parser.add_argument("--gate", action="store_true", help="with --compare, hold the ref to the rules of the size gate")
+    parser.add_argument("--allow-growth", default="",
+                        help="with --gate, the manifests and samples that use the change (comma separated), whose growth is reported")
     options = parser.parse_args()
+    failures = []
     if options.compare:
         reports = []
         for path in options.compare:
             with open(path, encoding="utf-8") as file:
                 reports.append(json.load(file))
         text = compare_markdown(*reports)
+        if options.gate:
+            allowed = {name.strip() for name in options.allow_growth.split(",") if name.strip()}
+            table, failures = gate(reports[0], reports[1], allowed)
+            text += "\n" + table
     else:
         if not options.source:
             parser.error("--source is required")
@@ -256,6 +483,8 @@ def main():
     if options.markdown:
         with open(options.markdown, "a", encoding="utf-8") as file:
             file.write(text + "\n")
+    if failures:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

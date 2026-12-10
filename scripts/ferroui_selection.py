@@ -50,6 +50,29 @@ OPT_IN = {
 GROUPS.update(OPT_IN)
 
 
+# The areas of the ABI beyond the core (docs/c-abi.md, section 17.1; #2118, #2119): a group of calls
+# that an application selects, the crate its code lives in (`None`: the core crate `ferroui-capi`; an
+# area of its own is an optional dependency behind its feature) and its pay-for-use budget, the
+# bytes the stripped library of a manifest may grow by when the manifest adds the area
+# (`scripts/capi/size_report.py`, the pay-for-use rows; `None`: reported, not held, until the area
+# is first measured). The API model carries them (`areas`).
+#
+# The rule of a budget (`budget_rule`, beside it in the model): the growth measured when the area
+# was first gated, plus 10 %, rounded up to 4 KiB. A budget is tightened, not loosened, unless a
+# pull request says why.
+AREAS = [
+    {"name": "frames", "prefixes": list(GROUPS["frames"]), "crate": None, "feature": None,
+     "budget_bytes": 57344, "budget_rule": "50,816 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+    {"name": "signals", "prefixes": list(GROUPS["signals"]), "crate": None, "feature": None,
+     "budget_bytes": 20480, "budget_rule": "17,584 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+    {"name": "controls", "prefixes": list(GROUPS["controls"]), "crate": None, "feature": None,
+     "budget_bytes": 114688, "budget_rule": "101,920 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+]
+# The opt-in groups of #2081 are areas of the core crate; their budgets follow their first measurement.
+AREAS += [{"name": name, "prefixes": list(prefixes), "crate": None, "feature": None, "budget_bytes": None,
+           "budget_rule": "not measured yet"} for name, prefixes in OPT_IN.items()]
+
+
 def group_of(function):
     """The group of a call of the ABI (`core` for the calls every application has)."""
     for group, names in GROUPS.items():

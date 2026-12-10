@@ -39,6 +39,7 @@ import re
 import sys
 
 import ferroui_metadata as meta
+from ferroui_selection import AREAS
 
 ROOT = meta.ROOT
 MODEL = os.path.join(ROOT, "bindings", "model", "ferroui-api.json")
@@ -489,6 +490,9 @@ def build():
         "naming": "Names are the names of the framework; `words` are their words in lower case, for"
                   " each backend to apply the casing of its language.",
         "abi": {"functions": functions, "callbacks": callbacks, "statuses": statuses},
+        # The areas of calls an application selects, with their crates and pay-for-use budgets
+        # (`scripts/ferroui_selection.py`).
+        "areas": AREAS,
         "frame": FRAME_LAYOUT,
         "signals": SIGNAL_LAYOUT,
         "controls": CONTROL_LAYOUT,
