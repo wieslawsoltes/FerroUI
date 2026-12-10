@@ -200,6 +200,51 @@ impl IMenuFactory for FakeFactory {
     }
 }
 
+/// The fake native tray icon: the native menu it was last given, and how
+/// often it was given one.
+#[derive(Default)]
+struct TrayState {
+    menu: Cell<usize>,
+    set_menu_calls: Cell<u32>,
+}
+
+struct FakeTrayIcon(Rc<TrayState>);
+
+impl IFrnTrayIconImpl for FakeTrayIcon {
+    fn set_icon(&self, _data: *mut c_void, _length: usize) -> Result<(), HResult> {
+        Ok(())
+    }
+
+    fn set_menu(&self, menu: Option<&IFrnMenu>) -> Result<(), HResult> {
+        self.0.menu.set(menu.map_or(0, |menu| menu as *const IFrnMenu as usize));
+        self.0.set_menu_calls.set(self.0.set_menu_calls.get() + 1);
+        Ok(())
+    }
+
+    fn set_is_visible(&self, _is_visible: bool) -> Result<(), HResult> {
+        Ok(())
+    }
+
+    fn set_tool_tip_text(&self, _text: Option<&CStr>) -> Result<(), HResult> {
+        Ok(())
+    }
+
+    fn set_is_template_icon(&self, _is_template_icon: bool) -> Result<(), HResult> {
+        Ok(())
+    }
+}
+
+/// A tray icon exporter over the fake factory. The menu of a window takes
+/// the same path: a menu that is never `None` (no menu exports an empty
+/// one), handed to its target when its native menu is created.
+fn tray_icon() -> (Rc<FakeFactory>, Rc<TrayState>, Rc<FerroNativeMenuExporter>) {
+    let factory = Rc::new(FakeFactory::default());
+    let state = Rc::new(TrayState::default());
+    let native = IFrnTrayIcon::from_impl(FakeTrayIcon(state.clone()));
+    let exporter = FerroNativeMenuExporter::for_tray_icon_with(native, factory.clone());
+    (factory, state, exporter)
+}
+
 fn item(header: &str) -> Ref<NativeMenuItem> {
     NativeMenuItem::with_header(header)
 }
@@ -550,4 +595,187 @@ fn nothing_is_exported_when_native_menus_are_disabled() {
     assert!(factory.menus.borrow().is_empty());
     assert_eq!(factory.app_menu.get(), 0);
     assert_eq!(factory.dock_menu.get(), 0);
+}
+
+#[test]
+fn a_menu_that_replaces_the_exported_menu_gets_a_native_menu_of_its_own() {
+    let _dispatcher = Dispatcher::unit_test_scope();
+    let _scope = FerroLocator::enter_scope();
+    let (factory, tray, exporter) = tray_icon();
+    let a = NativeMenu::new();
+    let a_first = item("A1");
+    a.add(a_first.clone());
+    a.add(item("A2"));
+    let subscribers = a_first.property_changed_subscriber_count();
+    let a_opened = Rc::new(Cell::new(0));
+    let counter = a_opened.clone();
+    a.opening(move |_| counter.set(counter.get() + 1)).detach();
+    exporter.set_native_menu(Some(a.clone()));
+    let native_a = tray.menu.get();
+    assert_ne!(native_a, 0);
+    assert_eq!(factory.titles_of(native_a), ["A1", "A2"]);
+    let native_a_first = factory.items_of(native_a).remove(0);
+    let events_a = factory.events.borrow().get(&native_a).cloned().expect("events");
+
+    // #2041: the native menu of A was updated with B, which panicked.
+    let b = NativeMenu::new();
+    b.add(item("B1"));
+    exporter.set_native_menu(Some(b.clone()));
+
+    let native_b = tray.menu.get();
+    assert_ne!(native_b, native_a);
+    assert_eq!(tray.set_menu_calls.get(), 2);
+    assert_eq!(factory.titles_of(native_b), ["B1"]);
+    assert!(exporter.native_menu().expect("native menu").mirrors(&b));
+
+    // The native menu follows the items of B: added, removed, renamed.
+    let b_second = item("B2");
+    b.add(b_second.clone());
+    run_queued_resets();
+    assert_eq!(factory.titles_of(native_b), ["B1", "B2"]);
+    b.items().remove_at(0);
+    run_queued_resets();
+    assert_eq!(factory.titles_of(native_b), ["B2"]);
+    b_second.set_header(Some("Renamed".to_string()));
+    assert_eq!(factory.titles_of(native_b), ["Renamed"]);
+
+    // A no longer reaches the native side, and the native side no longer
+    // reaches A.
+    a_first.set_header(Some("changed".to_string()));
+    a.add(item("A3"));
+    run_queued_resets();
+    assert_eq!(*native_a_first.title.borrow(), "A1");
+    assert_eq!(factory.titles_of(native_a), ["A1", "A2"]);
+    assert_eq!(factory.titles_of(native_b), ["Renamed"]);
+    assert_eq!(a_first.property_changed_subscriber_count(), subscribers);
+    events_a.opening();
+    assert_eq!(a_opened.get(), 0);
+    assert_eq!(tray.set_menu_calls.get(), 2);
+}
+
+#[test]
+fn the_same_menu_again_keeps_its_native_menu_and_no_menu_exports_an_empty_one() {
+    let _dispatcher = Dispatcher::unit_test_scope();
+    let _scope = FerroLocator::enter_scope();
+    let (factory, tray, exporter) = tray_icon();
+    let a = NativeMenu::new();
+    let a_first = item("A1");
+    a.add(a_first.clone());
+    exporter.set_native_menu(Some(a.clone()));
+    let native_a = tray.menu.get();
+    let native_items = factory.menu(native_a).items.borrow().clone();
+
+    // The same menu again: the native menu and its items stay.
+    exporter.set_native_menu(Some(a.clone()));
+    assert_eq!(tray.set_menu_calls.get(), 1);
+    assert_eq!(tray.menu.get(), native_a);
+    assert_eq!(*factory.menu(native_a).items.borrow(), native_items);
+
+    // No menu: an empty native menu replaces the one of A, which A no
+    // longer reaches.
+    exporter.set_native_menu(None);
+    let native_empty = tray.menu.get();
+    assert_ne!(native_empty, native_a);
+    assert!(factory.titles_of(native_empty).is_empty());
+    a_first.set_header(Some("changed".to_string()));
+    a.add(item("A2"));
+    run_queued_resets();
+    assert_eq!(factory.titles_of(native_a), ["A1"]);
+    assert!(factory.titles_of(native_empty).is_empty());
+
+    // No menu again, then A again.
+    exporter.set_native_menu(None);
+    exporter.set_native_menu(Some(a.clone()));
+    let native_a_again = tray.menu.get();
+    assert_ne!(native_a_again, native_a);
+    assert_eq!(factory.titles_of(native_a_again), ["changed", "A2"]);
+}
+
+#[test]
+fn a_dock_menu_that_replaces_the_exported_one_is_exported() {
+    let _dispatcher = Dispatcher::unit_test_scope();
+    let _scope = FerroLocator::enter_scope();
+    let a = NativeMenu::new();
+    a.add(item("A1"));
+    let (factory, exporter) = export(&a);
+    let native_a = factory.dock_menu.get();
+
+    // The dock keeps its menu when the menu is cleared.
+    exporter.set_native_menu(None);
+    assert_eq!(factory.dock_menu.get(), native_a);
+
+    let b = NativeMenu::new();
+    b.add(item("B1"));
+    exporter.set_native_menu(Some(b.clone()));
+    let native_b = factory.dock_menu.get();
+    assert_ne!(native_b, native_a);
+    assert_eq!(factory.set_dock_menu_calls.get(), 2);
+    assert_eq!(factory.titles_of(native_b), ["B1"]);
+
+    a.add(item("A2"));
+    b.add(item("B2"));
+    run_queued_resets();
+    assert_eq!(factory.titles_of(native_a), ["A1"]);
+    assert_eq!(factory.titles_of(native_b), ["B1", "B2"]);
+}
+
+#[test]
+fn a_submenu_that_replaces_the_exported_one_gets_a_native_menu_of_its_own() {
+    let _dispatcher = Dispatcher::unit_test_scope();
+    let _scope = FerroLocator::enter_scope();
+    let menu = NativeMenu::new();
+    let parent = item("Recent");
+    let first = NativeMenu::new();
+    let first_item = item("One");
+    first.add(first_item.clone());
+    parent.set_menu(Some(first.clone()));
+    menu.add(parent.clone());
+    let (factory, exporter) = export(&menu);
+    let native_parent = factory.items_of(factory.dock_menu.get()).remove(0);
+    let native_first = native_parent.sub_menu.get();
+    assert_eq!(factory.titles_of(native_first), ["One"]);
+
+    let second = NativeMenu::new();
+    second.add(item("Two"));
+    parent.set_menu(Some(second.clone()));
+    exporter.set_native_menu(Some(menu.clone()));
+
+    let native_second = native_parent.sub_menu.get();
+    assert_ne!(native_second, native_first);
+    assert_eq!(*factory.menu(native_second).title.borrow(), "Recent");
+    assert_eq!(factory.titles_of(native_second), ["Two"]);
+
+    // The first submenu no longer reaches the native side; the second does.
+    first_item.set_header(Some("changed".to_string()));
+    first.add(item("Other"));
+    second.add(item("Three"));
+    run_queued_resets();
+    assert_eq!(factory.titles_of(native_first), ["One"]);
+    assert_eq!(factory.titles_of(native_second), ["Two", "Three"]);
+}
+
+#[test]
+fn an_application_menu_found_by_a_later_reset_is_exported_with_the_standard_items_once() {
+    let _dispatcher = Dispatcher::unit_test_scope();
+    let _scope = FerroLocator::enter_scope();
+    let factory = Rc::new(FakeFactory::default());
+    let exporter = FerroNativeMenuExporter::for_application_with(factory.clone());
+    let menu_bar = factory.app_menu.get();
+    let holder = exporter.native_menu().expect("native menu").managed_items().remove(0);
+    let default_menu = holder.cast::<NativeMenuItem>().and_then(|item| item.menu()).expect("the default menu");
+
+    // Without an application the default menu is made again by every reset:
+    // a change of the exported one queues a reset that exports a new menu,
+    // which panicked as in #2041.
+    default_menu.add(item("Extra"));
+    run_queued_resets();
+
+    let new_menu_bar = factory.app_menu.get();
+    assert_ne!(new_menu_bar, menu_bar);
+    let holder_items = factory.items_of(new_menu_bar);
+    assert_eq!(holder_items.len(), 1);
+    assert_eq!(
+        factory.titles_of(holder_items[0].sub_menu.get()),
+        ["About FerroUI", "-", "Services", "-", "Hide Application", "Hide Others", "Show All", "-", "Quit"]
+    );
 }

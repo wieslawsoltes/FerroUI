@@ -91,20 +91,21 @@ impl FrnMenuItem {
     }
 
     fn update_icon(&self, icon: Option<&Rc<dyn IBitmap>>) {
-        match icon {
-            // SAFETY: a null pointer with a zero length clears the icon.
-            None => unsafe { self.native.set_icon(std::ptr::null_mut(), 0) }.check(),
-            Some(icon) => {
-                let mut image_data = Vec::new();
-                if let Err(error) = icon.save(&mut image_data, &BitmapEncoderOptions::Png(PngBitmapEncoderOptions::DEFAULT))
-                {
-                    panic!("Unable to save the menu item icon: {error}");
-                }
+        // An icon that cannot be encoded is no icon: a panic here would end a host that sets the
+        // icon through the C ABI.
+        let mut image_data = Vec::new();
+        let encoded = icon.is_some_and(|icon| {
+            icon.save(&mut image_data, &BitmapEncoderOptions::Png(PngBitmapEncoderOptions::DEFAULT)).is_ok()
+        });
+        let (data, length) = if encoded {
+            (image_data.as_mut_ptr() as *mut c_void, image_data.len())
+        } else {
+            (std::ptr::null_mut(), 0)
+        };
 
-                // SAFETY: the native side copies the image data during the call.
-                unsafe { self.native.set_icon(image_data.as_mut_ptr() as *mut c_void, image_data.len()) }.check();
-            }
-        }
+        // SAFETY: the native side copies the image data during the call; a null pointer with a
+        // zero length clears the icon.
+        unsafe { self.native.set_icon(data, length) }.check();
     }
 
     fn update_gesture(&self, gesture: Option<&KeyGesture>) {
@@ -209,27 +210,33 @@ impl FrnMenuItem {
         drop(current_action);
     }
 
-    /// Creates, updates or removes the native submenu to match the menu of
-    /// `item`.
+    /// Creates, updates, replaces or removes the native submenu to match the
+    /// menu of `item`: a menu that replaced the submenu gets a native menu of
+    /// its own, and the native menu of the previous one is detached from it.
     ///
-    /// # Panics
-    /// Panics when `item` is not the item this native item mirrors.
+    /// `item` is the item this native item mirrors; another item is a bug,
+    /// asserted in debug builds and ignored otherwise.
     pub(crate) fn update(
         &self,
         exporter: &Rc<FerroNativeMenuExporter>,
         factory: &dyn IMenuFactory,
         item: &Ref<NativeMenuItem>,
     ) {
+        debug_assert!(self.managed_menu_item.ptr_eq(item), "the item being updated is not the mirrored item");
         if !self.managed_menu_item.ptr_eq(item) {
-            panic!("The item does not match the menuitem being updated.");
+            return;
         }
 
         match item.menu() {
             Some(menu) => {
-                let sub_menu = self.sub_menu.borrow().clone();
-                let sub_menu = match sub_menu {
-                    Some(sub_menu) => sub_menu,
-                    None => {
+                let current = self.sub_menu.borrow().clone();
+                let sub_menu = match current {
+                    Some(sub_menu) if sub_menu.mirrors(&menu) => sub_menu,
+                    stale => {
+                        if let Some(stale) = stale {
+                            stale.deinitialise();
+                        }
+
                         let sub_menu = FrnMenu::create(factory);
 
                         if menu.get_value(MacOSNativeMenuCommands::is_services_submenu_property()) {
