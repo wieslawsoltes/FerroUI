@@ -1729,16 +1729,6 @@ impl Visual {
         if existing.is_some() {
             return existing;
         }
-        // If any ancestor was marked deferred-offscreen, clear the bit so `collect_composition_entry`
-        // still traverses down to this materialized visual.
-        let mut anc = self.visual_parent();
-        while let Some(node) = anc {
-            if !node.is_deferred_offscreen() {
-                break;
-            }
-            node.set_deferred_offscreen(false);
-            anc = node.visual_parent();
-        }
         let source = self.presentation_source()?;
         let renderer = source.renderer();
         let compositor = renderer.compositor()?;
@@ -1894,11 +1884,12 @@ impl Visual {
     /// For a visual that has a composition visual: the composition visuals below it that were
     /// positioned through it while it had none are positioned in it (section 9.41).
     pub(crate) fn settle_composition_offsets(&self) {
+        const ELIDED_OFFSET_MASK: u8 = ELIDED_OFFSET_THROUGH | ELIDED_OFFSET_MOVED | ELIDED_SEEN;
         let state = self.elided_state.get();
-        if state & !CHILDREN_LISTED == 0 {
+        if state & ELIDED_OFFSET_MASK == 0 {
             return;
         }
-        self.elided_state.set(state & CHILDREN_LISTED);
+        self.elided_state.set(state & !ELIDED_OFFSET_MASK);
         if state & ELIDED_OFFSET_THROUGH != 0 {
             let (mut visuals, mut nodes) = (u32::MAX, u32::MAX);
             self.synchronize_composition_offsets_below(self.elided_origin(true), &mut visuals, &mut nodes);
@@ -2031,10 +2022,10 @@ impl Visual {
             if !item.is_departed() {
                 out.push(CompositionEntry::Item(self.to_ref(), item));
             }
-        } else if self.is_deferred_offscreen() {
-            // Entire unrecorded offscreen branch has neither a draw item nor child composition visuals.
-            return;
         }
+        // Always recurse even when `is_deferred_offscreen()` is set: a container with no own
+        // `composition_item` may still have previously-recorded descendant items or descendant
+        // composition visuals that are already listed in the ancestor's `CHILDREN_LISTED` cache.
         self.collect_composition_entries(out);
     }
 
