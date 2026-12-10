@@ -43,6 +43,10 @@
 //!   in Rust. The bitmaps live in memory (the renderer of the image tests): the line measures the
 //!   ABI, not the upload of a backend.
 //!
+//! - text measurement (section 21): a line measured through the ABI (`ferro_text_measure`, and a
+//!   layout made and its metrics read) against `TextLayout` in Rust, with the fonts of the text
+//!   tests (fixed advances, no shaping of a platform).
+//!
 //! `CALL_OVERHEAD_FILTER=<text>` runs only the cases whose name contains the text, and
 //! `CALL_OVERHEAD_SCALE=<n>` multiplies the operations per sample (a long run of one case for a
 //! profiler).
@@ -532,6 +536,7 @@ fn main() {
 
     controls();
     buffers();
+    text_measurement();
 }
 
 /// A control written in Rust: what the class registered through the ABI does, for comparison.
@@ -586,6 +591,50 @@ static SWATCH_BRUSH_ID: AtomicU64 = AtomicU64::new(0);
 unsafe extern "C" fn swatch_render(_: *mut c_void, _: FerroHandle, context: i64) -> FerroStatus {
     let brush = SWATCH_BRUSH_ID.load(Ordering::Relaxed) as i64;
     ferro_draw_rect(context, 0.0, 0.0, 40.0, 20.0, 2.0, 2.0, brush, 0)
+}
+
+/// Text measurement (section 21; #2074) against the same layout in Rust.
+fn text_measurement() {
+    use ferroui_base::media::text_formatting::testing::TextTestScope;
+    use ferroui_base::media::text_formatting::{TextLayout, TextLayoutOptions};
+    use ferroui_base::media::Typeface;
+    if !["text: measure a line", "text: a layout and its metrics"].iter().any(|name| selected(name)) {
+        return;
+    }
+    let _fonts = TextTestScope::new();
+    let lines = ["Hello, World!", "Clicked 1 time"];
+    let rust = || {
+        measure(|i| {
+            let options = TextLayoutOptions { font_size: 14.0, ..TextLayoutOptions::default() };
+            let layout = TextLayout::new(lines[(i & 1) as usize], Typeface::default_typeface(), options);
+            black_box((layout.width_including_trailing_whitespace(), layout.height()));
+        })
+    };
+    if selected("text: measure a line") {
+        let abi = measure(|i| {
+            let line = lines[(i & 1) as usize];
+            let (mut width, mut height) = (0.0, 0.0);
+            // SAFETY: a pointer and the length of a Rust string; pointers to locals.
+            let code = unsafe { ferro_text_measure(line.as_ptr().cast(), line.len() as i64, 14.0, &mut width, &mut height) };
+            debug_assert_eq!(code, FERRO_OK);
+            black_box((width, height));
+        });
+        report("text: measure a line (ferro_text_measure)", rust(), abi);
+    }
+    if selected("text: a layout and its metrics") {
+        let abi = measure(|i| {
+            let line = lines[(i & 1) as usize];
+            // SAFETY: a pointer and the length of a Rust string; NULL is the default family.
+            let layout = unsafe {
+                ferro_text_layout_create(line.as_ptr().cast(), line.len() as i64, std::ptr::null(), 0, 14.0, 400, FERRO_FONT_NORMAL)
+            };
+            debug_assert_ne!(layout, 0);
+            black_box((ferro_text_layout_width(layout), ferro_text_layout_height(layout)));
+            let code = ferro_release(layout);
+            debug_assert_eq!(code, FERRO_OK);
+        });
+        report("text: a layout, its size and its release", rust(), abi);
+    }
 }
 
 /// The shared-buffer pattern (section 20; #2069) against the same work in Rust.
