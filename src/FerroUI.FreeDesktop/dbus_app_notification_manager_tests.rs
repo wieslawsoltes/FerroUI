@@ -170,7 +170,7 @@ fn chat_notification() -> AppNotification {
         .add_text("Ada")
         .add_text("Sent you a picture")
         .set_attribution_text("via Chat")
-        .set_hero_image("file:///home/ada/My%20Pictures/cat.png")
+        .set_hero_image("file:///home/user/My%20Pictures/cat.png")
         .add_text_box("reply", "Type a reply", "")
         .add_button(AppNotificationButton::new("Send").add_argument("action", "reply").set_input_id("reply"))
         .add_button(AppNotificationButton::new("Like").add_argument("action", "like"))
@@ -382,7 +382,7 @@ fn the_server_replies_inline_and_activates_until_it_is_unregistered() {
         &f.connections,
         &f.log,
         &["Notify(Gallery, 0, Ada, Sent you a picture\nvia Chat, [default,,inline-reply,Send,1,Like,2,Open], \
-           [image-path=/home/ada/My Pictures/cat.png,urgency=1,x-kde-reply-placeholder-text=Type a reply], 0)"],
+           [image-path=/home/user/My Pictures/cat.png,urgency=1,x-kde-reply-placeholder-text=Type a reply], 0)"],
     );
 
     // The body, a button, the inline reply; the action of the reply is not reported twice, and
@@ -457,7 +457,7 @@ fn a_notification_becomes_the_content_of_the_services() {
     assert_eq!(content.body, "Sent you a picture\nvia Chat");
     assert_eq!((content.priority, content.urgency, content.resident), ("normal", 1, false));
     assert_eq!(content.argument, "conversation=9");
-    assert_eq!(content.image_path.as_deref(), Some("/home/ada/My Pictures/cat.png"));
+    assert_eq!(content.image_path.as_deref(), Some("/home/user/My Pictures/cat.png"));
     assert_eq!(content.icon_path, None);
     assert_eq!(content.actions.len(), 3);
     assert_eq!(content.actions[0].key, "0");
