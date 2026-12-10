@@ -12,7 +12,7 @@ pub struct Border {
 ferro_class!(Border: Decorator);
 ferroui_base::ferro_class_info!(Border { new: Border::new, interfaces: [Rc<dyn IBrush>, Rc<dyn ferroui_base::IOther> => Border::as_other] });
 
-ferroui_base::ferro_properties! { impl Border, also [Border::register_more] {
+ferroui_base::ferro_properties! { impl Border, also [Border::register_more], on_first_use [Border::brush_property] {
     ferro_property!(
         /// Defines the `Background` property.
         pub fn background_property() -> StyledProperty<Option<Rc<dyn IBrush>>> {

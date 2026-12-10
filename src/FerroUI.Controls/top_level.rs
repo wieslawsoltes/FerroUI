@@ -364,9 +364,14 @@ impl TopLevel {
     }
 }
 
+// `AutoInputPanePadding` is registered on its first use, not with the class: an application
+// without an input pane does not link it (#1810). With the tables of types, reflection over
+// `TopLevel` registers and finds it as it does the other attached properties.
 ferroui_base::ferro_properties! { impl TopLevel, also [
     TopLevel::system_bar_color_property,
     TopLevel::auto_safe_area_padding_property,
+], on_first_use [
+    TopLevel::auto_input_pane_padding_property,
 ] {
     ferro_property!(
         /// Defines the `ClientSize` property.
@@ -531,8 +536,8 @@ impl TopLevel {
     }
 
     /// The first padding for the input pane on the thread ([`INPUT_PANE_PADDING`]): from now on the
-    /// main views follow `AutoInputPanePadding`, as the property is registered then and not when
-    /// the platform creates its input pane.
+    /// main views follow `AutoInputPanePadding`, as the property is used then (its first use,
+    /// unless reflection registered it before) and not when the platform creates its input pane.
     fn start_input_pane_padding(
         &self,
         child: &Control,
