@@ -5,6 +5,8 @@ use crate::rendering::composition::generated::{
 use crate::platform::LtrbRect;
 use crate::rendering::composition::transport::BatchStreamReader;
 use std::any::{Any, TypeId};
+#[cfg(test)]
+use std::cell::Cell;
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 use std::time::Duration;
