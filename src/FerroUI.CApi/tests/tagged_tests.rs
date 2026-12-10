@@ -315,7 +315,7 @@ fn a_handler_receives_the_values_of_the_event() {
         assert_eq!(set_str(text_box, "Text", "typed"), FERRO_OK);
         let mut args = KeyEventArgs::new();
         args.key = Key::Enter;
-        args.set_routed_event(Some(&InputElement::key_down_event()));
+        args.set_routed_event(Some(InputElement::key_down_event()));
         interactive(text_box).raise_event(&args);
 
         for subscription in [click, press, key] {
