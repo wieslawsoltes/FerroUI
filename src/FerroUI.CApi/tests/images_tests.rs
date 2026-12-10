@@ -421,25 +421,25 @@ fn pixels_are_copied_in_and_out_of_a_rectangle() {
         let pixels: Vec<u8> = (1..=16).collect();
         // Two pixels wide and two high, rows 8 bytes apart.
         // SAFETY: two rows of 8 bytes.
-        let written = unsafe { ferro_buffer_write(bitmap, 1, 1, 2, 2, pixels.as_ptr(), 8) };
+        let written = unsafe { ferro_buffer_write(bitmap, 1, 1, 2, 2, 8, pixels.as_ptr()) };
         assert_eq!(written, FERRO_OK, "{}", last_error());
         assert_eq!(ferro_buffer_generation(bitmap), 2, "a copy in is a write");
         let mut read = vec![0u8; 16];
         // SAFETY: two rows of 8 bytes.
-        let code = unsafe { ferro_buffer_read(bitmap, 1, 1, 2, 2, read.as_mut_ptr(), 8) };
+        let code = unsafe { ferro_buffer_read(bitmap, 1, 1, 2, 2, 8, read.as_mut_ptr()) };
         assert_eq!(code, FERRO_OK, "{}", last_error());
         assert_eq!(read, pixels);
         // The pixel left of the rectangle was not written.
         let mut left = [9u8; 4];
         // SAFETY: one row of 4 bytes.
-        assert_eq!(unsafe { ferro_buffer_read(bitmap, 0, 1, 1, 1, left.as_mut_ptr(), 4) }, FERRO_OK);
+        assert_eq!(unsafe { ferro_buffer_read(bitmap, 0, 1, 1, 1, 4, left.as_mut_ptr()) }, FERRO_OK);
         assert_eq!(left, [0, 0, 0, 0]);
         // A rectangle outside the bitmap, a stride shorter than a row, no pixels.
         // SAFETY: the calls fail before they read.
         unsafe {
-            assert_eq!(ferro_buffer_read(bitmap, 3, 3, 2, 2, read.as_mut_ptr(), 8), FERRO_INVALID_ARGUMENT);
-            assert_eq!(ferro_buffer_read(bitmap, 0, 0, 2, 2, read.as_mut_ptr(), 4), FERRO_BUFFER_TOO_SMALL);
-            assert_eq!(ferro_buffer_write(bitmap, 0, 0, 1, 1, std::ptr::null(), 4), FERRO_NULL_POINTER);
+            assert_eq!(ferro_buffer_read(bitmap, 3, 3, 2, 2, 8, read.as_mut_ptr()), FERRO_INVALID_ARGUMENT);
+            assert_eq!(ferro_buffer_read(bitmap, 0, 0, 2, 2, 4, read.as_mut_ptr()), FERRO_BUFFER_TOO_SMALL);
+            assert_eq!(ferro_buffer_write(bitmap, 0, 0, 1, 1, 4, std::ptr::null()), FERRO_NULL_POINTER);
         }
         // A failed copy leaves no lock behind.
         // SAFETY: a NULL description is allowed.
@@ -460,7 +460,7 @@ fn a_bitmap_from_pixels_is_a_copy_read_only() {
         assert_ne!(bitmap, 0, "{}", last_error());
         let mut read = [0u8; 16];
         // SAFETY: two rows of 8 bytes.
-        assert_eq!(unsafe { ferro_buffer_read(bitmap, 0, 0, 2, 2, read.as_mut_ptr(), 8) }, FERRO_OK);
+        assert_eq!(unsafe { ferro_buffer_read(bitmap, 0, 0, 2, 2, 8, read.as_mut_ptr()) }, FERRO_OK);
         assert_eq!(read, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
         // SAFETY: a NULL description is allowed.
         let write = unsafe { ferro_buffer_lock(bitmap, FERRO_BUFFER_WRITE, std::ptr::null_mut()) };

@@ -498,11 +498,11 @@ final _ferroBufferRelease =
 final _ferroBufferGeneration =
     _lib.lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_buffer_generation');
 final _ferroBufferRead = _lib.lookupFunction<
-    ffi.Int32 Function(ffi.Uint64, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Pointer<ffi.Uint8>, ffi.Int32),
-    int Function(int, int, int, int, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_buffer_read');
+    ffi.Int32 Function(ffi.Uint64, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Pointer<ffi.Uint8>),
+    int Function(int, int, int, int, int, int, ffi.Pointer<ffi.Uint8>)>('ferro_buffer_read');
 final _ferroBufferWrite = _lib.lookupFunction<
-    ffi.Int32 Function(ffi.Uint64, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Pointer<ffi.Uint8>, ffi.Int32),
-    int Function(int, int, int, int, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_buffer_write');
+    ffi.Int32 Function(ffi.Uint64, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Pointer<ffi.Uint8>),
+    int Function(int, int, int, int, int, int, ffi.Pointer<ffi.Uint8>)>('ferro_buffer_write');
 
 int _issued(int handle) {
   if (handle == 0) {
@@ -558,14 +558,14 @@ extension type Bitmap._(int handle) implements FerroObject {
 
   /// Copies `pixels` into a rectangle (one copy, a lock and a release).
   void writePixels(int x, int y, int width, int height, List<int> pixels, int stride) =>
-      _check(_withBytes(pixels, (data) => _ferroBufferWrite(handle, x, y, width, height, data, stride)));
+      _check(_withBytes(pixels, (data) => _ferroBufferWrite(handle, x, y, width, height, stride, data)));
 
   /// A copy of the pixels of a rectangle, rows `stride` bytes apart.
   List<int> readPixels(int x, int y, int width, int height, int stride) {
     final length = stride * height;
     final data = pkg.malloc<ffi.Uint8>(length);
     try {
-      _check(_ferroBufferRead(handle, x, y, width, height, data, stride));
+      _check(_ferroBufferRead(handle, x, y, width, height, stride, data));
       return List<int>.of(data.asTypedList(length));
     } finally {
       pkg.malloc.free(data);
