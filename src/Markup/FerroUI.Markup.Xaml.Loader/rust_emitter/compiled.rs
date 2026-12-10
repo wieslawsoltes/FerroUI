@@ -925,7 +925,9 @@ pub fn generate_class_file_with(host: &EmitterHost<'_>, group: &ClassGroup<'_>, 
         documents.len()
     ));
     source.push('\n');
-    source.push_str("#![allow(dead_code, unused_imports)]\n");
+    // Literal values of documents (such as 3.14 in a geometry) are not the constants clippy
+    // thinks they approximate.
+    source.push_str("#![allow(dead_code, unused_imports, clippy::approx_constant)]\n");
     source.push('\n');
     source.push_str("use ::ferroui_markup_xaml::xaml_il::runtime::compiled as rt;\n");
     for (index, table) in tables.iter().enumerate() {

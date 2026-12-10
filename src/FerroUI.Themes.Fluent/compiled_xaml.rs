@@ -2,7 +2,7 @@
 // Do not edit: regenerate it (see the header of the module that includes this file).
 // The document of `FerroUI.Themes.Fluent.FluentTheme` and the 3 it calls, of a group of 89 documents.
 
-#![allow(dead_code, unused_imports)]
+#![allow(dead_code, unused_imports, clippy::approx_constant)]
 
 use ::ferroui_markup_xaml::xaml_il::runtime::compiled as rt;
 
