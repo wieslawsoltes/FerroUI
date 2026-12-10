@@ -3154,9 +3154,8 @@ FerroStatus ferro_weak_free(int64_t weak);
 FerroStatus ferro_wrapper_set(FerroHandle object, void *data, FerroReleaseFn destroy);
 
 // The pointer of the wrapper of `object` ([`ferro_wrapper_set`]), `NULL` when it has none (not an
-// error) or on a failure (recorded). The pointer is the binding's own, as it gave it: the library
-// neither owns nor frees it, and it stays valid for as long as the binding keeps it (until the
-// destroy function runs). One call, with no lookup by the binding: the identity of an object
+// error) or on a failure (recorded). The pointer is owned by the caller, as it gave it: the
+// library never frees it, and it is the wrapper of the object until the destroy function runs. One call, with no lookup by the binding: the identity of an object
 // across every handle the library gives for it. UI thread only.
 void *ferro_wrapper_get(FerroHandle object);
 
