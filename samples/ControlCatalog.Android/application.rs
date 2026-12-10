@@ -87,37 +87,61 @@ mod application {
         log::write(LogPriority::Info, TAG, text.as_ref());
     }
 
-    /// Whether the properties file of the application asks for software
-    /// rendering.
-    fn software_rendering() -> bool {
+    /// Reads a key from `ferroui.properties` in the application's files directory.
+    fn property(key: &str) -> Option<String> {
         let context = FerroAndroidApplication::context();
         let path = call_object(&context, "getFilesDir", "()Ljava/io/File;", &[])
             .and_then(|directory| call_object(&directory, "getAbsolutePath", "()Ljava/lang/String;", &[]))
             .map(|path| string_of(&path));
-        let text = path.and_then(|path| std::fs::read_to_string(format!("{path}/ferroui.properties")).ok());
-        text.as_deref()
-            .unwrap_or_default()
-            .lines()
+        let text = path.and_then(|path| std::fs::read_to_string(format!("{path}/ferroui.properties")).ok())?;
+        text.lines()
             .filter_map(|line| line.trim().split_once('='))
-            .any(|(name, value)| name.trim() == "rendering" && value.trim() == "software")
+            .find(|(name, _)| name.trim() == key)
+            .map(|(_, value)| value.trim().to_string())
     }
 
     /// The application builder of the catalog (`CreateAppBuilder` and
     /// `CustomizeAppBuilder` of the application class of the reference).
     pub fn build() -> AppBuilder {
         let mut options = AndroidPlatformOptions::default();
-        if software_rendering() {
-            options.rendering_mode = vec![AndroidRenderingMode::Software];
+        match property("rendering").as_deref() {
+            Some("software") => options.rendering_mode = vec![AndroidRenderingMode::Software],
+            Some("vulkan") => options.rendering_mode = vec![AndroidRenderingMode::Vulkan, AndroidRenderingMode::Software],
+            Some("egl") => options.rendering_mode = vec![AndroidRenderingMode::Egl, AndroidRenderingMode::Software],
+            _ => {}
         }
-        note(format!("ControlCatalog: rendering modes {:?}", options.rendering_mode));
+        let requested_renderer = property("renderer");
+        note(format!(
+            "ControlCatalog: rendering modes {:?}, renderer {:?}",
+            options.rendering_mode, requested_renderer
+        ));
 
         EmbedSample::set_implementation(Some(Rc::new(EmbedSampleAndroid)));
         // The list of the system on the scroll physics page (#1841).
         PlatformListSample::set_implementation(Some(Rc::new(PlatformListAndroid)));
 
-        AppBuilder::configure::<App>()
+        let builder = AppBuilder::configure::<App>()
             .with(Rc::new(options))
-            .use_android()
+            .use_android();
+        #[cfg(feature = "progpu-rust")]
+        let builder = if matches!(requested_renderer.as_deref(), Some("progpu-rust"))
+            || (requested_renderer.is_none() && !cfg!(any(feature = "skia", feature = "progpu")))
+        {
+            use ferroui_progpu_rust::ProGpuRustApplicationExtensions;
+            builder.use_progpu_rust()
+        } else {
+            builder
+        };
+        #[cfg(feature = "progpu")]
+        let builder = if matches!(requested_renderer.as_deref(), Some("progpu"))
+            || (requested_renderer.is_none() && !cfg!(any(feature = "skia", feature = "progpu-rust")))
+        {
+            use ferroui_progpu::ProGpuApplicationExtensions;
+            builder.use_progpu()
+        } else {
+            builder
+        };
+        builder
             .log_to_delegate(|line| log::write(LogPriority::Warn, TAG, line), LogEventLevel::Warning, &[])
             .after_setup(|_| {
                 #[cfg(feature = "native-media")]
