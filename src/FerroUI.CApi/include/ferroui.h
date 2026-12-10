@@ -87,6 +87,9 @@
 // [`FerroApi::features`]: the host-driven mode in the browser.
 #define FERRO_FEATURE_BROWSER 1024
 
+// [`FerroApi::features`]: compiled markup (`ferro_compiled_load`).
+#define FERRO_FEATURE_COMPILED_MARKUP 2048
+
 // [`FerroApi::groups`]: frames (`ferro_frame_*`).
 #define FERRO_GROUP_FRAMES 1
 
@@ -110,6 +113,9 @@
 
 // [`FerroApi::groups`]: frames paced by the host and its clock.
 #define FERRO_GROUP_HOST 128
+
+// [`FerroApi::groups`]: compiled markup.
+#define FERRO_GROUP_COMPILED 256
 
 // [`FerroApi::platform`]: none of the others (a build without a platform of its own).
 #define FERRO_PLATFORM_OTHER 0
@@ -914,6 +920,12 @@ typedef struct {
     bool (*app_wants_frame)(void);
     // [`ferro_app_set_clock`](crate::ferro_app_set_clock).
     FerroStatus (*app_set_clock)(FerroClockFn clock, int64_t token);
+    // [`ferro_compiled_load`](crate::ferro_compiled_load).
+    FerroHandle (*compiled_load)(const char *uri,
+                                 int64_t length,
+                                 const char **names,
+                                 int64_t count,
+                                 FerroHandle *elements);
 } FerroApi;
 
 // The call succeeded.
@@ -1013,6 +1025,19 @@ FerroStatus ferro_quit(void);
 // A build without the desktop platform (the feature `desktop` of `ferroui-capi`) returns
 // [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED).
 FerroStatus ferro_app_run(const void *options, FerroStartFn on_start, int64_t token);
+
+// Creates the root of the compiled document `uri` (its absolute URI, `ferres://<assembly>/<path>`,
+// as the generated `ferroui_app.h` names it) and returns its handle with one reference counted,
+// and writes to `elements[i]` the handle of the element named `names[i]` (its `x:Name`), with one
+// reference counted, or `0` when the document has no element of that name (a `NULL` name gives
+// `0`). `count` names and elements (`0`: none, `NULL` arrays). `0` on a failure:
+// [`FERRO_INVALID_VALUE`] when no compiled document of a registered library has the URI (the
+// message of the loader is the last error). UI thread only.
+FerroHandle ferro_compiled_load(const char *uri,
+                                int64_t length,
+                                const char *const *names,
+                                int64_t count,
+                                FerroHandle *elements);
 
 // Registers `loader` for the URIs of `scheme` (`app`, without `:` or `//`; any case): every load of
 // the framework of such a URI asks it ([`FerroAssetFn`]). `NULL` removes the loader of the scheme.

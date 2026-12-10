@@ -19,24 +19,20 @@ use ferroui_base::StyledElement;
 use ferroui_markup_xaml::FerroXamlLoader;
 use std::ffi::c_char;
 
-fn load(
-    uri: &str,
-    names: *const *const c_char,
-    count: i64,
-    elements: *mut FerroHandle,
-) -> Result<FerroHandle> {
+fn load(uri: &str, names: *const *const c_char, count: i64, elements: *mut FerroHandle) -> Result<FerroHandle> {
     thread::check()?;
     let count = usize::try_from(count).map_err(|_| Error::new(FERRO_INVALID_ARGUMENT, "the count is negative"))?;
     if count > 0 && (names.is_null() || elements.is_null()) {
         return Err(Error::new(FERRO_NULL_POINTER, "the names or the elements are NULL"));
     }
-    let parsed =
-        UriRef::parse(uri).map_err(|error| Error::new(FERRO_INVALID_ARGUMENT, format!("{uri} is not a URI: {error}")))?;
+    let parsed = UriRef::parse(uri)
+        .map_err(|error| Error::new(FERRO_INVALID_ARGUMENT, format!("{uri} is not a URI: {error}")))?;
     if parsed.is_relative() {
         return Err(Error::new(FERRO_INVALID_ARGUMENT, format!("{uri} is relative: give the URI of the document")));
     }
-    let loaded = FerroXamlLoader::try_load_with_service_provider(None, &parsed, None)
-        .map_err(|error| Error::new(FERRO_INVALID_VALUE, format!("the document {uri} does not load: {}", error.message())))?;
+    let loaded = FerroXamlLoader::try_load_with_service_provider(None, &parsed, None).map_err(|error| {
+        Error::new(FERRO_INVALID_VALUE, format!("the document {uri} does not load: {}", error.message()))
+    })?;
     let root = ValueTypes::as_object(&*loaded)
         .ok_or_else(|| Error::new(crate::FERRO_TYPE_MISMATCH, "the root of the document is a value, not an object"))?;
     let scope = root.cast::<StyledElement>().and_then(|element| NameScope::get_name_scope(&element));

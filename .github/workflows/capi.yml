@@ -149,6 +149,12 @@ jobs:
         env:
           FERROUI_SMOKE_EXIT_MS: 3000
         run: make -C samples/CApi run
+      # Compiled markup (docs/c-abi.md, section 30): the library of compiled.ferroui.json with
+      # its documents compiled into it, and the sample for three seconds.
+      - name: Compiled markup in the library of an application
+        env:
+          FERROUI_SMOKE_EXIT_MS: 3000
+        run: make -C samples/CApi run-compiled
       # The Osprey samples (samples/CApi/osprey) with the pinned release of the Osprey compiler,
       # downloaded into the temporary directory of the job and checked against its SHA-256: each
       # is compiled against the library of the steps above (target/debug) and runs the steps of

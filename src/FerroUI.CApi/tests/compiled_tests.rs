@@ -77,13 +77,25 @@ fn a_document_that_is_not_compiled_is_refused() {
         set_up();
         // SAFETY: literal URIs; a count without arrays is refused.
         unsafe {
-            let missing = ferro_compiled_load(c"ferres://CApiTests/Other.xaml".as_ptr(), -1, std::ptr::null(), 0, std::ptr::null_mut());
+            let missing = ferro_compiled_load(
+                c"ferres://CApiTests/Other.xaml".as_ptr(),
+                -1,
+                std::ptr::null(),
+                0,
+                std::ptr::null_mut(),
+            );
             assert_eq!(missing, 0);
             assert_eq!(ferro_last_error_code(), FERRO_INVALID_VALUE);
             let relative = ferro_compiled_load(c"Main.xaml".as_ptr(), -1, std::ptr::null(), 0, std::ptr::null_mut());
             assert_eq!(relative, 0);
             assert_eq!(ferro_last_error_code(), FERRO_INVALID_ARGUMENT);
-            let arrays = ferro_compiled_load(c"ferres://CApiTests/Main.xaml".as_ptr(), -1, std::ptr::null(), 1, std::ptr::null_mut());
+            let arrays = ferro_compiled_load(
+                c"ferres://CApiTests/Main.xaml".as_ptr(),
+                -1,
+                std::ptr::null(),
+                1,
+                std::ptr::null_mut(),
+            );
             assert_eq!(arrays, 0);
             assert_eq!(ferro_last_error_code(), FERRO_NULL_POINTER);
         }

@@ -18,6 +18,7 @@
 #include <time.h>
 
 #include "ferroui.h"
+#include "ferroui_helpers.h"
 #include "gauge.h"
 
 static int failures;
@@ -284,6 +285,50 @@ static void test_host(void) {
     CHECK_STATUS(FERRO_INVALID_STATE, ferro_app_frames_from_host(frame_request, 1));
     CHECK(ferro_app_frame(16000) == 0);
     CHECK(!ferro_app_wants_frame());
+}
+
+/* ferroui_helpers.h and compiled markup (#2114). */
+static FerroStatus helpers_try(FerroHandle object) {
+    FERRO_TRY(ferro_set_f64(object, FERRO_PROP("FontSize"), 21));
+    FERRO_TRY(ferro_set_i64(object, FERRO_PROP("Grid.Row"), -1));
+    return FERRO_OK;
+}
+
+static int64_t helper_clicks;
+
+static int64_t on_helper_click(int64_t token, FerroHandle sender, int64_t arg) {
+    (void)sender;
+    (void)arg;
+    helper_clicks += token;
+    return 0;
+}
+
+static void test_helpers(void) {
+    int64_t text_id = FERRO_PROP("Text");
+    CHECK(text_id == ferro_property_id("Text", -1));
+    CHECK(FERRO_TYPE("Button") == ferro_type_id("Button", -1));
+    {
+        FERRO_AUTO FerroHandle block = ferro_new_text_block("helped");
+        CHECK(block != 0);
+        CHECK(strcmp(ferro_get_cstr(block, text_id), "helped") == 0);
+        CHECK(helpers_try(block) == FERRO_INVALID_VALUE);
+        CHECK(ferro_get_f64_or(block, FERRO_PROP("FontSize"), 0) == 21);
+        CHECK_STATUS(FERRO_OK, ferro_set_str(block, text_id, FERRO_STR("literal")));
+        CHECK(strcmp(ferro_get_cstr(block, text_id), "literal") == 0);
+        FerroValueRecord records[] = {
+            ferro_record(block, FERRO_PROP("Margin"), ferro_value_thickness(1, 2, 3, 4)),
+            ferro_record(block, FERRO_PROP("Text"), ferro_value_text("from a value")),
+        };
+        CHECK(ferro_set_values(records, 2) == 0);
+        CHECK(strcmp(ferro_get_cstr(block, text_id), "from a value") == 0);
+    }
+    FerroHandle children[2] = {ferro_new_text_block("one"), ferro_new_button("two", on_helper_click, 2)};
+    FERRO_AUTO FerroHandle panel = ferro_new_panel("StackPanel", children, 2);
+    CHECK(panel != 0);
+    FERRO_AUTO FerroHandle window = ferro_new_window("Helpers", ferro_take(&panel));
+    CHECK(window != 0);
+    CHECK(panel == 0);
+    CHECK(ferro_compiled_load("ferres://NoSuchAssembly/Main.xaml", -1, NULL, 0, NULL) == 0);
 }
 
 static int64_t clicks;
@@ -652,6 +697,7 @@ int main(void) {
     test_api_table();
     test_lifetimes();
     test_host();
+    test_helpers();
 
     if (failures != 0) {
         fprintf(stderr, "abi_test: %d of %d checks failed\n", failures, checks);

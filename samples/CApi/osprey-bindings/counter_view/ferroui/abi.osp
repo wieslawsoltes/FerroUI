@@ -829,7 +829,7 @@ fn registerTypes() = {
 extern fn osprey_ffi_null() -> Ptr
 
 // Not declared, because Osprey cannot pass what they take (a pointer to a result, a buffer,
-// UTF-16, bytes) or return (a string that can be NULL): ferro_asset_scheme, ferro_asset_add_bytes, ferro_asset_add_borrowed, ferro_asset_fetch, ferro_app_frames_from_host, ferro_app_set_clock, ferro_get_api, ferro_app_set_wake, ferro_view_native_handle, ferro_subscribe_data, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_wrapper_set, ferro_handle_counts, ferro_signal_table, ferro_set_values, ferro_set_value, ferro_get_values, ferro_get_value, ferro_subscribe_values, ferro_post_data, ferro_timer_start, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
+// UTF-16, bytes) or return (a string that can be NULL): ferro_compiled_load, ferro_asset_scheme, ferro_asset_add_bytes, ferro_asset_add_borrowed, ferro_asset_fetch, ferro_app_frames_from_host, ferro_app_set_clock, ferro_get_api, ferro_app_set_wake, ferro_view_native_handle, ferro_subscribe_data, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_wrapper_set, ferro_handle_counts, ferro_signal_table, ferro_set_values, ferro_set_value, ferro_get_values, ferro_get_value, ferro_subscribe_values, ferro_post_data, ferro_timer_start, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
 
 // ---- enumerations ----------------------------------------------------------------------------
 

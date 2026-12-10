@@ -372,8 +372,8 @@ machine: the numbers say how large the overhead is, not its exact value.
 
 ## 10. What the ABI is not (yet)
 
-- Markup is loaded at run time in a library built with the feature `markup` (section 18); there
-  is no compiled markup through the ABI.
+- Markup is loaded at run time in a library built with the feature `markup` (section 18), or
+  compiled into a library for one application (section 30).
 - No typed per-control functions in C: bindings generate them from the API model (section 12;
   Osprey first), and a selection trims them in phase 2.
 - A batch of writes (`ferro_set_values`, section 26) is there for languages whose calls are
@@ -1366,4 +1366,56 @@ of `samples/CApi/abi_test.c`. The iOS and browser parts are checked by building 
 is to be validated. What a load costs (`call_overhead`, the `assets:` line):
 
 ASSETS_TABLE
+
+## 30. Compiled markup and the helpers for C
+
+### 30.1 Compiled markup
+
+Section 18 loads markup at run time, with the XAML compiler in the library. A library built for one
+application (section 17) can compile the markup of its manifest at build time instead, so a C
+program gets the start-up and the size of compiled markup (#2114):
+
+```json
+{ "classes": ["Window", "StackPanel", "TextBlock", "Button"], "markup": ["compiled/Main.xaml"] }
+```
+
+- `scripts/capi/app_library.py` writes a crate (`crate/` in its output) that depends on the C ABI
+  and compiles the documents of `markup` with the build script of the framework
+  (`ferroui_build::compile_xaml`), and builds the library from it. The documents are those of the
+  assembly `FerroUIApp`: `ferres://FerroUIApp/compiled/Main.xaml`.
+- `ferroui_app.h` registers them in `ferro_app_register_types()` (`ferro_app_register_markup`, an
+  export of that library) and has, per document, its URI, an index per named element in the order of
+  the document (`x:Name`, `Name`) and a function that creates it:
+
+```c
+FerroHandle elements[FERRO_APP_COMPILED_MAIN_COUNT];
+FerroHandle root = ferro_app_load_compiled_main(elements);
+ferro_set_str(elements[FERRO_APP_COMPILED_MAIN_TITLE], FERRO_PROP("Text"), FERRO_STR("Hello"));
+```
+
+- `ferro_compiled_load(uri, length, names, count, elements)` is the call under it: it creates the
+  root with the compiled code (no parser, no run-time loader) and writes the handle of each named
+  element (`0` for a name the document does not have), each with one reference. `FERRO_INVALID_VALUE`
+  for a URI no registered library compiled. Behind the feature `compiled-markup` and the optional
+  group `compiled`, which a manifest with `markup` has.
+- `samples/CApi/compiled.c` is the sample (`make -C samples/CApi run-compiled`, macOS, run by
+  `capi.yml`); the Rust tests are `tests/compiled_tests.rs`.
+
+### 30.2 `ferroui_helpers.h`
+
+A hand-written header for plain C on top of `ferroui.h` (in the release archives beside it): static
+inline functions and macros that compile to the calls they stand for.
+
+| Helper | What it does |
+| --- | --- |
+| `FERRO_STR("text")` | a literal and its length as two arguments |
+| `FERRO_TYPE`, `FERRO_PROP`, `FERRO_EVENT` | the ID of a name given as a literal |
+| `FERRO_TRY(call)` | returns the status from the enclosing function on a failure |
+| `FERRO_CHECK(call, label)`, `FERRO_CHECK_HANDLE(call, label)` | jumps to `label` on a failure |
+| `FERRO_AUTO FerroHandle x = ...` | releases the handle when the scope ends (the cleanup attribute of GCC and Clang; a plain variable elsewhere); `ferro_take(&x)` moves it out |
+| `ferro_new`, `ferro_new_text_block`, `ferro_new_button`, `ferro_new_panel`, `ferro_new_window` | builders of common trees; a panel and a window take over the references of their children |
+| `ferro_value_*`, `ferro_record` | tagged values and records (section 26) |
+
+`samples/CApi/compiled.c` and `test_helpers` of `abi_test.c` use it. The hello world stays on the
+plain calls, as the smallest program of the ABI.
 
