@@ -2313,8 +2313,8 @@ extern fn ferro_launch_uri(element: int, uri: string, length: int) -> int
 // has no files of its own. UI thread only.
 extern fn ferro_launch_file(element: int, path: string, length: int) -> int
 // Whether the application can show notifications: the notification service of the platform is
-// registered ([`ferro_notifications_register`]) and can show them for this application. UI
-// thread only (`false` elsewhere).
+// registered ([`ferro_notifications_register`]) and can show them for this application. It
+// never fails: `false` off the UI thread. UI thread only.
 extern fn ferro_notifications_supported() -> int8
 // Sets the notifications of the application up: registers the notification service of the
 // platform (where the library has the desktop platform and none is registered), asks the user
@@ -2481,15 +2481,17 @@ extern fn ferro_clipboard_get_text(element: int) -> int
 // Reads the bytes on the clipboard of the window of `element` in the format `kind` and `name`
 // ([`FERRO_FORMAT_APPLICATION`], [`FERRO_FORMAT_PLATFORM`], or `Text` of
 // [`FERRO_FORMAT_UNIVERSAL`] as UTF-8): an asynchronous operation whose result is one item of
-// bytes, or no item when the clipboard has nothing in the format. UI thread only.
+// bytes, or no item when the clipboard has nothing in the format. A negative status at once
+// for an element that is not in a window or a format the kind does not take. UI thread only.
 extern fn ferro_clipboard_get_bytes(element: int, kind: int, name: string, length: int) -> int
 // Reads the files and folders on the clipboard of the window of `element`: an asynchronous
 // operation whose result is one text item per file, its local path (its URI when it has none).
-// UI thread only.
+// A negative status at once for an element that is not in a window. UI thread only.
 extern fn ferro_clipboard_get_files(element: int) -> int
 // Reads the formats on the clipboard of the window of `element`: an asynchronous operation
 // whose result is one text item per format, its identifier (`Text`, `File`, an identifier of
-// an application, a name of the platform). UI thread only.
+// an application, a name of the platform). A negative status at once for an element that is
+// not in a window. UI thread only.
 extern fn ferro_clipboard_get_formats(element: int) -> int
 // Places the data object `data` ([`ferro_data_new`]) on the clipboard of the window of
 // `element`: an asynchronous operation that ends once the platform has it. The clipboard takes
@@ -2498,10 +2500,11 @@ extern fn ferro_clipboard_get_formats(element: int) -> int
 // UI thread only.
 extern fn ferro_clipboard_set(element: int, data: int) -> int
 // Places text (UTF-8, `length` bytes, negative for NUL-terminated) on the clipboard of the
-// window of `element`: [`ferro_clipboard_set`] with a data object of that text. UI thread
-// only.
+// window of `element`: [`ferro_clipboard_set`] with a data object of that text. A negative
+// status at once for an element that is not in a window. UI thread only.
 extern fn ferro_clipboard_set_text(element: int, text: string, length: int) -> int
-// Clears the clipboard of the window of `element`: an asynchronous operation. UI thread only.
+// Clears the clipboard of the window of `element`: an asynchronous operation, or a negative
+// status at once for an element that is not in a window. UI thread only.
 extern fn ferro_clipboard_clear(element: int) -> int
 // Starts a drag of the data object `data` from the handler of a `PointerPressed` event (the
 // event that starts the drag), with the effects it allows (`FERRO_DRAG_COPY`, `_MOVE`,
