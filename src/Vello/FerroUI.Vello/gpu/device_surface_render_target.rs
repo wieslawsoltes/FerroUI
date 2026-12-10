@@ -4,7 +4,7 @@ use crate::helpers::image_saving_helper;
 use crate::helpers::pixel_format_helper::{scene_size, to_image};
 use crate::i_drawable_bitmap_impl::IDrawableBitmapImpl;
 use crate::immutable_bitmap::ImmutableBitmap;
-use crate::scene::{VelloSceneBrush, VelloSceneImage, VelloSceneTexture};
+use crate::scene::{IVelloSceneSink, VelloSceneBrush, VelloSceneImage, VelloSceneTexture};
 use crate::vello_options::VelloRenderingMode;
 use ferroui_base::media::imaging::BitmapEncoderOptions;
 use ferroui_base::platform::{
@@ -31,6 +31,9 @@ struct DeviceSurface {
     has_content: bool,
     /// The pixels read back, until the texture is drawn into again.
     image: Option<ImageData>,
+    /// Recycled scene sink reused across frames to avoid allocating a fresh
+    /// `Scene` / wide-tile grid on every frame.
+    sink: Option<Box<dyn IVelloSceneSink>>,
 }
 
 /// Vello render target that is a texture of a graphics device: a layer of
@@ -116,6 +119,7 @@ impl DeviceSurfaceRenderTarget {
                 spare: None,
                 has_content: false,
                 image: None,
+                sink: None,
             })),
             rendering_modes,
             dpi,
@@ -191,6 +195,7 @@ impl IBitmapImpl for DeviceSurfaceRenderTarget {
         surface.texture = None;
         surface.spare = None;
         surface.image = None;
+        surface.sink = None;
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -246,8 +251,9 @@ impl DeviceSurfaceRenderTarget {
     pub fn create_drawing_context_with(&self, disposables: Vec<Box<dyn FnOnce()>>) -> DrawingContextImpl {
         let texture = self.texture().unwrap_or_else(|| panic!("DeviceSurfaceRenderTarget has been disposed"));
         let (width, height) = scene_size(self.pixel_size);
-        let sink =
-            crate::gpu::create_window_scene_sink(&self.device, &[self.mode], width, height, texture.texture().format());
+        let sink = self.surface.borrow_mut().sink.take().unwrap_or_else(|| {
+            crate::gpu::create_window_scene_sink(&self.device, &[self.mode], width, height, texture.texture().format())
+        });
         let composes_over_target = sink.capabilities().retained_targets;
         let has_content = self.surface.borrow().has_content;
 
@@ -358,10 +364,16 @@ impl DeviceSurfaceRenderTarget {
             rendering_modes: self.rendering_modes.clone(),
         };
 
+        let recycle_surface = self.surface.clone();
         let version = self.version.clone();
         let mut all: Vec<Box<dyn FnOnce()>> = vec![Box::new(move || version.set(version.get() + 1))];
         all.extend(disposables);
-        DrawingContextImpl::new(create_info, all)
+        DrawingContextImpl::new(create_info, all).with_sink_recycler(Box::new(move |sink| {
+            let mut surface = recycle_surface.borrow_mut();
+            if surface.texture.is_some() {
+                surface.sink = Some(sink);
+            }
+        }))
     }
 }
 

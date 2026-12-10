@@ -61,6 +61,11 @@ pub trait StyledValue: Clone + PartialEq + 'static {
     /// values of the type, which is one static of the crate that declares the type. A change
     /// notification of such a property hands the member out as it is, without converting the
     /// stored value back. `None` for other types.
+    ///
+    /// Only the crate that declares the type reads the constant (its markup metadata names the
+    /// table in a static). Another crate calls [`members`](Self::members): in the browser build
+    /// a static of one crate that only another crate names can lose its definition at the link,
+    /// so the table is reached through a function of the declaring crate there.
     #[doc(hidden)]
     const MEMBERS: Option<&'static EnumMembers> = None;
 
@@ -68,9 +73,30 @@ pub trait StyledValue: Clone + PartialEq + 'static {
     /// `Option<Self>`, its `None` and then `Some` of each member, static values of that type, which
     /// the conversions of the nullable form read (`ValueTypes::register_nullable_enum` of
     /// `ferroui_base`). `None` for other types, and for an enumeration whose nullable form is wider
-    /// than the enumeration (one that uses every value of its representation).
+    /// than the enumeration (one that uses every value of its representation). As with
+    /// [`MEMBERS`](Self::MEMBERS), another crate calls
+    /// [`nullable_members`](Self::nullable_members).
     #[doc(hidden)]
     const NULLABLE_MEMBERS: Option<&'static EnumMembers> = None;
+
+    /// Whether the type has the table of its nullable form ([`NULLABLE_MEMBERS`](Self::NULLABLE_MEMBERS)
+    /// is `Some`): what generic code of another crate decides when it is compiled.
+    #[doc(hidden)]
+    const HAS_NULLABLE_MEMBERS: bool = false;
+
+    /// [`MEMBERS`](Self::MEMBERS), for a crate that does not declare the type.
+    #[doc(hidden)]
+    #[inline(always)]
+    fn members() -> Option<&'static EnumMembers> {
+        None
+    }
+
+    /// [`NULLABLE_MEMBERS`](Self::NULLABLE_MEMBERS), for a crate that does not declare the type.
+    #[doc(hidden)]
+    #[inline(always)]
+    fn nullable_members() -> Option<&'static EnumMembers> {
+        None
+    }
 
     /// The static value a stored value of a storage type stands for, found in `members` (the
     /// [`MEMBERS`](Self::MEMBERS) of the value type): the member of an enumeration. `None` for
@@ -223,6 +249,23 @@ macro_rules! __styled_enum {
                     ::core::option::Option::None
                 }
             };
+
+            const HAS_NULLABLE_MEMBERS: bool = $crate::EnumMembers::keeps_nullable::<$type_>();
+
+            // The tables for another crate: functions of this crate in the browser build, where a
+            // static that only another crate names can lose its definition at the link; inlined
+            // elsewhere, where the reference to the static is all they are.
+            #[cfg_attr(target_family = "wasm", inline(never))]
+            #[cfg_attr(not(target_family = "wasm"), inline)]
+            fn members() -> ::core::option::Option<&'static $crate::EnumMembers> {
+                <Self as $crate::StyledValue>::MEMBERS
+            }
+
+            #[cfg_attr(target_family = "wasm", inline(never))]
+            #[cfg_attr(not(target_family = "wasm"), inline)]
+            fn nullable_members() -> ::core::option::Option<&'static $crate::EnumMembers> {
+                <Self as $crate::StyledValue>::NULLABLE_MEMBERS
+            }
 
             #[inline(always)]
             #[allow(unreachable_patterns)]
@@ -728,6 +771,12 @@ mod tests {
     fn the_table_of_an_enumeration_is_one_static_of_its_members() {
         let members = Side::MEMBERS.expect("a table");
         assert!(std::ptr::eq(members, Side::MEMBERS.expect("a table")));
+        // The functions another crate calls give the same statics.
+        assert!(std::ptr::eq(members, Side::members().expect("a table")));
+        assert!(std::ptr::eq(Side::NULLABLE_MEMBERS.unwrap(), Side::nullable_members().unwrap()));
+        assert!(Side::HAS_NULLABLE_MEMBERS);
+        assert!(!Full::HAS_NULLABLE_MEMBERS && Full::nullable_members().is_none());
+        assert!(f64::members().is_none() && !f64::HAS_NULLABLE_MEMBERS);
         assert_eq!(3, members.len());
         assert_eq!(std::any::TypeId::of::<Side>(), members.type_id());
         assert_eq!(std::any::type_name::<Side>(), members.type_name());
