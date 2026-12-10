@@ -1747,7 +1747,25 @@ them.
   the vtable order and the C ABI header are the same in both modes. `ferroui-edit` depends on
   `ferroui-native` (macOS) with the feature, so cargo turns it on for every application that links
   the editor; `ferroui-desktop` forwards it as `text-editor` for an application with span
-  operations of its own.
+  operations of its own. Since #430 the caret part is outside the feature, in every macOS
+  application: `accessibilityNumberOfCharacters`, `accessibilitySelectedTextRange`, the selected
+  text, `accessibilityStringForRange:` and the selected text notification. Only their dispatch is
+  in every application: the four Objective-C methods and the case of the notification (the class is
+  linked whole), and in the peer `TextProvider_GetDocumentSpan`, `TextProvider_GetSelectionSpan`
+  and `TextProvider_GetString` and the subscription to the selection changes, each a query of
+  `text_caret_ops()` of `ferroui-controls` that answers nothing until a text control has created
+  its automation peer. The reads behind it (`TextCaretOps`: the document span, the selected span,
+  the text of a span and the selection changes, through the text pattern and the offsets of its
+  ranges) are installed by the peers of TextBox, RichEditBox and RichTextBlock
+  (`install_text_caret_ops`), so an application without a text control links none of them; the
+  span array of a multiple selection (`TextProvider_GetSelection`, `IFrnTextSpanArray`) stays with
+  the feature. What stays in every application (the Objective-C methods, 708 bytes of code, and
+  the dispatch) is paid for in the automation peer of the backend: the three notifications the
+  wrapper of a peer subscribes to (children, focus, selection) share one handler (`notify_node`),
+  and the 21 yes-or-no queries of the peer one guarded body (`live_bool`, as the texts have
+  `live_text`). Measured with the link maps of the `dist` builds on macOS arm64 (`__text`),
+  `hello-world` and `hello_window` are each 1,256 bytes smaller than main with the caret part,
+  where the first form of #430 (the reads compiled into the peer) added 7,520.
 - **The Chromium map on macOS.** The feature `chromium-clipboard-map` of `ferroui-native` (which
   forwards to the feature of `ferroui-base`; `ferroui-edit` turns it on) compiles the code that
   publishes and reads the map, the item cache it needs, and in `clipboard.mm`
