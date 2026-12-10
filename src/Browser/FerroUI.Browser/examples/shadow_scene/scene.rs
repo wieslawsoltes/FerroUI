@@ -15,7 +15,7 @@ use ferroui_base::layout::Orientation;
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::{BoxShadows, Color, TranslateTransform};
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
-use ferroui_base::{CornerRadius, Ref, Thickness, Upcast};
+use ferroui_base::{CornerRadius, Ref, Thickness};
 use ferroui_controls::{Border, Control, StackPanel};
 use ferroui_vello::perf::{self, Phase};
 use std::cell::{Cell, RefCell};
