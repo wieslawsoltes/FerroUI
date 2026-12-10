@@ -951,31 +951,31 @@ impl crate::data::core::ValueTypeRegistration for Cursor {
 
 impl crate::data::core::ValueTypeRegistration for TextLineBounds {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<TextLineBounds>();
+        ValueTypes::register_nullable_enum::<TextLineBounds>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for crate::rendering::composition::system_backdrops::SystemBackdropTheme {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::rendering::composition::system_backdrops::SystemBackdropTheme>();
+        ValueTypes::register_nullable_enum::<crate::rendering::composition::system_backdrops::SystemBackdropTheme>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for crate::rendering::composition::system_backdrops::MicaKind {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::rendering::composition::system_backdrops::MicaKind>();
+        ValueTypes::register_nullable_enum::<crate::rendering::composition::system_backdrops::MicaKind>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for crate::rendering::composition::system_backdrops::DesktopAcrylicKind {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::rendering::composition::system_backdrops::DesktopAcrylicKind>();
+        ValueTypes::register_nullable_enum::<crate::rendering::composition::system_backdrops::DesktopAcrylicKind>();
     }
 }
 
 impl crate::data::core::ValueTypeRegistration for crate::media::AcrylicBrushBackgroundSource {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<crate::media::AcrylicBrushBackgroundSource>();
+        ValueTypes::register_nullable_enum::<crate::media::AcrylicBrushBackgroundSource>();
     }
 }
 
@@ -1052,6 +1052,6 @@ impl crate::data::core::ValueTypeRegistration for RepeatBehavior {
 
 impl crate::data::core::ValueTypeRegistration for FillBehavior {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<FillBehavior>();
+        ValueTypes::register_nullable_enum::<FillBehavior>();
     }
 }

@@ -24,6 +24,13 @@ impl PartialEq for LiveDocumentLine {
     }
 }
 impl Eq for LiveDocumentLine {}
+/// Hashed by identity, as it compares: a line keyed in a map stays the same key while edits move
+/// it, until it is removed.
+impl std::hash::Hash for LiveDocumentLine {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        std::ptr::hash(Rc::as_ptr(&self.inner), state);
+    }
+}
 impl std::fmt::Debug for LiveDocumentLine {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("LiveDocumentLine")
