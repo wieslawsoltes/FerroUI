@@ -1,189 +1,407 @@
-//! The notifications of a web page through the Notification API (#1276).
+//! The notifications of a web page through the Notifications API (#1276, #1868).
 //!
-//! Not from upstream. The page's `Notification` objects show the notifications of
-//! `AppNotificationManager`: the first text is the title, the other texts and the attribution text
-//! the body; the tag (with the group) is the tag of the notification, so that one replaces
-//! another; an app logo and a hero image with an `http:`, `https:` or `data:` URI are the icon
-//! and the image. A click on a notification raises `NotificationInvoked` with its arguments. The
-//! buttons and inputs need the notifications of a service worker, which the platform does not
-//! register: they are not shown. Browsers allow notifications for secure pages that the user
-//! allowed: `register` asks the user, and `show` fails until the user allowed them.
+//! Not from upstream. `BrowserAppNotificationManager` is the notification service of the browser,
+//! registered only by `use_platform_app_notifications()`; the page side is `NotificationHelper` of
+//! the script module (`webapp/modules/ferroui/notifications.ts`, through
+//! `interop::notification_helper`).
+//!
+//! Where a service worker controls the page, the service worker's registration shows a
+//! notification (`ServiceWorkerRegistration.showNotification`), with the buttons as its actions,
+//! as many as the browser shows. This is the only way on Android, and on iOS and iPadOS, where
+//! notifications are for web applications on the Home Screen. Elsewhere a notification is a
+//! `new Notification`, without buttons; where the browser refuses the constructor (Chrome on
+//! Android), the registration of the page shows it.
+//!
+//! The first text is the title; the other texts and the attribution text are the body. The app
+//! logo is the icon, the hero image (else the inline image) the image, and the icon of a button
+//! the icon of its action, each for a URI the page can load: `http:`, `https:`, `data:`, `blob:`
+//! or a relative one, which the page resolves against its address. A scenario other than the
+//! default, or inputs, keep the notification until the user closes it (`requireInteraction`); a
+//! muted notification and one whose display is suppressed are `silent`; the time stamp is
+//! `timestamp`. The tag of the browser is made from the tag and the group, so that a notification
+//! replaces the one with its tag and group, also one an earlier page showed; a notification
+//! without a tag has a tag of its id in the page that shows it, as the ids start again in every
+//! page. Text boxes and combo boxes are not shown: the Notifications API has no inputs.
+//!
+//! Browsers show notifications for secure pages whose user allowed them. `setting` is
+//! `Notification.permission`. `register` asks the user when the user was not asked yet, as
+//! before; `request_permission` asks within the call, so that it runs within the caller's user
+//! gesture, the only time browsers show the prompt: call it from a click or key handler. `show`
+//! fails with `Disabled` until the user allowed notifications.
+//!
+//! While the service is registered, a click on a notification focuses the page and raises
+//! `AppNotificationManager::raise_notification_invoked` with the arguments of the notification or
+//! of its button, on the UI thread (the main thread of the page). A button with an invoke URI
+//! opens the URI and activates nothing. The FerroUI service worker (`ferroui-sw.ts`) sends the
+//! clicks of its notifications to an open page of the application; with no page open it opens
+//! one with the arguments in the fragment of its address (`#ferroui-notification=`, never sent to
+//! a server), which `take_launch_activation` reads once and removes from the address.
+//!
+//! The removals close the notifications of the page and those of the service worker's
+//! registration, so that a removal by tag or group also reaches the notifications of an earlier
+//! page. `unregister_all` stops reporting clicks and removes every notification.
 
+use crate::interop::{completion_helper, notification_helper};
 use ferroui_base::platform::notifications::{
     AppNotification, AppNotificationActivatedEventArgs, AppNotificationError, AppNotificationManager,
-    AppNotificationScenario, IAppNotificationManagerImpl,
+    AppNotificationScenario, AppNotificationSetting, IAppNotificationManagerImpl,
 };
+use ferroui_base::utilities::DateTime;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
+use std::future::Future;
+use std::pin::Pin;
+use std::rc::Rc;
 use wasm_bindgen::prelude::*;
 
-#[wasm_bindgen]
-extern "C" {
-    /// `Notification`.
-    #[wasm_bindgen(js_name = Notification)]
-    type JsNotification;
-
-    #[wasm_bindgen(catch, constructor, js_class = "Notification")]
-    fn new(title: &str, options: &JsValue) -> Result<JsNotification, JsValue>;
-
-    #[wasm_bindgen(static_method_of = JsNotification, js_class = "Notification", getter)]
-    fn permission() -> String;
-
-    #[wasm_bindgen(catch, static_method_of = JsNotification, js_class = "Notification", js_name = requestPermission)]
-    fn request_permission() -> Result<JsValue, JsValue>;
-
-    #[wasm_bindgen(method)]
-    fn close(this: &JsNotification);
-
-    #[wasm_bindgen(method, setter = onclick)]
-    fn set_onclick(this: &JsNotification, handler: Option<&js_sys::Function>);
+/// The permission of the page (`Notification.permission`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum NotificationPermission {
+    Granted,
+    Denied,
+    /// The user has not been asked yet.
+    Default,
 }
 
-/// A notification the page shows.
-struct Entry {
-    id: u32,
-    tag: String,
-    group: String,
-    notification: JsNotification,
-    _on_click: Closure<dyn FnMut()>,
+/// What the page shows of a button.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct ShownButton {
+    pub content: String,
+    /// The arguments string of the button.
+    pub argument: String,
+    pub icon: Option<String>,
+    pub invoke_uri: Option<String>,
 }
 
-/// The notification service of a web page: the Notification API. Registered by
-/// `use_platform_app_notifications()` of the browser platform.
+/// What the page shows of a notification.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct ShownNotification {
+    pub id: u32,
+    pub title: String,
+    pub body: String,
+    /// The tag and the group of the application, empty for none; the page makes the tag of the
+    /// browser from them.
+    pub tag: String,
+    pub group: String,
+    pub icon: Option<String>,
+    pub image: Option<String>,
+    pub silent: bool,
+    pub require_interaction: bool,
+    /// Milliseconds since the Unix epoch.
+    pub timestamp: Option<f64>,
+    /// The arguments string of the notification.
+    pub argument: String,
+    pub buttons: Vec<ShownButton>,
+}
+
+impl ShownNotification {
+    /// What the page shows of `notification`.
+    pub(crate) fn of(notification: &AppNotification) -> Self {
+        let mut body: Vec<&str> = notification.texts().iter().skip(1).map(String::as_str).collect();
+        if let Some(attribution) = notification.attribution_text() {
+            body.push(attribution);
+        }
+        let inline_image = || notification.inline_image().and_then(|(uri, _)| web_image(uri));
+        Self {
+            id: notification.id(),
+            title: notification.title().to_string(),
+            body: body.join("\n"),
+            tag: notification.tag().to_string(),
+            group: notification.group().to_string(),
+            icon: notification.app_logo_override().and_then(|(uri, _)| web_image(uri)),
+            image: notification.hero_image().and_then(web_image).or_else(inline_image),
+            silent: notification.is_audio_muted() || notification.suppress_display(),
+            require_interaction: notification.scenario() != AppNotificationScenario::Default
+                || notification.has_inputs(),
+            timestamp: notification.time_stamp().map(|time| {
+                time.to_universal_time().subtract_date_time(DateTime::UNIX_EPOCH).total_milliseconds()
+            }),
+            argument: notification.argument_string(),
+            buttons: notification
+                .buttons()
+                .iter()
+                .map(|button| ShownButton {
+                    content: button.content().to_string(),
+                    argument: button.argument_string(),
+                    icon: button.icon().and_then(web_image),
+                    invoke_uri: button.invoke_uri().map(str::to_string),
+                })
+                .collect(),
+        }
+    }
+}
+
+/// `uri` when the page can load it: an `http:`, `https:`, `data:` or `blob:` URI, or a relative
+/// one, which the page resolves against its address.
+pub(crate) fn web_image(uri: &str) -> Option<String> {
+    if uri.is_empty() {
+        return None;
+    }
+    let loads = scheme(uri)
+        .is_none_or(|scheme| ["http", "https", "data", "blob"].iter().any(|known| scheme.eq_ignore_ascii_case(known)));
+    loads.then(|| uri.to_string())
+}
+
+/// The scheme of `uri`; `None` for a relative URI.
+fn scheme(uri: &str) -> Option<&str> {
+    let (scheme, _) = uri.split_once(':')?;
+    let mut characters = scheme.chars();
+    let valid = characters.next().is_some_and(|first| first.is_ascii_alphabetic())
+        && characters.all(|character| character.is_ascii_alphanumeric() || matches!(character, '+' | '-' | '.'));
+    valid.then_some(scheme)
+}
+
+/// A removal of shown notifications.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Removal {
+    Id(u32),
+    /// The notifications with the tag, in every group.
+    Tag(String),
+    TagAndGroup(String, String),
+    Group(String),
+    All,
+}
+
+/// What the notifications ask of the page; replaced by a double in the tests.
+pub(crate) trait INotificationPage {
+    /// Whether the page has the Notifications API.
+    fn has_notification_api(&self) -> bool;
+    /// `Notification.permission`.
+    fn permission(&self) -> NotificationPermission;
+    /// `Notification.requestPermission()`, called now; resolves to whether it is granted.
+    fn request_permission(&self) -> Pin<Box<dyn Future<Output = bool>>>;
+    /// Shows the notification; an error message when the page cannot.
+    fn show(&self, notification: &ShownNotification) -> Result<(), String>;
+    /// Closes the shown notifications that match `removal`.
+    fn remove(&self, removal: &Removal);
+    /// Reports the clicks of notifications to `on_activated`, with the arguments string of what
+    /// was clicked; `None` stops reporting them.
+    fn listen(&self, on_activated: Option<Rc<dyn Fn(String)>>);
+    /// The arguments of the notification whose click opened the page, once.
+    fn take_launch_argument(&self) -> Option<String>;
+}
+
+/// The page, through `NotificationHelper` of the script module.
 #[derive(Default)]
+struct Page {
+    /// The function the page reports clicks to, while the service is registered.
+    on_activated: RefCell<Option<Closure<dyn Fn(String)>>>,
+}
+
+impl INotificationPage for Page {
+    fn has_notification_api(&self) -> bool {
+        cfg!(target_arch = "wasm32") && notification_helper::is_supported()
+    }
+
+    fn permission(&self) -> NotificationPermission {
+        match notification_helper::permission() {
+            0 => NotificationPermission::Granted,
+            1 => NotificationPermission::Denied,
+            _ => NotificationPermission::Default,
+        }
+    }
+
+    fn request_permission(&self) -> Pin<Box<dyn Future<Output = bool>>> {
+        let answer = completion_helper::await_promise(&notification_helper::request_permission());
+        Box::pin(async move { answer.await.ok().and_then(|granted| granted.as_bool()).unwrap_or(false) })
+    }
+
+    fn show(&self, notification: &ShownNotification) -> Result<(), String> {
+        let text = |text: &Option<String>| text.clone().unwrap_or_default();
+        let texts = vec![
+            notification.title.clone(),
+            notification.body.clone(),
+            notification.tag.clone(),
+            notification.group.clone(),
+            text(&notification.icon),
+            text(&notification.image),
+            notification.argument.clone(),
+        ];
+        let buttons = notification
+            .buttons
+            .iter()
+            .flat_map(|button| {
+                [button.content.clone(), button.argument.clone(), text(&button.icon), text(&button.invoke_uri)]
+            })
+            .collect();
+        let flags = u32::from(notification.silent) | (u32::from(notification.require_interaction) << 1);
+        let error =
+            notification_helper::show(notification.id, texts, flags, notification.timestamp.unwrap_or(-1.0), buttons);
+        if error.is_empty() {
+            Ok(())
+        } else {
+            Err(error)
+        }
+    }
+
+    fn remove(&self, removal: &Removal) {
+        match removal {
+            Removal::Id(id) => notification_helper::remove(0, *id, "", ""),
+            Removal::Tag(tag) => notification_helper::remove(1, 0, tag, ""),
+            Removal::TagAndGroup(tag, group) => notification_helper::remove(2, 0, tag, group),
+            Removal::Group(group) => notification_helper::remove(3, 0, "", group),
+            Removal::All => notification_helper::remove(4, 0, "", ""),
+        }
+    }
+
+    fn listen(&self, on_activated: Option<Rc<dyn Fn(String)>>) {
+        match on_activated {
+            Some(on_activated) => {
+                let closure = Closure::<dyn Fn(String)>::new(move |argument: String| on_activated(argument));
+                notification_helper::listen(Some(closure.as_ref().unchecked_ref()));
+                // The page calls the new function only: the one before can go.
+                self.on_activated.replace(Some(closure));
+            }
+            None => {
+                notification_helper::listen(None);
+                self.on_activated.take();
+            }
+        }
+    }
+
+    fn take_launch_argument(&self) -> Option<String> {
+        notification_helper::take_launch_argument()
+    }
+}
+
+impl Drop for Page {
+    fn drop(&mut self) {
+        // The page stops calling the function before it goes.
+        if let Some(on_activated) = self.on_activated.get_mut().take() {
+            notification_helper::listen(None);
+            drop(on_activated);
+        }
+    }
+}
+
+/// The notification service of a web page: the Notifications API, through the page and the
+/// service worker that controls it; see the module documentation. Registered by
+/// `use_platform_app_notifications()` of the browser platform.
 pub struct BrowserAppNotificationManager {
-    entries: RefCell<Vec<Entry>>,
+    page: Box<dyn INotificationPage>,
+}
+
+impl Default for BrowserAppNotificationManager {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl BrowserAppNotificationManager {
     /// The service of the page.
     pub fn new() -> Self {
-        Self::default()
+        Self::with_page(Box::new(Page::default()))
     }
 
-    /// Registers the Notification API as the notification service of the application.
+    /// The service over `page`.
+    pub(crate) fn with_page(page: Box<dyn INotificationPage>) -> Self {
+        Self { page }
+    }
+
+    /// Registers the Notifications API as the notification service of the application.
     pub fn register() {
-        ferroui_base::platform::notifications::register_app_notification_manager_impl(std::rc::Rc::new(Self::new()));
+        ferroui_base::platform::notifications::register_app_notification_manager_impl(Rc::new(Self::new()));
     }
 
-    fn remove(&self, matches: impl Fn(&Entry) -> bool) {
-        self.entries.borrow_mut().retain(|entry| {
-            if matches(entry) {
-                entry.notification.set_onclick(None);
-                entry.notification.close();
-                false
-            } else {
-                true
-            }
-        });
+    fn remove(&self, removal: Removal) {
+        if self.page.has_notification_api() {
+            self.page.remove(&removal);
+        }
     }
 }
 
-/// Whether the page has the Notification API (a secure page of a browser that has it).
-fn has_notification_api() -> bool {
-    cfg!(target_arch = "wasm32")
-        && js_sys::Reflect::has(&js_sys::global(), &JsValue::from_str("Notification")).unwrap_or(false)
-}
-
-/// The URI of an image the page can load.
-fn web_image(uri: &str) -> Option<&str> {
-    let scheme = uri.split_once(':').map_or("", |(scheme, _)| scheme);
-    ["http", "https", "data", "blob"].iter().any(|known| scheme.eq_ignore_ascii_case(known)).then_some(uri)
-}
-
-/// The options of the `Notification` of `notification`.
-fn options(notification: &AppNotification, tag: &str) -> JsValue {
-    let options = js_sys::Object::new();
-    let set = |key: &str, value: JsValue| {
-        let _ = js_sys::Reflect::set(&options, &JsValue::from_str(key), &value);
-    };
-    let mut lines: Vec<&str> = notification.texts().iter().skip(1).map(String::as_str).collect();
-    if let Some(attribution) = notification.attribution_text() {
-        lines.push(attribution);
-    }
-    set("body", JsValue::from_str(&lines.join("\n")));
-    set("tag", JsValue::from_str(tag));
-    if let Some(icon) = notification.app_logo_override().and_then(|(uri, _)| web_image(uri)) {
-        set("icon", JsValue::from_str(icon));
-    }
-    if let Some(image) = notification.hero_image().and_then(web_image) {
-        set("image", JsValue::from_str(image));
-    }
-    if notification.is_audio_muted() {
-        set("silent", JsValue::TRUE);
-    }
-    if notification.scenario() != AppNotificationScenario::Default || notification.has_inputs() {
-        set("requireInteraction", JsValue::TRUE);
-    }
-    if let Some(time) = notification.time_stamp() {
-        let unix_ms = time.to_universal_time().subtract_date_time(ferroui_base::utilities::DateTime::UNIX_EPOCH);
-        set("timestamp", JsValue::from_f64(unix_ms.total_milliseconds()));
-    }
-    options.into()
+/// A click on a notification, reported by the page on its main thread, the UI thread.
+fn activated(argument: String) {
+    AppNotificationManager::raise_notification_invoked(&AppNotificationActivatedEventArgs::new(
+        argument,
+        BTreeMap::new(),
+    ));
 }
 
 impl IAppNotificationManagerImpl for BrowserAppNotificationManager {
     fn is_supported(&self) -> bool {
-        has_notification_api() && JsNotification::permission() != "denied"
+        self.page.has_notification_api() && self.page.permission() != NotificationPermission::Denied
     }
 
     fn register(&self) {
-        if has_notification_api() && JsNotification::permission() == "default" {
-            // The browser asks the user; the answer is the permission `show` reads.
-            let _ = JsNotification::request_permission();
+        if !self.page.has_notification_api() {
+            return;
         }
+        if self.page.permission() == NotificationPermission::Default {
+            // The browser asks the user; the answer is the permission `show` reads.
+            drop(self.page.request_permission());
+        }
+        self.page.listen(Some(Rc::new(activated)));
+    }
+
+    fn unregister(&self) {
+        if self.page.has_notification_api() {
+            self.page.listen(None);
+        }
+    }
+
+    fn unregister_all(&self) {
+        self.unregister();
+        self.remove(Removal::All);
+    }
+
+    fn setting(&self) -> AppNotificationSetting {
+        if !self.page.has_notification_api() {
+            return AppNotificationSetting::Unsupported;
+        }
+        match self.page.permission() {
+            NotificationPermission::Granted => AppNotificationSetting::Enabled,
+            NotificationPermission::Denied => AppNotificationSetting::DisabledForUser,
+            NotificationPermission::Default => AppNotificationSetting::NotDetermined,
+        }
+    }
+
+    fn request_permission(&self) -> Pin<Box<dyn Future<Output = bool>>> {
+        if !self.page.has_notification_api() {
+            return Box::pin(std::future::ready(false));
+        }
+        // Asked now, within the user gesture of the caller.
+        self.page.request_permission()
+    }
+
+    fn take_launch_activation(&self) -> Option<AppNotificationActivatedEventArgs> {
+        if !self.page.has_notification_api() {
+            return None;
+        }
+        let argument = self.page.take_launch_argument()?;
+        Some(AppNotificationActivatedEventArgs::new(argument, BTreeMap::new()))
     }
 
     fn show(&self, notification: &AppNotification) -> Result<(), AppNotificationError> {
-        if !has_notification_api() {
+        if !self.page.has_notification_api() {
             return Err(AppNotificationError::NotSupported);
         }
-        if JsNotification::permission() != "granted" {
+        if self.page.permission() != NotificationPermission::Granted {
             return Err(AppNotificationError::Disabled);
         }
-        let tag = if notification.tag().is_empty() {
-            format!("ferroui.{}", notification.id())
-        } else {
-            format!("{}.{}", notification.group(), notification.tag())
-        };
-        let shown = JsNotification::new(notification.title(), &options(notification, &tag))
-            .map_err(|error| AppNotificationError::Failed(format!("{error:?}")))?;
-        let argument = notification.argument_string();
-        let on_click = Closure::<dyn FnMut()>::new(move || {
-            AppNotificationManager::raise_notification_invoked(&AppNotificationActivatedEventArgs::new(
-                argument.clone(),
-                BTreeMap::new(),
-            ));
-        });
-        shown.set_onclick(Some(on_click.as_ref().unchecked_ref()));
-        let mut entries = self.entries.borrow_mut();
-        // The page replaces a notification with the same tag itself.
-        entries.retain(|entry| !(entry.id == notification.id() || (entry.tag == notification.tag()
-            && !entry.tag.is_empty()
-            && entry.group == notification.group())));
-        entries.push(Entry {
-            id: notification.id(),
-            tag: notification.tag().to_string(),
-            group: notification.group().to_string(),
-            notification: shown,
-            _on_click: on_click,
-        });
-        Ok(())
+        self.page.show(&ShownNotification::of(notification)).map_err(AppNotificationError::Failed)
     }
 
     fn remove_by_id(&self, id: u32) {
-        self.remove(|entry| entry.id == id);
+        self.remove(Removal::Id(id));
     }
 
     fn remove_by_tag(&self, tag: &str, group: Option<&str>) {
-        self.remove(|entry| entry.tag == tag && group.is_none_or(|group| entry.group == group));
+        self.remove(match group {
+            Some(group) => Removal::TagAndGroup(tag.to_string(), group.to_string()),
+            None => Removal::Tag(tag.to_string()),
+        });
     }
 
     fn remove_by_group(&self, group: &str) {
-        self.remove(|entry| entry.group == group);
+        self.remove(Removal::Group(group.to_string()));
     }
 
     fn remove_all(&self) {
-        self.remove(|_| true);
+        self.remove(Removal::All);
     }
 }
+
+#[cfg(test)]
+#[path = "browser_app_notification_manager_tests.rs"]
+mod tests;

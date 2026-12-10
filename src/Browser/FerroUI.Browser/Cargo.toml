@@ -21,7 +21,8 @@ ferroui-opengl.workspace = true
 ferroui-skia = { workspace = true, optional = true }
 ferroui-harfbuzz = { workspace = true, optional = true }
 wasm-bindgen.workspace = true
-# The options object of the Notification API (`browser_app_notification_manager.rs`, #1276).
+# The functions of the page the notification and badge services call or give it
+# (`interop/notification_helper.rs`, `browser_badge_notification_manager.rs`, #1276).
 js-sys.workspace = true
 # The URLs of the launcher and the storage (C5 of #423).
 url.workspace = true

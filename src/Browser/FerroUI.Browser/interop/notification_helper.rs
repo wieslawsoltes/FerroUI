@@ -1,5 +1,9 @@
 //! The system notifications of the page (`webapp/modules/ferroui/notifications.ts`): the
-//! Notifications API. Not in the original (see `browser_notifications.rs`).
+//! Notifications API, for `BrowserAppNotificationManager`. Not in the original (see
+//! `browser_app_notification_manager.rs`).
+//!
+//! The clicks come back through the function given to [`listen`], a closure of the service, so
+//! that an application that does not register the service links none of it.
 
 use super::JsObject;
 use wasm_bindgen::prelude::*;
@@ -19,39 +23,27 @@ extern "C" {
     pub fn request_permission() -> JsObject;
 
     /// Shows a notification (through the service worker of the page where one controls it);
-    /// returns an error message, empty when it is shown. `texts` are the title, the body, the tag
-    /// of the browser, the tag and the group of the application, the icon, the image and the
-    /// encoded arguments, empty for none; `flags` 1 silent, 2 until the user closes it;
-    /// `timestamp` in milliseconds since the Unix epoch, negative for none; the buttons are
-    /// `action_titles` with their `action_arguments`.
+    /// returns an error message, empty when it is shown or handed to the service worker. `texts`
+    /// are the title, the body, the tag and the group of the application, the icon, the image and
+    /// the arguments string, empty for none; `flags` 1 silent, 2 until the user closes it;
+    /// `timestamp` in milliseconds since the Unix epoch, negative for none; `buttons` four strings
+    /// for each button: its content, its arguments string, its icon and its invoke URI, empty for
+    /// none.
     #[wasm_bindgen(js_namespace = NotificationHelper, js_name = show)]
-    pub fn show(
-        id: u32,
-        texts: Vec<String>,
-        flags: u32,
-        timestamp: f64,
-        action_titles: Vec<String>,
-        action_arguments: Vec<String>,
-    ) -> String;
+    pub fn show(id: u32, texts: Vec<String>, flags: u32, timestamp: f64, buttons: Vec<String>) -> String;
 
-    /// Closes the shown notifications that match: `kind` 0 the identifier, 1 the tag, 2 the tag
-    /// and the group, 3 the group, 4 all.
+    /// Closes the shown notifications that match: `kind` 0 the id (of a notification of this
+    /// page), 1 the tag, 2 the tag and the group, 3 the group, 4 all.
     #[wasm_bindgen(js_namespace = NotificationHelper, js_name = remove)]
-    pub fn remove(kind: i32, id: u32, tag: Option<&str>, group: Option<&str>);
+    pub fn remove(kind: i32, id: u32, tag: &str, group: &str);
 
-    /// Starts or stops reporting the clicks of notifications (`NotificationHelper_OnActivated`).
+    /// Reports the clicks of notifications to `handler`, with the arguments string of what was
+    /// clicked; `None` stops reporting them.
     #[wasm_bindgen(js_namespace = NotificationHelper, js_name = listen)]
-    pub fn listen(listen: bool);
+    pub fn listen(handler: Option<&js_sys::Function>);
 
     /// The arguments of the notification whose click opened the page, once; removed from the
     /// address of the page.
     #[wasm_bindgen(js_namespace = NotificationHelper, js_name = takeLaunchArgument)]
     pub fn take_launch_argument() -> Option<String>;
-}
-
-/// A notification of the application or one of its buttons was clicked: `argument` are the
-/// encoded arguments of what was clicked.
-#[wasm_bindgen(js_name = NotificationHelper_OnActivated)]
-pub fn on_activated(argument: String) {
-    crate::browser_notifications::activated(argument);
 }

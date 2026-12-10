@@ -1,34 +1,54 @@
-import { FerroExports } from "./ferroExports";
-import { ACTIVATED_MESSAGE, LAUNCH_PARAMETER, matchesRemoval } from "./notificationData";
-import type { FerroNotificationData } from "./notificationData";
+import { ACTIVATED_MESSAGE, browserTag, launchArgumentOf, matchesRemoval } from "./notificationData";
+import type { FerroNotificationButton, FerroNotificationData } from "./notificationData";
 
-// Not in the original. The system notifications of the page (#1868, browser_notifications.rs): the
-// Notifications API. Where a service worker controls the page a notification is shown by it
-// (`showNotification`, with buttons as actions; the only way on Android, and on iOS and iPadOS for
-// web apps on the Home Screen) and the FerroUI service worker (ferroui-sw.ts) reports its clicks;
-// elsewhere it is a `new Notification`. A click while no page is open opens one with the arguments
-// in the fragment of its address (`#ferroui-notification=`), never sent to a server.
+// Not in the original. The system notifications of the page (#1276, #1868) for
+// BrowserAppNotificationManager (browser_app_notification_manager.rs): the Notifications API. Where
+// a service worker controls the page, its registration shows a notification (`showNotification`,
+// with the buttons as actions; the only way on Android, and on iOS and iPadOS for web apps on the
+// Home Screen), and the FerroUI service worker (ferroui-sw.ts) reports its clicks; elsewhere it is a
+// `new Notification`. A click while no page is open opens one with the arguments in the fragment of
+// its address (`#ferroui-notification=`), never sent to a server.
+
+interface ShowAction {
+    action: string;
+    title: string;
+    icon?: string;
+}
 
 type ShowOptions = NotificationOptions & {
     image?: string;
     timestamp?: number;
-    actions?: Array<{ action: string; title: string }>;
+    actions?: ShowAction[];
 };
 
+// The page: the ids of its notifications are its own.
+const session = Date.now().toString(36) + "." + Math.floor(Math.random() * 0x100000000).toString(36);
 const shown = new Map<string, { notification: Notification; data: FerroNotificationData }>();
-let listening = false;
+// The function of the service the clicks go to while it is registered.
+let onActivated: ((argument: string) => void) | null = null;
 let messagesInstalled = false;
 
 function activate(argument: string): void {
-    if (listening) FerroExports.NotificationHelper?.OnActivated(argument);
+    onActivated?.(argument);
 }
 
-function showFromWorker(title: string, options: ShowOptions): void {
-    navigator.serviceWorker.getRegistration()
-        .then(registration => registration?.showNotification(title, options as NotificationOptions))
-        .catch(() => {
-            // No registration or a refusal: nothing is shown.
-        });
+async function showFromWorker(title: string, options: ShowOptions): Promise<void> {
+    const registration = await navigator.serviceWorker.getRegistration();
+    await registration?.showNotification(title, options);
+}
+
+function showFromWorkerLater(title: string, options: ShowOptions): void {
+    showFromWorker(title, options).catch(() => {
+        // No registration or a refusal: nothing is shown.
+    });
+}
+
+async function closeWorkerNotifications(matches: (data: unknown) => boolean): Promise<void> {
+    const registration = await navigator.serviceWorker?.getRegistration();
+    const notifications = await registration?.getNotifications() ?? [];
+    for (const notification of notifications) {
+        if (matches(notification.data)) notification.close();
+    }
 }
 
 export class NotificationHelper {
@@ -37,16 +57,16 @@ export class NotificationHelper {
     }
 
     public static permission(): number {
-        switch (Notification.permission) {
-            case "granted": return 0;
-            case "denied": return 1;
-            default: return 2;
-        }
+        const permission = Notification.permission;
+        if (permission === "granted") return 0;
+        if (permission === "denied") return 1;
+        return 2;
     }
 
-    // Called within the gesture of the caller; older Safari answers through the callback only.
-    public static requestPermission(): Promise<boolean> {
-        return new Promise(resolve => {
+    // Asks within the gesture of the caller: the body of an async function runs at once, up to
+    // its first await. Older Safari answers through the callback only.
+    public static async requestPermission(): Promise<boolean> {
+        return await new Promise<boolean>(resolve => {
             try {
                 const answer = Notification.requestPermission(permission => resolve(permission === "granted")) as
                     Promise<NotificationPermission> | undefined;
@@ -57,19 +77,24 @@ export class NotificationHelper {
         });
     }
 
-    public static show(id: number, texts: string[], flags: number, timestamp: number, titles: string[], args: string[]): string {
-        const [title, body, tag, appTag, group, icon, image, argument] = texts;
-        const data: FerroNotificationData = {
-            ferroui: true,
-            id,
-            argument: argument ?? "",
-            actions: args,
-            appTag: appTag || null,
-            group: group || null
-        };
+    // `texts`: the title, the body, the tag and the group of the application, the icon, the image
+    // and the arguments string; `flags` 1 silent, 2 until the user closes it; `buttons` four
+    // strings each: the content, the arguments string, the icon and the invoke URI.
+    public static show(id: number, texts: string[], flags: number, timestamp: number, buttons: string[]): string {
+        const [title, body, tag, group, icon, image, argument] = texts;
+        const actions: ShowAction[] = [];
+        const dataButtons: FerroNotificationButton[] = [];
+        for (let index = 0; index + 3 < buttons.length; index += 4) {
+            const action: ShowAction = { action: String(index / 4), title: buttons[index] };
+            if (buttons[index + 2]) action.icon = buttons[index + 2];
+            actions.push(action);
+            dataButtons.push({ argument: buttons[index + 1], uri: buttons[index + 3] });
+        }
+        const data: FerroNotificationData = { ferroui: true, session, id, argument, buttons: dataButtons, tag, group };
+        const key = browserTag(session, id, tag, group);
         const options: ShowOptions = {
             body,
-            tag,
+            tag: key,
             data,
             silent: (flags & 1) !== 0,
             requireInteraction: (flags & 2) !== 0
@@ -79,8 +104,7 @@ export class NotificationHelper {
         if (timestamp >= 0) options.timestamp = timestamp;
 
         if (navigator.serviceWorker?.controller) {
-            options.actions = titles.map((title, index) => ({ action: String(index), title }));
-            showFromWorker(title || " ", options);
+            showFromWorkerLater(title || " ", { ...options, actions });
             return "";
         }
         try {
@@ -88,67 +112,59 @@ export class NotificationHelper {
             notification.onclick = () => {
                 globalThis.focus();
                 notification.close();
-                activate(data.argument);
+                activate(argument);
             };
             notification.onclose = () => {
-                if (shown.get(tag)?.notification === notification) shown.delete(tag);
+                if (shown.get(key)?.notification === notification) shown.delete(key);
             };
-            shown.set(tag, { notification, data });
+            shown.set(key, { notification, data });
             return "";
         } catch (error) {
             // Chrome on Android shows notifications only through a service worker.
             if (navigator.serviceWorker) {
-                options.actions = titles.map((title, index) => ({ action: String(index), title }));
-                showFromWorker(title || " ", options);
+                showFromWorkerLater(title || " ", { ...options, actions });
                 return "";
             }
             return error instanceof Error ? error.message : String(error);
         }
     }
 
-    public static remove(kind: number, id: number, tag: string | null | undefined, group: string | null | undefined): void {
+    public static remove(kind: number, id: number, tag: string, group: string): void {
+        const matches = (data: unknown) => matchesRemoval(data, kind, session, id, tag, group);
         for (const [key, entry] of shown) {
-            if (matchesRemoval(entry.data, kind, id, tag ?? null, group ?? null)) {
-                entry.notification.close();
+            if (matches(entry.data)) {
                 shown.delete(key);
+                entry.notification.close();
             }
         }
-        navigator.serviceWorker?.getRegistration()
-            .then(registration => registration?.getNotifications())
-            .then(notifications => {
-                for (const notification of notifications ?? []) {
-                    if (matchesRemoval(notification.data, kind, id, tag ?? null, group ?? null)) notification.close();
-                }
-            })
-            .catch(() => {
-                // No registration: nothing of it to close.
-            });
+        closeWorkerNotifications(matches).catch(() => {
+            // No registration: nothing of it to close.
+        });
     }
 
-    public static listen(listen: boolean): void {
-        listening = listen;
+    // The clicks go to `handler` from now on; null stops them.
+    public static listen(handler: ((argument: string) => void) | null): void {
+        onActivated = handler;
         const container = navigator.serviceWorker;
-        if (listen && container && !messagesInstalled) {
+        if (handler && container && !messagesInstalled) {
             messagesInstalled = true;
             container.addEventListener("message", (event: MessageEvent) => {
-                const message = event.data as { type?: string; argument?: unknown } | null;
+                const message = event.data as { type?: unknown; argument?: unknown } | null;
                 if (message?.type === ACTIVATED_MESSAGE && typeof message.argument === "string") activate(message.argument);
             });
             container.startMessages();
         }
     }
 
-    // The arguments a click put in the fragment of the address of this page, once; removed from it.
+    // The arguments a click put in the fragment of the address of this page, once: they are
+    // removed from the address.
     public static takeLaunchArgument(): string | null {
-        const hash = globalThis.location?.hash ?? "";
-        if (!hash.includes(LAUNCH_PARAMETER)) return null;
-        const parameters = new URLSearchParams(hash.slice(1));
-        const argument = parameters.get(LAUNCH_PARAMETER);
-        parameters.delete(LAUNCH_PARAMETER);
-        const rest = parameters.toString();
-        const url = new URL(globalThis.location.href);
-        url.hash = rest;
+        const address = globalThis.location;
+        const launch = launchArgumentOf(address?.hash ?? "");
+        if (launch === null) return null;
+        const url = new URL(address.href);
+        url.hash = launch.rest;
         globalThis.history?.replaceState(globalThis.history.state, "", url.href);
-        return argument;
+        return launch.argument;
     }
 }

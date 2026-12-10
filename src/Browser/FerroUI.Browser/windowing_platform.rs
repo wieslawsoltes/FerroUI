@@ -1,6 +1,5 @@
 use crate::browser_activatable_lifetime::BrowserActivatableLifetime;
 use crate::browser_app_builder::BrowserPlatformOptions;
-use crate::browser_notifications::BrowserNotifications;
 use crate::browser_platform_settings::BrowserPlatformSettings;
 use crate::browser_runtime_platform::BrowserRuntimePlatform;
 use crate::browser_screens::BrowserScreens;
@@ -17,8 +16,7 @@ use ferroui_base::threading::Dispatcher;
 use ferroui_base::{FerroLocator, LocatorExtensions};
 use ferroui_controls::application_lifetimes::IActivatableLifetime;
 use ferroui_controls::platform::{
-    INotificationImpl, IPlatformIconLoader, IScreenImpl, ITopLevelImpl, ITrayIconImpl, IWindowImpl,
-    IWindowingPlatform,
+    IPlatformIconLoader, IScreenImpl, ITopLevelImpl, ITrayIconImpl, IWindowImpl, IWindowingPlatform,
 };
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -111,10 +109,6 @@ impl BrowserWindowingPlatform {
             .to_func(|| Some(BrowserScreens::instance() as Rc<dyn IScreenImpl>))
             .bind::<BrowserScreens>()
             .to_func(|| Some(BrowserScreens::instance()))
-            // Not in the original (#1868): the Notifications API, made on first use where the page
-            // has it.
-            .bind::<dyn INotificationImpl>()
-            .to_func(BrowserNotifications::instance)
             .bind::<dyn IWindowingPlatform>()
             .to_constant(instance)
             .bind::<dyn IPlatformIconLoader>()
