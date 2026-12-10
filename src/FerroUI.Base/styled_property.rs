@@ -302,13 +302,7 @@ fn install_styled_routes(base: &'static FerroProperty, routes: &'static StyledRo
 }
 
 /// A stored value of a property whose value type is `T`, as a `T`.
-#[inline]
-fn stored_value<T: StyledValue>(value: &dyn Any) -> T {
-    match value.downcast_ref::<T::Storage>() {
-        Some(value) => T::from_storage(value.clone()),
-        None => panic!("a stored value of a property is not of its storage type"),
-    }
-}
+// (removed unused stored_value helper; `StyledCodec::with_values` borrows via `with_storage_trusted`)
 
 /// The operations of the routes of a styled property that depend on its value type: implemented
 /// by `StyledProperty<T>`, one table for each value type. Everything else the routes do is in
@@ -462,13 +456,20 @@ impl<T: StyledValue> StyledCodec for StyledProperty<T> {
         if !T::Storage::SHARED_STORAGE {
             return f(old, new);
         }
-        let new = stored_value::<T>(new);
-        match old {
-            Some(old) => {
-                let old = stored_value::<T>(old);
-                f(Some(&old), &new);
-            }
-            None => f(None, &new),
+        let new = new
+            .downcast_ref::<T::Storage>()
+            .expect("a stored value of a property is not of its storage type");
+        // SAFETY: `EffectiveValue<T::Storage>` only stores values created by `T::into_storage`.
+        unsafe {
+            T::with_storage_trusted(new, |new| match old {
+                Some(old) => {
+                    let old = old
+                        .downcast_ref::<T::Storage>()
+                        .expect("a stored value of a property is not of its storage type");
+                    T::with_storage_trusted(old, |old| f(Some(old), new));
+                }
+                None => f(None, new),
+            });
         }
     }
 
@@ -520,10 +521,6 @@ impl StyledRoutes {
 }
 
 impl PropertyRoutes for StyledRoutes {
-    fn create_effective_value(&'static self, o: &FerroObject) -> Rc<dyn EffectiveValueDyn> {
-        self.codec().create_effective_value(o)
-    }
-
     fn route_clear_value(&'static self, o: &FerroObject) {
         o.values().clear_value(o, self.property());
     }

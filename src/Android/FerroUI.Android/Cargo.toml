@@ -35,8 +35,8 @@ ferroui-printing = { workspace = true, optional = true }
 # crate is the logic of the backend alone, which is what its tests run there
 # (docs/porting/android-platform.md, section 10).
 [target.'cfg(target_os = "android")'.dependencies]
-ferroui-skia.workspace = true
-ferroui-harfbuzz.workspace = true
+ferroui-skia = { workspace = true, optional = true }
+ferroui-harfbuzz = { workspace = true, optional = true }
 jni-sys.workspace = true
 libc.workspace = true
 
@@ -49,12 +49,21 @@ ferroui-controls = { workspace = true, features = ["testing"] }
 skia-safe.workspace = true
 
 [features]
+default = ["skia", "alerts"]
+# Opt out with `--no-default-features` to exclude Skia and HarfBuzz when using ProGPU.
+skia = ["dep:ferroui-skia", "dep:ferroui-harfbuzz"]
+# The AlertDialog of the system for a text-only ContentDialog (#1864,
+# docs/porting/native-os-integration.md, section 3.9): the dialog feature of the top level. On by
+# default, as users of a phone expect the alerts of the platform; an application built with
+# `default-features = false` and without it links none of it, and its dialogs are drawn by the
+# framework.
+alerts = []
 # The Vulkan rendering mode (`AndroidRenderingMode::Vulkan`), which an application names in
 # `AndroidPlatformOptions::rendering_mode`; the default order (EGL, then software) does not change.
 # It gives the Skia backend its Vulkan GPU (Ganesh on Vulkan beside Ganesh on OpenGL ES), from the
 # published binary of Skia with both for the Android targets: nothing is compiled from source
 # (docs/porting/vulkan.md, section 2). Without it the mode is passed over with a warning.
-vulkan = ["ferroui-skia/vulkan"]
+vulkan = ["skia", "ferroui-skia?/vulkan"]
 
 # Printing (#1890): the `IPrintProvider` of a top level on `PrintManager` with a
 # `PrintDocumentAdapter`, writing the pages with the PDF writer of `ferroui-printing`. An application
@@ -68,6 +77,7 @@ printing = ["dep:ferroui-printing"]
 name = "android_smoke"
 path = "examples/android_smoke.rs"
 crate-type = ["cdylib"]
+required-features = ["skia"]
 
 # The group of the crate in the table of the README (docs/release.md).
 [package.metadata.release]
