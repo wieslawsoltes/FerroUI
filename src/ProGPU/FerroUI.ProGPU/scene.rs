@@ -1451,6 +1451,11 @@ impl SceneBuilder {
         Ok(&self.stream)
     }
 
+    /// Returns the encoded byte length of the last built scene stream.
+    pub fn built_byte_len(&self) -> usize {
+        self.stream.len()
+    }
+
     /// Builds the scene stream and moves the backing buffer out without copying, replacing it
     /// with `recycle` so a background worker can consume the stream while the next generation is
     /// recorded.
