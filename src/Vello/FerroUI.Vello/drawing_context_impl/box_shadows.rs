@@ -174,11 +174,50 @@ impl DrawingContextImpl {
             (grown.width > 0.0 && grown.height > 0.0).then(|| RoundedRect::from_rect(grown))
         };
 
-        // Everything but the box, in the pixels of the target: the edge of
-        // a rounded box is anti-aliased and that of a rectangle is not, as
-        // the Skia backend clips them.
+        // Everything around the shadow (excluding the box itself), in device pixels: bounding
+        // the EvenOdd cutout to the shadow's inflated reach instead of the full target avoids
+        // touching all 16,480 viewport tiles for every card shadow in both GPU and Hybrid modes.
         let transform = self.device_transform();
-        let mut clip = self.target_path();
+        let reach = shadow.spread.max(0.0) + std_deviation * 3.5 + 4.0;
+        let shadow_bounds = sorted(
+            rect.rect
+                .inflate(reach)
+                .translate(ferroui_base::Vector::new(shadow.offset_x, shadow.offset_y)),
+        );
+        let outer_local = shadow_bounds.union(rect.rect.inflate(2.0));
+        let outer_pts = [
+            transform * kurbo::Point::new(outer_local.x, outer_local.y),
+            transform * kurbo::Point::new(outer_local.right(), outer_local.y),
+            transform * kurbo::Point::new(outer_local.right(), outer_local.bottom()),
+            transform * kurbo::Point::new(outer_local.x, outer_local.bottom()),
+        ];
+        let mut outer_x0 = f64::INFINITY;
+        let mut outer_y0 = f64::INFINITY;
+        let mut outer_x1 = f64::NEG_INFINITY;
+        let mut outer_y1 = f64::NEG_INFINITY;
+        for p in outer_pts {
+            outer_x0 = outer_x0.min(p.x);
+            outer_y0 = outer_y0.min(p.y);
+            outer_x1 = outer_x1.max(p.x);
+            outer_y1 = outer_y1.max(p.y);
+        }
+        let target = kurbo::Rect::new(
+            0.0,
+            0.0,
+            self.scene().width() as f64,
+            self.scene().height() as f64,
+        );
+        let outer_rect = kurbo::Rect::new(
+            outer_x0.floor() - 1.0,
+            outer_y0.floor() - 1.0,
+            outer_x1.ceil() + 1.0,
+            outer_y1.ceil() + 1.0,
+        )
+        .intersect(target);
+        if outer_rect.width() <= 0.0 || outer_rect.height() <= 0.0 {
+            return;
+        }
+        let mut clip = outer_rect.to_path(0.1);
         clip.extend(transform * rounded_rect_path(*rect));
         let anti_alias = self.edge_anti_alias(is_rounded);
         self.sink().push_clip(&clip, Fill::EvenOdd, Affine::IDENTITY, anti_alias);
