@@ -1222,7 +1222,7 @@ The rules:
   lock, a copy and a release in one call, in the pixel format of the memory. The bytes of the caller
   come with their count, as every block of bytes of the ABI: `stride * (height - 1)` plus one row
   are needed (the last row is not padded), and fewer are `FERRO_BUFFER_TOO_SMALL` before anything is
-  copied.
+  copied; a copy that is refused writes nothing and leaves the generation as it was.
 - **Errors** are statuses, as everywhere: `FERRO_NOT_SUPPORTED` for an object without memory (a
   button) or a write to a bitmap that is not writeable, `FERRO_INVALID_ARGUMENT` for an access, a
   field or a rectangle that is not one, `FERRO_BUFFER_TOO_SMALL` for a stride shorter than a row.
