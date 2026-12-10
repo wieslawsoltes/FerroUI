@@ -12905,8 +12905,8 @@
     "constructible": false,
     "properties": {},
     "namespace_aliases": [
-      "using:FerroUI.Layout",
-      "clr-namespace:FerroUI.Layout;assembly=FerroUI.Base"
+      "using:FerroUI.Controls",
+      "clr-namespace:FerroUI.Controls;assembly=FerroUI.Controls"
     ]
   },
   {
@@ -30118,18 +30118,19 @@
         "values": [],
         "attached": false
       },
+      "ColumnDefinitions": {
+        "name": "ColumnDefinitions",
+        "type_name": "TreeDataGridColumns",
+        "documentation": "TreeDataGrid.ColumnDefinitions: TreeDataGridColumns",
+        "values": [],
+        "attached": false
+      },
       "SelectionMode": {
         "name": "SelectionMode",
         "type_name": "TreeDataGridSelectionMode",
         "documentation": "TreeDataGrid.SelectionMode: TreeDataGridSelectionMode",
         "values": [],
         "attached": false
-      },
-      "ColumnDefinitions": {
-        "name": "ColumnDefinitions",
-        "type_name": "crate::TreeDataGridColumns",
-        "documentation": "TreeDataGrid.ColumnDefinitions: crate::TreeDataGridColumns",
-        "values": []
       },
       "RowDragStarted": {
         "name": "RowDragStarted",
@@ -30844,14 +30845,14 @@
       },
       "CellTemplateResourceKey": {
         "name": "CellTemplateResourceKey",
-        "type_name": "Option<ResourceKey>",
-        "documentation": "TreeDataGridTemplateColumn.CellTemplateResourceKey: Option<ResourceKey>",
+        "type_name": "Option<BoxedValue>",
+        "documentation": "TreeDataGridTemplateColumn.CellTemplateResourceKey: Option<BoxedValue>",
         "values": []
       },
       "CellEditingTemplateResourceKey": {
         "name": "CellEditingTemplateResourceKey",
-        "type_name": "Option<ResourceKey>",
-        "documentation": "TreeDataGridTemplateColumn.CellEditingTemplateResourceKey: Option<ResourceKey>",
+        "type_name": "Option<BoxedValue>",
+        "documentation": "TreeDataGridTemplateColumn.CellEditingTemplateResourceKey: Option<BoxedValue>",
         "values": []
       },
       "TextSearchBinding": {
