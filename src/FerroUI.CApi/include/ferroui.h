@@ -2546,8 +2546,8 @@ FerroStatus ferro_buffer_read(FerroHandle object,
                               int32_t y,
                               int32_t width,
                               int32_t height,
-                              uint8_t *pixels,
-                              int32_t stride);
+                              int32_t stride,
+                              uint8_t *pixels);
 
 // Copies `pixels` (rows `stride` bytes apart, in the pixel format of the memory) into the
 // rectangle `x`, `y`, `width`, `height` of the memory of `object`, and releases it as a lock that
@@ -2558,8 +2558,8 @@ FerroStatus ferro_buffer_write(FerroHandle object,
                                int32_t y,
                                int32_t width,
                                int32_t height,
-                               const uint8_t *pixels,
-                               int32_t stride);
+                               int32_t stride,
+                               const uint8_t *pixels);
 
 // The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the end;
 // an empty string when none has failed. Successful calls leave it as it is (as `errno`). The text

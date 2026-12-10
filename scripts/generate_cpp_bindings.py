@@ -372,12 +372,12 @@ public:
     /// Copies `pixels` into a rectangle (one copy, a lock and a release).
     void write_pixels(std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height, const void* pixels,
                       std::int32_t stride) {
-        detail::check(ferro_buffer_write(handle(), x, y, width, height, static_cast<const std::uint8_t*>(pixels), stride));
+        detail::check(ferro_buffer_write(handle(), x, y, width, height, stride, static_cast<const std::uint8_t*>(pixels)));
     }
     /// Copies the pixels of a rectangle into `pixels`, rows `stride` bytes apart.
     void read_pixels(std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height, void* pixels,
                      std::int32_t stride) const {
-        detail::check(ferro_buffer_read(handle(), x, y, width, height, static_cast<std::uint8_t*>(pixels), stride));
+        detail::check(ferro_buffer_read(handle(), x, y, width, height, stride, static_cast<std::uint8_t*>(pixels)));
     }
 
 private:
