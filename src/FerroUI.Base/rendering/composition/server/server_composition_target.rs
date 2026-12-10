@@ -162,9 +162,8 @@ impl ServerCompositionTarget {
                     Rc::new(MultiDirtyRectTracker::new(
                         platform_render,
                         max_rects,
-                        // WPF uses 50K, which merges aggressively; 4000 dev px^2 lets 2px gaps
-                        // between rows merge cleanly at 2x DPI without forcing cross-panel merges.
-                        compositor.options().dirty_rect_merge_eagerness.unwrap_or(4000.0),
+                        // WPF uses 50K, we want to be more conservative.
+                        compositor.options().dirty_rect_merge_eagerness.unwrap_or(1000.0),
                     ))
                 });
             }
