@@ -698,7 +698,7 @@ fn buffers() {
         let abi_write = measure(|i| {
             let at = (i & 1) as i32;
             // SAFETY: 16 rows of 64 bytes.
-            let code = unsafe { ferro_buffer_write(bitmap, at, at, 16, 16, 64, pixels.as_ptr()) };
+            let code = unsafe { ferro_buffer_write(bitmap, at, at, 16, 16, 64, pixels.as_ptr(), pixels.len() as i64) };
             debug_assert_eq!(code, FERRO_OK);
         });
         report("buffers: write 16 x 16 pixels (one copy)", rust_write, abi_write);

@@ -293,7 +293,7 @@ namespace FerroUI.Bindings
     {
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_last_error_code();
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_bitmap_create(int width, int height, int format, int alpha);
-        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_bitmap_from_pixels(int width, int height, int format, int alpha, byte* pixels, int stride);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_bitmap_from_pixels(int width, int height, int format, int alpha, int stride, byte* pixels, long length);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_bitmap_decode(byte* data, long length, int flags);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_bitmap_pixel_width(ulong bitmap);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_bitmap_pixel_height(ulong bitmap);
@@ -301,8 +301,8 @@ namespace FerroUI.Bindings
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_buffer_lock(ulong handle, int access, FerroBuffer* buffer);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_buffer_release(long lockId);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_buffer_generation(ulong handle);
-        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_buffer_read(ulong handle, int x, int y, int width, int height, int stride, byte* pixels);
-        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_buffer_write(ulong handle, int x, int y, int width, int height, int stride, byte* pixels);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_buffer_read(ulong handle, int x, int y, int width, int height, int stride, byte* pixels, long capacity);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_buffer_write(ulong handle, int x, int y, int width, int height, int stride, byte* pixels, long length);
 
         internal static ulong Issued(ulong handle)
         {
@@ -364,7 +364,7 @@ namespace FerroUI.Bindings
         {
             fixed (byte* data = pixels)
             {
-                return new Bitmap(Native.Issued(Native.ferro_bitmap_from_pixels(width, height, format, alpha, data, stride)));
+                return new Bitmap(Native.Issued(Native.ferro_bitmap_from_pixels(width, height, format, alpha, stride, data, pixels.Length)));
             }
         }
 
@@ -393,7 +393,7 @@ namespace FerroUI.Bindings
         {
             fixed (byte* data = pixels)
             {
-                Native.Check(Native.ferro_buffer_write(Handle, x, y, width, height, stride, data));
+                Native.Check(Native.ferro_buffer_write(Handle, x, y, width, height, stride, data, pixels.Length));
             }
         }
 
@@ -402,7 +402,7 @@ namespace FerroUI.Bindings
         {
             fixed (byte* data = pixels)
             {
-                Native.Check(Native.ferro_buffer_read(Handle, x, y, width, height, stride, data));
+                Native.Check(Native.ferro_buffer_read(Handle, x, y, width, height, stride, data, pixels.Length));
             }
         }
     }

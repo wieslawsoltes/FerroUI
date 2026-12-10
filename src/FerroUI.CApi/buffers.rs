@@ -368,8 +368,7 @@ fn region(buffer: &FerroBuffer, x: i32, y: i32, width: i32, height: i32) -> Resu
 /// Copies rows between the memory of a lock and the caller's: `to_buffer` writes into the memory.
 ///
 /// # Safety
-/// `pixels` points at `stride * (height - 1) + row` bytes the caller owns, as the copy functions
-/// document.
+/// `pixels` points at `length` bytes the caller owns, as the copy functions document.
 #[allow(clippy::too_many_arguments)]
 unsafe fn copy(
     object: FerroHandle,
@@ -377,8 +376,9 @@ unsafe fn copy(
     y: i32,
     width: i32,
     height: i32,
-    pixels: *mut u8,
     stride: i32,
+    pixels: *mut u8,
+    length: i64,
     to_buffer: bool,
 ) -> Result<()> {
     if pixels.is_null() {
@@ -396,6 +396,10 @@ unsafe fn copy(
     let result = region(&buffer, x, y, width, height).and_then(|(offset, row)| {
         if (stride as i64) < row as i64 {
             return Err(Error::new(FERRO_BUFFER_TOO_SMALL, format!("a stride of {stride} is less than a row of {row}")));
+        }
+        let needed = stride as i64 * (height as i64 - 1) + row as i64;
+        if length < needed {
+            return Err(Error::new(FERRO_BUFFER_TOO_SMALL, format!("{length} bytes are less than the {needed} of the rectangle")));
         }
         for line in 0..height as usize {
             // SAFETY: the rectangle is inside the mapped memory (`region`), and the caller passes
@@ -421,8 +425,9 @@ unsafe fn copy(
 }
 
 /// Copies the pixels of the rectangle `x`, `y`, `width`, `height` of the memory of `object` into
-/// `pixels` (rows `stride` bytes apart, in the pixel format of the memory): a lock, a copy and a
-/// release in one call, for a language that cannot use the pointer of a lock. UI thread only.
+/// `pixels` (`capacity` bytes, rows `stride` bytes apart, in the pixel format of the memory; the
+/// last row needs only its pixels, fewer bytes are [`FERRO_BUFFER_TOO_SMALL`]): a lock, a copy and
+/// a release in one call, for a language that cannot use the pointer of a lock. UI thread only.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn ferro_buffer_read(
@@ -433,12 +438,14 @@ pub unsafe extern "C" fn ferro_buffer_read(
     height: i32,
     stride: i32,
     pixels: *mut u8,
+    capacity: i64,
 ) -> FerroStatus {
     // SAFETY: the caller passes the buffer as documented.
-    status(|| unsafe { copy(object, x, y, width, height, pixels, stride, false) })
+    status(|| unsafe { copy(object, x, y, width, height, stride, pixels, capacity, false) })
 }
 
-/// Copies `pixels` (rows `stride` bytes apart, in the pixel format of the memory) into the
+/// Copies `pixels` (`length` bytes, rows `stride` bytes apart, in the pixel format of the memory;
+/// the last row needs only its pixels, fewer bytes are [`FERRO_BUFFER_TOO_SMALL`]) into the
 /// rectangle `x`, `y`, `width`, `height` of the memory of `object`, and releases it as a lock that
 /// wrote does (the generation is raised, what shows it is invalidated): one copy, for a language
 /// that cannot use the pointer of a lock. UI thread only.
@@ -452,7 +459,8 @@ pub unsafe extern "C" fn ferro_buffer_write(
     height: i32,
     stride: i32,
     pixels: *const u8,
+    length: i64,
 ) -> FerroStatus {
     // SAFETY: the caller passes the pixels as documented; they are only read.
-    status(|| unsafe { copy(object, x, y, width, height, pixels.cast_mut(), stride, true) })
+    status(|| unsafe { copy(object, x, y, width, height, stride, pixels.cast_mut(), length, true) })
 }
