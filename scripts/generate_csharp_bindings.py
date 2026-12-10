@@ -508,6 +508,87 @@ INPUT = r"""
     }
 """
 
+# Animations (docs/c-abi.md, section 24): the wrappers of the group of calls `animations`.
+ANIMATIONS = r"""
+    internal static unsafe partial class Native
+    {
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_animation_create(double duration);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_animation_key_frame(ulong animation, double cue, long property, double value);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_animation_set_easing(ulong animation, byte* easing, long length);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_animation_start(ulong animation, ulong target, void* onComplete, long token);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_animation_pause(long run);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_animation_resume(long run);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_animation_seek(long run, double seconds);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_animation_stop(long run);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_animation_clock_manual(byte enabled);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_animation_clock_advance(double seconds);
+    }
+
+    /// <summary>A run of an animation on an element.</summary>
+    public readonly struct AnimationRun
+    {
+        public AnimationRun(long id) { Id = id; }
+
+        public long Id { get; }
+
+        public void Pause() => Native.Check(Native.ferro_animation_pause(Id));
+        public void Resume() => Native.Check(Native.ferro_animation_resume(Id));
+        public void Seek(double seconds) => Native.Check(Native.ferro_animation_seek(Id, seconds));
+        public void Stop() => Native.Check(Native.ferro_animation_stop(Id));
+    }
+
+    /// <summary>A key-frame animation (docs/c-abi.md, section 24).</summary>
+    public readonly unsafe struct KeyFrameAnimation : IFerroObject
+    {
+        public KeyFrameAnimation(ulong handle) { Handle = handle; }
+
+        public ulong Handle { get; }
+
+        public static KeyFrameAnimation Create(double duration)
+        {
+            var handle = Native.ferro_animation_create(duration);
+            if (handle == 0)
+            {
+                throw new FerroException(-1, Native.LastError());
+            }
+            return new KeyFrameAnimation(handle);
+        }
+
+        /// <summary>At `cue` (0 to 1) the property (an ID of `Ferro.PropertyId`) is `value`.</summary>
+        public KeyFrameAnimation KeyFrame(double cue, long property, double value)
+        {
+            Native.Check(Native.ferro_animation_key_frame(Handle, cue, property, value));
+            return this;
+        }
+
+        /// <summary>An easing of the framework by name (`CubicEaseOut`) or a spline (`0.25,0.1,0.25,1`).</summary>
+        public KeyFrameAnimation Easing(string name)
+        {
+            var bytes = global::System.Text.Encoding.UTF8.GetBytes(name);
+            fixed (byte* data = bytes)
+            {
+                Native.Check(Native.ferro_animation_set_easing(Handle, data, bytes.Length));
+            }
+            return this;
+        }
+
+        public AnimationRun Start(IFerroObject target)
+        {
+            var run = Native.ferro_animation_start(Handle, target.Handle, null, 0);
+            if (run <= 0)
+            {
+                throw new FerroException((int)run, Native.LastError());
+            }
+            return new AnimationRun(run);
+        }
+
+        /// <summary>Runs started from now on follow <see cref="ClockAdvance"/> instead of the frames (tests).</summary>
+        public static void ClockManual(bool enabled) => Native.Check(Native.ferro_animation_clock_manual(enabled ? (byte)1 : (byte)0));
+
+        public static void ClockAdvance(double seconds) => Native.Check(Native.ferro_animation_clock_advance(seconds));
+    }
+"""
+
 # Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 20): the wrappers of the group of
 # calls `images`, emitted when the selection has it.
 IMAGES = r"""
@@ -689,6 +770,8 @@ def generate(model, manifest=None):
     lines += INPUT.strip("\n").split("\n") + [""]
     if "images" in selection.groups:
         lines += IMAGES.strip("\n").split("\n") + [""]
+    if "animations" in selection.groups:
+        lines += ANIMATIONS.strip("\n").split("\n") + [""]
     used = set()
     for cls in classes:
         for prop_name in cls["properties"]:

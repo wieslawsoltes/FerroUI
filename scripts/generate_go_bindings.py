@@ -54,6 +54,8 @@ RUNTIME_NAMES = {"Object", "Error", "Subscription", "Wrapper", "As", "RunApp", "
                  "AlphaUnpremul", "AlphaOpaque", "BufferRead", "BufferWrite", "BufferReadWrite",
                  # input.go
                  "EventValue", "EventText", "EventSetHandled", "EventSource", "EventCapture", "FocusMove",
+                 # animations.go
+                 "KeyFrameAnimation", "AnimationRun", "NewKeyFrameAnimation", "AnimationClockManual", "AnimationClockAdvance",
                  "EventModifiers", "EventKey", "EventPhysicalKey", "EventKeyDevice", "EventRepeat", "EventPointerId", "EventPointerType", "EventPrimary", "EventPressure", "EventTwist", "EventTiltX", "EventTiltY", "EventContactWidth", "EventContactHeight", "EventButtons", "EventClickCount", "EventTimestamp", "EventWheelX", "EventWheelY", "EventWheelPixelsX", "EventWheelPixelsY", "EventScale", "EventAngle", "EventAngleDelta", "EventDeltaX", "EventDeltaY", "EventHandled", "EventRoute", "EventNavigationMethod", "EventCaret", "EventFromInputMethod"}
 
 # The data of the event being handled (docs/c-abi.md, section 22): `input.go`.
@@ -134,6 +136,87 @@ func EventCapture(target Wrapper) error {
 // 5 right, 6 up, 7 down (XY navigation).
 func FocusMove(element Wrapper, direction int32) error {
 	return check(C.ferro_focus_move(C.FerroHandle(element.Handle()), C.int32_t(direction)))
+}
+"""
+
+# Animations (docs/c-abi.md, section 24): `animations.go`, written when the selection has the group of
+# calls `animations`.
+ANIMATIONS = HEADER + r"""
+
+package ferroui
+
+/*
+#include <stdint.h>
+#include <stdbool.h>
+#include <stdlib.h>
+#include "ferroui.h"
+*/
+import "C"
+
+import "unsafe"
+
+// KeyFrameAnimation is a key-frame animation (docs/c-abi.md, section 24).
+type KeyFrameAnimation struct{ Object }
+
+// AnimationRun is a run of an animation on an element.
+type AnimationRun struct{ id int64 }
+
+// NewKeyFrameAnimation makes an animation of duration seconds, with one reference counted.
+func NewKeyFrameAnimation(duration float64) (KeyFrameAnimation, error) {
+	handle := C.ferro_animation_create(C.double(duration))
+	if handle == 0 {
+		return KeyFrameAnimation{}, LastError()
+	}
+	return KeyFrameAnimation{Object{h: uint64(handle)}}, nil
+}
+
+// KeyFrame sets the property (an ID of PropertyID) to value at cue (0 to 1).
+func (a KeyFrameAnimation) KeyFrame(cue float64, property int64, value float64) error {
+	return check(C.ferro_animation_key_frame(C.FerroHandle(a.h), C.double(cue), C.int64_t(property), C.double(value)))
+}
+
+// SetEasing sets an easing of the framework by name (CubicEaseOut) or a spline (0.25,0.1,0.25,1).
+func (a KeyFrameAnimation) SetEasing(name string) error {
+	text := C.CString(name)
+	defer C.free(unsafe.Pointer(text))
+	return check(C.ferro_animation_set_easing(C.FerroHandle(a.h), text, C.int64_t(len(name))))
+}
+
+// SetTiming sets the delay, the iterations (0: until stopped), the direction, the fill and the speed.
+func (a KeyFrameAnimation) SetTiming(delay float64, iterations int64, direction, fill int32, speed float64) error {
+	return check(C.ferro_animation_set_timing(C.FerroHandle(a.h), C.double(delay), C.int64_t(iterations),
+		C.int32_t(direction), C.int32_t(fill), C.double(speed)))
+}
+
+// Start starts the animation on target.
+func (a KeyFrameAnimation) Start(target Wrapper) (AnimationRun, error) {
+	run := int64(C.ferro_animation_start(C.FerroHandle(a.h), C.FerroHandle(target.Handle()), nil, 0))
+	if run <= 0 {
+		return AnimationRun{}, LastError()
+	}
+	return AnimationRun{id: run}, nil
+}
+
+// Pause pauses the run.
+func (r AnimationRun) Pause() error { return check(C.ferro_animation_pause(C.int64_t(r.id))) }
+
+// Resume resumes the run.
+func (r AnimationRun) Resume() error { return check(C.ferro_animation_resume(C.int64_t(r.id))) }
+
+// Seek moves the run to seconds from its start.
+func (r AnimationRun) Seek(seconds float64) error {
+	return check(C.ferro_animation_seek(C.int64_t(r.id), C.double(seconds)))
+}
+
+// Stop stops the run.
+func (r AnimationRun) Stop() error { return check(C.ferro_animation_stop(C.int64_t(r.id))) }
+
+// AnimationClockManual makes runs started from now on follow AnimationClockAdvance (tests).
+func AnimationClockManual(enabled bool) error { return check(C.ferro_animation_clock_manual(C.bool(enabled))) }
+
+// AnimationClockAdvance advances the manual clock by seconds.
+func AnimationClockAdvance(seconds float64) error {
+	return check(C.ferro_animation_clock_advance(C.double(seconds)))
 }
 """
 
@@ -778,6 +861,8 @@ def generate(model, manifest=None):
              ("entries.go", generate_entries(model, selection)), ("input.go", INPUT)]
     if "images" in selection.groups:
         files.append(("images.go", IMAGES))
+    if "animations" in selection.groups:
+        files.append(("animations.go", ANIMATIONS))
     return files
 
 

@@ -145,6 +145,27 @@ fn testEventData() !void {
     try button.release();
 }
 
+// An animation on the manual clock (docs/c-abi.md, section 24).
+fn testAnimations() !void {
+    try ui.animationClockManual(true);
+    const text = try ui.TextBlock.create();
+    const opacity = ui.propertyId("Opacity");
+    const fade = try ui.KeyFrameAnimation.create(1);
+    try fade.keyFrame(0, opacity, 0);
+    try fade.keyFrame(1, opacity, 1);
+    try fade.easing("LinearEasing");
+    const run = try fade.start(text);
+    try ui.animationClockAdvance(0);
+    try ui.animationClockAdvance(0.5);
+    const midway = ui.c.ferro_get_f64_or(text.handle, opacity, -1);
+    check(@abs(midway - 0.5) < 1e-6, "an animation on the manual clock");
+    try run.stop();
+    check(ui.c.ferro_get_f64_or(text.handle, opacity, -1) == 1.0, "a stopped run gives the value back");
+    try ui.animationClockManual(false);
+    try fade.release();
+    try text.release();
+}
+
 fn testMarkup() !void {
     const root = try ui.loadMarkup(
         "<StackPanel xmlns=\"https://github.com/ferroui\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">" ++
@@ -168,6 +189,7 @@ pub fn main() !void {
     try testErrors();
     try testImages();
     try testEventData();
+    try testAnimations();
     if (std.c.getenv("FERROUI_MARKUP")) |markup| {
         if (std.mem.eql(u8, std.mem.span(markup), "1")) try testMarkup();
     }

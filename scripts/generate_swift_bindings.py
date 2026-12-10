@@ -513,6 +513,69 @@ public func focusMove(_ element: some FerroObjectProtocol, _ direction: Int32) t
 }
 """
 
+# Animations (docs/c-abi.md, section 24): the wrappers of the group of calls `animations`.
+ANIMATIONS = r"""
+private let ferroAnimationCreate = Library.function("ferro_animation_create", (@convention(c) (Double) -> UInt64).self)
+private let ferroAnimationKeyFrame = Library.function(
+    "ferro_animation_key_frame", (@convention(c) (UInt64, Double, Int64, Double) -> Int32).self)
+private let ferroAnimationSetEasing = Library.function(
+    "ferro_animation_set_easing", (@convention(c) (UInt64, UnsafePointer<CChar>?, Int64) -> Int32).self)
+private let ferroAnimationStart = Library.function(
+    "ferro_animation_start", (@convention(c) (UInt64, UInt64, UnsafeRawPointer?, Int64) -> Int64).self)
+private let ferroAnimationPause = Library.function("ferro_animation_pause", (@convention(c) (Int64) -> Int32).self)
+private let ferroAnimationResume = Library.function("ferro_animation_resume", (@convention(c) (Int64) -> Int32).self)
+private let ferroAnimationSeek = Library.function("ferro_animation_seek", (@convention(c) (Int64, Double) -> Int32).self)
+private let ferroAnimationStop = Library.function("ferro_animation_stop", (@convention(c) (Int64) -> Int32).self)
+private let ferroAnimationClockManual = Library.function("ferro_animation_clock_manual", (@convention(c) (Bool) -> Int32).self)
+private let ferroAnimationClockAdvance = Library.function("ferro_animation_clock_advance", (@convention(c) (Double) -> Int32).self)
+
+/// A run of an animation on an element.
+public struct AnimationRun {
+    public let id: Int64
+    public func pause() throws { try ferroCheck(ferroAnimationPause(id)) }
+    public func resume() throws { try ferroCheck(ferroAnimationResume(id)) }
+    public func seek(_ seconds: Double) throws { try ferroCheck(ferroAnimationSeek(id, seconds)) }
+    public func stop() throws { try ferroCheck(ferroAnimationStop(id)) }
+}
+
+/// A key-frame animation (docs/c-abi.md, section 24).
+public struct KeyFrameAnimation: FerroObjectProtocol, Hashable {
+    public let handle: UInt64
+    public init(handle: UInt64) { self.handle = handle }
+
+    public static func create(duration: Double) throws -> KeyFrameAnimation {
+        let handle = ferroAnimationCreate(duration)
+        if handle == 0 { throw FerroError(status: -1, message: lastError()) }
+        return KeyFrameAnimation(handle: handle)
+    }
+
+    /// At `cue` (0 to 1) the property (an ID of `propertyId`) is `value`.
+    @discardableResult
+    public func keyFrame(_ cue: Double, _ property: Int64, _ value: Double) throws -> KeyFrameAnimation {
+        try ferroCheck(ferroAnimationKeyFrame(handle, cue, property, value))
+        return self
+    }
+
+    /// An easing of the framework by name (`CubicEaseOut`) or a spline (`0.25,0.1,0.25,1`).
+    @discardableResult
+    public func easing(_ name: String) throws -> KeyFrameAnimation {
+        try ferroCheck(ferroAnimationSetEasing(handle, name, Int64(name.utf8.count)))
+        return self
+    }
+
+    public func start(_ target: some FerroObjectProtocol) throws -> AnimationRun {
+        let run = ferroAnimationStart(handle, target.handle, nil, 0)
+        if run <= 0 { throw FerroError(status: run, message: lastError()) }
+        return AnimationRun(id: run)
+    }
+
+    /// Runs started from now on follow `clockAdvance` instead of the frames (tests).
+    public static func clockManual(_ enabled: Bool) throws { try ferroCheck(ferroAnimationClockManual(enabled)) }
+
+    public static func clockAdvance(_ seconds: Double) throws { try ferroCheck(ferroAnimationClockAdvance(seconds)) }
+}
+"""
+
 # Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 20): the wrappers of the group of
 # calls `images`, emitted when the selection has it. Swift initializes these globals lazily, so a
 # library without the group is asked for none of them.
@@ -668,6 +731,8 @@ def generate(model, manifest=None):
     lines += INPUT.strip("\n").split("\n") + [""]
     if "images" in selection.groups:
         lines += IMAGES.strip("\n").split("\n") + [""]
+    if "animations" in selection.groups:
+        lines += ANIMATIONS.strip("\n").split("\n") + [""]
     entries = [] if selection.full else [cls["entry"] for cls in model["classes"] if cls.get("entry") and selection.cls(cls)]
     lines.append("func ferroRegisterTypes() {")
     for entry in entries:

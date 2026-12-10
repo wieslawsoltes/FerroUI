@@ -11,8 +11,9 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "bindings", "python", "full"))
 
 from ferroui import (  # noqa: E402
-    PIXEL_BGRA8888, Bitmap, Border, BufferLock, Button, Control, Event, FerroError, FerroObject, Grid,
-    HorizontalAlignment, StackPanel, TextBlock, check_library, event_id, init, load_markup, raise_event,
+    PIXEL_BGRA8888, KeyFrameAnimation, Bitmap, Border, BufferLock, Button, Control, Event, FerroError, FerroObject, Grid,
+    HorizontalAlignment, StackPanel, TextBlock, animation_clock_advance, animation_clock_manual, check_library,
+    event_id, init, load_markup, property_id, raise_event,
 )
 
 checks = 0
@@ -184,6 +185,22 @@ def test_event_data():
     button.release()
 
 
+def test_animations():
+    animation_clock_manual(True)
+    text = TextBlock()
+    opacity = property_id("Opacity")
+    fade = KeyFrameAnimation.create(1.0).key_frame(0, opacity, 0).key_frame(1, opacity, 1).easing("LinearEasing")
+    run = fade.start(text)
+    animation_clock_advance(0)
+    animation_clock_advance(0.5)
+    check(abs(text.opacity - 0.5) < 1e-6, "an animation on the manual clock")
+    run.stop()
+    check(text.opacity == 1.0, "a stopped run gives the value back")
+    animation_clock_manual(False)
+    fade.release()
+    text.release()
+
+
 def test_markup():
     root = load_markup(
         '<StackPanel xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">'
@@ -211,6 +228,7 @@ if __name__ == "__main__":
     test_errors()
     test_images()
     test_event_data()
+    test_animations()
     if os.environ.get("FERROUI_MARKUP") == "1":
         test_markup()
     print(f"ok: {checks} checks")

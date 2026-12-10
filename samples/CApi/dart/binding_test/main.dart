@@ -167,6 +167,26 @@ void testEventData() {
   button.release();
 }
 
+// An animation on the manual clock (docs/c-abi.md, section 24).
+void testAnimations() {
+  animationClockManual(true);
+  final text = TextBlock();
+  final opacity = propertyId('Opacity');
+  final fade = KeyFrameAnimation(1.0)
+    ..keyFrame(0, opacity, 0)
+    ..keyFrame(1, opacity, 1)
+    ..setEasing('LinearEasing');
+  final run = fade.start(text);
+  animationClockAdvance(0);
+  animationClockAdvance(0.5);
+  check((text.opacity - 0.5).abs() < 1e-6, 'an animation on the manual clock');
+  run.stop();
+  check(text.opacity == 1.0, 'a stopped run gives the value back');
+  animationClockManual(false);
+  fade.release();
+  text.release();
+}
+
 void main() {
   init();
   checkLibrary();
@@ -178,5 +198,6 @@ void main() {
   testErrors();
   testImages();
   testEventData();
+  testAnimations();
   print('ok: $checks checks');
 }

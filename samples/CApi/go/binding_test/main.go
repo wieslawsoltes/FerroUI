@@ -186,6 +186,26 @@ func testEventData() {
 	check(value != value, "no event outside a handler")
 }
 
+// An animation on the manual clock (docs/c-abi.md, section 24).
+func testAnimations() {
+	ok(ferroui.AnimationClockManual(true))
+	text := must(ferroui.NewTextBlock())
+	defer text.Release()
+	opacity := ferroui.PropertyID("Opacity")
+	fade := must(ferroui.NewKeyFrameAnimation(1))
+	defer fade.Release()
+	ok(fade.KeyFrame(0, opacity, 0))
+	ok(fade.KeyFrame(1, opacity, 1))
+	ok(fade.SetEasing("LinearEasing"))
+	run := must(fade.Start(text))
+	ok(ferroui.AnimationClockAdvance(0))
+	ok(ferroui.AnimationClockAdvance(0.5))
+	check(text.Opacity() > 0.49 && text.Opacity() < 0.51, "an animation on the manual clock")
+	ok(run.Stop())
+	check(text.Opacity() == 1, "a stopped run gives the value back")
+	ok(ferroui.AnimationClockManual(false))
+}
+
 func main() {
 	ok(ferroui.Init())
 	ok(ferroui.CheckLibrary())
@@ -197,5 +217,6 @@ func main() {
 	testErrors()
 	testImages()
 	testEventData()
+	testAnimations()
 	fmt.Printf("ok: %d checks\n", checks)
 }

@@ -465,6 +465,93 @@ def focus_move(element, direction):
 '''
 
 
+# Animations (docs/c-abi.md, section 24): the wrappers of the group of calls `animations`.
+ANIMATIONS = r'''
+
+_animation_create = _fn("ferro_animation_create", _H, _c.c_double)
+_animation_key_frame = _fn("ferro_animation_key_frame", _S, _H, _c.c_double, _I, _c.c_double)
+_animation_set_easing = _fn("ferro_animation_set_easing", _S, _H, _c.c_char_p, _I)
+_animation_set_timing = _fn("ferro_animation_set_timing", _S, _H, _c.c_double, _I, _S, _S, _c.c_double)
+_animation_start = _fn("ferro_animation_start", _I, _H, _H, _c.c_void_p, _I)
+_animation_pause = _fn("ferro_animation_pause", _S, _I)
+_animation_resume = _fn("ferro_animation_resume", _S, _I)
+_animation_seek = _fn("ferro_animation_seek", _S, _I, _c.c_double)
+_animation_stop = _fn("ferro_animation_stop", _S, _I)
+_animation_clock_manual = _fn("ferro_animation_clock_manual", _S, _c.c_bool)
+_animation_clock_advance = _fn("ferro_animation_clock_advance", _S, _c.c_double)
+_transition_add = _fn("ferro_transition_add", _S, _H, _I, _c.c_double, _c.c_double, _c.c_char_p, _I)
+
+
+class AnimationRun:
+    """A run of an animation on an element: paused, resumed, sought and stopped."""
+
+    __slots__ = ("id",)
+
+    def __init__(self, id_):
+        self.id = id_
+
+    def pause(self):
+        _check(_animation_pause(self.id))
+
+    def resume(self):
+        _check(_animation_resume(self.id))
+
+    def seek(self, seconds):
+        _check(_animation_seek(self.id, float(seconds)))
+
+    def stop(self):
+        _check(_animation_stop(self.id))
+
+
+class KeyFrameAnimation(FerroObject):
+    """A key-frame animation (docs/c-abi.md, section 24)."""
+
+    __slots__ = ()
+
+    @classmethod
+    def create(cls, duration):
+        handle = _animation_create(float(duration))
+        if handle == 0:
+            raise FerroError(-1, _error_text())
+        return cls(handle)
+
+    def key_frame(self, cue, prop, value):
+        """At `cue` (0 to 1) the property (an ID of `property_id`) is `value`."""
+        _check(_animation_key_frame(self.handle, float(cue), prop, float(value)))
+        return self
+
+    def easing(self, name):
+        """An easing of the framework by name (`CubicEaseOut`) or a spline (`0.25,0.1,0.25,1`)."""
+        data = name.encode("utf-8")
+        _check(_animation_set_easing(self.handle, data, len(data)))
+        return self
+
+    def timing(self, delay=0.0, iterations=1, direction=0, fill=0, speed=1.0):
+        _check(_animation_set_timing(self.handle, float(delay), iterations, direction, fill, float(speed)))
+        return self
+
+    def start(self, target):
+        run = _animation_start(self.handle, target.handle, None, 0)
+        if run <= 0:
+            raise FerroError(run, _error_text())
+        return AnimationRun(run)
+
+
+def animation_clock_manual(enabled):
+    """Runs started from now on follow `animation_clock_advance` instead of the frames (tests)."""
+    _check(_animation_clock_manual(bool(enabled)))
+
+
+def animation_clock_advance(seconds):
+    _check(_animation_clock_advance(float(seconds)))
+
+
+def add_transition(target, prop, duration, delay=0.0, easing=""):
+    """Makes the changes of a property of `target` animate over `duration` seconds."""
+    data = easing.encode("utf-8")
+    _check(_transition_add(target.handle, prop, float(duration), float(delay), data, len(data)))
+'''
+
 # Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 20): the wrappers of the group of
 # calls `images`, emitted when the selection has it.
 IMAGES = r'''
@@ -733,6 +820,8 @@ def generate(model, manifest=None):
     lines += INPUT.strip("\n").split("\n") + ["", ""]
     if "images" in selection.groups:
         lines += IMAGES.strip("\n").split("\n") + ["", ""]
+    if "animations" in selection.groups:
+        lines += ANIMATIONS.strip("\n").split("\n") + ["", ""]
     entries = [] if selection.full else [cls["entry"] for cls in model["classes"] if cls.get("entry") and selection.cls(cls)]
     lines.append("def _register_types():")
     if entries:

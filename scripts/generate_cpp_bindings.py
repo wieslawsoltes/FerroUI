@@ -304,6 +304,59 @@ inline void focus_move(const Object& element, std::int32_t direction) {
 }
 """
 
+# Animations (docs/c-abi.md, section 24): the wrappers of the group of calls `animations`.
+ANIMATIONS = r"""
+/// A run of an animation on an element: paused, resumed, sought and stopped.
+class AnimationRun {
+public:
+    explicit AnimationRun(std::int64_t id) noexcept : id_(id) {}
+    void pause() { detail::check(ferro_animation_pause(id_)); }
+    void resume() { detail::check(ferro_animation_resume(id_)); }
+    void seek(double seconds) { detail::check(ferro_animation_seek(id_, seconds)); }
+    void stop() { detail::check(ferro_animation_stop(id_)); }
+    std::int64_t id() const noexcept { return id_; }
+
+private:
+    std::int64_t id_;
+};
+
+/// A key-frame animation (docs/c-abi.md, section 24).
+class KeyFrameAnimation final : public ObjectApi<KeyFrameAnimation> {
+public:
+    using ObjectApi<KeyFrameAnimation>::ObjectApi;
+
+    static KeyFrameAnimation create(double duration) {
+        FerroHandle handle = ferro_animation_create(duration);
+        if (handle == 0) {
+            detail::fail(ferro_last_error_code());
+        }
+        return KeyFrameAnimation(detail::Adopt{}, handle);
+    }
+    /// At `cue` (0 to 1) the property (an ID of `ferro_property_id`) is `value`.
+    KeyFrameAnimation& key_frame(double cue, std::int64_t property, double value) {
+        detail::check(ferro_animation_key_frame(handle(), cue, property, value));
+        return *this;
+    }
+    /// An easing of the framework by name (`CubicEaseOut`) or a spline (`0.25,0.1,0.25,1`).
+    KeyFrameAnimation& easing(std::string_view name) {
+        detail::check(ferro_animation_set_easing(handle(), name.data(), static_cast<std::int64_t>(name.size())));
+        return *this;
+    }
+    KeyFrameAnimation& timing(double delay, std::int64_t iterations, std::int32_t direction = FERRO_DIRECTION_NORMAL,
+                      std::int32_t fill = FERRO_ANIMATION_FILL_NONE, double speed = 1.0) {
+        detail::check(ferro_animation_set_timing(handle(), delay, iterations, direction, fill, speed));
+        return *this;
+    }
+    AnimationRun start(const Object& target) const {
+        std::int64_t run = ferro_animation_start(handle(), target.handle(), nullptr, 0);
+        if (run <= 0) {
+            detail::fail(static_cast<FerroStatus>(run));
+        }
+        return AnimationRun(run);
+    }
+};
+"""
+
 # Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 20): the wrappers of the group of
 # calls `images`, emitted when the selection has it.
 IMAGES = r"""
@@ -676,6 +729,8 @@ def generate(model, manifest=None):
     lines += INPUT.strip("\n").split("\n") + [""]
     if "images" in selection.groups:
         lines += IMAGES.strip("\n").split("\n") + [""]
+    if "animations" in selection.groups:
+        lines += ANIMATIONS.strip("\n").split("\n") + [""]
     # The enumerations the classes of the selection use.
     used = set()
     classes = ordered(model, selection)

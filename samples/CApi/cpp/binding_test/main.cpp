@@ -183,6 +183,21 @@ static void test_event_data() {
     CHECK(event::value(FERRO_EVENT_KEY) != event::value(FERRO_EVENT_KEY));
 }
 
+// An animation on the manual clock (docs/c-abi.md, section 24).
+static void test_animations() {
+    CHECK(ferro_animation_clock_manual(true) == FERRO_OK);
+    auto text = TextBlock::create();
+    std::int64_t opacity = ferro_property_id("Opacity", -1);
+    auto fade = KeyFrameAnimation::create(1.0).key_frame(0, opacity, 0).key_frame(1, opacity, 1).easing("LinearEasing");
+    auto run = fade.start(text);
+    CHECK(ferro_animation_clock_advance(0) == FERRO_OK);
+    CHECK(ferro_animation_clock_advance(0.5) == FERRO_OK);
+    CHECK(text.opacity() > 0.49 && text.opacity() < 0.51);
+    run.stop();
+    CHECK(text.opacity() == 1.0);
+    CHECK(ferro_animation_clock_manual(false) == FERRO_OK);
+}
+
 int main() {
     if (ferro_init() != FERRO_OK) {
         std::fprintf(stderr, "ferro_init: %s\n", ferro_last_error());
@@ -198,6 +213,7 @@ int main() {
         test_errors();
         test_images();
         test_event_data();
+        test_animations();
     } catch (const std::exception& error) {
         std::fprintf(stderr, "unexpected: %s\n", error.what());
         return 1;

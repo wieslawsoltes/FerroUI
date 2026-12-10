@@ -168,6 +168,24 @@ func testEventData() throws {
     try button.release()
 }
 
+// An animation on the manual clock (docs/c-abi.md, section 24).
+func testAnimations() throws {
+    try KeyFrameAnimation.clockManual(true)
+    let text = TextBlock()
+    let opacity = propertyId("Opacity")
+    let fade = try KeyFrameAnimation.create(duration: 1)
+    try fade.keyFrame(0, opacity, 0).keyFrame(1, opacity, 1).easing("LinearEasing")
+    let run = try fade.start(text)
+    try KeyFrameAnimation.clockAdvance(0)
+    try KeyFrameAnimation.clockAdvance(0.5)
+    check(abs(text.opacity - 0.5) < 1e-6, "an animation on the manual clock")
+    try run.stop()
+    check(text.opacity == 1.0, "a stopped run gives the value back")
+    try KeyFrameAnimation.clockManual(false)
+    try fade.release()
+    try text.release()
+}
+
 func testMarkup() throws {
     let root = try loadMarkup(
         "<StackPanel xmlns=\"https://github.com/ferroui\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">"
@@ -190,6 +208,7 @@ do {
     try testErrors()
     try testImages()
     try testEventData()
+    try testAnimations()
     if let markup = getenv("FERROUI_MARKUP"), String(cString: markup) == "1" {
         try testMarkup()
     }

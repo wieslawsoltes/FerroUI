@@ -458,6 +458,83 @@ pub fn focusMove(element: anytype, direction: i32) Error!void {
 }
 """
 
+# Animations (docs/c-abi.md, section 24): the wrappers of the group of calls `animations`.
+ANIMATIONS = r"""
+const animations = struct {
+    extern "ferroui_capi" fn ferro_animation_create(duration: f64) Handle;
+    extern "ferroui_capi" fn ferro_animation_key_frame(animation: Handle, cue: f64, property: i64, value: f64) Status;
+    extern "ferroui_capi" fn ferro_animation_set_easing(animation: Handle, easing: [*]const u8, length: i64) Status;
+    extern "ferroui_capi" fn ferro_animation_start(animation: Handle, target: Handle, on_complete: ?*const anyopaque, token: i64) i64;
+    extern "ferroui_capi" fn ferro_animation_pause(run: i64) Status;
+    extern "ferroui_capi" fn ferro_animation_resume(run: i64) Status;
+    extern "ferroui_capi" fn ferro_animation_seek(run: i64, seconds: f64) Status;
+    extern "ferroui_capi" fn ferro_animation_stop(run: i64) Status;
+    extern "ferroui_capi" fn ferro_animation_clock_manual(enabled: bool) Status;
+    extern "ferroui_capi" fn ferro_animation_clock_advance(seconds: f64) Status;
+};
+
+/// A run of an animation on an element.
+pub const AnimationRun = struct {
+    id: i64,
+
+    pub fn pause(self: AnimationRun) Error!void {
+        return check(animations.ferro_animation_pause(self.id));
+    }
+
+    pub fn resume(self: AnimationRun) Error!void {
+        return check(animations.ferro_animation_resume(self.id));
+    }
+
+    pub fn seek(self: AnimationRun, seconds: f64) Error!void {
+        return check(animations.ferro_animation_seek(self.id, seconds));
+    }
+
+    pub fn stop(self: AnimationRun) Error!void {
+        return check(animations.ferro_animation_stop(self.id));
+    }
+};
+
+/// A key-frame animation (docs/c-abi.md, section 24).
+pub const KeyFrameAnimation = struct {
+    handle: Handle,
+
+    pub fn create(duration: f64) Error!KeyFrameAnimation {
+        const handle = animations.ferro_animation_create(duration);
+        if (handle == 0) return error.FerroFailed;
+        return .{ .handle = handle };
+    }
+
+    /// At `cue` (0 to 1) the property (an ID of `propertyId`) is `value`.
+    pub fn keyFrame(self: KeyFrameAnimation, cue: f64, property: i64, value: f64) Error!void {
+        return check(animations.ferro_animation_key_frame(self.handle, cue, property, value));
+    }
+
+    /// An easing of the framework by name (`CubicEaseOut`) or a spline (`0.25,0.1,0.25,1`).
+    pub fn easing(self: KeyFrameAnimation, name: []const u8) Error!void {
+        return check(animations.ferro_animation_set_easing(self.handle, name.ptr, @intCast(name.len)));
+    }
+
+    pub fn start(self: KeyFrameAnimation, target: anytype) Error!AnimationRun {
+        const run = animations.ferro_animation_start(self.handle, target.handle, null, 0);
+        if (run <= 0) return error.FerroFailed;
+        return .{ .id = run };
+    }
+
+    pub fn release(self: KeyFrameAnimation) Error!void {
+        return check(c.ferro_release(self.handle));
+    }
+};
+
+/// Runs started from now on follow `animationClockAdvance` instead of the frames (tests).
+pub fn animationClockManual(enabled: bool) Error!void {
+    return check(animations.ferro_animation_clock_manual(enabled));
+}
+
+pub fn animationClockAdvance(seconds: f64) Error!void {
+    return check(animations.ferro_animation_clock_advance(seconds));
+}
+"""
+
 # Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 20): the wrappers of the group of
 # calls `images`, emitted when the selection has it.
 IMAGES = r"""
@@ -606,6 +683,8 @@ def generate(model, manifest=None):
     lines += INPUT.strip("\n").split("\n") + [""]
     if "images" in selection.groups:
         lines += IMAGES.strip("\n").split("\n") + [""]
+    if "animations" in selection.groups:
+        lines += ANIMATIONS.strip("\n").split("\n") + [""]
     entries = [] if selection.full else [cls["entry"] for cls in model["classes"] if cls.get("entry") and selection.cls(cls)]
     lines.append("fn registerTypes() void {")
     for entry in entries:
