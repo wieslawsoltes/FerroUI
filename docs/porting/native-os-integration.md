@@ -336,7 +336,14 @@ opened on first use; the crate does not link it).
   ID in the session of the process, as the IDs start again in every process. The sound is the
   default one unless the notification is muted or its display is suppressed. On iOS 15 and later
   the `Alarm`, `IncomingCall` and `Urgent` scenarios and the `High` priority are time sensitive
-  (where the application has that capability), and a suppressed display is passive.
+  only when the application has the time-sensitive entitlement
+  (`com.apple.developer.usernotifications.time-sensitive`); without it the system ignores the
+  level. A suppressed display is passive.
+- **Images.** The hero image and the inline image of a `file:` URI, of at most 10 MB, are the
+  attachments, in that order. The framework moves an attached file into its own store, so it is
+  given a copy under a name of its own in the temporary directory of the application and the
+  application's file stays; a copy the framework does not take (an image it refuses, a request it
+  does not schedule) is removed. Other URIs are left out.
 - **Buttons.** Each set of actions is a category registered with the center the first time it is
   used. Each button is an action that brings the application to the front, destructive for
   `Critical`. A button whose `input_id` names a text box is a text input action (the placeholder of
@@ -363,19 +370,21 @@ opened on first use; the crate does not link it).
   does. `request_permission` asks the same and resolves with the answer. `setting` maps the last
   authorization status the center reported (not determined; denied: `DisabledForApplication`;
   authorized, provisional or ephemeral: `Enabled`) and asks for it again. `show` fails with
-  `NotSupported` for an application without a bundle; the center reports a refused notification
-  only to its completion handler. `unregister_all` also clears the flag and the categories.
+  `NotSupported` for an application without a bundle, and never with `Disabled`: iOS reports a
+  refusal only asynchronously, to the completion handler of the request after `show` returned,
+  and `setting` and `request_permission` report it. `unregister_all` also clears the flag and the
+  categories.
 - **Removal.** By ID, and by tag and group, through the request identifiers. By tag alone or by
   group, through the notifications the center shows, which it lists in the background, so they
   also reach those of an earlier run. `remove_all` removes every delivered and pending
   notification. The removals return nothing.
-- **Not shown.** Images (the center moves attachment files), combo boxes, sound events, the time
-  stamp, the expiration, the expiry on reboot, and the icons, tool tips and `Success` style of the
-  buttons.
+- **Not shown.** Combo boxes, sound events, the time stamp, the expiration, the expiry on reboot,
+  and the icons, tool tips and `Success` style of the buttons.
 
 Tests: `app_notification_manager.rs` (the text, the identifiers, the actions and categories, the
-text boxes the buttons send, the user info, the responses and invoke URIs, the settings, the
-removals, the interruption levels and the sound), on the development machine.
+text boxes the buttons send, the user info, the responses and invoke URIs, the images and their
+copies, the settings, the removals, the interruption levels and the sound), on the development
+machine.
 
 ### 3.11 Browser native element bridges (#1869)
 

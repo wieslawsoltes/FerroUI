@@ -7,8 +7,16 @@
 //! bar the body; the group is the thread of the notification, so the notification center groups
 //! them. A notification plays the default sound unless it is muted or its display is suppressed.
 //! The `Alarm`, `IncomingCall` and `Urgent` scenarios and the `High` priority are time sensitive
-//! (iOS 15 and later, where the application has that capability); a suppressed display is passive
-//! and, while the application is in front, goes to the list without a banner.
+//! (iOS 15 and later) only when the application has the time-sensitive entitlement
+//! (`com.apple.developer.usernotifications.time-sensitive`); without it the system ignores the
+//! level. A suppressed display is passive and, while the application is in front, goes to the list
+//! without a banner.
+//!
+//! The hero image and the inline image, when they are files of the local file system (`file:`
+//! URIs) of at most 10 MB, are the attachments of the notification, in that order. The framework
+//! moves an attached file into its own store, so it is given a copy in the temporary directory of
+//! the application, and the file of the application stays; a copy the framework does not take (an
+//! image it refuses, a request it does not schedule) is removed.
 //!
 //! The buttons are the actions of a category, one for each set of actions, registered with the
 //! center the first time it is used. Every action brings the application to the front, and the
@@ -45,16 +53,17 @@
 //!
 //! `setting` maps the authorization status the center reported last (not determined; denied:
 //! `DisabledForApplication`; authorized, provisional or ephemeral: `Enabled`) and asks for it
-//! again; `request_permission` asks and resolves with the answer. Images are not attached (the
-//! framework moves an attached file into its own store); combo boxes, sound events, the time
-//! stamp, the expiration, the expiry on reboot, the icons and tool tips of the buttons and the
-//! `Success` style have no counterpart. The classes of the framework are found at run time: the
-//! crate does not link it.
+//! again; `request_permission` asks and resolves with the answer. `show` does not fail with
+//! `AppNotificationError::Disabled`: iOS reports a refusal only asynchronously, to the completion
+//! handler of the request after `show` returned, and `setting` and `request_permission` report it.
+//! Combo boxes, sound events, the time stamp, the expiration, the expiry on reboot, the icons and
+//! tool tips of the buttons and the `Success` style have no counterpart. The classes of the
+//! framework are found at run time: the crate does not link it.
 //!
 //! What is not a call into the system (the text, the identifiers, the actions and categories, the
-//! user info and the responses, the settings and the removals) builds on every system, and its
-//! tests run on the development machine. The macOS platform (`ferroui-native`) has a service of
-//! the same design, which the two platform crates do not share a crate for.
+//! user info and the responses, the images, the settings and the removals) builds on every system,
+//! and its tests run on the development machine. The macOS platform (`ferroui-native`) has a
+//! service of the same design, which the two platform crates do not share a crate for.
 
 use ferroui_base::platform::notifications::{
     AppNotification, AppNotificationActivatedEventArgs, AppNotificationButtonStyle, AppNotificationPriority,
@@ -63,6 +72,7 @@ use ferroui_base::platform::notifications::{
 use std::collections::hash_map::DefaultHasher;
 use std::collections::BTreeMap;
 use std::hash::{Hash, Hasher};
+use std::path::{Path, PathBuf};
 
 #[cfg(target_os = "ios")]
 pub use uikit::IosAppNotificationManager;
@@ -98,6 +108,10 @@ const ACTION_FOREGROUND: usize = 1 << 2;
 const LEVEL_PASSIVE: usize = 0;
 /// `UNNotificationInterruptionLevelTimeSensitive`.
 const LEVEL_TIME_SENSITIVE: usize = 2;
+
+/// The largest image the center attaches (`UNNotificationAttachment`): a larger file is left out
+/// without being copied.
+const MAX_IMAGE_BYTES: u64 = 10 * 1024 * 1024;
 
 /// The request identifier of a notification: of its tag and group when it has a tag, so that a
 /// notification with the same tag and group replaces it, else of its id in the session of the
@@ -245,6 +259,27 @@ fn user_info(notification: &AppNotification) -> Vec<(String, String)> {
         entries.push((SUPPRESS_KEY.to_string(), "true".to_string()));
     }
     entries
+}
+
+/// The files of the hero image and the inline image of a notification, in that order: those of
+/// `file:` URIs, as the center attaches files of the local file system only.
+fn image_files(notification: &AppNotification) -> Vec<PathBuf> {
+    [notification.hero_image(), notification.inline_image().map(|(uri, _)| uri)]
+        .into_iter()
+        .flatten()
+        .filter_map(|uri| url::Url::parse(uri).ok().filter(|url| url.scheme() == "file")?.to_file_path().ok())
+        .collect()
+}
+
+/// The path of the copy of `file` that the center is given: a name of its own (`unique`) in
+/// `directory`, with the extension of the file, by which the center knows the type of the image.
+fn attachment_copy(directory: &Path, unique: &str, file: &Path) -> PathBuf {
+    let mut name = format!("ferroui-notification-{unique}");
+    if let Some(extension) = file.extension().and_then(|extension| extension.to_str()) {
+        name.push('.');
+        name.push_str(extension);
+    }
+    directory.join(name)
 }
 
 /// What the response to a notification does.
@@ -627,6 +662,51 @@ mod uikit {
         }
     }
 
+    /// The attachments of the images of `notification` and the copies of their files, which the
+    /// center moves into its store. An image the center does not take is left out, and its copy is
+    /// removed.
+    fn attachments(notification: &AppNotification) -> (Vec<Retained<AnyObject>>, Vec<PathBuf>) {
+        let mut attachments = Vec::new();
+        let mut copies = Vec::new();
+        for file in image_files(notification) {
+            let attachable =
+                std::fs::metadata(&file).is_ok_and(|metadata| metadata.is_file() && metadata.len() <= MAX_IMAGE_BYTES);
+            if !attachable {
+                continue;
+            }
+            let unique = NSUUID::UUID().UUIDString().to_string();
+            let copy = attachment_copy(&std::env::temp_dir(), &unique, &file);
+            if std::fs::copy(&file, &copy).is_err() {
+                let _ = std::fs::remove_file(&copy);
+                continue;
+            }
+            let url = NSURL::fileURLWithPath(&NSString::from_str(&copy.to_string_lossy()));
+            // An empty identifier: the center gives the attachment one.
+            let identifier = NSString::from_str("");
+            // SAFETY: the class is in the framework; its constructor takes the identifier, the URL
+            // of a file, no options and the error the macro reads.
+            let attachment: Result<Retained<AnyObject>, Retained<NSError>> = unsafe {
+                msg_send![
+                    class(c"UNNotificationAttachment"),
+                    attachmentWithIdentifier: &*identifier,
+                    URL: &*url,
+                    options: Option::<&AnyObject>::None,
+                    error: _
+                ]
+            };
+            match attachment {
+                Ok(attachment) => {
+                    attachments.push(attachment);
+                    copies.push(copy);
+                }
+                Err(_) => {
+                    let _ = std::fs::remove_file(&copy);
+                }
+            }
+        }
+        (attachments, copies)
+    }
+
     /// The notification service of iOS: `UNUserNotificationCenter`. Registered by
     /// `use_platform_app_notifications()` of the iOS platform.
     pub struct IosAppNotificationManager {
@@ -856,9 +936,22 @@ mod uikit {
             let keys: Vec<&NSString> = keys.iter().map(|key| &**key).collect();
             let values: Vec<&NSString> = values.iter().map(|value| &**value).collect();
             let user_info = NSDictionary::from_slices(&keys, &values);
+            let (attachments, copies) = attachments(notification);
+            // The center moves the copies into its store when it schedules the request; those of a
+            // request it refuses are removed.
+            let completion = (!copies.is_empty()).then(|| {
+                RcBlock::new(move |error: *mut NSError| {
+                    if !error.is_null() {
+                        for copy in &copies {
+                            let _ = std::fs::remove_file(copy);
+                        }
+                    }
+                })
+            });
             // SAFETY: the classes are in the framework; the setters take the strings, the
-            // dictionary, the sound and the level the content keeps; `setInterruptionLevel:` is
-            // asked for first (iOS 15 and later).
+            // dictionary, the attachments, the sound and the level the content keeps;
+            // `setInterruptionLevel:` is asked for first (iOS 15 and later); the center copies
+            // the completion handler.
             unsafe {
                 let content: Retained<AnyObject> = msg_send![class(c"UNMutableNotificationContent"), new];
                 let _: () = msg_send![&content, setTitle: &*NSString::from_str(notification.title())];
@@ -873,6 +966,10 @@ mod uikit {
                     let _: () = msg_send![&content, setCategoryIdentifier: &*NSString::from_str(category)];
                 }
                 let _: () = msg_send![&content, setUserInfo: &*user_info];
+                if !attachments.is_empty() {
+                    let attachments = NSArray::from_retained_slice(&attachments);
+                    let _: () = msg_send![&content, setAttachments: &*attachments];
+                }
                 if plays_sound(notification) {
                     let sound: Retained<AnyObject> = msg_send![class(c"UNNotificationSound"), defaultSound];
                     let _: () = msg_send![&content, setSound: &*sound];
@@ -892,7 +989,7 @@ mod uikit {
                 let _: () = msg_send![
                     &center(),
                     addNotificationRequest: &*request,
-                    withCompletionHandler: Option::<&block2::Block<dyn Fn(*mut NSError)>>::None
+                    withCompletionHandler: completion.as_deref()
                 ];
             }
             Ok(())
@@ -1130,5 +1227,38 @@ mod tests {
         assert!(!plays_sound(&notification));
         let muted = AppNotificationBuilder::new().mute_audio().build_notification();
         assert!(!plays_sound(&muted));
+    }
+
+    /// The URIs are of absolute paths without a drive, which are paths of the file system on Unix
+    /// only.
+    #[cfg(unix)]
+    #[test]
+    fn only_images_of_the_local_file_system_are_attached_as_copies() {
+        use ferroui_base::platform::notifications::AppNotificationImageCrop;
+
+        let notification = AppNotificationBuilder::new()
+            .add_text("Photo")
+            .set_hero_image("file:///images/hero%20shot.png")
+            .set_inline_image("https://example.com/a.png", AppNotificationImageCrop::Default)
+            .build_notification();
+        assert_eq!(vec![PathBuf::from("/images/hero shot.png")], image_files(&notification));
+        let both = AppNotificationBuilder::new()
+            .set_hero_image("file:///images/hero.png")
+            .set_inline_image("file:///images/inline.jpg", AppNotificationImageCrop::Circle)
+            .build_notification();
+        assert_eq!(
+            vec![PathBuf::from("/images/hero.png"), PathBuf::from("/images/inline.jpg")],
+            image_files(&both)
+        );
+        let relative = AppNotificationBuilder::new().set_hero_image("hero.png").build_notification();
+        assert!(image_files(&relative).is_empty());
+
+        let directory = Path::new("/tmp/app");
+        assert_eq!(
+            PathBuf::from("/tmp/app/ferroui-notification-u1.png"),
+            attachment_copy(directory, "u1", Path::new("/images/hero shot.png"))
+        );
+        let without_extension = attachment_copy(directory, "u2", Path::new("/a/b"));
+        assert_eq!(PathBuf::from("/tmp/app/ferroui-notification-u2"), without_extension);
     }
 }
