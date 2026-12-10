@@ -106,9 +106,12 @@ export class CanvasPresenter {
             if (this.overlay == null) { return; }
             this.quietFrames++;
             // The canvas has a frame of the size of the view: the size attributes of a canvas whose
-            // control went to a worker change with the frame that has that size.
-            const settled = this.quietFrames >= 2 &&
-                this.canvas.width === this.viewWidth && this.canvas.height === this.viewHeight;
+            // control went to a worker change with the frame that has that size. Also settle after
+            // 10 quiet frames in case the GPU clamped the canvas below the requested view size.
+            const settled = this.quietFrames >= 2 && (
+                (this.canvas.width === this.viewWidth && this.canvas.height === this.viewHeight) ||
+                this.quietFrames >= 10
+            );
             if (settled) { this.end(); } else { this.scheduleCheck(); }
         });
     }

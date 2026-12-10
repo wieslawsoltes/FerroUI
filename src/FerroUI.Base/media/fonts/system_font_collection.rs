@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use std::rc::Rc;
 
 use crate::media::fonts::font_collection_base::equals_ordinal_ignore_case;
@@ -13,25 +14,39 @@ use crate::utilities::Locale;
 pub struct SystemFontCollection {
     base: FontCollectionBase,
     platform_impl: Rc<dyn IFontManagerImpl>,
+    /// Populated lazily when callers enumerate installed family names (`count`/`get`/`font_families`)
+    /// so startup font lookups do not force a synchronous scan of every OS font.
+    families_loaded: Cell<bool>,
 }
 
 impl SystemFontCollection {
     pub fn new(platform_impl: Rc<dyn IFontManagerImpl>) -> Self {
-        let collection = Self { base: FontCollectionBase::new(), platform_impl };
+        Self {
+            base: FontCollectionBase::new(),
+            platform_impl,
+            families_loaded: Cell::new(false),
+        }
+    }
 
-        for family_name in collection.platform_impl.get_installed_font_family_names(false) {
+    fn populate_families(&self) {
+        if self.families_loaded.replace(true) {
+            return;
+        }
+        for family_name in self.platform_impl.get_installed_font_family_names(false) {
             if !family_name.is_empty() {
-                collection.base.add_font_family(FontFamily::new(&family_name));
+                self.base.add_font_family(FontFamily::new(&family_name));
             }
         }
-
-        collection
     }
 }
 
 impl FontCollectionBaseImpl for SystemFontCollection {
     fn base(this: &Self) -> &FontCollectionBase {
         &this.base
+    }
+
+    fn ensure_families_loaded(this: &Self) {
+        this.populate_families();
     }
 
     fn key(_this: &Self) -> url::Url {

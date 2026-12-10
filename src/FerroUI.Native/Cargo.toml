@@ -30,6 +30,12 @@ chromium-clipboard-map = ["ferroui-base/chromium-clipboard-map"]
 # view's wheel extension. Off by default, so an application that does not read them links none of it;
 # the ribbon turns it on. Without it the wheel events carry no platform data, as on main.
 platform-wheel-delta = []
+# NSAlert as a sheet on the window for a text-only ContentDialog (#1864): FrnAlerts.mm, the IFrnAlerts
+# of the top-level (FRN_ALERTS) and the dialog feature of the top-level. Off by default, so an
+# application that does not show its dialogs as alerts of the platform links none of it; it turns the
+# feature on through the crate it depends on (`ferroui-desktop/alerts`, `ferroui/alerts`). Without
+# it the dialogs are drawn by the framework.
+alerts = []
 # Printing (#1888): the `IPrintProvider` of a top level on `NSPrintOperation`, `NSPrintPanel` and
 # `NSPageLayout`, with the pages written by the PDF writer of `ferroui-printing`. An application that
 # prints turns it on beside its dependency on `ferroui-printing`; without it the managed print provider
@@ -50,6 +56,15 @@ url.workspace = true
 # Printing through the print panel of AppKit (`printing`, #1888): the print provider of a top level
 # and the PDF writer of its pages. Optional: an application that does not print links none of it.
 ferroui-printing = { workspace = true, optional = true }
+
+# The notifications of the UserNotifications framework (`app_notification_manager.rs`, #1276),
+# reached through the Objective-C runtime: the versions the lock file has.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { version = "0.6.5" }
+block2 = { version = "0.6.2" }
+objc2-foundation = { version = "0.3.2", default-features = false, features = [
+    "std", "NSArray", "NSBundle", "NSDictionary", "NSError", "NSObject", "NSSet", "NSString",
+] }
 
 [dev-dependencies]
 ferroui-harfbuzz.workspace = true
