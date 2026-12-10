@@ -5,7 +5,7 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = 6386595349462046514;
+pub(crate) const API_FINGERPRINT: i64 = 7094640627504015431;
 
 /// The classes, by type ID.
 pub(crate) static TYPE_NAMES: [&str; 543] = [
@@ -555,7 +555,7 @@ pub(crate) static TYPE_NAMES: [&str; 543] = [
 ];
 
 /// The properties, by property ID (`Owner.Name` for an attached one).
-pub(crate) static PROPERTY_NAMES: [&str; 1155] = [
+pub(crate) static PROPERTY_NAMES: [&str; 1158] = [
     "AcceptsExpression",
     "AcceptsReturn",
     "AcceptsTab",
@@ -1274,6 +1274,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1155] = [
     "PlatformDialog.DestructiveButton",
     "PlatformDialog.UseSystemDialog",
     "PlatformFeedback.FeedbackType",
+    "PlatformMenu.UseSystemMenu",
     "PlatformTransparencyCompensationLevel",
     "Point",
     "Point1",
@@ -1537,6 +1538,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1155] = [
     "TextInputOptions.Uppercase",
     "TextLineBounds",
     "TextMemberPath",
+    "TextMenu.UseSystemMenu",
     "TextParagraphStyles",
     "TextPresenter.LetterSpacing",
     "TextPresenter.LineHeight",
@@ -1585,6 +1587,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1155] = [
     "ToolTipText",
     "TopCommandBar",
     "TopItems",
+    "TopLevel.AutoInputPanePadding",
     "TopLevel.AutoSafeAreaPadding",
     "TopLevel.SystemBarColor",
     "TopPadding",
