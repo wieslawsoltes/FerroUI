@@ -192,12 +192,12 @@ pub(crate) fn alpha_format(code: i32) -> Result<AlphaFormat> {
     }
 }
 
-/// The source of an object, from the kinds registered so far.
+/// The provider of an object, from the kinds registered so far.
 fn provider_of(object: &Ref<FerroObject>) -> Result<Rc<dyn BufferProvider>> {
     let kinds = LOCKS.with(|locks| locks.providers.clone())?;
     kinds
         .iter()
-        .find_map(|source_of| provider_of(object))
+        .find_map(|answers| answers(object))
         .ok_or_else(|| Error::new(FERRO_NOT_SUPPORTED, "the object has no memory to lock"))
 }
 
