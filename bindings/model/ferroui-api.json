@@ -263,12 +263,12 @@
       "type": "i32"
      },
      {
-      "name": "pixels",
-      "type": "bytes_buffer"
-     },
-     {
       "name": "stride",
       "type": "i32"
+     },
+     {
+      "name": "pixels",
+      "type": "bytes_buffer"
      }
     ],
     "doc": "Copies the pixels of the rectangle `x`, `y`, `width`, `height` of the memory of `object` into `pixels` (rows `stride` bytes apart, in the pixel format of the memory): a lock, a copy and a release in one call, for a language that cannot use the pointer of a lock. UI thread only."
@@ -298,12 +298,12 @@
       "type": "i32"
      },
      {
-      "name": "pixels",
-      "type": "bytes"
-     },
-     {
       "name": "stride",
       "type": "i32"
+     },
+     {
+      "name": "pixels",
+      "type": "bytes"
      }
     ],
     "doc": "Copies `pixels` (rows `stride` bytes apart, in the pixel format of the memory) into the rectangle `x`, `y`, `width`, `height` of the memory of `object`, and releases it as a lock that wrote does (the generation is raised, what shows it is invalidated): one copy, for a language that cannot use the pointer of a lock. UI thread only."

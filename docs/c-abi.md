@@ -1180,9 +1180,9 @@ FerroStatus ferro_buffer_release(int64_t lock);
 int64_t ferro_buffer_field(int64_t lock, int32_t field);
 int64_t ferro_buffer_generation(FerroHandle object);
 FerroStatus ferro_buffer_read(FerroHandle object, int32_t x, int32_t y, int32_t width, int32_t height,
-                              uint8_t *pixels, int32_t stride);
+                              int32_t stride, uint8_t *pixels);
 FerroStatus ferro_buffer_write(FerroHandle object, int32_t x, int32_t y, int32_t width, int32_t height,
-                               const uint8_t *pixels, int32_t stride);
+                               int32_t stride, const uint8_t *pixels);
 ```
 
 1. **Lock.** `ferro_buffer_lock(object, access, &buffer)` maps the memory of an object for
@@ -1217,7 +1217,7 @@ The rules:
   new pixels to its GPU texture when it next draws the bitmap. A bitmap of another supported format is
   converted once, at the release.
 - **One copy for a language without pointers.** `ferro_buffer_write(object, x, y, width, height,
-  pixels, stride)` copies the caller's rows into a rectangle of the memory and releases it as a lock
+  stride, pixels)` copies the caller's rows into a rectangle of the memory and releases it as a lock
   that wrote does; `ferro_buffer_read` copies a rectangle out. Both are a lock, a copy and a release
   in one call, in the pixel format of the memory.
 - **Errors** are statuses, as everywhere: `FERRO_NOT_SUPPORTED` for an object without memory (a

@@ -452,8 +452,8 @@ IMAGES = r"""
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_buffer_lock(ulong handle, int access, FerroBuffer* buffer);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_buffer_release(long lockId);
         [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_buffer_generation(ulong handle);
-        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_buffer_read(ulong handle, int x, int y, int width, int height, byte* pixels, int stride);
-        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_buffer_write(ulong handle, int x, int y, int width, int height, byte* pixels, int stride);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_buffer_read(ulong handle, int x, int y, int width, int height, int stride, byte* pixels);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_buffer_write(ulong handle, int x, int y, int width, int height, int stride, byte* pixels);
 
         internal static ulong Issued(ulong handle)
         {
@@ -544,7 +544,7 @@ IMAGES = r"""
         {
             fixed (byte* data = pixels)
             {
-                Native.Check(Native.ferro_buffer_write(Handle, x, y, width, height, data, stride));
+                Native.Check(Native.ferro_buffer_write(Handle, x, y, width, height, stride, data));
             }
         }
 
@@ -553,7 +553,7 @@ IMAGES = r"""
         {
             fixed (byte* data = pixels)
             {
-                Native.Check(Native.ferro_buffer_read(Handle, x, y, width, height, data, stride));
+                Native.Check(Native.ferro_buffer_read(Handle, x, y, width, height, stride, data));
             }
         }
     }
