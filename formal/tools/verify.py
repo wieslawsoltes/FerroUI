@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""FerroLean Production Verification CLI.
+
+Inspired by Dashbit's Lynx workflow:
+  - `--build`:       Run `lake build --wfail` with wall-clock timing
+  - `--audit`:       Run `ferroui-audit` (kernel axiom check, 0 sorry, 0 custom axioms)
+  - `--write-laws`:  Update `formal/laws-manifest.json` and `formal/LAWS.md`
+  - `--contracts`:   Run source-code drift checker (`check_contracts.py`)
+  - `--oracle-test`: Exercise compiled native `ferroui-oracle` across core subsystems
+  - `--clean`:       Remove `.lake/build` temporary outputs to save disk space
+  - `--all`:         Run build + audit + contracts + oracle-test end-to-end
+"""
+
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+
+ORACLE_VECTORS: list[tuple[str, str]] = [
+    ("ping", "pong"),
+    ("frame_priority -1 0", "0 -1 0"),
+    ("frame_priority -1 2", "2 -1 2"),
+    ("frame_priority 1 1", "4 1 1"),
+    ("frame_priority 2 0", "6 2 0"),
+    ("frame_priority 3 2", "11 3 2"),
+    ("reeval_fixed 42 99", "42 0 0"),
+    ("reeval_fixed -7 123", "-7 0 0"),
+    ("min_max nan 10 50", "10 50"),
+    ("min_max nan 80 50", "80 80"),
+    ("min_max 30 10 50", "30 30"),
+    ("min_max 5 10 inf", "10 10"),
+    ("align 0 100 40", "30"),
+    ("align 1 100 40", "0"),
+    ("align 2 100 40", "30"),
+    ("align 3 100 40", "60"),
+    ("grid_clamp 5 10 4", "3 1"),
+    ("grid_clamp 1 10 4", "1 3"),
+    ("grid_clamp 0 0 3", "0 1"),
+    ("grid_classify 0 0 0", "1"),
+    ("grid_classify 0 1 1", "2"),
+    ("grid_classify 1 0 0", "3"),
+    ("grid_classify 1 0 1", "4"),
+    ("grid_classify 0 0 1", "4"),
+    ("grid_stars 100 1,1,1", "33,33,34"),
+    ("grid_stars 100 1,2,1", "25,50,25"),
+    ("patch_list 7,7 7", "7"),
+    ("patch_list 7 7,7", "7,7"),
+    ("patch_list 1,2,1,3 3,1,1,1", "3,1,1,1"),
+    ("selector_meet 4 2", "2"),
+    ("selector_meet 0 4", "0"),
+    ("nth_child 3 0 3", "1"),
+    ("nth_child 4 0 3", "0"),
+    ("nth_child 5 2 1", "1"),
+    ("nth_child 4 2 1", "0"),
+    ("can_focus 1 1 1", "1"),
+    ("can_focus 1 0 1", "0"),
+]
+
+
+def run_step(label: str, cmd: list[str], cwd: Path) -> float:
+    t0 = time.monotonic()
+    print(f"[ferroui-verify] >> {label}: {' '.join(cmd)}")
+    res = subprocess.run(cmd, cwd=str(cwd))
+    dt = time.monotonic() - t0
+    if res.returncode != 0:
+        raise RuntimeError(f"{label} failed with exit code {res.returncode} ({dt:.2f}s)")
+    print(f"[ferroui-verify] OK {label} ({dt:.2f}s)")
+    return dt
+
+
+def run_oracle_tests(formal_dir: Path) -> float:
+    t0 = time.monotonic()
+    stdin_payload = "\n".join(q for q, _ in ORACLE_VECTORS) + "\n"
+    proc = subprocess.run(
+        ["lake", "env", "lean", "--run", "Oracle.lean"],
+        input=stdin_payload,
+        text=True,
+        capture_output=True,
+        cwd=str(formal_dir),
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"ferroui-oracle exited with {proc.returncode}: {proc.stderr}")
+    lines = [ln.strip() for ln in proc.stdout.splitlines() if ln.strip()]
+    if len(lines) != len(ORACLE_VECTORS):
+        raise RuntimeError(f"Expected {len(ORACLE_VECTORS)} oracle responses, got {len(lines)}")
+    for (query, expected), actual in zip(ORACLE_VECTORS, lines):
+        if actual != expected:
+            raise RuntimeError(f"Oracle mismatch for {query!r}: expected {expected!r}, got {actual!r}")
+    dt = time.monotonic() - t0
+    print(f"[ferroui-verify] OK oracle-test ({len(ORACLE_VECTORS)}/{len(ORACLE_VECTORS)} vectors verified in {dt:.3f}s)")
+    return dt
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="FerroLean formal verification runner")
+    parser.add_argument("--build", action="store_true", help="Build Lean 4 proofs and binaries (--wfail)")
+    parser.add_argument("--audit", action="store_true", help="Run kernel axiom audit (0 sorry, 0 custom axioms)")
+    parser.add_argument("--write-laws", action="store_true", help="Regenerate laws-manifest.json and LAWS.md")
+    parser.add_argument("--contracts", action="store_true", help="Run Rust source-contract drift check")
+    parser.add_argument("--oracle-test", action="store_true", help="Run compiled Lean oracle self-tests")
+    parser.add_argument("--clean", action="store_true", help="Remove formal/.lake build cache")
+    parser.add_argument("--all", action="store_true", help="Run full verification pipeline")
+    args = parser.parse_args()
+
+    formal_dir = Path(__file__).resolve().parent.parent
+
+    if not any([args.build, args.audit, args.write_laws, args.contracts, args.oracle_test, args.clean, args.all]):
+        args.all = True
+
+    timings: list[tuple[str, float]] = []
+    try:
+        if args.all or args.build:
+            timings.append(("lake build --wfail", run_step("lake build --wfail", ["lake", "build", "--wfail"], formal_dir)))
+        if args.all or args.audit or args.write_laws:
+            cmd = ["lake", "env", "lean", "--run", "Audit.lean"]
+            if args.write_laws:
+                cmd.append("write")
+            timings.append(("kernel axiom audit", run_step("kernel axiom audit", cmd, formal_dir)))
+        if args.all or args.contracts:
+            timings.append((
+                "source contracts",
+                run_step("source contracts", [sys.executable, str(formal_dir / "tools" / "check_contracts.py")], formal_dir),
+            ))
+        if args.all or args.oracle_test:
+            timings.append(("oracle self-test", run_oracle_tests(formal_dir)))
+        if args.clean:
+            timings.append(("lake clean", run_step("lake clean", ["lake", "clean"], formal_dir)))
+    except RuntimeError as exc:
+        print(f"[ferroui-verify] ERROR: {exc}", file=sys.stderr)
+        return 1
+
+    total = sum(dt for _, dt in timings)
+    print("\n=== FerroLean Verification Profile ===")
+    for name, dt in timings:
+        print(f"  {name:<24} {dt:>6.2f}s")
+    print(f"  {'TOTAL':<24} {total:>6.2f}s")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

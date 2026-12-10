@@ -1,0 +1,136 @@
+{
+  "suite": "FerroLean",
+  "description": "Machine-checked source contracts coupling FerroUI Rust production sources directly to Lean 4 proofs.",
+  "contracts": [
+    {
+      "id": "binding_priority.animation",
+      "file": "src/FerroUI.Base/data/binding_priority.rs",
+      "pattern": "Animation\\s*=\\s*(-?\\d+)",
+      "expected": "-1"
+    },
+    {
+      "id": "binding_priority.local_value",
+      "file": "src/FerroUI.Base/data/binding_priority.rs",
+      "pattern": "LocalValue\\s*=\\s*(-?\\d+)",
+      "expected": "0"
+    },
+    {
+      "id": "binding_priority.style_trigger",
+      "file": "src/FerroUI.Base/data/binding_priority.rs",
+      "pattern": "StyleTrigger\\s*=\\s*(-?\\d+)",
+      "expected": "1"
+    },
+    {
+      "id": "binding_priority.template",
+      "file": "src/FerroUI.Base/data/binding_priority.rs",
+      "pattern": "Template\\s*=\\s*(-?\\d+)",
+      "expected": "2"
+    },
+    {
+      "id": "binding_priority.style",
+      "file": "src/FerroUI.Base/data/binding_priority.rs",
+      "pattern": "Style\\s*=\\s*(-?\\d+)",
+      "expected": "3"
+    },
+    {
+      "id": "binding_priority.inherited",
+      "file": "src/FerroUI.Base/data/binding_priority.rs",
+      "pattern": "Inherited\\s*=\\s*(-?\\d+)",
+      "expected": "4"
+    },
+    {
+      "id": "binding_priority.unset",
+      "file": "src/FerroUI.Base/data/binding_priority.rs",
+      "pattern": "Unset\\s*=\\s*(i32::MAX)"
+    },
+    {
+      "id": "frame_priority.formula",
+      "file": "src/FerroUI.Base/property_store/frame_priority.rs",
+      "pattern": "FramePriority\\(\\(p \\* 3 \\+ type_ as i32\\) as i8\\)"
+    },
+    {
+      "id": "binding_value.unset",
+      "file": "src/FerroUI.Base/data/binding_value.rs",
+      "pattern": "const\\s+UNSET_VALUE\\s*=\\s*(\\d+);",
+      "expected": "0"
+    },
+    {
+      "id": "binding_value.do_nothing",
+      "file": "src/FerroUI.Base/data/binding_value.rs",
+      "pattern": "const\\s+DO_NOTHING\\s*=\\s*(\\d+);",
+      "expected": "1"
+    },
+    {
+      "id": "binding_value.has_value",
+      "file": "src/FerroUI.Base/data/binding_value.rs",
+      "pattern": "const\\s+HAS_VALUE\\s*=\\s*(0x[0-9A-Fa-f]+);",
+      "expected": "0x0100"
+    },
+    {
+      "id": "binding_value.has_error",
+      "file": "src/FerroUI.Base/data/binding_value.rs",
+      "pattern": "const\\s+HAS_ERROR\\s*=\\s*(0x[0-9A-Fa-f]+);",
+      "expected": "0x0200"
+    },
+    {
+      "id": "layout_manager.max_passes",
+      "file": "src/FerroUI.Base/layout/layout_manager.rs",
+      "pattern": "const\\s+MAX_PASSES:\\s*i32\\s*=\\s*(\\d+);",
+      "expected": "10"
+    },
+    {
+      "id": "reactive.short_list",
+      "file": "src/FerroUI.View/reactive.rs",
+      "pattern": "const\\s+SHORT_LIST:\\s*usize\\s*=\\s*(\\d+);",
+      "expected": "16"
+    },
+    {
+      "id": "routed_event.direct",
+      "file": "src/FerroUI.Base/interactivity/routed_event.rs",
+      "pattern": "const\\s+DIRECT\\s*=\\s*(0x[0-9A-Fa-f]+);",
+      "expected": "0x01"
+    },
+    {
+      "id": "routed_event.tunnel",
+      "file": "src/FerroUI.Base/interactivity/routed_event.rs",
+      "pattern": "const\\s+TUNNEL\\s*=\\s*(0x[0-9A-Fa-f]+);",
+      "expected": "0x02"
+    },
+    {
+      "id": "routed_event.bubble",
+      "file": "src/FerroUI.Base/interactivity/routed_event.rs",
+      "pattern": "const\\s+BUBBLE\\s*=\\s*(0x[0-9A-Fa-f]+);",
+      "expected": "0x04"
+    },
+    {
+      "id": "selector_match.order",
+      "file": "src/FerroUI.Base/styling/selector_match.rs",
+      "pattern": "NeverThisType.*NeverThisInstance.*Sometimes.*AlwaysThisInstance.*AlwaysThisType",
+      "dotall": true
+    },
+    {
+      "id": "xaml.max_element_depth",
+      "file": "external/XamlX/src/XamlX/parsers/x_document_xaml_parser.rs",
+      "pattern": "const\\s+MAX_ELEMENT_DEPTH:\\s*usize\\s*=\\s*(\\d+);",
+      "expected": "256"
+    },
+    {
+      "id": "xaml.max_extension_depth",
+      "file": "external/XamlX/src/XamlX/parsers/system_xaml_markup_extension_parser/system_xaml_markup_extension_parser.rs",
+      "pattern": "const\\s+MAX_EXTENSION_DEPTH:\\s*usize\\s*=\\s*(\\d+);",
+      "expected": "128"
+    },
+    {
+      "id": "value_store.reevaluate_values_preserves_local_under_animation",
+      "file": "src/FerroUI.Base/property_store/value_store.rs",
+      "pattern": "if value\\.can_remove\\(\\) \\{\\s*if value\\.base_priority\\(\\) == BindingPriority::Unset \\{.*value\\.remove_animation\\(owner\\);",
+      "dotall": true
+    },
+    {
+      "id": "mount.patch_list_occurrence_paired_values",
+      "file": "src/FerroUI.View/mount.rs",
+      "pattern": "let mut used_new: Vec<bool> = Vec::new\\(\\);.*\\*paired == new_idx",
+      "dotall": true
+    }
+  ]
+}

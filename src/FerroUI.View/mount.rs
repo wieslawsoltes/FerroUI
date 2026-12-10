@@ -229,7 +229,7 @@ impl Host {
     /// (the fewest moves), the others are moved, and the new ones inserted.
     /// The places of controls are found through a map that each move and
     /// insertion updates over the range it shifts.
-    fn patch_list(&self, start: usize, old: &[Placed], new: &[Placed]) {
+    pub(crate) fn patch_list(&self, start: usize, old: &[Placed], new: &[Placed]) {
         fn identity(item: &Placed) -> Option<usize> {
             match item {
                 Placed::Control(control) => Some(&**control as *const Control as usize),
@@ -238,18 +238,37 @@ impl Host {
         }
         let new_index: HashMap<usize, usize> =
             new.iter().enumerate().filter_map(|(i, item)| Some((identity(item)?, i))).collect();
-        let new_place = |item: &Placed| -> Option<usize> {
-            match identity(item) {
+        // Pair each item in `old` with at most one distinct index in `new`. For `Placed::Value`,
+        // identical values can repeat (e.g. `["A", "A"]`); consuming each matched `new` slot once
+        // in forward order prevents duplicate values from aliasing onto the first match
+        // (verified by `FerroLean.Reactive.fixed_patchList_exact_for_all_lists`).
+        let mut used_new: Vec<bool> = Vec::new();
+        let mut old_to_new: Vec<Option<usize>> = Vec::with_capacity(old.len());
+        for item in old {
+            let place = match identity(item) {
                 Some(id) => new_index.get(&id).copied(),
-                None => new.iter().position(|other| other.same(item)),
-            }
-        };
+                None => {
+                    if used_new.is_empty() {
+                        used_new.resize(new.len(), false);
+                    }
+                    let found = new
+                        .iter()
+                        .enumerate()
+                        .position(|(idx, other)| !used_new[idx] && other.same(item));
+                    if let Some(idx) = found {
+                        used_new[idx] = true;
+                    }
+                    found
+                }
+            };
+            old_to_new.push(place);
+        }
 
         // 1. What is gone, from the end so that the places hold.
         let mut kept: Vec<Placed> = Vec::with_capacity(old.len());
         let mut places: Vec<usize> = Vec::with_capacity(old.len());
         for (j, item) in old.iter().enumerate().rev() {
-            match new_place(item) {
+            match old_to_new[j] {
                 Some(place) => {
                     kept.push(item.clone());
                     places.push(place);
@@ -263,20 +282,25 @@ impl Host {
         // 2. The kept children in the longest increasing subsequence of
         //    their new places stay where they are.
         let stationary = longest_increasing_subsequence(&places);
-        let mut current: Vec<(Placed, bool)> =
-            kept.into_iter().enumerate().map(|(k, item)| (item, stationary.contains(&k))).collect();
+        // Each entry records `(item, stays_in_lis, paired_new_index)`.
+        let mut current: Vec<(Placed, bool, usize)> = kept
+            .into_iter()
+            .zip(places)
+            .enumerate()
+            .map(|(k, (item, place))| (item, stationary.contains(&k), place))
+            .collect();
         // A few moves: the places of controls come from a map that each move
         // and insertion updates over the range it shifts. Many moves (a list
         // sorted another way): every move shifts long ranges, and a scan of
         // the list costs less than keeping the map.
-        let moves = current.iter().filter(|(_, stays)| !stays).count() + new.len() - current.len();
+        let moves = current.iter().filter(|(_, stays, _)| !stays).count() + new.len() - current.len();
         let use_map = moves <= 16;
         let mut index: HashMap<usize, usize> = if use_map {
-            current.iter().enumerate().filter_map(|(k, (item, _))| Some((identity(item)?, k))).collect()
+            current.iter().enumerate().filter_map(|(k, (item, _, _))| Some((identity(item)?, k))).collect()
         } else {
             HashMap::new()
         };
-        let reindex = |current: &[(Placed, bool)], index: &mut HashMap<usize, usize>, range: std::ops::Range<usize>| {
+        let reindex = |current: &[(Placed, bool, usize)], index: &mut HashMap<usize, usize>, range: std::ops::Range<usize>| {
             if use_map {
                 for k in range {
                     if let Some(id) = identity(&current[k].0) {
@@ -285,10 +309,11 @@ impl Host {
                 }
             }
         };
-        let position = |current: &[(Placed, bool)], index: &HashMap<usize, usize>, item: &Placed| -> Option<usize> {
+        let position = |current: &[(Placed, bool, usize)], index: &HashMap<usize, usize>, new_idx: usize, item: &Placed| -> Option<usize> {
             match identity(item) {
                 Some(id) if use_map => index.get(&id).copied(),
-                _ => current.iter().position(|(entry, _)| entry.same(item)),
+                Some(_) => current.iter().position(|(entry, _, _)| entry.same(item)),
+                None => current.iter().position(|(_, _, paired)| *paired == new_idx),
             }
         };
 
@@ -297,7 +322,7 @@ impl Host {
         let mut next: usize = current.len();
         for i in (0..new.len()).rev() {
             let target = next;
-            match position(&current, &index, &new[i]) {
+            match position(&current, &index, i, &new[i]) {
                 Some(j) if current[j].1 => next = j,
                 Some(j) => {
                     let to = if j < target { target - 1 } else { target };
@@ -311,7 +336,7 @@ impl Host {
                 }
                 None => {
                     self.insert_at(start + target, &new[i]);
-                    current.insert(target, (new[i].clone(), true));
+                    current.insert(target, (new[i].clone(), true, i));
                     let end = current.len();
                     reindex(&current, &mut index, target..end);
                     next = target;
