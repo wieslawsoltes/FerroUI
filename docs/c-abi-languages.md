@@ -260,7 +260,24 @@ A library for one application serves the bindings of its manifest and nothing el
 another manifest stops at start with both fingerprints. The full library (fingerprint `0`) serves
 every binding, for development.
 
-## 9. Checklist
+## 9. Images, event data and animations in the generated bindings
+
+The generated bindings of C++, C#, Dart, Go, Python, Swift and Zig wrap three parts of the ABI the same
+way in every language, so an application does not call them raw:
+
+| Part | What the bindings have | Reference |
+| --- | --- | --- |
+| Bitmaps and the shared-buffer pattern (group `images`) | `Bitmap` (create, from pixels, decode, native format, pixel size, generation, write and read a rectangle) and `BufferLock`, whose memory is the bitmap's own (a `std::uint8_t*` row, a `Span<byte>`, a `[]byte`, a `Uint8List`, a ctypes array, an `UnsafeMutableBufferPointer`, a `[]u8`) and whose release is the end of a scope where the language has one (a destructor, `using`, `with`, `deinit`) | docs/c-abi.md, section 20 |
+| The data of the event being handled (core) | `Event` (or `event::`, `Event*` functions, `event*` in Zig): `value(field)`, `text()`, `set_handled`, `source`, `capture`, with the fields as constants, and `focus_move` | docs/c-abi.md, section 22 |
+| Animations (group `animations`) | `KeyFrameAnimation` (key frames, easing, timing, start), `AnimationRun` (pause, resume, seek, stop) and the manual clock | docs/c-abi.md, section 24 |
+
+A selection that leaves a group out of its manifest (`abi`) gets none of its wrappers, since a library
+built for it does not export the calls. The text, geometry and accessibility calls of sections 21 and 23
+serve classes written in another language, which the generated bindings of these languages do not
+make yet: Osprey declares them, and C calls them directly. Each binding test
+(`samples/CApi/<language>/binding_test`) exercises the wrappers.
+
+## 10. Checklist
 
 - Generated binding, or constant IDs looked up once.
 - Version and fingerprint checked at start.
