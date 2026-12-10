@@ -1137,7 +1137,14 @@ fn loader_table(
     source.push_str(&format!(
         "    {parameter}: ::core::option::Option<&::std::rc::Rc<dyn ::ferroui_base::metadata::IServiceProvider>>,\n"
     ));
-    source.push_str("    uri: &str,\n");
+    // A table without entries (a class without a constructor the table can call, and no
+    // loadable document) compares no URI.
+    let uri = if constructor.is_some() || !loadable.is_empty() {
+        "uri"
+    } else {
+        "_uri"
+    };
+    source.push_str(&format!("    {uri}: &str,\n"));
     source.push_str(") -> ::core::result::Result<::core::option::Option<::ferroui_base::BoxedValue>, ::ferroui_markup_xaml::XamlLoadError> {\n");
     // The class has an entry when it has a constructor the table can call.
     for index in constructor.iter().map(|_| 0).chain(loadable.iter().copied()) {
@@ -1167,6 +1174,36 @@ fn loader_table(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Not from upstream (#2046): the loader table of a class file names only the parameters it
+    /// uses, so that a class without an entry is no `unused_variables` warning of its crate.
+    #[test]
+    fn loader_table_without_entries_uses_no_parameter() {
+        let empty = loader_table(&[], &[], &[], "crate::Fixture", None);
+        assert!(empty.contains("    _service_provider: "), "{empty}");
+        assert!(empty.contains("    _uri: &str,\n"), "{empty}");
+        assert!(!empty.contains("#[allow("), "{empty}");
+
+        let constructor = Constructor::Parameterless("new".to_string());
+        let documents = [(
+            "Fixture.xaml".to_string(),
+            "Fixture".to_string(),
+            Some("ferres://app/Fixture.xaml".to_string()),
+        )];
+        let table = loader_table(
+            &documents,
+            &["build_fixture".to_string()],
+            &[],
+            "crate::Fixture",
+            Some(&constructor),
+        );
+        assert!(table.contains("    _service_provider: "), "{table}");
+        assert!(table.contains("    uri: &str,\n"), "{table}");
+        assert!(
+            table.contains("    if rt::uri_equals(uri, \"ferres://app/Fixture.xaml\", \"\") {\n"),
+            "{table}"
+        );
+    }
 
     /// Not from upstream: `x:ClassModifier` as `XamlCompilerTaskExecutor` reads it.
     #[test]
