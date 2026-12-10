@@ -1993,6 +1993,7 @@ dependencies = [
  "bitflags 2.13.2",
  "ferroui-build-scan",
  "ferroui-ident-macros",
+ "ferroui-markup-syntax",
  "ferroui-system",
  "icu_locale_core",
  "libc",
@@ -2970,6 +2971,7 @@ version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-markup-syntax",
  "url",
 ]
 
@@ -2992,6 +2994,13 @@ dependencies = [
  "ferroui-markup-property-alias-library",
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
+]
+
+[[package]]
+name = "ferroui-markup-syntax"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-system",
 ]
 
 [[package]]
