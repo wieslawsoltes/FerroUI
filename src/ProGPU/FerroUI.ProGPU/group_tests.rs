@@ -140,7 +140,7 @@ fn visual(
 #[test]
 fn a_frame_of_groups_draws_the_pixels_of_its_commands() {
     let Some(mut frames) = Frames::new() else {
-        eprintln!("skipped: no WebGPU device");
+        crate::skip_or_fail_gpu_test("no WebGPU device");
         return;
     };
     let (red, green, blue) = (solid(220, 30, 30), solid(30, 180, 60), solid(40, 60, 220));
@@ -206,7 +206,7 @@ fn a_frame_of_groups_draws_the_pixels_of_its_commands() {
 #[test]
 fn a_frame_with_a_clear_inside_is_drawn_as_its_pieces() {
     let Some(mut frames) = Frames::new() else {
-        eprintln!("skipped: no WebGPU device");
+        crate::skip_or_fail_gpu_test("no WebGPU device");
         return;
     };
     let red = solid(220, 30, 30);
