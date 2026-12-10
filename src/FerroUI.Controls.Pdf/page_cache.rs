@@ -254,7 +254,10 @@ impl PageTextureCache {
                 continue;
             }
             let reservation = loop {
-                match self.budget.reserve(self.metadata(tile)) {
+                // Each attempt describes the texture again (a new sequence number); the description
+                // is made before the budget is borrowed.
+                let metadata = self.metadata(tile);
+                match self.budget.reserve(metadata) {
                     Ok(reservation) => break Some(reservation),
                     Err(FrameError::BudgetExceeded) if self.evict_farther_than(request.distance) => {}
                     Err(_) => break None,

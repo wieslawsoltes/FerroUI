@@ -1775,7 +1775,9 @@ fn crate_file_with_plan(
         }
         // A document that is not public (`x:ClassModifier`) and that the documents of its
         // group only merge has a build function nothing calls: its content is in theirs.
-        text.push_str("#[allow(dead_code)]\n");
+        // The values of the documents are written as they are, so a number of the markup
+        // that is close to a constant (an angle of pi) is not a lint of the crate.
+        text.push_str("#[allow(dead_code, clippy::approx_constant)]\n");
         text.push_str(&format!("pub mod {module} {{\n"));
         text.push_str(&format!("    include!({});\n", rust_string_literal(&path.display().to_string())));
         text.push_str("}\n");
@@ -2037,9 +2039,10 @@ mod tests {
         let card = model.find_type("Card").expect("the class of the dependent crate");
         assert_eq!(card.registered[0].name.as_deref(), Some("Background"));
         assert_eq!(card.base.as_ref().map(|base| base.text.as_str()), Some("::fixture::controls::border::Border"));
-        // The models are read back as a set, the dependency through the file that names it.
+        // The models are read back as a set, the dependency through the file that names it, and
+        // before the model that depends on it (the order crates register at run time).
         let (models, files) = ModelSet::read(&[out.join("dependent").join("dependent.xamlmeta")]).expect("the two files");
-        assert_eq!(models.iter().map(|model| model.name.as_str()).collect::<Vec<_>>(), ["dependent", "Fixture"]);
+        assert_eq!(models.iter().map(|model| model.name.as_str()).collect::<Vec<_>>(), ["Fixture", "dependent"]);
         assert_eq!(files.len(), 2);
 
         let missing = Build::new(fixtures.join("dependent"), out.join("missing"), "dependent", Vec::new()).source_root("main.rs").export_metadata().execute();

@@ -1,10 +1,13 @@
+use crate::panel::PanelImplExt;
 use crate::{Control, ControlImpl, Panel, PanelImpl};
+use ferroui_base::collections::NotifyCollectionChangedEventArgs;
 use ferroui_base::input::{INavigableContainer, InputElement, InputElementImpl, NavigationDirection};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::LayoutableImpl;
 use ferroui_base::{
     ferro_class, ferro_impl_classes, ferro_property, instantiate, AttachedProperty, FerroObject, FerroObjectImpl, FerroProperty, Point, Rect, Ref, Size, StyledElementImpl, Visual, VisualImpl,
 };
+use std::cell::Cell;
 
 /// A panel that displays child controls at arbitrary locations.
 ///
@@ -15,6 +18,8 @@ use ferroui_base::{
 #[repr(C)]
 pub struct Canvas {
     base: Panel,
+    child_offsets_dirty: Cell<bool>,
+    has_right_or_bottom: Cell<bool>,
 }
 
 ferro_class! {
@@ -25,9 +30,16 @@ ferro_class! {
 }
 ferroui_base::ferro_class_info!(Canvas { new: Canvas::new });
 
-ferro_impl_classes!(Canvas: StyledElementImpl, VisualImpl, InteractiveImpl, InputElementImpl, ControlImpl, PanelImpl);
+ferro_impl_classes!(Canvas: StyledElementImpl, VisualImpl, InteractiveImpl, InputElementImpl, ControlImpl);
 
 ferroui_base::ferro_impl_classes!(Canvas: FerroObjectImpl);
+
+impl PanelImpl for Canvas {
+    fn children_changed(this: &Self, e: &NotifyCollectionChangedEventArgs<'_, Ref<Control>>) {
+        this.child_offsets_dirty.set(true);
+        Self::parent_children_changed(this, e);
+    }
+}
 
 impl LayoutableImpl for Canvas {
     /// The measure below gives every child an infinite size and wants none of its own, whatever
@@ -47,6 +59,16 @@ impl LayoutableImpl for Canvas {
     }
 
     fn arrange_override(this: &Self, final_size: Size) -> Size {
+        let offsets_dirty = this.child_offsets_dirty.replace(false);
+        if !offsets_dirty && !this.has_right_or_bottom.get() {
+            for child in this.children().snapshot().iter() {
+                if !child.is_arrange_valid() {
+                    this.arrange_child(child, final_size);
+                }
+            }
+            return final_size;
+        }
+        this.has_right_or_bottom.set(false);
         for child in this.children().snapshot().iter() {
             this.arrange_child(child, final_size);
         }
@@ -56,7 +78,7 @@ impl LayoutableImpl for Canvas {
 }
 
 impl CanvasImpl for Canvas {
-    fn arrange_child(_this: &Self, child: &Ref<Control>, final_size: Size) {
+    fn arrange_child(this: &Self, child: &Ref<Control>, final_size: Size) {
         let mut x = 0.0;
         let mut y = 0.0;
         let element_left = Self::get_left(child);
@@ -67,6 +89,7 @@ impl CanvasImpl for Canvas {
             // Arrange with right.
             let element_right = Self::get_right(child);
             if !element_right.is_nan() {
+                this.has_right_or_bottom.set(true);
                 x = final_size.width - child.desired_size().width - element_right;
             }
         }
@@ -77,6 +100,7 @@ impl CanvasImpl for Canvas {
         } else {
             let element_bottom = Self::get_bottom(child);
             if !element_bottom.is_nan() {
+                this.has_right_or_bottom.set(true);
                 y = final_size.height - child.desired_size().height - element_bottom;
             }
         }
@@ -118,17 +142,33 @@ ferroui_base::ferro_properties! { impl Canvas {
 impl Canvas {
     fn static_constructor() {
         Visual::clip_to_bounds_property().override_default_value::<Canvas>(false);
-        Panel::affects_parent_arrange::<Canvas>(&[
+        for property in [
             Self::left_property().as_property(),
             Self::top_property().as_property(),
             Self::right_property().as_property(),
             Self::bottom_property().as_property(),
-        ]);
+        ] {
+            property
+                .changed()
+                .subscribe(|e| {
+                    let control = e.sender().downcast_ref::<Control>();
+                    let parent = control.and_then(|c| c.visual_parent());
+                    if let Some(canvas) = parent.as_ref().and_then(|p| p.downcast_ref::<Canvas>()) {
+                        canvas.child_offsets_dirty.set(true);
+                        canvas.invalidate_arrange();
+                    }
+                })
+                .detach();
+        }
     }
 
     /// Creates the class data; see [`ferroui_base::FerroObject::construct`].
     pub fn construct() -> Self {
-        Self { base: Panel::construct() }
+        Self {
+            base: Panel::construct(),
+            child_offsets_dirty: Cell::new(true),
+            has_right_or_bottom: Cell::new(false),
+        }
     }
 
     pub fn new() -> Ref<Self> {

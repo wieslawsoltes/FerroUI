@@ -3,7 +3,7 @@
 
 mod app;
 mod bitmap;
-#[cfg(target_os = "emscripten")]
+#[cfg(any(target_os = "emscripten", test))]
 mod browser_external_objects;
 mod color_glyph;
 mod context;
@@ -26,10 +26,11 @@ mod glyph_run;
 mod gpu;
 mod groups;
 mod layer;
+mod metal_libraries;
 mod notes;
 mod outline_log;
 mod perf;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 mod pipelined_layer;
 mod platform;
 mod region;
@@ -39,7 +40,7 @@ mod shared_frame;
 mod targets;
 mod text_shaper;
 mod typeface;
-#[cfg(any(target_os = "linux", windows))]
+#[cfg(any(target_os = "linux", windows, target_os = "android"))]
 mod window_surface;
 
 pub use app::{initialize, initialize_direct_ot_text_shaping, initialize_text_shaping, ProGpuApplicationExtensions};
@@ -51,11 +52,13 @@ pub use drawing_context::ProGpuDrawingContext;
 pub use font_manager::ProGpuFontManager;
 pub use glyph_run::{ProGpuGlyphRun, RunGlyph};
 pub use layer::ProGpuLayer;
+pub use metal_libraries::register_metal_libraries;
 pub use platform::ProGpuPlatformRenderInterface;
 pub use region::ProGpuRegion;
 pub use targets::IBrowserWebGpuPlatformSurface;
 pub use geometry::{path_data_of, PathBuilder, PathData, ProGpuGeometry, ProGpuStreamGeometryBuilder, ProGpuTransformedGeometry};
 pub use scene::{SceneBuildError, SceneBuilder};
+pub use scene3d::scenes_drawn_on_gpu as scene3d_scenes_drawn_on_gpu;
 pub use shared_frame::ProGpuSharedFrameBitmap;
 pub use text_shaper::{ProGpuShaperTypeface, ProGpuTextShaper};
 pub use typeface::ProGpuTypeface;
@@ -74,6 +77,17 @@ mod media_interop_tests;
 mod platform_tests;
 #[cfg(test)]
 mod shaping_edit_tests;
+#[cfg(test)]
+pub(crate) fn skip_or_fail_gpu_test(reason: impl std::fmt::Display) {
+    if matches!(
+        std::env::var("FERROUI_PROGPU_TEST_REQUIRE").ok().as_deref(),
+        Some("1" | "true" | "TRUE" | "yes")
+    ) {
+        panic!("FERROUI_PROGPU_TEST_REQUIRE=1: required GPU test could not run: {reason}");
+    }
+    eprintln!("skipped: {reason}");
+}
+
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

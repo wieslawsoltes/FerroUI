@@ -129,10 +129,16 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
         }),
         section("Menus & Flyouts", Icons::MENUS, &mut unavailable, |s| {
             s.add("/Pages/CommandBarPage.xaml", "CommandBar", Icons::TERMINAL, "A toolbar of commands with an overflow menu");
+            // Not from upstream: CommandBarFlyout of WinUI (docs/porting/winui-controls.md, section 10.17).
+            s.add("/Pages/CommandBarFlyoutPage.xaml", "CommandBarFlyout", Icons::FLYOUT, "A flyout of commands with a menu of more commands");
             s.add("/Pages/ContextFlyoutPage.xaml", "ContextFlyout", Icons::MENU, "Attach flyouts shown on right-click");
             s.add("/Pages/ContextMenuPage.xaml", "ContextMenu", Icons::MENU, "Traditional right-click context menus");
             s.add("/Pages/FlyoutsPage.xaml", "Flyouts", Icons::FLYOUT, "Lightweight popups anchored to controls");
             s.add("/Pages/MenuPage.xaml", "Menu", Icons::MENU, "Menu bars with nested menu items");
+            // Not from upstream: XamlUICommand and StandardUICommand of WinUI (docs/porting/winui-controls.md,
+            // section 10.16).
+            s.add("/Pages/StandardUICommandPage.xaml", "StandardUICommand", Icons::TERMINAL, "Platform commands with their label, icon and shortcut");
+            s.add("/Pages/XamlUICommandPage.xaml", "XamlUICommand", Icons::TERMINAL, "A command that carries its label, icon, shortcut and description");
         }),
         section("Navigation & Pages", Icons::HAMBURGER_UNREAD, &mut unavailable, |s| {
             // Not from upstream: BreadcrumbBar of WinUI (docs/porting/winui-controls.md, section 10.11).
@@ -155,6 +161,8 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/TabStripPage.xaml", "TabStrip", Icons::TAB, "A standalone strip of selectable tabs");
             // Not from upstream: TabView of WinUI (#418).
             s.add("/Pages/TabViewPage.xaml", "TabView", Icons::TAB, "Tabs that can be added and closed, with three width modes");
+            // Not from upstream: guided workflows (docs/wizard.md).
+            s.add("/Pages/WizardPage.xaml", "Wizard", Icons::NAVIGATION, "Guided workflows over the application's own controls");
         }),
         section("Layout", Icons::LAYOUTS, &mut unavailable, |s| {
             s.add("/Pages/BorderPage.xaml", "Border", Icons::BORDER, "Decorate elements with borders and corner radii");
@@ -170,6 +178,8 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add("/Pages/ScrollViewPage.xaml", "ScrollView", Icons::SCROLL, "WinUI's scroller with a presenter, scroll bars and animated view changes");
             // Not from upstream: AnnotatedScrollBar of WinUI (docs/porting/winui-controls.md, section 10.13).
             s.add("/Pages/AnnotatedScrollBarPage.xaml", "AnnotatedScrollBar", Icons::SCROLL, "WinUI's scroll bar with labels and a detail label for a ScrollView");
+            // Not from upstream: VariableSizedWrapGrid of WinUI (docs/porting/winui-controls.md, section 10.19).
+            s.add("/Pages/VariableSizedWrapGridPage.xaml", "VariableSizedWrapGrid", Icons::GRID, "Tiles that span rows and columns of one cell size");
             s.add("/Pages/ViewboxPage.xaml", "Viewbox", Icons::VIEWBOX, "Scale content to fit available space");
             // Not from upstream: WinUI's visual state manager.
             s.add("/Pages/VisualStatesPage.xaml", "Visual States", Icons::LAYOUT, "WinUI visual state groups, states and setters");
@@ -184,6 +194,9 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             s.add_page(crate::media_samples::camera_page, "Camera", Icons::IMAGE, "Camera discovery, consent, preview and still photos");
             s.add_page(crate::media_samples::qr_page, "QR codes", Icons::TARGET, "Offline QR images and optional live camera recognition");
             s.add("/Pages/AcrylicPage.xaml", "Acrylic", Icons::BLUR, "Translucent acrylic window materials");
+            // Not from upstream: AnimatedIcon and AnimatedVisualPlayer of WinUI (ferroui-animated-visuals, #557).
+            s.add("/Pages/AnimatedIconPage.xaml", "AnimatedIcon", Icons::SPARKLE, "Icons that animate between the states of their control");
+            s.add("/Pages/AnimatedVisualPlayerPage.xaml", "AnimatedVisualPlayer", Icons::MEDIA, "Lottie animations and animated visuals on the compositor");
             s.add("/Pages/BitmapCachePage.xaml", "BitmapCache", Icons::LIGHTNING, "Cache visuals as bitmaps for performance");
             s.add("/Pages/CustomDrawing.xaml", "Custom Drawing", Icons::BRUSH, "Render custom geometry in code");
             s.add_page(|| crate::pages::implicit_transitions_page::page().upcast(), "Implicit transitions", Icons::BRUSH, "Opacity, rotation, scale and translation that animate when they change");
@@ -255,6 +268,9 @@ pub(super) fn page_sections() -> (Vec<Rc<HomeSection>>, Vec<UnavailablePage>) {
             // Not from upstream: InfoBadge and InfoBar of WinUI (docs/porting/winui-controls.md).
             s.add("/Pages/InfoBadgePage.xaml", "InfoBadge", Icons::DOTS, "A dot, number or icon that draws attention");
             s.add("/Pages/InfoBarPage.xaml", "InfoBar", Icons::INFO, "Inline app-wide messages by severity");
+            // Not from upstream: the contextual help library (docs/context-help.md).
+            s.add("/Pages/HelpCardPage.xaml", "HelpCard", Icons::INFO, "The help of one topic with history and actions");
+            s.add("/Pages/HelpOverlayPage.xaml", "HelpOverlay", Icons::TARGET, "Help beside the control it explains, with a spotlight");
             s.add("/Pages/NotificationsPage.xaml", "Notifications", Icons::BELL, "Toast-style in-app notifications");
             s.add("/Pages/ProgressBarPage.xaml", "ProgressBar", Icons::PROGRESS, "Determinate and indeterminate progress");
             // Not from upstream: ProgressRing of WinUI (docs/porting/winui-controls.md).
