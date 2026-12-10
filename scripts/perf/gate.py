@@ -262,6 +262,22 @@ FRAME_FACTORS = {"ui_ms_per_frame": 1.0, "render_ms_per_frame": 1.5, "wall_ms_pe
                  # waited for the device to draw it.
                  "device_wait_ms_per_frame": 1.5}
 FRAME_FLOOR_MS = 0.05
+# - Over-time frame distribution metrics emitted by the Cranpose / frame gate (`tests/frame_gate.rs`):
+#   averages alone hide periodic frame drops, cache/atlas eviction cliffs, and progressive slowdowns
+#   (e.g. `patchwork/17`). Tail percentiles and rolling bursts gate against regressions in frame
+#   stability alongside the mean.
+OVERTIME_FACTORS = {
+    "wall_p95_ms": (1.5, 0.20),
+    "wall_p99_ms": (2.0, 0.50),
+    "worst_window_ms": (1.5, 0.25),
+}
+# Progressive over-time slowdown (late-quarter mean / early-quarter mean) and hitch rate
+# (% of frames > max(2 * p50, p50 + 4 ms)).
+DRIFT_RATIO_LIMIT = 1.25
+DRIFT_DELTA_MIN = 0.05
+DRIFT_FLOOR_MS = 0.50
+SPIKE_PCT_LIMIT = 3.0
+SPIKE_PCT_DELTA = 2.0
 # - The start of a scene (the frame benchmarks): its build, its show (first layout, recording
 #   and commit) and, for the scenes of the start, the time from the show to the first frame are
 #   measured once a run, so a round has one sample of each: 1.5 for the parts, 1 for their sum.
@@ -332,6 +348,25 @@ class Metric:
 
 
 @dataclass
+class Timeline:
+    """Over-time frame-wall distribution and sequential timeline buckets from one `GATE {...}` line."""
+
+    bench: str
+    wall_p50_ms: float
+    wall_p95_ms: float
+    wall_p99_ms: float
+    wall_max_ms: float
+    worst_window_ms: float
+    early_mean_ms: float
+    late_mean_ms: float
+    drift_ratio: float
+    spike_count: int
+    spike_pct: float
+    # Sequential time-ordered buckets of (bucket_mean_ms, bucket_max_ms).
+    buckets: list[tuple[float, float]] = field(default_factory=list)
+
+
+@dataclass
 class Side:
     name: str  # "base" or "candidate"
     root: Path
@@ -342,6 +377,8 @@ class Side:
     failed: set[str] = field(default_factory=set)
     # The instructions of an operation of a benchmark, a value a round, by the key of its time.
     instructions: dict[str, list[float]] = field(default_factory=dict)
+    # Per-benchmark over-time frame timelines, one entry per measured round.
+    timelines: dict[str, list[Timeline]] = field(default_factory=dict)
     # The render backend of the frames, gauntlet and window suites (`--backend`, `--base-backend`).
     backend: str = "skia"
 
@@ -436,6 +473,10 @@ def parse_gate(output: str) -> list[tuple[Metric, float]]:
                 metric = Metric(f"{bench} {name}", "ms", factor, FRAME_FLOOR_MS)
                 scale = presented if name in PRESENTED_FRAME_TIMES else 1.0
                 found.append((metric, float(record[name]) * scale))
+        for name, (factor, floor) in OVERTIME_FACTORS.items():
+            if name in record:
+                metric = Metric(f"{bench} {name}", "ms", factor, floor)
+                found.append((metric, float(record[name]) * presented))
         for name, factor in STARTUP_FACTORS.items():
             if name in record:
                 metric = Metric(f"{bench} {name}", "ms", factor, STARTUP_FLOOR_MS)
@@ -481,6 +522,40 @@ def parse_gate_instructions(output: str) -> dict[str, float]:
             if name in record:
                 counted[f"{record['bench']} {name}"] = instructions
     return counted
+
+
+def parse_gate_timelines(output: str) -> dict[str, Timeline]:
+    """Parses over-time frame timelines and tail statistics from `GATE {...}` lines."""
+    timelines: dict[str, Timeline] = {}
+    for line in output.splitlines():
+        match = GATE_LINE.match(line.strip())
+        if not match:
+            continue
+        record = json.loads(match.group(1))
+        if "timeline_ms" not in record or "wall_p95_ms" not in record:
+            continue
+        bench = record["bench"]
+        scale = presented_frames(record)
+        raw_buckets = record.get("timeline_ms") or []
+        buckets: list[tuple[float, float]] = []
+        for entry in raw_buckets:
+            if isinstance(entry, (list, tuple)) and len(entry) >= 2:
+                buckets.append((float(entry[0]) * scale, float(entry[1]) * scale))
+        timelines[bench] = Timeline(
+            bench=bench,
+            wall_p50_ms=float(record.get("wall_p50_ms", 0.0)) * scale,
+            wall_p95_ms=float(record.get("wall_p95_ms", 0.0)) * scale,
+            wall_p99_ms=float(record.get("wall_p99_ms", 0.0)) * scale,
+            wall_max_ms=float(record.get("wall_max_ms", 0.0)) * scale,
+            worst_window_ms=float(record.get("worst_window_ms", 0.0)) * scale,
+            early_mean_ms=float(record.get("early_mean_ms", 0.0)) * scale,
+            late_mean_ms=float(record.get("late_mean_ms", 0.0)) * scale,
+            drift_ratio=float(record.get("drift_ratio", 1.0)),
+            spike_count=int(record.get("spike_count", 0)),
+            spike_pct=float(record.get("spike_pct", 0.0)),
+            buckets=buckets,
+        )
+    return timelines
 
 
 TIME = re.compile(r"^([0-9]+(?:\.[0-9]+)?) (ns|us|ms|s)$")
@@ -611,17 +686,25 @@ def use_profile(profile: str) -> None:
 # `progpu` and runs them with `FERROUI_RENDERER=progpu`, so that one checkout measures Skia against
 # ProGPU (#1544: `--base HEAD --base-backend skia --backend progpu`). The other suites do not render
 # through a backend of their choice and are the same on both.
-BACKENDS = ("skia", "progpu", "progpu-rust")
+BACKENDS = ("skia", "progpu", "progpu-rust", "quartz-metal", "vello-gpu", "vello-hybrid")
+BACKEND_FEATURES = {
+    "progpu": "progpu",
+    "progpu-rust": "progpu-rust",
+    "quartz-metal": "quartz-metal",
+    "vello-gpu": "vello",
+    "vello-hybrid": "vello",
+}
 
 
 def backend_args(side: Side, args: list[str]) -> list[str]:
     """`args` with the feature of the backend of `side`, for a command of the frame benchmarks or
     of the gauntlet's frame gate."""
     package = next((name for name in (FRAMES_PACKAGE, GATE_PACKAGE) if name in args), None)
-    if side.backend == "skia" or package is None:
+    feature = BACKEND_FEATURES.get(side.backend)
+    if feature is None or package is None:
         return args
     at = args.index(package) + 1
-    return [*args[:at], "--features", side.backend, *args[at:]]
+    return [*args[:at], "--features", feature, *args[at:]]
 
 
 def backend_env(side: Side) -> dict[str, str]:
@@ -1394,12 +1477,19 @@ def run_browser_budget(candidate: Side, site: str, logs: Path, echo: bool) -> li
     return rows
 
 
-def record(side: Side, found: list[tuple[Metric, float]], instructions: dict[str, float] | None = None) -> None:
+def record(
+    side: Side,
+    found: list[tuple[Metric, float]],
+    instructions: dict[str, float] | None = None,
+    timelines: dict[str, Timeline] | None = None,
+) -> None:
     for metric, value in found:
         side.metrics[metric.key] = metric
         side.values.setdefault(metric.key, []).append(value)
     for key, value in (instructions or {}).items():
         side.instructions.setdefault(key, []).append(value)
+    for bench, timeline in (timelines or {}).items():
+        side.timelines.setdefault(bench, []).append(timeline)
 
 
 # --- the comparison -------------------------------------------------------------------------------
@@ -1536,6 +1626,271 @@ def scaling_rows(base: Side, candidate: Side) -> list[Row]:
             verdict, regressed = "REGRESSED (scaling)", True
         rows.append(Row(key, f"{b:.2f}x" if b else "-", f"{c:.2f}x", change, f"{limit:g}x", verdict, regressed))
     return rows
+
+
+def aggregate_timeline(rounds: list[Timeline]) -> Timeline:
+    """Element-wise median across measured rounds of a benchmark's over-time timeline."""
+    if len(rounds) == 1:
+        return rounds[0]
+    bucket_count = min((len(t.buckets) for t in rounds), default=0)
+    buckets = [
+        (
+            statistics.median(t.buckets[i][0] for t in rounds),
+            statistics.median(t.buckets[i][1] for t in rounds),
+        )
+        for i in range(bucket_count)
+    ]
+    return Timeline(
+        bench=rounds[0].bench,
+        wall_p50_ms=statistics.median(t.wall_p50_ms for t in rounds),
+        wall_p95_ms=statistics.median(t.wall_p95_ms for t in rounds),
+        wall_p99_ms=statistics.median(t.wall_p99_ms for t in rounds),
+        wall_max_ms=statistics.median(t.wall_max_ms for t in rounds),
+        worst_window_ms=statistics.median(t.worst_window_ms for t in rounds),
+        early_mean_ms=statistics.median(t.early_mean_ms for t in rounds),
+        late_mean_ms=statistics.median(t.late_mean_ms for t in rounds),
+        drift_ratio=statistics.median(t.drift_ratio for t in rounds),
+        spike_count=int(round(statistics.median(t.spike_count for t in rounds))),
+        spike_pct=statistics.median(t.spike_pct for t in rounds),
+        buckets=buckets,
+    )
+
+
+def overtime_rows(base: Side, candidate: Side, tolerance: float) -> list[Row]:
+    """Over-time stability checks for every benchmark that emitted a timeline: progressive drift
+    (`drift_ratio` = late/early quarter mean) and frame-drop hitch rate (`spike_pct`)."""
+    rows: list[Row] = []
+    benches = list(dict.fromkeys([*candidate.timelines, *base.timelines]))
+    for bench in benches:
+        c_rounds = candidate.timelines.get(bench)
+        if not c_rounds:
+            continue
+        c = aggregate_timeline(c_rounds)
+        b_rounds = base.timelines.get(bench)
+        b = aggregate_timeline(b_rounds) if b_rounds else None
+
+        # 1. Progressive over-time drift (late-quarter mean / early-quarter mean).
+        late_delta = c.late_mean_ms - c.early_mean_ms
+        drift_change = f"{(c.drift_ratio - b.drift_ratio) / b.drift_ratio * 100:+.1f} %" if b and b.drift_ratio > 0 else ""
+        if c.drift_ratio <= DRIFT_RATIO_LIMIT or late_delta <= DRIFT_FLOOR_MS:
+            verdict, regressed = "ok", False
+        elif b is not None and b.drift_ratio > DRIFT_RATIO_LIMIT and (
+            c.drift_ratio <= b.drift_ratio * (1.0 + tolerance * 2.0) or c.drift_ratio - b.drift_ratio <= DRIFT_DELTA_MIN
+        ):
+            verdict, regressed = "over its limit (as the base)", False
+        else:
+            verdict, regressed = "REGRESSED (over-time drift)", True
+        rows.append(
+            Row(
+                f"{bench} drift_ratio",
+                f"{b.drift_ratio:.2f}x" if b else "-",
+                f"{c.drift_ratio:.2f}x",
+                drift_change,
+                f"<= {DRIFT_RATIO_LIMIT:.2f}x",
+                verdict,
+                regressed,
+            )
+        )
+
+        # 2. Frame-drop hitch rate (% of frames > max(2*p50, p50 + 4ms)).
+        spike_change = f"{c.spike_pct - b.spike_pct:+.1f} pp" if b is not None else ""
+        if c.spike_pct <= SPIKE_PCT_LIMIT:
+            verdict, regressed = "ok", False
+        elif b is not None and b.spike_pct > SPIKE_PCT_LIMIT and c.spike_pct <= b.spike_pct + SPIKE_PCT_DELTA:
+            verdict, regressed = "over its limit (as the base)", False
+        else:
+            verdict, regressed = "REGRESSED (frame spikes)", True
+        rows.append(
+            Row(
+                f"{bench} spike_pct",
+                f"{b.spike_pct:.1f} %" if b is not None else "-",
+                f"{c.spike_pct:.1f} %",
+                spike_change,
+                f"<= {SPIKE_PCT_LIMIT:.1f} %",
+                verdict,
+                regressed,
+            )
+        )
+    return rows
+
+
+SPARK_BLOCKS = "▁▂▃▄▅▆▇█"
+
+
+def sparkline(values: list[float], lo: float | None = None, hi: float | None = None) -> str:
+    """Maps a sequential series of frame times onto Unicode block characters."""
+    if not values:
+        return ""
+    mn = min(values) if lo is None else lo
+    mx = max(values) if hi is None else hi
+    span = mx - mn
+    if span <= 1e-6:
+        return SPARK_BLOCKS[0] * len(values)
+    out = []
+    for v in values:
+        idx = int(round((v - mn) / span * (len(SPARK_BLOCKS) - 1)))
+        out.append(SPARK_BLOCKS[max(0, min(len(SPARK_BLOCKS) - 1, idx))])
+    return "".join(out)
+
+
+def text_timelines(base: Side, candidate: Side) -> str:
+    """Terminal over-time frame graphs (shared-scale sparklines + tail/drift/spike summary)."""
+    benches = list(dict.fromkeys([*candidate.timelines, *base.timelines]))
+    if not benches:
+        return ""
+    lines = ["Over-time frame wall graphs (24 sequential buckets, shared scale per scene, lower is better):"]
+    for bench in benches:
+        b = aggregate_timeline(base.timelines[bench]) if base.timelines.get(bench) else None
+        c = aggregate_timeline(candidate.timelines[bench]) if candidate.timelines.get(bench) else None
+        series_all = [m for t in (b, c) if t for m, _ in t.buckets]
+        lo = min(series_all) if series_all else 0.0
+        hi = max(series_all) if series_all else 1.0
+        lines.append(f"  {bench} (scale {lo:.2f}..{hi:.2f} ms):")
+        for label, tl in (("base     ", b), ("candidate", c)):
+            if tl is None:
+                continue
+            bar = sparkline([m for m, _ in tl.buckets], lo, hi)
+            lines.append(
+                f"    {label} [{bar}] p50={tl.wall_p50_ms:.2f} p95={tl.wall_p95_ms:.2f} "
+                f"p99={tl.wall_p99_ms:.2f} max={tl.wall_max_ms:.2f} worst16={tl.worst_window_ms:.2f} ms "
+                f"drift={tl.drift_ratio:.2f}x ({tl.early_mean_ms:.2f}->{tl.late_mean_ms:.2f}) "
+                f"spikes={tl.spike_count} ({tl.spike_pct:.1f}%)"
+            )
+    return "\n".join(lines)
+
+
+def markdown_timelines(base: Side, candidate: Side) -> str:
+    """Markdown over-time summary table plus native GitHub Mermaid `xychart-beta` frame-time graphs."""
+    benches = list(dict.fromkeys([*candidate.timelines, *base.timelines]))
+    if not benches:
+        return ""
+    out = [
+        "#### Over-time frame stability & graphs",
+        "",
+        "| Scene | Side | p50 | p95 | p99 | Max | Worst 16f | Early -> Late (Drift) | Spikes | Timeline |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---|",
+    ]
+    for bench in benches:
+        b = aggregate_timeline(base.timelines[bench]) if base.timelines.get(bench) else None
+        c = aggregate_timeline(candidate.timelines[bench]) if candidate.timelines.get(bench) else None
+        series_all = [m for t in (b, c) if t for m, _ in t.buckets]
+        lo = min(series_all) if series_all else 0.0
+        hi = max(series_all) if series_all else 1.0
+        for label, tl in (("base", b), ("candidate", c)):
+            if tl is None:
+                continue
+            bar = sparkline([m for m, _ in tl.buckets], lo, hi)
+            out.append(
+                f"| `{bench}` | {label} | {tl.wall_p50_ms:.2f} ms | {tl.wall_p95_ms:.2f} ms | "
+                f"{tl.wall_p99_ms:.2f} ms | {tl.wall_max_ms:.2f} ms | {tl.worst_window_ms:.2f} ms | "
+                f"{tl.early_mean_ms:.2f} -> {tl.late_mean_ms:.2f} ms ({tl.drift_ratio:.2f}x) | "
+                f"{tl.spike_count} ({tl.spike_pct:.1f}%) | `{bar}` |"
+            )
+    for bench in benches:
+        b = aggregate_timeline(base.timelines[bench]) if base.timelines.get(bench) else None
+        c = aggregate_timeline(candidate.timelines[bench]) if candidate.timelines.get(bench) else None
+        ref = c or b
+        if ref is None or not ref.buckets:
+            continue
+        n = len(ref.buckets)
+        ymax = max(
+            [mx for t in (b, c) if t for _, mx in t.buckets] + [1.0]
+        )
+        ymax_round = round(ymax * 1.15, 2)
+        xs = ", ".join(str(i + 1) for i in range(n))
+        out.extend([
+            "",
+            "```mermaid",
+            "xychart-beta",
+            f'    title "{bench} frame wall time over time (ms, lower is better)"',
+            f"    x-axis [{xs}]",
+            f'    y-axis "ms / frame" 0 --> {ymax_round}',
+        ])
+        if b and b.buckets:
+            vals = ", ".join(f"{m:.2f}" for m, _ in b.buckets[:n])
+            out.append(f"    line [{vals}]")
+        if c and c.buckets:
+            vals = ", ".join(f"{m:.2f}" for m, _ in c.buckets[:n])
+            out.append(f"    line [{vals}]")
+            peaks = ", ".join(f"{mx:.2f}" for _, mx in c.buckets[:n])
+            out.append(f"    line [{peaks}]")
+        out.append("```")
+        legend_parts = []
+        if b and b.buckets:
+            legend_parts.append("series 1: base bucket mean")
+        if c and c.buckets:
+            idx = 2 if (b and b.buckets) else 1
+            legend_parts.append(f"series {idx}: candidate bucket mean")
+            legend_parts.append(f"series {idx + 1}: candidate bucket max")
+        out.append(f"_{bench} chart legend ({'; '.join(legend_parts)})._")
+    return "\n".join(out)
+
+
+def write_svg_graph(path: Path, base: Side, candidate: Side) -> None:
+    """Writes a standalone multi-panel SVG graph of frame wall time over time (no third-party deps)."""
+    benches = list(dict.fromkeys([*candidate.timelines, *base.timelines]))
+    if not benches:
+        return
+    width = 960
+    panel_h = 230
+    pad_l, pad_r, pad_t, pad_b = 64, 24, 42, 34
+    plot_w = width - pad_l - pad_r
+    plot_h = panel_h - pad_t - pad_b
+    total_h = 44 + len(benches) * panel_h
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{total_h}" viewBox="0 0 {width} {total_h}">',
+        '<style>text{font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;fill:#1f2937}'
+        '.title{font-size:15px;font-weight:600}.sub{font-size:12px;fill:#4b5563}.axis{font-size:11px;fill:#6b7280}</style>',
+        f'<rect width="{width}" height="{total_h}" fill="#ffffff"/>',
+        '<text x="20" y="26" class="title">FerroUI Over-Time Frame Wall Latency (ms, lower is better)</text>',
+        '<text x="540" y="26" class="sub">Blue: candidate mean | Red dotted: candidate max | Slate dashed: base mean</text>',
+    ]
+    for idx, bench in enumerate(benches):
+        y0 = 40 + idx * panel_h
+        b = aggregate_timeline(base.timelines[bench]) if base.timelines.get(bench) else None
+        c = aggregate_timeline(candidate.timelines[bench]) if candidate.timelines.get(bench) else None
+        all_vals = [v for t in (b, c) if t for pair in t.buckets for v in pair]
+        ymax = max(all_vals, default=1.0) * 1.15
+        if ymax <= 0:
+            ymax = 1.0
+        parts.append(f'<rect x="{pad_l}" y="{y0 + pad_t}" width="{plot_w}" height="{plot_h}" fill="#f9fafb" stroke="#e5e7eb"/>')
+        summary_bits = []
+        if b:
+            summary_bits.append(f"base p95={b.wall_p95_ms:.2f}ms drift={b.drift_ratio:.2f}x")
+        if c:
+            summary_bits.append(
+                f"cand p50={c.wall_p50_ms:.2f} p95={c.wall_p95_ms:.2f} p99={c.wall_p99_ms:.2f} "
+                f"max={c.wall_max_ms:.2f}ms drift={c.drift_ratio:.2f}x spikes={c.spike_pct:.1f}%"
+            )
+        parts.append(f'<text x="{pad_l}" y="{y0 + 26}" class="title">{bench}</text>')
+        parts.append(f'<text x="{pad_l + 150}" y="{y0 + 26}" class="sub">{" | ".join(summary_bits)}</text>')
+        for step in range(5):
+            gy = y0 + pad_t + plot_h * step / 4.0
+            val = ymax * (1.0 - step / 4.0)
+            parts.append(f'<line x1="{pad_l}" y1="{gy:.1f}" x2="{pad_l + plot_w}" y2="{gy:.1f}" stroke="#e5e7eb" stroke-dasharray="2,3"/>')
+            parts.append(f'<text x="{pad_l - 8}" y="{gy + 4:.1f}" text-anchor="end" class="axis">{val:.1f}</text>')
+
+        def polyline(series: list[float], color: str, stroke_w: float, dash: str = "") -> str:
+            if not series:
+                return ""
+            n = max(1, len(series) - 1)
+            pts = " ".join(
+                f"{pad_l + plot_w * i / n:.1f},{y0 + pad_t + plot_h * (1.0 - min(v, ymax) / ymax):.1f}"
+                for i, v in enumerate(series)
+            )
+            dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
+            return f'<polyline fill="none" stroke="{color}" stroke-width="{stroke_w}"{dash_attr} points="{pts}"/>'
+
+        if b and b.buckets:
+            parts.append(polyline([m for m, _ in b.buckets], "#64748b", 2.0, "6,4"))
+        if c and c.buckets:
+            parts.append(polyline([mx for _, mx in c.buckets], "#ef4444", 1.5, "3,3"))
+            parts.append(polyline([m for m, _ in c.buckets], "#2563eb", 2.5))
+        parts.append(f'<text x="{pad_l}" y="{y0 + pad_t + plot_h + 18}" class="axis">Start of measured frames</text>')
+        parts.append(f'<text x="{pad_l + plot_w}" y="{y0 + pad_t + plot_h + 18}" text-anchor="end" class="axis">End of measured frames</text>')
+    parts.append("</svg>\n")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(parts), encoding="utf-8")
 
 
 HEADER = ("Metric", "Base", "Candidate", "Change", "Instructions", "Tolerance", "Verdict")
@@ -1700,7 +2055,8 @@ def main() -> int:
     )
     parser.add_argument("--scratch", help="the folder of the base worktree, the target folders and the logs (default: ../ferroui-gate-scratch)")
     parser.add_argument("--copy-gate", action="store_true", help="copy the candidate's frame gate into the base even when the base has one")
-    parser.add_argument("--markdown", help="also write the table as Markdown to this file, for the description of a pull request")
+    parser.add_argument("--markdown", help="also write the table and over-time graphs as Markdown to this file, for the description of a pull request")
+    parser.add_argument("--graph", help="also write a standalone multi-panel SVG over-time frame latency graph to this file")
     parser.add_argument("--verbose", action="store_true", help="echo the whole output of cargo and the benchmarks")
     parser.add_argument("--dry-run", action="store_true", help="print the plan and the commands, run nothing")
     options = parser.parse_args()
@@ -1866,9 +2222,10 @@ def gate(options: argparse.Namespace) -> int:
         return 1 if failures else 0
 
     if options.dry_run:
-        if any(b in ("progpu", "progpu-rust") for b in (base_backend, options.backend)):
+        if any(b in BACKEND_FEATURES for b in (base_backend, options.backend)):
             def described(backend: str) -> str:
-                return "skia" if backend == "skia" else f"{backend} (--features {backend}, FERROUI_RENDERER={backend})"
+                feature = BACKEND_FEATURES.get(backend)
+                return "skia" if feature is None else f"{backend} (--features {feature}, FERROUI_RENDERER={backend})"
             print(f"backends of the frames, gauntlet and window suites: base {described(base_backend)}, candidate {described(options.backend)}")
         for suite in suites:
             variables = " ".join(f"{name}={value}" for name, value in env[suite].items())
@@ -1994,7 +2351,7 @@ def gate(options: argparse.Namespace) -> int:
                     found = parse_gate(output)
                     if not found and only is None:
                         raise GateError(f"[{side.name}] the {suite} run printed no GATE line; the log is {log}")
-                    record(side, found, parse_gate_instructions(output))
+                    record(side, found, parse_gate_instructions(output), parse_gate_timelines(output))
                     suite_of.update((metric.key, suite) for metric, _ in found)
                 else:
                     found, failed, instructions = parse_tdg(output)
@@ -2041,7 +2398,12 @@ def gate(options: argparse.Namespace) -> int:
         measure(rounds, measured, rounds + 1, set(doubtful))
         rounds += 1
 
-    rows = [*check_rows, *compare(base, candidate, options.tolerance), *scaling_rows(base, candidate)]
+    rows = [
+        *check_rows,
+        *compare(base, candidate, options.tolerance),
+        *scaling_rows(base, candidate),
+        *overtime_rows(base, candidate, options.tolerance),
+    ]
     not_blocking = 0
     if options.batch:
         for row in rows:
@@ -2062,9 +2424,18 @@ def gate(options: argparse.Namespace) -> int:
         summary += "; stopped after the first round: the lines that take more instructions take them in every round"
     print()
     print(text_table(rows))
+    overtime_text = text_timelines(base, candidate)
+    if overtime_text:
+        print()
+        print(overtime_text)
     print()
     print(summary)
     print(f"logs: {logs}")
+
+    if options.graph and (candidate.timelines or base.timelines):
+        graph_path = Path(options.graph)
+        write_svg_graph(graph_path, base, candidate)
+        print(f"graph: {graph_path}")
 
     if options.markdown:
         machine = f"{platform.system()} {platform.machine()}, Python {platform.python_version()}"
@@ -2080,6 +2451,7 @@ def gate(options: argparse.Namespace) -> int:
             notes.append(f"The window suite ran on {device}.")
         if copied:
             notes.append(f"The candidate's {', '.join(f'`{folder}`' for folder in copied)} were copied into the base, so both sides run the same benchmark code.")
+        overtime_md = markdown_timelines(base, candidate)
         lines = [
             "### Local performance gate",
             "",
@@ -2109,6 +2481,7 @@ def gate(options: argparse.Namespace) -> int:
             *([*notes, ""] if notes else []),
             markdown_table(rows),
             "",
+            *([overtime_md, ""] if overtime_md else []),
             summary + ".",
             "",
         ]
