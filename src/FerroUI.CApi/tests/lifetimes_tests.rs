@@ -100,20 +100,20 @@ fn a_wrapper_is_found_from_every_handle_and_destroyed_with_its_object() {
         let text = create("TextBlock");
         assert_eq!(ferro_set_handle(button, property_id("Content"), text), FERRO_OK);
         assert!(ferro_wrapper_get(text).is_null(), "no wrapper yet");
-        assert_eq!(ferro_wrapper_set(text, 1 as *mut c_void, Some(destroy)), FERRO_OK);
-        assert_eq!(ferro_wrapper_set(text, 10 as *mut c_void, Some(destroy)), FERRO_OK);
+        assert_eq!(ferro_wrapper_set(text, std::ptr::without_provenance_mut::<c_void>(1), Some(destroy)), FERRO_OK);
+        assert_eq!(ferro_wrapper_set(text, std::ptr::without_provenance_mut::<c_void>(10), Some(destroy)), FERRO_OK);
         assert_eq!(DESTROYED.load(Ordering::SeqCst), 1, "a replaced wrapper is destroyed");
         assert_eq!(ferro_release(text), FERRO_OK);
         // Another handle of the same object finds the same wrapper.
         let content = get_handle(button, "Content").expect("the content");
-        assert_eq!(ferro_wrapper_get(content), 10 as *mut c_void);
+        assert_eq!(ferro_wrapper_get(content), std::ptr::without_provenance_mut::<c_void>(10));
         assert_eq!(ferro_release(content), FERRO_OK);
         assert_eq!(DESTROYED.load(Ordering::SeqCst), 1, "alive while the button holds it");
         assert_eq!(ferro_release(button), FERRO_OK);
         assert_eq!(DESTROYED.load(Ordering::SeqCst), 11, "destroyed with its object");
         // NULL removes a wrapper; NULL with a destroy function is refused.
         let other = create("TextBlock");
-        assert_eq!(ferro_wrapper_set(other, 100 as *mut c_void, Some(destroy)), FERRO_OK);
+        assert_eq!(ferro_wrapper_set(other, std::ptr::without_provenance_mut::<c_void>(100), Some(destroy)), FERRO_OK);
         assert_eq!(ferro_wrapper_set(other, std::ptr::null_mut(), Some(destroy)), FERRO_INVALID_ARGUMENT);
         assert_eq!(ferro_wrapper_set(other, std::ptr::null_mut(), None), FERRO_OK);
         assert_eq!(DESTROYED.load(Ordering::SeqCst), 111);
