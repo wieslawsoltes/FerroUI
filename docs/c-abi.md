@@ -586,6 +586,29 @@ call is (section 13.1), and the link of the 100-element benchmark took 52 s on 6
 it is an option for an application that wants the last half nanosecond, not the default.
 It does not apply to Osprey, which calls the dynamic library.
 
+### 13.5 Generated functions and memory shapes
+
+The generated functions (docs/c-abi-generator.md, #2096) against the hand-written calls of the
+same shape (`cargo bench -p ferroui-capi-controls --bench generated_pairs`, M1, ns per call):
+an enumeration written 72.6 against 187.9 (`ferro_set_i64`) and read 12.6 against 93.7
+(`ferro_get_i64`); a C struct written 93.5 against 697.7 (`ferro_set_str` of "1,2,3,4") and
+read 20.7; text read 79.8 against 99.0 (`ferro_get_str`). A typed function resolves no ID and
+parses nothing.
+
+The memory shapes against the copying form of the same data (#2097, `cargo bench -p
+ferroui-capi-base --bench memory_shapes`, M1, ns per call):
+
+| Case | No copy | Copying | Rust |
+| --- | ---: | ---: | ---: |
+| a sequence in, 65,536 UTF-16 units | 2,092 | 6,806 | 2,291 |
+| a sequence changed in place, 1 MiB of pixels | 853,859 | 852,118 | 797,780 |
+| a sequence out, 9 numbers: the caller's buffer, a view and its release | 3.2 | 46.0 | 0.8 |
+
+The borrowed view in saves the copy whatever the language: a third of the time for text of
+64 K units. In place, the work on a megabyte hides the copy. For a few items out, the caller's
+buffer is the cheaper form; the view, which moves an owned result instead of copying it, is the
+form for large results.
+
 ## 14. Signals shared through memory
 
 A signal is a value both sides of the bridge read and write directly: a slot of a table the
