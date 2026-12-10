@@ -1180,9 +1180,9 @@ FerroStatus ferro_buffer_release(int64_t lock);
 int64_t ferro_buffer_field(int64_t lock, int32_t field);
 int64_t ferro_buffer_generation(FerroHandle object);
 FerroStatus ferro_buffer_read(FerroHandle object, int32_t x, int32_t y, int32_t width, int32_t height,
-                              int32_t stride, uint8_t *pixels);
+                              int32_t stride, uint8_t *pixels, int64_t capacity);
 FerroStatus ferro_buffer_write(FerroHandle object, int32_t x, int32_t y, int32_t width, int32_t height,
-                               int32_t stride, const uint8_t *pixels);
+                               int32_t stride, const uint8_t *pixels, int64_t length);
 ```
 
 1. **Lock.** `ferro_buffer_lock(object, access, &buffer)` maps the memory of an object for
@@ -1217,9 +1217,12 @@ The rules:
   new pixels to its GPU texture when it next draws the bitmap. A bitmap of another supported format is
   converted once, at the release.
 - **One copy for a language without pointers.** `ferro_buffer_write(object, x, y, width, height,
-  stride, pixels)` copies the caller's rows into a rectangle of the memory and releases it as a lock
-  that wrote does; `ferro_buffer_read` copies a rectangle out. Both are a lock, a copy and a release
-  in one call, in the pixel format of the memory.
+  stride, pixels, length)` copies the caller's rows into a rectangle of the memory and releases it as
+  a lock that wrote does; `ferro_buffer_read` copies a rectangle out into `capacity` bytes. Both are a
+  lock, a copy and a release in one call, in the pixel format of the memory. The bytes of the caller
+  come with their count, as every block of bytes of the ABI: `stride * (height - 1)` plus one row
+  are needed (the last row is not padded), and fewer are `FERRO_BUFFER_TOO_SMALL` before anything is
+  copied.
 - **Errors** are statuses, as everywhere: `FERRO_NOT_SUPPORTED` for an object without memory (a
   button) or a write to a bitmap that is not writeable, `FERRO_INVALID_ARGUMENT` for an access, a
   field or a rectangle that is not one, `FERRO_BUFFER_TOO_SMALL` for a stride shorter than a row.
@@ -1237,7 +1240,7 @@ destructor, a `with` block, a `defer`).
 | Function | What it does |
 | --- | --- |
 | `ferro_bitmap_create(width, height, format, alpha)` | a writeable bitmap, transparent (1 to 16384 pixels each way) |
-| `ferro_bitmap_from_pixels(width, height, format, alpha, pixels, stride)` | a bitmap with a copy of the caller's rows; it can be locked for reading |
+| `ferro_bitmap_from_pixels(width, height, format, alpha, stride, pixels, length)` | a bitmap with a copy of the caller's rows; it can be locked for reading |
 | `ferro_bitmap_decode(data, length, flags)` | a bitmap decoded from PNG, JPEG, WebP (what the renderer decodes); `FERRO_BITMAP_WRITEABLE` makes it writeable; `FERRO_INVALID_VALUE` for bytes that do not decode |
 | `ferro_bitmap_pixel_width(bitmap)`, `ferro_bitmap_pixel_height(bitmap)` | its size in pixels |
 | `ferro_bitmap_native_format()` | the pixel format the renderer keeps without a conversion |

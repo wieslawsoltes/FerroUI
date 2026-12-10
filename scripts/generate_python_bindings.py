@@ -488,7 +488,7 @@ class _Buffer(_c.Structure):
 
 
 _bitmap_create = _fn("ferro_bitmap_create", _H, _S, _S, _S, _S)
-_bitmap_from_pixels = _fn("ferro_bitmap_from_pixels", _H, _S, _S, _S, _S, _c.c_char_p, _S)
+_bitmap_from_pixels = _fn("ferro_bitmap_from_pixels", _H, _S, _S, _S, _S, _S, _c.c_char_p, _c.c_int64)
 _bitmap_decode = _fn("ferro_bitmap_decode", _H, _c.c_char_p, _I, _S)
 _bitmap_pixel_width = _fn("ferro_bitmap_pixel_width", _I, _H)
 _bitmap_pixel_height = _fn("ferro_bitmap_pixel_height", _I, _H)
@@ -496,8 +496,8 @@ _bitmap_native_format = _fn("ferro_bitmap_native_format", _I)
 _buffer_lock = _fn("ferro_buffer_lock", _I, _H, _S, _c.POINTER(_Buffer))
 _buffer_release = _fn("ferro_buffer_release", _S, _I)
 _buffer_generation = _fn("ferro_buffer_generation", _I, _H)
-_buffer_read = _fn("ferro_buffer_read", _S, _H, _S, _S, _S, _S, _S, _c.c_void_p)
-_buffer_write = _fn("ferro_buffer_write", _S, _H, _S, _S, _S, _S, _S, _c.c_char_p)
+_buffer_read = _fn("ferro_buffer_read", _S, _H, _S, _S, _S, _S, _S, _c.c_void_p, _c.c_int64)
+_buffer_write = _fn("ferro_buffer_write", _S, _H, _S, _S, _S, _S, _S, _c.c_char_p, _c.c_int64)
 
 
 _last_error_code = _fn("ferro_last_error_code", _S)
@@ -559,7 +559,8 @@ class Bitmap(FerroObject):
     @classmethod
     def from_pixels(cls, width, height, pixels, stride, format=PIXEL_BGRA8888, alpha=ALPHA_PREMUL):  # noqa: A002
         """A bitmap with a copy of `pixels` (bytes, rows `stride` apart)."""
-        return cls(_issued(_bitmap_from_pixels(width, height, format, alpha, bytes(pixels), stride)))
+        data = bytes(pixels)
+        return cls(_issued(_bitmap_from_pixels(width, height, format, alpha, stride, data, len(data))))
 
     @classmethod
     def decode(cls, data, writeable=False):
@@ -590,12 +591,13 @@ class Bitmap(FerroObject):
 
     def write_pixels(self, x, y, width, height, pixels, stride):
         """Copies `pixels` into a rectangle (one copy, a lock and a release)."""
-        _check(_buffer_write(self.handle, x, y, width, height, stride, bytes(pixels)))
+        data = bytes(pixels)
+        _check(_buffer_write(self.handle, x, y, width, height, stride, data, len(data)))
 
     def read_pixels(self, x, y, width, height, stride):
         """A copy of the pixels of a rectangle, rows `stride` bytes apart."""
         out = (_c.c_ubyte * (stride * height))()
-        _check(_buffer_read(self.handle, x, y, width, height, stride, out))
+        _check(_buffer_read(self.handle, x, y, width, height, stride, out, len(out)))
         return bytes(out)
 '''
 
