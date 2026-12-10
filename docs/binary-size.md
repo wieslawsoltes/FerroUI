@@ -2072,6 +2072,13 @@ from a theme to `ferroui-controls`).
   `ValueTypes::register_nullable_enum` registers a stub that reads the two tables in place of
   `nullable_operation::<T>`. The markup types generator emits it for every plain enumeration.
 
+Another crate reaches the tables through two functions of the declaring crate
+(`StyledValue::members`, `nullable_members`), not through the constants that name the statics:
+in the browser build a static of one crate that only another crate names can lose its definition
+at the link (#2036 broke the link of the browser editor that way, for `FillBehavior`). The
+functions are out of line on `wasm`, and inlined elsewhere, where they are the reference the
+constant was.
+
 The typed paths of properties are unchanged: a styled property of an enumeration keeps its value
 as an `EnumValue`, a direct property as its type, and their routes box a value of their type with
 `Rc::new`. A typed write that takes a value out of its box (the two boxed binding observers) gets

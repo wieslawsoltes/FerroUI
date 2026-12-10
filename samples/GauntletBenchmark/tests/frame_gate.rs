@@ -64,6 +64,7 @@ use ferroui_base::{PixelSize, Point, Ref, Vector};
 use ferroui_controls::testing::{CompositorTestServices, MockWindowingPlatform, TestServices};
 use ferroui_controls::{Application, Control, Window};
 use ferroui_themes_fluent::FluentTheme;
+use gauntlet_benchmark::measurement::OverTimeStats;
 use gauntlet_benchmark::{Clock, DeviceRoboto, GauntletView, PatchworkView, WallView};
 use std::any::Any;
 use std::cell::{Cell, RefCell};
@@ -351,6 +352,13 @@ struct Run {
     wall: Duration,
     /// Of `render`, the time the frames waited for the device (the Metal surface).
     device_wait: Duration,
+    /// Per-frame sequential wall time samples (ms), used for over-time graphs, tail percentiles,
+    /// rolling worst-window bursts, and drift detection.
+    frame_wall_ms: Vec<f64>,
+    /// Per-frame sequential UI thread busy time samples (ms).
+    frame_ui_ms: Vec<f64>,
+    /// Per-frame sequential render thread tick time samples (ms).
+    frame_render_ms: Vec<f64>,
 }
 
 /// The render interface, the font manager and the text shaper of the gate: those of the desktop
@@ -525,7 +533,7 @@ impl Gate {
     }
 
     /// Runs the jobs of the UI thread until the screen's animation frames have advanced the frame
-    /// index by `frames`, and returns what that took.
+    /// index by `frames`, and returns what that took (including per-frame over-time series).
     fn run(&self, frames: i32) -> Run {
         let first = Clock::frame();
         let target = first + frames;
@@ -536,14 +544,37 @@ impl Gate {
         let mut ui = Duration::ZERO;
         let mut last = first;
         let mut moved_at = start;
+        let capacity = frames.max(0) as usize;
+        let mut frame_wall_ms = Vec::with_capacity(capacity);
+        let mut frame_ui_ms = Vec::with_capacity(capacity);
+        let mut frame_render_ms = Vec::with_capacity(capacity);
+        let mut frame_start = start;
+        let mut frame_ui = Duration::ZERO;
+        let mut frame_render_start = tick_time;
         while Clock::frame() < target {
             let jobs = Instant::now();
             Dispatcher::ui_thread().run_jobs(None);
-            ui += jobs.elapsed();
+            let job_elapsed = jobs.elapsed();
+            ui += job_elapsed;
+            frame_ui += job_elapsed;
             let frame = Clock::frame();
             if frame != last {
+                let now = Instant::now();
+                let steps = (frame - last).max(1) as usize;
+                let wall_step = now.duration_since(frame_start).as_secs_f64() * 1000.0 / steps as f64;
+                let ui_step = frame_ui.as_secs_f64() * 1000.0 / steps as f64;
+                let now_render = self.render_loop.tick_time();
+                let render_step = now_render.saturating_sub(frame_render_start).as_secs_f64() * 1000.0 / steps as f64;
+                for _ in 0..steps {
+                    frame_wall_ms.push(wall_step);
+                    frame_ui_ms.push(ui_step);
+                    frame_render_ms.push(render_step);
+                }
                 last = frame;
-                moved_at = Instant::now();
+                moved_at = now;
+                frame_start = now;
+                frame_ui = Duration::ZERO;
+                frame_render_start = now_render;
                 continue;
             }
             assert!(moved_at.elapsed() < FRAME_TIMEOUT, "the frame index stood at {frame} for {FRAME_TIMEOUT:?}");
@@ -556,6 +587,9 @@ impl Gate {
             render: self.render_loop.tick_time().saturating_sub(tick_time),
             wall: start.elapsed(),
             device_wait: self.surface.device_wait().saturating_sub(waited),
+            frame_wall_ms,
+            frame_ui_ms,
+            frame_render_ms,
         }
     }
 }
@@ -595,11 +629,32 @@ fn measure(bench: &str, pointer: Option<Point>, screen: impl FnOnce() -> Ref<Con
 
     let per_frame = |time: Duration| time.as_secs_f64() * 1000.0 / f64::from(run.frames);
     let (ui, render, wall) = (per_frame(run.ui), per_frame(run.render), per_frame(run.wall));
+    let overtime = OverTimeStats::from_samples(&run.frame_wall_ms);
+    let ui_overtime = OverTimeStats::from_samples(&run.frame_ui_ms);
+    let render_overtime = OverTimeStats::from_samples(&run.frame_render_ms);
     let device_wait = if GateSurface::metal() { format!(",\"device_wait_ms_per_frame\":{:.4}", per_frame(run.device_wait)) } else { String::new() };
     let memory = format!(",\"frames_mb\":{:.1}", resident_megabytes());
+    let overtime_fields = format!(
+        ",\"wall_p50_ms\":{:.4},\"wall_p95_ms\":{:.4},\"wall_p99_ms\":{:.4},\"wall_max_ms\":{:.4},\
+         \"worst_window_ms\":{:.4},\"early_mean_ms\":{:.4},\"late_mean_ms\":{:.4},\"drift_ratio\":{:.4},\
+         \"spike_count\":{},\"spike_pct\":{:.2},\"ui_p95_ms\":{:.4},\"render_p95_ms\":{:.4},\"timeline_ms\":{}",
+        overtime.p50_ms,
+        overtime.p95_ms,
+        overtime.p99_ms,
+        overtime.max_ms,
+        overtime.worst_window_ms,
+        overtime.early_mean_ms,
+        overtime.late_mean_ms,
+        overtime.drift_ratio,
+        overtime.spike_count,
+        overtime.spike_pct,
+        ui_overtime.p95_ms,
+        render_overtime.p95_ms,
+        overtime.timeline_json()
+    );
     println!(
         "GATE {{\"bench\":\"{bench}\",\"frames\":{},\"warmup\":{warmup},\"ui_ms_per_frame\":{ui:.4},\
-         \"render_ms_per_frame\":{render:.4},\"wall_ms_per_frame\":{wall:.4},\"rendered\":{}{device_wait}{memory}}}",
+         \"render_ms_per_frame\":{render:.4},\"wall_ms_per_frame\":{wall:.4},\"rendered\":{}{device_wait}{memory}{overtime_fields}}}",
         run.frames, run.rendered
     );
     println!(
@@ -612,6 +667,37 @@ fn measure(bench: &str, pointer: Option<Point>, screen: impl FnOnce() -> Ref<Con
         (HEIGHT * SCALING) as i32,
         1000.0 / wall
     );
+    println!(
+        "{bench} over-time: [{}] p50={:.2}ms p95={:.2}ms p99={:.2}ms max={:.2}ms worst-16f={:.2}ms drift={:.2}x (early={:.2}ms -> late={:.2}ms) spikes={}/{} ({:.1}% > {:.1}ms)",
+        overtime.sparkline(),
+        overtime.p50_ms,
+        overtime.p95_ms,
+        overtime.p99_ms,
+        overtime.max_ms,
+        overtime.worst_window_ms,
+        overtime.drift_ratio,
+        overtime.early_mean_ms,
+        overtime.late_mean_ms,
+        overtime.spike_count,
+        run.frame_wall_ms.len(),
+        overtime.spike_pct,
+        overtime.spike_threshold_ms,
+    );
+    if let Ok(path) = std::env::var("GATE_SAMPLES_JSON") {
+        let fmt_vec = |v: &[f64]| {
+            v.iter().map(|x| format!("{x:.4}")).collect::<Vec<_>>().join(",")
+        };
+        let payload = format!(
+            "{{\"bench\":\"{bench}\",\"wall_ms\":[{}],\"ui_ms\":[{}],\"render_ms\":[{}]}}\n",
+            fmt_vec(&run.frame_wall_ms),
+            fmt_vec(&run.frame_ui_ms),
+            fmt_vec(&run.frame_render_ms),
+        );
+        use std::io::Write;
+        if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+            let _ = file.write_all(payload.as_bytes());
+        }
+    }
     // With the feature `counters`: the work of the framework per frame (nothing without it).
     if cfg!(feature = "counters") {
         println!("{bench} counters:\n{}", counters.report_per(u64::from(run.frames), "frame"));
@@ -665,4 +751,10 @@ fn still_wall_tier_20() {
 #[ignore = "the frame gate: run in an optimised build with --ignored --nocapture --test-threads=1"]
 fn still_wall_tier_20_with_the_pointer_in_the_window() {
     measure("wall/20+pointer", Some(Point::new(WIDTH / 2.0, HEIGHT / 2.0)), || WallView::new(20, 0).upcast());
+}
+
+#[test]
+#[ignore = "the frame gate: run in an optimised build with --ignored --nocapture --test-threads=1"]
+fn patchwork_tier_17() {
+    measure("patchwork/17", None, || PatchworkView::new(17, 0).upcast());
 }
