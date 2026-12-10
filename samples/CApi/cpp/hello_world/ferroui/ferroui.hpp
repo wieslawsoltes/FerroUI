@@ -229,7 +229,7 @@ inline constexpr std::int64_t selection_fingerprint = -8931594096031319922;
 
 /// The event being handled (docs/c-abi.md, section 22): call these from inside a handler. The
 /// fields are the `FERRO_EVENT_*` constants of the C header.
-namespace event {
+namespace current_event {
 
 /// One field of the event; NaN when it has none.
 inline double value(std::int32_t field) noexcept { return ferro_event_value(field); }
@@ -248,7 +248,7 @@ inline Object source() { return Object(detail::Adopt{}, ferro_event_source()); }
 /// Captures the pointer of the event to `target` (an empty object releases it).
 inline void capture(const Object& target) { detail::check(ferro_event_capture(target.handle())); }
 
-}  // namespace event
+}  // namespace current_event
 
 /// Moves the focus of the window of `element` (`FERRO_NAVIGATE_*`: the tab order or XY navigation).
 inline void focus_move(const Object& element, std::int32_t direction) {

@@ -305,7 +305,7 @@ public enum Event {
     public static let key: Int32 = 2
     public static let physicalKey: Int32 = 3
     public static let keyDevice: Int32 = 4
-    public static let repeat: Int32 = 5
+    public static let `repeat`: Int32 = 5
     public static let pointerId: Int32 = 6
     public static let pointerType: Int32 = 7
     public static let primary: Int32 = 8

@@ -174,13 +174,13 @@ static void test_event_data() {
     double handled = -1;
     bool from_source = false;
     button.on_click([&](Button& sender) {
-        handled = event::value(FERRO_EVENT_HANDLED);
-        from_source = event::source().handle() == sender.handle();
-        event::set_handled();
+        handled = current_event::value(FERRO_EVENT_HANDLED);
+        from_source = current_event::source().handle() == sender.handle();
+        current_event::set_handled();
     });
     CHECK(ferro_raise(button.handle(), ferro_event_id("Click", -1)) == FERRO_OK);
     CHECK(handled == 0.0 && from_source);
-    CHECK(event::value(FERRO_EVENT_KEY) != event::value(FERRO_EVENT_KEY));
+    CHECK(current_event::value(FERRO_EVENT_KEY) != current_event::value(FERRO_EVENT_KEY));
 }
 
 // An animation on the manual clock (docs/c-abi.md, section 24).
