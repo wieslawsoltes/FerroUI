@@ -183,6 +183,398 @@
     "doc": "Closes the view: takes it out of its parent, stops its rendering and releases what the library held for it. The handle stays valid until it is released ([`ferro_release`](crate::ferro_release)). UI thread only."
    },
    {
+    "name": "ferro_list_new",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "kind",
+      "type": "i64"
+     }
+    ],
+    "doc": "Makes an empty list of keys ([`FERRO_LIST_KEYS`]) or of texts ([`FERRO_LIST_TEXT`]) and returns its positive ID, or a negative status. [`ferro_list_release`] gives the ID back; the controls that show the list keep it alive. UI thread only."
+   },
+   {
+    "name": "ferro_list_release",
+    "returns": "status",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     }
+    ],
+    "doc": "Releases the ID `list`; the controls that show the list keep showing it. UI thread only."
+   },
+   {
+    "name": "ferro_list_count",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     }
+    ],
+    "doc": "The number of items of `list`, or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_list_key",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     }
+    ],
+    "doc": "The key of the item `index` of the list of keys `list`; `0` on a failure, which is recorded. UI thread only."
+   },
+   {
+    "name": "ferro_list_text",
+    "returns": "utf8",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     }
+    ],
+    "doc": "The text of the item `index` of the list of texts `list`, NUL-terminated and owned by the library until the next `ferro_list_text` on the thread. Never `NULL`: an empty string on a failure, which is recorded. UI thread only."
+   },
+   {
+    "name": "ferro_list_insert",
+    "returns": "status",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     },
+     {
+      "name": "keys",
+      "type": "i64_array"
+     },
+     {
+      "name": "count",
+      "type": "i64"
+     }
+    ],
+    "doc": "Inserts `count` keys at `keys` into the list of keys `list` at `index` (`0` to its count): one insert notification. UI thread only."
+   },
+   {
+    "name": "ferro_list_insert_key",
+    "returns": "status",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     },
+     {
+      "name": "key",
+      "type": "i64"
+     }
+    ],
+    "doc": "Inserts one key into the list of keys `list` at `index`: [`ferro_list_insert`] for a language that cannot pass an array (Osprey). UI thread only."
+   },
+   {
+    "name": "ferro_list_insert_text",
+    "returns": "status",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     },
+     {
+      "name": "text",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Inserts a text (UTF-8, `length` bytes, negative for NUL-terminated) into the list of texts `list` at `index` (`0` to its count). UI thread only."
+   },
+   {
+    "name": "ferro_list_remove",
+    "returns": "status",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     },
+     {
+      "name": "count",
+      "type": "i64"
+     }
+    ],
+    "doc": "Removes `count` items of `list` from `index`: one remove notification. UI thread only."
+   },
+   {
+    "name": "ferro_list_replace",
+    "returns": "status",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     },
+     {
+      "name": "key",
+      "type": "i64"
+     }
+    ],
+    "doc": "Replaces the key of the item `index` of the list of keys `list` with `key`: a replace notification, and the control of the item is made again (or given back to the template). UI thread only."
+   },
+   {
+    "name": "ferro_list_replace_text",
+    "returns": "status",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     },
+     {
+      "name": "text",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Replaces the text of the item `index` of the list of texts `list`. UI thread only."
+   },
+   {
+    "name": "ferro_list_move",
+    "returns": "status",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     },
+     {
+      "name": "from",
+      "type": "i64"
+     },
+     {
+      "name": "to",
+      "type": "i64"
+     }
+    ],
+    "doc": "Moves the item `from` of `list` to `to` (positions before the move): a move notification. UI thread only."
+   },
+   {
+    "name": "ferro_list_reset",
+    "returns": "status",
+    "params": [
+     {
+      "name": "list",
+      "type": "i64"
+     },
+     {
+      "name": "keys",
+      "type": "i64_array"
+     },
+     {
+      "name": "count",
+      "type": "i64"
+     }
+    ],
+    "doc": "Replaces every item of the list of keys `list` with the `count` keys at `keys`: a reset notification (when the list had items) and an insert, for a change too large to describe. For a list of texts, `keys` must be `NULL` with a `count` of `0`: the list is emptied. UI thread only."
+   },
+   {
+    "name": "ferro_items_set_list",
+    "returns": "status",
+    "params": [
+     {
+      "name": "control",
+      "type": "handle"
+     },
+     {
+      "name": "list",
+      "type": "i64"
+     }
+    ],
+    "doc": "Shows `list` in the items control `control` (`ItemsSource`: a list box, a combo box, a tree view, any `ItemsControl`); `0` clears it. The control holds the list: its ID may be released. UI thread only."
+   },
+   {
+    "name": "ferro_items_set_template",
+    "returns": "status",
+    "params": [
+     {
+      "name": "control",
+      "type": "handle"
+     },
+     {
+      "name": "build",
+      "type": "callback:FerroTemplateFn"
+     },
+     {
+      "name": "children",
+      "type": "callback:FerroChildrenFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Sets the template of the items of `control`: `build(token, key, existing)` makes or updates the control of an item (see [`FerroTemplateFn`]); it is called only for the items the control shows, and a recycled control comes back with the key of its new item. With `children` (which may be `NULL`) it is a tree template: `children(token, key)` gives the list of the children of an item of a tree view. The callbacks run on the UI thread during layout: they create and set controls and must not change the list being shown. UI thread only."
+   },
+   {
+    "name": "ferro_selection_count",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "control",
+      "type": "handle"
+     }
+    ],
+    "doc": "The number of selected items of the selecting items control `control` (a list box, a combo box), or a negative status. The selection changes raise `SelectionChanged`. UI thread only."
+   },
+   {
+    "name": "ferro_selection_index",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "control",
+      "type": "handle"
+     },
+     {
+      "name": "n",
+      "type": "i64"
+     }
+    ],
+    "doc": "The index of the selected item `n` (`0` to [`ferro_selection_count`]) of `control`, in the order of the indexes, or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_selection_select",
+    "returns": "status",
+    "params": [
+     {
+      "name": "control",
+      "type": "handle"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     }
+    ],
+    "doc": "Selects the item `index` of `control` (in a control of single selection, in place of the selected one). UI thread only."
+   },
+   {
+    "name": "ferro_selection_deselect",
+    "returns": "status",
+    "params": [
+     {
+      "name": "control",
+      "type": "handle"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     }
+    ],
+    "doc": "Deselects the item `index` of `control`. UI thread only."
+   },
+   {
+    "name": "ferro_selection_clear",
+    "returns": "status",
+    "params": [
+     {
+      "name": "control",
+      "type": "handle"
+     }
+    ],
+    "doc": "Clears the selection of `control`. UI thread only."
+   },
+   {
+    "name": "ferro_command_new",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "execute",
+      "type": "callback:FerroCommandFn"
+     },
+     {
+      "name": "can_execute",
+      "type": "callback:FerroCommandFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Makes a command (`ICommand`) whose execute is `execute(token, parameter)` and whose can-execute is `can_execute(token, parameter)` (`NULL`: it can always run); see [`FerroCommandFn`]. Returns its positive ID for [`ferro_command_attach`], or a negative status. [`ferro_command_release`] gives the ID back; the controls the command is attached to keep it. UI thread only."
+   },
+   {
+    "name": "ferro_command_attach",
+    "returns": "status",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "property",
+      "type": "i64"
+     },
+     {
+      "name": "command",
+      "type": "i64"
+     }
+    ],
+    "doc": "Sets the command `command` as the value of `property` (a property ID: `Command` of a button, a menu item, a hyperlink button, any property of the type `ICommand`) of `object`; `0` clears it. The control then runs the command when it is invoked, and is enabled as its can-execute says. UI thread only."
+   },
+   {
+    "name": "ferro_command_changed",
+    "returns": "status",
+    "params": [
+     {
+      "name": "command",
+      "type": "i64"
+     }
+    ],
+    "doc": "Raises `CanExecuteChanged` of `command`: the controls it is attached to ask its can-execute again. UI thread only."
+   },
+   {
+    "name": "ferro_command_release",
+    "returns": "status",
+    "params": [
+     {
+      "name": "command",
+      "type": "i64"
+     }
+    ],
+    "doc": "Releases the ID `command`; the controls it is attached to keep it. UI thread only."
+   },
+   {
     "name": "ferro_last_error",
     "returns": "utf8",
     "params": [],
@@ -3039,6 +3431,52 @@
     ],
     "doc": "The wake callback of a host-driven application ([`ferro_app_set_wake`]): called with its token on any thread when the UI thread needs [`ferro_app_pump`]. It returns nothing, so that a language can make it a message to its event loop (a listener of Dart)."
    },
+   "FerroTemplateFn": {
+    "returns": "handle",
+    "params": [
+     {
+      "name": "token",
+      "type": "i64"
+     },
+     {
+      "name": "key",
+      "type": "i64"
+     },
+     {
+      "name": "existing",
+      "type": "handle"
+     }
+    ],
+    "doc": "The callback of a template ([`ferro_items_set_template`]): returns the control for the item `key` with one reference (the template takes it over), or `0` for none. `existing` is `0` to make a new control, or a control this template made before, given back for another item (its handle is borrowed for the call): the callback updates it for `key` and returns it, or returns a new control."
+   },
+   "FerroChildrenFn": {
+    "returns": "i64",
+    "params": [
+     {
+      "name": "token",
+      "type": "i64"
+     },
+     {
+      "name": "key",
+      "type": "i64"
+     }
+    ],
+    "doc": "The children callback of a tree template ([`ferro_items_set_template`]): the list of the children of the item `key` ([`ferro_list_new`]; the item holds a reference of its own, and the caller keeps its ID), or `0` for an item without children."
+   },
+   "FerroCommandFn": {
+    "returns": "i64",
+    "params": [
+     {
+      "name": "token",
+      "type": "i64"
+     },
+     {
+      "name": "parameter",
+      "type": "i64"
+     }
+    ],
+    "doc": "The callback of a command ([`ferro_command_new`]): called on the UI thread with the token of the command and its parameter (the `CommandParameter` of the control when it is an integer, else `0`). For can-execute a result other than `0` means the command can run; for execute the result is ignored."
+   },
    "FerroEventFn": {
     "returns": "i64",
     "params": [
@@ -3279,6 +3717,16 @@
     "name": "FERRO_VIEW_ANDROID",
     "value": 4,
     "doc": "[`ferro_view_create`]: `parent` is the native handle of a `FerroView` (Android)."
+   },
+   {
+    "name": "FERRO_LIST_KEYS",
+    "value": 0,
+    "doc": "[`ferro_list_new`]: a list of integer keys."
+   },
+   {
+    "name": "FERRO_LIST_TEXT",
+    "value": 1,
+    "doc": "[`ferro_list_new`]: a list of texts."
    },
    {
     "name": "FERRO_POINTER_PRESSED",

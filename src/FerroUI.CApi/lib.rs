@@ -45,6 +45,9 @@
 //!   ([`ferro_data_new`], [`ferro_clipboard_set`], [`ferro_drag_start`]), the file and folder
 //!   pickers ([`ferro_pick_files`]), the launcher ([`ferro_launch_uri`]) and notifications
 //!   ([`ferro_notification_show`]).
+//! - **Collections**: lists of keys or texts that feed items controls ([`ferro_list_new`],
+//!   [`ferro_items_set_list`]), templates that make the control of a visible item
+//!   ([`ferro_items_set_template`]), selection by index, and commands ([`ferro_command_new`]).
 //! - **Callbacks** are a C function pointer and an `int64_t` token ([`FerroEventFn`]), which
 //!   every language can make (a language without closures dispatches on the token), or a
 //!   function with a `void *` and a release function for it ([`FerroEventDataFn`]).
@@ -58,6 +61,8 @@ mod hosted;
 mod api_ids;
 // The entries of the classes of the model, generated (tests/types_tests.rs).
 mod api_types;
+// Lists, items sources, templates, selection and commands (#2071).
+mod collections;
 mod error;
 mod event_data;
 mod events;
@@ -83,6 +88,14 @@ pub use app::{ferro_app_run, ferro_close, ferro_quit, ferro_show};
 pub use hosted::{
     ferro_app_init_hosted, ferro_app_loop_kind, ferro_app_next_wake, ferro_app_pump, ferro_app_set_wake,
     ferro_app_wait_handle, ferro_view_close, ferro_view_create, ferro_view_native_handle, ferro_view_set_bounds,
+};
+pub use collections::{
+    ferro_command_attach, ferro_command_changed, ferro_command_new, ferro_command_release, ferro_items_set_list,
+    ferro_items_set_template, ferro_list_count, ferro_list_insert, ferro_list_insert_key, ferro_list_insert_text,
+    ferro_list_key, ferro_list_move, ferro_list_new, ferro_list_release, ferro_list_remove, ferro_list_replace,
+    ferro_list_replace_text, ferro_list_reset, ferro_list_text, ferro_selection_clear, ferro_selection_count,
+    ferro_selection_deselect, ferro_selection_index, ferro_selection_select, FerroChildrenFn, FerroCommandFn,
+    FerroTemplateFn, FERRO_LIST_KEYS, FERRO_LIST_TEXT,
 };
 pub use error::{ferro_clear_error, ferro_last_error, ferro_last_error_code};
 pub use event_data::{ferro_event_button, ferro_event_key, ferro_event_x, ferro_event_y, ferro_focus};

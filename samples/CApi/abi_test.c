@@ -2,7 +2,7 @@
  * rule, bad handles, ID lookups, string lengths, values, children, events, posted work, getters
  * with a fallback, timers, the data of the event being handled and the focus, frames, signals
  * shared through memory (section 14), a control written in C (section 15), asynchronous
- * operations (section 20) and the platform services (section 21). No
+ * operations (section 20), the platform services (section 21) and collections (section 22). No
  * window is opened: the thread is made the UI thread with ferro_init and driven with
  * ferro_run_jobs, so the tests run without a display and without the desktop platform.
  *
@@ -578,6 +578,66 @@ static void test_services(void) {
     CHECK_STATUS(FERRO_OK, ferro_notification_on_invoked(NULL, 0));
 }
 
+static int64_t executed;
+
+static int64_t on_execute(int64_t token, int64_t parameter) {
+    executed = token + parameter;
+    return 0;
+}
+
+static int64_t never(int64_t token, int64_t parameter) {
+    (void)token;
+    (void)parameter;
+    return 0;
+}
+
+static FerroHandle make_row(int64_t token, int64_t key, FerroHandle existing) {
+    (void)token;
+    (void)key;
+    return existing != 0 ? existing : ferro_create(ferro_type_id("TextBlock", -1));
+}
+
+static void test_collections(void) {
+    /* A list of keys feeds a list box; each change notifies it. */
+    int64_t list = ferro_list_new(FERRO_LIST_KEYS);
+    CHECK(list > 0);
+    const int64_t keys[3] = {10, 20, 30};
+    CHECK_STATUS(FERRO_OK, ferro_list_insert(list, 0, keys, 3));
+    FerroHandle box = create("ListBox");
+    CHECK_STATUS(FERRO_OK, ferro_set_str(box, prop("SelectionMode"), "Multiple", -1));
+    CHECK_STATUS(FERRO_OK, ferro_items_set_list(box, list));
+    CHECK_STATUS(FERRO_OK, ferro_items_set_template(box, make_row, NULL, 0));
+    CHECK_STATUS(FERRO_OK, ferro_list_move(list, 2, 0));
+    CHECK(ferro_list_key(list, 0) == 30);
+    CHECK_STATUS(FERRO_OK, ferro_list_remove(list, 1, 1));
+    CHECK(ferro_list_count(list) == 2);
+    CHECK_STATUS(FERRO_INVALID_ARGUMENT, ferro_list_remove(list, 1, 5));
+    CHECK_STATUS(FERRO_OK, ferro_selection_select(box, 1));
+    CHECK(ferro_selection_count(box) == 1);
+    CHECK(ferro_list_key(list, ferro_selection_index(box, 0)) == 20);
+    CHECK_STATUS(FERRO_OK, ferro_selection_clear(box));
+    CHECK_STATUS(FERRO_OK, ferro_list_release(list));
+    CHECK_STATUS(FERRO_OK, ferro_release(box));
+
+    /* A list of texts. */
+    list = ferro_list_new(FERRO_LIST_TEXT);
+    CHECK_STATUS(FERRO_OK, ferro_list_insert_text(list, 0, "first", -1));
+    CHECK(strcmp(ferro_list_text(list, 0), "first") == 0);
+    CHECK_STATUS(FERRO_TYPE_MISMATCH, ferro_list_insert(list, 0, keys, 1));
+    CHECK_STATUS(FERRO_OK, ferro_list_release(list));
+
+    /* A command on a button. */
+    int64_t command = ferro_command_new(on_execute, never, 40);
+    CHECK(command > 0);
+    FerroHandle button = create("Button");
+    CHECK_STATUS(FERRO_OK, ferro_command_attach(button, prop("Command"), command));
+    CHECK_STATUS(FERRO_OK, ferro_command_changed(command));
+    CHECK_STATUS(FERRO_OK, ferro_command_release(command));
+    CHECK_STATUS(FERRO_NOT_FOUND, ferro_command_changed(command));
+    CHECK_STATUS(FERRO_OK, ferro_release(button));
+    CHECK(executed == 0);
+}
+
 int main(void) {
     CHECK(ferro_abi_version() == FERRO_ABI_VERSION);
     CHECK(!ferro_is_ui_thread());
@@ -601,6 +661,7 @@ int main(void) {
     test_controls();
     test_operations();
     test_services();
+    test_collections();
 
     if (failures != 0) {
         fprintf(stderr, "abi_test: %d of %d checks failed\n", failures, checks);

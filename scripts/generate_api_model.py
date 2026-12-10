@@ -157,6 +157,7 @@ C_TYPES = {
     "bool*": "out_bool",
     "FerroHandle*": "out_handle",
     "const uint8_t**": "out_bytes",
+    "const int64_t*": "i64_array",
 }
 
 
@@ -234,7 +235,9 @@ def param_of(text):
 
 
 # The callback types added after the list above: the asynchronous operations (#2073).
-CALLBACKS = ("FerroCompletionFn", "FerroCompletionDataFn", "FerroProgressFn")
+CALLBACKS = ("FerroCompletionFn", "FerroCompletionDataFn", "FerroProgressFn",
+             # The templates and commands of items controls (#2071).
+             "FerroTemplateFn", "FerroChildrenFn", "FerroCommandFn")
 
 
 # ---- the frame layout ------------------------------------------------------------------------

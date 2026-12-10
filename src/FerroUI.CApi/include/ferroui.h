@@ -45,6 +45,12 @@
 // [`ferro_view_create`]: `parent` is the native handle of a `FerroView` (Android).
 #define FERRO_VIEW_ANDROID 4
 
+// [`ferro_list_new`]: a list of integer keys.
+#define FERRO_LIST_KEYS 0
+
+// [`ferro_list_new`]: a list of texts.
+#define FERRO_LIST_TEXT 1
+
 // A pointer was pressed on the instance.
 #define FERRO_POINTER_PRESSED 1
 
@@ -146,6 +152,24 @@ typedef int64_t (*FerroStartFn)(int64_t token);
 // on any thread when the UI thread needs [`ferro_app_pump`]. It returns nothing, so that a
 // language can make it a message to its event loop (a listener of Dart).
 typedef void (*FerroWakeFn)(int64_t token);
+
+// The callback of a template ([`ferro_items_set_template`]): returns the control for the item
+// `key` with one reference (the template takes it over), or `0` for none. `existing` is `0` to
+// make a new control, or a control this template made before, given back for another item (its
+// handle is borrowed for the call): the callback updates it for `key` and returns it, or returns a
+// new control.
+typedef FerroHandle (*FerroTemplateFn)(int64_t token, int64_t key, FerroHandle existing);
+
+// The children callback of a tree template ([`ferro_items_set_template`]): the list of the
+// children of the item `key` ([`ferro_list_new`]; the item holds a reference of its own, and the
+// caller keeps its ID), or `0` for an item without children.
+typedef int64_t (*FerroChildrenFn)(int64_t token, int64_t key);
+
+// The callback of a command ([`ferro_command_new`]): called on the UI thread with the token of the
+// command and its parameter (the `CommandParameter` of the control when it is an integer, else
+// `0`). For can-execute a result other than `0` means the command can run; for execute the result
+// is ignored.
+typedef int64_t (*FerroCommandFn)(int64_t token, int64_t parameter);
 
 // The handler of an event ([`ferro_subscribe`]): called on the UI thread with the token of the
 // subscription, the handle of the object the handler is attached to (borrowed for the call:
@@ -1911,6 +1935,113 @@ int64_t ferro_type_xaml_light(void);
 
 // Registers `XamlUICommand` (with its default constructor) and returns its type ID, 543.
 int64_t ferro_type_xaml_ui_command(void);
+
+// Makes an empty list of keys ([`FERRO_LIST_KEYS`]) or of texts ([`FERRO_LIST_TEXT`]) and returns
+// its positive ID, or a negative status. [`ferro_list_release`] gives the ID back; the controls
+// that show the list keep it alive. UI thread only.
+int64_t ferro_list_new(int64_t kind);
+
+// Releases the ID `list`; the controls that show the list keep showing it. UI thread only.
+FerroStatus ferro_list_release(int64_t list);
+
+// The number of items of `list`, or a negative status. UI thread only.
+int64_t ferro_list_count(int64_t list);
+
+// The key of the item `index` of the list of keys `list`; `0` on a failure, which is recorded. UI
+// thread only.
+int64_t ferro_list_key(int64_t list, int64_t index);
+
+// The text of the item `index` of the list of texts `list`, NUL-terminated and owned by the
+// library until the next `ferro_list_text` on the thread. Never `NULL`: an empty string on a
+// failure, which is recorded. UI thread only.
+const char *ferro_list_text(int64_t list, int64_t index);
+
+// Inserts `count` keys at `keys` into the list of keys `list` at `index` (`0` to its count): one
+// insert notification. UI thread only.
+FerroStatus ferro_list_insert(int64_t list, int64_t index, const int64_t *keys, int64_t count);
+
+// Inserts one key into the list of keys `list` at `index`: [`ferro_list_insert`] for a language that
+// cannot pass an array (Osprey). UI thread only.
+FerroStatus ferro_list_insert_key(int64_t list,
+                                  int64_t index,
+                                  int64_t key);
+
+// Inserts a text (UTF-8, `length` bytes, negative for NUL-terminated) into the list of texts `list`
+// at `index` (`0` to its count). UI thread only.
+FerroStatus ferro_list_insert_text(int64_t list, int64_t index, const char *text, int64_t length);
+
+// Removes `count` items of `list` from `index`: one remove notification. UI thread only.
+FerroStatus ferro_list_remove(int64_t list, int64_t index, int64_t count);
+
+// Replaces the key of the item `index` of the list of keys `list` with `key`: a replace
+// notification, and the control of the item is made again (or given back to the template). UI
+// thread only.
+FerroStatus ferro_list_replace(int64_t list, int64_t index, int64_t key);
+
+// Replaces the text of the item `index` of the list of texts `list`. UI thread only.
+FerroStatus ferro_list_replace_text(int64_t list, int64_t index, const char *text, int64_t length);
+
+// Moves the item `from` of `list` to `to` (positions before the move): a move notification. UI
+// thread only.
+FerroStatus ferro_list_move(int64_t list, int64_t from, int64_t to);
+
+// Replaces every item of the list of keys `list` with the `count` keys at `keys`: a reset
+// notification (when the list had items) and an insert, for a change too large to describe. For a
+// list of texts, `keys` must be `NULL` with a `count` of `0`: the list is emptied. UI thread only.
+FerroStatus ferro_list_reset(int64_t list, const int64_t *keys, int64_t count);
+
+// Shows `list` in the items control `control` (`ItemsSource`: a list box, a combo box, a tree view,
+// any `ItemsControl`); `0` clears it. The control holds the list: its ID may be released. UI thread
+// only.
+FerroStatus ferro_items_set_list(FerroHandle control, int64_t list);
+
+// Sets the template of the items of `control`: `build(token, key, existing)` makes or updates the
+// control of an item (see [`FerroTemplateFn`]); it is called only for the items the control
+// shows, and a recycled control comes back with the key of its new item. With `children` (which
+// may be `NULL`) it is a tree template: `children(token, key)` gives the list of the children of
+// an item of a tree view. The callbacks run on the UI thread during layout: they create and set
+// controls and must not change the list being shown. UI thread only.
+FerroStatus ferro_items_set_template(FerroHandle control,
+                                     FerroTemplateFn build,
+                                     FerroChildrenFn children,
+                                     int64_t token);
+
+// The number of selected items of the selecting items control `control` (a list box, a combo box),
+// or a negative status. The selection changes raise `SelectionChanged`. UI thread only.
+int64_t ferro_selection_count(FerroHandle control);
+
+// The index of the selected item `n` (`0` to [`ferro_selection_count`]) of `control`, in the
+// order of the indexes, or a negative status. UI thread only.
+int64_t ferro_selection_index(FerroHandle control, int64_t n);
+
+// Selects the item `index` of `control` (in a control of single selection, in place of the selected
+// one). UI thread only.
+FerroStatus ferro_selection_select(FerroHandle control, int64_t index);
+
+// Deselects the item `index` of `control`. UI thread only.
+FerroStatus ferro_selection_deselect(FerroHandle control, int64_t index);
+
+// Clears the selection of `control`. UI thread only.
+FerroStatus ferro_selection_clear(FerroHandle control);
+
+// Makes a command (`ICommand`) whose execute is `execute(token, parameter)` and whose can-execute
+// is `can_execute(token, parameter)` (`NULL`: it can always run); see [`FerroCommandFn`]. Returns
+// its positive ID for [`ferro_command_attach`], or a negative status. [`ferro_command_release`]
+// gives the ID back; the controls the command is attached to keep it. UI thread only.
+int64_t ferro_command_new(FerroCommandFn execute, FerroCommandFn can_execute, int64_t token);
+
+// Sets the command `command` as the value of `property` (a property ID: `Command` of a button, a
+// menu item, a hyperlink button, any property of the type `ICommand`) of `object`; `0` clears it.
+// The control then runs the command when it is invoked, and is enabled as its can-execute says.
+// UI thread only.
+FerroStatus ferro_command_attach(FerroHandle object, int64_t property, int64_t command);
+
+// Raises `CanExecuteChanged` of `command`: the controls it is attached to ask its can-execute
+// again. UI thread only.
+FerroStatus ferro_command_changed(int64_t command);
+
+// Releases the ID `command`; the controls it is attached to keep it. UI thread only.
+FerroStatus ferro_command_release(int64_t command);
 
 // The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the end;
 // an empty string when none has failed. Successful calls leave it as it is (as `errno`). The text

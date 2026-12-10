@@ -1347,3 +1347,72 @@ through a storage provider of the test (chosen files and folders, a cancel, a pl
 pickers); the launcher through a launcher of the test; notifications without a service and with
 one (the ID, the arguments, the handler of clicks with its argument and input). `abi_test.c` tests
 the data objects and the checks from C.
+
+## 22. Collections, items sources and commands
+
+Items controls (`ItemsControl`, `ListBox`, `ComboBox`, `TreeView` and the others) are fed from C
+without a control per item (#2071).
+
+**Lists.** A list is the framework's observable list (`FerroList`) of integer **keys**
+(`FERRO_LIST_KEYS`) or of **texts** (`FERRO_LIST_TEXT`). A key is the caller's own: the index of
+a row in its model, an ID of its database. The caller changes the list, and each change notifies
+the controls that show it, which update only what changed:
+
+| Function | Notifies |
+| --- | --- |
+| `ferro_list_new(kind)`, `ferro_list_release(list)` | |
+| `ferro_list_insert(list, index, keys, count)`, `ferro_list_insert_key(list, index, key)`, `ferro_list_insert_text(list, index, text, length)` | an insert |
+| `ferro_list_remove(list, index, count)` | a remove |
+| `ferro_list_replace(list, index, key)`, `ferro_list_replace_text(list, index, text, length)` | a replace |
+| `ferro_list_move(list, from, to)` | a move |
+| `ferro_list_reset(list, keys, count)` | a reset, for a change too large to describe |
+| `ferro_list_count(list)`, `ferro_list_key(list, index)`, `ferro_list_text(list, index)` | (reads) |
+
+`ferro_items_set_list(control, list)` shows a list in an items control (`0` clears it). The control
+holds the list, so its ID may be released; one list can feed several controls.
+
+**Templates** make the control of an item, only for the items a control shows:
+
+```c
+typedef FerroHandle (*FerroTemplateFn)(int64_t token, int64_t key, FerroHandle existing);
+typedef int64_t (*FerroChildrenFn)(int64_t token, int64_t key);
+FerroStatus ferro_items_set_template(FerroHandle control, FerroTemplateFn build,
+                                     FerroChildrenFn children, int64_t token);
+```
+
+- `build(token, key, 0)` returns a new control for the item `key` with one reference, which the
+  template takes over.
+- A virtualizing panel recycles the controls of items scrolled out of view: `build(token, key,
+  existing)` gives such a control back (its handle borrowed for the call) with the key of its new
+  item; the callback updates it and returns it. A list of a million keys costs eight bytes per key
+  and a control per visible row.
+- With `children`, the template is a tree template: a tree view asks each item it shows for the
+  list of its children (`0`: none). The item holds the list; the caller keeps its ID.
+- The callbacks run on the UI thread during layout: they create and set controls, and do not change
+  the list being shown.
+- A list of texts shows its texts without a template; a template is for lists of keys (the key of
+  a text item is `-1`).
+
+**Selection.** For a selecting items control: `ferro_selection_count(control)`,
+`ferro_selection_index(control, n)` (the selected indexes in order), `ferro_selection_select`,
+`ferro_selection_deselect` and `ferro_selection_clear`; `SelectedIndex` and `SelectionMode` are
+properties, and `SelectionChanged` is an event (`ferro_subscribe`). The key of a selected item is
+`ferro_list_key(list, index)`.
+
+**Commands.** `ferro_command_new(execute, can_execute, token)` makes an `ICommand` whose execute and
+can-execute are C callbacks (`FerroCommandFn(token, parameter)`: the parameter is the
+`CommandParameter` of the control when it is an integer, else `0`; `can_execute` may be `NULL`,
+which means always). `ferro_command_attach(object, property, command)` sets it as the `Command` of a
+button or a menu item (any property of the type `ICommand`); `ferro_command_changed(command)` raises
+`CanExecuteChanged`, after which the controls ask can-execute again; `ferro_command_release` gives
+the ID back (the controls keep the command).
+
+**Not here yet.** `TreeDataGrid` is a crate of its own with its own sources of rows and columns; its
+C calls belong with that crate.
+
+**Tests.** `src/FerroUI.CApi/tests/collections_tests.rs`: a list of keys and each change reaching a
+list box, with the checks of positions and kinds and the list kept by the control after its
+release; a list of texts in a combo box; a template that makes a control and updates a recycled
+one; a tree template that gives an item its children; the selection by index in a list box of
+multiple selection; a command with its parameter, its can-execute and `CanExecuteChanged`.
+`abi_test.c` tests lists, a template, the selection and a command from C.

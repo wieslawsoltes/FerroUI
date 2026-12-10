@@ -326,6 +326,79 @@ extern fn ferro_view_set_bounds(view: int, x: float, y: float, width: float, hei
 // library held for it. The handle stays valid until it is released
 // ([`ferro_release`](crate::ferro_release)). UI thread only.
 extern fn ferro_view_close(view: int) -> int32
+// Makes an empty list of keys ([`FERRO_LIST_KEYS`]) or of texts ([`FERRO_LIST_TEXT`]) and
+// returns its positive ID, or a negative status. [`ferro_list_release`] gives the ID back; the
+// controls that show the list keep it alive. UI thread only.
+extern fn ferro_list_new(kind: int) -> int
+// Releases the ID `list`; the controls that show the list keep showing it. UI thread only.
+extern fn ferro_list_release(list: int) -> int32
+// The number of items of `list`, or a negative status. UI thread only.
+extern fn ferro_list_count(list: int) -> int
+// The key of the item `index` of the list of keys `list`; `0` on a failure, which is recorded.
+// UI thread only.
+extern fn ferro_list_key(list: int, index: int) -> int
+// The text of the item `index` of the list of texts `list`, NUL-terminated and owned by the
+// library until the next `ferro_list_text` on the thread. Never `NULL`: an empty string on a
+// failure, which is recorded. UI thread only.
+extern fn ferro_list_text(list: int, index: int) -> string
+// Inserts one key into the list of keys `list` at `index`: [`ferro_list_insert`] for a
+// language that cannot pass an array (Osprey). UI thread only.
+extern fn ferro_list_insert_key(list: int, index: int, key: int) -> int32
+// Inserts a text (UTF-8, `length` bytes, negative for NUL-terminated) into the list of texts
+// `list` at `index` (`0` to its count). UI thread only.
+extern fn ferro_list_insert_text(list: int, index: int, text: string, length: int) -> int32
+// Removes `count` items of `list` from `index`: one remove notification. UI thread only.
+extern fn ferro_list_remove(list: int, index: int, count: int) -> int32
+// Replaces the key of the item `index` of the list of keys `list` with `key`: a replace
+// notification, and the control of the item is made again (or given back to the template). UI
+// thread only.
+extern fn ferro_list_replace(list: int, index: int, key: int) -> int32
+// Replaces the text of the item `index` of the list of texts `list`. UI thread only.
+extern fn ferro_list_replace_text(list: int, index: int, text: string, length: int) -> int32
+// Moves the item `from` of `list` to `to` (positions before the move): a move notification. UI
+// thread only.
+extern fn ferro_list_move(list: int, from: int, to: int) -> int32
+// Shows `list` in the items control `control` (`ItemsSource`: a list box, a combo box, a tree
+// view, any `ItemsControl`); `0` clears it. The control holds the list: its ID may be
+// released. UI thread only.
+extern fn ferro_items_set_list(control: int, list: int) -> int32
+// Sets the template of the items of `control`: `build(token, key, existing)` makes or updates
+// the control of an item (see [`FerroTemplateFn`]); it is called only for the items the
+// control shows, and a recycled control comes back with the key of its new item. With
+// `children` (which may be `NULL`) it is a tree template: `children(token, key)` gives the
+// list of the children of an item of a tree view. The callbacks run on the UI thread during
+// layout: they create and set controls and must not change the list being shown. UI thread
+// only.
+extern fn ferro_items_set_template(control: int, build: fn(int, int, int) -> int, children: fn(int, int) -> int, token: int) -> int32
+// The number of selected items of the selecting items control `control` (a list box, a combo
+// box), or a negative status. The selection changes raise `SelectionChanged`. UI thread only.
+extern fn ferro_selection_count(control: int) -> int
+// The index of the selected item `n` (`0` to [`ferro_selection_count`]) of `control`, in the
+// order of the indexes, or a negative status. UI thread only.
+extern fn ferro_selection_index(control: int, n: int) -> int
+// Selects the item `index` of `control` (in a control of single selection, in place of the
+// selected one). UI thread only.
+extern fn ferro_selection_select(control: int, index: int) -> int32
+// Deselects the item `index` of `control`. UI thread only.
+extern fn ferro_selection_deselect(control: int, index: int) -> int32
+// Clears the selection of `control`. UI thread only.
+extern fn ferro_selection_clear(control: int) -> int32
+// Makes a command (`ICommand`) whose execute is `execute(token, parameter)` and whose
+// can-execute is `can_execute(token, parameter)` (`NULL`: it can always run); see
+// [`FerroCommandFn`]. Returns its positive ID for [`ferro_command_attach`], or a negative
+// status. [`ferro_command_release`] gives the ID back; the controls the command is attached to
+// keep it. UI thread only.
+extern fn ferro_command_new(execute: fn(int, int) -> int, canExecute: fn(int, int) -> int, token: int) -> int
+// Sets the command `command` as the value of `property` (a property ID: `Command` of a button,
+// a menu item, a hyperlink button, any property of the type `ICommand`) of `object`; `0`
+// clears it. The control then runs the command when it is invoked, and is enabled as its
+// can-execute says. UI thread only.
+extern fn ferro_command_attach(object: int, property: int, command: int) -> int32
+// Raises `CanExecuteChanged` of `command`: the controls it is attached to ask its can-execute
+// again. UI thread only.
+extern fn ferro_command_changed(command: int) -> int32
+// Releases the ID `command`; the controls it is attached to keep it. UI thread only.
+extern fn ferro_command_release(command: int) -> int32
 // The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the
 // end; an empty string when none has failed. Successful calls leave it as it is (as `errno`).
 // The text stays valid until the next failure on the thread. Any thread.
@@ -1004,7 +1077,7 @@ fn registerTypes() = {
 extern fn osprey_ffi_null() -> Ptr
 
 // Not declared, because Osprey cannot pass what they take (a pointer to a result, a buffer,
-// UTF-16, bytes) or return (a string that can be NULL): ferro_app_set_wake, ferro_view_native_handle, ferro_subscribe_data, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_operation_on_complete_data, ferro_operation_str, ferro_operation_bytes, ferro_operation_add_bytes, ferro_signal_table, ferro_post_data, ferro_timer_start, ferro_data_add_bytes, ferro_data_bytes, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
+// UTF-16, bytes) or return (a string that can be NULL): ferro_app_set_wake, ferro_view_native_handle, ferro_list_insert, ferro_list_reset, ferro_subscribe_data, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_operation_on_complete_data, ferro_operation_str, ferro_operation_bytes, ferro_operation_add_bytes, ferro_signal_table, ferro_post_data, ferro_timer_start, ferro_data_add_bytes, ferro_data_bytes, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
 
 // ---- enumerations ----------------------------------------------------------------------------
 
