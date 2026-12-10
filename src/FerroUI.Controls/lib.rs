@@ -122,6 +122,8 @@ pub use window_transparency_level::{WindowTransparencyLevel, WindowTransparencyL
 mod system_backdrop_element;
 pub use system_backdrop_element::SystemBackdropElement;
 pub use wrap_panel::{WrapPanel, WrapPanelItemsAlignment, WrapPanelItemsStretch};
+mod variable_sized_wrap_grid;
+pub use variable_sized_wrap_grid::VariableSizedWrapGrid;
 
 mod button;
 mod button_spinner;
@@ -716,6 +718,10 @@ pub use content_dialog::{
 };
 #[cfg(test)]
 mod content_dialog_tests;
+mod platform_dialog;
+pub use platform_dialog::PlatformDialog;
+#[cfg(test)]
+mod platform_dialog_tests;
 mod selector_bar;
 pub use selector_bar::{SelectorBar, SelectorBarItem};
 #[cfg(test)]
