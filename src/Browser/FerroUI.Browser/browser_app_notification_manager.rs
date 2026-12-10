@@ -24,10 +24,10 @@
 //! page. Text boxes and combo boxes are not shown: the Notifications API has no inputs.
 //!
 //! Browsers show notifications for secure pages whose user allowed them. `setting` is
-//! `Notification.permission`. `register` asks the user when the user was not asked yet, as
-//! before; `request_permission` asks within the call, so that it runs within the caller's user
-//! gesture, the only time browsers show the prompt: call it from a click or key handler. `show`
-//! fails with `Disabled` until the user allowed notifications.
+//! `Notification.permission`. `register` asks the user when the user was not asked yet;
+//! `request_permission` asks within the call, so that it runs within the caller's user gesture,
+//! the only time browsers show the prompt: call it from a click or key handler. `show` fails with
+//! `Disabled` until the user allowed notifications.
 //!
 //! While the service is registered, a click on a notification focuses the page and raises
 //! `AppNotificationManager::raise_notification_invoked` with the arguments of the notification or
