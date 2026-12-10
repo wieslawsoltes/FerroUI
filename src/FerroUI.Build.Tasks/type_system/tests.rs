@@ -12,8 +12,8 @@ use std::path::Path;
 use std::rc::Rc;
 
 use xamlx::type_system::{
-    IXamlAssembly, IXamlConstructor, IXamlCustomAttribute, IXamlEventInfo, IXamlField, IXamlMember, IXamlMethod, IXamlParameterInfo, IXamlProperty,
-    IXamlType, IXamlTypeSystem, XamlValue,
+    IXamlCustomAttribute, IXamlField, IXamlMethod, IXamlProperty, IXamlType, IXamlTypeSystem,
+    XamlValue,
 };
 
 use super::*;
