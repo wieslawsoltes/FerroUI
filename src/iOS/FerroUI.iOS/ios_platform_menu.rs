@@ -434,7 +434,7 @@ mod uikit {
     use objc2::runtime::{AnyClass, AnyObject, NSObject, ProtocolObject};
     use objc2::{define_class, msg_send, sel, ClassType, DefinedClass, MainThreadMarker, MainThreadOnly};
     use objc2_core_foundation::{CGPoint, CGRect, CGSize};
-    use objc2_foundation::{NSArray, NSNumber, NSObjectProtocol, NSString};
+    use objc2_foundation::{NSArray, NSCopying, NSNumber, NSObjectProtocol, NSString};
     use objc2_ui_kit::{
         UIAction, UIBezierPath, UICommand, UIContextMenuConfiguration, UIContextMenuInteraction,
         UIContextMenuInteractionAnimating, UIContextMenuInteractionDelegate, UIDevice, UIEditMenuConfiguration,
@@ -735,7 +735,9 @@ mod uikit {
                 _interaction: &UIContextMenuInteraction,
                 location: CGPoint,
             ) -> Option<Retained<UIContextMenuConfiguration>> {
-                self.ivars().menu.upgrade()?.configuration(location)
+                // The body of a method of define_class! returns its value through a conversion, so
+                // `?` cannot leave it: the options are chained.
+                self.ivars().menu.upgrade().and_then(|menu| menu.configuration(location))
             }
 
             #[unsafe(method(contextMenuInteraction:willEndForConfiguration:animator:))]
@@ -758,7 +760,7 @@ mod uikit {
                 _interaction: &UIContextMenuInteraction,
                 _configuration: &UIContextMenuConfiguration,
             ) -> Option<Retained<UITargetedPreview>> {
-                self.ivars().menu.upgrade()?.preview()
+                self.ivars().menu.upgrade().and_then(|menu| menu.preview())
             }
 
             #[unsafe(method_id(contextMenuInteraction:previewForDismissingMenuWithConfiguration:))]
@@ -767,7 +769,7 @@ mod uikit {
                 _interaction: &UIContextMenuInteraction,
                 _configuration: &UIContextMenuConfiguration,
             ) -> Option<Retained<UITargetedPreview>> {
-                self.ivars().menu.upgrade()?.preview()
+                self.ivars().menu.upgrade().and_then(|menu| menu.preview())
             }
         }
 
@@ -779,10 +781,12 @@ mod uikit {
                 _configuration: &UIEditMenuConfiguration,
                 _suggested_actions: &NSArray<UIMenuElement>,
             ) -> Option<Retained<UIMenu>> {
-                let platform = self.ivars().menu.upgrade()?;
-                let request = platform.state.request()?;
-                let images = platform.images.borrow();
-                Some(menu("", &request.items, &request.invoked, &images, MainThreadMarker::from(self)))
+                let mtm = MainThreadMarker::from(self);
+                self.ivars().menu.upgrade().and_then(|platform| {
+                    let request = platform.state.request()?;
+                    let images = platform.images.borrow();
+                    Some(menu("", &request.items, &request.invoked, &images, mtm))
+                })
             }
 
             #[unsafe(method(editMenuInteraction:targetRectForConfiguration:))]
