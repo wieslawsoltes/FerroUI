@@ -1668,3 +1668,13 @@ fn rich_automation_text_edit_pattern_is_editor_only_and_does_not_retain_owner() 
     assert_eq!(events.get(), 0);
     subscription.dispose();
 }
+
+#[test]
+fn rich_automation_ranges_report_their_utf16_offsets_for_the_native_caret() {
+    let _scope = test_scope();
+    let view = rich("a😀b\nnext");
+    let text = provider(&view);
+    assert_eq!(text.document_range().unwrap().text_offsets().unwrap().map(|offsets| offsets.start), Some(0));
+    assert_eq!(found(&*text, "😀").text_offsets().unwrap(), Some(1..3));
+    assert_eq!(found(&*text, "next").text_offsets().unwrap().map(|offsets| offsets.len()), Some(4));
+}
