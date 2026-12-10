@@ -3,7 +3,7 @@ use super::{
     ControlAutomationPeerImpl,
 };
 use crate::automation::provider::{
-    ITextProvider, ITextProvider2, ProviderAdapter, RichTextAutomationHost, RichTextAutomationPeer,
+    install_text_caret_ops, ITextProvider, ITextProvider2, ProviderAdapter, RichTextAutomationHost, RichTextAutomationPeer,
     RichTextAutomationState,
 };
 use crate::RichTextBlock;
@@ -27,6 +27,8 @@ ferroui_base::ferro_class_info!(RichTextBlockAutomationPeer {
 impl FerroObjectImpl for RichTextBlockAutomationPeer {
     fn constructed(this: &Self) {
         Self::parent_constructed(this);
+        // The selection of the text reaches a native screen reader (#430).
+        install_text_caret_ops();
         this.text_automation.observe(this.to_ref());
     }
 }
