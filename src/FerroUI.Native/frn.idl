@@ -1417,6 +1417,9 @@ interface IFrnAutomationPeer : IUnknown
      bool TextProvider_CanSelect();
      FrnTextSpan TextProvider_GetDocumentSpan();
      IFrnTextSpanArray* TextProvider_GetSelection();
+     // The selected span, or else the caret: the caret part of the text accessibility, in every
+     // application (#430), where TextProvider_GetSelection is the editor's (FRN_TEXT_EDITOR).
+     FrnTextSpan TextProvider_GetSelectionSpan();
      FrnTextSpan TextProvider_GetVisibleSpan();
      IFrnString* TextProvider_GetString(FrnTextSpan span);
      FrnRect TextProvider_GetBounds(FrnTextSpan span);
