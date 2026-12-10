@@ -2488,7 +2488,11 @@ dependencies = [
 name = "ferroui-designer-animation"
 version = "0.7.0-preview.1"
 dependencies = [
+ "ferroui-base",
  "ferroui-designer-core",
+ "ferroui-designer-tools",
+ "ferroui-markup",
+ "ferroui-markup-xaml",
  "roxmltree 0.20.0",
  "serde",
  "serde_json",
@@ -2533,8 +2537,11 @@ dependencies = [
 name = "ferroui-designer-language"
 version = "0.7.0-preview.1"
 dependencies = [
+ "ferroui-build-scan",
  "ferroui-designer-core",
  "ferroui-designer-project",
+ "ferroui-designer-tools",
+ "ferroui-markup-syntax",
  "serde",
  "serde_json",
 ]
@@ -2543,10 +2550,32 @@ dependencies = [
 name = "ferroui-designer-project"
 version = "0.7.0-preview.1"
 dependencies = [
+ "ferroui-build-scan",
  "ferroui-designer-core",
+ "ferroui-reload-protocol",
  "libc",
+ "proc-macro2",
  "serde",
  "serde_json",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "ferroui-designer-rsx"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-designer-animation",
+ "ferroui-designer-core",
+ "ferroui-designer-language",
+ "ferroui-designer-project",
+ "ferroui-designer-tools",
+ "ferroui-markup",
+ "ferroui-view-syntax",
+ "proc-macro2",
+ "serde",
+ "serde_json",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -2587,6 +2616,7 @@ version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-designer-core",
  "serde",
+ "serde_json",
 ]
 
 [[package]]
