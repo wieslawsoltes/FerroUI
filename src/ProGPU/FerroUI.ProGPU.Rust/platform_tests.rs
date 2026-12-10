@@ -136,7 +136,7 @@ impl IFramebufferPlatformSurface for MemorySurface {
 pub(crate) fn context() -> Option<Rc<dyn IPlatformRenderInterfaceContext>> {
     let context = crate::ProGpuContext::new(None);
     if !context.has_device() {
-        eprintln!("skipped: no WebGPU adapter");
+        crate::skip_or_fail_gpu_test("no WebGPU adapter");
         return None;
     }
     Some(Rc::new(context))
@@ -989,7 +989,7 @@ mod metal {
     #[test]
     fn a_metal_surface_gets_whole_frames_of_its_size() {
         let Some(graphics) = OffscreenMetalGraphics::try_new() else {
-            eprintln!("skipped: no Metal device");
+            crate::skip_or_fail_gpu_test("no Metal device");
             return;
         };
         let interface = ProGpuPlatformRenderInterface::new();
@@ -1056,7 +1056,7 @@ mod metal {
     #[test]
     fn a_frame_of_many_translucent_groups_is_drawn_on_the_queue_of_the_platform() {
         let Some(graphics) = OffscreenMetalGraphics::try_new() else {
-            eprintln!("skipped: no Metal device");
+            crate::skip_or_fail_gpu_test("no Metal device");
             return;
         };
         let interface = ProGpuPlatformRenderInterface::new();
