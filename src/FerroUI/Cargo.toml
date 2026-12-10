@@ -83,6 +83,9 @@ headless = ["dep:ferroui-headless"]
 opengl = ["dep:ferroui-opengl"]
 metal = ["dep:ferroui-metal"]
 vulkan = ["dep:ferroui-vulkan"]
+# The alerts of the platform for a text-only ContentDialog on the desktop (#1864,
+# `ferroui-desktop/alerts`). Android and iOS have theirs by default.
+alerts = ["ferroui-desktop?/alerts"]
 
 [dependencies]
 ferroui-base.workspace = true

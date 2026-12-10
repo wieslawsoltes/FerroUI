@@ -14,6 +14,9 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'src/FerroUI.Wayland/**'
+      - 'src/ProGPU/**'
+      - 'third_party/ProGPU/**'
+      - 'samples/GauntletBenchmark/**'
       - 'scripts/wayland/**'
       - '.github/workflows/wayland.yml'
   schedule:
@@ -92,6 +95,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             sway wl-clipboard libwayland-client0 libwayland-egl1 libxkbcommon0 xkb-data \
             libegl1 libegl-mesa0 libgl1 libgles2 libgl1-mesa-dri \
+            libvulkan1 mesa-vulkan-drivers \
             libfontconfig1-dev libfreetype6-dev fonts-dejavu-core pkg-config
           sway --version
       - name: Tests of the Wayland crate (no compositor needed)
@@ -235,6 +239,20 @@ jobs:
             wait $pid; status=$?
             echo "the catalog ended with $status"
             test "$views" -ge 1 && test $status -eq 0'
+      - name: Cranpose benchmark validation on Wayland (Skia, ProGPU, ProGPU.Rust)
+        if: ${{ !cancelled() }}
+        run: |
+          cargo build --locked -p gauntlet-benchmark --features progpu,progpu-rust --bin perf-compare-ferroui
+          for renderer in skia progpu progpu-rust; do
+            echo "::group::Wayland Cranpose ($renderer)"
+            scripts/wayland/sway-run.sh --size 1280x820 -- sh -c "
+              FERROUI_WAYLAND=software FERROUI_RENDERER=$renderer PERF_SCENARIO=gauntlet PERF_TIER=3 \
+                PERF_MEASURE_FRAMES=10 PERF_WARMUP_FRAMES=3 \
+                timeout 120 target/debug/perf-compare-ferroui | tee \"\$RUNNER_TEMP/wayland-$renderer.log\"
+              grep -q '^PERF_RESULT ' \"\$RUNNER_TEMP/wayland-$renderer.log\"
+            "
+            echo "::endgroup::"
+          done
       - name: Upload the pictures of the catalog
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

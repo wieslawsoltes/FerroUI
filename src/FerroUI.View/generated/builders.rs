@@ -12324,6 +12324,16 @@ pub trait AttachedProps: ElementBuilder {
         self.prop(<ferroui_controls::Pivot>::slide_in_animation_group_property(), value)
     }
 
+    /// Sets the attached [`PlatformDialog::use_system_dialog_property`](ferroui_controls::PlatformDialog::use_system_dialog_property).
+    fn platform_dialog_use_system_dialog<M>(self, value: impl IntoProp<Option<bool>, M>) -> Self {
+        self.prop(<ferroui_controls::PlatformDialog>::use_system_dialog_property(), value)
+    }
+
+    /// Sets the attached [`PlatformDialog::destructive_button_property`](ferroui_controls::PlatformDialog::destructive_button_property).
+    fn platform_dialog_destructive_button<M>(self, value: impl IntoProp<ferroui_controls::ContentDialogButton, M>) -> Self {
+        self.prop(<ferroui_controls::PlatformDialog>::destructive_button_property(), value)
+    }
+
     /// Sets the attached [`PlatformFeedback::feedback_type_property`](ferroui_controls::PlatformFeedback::feedback_type_property).
     fn platform_feedback_feedback_type<M>(self, value: impl IntoProp<ferroui_controls::FeedbackType, M>) -> Self {
         self.prop(<ferroui_controls::PlatformFeedback>::feedback_type_property(), value)
