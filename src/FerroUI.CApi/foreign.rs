@@ -1331,14 +1331,17 @@ pub unsafe extern "C" fn ferro_template_part(object: FerroHandle, name: *const c
 /// object that renders.
 type DrawingTarget = (*mut DrawingContext<'static>, Vec<PushedState>, *const FerroObject);
 
+/// The immutable form of a brush of the drawing calls.
+type ImmutableBrush = Rc<dyn IImmutableBrush>;
+
 /// A brush of the drawing calls, and its immutable form when it has one.
-type DrawingBrush = (Rc<dyn IBrush>, Option<Rc<dyn IImmutableBrush>>);
+type DrawingBrush = (Rc<dyn IBrush>, Option<ImmutableBrush>);
 
 /// The drawing contexts of the render callbacks that run (innermost last) with what each pushed
 /// and the object that renders, and the brushes and pens made for drawing.
 struct Drawing {
     contexts: Vec<DrawingTarget>,
-    brushes: Vec<(DrawingKey, Rc<dyn IBrush>, Option<Rc<dyn IImmutableBrush>>)>,
+    brushes: Vec<(DrawingKey, Rc<dyn IBrush>, Option<ImmutableBrush>)>,
     pens: Vec<(DrawingKey, Rc<dyn IPen>)>,
 }
 
