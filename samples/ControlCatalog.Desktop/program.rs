@@ -639,7 +639,7 @@ fn args_for_renderer(existing: &[String], renderer: &str) -> Vec<String> {
     let mut index = 0;
     while index < existing.len() {
         let arg = existing[index].as_str();
-        if arg == "--progpu" || arg.starts_with("--renderer=") {
+        if arg == "--progpu" || arg == "--progpu-rust" || arg.starts_with("--renderer=") {
             index += 1;
             continue;
         }
@@ -758,6 +758,7 @@ fn smoke_platform_options(builder: AppBuilder) -> AppBuilder {
     match std::env::var("FERROUI_SMOKE_RENDERING").ok().as_deref() {
         Some("glx") => options.rendering_mode = vec![X11RenderingMode::Glx],
         Some("egl") => options.rendering_mode = vec![X11RenderingMode::Egl],
+        Some("vulkan") => options.rendering_mode = vec![X11RenderingMode::Vulkan],
         Some("software") => options.rendering_mode = vec![X11RenderingMode::Software],
         _ => return builder,
     }
