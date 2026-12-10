@@ -2538,6 +2538,44 @@
    }
   ]
  },
+ "areas": [
+  {
+   "name": "frames",
+   "prefixes": [
+    "ferro_frame_",
+    "ferro_subscribe_dispatch"
+   ],
+   "crate": null,
+   "feature": null,
+   "budget_bytes": null
+  },
+  {
+   "name": "signals",
+   "prefixes": [
+    "ferro_signal_",
+    "ferro_signals_"
+   ],
+   "crate": null,
+   "feature": null,
+   "budget_bytes": null
+  },
+  {
+   "name": "controls",
+   "prefixes": [
+    "ferro_class_",
+    "ferro_property_register",
+    "ferro_draw_",
+    "ferro_layout_",
+    "ferro_object_",
+    "ferro_panel_",
+    "ferro_template_part",
+    "ferro_raise"
+   ],
+   "crate": null,
+   "feature": null,
+   "budget_bytes": null
+  }
+ ],
  "frame": {
   "byte_order": "little-endian",
   "alignment": 8,

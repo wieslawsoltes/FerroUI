@@ -1,0 +1,15 @@
+{
+  "doc": "The crates the C ABI may depend on (scripts/capi/size_gate.py deps; docs/c-abi.md, section 17.2; #2119): `cargo tree -p ferroui-capi <arguments> --target all -e normal` must list exactly these, by name. A pull request that changes a list says why in its description: a new dependency of the core is paid by every C application.",
+  "feature_sets": {
+    "by-use": {
+      "doc": "The library of the per-application builds and of every sample manifest (scripts/capi/app_library.py): the core with the desktop platform, without the tables of types.",
+      "arguments": ["--no-default-features", "--features", "desktop"],
+      "allowed": []
+    },
+    "headless": {
+      "doc": "The core without a platform: what the tests and the benchmarks of the ABI build.",
+      "arguments": ["--no-default-features"],
+      "allowed": []
+    }
+  }
+}

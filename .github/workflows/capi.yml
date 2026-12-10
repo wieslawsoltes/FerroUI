@@ -22,6 +22,9 @@ on:
       - 'scripts/release/test_capi_*.py'
       - 'scripts/generate_api_model.py'
       - 'scripts/generate_*_bindings.py'
+      - 'scripts/ferroui_selection.py'
+      - 'scripts/capi/**'
+      - 'Cargo.lock'
       - '.github/workflows/capi.yml'
   push:
     branches: [main]
@@ -95,6 +98,30 @@ jobs:
         run: python3 scripts/release/capi_conventions.py
       - name: Tests of the checks
         run: python3 -m unittest discover -s scripts/release -p 'test_capi_*.py'
+
+  # The size and dependency gate of the ABI (#2119, docs/c-abi.md, section 17.2), the part that
+  # needs no build: no global roots in generated code, every area crate optional, and the crates of
+  # `cargo tree` for each feature set against scripts/capi/allowed-dependencies.json. The sizes
+  # are measured on macOS by perf.yml (input `capi`). Required, as the quality guard.
+  size:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    name: C ABI size and dependency gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
+      - uses: dtolnay/rust-toolchain@89b12181fb390509a0842a86cc55eeb8eb928c1d # stable
+      - name: No global roots, areas optional
+        run: |
+          python3 scripts/capi/size_gate.py roots
+          python3 scripts/capi/size_gate.py optional
+      - name: The dependencies against the allowed crates
+        run: python3 scripts/capi/size_gate.py deps
+      - name: Tests of the size gate
+        run: python3 -m unittest discover -s scripts/capi -p 'test_*.py'
 
   # The ABI without the desktop platform (no renderer): the Rust tests of the crate, the check that
   # the header is the one of the sources, the C tests of the ABI and the benchmark, on Linux. The

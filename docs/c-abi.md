@@ -1077,6 +1077,52 @@ class, which is what the `classes` of the manifest select.
 
 How to ship the library in each language is docs/c-abi-languages.md, section 8.
 
+### 17.1 Areas
+
+The calls beyond the core form areas an application selects: today the groups `frames`,
+`signals` and `controls` of `scripts/ferroui_selection.py`, which the API model carries as
+`areas`, each with its name, the prefixes of its calls, its crate and feature, and its pay-for-use
+budget. Today all three live in the core crate (`crate` and `feature` are empty). An area the
+generator adds (#2107, #2118) lives in a crate of its own, `ferroui-capi-<area>`, an optional
+dependency of `ferroui-capi` behind the feature of the area, so an application that does not
+select it does not compile it.
+
+### 17.2 The size and dependency gate
+
+A C application pays only for what it uses: what the ABI gains must not grow a library or a
+program that does not use it (#2119). The gate has two parts.
+
+**Sizes, on macOS** (`scripts/capi/size_report.py`, the workflow `Performance` with `capi` and a
+`baseline`; `capi_growth` names the manifests and samples that use the change). Each case is
+measured for the ref and the baseline, with the release and the dist profile:
+
+| Case | What | Rule |
+| --- | --- | --- |
+| the per-application libraries | the libraries of the manifests `hello_world`, `gauge`, Osprey `counter` and `temperature_signals`, stripped | +0, unless the manifest uses the change |
+| the static C programs | `hello_world.c` and `gauge.c` linked statically against the by-use library with dead stripping | +0, unless the sample uses the change |
+| the full library | `libferroui_capi.dylib` with the default features, stripped, and the static `hello_world.c` of the full mode by crate (`size_by_crate.py`) | growth reported |
+| the by-use library | `libferroui_capi.dylib` with `--no-default-features --features desktop`, stripped | growth reported |
+| pay for use | the hello world classes with the core calls alone, and with one area added: the growth each area adds | within the budget of the area in the model (`areas[].budget_bytes`; reported while it has none) |
+| the root check | the exported `ferro_` symbols of each per-application library (`nm`) against the export list of its selection, and its link map against the selection | equal, and no call of an unselected area linked |
+
+`size_report.py --compare <ref> <baseline> --gate --allow-growth <names>` holds the ref to these
+rules and exits with 1 when one fails; the comparison job of the workflow fails with it.
+
+**Without a build** (`scripts/capi/size_gate.py`, the required job `C ABI size and dependency
+gate` of `capi.yml`):
+
+- `roots`: a generated Rust file of the C ABI crates (`@generated` in its first line) has no
+  `#[used]`, no `#[link_section]`, no registration (`inventory`, `linkme`, constructors) and no
+  static table of functions: anything that names every generated function keeps all of them;
+- `optional`: every area crate (`ferroui-capi-<area>`, or `areas[].crate` of the model) is an
+  optional dependency of `ferroui-capi`;
+- `deps`: `cargo tree -p ferroui-capi --target all -e normal` for each feature set of
+  `scripts/capi/allowed-dependencies.json` (`by-use`: `--no-default-features --features desktop`,
+  the feature set of every sample manifest; `headless`: `--no-default-features`) lists exactly the
+  allowed crates. A change of the list states its reason in the pull request.
+
+The rules for a change of the C ABI are in CONTRIBUTING.md ("C ABI: pay only for what you use").
+
 ## 18. Markup through the ABI
 
 A library built with the feature `markup` loads XAML at run time with the run-time loader of the
