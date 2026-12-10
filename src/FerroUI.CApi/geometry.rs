@@ -255,7 +255,7 @@ pub unsafe extern "C" fn ferro_draw_stroke(
     dash_offset: f64,
 ) -> i64 {
     status_or_value(|| {
-        if !(thickness >= 0.0 && thickness.is_finite()) || !miter_limit.is_finite() || !dash_offset.is_finite() {
+        if !thickness.is_finite() || thickness < 0.0 || !miter_limit.is_finite() || !dash_offset.is_finite() {
             return Err(Error::new(FERRO_INVALID_ARGUMENT, "a thickness, a miter limit and an offset are numbers"));
         }
         let cap = match cap {
