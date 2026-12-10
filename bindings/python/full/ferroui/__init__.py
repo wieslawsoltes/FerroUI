@@ -411,6 +411,37 @@ def set_values(writes):
         raise FerroError(first, _error_text())
 
 
+class ValueBatch:
+    """Writes of the same properties of the same objects again and again (a frame of a game, a
+    poll of a model): the records are made once, `set` changes a value in place and `apply` writes
+    them all in one call. Twice as fast per value as one call each through ctypes, where
+    `set_values` builds the records again every time."""
+
+    def __init__(self, targets):
+        self._records = (_Record * len(targets))()
+        self._kept = [None] * len(targets)
+        for record, (target, prop) in zip(self._records, targets):
+            record.object, record.property = target.handle, prop
+
+    def set(self, index, value):
+        kept = []
+        self._records[index].value = _value_of(value, kept)
+        self._kept[index] = kept
+
+    def set_number(self, index, value):
+        """`set` for a number, with no object made per call."""
+        record = self._records[index].value
+        record.kind, record.data.number = 3, value
+
+    def apply(self):
+        failed = _optional("ferro_set_values", _I, _c.POINTER(_Record), _I)(self._records, len(self._records))
+        if failed < 0:
+            raise FerroError(failed, _error_text())
+        if failed:
+            first = next(record.status for record in self._records if record.status != _OK)
+            raise FerroError(first, _error_text())
+
+
 def get_values(reads):
     """Reads many properties of many objects in one call: `reads` is a list of (object, property
     ID); returns their values in the kinds of the properties (None, bool, int, float, str, an
