@@ -23,6 +23,8 @@ GROUPS = {
                  "ferro_geometry_"),
     # Bitmaps and the shared-buffer pattern (section 20).
     "images": ("ferro_bitmap_", "ferro_buffer_"),
+    # Key-frame animations, transitions, composition animations and the manual clock (section 24).
+    "animations": ("ferro_animation_", "ferro_transition_", "ferro_composition_"),
 }
 
 
