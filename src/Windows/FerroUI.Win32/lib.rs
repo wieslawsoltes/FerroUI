@@ -49,7 +49,6 @@ mod win32_platform_options;
 mod win32_platform_settings;
 mod tray_icon_impl;
 mod win32_native_control_host;
-mod win32_notifications;
 mod win32_storage_provider;
 mod windows_mounted_volume_info_listener;
 #[cfg(windows)]
@@ -61,6 +60,15 @@ mod window_impl;
 mod window_impl_app_wnd_proc;
 mod window_impl_custom_caption_proc;
 
+// The parts of the app notifications that are not calls of the system are compiled and tested
+// everywhere.
+#[cfg_attr(not(windows), allow(dead_code))]
+mod app_notification_manager;
+#[cfg(windows)]
+mod badge_notification_manager;
+// The parts of the jump list that are not calls of the shell are compiled and tested everywhere.
+#[cfg_attr(not(windows), allow(dead_code))]
+mod jump_list;
 #[cfg(windows)]
 mod clipboard_history;
 #[cfg(windows)]
@@ -106,6 +114,12 @@ pub use win32_top_level_scene_info::Win32TopLevelSceneInfo;
 pub use win32_type_extensions::Win32TypeExtensions;
 pub use swap_chain_top_level_impl::SwapChainTopLevelImpl;
 
+#[cfg(windows)]
+pub use app_notification_manager::Win32AppNotificationManager;
+#[cfg(windows)]
+pub use badge_notification_manager::Win32BadgeNotificationManager;
+#[cfg(windows)]
+pub use jump_list::Win32JumpList;
 #[cfg(windows)]
 pub use clipboard_impl::ClipboardImpl;
 #[cfg(windows)]

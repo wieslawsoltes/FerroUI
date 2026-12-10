@@ -36,8 +36,9 @@ public class FerroActivity extends Activity {
         super.onCreate(savedInstanceState);
         nativeOnCreated(nativeHandle);
         nativeHandleIntent(nativeHandle, data(getIntent()));
+        ShortcutHelper.received(getIntent());
         // A notification of the application that started it (#1867).
-        FerroNotifications.handleIntent(this, getIntent());
+        NotificationHelper.handleIntent(this, getIntent());
     }
 
     @Override
@@ -45,8 +46,9 @@ public class FerroActivity extends Activity {
         super.onNewIntent(intent);
 
         nativeHandleIntent(nativeHandle, data(intent));
+        ShortcutHelper.received(intent);
         // A notification of the application that was tapped while it runs (#1867).
-        FerroNotifications.handleIntent(this, intent);
+        NotificationHelper.handleIntent(this, intent);
     }
 
     @Override
