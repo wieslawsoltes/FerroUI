@@ -1745,6 +1745,17 @@ dependencies = [
 name = "ferroui-view-macros"
 version = "0.7.0-preview.1"
 dependencies = [
+ "ferroui-reload-protocol",
+ "ferroui-view-syntax",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "ferroui-view-syntax"
+version = "0.7.0-preview.1"
+dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",

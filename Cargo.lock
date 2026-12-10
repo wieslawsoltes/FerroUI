@@ -4050,15 +4050,32 @@ dependencies = [
  "ferroui-quartz",
  "ferroui-reactiveui",
  "ferroui-reactiveui-controls",
+ "ferroui-reload-protocol",
  "ferroui-themes-fluent",
  "ferroui-vello",
  "ferroui-view-macros",
+ "ferroui-view-syntax",
+ "ferroui-xaml-interactions",
+ "ferroui-xaml-interactions-custom",
+ "ferroui-xaml-interactions-responsive",
+ "ferroui-xaml-interactivity",
  "proc-macro2",
  "syn 2.0.119",
 ]
 
 [[package]]
 name = "ferroui-view-macros"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-reload-protocol",
+ "ferroui-view-syntax",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "ferroui-view-syntax"
 version = "0.7.0-preview.1"
 dependencies = [
  "proc-macro2",

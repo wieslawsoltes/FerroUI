@@ -59,6 +59,8 @@ pub enum Diagnostic {
         /// The message of the panic.
         message: String,
     },
+    /// A named behavior source or destination was absent or ambiguous at attachment.
+    BehaviorTarget { name: String },
 }
 
 /// The runs of a component in one propagation of changes beyond which it is
@@ -83,6 +85,7 @@ impl fmt::Display for Diagnostic {
                 write!(f, "{file}:{line}: the rsx! changed more than its literals; hot reload applies literals only, rebuild to see the change")
             }
             Diagnostic::HotReloaded { file, literals } => write!(f, "{file}: hot reload, {literals} literals differ from the build"),
+            Diagnostic::BehaviorTarget { name } => write!(f, "behavior needs a unique control named {name:?} in its scope"),
             Diagnostic::ErrorCaught { component, message } => {
                 write!(f, "the component {component} panicked ({message}); the nearest error boundary shows its fallback")
             }

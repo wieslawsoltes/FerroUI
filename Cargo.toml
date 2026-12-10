@@ -115,6 +115,7 @@ members = [
     "src/FerroUI.TextMate.Grammars",
     "src/FerroUI.View",
     "src/FerroUI.View.Macros",
+    "src/FerroUI.View.Syntax",
     # The universal C ABI (#636, docs/c-abi.md).
     "src/FerroUI.CApi",
     # An Osprey Native host on FerroUI (docs/osprey-native-host.md).
@@ -426,6 +427,7 @@ ferroui-ident-macros = { version = "=0.7.0-preview.1", path = "src/FerroUI.Ident
 ferroui-base = { version = "=0.7.0-preview.1", path = "src/FerroUI.Base" }
 ferroui-controls = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls" }
 ferroui-view = { version = "=0.7.0-preview.1", path = "src/FerroUI.View" }
+ferroui-view-syntax = { version = "=0.7.0-preview.1", path = "src/FerroUI.View.Syntax" }
 ferroui-view-macros = { version = "=0.7.0-preview.1", path = "src/FerroUI.View.Macros" }
 ferroui-controls-color-picker = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.ColorPicker" }
 ferroui-controls-webview = { version = "=0.7.0-preview.1", path = "src/FerroUI.Controls.WebView" }
