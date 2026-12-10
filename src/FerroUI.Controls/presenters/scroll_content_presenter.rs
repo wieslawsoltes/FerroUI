@@ -1261,8 +1261,8 @@ impl ScrollContentPresenter {
             return;
         }
 
-        // Where the fling ends: by the physics of the scroll viewer (#1840); the standard one
-        // sums 16 ms frames of its decay, as upstream.
+        // Where the fling ends: by the physics of the scroll viewer (#1840). The standard one
+        // integrates its decay until the end speed, as the recognizer moves it (#2038).
         let physics = self.fling_physics();
         let physics: &dyn ScrollPhysics = physics.as_deref().unwrap_or(&StandardScrollPhysics);
         let get_distance = |speed: f64| physics.fling_distance(speed);
