@@ -154,6 +154,8 @@ C_TYPES = {
     "void*": "pointer",
     "uint8_t*": "bytes_buffer",
     "FerroBuffer*": "buffer",
+    "int32_t*": "out_i32",
+    "const double*": "f64_array",
     "int64_t*": "out_i64",
     "double*": "out_f64",
     "bool*": "out_bool",
@@ -230,7 +232,8 @@ def param_of(text):
     kind = found.group(1).strip()
     return {"name": found.group(2), "type": c_type(kind) if kind not in ("FerroEventFn", "FerroStartFn", "FerroPostFn",
             "FerroEventDataFn", "FerroReleaseFn", "FerroPostDataFn", "FerroCreateFn", "FerroReleaseDataFn",
-            "FerroLayoutFn", "FerroRenderFn", "FerroNotifyFn", "FerroPointerFn", "FerroKeyFn") else "callback:" + kind}
+            "FerroLayoutFn", "FerroRenderFn", "FerroNotifyFn", "FerroPointerFn", "FerroKeyFn", "FerroInputFn",
+            "FerroAutomationFn", "FerroAnimationFn") else "callback:" + kind}
 
 
 # ---- the frame layout ------------------------------------------------------------------------
