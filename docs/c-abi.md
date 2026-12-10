@@ -1448,7 +1448,7 @@ events of every input element runs on the element an event is raised on, before 
 installed by the first subscription to a key event or the first class with a key or input callback, so
 a program that takes no keys has none.
 
-### 22.2 Routes, the handled flag, the source and capture
+### 22.2 Routes, the handled flag, the original element and capture
 
 | Function | What it does |
 | --- | --- |
@@ -1480,8 +1480,8 @@ changed, momentum) to the framework yet, so the ABI has no field for it.
 
 `src/FerroUI.CApi/tests/input_tests.rs`: the fields of key events with repeats, of pointer presses and
 the wheel, pointer capture from a handler, a tunnel handler that handles an event, a handler that
-asks for handled events with the source, the wheel, text and composition input of a class through the
+asks for handled events with the original element, the wheel, text and composition input of a class through the
 client of the input method, and the checks outside a handler. `test_input` of
-`samples/CApi/abi_test.c` checks the routes, the handled flag and the source from C. The knob of
+`samples/CApi/abi_test.c` checks the routes, the handled flag and the original element from C. The knob of
 `samples/CApi/knob.h` captures the pointer for its drag and takes the wheel (finer with Shift) and the
 arrow keys.

@@ -549,8 +549,8 @@ static void test_text_and_geometry(void) {
     }
 }
 
-/* The data of input events (docs/c-abi.md, section 22): routes, the handled flag and the source
- * from a handler, and the checks outside one. */
+/* The data of input events (docs/c-abi.md, section 22): routes, the handled flag and the original
+ * element from a handler, and the checks outside one. */
 static int64_t routed_seen;
 
 static int64_t on_routed_click(int64_t token, FerroHandle sender, int64_t arg) {
