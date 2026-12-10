@@ -5,9 +5,7 @@
 use super::support::*;
 use crate::handles;
 use crate::*;
-use ferroui_base::reactive::IDisposable;
 use ferroui_base::{FerroObject, Ref, Upcast};
-use ferroui_controls::templates::ITemplateWithParam;
 use ferroui_controls::{box_item, Button, ItemsControl};
 use std::cell::Cell;
 use std::ffi::CStr;
