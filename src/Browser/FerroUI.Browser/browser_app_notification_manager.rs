@@ -162,6 +162,10 @@ pub(crate) enum Removal {
     All,
 }
 
+/// What the service is called with when the user clicks a notification: the arguments string of
+/// what was clicked.
+pub(crate) type ActivatedHandler = Rc<dyn Fn(String)>;
+
 /// What the notifications ask of the page; replaced by a double in the tests.
 pub(crate) trait INotificationPage {
     /// Whether the page has the Notifications API.
@@ -176,16 +180,19 @@ pub(crate) trait INotificationPage {
     fn remove(&self, removal: &Removal);
     /// Reports the clicks of notifications to `on_activated`, with the arguments string of what
     /// was clicked; `None` stops reporting them.
-    fn listen(&self, on_activated: Option<Rc<dyn Fn(String)>>);
+    fn listen(&self, on_activated: Option<ActivatedHandler>);
     /// The arguments of the notification whose click opened the page, once.
     fn take_launch_argument(&self) -> Option<String>;
 }
+
+/// The function the page reports clicks to, with the arguments string of what was clicked.
+type ActivatedFunction = Closure<dyn Fn(String)>;
 
 /// The page, through `NotificationHelper` of the script module.
 #[derive(Default)]
 struct Page {
     /// The function the page reports clicks to, while the service is registered.
-    on_activated: RefCell<Option<Closure<dyn Fn(String)>>>,
+    on_activated: RefCell<Option<ActivatedFunction>>,
 }
 
 impl INotificationPage for Page {
@@ -244,10 +251,10 @@ impl INotificationPage for Page {
         }
     }
 
-    fn listen(&self, on_activated: Option<Rc<dyn Fn(String)>>) {
+    fn listen(&self, on_activated: Option<ActivatedHandler>) {
         match on_activated {
             Some(on_activated) => {
-                let closure = Closure::<dyn Fn(String)>::new(move |argument: String| on_activated(argument));
+                let closure = ActivatedFunction::new(move |argument: String| on_activated(argument));
                 notification_helper::listen(Some(closure.as_ref().unchecked_ref()));
                 // The page calls the new function only: the one before can go.
                 self.on_activated.replace(Some(closure));

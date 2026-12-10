@@ -107,7 +107,7 @@ struct Page {
     error: RefCell<Option<String>>,
     shown: RefCell<Vec<ShownNotification>>,
     removed: RefCell<Vec<Removal>>,
-    on_activated: RefCell<Option<Rc<dyn Fn(String)>>>,
+    on_activated: RefCell<Option<ActivatedHandler>>,
     launch: RefCell<Option<String>>,
 }
 
@@ -157,7 +157,7 @@ impl INotificationPage for SharedPage {
         self.0.removed.borrow_mut().push(removal.clone());
     }
 
-    fn listen(&self, on_activated: Option<Rc<dyn Fn(String)>>) {
+    fn listen(&self, on_activated: Option<ActivatedHandler>) {
         *self.0.on_activated.borrow_mut() = on_activated;
     }
 
