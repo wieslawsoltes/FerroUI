@@ -13,5 +13,9 @@ extern IFrnStringArray* CreateFrnStringArray(NSString* string);
 extern IFrnString* CreateByteArray(void* data, int len);
 extern NSString* GetNSStringAndRelease(IFrnString* s);
 extern NSString* GetNSStringWithoutRelease(IFrnString* s);
+// As the two above, but nil for a string without a buffer (an empty string of the framework) as
+// well, for the callers where an empty text means none. A FerroUI addition.
+extern NSString* GetNonEmptyNSStringAndRelease(IFrnString* s);
+extern NSString* GetNonEmptyNSStringWithoutRelease(IFrnString* s);
 extern NSArray<NSString*>* GetNSArrayOfStringsAndRelease(IFrnStringArray* array);
 #endif /* FrnString_h */
