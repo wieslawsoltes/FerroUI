@@ -597,7 +597,7 @@
     "name": "ferro_last_error_location",
     "returns": "utf8",
     "params": [],
-    "doc": "Where the library detected the last failure of the calling thread: the file and line of the check in the sources of the library (`values.rs:52`), beside its code ([`ferro_last_error_code`](crate::ferro_last_error_code)) and message ([`ferro_last_error`](crate::ferro_last_error)). NUL-terminated, valid until the next failure on the thread. An empty string in a library built without the feature `error-locations` (which costs nothing then), and for a failure that was a panic. Any thread."
+    "doc": "Where the library detected the last failure of the calling thread: the file and line of the check in the sources of the library (`values.rs:52`), beside its code ([`ferro_last_error_code`](crate::ferro_last_error_code)) and message ([`ferro_last_error`](crate::ferro_last_error)). NUL-terminated, valid until the next failure on the thread. An empty string in a library built without the feature `error-locations` (which costs nothing then), and for a failure that was a panic. It never fails. Any thread."
    },
    {
     "name": "ferro_devtools_attach",
@@ -2366,7 +2366,7 @@
     "name": "ferro_notifications_supported",
     "returns": "bool",
     "params": [],
-    "doc": "Whether the application can show notifications: the notification service of the platform is registered ([`ferro_notifications_register`]) and can show them for this application. UI thread only (`false` elsewhere)."
+    "doc": "Whether the application can show notifications: the notification service of the platform is registered ([`ferro_notifications_register`]) and can show them for this application. It never fails: `false` off the UI thread. UI thread only."
    },
    {
     "name": "ferro_notifications_register",
@@ -3714,7 +3714,7 @@
       "type": "i64"
      }
     ],
-    "doc": "Reads the bytes on the clipboard of the window of `element` in the format `kind` and `name` ([`FERRO_FORMAT_APPLICATION`], [`FERRO_FORMAT_PLATFORM`], or `Text` of [`FERRO_FORMAT_UNIVERSAL`] as UTF-8): an asynchronous operation whose result is one item of bytes, or no item when the clipboard has nothing in the format. UI thread only."
+    "doc": "Reads the bytes on the clipboard of the window of `element` in the format `kind` and `name` ([`FERRO_FORMAT_APPLICATION`], [`FERRO_FORMAT_PLATFORM`], or `Text` of [`FERRO_FORMAT_UNIVERSAL`] as UTF-8): an asynchronous operation whose result is one item of bytes, or no item when the clipboard has nothing in the format. A negative status at once for an element that is not in a window or a format the kind does not take. UI thread only."
    },
    {
     "name": "ferro_clipboard_get_files",
@@ -3725,7 +3725,7 @@
       "type": "handle"
      }
     ],
-    "doc": "Reads the files and folders on the clipboard of the window of `element`: an asynchronous operation whose result is one text item per file, its local path (its URI when it has none). UI thread only."
+    "doc": "Reads the files and folders on the clipboard of the window of `element`: an asynchronous operation whose result is one text item per file, its local path (its URI when it has none). A negative status at once for an element that is not in a window. UI thread only."
    },
    {
     "name": "ferro_clipboard_get_formats",
@@ -3736,7 +3736,7 @@
       "type": "handle"
      }
     ],
-    "doc": "Reads the formats on the clipboard of the window of `element`: an asynchronous operation whose result is one text item per format, its identifier (`Text`, `File`, an identifier of an application, a name of the platform). UI thread only."
+    "doc": "Reads the formats on the clipboard of the window of `element`: an asynchronous operation whose result is one text item per format, its identifier (`Text`, `File`, an identifier of an application, a name of the platform). A negative status at once for an element that is not in a window. UI thread only."
    },
    {
     "name": "ferro_clipboard_set",
@@ -3770,7 +3770,7 @@
       "type": "i64"
      }
     ],
-    "doc": "Places text (UTF-8, `length` bytes, negative for NUL-terminated) on the clipboard of the window of `element`: [`ferro_clipboard_set`] with a data object of that text. UI thread only."
+    "doc": "Places text (UTF-8, `length` bytes, negative for NUL-terminated) on the clipboard of the window of `element`: [`ferro_clipboard_set`] with a data object of that text. A negative status at once for an element that is not in a window. UI thread only."
    },
    {
     "name": "ferro_clipboard_clear",
@@ -3781,7 +3781,7 @@
       "type": "handle"
      }
     ],
-    "doc": "Clears the clipboard of the window of `element`: an asynchronous operation. UI thread only."
+    "doc": "Clears the clipboard of the window of `element`: an asynchronous operation, or a negative status at once for an element that is not in a window. UI thread only."
    },
    {
     "name": "ferro_drag_start",
