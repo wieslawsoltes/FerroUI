@@ -482,6 +482,43 @@ def get_values(reads):
     return [_python_value(record.value) for record in records]
 
 
+# ---- handle lifetimes (docs/c-abi.md, section 28) ------------------------------------------------
+
+def release_any(target):
+    """Gives a reference of `target` back from any thread (a finalizer, a thread of a pool): on the
+    UI thread at once, on another thread queued for the UI thread. For `__del__` of an object of the
+    program that owns one reference of its own (`retain` first)."""
+    _check(_optional("ferro_release_any", _S, _H)(target.handle))
+
+
+def release_drain():
+    """Gives back the releases other threads queued, now (the UI thread); their number."""
+    count = _optional("ferro_release_drain", _I)()
+    if count < 0:
+        raise FerroError(count, _error_text())
+    return count
+
+
+class WeakObject:
+    """A weak handle: it does not keep its object, and `get` gives a new reference while the object
+    lives (None once it is gone). `free` it, from any thread."""
+
+    __slots__ = ("weak",)
+
+    def __init__(self, target):
+        weak = _optional("ferro_weak_new", _I, _H)(target.handle)
+        if weak < 0:
+            raise FerroError(weak, _error_text())
+        self.weak = weak
+
+    def get(self):
+        handle = _optional("ferro_weak_get", _H, _I)(self.weak)
+        return FerroObject(handle) if handle else None
+
+    def free(self):
+        _check(_optional("ferro_weak_free", _S, _I)(self.weak))
+
+
 def run_app(start):
     """Runs the application: `start` is called on the UI thread once it is set up, then the main
     loop runs until the application ends."""

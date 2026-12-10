@@ -12,7 +12,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 from ferroui import (  # noqa: E402
     Border, Button, Control, FerroError, FerroObject, Grid, HorizontalAlignment, StackPanel, TextBlock,
-    check_library, event_id, get_values, init, load_markup, property_id, raise_event, set_values,
+    WeakObject, check_library, event_id, get_values, init, load_markup, property_id, raise_event, release_any,
+    release_drain, set_values,
 )
 
 checks = 0
@@ -189,6 +190,26 @@ def test_tagged_values():
         block.release()
 
 
+def test_lifetimes():
+    """A release from another thread, as a finalizer makes it, and a weak handle (section 28)."""
+    import threading
+
+    panel = StackPanel()
+    text = TextBlock()
+    panel.add_child(text)
+    weak = WeakObject(text)
+    worker = threading.Thread(target=release_any, args=(text,))
+    worker.start()
+    worker.join()
+    check(release_drain() in (0, 1), "the release of the other thread")
+    again = weak.get()
+    check(again is not None, "the panel keeps the text block")
+    again.release()
+    panel.release()
+    check(weak.get() is None, "gone with its panel")
+    weak.free()
+
+
 if __name__ == "__main__":
     init()
     check_library()
@@ -199,6 +220,7 @@ if __name__ == "__main__":
     test_events()
     test_errors()
     test_tagged_values()
+    test_lifetimes()
     if os.environ.get("FERROUI_MARKUP") == "1":
         test_markup()
     print(f"ok: {checks} checks")
