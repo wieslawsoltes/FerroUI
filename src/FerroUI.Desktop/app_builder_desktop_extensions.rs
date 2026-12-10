@@ -29,9 +29,11 @@ pub trait AppBuilderDesktopExtensions {
     /// are set up, so that `AppNotificationManager` shows the application's notifications in the
     /// notification center of the system (#1276): the UserNotifications framework on macOS (an
     /// application in a bundle), the toast notifications on Windows 10 and later (an application
-    /// with an application user model id) and the notification server of the desktop over D-Bus
-    /// on Linux. Without this call, or where the service cannot serve the application,
-    /// `AppNotificationManager::is_supported()` is `false`.
+    /// with an application user model id) and, on Linux, the notification server of the desktop
+    /// over D-Bus, or the notification portal in a Flatpak or Snap sandbox (in a Flatpak,
+    /// `AppNotificationManager::register` takes the application ID on the session bus, so that a
+    /// notification starts the application). Without this call, or where the service cannot serve
+    /// the application, `AppNotificationManager::is_supported()` is `false`.
     fn use_platform_app_notifications(&self) -> AppBuilder;
 
     /// Registers the badge service of the operating system once the platform services are set
