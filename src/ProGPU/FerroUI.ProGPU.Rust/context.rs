@@ -26,29 +26,31 @@ const MAX_TARGET_SIDE: i32 = 16384;
 pub struct ProGpuContext {
     gpu: Option<Rc<Gpu>>,
     graphics: Option<Rc<dyn IPlatformGraphicsContext>>,
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     metal: Option<Rc<dyn ferroui_metal::IMetalDevice>>,
+    #[cfg(any(target_os = "linux", windows, target_os = "android"))]
+    window_display: std::cell::OnceCell<Option<Rc<crate::window_surface::WindowDisplay>>>,
     disposed: Cell<bool>,
 }
 
 impl ProGpuContext {
     /// The context for the graphics context of the platform, if it has one.
     pub fn new(graphics: Option<Rc<dyn IPlatformGraphicsContext>>) -> Self {
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         let metal = graphics.as_ref().and_then(|graphics| {
             graphics
                 .try_get_feature(TypeId::of::<dyn ferroui_metal::IMetalDevice>())
                 .and_then(|feature| feature.downcast_ref::<Rc<dyn ferroui_metal::IMetalDevice>>().cloned())
         });
 
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         let device = match &metal {
             // SAFETY: the platform hands out its live Metal device and command queue, which the
             // graphics context kept by this context keeps alive.
             Some(metal) => unsafe { ProGpuDevice::from_metal(metal.device(), metal.command_queue()) },
             None => ProGpuDevice::new(),
         };
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(not(any(target_os = "macos", target_os = "ios")))]
         let device = ProGpuDevice::new();
 
         let gpu = match device {
@@ -67,9 +69,9 @@ impl ProGpuContext {
             if ferroui_base::rendering::FirstFramePipelines::current()
                 == ferroui_base::rendering::FirstFramePipelines::Prewarm
             {
-                #[cfg(target_os = "macos")]
+                #[cfg(any(target_os = "macos", target_os = "ios"))]
                 let _ = if metal.is_some() { gpu.bgra_layer() } else { gpu.offscreen() };
-                #[cfg(any(target_os = "ios", target_os = "linux", windows))]
+                #[cfg(any(target_os = "linux", windows))]
                 let _ = gpu.bgra_layer();
                 #[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "linux", windows)))]
                 let _ = gpu.offscreen();
@@ -78,8 +80,10 @@ impl ProGpuContext {
         ProGpuContext {
             gpu,
             graphics,
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
             metal,
+            #[cfg(any(target_os = "linux", windows, target_os = "android"))]
+            window_display: std::cell::OnceCell::new(),
             disposed: Cell::new(false),
         }
     }
@@ -102,7 +106,7 @@ impl IPlatformRenderInterfaceContext for ProGpuContext {
             return Rc::new(UnavailableRenderTarget);
         };
 
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
         if let Some(metal) = &self.metal {
             if let Some(surface) = surfaces.iter().find_map(|surface| ferroui_metal::try_get_metal_surface(&**surface)) {
                 let target = surface.create_metal_render_target(metal.clone());
@@ -116,11 +120,23 @@ impl IPlatformRenderInterfaceContext for ProGpuContext {
             }
         }
 
+        #[cfg(any(target_os = "linux", windows, target_os = "android"))]
+        if crate::window_surface::has_window(surfaces) {
+            let display = self
+                .window_display
+                .get_or_init(crate::window_surface::WindowDisplay::open);
+            if let Some(target) = display.as_ref().and_then(|display| {
+                crate::window_surface::WindowRenderTarget::try_new(gpu, display, surfaces)
+            }) {
+                return Rc::new(target);
+            }
+        }
+
         if let Some(surface) = surfaces.iter().find_map(|surface| surface.as_framebuffer_surface()) {
             return Rc::new(FramebufferRenderTarget::new(gpu.clone(), surface.create_framebuffer_render_target()));
         }
 
-        notes::note_once("no-surface", "the ProGPU.Rust backend draws to Metal surfaces and framebuffer surfaces");
+        notes::note_once("no-surface", "the ProGPU.Rust backend draws to Metal surfaces, window handles and framebuffer surfaces");
         Rc::new(UnavailableRenderTarget)
     }
 
