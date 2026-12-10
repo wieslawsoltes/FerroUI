@@ -44,6 +44,8 @@ OPT_IN = {
                 "ferro_styles_"),
     # Screens, windows and system settings (section 24).
     "system": ("ferro_screen_", "ferro_screens_", "ferro_window_", "ferro_system_"),
+    # The log sink, failure locations, DevTools and the counters of a window (section 25).
+    "diagnostics": ("ferro_log_", "ferro_last_error_location", "ferro_devtools_", "ferro_diagnostics_"),
 }
 GROUPS.update(OPT_IN)
 
