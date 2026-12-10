@@ -307,7 +307,7 @@ fn a_drop_target_reads_the_data_of_the_drag() {
         data.add(item);
         let interactive = handles::get(border).unwrap().cast::<Interactive>().unwrap();
         let args = DragEventArgs::new(
-            Some(&DragDrop::drop_event()),
+            Some(DragDrop::drop_event()),
             data,
             interactive.clone(),
             Point::default(),
