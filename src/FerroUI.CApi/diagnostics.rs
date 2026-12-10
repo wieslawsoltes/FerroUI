@@ -175,7 +175,7 @@ pub extern "C" fn ferro_log_set_sink(function: FerroLogFn, token: i64, minimum_l
 /// ([`ferro_last_error_code`](crate::ferro_last_error_code)) and message
 /// ([`ferro_last_error`](crate::ferro_last_error)). NUL-terminated, valid until the next failure on
 /// the thread. An empty string in a library built without the feature `error-locations` (which
-/// costs nothing then), and for a failure that was a panic. Any thread.
+/// costs nothing then), and for a failure that was a panic. It never fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_last_error_location() -> *const c_char {
     crate::error::last_location()
