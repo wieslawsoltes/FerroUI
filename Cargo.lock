@@ -2861,6 +2861,7 @@ dependencies = [
  "ferroui-controls",
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
+ "ferroui-reload-protocol",
  "roxmltree 0.20.0",
  "serde_json",
  "url",
@@ -2879,8 +2880,10 @@ dependencies = [
  "ferroui-controls",
  "ferroui-headless",
  "ferroui-markup",
+ "ferroui-markup-xaml",
  "ferroui-skia",
  "ferroui-themes-simple",
+ "serde",
  "serde_json",
 ]
 
@@ -3066,6 +3069,7 @@ dependencies = [
  "ferroui-base",
  "ferroui-controls",
  "ferroui-inspect",
+ "ferroui-reload-protocol",
  "filedescriptor",
  "getrandom 0.4.3",
  "serde_json",
