@@ -95,7 +95,7 @@ fn animation_of(animation: FerroHandle) -> Result<Ref<AnimationObject>> {
 }
 
 fn seconds(value: f64, what: &str) -> Result<f64> {
-    if value.is_finite() && value >= 0.0 && value < 86_400.0 {
+    if (0.0..86_400.0).contains(&value) {
         Ok(value)
     } else {
         Err(Error::new(FERRO_INVALID_ARGUMENT, format!("{what} is a number of seconds from 0 to a day")))
