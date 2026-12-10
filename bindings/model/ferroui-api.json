@@ -1568,7 +1568,7 @@
       "type": "i64"
      }
     ],
-    "doc": "The message of the failure `operation` ended with, NUL-terminated and owned by the operation until its release; an empty string while it runs or when it succeeded, and `NULL` for an ID that is not an operation. UI thread only."
+    "doc": "The message of the failure `operation` ended with, NUL-terminated and owned by the operation until its release; an empty string while it runs or when it succeeded. Never `NULL`: an ID that is not an operation gives an empty string too, and the failure is recorded. UI thread only."
    },
    {
     "name": "ferro_operation_value",
@@ -1632,7 +1632,7 @@
       "type": "i64"
      }
     ],
-    "doc": "The text item `index` of the result of `operation`, NUL-terminated and owned by the operation until its release (no later call overwrites it); `NULL` on a failure, which is recorded. UI thread only."
+    "doc": "The text item `index` of the result of `operation`, NUL-terminated and owned by the operation until its release (no later call overwrites it). Never `NULL`: on a failure it gives an empty string and records the failure. UI thread only."
    },
    {
     "name": "ferro_operation_bytes",

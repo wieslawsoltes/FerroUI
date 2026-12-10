@@ -620,8 +620,9 @@ extern fn ferro_operation_cancel(operation: int) -> int32
 // completion callback of the operation itself. UI thread only.
 extern fn ferro_operation_release(operation: int) -> int32
 // The message of the failure `operation` ended with, NUL-terminated and owned by the operation
-// until its release; an empty string while it runs or when it succeeded, and `NULL` for an ID
-// that is not an operation. UI thread only.
+// until its release; an empty string while it runs or when it succeeded. Never `NULL`: an ID
+// that is not an operation gives an empty string too, and the failure is recorded. UI thread
+// only.
 extern fn ferro_operation_error(operation: int) -> string
 // The integer result of `operation` once it succeeded (a flag, a count, a state: the call that
 // started it says which; for a result of items, their number). `0` on a failure, which is
@@ -632,8 +633,8 @@ extern fn ferro_operation_value(operation: int) -> int
 // thread only.
 extern fn ferro_operation_count(operation: int) -> int
 // The text item `index` of the result of `operation`, NUL-terminated and owned by the
-// operation until its release (no later call overwrites it); `NULL` on a failure, which is
-// recorded. UI thread only.
+// operation until its release (no later call overwrites it). Never `NULL`: on a failure it
+// gives an empty string and records the failure. UI thread only.
 extern fn ferro_operation_cstr(operation: int, index: int) -> string
 // Makes an operation that the caller completes itself ([`ferro_operation_complete`]): for work
 // of the host handed to other code in the pattern of the asynchronous calls of the ABI.

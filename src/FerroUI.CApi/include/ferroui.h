@@ -2373,8 +2373,8 @@ FerroStatus ferro_operation_cancel(int64_t operation);
 FerroStatus ferro_operation_release(int64_t operation);
 
 // The message of the failure `operation` ended with, NUL-terminated and owned by the operation
-// until its release; an empty string while it runs or when it succeeded, and `NULL` for an ID that
-// is not an operation. UI thread only.
+// until its release; an empty string while it runs or when it succeeded. Never `NULL`: an ID that
+// is not an operation gives an empty string too, and the failure is recorded. UI thread only.
 const char *ferro_operation_error(int64_t operation);
 
 // The integer result of `operation` once it succeeded (a flag, a count, a state: the call that
@@ -2399,8 +2399,8 @@ FerroStatus ferro_operation_str(int64_t operation,
                                 int64_t *length);
 
 // The text item `index` of the result of `operation`, NUL-terminated and owned by the operation
-// until its release (no later call overwrites it); `NULL` on a failure, which is recorded. UI
-// thread only.
+// until its release (no later call overwrites it). Never `NULL`: on a failure it gives an empty
+// string and records the failure. UI thread only.
 const char *ferro_operation_cstr(int64_t operation, int64_t index);
 
 // Lends the item `index` of the result of `operation` as bytes: `*data` points at `*length` bytes
