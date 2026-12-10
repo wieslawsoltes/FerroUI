@@ -458,6 +458,49 @@ static void test_controls(void) {
     CHECK_STATUS(FERRO_OK, ferro_release(gauge));
 }
 
+/* The items of a native menu through ferro_add_child and ferro_remove_child, and the application's name. */
+static void test_native_menus(void) {
+    FerroHandle bar = create("NativeMenu");
+    FerroHandle file = create("NativeMenuItem");
+    FerroHandle edit = create("NativeMenuItem");
+    FerroHandle file_menu = create("NativeMenu");
+    FerroHandle save = create("NativeMenuItem");
+    FerroHandle separator = create("NativeMenuItemSeparator");
+    FerroHandle other = create("NativeMenu");
+    FerroHandle button = create("Button");
+    FerroHandle panel = create("StackPanel");
+    CHECK_STATUS(FERRO_OK, ferro_set_str(file, prop("Header"), "File", -1));
+    CHECK_STATUS(FERRO_OK, ferro_add_child(bar, file));
+    CHECK_STATUS(FERRO_OK, ferro_add_child(bar, edit));
+    CHECK_STATUS(FERRO_OK, ferro_add_child(file_menu, save));
+    CHECK_STATUS(FERRO_OK, ferro_add_child(file_menu, separator));
+    CHECK_STATUS(FERRO_OK, ferro_set_handle(file, prop("Menu"), file_menu));
+    /* An item belongs to one menu; a menu holds menu items only, and a panel no menu item. */
+    CHECK_STATUS(FERRO_INVALID_STATE, ferro_add_child(bar, file));
+    CHECK_STATUS(FERRO_INVALID_STATE, ferro_add_child(other, save));
+    CHECK_STATUS(FERRO_TYPE_MISMATCH, ferro_add_child(bar, button));
+    CHECK_STATUS(FERRO_TYPE_MISMATCH, ferro_add_child(bar, other));
+    CHECK_STATUS(FERRO_TYPE_MISMATCH, ferro_add_child(panel, save));
+    /* The item whose submenu holds the menu cannot go into it. */
+    CHECK_STATUS(FERRO_OK, ferro_remove_child(bar, file));
+    CHECK_STATUS(FERRO_INVALID_VALUE, ferro_add_child(file_menu, file));
+    CHECK_STATUS(FERRO_OK, ferro_add_child(bar, file));
+    /* Removing: each item once, then it is not there; a removed item joins another menu. */
+    CHECK_STATUS(FERRO_OK, ferro_remove_child(bar, edit));
+    CHECK_STATUS(FERRO_NOT_FOUND, ferro_remove_child(bar, edit));
+    CHECK_STATUS(FERRO_OK, ferro_add_child(other, edit));
+    CHECK_STATUS(FERRO_OK, ferro_remove_child(file_menu, separator));
+    CHECK_STATUS(FERRO_TYPE_MISMATCH, ferro_remove_child(bar, button));
+    /* The name of the application. */
+    CHECK_STATUS(FERRO_INVALID_ARGUMENT, ferro_app_set_name("  ", -1));
+    CHECK_STATUS(FERRO_NULL_POINTER, ferro_app_set_name(NULL, 4));
+    CHECK_STATUS(FERRO_OK, ferro_app_set_name("Perception Studio", -1));
+    FerroHandle handles[] = {bar, file, edit, file_menu, save, separator, other, button, panel};
+    for (size_t i = 0; i < sizeof handles / sizeof handles[0]; i++) {
+        CHECK_STATUS(FERRO_OK, ferro_release(handles[i]));
+    }
+}
+
 int main(void) {
     CHECK(ferro_abi_version() == FERRO_ABI_VERSION);
     CHECK(!ferro_is_ui_thread());
@@ -479,6 +522,7 @@ int main(void) {
     test_frames();
     test_signals();
     test_controls();
+    test_native_menus();
 
     if (failures != 0) {
         fprintf(stderr, "abi_test: %d of %d checks failed\n", failures, checks);

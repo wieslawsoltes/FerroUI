@@ -24,6 +24,21 @@
     "doc": "Shows the window `window` ([`ferro_create`](crate::ferro_create) of the type `Window`). While it is open the library holds it (its handle can be released), and the main loop of [`ferro_app_run`] runs until the last window shown this way closes. [`FERRO_INVALID_STATE`] before `ferro_app_run` has started (or the host-driven mode was set up, [`ferro_app_init_hosted`](crate::ferro_app_init_hosted)). UI thread only."
    },
    {
+    "name": "ferro_app_set_name",
+    "returns": "status",
+    "params": [
+     {
+      "name": "name",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Names the application that [`ferro_app_run`] sets up: the name the system shows for it (on macOS the application menu, its Hide and Quit items, and the process name), instead of \"FerroUI Application\". `name` is UTF-8 of `length` bytes, as [`ferro_set_str`](crate::ferro_set_str) takes text, and holds more than white space ([`FERRO_INVALID_ARGUMENT`]). Called before `ferro_app_run`; any thread. # Safety `name` points to `length` bytes, as for [`ferro_set_str`](crate::ferro_set_str)."
+   },
+   {
     "name": "ferro_window_capture_png",
     "returns": "status",
     "params": [
@@ -1808,7 +1823,7 @@
       "type": "handle"
      }
     ],
-    "doc": "Adds the control `child` to the children of `parent`: at the end of the `Children` of a panel or of the `Items` of an items control; as the one `Content` of a content control (a window) or of a content presenter, or the `Child` of a decorator or a popup, which must not hold one yet ([`FERRO_INVALID_STATE`]). A control cannot be added to itself or below itself ([`FERRO_INVALID_VALUE`]). The parent holds its own reference: the handle of the child can be released afterwards. UI thread only."
+    "doc": "Adds the control `child` to the children of `parent`: at the end of the `Children` of a panel or of the `Items` of an items control, or the `NativeMenuItem` or `NativeMenuItemSeparator` `child` at the end of the `Items` of a `NativeMenu` (an item belongs to one menu: [`FERRO_INVALID_STATE`]); as the one `Content` of a content control (a window) or of a content presenter, or the `Child` of a decorator or a popup, which must not hold one yet ([`FERRO_INVALID_STATE`]). A control cannot be added to itself or below itself ([`FERRO_INVALID_VALUE`]). The parent holds its own reference: the handle of the child can be released afterwards. UI thread only."
    },
    {
     "name": "ferro_remove_child",

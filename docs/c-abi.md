@@ -160,7 +160,11 @@ Children go where the parent holds them, as the builders of `ferroui-view` place
 `ferro_add_child(parent, child)` adds to the `Children` of a panel or the `Items` of an items
 control, or sets the one `Content` of a content control (a window, a button), the content of
 a content presenter, or the `Child` of a decorator or a popup (`FERRO_INVALID_STATE` when it
-already holds one). `ferro_remove_child` takes it out again.
+already holds one). `ferro_remove_child` takes it out again. A `NativeMenu` holds menu items: a
+`NativeMenuItem` or `NativeMenuItemSeparator` child goes at the end of its `Items`
+(`FERRO_TYPE_MISMATCH` for anything else, `FERRO_INVALID_STATE` for an item already in a menu,
+`FERRO_INVALID_VALUE` for the item whose submenu it is), so a host builds a menu bar from
+handles and sets it on a window with `ferro_set_handle(window, NativeMenu.Menu, bar)`.
 
 ## 5. Errors, threads and callbacks
 
@@ -252,7 +256,9 @@ and runs the main loop until the last window shown with `ferro_show` closes or `
 is called. `on_start` returns `0` to run the loop; any other value ends the call with
 `FERRO_START_FAILED`. `options` is reserved and must be `NULL` in ABI version 1 (a later
 version adds a structure whose first field is its size). With `FERROUI_SMOKE_EXIT_MS=<n>` the
-windows close after `n` milliseconds, as for every sample. A host that already owns the loop of
+windows close after `n` milliseconds, as for every sample. `ferro_app_set_name(name, length)`,
+called before it, names the application the system shows (on macOS the application menu, its
+Hide and Quit items and the process name) in place of "FerroUI Application". A host that already owns the loop of
 its thread (Flutter, a native application) sets the application up with `ferro_app_init_hosted`
 instead and drives the loop itself (section 19).
 

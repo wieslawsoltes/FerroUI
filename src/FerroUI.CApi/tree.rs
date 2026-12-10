@@ -12,7 +12,7 @@ use crate::{
 use ferroui_base::{FerroObject, Ref, StyledElement};
 use ferroui_controls::presenters::ContentPresenter;
 use ferroui_controls::primitives::Popup;
-use ferroui_controls::{ContentControl, Control, Decorator, ItemsControl, Panel};
+use ferroui_controls::{ContentControl, Control, Decorator, ItemsControl, NativeMenu, NativeMenuItemBase, Panel};
 
 /// Where a parent holds its children.
 enum Host {
@@ -49,14 +49,42 @@ impl Host {
     }
 }
 
-fn objects(parent: FerroHandle, child: FerroHandle) -> Result<(Ref<FerroObject>, Ref<Control>)> {
+fn objects(parent: FerroHandle, child: FerroHandle) -> Result<(Ref<FerroObject>, Ref<FerroObject>)> {
     thread::check()?;
-    let parent = handles::get(parent)?;
-    let child = handles::get(child)?;
-    let child = child
+    Ok((handles::get(parent)?, handles::get(child)?))
+}
+
+/// `child` as a control: the child of every parent but a native menu.
+fn control(child: &Ref<FerroObject>) -> Result<Ref<Control>> {
+    child
         .cast::<Control>()
-        .ok_or_else(|| Error::new(FERRO_TYPE_MISMATCH, format!("a {} is not a control", child.get_type().name())))?;
-    Ok((parent, child))
+        .ok_or_else(|| Error::new(FERRO_TYPE_MISMATCH, format!("a {} is not a control", child.get_type().name())))
+}
+
+/// `child` as an item of a native menu (a `NativeMenuItem` or a `NativeMenuItemSeparator`).
+fn menu_item(child: &Ref<FerroObject>) -> Result<Ref<NativeMenuItemBase>> {
+    child.cast::<NativeMenuItemBase>().ok_or_else(|| {
+        Error::new(FERRO_TYPE_MISMATCH, format!("a {} is not an item of a native menu", child.get_type().name()))
+    })
+}
+
+/// Adds `item` at the end of the items of `menu`: an item belongs to one menu, and a menu cannot hold the item
+/// whose submenu it is, or one above it (the framework would recurse through the cycle).
+fn add_menu_item(menu: &Ref<NativeMenu>, item: &Ref<FerroObject>) -> Result<()> {
+    let item = menu_item(item)?;
+    if item.parent().is_some() {
+        return Err(Error::new(FERRO_INVALID_STATE, "the menu item already belongs to a menu"));
+    }
+    let mut holder = menu.parent();
+    while let Some(above) = holder {
+        let above = above.upcast::<NativeMenuItemBase>();
+        if above.ptr_eq(&item) {
+            return Err(Error::new(FERRO_INVALID_VALUE, "a menu cannot hold the item whose submenu it is"));
+        }
+        holder = above.parent().and_then(|menu| menu.parent());
+    }
+    menu.add(item);
+    Ok(())
 }
 
 /// Whether `child` is `parent` or one of its ancestors: adding it would make a cycle of the tree,
@@ -79,7 +107,8 @@ fn occupied(parent: &Ref<FerroObject>) -> Error {
 }
 
 /// Adds the control `child` to the children of `parent`: at the end of the `Children` of a panel
-/// or of the `Items` of an items control; as the one `Content` of a content control (a window)
+/// or of the `Items` of an items control, or the `NativeMenuItem` or `NativeMenuItemSeparator` `child` at
+/// the end of the `Items` of a `NativeMenu` (an item belongs to one menu: [`FERRO_INVALID_STATE`]); as the one `Content` of a content control (a window)
 /// or of a content presenter, or the `Child` of a decorator or a popup, which must not hold one
 /// yet ([`FERRO_INVALID_STATE`]). A control cannot be added to itself or below itself
 /// ([`FERRO_INVALID_VALUE`]). The parent holds its own reference: the handle of the child can be
@@ -88,6 +117,10 @@ fn occupied(parent: &Ref<FerroObject>) -> Error {
 pub extern "C" fn ferro_add_child(parent: FerroHandle, child: FerroHandle) -> FerroStatus {
     status(|| {
         let (parent, child) = objects(parent, child)?;
+        if let Some(menu) = parent.cast::<NativeMenu>() {
+            return add_menu_item(&menu, &child);
+        }
+        let child = control(&child)?;
         if is_ancestor_or_self(&child, &parent) {
             return Err(Error::new(FERRO_INVALID_VALUE, "a control cannot be a child of itself or of one of its descendants"));
         }
@@ -131,6 +164,13 @@ pub extern "C" fn ferro_add_child(parent: FerroHandle, child: FerroHandle) -> Fe
 pub extern "C" fn ferro_remove_child(parent: FerroHandle, child: FerroHandle) -> FerroStatus {
     status(|| {
         let (parent, child) = objects(parent, child)?;
+        if let Some(menu) = parent.cast::<NativeMenu>() {
+            return match menu.items().remove(&menu_item(&child)?) {
+                true => Ok(()),
+                false => Err(Error::new(FERRO_NOT_FOUND, "the item is not in the menu")),
+            };
+        }
+        let child = control(&child)?;
         let holds = |held: Option<Ref<Control>>| held.is_some_and(|held| held.ptr_eq(&child));
         let removed = match Host::of(&parent)? {
             Host::Panel(panel) => panel.children().remove(child.clone()),
