@@ -47,6 +47,10 @@
 //!   layout made and its metrics read) against `TextLayout` in Rust, with the fonts of the text
 //!   tests (fixed advances, no shaping of a platform).
 //!
+//! - input (section 22): a `KeyDown` raised to a handler subscribed through the ABI that reads the
+//!   key and the modifiers of the event (`ferro_event_value`), against the same raise to a Rust
+//!   handler that reads them from the arguments.
+//!
 //! `CALL_OVERHEAD_FILTER=<text>` runs only the cases whose name contains the text, and
 //! `CALL_OVERHEAD_SCALE=<n>` multiplies the operations per sample (a long run of one case for a
 //! profiler).
@@ -126,6 +130,15 @@ unsafe extern "C" fn on_click(token: i64, _sender: FerroHandle, _arg: i64) -> i6
 }
 
 static DISPATCHED: AtomicU64 = AtomicU64::new(0);
+
+static KEYS_READ: AtomicU64 = AtomicU64::new(0);
+
+unsafe extern "C" fn on_key(_token: i64, _sender: FerroHandle, _arg: i64) -> i64 {
+    let key = ferro_event_value(FERRO_EVENT_KEY);
+    let modifiers = ferro_event_value(FERRO_EVENT_MODIFIERS);
+    KEYS_READ.fetch_add(black_box(key + modifiers) as u64 & 1 | 1, Ordering::Relaxed);
+    0
+}
 
 unsafe extern "C" fn dispatcher(tag: i64, _sender: FerroHandle, _arg: i64) -> i64 {
     DISPATCHED.fetch_add(tag as u64, Ordering::Relaxed);
@@ -537,6 +550,7 @@ fn main() {
     controls();
     buffers();
     text_measurement();
+    input();
 }
 
 /// A control written in Rust: what the class registered through the ABI does, for comparison.
@@ -591,6 +605,39 @@ static SWATCH_BRUSH_ID: AtomicU64 = AtomicU64::new(0);
 unsafe extern "C" fn swatch_render(_: *mut c_void, _: FerroHandle, context: i64) -> FerroStatus {
     let brush = SWATCH_BRUSH_ID.load(Ordering::Relaxed) as i64;
     ferro_draw_rect(context, 0.0, 0.0, 40.0, 20.0, 2.0, 2.0, brush, 0)
+}
+
+/// Input (section 22; #2070): event data read in a handler, against the same read in Rust.
+fn input() {
+    use ferroui_base::input::{InputElement, Key, KeyEventArgs, KeyModifiers};
+    if !selected("input: KeyDown") {
+        return;
+    }
+    let text_type = id(ferro_type_id, c"TextBlock");
+    let key_down = id(ferro_event_id, c"KeyDown");
+    let event = InputElement::key_down_event();
+    let args = |i: u32| {
+        let mut args = KeyEventArgs::new();
+        args.key = if i & 1 == 0 { Key::A } else { Key::B };
+        args.key_modifiers = KeyModifiers::SHIFT;
+        args.set_routed_event(Some(&event));
+        args
+    };
+    let rust_text = TextBlock::new();
+    let rust_keys = Rc::new(Cell::new(0u64));
+    let counter = rust_keys.clone();
+    rust_text.add_handler(&event, move |_, args: &KeyEventArgs| {
+        counter.set(counter.get() + (black_box(args.key as u64 + args.key_modifiers.bits() as u64) & 1 | 1));
+    });
+    let rust = measure(|i| rust_text.raise_event(&args(i)));
+    let handle = ferro_create(text_type);
+    assert_ne!(handle, 0);
+    assert!(ferro_subscribe(handle, key_down, Some(on_key), 0) > 0);
+    let abi_text = object_of(handle).and_then(|object| object.cast::<TextBlock>()).expect("a text block");
+    let abi = measure(|i| abi_text.raise_event(&args(i)));
+    report("input: KeyDown, its key and modifiers read", rust, abi);
+    assert!(KEYS_READ.load(Ordering::Relaxed) > 0 && rust_keys.get() > 0);
+    assert_eq!(ferro_release(handle), FERRO_OK);
 }
 
 /// Text measurement (section 21; #2074) against the same layout in Rust.
