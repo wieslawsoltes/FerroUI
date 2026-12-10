@@ -155,15 +155,16 @@ impl ServerCompositionTarget {
         // applies the batch. The render interface is lent for the call.
         compositor.render_interface().with_platform_render_interface(|platform_render| {
             if platform_render.supports_regions() && compositor.options().region_dirty_rect_clipping() {
-                let max_rects = compositor.options().max_dirty_rects.unwrap_or(8);
+                let max_rects = compositor.options().max_dirty_rects.unwrap_or(24);
                 dirty_rects = Some(if max_rects <= 0 {
                     Rc::new(RegionDirtyRectTracker::new(platform_render))
                 } else {
                     Rc::new(MultiDirtyRectTracker::new(
                         platform_render,
                         max_rects,
-                        // WPF uses 50K, but that merges stuff rather aggressively
-                        compositor.options().dirty_rect_merge_eagerness.unwrap_or(1000.0),
+                        // WPF uses 50K, which merges aggressively; 4000 dev px^2 lets 2px gaps
+                        // between rows merge cleanly at 2x DPI without forcing cross-panel merges.
+                        compositor.options().dirty_rect_merge_eagerness.unwrap_or(4000.0),
                     ))
                 });
             }
@@ -570,6 +571,9 @@ impl ServerCompositionTarget {
             }
             if !self.dirty_rects.is_empty() {
                 self.begin_scene(render_bounds, pixel_size);
+                let dirty = self.dirty_rects.combined_rect().intersect_or_empty(render_bounds);
+                let rows = (dirty.top.floor() as i32 - 1, dirty.bottom.ceil() as i32 + 1);
+                layer.set_frame_dirty_rows(Some(rows));
                 let mut context = layer.create_drawing_context();
                 self.render_root_to_context_with_clip(&compositor, &mut *context, &root);
                 context.dispose();

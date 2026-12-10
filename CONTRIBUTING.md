@@ -64,6 +64,27 @@ The rules, with their reasons and the measured cases, are in
 conventions job of CI runs it). A new case is fixed, or recorded with its reason in
 `scripts/conventions/size-rules-allowlist.txt`.
 
+## Performance benchmark gates: frame-time-over-time rule
+
+Average FPS and mean frame time hide periodic frame drops, cache/atlas eviction storms, and
+progressive slowdowns over time (especially on the Cranpose `patchwork` benchmark). Every
+rendering, compositor, layout, text, or backend performance gate and PR report **must** evaluate
+and include **frame-time-over-time graphs** rather than relying on averages alone:
+
+1. **Always include `patchwork/17` alongside `gauntlet/16` and `wall/20`** when gating rendering
+   or frame-loop changes (`cargo test -p gauntlet-benchmark --release --test frame_gate -- --ignored --nocapture --test-threads=1`
+   or `python3 scripts/perf/gate.py --only gauntlet --surface metal`).
+2. **Gate on tail latency, burst windows, and over-time stability — never mean/average FPS alone**:
+   - Tail frame times: `wall_p95_ms`, `wall_p99_ms`, and `wall_max_ms`
+   - Sustained jank bursts: `worst_window_ms` (worst 16-frame rolling average)
+   - Progressive degradation: `drift_ratio` (late-quarter / early-quarter mean; limit `<= 1.25x`
+     when `late - early > 0.50 ms`)
+   - Frame-drop hitch rate: `spike_pct` (% of frames above `max(2 * p50, p50 + 4 ms)`; limit `<= 3.0 %`)
+3. **Include over-time graphs in PR descriptions**: run `scripts/perf/gate.py` with `--markdown`
+   (which emits the 24-bucket sequential timeline sparklines and Mermaid `xychart-beta` charts)
+   and optionally `--graph <path.svg>` for standalone visual inspection. Use
+   `GATE_SAMPLES_JSON=<path>` when diagnosing exact frame indices of hitches or drift.
+
 ## Documenting optimizations across repositories
 
 Whenever a binary-size, startup, rendering, or compiler/toolchain optimization is implemented,
