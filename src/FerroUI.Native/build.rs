@@ -139,6 +139,11 @@ fn main() {
         if env::var_os("CARGO_FEATURE_TEXT_EDITOR").is_some() {
             b.define("FRN_TEXT_EDITOR", "1");
         }
+        // The alert sheets of the `alerts` feature (FrnAlerts.mm and the IFrnAlerts of the
+        // top-level).
+        if env::var_os("CARGO_FEATURE_ALERTS").is_some() {
+            b.define("FRN_ALERTS", "1");
+        }
         // The context menu of a text view of the `text-menu` feature (FrnTextMenu.mm, the
         // IFrnTextMenu of the top-level and the Services requestor of the view).
         if env::var_os("CARGO_FEATURE_TEXT_MENU").is_some() {

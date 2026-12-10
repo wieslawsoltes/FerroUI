@@ -1,0 +1,39 @@
+[package]
+name = "gauntlet-benchmark-browser"
+description = "The browser entry point of the Cranpose UI benchmark (Gauntlet, Still wall, Patchwork) for comparing ProGPU WebGPU and Skia WebGL2/Software2D"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+autotests = false
+autobenches = false
+autoexamples = false
+
+[[bin]]
+name = "gauntlet-benchmark-browser"
+path = "program.rs"
+
+[dependencies]
+ferroui-base = { workspace = true }
+ferroui-controls = { workspace = true }
+ferroui-browser = { workspace = true }
+gauntlet-benchmark = { path = "../GauntletBenchmark", default-features = false }
+wasm-bindgen = { workspace = true }
+ferroui-progpu = { workspace = true, optional = true }
+ferroui-skia = { workspace = true, optional = true }
+
+[features]
+default = ["progpu"]
+progpu = [
+    "dep:ferroui-progpu",
+    "ferroui-browser/progpu",
+]
+skia = [
+    "dep:ferroui-skia",
+    "ferroui-browser/skia",
+]
+vello = [
+    "ferroui-browser/vello",
+]
