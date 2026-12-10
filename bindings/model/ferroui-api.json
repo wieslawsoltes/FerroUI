@@ -78,7 +78,7 @@
     "name": "ferro_api_features",
     "returns": "u64",
     "params": [],
-    "doc": "The optional parts the library was built with (`FERRO_FEATURE_*`), as the head of the table of [`ferro_get_api`] states them, for a binding that does not read the table. Any thread."
+    "doc": "The optional parts the library was built with (`FERRO_FEATURE_*`), as the head of the table of [`ferro_get_api`] states them, for a binding that does not read the table. Never fails. Any thread."
    },
    {
     "name": "ferro_app_init_hosted",
@@ -1462,7 +1462,7 @@
     "name": "ferro_release_pending",
     "returns": "i64",
     "params": [],
-    "doc": "The number of releases queued by other threads that the UI thread has not given back yet. Any thread."
+    "doc": "The number of releases queued by other threads that the UI thread has not given back yet. Never fails. Any thread."
    },
    {
     "name": "ferro_weak_new",
@@ -1525,7 +1525,7 @@
       "type": "handle"
      }
     ],
-    "doc": "The pointer of the wrapper of `object` ([`ferro_wrapper_set`]), `NULL` when it has none (not an error) or on a failure (recorded). One call, with no lookup by the binding: the identity of an object across every handle the library gives for it. UI thread only."
+    "doc": "The pointer of the wrapper of `object` ([`ferro_wrapper_set`]), `NULL` when it has none (not an error) or on a failure (recorded). The pointer is the binding's own, as it gave it: the library neither owns nor frees it, and it stays valid for as long as the binding keeps it (until the destroy function runs). One call, with no lookup by the binding: the identity of an object across every handle the library gives for it. UI thread only."
    },
    {
     "name": "ferro_handle_count",
@@ -1538,16 +1538,16 @@
     "returns": "i64",
     "params": [
      {
+      "name": "capacity",
+      "type": "i64"
+     },
+     {
       "name": "types",
       "type": "out_i64"
      },
      {
       "name": "counts",
       "type": "out_i64"
-     },
-     {
-      "name": "capacity",
-      "type": "i64"
      }
     ],
     "doc": "The live handles by class: writes up to `capacity` pairs of a type ID ([`ferro_type_id`](crate::ferro_type_id)) and the number of live handles of objects of that class to `types` and `counts`, the classes with the most handles first, and returns the number of classes with live handles (which may be more than `capacity`: a `NULL` array with a capacity of `0` asks for it). A negative status on a failure. UI thread only."

@@ -129,12 +129,12 @@ fn live_handles_are_counted_by_class() {
     ui(|| {
         let counts = || {
             // SAFETY: NULL arrays with a capacity of 0 ask for the number of classes.
-            let classes = unsafe { ferro_handle_counts(std::ptr::null_mut(), std::ptr::null_mut(), 0) };
+            let classes = unsafe { ferro_handle_counts(0, std::ptr::null_mut(), std::ptr::null_mut()) };
             assert!(classes >= 0);
             let mut types = vec![0i64; classes as usize];
             let mut counts = vec![0i64; classes as usize];
             // SAFETY: arrays of `classes` elements.
-            let written = unsafe { ferro_handle_counts(types.as_mut_ptr(), counts.as_mut_ptr(), classes) };
+            let written = unsafe { ferro_handle_counts(classes, types.as_mut_ptr(), counts.as_mut_ptr()) };
             assert_eq!(written, classes);
             types.into_iter().zip(counts).collect::<std::collections::HashMap<i64, i64>>()
         };
@@ -150,7 +150,7 @@ fn live_handles_are_counted_by_class() {
         }
         // SAFETY: a capacity without arrays is refused.
         assert_eq!(
-            unsafe { ferro_handle_counts(std::ptr::null_mut(), std::ptr::null_mut(), 1) },
+            unsafe { ferro_handle_counts(1, std::ptr::null_mut(), std::ptr::null_mut()) },
             i64::from(FERRO_NULL_POINTER)
         );
     });

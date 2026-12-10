@@ -841,7 +841,7 @@ typedef struct {
     // [`ferro_handle_count`](crate::ferro_handle_count).
     int64_t (*handle_count)(void);
     // [`ferro_handle_counts`](crate::ferro_handle_counts).
-    int64_t (*handle_counts)(int64_t *types, int64_t *counts, int64_t capacity);
+    int64_t (*handle_counts)(int64_t capacity, int64_t *types, int64_t *counts);
 } FerroApi;
 
 // The call succeeded.
@@ -951,7 +951,8 @@ FerroStatus ferro_get_api(int32_t abi_version,
                           const FerroApi **table);
 
 // The optional parts the library was built with (`FERRO_FEATURE_*`), as the head of the table of
-// [`ferro_get_api`] states them, for a binding that does not read the table. Any thread.
+// [`ferro_get_api`] states them, for a binding that does not read the table. Never fails. Any
+// thread.
 uint64_t ferro_api_features(void);
 
 // Sets the framework up on the calling thread for a host that owns its loop: makes it the UI
@@ -2953,8 +2954,8 @@ FerroStatus ferro_release_any(FerroHandle object);
 // The number given back, or a negative status. UI thread only.
 int64_t ferro_release_drain(void);
 
-// The number of releases queued by other threads that the UI thread has not given back yet. Any
-// thread.
+// The number of releases queued by other threads that the UI thread has not given back yet. Never
+// fails. Any thread.
 int64_t ferro_release_pending(void);
 
 // A weak handle of `object`: a positive ID that does not keep the object alive and that
@@ -2981,8 +2982,10 @@ FerroStatus ferro_weak_free(int64_t weak);
 FerroStatus ferro_wrapper_set(FerroHandle object, void *data, FerroReleaseFn destroy);
 
 // The pointer of the wrapper of `object` ([`ferro_wrapper_set`]), `NULL` when it has none (not an
-// error) or on a failure (recorded). One call, with no lookup by the binding: the identity of an
-// object across every handle the library gives for it. UI thread only.
+// error) or on a failure (recorded). The pointer is the binding's own, as it gave it: the library
+// neither owns nor frees it, and it stays valid for as long as the binding keeps it (until the
+// destroy function runs). One call, with no lookup by the binding: the identity of an object
+// across every handle the library gives for it. UI thread only.
 void *ferro_wrapper_get(FerroHandle object);
 
 // The number of live handles of the UI thread (handles made and not given back), or a negative
@@ -2994,7 +2997,7 @@ int64_t ferro_handle_count(void);
 // class to `types` and `counts`, the classes with the most handles first, and returns the number
 // of classes with live handles (which may be more than `capacity`: a `NULL` array with a capacity
 // of `0` asks for it). A negative status on a failure. UI thread only.
-int64_t ferro_handle_counts(int64_t *types, int64_t *counts, int64_t capacity);
+int64_t ferro_handle_counts(int64_t capacity, int64_t *types, int64_t *counts);
 
 // Loads `text` as XAML and returns the handle of the object of its root element, with one
 // reference counted. `length` is the length of the text in bytes; a negative length means a

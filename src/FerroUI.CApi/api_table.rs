@@ -358,7 +358,7 @@ pub struct FerroApi {
     /// [`ferro_handle_count`](crate::ferro_handle_count).
     pub handle_count: Option<unsafe extern "C" fn() -> i64>,
     /// [`ferro_handle_counts`](crate::ferro_handle_counts).
-    pub handle_counts: Option<unsafe extern "C" fn(types: *mut i64, counts: *mut i64, capacity: i64) -> i64>,
+    pub handle_counts: Option<unsafe extern "C" fn(capacity: i64, types: *mut i64, counts: *mut i64) -> i64>,
     // ---- end of the entries ----
 }
 

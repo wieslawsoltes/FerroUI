@@ -274,7 +274,8 @@ extern fn ferro_quit() -> int32
 // [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED).
 extern fn ferro_app_run(options: Ptr, onStart: fn(int) -> int, token: int) -> int32
 // The optional parts the library was built with (`FERRO_FEATURE_*`), as the head of the table
-// of [`ferro_get_api`] states them, for a binding that does not read the table. Any thread.
+// of [`ferro_get_api`] states them, for a binding that does not read the table. Never fails.
+// Any thread.
 extern fn ferro_api_features() -> int
 // Sets the framework up on the calling thread for a host that owns its loop: makes it the UI
 // thread ([`ferro_init`](crate::ferro_init)), sets the platform of the operating system up as
@@ -635,7 +636,7 @@ extern fn ferro_release_any(object: int) -> int32
 // measures leaks). The number given back, or a negative status. UI thread only.
 extern fn ferro_release_drain() -> int
 // The number of releases queued by other threads that the UI thread has not given back yet.
-// Any thread.
+// Never fails. Any thread.
 extern fn ferro_release_pending() -> int
 // A weak handle of `object`: a positive ID that does not keep the object alive and that
 // [`ferro_weak_get`] turns into a handle while the object lives, or a negative status. A
@@ -651,8 +652,10 @@ extern fn ferro_weak_get(weak: int) -> int
 // not valid. Any thread.
 extern fn ferro_weak_free(weak: int) -> int32
 // The pointer of the wrapper of `object` ([`ferro_wrapper_set`]), `NULL` when it has none (not
-// an error) or on a failure (recorded). One call, with no lookup by the binding: the identity
-// of an object across every handle the library gives for it. UI thread only.
+// an error) or on a failure (recorded). The pointer is the binding's own, as it gave it: the
+// library neither owns nor frees it, and it stays valid for as long as the binding keeps it
+// (until the destroy function runs). One call, with no lookup by the binding: the identity of
+// an object across every handle the library gives for it. UI thread only.
 extern fn ferro_wrapper_get(object: int) -> Ptr
 // The number of live handles of the UI thread (handles made and not given back), or a negative
 // status. UI thread only.
