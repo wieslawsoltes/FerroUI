@@ -826,3 +826,36 @@ application repositories still uses them); the inventory counts them until then.
 - The `block_on` of `ferroui-vello` (a poll loop over `wgpu` futures that are complete when asked)
   and the blocking transports of the remote protocol.
 - The names of the Rx, DynamicData and ReactiveUI API, and `DispatcherOperation`'s events.
+
+## 7. Timers tied to a control (#1912)
+
+A started `DispatcherTimer` is owned by the dispatcher until it is stopped, whatever happens to the
+`Rc<DispatcherTimer>` of the code that started it, so a timer a view starts keeps running (and
+keeps what its tick handler captures) after the view unloads. Two members of `Control`
+(`ferroui-controls`, `dispatcher_timer_extensions.rs`) tie a timer to a control:
+
+- `Control::run_timer_while_loaded(action, interval, priority) -> Subscription` (also
+  `DispatcherTimer::run_while_loaded(&control, ...)` through the trait `DispatcherTimerExtensions`):
+  `DispatcherTimer::run` that runs only while the control is loaded. The timer starts at once when
+  the control is loaded, else when it loads; it stops on `Unloaded` and starts again on `Loaded`;
+  it ends when `action` returns `false` or the guard is dropped.
+- `Control::stop_timer_when_unloaded(&timer) -> Subscription`: stops a timer the control starts
+  itself (a caret that blinks while focused) when the control unloads; starting it again stays the
+  caller's.
+
+The control and the timer hold each other weakly; only what `action` captures is kept, and only
+while the control is loaded.
+
+**Audit of the framework's timers** (the `DispatcherTimer`s of `ferroui-controls` and the controls
+crates): the debounce and delay timers (`AutoCompleteBox`, `AutoSuggestBox`, the text search of
+`SelectingItemsControl`, the auto-hide of `ScrollBar`, the show delay of `ToolTipService`, the
+lined flow layout of the repeater) are one-shot and hold their control weakly; the repeat timer of
+`RepeatButton` stops when the button is released or loses the pointer and when it is dropped; the
+caret of `TextPresenter`, the timers of `RichEditBox`, `FlipView` and `MediaTransportControls` stop
+when their control leaves the tree. The caret of the code editor's `TextArea` (`ferroui-edit`) only
+stopped when the area lost the focus; it now also stops when the area unloads
+(`stop_timer_when_unloaded`).
+
+**Tests.** `dispatcher_timer_extensions.rs`: a tied timer runs only while its control is loaded,
+starts at once when the control is loaded already, stops for good when it is finished or its guard
+is dropped, and `stop_timer_when_unloaded` stops a running timer without starting it again.
