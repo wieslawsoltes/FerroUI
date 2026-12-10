@@ -33,7 +33,7 @@ jobs), B = browser (`wasm32-unknown-emscripten`), and Windows and Android by the
 | Place | Warning | Targets | Path or type | What a fix needs |
 |---|---|---|---|---|
 | `device.rs:1755`, `:1797` (`ProGpuEngine::submit_scene_stream`, `group_delta_refusal`) | methods never used | L, B | the group submission of the engine, on the frame path of Metal windows | `cfg` of the Apple targets and tests, after a gate run |
-| `drawing_context.rs:733` | method `with_groups` never used | L, B | the drawing context: turns on the recording of a frame as groups | `cfg` the field `groups` of the context and the recording code with it, after a gate run |
+| `drawing_context.rs:737` | method `with_groups` never used | L, B | the drawing context: turns on the recording of a frame as groups | `cfg` the field `groups` of the context and the recording code with it, after a gate run |
 | `effects.rs:640` | method `prewarm_custom_effect` never used | L | the effect programs of the GPU effects | `cfg` of the Apple and browser targets, after a gate run |
 | `gpu.rs:63` | associated function `from_external` never used | B | `GpuTexture`, the texture of every layer and import | `cfg` of the targets with external objects, after a gate run |
 | `gpu.rs:82` | method `raw` never used | L | `GpuTexture` accessor (inlining) | `cfg` of the targets that copy textures by handle, after a gate run |
@@ -58,8 +58,8 @@ The same features, with the same reasons and the same fix.
 
 | Place | Warning | Targets |
 |---|---|---|
-| `device.rs:1249`, `:1290`, `:1341` (`submit_scene_stream`, `apply_group_delta`, `group_delta_refusal`) | methods never used | L |
-| `drawing_context.rs:709` | method `with_groups` never used | L |
+| `device.rs:1259`, `:1300`, `:1351` (`submit_scene_stream`, `apply_group_delta`, `group_delta_refusal`) | methods never used | L |
+| `drawing_context.rs:713` | method `with_groups` never used | L |
 | `gpu.rs:127` | fields `groups` and `has_effects` never read | L |
 | `gpu.rs:129` | field `has_effects` never read (test build) | L |
 | `gpu.rs:135` | method `render_whole` never used | L |
@@ -112,7 +112,9 @@ What a fix needs: one lint at a time, checked on every target the crates build f
 Linux, Windows, Android, the browser), with a run of the local performance gate (gauntlet, wall,
 patchwork) on macOS and Linux before and after.
 
-The places (lines of the change of #2048; the test files are only in the test build):
+The places (lines of the change of #2048; the test files are only in the test build). The clippy run
+was made before main gained the frame-stability changes of #2043. Its lines are carried over to
+the files as they are now, and code added by #2043 is not in it:
 
 ### `FerroUI.ProGPU`
 
@@ -125,9 +127,9 @@ The places (lines of the change of #2048; the test files are only in the test bu
 | `device.rs` | `clippy::question_mark` | 179 |
 | `device.rs` | `clippy::unnecessary_cast` | 106, 107, 1669, 1740, 1747 |
 | `direct_ot_shaper.rs` | `clippy::manual_range_patterns` | 1189 |
-| `drawing_context.rs` | `clippy::collapsible_if` | 1746 |
-| `drawing_context.rs` | `clippy::type_complexity` | 663 |
-| `drawing_context.rs` | `clippy::unnecessary_cast` | 184, 920, 923, 1193, 1197, 1494, 1867, 1893, 1898, 1901, 1903, 1915, 1921, 1983, 2003, 2123, 2129, 2130, 2131, 2214, 2233, 2279, 2280, 2329, 2345, 2568, 2620, 2627, 2630, 2645, 2647, 2804, 2841, 2891, 2951, 2954, 2990, 2991, 3013, 3018, 3028, 3106, 3216, 3250, 3306, 3309, 3311, 3344, 3349, 3467, 3522, 3523, 3533, 3697, 3762, 3767, 3772, 3781, 3799, 3812, 3825, 3839, 3850, 3853, 3921, 3947, 3955, 3976, 4651, 4675, 4683, 4697, 4703, 4708, 4719, 5078, 5083, 5085, 5146, 5152, 5155, 5167, 5172, 5174, 5290, 5297, 5438, 5475, 5544, 5550, 5555, 5566, 5633, 5689, 5699, 5869, 5873, 5916, 5919, 5923 |
+| `drawing_context.rs` | `clippy::collapsible_if` | 1808 |
+| `drawing_context.rs` | `clippy::type_complexity` | 666 |
+| `drawing_context.rs` | `clippy::unnecessary_cast` | 184, 925, 928, 1198, 1202, 1556, 1929, 1955, 1960, 1963, 1965, 1977, 1983, 2045, 2065, 2185, 2191, 2192, 2193, 2276, 2295, 2341, 2342, 2391, 2407, 2630, 2682, 2689, 2692, 2707, 2709, 2866, 2903, 2953, 3013, 3016, 3052, 3053, 3075, 3080, 3090, 3168, 3278, 3312, 3368, 3371, 3373, 3406, 3411, 3529, 3584, 3585, 3595, 3759, 3824, 3829, 3834, 3843, 3861, 3874, 3887, 3901, 3912, 3915, 3983, 4009, 4017, 4038, 4714, 4738, 4746, 4760, 4766, 4771, 4782, 5144, 5149, 5151, 5212, 5218, 5221, 5233, 5238, 5240, 5356, 5363, 5504, 5541, 5610, 5616, 5621, 5632, 5699, 5755, 5765, 5935, 5939, 5982, 5985, 5989 |
 | `drawing_tests.rs` | `clippy::type_complexity` | 166 |
 | `effect_tests.rs` | `clippy::useless_vec` | 660 |
 | `effects.rs` | `clippy::too_many_arguments` | 513 |
@@ -140,7 +142,7 @@ The places (lines of the change of #2048; the test files are only in the test bu
 | `gpu.rs` | `clippy::type_complexity` | 151 |
 | `groups.rs` | `clippy::unnecessary_cast` | 383, 384 |
 | `lcd_text.rs` | `clippy::unnecessary_cast` | 87, 92, 106 |
-| `pipelined_layer.rs` | `clippy::question_mark` | 824 |
+| `pipelined_layer.rs` | `clippy::question_mark` | 829 |
 | `pipelined_layer.rs` | `clippy::unnecessary_cast` | 349, 350, 511, 541, 557, 573, 579 |
 | `platform_tests.rs` | `clippy::manual_range_contains` | 1113 |
 | `platform_tests.rs` | `clippy::type_complexity` | 578 |
@@ -162,15 +164,15 @@ The places (lines of the change of #2048; the test files are only in the test bu
 |---|---|---|
 | `bitmap.rs` | `clippy::manual_div_ceil` | 349, 370 |
 | `color_glyph.rs` | `clippy::too_many_arguments` | 233 |
-| `device.rs` | `clippy::collapsible_if` | 315, 936 |
-| `device.rs` | `clippy::manual_is_multiple_of` | 968 |
+| `device.rs` | `clippy::collapsible_if` | 315, 940 |
+| `device.rs` | `clippy::manual_is_multiple_of` | 972 |
 | `device.rs` | `clippy::question_mark` | 260 |
-| `device.rs` | `clippy::too_many_arguments` | 1185, 1218, 1249, 1313 |
-| `device.rs` | `clippy::unnecessary_cast` | 1273 |
+| `device.rs` | `clippy::too_many_arguments` | 1195, 1228, 1259, 1323 |
+| `device.rs` | `clippy::unnecessary_cast` | 1283 |
 | `direct_ot_shaper.rs` | `clippy::manual_range_patterns` | 1189 |
-| `drawing_context.rs` | `clippy::collapsible_if` | 1568 |
-| `drawing_context.rs` | `clippy::type_complexity` | 645 |
-| `drawing_context.rs` | `clippy::unnecessary_cast` | 182, 896, 899, 1130, 1134, 1431, 1692, 1718, 1723, 1726, 1728, 1740, 1746, 1808, 1828, 1948, 1954, 1955, 1956, 2039, 2064, 2096, 2115, 2116, 2165, 2181, 2404, 2456, 2463, 2466, 2481, 2483, 2620, 2657, 2707, 2767, 2770, 2806, 2807, 2829, 2834, 2844, 2922, 3032, 3066, 3122, 3125, 3127, 3271, 3326, 3327, 3337, 3497, 3562, 3567, 3572, 3581, 3599, 3612, 3625, 3639, 3650, 3653, 3721, 3747, 3751, 3770, 4441, 4465, 4473, 4487, 4493, 4498, 4509, 4850, 4855, 4857, 4916, 4922, 4925, 4937, 4942, 4944, 5046, 5053, 5188, 5225, 5294, 5300, 5305, 5316, 5383, 5435, 5445, 5615, 5619, 5662, 5665, 5669 |
+| `drawing_context.rs` | `clippy::collapsible_if` | 1630 |
+| `drawing_context.rs` | `clippy::type_complexity` | 648 |
+| `drawing_context.rs` | `clippy::unnecessary_cast` | 182, 901, 904, 1135, 1139, 1493, 1754, 1780, 1785, 1788, 1790, 1802, 1808, 1870, 1890, 2010, 2016, 2017, 2018, 2101, 2126, 2158, 2177, 2178, 2227, 2243, 2466, 2518, 2525, 2528, 2543, 2545, 2682, 2719, 2769, 2829, 2832, 2868, 2869, 2891, 2896, 2906, 2984, 3094, 3128, 3184, 3187, 3189, 3333, 3388, 3389, 3399, 3559, 3624, 3629, 3634, 3643, 3661, 3674, 3687, 3701, 3712, 3715, 3783, 3809, 3813, 3832, 4504, 4528, 4536, 4550, 4556, 4561, 4572, 4916, 4921, 4923, 4982, 4988, 4991, 5003, 5008, 5010, 5112, 5119, 5254, 5291, 5360, 5366, 5371, 5382, 5449, 5501, 5511, 5681, 5685, 5728, 5731, 5735 |
 | `drawing_tests.rs` | `clippy::type_complexity` | 163 |
 | `font.rs` | `clippy::type_complexity` | 197 |
 | `font.rs` | `clippy::unnecessary_cast` | 257, 259, 635, 637 |
@@ -181,7 +183,7 @@ The places (lines of the change of #2048; the test files are only in the test bu
 | `gpu.rs` | `clippy::type_complexity` | 111 |
 | `groups.rs` | `clippy::unnecessary_cast` | 383, 384 |
 | `lcd_text.rs` | `clippy::unnecessary_cast` | 87, 92, 106 |
-| `pipelined_layer.rs` | `clippy::question_mark` | 675 |
+| `pipelined_layer.rs` | `clippy::question_mark` | 680 |
 | `platform_tests.rs` | `clippy::manual_range_contains` | 1111 |
 | `platform_tests.rs` | `clippy::type_complexity` | 576 |
 | `scene.rs` | `clippy::manual_div_ceil` | 151 |
