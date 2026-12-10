@@ -59,8 +59,8 @@ url.workspace = true
 objc2 = { version = "0.6.5" }
 block2 = { version = "0.6.2" }
 objc2-foundation = { version = "0.3.2", default-features = false, features = [
-    "std", "NSArray", "NSBundle", "NSDictionary", "NSError", "NSObject", "NSProcessInfo", "NSSet", "NSString",
-    "NSURL", "NSUUID", "NSUserDefaults",
+    "std", "NSArray", "NSBundle", "NSDictionary", "NSEnumerator", "NSError", "NSObject", "NSProcessInfo", "NSSet",
+    "NSString", "NSURL", "NSUUID", "NSUserDefaults",
 ] }
 ferroui-system.workspace = true
 
