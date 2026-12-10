@@ -583,6 +583,83 @@ call is (section 13.1), and the link of the 100-element benchmark took 52 s on 6
 it is an option for an application that wants the last half nanosecond, not the default.
 It does not apply to Osprey, which calls the dynamic library.
 
+### 13.5 The performance gate
+
+The C ABI does not get slower: every pull request that changes the ABI (the hand-written calls
+of #2081, the generator of #2107, the quality guards) runs the C ABI group of the local
+performance gate before it lands, and the published numbers of this section are refreshed when
+the baseline moves. The gate is local, never part of CI: the CI run of the benchmark stays
+informative (a shared runner is not a quiet machine).
+
+```sh
+# The full C ABI gate: the merge-base with main against the working tree, 3 rounds.
+python3 scripts/perf/gate.py --only capi
+# A narrow change: 2 rounds, only the groups it can move.
+python3 scripts/perf/gate.py --only capi --quick --capi-filter frames/,signals/
+# With the description of the pull request.
+python3 scripts/perf/gate.py --only capi --markdown target/capi-gate.md
+```
+
+The group `capi` builds both sides without Skia: the benchmark of the crate
+(`cargo bench -p ferroui-capi --no-default-features --bench call_overhead`, the `bench` profile)
+and its C twin (`make -C samples/CApi bench-build`, the library in release with the tables of
+types, in a target folder of its own beside the side's). It then runs them alternately, base and
+candidate, with `CALL_OVERHEAD_GATE=1`, which makes every case print a line for the gate
+(`CAPI {...}`). The statistics and the thresholds are those of the framework micro-benchmarks of
+the gate:
+
+- a metric is the median over the rounds of the median of 9 samples of one operation;
+- the tolerance is 5 % times 2 (times 3 under 100 ns), with a floor of 2 ns;
+- a metric whose change is within the spread of its own rounds is measured again, up to
+  `--max-rounds`;
+- a case that is gone fails the gate, and a new case is reported as new.
+
+The keys are `capi/<group>/<case>` for the Rust benchmark and `capi-c/<group>/<case>` for C; the
+time is the one through the ABI (the Rust column is the framework, which its own benchmarks
+gate). The C twin needs `make` and a C compiler; on Windows the Rust benchmark alone is measured.
+A base whose benchmark does not print the lines of the gate (main before it) is measured with
+the candidate's benchmark code, which the output says.
+
+**Groups and cases.** Every case of `benches/call_overhead.rs` belongs to a group
+(`benches/call_overhead/harness.rs`):
+
+| Group | What it measures |
+| --- | --- |
+| `calls` | a write and a read of a number, the check of the thread, the reset of the error |
+| `strings` | writes of text (NUL-terminated and with a length) and reads (into a buffer, as a C string) |
+| `handles` | the handle table (`ferro_retain` and `ferro_release`) |
+| `events` | a dispatch, a raise, the one dispatcher of the frames |
+| `frames` | frames of 1, 100 and 1000 elements, their two halves, memo elements |
+| `signals` | the signal table shared through memory (section 14) |
+| `controls` | controls written through the ABI (section 15) |
+| `pairs` | a generated function against the hand-written function of the same shape |
+
+`CALL_OVERHEAD_FILTER` (the gate's `--capi-filter`) selects cases by parts of `<group>/<case>`,
+separated by commas, in the Rust benchmark and in the C twin alike.
+
+**A new data path registers its cases.** The tickets of the data paths (shared buffers, batched
+writes, columnar data, asynchronous completions) add a group to `Group`, a module of their cases
+beside `benches/call_overhead/registered.rs`, and the cases to its list `DATA_PATHS`: each case
+sets up what it needs, measures the new path against the calls it replaces (a store and an apply
+of a signal is measured against the setter), and returns what it measured. A C caller of the
+path adds a `run(...)` line to `samples/CApi/call_overhead.c`. The first gate of the pull request
+reports the cases as new; the gates after it hold them to the numbers of main.
+
+**Generated against hand-written.** A function the generator emits (#2107) must cost what the
+hand-written function of the same shape costs. A pair (`registered.rs`, `PAIRS`) measures both in
+one run, and the gate reports the generated time over the hand-written one as `pair/<case>`: over
+1 + the tolerance times the factor of the hand-written time, and slower by more than the floor,
+the pair regresses, unless the base is over its limit as well and the candidate is not further
+over it (`over its limit (as the base)`, a finding that is there already). Until the generator
+emits functions of the shapes of the hand-written ABI, the one pair is the type ID of a class
+from its generated entry (`ferro_type_text_block`, section 16) against the hand-written lookup
+by name (`ferro_type_id`); each ticket of the generator adds the pairs of the shapes it emits.
+
+**Rules for a pull request of the C ABI.** Run the gate on the top of a stack before it lands
+(the reduced gate on a part that changes one group). A regression is fixed, not accepted; a
+case is not removed to pass. When main's numbers move (a change that makes the ABI faster),
+the tables of this section are measured again on a quiet machine and updated.
+
 ## 14. Signals shared through memory
 
 A signal is a value both sides of the bridge read and write directly: a slot of a table the
