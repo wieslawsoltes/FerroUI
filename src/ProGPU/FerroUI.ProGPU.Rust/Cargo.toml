@@ -27,6 +27,9 @@ ferroui-metal.workspace = true
 objc2 = "0.6.3"
 objc2-metal = { version = "0.3.2", default-features = false, features = ["std", "MTLDevice", "MTLCommandQueue", "MTLCommandBuffer", "MTLTexture", "MTLResource", "MTLPixelFormat", "MTLTypes", "MTLEvent", "MTLAllocation"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+x11-dl.workspace = true
+
 [dev-dependencies]
 ferroui-base = { workspace = true, features = ["testing"] }
 ferroui-controls = { workspace = true, features = ["testing"] }
