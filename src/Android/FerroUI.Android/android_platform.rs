@@ -107,7 +107,9 @@ mod imp {
     use crate::platform::android_notifications::{AndroidNotifications, ApplicationNotificationHost};
     use ferroui_controls::platform::{INotificationImpl, IPlatformIconLoader, IWindowingPlatform};
     use ferroui_controls::AppBuilder;
+    #[cfg(feature = "skia")]
     use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
+    #[cfg(feature = "skia")]
     use ferroui_skia::SkiaApplicationExtensions;
     use std::cell::RefCell;
     use std::collections::HashMap;
@@ -120,14 +122,35 @@ mod imp {
         /// registered with the builder or the default ones, the HarfBuzz
         /// text shaper and the Skia renderer.
         fn use_android(&self) -> AppBuilder;
+
+        /// Registers the notification manager of the system as the notification service of the
+        /// application once the platform services are set up, so that `AppNotificationManager`
+        /// posts the application's notifications (#1276). Without this call
+        /// `AppNotificationManager::is_supported()` is `false`.
+        fn use_platform_app_notifications(&self) -> AppBuilder;
+
+        /// Registers the dynamic shortcuts of the launcher as the jump list service of the
+        /// application once the platform services are set up, so that `JumpList` sets them and
+        /// reports the shortcut the user chooses (#1276). Without this call
+        /// `JumpList::is_supported()` is `false`.
+        fn use_platform_jump_list(&self) -> AppBuilder;
     }
 
     impl AndroidApplicationExtensions for AppBuilder {
         fn use_android(&self) -> AppBuilder {
-            AndroidRuntimePlatformServices::use_android_runtime_platform_subsystem(self)
-                .use_windowing_subsystem(AndroidPlatform::initialize, "Android")
-                .use_harfbuzz()
-                .use_skia()
+            let builder = AndroidRuntimePlatformServices::use_android_runtime_platform_subsystem(self)
+                .use_windowing_subsystem(AndroidPlatform::initialize, "Android");
+            #[cfg(feature = "skia")]
+            let builder = builder.use_harfbuzz().use_skia();
+            builder
+        }
+
+        fn use_platform_app_notifications(&self) -> AppBuilder {
+            self.after_platform_services_setup(|_| crate::platform::AndroidAppNotificationManager::register())
+        }
+
+        fn use_platform_jump_list(&self) -> AppBuilder {
+            self.after_platform_services_setup(|_| crate::platform::AndroidJumpList::register())
         }
     }
 
@@ -231,6 +254,12 @@ mod imp {
         }
 
         fn initialize_graphics(opts: &AndroidPlatformOptions) -> Option<Arc<dyn IPlatformGraphics>> {
+            // Render backends that manage their own GPU device over the native SurfaceView
+            // window (such as ProGPU) do not use platform EGL/Skia-Vulkan graphics; skipping EGL
+            // initialization avoids attaching an unused EGL producer to the ANativeWindow.
+            if !ferroui_base::platform::render_interface_supports_open_gl() {
+                return None;
+            }
             initialize_graphics_core(
                 opts,
                 &mut || AndroidEglPlatformGraphics::try_create().map(|egl| Arc::new(egl) as Arc<dyn IPlatformGraphics>),
