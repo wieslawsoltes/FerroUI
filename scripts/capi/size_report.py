@@ -204,9 +204,19 @@ def defined_exports(path):
                    if line.split() and line.split()[-1].startswith("_ferro_")})
 
 
-def linked_functions(link_map):
+def abi_functions(source):
+    """The functions of the ABI of a tree: the calls of its model and the entries of its classes.
+    Other `ferro_` symbols of the native code a library links (the glue of a renderer) are not
+    calls of the ABI and are not selected."""
+    with open(os.path.join(source, "bindings", "model", "ferroui-api.json"), encoding="utf-8") as file:
+        model = json.load(file)
+    return ({function["name"] for function in model["abi"]["functions"]}
+            | {cls["entry"] for cls in model["classes"] if cls.get("entry")})
+
+
+def linked_functions(link_map, functions=None):
     """The `ferro_` functions of the ABI a link map has in its symbol table (exact C names, not the
-    mangled names of Rust)."""
+    mangled names of Rust), of `functions` when it is given."""
     found, live = set(), False
     with open(link_map, encoding="utf-8", errors="replace") as file:
         for line in file:
@@ -216,7 +226,7 @@ def linked_functions(link_map):
                 break
             elif live:
                 match = re.match(r"0x[0-9A-Fa-f]+\s+0x[0-9A-Fa-f]+\s+\[\s*\d+\]\s+_(ferro_[a-z0-9_]+)\s*$", line)
-                if match:
+                if match and (functions is None or match.group(1) in functions):
                     found.add(match.group(1))
     return sorted(found)
 
@@ -238,7 +248,7 @@ def link_app(name, manifest, source, directory, archive, native):
          f"-Wl,-exported_symbols_list,{os.path.join(out, 'exports.txt')}", "-Wl,-dead_strip",
          *[f"-Wl,-u,_{export}" for export in exports], archive, *native, f"-Wl,-map,{link_map}"])
     exported = defined_exports(dylib)
-    linked = linked_functions(link_map)
+    linked = linked_functions(link_map, abi_functions(source))
     os.remove(link_map)
     problems = []
     if exported != exports:

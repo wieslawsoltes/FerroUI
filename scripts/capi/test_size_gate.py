@@ -165,6 +165,7 @@ class LinkMapTests(unittest.TestCase):
 0x00001000\t0x00000020\t[  1] _ferro_init
 0x00001020\t0x00000020\t[  1] __ZN5ferro4init17h0123456789abcdefE
 0x00001040\t0x00000020\t[  1] _ferro_frame_open
+0x00001060\t0x00000020\t[  2] _ferro_skia_layer_texture_new
 # Dead Stripped Symbols:
 <<dead>> \t0x00000020\t[  1] _ferro_signal_new
 """
@@ -172,7 +173,25 @@ class LinkMapTests(unittest.TestCase):
             path = os.path.join(folder, "map")
             with open(path, "w", encoding="utf-8") as file:
                 file.write(text)
-            self.assertEqual(size_report.linked_functions(path), ["ferro_frame_open", "ferro_init"])
+            functions = {"ferro_init", "ferro_frame_open", "ferro_signal_new"}
+            self.assertEqual(size_report.linked_functions(path, functions), ["ferro_frame_open", "ferro_init"])
+            self.assertIn("ferro_skia_layer_texture_new", size_report.linked_functions(path),
+                          "without the functions of the ABI every `ferro_` symbol counts")
+
+    def test_the_functions_of_the_abi_are_the_calls_and_the_entries(self):
+        functions = size_report.abi_functions(str(ROOT))
+        self.assertIn("ferro_frame_open", functions)
+        self.assertIn("ferro_type_button", functions)
+        self.assertNotIn("ferro_skia_layer_texture_new", functions)
+
+    def test_every_area_has_a_budget_and_its_rule(self):
+        import json
+
+        model = json.loads((ROOT / size_gate.MODEL).read_text(encoding="utf-8"))
+        for area in model["areas"]:
+            self.assertGreater(area["budget_bytes"], 0, area["name"])
+            self.assertEqual(area["budget_bytes"] % 4096, 0, area["name"])
+            self.assertIn("+ 10 %", area["budget_rule"], area["name"])
 
     def test_the_manifests_exist(self):
         for name, manifest in size_report.APPS.items():

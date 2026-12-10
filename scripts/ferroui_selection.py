@@ -28,10 +28,17 @@ GROUPS = {
 # bytes the stripped library of a manifest may grow by when the manifest adds the area
 # (`scripts/capi/size_report.py`, the pay-for-use rows; `None`: reported, not held, until the area
 # is first measured). The API model carries them (`areas`).
+#
+# The rule of a budget (`budget_rule`, beside it in the model): the growth measured when the area
+# was first gated, plus 10 %, rounded up to 4 KiB. A budget is tightened, not loosened, unless a
+# pull request says why.
 AREAS = [
-    {"name": "frames", "prefixes": list(GROUPS["frames"]), "crate": None, "feature": None, "budget_bytes": None},
-    {"name": "signals", "prefixes": list(GROUPS["signals"]), "crate": None, "feature": None, "budget_bytes": None},
-    {"name": "controls", "prefixes": list(GROUPS["controls"]), "crate": None, "feature": None, "budget_bytes": None},
+    {"name": "frames", "prefixes": list(GROUPS["frames"]), "crate": None, "feature": None,
+     "budget_bytes": 57344, "budget_rule": "50,816 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+    {"name": "signals", "prefixes": list(GROUPS["signals"]), "crate": None, "feature": None,
+     "budget_bytes": 20480, "budget_rule": "17,584 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
+    {"name": "controls", "prefixes": list(GROUPS["controls"]), "crate": None, "feature": None,
+     "budget_bytes": 114688, "budget_rule": "101,920 bytes measured (2026-12-10, release, macOS arm64, vcheck --size) + 10 %, rounded up to 4 KiB"},
 ]
 
 
