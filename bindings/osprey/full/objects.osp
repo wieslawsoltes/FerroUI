@@ -12453,3 +12453,19 @@ fn raiseWindowOpened(object) = {
     let _ = ferro_raise(object: object, event: 103)
     object
 }
+// onTextInputMethodClientRequeryRequested(object: int, tag: int) -> int: dispatches `tag` to
+// the dispatcher of the application on every TextInputMethodClientRequeryRequested
+// (InputMethod). Defines the `TextInputMethodClientRequeryRequested` event: raise it on an
+// element to have the input system query the focused element for its text input method client
+// again.
+fn onTextInputMethodClientRequeryRequested(object, tag) = {
+    let _ = ferro_subscribe_dispatch(object: object, event: 104, tag: tag)
+    object
+}
+// raiseTextInputMethodClientRequeryRequested(object: int) -> int: raises
+// TextInputMethodClientRequeryRequested on the object, as the control does (for tests and
+// scripts).
+fn raiseTextInputMethodClientRequeryRequested(object) = {
+    let _ = ferro_raise(object: object, event: 104)
+    object
+}

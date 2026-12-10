@@ -203,6 +203,8 @@ members = [
     "src/HarfBuzz/FerroUI.HarfBuzz",
     "src/tools/MicroCom.CodeGenerator",
     "src/tools/RichTextOracle",
+    # The generator of the C ABI: the API model format 2 and the typed functions (#2107).
+    "src/tools/FerroUI.CApi.Generator",
     "external/XamlX/src/XamlX",
     "tests/FerroUI.Markup.Xaml.UnitTests",
     "tests/FerroUI.Reactive.Tests",

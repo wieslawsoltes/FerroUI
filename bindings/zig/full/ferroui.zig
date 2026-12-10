@@ -285,7 +285,7 @@ pub fn runApp(start: StartFn, token: i64) Error!void {
 }
 
 const abi_version: i32 = 1;
-const api_fingerprint: i64 = -7764925063419453127;
+const api_fingerprint: i64 = -1502375989900186067;
 const selection_fingerprint: i64 = 0;
 
 fn registerTypes() void {

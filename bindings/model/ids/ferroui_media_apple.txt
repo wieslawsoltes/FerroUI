@@ -1,0 +1,13 @@
+# The stable IDs of the items of `ferroui_media_apple` (append-only; written by ferroui-capi-gen).
+1	function ferroui_media_apple::poll_native
+2	function ferroui_media_apple::frame_surface
+3	struct ferroui_media_apple::AppleTextureImporter
+4	struct ferroui_media_apple::PixelBuffer
+5	struct ferroui_media_apple::CglFrameView
+6	method ferroui_media_apple::PixelBuffer::as_raw
+7	constructor ferroui_media_apple::PixelBuffer::from_owned
+8	method ferroui_media_apple::PixelBuffer::info
+9	method ferroui_media_apple::PixelBuffer::surface
+10	constructor ferroui_media_apple::CglFrameView::import
+11	method ferroui_media_apple::CglFrameView::texture
+12	method ferroui_media_apple::CglFrameView::target

@@ -1,0 +1,4 @@
+# The stable IDs of the items of `ferroui_media_qr_apple` (append-only; written by ferroui-capi-gen).
+1	function ferroui_media_qr_apple::recognize_on_worker
+2	function ferroui_media_qr_apple::recognize
+3	function ferroui_media_qr_apple::fixtures::luma_frame

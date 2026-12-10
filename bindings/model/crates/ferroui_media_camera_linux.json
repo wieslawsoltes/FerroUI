@@ -1,0 +1,20 @@
+{
+ "format": 2,
+ "generated_by": "ferroui-capi-gen extract (src/tools/FerroUI.CApi.Generator)",
+ "crate": "ferroui_media_camera_linux",
+ "package": "ferroui-media-camera-linux",
+ "id": 7,
+ "dir": "src/FerroUI.Media.Camera.Linux",
+ "features": [
+  "controls"
+ ],
+ "counts": {"items":3,"generated":0,"covered":0,"exportable":0,"pending":3,"excluded":0},
+ "reexports": [
+  {"path":"ferroui_media_camera_linux::NativeGlTextureImporter","target":"ferroui_media_linux::dma_buf::NativeGlTextureImporter"}
+ ],
+ "items": [
+  {"id":7340033,"kind":"enum","name":"LinuxCameraProfile","path":"ferroui_media_camera_linux::LinuxCameraProfile","thread":"any","abi":"pending","reason":"an enumeration with data (a tagged union)","variants":[{"name":"Portal","value":0},{"name":"DirectV4l2","value":1,"data":"{ devices: Vec<PathBuf> }","doc":"Explicit administrator/application-selected nodes. This never becomes a\nfallback for a denied or unavailable portal. No implicit /dev scanning."}],"location":"lib.rs:27"},
+  {"id":7340034,"kind":"struct","name":"LinuxCameraProvider","path":"ferroui_media_camera_linux::LinuxCameraProvider","thread":"any","abi":"pending","reason":"an opaque struct: it needs a handle of its own","fields":[{"name":"frames","type":"LinuxFrameSource","shape":"data_enum:ferroui_media_linux::LinuxFrameSource","public":true},{"name":"profile","type":"LinuxCameraProfile","shape":"data_enum:ferroui_media_camera_linux::LinuxCameraProfile","public":true},{"name":"permission","type":"Rc<Cell<CameraPermission>>","shape":"shared<opaque:std::cell::Cell>"}],"implements":["ferroui_media_camera::CameraProvider"],"location":"lib.rs:35"},
+  {"id":7340035,"kind":"constructor","name":"new","path":"ferroui_media_camera_linux::LinuxCameraProvider::new","thread":"any","abi":"pending","reason":"parameter `frames`: ferroui_media_linux::LinuxFrameSource is an enumeration with data (a tagged union)","signature":{"params":[{"name":"frames","type":"impl Into<LinuxFrameSource>","shape":"data_enum:ferroui_media_linux::LinuxFrameSource"},{"name":"profile","type":"LinuxCameraProfile","shape":"data_enum:ferroui_media_camera_linux::LinuxCameraProfile"}],"output":{"type":"Self","shape":"struct:ferroui_media_camera_linux::LinuxCameraProvider"}},"location":"lib.rs:41"}
+ ]
+}

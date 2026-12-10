@@ -1,0 +1,18 @@
+{
+ "format": 2,
+ "generated_by": "ferroui-capi-gen extract (src/tools/FerroUI.CApi.Generator)",
+ "crate": "ferroui_media_video_windows",
+ "package": "ferroui-media-video-windows",
+ "id": 3,
+ "dir": "src/FerroUI.Media.Video.Windows",
+ "features": [
+  "controls"
+ ],
+ "counts": {"items":1,"generated":0,"covered":0,"exportable":0,"pending":0,"excluded":1},
+ "reexports": [
+  {"path":"ferroui_media_video_windows::NativeGlTextureImporter","target":"ferroui_media_windows::NativeGlTextureImporter"}
+ ],
+ "items": [
+  {"id":3145729,"kind":"struct","name":"WindowsVideoProvider","path":"ferroui_media_video_windows::WindowsVideoProvider","thread":"any","abi":"excluded","reason":"a generic struct: no concrete instantiation is listed","generics":["P"],"fields":[{"name":"frames","type":"P","shape":"opaque:P","public":true}],"implements":["ferroui_media_video::MediaPlayerProvider"],"location":"lib.rs:11"}
+ ]
+}

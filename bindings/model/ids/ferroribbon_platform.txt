@@ -1,0 +1,9 @@
+# The stable IDs of the items of `ferroribbon_platform` (append-only; written by ferroui-capi-gen).
+1	enum ferroribbon_platform::CollationError
+2	struct ferroribbon_platform::SearchLabelCollator
+3	enum ferroribbon_platform::NativeNumberDataError
+4	function ferroribbon_platform::native_number_format
+5	constructor ferroribbon_platform::SearchLabelCollator::new
+6	method ferroribbon_platform::SearchLabelCollator::compare
+7	method ferroribbon_platform::SearchLabelCollator::contains
+8	static_method ferroribbon_platform::SearchLabelCollator::runtime_version

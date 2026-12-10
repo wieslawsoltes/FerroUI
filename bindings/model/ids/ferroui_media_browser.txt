@@ -1,0 +1,25 @@
+# The stable IDs of the items of `ferroui_media_browser` (append-only; written by ferroui-capi-gen).
+1	struct ferroui_media_browser::WebGlFrameProducer
+2	struct ferroui_media_browser::PendingWebGlFrame
+3	struct ferroui_media_browser::BrowserImageFrame
+4	struct ferroui_media_browser::BrowserFrameStream
+5	function ferroui_media_browser::unsupported
+6	struct ferroui_media_browser::BrowserTextureImporter
+7	function ferroui_media_browser::recognize_qr
+8	constructor ferroui_media_browser::WebGlFrameProducer::from_interop
+9	method ferroui_media_browser::WebGlFrameProducer::budget
+10	method ferroui_media_browser::WebGlFrameProducer::device
+11	method ferroui_media_browser::WebGlFrameProducer::device_generation
+12	method ferroui_media_browser::WebGlFrameProducer::graphics
+13	method ferroui_media_browser::WebGlFrameProducer::with_budget
+14	method ferroui_media_browser::WebGlFrameProducer::with_analysis
+15	method ferroui_media_browser::WebGlFrameProducer::stream
+16	method ferroui_media_browser::WebGlFrameProducer::is_current
+17	method ferroui_media_browser::WebGlFrameProducer::transfers_frames
+18	method ferroui_media_browser::WebGlFrameProducer::quadrants
+19	method ferroui_media_browser::WebGlFrameProducer::upload
+20	method ferroui_media_browser::BrowserFrameStream::clear
+21	method ferroui_media_browser::BrowserFrameStream::has_pending_frame_work
+22	method ferroui_media_browser::BrowserFrameStream::poll
+23	method ferroui_media_browser::PendingWebGlFrame::poll
+24	method ferroui_media_browser::PendingWebGlFrame::finish

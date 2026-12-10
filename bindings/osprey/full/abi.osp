@@ -8,8 +8,8 @@
 
 namespace ferroui;
 
-// apiFingerprint() -> int: the fingerprint of the API model (ferro_api_fingerprint), format 1.
-fn apiFingerprint() = -7764925063419453127
+// apiFingerprint() -> int: the fingerprint of the API model (ferro_api_fingerprint), format 2.
+fn apiFingerprint() = -1502375989900186067
 // selectionFingerprint() -> int: the fingerprint of the selection of these bindings, which a
 // library built for the same manifest returns (ferro_selection_fingerprint); 0 for every class.
 fn selectionFingerprint() = 0
@@ -1823,6 +1823,7 @@ fn valueChangedEventId() = 100
 fn verticalSnapPointsChangedEventId() = 101
 fn windowClosedEventId() = 102
 fn windowOpenedEventId() = 103
+fn textInputMethodClientRequeryRequestedEventId() = 104
 
 // ---- the C ABI -------------------------------------------------------------------------------
 

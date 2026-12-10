@@ -281,7 +281,7 @@ namespace FerroUI.Bindings
     {
         internal const int AbiVersion = 1;
         internal const int BufferTooSmall = -14;
-        internal const long ApiFingerprint = -7764925063419453127L;
+        internal const long ApiFingerprint = -1502375989900186067L;
         internal const long SelectionFingerprint = 0L;
 
         internal static void RegisterTypes()

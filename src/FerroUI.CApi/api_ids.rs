@@ -5,7 +5,7 @@
 
 /// The fingerprint of the tables below ([`ferro_api_fingerprint`](crate::ferro_api_fingerprint)):
 /// a binding generated from the same model has the same one.
-pub(crate) const API_FINGERPRINT: i64 = -7764925063419453127;
+pub(crate) const API_FINGERPRINT: i64 = -1502375989900186067;
 
 /// The classes, by type ID.
 pub(crate) static TYPE_NAMES: [&str; 543] = [
@@ -1715,7 +1715,7 @@ pub(crate) static PROPERTY_NAMES: [&str; 1156] = [
 ];
 
 /// The routed events, by event ID.
-pub(crate) static EVENT_NAMES: [&str; 103] = [
+pub(crate) static EVENT_NAMES: [&str; 104] = [
     "AccessKey",
     "AccessKeyPressed",
     "BackRequested",
@@ -1819,4 +1819,5 @@ pub(crate) static EVENT_NAMES: [&str; 103] = [
     "VerticalSnapPointsChanged",
     "WindowClosed",
     "WindowOpened",
+    "TextInputMethodClientRequeryRequested",
 ];

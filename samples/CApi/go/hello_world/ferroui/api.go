@@ -2,8 +2,8 @@
 
 package ferroui
 
-const apiFingerprint int64 = -7764925063419453127
-const selectionFingerprint int64 = -6036816801848122887
+const apiFingerprint int64 = -1502375989900186067
+const selectionFingerprint int64 = 9137427419815298278
 
 // BackgroundSizing: Defines how a background is drawn relative to its border.
 type BackgroundSizing int64
