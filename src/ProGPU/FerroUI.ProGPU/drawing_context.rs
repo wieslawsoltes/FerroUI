@@ -18,7 +18,7 @@
 //!   was: the frames of the effects, at the end of this file. Everything is drawn by the GPU.
 
 use crate::bitmap::ProGpuBitmap;
-use crate::geometry::{path_data_of, PathData};
+use crate::geometry::{path_data_of, transformed_source_of, AnalyticShape, PathData};
 use crate::glyph_run::{Placement, ProGpuGlyphRun};
 use crate::gpu::{Gpu, GpuTexture, Recording, SampledTexture};
 use crate::groups::{FragmentKey, GroupContent, GroupFrame, IdHasher, Piece, ProGpuFragment};
@@ -26,7 +26,7 @@ use crate::layer::ProGpuLayer;
 use crate::notes;
 use crate::scene::{SceneBuildError, SceneBuilder, NO_INDEX};
 use ferroui_base::media::imaging::{BitmapBlendingMode, BitmapInterpolationMode};
-use ferroui_base::media::{BoxShadows, Color, EdgeMode, GradientSpreadMethod, IBrush, IPen, RenderOptions, TextOptions, TextRenderingMode};
+use ferroui_base::media::{BoxShadows, Color, EdgeMode, GradientSpreadMethod, IBrush, IPen, PenLineJoin, RenderOptions, TextOptions, TextRenderingMode};
 use ferroui_base::media::effects::{IEffect, ImmutableCustomEffect};
 use ferroui_base::media::immutable::ImmutableSolidColorBrush;
 use ferroui_base::media::{
@@ -124,9 +124,22 @@ fn text_coverage_transfer(color: progpu_native_color) -> u32 {
     TEXT_COVERAGE_TRANSFERS[((lightness as u32) >> 6).min(3) as usize]
 }
 
-/// The steps of the raster scale of text under a transform that is not upright: eight to a
-/// doubling, so a scale that animates does not fill the atlas with a raster per frame.
-const FREE_SCALE_STEPS: f64 = 8.0;
+/// Mipmap steps per doubling of `pixels_per_em` for non-snapped/zoomed `Placement::Free` text:
+/// two steps per octave (`sqrt(2)` spacing, rounded up via `ceil` so texels are always 1.0x..1.41x
+/// supersampled and shared across all font sizes in the glyph atlas).
+const FREE_MIP_STEPS_PER_OCTAVE: f64 = 2.0;
+
+/// Minimum and maximum quantized `pixels_per_em` for `Placement::Free` text.
+const FREE_MIN_RASTER_EM_PX: f64 = 4.0;
+const FREE_MAX_RASTER_EM_PX: f64 = 256.0;
+
+/// True when `scale` is a standard crisp UI/DPI scale (quarter-integer steps in `[0.5, 4.0]`:
+/// `0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, ..., 4.0`). Continuous/arbitrary zoom scales use
+/// quantized `Placement::Free` so zooming does not re-rasterize every glyph on every frame.
+#[inline]
+fn is_snapped_ui_scale(scale: f64) -> bool {
+    (0.5..=4.0).contains(&scale) && (scale * 4.0 - (scale * 4.0).round()).abs() <= 1e-4
+}
 
 /// The sigma of a blur radius, as the other backends convert it.
 pub(crate) fn blur_radius_to_sigma(radius: f64) -> f32 {
@@ -346,6 +359,14 @@ enum ClipEntry {
 /// What a layer of the stack is, to pop it.
 enum LayerEntry {
     Layer,
+    /// A `SourceOver` opacity-1.0 compositing layer whose `FORCE_ISOLATION` flag is enabled lazily
+    /// only if a child operation inside requires isolated compositing (non-SourceOver blend, clear,
+    /// effect, etc.). When all children use `SourceOver`, associativity makes direct drawing exact
+    /// without allocating an offscreen render target or splitting the render pass.
+    Compositing {
+        arena_offset: u32,
+        isolated: bool,
+    },
     TileMask(Box<tile_brush::TileMask>),
     /// An effect layer that temporarily replaced the active recording clip/mask with its expanded
     /// input bounds while attaching the parent clip/mask to the layer's composite output.
@@ -440,6 +461,18 @@ pub struct ProGpuDrawingContext {
     /// Direct layer-to-drawable present blit requested by `ProGpuPipelinedLayer::blit_replacing`.
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     present_blit: Option<crate::gpu::PresentBlit>,
+    /// Target format of `BrowserWebGpuRenderTarget` so `create_layer` allocates a matching backing
+    /// layer (`BGRA8` or `RGBA8`) that shares the swapchain engine and presents via direct copy.
+    #[cfg(target_os = "emscripten")]
+    browser_target: Option<crate::device::TargetFormat>,
+    /// Active engine target format (`BGRA8` or `RGBA8`) so `DownsampledBlur` reuses the already
+    /// warmed engine and glyph atlas instead of creating a duplicate `RGBA8` engine on first blur.
+    #[cfg(target_os = "emscripten")]
+    target_format: crate::device::TargetFormat,
+    /// Direct layer-to-swapchain `copyTextureToTexture` source requested by
+    /// `ProGpuLayer::blit_replacing` on browser WebGPU targets.
+    #[cfg(target_os = "emscripten")]
+    browser_present_copy: Option<Rc<GpuTexture>>,
     /// The effects pushed, innermost last.
     effects: Vec<EffectEntry>,
     /// Active projective (`contains_perspective()`) transform frames, innermost last.
@@ -671,6 +704,12 @@ impl ProGpuDrawingContext {
             metal_target: false,
             #[cfg(any(target_os = "macos", target_os = "ios"))]
             present_blit: None,
+            #[cfg(target_os = "emscripten")]
+            browser_target: None,
+            #[cfg(target_os = "emscripten")]
+            target_format: crate::device::TargetFormat::Rgba8,
+            #[cfg(target_os = "emscripten")]
+            browser_present_copy: None,
             effects: Vec::new(),
             perspectives: Vec::new(),
             groups: None,
@@ -908,6 +947,45 @@ impl ProGpuDrawingContext {
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) fn set_present_blit(&mut self, blit: crate::gpu::PresentBlit) {
         self.present_blit = Some(blit);
+    }
+
+    #[cfg(target_os = "emscripten")]
+    pub(crate) fn with_browser_target(mut self, format: crate::device::TargetFormat) -> Self {
+        self.browser_target = Some(format);
+        self.target_format = format;
+        self
+    }
+
+    #[cfg(target_os = "emscripten")]
+    pub(crate) fn with_target_format(mut self, format: crate::device::TargetFormat) -> Self {
+        self.target_format = format;
+        self
+    }
+
+    #[cfg(target_os = "emscripten")]
+    pub(crate) fn try_set_browser_present_copy(&mut self, texture: Rc<GpuTexture>, format: crate::device::TargetFormat) -> bool {
+        if self.browser_target != Some(format) {
+            return false;
+        }
+        if !self.current.transform.is_identity()
+            || self.current.clip_rect.is_some()
+            || self.current.mask != NO_INDEX
+            || self.clip_region.is_some()
+            || !self.layers.is_empty()
+            || !self.effects.is_empty()
+            || !self.perspectives.is_empty()
+            || !self.pending_bg.primitives.is_empty()
+            || !self.pending_analytic.primitives.is_empty()
+            || !self.deferred_fg_analytic.is_empty()
+            || !self.pending_glyphs.glyphs.is_empty()
+            || !self.deferred_fg_glyphs.is_empty()
+            || self.scene.as_ref().is_none_or(|scene| scene.command_count() != 0)
+        {
+            return false;
+        }
+        self.frame_clear = None;
+        self.browser_present_copy = Some(texture);
+        true
     }
 
     /// The recorded scene and the first error of the recording, if any.
@@ -1624,9 +1702,11 @@ impl ProGpuDrawingContext {
         let origin = ferroui_base::platform::IGlyphRunImpl::baseline_origin(run);
         let aliased = self.aliased_text();
         let upright = axis_aligned(&transform) && transform.m11 > 0.0 && (transform.m11 - transform.m22).abs() <= 1e-6 * transform.m11;
-        // Upright text: glyphs at whole device pixels under the identity transform. Any other
-        // transform: glyphs in the units of the run, through the transform.
-        let (placement, base, atlas_to_logical_scale) = if upright {
+        let snapped_upright = upright && is_snapped_ui_scale(transform.m11);
+        // Upright text at standard UI/DPI scales: glyphs at whole device pixels under the identity
+        // transform. Continuous zoom scales or rotated/skewed transforms: quantized glyphs in the
+        // units of the run, drawn through the transform so zooming reuses atlas rasters.
+        let (placement, base, atlas_to_logical_scale) = if snapped_upright {
             let device = transform.transform(origin);
             let base_x = device.x.floor();
             let (base_y, fraction_y) = if run.all_zero_y() {
@@ -1644,11 +1724,15 @@ impl ProGpuDrawingContext {
             (placement, base, 1.0)
         } else {
             let scale = transform.get_determinant().abs().sqrt();
-            if !(scale.is_finite() && scale > 0.0) {
+            let em_size = ferroui_base::platform::IGlyphRunImpl::font_rendering_em_size(run);
+            if !(scale.is_finite() && scale > 0.0 && em_size.is_finite() && em_size > 0.0) {
                 return;
             }
-            let scale = 2f64.powf((scale.log2() * FREE_SCALE_STEPS).round() / FREE_SCALE_STEPS) as f32;
-            (Placement::Free { scale }, origin, 1.0 / scale)
+            let target_px = (em_size * scale).clamp(FREE_MIN_RASTER_EM_PX, FREE_MAX_RASTER_EM_PX);
+            let step = (target_px.log2() * FREE_MIP_STEPS_PER_OCTAVE - 1e-6).ceil();
+            let pixels_per_em = (2f64.powf(step / FREE_MIP_STEPS_PER_OCTAVE)
+                .clamp(FREE_MIN_RASTER_EM_PX, FREE_MAX_RASTER_EM_PX)) as f32;
+            (Placement::Free { pixels_per_em }, origin, (em_size / f64::from(pixels_per_em)) as f32)
         };
         let tight_bounds = transform_bounds(ferroui_base::platform::IGlyphRunImpl::bounds(run), &transform);
         let bounds = tight_bounds.inflate(1.0);
@@ -1659,7 +1743,7 @@ impl ProGpuDrawingContext {
         if font.face.has_color_tables() && self.draw_color_run(run, color) {
             return;
         }
-        if upright && self.subpixel_text(aliased) && self.clip_region.is_none() {
+        if snapped_upright && self.subpixel_text(aliased) && self.clip_region.is_none() {
             if self.draw_lcd_run(run, placement, base, color) {
                 return;
             }
@@ -1676,7 +1760,7 @@ impl ProGpuDrawingContext {
         } else {
             None
         };
-        let Some(state) = (if upright {
+        let Some(state) = (if snapped_upright {
             self.glyph_state_for_bounds_with_clip(bounds, 0.0, region_clip)
         } else {
             self.state_for_bounds_with_clip(bounds, region_clip)
@@ -2809,12 +2893,65 @@ impl ProGpuDrawingContext {
         mask
     }
 
+    fn try_draw_analytic_shape(&mut self, brush: Option<&dyn IBrush>, pen: Option<&dyn IPen>, shape: AnalyticShape) -> (bool, bool) {
+        if !invertible(&self.current.transform) {
+            return (false, false);
+        }
+        match shape {
+            AnalyticShape::RoundedRect(rrect) => {
+                let rrect = Self::clamp_rounded_rect(rrect);
+                let uniform = rrect.is_uniform()
+                    && (rrect.radii_top_left.x - rrect.radii_top_left.y).abs() <= 1e-4 * rrect.radii_top_left.x.max(1.0);
+                if !uniform {
+                    return (false, false);
+                }
+                let radius = rrect.radii_top_left.x;
+                let analytic_pen = pen.filter(|pen| {
+                    pen.dash_style().is_none() && (radius > 0.0 || pen.line_join() == PenLineJoin::Miter)
+                });
+                let fill_ok = brush.is_some();
+                let stroke_ok = analytic_pen.is_some();
+                if fill_ok || stroke_ok {
+                    self.draw_rectangle(brush, analytic_pen, rrect, &BoxShadows::default());
+                }
+                (fill_ok || brush.is_none(), stroke_ok || pen.is_none())
+            }
+            AnalyticShape::Ellipse(rect) => {
+                let analytic_pen = pen.filter(|pen| pen.dash_style().is_none());
+                let fill_ok = brush.is_some();
+                let stroke_ok = analytic_pen.is_some();
+                if fill_ok || stroke_ok {
+                    self.draw_ellipse(brush, analytic_pen, rect);
+                }
+                (fill_ok || brush.is_none(), stroke_ok || pen.is_none())
+            }
+        }
+    }
+
+    fn mark_compositing_layers_isolated(&mut self) {
+        for entry in &mut self.layers {
+            if let LayerEntry::Compositing { arena_offset, isolated } = entry {
+                if !*isolated {
+                    *isolated = true;
+                    let offset = *arena_offset;
+                    if let Some(scene) = self.scene.as_mut() {
+                        scene.set_layer_force_isolation(offset);
+                    }
+                    self.has_effects = true;
+                }
+            }
+        }
+    }
+
     fn push_scene_layer(&mut self, bounds: Option<Rect>, opacity: f64, blend_mode: u32) {
         self.push_scene_layer_with_flags(bounds, opacity, blend_mode, 0);
     }
 
     fn push_scene_layer_with_flags(&mut self, bounds: Option<Rect>, opacity: f64, blend_mode: u32, extra_flags: u32) {
-        if blend_mode != PROGPU_NATIVE_BLEND_SRC_OVER as u32 || (extra_flags & PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION as u32) != 0 {
+        if blend_mode != PROGPU_NATIVE_BLEND_SRC_OVER as u32 {
+            self.mark_compositing_layers_isolated();
+            self.has_effects = true;
+        } else if (extra_flags & PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION as u32) != 0 {
             self.has_effects = true;
         }
         let mut target = bounds.map(|bounds| transform_bounds(bounds, &self.current.transform));
@@ -2846,17 +2983,61 @@ impl ProGpuDrawingContext {
                 }
             }
         }
+        let mut flags = extra_flags;
+        let mut layer_bounds = target;
+        let mut reserved0 = 0u32;
+        let isolated = opacity < 1.0
+            || blend_mode != PROGPU_NATIVE_BLEND_SRC_OVER as u32
+            || (extra_flags & PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION as u32) != 0;
+        if isolated && opacity > 0.0 && self.viewport != UNKNOWN_VIEWPORT {
+            if let Some(exact) = target {
+                if has_area(exact) {
+                    const LAYER_ALLOC_BUCKET: f64 = 64.0;
+                    let vp_w = self.viewport.width as f64;
+                    let vp_h = self.viewport.height as f64;
+                    let left = exact.x.floor().clamp(0.0, vp_w);
+                    let top = exact.y.floor().clamp(0.0, vp_h);
+                    let right = (exact.x + exact.width).ceil().clamp(left, vp_w);
+                    let bottom = (exact.y + exact.height).ceil().clamp(top, vp_h);
+                    let w = right - left;
+                    let h = bottom - top;
+                    if w > 0.0 && h > 0.0 {
+                        let quant_w = (w / LAYER_ALLOC_BUCKET).ceil() * LAYER_ALLOC_BUCKET;
+                        let quant_h = (h / LAYER_ALLOC_BUCKET).ceil() * LAYER_ALLOC_BUCKET;
+                        let q_right = (left + quant_w).min(vp_w);
+                        let q_bottom = (top + quant_h).min(vp_h);
+                        let q_left = (q_right - quant_w).max(0.0).min(left);
+                        let q_top = (q_bottom - quant_h).max(0.0).min(top);
+                        if (q_right - q_left) > w || (q_bottom - q_top) > h {
+                            let mut state = SceneBuilder::identity_state();
+                            state.flags = PROGPU_NATIVE_SCENE_STATE_CLIP_RECT as u32;
+                            state.clip_rect = image_rect(exact);
+                            state.opacity = 1.0;
+                            let added = self.scene_raw().add_state(&state);
+                            if let Some(state_index) = self.record(added) {
+                                flags |= PROGPU_NATIVE_SCENE_LAYER_COMPOSITE_STATE as u32;
+                                reserved0 = state_index;
+                                layer_bounds = Some(Rect::new(q_left, q_top, q_right - q_left, q_bottom - q_top));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if layer_bounds.is_some() {
+            flags |= PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32;
+        }
         let layer = progpu_native_scene_layer {
             struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
-            flags: extra_flags | if target.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32 } else { 0 },
-            bounds: target.map(image_rect).unwrap_or(progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }),
+            flags,
+            bounds: layer_bounds.map(image_rect).unwrap_or(progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }),
             opacity: opacity as f32,
             blend_mode,
             mask_resource_index,
             effect_resource_index: NO_INDEX,
             content_revision: 0,
             composite_revision: 0,
-            reserved0: 0,
+            reserved0,
             reserved1: 0,
         };
         let result = self.scene().push_layer(&layer);
@@ -2876,7 +3057,7 @@ impl ProGpuDrawingContext {
         }
         if let Some(entry) = self.layers.pop() {
             match entry {
-                LayerEntry::Layer => {}
+                LayerEntry::Layer | LayerEntry::Compositing { .. } => {}
                 LayerEntry::TileMask(mask) => self.apply_tile_mask(*mask),
                 LayerEntry::EffectLayer { clip_rect, mask, analytic, clip_region } => {
                     self.flush_analytic();
@@ -2957,6 +3138,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     }
 
     fn clear(&mut self, color: Color) {
+        self.mark_compositing_layers_isolated();
         if self.current.mask != NO_INDEX {
             // The engine clears through a clip rectangle; under a coverage mask, compose a
             // source-mode layer masked by the active clip so pixels inside the mask are replaced
@@ -3032,6 +3214,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         // touched.
         let blend_mode = native_blend(blend);
         if blend_mode != PROGPU_NATIVE_BLEND_SRC_OVER as u32 {
+            self.mark_compositing_layers_isolated();
             self.has_effects = true;
         }
         let mut layer_bounds = self.current.clip_rect;
@@ -3225,10 +3408,39 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
 
     fn draw_geometry(&mut self, brush: Option<&dyn IBrush>, pen: Option<&dyn IPen>, geometry: &dyn IGeometryImpl) {
         let Some(data) = path_data_of(geometry) else { return };
+        let mut brush = brush;
+        let mut active_pen = pen.filter(|pen| pen.thickness() > 0.0 && pen.brush().is_some());
+        let direct_shape = data.analytic_shape();
+        if let Some(shape) = direct_shape {
+            let (fill_done, stroke_done) = self.try_draw_analytic_shape(brush, active_pen, shape);
+            if fill_done {
+                brush = None;
+            }
+            if stroke_done {
+                active_pen = None;
+            }
+            if brush.is_none() && active_pen.is_none() {
+                return;
+            }
+        } else if brush.is_some() && active_pen.is_none() {
+            if let Some((src, xform)) = transformed_source_of(geometry) {
+                if let Some(shape) = src.analytic_shape() {
+                    let saved = self.current.transform;
+                    self.current.transform = xform * saved;
+                    self.transform_changed();
+                    let (fill_done, _) = self.try_draw_analytic_shape(brush, None, shape);
+                    self.current.transform = saved;
+                    self.transform_changed();
+                    if fill_done {
+                        return;
+                    }
+                }
+            }
+        }
         if let Some(brush) = brush {
             self.fill_path(&data, brush);
         }
-        if let Some(pen) = pen.filter(|pen| pen.thickness() > 0.0) {
+        if let Some(pen) = active_pen {
             if let Some(stroke_brush) = pen.brush() {
                 if !self.stroke_path(&data, pen, stroke_brush.as_ref()) {
                     let outline = data.widen(pen);
@@ -3368,6 +3580,10 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 size,
                 Vector::new(96.0, 96.0),
             ));
+        }
+        #[cfg(target_os = "emscripten")]
+        if let Some(format) = self.browser_target {
+            return Rc::new(ProGpuLayer::new_with_format(self.gpu.clone(), size, Vector::new(96.0, 96.0), format));
         }
         Rc::new(ProGpuLayer::new(self.gpu.clone(), size, Vector::new(96.0, 96.0)))
     }
@@ -3518,6 +3734,7 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
         // (e.g. `AcrylicBrush`) can allocate their inflated halo (`wide = rect.inflate(reach)`),
         // while clipping the layer's composite output to `bounds` (and any active clip region)
         // via `COMPOSITE_STATE` / `mask_resource_index`.
+        self.mark_compositing_layers_isolated();
         self.has_effects = true;
         let target = transform_bounds(bounds, &self.current.transform);
         let mut clip = match self.current.clip_rect {
@@ -3659,6 +3876,48 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
             self.push_empty_clip();
             return;
         }
+        if let Some(shape) = data.analytic_shape() {
+            match shape {
+                AnalyticShape::RoundedRect(rrect) => {
+                    self.push_clip_rounded(rrect);
+                    return;
+                }
+                AnalyticShape::Ellipse(rect) => {
+                    let r = Vector::new(rect.width * 0.5, rect.height * 0.5);
+                    self.push_clip_rounded(RoundedRect {
+                        rect,
+                        radii_top_left: r,
+                        radii_top_right: r,
+                        radii_bottom_right: r,
+                        radii_bottom_left: r,
+                    });
+                    return;
+                }
+            }
+        }
+        if let Some((src, xform)) = transformed_source_of(clip) {
+            if let Some(shape) = src.analytic_shape() {
+                let saved = self.current.transform;
+                self.current.transform = xform * saved;
+                self.transform_changed();
+                match shape {
+                    AnalyticShape::RoundedRect(rrect) => self.push_clip_rounded(rrect),
+                    AnalyticShape::Ellipse(rect) => {
+                        let r = Vector::new(rect.width * 0.5, rect.height * 0.5);
+                        self.push_clip_rounded(RoundedRect {
+                            rect,
+                            radii_top_left: r,
+                            radii_top_right: r,
+                            radii_bottom_right: r,
+                            radii_bottom_left: r,
+                        });
+                    }
+                }
+                self.current.transform = saved;
+                self.transform_changed();
+                return;
+            }
+        }
         let mask = self.vector_mask(&data, PROGPU_NATIVE_CLIP_INTERSECT as u32);
         self.push_mask_clip(mask);
     }
@@ -3684,10 +3943,37 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
     }
 
     fn try_push_compositing_layer(&mut self, blend: BitmapBlendingMode, opacity: f64, _bounds: Rect) -> bool {
-        // A compositing layer must always materialize an isolated offscreen buffer — even for
-        // SourceOver at opacity 1.0 — so child Source/DestinationOut/blend operations compose
-        // against the isolated group instead of overwriting the backdrop behind it.
-        self.push_scene_layer_with_flags(None, opacity, native_blend(blend), PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION as u32);
+        let blend_mode = native_blend(blend);
+        if blend_mode == PROGPU_NATIVE_BLEND_SRC_OVER as u32 && opacity >= 1.0 && self.clip_region.is_none() {
+            // Defer `FORCE_ISOLATION` until a child operation inside this group actually requires
+            // an isolated offscreen buffer (e.g. non-SourceOver blend, clear, effect). For pure
+            // SourceOver subtrees (like Figma/FerroDesign `Normal` frames), associativity makes
+            // direct drawing exact with zero offscreen texture or render pass overhead.
+            let target = self.current.clip_rect;
+            let layer = progpu_native_scene_layer {
+                struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
+                flags: if target.is_some() { PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32 } else { 0 },
+                bounds: target.map(image_rect).unwrap_or(progpu_native_image_rect { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }),
+                opacity: 1.0,
+                blend_mode,
+                mask_resource_index: NO_INDEX,
+                effect_resource_index: NO_INDEX,
+                content_revision: 0,
+                composite_revision: 0,
+                reserved0: 0,
+                reserved1: 0,
+            };
+            let result = self.scene().push_layer_with_offset(&layer);
+            if let Some(arena_offset) = self.record(result) {
+                self.layers.push(LayerEntry::Compositing { arena_offset, isolated: false });
+            } else {
+                self.layers.push(LayerEntry::Layer);
+            }
+            return true;
+        }
+        // A non-SourceOver or translucent compositing layer must always materialize an isolated
+        // offscreen buffer.
+        self.push_scene_layer_with_flags(None, opacity, blend_mode, PROGPU_NATIVE_SCENE_LAYER_FORCE_ISOLATION as u32);
         true
     }
 
@@ -3759,6 +4045,8 @@ impl IDrawingContextImpl for ProGpuDrawingContext {
                 has_effects: self.has_effects,
                 #[cfg(any(target_os = "macos", target_os = "ios"))]
                 present_blit: self.present_blit.take(),
+                #[cfg(target_os = "emscripten")]
+                browser_present_copy: self.browser_present_copy.take(),
             });
         }
     }
@@ -3910,6 +4198,17 @@ enum FramePass {
     PixelOperation { operation: PixelOperation, result: Option<Rc<GpuTexture>> },
     /// The area of the shader is `size` device pixels; the textures hold its part from `origin`.
     Shader { effect: ImmutableCustomEffect, origin: [f32; 2], size: [f32; 2], scale: f32 },
+    /// Large-sigma Gaussian blur evaluated through a power-of-2 downsampled bilinear pyramid so
+    /// high-DPI blurs (e.g. WinUI Acrylic sigma=30 DIPs -> 60..90 px) execute in O(area / d^2)
+    /// workgroups instead of cascading full-resolution 243-tap compute passes.
+    DownsampledBlur {
+        sigma_x: f32,
+        sigma_y: f32,
+        downsample: u32,
+        init_scale: u32,
+        scaled_width: u32,
+        scaled_height: u32,
+    },
 }
 
 /// What the recording of the parent of an effect frame was: restored when the frame is left.
@@ -4524,6 +4823,103 @@ impl ProGpuDrawingContext {
         Some((area, Matrix::create_translation(left, top) * inverse))
     }
 
+    /// Computes the device-pixel input area for a large Gaussian blur without clipping away halo
+    /// pixels outside `self.current.clip_rect` (required by `EffectBorderMode::Hard` Acrylic).
+    /// Returns `None` when the visible output or input area is empty.
+    fn blur_area(&self, clip_rect: Option<Rect>, sigma_x: f32, sigma_y: f32) -> Option<Area> {
+        if self.viewport == UNKNOWN_VIEWPORT || self.viewport.width <= 0 || self.viewport.height <= 0 {
+            return None;
+        }
+        let vp_w = self.viewport.width as f64;
+        let vp_h = self.viewport.height as f64;
+        let whole = match clip_rect {
+            Some(bounds) => {
+                if !has_area(bounds) {
+                    return None;
+                }
+                transform_bounds(bounds, &self.current.transform)
+            }
+            None => Rect::new(0.0, 0.0, vp_w, vp_h),
+        };
+        if ![whole.x, whole.y, whole.width, whole.height].iter().all(|v| v.is_finite()) {
+            return None;
+        }
+        let mut left = whole.x.floor().max(0.0);
+        let mut top = whole.y.floor().max(0.0);
+        let mut right = (whole.x + whole.width).ceil().min(vp_w);
+        let mut bottom = (whole.y + whole.height).ceil().min(vp_h);
+        if let Some(parent_clip) = self.current.clip_rect {
+            if !has_area(parent_clip) {
+                return None;
+            }
+            let halo_x = (3.0 * sigma_x as f64).ceil();
+            let halo_y = (3.0 * sigma_y as f64).ceil();
+            left = left.max((parent_clip.x - halo_x).floor());
+            top = top.max((parent_clip.y - halo_y).floor());
+            right = right.min((parent_clip.x + parent_clip.width + halo_x).ceil());
+            bottom = bottom.min((parent_clip.y + parent_clip.height + halo_y).ceil());
+        }
+        if right <= left || bottom <= top {
+            return None;
+        }
+        Some(Area {
+            x: left as i32,
+            y: top as i32,
+            width: (right - left) as u32,
+            height: (bottom - top) as u32,
+        })
+    }
+
+    /// Starts recording a downsampled Gaussian blur frame over `area`, rasterizing its content at
+    /// `scaled_width x scaled_height` device pixels.
+    fn enter_scaled_frame(&mut self, pass: FramePass, area: Area, scaled_width: u32, scaled_height: u32) {
+        self.flush_analytic();
+        let Some(gpu) = self.gpu.clone() else { return };
+        let mut scene = gpu.take_scene();
+        let begun = scene.begin_generation().err();
+        let sx = scaled_width as f64 / area.width as f64;
+        let sy = scaled_height as f64 / area.height as f64;
+        let to_scaled = Matrix::create_translation(-(area.x as f64), -(area.y as f64)) * Matrix::create_scale(sx, sy);
+        let from_scaled = Matrix::create_scale(1.0 / sx, 1.0 / sy) * Matrix::create_translation(area.x as f64, area.y as f64);
+        let parent = SavedRecording {
+            scene: self.scene.replace(scene),
+            textures: std::mem::take(&mut self.textures),
+            bitmaps: std::mem::take(&mut self.bitmaps),
+            current: self.current,
+            state: self.state.take(),
+            glyph_state: self.glyph_state.take(),
+            state_unmasked: self.state_unmasked.take(),
+            glyph_state_unmasked: self.glyph_state_unmasked.take(),
+            state_masked_unclipped: self.state_masked_unclipped.take(),
+            glyph_state_masked_unclipped: self.glyph_state_masked_unclipped.take(),
+            unclipped_identity_state: self.unclipped_identity_state.take(),
+            text_styles: std::mem::take(&mut self.text_styles),
+            solid_brushes: std::mem::take(&mut self.solid_brushes),
+            clips: std::mem::take(&mut self.clips),
+            clip_region: self.clip_region.take(),
+            analytic: std::mem::take(&mut self.analytic),
+            layers: std::mem::take(&mut self.layers),
+            error: std::mem::replace(&mut self.error, begun),
+            post: self.post,
+            viewport: self.viewport,
+            frame_clear: self.frame_clear.take(),
+        };
+        // Keep draws clipped inside the valid scaled region so they do not bleed into 32px pool padding.
+        self.current = Current {
+            transform: self.current.transform * to_scaled,
+            clip_rect: Some(Rect::new(0.0, 0.0, scaled_width as f64, scaled_height as f64)),
+            mask: NO_INDEX,
+        };
+        self.post = (self.post.0 * to_scaled, from_scaled * self.post.1);
+        self.viewport = PixelSize::new(scaled_width as i32, scaled_height as i32);
+        self.effects.push(EffectEntry::Frame(Box::new(EffectFrame {
+            pass,
+            area,
+            to_local: Matrix::IDENTITY,
+            parent,
+        })));
+    }
+
     /// Starts recording the content of an effect over `area` into a scene of its own.
     fn enter_frame(&mut self, pass: FramePass, area: Area, to_local: Matrix) {
         self.flush_analytic();
@@ -4629,9 +5025,23 @@ impl ProGpuDrawingContext {
             has_effects: false,
             #[cfg(any(target_os = "macos", target_os = "ios"))]
             present_blit: None,
+            #[cfg(target_os = "emscripten")]
+            browser_present_copy: None,
         };
-        let content = gpu.pooled_texture(frame.area.width, frame.area.height);
-        let rendered = match gpu.offscreen() {
+        let (render_w, render_h) = match &frame.pass {
+            FramePass::DownsampledBlur { scaled_width, scaled_height, .. } => (*scaled_width, *scaled_height),
+            _ => (frame.area.width, frame.area.height),
+        };
+        #[cfg(target_os = "emscripten")]
+        let (content, engine) = if matches!(frame.pass, FramePass::DownsampledBlur { .. }) {
+            let fmt = self.target_format;
+            (gpu.pooled_texture_with_format(render_w, render_h, fmt), gpu.engine_for_format(fmt))
+        } else {
+            (gpu.pooled_texture(render_w, render_h), gpu.offscreen())
+        };
+        #[cfg(not(target_os = "emscripten"))]
+        let (content, engine) = (gpu.pooled_texture(render_w, render_h), gpu.offscreen());
+        let rendered = match engine {
             Some(engine) => recording.render(engine, content.view(), content.width(), content.height(), false),
             None => Err("no engine of offscreen targets".to_owned()),
         };
@@ -4651,6 +5061,12 @@ impl ProGpuDrawingContext {
     /// Draws the top left `area.width` by `area.height` pixels of `texture` (premultiplied) over
     /// `area` of the recording, under its clips.
     fn draw_effect_texture(&mut self, texture: Rc<GpuTexture>, area: Area) {
+        self.draw_scaled_effect_texture(texture, area.width, area.height, area, false);
+    }
+
+    /// Draws the top-left `src_width` by `src_height` pixels of `texture` (premultiplied) stretched
+    /// over `area` of the recording, under its active clips and masks.
+    fn draw_scaled_effect_texture(&mut self, texture: Rc<GpuTexture>, src_width: u32, src_height: u32, area: Area, linear: bool) {
         let (width, height) = (texture.width(), texture.height());
         let result = self.scene().add_external_image(width, height);
         let Some((index, resource_id, generation)) = self.record(result) else { return };
@@ -4663,9 +5079,12 @@ impl ProGpuDrawingContext {
             image_width: width,
             image_height: height,
             row_bytes: width * 4,
-            // One texel per device pixel.
-            sampling: PROGPU_NATIVE_IMAGE_SAMPLING_NEAREST as u32,
-            source_rect: image_rect(Rect::new(0.0, 0.0, area.width as f64, area.height as f64)),
+            sampling: if linear {
+                PROGPU_NATIVE_IMAGE_SAMPLING_LINEAR as u32
+            } else {
+                PROGPU_NATIVE_IMAGE_SAMPLING_NEAREST as u32
+            },
+            source_rect: image_rect(Rect::new(0.0, 0.0, src_width as f64, src_height as f64)),
             destination_rect: image_rect(destination),
             transform: identity(),
             opacity: 1.0,
@@ -4694,6 +5113,171 @@ impl ProGpuDrawingContext {
         let Some(state) = self.glyph_state() else { return };
         let result = self.scene().draw_image(index, &draw, image_rect(destination), state);
         self.record(result);
+    }
+
+    /// Runs a single downsample (and optional final Gaussian blur) pass from `src` into `dst`.
+    #[allow(clippy::too_many_arguments)]
+    fn render_blur_pyramid_step(
+        gpu: &Rc<Gpu>,
+        engine: &crate::device::ProGpuEngine,
+        src: &Rc<GpuTexture>,
+        src_w: u32,
+        src_h: u32,
+        dst: &Rc<GpuTexture>,
+        dst_w: u32,
+        dst_h: u32,
+        blur_sigma: Option<(f32, f32)>,
+    ) -> bool {
+        let mut scene = gpu.take_scene();
+        let ok = (|| -> Result<(), String> {
+            scene.begin_generation().map_err(|e| e.to_string())?;
+            let (img_idx, resource_id, generation) = scene
+                .add_external_image(src.width(), src.height())
+                .map_err(|e| e.to_string())?;
+            let state_idx = scene
+                .add_state(&SceneBuilder::identity_state())
+                .map_err(|e| e.to_string())?;
+            let dst_rect = Rect::new(0.0, 0.0, dst_w as f64, dst_h as f64);
+            if let Some((sigma_x, sigma_y)) = blur_sigma {
+                // SAFETY: an all-zero record is a valid start (reserved fields remain zero).
+                let mut native: progpu_native_group_effect = unsafe { std::mem::zeroed() };
+                native.struct_size = std::mem::size_of::<progpu_native_group_effect>() as u32;
+                native.revision = 1;
+                native.kind = PROGPU_NATIVE_GROUP_EFFECT_GAUSSIAN_BLUR as u32;
+                native.sigma_x = sigma_x;
+                native.sigma_y = sigma_y;
+                let effect_idx = scene.add_effect_chain(&[native], 1).map_err(|e| e.to_string())?;
+                let layer = progpu_native_scene_layer {
+                    struct_size: std::mem::size_of::<progpu_native_scene_layer>() as u32,
+                    flags: PROGPU_NATIVE_SCENE_LAYER_BOUNDS as u32,
+                    bounds: image_rect(dst_rect),
+                    opacity: 1.0,
+                    blend_mode: PROGPU_NATIVE_BLEND_SRC_OVER as u32,
+                    mask_resource_index: NO_INDEX,
+                    effect_resource_index: effect_idx,
+                    content_revision: 0,
+                    composite_revision: 0,
+                    reserved0: 0,
+                    reserved1: 0,
+                };
+                scene.push_layer(&layer).map_err(|e| e.to_string())?;
+            }
+            let draw = progpu_native_scene_image_draw {
+                struct_size: std::mem::size_of::<progpu_native_scene_image_draw>() as u32,
+                flags: PROGPU_NATIVE_SCENE_IMAGE_SOURCE_PREMULTIPLIED as u32,
+                image_width: src.width(),
+                image_height: src.height(),
+                row_bytes: src.width() * 4,
+                sampling: if src_w == dst_w && src_h == dst_h {
+                    PROGPU_NATIVE_IMAGE_SAMPLING_NEAREST as u32
+                } else {
+                    PROGPU_NATIVE_IMAGE_SAMPLING_LINEAR as u32
+                },
+                source_rect: image_rect(Rect::new(0.0, 0.0, src_w as f64, src_h as f64)),
+                destination_rect: image_rect(dst_rect),
+                transform: identity(),
+                opacity: 1.0,
+                max_anisotropy: 1,
+            };
+            scene
+                .draw_image(img_idx, &draw, image_rect(dst_rect), state_idx)
+                .map_err(|e| e.to_string())?;
+            if blur_sigma.is_some() {
+                scene.pop_layer().map_err(|e| e.to_string())?;
+            }
+            let mut recording = Recording {
+                scene,
+                error: None,
+                images: vec![SampledTexture { texture: src.clone(), resource_id, generation }],
+                groups: None,
+                frame_clear: None,
+                has_effects: blur_sigma.is_some(),
+                #[cfg(any(target_os = "macos", target_os = "ios"))]
+                present_blit: None,
+                #[cfg(target_os = "emscripten")]
+                browser_present_copy: None,
+            };
+            let res = recording.render(engine, dst.view(), dst.width(), dst.height(), false);
+            gpu.return_scene(recording.scene);
+            res
+        })();
+        match ok {
+            Ok(()) => {
+                dst.changed();
+                true
+            }
+            Err(error) => {
+                notes::failure(&format!("a downsampled blur step failed: {error}"));
+                false
+            }
+        }
+    }
+
+    /// Executes the 2x bilinear downsample chain + final small-sigma Gaussian blur on an exact-size
+    /// target texture so clamp-to-edge never samples transparent pool padding.
+    #[allow(clippy::too_many_arguments)]
+    fn run_downsampled_blur(
+        gpu: &Rc<Gpu>,
+        engine: &crate::device::ProGpuEngine,
+        #[cfg(target_os = "emscripten")] format: crate::device::TargetFormat,
+        mut cur_tex: Rc<GpuTexture>,
+        area: Area,
+        sigma_x: f32,
+        sigma_y: f32,
+        downsample: u32,
+        init_scale: u32,
+        mut cur_w: u32,
+        mut cur_h: u32,
+    ) -> (Rc<GpuTexture>, u32, u32) {
+        let mut cur_scale = init_scale;
+        while cur_scale.saturating_mul(2) < downsample {
+            let next_w = cur_w.div_ceil(2).max(1);
+            let next_h = cur_h.div_ceil(2).max(1);
+            #[cfg(target_os = "emscripten")]
+            let next_tex = gpu.pooled_texture_with_format(next_w, next_h, format);
+            #[cfg(not(target_os = "emscripten"))]
+            let next_tex = gpu.pooled_texture(next_w, next_h);
+            if !Self::render_blur_pyramid_step(gpu, engine, &cur_tex, cur_w, cur_h, &next_tex, next_w, next_h, None) {
+                return (cur_tex, cur_w, cur_h);
+            }
+            cur_tex = next_tex;
+            cur_w = next_w;
+            cur_h = next_h;
+            cur_scale *= 2;
+        }
+        let (raw_w, raw_h) = if cur_scale < downsample {
+            (cur_w.div_ceil(2).max(1), cur_h.div_ceil(2).max(1))
+        } else {
+            (cur_w, cur_h)
+        };
+        // Round final dimensions up to 16-px buckets (clamped to cur_w/cur_h so bilinear downsampling
+        // never reads 32-px pool padding) so animating blur regions reuse both final_tex and
+        // ProGPU.Native's internal GaussianBlur ping-pong textures across frames.
+        let final_w = (raw_w.div_ceil(16) * 16).min(cur_w).max(1);
+        let final_h = (raw_h.div_ceil(16) * 16).min(cur_h).max(1);
+        #[cfg(target_os = "emscripten")]
+        let final_tex = gpu.texture_of_size_with_format(final_w, final_h, format);
+        #[cfg(not(target_os = "emscripten"))]
+        let final_tex = gpu.texture_of_size(final_w, final_h);
+        let eff_sx = final_w as f32 / area.width.max(1) as f32;
+        let eff_sy = final_h as f32 / area.height.max(1) as f32;
+        let blur_sx = (sigma_x * eff_sx).clamp(0.01, 42.5);
+        let blur_sy = (sigma_y * eff_sy).clamp(0.01, 42.5);
+        if Self::render_blur_pyramid_step(
+            gpu,
+            engine,
+            &cur_tex,
+            cur_w,
+            cur_h,
+            &final_tex,
+            final_w,
+            final_h,
+            Some((blur_sx, blur_sy)),
+        ) {
+            (final_tex, final_w, final_h)
+        } else {
+            (cur_tex, cur_w, cur_h)
+        }
     }
 
     /// Pushes an effect whose content is drawn through `pass` over `bounds`: a frame, a hidden
@@ -4741,8 +5325,43 @@ impl ProGpuDrawingContext {
     /// failed, which is logged).
     fn finish_frame(&mut self, frame: EffectFrame, content: Option<Rc<GpuTexture>>) {
         let Some(gpu) = self.gpu.clone() else { return };
-        let Some(effects) = gpu.effects().cloned() else { return };
         let area = frame.area;
+        if let FramePass::DownsampledBlur {
+            sigma_x,
+            sigma_y,
+            downsample,
+            init_scale,
+            scaled_width,
+            scaled_height,
+        } = frame.pass
+        {
+            let Some(content) = content else { return };
+            #[cfg(target_os = "emscripten")]
+            let blur_engine = gpu.engine_for_format(self.target_format).cloned();
+            #[cfg(not(target_os = "emscripten"))]
+            let blur_engine = gpu.offscreen().cloned();
+            if let Some(engine) = blur_engine {
+                let (final_tex, final_w, final_h) = Self::run_downsampled_blur(
+                    &gpu,
+                    &engine,
+                    #[cfg(target_os = "emscripten")]
+                    self.target_format,
+                    content,
+                    area,
+                    sigma_x,
+                    sigma_y,
+                    downsample,
+                    init_scale,
+                    scaled_width,
+                    scaled_height,
+                );
+                self.draw_scaled_effect_texture(final_tex, final_w, final_h, area, true);
+            } else {
+                self.draw_scaled_effect_texture(content, scaled_width, scaled_height, area, true);
+            }
+            return;
+        }
+        let Some(effects) = gpu.effects().cloned() else { return };
         let (width, height) = (area.width, area.height);
         let pixel_to_drawing = frame.to_local;
         if let FramePass::PixelOperation { operation, result } = frame.pass {
@@ -4784,7 +5403,7 @@ impl ProGpuDrawingContext {
                 effects.lighting(&output, Some(&content), width, height, (0, 0), &pixel_to_drawing, lighting, LIGHT_MAP_MAX_SCALE as f32)
             }
             FramePass::Shader { effect, origin, size, scale } => effects.shader(&gpu, &output, &content, width, height, effect, *origin, *size, *scale),
-            FramePass::PixelOperation { .. } => unreachable!("handled above"),
+            FramePass::PixelOperation { .. } | FramePass::DownsampledBlur { .. } => unreachable!("handled above"),
         };
         self.draw_effect_texture(if drawn { output } else { content }, area);
     }
@@ -4876,6 +5495,7 @@ impl ProGpuDrawingContext {
     /// clip inside the layer is expanded to the layer's own bounds, matching Skia's `saveLayer`
     /// filter-bounds semantics (needed for `EffectBorderMode::Hard` blurs such as `AcrylicBrush`).
     fn push_effect_layer(&mut self, clip_rect: Option<Rect>, effect: u32) {
+        self.mark_compositing_layers_isolated();
         self.has_effects = true;
         let target = clip_rect.map(|bounds| transform_bounds(bounds, &self.current.transform));
         let saved_clip = self.current.clip_rect;
@@ -4996,6 +5616,7 @@ impl IDrawingContextImplWithEffects for ProGpuDrawingContext {
     /// matrix pass; a shader effect is its program, run by the layer effects of the engine. A
     /// custom effect without a factory here is drawn unchanged, as on Skia.
     fn push_effect(&mut self, clip_rect: Option<Rect>, effect: &dyn IEffect) {
+        self.mark_compositing_layers_isolated();
         if effect.as_any().is::<ImmutableLuminanceToAlphaEffect>() {
             // The luminance of the premultiplied colour as the alpha, black.
             let matrix = ColorMatrix::luminance_to_alpha();
@@ -5017,6 +5638,60 @@ impl IDrawingContextImplWithEffects for ProGpuDrawingContext {
             }
             if !custom.has_shader() {
                 custom.report_unhandled("ProGPU");
+            }
+        }
+        if let Some(blur) = effect.as_blur_effect() {
+            let radius = blur.radius();
+            #[cfg(target_os = "emscripten")]
+            let has_blur_engine = self.gpu.as_ref().is_some_and(|g| g.engine_for_format(self.target_format).is_some());
+            #[cfg(not(target_os = "emscripten"))]
+            let has_blur_engine = self.gpu.as_ref().is_some_and(|g| g.offscreen().is_some());
+            if radius > 0.0 && self.viewport != UNKNOWN_VIEWPORT && has_blur_engine {
+                let sigma = blur_radius_to_sigma(radius);
+                let transform = self.current.transform;
+                let sigma_x = (sigma as f64 * transform.m11.hypot(transform.m12)) as f32;
+                let sigma_y = (sigma as f64 * transform.m21.hypot(transform.m22)) as f32;
+                let min_sigma = sigma_x.min(sigma_y);
+                let max_sigma = sigma_x.max(sigma_y);
+                if sigma_x.is_finite() && sigma_y.is_finite() && min_sigma > 6.0 && max_sigma > 6.0 {
+                    match self.blur_area(clip_rect, sigma_x, sigma_y) {
+                        Some(area) => {
+                            let mut downsample = 1u32;
+                            while downsample < 32
+                                && (min_sigma / (downsample * 2) as f32) >= 3.0
+                                && area.width / (downsample * 2) >= 4
+                                && area.height / (downsample * 2) >= 4
+                            {
+                                downsample *= 2;
+                            }
+                            if downsample >= 2 {
+                                self.has_effects = true;
+                                let init_scale = 2u32;
+                                let scaled_width = area.width.div_ceil(init_scale).max(1);
+                                let scaled_height = area.height.div_ceil(init_scale).max(1);
+                                self.enter_scaled_frame(
+                                    FramePass::DownsampledBlur {
+                                        sigma_x,
+                                        sigma_y,
+                                        downsample,
+                                        init_scale,
+                                        scaled_width,
+                                        scaled_height,
+                                    },
+                                    area,
+                                    scaled_width,
+                                    scaled_height,
+                                );
+                                return;
+                            }
+                        }
+                        None => {
+                            self.push_scene_layer(None, 0.0, PROGPU_NATIVE_BLEND_SRC_OVER as u32);
+                            self.effects.push(EffectEntry::Layer);
+                            return;
+                        }
+                    }
+                }
             }
         }
         match self.group_effect(effect) {
@@ -5173,6 +5848,7 @@ impl IDrawingContextImplWithScene3D for ProGpuDrawingContext {
         }
         let Some(gpu) = self.gpu.clone() else { return false };
         self.refuse_fragment();
+        self.mark_compositing_layers_isolated();
         self.has_effects = true;
         let m = self.current.transform;
         let (size, scale) = ferroui_render3d::scene_pixel_size(bounds, (m.m11, m.m12), (m.m21, m.m22));

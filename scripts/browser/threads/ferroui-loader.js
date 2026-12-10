@@ -521,26 +521,34 @@ function withSiteAssets(createRuntime, assets) {
 // `script` is the address of the script of the module without threads, relative to the page.
 // Starts WebGPU adapter + device acquisition as early as possible (in parallel with WASM download
 // and compilation) so `ProGpuWebGpuBridge.ensureInitialized()` finds the device ready immediately.
+// The promise resolves to `{ device, info, forcedFallback }`, or null: with the information of the
+// adapter and whether it was asked for with `forceFallbackAdapter`, the bridge tells a software
+// adapter from a GPU as it does for a device it asks for itself (progpuWebGpuBridge.ts).
 function startEarlyWebGpu() {
     if (globalThis.__ferrouiEarlyWebGpuDevice || typeof globalThis.navigator?.gpu?.requestAdapter !== "function") {
         return;
     }
     globalThis.__ferrouiEarlyWebGpuDevice = (async () => {
         try {
+            let forcedFallback = false;
             let adapter = await globalThis.navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
             if (!adapter) {
                 adapter = await globalThis.navigator.gpu.requestAdapter({ forceFallbackAdapter: true });
+                forcedFallback = Boolean(adapter);
             }
             if (!adapter) { return null; }
             const maxDim = adapter.limits?.maxTextureDimension2D;
+            let device;
             if (typeof maxDim === "number" && maxDim > 8192) {
                 try {
-                    return await adapter.requestDevice({ requiredLimits: { maxTextureDimension2D: maxDim } });
+                    device = await adapter.requestDevice({ requiredLimits: { maxTextureDimension2D: maxDim } });
                 } catch {
-                    return await adapter.requestDevice();
+                    device = await adapter.requestDevice();
                 }
+            } else {
+                device = await adapter.requestDevice();
             }
-            return await adapter.requestDevice();
+            return device ? { device, info: adapter.info, forcedFallback } : null;
         } catch {
             return null;
         }
