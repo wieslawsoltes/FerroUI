@@ -50,7 +50,9 @@ fn classify(
         Some(FoldMarker::Start { end }) => {
             let title = String::from_utf16_lossy(&text[end..]);
             let title = title.trim();
-            Some(MarkerClass::Start((!title.is_empty()).then(|| title.to_owned())))
+            Some(MarkerClass::Start(
+                (!title.is_empty()).then(|| title.to_owned()),
+            ))
         }
         Some(FoldMarker::End) => Some(MarkerClass::End),
         None => None,
@@ -63,6 +65,7 @@ fn classify(
 
 /// Computes indentation and marker folds in a bottom-up pass, so region
 /// markers and off-side blank lines can delimit ordinary indentation folds.
+#[cfg(test)]
 pub(crate) fn compute_foldings(
     snapshot: &TextSnapshot,
     rules: &FoldingRules,
@@ -193,7 +196,7 @@ impl FoldingLineCache {
         self.classes.borrow().len()
     }
 
-    /// [`compute_foldings`] of the current text of `document`, from the kept classes.
+    /// `compute_foldings` of the current text of `document`, from the kept classes.
     pub(crate) fn compute(
         &self,
         document: &TextDocument,
@@ -217,7 +220,9 @@ impl FoldingLineCache {
                 }
                 let text = snapshot.get_text_utf16(line.offset()?, line.length())?;
                 let class = classify(&text, rules, tab_size)?;
-                self.classes.borrow_mut().insert(line.clone(), class.clone());
+                self.classes
+                    .borrow_mut()
+                    .insert(line.clone(), class.clone());
                 Ok(class)
             },
             |number| Ok(lines[number - 1].end_offset()?),
@@ -369,7 +374,10 @@ mod tests {
         let fresh = |document: &TextDocument| {
             compute_foldings(&document.create_snapshot(), &rules, 4).unwrap()
         };
-        assert_eq!(cache.compute(&document, &rules, 4).unwrap(), fresh(&document));
+        assert_eq!(
+            cache.compute(&document, &rules, 4).unwrap(),
+            fresh(&document)
+        );
         let lines = document.line_count();
         assert_eq!(cache.len(), lines);
 
@@ -377,29 +385,48 @@ mod tests {
         let offset = document.get_line_by_number(3).unwrap().offset;
         document.insert(offset, "  ").unwrap();
         assert_eq!(cache.len(), lines - 1);
-        assert_eq!(cache.compute(&document, &rules, 4).unwrap(), fresh(&document));
+        assert_eq!(
+            cache.compute(&document, &rules, 4).unwrap(),
+            fresh(&document)
+        );
         assert_eq!(cache.len(), lines);
 
         // New lines, removed lines and a marker typed into a line.
         let offset = document.get_line_by_number(7).unwrap().offset;
         document.insert(offset, "  new\n  lines\n").unwrap();
-        assert_eq!(cache.compute(&document, &rules, 4).unwrap(), fresh(&document));
+        assert_eq!(
+            cache.compute(&document, &rules, 4).unwrap(),
+            fresh(&document)
+        );
         let second = document.get_line_by_number(2).unwrap();
         let fourth = document.get_line_by_number(4).unwrap();
         document
-            .remove(second.offset, fourth.offset + fourth.total_length() - second.offset)
+            .remove(
+                second.offset,
+                fourth.offset + fourth.total_length() - second.offset,
+            )
             .unwrap();
-        assert_eq!(cache.compute(&document, &rules, 4).unwrap(), fresh(&document));
+        assert_eq!(
+            cache.compute(&document, &rules, 4).unwrap(),
+            fresh(&document)
+        );
         let last = document.get_line_by_number(document.line_count()).unwrap();
-        document.insert(last.offset, "// #region tail\nz\n// #endregion").unwrap();
-        assert_eq!(cache.compute(&document, &rules, 4).unwrap(), fresh(&document));
+        document
+            .insert(last.offset, "// #region tail\nz\n// #endregion")
+            .unwrap();
+        assert_eq!(
+            cache.compute(&document, &rules, 4).unwrap(),
+            fresh(&document)
+        );
         assert_eq!(cache.len(), document.line_count());
 
         // Other rules or another tab size start over; a replaced text forgets every line.
         let defaults = FoldingRules::default();
         let expected = compute_foldings(&document.create_snapshot(), &defaults, 2).unwrap();
         assert_eq!(cache.compute(&document, &defaults, 2).unwrap(), expected);
-        document.replace(0, document.text_length(), "a\n  b\n").unwrap();
+        document
+            .replace(0, document.text_length(), "a\n  b\n")
+            .unwrap();
         assert_eq!(cache.len(), 0);
         let expected = compute_foldings(&document.create_snapshot(), &defaults, 2).unwrap();
         assert_eq!(cache.compute(&document, &defaults, 2).unwrap(), expected);
