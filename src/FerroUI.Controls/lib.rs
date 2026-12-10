@@ -682,6 +682,8 @@ mod text_box_tests;
 mod text_menu_tests;
 #[cfg(test)]
 mod autofill_tests;
+#[cfg(test)]
+mod text_box_spell_check_tests;
 
 mod masked_text_box;
 pub use masked_text_box::MaskedTextBox;
