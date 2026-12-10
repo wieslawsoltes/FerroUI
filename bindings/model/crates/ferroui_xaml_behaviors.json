@@ -31,6 +31,6 @@
   {"path":"ferroui_xaml_behaviors::responsive","target":"ferroui_xaml_interactions_responsive"}
  ],
  "items": [
-  {"id":130023425,"kind":"function","name":"register_types","path":"ferroui_xaml_behaviors::register_types","thread":"ui","abi":"exportable","signature":{"params":[],"output":{"shape":"unit"}},"location":"lib.rs:42","doc":"Registers the types of every enabled behavior crate for markup (and of the crates they are built\non). Cheap and idempotent; call it before loading or compiling documents that use behaviors."}
+  {"id":130023425,"kind":"function","name":"register_types","path":"ferroui_xaml_behaviors::register_types","thread":"ui","abi":"exportable","signature":{"params":[],"output":{"shape":"unit"}},"location":"lib.rs","doc":"Registers the types of every enabled behavior crate for markup (and of the crates they are built\non). Cheap and idempotent; call it before loading or compiling documents that use behaviors."}
  ]
 }

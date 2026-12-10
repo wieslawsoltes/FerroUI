@@ -13,6 +13,6 @@
   {"path":"ferroui_media_video_windows::NativeGlTextureImporter","target":"ferroui_media_windows::NativeGlTextureImporter"}
  ],
  "items": [
-  {"id":3145729,"kind":"struct","name":"WindowsVideoProvider","path":"ferroui_media_video_windows::WindowsVideoProvider","thread":"any","abi":"excluded","reason":"a generic struct: no concrete instantiation is listed","generics":["P"],"fields":[{"name":"frames","type":"P","shape":"opaque:P","public":true}],"implements":["ferroui_media_video::MediaPlayerProvider"],"location":"lib.rs:11"}
+  {"id":3145729,"kind":"struct","name":"WindowsVideoProvider","path":"ferroui_media_video_windows::WindowsVideoProvider","thread":"any","abi":"excluded","reason":"a generic struct: no concrete instantiation is listed","generics":["P"],"fields":[{"name":"frames","type":"P","shape":"opaque:P","public":true}],"implements":["ferroui_media_video::MediaPlayerProvider"],"location":"lib.rs"}
  ]
 }

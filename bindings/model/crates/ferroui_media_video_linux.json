@@ -13,6 +13,6 @@
   {"path":"ferroui_media_video_linux::NativeGlTextureImporter","target":"ferroui_media_linux::dma_buf::NativeGlTextureImporter"}
  ],
  "items": [
-  {"id":6291457,"kind":"struct","name":"LinuxVideoProvider","path":"ferroui_media_video_linux::LinuxVideoProvider","thread":"any","abi":"pending","reason":"an opaque struct: it needs a handle of its own","fields":[{"name":"frames","type":"LinuxFrameSource","shape":"data_enum:ferroui_media_linux::LinuxFrameSource","public":true}],"implements":["ferroui_media_video::MediaPlayerProvider"],"location":"lib.rs:12"}
+  {"id":6291457,"kind":"struct","name":"LinuxVideoProvider","path":"ferroui_media_video_linux::LinuxVideoProvider","thread":"any","abi":"pending","reason":"an opaque struct: it needs a handle of its own","fields":[{"name":"frames","type":"LinuxFrameSource","shape":"data_enum:ferroui_media_linux::LinuxFrameSource","public":true}],"implements":["ferroui_media_video::MediaPlayerProvider"],"location":"lib.rs"}
  ]
 }

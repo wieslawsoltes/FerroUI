@@ -560,7 +560,8 @@ impl<'a> Generator<'a> {
                     }
                     text if is_text(text) => {
                         let inner_ty = option_inner(ty);
-                        let compact: String = inner_ty.chars().filter(|ch| !ch.is_whitespace()).collect();
+                        let compact: String =
+                            inner_ty.chars().filter(|ch| !ch.is_whitespace()).collect();
                         let convert = match compact.as_str() {
                             "&str" | "&'staticstr" => "",
                             "String" => ".map(str::to_owned)",
@@ -1485,9 +1486,7 @@ pub fn generate(
                 item.detail.set("area", area.name);
             }
         }
-        generated
-            .files
-            .extend(generator.area_files(area, &shims));
+        generated.files.extend(generator.area_files(area, &shims));
     }
     generated
 }

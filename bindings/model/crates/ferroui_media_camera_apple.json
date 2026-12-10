@@ -14,6 +14,6 @@
   {"path":"ferroui_media_camera_apple::AppleTextureImporter","target":"ferroui_media_apple::AppleTextureImporter"}
  ],
  "items": [
-  {"id":27262977,"kind":"struct","name":"AppleCameraProvider","path":"ferroui_media_camera_apple::AppleCameraProvider","thread":"any","abi":"pending","reason":"an opaque struct: it needs a handle of its own","fields":[{"name":"device","type":"DeviceIdentity","shape":"data_enum:ferroui_base::rendering::composition::frames::DeviceIdentity","public":true},{"name":"device_generation","type":"u64","shape":"u64","public":true}],"implements":["ferroui_media_camera::CameraProvider"],"location":"lib.rs:64","doc":"Native camera capture on an already admitted Metal compositor device.\nThe application must declare NSCameraUsageDescription in its bundle. This\nprovider never asks for microphone or photo-library access."}
+  {"id":27262977,"kind":"struct","name":"AppleCameraProvider","path":"ferroui_media_camera_apple::AppleCameraProvider","thread":"any","abi":"pending","reason":"an opaque struct: it needs a handle of its own","fields":[{"name":"device","type":"DeviceIdentity","shape":"data_enum:ferroui_base::rendering::composition::frames::DeviceIdentity","public":true},{"name":"device_generation","type":"u64","shape":"u64","public":true}],"implements":["ferroui_media_camera::CameraProvider"],"location":"lib.rs","doc":"Native camera capture on an already admitted Metal compositor device.\nThe application must declare NSCameraUsageDescription in its bundle. This\nprovider never asks for microphone or photo-library access."}
  ]
 }

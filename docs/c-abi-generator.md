@@ -78,7 +78,7 @@ line:
 | `deprecated` | Set for a deprecated item. |
 | `signature` | Of a function: `receiver` (`&self`, `&mut self`, `self`, `self: <type>`), `params` and `output` (each with its `name`, its `type` as written and its `shape` when the shape reads otherwise, section 3), `async`, `const`, `unsafe`, `generics`, `abi`. |
 | `fields`, `variants`, `generics`, `repr`, `derives`, `implements`, `supertraits`, `base`, `target`, `type`, `value` | What the kind has: the fields of a struct, the members of an enumeration with their values, the traits a type implements, the base of a class, the target of an alias, the type and value of a constant. |
-| `location` | The file (relative to the crate) and the line. |
+| `location` | The file, relative to the crate (no line: a line number would change with every edit above the item). |
 | `doc` | The documentation, as Markdown. |
 
 ### 2.3 Stable IDs

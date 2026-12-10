@@ -17,6 +17,6 @@
   {"path":"ferroui_media_video_browser::BrowserTextureImporter","target":"ferroui_media_browser::BrowserTextureImporter"}
  ],
  "items": [
-  {"id":29360129,"kind":"struct","name":"BrowserVideoProvider","path":"ferroui_media_video_browser::BrowserVideoProvider","thread":"any","abi":"pending","reason":"an opaque struct: it needs a handle of its own","fields":[{"name":"frames","type":"WebGlFrameProducer","shape":"struct:ferroui_media_browser::WebGlFrameProducer","public":true}],"implements":["ferroui_media_video::MediaPlayerProvider"],"location":"lib.rs:80"}
+  {"id":29360129,"kind":"struct","name":"BrowserVideoProvider","path":"ferroui_media_video_browser::BrowserVideoProvider","thread":"any","abi":"pending","reason":"an opaque struct: it needs a handle of its own","fields":[{"name":"frames","type":"WebGlFrameProducer","shape":"struct:ferroui_media_browser::WebGlFrameProducer","public":true}],"implements":["ferroui_media_video::MediaPlayerProvider"],"location":"lib.rs"}
  ]
 }
