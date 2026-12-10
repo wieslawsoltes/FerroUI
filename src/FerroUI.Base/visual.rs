@@ -2031,10 +2031,10 @@ impl Visual {
             if !item.is_departed() {
                 out.push(CompositionEntry::Item(self.to_ref(), item));
             }
-        } else if self.is_deferred_offscreen() {
-            // Entire unrecorded offscreen branch has neither a draw item nor child composition visuals.
-            return;
         }
+        // Always recurse even when `is_deferred_offscreen()` is set: a container with no own
+        // `composition_item` may still have previously-recorded descendant items or descendant
+        // composition visuals that are already listed in the ancestor's `CHILDREN_LISTED` cache.
         self.collect_composition_entries(out);
     }
 
