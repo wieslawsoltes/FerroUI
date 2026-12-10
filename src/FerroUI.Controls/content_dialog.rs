@@ -22,6 +22,7 @@ use ferroui_base::animation::easings::{Easing, SplineEasing};
 use ferroui_base::animation::{
     Animation, Cue, FillMode, IAnimationSetter, IGlobalClock, KeyFrame, SignedDuration,
 };
+use ferroui_base::input::navigation::XYFocus;
 use ferroui_base::input::{
     FocusManager, ICommand, InputElement, InputElementImpl, InputElementImplExt, Key, KeyEventArgs,
 };
@@ -801,6 +802,8 @@ impl ContentDialog {
         if self.get_visual_parent().is_none() {
             overlay.children().add(self.to_ref().upcast::<Control>());
         }
+        // Gamepad and remote navigation stays inside the dialog while it is open (#2037).
+        XYFocus::open_modal_surface(self);
         self.update_visual_state();
         top_level.update_layout();
         self.set_initial_focus();
@@ -1009,6 +1012,7 @@ impl ContentDialog {
         };
         self.hide_in_progress.set(false);
         self.set_is_hit_test_visible(false);
+        XYFocus::close_modal_surface(self);
         let previous = self.previous_focus.borrow_mut().take();
         if let Some(previous) = previous.and_then(|previous| previous.upgrade()) {
             previous.focus();

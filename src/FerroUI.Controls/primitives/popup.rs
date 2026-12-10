@@ -14,6 +14,7 @@ use ferroui_base::ElementRef;
 use crate::{Control, ControlImpl, PixelPointEventArgs, PlacementMode, TopLevel, Window, WindowBase};
 use ferroui_base::data::BindingPriority;
 use ferroui_base::input::raw::{IRawInputEventArgs, RawPointerEventArgs, RawPointerEventType};
+use ferroui_base::input::navigation::XYFocus;
 use ferroui_base::input::{InputElement, InputElementImpl, InputManager, PointerPressedEventArgs};
 use ferroui_base::interactivity::InteractiveImpl;
 use ferroui_base::layout::{Layoutable, LayoutableImpl};
@@ -58,6 +59,9 @@ pub struct Popup {
     ignore_is_open_changed: Cell<Option<bool>>,
     is_using_overlay_layer: Cell<bool>,
     use_winui_light_dismiss_overlay: Cell<bool>,
+    /// Whether gamepad and remote navigation stays inside the popup while it is open, besides a
+    /// light-dismiss popup: the submenu of a menu item (#2037).
+    keeps_directional_focus: Cell<bool>,
     open_state: RefCell<Option<Rc<PopupOpenState>>>,
     popup_host_changed_handler: HandlerList<dyn Fn(Option<&Rc<dyn IPopupHost>>)>,
     opened_popups: RefCell<Vec<Ref<Popup>>>,
@@ -399,6 +403,7 @@ impl Popup {
             ignore_is_open_changed: Cell::new(None),
             is_using_overlay_layer: Cell::new(false),
             use_winui_light_dismiss_overlay: Cell::new(false),
+            keeps_directional_focus: Cell::new(false),
             open_state: RefCell::new(None),
             popup_host_changed_handler: HandlerList::new(),
             opened_popups: RefCell::new(Vec::new()),
@@ -606,6 +611,12 @@ impl Popup {
     /// Set this before opening. Other dismissal triggers use the current value.
     pub fn set_use_winui_light_dismiss_overlay(&self, value: bool) {
         self.use_winui_light_dismiss_overlay.set(value);
+    }
+
+    /// Keeps gamepad and remote navigation inside the popup while it is open, as a light-dismiss
+    /// popup does (#2037). Set before opening.
+    pub(crate) fn set_keeps_directional_focus(&self, value: bool) {
+        self.keeps_directional_focus.set(value);
     }
 
     /// Whether the popup is currently open.
@@ -973,6 +984,14 @@ impl Popup {
                     }
                 },
             ))));
+        }
+
+        // Gamepad and remote navigation stays inside a light-dismiss or menu popup while it is
+        // open (#2037).
+        if self.is_light_dismiss_enabled() || self.keeps_directional_focus.get() {
+            let surface = popup_host.as_control().upcast::<InputElement>();
+            XYFocus::open_modal_surface(&surface);
+            handler_cleanup.add(Disposable::create(move || XYFocus::close_modal_surface(&surface)));
         }
 
         if self.is_light_dismiss_enabled() {

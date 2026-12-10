@@ -490,6 +490,8 @@ mod keyboard_navigation_tests_tab;
 #[cfg(test)]
 mod keyboard_navigation_tests_xy;
 #[cfg(test)]
+mod xy_focus_modal_tests;
+#[cfg(test)]
 mod logging_tests;
 #[cfg(test)]
 mod mouse_device_tests;
