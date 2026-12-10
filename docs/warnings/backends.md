@@ -14,3 +14,11 @@ first. The code is unchanged and carries no `allow` for them.
 | `src/Vello/FerroUI.Vello/drawing_context_impl.rs:349` | `dead_code` (method `DrawingContextImpl::with_sink_recycler` is never used) | `ferroui-vello` without `gpu` or `hybrid` | the builder of the drawing context of every frame of the device surface render target, which hands the scene sink back for reuse (frame stability work of #2043) | put the method and the recycler field it sets under `any(feature = "hybrid", feature = "gpu")`, after a gauntlet and wall gate run on Vello |
 | `src/Vello/FerroUI.Vello/geometry_impl.rs:157` | `dead_code` (struct `Shared` and its `new`, `get`, `set` are never used) | every build of `ferroui-vello` | generic type of the geometry module | remove the type, after a gate run of the geometry benchmarks on Vello |
 | `src/Vello/FerroUI.Vello/scene/vello_cpu_scene_sink.rs:52` | `dead_code` (function `with_prepared` is never used) | `ferroui-vello` without `gpu` or `hybrid` | generic function on the path flattening of every draw of the GPU and hybrid sinks, with its thread-local scratch path | put the function and `SCRATCH_FLATTEN` under `any(feature = "hybrid", feature = "gpu")`, after a gauntlet and wall gate run on Vello |
+
+## Other warnings left in the code
+
+These need a change of behaviour, not only of the code, so they are left for a ticket of their own.
+
+| File:line | Lint | Builds | Why it is left | What a fix needs |
+|---|---|---|---|---|
+| `src/iOS/FerroUI.iOS/display_link_timer.rs:247` | `deprecated` (`UIScreen::mainScreen`) | iOS | the render timer checks, when it is made, whether the display of the phone goes above 60 Hz while the application's Info.plist keeps it at 60; the timer has no view, and the replacement asks for the screen of a window scene, which may not exist yet | ask the screen of the first view's window scene once a view is attached (the check only logs), with a run on a ProMotion device or simulator |
