@@ -233,6 +233,28 @@ def test_lists():
     box.release()
 
 
+def test_theming():
+    """A theme variant and a resource found for custom drawing (docs/c-abi.md, section 23)."""
+    import ctypes as c
+
+    fn, i64, s32, h = _ferroui._fn, _ferroui._I, _ferroui._S, _ferroui._H
+    set_variant = fn("ferro_theme_set_variant", s32, h, c.c_char_p, i64)
+    variant = fn("ferro_theme_variant", c.c_char_p, h)
+    set_color = fn("ferro_resource_set_color", s32, h, c.c_char_p, i64, i64)
+    find_color = fn("ferro_resource_find_color", s32, h, c.c_char_p, i64, c.POINTER(i64))
+    scope = _ferroui.ThemeVariantScope()
+    border = Border()
+    check(_ferroui._add_child(scope.handle, border.handle) == 0, "a child of the scope")
+    check(set_variant(scope.handle, b"Dark", -1) == 0, "the dark variant")
+    check(variant(border.handle) == b"Dark", "the variant of the child")
+    check(set_color(scope.handle, b"TrackColor", -1, 0xFF336699) == 0, "a colour")
+    argb = i64()
+    check(find_color(border.handle, b"TrackColor", -1, c.byref(argb)) == 0, "found")
+    check(argb.value == 0xFF336699, "the colour")
+    border.release()
+    scope.release()
+
+
 if __name__ == "__main__":
     init()
     check_library()
@@ -242,6 +264,7 @@ if __name__ == "__main__":
     test_wrappers()
     test_events()
     test_errors()
+    test_theming()
     test_lists()
     test_data()
     test_operations()

@@ -196,6 +196,23 @@ static void test_lists() {
     CHECK(ferro_release(box) == FERRO_OK);
 }
 
+// A theme variant and a resource found for custom drawing (docs/c-abi.md, section 23).
+static void test_theming() {
+    FerroHandle scope = ferro_create(ferro_type_id("ThemeVariantScope", -1));
+    FerroHandle border = ferro_create(ferro_type_id("Border", -1));
+    CHECK(ferro_add_child(scope, border) == FERRO_OK);
+    CHECK(ferro_theme_set_variant(scope, "Dark", -1) == FERRO_OK);
+    CHECK(std::string(ferro_theme_variant(border)) == "Dark");
+    CHECK(ferro_resource_set_color(scope, "TrackColor", -1, 0xFF336699) == FERRO_OK);
+    std::int64_t argb = 0;
+    CHECK(ferro_resource_find_color(border, "TrackColor", -1, &argb) == FERRO_OK);
+    CHECK(argb == 0xFF336699);
+    CHECK(ferro_style_class_add(border, "meter", -1) == FERRO_OK);
+    CHECK(ferro_style_class_has(border, "meter", -1));
+    CHECK(ferro_release(border) == FERRO_OK);
+    CHECK(ferro_release(scope) == FERRO_OK);
+}
+
 int main() {
     if (ferro_init() != FERRO_OK) {
         std::fprintf(stderr, "ferro_init: %s\n", ferro_last_error());
@@ -209,6 +226,7 @@ int main() {
         test_handles();
         test_events();
         test_errors();
+        test_theming();
         test_lists();
         test_data();
         test_operations();
