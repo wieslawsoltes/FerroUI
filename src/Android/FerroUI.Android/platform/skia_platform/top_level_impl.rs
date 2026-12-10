@@ -24,6 +24,10 @@ use crate::platform::specific::helpers::android_motion_events_helper::{
 use crate::ferro_activity::FerroActivity;
 use crate::i_android_navigation_service::IActivityNavigationService;
 use crate::platform::android_launcher::AndroidLauncher;
+#[cfg(feature = "alerts")]
+use crate::platform::android_platform_dialog::{AndroidPlatformDialog, ViewAlertHost};
+#[cfg(feature = "alerts")]
+use ferroui_controls::platform::IPlatformDialogImpl;
 use crate::platform::android_platform_feedback::{AndroidPlatformFeedback, ViewFeedback};
 use crate::platform::android_platform_menu::{AndroidPlatformMenu, ViewMenuHost};
 use crate::platform::android_text_menu::{AndroidTextMenu, ViewTextMenu};
@@ -156,6 +160,9 @@ pub struct TopLevelImpl {
     /// The theme variant of the frame the application asked for (`set_frame_theme_variant`);
     /// `None` follows the system.
     frame_theme_variant: Rc<Cell<Option<PlatformThemeVariant>>>,
+    /// The dialogs of the platform, created on first use (#1864); the `alerts` feature.
+    #[cfg(feature = "alerts")]
+    platform_dialog: std::cell::OnceCell<Rc<AndroidPlatformDialog>>,
     /// The menus of the platform, created on first use (#1860).
     platform_menu: OnceCell<Rc<AndroidPlatformMenu>>,
     screens: Rc<AndroidScreens>,
@@ -254,6 +261,8 @@ impl TopLevelImpl {
                 insets_manager,
                 ferro_view: ferro_view.clone(),
                 frame_theme_variant: Rc::new(Cell::new(None)),
+                #[cfg(feature = "alerts")]
+                platform_dialog: std::cell::OnceCell::new(),
                 platform_menu: OnceCell::new(),
                 screens: AndroidScreens::new(context),
                 handle: Rc::new(AndroidViewControlHandle::new(view.view().clone())),
@@ -561,6 +570,10 @@ impl IInsetsTopLevel for TopLevelImpl {
 
 impl IDisposable for TopLevelImpl {
     fn dispose(&self) {
+        #[cfg(feature = "alerts")]
+        if let Some(dialog) = self.platform_dialog.get() {
+            dialog.dismiss();
+        }
         if let Some(menu) = self.platform_menu.get() {
             menu.hide();
         }
@@ -630,6 +643,15 @@ impl IOptionalFeatureProvider for TopLevelImpl {
             return Some(Rc::new(screens));
         }
 
+        // The AlertDialog with the `alerts` feature only: this arm names the dialogs, so an
+        // application built without the feature links none of it.
+        #[cfg(feature = "alerts")]
+        if feature_type == TypeId::of::<dyn ferroui_controls::platform::IPlatformDialogImpl>() {
+            let dialog: Rc<dyn ferroui_controls::platform::IPlatformDialogImpl> =
+                self.platform_dialog.get_or_init(|| self.create_platform_dialog()).clone();
+            return Some(Rc::new(dialog));
+        }
+
         if feature_type == TypeId::of::<dyn IPlatformMenuImpl>() {
             let menu: Rc<dyn IPlatformMenuImpl> =
                 self.platform_menu.get_or_init(|| self.create_platform_menu()).clone();
@@ -637,6 +659,18 @@ impl IOptionalFeatureProvider for TopLevelImpl {
         }
 
         None
+    }
+}
+
+#[cfg(feature = "alerts")]
+impl TopLevelImpl {
+    /// The dialogs of the platform (#1864), in the theme the frame shows.
+    fn create_platform_dialog(&self) -> Rc<AndroidPlatformDialog> {
+        let theme = self.frame_theme_variant.clone();
+        AndroidPlatformDialog::new(
+            Box::new(ViewAlertHost::new(self.ferro_view.clone())),
+            Box::new(move || is_dark_theme(theme.get())),
+        )
     }
 }
 
