@@ -26,7 +26,7 @@ use ferroui_base::media::{
     GradientSpreadMethod, IBrush, IImmutableBrush, IPen, PathCommand, PenLineCap, PenLineJoin, RectangleGeometry,
     StreamGeometry, SweepDirection,
 };
-use ferroui_base::{BoxedValue, Point, Rect, Ref, RelativePoint, RelativeScalar, RelativeUnit, RoundedRect, Size, Upcast};
+use ferroui_base::{BoxedValue, Point, Rect, Ref, RelativePoint, RelativeScalar, RelativeUnit, RoundedRect, Size};
 use std::ffi::c_char;
 use std::rc::Rc;
 
