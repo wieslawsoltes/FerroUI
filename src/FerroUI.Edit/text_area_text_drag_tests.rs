@@ -310,7 +310,7 @@ fn a_click_inside_selection_waits_for_release_and_drag_copy_can_be_cancelled() {
     scene.drag(2, 9, RawInputModifiers::NONE);
     assert_eq!(editor.text(), "alpha beta");
     assert_eq!(editor.selected_text().unwrap(), "alpha");
-    drop(cancellation);
+    editor.remove_handler(TextEditor::copying_to_clipboard_event(), cancellation);
 }
 
 #[test]

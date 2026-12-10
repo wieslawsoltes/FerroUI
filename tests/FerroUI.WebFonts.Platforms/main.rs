@@ -6,12 +6,10 @@
 
 #![cfg_attr(target_os = "emscripten", no_main)]
 
-use ferroui_web_fonts_platform_tests::{report, run, Outcome};
-use std::rc::Rc;
+use ferroui_web_fonts_platform_tests::{report, run_vello, Outcome};
 
 fn check() -> (String, bool) {
-    let outcomes: Vec<Outcome> =
-        run(Rc::new(ferroui_vello::FontManagerImpl::new()), Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new()));
+    let outcomes: Vec<Outcome> = run_vello();
     (report("vello", &outcomes) + "WEBFONTS DONE\n", outcomes.iter().all(|outcome| outcome.passed))
 }
 

@@ -346,7 +346,7 @@ impl ferroui_controls::platform::IPlatformIconLoader for UndecodableIconLoader {
 fn bitmaps_and_icons_whose_bytes_do_not_decode_convert_to_null() {
     use ferroui_base::platform::IPlatformRenderInterface;
     use ferroui_base::rendering::testing::{DrawingLog, MockPlatformRenderInterface};
-    use ferroui_base::{FerroLocator, LocatorExtensions};
+    use ferroui_base::FerroLocator;
 
     let assets = TestAssetLoader::new();
     assets.add("ferres://app/Assets/icon.ico", "not an image");

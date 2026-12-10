@@ -18,10 +18,9 @@ use ferroui_base::Ref;
 use ferroui_controls::embedding::EmbeddableControlRoot;
 use ferroui_controls::media::{DesktopAcrylicBackdrop, MicaBackdrop};
 use ferroui_controls::testing::{embeddable_control_root_template, MockImplKind, MockWindowImpl};
-use ferroui_controls::{
-    Button, ComboBox, Control, Frame, NavigationView, RadioButtons, StackPanel, TextBlock, TextBox, TitleBar,
-    ToggleSwitch, Window,
-};
+use ferroui_controls::{Button, ComboBox, Control, StackPanel, TextBlock, TextBox, TitleBar, ToggleSwitch, Window};
+#[cfg(feature = "theme")]
+use ferroui_controls::{Frame, NavigationView, RadioButtons};
 
 fn page(id: &str) -> Ref<Control> {
     examples::create(examples::find(id).unwrap()).unwrap()

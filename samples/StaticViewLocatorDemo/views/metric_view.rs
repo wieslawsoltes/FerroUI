@@ -1,7 +1,6 @@
 //! Port of `Views/MetricView` (markup): a card of a metric.
 
 use crate::class_prelude::*;
-use crate::located_view;
 
 use crate::view_models::MetricViewModel;
 use ferroui_base::media::{FontWeight, TextWrapping};

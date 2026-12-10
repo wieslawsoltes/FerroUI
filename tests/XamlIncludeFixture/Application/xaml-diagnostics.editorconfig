@@ -1,0 +1,6 @@
+# The severities of the markup compiler's diagnostics in the build script (`build.rs`).
+#
+# `Style_Inside_Resources_Should_Produce_Warning.xaml` produces FRN2204 on purpose. Its test
+# compiles the document again with a diagnostic handler and reads the warning there, so the
+# build of the fixture does not report it as a warning of the crate.
+ferro_xaml_diagnostic.FRN2204.severity = none

@@ -4,7 +4,7 @@
 use crate::{render, Backend, Pixels};
 use ferroui_base::media::{DrawingContext, PlatformDrawingContext};
 use ferroui_base::platform::IPlatformRenderInterface;
-use ferroui_base::{FerroLocator, LocatorExtensions, PixelSize, Rect};
+use ferroui_base::{FerroLocator, PixelSize, Rect};
 use ferroui_svg::SvgDocument;
 
 const SAMPLE: &[u8] = include_bytes!("../../samples/WinUIGallery/Assets/SampleMedia/MirrorPCConsent.svg");

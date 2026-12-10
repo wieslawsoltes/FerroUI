@@ -14,7 +14,6 @@ use ferroui_base::numerics::{Vector2, Vector3};
 use ferroui_base::rendering::composition::animations::KeyFrame;
 use ferroui_base::threading::{Dispatcher, DispatcherPriority};
 use ferroui_base::Ref;
-use ferroui_base::Upcast;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 

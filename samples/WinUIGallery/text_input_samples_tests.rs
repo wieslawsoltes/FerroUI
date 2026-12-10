@@ -8,7 +8,7 @@ use ferroui_base::media::{Color, Colors, FontStyle, IBrush, TextWrapping};
 use ferroui_base::Ref;
 use ferroui_controls::{
     Control, INumberBoxNumberFormatter, NumberBox, NumberBoxSpinButtonPlacementMode, RadioButtons,
-    RichTextBlock, TextBlock, TextBox, ToggleSwitch,
+    TextBlock, TextBox, ToggleSwitch,
 };
 use std::rc::Rc;
 

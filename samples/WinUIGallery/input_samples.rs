@@ -5,7 +5,7 @@
 
 use ferroui_base::{ObjectType, Ref};
 use ferroui_controls::primitives::ToggleButton;
-use ferroui_controls::{CheckBox, Control, TextBlock, TextBox};
+use ferroui_controls::{CheckBox, Control, TextBlock};
 use ferroui_controls_password_box::{PasswordBox, PasswordRevealMode};
 use std::cell::Cell;
 use std::rc::Rc;

@@ -4,7 +4,7 @@
 
 use crate::data::BindingPriority;
 use crate::layout::Layoutable;
-use crate::{FerroObjectImplExt, Thickness, Visual};
+use crate::{Thickness, Visual};
 
 #[test]
 fn a_kept_size_follows_local_style_animation_and_current_values() {

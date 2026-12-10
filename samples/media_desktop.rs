@@ -1,11 +1,12 @@
 //! Shared desktop provider bindings for the framework samples. The renderer
 //! determines admission; no sample opens an independent decode/capture pipeline.
 use ferroui_base::rendering::composition::{frames::*, ICompositionGpuInterop};
-use ferroui_media::{MediaError, MediaErrorKind};
+use ferroui_media::MediaError;
 use ferroui_media_camera::{CameraError, CameraErrorKind};
 use std::rc::Rc;
+#[cfg(target_vendor = "apple")]
 fn unavailable(message: impl Into<String>) -> MediaError {
-    MediaError::new(MediaErrorKind::Unsupported, message)
+    MediaError::new(ferroui_media::MediaErrorKind::Unsupported, message)
 }
 fn camera_error(error: MediaError) -> CameraError {
     CameraError::new(CameraErrorKind::Unsupported, error.to_string())

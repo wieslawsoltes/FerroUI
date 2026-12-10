@@ -4,17 +4,13 @@ use crate::generated::builders::*;
 use crate::reactive::{batch, live_nodes, on_cleanup, signal, subscriber_count, Owner};
 use crate::{
     component, for_each, provide_context, rerender, rsx, use_context, use_effect, use_effect_with, use_hook, use_memo,
-    use_signal, Element, IntoElement,
+    use_signal, Element,
 };
 use ferroui_base::interactivity::RoutedEventArgs;
 use ferroui_base::{BoxedValue, Ref};
 use ferroui_controls::{Border, Button, Control, ListBox, StackPanel, TextBlock};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-
-fn mount(element: impl IntoElement) -> (Ref<Control>, Owner) {
-    element.into_element().mount_root()
-}
 
 fn children(panel: &Ref<Control>) -> Vec<Ref<Control>> {
     panel.cast::<StackPanel>().expect("a panel").children().to_vec().into_iter().collect()

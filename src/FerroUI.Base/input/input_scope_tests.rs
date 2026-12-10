@@ -1,7 +1,7 @@
 use super::text_input::{TextInputContentType, TextInputOptions};
 use super::{InputScope, InputScopeName, InputScopeNameValue as Scope};
 use crate::metadata::{from_markup_value, into_markup_value, MarkupTyped};
-use crate::{StaticType, StyledElement};
+use crate::StyledElement;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 

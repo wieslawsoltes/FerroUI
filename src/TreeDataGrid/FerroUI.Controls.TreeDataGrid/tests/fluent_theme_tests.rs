@@ -4,7 +4,7 @@
 
 use crate::{TreeDataGrid, TreeDataGridFluentTheme};
 use ferroui_base::controls::ResourceKey;
-use ferroui_base::{Ref, StaticType};
+use ferroui_base::Ref;
 use ferroui_controls::primitives::TemplatedControl;
 use ferroui_controls::testing::{TestServices, UnitTestApplication};
 use ferroui_controls::{Application, Control, Window};

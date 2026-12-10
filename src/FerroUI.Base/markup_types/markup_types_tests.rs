@@ -1884,7 +1884,6 @@ fn the_font_manager_declares_its_current_instance_and_the_system_fonts() {
 #[test]
 fn plain_events_attached_through_metadata_can_be_removed() {
     use crate::metadata::MarkupEvent;
-    use crate::reactive::IDisposable;
 
     let markup = class_markup::<StyledElement>();
     let element = StyledElement::new();

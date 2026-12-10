@@ -212,7 +212,26 @@ pub fn report(backend: &str, outcomes: &[Outcome]) -> String {
         .collect()
 }
 
-#[cfg(test)]
+/// The check on the Skia backend, with the HarfBuzz shaper.
+#[cfg(feature = "skia")]
+pub fn run_skia() -> Vec<Outcome> {
+    run(Rc::new(ferroui_skia::FontManagerImpl::new()), Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new()))
+}
+
+/// The check on the Vello backend, with the HarfBuzz shaper.
+#[cfg(feature = "vello")]
+pub fn run_vello() -> Vec<Outcome> {
+    run(Rc::new(ferroui_vello::FontManagerImpl::new()), Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new()))
+}
+
+/// The check on the Direct2D backend, with the DirectWrite shaper.
+#[cfg(all(windows, feature = "direct2d"))]
+pub fn run_direct2d() -> Vec<Outcome> {
+    run(Rc::new(ferroui_direct2d::Direct2DFontManager::default()), Rc::new(ferroui_direct2d::DirectWriteTextShaper))
+}
+
+// A test per backend feature: without one, the crate has no test.
+#[cfg(all(test, any(feature = "skia", feature = "vello", all(windows, feature = "direct2d"))))]
 mod tests {
     use super::*;
 
@@ -225,21 +244,18 @@ mod tests {
     #[cfg(feature = "skia")]
     #[test]
     fn skia_draws_the_declared_web_fonts() {
-        check("skia", run(Rc::new(ferroui_skia::FontManagerImpl::new()), Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new())));
+        check("skia", run_skia());
     }
 
     #[cfg(feature = "vello")]
     #[test]
     fn vello_draws_the_declared_web_fonts() {
-        check("vello", run(Rc::new(ferroui_vello::FontManagerImpl::new()), Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new())));
+        check("vello", run_vello());
     }
 
     #[cfg(all(windows, feature = "direct2d"))]
     #[test]
     fn direct2d_draws_the_declared_web_fonts() {
-        check(
-            "direct2d",
-            run(Rc::new(ferroui_direct2d::Direct2DFontManager::default()), Rc::new(ferroui_direct2d::DirectWriteTextShaper)),
-        );
+        check("direct2d", run_direct2d());
     }
 }

@@ -20,6 +20,7 @@ mod documents;
 fn main() {
     Build::from_env()
         .type_system(TypeSystem::Model)
+        .analyzer_config_files(&["xaml-diagnostics.editorconfig"])
         .input("documents.rs")
         .compile_group(XamlGroup::new("compiled_xaml").documents(documents::DOCUMENTS))
         .compile_group(

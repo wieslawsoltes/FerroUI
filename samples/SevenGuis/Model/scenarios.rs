@@ -7,7 +7,7 @@
 use crate::cells::cell_ref;
 use crate::state::{Drawer, Sheet};
 use ferroui_base::interactivity::RoutedEventArgs;
-use ferroui_base::{BoxedValue, ObjectType, Ref, StyledElement, Upcast};
+use ferroui_base::{BoxedValue, ObjectType, Ref, StyledElement};
 use ferroui_controls::primitives::{RangeBase, SelectingItemsControl};
 use ferroui_controls::{Button, Canvas, Control, ItemsControl, TextBlock, TextBox};
 use ferroui_controls::testing::{TestServices, UnitTestApplication, UnitTestApplicationScope};

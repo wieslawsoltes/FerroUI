@@ -4,7 +4,6 @@ use super::support::start_app;
 use crate::TransitionOperations;
 use ferroui_base::animation::{DoubleTransition, TransitionBase, Transitions};
 use ferroui_base::layout::Layoutable;
-use ferroui_base::reactive::IDisposable;
 use ferroui_base::{StyledElement, Visual};
 use ferroui_controls::Border;
 use std::cell::RefCell;

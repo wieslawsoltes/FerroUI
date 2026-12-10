@@ -4938,7 +4938,6 @@ impl super::platform::IPlatformDragSource for TestDragSource {
 
 #[test]
 fn do_drag_drop_goes_through_the_platform_drag_source() {
-    use std::future::Future;
     use std::task::{Context, Poll, Waker};
 
     fn ready(mut future: LocalBoxFuture<DragDropEffects>) -> DragDropEffects {

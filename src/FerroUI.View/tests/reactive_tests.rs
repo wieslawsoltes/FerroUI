@@ -325,7 +325,7 @@ fn rows_that_follow(shared: Signal<i32>, ran: &Rc<RefCell<Vec<usize>>>, numbers:
             let ran = ran.clone();
             row.with(|| {
                 effect(move || {
-                    drop(shared.get());
+                    shared.get();
                     ran.borrow_mut().push(number);
                 })
             });
@@ -414,7 +414,7 @@ fn effects_that_stop_reading_a_signal_of_many_subscribers_are_not_run_by_it() {
                 // The first effect has a condition of its own.
                 let read = if number == 0 { one.get() && reads.get() } else { reads.get() };
                 if read {
-                    drop(shared.get());
+                    shared.get();
                 }
             });
         }
@@ -467,7 +467,7 @@ fn a_memo_of_many_subscribers_and_an_owner_of_many_forget_what_left() {
                 row.with(|| {
                     on_cleanup(move || cleaned.set(cleaned.get() + 1));
                     effect(move || {
-                        drop(doubled.get());
+                        doubled.get();
                         ran.borrow_mut().push(number);
                     });
                 });

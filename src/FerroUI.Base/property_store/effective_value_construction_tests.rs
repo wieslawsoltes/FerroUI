@@ -3,7 +3,7 @@
 use super::*;
 #[allow(unused_imports)]
 use crate::{PropertyValue, StyledProperty};
-use crate::{ObjectType, StyledPropertyOptions, WeakRef};
+use crate::{StyledPropertyOptions, WeakRef};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::rc::Weak;
 use std::sync::atomic::{AtomicUsize, Ordering};

@@ -10,7 +10,6 @@
 use super::open_gl::{GlPageKnobs, OpenGlContent};
 use crate::markup::{content_page_class, xaml_class};
 use ferroui_base::interactivity::RoutedEventHandlerToken;
-use ferroui_base::reactive::IDisposable;
 use ferroui_base::threading::Dispatcher;
 use ferroui_base::rendering::composition::{
     CompositionDrawingSurface, CompositionSurfaceVisual, Compositor, ElementComposition, ServerJobTask,

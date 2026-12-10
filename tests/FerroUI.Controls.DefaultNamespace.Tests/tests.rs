@@ -1,5 +1,5 @@
 use ferroui_base::metadata::from_markup_value;
-use ferroui_base::{Ref, StaticType, TypeInfo};
+use ferroui_base::{Ref, TypeInfo};
 use ferroui_controls::testing::{TestServices, UnitTestApplication};
 use ferroui_controls::{SelectorBar, StackPanel};
 use ferroui_controls_flip_view::FlipView;

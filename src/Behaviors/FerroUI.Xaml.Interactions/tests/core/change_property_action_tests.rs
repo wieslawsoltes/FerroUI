@@ -12,7 +12,6 @@ use crate::{ChangePropertyAction, ReversibleActionExecution};
 use ferroui_base::data::core::ValueTypes;
 use ferroui_base::data::BindingPriority;
 use ferroui_base::metadata::{MarkupType, MarkupTyped};
-use ferroui_base::reactive::IDisposable;
 use ferroui_base::styling::{Selectors, Setter, Style};
 use ferroui_base::{
     ferro_class, ferro_markup_type, ferro_properties, instantiate, AttachedProperty, BoxedValue, DirectProperty,

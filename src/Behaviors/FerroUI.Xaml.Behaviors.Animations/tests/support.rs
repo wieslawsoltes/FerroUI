@@ -82,7 +82,6 @@ pub(crate) fn run_jobs() {
 /// A unit test application whose windows render through a compositing renderer, so that their
 /// visuals have composition visuals.
 pub(crate) struct CompositionApp {
-    pub(crate) clock: Rc<MockGlobalClock>,
     services: CompositorTestServices,
 }
 
@@ -91,8 +90,8 @@ impl CompositionApp {
     pub(crate) fn start() -> CompositionApp {
         register_types();
         let clock = Rc::new(MockGlobalClock::new());
-        let services = CompositorTestServices::start(TestServices::styled_window().with_global_clock(clock.clone()));
-        CompositionApp { clock, services }
+        let services = CompositorTestServices::start(TestServices::styled_window().with_global_clock(clock));
+        CompositionApp { services }
     }
 
     /// `new Window { Content = content }`, rendered by the compositor of the test (not shown
