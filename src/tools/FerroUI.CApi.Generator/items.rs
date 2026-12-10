@@ -413,7 +413,12 @@ pub fn crate_items(workspace: &Workspace, krate: usize, values: &HashSet<String>
         let module = &code.modules[def.module];
         let item = module.items.get(def.item);
         let attrs: &[syn::Attribute] = item.map(crate::code::item_attrs).unwrap_or(&[]);
-        let (doc, cfg, deprecated) = doc_and_cfg(code, def.module, attrs);
+        let (doc, mut cfg, deprecated) = doc_and_cfg(code, def.module, attrs);
+        for condition in &def.path_cfg {
+            if !cfg.contains(condition) {
+                cfg.push(condition.clone());
+            }
+        }
         let features = crate::api::features(&cfg);
         let path = def.path().to_string();
         let other_paths = def.public_paths.iter().skip(1).cloned().collect();
@@ -665,6 +670,11 @@ pub fn crate_items(workspace: &Workspace, krate: usize, values: &HashSet<String>
         }
         let (doc, mut cfg, deprecated) = doc_and_cfg(code, member.module, attrs);
         cfg.extend(member.impl_cfg.iter().cloned());
+        for condition in def.path_cfg.iter().chain(&code.modules[def.module].cfg) {
+            if !cfg.contains(condition) {
+                cfg.push(condition.clone());
+            }
+        }
         let parent = def.path().to_string();
         let on_class = def.kind == DefKind::Class;
         let thread = if on_class { "ui" } else { "any" };

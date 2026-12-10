@@ -159,3 +159,89 @@ When the extractor landed (#2095), before any generated function:
 | `ferroui_base` | 15,587 | 0 | 385 | 8,115 | 6,174 | 913 | 2.6 % |
 | `ferroui_controls` | 10,313 | 0 | 1,962 | 6,056 | 2,168 | 127 | 19.3 % |
 | All 151 public crates | 69,367 | 0 | 5,472 | 37,179 | 23,286 | 3,430 | 8.3 % |
+
+## 7. The generated functions
+
+`ferroui-capi-gen extract` also writes the typed functions of the C ABI (#2096). They sit beside
+the generic calls (`ferro_create`, `ferro_set_*` by ID, frames, signals), which stay.
+
+### 7.1 Areas: pay only for what you use
+
+The generated functions of each area of the API live in a crate of their own, so the core of the
+ABI keeps its dependencies and an application compiles and links only the areas it uses (#2118):
+
+| Area | Crate | Covers | Header |
+| --- | --- | --- | --- |
+| `base` | `ferroui-capi-base` (`src/FerroUI.CApi.Base`) | `ferroui-base` | `include/ferroui_base.h` |
+| `controls` | `ferroui-capi-controls` (`src/FerroUI.CApi.Controls`) | `ferroui-controls` (uses `base`) | `include/ferroui_controls.h` |
+
+The coverage waves (#2099 to #2102) add areas. An area crate depends on `ferroui-capi` without
+its default features and on the crates it covers; nothing depends on an area crate but
+`ferroui-capi-app`, the library of an application, which links each area behind its feature
+(`area-base`, `area-controls`).
+
+**Selection per function.** A manifest (`ferroui.json`, docs/c-abi.md, section 17) lists the
+generated functions an application calls under `functions`, and
+`scripts/capi/collect_manifest.py` finds them in C and C++ code. `scripts/capi/app_library.py`
+then builds `ferroui-capi-app` with the features of the areas of those functions (and the areas
+they use), exports exactly the core of the selection plus those functions, and the selection
+fingerprint covers them. A manifest without `functions` builds `ferroui-capi` as before: the
+libraries of the samples are the same bytes.
+
+**No roots.** Nothing names every generated function: no table, no `#[used]`, no link section, no
+registration. A static program links the functions it calls; a library exports the functions of
+its selection.
+
+### 7.2 The shape of a generated function
+
+Every function returns `FerroStatus` and writes its results to out-parameters after its inputs:
+
+```c
+// Calls `ferroui_controls::Border::set_border_thickness`. Returns FERRO_OK, or a negative status
+// with the message in ferro_last_error(). UI thread only.
+FerroStatus ferro_border_set_border_thickness(FerroHandle object, FerroBaseThickness value);
+FerroStatus ferro_border_border_thickness(FerroHandle object, FerroBaseThickness* out);
+FerroStatus ferro_content_control_set_horizontal_content_alignment(FerroHandle object, int32_t value);
+FerroStatus ferro_border_new(FerroHandle* out);
+```
+
+| Rust | C |
+| --- | --- |
+| `&self` of a class | `FerroHandle object` first; the handle is checked (`FERRO_BAD_HANDLE`), its class (`FERRO_TYPE_MISMATCH`) and the thread (`FERRO_WRONG_THREAD`). |
+| `&self`, `self`, `&mut self` of a C struct | `const FerroBaseX* this` (`FerroBaseX* this`, written back, for `&mut self`). |
+| `&self` of an enumeration | `int32_t this`. |
+| numbers, `bool` | the same C type; `usize` and `isize` as `int64_t` (checked); `char` as `uint32_t` (checked). |
+| `&str`, `String`, `impl Into<String>`, `Rc<str>`, `Cow<str>` | `const char* name, int64_t name_length` (UTF-8, a negative length up to the NUL); one copy at most, where the framework keeps the text. |
+| a unit enumeration | `int32_t` with the constants `FERRO_<AREA>_<ENUM>_<MEMBER>`; an unknown value is `FERRO_INVALID_ARGUMENT`. |
+| a value struct | the C struct `Ferro<Area><Name>` by value (`const Ferro<Area><Name>*` behind a reference): a `#[repr(C)]` mirror with conversions both ways. |
+| `Ref<Class>`, `&Class` | `FerroHandle`; out: a new handle with one reference counted. |
+| `Option<T>` in | `bool has_name` before the parameter (a handle of `0` for a class). |
+| `Option<T>` out | `bool* present` after the out-parameter (a handle of `0` for a class). |
+| text out | `char* buffer, int64_t capacity, int64_t* length`: the two-call form of `ferro_get_str` (`FERRO_BUFFER_TOO_SMALL` with the length written). |
+| `Duration` | microseconds, `int64_t`. |
+| `Result<T, E>` | the status: `FERRO_ERROR` with the text of the error in `ferro_last_error()`. |
+
+**Names.** `ferro_<type>_<member>` for a member, `ferro_<area>_<function>` for a free function;
+a name a hand-written function has, or another generated function took, gets the area in front.
+The generator never emits a name of the hand-written core: the functions, types and constants of
+`ferroui-capi` and those `bindings/model/hand-written.json` lists (#2109). The C structs are
+named `Ferro<Area><Name>` and the constants `FERRO_<AREA>_...`, so they never meet a
+hand-written name.
+
+**Thin shims.** A generated function is a small non-generic function over the helpers of
+`ferroui_capi::shim`: the panic boundary, the check of the UI thread, handles, text in and out and
+out-parameters are compiled once, and error messages are fixed text (no formatting per function).
+The UI thread is checked per function from the model: members of classes and free functions
+belong to the UI thread; value structs and enumerations work on any thread.
+
+**What is left for later waves**, with its reason in the model: closures, futures, traits,
+slices, vectors and maps, tuples, items behind `cfg` conditions (their features are forwarded by a
+coverage wave), deprecated items, and types of crates without an area.
+
+### 7.3 Tests
+
+Each area crate has a generated test for every function (`generated_tests.rs`): called with
+zeros, `NULL` and the handle `0`, it returns a status and never unwinds, and a function that
+needs a handle, the UI thread or an out-parameter fails. `ferroui-capi-controls` has hand-written
+tests of each mapping (handles, C structs both ways, enumerations, text in and out, the thread
+and type checks) on a UI thread with real objects.

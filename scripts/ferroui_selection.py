@@ -6,7 +6,9 @@ bindings of one manifest agree on its fingerprint.
 A manifest names classes (`classes`) and, optionally, the groups of calls of the ABI it uses
 (`abi`, a subset of `GROUPS`; all of them when it is left out). The core calls (handles, IDs,
 values, events, the application and the thread) are always there. It can also list the
-`properties` and `events` the application uses, which narrow its generated bindings. A manifest
+`properties` and `events` the application uses, which narrow its generated bindings, and the
+generated functions it calls (`functions`, docs/c-abi-generator.md, section 7): those are
+exported, and the library is built with the areas that hold them and no other (#2118). A manifest
 can be collected from the sources of the application (`scripts/capi/collect_manifest.py`).
 """
 
@@ -77,10 +79,30 @@ class AppSelection:
         self.groups = sorted(set(groups))
         self.functions = sorted(function["name"] for function in model["abi"]["functions"]
                                 if group_of(function["name"]) in ("core", *self.groups))
-        self.exports = sorted(self.functions + self.entries)
+        # The generated functions the manifest names, and the areas (with the areas they use)
+        # that hold them.
+        areas = {area["name"]: area for area in model.get("areas", [])}
+        owner = {name: area["name"] for area in areas.values() for name in area["functions"]}
+        self.generated = sorted(set(manifest.get("functions", [])))
+        unknown = [name for name in self.generated if name not in owner]
+        if unknown:
+            raise SystemExit(f"the manifest names {unknown} under `functions`, not generated functions of the model")
+        selected = set()
+        for name in self.generated:
+            pending = [owner[name]]
+            while pending:
+                area = pending.pop()
+                if area not in selected:
+                    selected.add(area)
+                    pending.extend(areas[area].get("uses", []))
+        self.areas = sorted(selected)
+        self.exports = sorted(self.functions + self.entries + self.generated)
         # The model the IDs come from, the classes and the calls: what a binding and a library of
         # the selection have to agree on.
-        self.fingerprint = fnv1a("\n".join(["model", str(model["fingerprint"]), "classes", *self.classes,
-                                            "groups", *self.groups]))
+        parts = ["model", str(model["fingerprint"]), "classes", *self.classes, "groups", *self.groups]
+        if self.generated:
+            # Only then: a selection without generated functions keeps the fingerprint it had.
+            parts += ["functions", *self.generated]
+        self.fingerprint = fnv1a("\n".join(parts))
         if self.fingerprint == 0:
             self.fingerprint = 1  # 0 is the library of every class and call

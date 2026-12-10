@@ -930,7 +930,9 @@ python3 scripts/capi/app_library.py app/ferroui.json --out app/ferroui-library -
 
 The manifest names the classes (`classes`) and, optionally, the groups of calls the application
 uses (`abi`: any of `frames`, `signals`, `controls`; all three when it is left out; the core calls
-are always there). The generator writes:
+are always there), and the generated functions it calls (`functions`: then the library is
+`ferroui-capi-app` with the areas of those functions and no other, and exactly those functions are
+exported; docs/c-abi-generator.md, section 7). The generator writes:
 
 | File | For | What |
 | --- | --- | --- |

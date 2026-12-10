@@ -1,0 +1,262 @@
+//! What the generated functions of the C ABI share (docs/c-abi-generator.md, section 7; #2096):
+//! the boundary every exported function goes through, the check of the UI thread, the handle of
+//! an object, strings in and out, and out-parameters. The generated functions live in the area
+//! crates (`ferroui-capi-base`, `ferroui-capi-controls`, ...), which depend on this crate; each is
+//! a small non-generic function over these helpers, so the panic boundary, the thread check and
+//! the error messages are compiled once, not once per function (#2118).
+//!
+//! Nothing here is a root: no table names a generated function, and a library that links no area
+//! crate links none of this beyond what the hand-written calls already use.
+
+use crate::error::{status, Error};
+use crate::{handles, strings, thread};
+use ferroui_base::{FerroObject, ObjectType, Ref};
+use std::ffi::c_char;
+
+pub use crate::{
+    FerroHandle, FerroStatus, FERRO_BUFFER_TOO_SMALL, FERRO_ERROR, FERRO_INVALID_ARGUMENT,
+    FERRO_NULL_POINTER, FERRO_OK, FERRO_TYPE_MISMATCH,
+};
+
+/// The failure of a generated function: a status and its message.
+pub struct Fault(Error);
+
+impl From<Error> for Fault {
+    #[inline]
+    fn from(error: Error) -> Self {
+        Fault(error)
+    }
+}
+
+/// The result of the body of a generated function.
+pub type Outcome<T> = Result<T, Fault>;
+
+/// Runs the body of a generated function: `Ok` is [`FERRO_OK`], a failure is recorded as the
+/// last error of the thread and its status returned, and a panic never unwinds into the caller.
+#[inline]
+pub fn run(body: impl FnOnce() -> Outcome<()>) -> FerroStatus {
+    status(|| body().map_err(|fault| fault.0))
+}
+
+/// A failure with a status and a fixed message (no text is formatted).
+#[cold]
+pub fn fault(code: FerroStatus, message: &'static str) -> Fault {
+    Fault(Error::new(code, message))
+}
+
+/// A failure of a framework call that returned an error, with the text of the error.
+#[cold]
+pub fn failed_display(error: &dyn std::fmt::Display) -> Fault {
+    Fault(Error::new(FERRO_ERROR, error.to_string()))
+}
+
+/// A failure of a framework call that returned an error that has no text, with its debug form.
+#[cold]
+pub fn failed_debug(error: &dyn std::fmt::Debug) -> Fault {
+    Fault(Error::new(FERRO_ERROR, format!("{error:?}")))
+}
+
+/// Fails unless the calling thread is the UI thread.
+#[inline]
+pub fn ui() -> Outcome<()> {
+    thread::check().map_err(Fault)
+}
+
+/// The object of `handle` as a `T`: the UI thread, a valid handle, an object of the class.
+#[inline]
+pub fn object<T: ObjectType>(handle: FerroHandle) -> Outcome<Ref<T>> {
+    thread::check()?;
+    let object = handles::get(handle)?;
+    object.cast::<T>().ok_or_else(mismatch)
+}
+
+/// The object of `handle` as a `T`, or `None` for the handle `0`.
+#[inline]
+pub fn optional_object<T: ObjectType>(handle: FerroHandle) -> Outcome<Option<Ref<T>>> {
+    if handle == 0 {
+        thread::check()?;
+        Ok(None)
+    } else {
+        object::<T>(handle).map(Some)
+    }
+}
+
+#[cold]
+fn mismatch() -> Fault {
+    fault(
+        FERRO_TYPE_MISMATCH,
+        "the object is not of the class the function is for",
+    )
+}
+
+/// A handle of `object`, with one reference counted (the caller releases it).
+#[inline]
+pub fn handle<T: ObjectType>(object: &Ref<T>) -> Outcome<FerroHandle> {
+    Ok(handles::insert(object.clone().upcast::<FerroObject>())?)
+}
+
+/// A handle of `object`, or `0` for `None`.
+#[inline]
+pub fn optional_handle<T: ObjectType>(object: Option<&Ref<T>>) -> Outcome<FerroHandle> {
+    object.map_or(Ok(0), handle)
+}
+
+/// UTF-8 text with a length (a negative length: up to the NUL), borrowed for the call.
+///
+/// # Safety
+/// `text` is `NULL` with a length of `0`, or points at the text, as `ferro_set_str` documents.
+#[inline]
+pub unsafe fn text<'a>(text: *const c_char, length: i64) -> Outcome<&'a str> {
+    // SAFETY: the caller's promise.
+    Ok(unsafe { strings::borrowed(text, length) }?)
+}
+
+/// A value the caller passes by pointer.
+///
+/// # Safety
+/// `value` is `NULL` or points at a `T` that stays valid for `'a`.
+#[inline]
+pub unsafe fn value<'a, T>(value: *const T) -> Outcome<&'a T> {
+    // SAFETY: the caller's promise.
+    unsafe { value.as_ref() }.ok_or_else(|| fault(FERRO_NULL_POINTER, "a pointer argument is NULL"))
+}
+
+/// An index or a count from an `int64_t`.
+#[inline]
+pub fn index(value: i64) -> Outcome<usize> {
+    usize::try_from(value)
+        .map_err(|_| fault(FERRO_INVALID_ARGUMENT, "a count or an index is negative"))
+}
+
+/// A signed index or offset from an `int64_t`.
+#[inline]
+pub fn signed_index(value: i64) -> Outcome<isize> {
+    isize::try_from(value).map_err(|_| fault(FERRO_INVALID_ARGUMENT, "an offset is out of range"))
+}
+
+/// An `int64_t` from an index or a count (saturated).
+#[inline]
+pub fn count(value: usize) -> i64 {
+    i64::try_from(value).unwrap_or(i64::MAX)
+}
+
+/// A character from its code point.
+#[inline]
+pub fn character(value: u32) -> Outcome<char> {
+    char::from_u32(value).ok_or_else(|| {
+        fault(
+            FERRO_INVALID_ARGUMENT,
+            "the value is not a Unicode scalar value",
+        )
+    })
+}
+
+/// A duration from microseconds.
+#[inline]
+pub fn duration(microseconds: i64) -> Outcome<std::time::Duration> {
+    u64::try_from(microseconds)
+        .map(std::time::Duration::from_micros)
+        .map_err(|_| fault(FERRO_INVALID_ARGUMENT, "a duration is negative"))
+}
+
+/// Microseconds from a duration (saturated).
+#[inline]
+pub fn microseconds(duration: std::time::Duration) -> i64 {
+    i64::try_from(duration.as_micros()).unwrap_or(i64::MAX)
+}
+
+/// An out-parameter the function writes: checked for `NULL` before the call it reports on.
+pub struct Out<T>(*mut T);
+
+impl<T> Out<T> {
+    /// Writes the value.
+    #[inline]
+    pub fn set(self, value: T) {
+        // SAFETY: checked for NULL when it was made; the caller passed a pointer to a `T`.
+        unsafe { self.0.write(value) }
+    }
+}
+
+/// An out-parameter that must not be `NULL`.
+///
+/// # Safety
+/// `pointer` is `NULL` or points at a writable `T`.
+#[inline]
+pub unsafe fn out<T>(pointer: *mut T) -> Outcome<Out<T>> {
+    if pointer.is_null() {
+        Err(fault(FERRO_NULL_POINTER, "an out-parameter is NULL"))
+    } else {
+        Ok(Out(pointer))
+    }
+}
+
+/// An out-parameter that may be `NULL` (then nothing is written).
+///
+/// # Safety
+/// `pointer` is `NULL` or points at a writable `T`.
+#[inline]
+pub unsafe fn optional_out<T>(pointer: *mut T) -> Option<Out<T>> {
+    (!pointer.is_null()).then_some(Out(pointer))
+}
+
+/// A caller-provided buffer for text (the two-call form of `ferro_get_str`): `buffer` has
+/// `capacity` bytes (`NULL` with `0` asks for the length only), `length` (may be `NULL`) gets the
+/// length in bytes without the NUL.
+pub struct TextOut {
+    buffer: *mut c_char,
+    capacity: usize,
+    length: *mut i64,
+}
+
+/// Checks a caller-provided text buffer before the call.
+///
+/// # Safety
+/// `buffer` is `NULL` or points at `capacity` writable bytes; `length` is `NULL` or points at a
+/// writable `int64_t`.
+#[inline]
+pub unsafe fn text_out(buffer: *mut c_char, capacity: i64, length: *mut i64) -> Outcome<TextOut> {
+    let capacity = usize::try_from(capacity)
+        .map_err(|_| fault(FERRO_INVALID_ARGUMENT, "the capacity is negative"))?;
+    if buffer.is_null() && capacity > 0 {
+        return Err(fault(FERRO_NULL_POINTER, "the buffer is NULL"));
+    }
+    Ok(TextOut {
+        buffer,
+        capacity,
+        length,
+    })
+}
+
+impl TextOut {
+    /// Writes the text with a NUL, and its length; [`FERRO_BUFFER_TOO_SMALL`] (with the length
+    /// written) when the text and its NUL do not fit.
+    #[inline]
+    pub fn set(self, text: &str) -> Outcome<()> {
+        if !self.length.is_null() {
+            // SAFETY: checked for NULL; the caller passes a pointer to an `int64_t`.
+            unsafe { self.length.write(count(text.len())) };
+        }
+        if text.len() + 1 > self.capacity {
+            return Err(fault(
+                FERRO_BUFFER_TOO_SMALL,
+                "the buffer is too small for the text and its NUL",
+            ));
+        }
+        // SAFETY: the buffer has `capacity` bytes, and the text and its NUL fit in them.
+        unsafe {
+            std::ptr::copy_nonoverlapping(text.as_ptr(), self.buffer.cast::<u8>(), text.len());
+            self.buffer.add(text.len()).write(0);
+        }
+        Ok(())
+    }
+
+    /// Writes optional text: `present` (may be `NULL`) says whether there is any; no text writes
+    /// a length of `0` and an empty string where the buffer has room.
+    #[inline]
+    pub fn set_optional(self, text: Option<&str>, present: Option<Out<bool>>) -> Outcome<()> {
+        if let Some(present) = present {
+            present.set(text.is_some());
+        }
+        self.set(text.unwrap_or_default())
+    }
+}

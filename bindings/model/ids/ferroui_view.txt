@@ -3126,3 +3126,5 @@
 3125	method ferroui_view::LinearGradient::opacity
 3126	method ferroui_view::LinearGradient::spread_method
 3127	method ferroui_view::LinearGradient::to_brush
+3128	function ferroui_view::inspect::open_inspector
+3129	function ferroui_view::inspect::attach_inspector

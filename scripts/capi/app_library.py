@@ -4,7 +4,8 @@
     python3 scripts/capi/app_library.py <ferroui.json> [--out <dir>] [--build] [--profile release]
 
 Reads the manifest of an application (the `ferroui.json` of its bindings: the `classes` it uses
-and, optionally, the groups of calls `abi`; scripts/ferroui_selection.py) and writes, in `--out`
+and, optionally, the groups of calls `abi` and the generated functions `functions`;
+scripts/ferroui_selection.py) and writes, in `--out`
 (default: `ferroui-library/` beside the manifest):
 
 - `exports.txt`: the exported symbols list of macOS (`-Wl,-exported_symbols_list,exports.txt`);
@@ -96,9 +97,20 @@ def write(path, text):
         file.write(text)
 
 
-def cargo_command(profile, options):
-    command = [os.environ.get("CARGO", "cargo"), "rustc", "--locked", "--profile", profile, "-p", "ferroui-capi",
-               "--lib", "--crate-type", "staticlib", *FEATURES]
+def package_of(selection):
+    """The package of the library and its Cargo features: `ferroui-capi` (the core) for a selection
+    without generated functions, `ferroui-capi-app` with the areas of the selection otherwise
+    (docs/c-abi-generator.md, section 7; #2118)."""
+    if not selection.areas:
+        return "ferroui-capi", "libferroui_capi.a", list(FEATURES)
+    features = ",".join(["desktop"] + [f"area-{area}" for area in selection.areas])
+    return "ferroui-capi-app", "libferroui_capi_app.a", ["--no-default-features", "--features", features]
+
+
+def cargo_command(profile, options, selection):
+    package, _, features = package_of(selection)
+    command = [os.environ.get("CARGO", "cargo"), "rustc", "--locked", "--profile", profile, "-p", package,
+               "--lib", "--crate-type", "staticlib", *features]
     for value in options.cargo_config:
         command += ["--config", value]
     return command + ["--", "--print", "native-static-libs"]
@@ -109,7 +121,7 @@ def build(selection, out, options):
     if sys.platform != "darwin":
         raise SystemExit("--build links the shared library on macOS; selection.json has the commands of the others")
     env = dict(os.environ, FERROUI_CAPI_SELECTION=str(selection.fingerprint))
-    command = cargo_command(options.profile, options)
+    command = cargo_command(options.profile, options, selection)
     print("+ FERROUI_CAPI_SELECTION=%d %s" % (selection.fingerprint, " ".join(command)), flush=True)
     result = subprocess.run(command, cwd=ROOT, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if result.returncode != 0:
@@ -122,7 +134,7 @@ def build(selection, out, options):
     native = found[-1].split()
     target = os.environ.get("CARGO_TARGET_DIR") or os.path.join(ROOT, "target")
     archive = os.path.join(out, "libferroui_capi.a")
-    shutil.copy(os.path.join(target, options.profile, "libferroui_capi.a"), archive)
+    shutil.copy(os.path.join(target, options.profile, package_of(selection)[1]), archive)
     dylib = os.path.join(out, "libferroui_capi.dylib")
     # Each export is also an undefined symbol of the link, so that the members of the archive that
     # define it are loaded; the list then keeps only those exported.
@@ -172,15 +184,18 @@ def main():
         "classes": selection.classes,
         "entries": selection.entries,
         "groups": selection.groups,
+        "functions": selection.generated,
+        "areas": selection.areas,
         # What the manifest lists for its bindings; the library keeps the names of the model.
         "properties": None if selection.properties is None else sorted(selection.properties),
         "events": None if selection.events is None else sorted(selection.events),
         "theme_units": {"ambient": ambient, "selection": units},
         "exports": len(selection.exports),
-        "cargo_features": FEATURES,
+        "package": package_of(selection)[0],
+        "cargo_features": package_of(selection)[2],
         "environment": {"FERROUI_CAPI_SELECTION": str(selection.fingerprint)},
         "commands": {
-            "static library": " ".join(cargo_command(options.profile, options)),
+            "static library": " ".join(cargo_command(options.profile, options, selection)),
             "macOS": "cc -dynamiclib -install_name @rpath/libferroui_capi.dylib -Wl,-exported_symbols_list,exports.txt "
                      "-Wl,-dead_strip -Wl,-u,_<each export> libferroui_capi.a <native libraries>",
             "Linux": "cc -shared -o libferroui_capi.so -Wl,--version-script=exports.map -Wl,--gc-sections "

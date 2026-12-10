@@ -32,4 +32,5 @@ pub mod items;
 pub mod json;
 pub mod model;
 pub mod shape;
+pub mod shims;
 pub mod workspace;

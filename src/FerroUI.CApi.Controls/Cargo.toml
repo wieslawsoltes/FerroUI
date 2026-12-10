@@ -1,0 +1,30 @@
+[package]
+name = "ferroui-capi-controls"
+description = "The generated C ABI of ferroui-controls: typed functions, C structs and the constants of enumerations, over the core of ferroui-capi"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+# Built into a library of the C ABI by ferroui-capi-app when an application selects one of its
+# functions (docs/c-abi-generator.md, section 7; #2118). Published with the release of the
+# generated ABI.
+publish = false
+autobenches = false
+
+[lib]
+path = "lib.rs"
+
+# Generated functions against the hand-written calls of the same shape (#2108).
+[[bench]]
+name = "generated_pairs"
+path = "benches/generated_pairs.rs"
+harness = false
+
+[dependencies]
+# By path: a dependency of the workspace keeps its default features (the desktop platform).
+ferroui-capi = { path = "../FerroUI.CApi", default-features = false }
+ferroui-base = { workspace = true }
+ferroui-controls = { workspace = true }
+# The C structs and enumerations of the base crate its functions use.
+ferroui-capi-base = { path = "../FerroUI.CApi.Base" }

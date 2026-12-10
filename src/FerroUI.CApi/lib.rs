@@ -60,6 +60,8 @@ mod handles;
 mod ids;
 mod markup;
 mod signals;
+// What the generated functions of the area crates share (docs/c-abi-generator.md, #2096).
+pub mod shim;
 mod strings;
 mod thread;
 mod timer;
