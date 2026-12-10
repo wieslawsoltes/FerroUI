@@ -576,7 +576,7 @@ mod views {
             let host = dom_helper::get_element_by_id(id, &BrowserWindowingPlatform::global_this())
                 .ok_or_else(|| Error::new(crate::FERRO_NOT_FOUND, format!("the page has no element {id}")))?;
             let view = ferroui_browser::FerroView::with_host(host);
-            return Ok(HostView { root: view.top_level().upcast(), native: parent as usize, kind: Kind::Browser(view) });
+            return Ok(HostView { root: view.top_level(), native: parent as usize, kind: Kind::Browser(view) });
         }
         Err(Error::new(
             FERRO_NOT_SUPPORTED,
