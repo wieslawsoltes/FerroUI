@@ -1346,10 +1346,17 @@ pub unsafe extern "C" fn ferro_template_part(object: FerroHandle, name: *const c
 
 // ---- drawing -----------------------------------------------------------------------------------
 
+/// A context of a render callback: the context, the states pushed on it through the ABI, and the
+/// object that renders.
+type DrawingTarget = (*mut DrawingContext<'static>, Vec<PushedState>, *const FerroObject);
+
+/// A brush of the drawing calls, and its immutable form when it has one.
+type DrawingBrush = (Rc<dyn IBrush>, Option<Rc<dyn IImmutableBrush>>);
+
 /// The drawing contexts of the render callbacks that run (innermost last) with what each pushed
 /// and the object that renders, and the brushes and pens made for drawing.
 struct Drawing {
-    contexts: Vec<(*mut DrawingContext<'static>, Vec<PushedState>, *const FerroObject)>,
+    contexts: Vec<DrawingTarget>,
     brushes: Vec<(DrawingKey, Rc<dyn IBrush>, Option<Rc<dyn IImmutableBrush>>)>,
     pens: Vec<(DrawingKey, Rc<dyn IPen>)>,
 }
@@ -1399,7 +1406,7 @@ fn not_drawing_id(id: i64) -> Error {
 }
 
 /// The brush of an ID of the drawing calls, and its immutable form when it has one.
-pub(crate) fn brush_of(id: i64) -> Result<(Rc<dyn IBrush>, Option<Rc<dyn IImmutableBrush>>)> {
+pub(crate) fn brush_of(id: i64) -> Result<DrawingBrush> {
     DRAWING
         .with(|drawing| {
             usize::try_from(id - 1).ok().and_then(|index| drawing.brushes.get(index)).map(|(_, b, i)| (b.clone(), i.clone()))
