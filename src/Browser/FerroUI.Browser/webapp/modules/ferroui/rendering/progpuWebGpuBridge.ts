@@ -44,9 +44,29 @@ interface GpuDeviceLike {
     createRenderBundleEncoder: (desc: any) => any;
 }
 
+interface GpuAdapterInfoLike {
+    vendor?: string;
+    architecture?: string;
+    device?: string;
+    description?: string;
+    isFallbackAdapter?: boolean;
+}
+
 interface GpuAdapterLike {
     limits?: GpuLimitsLike;
+    info?: GpuAdapterInfoLike;
     requestDevice: (desc?: any) => Promise<GpuDeviceLike | null>;
+}
+
+/**
+ * What the loader of the page (scripts/browser/threads/ferroui-loader.js, `startEarlyWebGpu`) leaves
+ * in `__ferrouiEarlyWebGpuDevice`: a device it asked for while the module was downloading, with the
+ * information of its adapter and whether that adapter was asked for with `forceFallbackAdapter`.
+ */
+interface EarlyWebGpuDevice {
+    device: GpuDeviceLike;
+    info?: GpuAdapterInfoLike;
+    forcedFallback?: boolean;
 }
 
 interface NavigatorGpuLike {
@@ -345,6 +365,20 @@ function readStringPadded4(view: DataView, heapU8: Uint8Array, offset: number, d
     return { text, nextOffset: start + align4(len) };
 }
 
+/**
+ * Whether a device runs on a software adapter (SwiftShader, llvmpipe, WARP and the like): the adapter
+ * says so, or it was the one `forceFallbackAdapter` gave. The same test for a device the bridge asks
+ * for and for one the loader asked for early.
+ */
+function isSoftwareAdapter(info: GpuAdapterInfoLike | undefined, forcedFallback: boolean): boolean {
+    const description = [info?.vendor, info?.architecture, info?.device, info?.description]
+        .filter((part): part is string => typeof part === "string" && part.length > 0)
+        .join(" ");
+    return forcedFallback ||
+        Boolean(info?.isFallbackAdapter) ||
+        /swiftshader|llvmpipe|lavapipe|software|microsoft basic render|warp/i.test(description);
+}
+
 function getNavigatorGpu(): NavigatorGpuLike | undefined {
     return (globalThis.navigator as (Navigator & { gpu?: NavigatorGpuLike }) | undefined)?.gpu;
 }
@@ -386,6 +420,11 @@ export class ProGpuWebGpuBridge {
     public packetsSubmitted = 0;
     public commandsExecuted = 0;
     public pipelinesCreated = 0;
+    /**
+     * The render pipelines of `pipelinesCreated` that were made by packets of the idle prewarm (the
+     * packets with `PGPU_FLAG_ASYNC_PIPELINES`), not for a frame.
+     */
+    public pipelinesPrewarmed = 0;
     public shadersCreated = 0;
     public texturesCreated = 0;
     public texturePixelsUploaded = 0;
@@ -422,14 +461,22 @@ export class ProGpuWebGpuBridge {
             try {
                 let device: GpuDeviceLike | null = null;
                 const earlyPromise = (globalThis as Record<string, unknown>).__ferrouiEarlyWebGpuDevice as
-                    | Promise<GpuDeviceLike | null>
+                    | Promise<EarlyWebGpuDevice | null>
                     | undefined;
                 if (earlyPromise != null) {
                     delete (globalThis as Record<string, unknown>).__ferrouiEarlyWebGpuDevice;
+                    let early: EarlyWebGpuDevice | null = null;
                     try {
-                        device = await earlyPromise;
+                        early = await earlyPromise;
                     } catch {
-                        device = null;
+                        early = null;
+                    }
+                    if (early?.device != null) {
+                        device = early.device;
+                        // The adapter of a device the loader asked for is classified as that of one
+                        // asked for here: on a software adapter the idle prewarm of pipelines stays
+                        // off (targets.rs, `schedule_idle_prewarm`).
+                        this.fallbackAdapter = isSoftwareAdapter(early.info, early.forcedFallback === true);
                     }
                 }
                 if (device == null) {
@@ -443,15 +490,7 @@ export class ProGpuWebGpuBridge {
                         console.error("[ProGPU.WebGPU] navigator.gpu.requestAdapter returned null");
                         return false;
                     }
-                    const info = (adapter as any).info as
-                        | { vendor?: string; architecture?: string; device?: string; description?: string; isFallbackAdapter?: boolean }
-                        | undefined;
-                    const adapterDesc = [info?.vendor, info?.architecture, info?.device, info?.description]
-                        .filter((part): part is string => typeof part === "string" && part.length > 0)
-                        .join(" ");
-                    this.fallbackAdapter = usedFallback ||
-                        Boolean(info?.isFallbackAdapter) ||
-                        /swiftshader|llvmpipe|lavapipe|software|microsoft basic render|warp/i.test(adapterDesc);
+                    this.fallbackAdapter = isSoftwareAdapter(adapter.info, usedFallback);
                     const adapterMaxDim = adapter.limits?.maxTextureDimension2D;
                     if (typeof adapterMaxDim === "number" && adapterMaxDim > 8192) {
                         try {
@@ -1296,6 +1335,9 @@ export class ProGpuWebGpuBridge {
                     desc.fragment = fragment;
                 }
                 this.pipelinesCreated++;
+                if (this.asyncPipelineMode) {
+                    this.pipelinesPrewarmed++;
+                }
                 if (this.asyncPipelineMode && typeof device.createRenderPipelineAsync === "function") {
                     this.pendingAsyncPipelines.set(h, { kind: "render", desc });
                     void device.createRenderPipelineAsync(desc).then(
