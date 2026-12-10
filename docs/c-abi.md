@@ -1225,10 +1225,10 @@ The rules:
   field or a rectangle that is not one, `FERRO_BUFFER_TOO_SMALL` for a stride shorter than a row.
 
 **For a later part of the ABI that shares memory** (the frames of a headless window, #2042): the
-object is any object with a handle; the crate implements `BufferSource` for it (`buffers.rs`: `lock`
+object is any object with a handle; the crate implements `BufferProvider` for it (`buffers.rs`: `lock`
 gives an `ILockedFramebuffer` of the framework, `unlocked(written)` raises the generation and
 invalidates, `generation` reads it) and registers a function that answers for the objects of its kind
-with `register_source` the first time it makes one. The structure, the calls, the token and the rules
+with `register_provider` the first time it makes one. The structure, the calls, the token and the rules
 above stay the same, so a binding wraps the pattern once (a `BufferLock` with its release in a
 destructor, a `with` block, a `defer`).
 
@@ -1244,7 +1244,7 @@ destructor, a `with` block, a `defer`).
 
 A bitmap is an object: its handle counts references and is released with `ferro_release`, and it goes
 into properties with `ferro_set_handle`. It converts to the image interfaces of the framework, so it is
-the `Source` of an `Image` and of an `ImageBrush`:
+shown by an `Image` and by an `ImageBrush`:
 
 ```c
 FerroHandle bitmap = ferro_bitmap_create(64, 64, (int32_t)ferro_bitmap_native_format(), FERRO_ALPHA_PREMUL);
@@ -1261,7 +1261,7 @@ ferro_buffer_release(lock);                          /* the image shows the new 
 
 Bitmaps belong to the renderer of the platform: without one (a library without the desktop platform,
 or before the application is set up) they are `FERRO_NOT_SUPPORTED`, never a crash. The first bitmap
-registers the conversions and the buffer source; a program that makes none links and registers
+registers the conversions and the buffer provider; a program that makes none links and registers
 nothing of it.
 
 ### 20.3 Drawing an image in a render callback
@@ -1272,7 +1272,7 @@ FerroStatus ferro_draw_image(int64_t context, FerroHandle image,
                              double x, double y, double width, double height, int32_t interpolation);
 ```
 
-draws a part of an image (a source width or height that is not positive draws all of it) into a
+draws a part of an image (a part whose width or height is not positive is all of it) into a
 rectangle, with `FERRO_INTERPOLATION_DEFAULT` (the render options of the element), `_NONE` (the
 nearest pixel: pixel art, a zoomed view), `_LOW`, `_MEDIUM` or `_HIGH`. `image` is a bitmap or an
 object of an image class of the framework (`CroppedBitmap`, `DrawingImage`). The image is recorded
@@ -1285,7 +1285,7 @@ released, as an `Image` that shows it is.
 `src/FerroUI.CApi/tests/images_tests.rs` runs the calls with a renderer of the test that keeps
 bitmaps in memory: the layout of `FerroBuffer`, a lock that writes in place and its generation, a
 second lock refused, a lock that outlives the handle, the copies in and out of a rectangle, bitmaps
-from pixels and from encoded bytes (read-only unless writeable), a bitmap as the source of an `Image`
+from pixels and from encoded bytes (read-only unless writeable), a bitmap shown by an `Image`
 and an `ImageBrush` and the invalidation of what shows it, `ferro_draw_image` recorded from a render
 callback, the checks of arguments and of the thread. `test_images` of `samples/CApi/abi_test.c` checks
 the layout from C and the rules without a renderer. `samples/CApi/pixels.c` (`make -C samples/CApi
