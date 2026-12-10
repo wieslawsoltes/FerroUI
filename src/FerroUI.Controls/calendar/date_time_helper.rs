@@ -44,11 +44,6 @@ impl DateTimeHelper {
         (dt1.year() - dt2.year()) * 12 + (dt1.month() - dt2.month())
     }
 
-    /// The first year of the decade of a date.
-    pub(crate) fn decade_of_date(date: DateTime) -> i32 {
-        date.year() - (date.year() % 10)
-    }
-
     /// The first day of the month of a date, at midnight.
     pub(crate) fn discard_day_time(d: DateTime) -> DateTime {
         DateTime::new_with_time(d.year(), d.month(), 1, 0, 0, 0)
@@ -57,11 +52,6 @@ impl DateTimeHelper {
     /// The date of a value, at midnight.
     pub(crate) fn discard_time(d: DateTime) -> DateTime {
         d.date()
-    }
-
-    /// The last year of the decade of a date.
-    pub(crate) fn end_of_decade(date: DateTime) -> i32 {
-        Self::decade_of_date(date) + 9
     }
 
     /// The date and time conventions of the current culture.

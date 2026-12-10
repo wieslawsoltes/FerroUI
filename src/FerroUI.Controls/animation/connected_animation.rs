@@ -351,11 +351,6 @@ impl ConnectedAnimation {
         }
     }
 
-    // Exposed to the crate so tests can verify the disposal state.
-    pub(crate) fn is_disposed(&self) -> bool {
-        self.disposed.get()
-    }
-
     /// Releases all resources and cancels the animation if it is in flight.
     /// The [`completed`](Self::completed) event is raised with `cancelled`
     /// set only when the animation was actively running at dispose time.

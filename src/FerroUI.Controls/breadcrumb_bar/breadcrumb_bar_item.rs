@@ -303,13 +303,8 @@ impl BreadcrumbBarItem {
         self.is_last_item.get()
     }
 
-    #[cfg(test)]
-    /// The index of the item from 1 (0 for the ellipsis item).
-    pub(crate) fn index(&self) -> u32 {
-        self.index.get()
-    }
-
     /// The button of the crumb, once the template is applied.
+    #[cfg(test)]
     pub(crate) fn item_button(&self) -> Option<Ref<Button>> {
         self.parts.borrow().button.clone()
     }

@@ -1788,6 +1788,8 @@ impl PopupOpenState {
         template_applied_subscription: Rc<dyn IDisposable>,
     ) -> Self {
         static NEXT_OPENING: AtomicU64 = AtomicU64::new(1);
+        // `fetch_update` is the name on the workspace Rust 1.89 baseline (`try_update` is newer).
+        #[allow(deprecated)]
         let opening_sequence = NEXT_OPENING
             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |value| value.checked_add(1))
             .expect("popup opening sequence exhausted");

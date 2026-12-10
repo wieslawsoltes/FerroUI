@@ -969,7 +969,6 @@ mod in_process_drag_source {
     use std::cell::{Cell, RefCell};
     use std::rc::Rc;
     use std::task::{Context, Poll, Waker};
-use url::Url;
 
     struct CountingDataTransfer {
         inner: Rc<DataTransfer>,

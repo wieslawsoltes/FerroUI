@@ -53,7 +53,6 @@ fn identity(peer: &Ref<AutomationPeer>) -> usize {
 #[test]
 fn public_text_edit_metadata_preserves_existing_peer_events_and_calls_typed_members() {
     use ferroui_base::metadata::{from_markup_value, into_markup_value};
-    use ferroui_base::StaticType;
 
     let _scope = test_scope();
     let sink = install_sink();

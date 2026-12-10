@@ -53,6 +53,7 @@ impl ScrollBarController {
     }
 
     /// The scroll bar.
+    #[cfg(test)]
     pub(crate) fn scroll_bar(&self) -> &Ref<ScrollBar> {
         &self.scroll_bar
     }

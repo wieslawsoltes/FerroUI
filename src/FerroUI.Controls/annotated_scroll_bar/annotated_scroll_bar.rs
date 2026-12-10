@@ -403,12 +403,6 @@ impl AnnotatedScrollBar {
         }))
     }
 
-    /// The factor from a scroll offset to an offset on the rail
-    /// (`m_scrollOffsetToLabelOffsetFactor`).
-    pub(crate) fn scroll_offset_to_label_offset_factor(&self) -> f64 {
-        self.scroll_offset_to_label_offset_factor.get()
-    }
-
     fn on_labels_collection_changed(&self) {
         if let Some(labels_grid) = self.parts.borrow().labels_grid.clone() {
             labels_grid.children().clear();

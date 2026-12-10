@@ -49,7 +49,6 @@ struct Parts {
     right_padding: Option<Ref<Control>>,
     back: Option<(Ref<Button>, RoutedEventHandlerToken)>,
     toggle: Option<(Ref<Button>, RoutedEventHandlerToken)>,
-    icon: Option<Ref<Control>>,
     left_header: Option<Ref<Control>>,
     content_grid: Option<Ref<Control>>,
     content: Option<Ref<Control>>,
@@ -211,7 +210,6 @@ impl TemplatedControlImpl for TitleBar {
         let mut parts = Parts {
             left_padding: scope.find_as::<Control>("LeftPaddingColumn"),
             right_padding: scope.find_as::<Control>("RightPaddingColumn"),
-            icon: scope.find_as::<Control>("PART_Icon"),
             left_header: scope.find_as::<Control>("PART_LeftHeaderPresenter"),
             content_grid: scope.find_as::<Control>("PART_ContentPresenterGrid"),
             content: scope.find_as::<Control>("PART_ContentPresenter"),

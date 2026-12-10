@@ -48,7 +48,7 @@ mod tests {
     use crate::Window;
     use ferroui_base::platform::storage::{FallbackStorageProvider, FilePickerOpenOptions, StorageProviderFactory};
     use ferroui_base::threading::Dispatcher;
-    use ferroui_base::{BoxedValue, Upcast};
+    use ferroui_base::BoxedValue;
     use std::cell::{Cell, RefCell};
 
     /// A factory of providers that answer as a managed one would.

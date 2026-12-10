@@ -134,7 +134,7 @@ mod tests {
         let a = InkDrawingAttributes::create_for_pencil();
         let mut b = a;
         b.pencil_opacity = 0.8;
-        assert_eq!(a.pencil_opacity, 0.5);
+        assert_eq!((a.pencil_opacity, b.pencil_opacity), (0.5, 0.8));
         assert_eq!(a.kind, InkDrawingAttributesKind::Pencil);
         assert!(a.validate().is_ok());
     }

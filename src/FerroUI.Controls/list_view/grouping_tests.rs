@@ -8,7 +8,7 @@ use crate::{ItemsSource, ScrollViewer};
 use ferroui_base::collections::FerroList;
 use ferroui_base::layout::Layoutable;
 use ferroui_base::styling::{ControlTheme, Setter};
-use ferroui_base::{BoxedValue, Ref, StaticType as _, Thickness, Vector};
+use ferroui_base::{BoxedValue, Ref, Thickness, Vector};
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -49,7 +49,8 @@ impl Grouped {
         let panel = list.items_panel_root().unwrap().cast::<ItemsStackPanel>().unwrap();
         configure(&panel, &style);
         root.layout_manager().execute_layout_pass();
-        let scroll = list.get_template_children().into_iter().find_map(|child| child.cast::<ScrollViewer>()).unwrap();
+        let scroll =
+            list.get_template_descendants().into_iter().find_map(|child| child.cast::<ScrollViewer>()).unwrap();
         Self { list, panel, scroll, root }
     }
 

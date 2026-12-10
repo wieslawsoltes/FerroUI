@@ -1,7 +1,7 @@
 //! WinUI's `FlipView` (`FlipView_Partial.cpp`) on `Carousel`: the navigation buttons and when
 //! they show. Paging, keyboard and swipes are those of `Carousel`.
 
-use ferroui_base::animation::{IPageTransition, SlideAxis};
+use ferroui_base::animation::SlideAxis;
 use ferroui_base::input::{InputElementImpl, InputElementImplExt, PointerEventArgs, PointerType};
 use ferroui_base::interactivity::{InteractiveImpl, RoutedEventHandlerToken};
 use ferroui_base::layout::LayoutableImpl;

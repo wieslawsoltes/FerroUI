@@ -13,7 +13,7 @@ use ferroui_base::platform::{
     SystemColors as Scheme,
 };
 use ferroui_base::styling::ThemeVariant;
-use ferroui_base::{Ref, StaticType};
+use ferroui_base::Ref;
 use ferroui_controls::testing::{TestServices, UnitTestApplication, UnitTestApplicationScope};
 use ferroui_controls::{Application, Border, Button, Control, Window};
 use ferroui_markup_xaml_loader::FerroRuntimeXamlLoader;

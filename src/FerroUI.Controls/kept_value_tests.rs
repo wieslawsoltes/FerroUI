@@ -5,7 +5,7 @@
 use crate::{Border, ColumnDefinition, Decorator, GridLength, GridUnitType, RowDefinition};
 use ferroui_base::data::BindingPriority;
 use ferroui_base::media::BackgroundSizing;
-use ferroui_base::{CornerRadius, FerroObjectImplExt, Thickness};
+use ferroui_base::{CornerRadius, Thickness};
 
 #[test]
 fn the_kept_values_of_a_border_follow_local_style_and_cleared_values() {
