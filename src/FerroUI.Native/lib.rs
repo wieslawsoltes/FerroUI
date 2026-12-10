@@ -78,6 +78,8 @@ mod mac_os_activatable_lifetime;
 mod mac_os_mounted_volume_info_provider;
 #[cfg(target_os = "macos")]
 mod mac_os_native_menu_commands;
+#[cfg(all(target_os = "macos", feature = "alerts"))]
+mod mac_os_platform_dialog;
 #[cfg(target_os = "macos")]
 mod mac_os_notifications;
 #[cfg(target_os = "macos")]
@@ -100,6 +102,12 @@ mod predicate_callback;
 #[cfg(target_os = "macos")]
 mod screen_impl;
 #[cfg(target_os = "macos")]
+mod app_notification_manager;
+#[cfg(target_os = "macos")]
+mod badge_notification_manager;
+#[cfg(target_os = "macos")]
+mod jump_list;
+#[cfg(target_os = "macos")]
 mod storage_item;
 
 #[cfg(target_os = "macos")]
@@ -121,6 +129,9 @@ pub use ferro_native_platform_extensions::{FerroNativePlatformOptions, FerroNati
 
 #[cfg(target_os = "macos")]
 pub use self::{
+    app_notification_manager::MacOSAppNotificationManager,
+    badge_notification_manager::MacOSBadgeNotificationManager,
+    jump_list::MacOSJumpList,
     clipboard_impl::ClipboardImpl,
     cursor::{CursorFactory, FerroNativeCursor},
     dispatcher_impl::DispatcherImpl,
