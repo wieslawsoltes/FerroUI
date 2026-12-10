@@ -1353,7 +1353,7 @@ int64_t ferro_draw_stroke(int64_t brush, double thickness, int32_t cap, int32_t 
 
 - Gradients take two stops or more, in the coordinates of the drawing, with `FERRO_SPREAD_PAD`,
   `_REFLECT` or `_REPEAT` beyond their ends.
-- `ferro_draw_brush_object` makes any brush object a brush ID: an `ImageBrush` whose source is a
+- `ferro_draw_brush_object` makes any brush object a brush ID: an `ImageBrush` that shows a
   bitmap (section 20), a gradient brush made with `ferro_create`. The ID keeps the object.
 - A stroke has a brush ID (a solid colour or a gradient), a thickness, caps (`FERRO_CAP_FLAT`,
   `_ROUND`, `_SQUARE`), joins (`FERRO_JOIN_BEVEL`, `_MITER`, `_ROUND`) with a miter limit, and
