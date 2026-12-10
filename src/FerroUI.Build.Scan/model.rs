@@ -1120,6 +1120,20 @@ pub const VALUE_REGISTRATIONS: &[(&str, usize)] = &[
     ("deref", 2),
 ];
 
+/// The registration functions that make one of the registrations of [`VALUE_REGISTRATIONS`]
+/// under a name of their own, with that registration: `register_nullable_enum::<T>()` registers
+/// `Option<T>` as the nullable form of the enumeration `T`, with its tables
+/// (docs/binary-size.md, section 4.36), as `register_nullable::<T>()` does.
+pub const VALUE_REGISTRATION_FORMS: &[(&str, &str)] = &[("nullable_enum", "nullable")];
+
+/// The registration a registration function of the untyped value conversions makes, named
+/// without `register_` (`nullable`, `nullable_enum`), and its number of type arguments: an
+/// entry of [`VALUE_REGISTRATIONS`]. `None` for a function that is no registration.
+pub fn value_registration(function: &str) -> Option<&'static (&'static str, usize)> {
+    let name = VALUE_REGISTRATION_FORMS.iter().find(|(form, _)| *form == function).map_or(function, |(_, registration)| registration);
+    VALUE_REGISTRATIONS.iter().find(|(known, _)| *known == name)
+}
+
 /// A public function of an inherent `impl` block of a type of a crate, as far as the choice
 /// of a call form reads it (9.5.3, form B).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
