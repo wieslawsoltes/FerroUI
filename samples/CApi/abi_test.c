@@ -1,8 +1,8 @@
 /* Tests of the C ABI of FerroUI, from C (docs/c-abi.md, section 9): status codes, the UI thread
  * rule, bad handles, ID lookups, string lengths, values, children, events, posted work, getters
  * with a fallback, timers, the data of the event being handled and the focus, frames, signals
- * shared through memory (section 14), a control written in C (section 15) and asynchronous
- * operations (section 20). No
+ * shared through memory (section 14), a control written in C (section 15), asynchronous
+ * operations (section 20) and the platform services (section 21). No
  * window is opened: the thread is made the UI thread with ferro_init and driven with
  * ferro_run_jobs, so the tests run without a display and without the desktop platform.
  *
@@ -536,6 +536,48 @@ static void test_operations(void) {
     CHECK(completed_count == 2);
 }
 
+static void test_services(void) {
+    /* A data object: text, bytes in a format of the application, a file. */
+    int64_t data = ferro_data_new();
+    CHECK(data > 0);
+    CHECK_STATUS(FERRO_OK, ferro_data_add_text(data, "hello", -1));
+    const uint8_t track[3] = {1, 2, 3};
+    CHECK_STATUS(FERRO_OK, ferro_data_add_bytes(data, FERRO_FORMAT_APPLICATION, "com.example.track", -1, track, 3));
+    CHECK_STATUS(FERRO_INVALID_ARGUMENT, ferro_data_add_bytes(data, FERRO_FORMAT_APPLICATION, "no spaces", -1, track, 3));
+    CHECK_STATUS(FERRO_OK, ferro_data_add_file(data, "/tmp/track.wav", -1));
+    CHECK(strcmp(ferro_data_text(data), "hello") == 0);
+    CHECK(ferro_data_contains(data, FERRO_FORMAT_APPLICATION, "com.example.track", -1));
+    const uint8_t *bytes = NULL;
+    int64_t length = 0;
+    CHECK_STATUS(FERRO_OK, ferro_data_bytes(data, FERRO_FORMAT_APPLICATION, "com.example.track", -1, &bytes, &length));
+    CHECK(length == 3 && bytes[2] == 3);
+    CHECK(ferro_data_file_count(data) == 1);
+    CHECK(strstr(ferro_data_file(data, 0), "track.wav") != NULL);
+    CHECK(ferro_data_format_count(data) == 3);
+    CHECK_STATUS(FERRO_OK, ferro_data_release(data));
+
+    /* The services of a window: an element that is in none is refused at once, and the
+     * clipboard takes the data over all the same. */
+    FerroHandle button = create("Button");
+    CHECK(ferro_clipboard_get_text(button) == FERRO_INVALID_STATE);
+    data = ferro_data_new();
+    CHECK(ferro_clipboard_set(button, data) == FERRO_INVALID_STATE);
+    CHECK_STATUS(FERRO_NOT_FOUND, ferro_data_release(data));
+    CHECK(ferro_pick_files(button, "Open", -1, "Audio|*.wav;*.flac", -1, true) == FERRO_INVALID_STATE);
+    CHECK(ferro_launch_uri(button, "https://example.com", -1) == FERRO_INVALID_STATE);
+    CHECK_STATUS(FERRO_OK, ferro_release(button));
+
+    /* A drag starts from the handler of a pointer press only. */
+    data = ferro_data_new();
+    CHECK(ferro_drag_start(data, FERRO_DRAG_COPY) == FERRO_INVALID_STATE);
+    CHECK(ferro_event_drag_data() == FERRO_INVALID_STATE);
+
+    /* Notifications: the library without the desktop platform has no service of its own. */
+    CHECK(!ferro_notifications_supported());
+    CHECK(ferro_notification_show("Title", -1, NULL, 0, NULL, 0) == FERRO_NOT_SUPPORTED);
+    CHECK_STATUS(FERRO_OK, ferro_notification_on_invoked(NULL, 0));
+}
+
 int main(void) {
     CHECK(ferro_abi_version() == FERRO_ABI_VERSION);
     CHECK(!ferro_is_ui_thread());
@@ -558,6 +600,7 @@ int main(void) {
     test_signals();
     test_controls();
     test_operations();
+    test_services();
 
     if (failures != 0) {
         fprintf(stderr, "abi_test: %d of %d checks failed\n", failures, checks);

@@ -108,6 +108,29 @@
 // The version of the layout of [`FerroSignalTable`].
 #define FERRO_SIGNAL_LAYOUT 1
 
+// A format of the application: an identifier of ASCII letters, digits, dots and hyphens, which
+// other applications that use the same identifier read.
+#define FERRO_FORMAT_APPLICATION 0
+
+// A format of the platform: a name the platform knows (a MIME type, a uniform type identifier on
+// macOS), passed to it as it is.
+#define FERRO_FORMAT_PLATFORM 1
+
+// A format of the framework on every platform: `Text`, `File` (files and folders) or `Bitmap`.
+#define FERRO_FORMAT_UNIVERSAL 2
+
+// A format that stays in the process ([`ferro_data_format_kind`] only: the ABI does not write it).
+#define FERRO_FORMAT_IN_PROCESS 3
+
+// [`ferro_drag_start`] and the drag events: the data is copied to the target.
+#define FERRO_DRAG_COPY 1
+
+// The data is moved to the target.
+#define FERRO_DRAG_MOVE 2
+
+// The data is linked to the target.
+#define FERRO_DRAG_LINK 4
+
 // The result of a call: [`FERRO_OK`] (`0`), or a negative error code.
 typedef int32_t FerroStatus;
 
@@ -194,6 +217,10 @@ typedef int64_t (*FerroCompletionDataFn)(void *user_data, int64_t operation, Fer
 // ignored.
 typedef int64_t (*FerroProgressFn)(int64_t token, int64_t operation, double progress);
 
+// Work posted to the UI thread with [`ferro_post`]: called with its token. The result is
+// ignored (a function that returns `int64_t` is what every language can make).
+typedef int64_t (*FerroPostFn)(int64_t token);
+
 // The signal table of the process (docs/c-abi.md, section 14): arrays the library allocates
 // once, which stay at their addresses until the process ends. `capacity` is a multiple of 64;
 // `dirty` and `changed` have `capacity / 64` words.
@@ -214,10 +241,6 @@ typedef struct {
     // What each slot holds (`FERRO_SIGNAL_*`); written by the library only.
     const uint32_t *kinds;
 } FerroSignalTable;
-
-// Work posted to the UI thread with [`ferro_post`]: called with its token. The result is
-// ignored (a function that returns `int64_t` is what every language can make).
-typedef int64_t (*FerroPostFn)(int64_t token);
 
 // Work posted to the UI thread with [`ferro_post_data`]: called once with its user data.
 typedef void (*FerroPostDataFn)(void *user_data);
@@ -288,6 +311,10 @@ typedef int64_t (*FerroTimerFn)(int64_t token, int64_t elapsed);
 
 // [`ferro_operation_status`]: the operation has not ended yet. Positive: not a failure.
 #define FERRO_PENDING 1
+
+// The platform or the user does not allow the operation (a read of the clipboard, notifications
+// that are turned off, a file the application may not open).
+#define FERRO_ACCESS_DENIED -18
 
 #ifdef __cplusplus
 extern "C" {
@@ -2373,8 +2400,8 @@ FerroStatus ferro_operation_cancel(int64_t operation);
 FerroStatus ferro_operation_release(int64_t operation);
 
 // The message of the failure `operation` ended with, NUL-terminated and owned by the operation
-// until its release; an empty string while it runs or when it succeeded, and `NULL` for an ID that
-// is not an operation. UI thread only.
+// until its release; an empty string while it runs or when it succeeded. Never `NULL`: an ID that
+// is not an operation gives an empty string too, and the failure is recorded. UI thread only.
 const char *ferro_operation_error(int64_t operation);
 
 // The integer result of `operation` once it succeeded (a flag, a count, a state: the call that
@@ -2399,8 +2426,8 @@ FerroStatus ferro_operation_str(int64_t operation,
                                 int64_t *length);
 
 // The text item `index` of the result of `operation`, NUL-terminated and owned by the operation
-// until its release (no later call overwrites it); `NULL` on a failure, which is recorded. UI
-// thread only.
+// until its release (no later call overwrites it). Never `NULL`: on a failure it gives an empty
+// string and records the failure. UI thread only.
 const char *ferro_operation_cstr(int64_t operation, int64_t index);
 
 // Lends the item `index` of the result of `operation` as bytes: `*data` points at `*length` bytes
@@ -2442,6 +2469,107 @@ FerroStatus ferro_operation_complete(int64_t operation,
                                      FerroStatus code,
                                      const char *message,
                                      int64_t length);
+
+// Opens the file picker of the platform over the window of `element`: an asynchronous operation
+// (docs/c-abi.md, section 20) whose result is one text item per chosen file, its local path (its
+// URI where it has none). `title` and `filter` are UTF-8 with lengths (negative for
+// NUL-terminated; `NULL` or empty for none). A filter is one line per file type, `Name|*.png;*.jpg`.
+// `multiple` lets the user choose several files. It ends with [`FERRO_CANCELED`] when the user
+// closes the picker without a choice and [`FERRO_NOT_SUPPORTED`] where the platform has no picker.
+// A negative status at once for an element that is not in a window. UI thread only.
+int64_t ferro_pick_files(FerroHandle element,
+                         const char *title,
+                         int64_t title_length,
+                         const char *filter,
+                         int64_t filter_length,
+                         bool multiple);
+
+// Opens the save picker of the platform over the window of `element`: an asynchronous operation
+// whose result is one text item, the path of the file to write (the file is not written). `title`,
+// `filter` (as [`ferro_pick_files`] takes it) and `suggested_name` are optional. It ends with
+// [`FERRO_CANCELED`] when the user closes the picker without a choice. UI thread only.
+int64_t ferro_pick_save_file(FerroHandle element,
+                             const char *title,
+                             int64_t title_length,
+                             const char *filter,
+                             int64_t filter_length,
+                             const char *suggested_name,
+                             int64_t suggested_name_length);
+
+// Opens the folder picker of the platform over the window of `element`: an asynchronous operation
+// whose result is one text item per chosen folder, its local path. `title` is optional;
+// `multiple` lets the user choose several folders. It ends with [`FERRO_CANCELED`] when the user
+// closes the picker without a choice. UI thread only.
+int64_t ferro_pick_folders(FerroHandle element,
+                           const char *title,
+                           int64_t title_length,
+                           bool multiple);
+
+// Opens `uri` (UTF-8, `length` bytes, negative for NUL-terminated; an absolute URI: `https:`,
+// `mailto:`, a scheme of an application) with the application the platform associates with it,
+// from the window of `element`: an asynchronous operation whose integer result is `1` when the
+// platform launched it and `0` when it did not (no application for it, no launcher on the
+// platform). [`FERRO_INVALID_ARGUMENT`] at once for a text that is not an absolute URI. UI thread
+// only.
+int64_t ferro_launch_uri(FerroHandle element, const char *uri, int64_t length);
+
+// Opens the file or folder at `path` (UTF-8, `length` bytes, negative for NUL-terminated) with the
+// application the platform associates with it, from the window of `element`: an asynchronous
+// operation whose integer result is `1` when the platform opened it and `0` when it did not (also
+// when nothing is at the path). [`FERRO_NOT_SUPPORTED`] in the browser, which has no files of its
+// own. UI thread only.
+int64_t ferro_launch_file(FerroHandle element, const char *path, int64_t length);
+
+// Whether the application can show notifications: the notification service of the platform is
+// registered ([`ferro_notifications_register`]) and can show them for this application. UI thread
+// only (`false` elsewhere).
+bool ferro_notifications_supported(void);
+
+// Sets the notifications of the application up: registers the notification service of the
+// platform (where the library has the desktop platform and none is registered), asks the user to
+// allow the notifications where the platform asks (the permission request of notifications), and
+// starts reporting clicks ([`ferro_notification_on_invoked`]). [`FERRO_NOT_SUPPORTED`] where the
+// platform cannot show notifications for this application (on macOS, an application without a
+// bundle). UI thread only.
+FerroStatus ferro_notifications_register(void);
+
+// Shows a notification of the application with `title` and `body` (UTF-8 with lengths, negative
+// for NUL-terminated; `body` may be `NULL` or empty), and `arguments` (`key=value` pairs separated
+// by `;`, optional) that a click on it reports ([`ferro_notification_argument`]). Returns the
+// positive ID of the notification for [`ferro_notification_remove`], or a negative status:
+// [`FERRO_NOT_SUPPORTED`] where notifications are not set up ([`ferro_notifications_register`]),
+// [`FERRO_ACCESS_DENIED`] when the user or a policy does not allow them. UI thread only.
+int64_t ferro_notification_show(const char *title,
+                                int64_t title_length,
+                                const char *body,
+                                int64_t body_length,
+                                const char *arguments_text,
+                                int64_t arguments_length);
+
+// Removes the shown notification `notification` ([`ferro_notification_show`]). UI thread only.
+FerroStatus ferro_notification_remove(int64_t notification);
+
+// Removes every shown notification of the application. UI thread only.
+FerroStatus ferro_notification_remove_all(void);
+
+// Sets the handler of clicks on the notifications of the application: `function(token)` is called on
+// the UI thread when the user clicks a notification or one of its buttons, and reads what the
+// click carries with [`ferro_notification_argument`] and [`ferro_notification_input`] while it
+// runs. One handler: a second call replaces the first, and `NULL` removes it. UI thread only.
+FerroStatus ferro_notification_on_invoked(FerroPostFn function,
+                                          int64_t token);
+
+// The argument string of the click being handled ([`ferro_notification_on_invoked`]): the
+// `key=value` pairs of the notification, and those of the button clicked. NUL-terminated and owned
+// by the library while the handler runs. Never `NULL`: an empty string outside the handler
+// ([`FERRO_INVALID_STATE`] is recorded). UI thread only.
+const char *ferro_notification_argument(void);
+
+// What the user entered in the input `key` (UTF-8, `length` bytes, negative for NUL-terminated) of
+// the notification whose click is being handled, NUL-terminated and owned by the library until the
+// next call. Never `NULL`: an empty string when the input is not there ([`FERRO_NOT_FOUND`] is
+// recorded) or outside the handler. UI thread only.
+const char *ferro_notification_input(const char *key, int64_t length);
 
 // Creates the signal table of the process with room for `capacity` slots (rounded up to a
 // multiple of 64), or returns the one that exists (whose capacity then stays). The arrays stay
@@ -2565,6 +2693,140 @@ int64_t ferro_timer_start(int64_t interval, FerroTimerFn function, int64_t token
 // [`FERRO_NOT_FOUND`] for an ID that is not a running timer (one that stopped itself is gone
 // after its last tick). It may be called from the function of the timer itself. UI thread only.
 FerroStatus ferro_timer_stop(int64_t timer);
+
+// Makes an empty data object for the clipboard ([`ferro_clipboard_set`]) or a drag
+// ([`ferro_drag_start`]); its text, bytes and files are added with [`ferro_data_add_text`],
+// [`ferro_data_add_bytes`] and [`ferro_data_add_file`]. Returns its positive ID, or a negative
+// status; [`ferro_data_release`] frees it unless it was handed over. UI thread only.
+int64_t ferro_data_new(void);
+
+// Adds text (UTF-8, `length` bytes, negative for NUL-terminated) to the data object `data` in the
+// format `Text`, replacing the text it held; the text is copied. UI thread only.
+FerroStatus ferro_data_add_text(int64_t data, const char *text, int64_t length);
+
+// Adds `length` bytes to the data object `data` in the format `kind` and `name` (UTF-8, `name_length`
+// bytes, negative for NUL-terminated): [`FERRO_FORMAT_APPLICATION`] or [`FERRO_FORMAT_PLATFORM`]. The
+// bytes are copied; bytes the data held in the format are replaced. UI thread only.
+FerroStatus ferro_data_add_bytes(int64_t data,
+                                 int64_t kind,
+                                 const char *name,
+                                 int64_t name_length,
+                                 const uint8_t *bytes,
+                                 int64_t length);
+
+// Adds a file or a folder (its path, UTF-8, `length` bytes, negative for NUL-terminated) to the
+// data object `data`, in the format `File`: each file is an item of its own. The path is not
+// checked. [`FERRO_NOT_SUPPORTED`] where the platform has no files of its own (the browser). UI
+// thread only.
+FerroStatus ferro_data_add_file(int64_t data, const char *path, int64_t length);
+
+// The number of formats of the data object `data`, or a negative status. UI thread only.
+int64_t ferro_data_format_count(int64_t data);
+
+// The identifier of the format `index` of the data object `data` (`Text`, an identifier of the
+// application, a name of the platform), NUL-terminated and owned by the data object until its
+// release. Never `NULL`: an empty string on a failure, which is recorded. UI thread only.
+const char *ferro_data_format(int64_t data, int64_t index);
+
+// The kind of the format `index` of the data object `data` ([`FERRO_FORMAT_APPLICATION`],
+// [`FERRO_FORMAT_PLATFORM`], [`FERRO_FORMAT_UNIVERSAL`], [`FERRO_FORMAT_IN_PROCESS`]), or a
+// negative status. UI thread only.
+int64_t ferro_data_format_kind(int64_t data, int64_t index);
+
+// Whether the data object `data` holds the format `kind` and `name`; `false` on a failure, which
+// is recorded. UI thread only.
+bool ferro_data_contains(int64_t data, int64_t kind, const char *name, int64_t length);
+
+// The text of the data object `data` (its first item in the format `Text`), NUL-terminated and
+// owned by the data object until its release. Never `NULL`: an empty string when it holds no text
+// ([`FERRO_NOT_FOUND`] is recorded then) or on a failure. UI thread only.
+const char *ferro_data_text(int64_t data);
+
+// Lends the bytes of the data object `data` in the format `kind` and `name`: `*bytes` points at
+// `*length` bytes owned by the data object, valid and unchanged until [`ferro_data_release`], with
+// no copy of a value already in memory. Text (`Text`, and formats of the platform that hold text)
+// is lent as UTF-8. [`FERRO_NOT_FOUND`] when the data has no such format. UI thread only.
+FerroStatus ferro_data_bytes(int64_t data,
+                             int64_t kind,
+                             const char *name,
+                             int64_t name_length,
+                             const uint8_t **bytes,
+                             int64_t *length);
+
+// The number of files and folders of the data object `data` (format `File`), or a negative
+// status. UI thread only.
+int64_t ferro_data_file_count(int64_t data);
+
+// The path of the file or folder `index` of the data object `data` (its URI when it has no local
+// path), NUL-terminated and owned by the data object until its release. Never `NULL`: an empty
+// string on a failure, which is recorded. UI thread only.
+const char *ferro_data_file(int64_t data, int64_t index);
+
+// Releases the data object `data` and what its readers returned. UI thread only.
+FerroStatus ferro_data_release(int64_t data);
+
+// Reads the text on the clipboard of the window of `element`: an asynchronous operation
+// (docs/c-abi.md, section 20) whose result is one text item, or no item when the clipboard holds
+// no text ([`ferro_operation_count`](crate::ferro_operation_count)). It ends with
+// [`FERRO_NOT_SUPPORTED`] where the platform has no clipboard and [`FERRO_ACCESS_DENIED`] where
+// the platform refuses the read. A negative status at once for an element that is not in a window
+// ([`FERRO_INVALID_STATE`]). UI thread only.
+int64_t ferro_clipboard_get_text(FerroHandle element);
+
+// Reads the bytes on the clipboard of the window of `element` in the format `kind` and `name`
+// ([`FERRO_FORMAT_APPLICATION`], [`FERRO_FORMAT_PLATFORM`], or `Text` of [`FERRO_FORMAT_UNIVERSAL`]
+// as UTF-8): an asynchronous operation whose result is one item of bytes, or no item when the
+// clipboard has nothing in the format. UI thread only.
+int64_t ferro_clipboard_get_bytes(FerroHandle element,
+                                  int64_t kind,
+                                  const char *name,
+                                  int64_t length);
+
+// Reads the files and folders on the clipboard of the window of `element`: an asynchronous
+// operation whose result is one text item per file, its local path (its URI when it has none).
+// UI thread only.
+int64_t ferro_clipboard_get_files(FerroHandle element);
+
+// Reads the formats on the clipboard of the window of `element`: an asynchronous operation whose
+// result is one text item per format, its identifier (`Text`, `File`, an identifier of an
+// application, a name of the platform). UI thread only.
+int64_t ferro_clipboard_get_formats(FerroHandle element);
+
+// Places the data object `data` ([`ferro_data_new`]) on the clipboard of the window of `element`:
+// an asynchronous operation that ends once the platform has it. The clipboard takes the data
+// over: its ID is no longer valid after the call, whether the call succeeds or not (data received
+// from a drop is refused, [`FERRO_INVALID_ARGUMENT`], and stays the caller's). UI thread only.
+int64_t ferro_clipboard_set(FerroHandle element, int64_t data);
+
+// Places text (UTF-8, `length` bytes, negative for NUL-terminated) on the clipboard of the window
+// of `element`: [`ferro_clipboard_set`] with a data object of that text. UI thread only.
+int64_t ferro_clipboard_set_text(FerroHandle element, const char *text, int64_t length);
+
+// Clears the clipboard of the window of `element`: an asynchronous operation. UI thread only.
+int64_t ferro_clipboard_clear(FerroHandle element);
+
+// Starts a drag of the data object `data` from the handler of a `PointerPressed` event (the event
+// that starts the drag), with the effects it allows (`FERRO_DRAG_COPY`, `_MOVE`, `_LINK`,
+// combined): an asynchronous operation whose integer result is the effect the target performed
+// (`0`: the drop was refused or canceled). The drag takes the data over: its ID is no longer valid
+// after the call. [`FERRO_INVALID_STATE`] outside the handler of a pointer press; the operation
+// ends with `0` where the platform has no drag and drop. UI thread only.
+int64_t ferro_drag_start(int64_t data, int64_t allowed_effects);
+
+// The data of the drag event being handled (`DragEnter`, `DragOver`, `Drop` of `DragDrop`, on an
+// element with `DragDrop.AllowDrop`) as a data object, read with the readers of data objects
+// within the handler; the caller releases it ([`ferro_data_release`]). Returns its positive ID, or
+// a negative status ([`FERRO_INVALID_STATE`] outside the handler of a drag event). UI thread only.
+int64_t ferro_event_drag_data(void);
+
+// The effects of the drag event being handled: those the dragging side allows when the handler starts,
+// and what the target sets ([`ferro_event_set_drag_effects`]). A negative status outside the
+// handler of a drag event. UI thread only.
+int64_t ferro_event_drag_effects(void);
+
+// Sets the effects of the drag event being handled: in `DragEnter` and `DragOver` what a drop would
+// do (`0` refuses it), in `Drop` what the drop did, which the dragging side receives. UI thread only.
+FerroStatus ferro_event_set_drag_effects(int64_t effects);
 
 // Adds the control `child` to the children of `parent`: at the end of the `Children` of a panel
 // or of the `Items` of an items control; as the one `Content` of a content control (a window)

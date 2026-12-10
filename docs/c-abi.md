@@ -1235,3 +1235,115 @@ of text, bytes and an integer; the callback once and from the dispatcher; a call
 the end; cancellation; a release before the end (no callback, its user data released); a callback
 that releases its operation; progress; work of the framework that succeeds, fails and is canceled
 (its future dropped); the UI thread rule. `samples/CApi/abi_test.c` tests the same from C.
+
+## 21. Platform services
+
+The services of the platform (#2072) are the framework's: the clipboard, the storage provider and
+the launcher of the window (the top level) of an element, drag and drop, and
+`AppNotificationManager`. What the platform answers later is an asynchronous operation (section 20).
+The arguments and the thread are checked at once: an element that is not in a window gives
+`FERRO_INVALID_STATE` before anything starts. A service the platform does not have ends its
+operation with `FERRO_NOT_SUPPORTED`; a refusal of the platform or the user with
+`FERRO_ACCESS_DENIED` (`-18`).
+
+### 21.1 Data in several formats
+
+A **data object** is what the clipboard and a drag carry: text, files and bytes in several formats
+at once, as the framework's `DataTransfer` holds them.
+
+| Function | What it does |
+| --- | --- |
+| `ferro_data_new()` | an empty data object to build; a positive ID |
+| `ferro_data_add_text(data, text, length)` | its text (format `Text`) |
+| `ferro_data_add_bytes(data, kind, name, name_length, bytes, length)` | bytes in a format of the application or of the platform |
+| `ferro_data_add_file(data, path, length)` | a file or a folder (format `File`), an item of its own |
+| `ferro_data_format_count`, `ferro_data_format(data, i)`, `ferro_data_format_kind(data, i)` | its formats: the identifier and the kind |
+| `ferro_data_contains(data, kind, name, length)` | whether it holds a format |
+| `ferro_data_text(data)` | its text, owned by the data object |
+| `ferro_data_bytes(data, kind, name, length, &bytes, &length)` | bytes in a format, lent until the release with no copy |
+| `ferro_data_file_count`, `ferro_data_file(data, i)` | the paths of its files |
+| `ferro_data_release(data)` | frees it, and what its readers returned |
+
+A format is a kind and a name: `FERRO_FORMAT_UNIVERSAL` with `Text`, `File` or `Bitmap`;
+`FERRO_FORMAT_APPLICATION` with an identifier of letters, digits, dots and hyphens, which other
+applications that use the same identifier read; `FERRO_FORMAT_PLATFORM` with a name the platform
+knows (a MIME type, a uniform type identifier on macOS). A name the kind does not take is
+`FERRO_INVALID_ARGUMENT`, never a panic of the framework. The readers' text and bytes are owned by
+the data object until its release (no later call overwrites them); the text readers never return
+`NULL` (an empty string, with the failure recorded).
+
+### 21.2 The clipboard
+
+| Function | The result of its operation |
+| --- | --- |
+| `ferro_clipboard_get_text(element)` | one text item, or none when the clipboard holds no text |
+| `ferro_clipboard_get_bytes(element, kind, name, length)` | one item of bytes, or none |
+| `ferro_clipboard_get_files(element)` | one text item per file: its local path (its URI when it has none) |
+| `ferro_clipboard_get_formats(element)` | one text item per format: its identifier |
+| `ferro_clipboard_set(element, data)` | the integer `1` once the platform has the data |
+| `ferro_clipboard_set_text(element, text, length)` | the same for a text |
+| `ferro_clipboard_clear(element)` | the same, with the clipboard empty |
+
+The clipboard **takes a data object over**: after `ferro_clipboard_set` its ID is no longer valid,
+whether the call succeeded or not (the platform reads the data lazily, when it is pasted).
+
+### 21.3 Drag and drop
+
+- **As a target**, an element sets `DragDrop.AllowDrop` (`ferro_set_bool`) and subscribes to the
+  attached events `DragDrop.DragEnter`, `DragDrop.DragOver`, `DragDrop.DragLeave` and
+  `DragDrop.Drop` (`ferro_subscribe`). Inside the handler, `ferro_event_drag_data()` gives the data
+  of the drag as a data object (read only; the handler releases it), `ferro_event_drag_effects()`
+  the effects the dragging side allows, and `ferro_event_set_drag_effects(effects)` what the drop would do
+  or did (`0` refuses it).
+- **Starting a drag**: the handler of a `PointerPressed` event calls `ferro_drag_start(data,
+  allowed_effects)` with a data object it built (`FERRO_DRAG_COPY`, `FERRO_DRAG_MOVE`,
+  `FERRO_DRAG_LINK`, combined). The drag takes the data over; its operation ends with the effect the
+  target performed as its integer (`0`: refused or canceled). Outside such a handler the call fails
+  with `FERRO_INVALID_STATE`.
+
+### 21.4 Pickers and the launcher
+
+| Function | The result of its operation |
+| --- | --- |
+| `ferro_pick_files(element, title, length, filter, length, multiple)` | one text item per chosen file: its path |
+| `ferro_pick_save_file(element, title, length, filter, length, suggested_name, length)` | one text item: the path to write (nothing is written) |
+| `ferro_pick_folders(element, title, length, multiple)` | one text item per chosen folder |
+| `ferro_launch_uri(element, uri, length)` | `1` when the platform opened the URI, `0` when it did not |
+| `ferro_launch_file(element, path, length)` | `1` when the platform opened the file or folder, `0` when it did not |
+
+A picker closed without a choice ends with `FERRO_CANCELED`, and `ferro_operation_cancel` closes it
+where the platform can. A filter is one line per file type: `Name|*.png;*.jpg`. Titles, filters and
+names are optional (`NULL` with a length of `0`). `ferro_launch_uri` takes an absolute URI
+(`https:`, `mailto:`, a scheme of an application); anything else is `FERRO_INVALID_ARGUMENT` at once.
+
+### 21.5 Notifications
+
+| Function | What it does |
+| --- | --- |
+| `ferro_notifications_register()` | sets notifications up: registers the notification service of the platform (in a library with the desktop platform), asks the user to allow them where the platform asks (the permission of notifications), starts reporting clicks |
+| `ferro_notifications_supported()` | whether notifications can be shown |
+| `ferro_notification_show(title, length, body, length, arguments, length)` | shows one; a positive notification ID |
+| `ferro_notification_remove(id)`, `ferro_notification_remove_all()` | removes shown notifications |
+| `ferro_notification_on_invoked(function, token)` | the handler of clicks: `function(token)` on the UI thread (`NULL` removes it) |
+| `ferro_notification_argument()`, `ferro_notification_input(key, length)` | inside the handler: the `key=value;...` arguments of the click, and what the user entered in an input |
+
+Showing is synchronous: `FERRO_NOT_SUPPORTED` until notifications are registered (on macOS an
+application needs a bundle), `FERRO_ACCESS_DENIED` when the user or a policy turned them off.
+
+### 21.6 What is not here yet
+
+- **Share** goes through the framework's `DataTransferManager`, which is not on `main` yet (#1846);
+  its calls follow when it lands, with a data object as the package.
+- **Other permissions** (camera, location, microphone) have no service of the framework to request
+  them through; the permission of notifications is part of `ferro_notifications_register`.
+- **Images on the clipboard** (`Bitmap`) go through the shared-buffer pattern of #2069.
+
+**Tests.** `src/FerroUI.CApi/tests/services_tests.rs`: data objects with text, bytes in formats of
+the application and of the platform, and files; the checks of formats; the clipboard through a
+clipboard of the process that implements the framework's interface (text, bytes, formats, files,
+a refused read, a clear); the services refused for an element that is not in a window, with the
+data taken over; a drop target that reads the data of a drag and sets its effects; the pickers
+through a storage provider of the test (chosen files and folders, a cancel, a platform without
+pickers); the launcher through a launcher of the test; notifications without a service and with
+one (the ID, the arguments, the handler of clicks with its argument and input). `abi_test.c` tests
+the data objects and the checks from C.

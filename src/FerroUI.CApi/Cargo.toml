@@ -63,6 +63,9 @@ markup = ["dep:ferroui-markup-xaml-loader"]
 [dependencies]
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
+# The launcher of the platform services takes an absolute URI (`ferro_launch_uri`); the framework
+# already depends on it.
+url = { workspace = true }
 ferroui-desktop = { workspace = true, optional = true }
 ferroui-themes-fluent = { workspace = true, optional = true }
 # The units of the Fluent theme the class entries name (`api_types.rs`), and the parts table the

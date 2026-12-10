@@ -41,6 +41,10 @@
 //! - **Asynchronous calls** return an operation ID ([`ferro_operation_status`]) with one completion
 //!   callback on the UI thread ([`ferro_operation_on_complete`]) or polling, cancellation and
 //!   progress, and a result read from the operation until it is released.
+//! - **Platform services**: the clipboard and drag and drop with data in several formats
+//!   ([`ferro_data_new`], [`ferro_clipboard_set`], [`ferro_drag_start`]), the file and folder
+//!   pickers ([`ferro_pick_files`]), the launcher ([`ferro_launch_uri`]) and notifications
+//!   ([`ferro_notification_show`]).
 //! - **Callbacks** are a C function pointer and an `int64_t` token ([`FerroEventFn`]), which
 //!   every language can make (a language without closures dispatches on the token), or a
 //!   function with a `void *` and a release function for it ([`FerroEventDataFn`]).
@@ -64,10 +68,13 @@ mod ids;
 mod markup;
 // Asynchronous operations: one completion pattern for every asynchronous call (#2073).
 mod operation;
+mod services;
 mod signals;
 mod strings;
 mod thread;
 mod timer;
+// Data in several formats: the clipboard, drag and drop (#2072).
+mod transfer;
 mod tree;
 mod types;
 mod values;
@@ -105,8 +112,23 @@ pub use signals::{
     FERRO_SIGNAL_BOOL, FERRO_SIGNAL_F64, FERRO_SIGNAL_FREE, FERRO_SIGNAL_HANDLE, FERRO_SIGNAL_I64, FERRO_SIGNAL_LAYOUT,
     FERRO_SIGNAL_TEXT,
 };
+pub use services::{
+    ferro_launch_file, ferro_launch_uri, ferro_notification_argument, ferro_notification_input,
+    ferro_notification_on_invoked, ferro_notification_remove, ferro_notification_remove_all, ferro_notification_show,
+    ferro_notifications_register, ferro_notifications_supported, ferro_pick_files, ferro_pick_folders,
+    ferro_pick_save_file,
+};
 pub use thread::{ferro_init, ferro_is_ui_thread, ferro_post, ferro_post_data, ferro_run_jobs};
 pub use timer::{ferro_timer_start, ferro_timer_stop};
+pub use transfer::{
+    ferro_clipboard_clear, ferro_clipboard_get_bytes, ferro_clipboard_get_files, ferro_clipboard_get_formats,
+    ferro_clipboard_get_text, ferro_clipboard_set, ferro_clipboard_set_text, ferro_data_add_bytes, ferro_data_add_file,
+    ferro_data_add_text, ferro_data_bytes, ferro_data_contains, ferro_data_file, ferro_data_file_count,
+    ferro_data_format, ferro_data_format_count, ferro_data_format_kind, ferro_data_new, ferro_data_release,
+    ferro_data_text, ferro_drag_start, ferro_event_drag_data, ferro_event_drag_effects, ferro_event_set_drag_effects,
+    FERRO_DRAG_COPY, FERRO_DRAG_LINK, FERRO_DRAG_MOVE, FERRO_FORMAT_APPLICATION, FERRO_FORMAT_IN_PROCESS,
+    FERRO_FORMAT_PLATFORM, FERRO_FORMAT_UNIVERSAL,
+};
 pub use tree::{ferro_add_child, ferro_remove_child};
 pub use api_types::*;
 pub use values::{
@@ -170,6 +192,9 @@ pub const FERRO_START_FAILED: FerroStatus = -16;
 pub const FERRO_CANCELED: FerroStatus = -17;
 /// [`ferro_operation_status`]: the operation has not ended yet. Positive: not a failure.
 pub const FERRO_PENDING: FerroStatus = 1;
+/// The platform or the user does not allow the operation (a read of the clipboard, notifications
+/// that are turned off, a file the application may not open).
+pub const FERRO_ACCESS_DENIED: FerroStatus = -18;
 
 /// A flag of [`ferro_app_init_hosted`] on Linux: the events of the platform are a source of the
 /// main context of GLib, which a GTK host (a Flutter application) runs. Without it they come

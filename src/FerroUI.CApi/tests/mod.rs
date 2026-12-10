@@ -11,6 +11,7 @@ mod hosted_tests;
 mod markup_tests;
 mod operation_tests;
 mod osprey_tests;
+mod services_tests;
 mod signals_tests;
 mod support;
 mod tree_tests;

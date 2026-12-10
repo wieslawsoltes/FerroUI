@@ -5,4 +5,4 @@
 
 mod app_builder_desktop_extensions;
 
-pub use app_builder_desktop_extensions::AppBuilderDesktopExtensions;
+pub use app_builder_desktop_extensions::{register_platform_app_notifications, AppBuilderDesktopExtensions};

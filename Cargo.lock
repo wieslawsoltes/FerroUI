@@ -2086,6 +2086,7 @@ dependencies = [
  "ferroui-themes-fluent",
  "ferroui-x11",
  "serde_json",
+ "url",
 ]
 
 [[package]]

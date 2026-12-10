@@ -81,7 +81,6 @@ pub(crate) struct Outcome {
     pub(crate) items: Vec<Item>,
 }
 
-#[allow(dead_code)] // The services (#2072) give results.
 impl Outcome {
     /// An outcome with an integer only (a flag, a count, a state).
     pub(crate) fn value(value: i64) -> Self {
@@ -275,7 +274,6 @@ fn report_progress(id: i64, value: f64) {
 
 /// Starts `work` as an operation of the framework, on the dispatcher of the UI thread, and returns
 /// its ID. UI thread only.
-#[allow(dead_code)] // The services (#2072) start their work with it.
 pub(crate) fn spawn(work: impl Future<Output = Result<Outcome>> + 'static) -> Result<i64> {
     thread::check()?;
     let id = insert(None, false);
@@ -299,7 +297,6 @@ pub(crate) fn spawn(work: impl Future<Output = Result<Outcome>> + 'static) -> Re
 /// An operation that has ended already, with `result`: for a call that knows its answer at once (a
 /// service the platform does not have). The completion is still delivered from the dispatcher.
 /// UI thread only.
-#[allow(dead_code)] // The services (#2072) answer with it.
 pub(crate) fn completed(result: Result<Outcome>) -> Result<i64> {
     thread::check()?;
     let id = insert(None, false);
