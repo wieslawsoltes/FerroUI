@@ -1308,7 +1308,7 @@ alive, and the wrapper of a handle the library returns (#2112). The calls are be
 | `ferro_weak_free(weak)` | frees a weak handle (any thread, queued as a release) |
 | `ferro_wrapper_set(object, data, destroy)` | one pointer of the binding per object; `destroy(data)` runs on the UI thread when the framework drops the object or another pointer replaces it |
 | `ferro_wrapper_get(object)` | that pointer for any handle of the object, `NULL` when it has none |
-| `ferro_handle_count()`, `ferro_handle_counts(types, counts, capacity)` | the live handles, and by class (most first) |
+| `ferro_handle_count()`, `ferro_handle_counts(capacity, types, counts)` | the live handles, and by class (most first) |
 
 - **No lock.** A release on another thread is one allocation and one compare-and-swap onto a list;
   the first release of a batch posts one job to the UI thread, which takes the whole list with one

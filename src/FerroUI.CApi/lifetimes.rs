@@ -113,8 +113,8 @@ pub extern "C" fn ferro_release_drain() -> i64 {
     })
 }
 
-/// The number of releases queued by other threads that the UI thread has not given back yet. Any
-/// thread.
+/// The number of releases queued by other threads that the UI thread has not given back yet. Never
+/// fails. Any thread.
 #[no_mangle]
 pub extern "C" fn ferro_release_pending() -> i64 {
     PENDING_COUNT.load(Ordering::Relaxed)
@@ -297,8 +297,10 @@ pub extern "C" fn ferro_wrapper_set(object: FerroHandle, data: *mut c_void, dest
 }
 
 /// The pointer of the wrapper of `object` ([`ferro_wrapper_set`]), `NULL` when it has none (not an
-/// error) or on a failure (recorded). One call, with no lookup by the binding: the identity of an
-/// object across every handle the library gives for it. UI thread only.
+/// error) or on a failure (recorded). The pointer is the binding's own, as it gave it: the library
+/// neither owns nor frees it, and it stays valid for as long as the binding keeps it (until the
+/// destroy function runs). One call, with no lookup by the binding: the identity of an object
+/// across every handle the library gives for it. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_wrapper_get(object: FerroHandle) -> *mut c_void {
     guard(null_mut(), || match handles::get(object) {
@@ -327,7 +329,7 @@ pub extern "C" fn ferro_handle_count() -> i64 {
 /// of classes with live handles (which may be more than `capacity`: a `NULL` array with a capacity
 /// of `0` asks for it). A negative status on a failure. UI thread only.
 #[no_mangle]
-pub unsafe extern "C" fn ferro_handle_counts(types: *mut i64, counts: *mut i64, capacity: i64) -> i64 {
+pub unsafe extern "C" fn ferro_handle_counts(capacity: i64, types: *mut i64, counts: *mut i64) -> i64 {
     status_or_value(|| {
         let capacity =
             usize::try_from(capacity).map_err(|_| Error::new(FERRO_INVALID_ARGUMENT, "the capacity is negative"))?;
