@@ -228,41 +228,6 @@ When the app is not in front, the only way to reach the user is the platform's n
 
 1. #1866 Notifications core: AppNotificationManager, AppNotificationBuilder and activation
 1. #1867 Notifications on Android and iOS
-
-#### iOS (#1867)
-
-`IosNotifications` (`ferroui-ios`, `ios_notifications.rs`) is bound as `dyn INotificationImpl` with
-`to_lazy`. It drives `UNUserNotificationCenter`, whose classes it finds at run time (the
-UserNotifications framework is opened if no one has loaded it).
-
-- **Show.** A request with no trigger. The title is the first line of text, the subtitle the
-  attribution, the body the other lines. The thread identifier is the group, the request
-  identifier the tag and group (so a notification with the same tag and group replaces it), or
-  the identifier in the session of the process. The sound is the default one unless muted, and
-  the alarm, incoming call and urgent scenarios are time sensitive on iOS 15 and later.
-- **Buttons.** Each set of buttons is a category registered with the center the first time it is
-  used. Each button is an action that brings the application to the front: destructive for
-  `Critical`, a text input action for a button with an input (its text box's placeholder). The
-  arguments of the notification and of its buttons, and the input ids, are in the user info.
-- **Activation.** A delegate of the center presents notifications while the application is in
-  front (banner, list, sound). It turns a response into `AppNotificationActivatedEventArgs`: the
-  notification's arguments for a tap, the button's for a button, the typed text under the
-  button's input id.
-- **Cold start.** The service records in the user defaults that the application uses
-  notifications. From then on `FerroAppDelegate` sets the center's delegate at the end of
-  `didFinishLaunching`, so a response that launched the application is delivered and kept for
-  `take_launch_activation` until `register`. An application that never used notifications does
-  nothing more at launch than read that flag.
-- **Permission.** `request_permission` asks for alerts, sounds and badges. `setting` maps the last
-  authorization status the center reported (not determined, denied: `DisabledForApplication`,
-  authorized, provisional or ephemeral: `Enabled`) and asks for it again.
-- **Removal.** By identifier or tag and group, through the request identifiers. By tag alone or by
-  group, through the shown notifications, which the center lists in the background. `All`
-  removes every delivered and pending notification.
-- **Not used.** Images (the center moves attachment files), the time stamp, the expiration and
-  the priority.
-- **Tests.** The text, identifiers, actions and categories, activations, settings, removals and
-  the encoding of the button values in the user info.
 1. #1868 Notifications on Windows, macOS, Linux and the browser
 
 The core (#1866) extends the system notifications of `ferroui_base::platform::notifications`
@@ -355,6 +320,61 @@ of their markup):
 Tests: `android_app_notification_manager.rs` (the content, the channels and flags, the progress
 bar, the images, the removals, the settings, the activation with text boxes, the launch
 activation, the errors of `show`).
+
+#### iOS (#1867)
+
+`IosAppNotificationManager` of `ferroui-ios` (`app_notification_manager.rs`) is the service of
+#1276, registered only by `use_platform_app_notifications()`; the stack extends it. It drives
+`UNUserNotificationCenter`, whose classes it finds at run time (the UserNotifications framework is
+opened on first use; the crate does not link it).
+
+- **Show.** A request with no trigger. The title is the first text, the subtitle the attribution
+  text, the body the other texts and the status of the progress bar, and the thread identifier the
+  group. A notification with a tag has a request identifier of its tag and group, so a
+  notification with the same tag and group replaces it; one without a tag has an identifier of its
+  ID in the session of the process, as the IDs start again in every process. The sound is the
+  default one unless the notification is muted or its display is suppressed. On iOS 15 and later
+  the `Alarm`, `IncomingCall` and `Urgent` scenarios and the `High` priority are time sensitive
+  (where the application has that capability), and a suppressed display is passive.
+- **Buttons.** Each set of actions is a category registered with the center the first time it is
+  used. Each button is an action that brings the application to the front, destructive for
+  `Critical`. A button whose `input_id` names a text box is a text input action (the placeholder of
+  the text box, else its title); when no button names a text box, the first button sends the first
+  one, as #1276 does. A button with an invoke URI opens the URI (`openURL:`) without activating the
+  application. The arguments of the notification and of its buttons, the IDs of the text boxes the
+  buttons send, the invoke URIs and the tag are in the user info.
+- **Activation.** One delegate of the center, kept by the module, presents the notifications while
+  the application is in front (banner, list, sound; a suppressed one in the list only). It turns a
+  response into `AppNotificationActivatedEventArgs` on the UI thread: the notification's arguments
+  for a tap, the button's for a button, and the typed text under the ID of the button's text box.
+  While the service is registered, the activation raises
+  `AppNotificationManager::raise_notification_invoked`; the one before the first `register` of the
+  process waits for `take_launch_activation`, which `AppNotificationManager::register` reads.
+- **Cold start.** `register` records in the user defaults that the application registered. From
+  then on `FerroAppDelegate` sets the center's delegate at the end of `didFinishLaunching`, after
+  the setup of the application, when the setup created the service: UIKit delivers the response
+  that launched the application to the delegate the center has then. The delegate belongs to the
+  module, not to the service, so it exists before `register`. An application that registers in its
+  setup is given that activation as a click, and `launch_activated_event_args` stays `None`. At
+  launch an application without the service reads a value of its thread, and one that never
+  registered reads the flag; neither opens the framework.
+- **Permission.** `register` sets the delegate and asks for alerts, sounds and badges, as #1276
+  does. `request_permission` asks the same and resolves with the answer. `setting` maps the last
+  authorization status the center reported (not determined; denied: `DisabledForApplication`;
+  authorized, provisional or ephemeral: `Enabled`) and asks for it again. `show` fails with
+  `NotSupported` for an application without a bundle; the center reports a refused notification
+  only to its completion handler. `unregister_all` also clears the flag and the categories.
+- **Removal.** By ID, and by tag and group, through the request identifiers. By tag alone or by
+  group, through the notifications the center shows, which it lists in the background, so they
+  also reach those of an earlier run. `remove_all` removes every delivered and pending
+  notification. The removals return nothing.
+- **Not shown.** Images (the center moves attachment files), combo boxes, sound events, the time
+  stamp, the expiration, the expiry on reboot, and the icons, tool tips and `Success` style of the
+  buttons.
+
+Tests: `app_notification_manager.rs` (the text, the identifiers, the actions and categories, the
+text boxes the buttons send, the user info, the responses and invoke URIs, the settings, the
+removals, the interruption levels and the sound), on the development machine.
 
 ### 3.11 Browser native element bridges (#1869)
 

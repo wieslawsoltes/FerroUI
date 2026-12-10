@@ -1,405 +1,1134 @@
-//! The notifications of iOS through the UserNotifications framework (#1276).
+//! The notifications of iOS through the UserNotifications framework (#1276, #1867;
+//! docs/porting/native-os-integration.md, section 3.10).
 //!
 //! Not from upstream. `UNUserNotificationCenter` shows the notifications of
-//! `AppNotificationManager`: the first text is the title, the attribution text the subtitle and
-//! the other texts the body; the group is the thread of the notification; the buttons are the
-//! actions of its category, and with a text box the first button is a text input action. The
-//! arguments are kept in the notification's user info, so that a click reports them even after
-//! the application was started again. Images are not attached (the framework moves an attached
-//! file into its own store), and combo boxes and progress bars are not shown.
+//! `AppNotificationManager` as requests delivered at once (no trigger). The first text is the
+//! title, the attribution text the subtitle, and the other texts and the status of the progress
+//! bar the body; the group is the thread of the notification, so the notification center groups
+//! them. A notification plays the default sound unless it is muted or its display is suppressed.
+//! The `Alarm`, `IncomingCall` and `Urgent` scenarios and the `High` priority are time sensitive
+//! (iOS 15 and later, where the application has that capability); a suppressed display is passive
+//! and, while the application is in front, goes to the list without a banner.
 //!
-//! The same service as the one of the macOS platform (`ferroui-native`), which the two platform
-//! crates do not share a crate for.
+//! The buttons are the actions of a category, one for each set of actions, registered with the
+//! center the first time it is used. Every action brings the application to the front, and the
+//! `Critical` style is a destructive action. A button sends the text box its input id names as a
+//! text input action (the placeholder of the text box, else its title); when no button names a
+//! text box, the first button sends the first one. A button with an invoke URI opens the URI in
+//! place of activating the application, and sends no text box. The arguments of the notification
+//! and of its buttons, the ids of the text boxes the buttons send, the invoke URIs and the tag are
+//! in the user info of the notification, so a response reports them even after the application
+//! was started again.
+//!
+//! A notification with a tag has a request identifier of its tag and group, so a notification with
+//! the same tag and group replaces it; one without a tag has an identifier of its id in the session
+//! of the process (the ids start again in every process). The removals by id, and by tag and group,
+//! remove the requests of those identifiers; the removals by tag alone and by group look through
+//! the notifications the center shows, so they also reach those of an earlier run.
+//!
+//! One delegate of the center, kept by this module, shows the notifications while the application
+//! is in front and turns a response into an activation on the UI thread: the arguments of the
+//! notification for a tap on it, those of the button for a button, and the text of a text input
+//! action under the id of its text box. While the service is registered, the activation raises
+//! `AppNotificationManager::raise_notification_invoked`; before the first `register` of the process
+//! it is kept for `IAppNotificationManagerImpl::take_launch_activation`, which
+//! `AppNotificationManager::register` reads.
+//!
+//! `register` sets the delegate, asks for alerts, sounds and badges as #1276 does, and records in
+//! the user defaults that the application registered. From then on `FerroAppDelegate` sets the
+//! delegate at the end of `didFinishLaunching` when the setup of the application created the
+//! service (`use_platform_app_notifications()`): UIKit hands the response to the notification that
+//! launched the application to the delegate the center has when the launch ends. At launch, an
+//! application without the service reads a value of its thread, and one that never registered
+//! reads the flag; neither opens the framework. `unregister_all` clears the flag and the
+//! categories.
+//!
+//! `setting` maps the authorization status the center reported last (not determined; denied:
+//! `DisabledForApplication`; authorized, provisional or ephemeral: `Enabled`) and asks for it
+//! again; `request_permission` asks and resolves with the answer. Images are not attached (the
+//! framework moves an attached file into its own store); combo boxes, sound events, the time
+//! stamp, the expiration, the expiry on reboot, the icons and tool tips of the buttons and the
+//! `Success` style have no counterpart. The classes of the framework are found at run time: the
+//! crate does not link it.
+//!
+//! What is not a call into the system (the text, the identifiers, the actions and categories, the
+//! user info and the responses, the settings and the removals) builds on every system, and its
+//! tests run on the development machine. The macOS platform (`ferroui-native`) has a service of
+//! the same design, which the two platform crates do not share a crate for.
 
-use block2::RcBlock;
 use ferroui_base::platform::notifications::{
-    AppNotification, AppNotificationActivatedEventArgs, AppNotificationError, AppNotificationManager,
-    IAppNotificationManagerImpl,
+    AppNotification, AppNotificationActivatedEventArgs, AppNotificationButtonStyle, AppNotificationPriority,
+    AppNotificationScenario, AppNotificationSetting, AppNotificationTextBox,
 };
-use ferroui_base::threading::{Dispatcher, DispatcherPriority};
-use objc2::rc::Retained;
-use objc2::runtime::{AnyClass, AnyObject, Bool, NSObject};
-use objc2::{define_class, msg_send, sel, AnyThread};
-use objc2_foundation::{NSArray, NSBundle, NSDictionary, NSError, NSObjectProtocol, NSSet, NSString};
-use std::cell::RefCell;
+use std::collections::hash_map::DefaultHasher;
 use std::collections::BTreeMap;
+use std::hash::{Hash, Hasher};
 
-extern "C" {
-    fn dlopen(path: *const std::ffi::c_char, mode: std::ffi::c_int) -> *mut std::ffi::c_void;
-}
+#[cfg(target_os = "ios")]
+pub use uikit::IosAppNotificationManager;
+#[cfg(target_os = "ios")]
+pub(crate) use uikit::{class, framework_loaded, set_delegate_at_launch, AUTHORIZATION_OPTIONS};
 
-/// `RTLD_LAZY | RTLD_GLOBAL`.
-const RTLD_LAZY_GLOBAL: std::ffi::c_int = 0x1 | 0x8;
-
-/// Loads the UserNotifications framework the first time it is needed: the crate does not link
-/// it, so that an application that shows no notification does not load it at start-up. The badge
-/// service (`badge_notification_manager.rs`) loads it in the same way.
-pub(crate) fn framework_loaded() -> bool {
-    static LOADED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *LOADED.get_or_init(|| {
-        let path = c"/System/Library/Frameworks/UserNotifications.framework/UserNotifications";
-        // SAFETY: a terminated path; the handle is kept for the life of the process.
-        let handle = unsafe { dlopen(path.as_ptr(), RTLD_LAZY_GLOBAL) };
-        !handle.is_null() && AnyClass::get(c"UNUserNotificationCenter").is_some()
-    })
-}
-
-/// A class of the framework, which `is_supported` loaded.
-pub(crate) fn class(name: &std::ffi::CStr) -> &'static AnyClass {
-    AnyClass::get(name).unwrap_or_else(|| panic!("the class {name:?} of the UserNotifications framework"))
-}
-
-/// `UNAuthorizationOptionBadge | UNAuthorizationOptionSound | UNAuthorizationOptionAlert`.
-pub(crate) const AUTHORIZATION_OPTIONS: usize = (1 << 0) | (1 << 1) | (1 << 2);
-/// `UNNotificationPresentationOptionSound | List | Banner`: shown while the application is in
-/// front, as when it is not.
-const PRESENTATION_OPTIONS: usize = (1 << 1) | (1 << 3) | (1 << 4);
-/// `UNNotificationActionOptionForeground`: an action brings the application to the front.
-const ACTION_OPTION_FOREGROUND: usize = 1 << 2;
-/// The action of a click on the notification itself.
-const DEFAULT_ACTION: &str = "com.apple.UNNotificationDefaultActionIdentifier";
+/// The key of the user defaults that records that the application registered for notifications:
+/// from then on the application delegate sets the delegate of the center at launch.
+const REGISTERED_KEY: &str = "org.ferroui.notifications.registered";
+/// The prefix of the request identifiers of the service.
+const IDENTIFIER_PREFIX: &str = "ferroui.";
 /// The key of the arguments of the notification in its user info.
 const ARGUMENTS_KEY: &str = "ferroui.arguments";
-/// The key of the id of the text box of the text input action.
-const INPUT_KEY: &str = "ferroui.input";
-/// The prefix of the identifier of the action of a button, and of its arguments' key.
+/// The prefix of the identifier of the action of a button, which is also the key of its arguments;
+/// the index of the button follows.
 const BUTTON_PREFIX: &str = "ferroui.button.";
+/// The prefix of the key of the id of the text box a button sends.
+const INPUT_PREFIX: &str = "ferroui.input.";
+/// The prefix of the key of the URI a button opens.
+const URI_PREFIX: &str = "ferroui.uri.";
+/// The key of the tag of the notification.
+const TAG_KEY: &str = "ferroui.tag";
+/// The key that marks a notification whose display is suppressed.
+const SUPPRESS_KEY: &str = "ferroui.suppress";
+/// `UNNotificationDefaultActionIdentifier`: the notification itself was tapped.
+const DEFAULT_ACTION: &str = "com.apple.UNNotificationDefaultActionIdentifier";
 
-define_class!(
-    // SAFETY: `NSObject` has no requirements on a subclass that only adds the methods of the
-    // delegate protocol of the notification center, and the class does not implement `Drop`.
-    #[unsafe(super(NSObject))]
-    #[name = "FerroUIIosAppNotificationDelegate"]
-    struct NotificationDelegate;
+/// `UNNotificationActionOptionDestructive`.
+const ACTION_DESTRUCTIVE: usize = 1 << 1;
+/// `UNNotificationActionOptionForeground`: the action brings the application to the front.
+const ACTION_FOREGROUND: usize = 1 << 2;
+/// `UNNotificationInterruptionLevelPassive`.
+const LEVEL_PASSIVE: usize = 0;
+/// `UNNotificationInterruptionLevelTimeSensitive`.
+const LEVEL_TIME_SENSITIVE: usize = 2;
 
-    unsafe impl NSObjectProtocol for NotificationDelegate {}
+/// The request identifier of a notification: of its tag and group when it has a tag, so that a
+/// notification with the same tag and group replaces it, else of its id in the session of the
+/// process.
+fn request_identifier(session: &str, notification: &AppNotification) -> String {
+    if notification.tag().is_empty() {
+        id_identifier(session, notification.id())
+    } else {
+        tag_identifier(notification.tag(), notification.group())
+    }
+}
+
+/// The identifier of a tag and group. The length of the group comes first, so that no other tag
+/// and group have the identifier.
+fn tag_identifier(tag: &str, group: &str) -> String {
+    format!("{IDENTIFIER_PREFIX}tag.{}.{group}.{tag}", group.len())
+}
+
+/// The identifier of the id of a notification in a session.
+fn id_identifier(session: &str, id: u32) -> String {
+    format!("{IDENTIFIER_PREFIX}id.{session}.{id}")
+}
+
+/// The body: the texts after the first and the status of the progress bar, one per line.
+fn body(notification: &AppNotification) -> String {
+    let mut body = notification.body();
+    if let Some(status) = notification.progress_bar().map(|progress| progress.status()).filter(|s| !s.is_empty()) {
+        if !body.is_empty() {
+            body.push('\n');
+        }
+        body.push_str(status);
+    }
+    body
+}
+
+/// Whether the notification plays the default sound.
+fn plays_sound(notification: &AppNotification) -> bool {
+    !notification.is_audio_muted() && !notification.suppress_display()
+}
+
+/// The interruption level of a notification (iOS 15 and later): passive when its display is
+/// suppressed, time sensitive for the urgent scenarios and the high priority, else the default.
+fn interruption_level(notification: &AppNotification) -> Option<usize> {
+    let urgent = matches!(
+        notification.scenario(),
+        AppNotificationScenario::Alarm | AppNotificationScenario::IncomingCall | AppNotificationScenario::Urgent
+    );
+    if notification.suppress_display() {
+        Some(LEVEL_PASSIVE)
+    } else if urgent || notification.priority() == AppNotificationPriority::High {
+        Some(LEVEL_TIME_SENSITIVE)
+    } else {
+        None
+    }
+}
+
+/// The text box the button at `index` sends: the one its input id names, or, when no button names
+/// a text box, the first one for the first button. A button with an invoke URI sends none.
+fn sent_text_box(notification: &AppNotification, index: usize) -> Option<&AppNotificationTextBox> {
+    let button = notification.buttons().get(index)?;
+    if button.invoke_uri().is_some_and(|uri| !uri.is_empty()) {
+        return None;
+    }
+    let named = |id: &str| notification.text_boxes().iter().find(|text_box| text_box.id() == id);
+    match button.input_id() {
+        Some(id) => named(id),
+        None if index == 0 => {
+            let names_one =
+                notification.buttons().iter().filter_map(|button| button.input_id()).any(|id| named(id).is_some());
+            if names_one {
+                None
+            } else {
+                notification.text_boxes().first()
+            }
+        }
+        None => None,
+    }
+}
+
+/// An action of the category of a notification.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+struct ActionPlan {
+    identifier: String,
+    title: String,
+    /// `UNNotificationActionOptions`: foreground, and destructive for a critical button.
+    options: usize,
+    /// The text input of the action: the title of its send button and its placeholder.
+    text_input: Option<(String, String)>,
+}
+
+/// The actions of the buttons of a notification.
+fn action_plans(notification: &AppNotification) -> Vec<ActionPlan> {
+    notification
+        .buttons()
+        .iter()
+        .enumerate()
+        .map(|(index, button)| {
+            let mut options = ACTION_FOREGROUND;
+            if button.button_style() == AppNotificationButtonStyle::Critical {
+                options |= ACTION_DESTRUCTIVE;
+            }
+            let text_input = sent_text_box(notification, index).map(|text_box| {
+                let placeholder =
+                    if text_box.placeholder_text().is_empty() { text_box.title() } else { text_box.placeholder_text() };
+                (button.content().to_string(), placeholder.to_string())
+            });
+            ActionPlan {
+                identifier: format!("{BUTTON_PREFIX}{index}"),
+                title: button.content().to_string(),
+                options,
+                text_input,
+            }
+        })
+        .collect()
+}
+
+/// The identifier of the category of a set of actions: the same actions have the same category.
+/// No category for a notification without buttons.
+fn category_identifier(actions: &[ActionPlan]) -> Option<String> {
+    if actions.is_empty() {
+        return None;
+    }
+    let mut hasher = DefaultHasher::new();
+    actions.hash(&mut hasher);
+    Some(format!("{IDENTIFIER_PREFIX}category.{:016x}", hasher.finish()))
+}
+
+/// The user info of a notification: its arguments; the arguments, the id of the text box it sends
+/// and the invoke URI of each button; its tag; and whether its display is suppressed.
+fn user_info(notification: &AppNotification) -> Vec<(String, String)> {
+    let mut entries = vec![(ARGUMENTS_KEY.to_string(), notification.argument_string())];
+    for (index, button) in notification.buttons().iter().enumerate() {
+        entries.push((format!("{BUTTON_PREFIX}{index}"), button.argument_string()));
+        if let Some(text_box) = sent_text_box(notification, index) {
+            entries.push((format!("{INPUT_PREFIX}{index}"), text_box.id().to_string()));
+        }
+        if let Some(uri) = button.invoke_uri().filter(|uri| !uri.is_empty()) {
+            entries.push((format!("{URI_PREFIX}{index}"), uri.to_string()));
+        }
+    }
+    if !notification.tag().is_empty() {
+        entries.push((TAG_KEY.to_string(), notification.tag().to_string()));
+    }
+    if notification.suppress_display() {
+        entries.push((SUPPRESS_KEY.to_string(), "true".to_string()));
+    }
+    entries
+}
+
+/// What the response to a notification does.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Response {
+    /// The application is activated with the arguments of what was tapped.
+    Activation(AppNotificationActivatedEventArgs),
+    /// A button opens its URI.
+    OpenUri(String),
+}
+
+/// The response to the action `action` of a notification whose user info has `value` for a key,
+/// with the text entered in a text input action. `None` for a notification of another source and
+/// for an action that is not an activation (the notification was dismissed).
+fn response(action: &str, value: impl Fn(&str) -> Option<String>, user_text: Option<String>) -> Option<Response> {
+    if action == DEFAULT_ACTION {
+        return value(ARGUMENTS_KEY)
+            .map(|argument| Response::Activation(AppNotificationActivatedEventArgs::new(argument, BTreeMap::new())));
+    }
+    let index = action.strip_prefix(BUTTON_PREFIX)?;
+    let argument = value(action)?;
+    if let Some(uri) = value(&format!("{URI_PREFIX}{index}")) {
+        return Some(Response::OpenUri(uri));
+    }
+    let mut user_input = BTreeMap::new();
+    if let (Some(text), Some(input)) = (user_text, value(&format!("{INPUT_PREFIX}{index}"))) {
+        user_input.insert(input, text);
+    }
+    Some(Response::Activation(AppNotificationActivatedEventArgs::new(argument, user_input)))
+}
+
+/// The setting of an authorization status of the center (`UNAuthorizationStatus`); a status the
+/// center has not reported yet is not determined.
+fn setting_of_status(status: isize) -> AppNotificationSetting {
+    match status {
+        1 => AppNotificationSetting::DisabledForApplication,
+        // Authorized, provisional, ephemeral.
+        2..=4 => AppNotificationSetting::Enabled,
+        _ => AppNotificationSetting::NotDetermined,
+    }
+}
+
+/// Which shown notifications a removal removes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Removal<'a> {
+    Id(u32),
+    Tag { tag: &'a str, group: Option<&'a str> },
+    Group(&'a str),
+}
+
+/// How the notifications of a removal are found.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum RemovalPlan {
+    /// By the identifiers of their requests.
+    Identifiers(Vec<String>),
+    /// By the notifications the center shows: those of the service with the tag, or in the thread
+    /// of the group.
+    Matching { tag: Option<String>, thread: Option<String> },
+}
+
+/// The removal of notifications in the session of the process.
+fn removal_plan(session: &str, removal: Removal<'_>) -> RemovalPlan {
+    match removal {
+        Removal::Id(id) => RemovalPlan::Identifiers(vec![id_identifier(session, id)]),
+        Removal::Tag { tag, group: Some(group) } => RemovalPlan::Identifiers(vec![tag_identifier(tag, group)]),
+        Removal::Tag { tag, group: None } => RemovalPlan::Matching { tag: Some(tag.to_string()), thread: None },
+        Removal::Group(group) => RemovalPlan::Matching { tag: None, thread: Some(group.to_string()) },
+    }
+}
+
+impl RemovalPlan {
+    /// Whether the shown notification with this request identifier, thread and tag is removed.
+    fn matches(&self, identifier: &str, thread: &str, tag: &str) -> bool {
+        match self {
+            Self::Identifiers(identifiers) => identifiers.iter().any(|candidate| candidate == identifier),
+            Self::Matching { tag: wanted, thread: group } => {
+                identifier.starts_with(IDENTIFIER_PREFIX)
+                    && wanted.as_deref().is_none_or(|wanted| wanted == tag)
+                    && group.as_deref().is_none_or(|group| group == thread)
+            }
+        }
+    }
+}
+
+#[cfg(target_os = "ios")]
+mod uikit {
+    use super::*;
+    use block2::RcBlock;
+    use ferroui_base::platform::notifications::{
+        AppNotificationError, AppNotificationManager, IAppNotificationManagerImpl,
+    };
+    use ferroui_base::threading::{Dispatcher, DispatcherPriority};
+    use ferroui_system::task::oneshot;
+    use objc2::rc::Retained;
+    use objc2::runtime::{AnyClass, AnyObject, Bool, NSObject};
+    use objc2::{define_class, msg_send, sel, AnyThread, MainThreadMarker};
+    use objc2_foundation::{
+        NSArray, NSBundle, NSDictionary, NSError, NSObjectProtocol, NSSet, NSString, NSUserDefaults, NSURL, NSUUID,
+    };
+    use objc2_ui_kit::{UIApplication, UIApplicationOpenExternalURLOptionsKey};
+    use std::cell::RefCell;
+    use std::future::Future;
+    use std::pin::Pin;
+    use std::rc::Rc;
+    use std::sync::atomic::{AtomicIsize, Ordering};
+    use std::sync::{Arc, Mutex};
+
+    extern "C" {
+        fn dlopen(path: *const std::ffi::c_char, mode: std::ffi::c_int) -> *mut std::ffi::c_void;
+    }
+
+    /// `RTLD_LAZY | RTLD_GLOBAL`.
+    const RTLD_LAZY_GLOBAL: std::ffi::c_int = 0x1 | 0x8;
+
+    /// Loads the UserNotifications framework the first time it is needed: the crate does not link
+    /// it, so that an application that shows no notification does not load it at start-up. The
+    /// badge service (`badge_notification_manager.rs`) loads it in the same way.
+    pub(crate) fn framework_loaded() -> bool {
+        static LOADED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *LOADED.get_or_init(|| {
+            let path = c"/System/Library/Frameworks/UserNotifications.framework/UserNotifications";
+            // SAFETY: a terminated path; the handle is kept for the life of the process.
+            let handle = unsafe { dlopen(path.as_ptr(), RTLD_LAZY_GLOBAL) };
+            !handle.is_null() && AnyClass::get(c"UNUserNotificationCenter").is_some()
+        })
+    }
+
+    /// A class of the framework, which `framework_loaded` loaded.
+    pub(crate) fn class(name: &std::ffi::CStr) -> &'static AnyClass {
+        AnyClass::get(name).unwrap_or_else(|| panic!("the class {name:?} of the UserNotifications framework"))
+    }
+
+    /// `UNAuthorizationOptionBadge | UNAuthorizationOptionSound | UNAuthorizationOptionAlert`.
+    pub(crate) const AUTHORIZATION_OPTIONS: usize = (1 << 0) | (1 << 1) | (1 << 2);
+    /// `UNNotificationPresentationOptionSound | List | Banner`: shown while the application is in
+    /// front, as when it is not.
+    const PRESENTATION_OPTIONS: usize = (1 << 1) | (1 << 3) | (1 << 4);
+    /// `UNNotificationPresentationOptionList`: a notification whose display is suppressed goes to
+    /// the list only.
+    const PRESENTATION_LIST: usize = 1 << 3;
+    /// `UNAuthorizationStatusDenied`.
+    const STATUS_DENIED: isize = 1;
+    /// `UNAuthorizationStatusAuthorized`.
+    const STATUS_AUTHORIZED: isize = 2;
+
+    /// The authorization status the center reported last (`UNAuthorizationStatus`), which its
+    /// completion handlers set from their threads; -1 before it answered.
+    static STATUS: AtomicIsize = AtomicIsize::new(-1);
+
+    /// What the delegate of the center and the service share, on the UI thread.
+    #[derive(Default)]
+    struct State {
+        /// Whether the service of the application was created (`use_platform_app_notifications()`).
+        service: bool,
+        /// The delegate of the center: set at launch or by `register`, removed by `unregister`.
+        delegate: Option<Retained<NotificationDelegate>>,
+        /// Whether an activation raises `notification_invoked`: from `register` to `unregister`.
+        registered: bool,
+        /// Whether the service registered in this process.
+        was_registered: bool,
+        /// The activation before the first `register`: the one that launched the application.
+        launch_activation: Option<AppNotificationActivatedEventArgs>,
+    }
+
+    ferroui_base::ferro_thread_local! {
+        static STATE: RefCell<State> = RefCell::new(State::default());
+    }
+
+    define_class!(
+        // SAFETY: `NSObject` has no requirements on a subclass that only adds the methods of the
+        // delegate protocol of the notification center, and the class does not implement `Drop`.
+        #[unsafe(super(NSObject))]
+        #[name = "FerroUIIosAppNotificationDelegate"]
+        struct NotificationDelegate;
+
+        unsafe impl NSObjectProtocol for NotificationDelegate {}
+
+        impl NotificationDelegate {
+            #[unsafe(method(userNotificationCenter:willPresentNotification:withCompletionHandler:))]
+            fn will_present(
+                &self,
+                _center: &AnyObject,
+                notification: &AnyObject,
+                handler: &block2::Block<dyn Fn(usize)>,
+            ) {
+                handler.call((presentation_options(notification),));
+            }
+
+            #[unsafe(method(userNotificationCenter:didReceiveNotificationResponse:withCompletionHandler:))]
+            fn did_receive(&self, _center: &AnyObject, response: &AnyObject, handler: &block2::Block<dyn Fn()>) {
+                if let Some(response) = response_of(response) {
+                    // The center may call its delegate on another thread: the response is handled
+                    // on the UI thread.
+                    Dispatcher::ui_thread().post(move || deliver(response), DispatcherPriority::DEFAULT);
+                }
+                handler.call(());
+            }
+        }
+    );
 
     impl NotificationDelegate {
-        #[unsafe(method(userNotificationCenter:willPresentNotification:withCompletionHandler:))]
-        fn will_present(&self, _center: &AnyObject, _notification: &AnyObject, handler: &block2::Block<dyn Fn(usize)>) {
-            handler.call((PRESENTATION_OPTIONS,));
-        }
-
-        #[unsafe(method(userNotificationCenter:didReceiveNotificationResponse:withCompletionHandler:))]
-        fn did_receive(&self, _center: &AnyObject, response: &AnyObject, handler: &block2::Block<dyn Fn()>) {
-            if let Some(args) = activation(response) {
-                // The center may call its delegate on another thread: the handlers run on the UI
-                // thread.
-                Dispatcher::ui_thread().post(
-                    move || AppNotificationManager::raise_notification_invoked(&args),
-                    DispatcherPriority::DEFAULT,
-                );
-            }
-            handler.call(());
+        fn new() -> Retained<Self> {
+            let this = Self::alloc().set_ivars(());
+            // SAFETY: `init` of `NSObject` on the object that was just allocated.
+            unsafe { msg_send![super(this), init] }
         }
     }
-);
 
-impl NotificationDelegate {
-    fn new() -> Retained<Self> {
-        let this = Self::alloc().set_ivars(());
-        // SAFETY: `init` of `NSObject` on the object that was just allocated.
-        unsafe { msg_send![super(this), init] }
+    /// The user info of a notification of the center (`UNNotification`).
+    fn user_info_of(notification: &AnyObject) -> Retained<NSDictionary<AnyObject, AnyObject>> {
+        // SAFETY: `notification` is a `UNNotification`: its request, content and user info are
+        // objects.
+        unsafe {
+            let request: Retained<AnyObject> = msg_send![notification, request];
+            let content: Retained<AnyObject> = msg_send![&request, content];
+            msg_send![&content, userInfo]
+        }
     }
-}
 
-/// What the response to a notification reports: the arguments of what was clicked and the text
-/// entered in its text input action.
-fn activation(response: &AnyObject) -> Option<AppNotificationActivatedEventArgs> {
-    // SAFETY: `response` is a `UNNotificationResponse`: its notification, request, content and
-    // user info are objects, the user info a dictionary of the strings the manager put in it.
-    unsafe {
-        let action: Retained<NSString> = msg_send![response, actionIdentifier];
-        let notification: Retained<AnyObject> = msg_send![response, notification];
-        let request: Retained<AnyObject> = msg_send![&notification, request];
-        let content: Retained<AnyObject> = msg_send![&request, content];
-        let user_info: Retained<NSDictionary<AnyObject, AnyObject>> = msg_send![&content, userInfo];
-        let value = |key: &str| -> Option<String> {
-            let key = NSString::from_str(key);
-            let value: Option<Retained<AnyObject>> = msg_send![&user_info, objectForKey: &*key];
-            value?.downcast::<NSString>().ok().map(|value| value.to_string())
+    /// The string of `key` in a user info.
+    fn string_value(user_info: &NSDictionary<AnyObject, AnyObject>, key: &str) -> Option<String> {
+        let key = NSString::from_str(key);
+        // SAFETY: `objectForKey:` of a dictionary, with a string key.
+        let value: Option<Retained<AnyObject>> = unsafe { msg_send![user_info, objectForKey: &*key] };
+        value?.downcast::<NSString>().ok().map(|value| value.to_string())
+    }
+
+    /// What a response of the center (`UNNotificationResponse`) does.
+    fn response_of(object: &AnyObject) -> Option<Response> {
+        // SAFETY: `object` is a `UNNotificationResponse`: its action identifier is a string and its
+        // notification a `UNNotification`; `userText` is asked for only of a response that has it
+        // (`UNTextInputNotificationResponse`).
+        let (action, notification, user_text) = unsafe {
+            let action: Retained<NSString> = msg_send![object, actionIdentifier];
+            let notification: Retained<AnyObject> = msg_send![object, notification];
+            let has_text: bool = msg_send![object, respondsToSelector: sel!(userText)];
+            let user_text = if has_text {
+                let text: Option<Retained<NSString>> = msg_send![object, userText];
+                text.map(|text| text.to_string())
+            } else {
+                None
+            };
+            (action.to_string(), notification, user_text)
         };
-        let action = action.to_string();
-        let argument = if action == DEFAULT_ACTION {
-            value(ARGUMENTS_KEY)?
-        } else if action.starts_with(BUTTON_PREFIX) {
-            value(&action)?
+        let user_info = user_info_of(&notification);
+        response(&action, |key| string_value(&user_info, key), user_text)
+    }
+
+    /// How a notification is shown while the application is in front.
+    fn presentation_options(notification: &AnyObject) -> usize {
+        if string_value(&user_info_of(notification), SUPPRESS_KEY).is_some() {
+            PRESENTATION_LIST
         } else {
-            return None;
-        };
-        let mut user_input = BTreeMap::new();
-        let has_text: bool = msg_send![response, respondsToSelector: sel!(userText)];
-        if has_text {
-            let text: Retained<NSString> = msg_send![response, userText];
-            if let Some(input) = value(INPUT_KEY) {
-                user_input.insert(input, text.to_string());
+            PRESENTATION_OPTIONS
+        }
+    }
+
+    /// Carries out a response on the UI thread: an activation is raised while the service is
+    /// registered and kept before its first `register`; a URI is opened.
+    fn deliver(response: Response) {
+        match response {
+            Response::OpenUri(uri) => open_uri(&uri),
+            Response::Activation(args) => {
+                let raised = STATE.with(|state| {
+                    let mut state = state.borrow_mut();
+                    if state.registered {
+                        Some(args)
+                    } else {
+                        if !state.was_registered {
+                            state.launch_activation = Some(args);
+                        }
+                        None
+                    }
+                });
+                if let Some(args) = raised {
+                    AppNotificationManager::raise_notification_invoked(&args);
+                }
             }
         }
-        Some(AppNotificationActivatedEventArgs::new(argument, user_input))
-    }
-}
-
-/// A notification the center shows: its id, tag and group and the identifier of its request.
-struct Entry {
-    id: u32,
-    tag: String,
-    group: String,
-    identifier: String,
-}
-
-/// The notification service of iOS: `UNUserNotificationCenter`. Registered by
-/// `use_platform_app_notifications()` of the iOS platform.
-pub struct IosAppNotificationManager {
-    delegate: RefCell<Option<Retained<NotificationDelegate>>>,
-    /// The categories of the buttons of the notifications shown, by their identifiers: the
-    /// center replaces its categories as a whole.
-    categories: RefCell<Vec<(String, Retained<AnyObject>)>>,
-    entries: RefCell<Vec<Entry>>,
-}
-
-impl IosAppNotificationManager {
-    /// The service of the notification center of the application.
-    pub fn new() -> Self {
-        Self { delegate: RefCell::new(None), categories: RefCell::new(Vec::new()), entries: RefCell::new(Vec::new()) }
     }
 
-    /// Registers the notification center as the notification service of the application.
-    pub fn register() {
-        ferroui_base::platform::notifications::register_app_notification_manager_impl(std::rc::Rc::new(Self::new()));
+    /// Opens the invoke URI of a button with the application the system has for it.
+    fn open_uri(uri: &str) {
+        let Some(mtm) = MainThreadMarker::new() else { return };
+        let Some(url) = NSURL::URLWithString(&NSString::from_str(uri)) else { return };
+        let options = NSDictionary::<UIApplicationOpenExternalURLOptionsKey, AnyObject>::new();
+        // SAFETY: the options are an empty dictionary, which is of every type of key and value;
+        // no completion handler.
+        unsafe { UIApplication::sharedApplication(mtm).openURL_options_completionHandler(&url, &options, None) };
+    }
+
+    /// Whether the center can serve the application: it serves applications with a bundle only (it
+    /// raises an exception otherwise), and the framework is loaded.
+    fn supported() -> bool {
+        NSBundle::mainBundle().bundleIdentifier().is_some() && framework_loaded()
     }
 
     fn center() -> Retained<AnyObject> {
-        // SAFETY: the class is in the framework `is_supported` loaded, which also checked that the
+        // SAFETY: the class is in the framework `supported` loaded, which also checked that the
         // application has the bundle the center needs.
         unsafe { msg_send![class(c"UNUserNotificationCenter"), currentNotificationCenter] }
     }
 
-    /// The identifier of the category of the buttons of `notification`, registered with the
-    /// center when it is new; `None` for a notification without buttons.
-    fn category(&self, notification: &AppNotification) -> Option<String> {
-        if notification.buttons().is_empty() {
-            return None;
-        }
-        let text_box = notification.text_boxes().first();
-        let mut identifier = String::from("ferroui.category");
-        for button in notification.buttons() {
-            identifier.push('.');
-            identifier.push_str(&button.content().replace('.', "_"));
-        }
-        if let Some(text_box) = text_box {
-            identifier.push_str(".input.");
-            identifier.push_str(&text_box.placeholder_text().replace('.', "_"));
-        }
-        if self.categories.borrow().iter().any(|(known, _)| *known == identifier) {
-            return Some(identifier);
-        }
-        // SAFETY: the classes are in the framework; the arguments are the strings, arrays and
-        // options their constructors take.
-        unsafe {
-            let mut actions = Vec::new();
-            for (index, button) in notification.buttons().iter().enumerate() {
-                let action_id = NSString::from_str(&format!("{BUTTON_PREFIX}{index}"));
-                let title = NSString::from_str(button.content());
-                let action: Retained<AnyObject> = match (index, text_box) {
-                    (0, Some(text_box)) => {
-                        let placeholder = NSString::from_str(text_box.placeholder_text());
-                        msg_send![
-                            class(c"UNTextInputNotificationAction"),
-                            actionWithIdentifier: &*action_id,
-                            title: &*title,
-                            options: ACTION_OPTION_FOREGROUND,
-                            textInputButtonTitle: &*title,
-                            textInputPlaceholder: &*placeholder
-                        ]
-                    }
-                    _ => msg_send![
-                        class(c"UNNotificationAction"),
-                        actionWithIdentifier: &*action_id,
-                        title: &*title,
-                        options: ACTION_OPTION_FOREGROUND
-                    ],
-                };
-                actions.push(action);
+    /// Makes the delegate of the module the delegate of the center, and asks for the authorization
+    /// status.
+    fn set_delegate() {
+        let center = center();
+        STATE.with(|state| {
+            let mut state = state.borrow_mut();
+            let delegate = state.delegate.get_or_insert_with(NotificationDelegate::new);
+            // SAFETY: the center keeps its delegate weakly; the module keeps it.
+            unsafe {
+                let _: () = msg_send![&center, setDelegate: &**delegate];
             }
+        });
+        refresh_status();
+    }
+
+    /// Sets the delegate of the center at the end of the launch (`FerroAppDelegate`, after the
+    /// setup of the application) when the setup created the service and the application registered
+    /// in an earlier run: UIKit hands the response to the notification that launched the
+    /// application to the delegate the center has when the launch ends.
+    pub(crate) fn set_delegate_at_launch() {
+        let wanted = STATE.with(|state| {
+            let state = state.borrow();
+            state.service && state.delegate.is_none()
+        });
+        let registered = || NSUserDefaults::standardUserDefaults().boolForKey(&NSString::from_str(REGISTERED_KEY));
+        if wanted && registered() && supported() {
+            set_delegate();
+        }
+    }
+
+    /// Asks the center for its authorization status, which is kept when it answers.
+    fn refresh_status() {
+        let handler = RcBlock::new(|settings: *mut AnyObject| {
+            // SAFETY: the settings of the center, valid for the call.
+            if let Some(settings) = unsafe { settings.as_ref() } {
+                // SAFETY: `authorizationStatus` of `UNNotificationSettings`.
+                let status: isize = unsafe { msg_send![settings, authorizationStatus] };
+                STATUS.store(status, Ordering::Relaxed);
+            }
+        });
+        // SAFETY: the method takes a handler of the settings; the center copies the block.
+        unsafe {
+            let _: () = msg_send![&center(), getNotificationSettingsWithCompletionHandler: &*handler];
+        }
+    }
+
+    /// Keeps the answer of the user to a request for authorization, and asks for the status the
+    /// center has then.
+    fn authorization_answered(granted: bool) {
+        STATUS.store(if granted { STATUS_AUTHORIZED } else { STATUS_DENIED }, Ordering::Relaxed);
+        refresh_status();
+    }
+
+    /// The action of the category of a button.
+    fn action_of(plan: &ActionPlan) -> Retained<AnyObject> {
+        let identifier = NSString::from_str(&plan.identifier);
+        let title = NSString::from_str(&plan.title);
+        // SAFETY: the classes are in the framework; their constructors take the identifier, the
+        // title, the options and the texts of the input.
+        unsafe {
+            match &plan.text_input {
+                Some((button, placeholder)) => msg_send![
+                    class(c"UNTextInputNotificationAction"),
+                    actionWithIdentifier: &*identifier,
+                    title: &*title,
+                    options: plan.options,
+                    textInputButtonTitle: &*NSString::from_str(button),
+                    textInputPlaceholder: &*NSString::from_str(placeholder)
+                ],
+                None => msg_send![
+                    class(c"UNNotificationAction"),
+                    actionWithIdentifier: &*identifier,
+                    title: &*title,
+                    options: plan.options
+                ],
+            }
+        }
+    }
+
+    /// The notification service of iOS: `UNUserNotificationCenter`. Registered by
+    /// `use_platform_app_notifications()` of the iOS platform.
+    pub struct IosAppNotificationManager {
+        /// The session of the identifiers of the notifications without a tag in this process.
+        session: String,
+        /// The categories of the actions of the notifications shown, by their identifiers: the
+        /// center replaces its categories as a whole.
+        categories: RefCell<Vec<(String, Retained<AnyObject>)>>,
+    }
+
+    impl IosAppNotificationManager {
+        /// The service of the notification center of the application.
+        pub fn new() -> Self {
+            STATE.with(|state| state.borrow_mut().service = true);
+            Self { session: NSUUID::UUID().UUIDString().to_string(), categories: RefCell::new(Vec::new()) }
+        }
+
+        /// Registers the notification center as the notification service of the application.
+        pub fn register() {
+            ferroui_base::platform::notifications::register_app_notification_manager_impl(Rc::new(Self::new()));
+        }
+
+        /// The identifier of the category of `actions`, registered with the center when it is new;
+        /// `None` for a notification without buttons.
+        fn category(&self, actions: &[ActionPlan]) -> Option<String> {
+            let identifier = category_identifier(actions)?;
+            if self.categories.borrow().iter().any(|(known, _)| *known == identifier) {
+                return Some(identifier);
+            }
+            let actions: Vec<Retained<AnyObject>> = actions.iter().map(action_of).collect();
             let actions = NSArray::from_retained_slice(&actions);
             let intents = NSArray::<NSString>::new();
             let category_id = NSString::from_str(&identifier);
-            let category: Retained<AnyObject> = msg_send![
-                class(c"UNNotificationCategory"),
-                categoryWithIdentifier: &*category_id,
-                actions: &*actions,
-                intentIdentifiers: &*intents,
-                options: 0usize
-            ];
+            // SAFETY: the class is in the framework; its constructor takes the identifier, the
+            // actions, the identifiers of the intents and the options.
+            let category: Retained<AnyObject> = unsafe {
+                msg_send![
+                    class(c"UNNotificationCategory"),
+                    categoryWithIdentifier: &*category_id,
+                    actions: &*actions,
+                    intentIdentifiers: &*intents,
+                    options: 0usize
+                ]
+            };
             self.categories.borrow_mut().push((identifier.clone(), category));
             let categories: Vec<Retained<AnyObject>> =
                 self.categories.borrow().iter().map(|(_, category)| category.clone()).collect();
             let categories = NSSet::from_retained_slice(&categories);
-            let _: () = msg_send![&Self::center(), setNotificationCategories: &*categories];
-        }
-        Some(identifier)
-    }
-
-    fn remove(&self, matches: impl Fn(&Entry) -> bool) {
-        let mut identifiers = Vec::new();
-        self.entries.borrow_mut().retain(|entry| {
-            if matches(entry) {
-                identifiers.push(NSString::from_str(&entry.identifier));
-                false
-            } else {
-                true
-            }
-        });
-        if identifiers.is_empty() {
-            return;
-        }
-        let identifiers = NSArray::from_retained_slice(&identifiers);
-        let center = Self::center();
-        // SAFETY: both methods take an array of the identifiers of requests.
-        unsafe {
-            let _: () = msg_send![&center, removePendingNotificationRequestsWithIdentifiers: &*identifiers];
-            let _: () = msg_send![&center, removeDeliveredNotificationsWithIdentifiers: &*identifiers];
-        }
-    }
-}
-
-impl Default for IosAppNotificationManager {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl IAppNotificationManagerImpl for IosAppNotificationManager {
-    fn is_supported(&self) -> bool {
-        // The center serves applications with a bundle only (it raises an exception otherwise).
-        NSBundle::mainBundle().bundleIdentifier().is_some() && framework_loaded()
-    }
-
-    fn register(&self) {
-        if !self.is_supported() {
-            return;
-        }
-        let center = Self::center();
-        let mut delegate = self.delegate.borrow_mut();
-        let delegate = delegate.get_or_insert_with(NotificationDelegate::new);
-        let completion = RcBlock::new(|_granted: Bool, _error: *mut NSError| {});
-        // SAFETY: the center keeps its delegate weakly, the manager keeps it; the completion
-        // handler is a block of the type the method takes.
-        unsafe {
-            let _: () = msg_send![&center, setDelegate: &**delegate];
-            let _: () = msg_send![
-                &center,
-                requestAuthorizationWithOptions: AUTHORIZATION_OPTIONS,
-                completionHandler: &*completion
-            ];
-        }
-    }
-
-    fn unregister(&self) {
-        if let Some(_delegate) = self.delegate.borrow_mut().take() {
-            // SAFETY: a nil delegate.
+            // SAFETY: a set of categories of the center.
             unsafe {
-                let _: () = msg_send![&Self::center(), setDelegate: Option::<&AnyObject>::None];
+                let _: () = msg_send![&center(), setNotificationCategories: &*categories];
+            }
+            Some(identifier)
+        }
+
+        fn remove(&self, removal: Removal<'_>) {
+            if !self.is_supported() {
+                return;
+            }
+            let center = center();
+            match removal_plan(&self.session, removal) {
+                RemovalPlan::Identifiers(identifiers) => {
+                    let identifiers: Vec<Retained<NSString>> =
+                        identifiers.iter().map(|identifier| NSString::from_str(identifier)).collect();
+                    let identifiers = NSArray::from_retained_slice(&identifiers);
+                    // SAFETY: both methods take an array of request identifiers.
+                    unsafe {
+                        let _: () = msg_send![&center, removePendingNotificationRequestsWithIdentifiers: &*identifiers];
+                        let _: () = msg_send![&center, removeDeliveredNotificationsWithIdentifiers: &*identifiers];
+                    }
+                }
+                plan @ RemovalPlan::Matching { .. } => {
+                    let target = center.clone();
+                    // The center answers on a thread of its own: the handler reads the shown
+                    // notifications and removes those of the plan there, with nothing of the UI
+                    // thread.
+                    let handler = RcBlock::new(move |notifications: *mut NSArray<AnyObject>| {
+                        // SAFETY: the shown notifications, valid for the call.
+                        let Some(notifications) = (unsafe { notifications.as_ref() }) else { return };
+                        let identifiers: Vec<Retained<NSString>> = notifications
+                            .iter()
+                            .filter_map(|notification| {
+                                // SAFETY: the properties of `UNNotification`,
+                                // `UNNotificationRequest` and `UNNotificationContent`.
+                                let (identifier, thread) = unsafe {
+                                    let request: Retained<AnyObject> = msg_send![&*notification, request];
+                                    let identifier: Retained<NSString> = msg_send![&request, identifier];
+                                    let content: Retained<AnyObject> = msg_send![&request, content];
+                                    let thread: Retained<NSString> = msg_send![&content, threadIdentifier];
+                                    (identifier, thread)
+                                };
+                                let tag = string_value(&user_info_of(&notification), TAG_KEY).unwrap_or_default();
+                                plan.matches(&identifier.to_string(), &thread.to_string(), &tag).then_some(identifier)
+                            })
+                            .collect();
+                        if !identifiers.is_empty() {
+                            let identifiers = NSArray::from_retained_slice(&identifiers);
+                            // SAFETY: an array of request identifiers.
+                            unsafe {
+                                let _: () =
+                                    msg_send![&target, removeDeliveredNotificationsWithIdentifiers: &*identifiers];
+                            }
+                        }
+                    });
+                    // SAFETY: the method takes a handler of the shown notifications; the center
+                    // copies the block.
+                    unsafe {
+                        let _: () = msg_send![&center, getDeliveredNotificationsWithCompletionHandler: &*handler];
+                    }
+                }
             }
         }
     }
 
-    fn show(&self, notification: &AppNotification) -> Result<(), AppNotificationError> {
-        if !self.is_supported() {
-            return Err(AppNotificationError::NotSupported);
+    impl Default for IosAppNotificationManager {
+        fn default() -> Self {
+            Self::new()
         }
-        // A notification with the tag and group of a shown one replaces it: the same identifier.
-        let identifier = if notification.tag().is_empty() {
-            format!("ferroui.id.{}", notification.id())
-        } else {
-            format!("ferroui.tag.{}.{}", notification.group(), notification.tag())
+    }
+
+    impl IAppNotificationManagerImpl for IosAppNotificationManager {
+        fn is_supported(&self) -> bool {
+            supported()
+        }
+
+        fn register(&self) {
+            if !self.is_supported() {
+                return;
+            }
+            set_delegate();
+            STATE.with(|state| {
+                let mut state = state.borrow_mut();
+                state.registered = true;
+                state.was_registered = true;
+            });
+            let defaults = NSUserDefaults::standardUserDefaults();
+            let key = NSString::from_str(REGISTERED_KEY);
+            if !defaults.boolForKey(&key) {
+                defaults.setBool_forKey(true, &key);
+            }
+            let completion =
+                RcBlock::new(|granted: Bool, _error: *mut NSError| authorization_answered(granted.as_bool()));
+            // SAFETY: the options and a completion handler of the type the method takes; the
+            // center copies the block.
+            unsafe {
+                let _: () = msg_send![
+                    &center(),
+                    requestAuthorizationWithOptions: AUTHORIZATION_OPTIONS,
+                    completionHandler: &*completion
+                ];
+            }
+        }
+
+        fn unregister(&self) {
+            let delegate = STATE.with(|state| {
+                let mut state = state.borrow_mut();
+                state.registered = false;
+                state.launch_activation = None;
+                state.delegate.take()
+            });
+            if delegate.is_some() {
+                // SAFETY: a nil delegate.
+                unsafe {
+                    let _: () = msg_send![&center(), setDelegate: Option::<&AnyObject>::None];
+                }
+            }
+        }
+
+        fn unregister_all(&self) {
+            self.unregister();
+            NSUserDefaults::standardUserDefaults().removeObjectForKey(&NSString::from_str(REGISTERED_KEY));
+            self.categories.borrow_mut().clear();
+            if self.is_supported() {
+                let categories = NSSet::<AnyObject>::new();
+                // SAFETY: an empty set of categories.
+                unsafe {
+                    let _: () = msg_send![&center(), setNotificationCategories: &*categories];
+                }
+            }
+        }
+
+        fn setting(&self) -> AppNotificationSetting {
+            if !self.is_supported() {
+                return AppNotificationSetting::Unsupported;
+            }
+            refresh_status();
+            setting_of_status(STATUS.load(Ordering::Relaxed))
+        }
+
+        fn request_permission(&self) -> Pin<Box<dyn Future<Output = bool>>> {
+            if !self.is_supported() {
+                return Box::pin(std::future::ready(false));
+            }
+            let (sender, receiver) = oneshot::channel::<bool>();
+            let sender = Arc::new(Mutex::new(Some(sender)));
+            let completion = RcBlock::new(move |granted: Bool, _error: *mut NSError| {
+                authorization_answered(granted.as_bool());
+                if let Some(sender) = sender.lock().ok().and_then(|mut sender| sender.take()) {
+                    let _ = sender.send(granted.as_bool());
+                }
+            });
+            // SAFETY: the options and a completion handler of the type the method takes; the
+            // center copies the block.
+            unsafe {
+                let _: () = msg_send![
+                    &center(),
+                    requestAuthorizationWithOptions: AUTHORIZATION_OPTIONS,
+                    completionHandler: &*completion
+                ];
+            }
+            Box::pin(async move { receiver.await.unwrap_or(false) })
+        }
+
+        fn take_launch_activation(&self) -> Option<AppNotificationActivatedEventArgs> {
+            STATE.with(|state| state.borrow_mut().launch_activation.take())
+        }
+
+        fn show(&self, notification: &AppNotification) -> Result<(), AppNotificationError> {
+            if !self.is_supported() {
+                return Err(AppNotificationError::NotSupported);
+            }
+            let identifier = request_identifier(&self.session, notification);
+            let category = self.category(&action_plans(notification));
+            let entries = user_info(notification);
+            let keys: Vec<Retained<NSString>> = entries.iter().map(|(key, _)| NSString::from_str(key)).collect();
+            let values: Vec<Retained<NSString>> = entries.iter().map(|(_, value)| NSString::from_str(value)).collect();
+            let keys: Vec<&NSString> = keys.iter().map(|key| &**key).collect();
+            let values: Vec<&NSString> = values.iter().map(|value| &**value).collect();
+            let user_info = NSDictionary::from_slices(&keys, &values);
+            // SAFETY: the classes are in the framework; the setters take the strings, the
+            // dictionary, the sound and the level the content keeps; `setInterruptionLevel:` is
+            // asked for first (iOS 15 and later).
+            unsafe {
+                let content: Retained<AnyObject> = msg_send![class(c"UNMutableNotificationContent"), new];
+                let _: () = msg_send![&content, setTitle: &*NSString::from_str(notification.title())];
+                let _: () = msg_send![&content, setBody: &*NSString::from_str(&body(notification))];
+                if let Some(attribution) = notification.attribution_text() {
+                    let _: () = msg_send![&content, setSubtitle: &*NSString::from_str(attribution)];
+                }
+                if !notification.group().is_empty() {
+                    let _: () = msg_send![&content, setThreadIdentifier: &*NSString::from_str(notification.group())];
+                }
+                if let Some(category) = &category {
+                    let _: () = msg_send![&content, setCategoryIdentifier: &*NSString::from_str(category)];
+                }
+                let _: () = msg_send![&content, setUserInfo: &*user_info];
+                if plays_sound(notification) {
+                    let sound: Retained<AnyObject> = msg_send![class(c"UNNotificationSound"), defaultSound];
+                    let _: () = msg_send![&content, setSound: &*sound];
+                }
+                if let Some(level) = interruption_level(notification) {
+                    let has_levels: bool = msg_send![&content, respondsToSelector: sel!(setInterruptionLevel:)];
+                    if has_levels {
+                        let _: () = msg_send![&content, setInterruptionLevel: level];
+                    }
+                }
+                let request: Retained<AnyObject> = msg_send![
+                    class(c"UNNotificationRequest"),
+                    requestWithIdentifier: &*NSString::from_str(&identifier),
+                    content: &*content,
+                    trigger: Option::<&AnyObject>::None
+                ];
+                let _: () = msg_send![
+                    &center(),
+                    addNotificationRequest: &*request,
+                    withCompletionHandler: Option::<&block2::Block<dyn Fn(*mut NSError)>>::None
+                ];
+            }
+            Ok(())
+        }
+
+        fn remove_by_id(&self, id: u32) {
+            self.remove(Removal::Id(id));
+        }
+
+        fn remove_by_tag(&self, tag: &str, group: Option<&str>) {
+            self.remove(Removal::Tag { tag, group });
+        }
+
+        fn remove_by_group(&self, group: &str) {
+            self.remove(Removal::Group(group));
+        }
+
+        fn remove_all(&self) {
+            if !self.is_supported() {
+                return;
+            }
+            // SAFETY: methods without arguments.
+            unsafe {
+                let center = center();
+                let _: () = msg_send![&center, removeAllPendingNotificationRequests];
+                let _: () = msg_send![&center, removeAllDeliveredNotifications];
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ferroui_base::platform::notifications::{
+        AppNotificationBuilder, AppNotificationButton, AppNotificationProgressBar,
+    };
+
+    fn notification() -> AppNotification {
+        AppNotificationBuilder::new()
+            .add_argument("conversation", "42")
+            .add_text("New message")
+            .add_text("Are we still on for lunch?")
+            .add_text("Reply soon")
+            .set_attribution_text("via Chat")
+            .add_text_box("reply", "Type a reply", "Reply")
+            .add_button(AppNotificationButton::new("Reply").add_argument("action", "reply").set_input_id("reply"))
+            .add_button(
+                AppNotificationButton::new("Block")
+                    .add_argument("action", "block")
+                    .set_button_style(AppNotificationButtonStyle::Critical),
+            )
+            .build_notification()
+    }
+
+    fn values(notification: &AppNotification) -> BTreeMap<String, String> {
+        user_info(notification).into_iter().collect()
+    }
+
+    #[test]
+    fn the_first_text_is_the_title_and_the_others_and_the_status_the_body() {
+        let notification = notification();
+        assert_eq!("New message", notification.title());
+        assert_eq!(Some("via Chat"), notification.attribution_text());
+        assert_eq!("Are we still on for lunch?\nReply soon", body(&notification));
+        let progress = AppNotificationBuilder::new()
+            .add_text("Download")
+            .add_progress_bar(AppNotificationProgressBar::new().set_status("Half way"))
+            .build_notification();
+        assert_eq!("Half way", body(&progress));
+    }
+
+    #[test]
+    fn a_tag_replaces_by_tag_and_group_and_the_id_is_of_the_session() {
+        assert_eq!("ferroui.id.s1.0", request_identifier("s1", &notification()));
+        let mut tagged = notification();
+        tagged.set_tag("t");
+        tagged.set_group("g");
+        assert_eq!("ferroui.tag.1.g.t", request_identifier("s1", &tagged));
+        assert_eq!(request_identifier("s1", &tagged), request_identifier("s2", &tagged));
+        assert_ne!(tag_identifier("b.c", "a"), tag_identifier("c", "a.b"));
+    }
+
+    #[test]
+    fn the_buttons_are_actions_of_one_category() {
+        let actions = action_plans(&notification());
+        assert_eq!(2, actions.len());
+        assert_eq!("ferroui.button.0", actions[0].identifier);
+        assert_eq!(Some(("Reply".to_string(), "Type a reply".to_string())), actions[0].text_input);
+        assert_eq!(ACTION_FOREGROUND, actions[0].options);
+        assert_eq!(None, actions[1].text_input);
+        assert_eq!(ACTION_FOREGROUND | ACTION_DESTRUCTIVE, actions[1].options);
+        let category = category_identifier(&actions).unwrap();
+        assert!(category.starts_with("ferroui.category."));
+        assert_eq!(Some(category.clone()), category_identifier(&action_plans(&notification())));
+        let mut plain = actions.clone();
+        plain[1].options = ACTION_FOREGROUND;
+        assert_ne!(Some(category), category_identifier(&plain));
+        assert_eq!(None, category_identifier(&[]));
+    }
+
+    #[test]
+    fn a_button_sends_the_text_box_it_names_else_the_first_button_the_first_text_box() {
+        let unnamed = AppNotificationBuilder::new()
+            .add_text_box("reply", "", "Your answer")
+            .add_button(AppNotificationButton::new("Send"))
+            .add_button(AppNotificationButton::new("Later"))
+            .build_notification();
+        let actions = action_plans(&unnamed);
+        assert_eq!(Some(("Send".to_string(), "Your answer".to_string())), actions[0].text_input);
+        assert_eq!(None, actions[1].text_input);
+        assert_eq!(Some(&"reply".to_string()), values(&unnamed).get("ferroui.input.0"));
+
+        let unknown = AppNotificationBuilder::new()
+            .add_text_box("reply", "Type", "")
+            .add_button(AppNotificationButton::new("Send").set_input_id("other"))
+            .build_notification();
+        assert_eq!(None, action_plans(&unknown)[0].text_input);
+
+        let uri = AppNotificationBuilder::new()
+            .add_text_box("reply", "Type", "")
+            .add_button(AppNotificationButton::new("Open").set_invoke_uri("https://example.com/"))
+            .build_notification();
+        assert_eq!(None, action_plans(&uri)[0].text_input);
+        assert_eq!(Some(&"https://example.com/".to_string()), values(&uri).get("ferroui.uri.0"));
+    }
+
+    #[test]
+    fn the_user_info_has_the_values_of_the_notification_and_its_buttons() {
+        let mut notification = notification();
+        let plain = values(&notification);
+        assert_eq!(Some(&"conversation=42".to_string()), plain.get("ferroui.arguments"));
+        assert_eq!(Some(&"action=reply".to_string()), plain.get("ferroui.button.0"));
+        assert_eq!(Some(&"reply".to_string()), plain.get("ferroui.input.0"));
+        assert_eq!(Some(&"action=block".to_string()), plain.get("ferroui.button.1"));
+        assert_eq!(None, plain.get("ferroui.input.1"));
+        assert_eq!(None, plain.get("ferroui.tag"));
+        assert_eq!(None, plain.get("ferroui.suppress"));
+        notification.set_tag("t");
+        notification.set_suppress_display(true);
+        let tagged = values(&notification);
+        assert_eq!(Some(&"t".to_string()), tagged.get("ferroui.tag"));
+        assert!(tagged.contains_key("ferroui.suppress"));
+    }
+
+    #[test]
+    fn a_response_is_the_activation_of_the_notification_or_of_its_button() {
+        let info = values(&notification());
+        let value = |key: &str| info.get(key).cloned();
+        let tap = response(DEFAULT_ACTION, value, None).unwrap();
+        let expected = AppNotificationActivatedEventArgs::new("conversation=42", BTreeMap::new());
+        assert_eq!(Response::Activation(expected), tap);
+
+        let Some(Response::Activation(reply)) = response("ferroui.button.0", value, Some("Yes".to_string())) else {
+            panic!("the reply is an activation");
         };
-        let category = self.category(notification);
-        let mut keys = vec![NSString::from_str(ARGUMENTS_KEY)];
-        let mut values = vec![NSString::from_str(&notification.argument_string())];
-        for (index, button) in notification.buttons().iter().enumerate() {
-            keys.push(NSString::from_str(&format!("{BUTTON_PREFIX}{index}")));
-            values.push(NSString::from_str(&button.argument_string()));
-        }
-        if let Some(text_box) = notification.text_boxes().first() {
-            keys.push(NSString::from_str(INPUT_KEY));
-            values.push(NSString::from_str(text_box.id()));
-        }
-        let keys: Vec<&NSString> = keys.iter().map(|key| &**key).collect();
-        let values: Vec<&NSString> = values.iter().map(|value| &**value).collect();
-        let user_info = NSDictionary::from_slices(&keys, &values);
-        let mut body = notification.body();
-        if let Some(status) = notification.progress_bar().map(|progress| progress.status()).filter(|s| !s.is_empty()) {
-            if !body.is_empty() {
-                body.push('\n');
-            }
-            body.push_str(status);
-        }
-        // SAFETY: the classes are in the framework; the setters take the strings, the
-        // dictionary and the sound the content keeps.
-        unsafe {
-            let content: Retained<AnyObject> = msg_send![class(c"UNMutableNotificationContent"), new];
-            let _: () = msg_send![&content, setTitle: &*NSString::from_str(notification.title())];
-            let _: () = msg_send![&content, setBody: &*NSString::from_str(&body)];
-            if let Some(attribution) = notification.attribution_text() {
-                let _: () = msg_send![&content, setSubtitle: &*NSString::from_str(attribution)];
-            }
-            if !notification.group().is_empty() {
-                let _: () = msg_send![&content, setThreadIdentifier: &*NSString::from_str(notification.group())];
-            }
-            if let Some(category) = &category {
-                let _: () = msg_send![&content, setCategoryIdentifier: &*NSString::from_str(category)];
-            }
-            let _: () = msg_send![&content, setUserInfo: &*user_info];
-            if !notification.is_audio_muted() {
-                let sound: Retained<AnyObject> = msg_send![class(c"UNNotificationSound"), defaultSound];
-                let _: () = msg_send![&content, setSound: &*sound];
-            }
-            let request: Retained<AnyObject> = msg_send![
-                class(c"UNNotificationRequest"),
-                requestWithIdentifier: &*NSString::from_str(&identifier),
-                content: &*content,
-                trigger: Option::<&AnyObject>::None
-            ];
-            let _: () = msg_send![
-                &Self::center(),
-                addNotificationRequest: &*request,
-                withCompletionHandler: Option::<&block2::Block<dyn Fn(*mut NSError)>>::None
-            ];
-        }
-        let mut entries = self.entries.borrow_mut();
-        entries.retain(|entry| entry.identifier != identifier && entry.id != notification.id());
-        entries.push(Entry {
-            id: notification.id(),
-            tag: notification.tag().to_string(),
-            group: notification.group().to_string(),
-            identifier,
-        });
-        Ok(())
+        assert_eq!("action=reply", reply.argument());
+        assert_eq!(vec![("action".to_string(), "reply".to_string())], reply.arguments());
+        assert_eq!(Some(&"Yes".to_string()), reply.user_input().get("reply"));
+
+        let Some(Response::Activation(block)) = response("ferroui.button.1", value, None) else {
+            panic!("the button is an activation");
+        };
+        assert_eq!("action=block", block.argument());
+        assert!(block.user_input().is_empty());
+
+        assert_eq!(None, response("com.apple.UNNotificationDismissActionIdentifier", value, None));
+        assert_eq!(None, response("ferroui.button.7", value, None));
+        assert_eq!(None, response(DEFAULT_ACTION, |_: &str| None, None));
     }
 
-    fn remove_by_id(&self, id: u32) {
-        self.remove(|entry| entry.id == id);
+    #[test]
+    fn a_button_with_an_invoke_uri_opens_it() {
+        let notification = AppNotificationBuilder::new()
+            .add_text("Release notes")
+            .add_button(
+                AppNotificationButton::new("Open").add_argument("a", "b").set_invoke_uri("https://example.com/"),
+            )
+            .build_notification();
+        let info = values(&notification);
+        let value = |key: &str| info.get(key).cloned();
+        let open = response("ferroui.button.0", value, None);
+        assert_eq!(Some(Response::OpenUri("https://example.com/".to_string())), open);
     }
 
-    fn remove_by_tag(&self, tag: &str, group: Option<&str>) {
-        self.remove(|entry| entry.tag == tag && group.is_none_or(|group| entry.group == group));
+    #[test]
+    fn the_authorization_status_is_the_setting() {
+        assert_eq!(AppNotificationSetting::NotDetermined, setting_of_status(-1));
+        assert_eq!(AppNotificationSetting::NotDetermined, setting_of_status(0));
+        assert_eq!(AppNotificationSetting::DisabledForApplication, setting_of_status(1));
+        assert_eq!(AppNotificationSetting::Enabled, setting_of_status(2));
+        assert_eq!(AppNotificationSetting::Enabled, setting_of_status(3));
+        assert_eq!(AppNotificationSetting::Enabled, setting_of_status(4));
     }
 
-    fn remove_by_group(&self, group: &str) {
-        self.remove(|entry| entry.group == group);
+    #[test]
+    fn removals_find_their_notifications() {
+        assert_eq!(RemovalPlan::Identifiers(vec!["ferroui.id.s1.3".to_string()]), removal_plan("s1", Removal::Id(3)));
+        assert_eq!(
+            RemovalPlan::Identifiers(vec![tag_identifier("t", "g")]),
+            removal_plan("s1", Removal::Tag { tag: "t", group: Some("g") })
+        );
+        let by_tag = removal_plan("s1", Removal::Tag { tag: "t", group: None });
+        assert!(by_tag.matches("ferroui.tag.1.g.t", "g", "t"));
+        assert!(by_tag.matches("ferroui.tag.0..t", "", "t"));
+        assert!(!by_tag.matches("ferroui.tag.1.g.other", "g", "other"));
+        assert!(!by_tag.matches("remote", "", "t"));
+        let by_group = removal_plan("s1", Removal::Group("g"));
+        assert!(by_group.matches("ferroui.id.s1.1", "g", ""));
+        assert!(by_group.matches("ferroui.id.s0.1", "g", ""));
+        assert!(!by_group.matches("ferroui.id.s1.1", "h", ""));
+        assert!(!by_group.matches("remote", "g", ""));
     }
 
-    fn remove_all(&self) {
-        self.entries.borrow_mut().clear();
-        if !self.is_supported() {
-            return;
-        }
-        // SAFETY: methods without arguments.
-        unsafe {
-            let center = Self::center();
-            let _: () = msg_send![&center, removeAllPendingNotificationRequests];
-            let _: () = msg_send![&center, removeAllDeliveredNotifications];
-        }
+    #[test]
+    fn the_urgent_scenarios_and_the_high_priority_are_time_sensitive() {
+        let with = |scenario| AppNotificationBuilder::new().set_scenario(scenario).build_notification();
+        assert_eq!(Some(LEVEL_TIME_SENSITIVE), interruption_level(&with(AppNotificationScenario::Alarm)));
+        assert_eq!(Some(LEVEL_TIME_SENSITIVE), interruption_level(&with(AppNotificationScenario::IncomingCall)));
+        assert_eq!(Some(LEVEL_TIME_SENSITIVE), interruption_level(&with(AppNotificationScenario::Urgent)));
+        assert_eq!(None, interruption_level(&with(AppNotificationScenario::Reminder)));
+        assert_eq!(None, interruption_level(&with(AppNotificationScenario::Default)));
+        let mut high = with(AppNotificationScenario::Default);
+        high.set_priority(AppNotificationPriority::High);
+        assert_eq!(Some(LEVEL_TIME_SENSITIVE), interruption_level(&high));
+    }
+
+    #[test]
+    fn a_suppressed_display_is_passive_and_silent() {
+        let mut notification =
+            AppNotificationBuilder::new().set_scenario(AppNotificationScenario::Alarm).build_notification();
+        assert!(plays_sound(&notification));
+        notification.set_suppress_display(true);
+        assert_eq!(Some(LEVEL_PASSIVE), interruption_level(&notification));
+        assert!(!plays_sound(&notification));
+        let muted = AppNotificationBuilder::new().mute_audio().build_notification();
+        assert!(!plays_sound(&muted));
     }
 }

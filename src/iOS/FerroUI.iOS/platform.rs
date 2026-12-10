@@ -330,12 +330,6 @@ mod uikit {
                 .to_constant(icon_loader)
                 .bind::<dyn IScreenImpl>()
                 .to_lazy(|| Some(IosScreens::new() as Rc<dyn IScreenImpl>))
-                // The system notifications (#1867), created on first use.
-                .bind::<dyn ferroui_controls::platform::INotificationImpl>()
-                .to_lazy(|| {
-                    Some(crate::ios_notifications::IosNotifications::new()
-                        as Rc<dyn ferroui_controls::platform::INotificationImpl>)
-                })
                 .bind_to_self(Rc::new(PlatformHotkeyConfiguration::new(KeyModifiers::CONTROL)))
                 .bind_to_self(Rc::new(KeyGestureFormatInfo::new(
                     Some(key_names),
