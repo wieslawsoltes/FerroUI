@@ -7,15 +7,16 @@
 #          builds); a target without a line has no published archive: nothing is downloaded for
 #          it, and a local archive for it is used with a warning.
 #
-# From the SHA256SUMS of the release (runs 47287851972 and 47300820819 of .github/workflows/pdfium.yml).
+# From the SHA256SUMS of the release (runs 47287851972 and 47300820819 of .github/workflows/pdfium.yml;
+# the two Windows archives from run 48534629001, built with the dynamic C runtime).
 release=pdfium-7533-ferroui1
 aarch64-apple-darwin f9e0dc36784c95902f95d07bad7a296ed9811c51270132f54584e8a2ed88c2b1
 aarch64-apple-ios 0f63566b07ab5fb36cbc8502ac8e2846e89005634ceb1158de2b7e018fe25902
 aarch64-apple-ios-sim 3c86ad34dfda65ff90ffb1a4b8f325444e24bed7b3a7f0e031aefd17797272b9
 aarch64-linux-android 2d6885588a5df365f093b083f471f017dfc23a4a6e085cb6d51bb851f8941ccc
-aarch64-pc-windows-msvc f18b9f0be003a27af0e7ae6bb03d0b45b90a63b97f07e09170713669f57b91c9
+aarch64-pc-windows-msvc a35787d5014645c4c65e5196f5181292b7c5da6813745ceada395db357950d1a
 aarch64-unknown-linux-gnu 4fea8cbce8f30941cda81e3b387fc0368dd18fab45f19a799efeb6ffc4e90ae4
 x86_64-apple-darwin ad06b96b0169b7533d6b169ccc01c1c58ac49ddb0420b9393fa6a1ccd228fc19
 x86_64-linux-android 94f6b9c4e03eae2767e22ccdd96847a96c7d14b789574e4305c6d588d182d13c
-x86_64-pc-windows-msvc 05903d95a425d02d788acba7bc13a250908d64241eb4dbf5cc5bca0d13d5bd74
+x86_64-pc-windows-msvc 068e15e3d0aae721c8a9fef7917f5ab9d8062d682e1488e246ff41c7b54b92b4
 x86_64-unknown-linux-gnu 93dcfa62576154ce24e33a1758e277916e8b4e74f69411d71e11d6a8742db538
