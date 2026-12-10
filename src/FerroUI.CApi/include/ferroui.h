@@ -923,7 +923,7 @@ typedef struct {
     // [`ferro_compiled_load`](crate::ferro_compiled_load).
     FerroHandle (*compiled_load)(const char *uri,
                                  int64_t length,
-                                 const char **names,
+                                 const char *const *names,
                                  int64_t count,
                                  FerroHandle *elements);
 } FerroApi;

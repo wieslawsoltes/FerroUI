@@ -380,7 +380,7 @@ pub struct FerroApi {
     /// [`ferro_app_set_clock`](crate::ferro_app_set_clock).
     pub app_set_clock: Option<unsafe extern "C" fn(clock: FerroClockFn, token: i64) -> FerroStatus>,
     /// [`ferro_compiled_load`](crate::ferro_compiled_load).
-    pub compiled_load: Option<unsafe extern "C" fn(uri: *const c_char, length: i64, names: *mut *const c_char, count: i64, elements: *mut FerroHandle) -> FerroHandle>,
+    pub compiled_load: Option<unsafe extern "C" fn(uri: *const c_char, length: i64, names: *const *const c_char, count: i64, elements: *mut FerroHandle) -> FerroHandle>,
     // ---- end of the entries ----
 }
 
