@@ -346,6 +346,7 @@ pub(crate) const TYPES: &[&TypeInfo] = types![
     crate::icon_source::SymbolIconSource,
     crate::tab_control::TabControl,
     crate::content_dialog::ContentDialog,
+    crate::platform_dialog::PlatformDialog,
     crate::selector_bar::SelectorBar,
     crate::selector_bar::SelectorBarItem,
     crate::tab_item::TabItem,

@@ -61,18 +61,27 @@ static STATED: OnceLock<Stated> = OnceLock::new();
 /// ([`AppBuilder::with_controls_text_scaling`](crate::AppBuilder::with_controls_text_scaling) does so while the
 /// application is set up).
 pub(crate) fn enable() {
-    STATED.get_or_init(|| {
-        follow_text_scale_factor_enabled();
-        Stated { subscribe, apply: apply_active }
-    });
+    STATED.get_or_init(|| Stated { subscribe, apply: apply_active });
+}
+
+ferroui_base::ferro_thread_local! {
+    /// Whether the class handlers of `IsTextScaleFactorEnabled` were added on this thread
+    /// ([`follow_text_scale_factor_enabled`]).
+    static FOLLOWS_TEXT_SCALE_FACTOR_ENABLED: Cell<bool> = const { Cell::new(false) };
 }
 
 /// A change of `IsTextScaleFactorEnabled` lays out again the text of a text block, a text presenter
-/// or a text element while text is scaled or made bolder. The class handlers are added when text
-/// scaling is enabled, so the change handlers of the text classes, which every application links,
-/// do not name the property (docs/binary-size.md, section 10, rule 10). A class handler hears the
+/// or a text element while text is scaled or made bolder. The class handlers are added by the
+/// first top level of a thread that follows the text settings ([`subscribe`]), so the change
+/// handlers of the text classes, which every application links, do not name the property
+/// (docs/binary-size.md, section 10, rule 10). They are added once per thread, not once per
+/// process: a property and its class handlers belong to the thread that uses them, and text is
+/// scaled only on a thread whose top levels follow the settings. A class handler hears the
 /// changes that reach an element from an ancestor too.
 fn follow_text_scale_factor_enabled() {
+    if FOLLOWS_TEXT_SCALE_FACTOR_ENABLED.with(|follows| follows.replace(true)) {
+        return;
+    }
     let changed = TextElement::is_text_scale_factor_enabled_property().changed();
     changed
         .add_class_handler::<TextBlock>(|text_block, _| {
@@ -241,6 +250,7 @@ fn refresh(settings: Option<Rc<dyn IPlatformAccessibilitySettings>>) -> (f64, bo
 /// settings of the platform ([`IPlatformAccessibilitySettings::current`]); a platform without them
 /// has the normal text size and no bold text. Reached through [`subscribe_if_enabled`].
 fn subscribe(top_level: &Visual, settings: &Rc<dyn IPlatformSettings>) -> Subscription {
+    follow_text_scale_factor_enabled();
     let accessibility = <dyn IPlatformAccessibilitySettings>::current();
     let applied = Cell::new(refresh(accessibility.clone()));
     let top_level = top_level.to_ref().downgrade();
