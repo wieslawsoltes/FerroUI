@@ -11,8 +11,13 @@
 //! What a property hands out is always a value of its value type: a read converts the stored
 //! value back ([`StyledValue::from_storage`]), and a boxed value, a binding value or a change
 //! notification holds the value type.
+//!
+//! The members of an enumeration are also kept once as static values of its type, in one table for
+//! each enumeration ([`EnumMembers`]), which the macros make in the crate that declares the type.
+//! What hands out a member as a value of its type, or converts between a member and its numeric
+//! value, reads that table with code that every enumeration shares.
 
-use std::any::Any;
+use std::any::{Any, TypeId};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -52,18 +57,27 @@ pub trait StyledValue: Clone + PartialEq + 'static {
     /// [`into_storage`](Self::into_storage) of a value of this type.
     fn from_storage(storage: Self::Storage) -> Self;
 
-    /// The members of an enumeration kept as an [`EnumValue`]: the numeric value of each and
-    /// the member itself, a static value. A change notification of such a property hands the
-    /// member out as it is, without converting the stored value back. Empty for other types.
+    /// The members of an enumeration kept as an [`EnumValue`]: the table of its members, static
+    /// values of the type, which is one static of the crate that declares the type. A change
+    /// notification of such a property hands the member out as it is, without converting the
+    /// stored value back. `None` for other types.
     #[doc(hidden)]
-    const MEMBERS: &'static [(i64, &'static dyn Any)] = &[];
+    const MEMBERS: Option<&'static EnumMembers> = None;
+
+    /// The members of the nullable form of an enumeration kept as an [`EnumValue`]: the table of
+    /// `Option<Self>`, its `None` and then `Some` of each member, static values of that type, which
+    /// the conversions of the nullable form read (`ValueTypes::register_nullable_enum` of
+    /// `ferroui_base`). `None` for other types, and for an enumeration whose nullable form is wider
+    /// than the enumeration (one that uses every value of its representation).
+    #[doc(hidden)]
+    const NULLABLE_MEMBERS: Option<&'static EnumMembers> = None;
 
     /// The static value a stored value of a storage type stands for, found in `members` (the
     /// [`MEMBERS`](Self::MEMBERS) of the value type): the member of an enumeration. `None` for
     /// every other storage type.
     #[doc(hidden)]
     #[inline(always)]
-    fn member_of(&self, members: &'static [(i64, &'static dyn Any)]) -> Option<&'static dyn Any> {
+    fn member_of(&self, members: Option<&'static EnumMembers>) -> Option<&'static dyn Any> {
         let _ = members;
         None
     }
@@ -181,12 +195,34 @@ macro_rules! __styled_enum {
         impl $crate::StyledValue for $type_ {
             type Storage = $crate::EnumValue;
 
-            const MEMBERS: &'static [(i64, &'static dyn ::core::any::Any)] = &[
-                $((
-                    $crate::__styled_enum_variant!($type_, $member $(, $variant)?) as i64,
-                    &$crate::__styled_enum_variant!($type_, $member $(, $variant)?) as &dyn ::core::any::Any,
-                ),)*
-            ];
+            // One table of the members for the type, a static of the crate that declares it: every
+            // crate that reads it (the properties of the type, its markup metadata) refers to that
+            // static, and none has a copy of the members of its own.
+            const MEMBERS: ::core::option::Option<&'static $crate::EnumMembers> = {
+                static MEMBERS: $crate::EnumMembers = $crate::EnumMembers::new(
+                    &[$($crate::__styled_enum_variant!($type_, $member $(, $variant)?),)*],
+                    &[$($crate::__styled_enum_variant!($type_, $member $(, $variant)?) as i64,)*],
+                    ::core::any::type_name::<$type_>,
+                );
+                ::core::option::Option::Some(&MEMBERS)
+            };
+
+            // The nullable form, `None` and each member, in a table of its own, which only the
+            // registration of the nullable form names.
+            const NULLABLE_MEMBERS: ::core::option::Option<&'static $crate::EnumMembers> = {
+                static MEMBERS: $crate::EnumMembers = $crate::EnumMembers::nullable(
+                    &[
+                        ::core::option::Option::None,
+                        $(::core::option::Option::Some($crate::__styled_enum_variant!($type_, $member $(, $variant)?)),)*
+                    ],
+                    ::core::any::type_name::<::core::option::Option<$type_>>,
+                );
+                if $crate::EnumMembers::keeps_nullable::<$type_>() {
+                    ::core::option::Option::Some(&MEMBERS)
+                } else {
+                    ::core::option::Option::None
+                }
+            };
 
             #[inline(always)]
             #[allow(unreachable_patterns)]
@@ -262,12 +298,8 @@ impl StyledValue for EnumValue {
     const SHARED_STORAGE: bool = true;
 
     #[inline(always)]
-    fn member_of(&self, members: &'static [(i64, &'static dyn Any)]) -> Option<&'static dyn Any> {
-        // The members are usually numbered from zero in order: the place of the value first.
-        match members.get(self.0 as usize) {
-            Some((value, member)) if *value == self.0 => Some(*member),
-            _ => members.iter().find(|(value, _)| *value == self.0).map(|(_, member)| *member),
-        }
+    fn member_of(&self, members: Option<&'static EnumMembers>) -> Option<&'static dyn Any> {
+        members?.member(self.0)
     }
 
     #[inline(always)]
@@ -283,6 +315,271 @@ impl StyledValue for EnumValue {
     #[inline(always)]
     fn with_storage<R>(storage: &Self, read: impl FnOnce(&Self) -> R) -> R {
         read(storage)
+    }
+}
+
+/// The members of an enumeration as static values of its type: one table for each enumeration, a
+/// static of the crate that declares the type ([`styled_enum!`](crate::styled_enum), and the
+/// `ferro_markup_enum!` of `ferroui_base`, make it; [`StyledValue::MEMBERS`] names it).
+///
+/// What hands out a member as a value of its type (`&'static dyn Any`), finds the member of a
+/// numeric value or reads the numeric value of a value reads the table with the code below, which
+/// every enumeration shares: an enumeration costs its data, and no code of its own
+/// (docs/binary-size.md, section 4.36).
+///
+/// The members are an array of values of the type, in the order of the declaration. The
+/// representation of a member is its numeric value, the discriminant (the table checks that when it
+/// is made, at compile time), so the numeric value of a value of the type is read from the value
+/// itself.
+pub struct EnumMembers {
+    /// The first member, as `dyn Any`, with the provenance of the whole array: member `i` is
+    /// `i * size` bytes after it.
+    first: *const dyn Any,
+    /// The name of the Rust type (`core::any::type_name`).
+    type_name: fn() -> &'static str,
+    /// The number of members.
+    len: u16,
+    /// The size of the type: 0, 1, 2, 4 or 8 bytes.
+    size: u8,
+    /// [`SIGNED`](Self::SIGNED) and [`SEQUENTIAL`](Self::SEQUENTIAL).
+    flags: u8,
+    /// The numeric value of the member of a type of size zero, which has no representation to
+    /// read it from (an enumeration of one member with a discriminant of its own); 0 otherwise.
+    zero_size_number: i32,
+}
+
+// SAFETY: the table only reads an immutable static array of values of a type that is `Sync`
+// (`EnumMembers::new` requires it).
+unsafe impl Sync for EnumMembers {}
+// SAFETY: as above.
+unsafe impl Send for EnumMembers {}
+
+impl EnumMembers {
+    /// The table of the members `values` of an enumeration, whose numeric values are `numbers`
+    /// (the discriminants, `Member as i64`, in the same order). Made at compile time, in the
+    /// static the macros declare; it fails to compile when the representation of a member is not
+    /// its numeric value (a type that is not an enumeration without fields) or is wider than
+    /// 64 bits.
+    #[doc(hidden)]
+    pub const fn new<T: Any + Sync>(values: &'static [T], numbers: &[i64], type_name: fn() -> &'static str) -> Self {
+        let size = core::mem::size_of::<T>();
+        assert!(values.len() == numbers.len(), "an enumeration lists a numeric value for each member");
+        assert!(values.len() <= u16::MAX as usize, "an enumeration has at most 65535 members");
+        assert!(matches!(size, 0 | 1 | 2 | 4 | 8), "the representation of an enumeration is 0, 1, 2, 4 or 8 bytes");
+        let mut signed = false;
+        let mut i = 0;
+        while i < numbers.len() {
+            if numbers[i] < 0 {
+                signed = true;
+            }
+            i += 1;
+        }
+        // A type of size zero has one member (or none): its number is kept, as it cannot be read.
+        let zero_size_number = match (size, numbers.len()) {
+            (0, 0) => 0,
+            (0, _) => {
+                assert!(numbers[0] >= i32::MIN as i64 && numbers[0] <= i32::MAX as i64, "the member of an enumeration of size zero has a 32-bit value");
+                numbers[0] as i32
+            }
+            _ => 0,
+        };
+        let mut sequential = true;
+        let mut i = 0;
+        while i < values.len() {
+            let representation = (&values[i]) as *const T as *const u8;
+            // SAFETY: `representation` points to a value of `T`: `size` initialized bytes.
+            let number = unsafe { read_number(representation, size, signed) } + zero_size_number as i64;
+            assert!(number == numbers[i], "the representation of a member of an enumeration is its numeric value");
+            if number != i as i64 {
+                sequential = false;
+            }
+            i += 1;
+        }
+        let flags = (if signed { Self::SIGNED } else { 0 }) | (if sequential { Self::SEQUENTIAL } else { 0 });
+        Self { first: values.as_ptr() as *const dyn Any, type_name, len: values.len() as u16, size: size as u8, flags, zero_size_number }
+    }
+
+    /// A representation is read as a signed integer: an enumeration with a negative member.
+    const SIGNED: u8 = 1;
+    /// The members are numbered from zero in order (member `i` has the numeric value `i`), as most
+    /// are: the place of a member is then its numeric value, with nothing to read.
+    const SEQUENTIAL: u8 = 2;
+
+    #[inline]
+    fn sequential(&self) -> bool {
+        self.flags & Self::SEQUENTIAL != 0
+    }
+
+    /// Whether the nullable form of `T` (`Option<T>`) has a table of its members: a form no wider
+    /// than `T` (the null is a value no member has) or of a type of size zero, whose
+    /// representation is then initialized in every byte, and at most 64 bits wide.
+    #[doc(hidden)]
+    pub const fn keeps_nullable<T>() -> bool {
+        let size = core::mem::size_of::<Option<T>>();
+        (size == core::mem::size_of::<T>() || core::mem::size_of::<T>() == 0) && matches!(size, 1 | 2 | 4 | 8)
+    }
+
+    /// The table of the nullable form of an enumeration, `values` (`None` and then `Some` of each
+    /// member, in the order of the members), with the name of `Option<T>`. Made at compile time,
+    /// in the static the macros declare. The numeric value of an entry is its representation, which
+    /// is the identity of the value: the table only finds and compares entries. Empty when the form
+    /// has no table ([`keeps_nullable`](Self::keeps_nullable)).
+    #[doc(hidden)]
+    pub const fn nullable<T: Any + Sync>(values: &'static [Option<T>], type_name: fn() -> &'static str) -> Self {
+        assert!(values.len() <= u16::MAX as usize, "an enumeration has at most 65535 members");
+        let (len, size) = match Self::keeps_nullable::<T>() {
+            true => (values.len(), core::mem::size_of::<Option<T>>()),
+            false => (0, 0),
+        };
+        Self {
+            first: values.as_ptr() as *const dyn Any,
+            type_name,
+            len: len as u16,
+            size: size as u8,
+            flags: 0,
+            zero_size_number: 0,
+        }
+    }
+
+    /// The number of members.
+    #[inline]
+    pub fn len(&self) -> usize {
+        self.len as usize
+    }
+
+    /// Whether the enumeration has no members.
+    #[inline]
+    pub fn is_empty(&self) -> bool {
+        self.len == 0
+    }
+
+    /// The type of the members.
+    #[inline]
+    pub fn type_id(&self) -> TypeId {
+        // SAFETY: `first` points to the first of the `len` values of the static array, or, with no
+        // member, is the dangling, aligned pointer of an empty array of a type of size zero (an
+        // enumeration without members): a value of the type either way.
+        unsafe { &*self.first }.type_id()
+    }
+
+    /// The name of the Rust type of the members (`core::any::type_name`).
+    #[inline]
+    pub fn type_name(&self) -> &'static str {
+        (self.type_name)()
+    }
+
+    /// The member at `index` in the order of the declaration, as a value of the type.
+    #[inline]
+    pub fn get(&self, index: usize) -> Option<&'static dyn Any> {
+        // SAFETY: `index` is checked.
+        (index < self.len()).then(|| unsafe { self.get_unchecked(index) })
+    }
+
+    /// The member at `index`, as [`get`](Self::get), without the check of the index.
+    ///
+    /// # Safety
+    /// `index` is less than [`len`](Self::len).
+    #[doc(hidden)]
+    #[inline]
+    pub unsafe fn get_unchecked(&self, index: usize) -> &'static dyn Any {
+        // SAFETY: `first` has the provenance of the array of `len` values, and member `index` of
+        // it is `index * size` bytes after the first (the caller checked `index`).
+        unsafe { &*self.first.byte_add(index * self.size as usize) }
+    }
+
+    /// The numeric value of the member at `index`.
+    #[inline]
+    pub fn number(&self, index: usize) -> Option<i64> {
+        // SAFETY: `index` is checked.
+        (index < self.len()).then(|| unsafe { self.number_unchecked(index) })
+    }
+
+    /// The numeric value of the member at `index`: its place for members numbered in order, else
+    /// read from its representation.
+    ///
+    /// # Safety
+    /// `index` is less than [`len`](Self::len).
+    #[inline]
+    unsafe fn number_unchecked(&self, index: usize) -> i64 {
+        if self.sequential() {
+            return index as i64;
+        }
+        // SAFETY: member `index` of the array is `size` initialized bytes, `index * size` bytes
+        // after the first (the caller checked `index`).
+        unsafe { self.read((self.first as *const u8).add(index * self.size as usize)) }
+    }
+
+    /// The numeric value a value of the type at `representation` stands for.
+    ///
+    /// # Safety
+    /// `representation` points to a value of the type of the members.
+    #[inline(never)]
+    unsafe fn read(&self, representation: *const u8) -> i64 {
+        // SAFETY: a value of the type is `size` initialized bytes whose representation is its
+        // numeric value (checked by `new`).
+        let number = unsafe { read_number(representation, self.size as usize, self.flags & Self::SIGNED != 0) };
+        number + self.zero_size_number as i64
+    }
+
+    /// The numeric value of `value`, read from its representation: `None` for a value that is not
+    /// of the type of the members.
+    #[inline(never)]
+    pub fn number_of(&self, value: &dyn Any) -> Option<i64> {
+        if value.type_id() != self.type_id() {
+            return None;
+        }
+        // SAFETY: `value` is a value of the type of the members.
+        Some(unsafe { self.read(value as *const dyn Any as *const u8) })
+    }
+
+    /// The place of a member whose numeric value is `number`, in the order of the declaration
+    /// (two names of one member are the same value). `None` when no member has it.
+    #[inline]
+    pub fn index_of(&self, number: i64) -> Option<usize> {
+        // The members are usually numbered from zero in order: the place is the number (a
+        // negative number is a large unsigned one).
+        if self.sequential() {
+            return ((number as u64) < self.len as u64).then_some(number as usize);
+        }
+        self.find(number)
+    }
+
+    /// [`index_of`](Self::index_of) for an enumeration whose members are not numbered in order.
+    #[inline(never)]
+    fn find(&self, number: i64) -> Option<usize> {
+        // SAFETY: `i` is less than `len`.
+        (0..self.len()).find(|&i| unsafe { self.number_unchecked(i) } == number)
+    }
+
+    /// The member whose numeric value is `number`, as a value of the type.
+    #[inline]
+    pub fn member(&self, number: i64) -> Option<&'static dyn Any> {
+        // SAFETY: `index_of` returns the place of a member.
+        self.index_of(number).map(|index| unsafe { self.get_unchecked(index) })
+    }
+}
+
+/// The numeric value an enumeration value of `size` bytes at `representation` stands for: its
+/// bytes as an integer of the target's byte order, extended with its sign when `signed`.
+///
+/// # Safety
+/// `size` is 0, 1, 2, 4 or 8, and `representation` points to `size` initialized bytes.
+#[inline]
+const unsafe fn read_number(representation: *const u8, size: usize, signed: bool) -> i64 {
+    // SAFETY: the caller guarantees the size and `size` initialized bytes; the reads are
+    // unaligned.
+    unsafe {
+        match (size, signed) {
+            (0, _) => 0,
+            (1, false) => representation.read() as i64,
+            (1, true) => representation.cast::<i8>().read() as i64,
+            (2, false) => representation.cast::<u16>().read_unaligned() as i64,
+            (2, true) => representation.cast::<i16>().read_unaligned() as i64,
+            (4, false) => representation.cast::<u32>().read_unaligned() as i64,
+            (4, true) => representation.cast::<i32>().read_unaligned() as i64,
+            (8, _) => representation.cast::<i64>().read_unaligned(),
+            _ => core::hint::unreachable_unchecked(),
+        }
     }
 }
 
@@ -424,7 +721,175 @@ mod tests {
             assert_eq!(Some(&side), member.downcast_ref::<Side>());
         }
         assert!(EnumValue::new(1).member_of(Side::MEMBERS).is_none());
-        assert!(f64::MEMBERS.is_empty());
+        assert!(f64::MEMBERS.is_none());
+    }
+
+    #[test]
+    fn the_table_of_an_enumeration_is_one_static_of_its_members() {
+        let members = Side::MEMBERS.expect("a table");
+        assert!(std::ptr::eq(members, Side::MEMBERS.expect("a table")));
+        assert_eq!(3, members.len());
+        assert_eq!(std::any::TypeId::of::<Side>(), members.type_id());
+        assert_eq!(std::any::type_name::<Side>(), members.type_name());
+        let values: Vec<Side> = (0..3).map(|i| *members.get(i).unwrap().downcast_ref::<Side>().unwrap()).collect();
+        assert_eq!(vec![Side::Left, Side::Right, Side::Top], values);
+        assert!(members.get(3).is_none());
+        assert_eq!(vec![Some(0), Some(7), Some(-3)], (0..3).map(|i| members.number(i)).collect::<Vec<_>>());
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    enum Ordered {
+        Zero,
+        One,
+        Two,
+    }
+
+    styled_enum!(Ordered { Zero, One, Two });
+
+    #[test]
+    fn members_numbered_in_order_are_found_by_their_place() {
+        let members = Ordered::MEMBERS.unwrap();
+        assert_eq!(Some(2), members.index_of(2));
+        assert_eq!(None, members.index_of(3));
+        assert_eq!(None, members.index_of(-1));
+        assert_eq!(Some(1), members.number(1));
+        assert_eq!(Some(1), members.number_of(&Ordered::One));
+        assert_eq!(Some(&Ordered::Two), members.member(2).and_then(|member| member.downcast_ref::<Ordered>()));
+    }
+
+    #[test]
+    fn the_numeric_value_of_a_member_is_read_from_its_representation() {
+        let members = Side::MEMBERS.unwrap();
+        assert_eq!(Some(-3), members.number_of(&Side::Top));
+        assert_eq!(Some(7), members.number_of(&Side::Right));
+        assert_eq!(None, members.number_of(&7i64));
+        assert_eq!(Some(2), members.index_of(-3));
+        assert_eq!(Some(0), members.index_of(0));
+        assert_eq!(None, members.index_of(1));
+        assert_eq!(Some(&Side::Right), members.member(7).and_then(|member| member.downcast_ref::<Side>()));
+        let renamed = Renamed::MEMBERS.unwrap();
+        assert_eq!(Some(&Renamed::Self_), renamed.member(1).and_then(|member| member.downcast_ref::<Renamed>()));
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    #[repr(u16)]
+    enum Wide {
+        Low = 1,
+        High = 40_000,
+    }
+
+    styled_enum!(Wide { Low, High });
+
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    #[repr(i64)]
+    enum Widest {
+        Least = i64::MIN,
+        Most = i64::MAX,
+    }
+
+    styled_enum!(Widest { Least, Most });
+
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    enum Only {
+        One,
+    }
+
+    styled_enum!(Only { One });
+
+    #[test]
+    fn the_nullable_form_of_an_enumeration_is_a_table_of_its_own() {
+        let nullable = Side::NULLABLE_MEMBERS.expect("a table of the nullable form");
+        assert!(std::ptr::eq(nullable, Side::NULLABLE_MEMBERS.unwrap()));
+        assert_eq!(4, nullable.len());
+        assert_eq!(std::any::TypeId::of::<Option<Side>>(), nullable.type_id());
+        assert_eq!(std::any::type_name::<Option<Side>>(), nullable.type_name());
+        let values: Vec<Option<Side>> =
+            (0..4).map(|i| *nullable.get(i).unwrap().downcast_ref::<Option<Side>>().unwrap()).collect();
+        assert_eq!(vec![None, Some(Side::Left), Some(Side::Right), Some(Side::Top)], values);
+        // An entry is found by its representation.
+        for (index, value) in values.iter().enumerate() {
+            assert_eq!(Some(index), nullable.index_of(nullable.number_of(value).unwrap()));
+        }
+        assert_eq!(None, nullable.number_of(&Side::Left));
+        assert!(f64::NULLABLE_MEMBERS.is_none());
+        // A type of size zero has a nullable form of one byte.
+        let only = Only::NULLABLE_MEMBERS.unwrap();
+        assert_eq!(Some(&Some(Only::One)), only.get(1).and_then(|value| value.downcast_ref::<Option<Only>>()));
+        assert_ne!(only.number(0), only.number(1));
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    #[repr(u8)]
+    #[allow(dead_code)]
+    enum Full {
+        V0, V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21,
+        V22, V23, V24, V25, V26, V27, V28, V29, V30, V31, V32, V33, V34, V35, V36, V37, V38, V39, V40, V41,
+        V42, V43, V44, V45, V46, V47, V48, V49, V50, V51, V52, V53, V54, V55, V56, V57, V58, V59, V60, V61,
+        V62, V63, V64, V65, V66, V67, V68, V69, V70, V71, V72, V73, V74, V75, V76, V77, V78, V79, V80, V81,
+        V82, V83, V84, V85, V86, V87, V88, V89, V90, V91, V92, V93, V94, V95, V96, V97, V98, V99, V100, V101,
+        V102, V103, V104, V105, V106, V107, V108, V109, V110, V111, V112, V113, V114, V115, V116, V117, V118,
+        V119, V120, V121, V122, V123, V124, V125, V126, V127, V128, V129, V130, V131, V132, V133, V134, V135,
+        V136, V137, V138, V139, V140, V141, V142, V143, V144, V145, V146, V147, V148, V149, V150, V151, V152,
+        V153, V154, V155, V156, V157, V158, V159, V160, V161, V162, V163, V164, V165, V166, V167, V168, V169,
+        V170, V171, V172, V173, V174, V175, V176, V177, V178, V179, V180, V181, V182, V183, V184, V185, V186,
+        V187, V188, V189, V190, V191, V192, V193, V194, V195, V196, V197, V198, V199, V200, V201, V202, V203,
+        V204, V205, V206, V207, V208, V209, V210, V211, V212, V213, V214, V215, V216, V217, V218, V219, V220,
+        V221, V222, V223, V224, V225, V226, V227, V228, V229, V230, V231, V232, V233, V234, V235, V236, V237,
+        V238, V239, V240, V241, V242, V243, V244, V245, V246, V247, V248, V249, V250, V251, V252, V253, V254,
+        V255,
+    }
+
+    styled_enum!(Full {
+        V0, V1, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, V15, V16, V17, V18, V19, V20, V21,
+        V22, V23, V24, V25, V26, V27, V28, V29, V30, V31, V32, V33, V34, V35, V36, V37, V38, V39, V40, V41,
+        V42, V43, V44, V45, V46, V47, V48, V49, V50, V51, V52, V53, V54, V55, V56, V57, V58, V59, V60, V61,
+        V62, V63, V64, V65, V66, V67, V68, V69, V70, V71, V72, V73, V74, V75, V76, V77, V78, V79, V80, V81,
+        V82, V83, V84, V85, V86, V87, V88, V89, V90, V91, V92, V93, V94, V95, V96, V97, V98, V99, V100, V101,
+        V102, V103, V104, V105, V106, V107, V108, V109, V110, V111, V112, V113, V114, V115, V116, V117, V118,
+        V119, V120, V121, V122, V123, V124, V125, V126, V127, V128, V129, V130, V131, V132, V133, V134, V135,
+        V136, V137, V138, V139, V140, V141, V142, V143, V144, V145, V146, V147, V148, V149, V150, V151, V152,
+        V153, V154, V155, V156, V157, V158, V159, V160, V161, V162, V163, V164, V165, V166, V167, V168, V169,
+        V170, V171, V172, V173, V174, V175, V176, V177, V178, V179, V180, V181, V182, V183, V184, V185, V186,
+        V187, V188, V189, V190, V191, V192, V193, V194, V195, V196, V197, V198, V199, V200, V201, V202, V203,
+        V204, V205, V206, V207, V208, V209, V210, V211, V212, V213, V214, V215, V216, V217, V218, V219, V220,
+        V221, V222, V223, V224, V225, V226, V227, V228, V229, V230, V231, V232, V233, V234, V235, V236, V237,
+        V238, V239, V240, V241, V242, V243, V244, V245, V246, V247, V248, V249, V250, V251, V252, V253, V254,
+        V255,
+    });
+
+    #[test]
+    fn an_enumeration_that_uses_every_value_has_no_table_of_its_nullable_form() {
+        assert_eq!(2, std::mem::size_of::<Option<Full>>());
+        assert!(Full::NULLABLE_MEMBERS.is_none());
+        assert_eq!(Some(255), Full::MEMBERS.unwrap().number_of(&Full::V255));
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    enum Alone {
+        Value = 100500,
+    }
+
+    styled_enum!(Alone { Value });
+
+    #[test]
+    fn the_member_of_a_type_of_size_zero_has_its_number() {
+        let members = Alone::MEMBERS.unwrap();
+        assert_eq!(0, std::mem::size_of::<Alone>());
+        assert_eq!(Some(100500), members.number(0));
+        assert_eq!(Some(100500), members.number_of(&Alone::Value));
+        assert_eq!(Some(0), members.index_of(100500));
+        assert_eq!(None, members.index_of(0));
+        assert_eq!(Some(&Alone::Value), members.member(100500).and_then(|member| member.downcast_ref::<Alone>()));
+    }
+
+    #[test]
+    fn representations_of_every_width_are_read() {
+        assert_eq!(Some(40_000), Wide::MEMBERS.unwrap().number_of(&Wide::High));
+        assert_eq!(Some(&Wide::High), Wide::MEMBERS.unwrap().member(40_000).and_then(|m| m.downcast_ref::<Wide>()));
+        assert_eq!(Some(i64::MIN), Widest::MEMBERS.unwrap().number_of(&Widest::Least));
+        assert_eq!(Some(i64::MAX), Widest::MEMBERS.unwrap().number_of(&Widest::Most));
+        assert_eq!(Some(0), Only::MEMBERS.unwrap().number_of(&Only::One));
+        assert_eq!(Some(&Only::One), Only::MEMBERS.unwrap().member(0).and_then(|m| m.downcast_ref::<Only>()));
     }
 
     #[test]
