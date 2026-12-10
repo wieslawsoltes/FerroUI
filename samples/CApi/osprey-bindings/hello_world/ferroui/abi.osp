@@ -598,6 +598,73 @@ extern fn ferro_markup_load(text: string, length: int) -> int
 // [`ferro_markup_load`]. `0` on a failure: [`FERRO_NOT_FOUND`] when no element has the name,
 // [`FERRO_TYPE_MISMATCH`] when `root` has no name scope. UI thread only.
 extern fn ferro_markup_find(root: int, name: string, length: int) -> int
+// The status of the operation `operation`: [`FERRO_PENDING`] while it runs, [`FERRO_OK`] once
+// it succeeded, [`FERRO_CANCELED`] once it was canceled, or the negative status it failed
+// with. A negative status is also returned for an ID that is not an operation
+// ([`FERRO_NOT_FOUND`]) or a call off the UI thread; the error of the thread
+// ([`ferro_last_error_code`](crate::ferro_last_error_code)) is set only then, not for an
+// operation that failed. UI thread only.
+extern fn ferro_operation_status(operation: int) -> int32
+// Attaches the completion callback of `operation`: `function(token, operation, status)` is
+// called once on the UI thread when the operation ends, with the status it ended with (see
+// [`ferro_operation_status`]). On an operation that has ended it is called from the next round
+// of the dispatcher. An operation has one completion callback: a second call replaces the
+// first (which is then not called). The callback may release the operation. UI thread only.
+extern fn ferro_operation_on_complete(operation: int, function: fn(int, int, int32) -> int, token: int) -> int32
+// Attaches the progress callback of `operation`: `function(token, operation, progress)` is
+// called on the UI thread with each progress the work reports, in `0..=1`, until the operation
+// ends. Work that reports no progress never calls it. A second call replaces the first. UI
+// thread only.
+extern fn ferro_operation_on_progress(operation: int, function: fn(int, int, float) -> int, token: int) -> int32
+// The last progress `operation` reported, in `0..=1`; NaN when it reported none (work that has
+// no progress, or none yet) and on a failure (the error of the thread is set then). UI thread
+// only.
+extern fn ferro_operation_progress(operation: int) -> float
+// Cancels `operation`: its work stops (a dialog of the platform closes where the platform can
+// close it), and it ends with [`FERRO_CANCELED`], which the completion callback is called
+// with. [`FERRO_INVALID_STATE`] when it has ended already (its result stands). UI thread only.
+extern fn ferro_operation_cancel(operation: int) -> int32
+// Releases `operation` and its result: the ID is no longer valid, and text and bytes read from
+// its result are freed. An operation that has not ended is canceled first; its completion
+// callback is then not called, and its user data is released. It may be called from the
+// completion callback of the operation itself. UI thread only.
+extern fn ferro_operation_release(operation: int) -> int32
+// The message of the failure `operation` ended with, NUL-terminated and owned by the operation
+// until its release; an empty string while it runs or when it succeeded, and `NULL` for an ID
+// that is not an operation. UI thread only.
+extern fn ferro_operation_error(operation: int) -> string
+// The integer result of `operation` once it succeeded (a flag, a count, a state: the call that
+// started it says which; for a result of items, their number). `0` on a failure, which is
+// recorded ([`FERRO_INVALID_STATE`] while it runs, the status it failed with after a failure).
+// UI thread only.
+extern fn ferro_operation_value(operation: int) -> int
+// The number of items of the result of `operation` once it succeeded, or a negative status. UI
+// thread only.
+extern fn ferro_operation_count(operation: int) -> int
+// The text item `index` of the result of `operation`, NUL-terminated and owned by the
+// operation until its release (no later call overwrites it); `NULL` on a failure, which is
+// recorded. UI thread only.
+extern fn ferro_operation_cstr(operation: int, index: int) -> string
+// Makes an operation that the caller completes itself ([`ferro_operation_complete`]): for work
+// of the host handed to other code in the pattern of the asynchronous calls of the ABI.
+// Returns its positive ID, or a negative status. UI thread only.
+extern fn ferro_operation_new() -> int
+// Reports the progress of an operation of the caller ([`ferro_operation_new`]), in `0..=1` (a
+// value outside is clamped; NaN says the progress is not known): read by
+// [`ferro_operation_progress`], and the progress callback is called with it from the
+// dispatcher. UI thread only.
+extern fn ferro_operation_set_progress(operation: int, progress: float) -> int32
+// Sets the integer result of an operation of the caller that has not ended. UI thread only.
+extern fn ferro_operation_set_value(operation: int, value: int) -> int32
+// Adds a text item (UTF-8, `length` bytes, negative for NUL-terminated) to the result of an
+// operation of the caller that has not ended; the text is copied. UI thread only.
+extern fn ferro_operation_add_str(operation: int, text: string, length: int) -> int32
+// Ends an operation of the caller ([`ferro_operation_new`]) with `code`: [`FERRO_OK`] with the
+// result set before, [`FERRO_CANCELED`], or a negative status with `message` (UTF-8, `length`
+// bytes, negative for NUL-terminated; `NULL` with `0` for none) for [`ferro_operation_error`].
+// The completion callback is called from the dispatcher. [`FERRO_INVALID_ARGUMENT`] for a
+// positive code. UI thread only.
+extern fn ferro_operation_complete(operation: int, code: int32, message: string, length: int) -> int32
 // [`ferro_signal_table`] for a language that cannot read memory (it calls `ferro_signal_set_*`
 // and `ferro_signal_get_*`): creates the table, or keeps the one that exists, and returns a
 // status. UI thread only.
@@ -744,7 +811,7 @@ fn registerTypes() = {
 extern fn osprey_ffi_null() -> Ptr
 
 // Not declared, because Osprey cannot pass what they take (a pointer to a result, a buffer,
-// UTF-16, bytes) or return (a string that can be NULL): ferro_app_set_wake, ferro_view_native_handle, ferro_subscribe_data, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_signal_table, ferro_post_data, ferro_timer_start, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
+// UTF-16, bytes) or return (a string that can be NULL): ferro_app_set_wake, ferro_view_native_handle, ferro_subscribe_data, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_operation_on_complete_data, ferro_operation_str, ferro_operation_bytes, ferro_operation_add_bytes, ferro_signal_table, ferro_post_data, ferro_timer_start, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
 
 // ---- enumerations ----------------------------------------------------------------------------
 

@@ -1153,3 +1153,85 @@ the next wake, background processing runs in the next pump.
 their sizing and input; the Flutter sample on each; the pump of the X11 loop and of the Windows
 message queue from a host without a loop of its own; the cost of a pump against the loop of the
 platform.
+
+## 20. Asynchronous operations
+
+Every call of the ABI whose result comes later (a picker, a read of the clipboard, a launch, a
+permission request) follows one pattern (#2073): it returns a positive **operation ID** at once, or
+a negative status when the work cannot start, and the result is read from the operation once it
+has ended.
+
+```c
+typedef int64_t (*FerroCompletionFn)(int64_t token, int64_t operation, FerroStatus status);
+typedef int64_t (*FerroCompletionDataFn)(void *user_data, int64_t operation, FerroStatus status);
+typedef int64_t (*FerroProgressFn)(int64_t token, int64_t operation, double progress);
+```
+
+| Function | What it does |
+| --- | --- |
+| `ferro_operation_status(op)` | `FERRO_PENDING` (`1`) while it runs, then `FERRO_OK`, `FERRO_CANCELED` or the status it failed with |
+| `ferro_operation_on_complete(op, fn, token)` | `fn(token, op, status)` once, on the UI thread, when it ends |
+| `ferro_operation_on_complete_data(op, fn, user_data, release)` | the same with a `void *`, released after the call (or when dropped) |
+| `ferro_operation_on_progress(op, fn, token)`, `ferro_operation_progress(op)` | the progress in `0..=1` where the work reports one (NaN when it does not) |
+| `ferro_operation_cancel(op)` | stops the work; it ends with `FERRO_CANCELED` (`FERRO_INVALID_STATE` once it has ended) |
+| `ferro_operation_error(op)` | the message of the failure, owned by the operation; never `NULL` |
+| `ferro_operation_value(op)` | the integer result: a flag, a count, a state (the starting call says which) |
+| `ferro_operation_count(op)` | the number of items of the result |
+| `ferro_operation_str`, `ferro_operation_cstr(op, index)` | a text item, into a buffer as `ferro_get_str` writes it, or NUL-terminated and owned by the operation |
+| `ferro_operation_bytes(op, index, &data, &length)` | an item lent as bytes, valid until the release, with no copy |
+| `ferro_operation_release(op)` | frees the operation and its result; before the end it cancels the work, and the callback is not called |
+
+**The rules.**
+
+- **One completion, from the dispatcher.** The completion callback is called once, on the UI
+  thread, from the dispatcher: never inside a call of the ABI that the caller made. A callback
+  attached to an operation that has ended is called from the next round of the dispatcher, so
+  attaching it right after the start is never too late. A second callback replaces the first
+  (whose user data is then released). The callback may release the operation.
+- **Polling** works as well: a loop the host drives, or a timer, reads `ferro_operation_status`
+  until it is not `FERRO_PENDING`. The failure of an operation is its status, not the error of the
+  thread: `ferro_last_error_code` is set only when the call itself fails (an ID that is not an
+  operation, the wrong thread).
+- **The caller owns the ID.** An operation is never freed behind the caller's back: its status
+  and result stay readable until `ferro_operation_release`, and text and bytes read from it stay
+  valid until then (no later call overwrites them). A release before the end cancels the work.
+- **Cancellation** drops the work of the framework (a dialog of the platform closes where the
+  platform can close it) and ends the operation with `FERRO_CANCELED`, which the completion
+  callback receives. A picker the user closes without a choice also ends with `FERRO_CANCELED`.
+- **Threads.** Operations belong to the UI thread, as the work they stand for: it runs as a task
+  of the dispatcher of the UI thread. Another thread posts to the UI thread first (`ferro_post`).
+- **Operations of the caller.** `ferro_operation_new()` makes an operation that the caller
+  completes itself: `ferro_operation_set_value`, `ferro_operation_add_str`,
+  `ferro_operation_add_bytes` and `ferro_operation_set_progress` while it runs, then
+  `ferro_operation_complete(op, status, message, length)`. Work of the host (a custom control, a
+  task of the language) is handed to other code in the same pattern, and a binding can test its
+  wrapper of the pattern without a platform.
+
+```c
+static int64_t on_picked(int64_t token, int64_t operation, FerroStatus status) {
+    if (status == FERRO_OK) {
+        for (int64_t i = 0; i < ferro_operation_count(operation); i++) {
+            printf("%s\n", ferro_operation_cstr(operation, i));
+        }
+    } else if (status != FERRO_CANCELED) {
+        fprintf(stderr, "failed: %s\n", ferro_operation_error(operation));
+    }
+    ferro_operation_release(operation);
+    return 0;
+}
+
+int64_t operation = /* an asynchronous call */;
+if (operation > 0) {
+    ferro_operation_on_complete(operation, on_picked, 0);
+}
+```
+
+A language with futures or promises wraps the pattern once: the start call makes the future, the
+completion callback resolves it, and the drop of the future releases the operation. A language
+without closures (Osprey) dispatches on the token, or polls.
+
+**Tests.** `src/FerroUI.CApi/tests/operation_tests.rs`: an operation of the caller with a result
+of text, bytes and an integer; the callback once and from the dispatcher; a callback attached after
+the end; cancellation; a release before the end (no callback, its user data released); a callback
+that releases its operation; progress; work of the framework that succeeds, fails and is canceled
+(its future dropped); the UI thread rule. `samples/CApi/abi_test.c` tests the same from C.

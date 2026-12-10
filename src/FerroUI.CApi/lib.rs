@@ -38,6 +38,9 @@
 //!   (Flutter, a native application) sets the framework up without a loop, pumps it from its own
 //!   loop ([`ferro_app_pump`], [`ferro_app_next_wake`], [`ferro_app_set_wake`]) and shows content
 //!   in views placed in its windows ([`ferro_view_create`]).
+//! - **Asynchronous calls** return an operation ID ([`ferro_operation_status`]) with one completion
+//!   callback on the UI thread ([`ferro_operation_on_complete`]) or polling, cancellation and
+//!   progress, and a result read from the operation until it is released.
 //! - **Callbacks** are a C function pointer and an `int64_t` token ([`FerroEventFn`]), which
 //!   every language can make (a language without closures dispatches on the token), or a
 //!   function with a `void *` and a release function for it ([`FerroEventDataFn`]).
@@ -59,6 +62,8 @@ mod frame;
 mod handles;
 mod ids;
 mod markup;
+// Asynchronous operations: one completion pattern for every asynchronous call (#2073).
+mod operation;
 mod signals;
 mod strings;
 mod thread;
@@ -85,6 +90,13 @@ pub use frame::{
 pub use handles::{ferro_create, ferro_release, ferro_retain, ferro_type_of, handle_of, object_of};
 pub use ids::{ferro_api_fingerprint, ferro_event_id, ferro_property_id, ferro_selection_fingerprint, ferro_type_id};
 pub use markup::{ferro_markup_find, ferro_markup_load};
+pub use operation::{
+    ferro_operation_add_bytes, ferro_operation_add_str, ferro_operation_bytes, ferro_operation_cancel,
+    ferro_operation_complete, ferro_operation_count, ferro_operation_cstr, ferro_operation_error, ferro_operation_new,
+    ferro_operation_on_complete, ferro_operation_on_complete_data, ferro_operation_on_progress,
+    ferro_operation_progress, ferro_operation_release, ferro_operation_set_progress, ferro_operation_set_value,
+    ferro_operation_status, ferro_operation_str, ferro_operation_value,
+};
 pub use signals::{
     ferro_signal_bind, ferro_signal_free, ferro_signal_get_bool, ferro_signal_get_cstr, ferro_signal_get_f64,
     ferro_signal_get_i64, ferro_signal_new, ferro_signal_set_bool, ferro_signal_set_f64, ferro_signal_set_handle,
@@ -153,6 +165,11 @@ pub const FERRO_BUFFER_TOO_SMALL: FerroStatus = -14;
 pub const FERRO_PANIC: FerroStatus = -15;
 /// The start callback of [`ferro_app_run`] returned a value other than `0`.
 pub const FERRO_START_FAILED: FerroStatus = -16;
+/// The operation was canceled ([`ferro_operation_cancel`]), or the user dismissed what it showed (a
+/// picker closed without a choice).
+pub const FERRO_CANCELED: FerroStatus = -17;
+/// [`ferro_operation_status`]: the operation has not ended yet. Positive: not a failure.
+pub const FERRO_PENDING: FerroStatus = 1;
 
 /// A flag of [`ferro_app_init_hosted`] on Linux: the events of the platform are a source of the
 /// main context of GLib, which a GTK host (a Flutter application) runs. Without it they come
@@ -211,6 +228,21 @@ pub type FerroEventDataFn = Option<unsafe extern "C" fn(user_data: *mut c_void, 
 /// Releases the user data of a subscription ([`ferro_subscribe_data`]) once the handler is
 /// removed: by [`ferro_unsubscribe`], or when the object goes away.
 pub type FerroReleaseFn = Option<unsafe extern "C" fn(user_data: *mut c_void)>;
+
+/// The completion callback of an asynchronous operation ([`ferro_operation_on_complete`]): called
+/// once on the UI thread with its token, the operation ID and the status the operation ended with
+/// ([`FERRO_OK`], [`FERRO_CANCELED`] or the failure). The result is ignored.
+pub type FerroCompletionFn = Option<unsafe extern "C" fn(token: i64, operation: i64, status: FerroStatus) -> i64>;
+
+/// The completion callback with user data ([`ferro_operation_on_complete_data`]): as
+/// [`FerroCompletionFn`], with the user data in place of the token.
+pub type FerroCompletionDataFn =
+    Option<unsafe extern "C" fn(user_data: *mut c_void, operation: i64, status: FerroStatus) -> i64>;
+
+/// The progress callback of an asynchronous operation ([`ferro_operation_on_progress`]): called on
+/// the UI thread with its token, the operation ID and the progress in `0..=1`. The result is
+/// ignored.
+pub type FerroProgressFn = Option<unsafe extern "C" fn(token: i64, operation: i64, progress: f64) -> i64>;
 
 /// The version of the ABI ([`FERRO_ABI_VERSION`]). A binding checks it before its first call.
 /// Any thread.

@@ -1,7 +1,8 @@
 /* Tests of the C ABI of FerroUI, from C (docs/c-abi.md, section 9): status codes, the UI thread
  * rule, bad handles, ID lookups, string lengths, values, children, events, posted work, getters
  * with a fallback, timers, the data of the event being handled and the focus, frames, signals
- * shared through memory (section 14) and a control written in C (section 15). No
+ * shared through memory (section 14), a control written in C (section 15) and asynchronous
+ * operations (section 20). No
  * window is opened: the thread is made the UI thread with ferro_init and driven with
  * ferro_run_jobs, so the tests run without a display and without the desktop platform.
  *
@@ -458,6 +459,83 @@ static void test_controls(void) {
     CHECK_STATUS(FERRO_OK, ferro_release(gauge));
 }
 
+static int64_t completed_status = 1;
+static int64_t completed_count;
+static double reported_progress = -1;
+
+static int64_t on_completed(int64_t token, int64_t operation, FerroStatus status) {
+    CHECK(ferro_is_ui_thread());
+    CHECK(token == 77);
+    CHECK(operation > 0);
+    completed_status = status;
+    completed_count++;
+    return 0;
+}
+
+static int64_t on_operation_progress(int64_t token, int64_t operation, double progress) {
+    (void)token;
+    (void)operation;
+    reported_progress = progress;
+    return 0;
+}
+
+static void test_operations(void) {
+    /* An operation of the caller: completed from C, its callback from the dispatcher. */
+    int64_t operation = ferro_operation_new();
+    CHECK(operation > 0);
+    CHECK_STATUS(FERRO_PENDING, ferro_operation_status(operation));
+    CHECK_STATUS(FERRO_OK, ferro_operation_on_complete(operation, on_completed, 77));
+    CHECK_STATUS(FERRO_OK, ferro_operation_on_progress(operation, on_operation_progress, 0));
+    CHECK_STATUS(FERRO_OK, ferro_operation_set_progress(operation, 0.5));
+    CHECK(ferro_operation_progress(operation) == 0.5);
+    CHECK_STATUS(FERRO_OK, ferro_operation_add_str(operation, "picked.txt", -1));
+    CHECK_STATUS(FERRO_OK, ferro_operation_set_value(operation, 1));
+    CHECK_STATUS(FERRO_OK, ferro_operation_complete(operation, FERRO_OK, NULL, 0));
+    CHECK(completed_count == 0);
+    CHECK_STATUS(FERRO_OK, ferro_run_jobs());
+    CHECK(reported_progress == 0.5);
+    CHECK(completed_count == 1);
+    CHECK(completed_status == FERRO_OK);
+    CHECK(ferro_operation_value(operation) == 1);
+    CHECK(ferro_operation_count(operation) == 1);
+    const char *text = ferro_operation_cstr(operation, 0);
+    CHECK(text != NULL && strcmp(text, "picked.txt") == 0);
+    char buffer[32];
+    int64_t length = 0;
+    CHECK_STATUS(FERRO_OK, ferro_operation_str(operation, 0, buffer, sizeof buffer, &length));
+    CHECK(length == 10 && strcmp(buffer, "picked.txt") == 0);
+    const uint8_t *bytes = NULL;
+    CHECK_STATUS(FERRO_OK, ferro_operation_bytes(operation, 0, &bytes, &length));
+    CHECK(length == 10 && memcmp(bytes, "picked.txt", 10) == 0);
+    CHECK(strcmp(ferro_operation_error(operation), "") == 0);
+    CHECK_STATUS(FERRO_OK, ferro_operation_release(operation));
+    CHECK_STATUS(FERRO_NOT_FOUND, ferro_operation_status(operation));
+
+    /* A cancel: FERRO_CANCELED, also for a callback attached after the end. */
+    operation = ferro_operation_new();
+    CHECK_STATUS(FERRO_OK, ferro_operation_cancel(operation));
+    CHECK_STATUS(FERRO_CANCELED, ferro_operation_status(operation));
+    CHECK_STATUS(FERRO_INVALID_STATE, ferro_operation_cancel(operation));
+    CHECK_STATUS(FERRO_OK, ferro_operation_on_complete(operation, on_completed, 77));
+    CHECK(completed_count == 1);
+    CHECK_STATUS(FERRO_OK, ferro_run_jobs());
+    CHECK(completed_count == 2);
+    CHECK(completed_status == FERRO_CANCELED);
+    CHECK(ferro_operation_count(operation) == FERRO_CANCELED);
+    CHECK_STATUS(FERRO_OK, ferro_operation_release(operation));
+
+    /* A failure with a message; a release before the end drops the callback. */
+    operation = ferro_operation_new();
+    CHECK_STATUS(FERRO_OK, ferro_operation_complete(operation, FERRO_NOT_SUPPORTED, "not here", -1));
+    CHECK(strcmp(ferro_operation_error(operation), "not here") == 0);
+    CHECK_STATUS(FERRO_OK, ferro_operation_release(operation));
+    operation = ferro_operation_new();
+    CHECK_STATUS(FERRO_OK, ferro_operation_on_complete(operation, on_completed, 77));
+    CHECK_STATUS(FERRO_OK, ferro_operation_release(operation));
+    CHECK_STATUS(FERRO_OK, ferro_run_jobs());
+    CHECK(completed_count == 2);
+}
+
 int main(void) {
     CHECK(ferro_abi_version() == FERRO_ABI_VERSION);
     CHECK(!ferro_is_ui_thread());
@@ -479,6 +557,7 @@ int main(void) {
     test_frames();
     test_signals();
     test_controls();
+    test_operations();
 
     if (failures != 0) {
         fprintf(stderr, "abi_test: %d of %d checks failed\n", failures, checks);

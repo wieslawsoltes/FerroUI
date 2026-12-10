@@ -180,6 +180,20 @@ typedef FerroStatus (*FerroKeyFn)(void *data,
 // Called when an instance goes away, with its data, so that the language releases it.
 typedef void (*FerroReleaseDataFn)(void *data);
 
+// The completion callback of an asynchronous operation ([`ferro_operation_on_complete`]): called
+// once on the UI thread with its token, the operation ID and the status the operation ended with
+// ([`FERRO_OK`], [`FERRO_CANCELED`] or the failure). The result is ignored.
+typedef int64_t (*FerroCompletionFn)(int64_t token, int64_t operation, FerroStatus status);
+
+// The completion callback with user data ([`ferro_operation_on_complete_data`]): as
+// [`FerroCompletionFn`], with the user data in place of the token.
+typedef int64_t (*FerroCompletionDataFn)(void *user_data, int64_t operation, FerroStatus status);
+
+// The progress callback of an asynchronous operation ([`ferro_operation_on_progress`]): called on
+// the UI thread with its token, the operation ID and the progress in `0..=1`. The result is
+// ignored.
+typedef int64_t (*FerroProgressFn)(int64_t token, int64_t operation, double progress);
+
 // The signal table of the process (docs/c-abi.md, section 14): arrays the library allocates
 // once, which stay at their addresses until the process ends. `capacity` is a multiple of 64;
 // `dirty` and `changed` have `capacity / 64` words.
@@ -267,6 +281,13 @@ typedef int64_t (*FerroTimerFn)(int64_t token, int64_t elapsed);
 
 // The start callback of [`ferro_app_run`] returned a value other than `0`.
 #define FERRO_START_FAILED -16
+
+// The operation was canceled ([`ferro_operation_cancel`]), or the user dismissed what it showed (a
+// picker closed without a choice).
+#define FERRO_CANCELED -17
+
+// [`ferro_operation_status`]: the operation has not ended yet. Positive: not a failure.
+#define FERRO_PENDING 1
 
 #ifdef __cplusplus
 extern "C" {
@@ -2305,6 +2326,122 @@ FerroHandle ferro_markup_load(const char *text, int64_t length);
 // [`ferro_markup_load`]. `0` on a failure: [`FERRO_NOT_FOUND`] when no element has the name,
 // [`FERRO_TYPE_MISMATCH`] when `root` has no name scope. UI thread only.
 FerroHandle ferro_markup_find(FerroHandle root, const char *name, int64_t length);
+
+// The status of the operation `operation`: [`FERRO_PENDING`] while it runs, [`FERRO_OK`] once it
+// succeeded, [`FERRO_CANCELED`] once it was canceled, or the negative status it failed with. A
+// negative status is also returned for an ID that is not an operation ([`FERRO_NOT_FOUND`]) or a
+// call off the UI thread; the error of the thread ([`ferro_last_error_code`](crate::ferro_last_error_code))
+// is set only then, not for an operation that failed. UI thread only.
+FerroStatus ferro_operation_status(int64_t operation);
+
+// Attaches the completion callback of `operation`: `function(token, operation, status)` is called
+// once on the UI thread when the operation ends, with the status it ended with (see
+// [`ferro_operation_status`]). On an operation that has ended it is called from the next round of
+// the dispatcher. An operation has one completion callback: a second call replaces the first
+// (which is then not called). The callback may release the operation. UI thread only.
+FerroStatus ferro_operation_on_complete(int64_t operation,
+                                        FerroCompletionFn function,
+                                        int64_t token);
+
+// [`ferro_operation_on_complete`] with a `void *` in place of the token: `function(user_data,
+// operation, status)` is called once, and `release` (which may be `NULL`) is called with
+// `user_data` after it, or when the callback is replaced, or when the operation is released
+// before it ends. If the call fails, `release` is called before it returns. UI thread only.
+FerroStatus ferro_operation_on_complete_data(int64_t operation,
+                                             FerroCompletionDataFn function,
+                                             void *user_data,
+                                             FerroReleaseFn release);
+
+// Attaches the progress callback of `operation`: `function(token, operation, progress)` is called
+// on the UI thread with each progress the work reports, in `0..=1`, until the operation ends. Work
+// that reports no progress never calls it. A second call replaces the first. UI thread only.
+FerroStatus ferro_operation_on_progress(int64_t operation, FerroProgressFn function, int64_t token);
+
+// The last progress `operation` reported, in `0..=1`; NaN when it reported none (work that has no
+// progress, or none yet) and on a failure (the error of the thread is set then). UI thread only.
+double ferro_operation_progress(int64_t operation);
+
+// Cancels `operation`: its work stops (a dialog of the platform closes where the platform can
+// close it), and it ends with [`FERRO_CANCELED`], which the completion callback is called with.
+// [`FERRO_INVALID_STATE`] when it has ended already (its result stands). UI thread only.
+FerroStatus ferro_operation_cancel(int64_t operation);
+
+// Releases `operation` and its result: the ID is no longer valid, and text and bytes read from
+// its result are freed. An operation that has not ended is canceled first; its completion callback
+// is then not called, and its user data is released. It may be called from the completion
+// callback of the operation itself. UI thread only.
+FerroStatus ferro_operation_release(int64_t operation);
+
+// The message of the failure `operation` ended with, NUL-terminated and owned by the operation
+// until its release; an empty string while it runs or when it succeeded, and `NULL` for an ID that
+// is not an operation. UI thread only.
+const char *ferro_operation_error(int64_t operation);
+
+// The integer result of `operation` once it succeeded (a flag, a count, a state: the call that
+// started it says which; for a result of items, their number). `0` on a failure, which is recorded
+// ([`FERRO_INVALID_STATE`] while it runs, the status it failed with after a failure). UI thread
+// only.
+int64_t ferro_operation_value(int64_t operation);
+
+// The number of items of the result of `operation` once it succeeded, or a negative status. UI
+// thread only.
+int64_t ferro_operation_count(int64_t operation);
+
+// Copies the text item `index` of the result of `operation` into `buffer`, as
+// [`ferro_get_str`](crate::ferro_get_str) does: the text and a NUL when they fit in `capacity`
+// bytes, and the length in bytes (without the NUL) in `length` in any case;
+// [`FERRO_BUFFER_TOO_SMALL`] when they do not fit. [`FERRO_TYPE_MISMATCH`] for an item of bytes.
+// UI thread only.
+FerroStatus ferro_operation_str(int64_t operation,
+                                int64_t index,
+                                char *buffer,
+                                int64_t capacity,
+                                int64_t *length);
+
+// The text item `index` of the result of `operation`, NUL-terminated and owned by the operation
+// until its release (no later call overwrites it); `NULL` on a failure, which is recorded. UI
+// thread only.
+const char *ferro_operation_cstr(int64_t operation, int64_t index);
+
+// Lends the item `index` of the result of `operation` as bytes: `*data` points at `*length` bytes
+// owned by the operation, which stay valid and unchanged until [`ferro_operation_release`]; no
+// copy is made. A text item is lent as its UTF-8 bytes without the NUL. UI thread only.
+FerroStatus ferro_operation_bytes(int64_t operation,
+                                  int64_t index,
+                                  const uint8_t **data,
+                                  int64_t *length);
+
+// Makes an operation that the caller completes itself ([`ferro_operation_complete`]): for work of
+// the host handed to other code in the pattern of the asynchronous calls of the ABI. Returns its
+// positive ID, or a negative status. UI thread only.
+int64_t ferro_operation_new(void);
+
+// Reports the progress of an operation of the caller ([`ferro_operation_new`]), in `0..=1` (a
+// value outside is clamped; NaN says the progress is not known): read by
+// [`ferro_operation_progress`], and the progress callback is called with it from the dispatcher.
+// UI thread only.
+FerroStatus ferro_operation_set_progress(int64_t operation, double progress);
+
+// Sets the integer result of an operation of the caller that has not ended. UI thread only.
+FerroStatus ferro_operation_set_value(int64_t operation, int64_t value);
+
+// Adds a text item (UTF-8, `length` bytes, negative for NUL-terminated) to the result of an
+// operation of the caller that has not ended; the text is copied. UI thread only.
+FerroStatus ferro_operation_add_str(int64_t operation, const char *text, int64_t length);
+
+// Adds an item of `length` bytes to the result of an operation of the caller that has not ended;
+// the bytes are copied. `NULL` with a length of `0` adds an empty item. UI thread only.
+FerroStatus ferro_operation_add_bytes(int64_t operation, const uint8_t *data, int64_t length);
+
+// Ends an operation of the caller ([`ferro_operation_new`]) with `code`: [`FERRO_OK`] with the
+// result set before, [`FERRO_CANCELED`], or a negative status with `message` (UTF-8, `length`
+// bytes, negative for NUL-terminated; `NULL` with `0` for none) for [`ferro_operation_error`].
+// The completion callback is called from the dispatcher. [`FERRO_INVALID_ARGUMENT`] for a positive
+// code. UI thread only.
+FerroStatus ferro_operation_complete(int64_t operation,
+                                     FerroStatus code,
+                                     const char *message,
+                                     int64_t length);
 
 // Creates the signal table of the process with room for `capacity` slots (rounded up to a
 // multiple of 64), or returns the one that exists (whose capacity then stays). The arrays stay

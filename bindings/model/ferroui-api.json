@@ -1455,6 +1455,306 @@
     "doc": "The handle of the element named `name` (its `x:Name` or `Name`) in the name scope of `root`, an object [`ferro_markup_load`] made, with one reference counted. `length` as for [`ferro_markup_load`]. `0` on a failure: [`FERRO_NOT_FOUND`] when no element has the name, [`FERRO_TYPE_MISMATCH`] when `root` has no name scope. UI thread only."
    },
    {
+    "name": "ferro_operation_status",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     }
+    ],
+    "doc": "The status of the operation `operation`: [`FERRO_PENDING`] while it runs, [`FERRO_OK`] once it succeeded, [`FERRO_CANCELED`] once it was canceled, or the negative status it failed with. A negative status is also returned for an ID that is not an operation ([`FERRO_NOT_FOUND`]) or a call off the UI thread; the error of the thread ([`ferro_last_error_code`](crate::ferro_last_error_code)) is set only then, not for an operation that failed. UI thread only."
+   },
+   {
+    "name": "ferro_operation_on_complete",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "function",
+      "type": "callback:FerroCompletionFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Attaches the completion callback of `operation`: `function(token, operation, status)` is called once on the UI thread when the operation ends, with the status it ended with (see [`ferro_operation_status`]). On an operation that has ended it is called from the next round of the dispatcher. An operation has one completion callback: a second call replaces the first (which is then not called). The callback may release the operation. UI thread only."
+   },
+   {
+    "name": "ferro_operation_on_complete_data",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "function",
+      "type": "callback:FerroCompletionDataFn"
+     },
+     {
+      "name": "user_data",
+      "type": "pointer"
+     },
+     {
+      "name": "release",
+      "type": "callback:FerroReleaseFn"
+     }
+    ],
+    "doc": "[`ferro_operation_on_complete`] with a `void *` in place of the token: `function(user_data, operation, status)` is called once, and `release` (which may be `NULL`) is called with `user_data` after it, or when the callback is replaced, or when the operation is released before it ends. If the call fails, `release` is called before it returns. UI thread only."
+   },
+   {
+    "name": "ferro_operation_on_progress",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "function",
+      "type": "callback:FerroProgressFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "Attaches the progress callback of `operation`: `function(token, operation, progress)` is called on the UI thread with each progress the work reports, in `0..=1`, until the operation ends. Work that reports no progress never calls it. A second call replaces the first. UI thread only."
+   },
+   {
+    "name": "ferro_operation_progress",
+    "returns": "f64",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     }
+    ],
+    "doc": "The last progress `operation` reported, in `0..=1`; NaN when it reported none (work that has no progress, or none yet) and on a failure (the error of the thread is set then). UI thread only."
+   },
+   {
+    "name": "ferro_operation_cancel",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     }
+    ],
+    "doc": "Cancels `operation`: its work stops (a dialog of the platform closes where the platform can close it), and it ends with [`FERRO_CANCELED`], which the completion callback is called with. [`FERRO_INVALID_STATE`] when it has ended already (its result stands). UI thread only."
+   },
+   {
+    "name": "ferro_operation_release",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     }
+    ],
+    "doc": "Releases `operation` and its result: the ID is no longer valid, and text and bytes read from its result are freed. An operation that has not ended is canceled first; its completion callback is then not called, and its user data is released. It may be called from the completion callback of the operation itself. UI thread only."
+   },
+   {
+    "name": "ferro_operation_error",
+    "returns": "utf8",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     }
+    ],
+    "doc": "The message of the failure `operation` ended with, NUL-terminated and owned by the operation until its release; an empty string while it runs or when it succeeded, and `NULL` for an ID that is not an operation. UI thread only."
+   },
+   {
+    "name": "ferro_operation_value",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     }
+    ],
+    "doc": "The integer result of `operation` once it succeeded (a flag, a count, a state: the call that started it says which; for a result of items, their number). `0` on a failure, which is recorded ([`FERRO_INVALID_STATE`] while it runs, the status it failed with after a failure). UI thread only."
+   },
+   {
+    "name": "ferro_operation_count",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     }
+    ],
+    "doc": "The number of items of the result of `operation` once it succeeded, or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_operation_str",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     },
+     {
+      "name": "buffer",
+      "type": "utf8_buffer"
+     },
+     {
+      "name": "capacity",
+      "type": "i64"
+     },
+     {
+      "name": "length",
+      "type": "out_i64"
+     }
+    ],
+    "doc": "Copies the text item `index` of the result of `operation` into `buffer`, as [`ferro_get_str`](crate::ferro_get_str) does: the text and a NUL when they fit in `capacity` bytes, and the length in bytes (without the NUL) in `length` in any case; [`FERRO_BUFFER_TOO_SMALL`] when they do not fit. [`FERRO_TYPE_MISMATCH`] for an item of bytes. UI thread only."
+   },
+   {
+    "name": "ferro_operation_cstr",
+    "returns": "utf8",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     }
+    ],
+    "doc": "The text item `index` of the result of `operation`, NUL-terminated and owned by the operation until its release (no later call overwrites it); `NULL` on a failure, which is recorded. UI thread only."
+   },
+   {
+    "name": "ferro_operation_bytes",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     },
+     {
+      "name": "data",
+      "type": "out_bytes"
+     },
+     {
+      "name": "length",
+      "type": "out_i64"
+     }
+    ],
+    "doc": "Lends the item `index` of the result of `operation` as bytes: `*data` points at `*length` bytes owned by the operation, which stay valid and unchanged until [`ferro_operation_release`]; no copy is made. A text item is lent as its UTF-8 bytes without the NUL. UI thread only."
+   },
+   {
+    "name": "ferro_operation_new",
+    "returns": "i64",
+    "params": [],
+    "doc": "Makes an operation that the caller completes itself ([`ferro_operation_complete`]): for work of the host handed to other code in the pattern of the asynchronous calls of the ABI. Returns its positive ID, or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_operation_set_progress",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "progress",
+      "type": "f64"
+     }
+    ],
+    "doc": "Reports the progress of an operation of the caller ([`ferro_operation_new`]), in `0..=1` (a value outside is clamped; NaN says the progress is not known): read by [`ferro_operation_progress`], and the progress callback is called with it from the dispatcher. UI thread only."
+   },
+   {
+    "name": "ferro_operation_set_value",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "value",
+      "type": "i64"
+     }
+    ],
+    "doc": "Sets the integer result of an operation of the caller that has not ended. UI thread only."
+   },
+   {
+    "name": "ferro_operation_add_str",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "text",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Adds a text item (UTF-8, `length` bytes, negative for NUL-terminated) to the result of an operation of the caller that has not ended; the text is copied. UI thread only."
+   },
+   {
+    "name": "ferro_operation_add_bytes",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "data",
+      "type": "bytes"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Adds an item of `length` bytes to the result of an operation of the caller that has not ended; the bytes are copied. `NULL` with a length of `0` adds an empty item. UI thread only."
+   },
+   {
+    "name": "ferro_operation_complete",
+    "returns": "status",
+    "params": [
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "code",
+      "type": "status"
+     },
+     {
+      "name": "message",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Ends an operation of the caller ([`ferro_operation_new`]) with `code`: [`FERRO_OK`] with the result set before, [`FERRO_CANCELED`], or a negative status with `message` (UTF-8, `length` bytes, negative for NUL-terminated; `NULL` with `0` for none) for [`ferro_operation_error`]. The completion callback is called from the dispatcher. [`FERRO_INVALID_ARGUMENT`] for a positive code. UI thread only."
+   },
+   {
     "name": "ferro_signal_table",
     "returns": "const FerroSignalTable*",
     "params": [
@@ -2265,6 +2565,60 @@
     ],
     "doc": "Called when an instance goes away, with its data, so that the language releases it."
    },
+   "FerroCompletionFn": {
+    "returns": "i64",
+    "params": [
+     {
+      "name": "token",
+      "type": "i64"
+     },
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "status",
+      "type": "status"
+     }
+    ],
+    "doc": "The completion callback of an asynchronous operation ([`ferro_operation_on_complete`]): called once on the UI thread with its token, the operation ID and the status the operation ended with ([`FERRO_OK`], [`FERRO_CANCELED`] or the failure). The result is ignored."
+   },
+   "FerroCompletionDataFn": {
+    "returns": "i64",
+    "params": [
+     {
+      "name": "user_data",
+      "type": "pointer"
+     },
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "status",
+      "type": "status"
+     }
+    ],
+    "doc": "The completion callback with user data ([`ferro_operation_on_complete_data`]): as [`FerroCompletionFn`], with the user data in place of the token."
+   },
+   "FerroProgressFn": {
+    "returns": "i64",
+    "params": [
+     {
+      "name": "token",
+      "type": "i64"
+     },
+     {
+      "name": "operation",
+      "type": "i64"
+     },
+     {
+      "name": "progress",
+      "type": "f64"
+     }
+    ],
+    "doc": "The progress callback of an asynchronous operation ([`ferro_operation_on_progress`]): called on the UI thread with its token, the operation ID and the progress in `0..=1`. The result is ignored."
+   },
    "FerroPostFn": {
     "returns": "i64",
     "params": [
@@ -2535,6 +2889,16 @@
     "name": "FERRO_START_FAILED",
     "value": -16,
     "doc": "The start callback of [`ferro_app_run`] returned a value other than `0`."
+   },
+   {
+    "name": "FERRO_CANCELED",
+    "value": -17,
+    "doc": "The operation was canceled ([`ferro_operation_cancel`]), or the user dismissed what it showed (a picker closed without a choice)."
+   },
+   {
+    "name": "FERRO_PENDING",
+    "value": 1,
+    "doc": "[`ferro_operation_status`]: the operation has not ended yet. Positive: not a failure."
    }
   ]
  },
