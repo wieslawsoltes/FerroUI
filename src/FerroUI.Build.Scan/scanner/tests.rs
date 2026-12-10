@@ -263,6 +263,8 @@ fn class_with_every_kind_of_member_is_read_exactly() {
             source: Some(path("Self::child_property", &format!("{BORDER}::child_property"))),
             ..registered("Child", RegisteredKind::Styled, ty(&control_ref), BORDER, "content_property")
         },
+        // Declared with `for Border` outside the block and listed under `on_first_use`: a
+        // registered property of the owner like the others.
         registered("Brush", RegisteredKind::Styled, ty(&format!("Option<{brush_ref}>")), BORDER, "brush_property"),
     ];
     expected.methods = vec![
