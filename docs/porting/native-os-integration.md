@@ -238,16 +238,25 @@ the platforms implement its contract, `IAppNotificationManagerImpl`, registered 
 - **The content.** An inline image (`set_inline_image`), the priority (`AppNotificationPriority`),
   the expiration, the expiry on reboot and the suppressed display of `AppNotification`, and the
   invoke URI, icon, tool tip and style (`AppNotificationButtonStyle`) of `AppNotificationButton`;
-  the toast XML (`payload`) writes them. `add_encoded_arguments` takes the arguments in the
-  encoded form (`key=value;key=value`), as markup gives them.
+  the toast XML (`payload`) writes them. The images have alternate texts
+  (`set_app_logo_override_with_alternate_text`, `set_hero_image_with_alternate_text`,
+  `set_inline_image_with_alternate_text`, the overloads of the Windows App SDK that take one),
+  which the XML writes as `alt`; the XML leaves out the control characters XML does not allow.
+  `add_encoded_arguments` takes the arguments in the encoded form (`key=value;key=value`), as
+  markup gives them.
 - **The manager.** `setting()` (`AppNotificationSetting`, with `NotDetermined` for a platform that
   has not asked yet), `request_permission()` (a future of `bool`; `register` asks too, as before),
   `unregister_all()`, and the activation that started the application: `register` takes it from the
   platform (`IAppNotificationManagerImpl::take_launch_activation`), raises `notification_invoked`
   with it and keeps it in `launch_activated_event_args`. Subscribe before `register`.
+  `register_with(display_name, icon_uri)` is the `Register(String, Uri)` of the Windows App SDK:
+  an application without an identity of its own on the platform (an unpackaged Windows
+  application) calls it in place of `register`, and the platform registers it with the name and
+  the icon. The other platforms take the name and icon from the bundle, package or manifest, and
+  do what `register` does: `Ok(())`, or `NotSupported` where notifications are not supported.
 - **The contract.** `IAppNotificationManagerImpl` gains `setting`, `request_permission`,
-  `unregister_all` and `take_launch_activation`, each with a default, so a platform implements
-  what it has.
+  `register_with`, `unregister_all` and `take_launch_activation`, each with a default, so a
+  platform implements what it has.
 
 The manager and the builder are code-only, as in the Windows App SDK. Markup shows a system
 notification with `ShowAppNotificationAction` of the behaviors library, next to the actions of the
@@ -452,44 +461,70 @@ text boxes the buttons send, the user info, the responses and invoke URIs, the a
 the interruption levels and the sound), on every system; the service without an application
 bundle, on macOS.
 
-#### Notifications on Windows (#1868)
+#### Windows (#1868)
 
-`Win32Notifications` (`src/Windows/FerroUI.Win32/win32_notifications.rs`) is bound with
-`to_lazy` by `Win32Platform::initialize` and made on first use. It shows toasts of
-`Windows.UI.Notifications` for the application user model ID of the process, without the Windows
-App SDK runtime:
+`Win32AppNotificationManager` of `ferroui-win32` (`app_notification_manager.rs`) is the service of
+#1276, registered only by `use_platform_app_notifications()` of `ferroui-desktop`; the stack
+extends it. It shows toasts of `Windows.UI.Notifications` for the application user model ID of the
+application, without the Windows App SDK runtime.
 
-- **Identity.** A packaged application keeps the ID and activator of its manifest. An unpackaged
-  one takes its explicit ID, or `FerroUI.<executable>.<hash of the path>`, which is set for the
-  process and registered for the current user (`AppUserModelId` with `DisplayName` and
-  `CustomActivator`, and the executable as `LocalServer32` of the activator class, a GUID derived
-  from the ID). Nothing is written before the first notification call.
-- **Content.** `toast_xml` maps the structured notification to `ToastGeneric`: the lines of text,
-  the attribution, the logo, hero and inline images, the text boxes and buttons (styles, tool tips,
-  icons, protocol buttons for an invoke URI), the scenario, the time stamp and muted audio. Tag,
-  group, suppressed display, priority, expiration and expiry on reboot are properties of the toast.
-- **Activation.** `register` registers the class object of `INotificationActivationCallback`. The
-  activator queues each activation and posts `WM_NOTIFICATION_ACTIVATED` to the message window,
-  whose thread raises `notification_invoked`. When COM starts the application from a toast
-  (`-Embedding`), `register` waits up to 5 seconds for that activation and reports it as the launch
-  activation.
-- **Removal.** Every toast has a tag and a group (its identifier and `FerroUI` when it has none),
-  so the history removes by identifier, tag, group or all.
-- **Icon.** The registration of an unpackaged application points `IconUri` at a PNG of the
-  executable's first icon (256 pixels where it has that size, `SHDefExtractIconW`, its color
-  bitmap read with `GetDIBits`), written to `%LOCALAPPDATA%\FerroUI\Notifications\<ID>.png`;
-  the toasts and the notification center show it beside the display name. An executable without
-  an icon leaves the value out (the system's generic icon). `unregister_all` deletes the file with
-  the keys. The PNG writer is the module's own (stored deflate blocks: no compressor is linked).
+- **Identity.** A packaged application has the ID of its package. An unpackaged one has the ID it
+  set with `SetCurrentProcessExplicitAppUserModelID` and registered (a Start menu shortcut, or the
+  `AppUserModelId` key of the registry), as #1276 asks, or the one `register_with` gives it.
+  Without an identity `is_supported` is `false`, and nothing is written to the registry or to the
+  disk unless the application calls `register_with`.
+- **`register_with`.** An unpackaged application calls `AppNotificationManager::register_with`
+  (`Register(String, Uri)`) in every run, in place of `register`, before its first window is
+  shown. A packaged application keeps the identity of its package, and nothing is written. An
+  unpackaged one keeps the ID the process set, or is given `FerroUI.<executable>.<hash of the
+  path>`, which is set for the process; the call then writes for the current user the values
+  `DisplayName` (the name, or the executable's), `IconUri` and `CustomActivator` of
+  `Software\Classes\AppUserModelId\<ID>`, replacing those it finds, and the key
+  `Software\Classes\CLSID\{activator}` whose `LocalServer32` is the executable. The activator is
+  a GUID derived from the ID. `IconUri` is the file of the icon (a `file:` URI or a path; another
+  URI fails with `Failed`); without one, a PNG of the executable's first icon (256 pixels where it
+  has that size, `SHDefExtractIconW`, its color bitmap read with `GetDIBits`) written to
+  `%LOCALAPPDATA%\FerroUI\Notifications\<ID>.png`, and no value for an executable without an
+  icon. The PNG writer is the module's own (stored deflate blocks: no compressor is linked).
+- **`unregister_all`.** Removes the notifications of the application and exactly what
+  `register_with` wrote: for the ID of the identity and the ID `register_with` makes for the
+  executable (also in a run that did not call it), when the `CustomActivator` of the ID is the
+  activator derived from it, the three values, the key of the ID when nothing else is left in it,
+  the key of the activator and the PNG (and its folders when they are empty). A registration the
+  application made itself has an activator of its own and is left.
+- **Content.** The XML of `payload()`, with the alternate texts of the images. The tag (one made
+  from the ID for a notification without one), the group, the suppressed display, the priority
+  (Windows 10 version 1709 and later), the expiration and the expiry on reboot (version 1903 and
+  later) are properties of the toast. A button with an invoke URI is a protocol button.
+- **Activation.** When the identity has an activator, `register` registers its class object
+  (`INotificationActivationCallback`): the `ToastActivatorCLSID` the manifest of a package
+  declares for the application, or the `CustomActivator` of the registry for an unpackaged one
+  (the one `register_with` wrote, or the application's own). The activator queues each activation,
+  with the text typed into the inputs by their IDs, and the UI thread raises
+  `AppNotificationManager::raise_notification_invoked`. When COM starts the application from a
+  toast (`-Embedding`, or the `-ToastActivated` a package declares by convention), `register`
+  waits up to 5 seconds, dispatching the calls of COM, for that activation and keeps it for
+  `take_launch_activation`. Without an activator, #1276's `Activated` event of the toast reports a
+  click while the application runs, without the values of the inputs.
+- **Setting.** `setting` maps the `Setting` of the toast notifier; `request_permission` asks
+  nothing (Windows does not ask) and resolves with whether it is `Enabled`.
+- **Removal.** By ID through the tags and groups of the notifications shown in this run; by tag
+  (without a group and in the groups it was shown in), by tag and group, and by group through the
+  history of the notification center, so they also reach those of an earlier run. The removals
+  return nothing.
 - **The Windows App SDK runtime.** The system toast API serves both packaged and unpackaged
-  applications, so the provider uses it also where the Windows App SDK runtime is present (an
+  applications, so the service uses it also where the Windows App SDK runtime is present (an
   application that bootstraps it for WinUI, or a package that depends on it): the SDK's
   `AppNotificationManager` is a layer over the same toasts, and for an unpackaged application it
-  registers its own activator and identity, which would compete with the ones above. A packaged
-  application keeps the identity and activator of its manifest either way. Binding the SDK's
-  classes would also need their interface IDs from the SDK's metadata
+  registers its own activator and identity, which would compete with the ones above. Binding the
+  SDK's classes would also need their interface IDs from the SDK's metadata
   (`Microsoft.Windows.AppNotifications.winmd`), which the tree does not have: the WinUI crate's
   bindings cover WinUI only.
+
+Tests: `app_notification_manager.rs` (the IDs and the activator, the registration and what
+`unregister_all` removes, the icon file and the PNG writer, the manifest of a package, the
+removals, the settings, the launch and the input, the times, the interface IDs), on every system;
+the XML in the XML document of the system, on Windows.
 
 ### 3.11 Browser native element bridges (#1869)
 

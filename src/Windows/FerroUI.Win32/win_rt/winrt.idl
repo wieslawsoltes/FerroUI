@@ -972,7 +972,7 @@ interface IToastActivatedEventArgs : IInspectable
 interface IToastNotification : IInspectable
 {
     HRESULT GetContent([out, retval] void** value);
-    HRESULT SetExpirationTime([in] void* value);
+    HRESULT SetExpirationTime([in] IReferenceDateTime* value);
     HRESULT GetExpirationTime([out, retval] void** value);
     HRESULT AddDismissed([in] void* handler, [out, retval] INT64* token);
     HRESULT RemoveDismissed([in] INT64 token);

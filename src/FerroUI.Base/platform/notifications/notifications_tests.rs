@@ -18,6 +18,10 @@ struct RecordingService {
     unregistered_all: Cell<u32>,
     launch: RefCell<Option<AppNotificationActivatedEventArgs>>,
     setting: Cell<Option<AppNotificationSetting>>,
+    /// The names and icons of `register_with`; with `identity_on_registration` the registration
+    /// gives the application the identity it lacked, as on Windows.
+    registered_with: RefCell<Vec<(String, Option<String>)>>,
+    identity_on_registration: Cell<bool>,
 }
 
 impl IAppNotificationManagerImpl for RecordingService {
@@ -27,6 +31,18 @@ impl IAppNotificationManagerImpl for RecordingService {
 
     fn register(&self) {
         self.registered.set(self.registered.get() + 1);
+    }
+
+    fn register_with(&self, display_name: &str, icon_uri: Option<&str>) -> Result<(), AppNotificationError> {
+        self.registered_with.borrow_mut().push((display_name.to_string(), icon_uri.map(str::to_string)));
+        if self.identity_on_registration.get() {
+            self.supported.set(true);
+        }
+        if !self.supported.get() {
+            return Err(AppNotificationError::NotSupported);
+        }
+        self.register();
+        Ok(())
     }
 
     fn show(&self, notification: &AppNotification) -> Result<(), AppNotificationError> {
@@ -380,4 +396,137 @@ fn the_properties_of_the_notification_keep_their_values() {
     assert_eq!(notification.priority(), AppNotificationPriority::High);
     assert_eq!(notification.expiration(), Some(expiration));
     assert!(notification.expires_on_reboot() && notification.suppress_display());
+}
+
+/// A service that keeps the default `register_with`: a platform whose applications have the name
+/// and icon of their bundle.
+struct BundledService {
+    supported: bool,
+    registered: Cell<u32>,
+}
+
+impl IAppNotificationManagerImpl for BundledService {
+    fn is_supported(&self) -> bool {
+        self.supported
+    }
+
+    fn register(&self) {
+        self.registered.set(self.registered.get() + 1);
+    }
+
+    fn show(&self, _notification: &AppNotification) -> Result<(), AppNotificationError> {
+        Ok(())
+    }
+
+    fn remove_by_id(&self, _id: u32) {}
+
+    fn remove_by_tag(&self, _tag: &str, _group: Option<&str>) {}
+
+    fn remove_by_group(&self, _group: &str) {}
+
+    fn remove_all(&self) {}
+}
+
+#[test]
+fn register_with_gives_the_service_the_name_and_the_icon() {
+    // A service that is not supported before the registration is asked to register: the
+    // registration is what gives an unpackaged Windows application its identity.
+    with_service(false, |service| {
+        service.identity_on_registration.set(true);
+        let launch = AppNotificationActivatedEventArgs::new("action=open", BTreeMap::new());
+        service.launch.replace(Some(launch.clone()));
+        let received = Rc::new(RefCell::new(Vec::new()));
+        let sink = received.clone();
+        let manager = AppNotificationManager::default();
+        let _subscription = manager.notification_invoked(move |args| sink.borrow_mut().push(args.clone()));
+
+        assert!(!AppNotificationManager::is_supported());
+        manager.register_with("Contoso Mail", Some("file:///C:/Contoso/mail.png")).unwrap();
+        assert!(AppNotificationManager::is_supported());
+        assert_eq!(
+            *service.registered_with.borrow(),
+            [("Contoso Mail".to_string(), Some("file:///C:/Contoso/mail.png".to_string()))]
+        );
+        assert_eq!(service.registered.get(), 1);
+        // The click that started the application is raised and kept, as by `register`.
+        assert_eq!(*received.borrow(), [launch.clone()]);
+        assert_eq!(manager.launch_activated_event_args(), Some(launch));
+    });
+    with_service(false, |service| {
+        let manager = AppNotificationManager::default();
+        assert_eq!(manager.register_with("Contoso Mail", None), Err(AppNotificationError::NotSupported));
+        assert_eq!(service.registered_with.borrow().len(), 1);
+        assert_eq!(service.registered.get(), 0);
+    });
+    let scope = FerroLocator::enter_scope();
+    assert_eq!(
+        AppNotificationManager::default().register_with("Contoso Mail", None),
+        Err(AppNotificationError::NotSupported)
+    );
+    scope.dispose();
+}
+
+#[test]
+fn the_default_register_with_ignores_the_name_and_registers() {
+    for supported in [true, false] {
+        let scope = FerroLocator::enter_scope();
+        let service = Rc::new(BundledService { supported, registered: Cell::new(0) });
+        register_app_notification_manager_impl(service.clone());
+        let result = AppNotificationManager::default().register_with("Contoso Mail", None);
+        if supported {
+            assert_eq!(result, Ok(()));
+            assert_eq!(service.registered.get(), 1);
+        } else {
+            assert_eq!(result, Err(AppNotificationError::NotSupported));
+            assert_eq!(service.registered.get(), 0);
+        }
+        scope.dispose();
+    }
+}
+
+#[test]
+fn the_payload_has_the_alternate_texts_of_the_images() {
+    let notification = AppNotificationBuilder::new()
+        .add_text("Harbor")
+        .set_app_logo_override_with_alternate_text(
+            "https://example.com/logo.png",
+            AppNotificationImageCrop::Circle,
+            "Logo of \"Harbor\"",
+        )
+        .set_hero_image_with_alternate_text("https://example.com/hero.png", "Boats in the harbor")
+        .set_inline_image_with_alternate_text("https://example.com/inline.png", AppNotificationImageCrop::Default, "A map")
+        .build_notification();
+    assert_eq!(notification.app_logo_override_alternate_text(), Some("Logo of \"Harbor\""));
+    assert_eq!(notification.hero_image_alternate_text(), Some("Boats in the harbor"));
+    assert_eq!(notification.inline_image_alternate_text(), Some("A map"));
+    let payload = notification.payload();
+    assert!(
+        payload.contains(
+            "<image placement=\"appLogoOverride\" src=\"https://example.com/logo.png\" hint-crop=\"circle\" \
+             alt=\"Logo of &quot;Harbor&quot;\"/>"
+        ),
+        "{payload}"
+    );
+    assert!(
+        payload.contains("<image placement=\"hero\" src=\"https://example.com/hero.png\" alt=\"Boats in the harbor\"/>"),
+        "{payload}"
+    );
+    assert!(payload.contains("<image src=\"https://example.com/inline.png\" alt=\"A map\"/>"), "{payload}");
+
+    // An image set again without one has no alternate text.
+    let replaced = AppNotificationBuilder::new()
+        .set_hero_image_with_alternate_text("https://example.com/hero.png", "Boats")
+        .set_hero_image("https://example.com/other.png")
+        .build_notification();
+    assert_eq!(replaced.hero_image_alternate_text(), None);
+    assert!(!replaced.payload().contains("alt="));
+}
+
+#[test]
+fn the_payload_leaves_out_the_characters_xml_does_not_allow() {
+    let notification = AppNotificationBuilder::new().add_text("line\nnext\u{1}\ttab").build_notification();
+    assert_eq!(
+        notification.payload(),
+        "<toast><visual><binding template=\"ToastGeneric\"><text>line\nnext\ttab</text></binding></visual></toast>"
+    );
 }

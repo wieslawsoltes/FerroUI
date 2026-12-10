@@ -431,6 +431,9 @@ pub struct AppNotification {
     app_logo: Option<(String, AppNotificationImageCrop)>,
     hero_image: Option<String>,
     inline_image: Option<(String, AppNotificationImageCrop)>,
+    app_logo_alternate_text: Option<String>,
+    hero_image_alternate_text: Option<String>,
+    inline_image_alternate_text: Option<String>,
     time_stamp: Option<DateTime>,
     audio_event: Option<AppNotificationSoundEvent>,
     mute_audio: bool,
@@ -506,6 +509,21 @@ impl AppNotification {
     /// The URI of the image shown among the texts, and its crop.
     pub fn inline_image(&self) -> Option<(&str, AppNotificationImageCrop)> {
         self.inline_image.as_ref().map(|(uri, crop)| (uri.as_str(), *crop))
+    }
+
+    /// The text that describes the logo that replaces the app's, for a screen reader.
+    pub fn app_logo_override_alternate_text(&self) -> Option<&str> {
+        self.app_logo_alternate_text.as_deref()
+    }
+
+    /// The text that describes the image shown above the texts, for a screen reader.
+    pub fn hero_image_alternate_text(&self) -> Option<&str> {
+        self.hero_image_alternate_text.as_deref()
+    }
+
+    /// The text that describes the image shown among the texts, for a screen reader.
+    pub fn inline_image_alternate_text(&self) -> Option<&str> {
+        self.inline_image_alternate_text.as_deref()
     }
 
     /// The time the notification shows in place of the time it was shown.
@@ -607,7 +625,9 @@ impl AppNotification {
     }
 
     /// The XML of the notification as Windows shows it (`Payload`): the generic template with
-    /// the texts, the images, the progress bar, the inputs, the buttons and the sound.
+    /// the texts, the images and their alternate texts, the progress bar, the inputs, the
+    /// buttons and the sound. The control characters XML does not allow are left out of the
+    /// texts.
     ///
     /// An image is in the XML only when Windows can load its URI (`file:`, `http:`, `https:`,
     /// `ms-appx:` and `ms-appdata:`): Windows shows no notification whose image it cannot load.
@@ -639,11 +659,13 @@ impl AppNotification {
             if *crop == AppNotificationImageCrop::Circle {
                 xml.push_str(" hint-crop=\"circle\"");
             }
+            alternate_text_attribute(&mut xml, self.app_logo_alternate_text.as_deref());
             xml.push_str("/>");
         }
         if let Some(uri) = self.hero_image.as_deref().filter(|uri| is_toast_image_uri(uri)) {
             xml.push_str("<image placement=\"hero\"");
             attribute(&mut xml, "src", uri);
+            alternate_text_attribute(&mut xml, self.hero_image_alternate_text.as_deref());
             xml.push_str("/>");
         }
         if let Some((uri, crop)) = self.inline_image.as_ref().filter(|(uri, _)| is_toast_image_uri(uri)) {
@@ -652,6 +674,7 @@ impl AppNotification {
             if *crop == AppNotificationImageCrop::Circle {
                 xml.push_str(" hint-crop=\"circle\"");
             }
+            alternate_text_attribute(&mut xml, self.inline_image_alternate_text.as_deref());
             xml.push_str("/>");
         }
         if let Some(progress) = &self.progress {
@@ -763,19 +786,56 @@ impl AppNotificationBuilder {
     /// Replaces the app's logo with the image at `uri` (`SetAppLogoOverride`).
     pub fn set_app_logo_override(mut self, uri: impl Into<String>, crop: AppNotificationImageCrop) -> Self {
         self.notification.app_logo = Some((uri.into(), crop));
+        self.notification.app_logo_alternate_text = None;
         self
+    }
+
+    /// Replaces the app's logo with the image at `uri`, described by `alternate_text` for a
+    /// screen reader (`SetAppLogoOverride(Uri, AppNotificationImageCrop, String)`).
+    pub fn set_app_logo_override_with_alternate_text(
+        self,
+        uri: impl Into<String>,
+        crop: AppNotificationImageCrop,
+        alternate_text: impl Into<String>,
+    ) -> Self {
+        let mut builder = self.set_app_logo_override(uri, crop);
+        builder.notification.app_logo_alternate_text = Some(alternate_text.into());
+        builder
     }
 
     /// Shows the image at `uri` above the texts (`SetHeroImage`).
     pub fn set_hero_image(mut self, uri: impl Into<String>) -> Self {
         self.notification.hero_image = Some(uri.into());
+        self.notification.hero_image_alternate_text = None;
         self
+    }
+
+    /// Shows the image at `uri` above the texts, described by `alternate_text` for a screen
+    /// reader (`SetHeroImage(Uri, String)`).
+    pub fn set_hero_image_with_alternate_text(self, uri: impl Into<String>, alternate_text: impl Into<String>) -> Self {
+        let mut builder = self.set_hero_image(uri);
+        builder.notification.hero_image_alternate_text = Some(alternate_text.into());
+        builder
     }
 
     /// Shows the image at `uri` among the texts (`SetInlineImage`).
     pub fn set_inline_image(mut self, uri: impl Into<String>, crop: AppNotificationImageCrop) -> Self {
         self.notification.inline_image = Some((uri.into(), crop));
+        self.notification.inline_image_alternate_text = None;
         self
+    }
+
+    /// Shows the image at `uri` among the texts, described by `alternate_text` for a screen
+    /// reader (`SetInlineImage(Uri, AppNotificationImageCrop, String)`).
+    pub fn set_inline_image_with_alternate_text(
+        self,
+        uri: impl Into<String>,
+        crop: AppNotificationImageCrop,
+        alternate_text: impl Into<String>,
+    ) -> Self {
+        let mut builder = self.set_inline_image(uri, crop);
+        builder.notification.inline_image_alternate_text = Some(alternate_text.into());
+        builder
     }
 
     /// Shows `time` in place of the time the notification is shown (`SetTimeStamp`).
@@ -927,6 +987,13 @@ fn iso_8601_utc(time: DateTime) -> String {
     )
 }
 
+/// The `alt` attribute of an image that has an alternate text.
+fn alternate_text_attribute(xml: &mut String, alternate_text: Option<&str>) {
+    if let Some(text) = alternate_text {
+        attribute(xml, "alt", text);
+    }
+}
+
 fn attribute(xml: &mut String, name: &str, value: &str) {
     let _ = write!(xml, " {name}=\"");
     escape_xml(xml, value);
@@ -947,6 +1014,9 @@ fn escape_xml(xml: &mut String, text: &str) {
             '>' => xml.push_str("&gt;"),
             '"' => xml.push_str("&quot;"),
             '\'' => xml.push_str("&apos;"),
+            // The control characters XML 1.0 does not allow are left out: Windows shows no
+            // notification whose XML does not load.
+            c if c < ' ' && !matches!(c, '\t' | '\n' | '\r') => {}
             c => xml.push(c),
         }
     }

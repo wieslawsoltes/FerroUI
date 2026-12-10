@@ -57,9 +57,12 @@ fn winrt_idl_generates() {
     // `UISettings.AnimationsEnabled` is a member of the first interface, `IUISettings`, and a
     // WinRT boolean: one byte, not a Win32 `BOOL`.
     assert!(rs.contains("pub fn animations_enabled(&self) -> Result<u8, HResult>"));
-    // The toast notifications (#1868): `IReference<DateTime>` by the identifier of its signature.
+    // The toast notifications (#1276, #1868): `IReference<DateTime>` by the identifier of its
+    // signature, the expiration of a toast that takes it, and the `DateTime` that makes it.
     assert!(rs.contains("const IID: Guid = Guid::from_u128(0x5541d8a7497c5aa486fc7713adbf2a2c);"));
     assert!(rs.contains("pub fn create_toast_notifier_with_id(&self, application_id: isize) -> Result<Option<ComPtr<IToastNotifier>>, HResult>"));
+    assert!(rs.contains("pub fn set_expiration_time(&self, value: Option<&IReferenceDateTime>) -> Result<(), HResult>"));
+    assert!(rs.contains("pub fn create_date_time(&self, value: i64) -> Result<Option<ComPtr<IInspectable>>, HResult>"));
     assert!(rs.contains("const IID: Guid = Guid::from_u128(0x853616001c634627bcb13a89e0bc9c55);"));
 }
 
