@@ -4,7 +4,7 @@
 
 use super::support::*;
 use crate::*;
-use ferroui_base::logging::{ILogSink, LogEventLevel, Logger};
+use ferroui_base::logging::{LogEventLevel, Logger};
 use std::ffi::{c_char, CStr};
 use std::fmt::Display;
 use std::sync::Mutex;
