@@ -117,7 +117,7 @@ pub(crate) fn closed_form_radius(shape: &RoundedRect, std_deviation: f64) -> Opt
         return None;
     }
 
-    (radius >= 0.0 && radius <= min_edge / 4.0).then_some(radius)
+    (radius >= 0.0 && radius <= min_edge / 3.0).then_some(radius)
 }
 
 /// The largest factor by which a transform stretches a length: the larger
