@@ -1421,7 +1421,7 @@ The gate counts instead of timing, because the time of a switch in headless Chro
 |---|---|
 | `scripts/browser/gl-work.mjs` | An init script that counts the WebGL calls of the thread of the page: programs linked, draw calls, textures and their pixels, those of one channel (the masks), framebuffer binds and clears. |
 | `scripts/browser/navigation-cost.mjs <folder or address>` | Walks Buttons, CheckBox and Home of the catalog three times and prints what each switch cost, first visit and shown again; `--gate` fails over the budget of a page (`BUDGET`), `--json` is what `scripts/perf/gate.py --only browser` reads. |
-| `scripts/browser/tests/navigation_cost.test.mjs [folder or address]` | The regression test: every switch within the budget of its page, the frames drawn with WebGL on the thread of the page, a page shown again links no program. |
+| `scripts/browser/tests/navigation_cost.test.mjs [folder or address]` | The regression test: every switch within the budget of its page, the frames drawn with WebGL on the thread of the page, a page shown again links no program (on WebGPU: no switch links a pipeline again; those linked for the first time are printed). |
 
 The test runs in the browser job of every pull request (`ci.yml`), for both modules in `browser.yml`, and in `pages.yml` before the site is published: a site over its budget is not deployed. A module built with threads is measured with its frames drawn on the thread of the page (`RenderThread=false`), since the probe does not see the context of a worker. After a deployment the published site is checked with the same test and its address (`...?Threads=false`).
 

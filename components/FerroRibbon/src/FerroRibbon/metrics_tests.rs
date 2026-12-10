@@ -92,18 +92,18 @@ fn foreign_enum_metadata_preserves_core_values_unknown_numbers_and_nullables() {
                 .unwrap();
             assert_eq!(native.value, member["value"].as_i64().unwrap());
             assert_eq!(
-                metadata.enum_to_value.unwrap()(native.get(metadata).unwrap().as_ref()),
+                metadata.enum_to_value(native.get(metadata).unwrap().as_ref()),
                 Some(native.value)
             );
         }
         for number in [i32::MIN as i64, -1, 0, 99, i32::MAX as i64] {
-            let value = metadata.enum_from_value.unwrap()(number).unwrap();
+            let value = metadata.enum_from_value(number).unwrap();
             assert_eq!(
-                metadata.enum_to_value.unwrap()(value.as_ref()),
+                metadata.enum_to_value(value.as_ref()),
                 Some(number)
             );
         }
-        assert!(metadata.enum_from_value.unwrap()(i64::MAX).is_none());
+        assert!(metadata.enum_from_value(i64::MAX).is_none());
         assert!(MarkupType::find_by_nullable_handle(metadata.nullable.unwrap()().id()).is_some());
     }
 }
