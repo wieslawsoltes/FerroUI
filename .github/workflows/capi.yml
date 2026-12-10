@@ -199,7 +199,7 @@ jobs:
   hosts:
     needs: gate
     if: needs.gate.outputs.run == 'true'
-    name: Host-driven mode (iOS and browser builds)
+    name: Host-driven mode (iOS build)
     runs-on: macos-15
     timeout-minutes: 90
     steps:
@@ -218,6 +218,17 @@ jobs:
         run: >
           cargo check --locked -p ferroui-capi --lib --target aarch64-apple-ios-sim --no-default-features
           --features ios,type-tables,values,api-table,lifetimes,assets,host-frames
+
+  hosts-browser:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    name: Host-driven mode (browser build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: true
       - uses: ./.github/actions/browser-toolchain
         with:
           cache-key: capi-browser
