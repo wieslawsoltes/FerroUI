@@ -1364,7 +1364,6 @@ mod tests {
     #[test]
     fn without_an_application_bundle_nothing_is_supported() {
         use ferroui_base::platform::notifications::{AppNotificationError, IAppNotificationManagerImpl};
-        use std::future::Future;
         use std::task::{Context, Poll, Waker};
 
         let target = MacOSAppNotificationManager::new();
