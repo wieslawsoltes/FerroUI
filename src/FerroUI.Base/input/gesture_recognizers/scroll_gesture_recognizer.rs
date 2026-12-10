@@ -565,19 +565,23 @@ impl ScrollGestureRecognizer {
             return;
         }
 
+        // The frame, from the tick before to this one, in the time since the release.
         let time_span = stop_watch.elapsed();
-        let elapsed_since_last_tick = time_span.saturating_sub(self.last_time.get());
+        let start = self.inertia_start_time.get();
+        let from = self.last_time.get().saturating_sub(start);
+        let elapsed = time_span.saturating_sub(start);
+        let frame = elapsed.saturating_sub(from);
         self.last_time.set(time_span);
 
-        // The physics of the fling (#1840); without one the standard inertia, whose step is the
-        // velocity at the end of the frame times its length, as before.
+        // The physics of the fling (#1840), without one the standard inertia. A frame moves by
+        // what the fling covers between the ends of the frame (#2038), so the distance does not
+        // depend on how the frames fall.
         let physics = self.fling_physics.borrow().clone();
         let physics: &dyn ScrollPhysics = physics.as_deref().unwrap_or(&StandardScrollPhysics);
-        let elapsed = time_span.saturating_sub(self.inertia_start_time.get());
         let speed = Vector::new(physics.fling_velocity(inertia.x, elapsed), physics.fling_velocity(inertia.y, elapsed));
         let distance = Vector::new(
-            physics.fling_step(inertia.x, elapsed, elapsed_since_last_tick),
-            physics.fling_step(inertia.y, elapsed, elapsed_since_last_tick),
+            physics.fling_step(inertia.x, elapsed, frame),
+            physics.fling_step(inertia.y, elapsed, frame),
         );
         let id = self.gesture_id.get();
         let scroll_gesture_event_args = ScrollGestureEventArgs::new_inertial(id, distance, speed);
@@ -615,6 +619,15 @@ mod inertia_tests {
     use super::*;
     use crate::input::InputElement;
 
+    /// The distance the standard inertia started with `inertia` covers from `from` to `to`
+    /// seconds after the release: the step of a frame between those times
+    /// ([`StandardScrollPhysics`], the integral of its speed, #2038).
+    fn inertia_distance(inertia: Vector, from: f64, to: f64) -> Vector {
+        let (from, to) = (Duration::from_secs_f64(from), Duration::from_secs_f64(to));
+        let step = |velocity| StandardScrollPhysics.fling_step(velocity, to, to.saturating_sub(from));
+        Vector::new(step(inertia.x), step(inertia.y))
+    }
+
     fn running_inertia(horizontal: bool, vertical: bool, velocity: Vector)
         -> (Ref<ScrollGestureRecognizer>, Ref<InputElement>, Rc<Cell<usize>>)
     {
@@ -649,6 +662,28 @@ mod inertia_tests {
             assert_eq!(ended.get(), 1);
             assert!(!MediaContext::instance().media_context_clock().has_subscriptions());
         }
+    }
+
+    #[test]
+    fn the_distance_of_the_inertia_does_not_depend_on_the_frame_times() {
+        let inertia = Vector::new(0.0, 1562.5);
+        // The whole distance: the speed over the logarithm of the resistance.
+        let whole = 1562.5 / -ScrollGestureRecognizer::INERTIAL_RESISTANCE.ln();
+        for frame in [0.008, 1.0 / 60.0, 0.1, 0.5, 2.5] {
+            let (mut time, mut distance) = (0.0, 0.0);
+            while time < 20.0 {
+                distance += inertia_distance(inertia, time, time + frame).y;
+                time += frame;
+            }
+            assert!((distance - whole).abs() < 1e-6, "frames of {frame} s: {distance} of {whole}");
+        }
+        // One long frame covers what the short ones it stands for cover.
+        let long = inertia_distance(inertia, 0.0, 2.5).y;
+        let short: f64 = (0..150)
+            .map(|i| inertia_distance(inertia, f64::from(i) / 60.0, f64::from(i + 1) / 60.0).y)
+            .sum();
+        assert!((long - short).abs() < 1e-6 && long > 0.99 * whole, "{long} {short} {whole}");
+        assert_eq!(inertia_distance(inertia, 1.0, 1.0), Vector::default());
     }
 
     #[test]
