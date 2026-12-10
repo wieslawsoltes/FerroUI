@@ -399,13 +399,14 @@ on first use, and the crate does not link it.
   thread identifier; a request identifier of the tag and group for a notification with a tag, else
   of its ID in the session of the process; the default sound unless the notification is muted or
   its display suppressed. On macOS 12 and later the `Alarm`, `IncomingCall` and `Urgent` scenarios
-  and the `High` priority are time sensitive (where the application has that entitlement), and a
-  suppressed display is passive.
+  and the `High` priority are time sensitive only when the application has the time-sensitive
+  entitlement (`com.apple.developer.usernotifications.time-sensitive`); without it the system
+  ignores the level. A suppressed display is passive.
 - **Images.** The hero image and the inline image of a `file:` URI, of at most 10 MB, are the
   attachments, in that order. The framework moves an attached file into its own store, so it is
-  given a copy in the temporary directory of the application and the application's file stays; a
-  copy the framework does not take (an image it refuses, a request it does not schedule) is
-  removed. Other URIs are left out.
+  given a copy under a name of its own in the temporary directory of the application and the
+  application's file stays; a copy the framework does not take (an image it refuses, a request it
+  does not schedule) is removed. Other URIs are left out.
 - **Buttons.** As on iOS: the actions of a category for each set of actions, all bringing the
   application to the front, destructive for `Critical`; a text input action for the text box a
   button's `input_id` names (the first button the first text box when no button names one); a

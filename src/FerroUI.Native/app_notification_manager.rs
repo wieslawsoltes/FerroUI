@@ -7,8 +7,10 @@
 //! bar the body; the group is the thread of the notification, so the notification center groups
 //! them. A notification plays the default sound unless it is muted or its display is suppressed.
 //! The `Alarm`, `IncomingCall` and `Urgent` scenarios and the `High` priority are time sensitive
-//! (macOS 12 and later, where the application has that entitlement); a suppressed display is
-//! passive and, while the application is in front, goes to the list without a banner.
+//! (macOS 12 and later) only when the application has the time-sensitive entitlement
+//! (`com.apple.developer.usernotifications.time-sensitive`); without it the system ignores the
+//! level. A suppressed display is passive and, while the application is in front, goes to the list
+//! without a banner.
 //!
 //! The hero image and the inline image, when they are files of the local file system (`file:`
 //! URIs) of at most 10 MB, are the attachments of the notification, in that order. The framework
