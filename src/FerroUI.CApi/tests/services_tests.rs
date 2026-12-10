@@ -296,7 +296,8 @@ fn a_drop_target_reads_the_data_of_the_drag() {
     ui(|| {
         DROPS.store(0, Ordering::SeqCst);
         let border = create("Border");
-        assert_eq!(ferro_set_bool(border, property_id("DragDrop.AllowDrop"), true), FERRO_OK, "{}", last_error());
+        assert_eq!(ferro_drag_allow(border, true), FERRO_OK, "{}", last_error());
+        assert_eq!(get_bool(border, "DragDrop.AllowDrop"), Ok(true));
         // The attached event by the name of its owner, as for every attached event.
         let subscription = ferro_subscribe(border, event_id("DragDrop.Drop"), Some(on_drop), 0);
         assert!(subscription > 0, "{}", last_error());
@@ -318,6 +319,9 @@ fn a_drop_target_reads_the_data_of_the_drag() {
         assert_eq!(*DROPPED_TEXT.lock().unwrap(), "dropped text");
         assert_eq!(args.drag_effects().bits(), FERRO_DRAG_COPY as i32);
 
+        let brush = create("SolidColorBrush");
+        assert_eq!(ferro_drag_allow(brush, true), FERRO_TYPE_MISMATCH);
+        assert_eq!(ferro_release(brush), FERRO_OK);
         // Outside a drag handler.
         assert_eq!(ferro_event_drag_data(), i64::from(FERRO_INVALID_STATE));
         assert_eq!(ferro_unsubscribe(subscription), FERRO_OK);

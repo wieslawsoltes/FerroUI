@@ -166,9 +166,9 @@ pub use transfer::{
     ferro_clipboard_get_text, ferro_clipboard_set, ferro_clipboard_set_text, ferro_data_add_bytes, ferro_data_add_file,
     ferro_data_add_text, ferro_data_bytes, ferro_data_contains, ferro_data_file, ferro_data_file_count,
     ferro_data_format, ferro_data_format_count, ferro_data_format_kind, ferro_data_new, ferro_data_release,
-    ferro_data_text, ferro_drag_start, ferro_event_drag_data, ferro_event_drag_effects, ferro_event_set_drag_effects,
-    FERRO_DRAG_COPY, FERRO_DRAG_LINK, FERRO_DRAG_MOVE, FERRO_FORMAT_APPLICATION, FERRO_FORMAT_IN_PROCESS,
-    FERRO_FORMAT_PLATFORM, FERRO_FORMAT_UNIVERSAL,
+    ferro_data_text, ferro_drag_allow, ferro_drag_start, ferro_event_drag_data, ferro_event_drag_effects,
+    ferro_event_set_drag_effects, FERRO_DRAG_COPY, FERRO_DRAG_LINK, FERRO_DRAG_MOVE, FERRO_FORMAT_APPLICATION,
+    FERRO_FORMAT_IN_PROCESS, FERRO_FORMAT_PLATFORM, FERRO_FORMAT_UNIVERSAL,
 };
 pub use tree::{ferro_add_child, ferro_remove_child};
 pub use api_types::*;
