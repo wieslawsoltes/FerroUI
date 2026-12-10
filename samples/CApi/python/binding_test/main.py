@@ -188,6 +188,28 @@ def test_operations():
     check(release(operation) == 0, "released")
 
 
+def test_data():
+    """A data object in several formats (docs/c-abi.md, section 21)."""
+    import ctypes as c
+
+    fn, i64, s32 = _ferroui._fn, _ferroui._I, _ferroui._S
+    new = fn("ferro_data_new", i64)
+    add_text = fn("ferro_data_add_text", s32, i64, c.c_char_p, i64)
+    add_bytes = fn("ferro_data_add_bytes", s32, i64, i64, c.c_char_p, i64, c.c_char_p, i64)
+    text = fn("ferro_data_text", c.c_char_p, i64)
+    data_bytes = fn("ferro_data_bytes", s32, i64, i64, c.c_char_p, i64, c.POINTER(c.POINTER(c.c_uint8)), c.POINTER(i64))
+    release = fn("ferro_data_release", s32, i64)
+    data = new()
+    check(data > 0, "a data object")
+    check(add_text(data, b"hello", -1) == 0, "text")
+    check(add_bytes(data, 0, b"com.example.track", -1, b"\x01\x02\x03", 3) == 0, "bytes of the application")
+    check(text(data) == b"hello", "the text")
+    pointer, length = c.POINTER(c.c_uint8)(), i64()
+    check(data_bytes(data, 0, b"com.example.track", -1, c.byref(pointer), c.byref(length)) == 0, "lent bytes")
+    check(bytes(pointer[: length.value]) == b"\x01\x02\x03", "the bytes")
+    check(release(data) == 0, "released")
+
+
 if __name__ == "__main__":
     init()
     check_library()
@@ -197,6 +219,7 @@ if __name__ == "__main__":
     test_wrappers()
     test_events()
     test_errors()
+    test_data()
     test_operations()
     if os.environ.get("FERROUI_MARKUP") == "1":
         test_markup()
