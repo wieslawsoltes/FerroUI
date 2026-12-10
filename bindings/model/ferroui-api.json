@@ -712,9 +712,13 @@
      {
       "name": "pixels",
       "type": "bytes_buffer"
+     },
+     {
+      "name": "capacity",
+      "type": "i64"
      }
     ],
-    "doc": "Copies the pixels of the rectangle `x`, `y`, `width`, `height` of the memory of `object` into `pixels` (rows `stride` bytes apart, in the pixel format of the memory): a lock, a copy and a release in one call, for a language that cannot use the pointer of a lock. UI thread only."
+    "doc": "Copies the pixels of the rectangle `x`, `y`, `width`, `height` of the memory of `object` into `pixels` (`capacity` bytes, rows `stride` bytes apart, in the pixel format of the memory; the last row needs only its pixels, fewer bytes are [`FERRO_BUFFER_TOO_SMALL`]): a lock, a copy and a release in one call, for a language that cannot use the pointer of a lock. UI thread only."
    },
    {
     "name": "ferro_buffer_write",
@@ -747,9 +751,13 @@
      {
       "name": "pixels",
       "type": "bytes"
+     },
+     {
+      "name": "length",
+      "type": "i64"
      }
     ],
-    "doc": "Copies `pixels` (rows `stride` bytes apart, in the pixel format of the memory) into the rectangle `x`, `y`, `width`, `height` of the memory of `object`, and releases it as a lock that wrote does (the generation is raised, what shows it is invalidated): one copy, for a language that cannot use the pointer of a lock. UI thread only."
+    "doc": "Copies `pixels` (`length` bytes, rows `stride` bytes apart, in the pixel format of the memory; the last row needs only its pixels, fewer bytes are [`FERRO_BUFFER_TOO_SMALL`]) into the rectangle `x`, `y`, `width`, `height` of the memory of `object`, and releases it as a lock that wrote does (the generation is raised, what shows it is invalidated): one copy, for a language that cannot use the pointer of a lock. UI thread only."
    },
    {
     "name": "ferro_last_error",
@@ -866,7 +874,7 @@
       "type": "i64"
      }
     ],
-    "doc": "[`ferro_subscribe`] on the routes `routes` of a routed event (`FERRO_ROUTE_DIRECT`, `_TUNNEL`, `_BUBBLE`, combined): a tunnel handler on an ancestor sees the event before the element it is raised on (a preview: a container that takes the keys of its children); `handled_too` also calls it for events a handler before it marked handled. An event that is not routed has no routes: it is subscribed as [`ferro_subscribe`] does. UI thread only."
+    "doc": "[`ferro_subscribe`] on the routes `routes` of a routed event (`FERRO_ROUTE_DIRECT`, `_TUNNEL`, `_BUBBLE`, combined): a tunnel handler on an ancestor sees the event before the element it is raised on (a preview: a container that takes the keys of its children); `handled_too` also calls it for events a handler before it marked handled. An event that is not routed has no routes: it is subscribed as [`ferro_subscribe`] does. The subscription ID, or a negative status on a failure. UI thread only."
    },
    {
     "name": "ferro_subscribe_dispatch",
@@ -2009,7 +2017,7 @@
       "type": "i32"
      }
     ],
-    "doc": "A linear gradient from `x1`, `y1` to `x2`, `y2` (in the coordinates of the drawing) through `count` stops (two or more), with the spread `spread` (`FERRO_SPREAD_*`): a brush ID of the drawing calls, the same for the same parameters. UI thread only."
+    "doc": "A linear gradient from `x1`, `y1` to `x2`, `y2` (in the coordinates of the drawing) through `count` stops (two or more), with the spread `spread` (`FERRO_SPREAD_*`): a brush ID of the drawing calls, the same for the same parameters, or a negative status on a failure. UI thread only."
    },
    {
     "name": "ferro_draw_radial_gradient",
@@ -2052,7 +2060,7 @@
       "type": "i32"
      }
     ],
-    "doc": "A radial gradient around `center_x`, `center_y` with the radii `radius_x`, `radius_y`, starting at `origin_x`, `origin_y`, through `count` stops: a brush ID of the drawing calls. UI thread only."
+    "doc": "A radial gradient around `center_x`, `center_y` with the radii `radius_x`, `radius_y`, starting at `origin_x`, `origin_y`, through `count` stops: a brush ID of the drawing calls, or a negative status on a failure. UI thread only."
    },
    {
     "name": "ferro_draw_conic_gradient",
@@ -2083,7 +2091,7 @@
       "type": "i32"
      }
     ],
-    "doc": "A conic (sweep) gradient around `center_x`, `center_y`, starting at `angle` degrees (clockwise from the top), through `count` stops: a brush ID of the drawing calls. UI thread only."
+    "doc": "A conic (sweep) gradient around `center_x`, `center_y`, starting at `angle` degrees (clockwise from the top), through `count` stops: a brush ID of the drawing calls, or a negative status on a failure. UI thread only."
    },
    {
     "name": "ferro_draw_brush_object",
@@ -2094,7 +2102,7 @@
       "type": "handle"
      }
     ],
-    "doc": "A brush object (an `ImageBrush` with a bitmap, a gradient brush made with `ferro_create`) as a brush of the drawing calls: its ID, the same for the same object, which the brush keeps alive. A stroke takes the brush as it is now. UI thread only."
+    "doc": "A brush object (an `ImageBrush` with a bitmap, a gradient brush made with `ferro_create`) as a brush of the drawing calls: its ID, the same for the same object, which the brush keeps alive, or a negative status on a failure. A stroke takes the brush as it is now. UI thread only."
    },
    {
     "name": "ferro_draw_stroke",
@@ -2144,7 +2152,7 @@
       "type": "i32"
      }
     ],
-    "doc": "Begins a path with the fill rule `fill_rule` (`FERRO_FILL_*`): a positive path token for the `ferro_path_*` calls, until [`ferro_path_finish`] makes it a geometry. UI thread only."
+    "doc": "Begins a path with the fill rule `fill_rule` (`FERRO_FILL_*`): a positive path token for the `ferro_path_*` calls, until [`ferro_path_finish`] makes it a geometry, or a negative status on a failure. UI thread only."
    },
    {
     "name": "ferro_path_figure",
@@ -2344,7 +2352,7 @@
       "type": "f64"
      }
     ],
-    "doc": "A rectangle with the corner radii `radius_x`, `radius_y`: a geometry handle with one reference counted, or `0`. UI thread only."
+    "doc": "A rectangle with the corner radii `radius_x`, `radius_y`: a geometry handle with one reference counted, or `0` on a failure (the failure recorded). UI thread only."
    },
    {
     "name": "ferro_geometry_ellipse",
@@ -2367,7 +2375,7 @@
       "type": "f64"
      }
     ],
-    "doc": "The ellipse in a rectangle: a geometry handle with one reference counted, or `0`. UI thread only."
+    "doc": "The ellipse in a rectangle: a geometry handle with one reference counted, or `0` on a failure (the failure recorded). UI thread only."
    },
    {
     "name": "ferro_geometry_parse",
@@ -2401,7 +2409,7 @@
       "type": "i32"
      }
     ],
-    "doc": "Combines two geometries with `mode` (`FERRO_COMBINE_*`): a new geometry handle with one reference counted, or `0`. UI thread only."
+    "doc": "Combines two geometries with `mode` (`FERRO_COMBINE_*`): a new geometry handle with one reference counted, or `0` on a failure (the failure recorded). UI thread only."
    },
    {
     "name": "ferro_geometry_bounds",
@@ -2795,15 +2803,19 @@
       "type": "i32"
      },
      {
+      "name": "stride",
+      "type": "i32"
+     },
+     {
       "name": "pixels",
       "type": "bytes"
      },
      {
-      "name": "stride",
-      "type": "i32"
+      "name": "length",
+      "type": "i64"
      }
     ],
-    "doc": "A bitmap with a copy of `pixels`: `height` rows of `width` pixels of the format `format` and the alpha format `alpha`, `stride` bytes apart (the last row needs only its pixels). Its handle with one reference counted, or `0` (the failure recorded). The bitmap is not writeable (it can be locked for reading): the renderer keeps it as it draws it best. UI thread only."
+    "doc": "A bitmap with a copy of `pixels` (`length` bytes): `height` rows of `width` pixels of the format `format` and the alpha format `alpha`, `stride` bytes apart (the last row needs only its pixels; fewer bytes are [`FERRO_BUFFER_TOO_SMALL`]). Its handle with one reference counted, or `0` (the failure recorded). The bitmap is not writeable (it can be locked for reading): the renderer keeps it as it draws it best. UI thread only."
    },
    {
     "name": "ferro_bitmap_decode",

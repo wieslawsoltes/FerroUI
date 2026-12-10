@@ -21,8 +21,8 @@ use crate::foreign;
 use crate::handles;
 use crate::thread::UiCell;
 use crate::{
-    FerroHandle, FerroStatus, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_NOT_SUPPORTED, FERRO_NULL_POINTER,
-    FERRO_TYPE_MISMATCH,
+    FerroHandle, FerroStatus, FERRO_BUFFER_TOO_SMALL, FERRO_INVALID_ARGUMENT, FERRO_INVALID_VALUE, FERRO_NOT_SUPPORTED,
+    FERRO_NULL_POINTER, FERRO_TYPE_MISMATCH,
 };
 use ferroui_base::data::core::{ValueType, ValueTypes};
 use ferroui_base::media::imaging::{Bitmap, BitmapInterpolationMode, IBitmap, WriteableBitmap};
@@ -283,9 +283,10 @@ pub extern "C" fn ferro_bitmap_create(width: i32, height: i32, format: i32, alph
     })
 }
 
-/// A bitmap with a copy of `pixels`: `height` rows of `width` pixels of the format `format` and
-/// the alpha format `alpha`, `stride` bytes apart (the last row needs only its pixels). Its handle
-/// with one reference counted, or `0` (the failure recorded). The bitmap is not writeable (it can
+/// A bitmap with a copy of `pixels` (`length` bytes): `height` rows of `width` pixels of the format
+/// `format` and the alpha format `alpha`, `stride` bytes apart (the last row needs only its
+/// pixels; fewer bytes are [`FERRO_BUFFER_TOO_SMALL`]). Its handle with one reference counted, or
+/// `0` (the failure recorded). The bitmap is not writeable (it can
 /// be locked for reading): the renderer keeps it as it draws it best. UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_bitmap_from_pixels(
@@ -293,8 +294,9 @@ pub unsafe extern "C" fn ferro_bitmap_from_pixels(
     height: i32,
     format: i32,
     alpha: i32,
-    pixels: *const u8,
     stride: i32,
+    pixels: *const u8,
+    length: i64,
 ) -> FerroHandle {
     issue(|| {
         let size = check_size(width, height)?;
@@ -307,8 +309,12 @@ pub unsafe extern "C" fn ferro_bitmap_from_pixels(
         if stride < 0 || (stride as usize) < row {
             return Err(Error::new(FERRO_INVALID_ARGUMENT, format!("a stride of {stride} is less than a row of {row}")));
         }
+        let needed = stride as usize * (height as usize - 1) + row;
+        if length < 0 || (length as u64) < needed as u64 {
+            return Err(Error::new(FERRO_BUFFER_TOO_SMALL, format!("{length} bytes are less than the {needed} of the pixels")));
+        }
         renderer()?;
-        let length = stride as usize * (height as usize - 1) + row;
+        let length = needed;
         // SAFETY: the caller passes `height` rows, `stride` bytes apart, the last of `row` bytes.
         let data = unsafe { std::slice::from_raw_parts(pixels, length) };
         // The copy reads whole strides: the last row is padded to one.

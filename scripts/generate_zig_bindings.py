@@ -564,7 +564,7 @@ pub const buffer_read_write: i32 = 3;
 
 const images = struct {
     extern "ferroui_capi" fn ferro_bitmap_create(width: i32, height: i32, format: i32, alpha: i32) Handle;
-    extern "ferroui_capi" fn ferro_bitmap_from_pixels(width: i32, height: i32, format: i32, alpha: i32, pixels: [*]const u8, stride: i32) Handle;
+    extern "ferroui_capi" fn ferro_bitmap_from_pixels(width: i32, height: i32, format: i32, alpha: i32, stride: i32, pixels: [*]const u8, length: i64) Handle;
     extern "ferroui_capi" fn ferro_bitmap_decode(data: [*]const u8, length: i64, flags: i32) Handle;
     extern "ferroui_capi" fn ferro_bitmap_pixel_width(bitmap: Handle) i64;
     extern "ferroui_capi" fn ferro_bitmap_pixel_height(bitmap: Handle) i64;
@@ -572,8 +572,8 @@ const images = struct {
     extern "ferroui_capi" fn ferro_buffer_lock(object: Handle, access: i32, buffer: ?*Buffer) i64;
     extern "ferroui_capi" fn ferro_buffer_release(lock: i64) Status;
     extern "ferroui_capi" fn ferro_buffer_generation(object: Handle) i64;
-    extern "ferroui_capi" fn ferro_buffer_read(object: Handle, x: i32, y: i32, width: i32, height: i32, stride: i32, pixels: [*]u8) Status;
-    extern "ferroui_capi" fn ferro_buffer_write(object: Handle, x: i32, y: i32, width: i32, height: i32, stride: i32, pixels: [*]const u8) Status;
+    extern "ferroui_capi" fn ferro_buffer_read(object: Handle, x: i32, y: i32, width: i32, height: i32, stride: i32, pixels: [*]u8, capacity: i64) Status;
+    extern "ferroui_capi" fn ferro_buffer_write(object: Handle, x: i32, y: i32, width: i32, height: i32, stride: i32, pixels: [*]const u8, length: i64) Status;
 };
 
 fn imageIssued(handle: Handle) Error!Handle {
@@ -598,7 +598,7 @@ pub const Bitmap = struct {
 
     /// A bitmap with a copy of `pixels`, rows `stride` bytes apart.
     pub fn fromPixels(width: i32, height: i32, pixels: []const u8, stride: i32, format: i32, alpha: i32) Error!Bitmap {
-        return .{ .handle = try imageIssued(images.ferro_bitmap_from_pixels(width, height, format, alpha, pixels.ptr, stride)) };
+        return .{ .handle = try imageIssued(images.ferro_bitmap_from_pixels(width, height, format, alpha, stride, pixels.ptr, @intCast(pixels.len))) };
     }
 
     /// A bitmap decoded from the bytes of a PNG, a JPEG or a WebP.
@@ -630,12 +630,12 @@ pub const Bitmap = struct {
 
     /// Copies `pixels` into a rectangle (one copy, a lock and a release).
     pub fn writePixels(self: Bitmap, x: i32, y: i32, width: i32, height: i32, pixels: []const u8, stride: i32) Error!void {
-        return check(images.ferro_buffer_write(self.handle, x, y, width, height, stride, pixels.ptr));
+        return check(images.ferro_buffer_write(self.handle, x, y, width, height, stride, pixels.ptr, @intCast(pixels.len)));
     }
 
     /// Copies the pixels of a rectangle into `pixels`, rows `stride` bytes apart.
     pub fn readPixels(self: Bitmap, x: i32, y: i32, width: i32, height: i32, pixels: []u8, stride: i32) Error!void {
-        return check(images.ferro_buffer_read(self.handle, x, y, width, height, stride, pixels.ptr));
+        return check(images.ferro_buffer_read(self.handle, x, y, width, height, stride, pixels.ptr, @intCast(pixels.len)));
     }
 
     pub fn release(self: Bitmap) Error!void {

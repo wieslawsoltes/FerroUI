@@ -403,11 +403,12 @@ public:
                          std::int32_t alpha = FERRO_ALPHA_PREMUL) {
         return issued(ferro_bitmap_create(width, height, format, alpha));
     }
-    /// A bitmap with a copy of `pixels`, rows `stride` bytes apart.
-    static Bitmap from_pixels(std::int32_t width, std::int32_t height, const void* pixels, std::int32_t stride,
-                              std::int32_t format = FERRO_PIXEL_BGRA8888, std::int32_t alpha = FERRO_ALPHA_PREMUL) {
-        return issued(ferro_bitmap_from_pixels(width, height, format, alpha, static_cast<const std::uint8_t*>(pixels),
-                                               stride));
+    /// A bitmap with a copy of `pixels` (`size` bytes), rows `stride` bytes apart.
+    static Bitmap from_pixels(std::int32_t width, std::int32_t height, const void* pixels, std::size_t size,
+                              std::int32_t stride, std::int32_t format = FERRO_PIXEL_BGRA8888,
+                              std::int32_t alpha = FERRO_ALPHA_PREMUL) {
+        return issued(ferro_bitmap_from_pixels(width, height, format, alpha, stride,
+                                               static_cast<const std::uint8_t*>(pixels), static_cast<std::int64_t>(size)));
     }
     /// A bitmap decoded from the bytes of a PNG, a JPEG or a WebP.
     static Bitmap decode(const void* data, std::size_t length, bool writeable = false) {
@@ -422,15 +423,17 @@ public:
     /// Raised by every release of a lock that wrote.
     std::uint64_t generation() const { return static_cast<std::uint64_t>(value(ferro_buffer_generation(handle()))); }
     BufferLock lock(std::int32_t access = FERRO_BUFFER_WRITE) const { return BufferLock(*this, access); }
-    /// Copies `pixels` into a rectangle (one copy, a lock and a release).
+    /// Copies `pixels` (`size` bytes) into a rectangle (one copy, a lock and a release).
     void write_pixels(std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height, const void* pixels,
-                      std::int32_t stride) {
-        detail::check(ferro_buffer_write(handle(), x, y, width, height, stride, static_cast<const std::uint8_t*>(pixels)));
+                      std::size_t size, std::int32_t stride) {
+        detail::check(ferro_buffer_write(handle(), x, y, width, height, stride, static_cast<const std::uint8_t*>(pixels),
+                                         static_cast<std::int64_t>(size)));
     }
-    /// Copies the pixels of a rectangle into `pixels`, rows `stride` bytes apart.
+    /// Copies the pixels of a rectangle into `pixels` (`size` bytes), rows `stride` bytes apart.
     void read_pixels(std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height, void* pixels,
-                     std::int32_t stride) const {
-        detail::check(ferro_buffer_read(handle(), x, y, width, height, stride, static_cast<std::uint8_t*>(pixels)));
+                     std::size_t size, std::int32_t stride) const {
+        detail::check(ferro_buffer_read(handle(), x, y, width, height, stride, static_cast<std::uint8_t*>(pixels),
+                                        static_cast<std::int64_t>(size)));
     }
 
 private:

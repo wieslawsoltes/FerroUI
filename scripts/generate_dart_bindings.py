@@ -791,8 +791,8 @@ final _ferroLastErrorCode = _lib.lookupFunction<ffi.Int32 Function(), int Functi
 final _ferroBitmapCreate = _lib.lookupFunction<ffi.Uint64 Function(ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32),
     int Function(int, int, int, int)>('ferro_bitmap_create');
 final _ferroBitmapFromPixels = _lib.lookupFunction<
-    ffi.Uint64 Function(ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Pointer<ffi.Uint8>, ffi.Int32),
-    int Function(int, int, int, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_bitmap_from_pixels');
+    ffi.Uint64 Function(ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Pointer<ffi.Uint8>, ffi.Int64),
+    int Function(int, int, int, int, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_bitmap_from_pixels');
 final _ferroBitmapDecode = _lib.lookupFunction<ffi.Uint64 Function(ffi.Pointer<ffi.Uint8>, ffi.Int64, ffi.Int32),
     int Function(ffi.Pointer<ffi.Uint8>, int, int)>('ferro_bitmap_decode');
 final _ferroBitmapPixelWidth =
@@ -808,11 +808,11 @@ final _ferroBufferRelease =
 final _ferroBufferGeneration =
     _lib.lookupFunction<ffi.Int64 Function(ffi.Uint64), int Function(int)>('ferro_buffer_generation');
 final _ferroBufferRead = _lib.lookupFunction<
-    ffi.Int32 Function(ffi.Uint64, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Pointer<ffi.Uint8>),
-    int Function(int, int, int, int, int, int, ffi.Pointer<ffi.Uint8>)>('ferro_buffer_read');
+    ffi.Int32 Function(ffi.Uint64, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Pointer<ffi.Uint8>, ffi.Int64),
+    int Function(int, int, int, int, int, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_buffer_read');
 final _ferroBufferWrite = _lib.lookupFunction<
-    ffi.Int32 Function(ffi.Uint64, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Pointer<ffi.Uint8>),
-    int Function(int, int, int, int, int, int, ffi.Pointer<ffi.Uint8>)>('ferro_buffer_write');
+    ffi.Int32 Function(ffi.Uint64, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Int32, ffi.Pointer<ffi.Uint8>, ffi.Int64),
+    int Function(int, int, int, int, int, int, ffi.Pointer<ffi.Uint8>, int)>('ferro_buffer_write');
 
 int _issued(int handle) {
   if (handle == 0) {
@@ -849,7 +849,7 @@ extension type Bitmap._(int handle) implements FerroObject {
   /// A bitmap with a copy of `pixels`, rows `stride` bytes apart.
   factory Bitmap.fromPixels(int width, int height, List<int> pixels, int stride,
           {int format = pixelBgra8888, int alpha = alphaPremul}) =>
-      Bitmap._(_issued(_withBytes(pixels, (data) => _ferroBitmapFromPixels(width, height, format, alpha, data, stride))));
+      Bitmap._(_issued(_withBytes(pixels, (data) => _ferroBitmapFromPixels(width, height, format, alpha, stride, data, pixels.length))));
 
   /// A bitmap decoded from the bytes of a PNG, a JPEG or a WebP.
   factory Bitmap.decode(List<int> bytes, {bool writeable = false}) =>
@@ -868,14 +868,14 @@ extension type Bitmap._(int handle) implements FerroObject {
 
   /// Copies `pixels` into a rectangle (one copy, a lock and a release).
   void writePixels(int x, int y, int width, int height, List<int> pixels, int stride) =>
-      _check(_withBytes(pixels, (data) => _ferroBufferWrite(handle, x, y, width, height, stride, data)));
+      _check(_withBytes(pixels, (data) => _ferroBufferWrite(handle, x, y, width, height, stride, data, pixels.length)));
 
   /// A copy of the pixels of a rectangle, rows `stride` bytes apart.
   List<int> readPixels(int x, int y, int width, int height, int stride) {
     final length = stride * height;
     final data = pkg.malloc<ffi.Uint8>(length);
     try {
-      _check(_ferroBufferRead(handle, x, y, width, height, stride, data));
+      _check(_ferroBufferRead(handle, x, y, width, height, stride, data, length));
       return List<int>.of(data.asTypedList(length));
     } finally {
       pkg.malloc.free(data);

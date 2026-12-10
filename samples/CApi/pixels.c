@@ -121,7 +121,7 @@ static int64_t on_start(int64_t token) {
         int64_t before = ferro_buffer_generation(bitmap);
         check(on_tick(0, 0) == 0 ? 0 : FERRO_ERROR, "a frame");
         uint8_t pixel[4];
-        check(ferro_buffer_read(bitmap, SIZE / 2, SIZE / 2, 1, 1, 4, pixel), "ferro_buffer_read");
+        check(ferro_buffer_read(bitmap, SIZE / 2, SIZE / 2, 1, 1, 4, pixel, sizeof pixel), "ferro_buffer_read");
         int ok = ferro_buffer_generation(bitmap) == before + 1 && pixel[3] == 255;
         printf("script: a frame raised the generation to %lld, the centre is opaque: %s\n",
                (long long)ferro_buffer_generation(bitmap), ok ? "ok" : "FAILED");

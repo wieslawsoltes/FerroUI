@@ -132,7 +132,8 @@ fn gradient<B: IImmutableBrush + IBrush + 'static>(key: Vec<u64>, make: impl FnO
 
 /// A linear gradient from `x1`, `y1` to `x2`, `y2` (in the coordinates of the drawing) through
 /// `count` stops (two or more), with the spread `spread` (`FERRO_SPREAD_*`): a brush ID of the
-/// drawing calls, the same for the same parameters. UI thread only.
+/// drawing calls, the same for the same parameters, or a negative status on a failure. UI thread
+/// only.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn ferro_draw_linear_gradient(
@@ -157,8 +158,8 @@ pub unsafe extern "C" fn ferro_draw_linear_gradient(
 }
 
 /// A radial gradient around `center_x`, `center_y` with the radii `radius_x`, `radius_y`, starting
-/// at `origin_x`, `origin_y`, through `count` stops: a brush ID of the drawing calls. UI thread
-/// only.
+/// at `origin_x`, `origin_y`, through `count` stops: a brush ID of the drawing calls, or a negative
+/// status on a failure. UI thread only.
 #[no_mangle]
 #[allow(clippy::too_many_arguments)]
 pub unsafe extern "C" fn ferro_draw_radial_gradient(
@@ -197,7 +198,8 @@ pub unsafe extern "C" fn ferro_draw_radial_gradient(
 }
 
 /// A conic (sweep) gradient around `center_x`, `center_y`, starting at `angle` degrees (clockwise
-/// from the top), through `count` stops: a brush ID of the drawing calls. UI thread only.
+/// from the top), through `count` stops: a brush ID of the drawing calls, or a negative status on a
+/// failure. UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_draw_conic_gradient(
     center_x: f64,
@@ -218,8 +220,8 @@ pub unsafe extern "C" fn ferro_draw_conic_gradient(
 }
 
 /// A brush object (an `ImageBrush` with a bitmap, a gradient brush made with `ferro_create`) as a
-/// brush of the drawing calls: its ID, the same for the same object, which the brush keeps alive.
-/// A stroke takes the brush as it is now. UI thread only.
+/// brush of the drawing calls: its ID, the same for the same object, which the brush keeps alive,
+/// or a negative status on a failure. A stroke takes the brush as it is now. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_draw_brush_object(brush: FerroHandle) -> i64 {
     status_or_value(|| {
@@ -334,7 +336,8 @@ fn command(path: i64, command: PathCommand, points: &[f64]) -> FerroStatus {
 }
 
 /// Begins a path with the fill rule `fill_rule` (`FERRO_FILL_*`): a positive path token for the
-/// `ferro_path_*` calls, until [`ferro_path_finish`] makes it a geometry. UI thread only.
+/// `ferro_path_*` calls, until [`ferro_path_finish`] makes it a geometry, or a negative status on a
+/// failure. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_path_begin(fill_rule: i32) -> i64 {
     status_or_value(|| {
@@ -467,7 +470,7 @@ fn geometry_of(geometry: FerroHandle) -> Result<Ref<Geometry>> {
 }
 
 /// A rectangle with the corner radii `radius_x`, `radius_y`: a geometry handle with one reference
-/// counted, or `0`. UI thread only.
+/// counted, or `0` on a failure (the failure recorded). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_geometry_rectangle(x: f64, y: f64, width: f64, height: f64, radius_x: f64, radius_y: f64) -> FerroHandle {
     issue(|| {
@@ -477,7 +480,8 @@ pub extern "C" fn ferro_geometry_rectangle(x: f64, y: f64, width: f64, height: f
     })
 }
 
-/// The ellipse in a rectangle: a geometry handle with one reference counted, or `0`. UI thread only.
+/// The ellipse in a rectangle: a geometry handle with one reference counted, or `0` on a failure
+/// (the failure recorded). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_geometry_ellipse(x: f64, y: f64, width: f64, height: f64) -> FerroHandle {
     issue(|| {
@@ -501,7 +505,7 @@ pub unsafe extern "C" fn ferro_geometry_parse(data: *const c_char, length: i64) 
 }
 
 /// Combines two geometries with `mode` (`FERRO_COMBINE_*`): a new geometry handle with one reference
-/// counted, or `0`. UI thread only.
+/// counted, or `0` on a failure (the failure recorded). UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_geometry_combine(first: FerroHandle, second: FerroHandle, mode: i32) -> FerroHandle {
     issue(|| {

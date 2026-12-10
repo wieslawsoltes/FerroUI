@@ -2678,17 +2678,20 @@ FerroStatus ferro_buffer_release(int64_t lock);
 int64_t ferro_buffer_generation(FerroHandle object);
 
 // Copies the pixels of the rectangle `x`, `y`, `width`, `height` of the memory of `object` into
-// `pixels` (rows `stride` bytes apart, in the pixel format of the memory): a lock, a copy and a
-// release in one call, for a language that cannot use the pointer of a lock. UI thread only.
+// `pixels` (`capacity` bytes, rows `stride` bytes apart, in the pixel format of the memory; the
+// last row needs only its pixels, fewer bytes are [`FERRO_BUFFER_TOO_SMALL`]): a lock, a copy and
+// a release in one call, for a language that cannot use the pointer of a lock. UI thread only.
 FerroStatus ferro_buffer_read(FerroHandle object,
                               int32_t x,
                               int32_t y,
                               int32_t width,
                               int32_t height,
                               int32_t stride,
-                              uint8_t *pixels);
+                              uint8_t *pixels,
+                              int64_t capacity);
 
-// Copies `pixels` (rows `stride` bytes apart, in the pixel format of the memory) into the
+// Copies `pixels` (`length` bytes, rows `stride` bytes apart, in the pixel format of the memory;
+// the last row needs only its pixels, fewer bytes are [`FERRO_BUFFER_TOO_SMALL`]) into the
 // rectangle `x`, `y`, `width`, `height` of the memory of `object`, and releases it as a lock that
 // wrote does (the generation is raised, what shows it is invalidated): one copy, for a language
 // that cannot use the pointer of a lock. UI thread only.
@@ -2698,7 +2701,8 @@ FerroStatus ferro_buffer_write(FerroHandle object,
                                int32_t width,
                                int32_t height,
                                int32_t stride,
-                               const uint8_t *pixels);
+                               const uint8_t *pixels,
+                               int64_t length);
 
 // The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the end;
 // an empty string when none has failed. Successful calls leave it as it is (as `errno`). The text
@@ -2755,7 +2759,8 @@ int64_t ferro_subscribe(FerroHandle object, int64_t event, FerroEventFn function
 // `_BUBBLE`, combined): a tunnel handler on an ancestor sees the event before the element it is
 // raised on (a preview: a container that takes the keys of its children); `handled_too` also
 // calls it for events a handler before it marked handled. An event that is not routed has no
-// routes: it is subscribed as [`ferro_subscribe`] does. UI thread only.
+// routes: it is subscribed as [`ferro_subscribe`] does. The subscription ID, or a negative
+// status on a failure. UI thread only.
 int64_t ferro_subscribe_routes(FerroHandle object,
                                int64_t event,
                                int32_t routes,
@@ -3113,7 +3118,8 @@ FerroStatus ferro_frame_clear(FerroHandle root);
 
 // A linear gradient from `x1`, `y1` to `x2`, `y2` (in the coordinates of the drawing) through
 // `count` stops (two or more), with the spread `spread` (`FERRO_SPREAD_*`): a brush ID of the
-// drawing calls, the same for the same parameters. UI thread only.
+// drawing calls, the same for the same parameters, or a negative status on a failure. UI thread
+// only.
 int64_t ferro_draw_linear_gradient(double x1,
                                    double y1,
                                    double x2,
@@ -3123,8 +3129,8 @@ int64_t ferro_draw_linear_gradient(double x1,
                                    int32_t spread);
 
 // A radial gradient around `center_x`, `center_y` with the radii `radius_x`, `radius_y`, starting
-// at `origin_x`, `origin_y`, through `count` stops: a brush ID of the drawing calls. UI thread
-// only.
+// at `origin_x`, `origin_y`, through `count` stops: a brush ID of the drawing calls, or a negative
+// status on a failure. UI thread only.
 int64_t ferro_draw_radial_gradient(double center_x,
                                    double center_y,
                                    double radius_x,
@@ -3136,7 +3142,8 @@ int64_t ferro_draw_radial_gradient(double center_x,
                                    int32_t spread);
 
 // A conic (sweep) gradient around `center_x`, `center_y`, starting at `angle` degrees (clockwise
-// from the top), through `count` stops: a brush ID of the drawing calls. UI thread only.
+// from the top), through `count` stops: a brush ID of the drawing calls, or a negative status on a
+// failure. UI thread only.
 int64_t ferro_draw_conic_gradient(double center_x,
                                   double center_y,
                                   double angle,
@@ -3145,8 +3152,8 @@ int64_t ferro_draw_conic_gradient(double center_x,
                                   int32_t spread);
 
 // A brush object (an `ImageBrush` with a bitmap, a gradient brush made with `ferro_create`) as a
-// brush of the drawing calls: its ID, the same for the same object, which the brush keeps alive.
-// A stroke takes the brush as it is now. UI thread only.
+// brush of the drawing calls: its ID, the same for the same object, which the brush keeps alive,
+// or a negative status on a failure. A stroke takes the brush as it is now. UI thread only.
 int64_t ferro_draw_brush_object(FerroHandle brush);
 
 // A stroke of the brush `brush` (an ID of the drawing calls), `thickness` wide, with the caps
@@ -3164,7 +3171,8 @@ int64_t ferro_draw_stroke(int64_t brush,
                           double dash_offset);
 
 // Begins a path with the fill rule `fill_rule` (`FERRO_FILL_*`): a positive path token for the
-// `ferro_path_*` calls, until [`ferro_path_finish`] makes it a geometry. UI thread only.
+// `ferro_path_*` calls, until [`ferro_path_finish`] makes it a geometry, or a negative status on a
+// failure. UI thread only.
 int64_t ferro_path_begin(int32_t fill_rule);
 
 // Begins a figure of a path at `x`, `y`; `filled` makes its inside part of the fill. UI thread
@@ -3210,7 +3218,7 @@ FerroStatus ferro_path_end_figure(int64_t path, bool closed);
 FerroHandle ferro_path_finish(int64_t path);
 
 // A rectangle with the corner radii `radius_x`, `radius_y`: a geometry handle with one reference
-// counted, or `0`. UI thread only.
+// counted, or `0` on a failure (the failure recorded). UI thread only.
 FerroHandle ferro_geometry_rectangle(double x,
                                      double y,
                                      double width,
@@ -3218,7 +3226,8 @@ FerroHandle ferro_geometry_rectangle(double x,
                                      double radius_x,
                                      double radius_y);
 
-// The ellipse in a rectangle: a geometry handle with one reference counted, or `0`. UI thread only.
+// The ellipse in a rectangle: a geometry handle with one reference counted, or `0` on a failure
+// (the failure recorded). UI thread only.
 FerroHandle ferro_geometry_ellipse(double x, double y, double width, double height);
 
 // The geometry of path markup (`M 0,0 L 10,10 Z`, UTF-8, `length` bytes, negative for
@@ -3227,7 +3236,7 @@ FerroHandle ferro_geometry_ellipse(double x, double y, double width, double heig
 FerroHandle ferro_geometry_parse(const char *data, int64_t length);
 
 // Combines two geometries with `mode` (`FERRO_COMBINE_*`): a new geometry handle with one reference
-// counted, or `0`. UI thread only.
+// counted, or `0` on a failure (the failure recorded). UI thread only.
 FerroHandle ferro_geometry_combine(FerroHandle first, FerroHandle second, int32_t mode);
 
 // Writes the bounds of the fill of a geometry into `bounds`. UI thread only.
@@ -3353,16 +3362,18 @@ int64_t ferro_event_id(const char *name,
 // conversion. UI thread only.
 FerroHandle ferro_bitmap_create(int32_t width, int32_t height, int32_t format, int32_t alpha);
 
-// A bitmap with a copy of `pixels`: `height` rows of `width` pixels of the format `format` and
-// the alpha format `alpha`, `stride` bytes apart (the last row needs only its pixels). Its handle
-// with one reference counted, or `0` (the failure recorded). The bitmap is not writeable (it can
+// A bitmap with a copy of `pixels` (`length` bytes): `height` rows of `width` pixels of the format
+// `format` and the alpha format `alpha`, `stride` bytes apart (the last row needs only its
+// pixels; fewer bytes are [`FERRO_BUFFER_TOO_SMALL`]). Its handle with one reference counted, or
+// `0` (the failure recorded). The bitmap is not writeable (it can
 // be locked for reading): the renderer keeps it as it draws it best. UI thread only.
 FerroHandle ferro_bitmap_from_pixels(int32_t width,
                                      int32_t height,
                                      int32_t format,
                                      int32_t alpha,
+                                     int32_t stride,
                                      const uint8_t *pixels,
-                                     int32_t stride);
+                                     int64_t length);
 
 // A bitmap decoded from `length` bytes of an encoded image (PNG, JPEG, WebP, and what else the
 // renderer of the platform decodes): its handle with one reference counted, or `0` with
