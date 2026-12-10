@@ -1900,6 +1900,19 @@ impl Generator<'_> {
         if !out.params.is_empty() {
             fails = true;
         }
+        // Functions the framework keeps to itself on purpose, with a check of its own that only
+        // the code it names calls them.
+        if KEPT_BY_THE_FRAMEWORK
+            .iter()
+            .any(|(name, _)| item.path.ends_with(name))
+        {
+            let (_, why) = KEPT_BY_THE_FRAMEWORK
+                .iter()
+                .find(|(name, _)| item.path.ends_with(name))
+                .copied()
+                .unwrap_or_default();
+            return Err(why.to_string());
+        }
         let call_path = match (item.kind, parent) {
             ("function", _) => format!("::{}", item.path),
             (_, Some(parent)) => format!("::{parent}::{}", item.name),
@@ -2353,6 +2366,18 @@ fn rust_ident(name: &str) -> String {
         name.to_string()
     }
 }
+
+/// Functions the generator never calls, with the reason: the framework checks that only the code
+/// it names calls them.
+const KEPT_BY_THE_FRAMEWORK: &[(&str, &str)] = &[
+    ("::PopupRoot::new", "popup hosts are created only by the popups that own them (the CREATES table of popup_hosts.rs)"),
+    (
+        "::PopupRoot::new_with_resolver",
+        "popup hosts are created only by the popups that own them (the CREATES table of popup_hosts.rs)",
+    ),
+    ("::OverlayPopupHost::new", "popup hosts are created only by the popups that own them (the CREATES table of popup_hosts.rs)"),
+    ("::create_popup_host", "popup hosts are created only by the popups that own them (the CREATES table of popup_hosts.rs)"),
+];
 
 /// The keywords of C.
 const C_KEYWORDS: &[&str] = &[

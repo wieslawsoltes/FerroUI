@@ -13248,19 +13248,6 @@ pub unsafe extern "C" fn ferro_visual_layer_manager_light_dismiss_overlay_layer(
     })
 }
 
-/// Calls `ferroui_controls::primitives::OverlayPopupHost::new` (generated; see `include/ferroui_controls.h`). UI thread only.
-#[no_mangle]
-pub unsafe extern "C" fn ferro_overlay_popup_host_new(overlay_layer: FerroHandle, out: *mut FerroHandle) -> FerroStatus {
-    shim::run(|| {
-        let out = unsafe { shim::out(out) }?;
-        shim::ui()?;
-        let overlay_layer = shim::object::<::ferroui_controls::primitives::PopupOverlayLayer>(overlay_layer)?;
-        let result = ::ferroui_controls::primitives::OverlayPopupHost::new(&overlay_layer);
-        out.set(shim::handle(&result)?);
-        Ok(())
-    })
-}
-
 /// Calls `ferroui_controls::primitives::OverlayPopupHost::hosted_visual_tree_root` (generated; see `include/ferroui_controls.h`). UI thread only.
 #[no_mangle]
 pub unsafe extern "C" fn ferro_overlay_popup_host_hosted_visual_tree_root(object: FerroHandle, out: *mut FerroHandle) -> FerroStatus {

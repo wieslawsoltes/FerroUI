@@ -5705,12 +5705,6 @@ FerroStatus ferro_visual_layer_manager_text_selector_layer(FerroHandle object, F
 // ferro_last_error(). UI thread only.
 FerroStatus ferro_visual_layer_manager_light_dismiss_overlay_layer(FerroHandle object, FerroHandle* out);
 
-// Creates a host that is shown on `overlay_layer` (internal upstream).
-//
-// Calls `ferroui_controls::primitives::OverlayPopupHost::new`. Returns FERRO_OK, or a negative status with the message in
-// ferro_last_error(). UI thread only.
-FerroStatus ferro_overlay_popup_host_new(FerroHandle overlay_layer, FerroHandle* out);
-
 // The root of the separate visual tree of the popup: none, an overlay
 // popup lives in the visual tree of its top-level.
 //

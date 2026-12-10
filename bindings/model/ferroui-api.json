@@ -65725,7 +65725,6 @@
     "ferro_visual_layer_manager_overlay_layer",
     "ferro_visual_layer_manager_text_selector_layer",
     "ferro_visual_layer_manager_light_dismiss_overlay_layer",
-    "ferro_overlay_popup_host_new",
     "ferro_overlay_popup_host_hosted_visual_tree_root",
     "ferro_overlay_popup_host_transform",
     "ferro_overlay_popup_host_dispose",
@@ -68367,9 +68366,9 @@
   }
  ],
  "coverage": {
-  "generated": 5284,
+  "generated": 5283,
   "covered": 5479,
-  "exportable": 30965,
+  "exportable": 30966,
   "pending": 22439,
   "excluded": 5424,
   "items": 69591
@@ -69487,9 +69486,9 @@
    "file": "crates/ferroui_controls.json",
    "counts": {
     "items": 10313,
-    "generated": 3489,
+    "generated": 3488,
     "covered": 1962,
-    "exportable": 2495,
+    "exportable": 2496,
     "pending": 2110,
     "excluded": 257
    }
