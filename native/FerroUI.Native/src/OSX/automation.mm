@@ -335,15 +335,13 @@ static void AddAccessibleTextStyle(NSMutableAttributedString* text, NSRange rang
     // The help text, then the full description (AutomationProperties.FullDescription): the peer
     // composes them, as NSAccessibility has one help text. No help text, which the peer reports
     // as an empty one, stays nil, as for AppKit's own views.
-    NSString* help = GetNSStringAndRelease(_peer->GetHelpText());
-    return help.length != 0 ? help : nil;
+    return GetNonEmptyNSStringAndRelease(_peer->GetHelpText());
 }
 
 - (NSString *)accessibilityPlaceholderValue
 {
     // No placeholder stays nil, as for AppKit's own text fields (see accessibilityHelp).
-    NSString* placeholder = GetNSStringAndRelease(_peer->GetPlaceholderText());
-    return placeholder.length != 0 ? placeholder : nil;
+    return GetNonEmptyNSStringAndRelease(_peer->GetPlaceholderText());
 }
 
 - (id)accessibilityValue

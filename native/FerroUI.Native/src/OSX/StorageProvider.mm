@@ -64,14 +64,6 @@ const int kFileTypePopupTag = 10975;
 
 @end
 
-// The URL of a file URI the framework passes: nil for no URI and for an empty one, as
-// [NSURL URLWithString:@""] gives an empty URL rather than nil. A FerroUI change.
-static NSURL* FileUriFromString(IFrnString* fileUriStr)
-{
-    NSString* string = GetNSStringWithoutRelease(fileUriStr);
-    return string.length != 0 ? [NSURL URLWithString:string] : nil;
-}
-
 class StorageProvider : public ComSingleObject<IFrnStorageProvider, &IID_IFrnStorageProvider>
 {
     ExtensionDropdownHandler* __strong _extension_dropdown_handler;
@@ -93,7 +85,9 @@ public:
             *ppv = nullptr;
 
             NSError* error = nil;
-            auto fileUri = FileUriFromString(fileUriStr);
+            // An empty URI gives no URL here and below, as [NSURL URLWithString:@""] is an empty
+            // URL rather than nil. A FerroUI change.
+            auto fileUri = [NSURL URLWithString: GetNonEmptyNSStringWithoutRelease(fileUriStr)];
             auto bookmarkData = [fileUri bookmarkDataWithOptions:NSURLBookmarkCreationWithSecurityScope includingResourceValuesForKeys:nil relativeToURL:nil error:&error];
             if (bookmarkData)
             {
@@ -143,7 +137,7 @@ public:
     ) override {
         @autoreleasepool
         {
-            auto fileUri = FileUriFromString(fileUriStr);
+            auto fileUri = [NSURL URLWithString: GetNonEmptyNSStringWithoutRelease(fileUriStr)];
             auto success = [fileUri startAccessingSecurityScopedResource];
             return success;
         }
@@ -154,7 +148,7 @@ public:
     ) override {
         @autoreleasepool
         {
-            auto fileUri = FileUriFromString(fileUriStr);
+            auto fileUri = [NSURL URLWithString: GetNonEmptyNSStringWithoutRelease(fileUriStr)];
             [fileUri stopAccessingSecurityScopedResource];
         }
     }
@@ -406,7 +400,7 @@ public:
             return S_OK;
         }
         
-        auto fileUri = FileUriFromString(fileUriStr);
+        auto fileUri = [NSURL URLWithString:GetNonEmptyNSStringWithoutRelease(fileUriStr)];
         if (fileUri == nil)
         {
             *ret = nullptr;
