@@ -481,7 +481,7 @@ pub const AnimationRun = struct {
         return check(animations.ferro_animation_pause(self.id));
     }
 
-    pub fn resume(self: AnimationRun) Error!void {
+    pub fn @"resume"(self: AnimationRun) Error!void {
         return check(animations.ferro_animation_resume(self.id));
     }
 
