@@ -462,6 +462,45 @@ impl<'a> EffectGraphPainter<'a> {
         value.clamp(0.0, 1.0)
     }
 
+    /// True when `node` is guaranteed to paint zero alpha everywhere (e.g. a `ColorSource` with
+    /// `a == 0` or an `Opacity` node at `0.0`).
+    fn is_transparent_node(&self, node: &EffectNode) -> bool {
+        match &node.kind {
+            EffectNodeKind::ColorSource(color) => self.color(color).a == 0,
+            EffectNodeKind::Opacity { opacity, source } => self.unit(opacity) <= 0.0 || self.is_transparent_node(source),
+            _ => false,
+        }
+    }
+
+    /// True when compositing a completely transparent source (`alpha == 0`) with `mode` leaves
+    /// the destination pixels unchanged.
+    fn transparent_source_is_identity(mode: BitmapBlendingMode) -> bool {
+        matches!(
+            mode,
+            BitmapBlendingMode::SourceOver
+                | BitmapBlendingMode::DestinationOver
+                | BitmapBlendingMode::SourceAtop
+                | BitmapBlendingMode::DestinationOut
+                | BitmapBlendingMode::Xor
+                | BitmapBlendingMode::Plus
+                | BitmapBlendingMode::Screen
+                | BitmapBlendingMode::Overlay
+                | BitmapBlendingMode::Darken
+                | BitmapBlendingMode::Lighten
+                | BitmapBlendingMode::ColorDodge
+                | BitmapBlendingMode::ColorBurn
+                | BitmapBlendingMode::HardLight
+                | BitmapBlendingMode::SoftLight
+                | BitmapBlendingMode::Difference
+                | BitmapBlendingMode::Exclusion
+                | BitmapBlendingMode::Multiply
+                | BitmapBlendingMode::Hue
+                | BitmapBlendingMode::Saturation
+                | BitmapBlendingMode::Color
+                | BitmapBlendingMode::Luminosity
+        )
+    }
+
     /// Pushes a blur of `radius` when the canvas has effects; returns
     /// whether it was pushed (the matching `pop_blur` is called with the
     /// same answer).
@@ -743,6 +782,13 @@ impl<'a> EffectGraphPainter<'a> {
                 }
             }
             EffectNodeKind::Blend { mode, background, foreground } => {
+                // Skip isolating and running a blend pass when the foreground is completely
+                // transparent (for example WinUI light-theme AcrylicBrush with TintOpacity = 0):
+                // all W3C blend modes leave the background unchanged when source alpha is zero.
+                if self.is_transparent_node(foreground) && Self::transparent_source_is_identity(*mode) {
+                    self.paint_node_isolated(background, canvas, rect, isolated);
+                    return;
+                }
                 // The background and the foreground mixed in a layer of their
                 // own, which is drawn source-over.
                 if !isolated { canvas.push_layer(rect); }
