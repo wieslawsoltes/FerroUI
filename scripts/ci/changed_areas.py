@@ -128,14 +128,18 @@ TARGETS = {
         "platform": MACOS,
         "roots": [
             root("ferroui-native"), root("ferroui-metal"), root("ferroui-desktop"),
-            root("ferroui-skia"), root("virtualization-demo"), root("ferroui-hot-reload"),
+            root("ferroui-skia"), root("ferroui-progpu"), root("ferroui-progpu-rust"),
+            root("virtualization-demo"), root("ferroui-hot-reload"),
             root("control-catalog-desktop", dev=False),
+            root("gauntlet-benchmark", features=("progpu", "progpu-rust")),
         ],
     },
     "windows": {
         "platform": WINDOWS,
         "roots": [
             root("ferroui-win32"), root("ferroui-desktop"),
+            root("ferroui-progpu"), root("ferroui-progpu-rust"),
+            root("gauntlet-benchmark", features=("progpu", "progpu-rust")),
             root("hello-world", dev=False, features=("direct2d",)),
             root("ferroui-integration-tests-win32"),
             root("control-catalog-desktop", dev=False),
@@ -155,13 +159,15 @@ TARGETS = {
             "ferroui-base", "ferroui-controls", "ferroui-markup", "ferroui-markup-xaml",
             "ferroui-markup-xaml-loader", "ferroui-opengl", "ferroui-skia", "ferroui-harfbuzz",
             "ferroui-fonts-inter", "ferroui-themes-simple", "ferroui-themes-fluent", "mini-mvvm",
-            "control-catalog", "control-catalog-browser",
+            "control-catalog", "control-catalog-browser", "gauntlet-benchmark-browser",
         )] + [root("ferroui-browser")],
     },
     "x11": {
         "platform": LINUX,
         "roots": [
             root("ferroui-x11", features=("example",)), root("ferroui-vulkan"), root("ferroui-skia"),
+            root("ferroui-progpu"), root("ferroui-progpu-rust"),
+            root("gauntlet-benchmark", features=("progpu", "progpu-rust")),
             root("ferroui-freedesktop"), root("ferroui-desktop"),
             root("control-catalog-desktop", dev=False, features=("diagnostics",)),
             root("gpu-interop"),
