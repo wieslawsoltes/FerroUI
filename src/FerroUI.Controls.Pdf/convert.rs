@@ -76,7 +76,7 @@ pub(crate) fn page_transform(page: sys::FPDF_PAGE) -> (Matrix, Size) {
 /// Builds the scene of a loaded page; its images come from, and go to, the images of the document.
 pub(crate) fn build_scene(page: sys::FPDF_PAGE, images: &DocumentImages) -> PageScene {
     let (to_top_left, size) = page_transform(page);
-    let mut converter = Converter { page, glyphs: HashMap::new(), images: images.clone(), approximations: Vec::new() };
+    let mut converter = PageConverter { page, glyphs: HashMap::new(), images: images.clone(), approximations: Vec::new() };
 
     // SAFETY: valid page; objects are read by index while the page is loaded.
     let objects: Vec<sys::FPDF_PAGEOBJECT> =
@@ -91,7 +91,7 @@ pub(crate) fn build_scene(page: sys::FPDF_PAGE, images: &DocumentImages) -> Page
     PageScene { root: vec![root], size, approximations }
 }
 
-struct Converter {
+struct PageConverter {
     page: sys::FPDF_PAGE,
     /// Glyph outlines in em units, by PDFium's glyph path (stable while the document is open).
     glyphs: HashMap<usize, Rc<[Segment]>>,
@@ -108,7 +108,7 @@ struct Segment {
     close: bool,
 }
 
-impl Converter {
+impl PageConverter {
     /// Converts a list of objects in one coordinate space; `ctm` maps that space to the page's
     /// top-left points (for hairlines). Consecutive objects with the same clip share one group.
     fn convert_list(&mut self, objects: &[sys::FPDF_PAGEOBJECT], ctm: Matrix, depth: usize) -> Vec<Node> {
