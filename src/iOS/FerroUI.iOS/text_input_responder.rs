@@ -918,12 +918,13 @@ mod uikit {
             fn text_content_type(&self) -> Option<Retained<NSString>> {
                 // The focused field of a form in the autofill of the platform (#1819): what the
                 // QuickType bar offers for it.
+                // The body of a method of define_class! returns its value through a conversion, so
+                // the choices are one expression: `return` cannot leave it.
                 if let Some(content_type) = self.autofill_content_type() {
-                    return Some(ui_text_content_type(content_type).retain());
-                }
+                    Some(ui_text_content_type(content_type).retain())
                 // The input scope of a connection client (R12 of winui-rich-text.md); a
                 // legacy client has none and keeps the stored value.
-                if let Some(content_type) = content_type_for_scope(self.input_scope()) {
+                } else if let Some(content_type) = content_type_for_scope(self.input_scope()) {
                     // SAFETY: immutable NSString constants exported by UIKit.
                     let value = unsafe {
                         match content_type {
