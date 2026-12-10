@@ -271,6 +271,72 @@ A short confirmation (title, message, two or three buttons) looks most at home a
 1. #1863 Alerts core: the platform dialog contract for text-only ContentDialog
 1. #1864 Alerts on Android, iOS and macOS: AlertDialog, UIAlertController and NSAlert
 
+#### The platform dialog contract (#1863)
+
+- **Contract.** `IPlatformDialogImpl` (`src/FerroUI.Controls/platform/i_platform_dialog_impl.rs`) is an optional feature of the platform implementation of a top level, looked up with `try_get_feature` only when a dialog is shown. `show_alert(PlatformAlertRequest)` takes the title, the message, the primary, secondary and close button texts, the enabled states, the default button and the destructive button, and gives a `PlatformDialogOperation<ContentDialogResult>`: a future that the platform completes through its `PlatformDialogCompletion` (dropping the completion gives `None`). `show_action_sheet(PlatformActionSheetRequest)` takes items (text, destructive, enabled), a cancel item and an anchor in the top level, and gives the index of the chosen item. `dismiss` closes the open dialog, `is_open` tells whether one is open (one at a time per top level), and `use_system_dialog_by_default` gives the platform's choice.
+- **Choice.** `PlatformDialog.UseSystemDialog` (attached, inherited, `Option<bool>`): `None` by default, which is the platform's choice (`true` on Android, iOS and macOS); `false` keeps dialogs drawn. A dialog is outside the tree until it is shown, so its own value wins, then the inherited value at the element it is shown for. `PlatformDialog.DestructiveButton` marks the button whose action destroys data.
+- **ContentDialog.** `ShowAsync` asks the platform only for a text-only dialog: no content or a string or a plain `TextBlock`, a string title or none, no content or title template, no template set on the dialog itself, not `FullSizeDesired`, at least one button. The close button is the platform's cancel button; Apple's guidance keeps Cancel from being the default, which the platform parts apply.
+- **Divergence.** The alert closes when a button is pressed: `Cancel` in the click events and in `Closing` cannot keep it open (deferrals still hold the result back); a cancelled click skips its command and ends with `None` (docs/porting/DEVIATIONS.md, Platform dialogs).
+- **Cost.** No statics or registrations at start-up beyond the type table entry of `PlatformDialog`; a top level without the feature answers `None` and the dialog is drawn as before.
+
+#### macOS (#1864)
+
+The top level of the macOS backend answers `IPlatformDialogImpl` with `MacPlatformDialogs`
+(`src/FerroUI.Native/mac_os_platform_dialog.rs`), made at the first dialog. The alert is an
+`NSAlert` with the application's icon, the title as its message text and the message as its
+informative text, begun as a sheet on the window of the top level
+(`beginSheetModalForWindow:completionHandler:`) through the optional native interface `IFrnAlerts`
+(`FrnAlerts.mm`, patch `0016`). The buttons follow the layout of the alerts of macOS, right to
+left: the default button (Return), the close button (Escape, the cancel button), then the other
+one. A `DefaultButton` of `Close` makes no button the default, as `None` does, after Apple's
+guidance that Cancel is not the default; a disabled button is never the default. The button of
+`PlatformDialog.DestructiveButton` gets `hasDestructiveAction` (macOS 11 and later). A button
+without a text is not shown. A new alert or `dismiss` ends the sheet of the open one without a
+choice; a top level without a window gets the drawn dialog. macOS has no action sheet:
+`show_action_sheet` answers `None`. All of it, the Rust part (`MacPlatformDialogs` and the feature
+arm of the top level) and the Objective-C part (`FRN_ALERTS`: `FrnAlerts.mm` and the `IFrnAlerts`
+of the top level), is the `alerts` feature of `ferroui-native`, off by default: an application that
+shows its text-only dialogs as alerts of the platform turns it on through `ferroui-desktop/alerts`
+(or `ferroui/alerts`). Without it the dialogs are drawn by the framework.
+
+#### iOS (#1864)
+
+`IosPlatformDialog` (`ferroui-ios`, `ios_platform_dialog.rs`) is created the first time a dialog
+asks the top level for it. An alert is a `UIAlertController` with the `.alert` style: the title and
+the message, then an action per button in the dialog's order (primary, secondary, close). The close
+button is the `.cancel` action, the destructive button has the `.destructive` style, and the default
+button is the `preferredAction` unless it is the close button. A disabled button is a disabled
+action, and a button without text is left out. An action sheet is the `.actionSheet` style with its
+items (destructive and enabled as asked) and the cancel item; on the iPad it is a popover whose
+source is the element's rectangle, and a tap outside is its cancel. Each action completes the
+operation with its result. `dismiss`, and a new dialog, close the open one with no choice (`None`).
+Controllers are presented from the top of the presented controllers of the view's window. Tests:
+the button and item mapping. The Rust part (`IosPlatformDialog` and the feature arm of the top
+level) is the `alerts` feature of `ferroui-ios`, on by default: an application built without it
+links none of it, and its dialogs are drawn by the framework.
+
+#### Android (#1864)
+
+`AndroidPlatformDialog`, created by the top level on first use, shows the alert as an
+`AlertDialog` (`org.ferroui.android.FerroAlert`) in the light or dark theme of the frame:
+
+| ContentDialog | AlertDialog |
+|---|---|
+| primary button | positive button (`Primary`) |
+| secondary button | neutral button (`Secondary`) |
+| close button | negative button, the cancel button (`None`) |
+| back key, a tap outside, `dismiss` | `None` |
+| a button that is not enabled | the button disabled |
+| `PlatformDialog.DestructiveButton` | the button in the error colour of the theme (API 26) |
+| `DefaultButton` | the button focused, so Enter on a keyboard presses it; never the close button |
+
+A button without a text is not shown; the dialog reads Secondary, Close, Primary from left to
+right. Android has no action sheet: `show_action_sheet` answers `None` and the sheet stays drawn.
+Tests: `android_platform_dialog.rs`. The Rust part (the module and the feature arm of the top
+level) is the `alerts` feature of `ferroui-android`, on by default: an application built with
+`default-features = false` and without it links none of it, and its dialogs are drawn by the
+framework.
+
 ### 3.10 System notifications (#1865)
 
 When the app is not in front, the only way to reach the user is the platform's notification center. FerroUI has in-app notifications (`WindowNotificationManager`, InfoBar) but no system notifications. Android's guidance moves anything the user must act on from the background to a notification; the GNOME guidance does the same for toasts.

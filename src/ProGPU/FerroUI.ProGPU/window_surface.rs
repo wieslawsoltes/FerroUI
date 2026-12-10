@@ -39,6 +39,8 @@ use std::sync::Arc;
 const WINDOW_HANDLE_DESCRIPTOR: &str = "XID";
 #[cfg(windows)]
 const WINDOW_HANDLE_DESCRIPTOR: &str = "HWND";
+#[cfg(target_os = "android")]
+const WINDOW_HANDLE_DESCRIPTOR: &str = "SurfaceView";
 
 /// The handle of the window a render surface is, when it is one of the kind of this platform.
 fn native_handle(surface: &dyn IPlatformRenderSurface) -> Option<Rc<dyn INativePlatformHandleSurface>> {
@@ -126,6 +128,24 @@ impl WindowDisplay {
     }
 }
 
+/// What the surfaces of a context are made with: nothing on Android (`ANativeWindow*`).
+#[cfg(target_os = "android")]
+pub(crate) struct WindowDisplay;
+
+#[cfg(target_os = "android")]
+impl WindowDisplay {
+    pub(crate) fn open() -> Option<Rc<Self>> {
+        Some(Rc::new(Self))
+    }
+
+    fn source(&self, handle: &dyn INativePlatformHandleSurface) -> WGPUSurfaceSourceAndroidNativeWindow {
+        WGPUSurfaceSourceAndroidNativeWindow {
+            chain: WGPUChainedStruct { next: ptr::null_mut(), sType: WGPUSType_SurfaceSourceAndroidNativeWindow },
+            window: handle.handle() as *mut _,
+        }
+    }
+}
+
 /// What a surface is configured with.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 struct Configuration {
@@ -183,6 +203,7 @@ fn acquired(status: WGPUSurfaceGetCurrentTextureStatus) -> Acquired {
 /// The surface of a window with the configuration of its swap chain and the engine for its format.
 struct SwapChain {
     surface: WGPUSurface,
+    window_handle: isize,
     configuration: Option<Configuration>,
     size: (u32, u32),
     engine: Option<(WGPUTextureFormat, Rc<ProGpuEngine>)>,
@@ -295,9 +316,24 @@ impl WindowState {
     /// when the window shows no frame now.
     fn acquire(&self, handle: &dyn INativePlatformHandleSurface, width: u32, height: u32) -> Option<WindowFrame> {
         let mut slot = self.swap_chain.borrow_mut();
+        let raw_handle = handle.handle();
+        if raw_handle == 0 {
+            *slot = None;
+            return None;
+        }
+        if slot.as_ref().is_some_and(|sc| sc.window_handle != raw_handle) {
+            *slot = None;
+        }
         if slot.is_none() {
             let surface = self.create_surface(handle)?;
-            *slot = Some(SwapChain { surface, configuration: None, size: (0, 0), engine: None, reconfigure: false });
+            *slot = Some(SwapChain {
+                surface,
+                window_handle: raw_handle,
+                configuration: None,
+                size: (0, 0),
+                engine: None,
+                reconfigure: false,
+            });
         }
         let swap_chain = slot.as_mut()?;
         let stale = swap_chain.configuration.is_none() || swap_chain.size != (width, height) || swap_chain.reconfigure;
