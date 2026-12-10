@@ -260,7 +260,9 @@ cover the text box, in every theme of the framework (Fluent, Simple, WinUI, macO
     (whole when single-line, the caret line when multi-line) is then scrolled into view above the keyboard.
     The padding is turned on by the platform's input pane when it is created (`InputPaneBase`, or
     `TopLevel::enable_input_pane_padding` for another implementation), so a desktop application
-    without an input pane does not link it.
+    without an input pane does not link it. The property is registered on its first use
+    (`on_first_use` of the `ferro_properties!` block of `TopLevel`); with the tables of types,
+    markup and the run-time type system find it before that (docs/porting/xaml.md, 9.5.23).
 
 ## 8. Checks
 
