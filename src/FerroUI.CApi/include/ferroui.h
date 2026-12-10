@@ -2439,7 +2439,8 @@ int64_t ferro_subscribe(FerroHandle object, int64_t event, FerroEventFn function
 // `_BUBBLE`, combined): a tunnel handler on an ancestor sees the event before the element it is
 // raised on (a preview: a container that takes the keys of its children); `handled_too` also
 // calls it for events a handler before it marked handled. An event that is not routed has no
-// routes: it is subscribed as [`ferro_subscribe`] does. UI thread only.
+// routes: it is subscribed as [`ferro_subscribe`] does. The subscription ID, or a negative
+// status on a failure. UI thread only.
 int64_t ferro_subscribe_routes(FerroHandle object,
                                int64_t event,
                                int32_t routes,

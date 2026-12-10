@@ -369,7 +369,8 @@ extern fn ferro_subscribe(object: int, event: int, function: fn(int, int, int) -
 // `_TUNNEL`, `_BUBBLE`, combined): a tunnel handler on an ancestor sees the event before the
 // element it is raised on (a preview: a container that takes the keys of its children);
 // `handled_too` also calls it for events a handler before it marked handled. An event that is
-// not routed has no routes: it is subscribed as [`ferro_subscribe`] does. UI thread only.
+// not routed has no routes: it is subscribed as [`ferro_subscribe`] does. The subscription ID,
+// or a negative status on a failure. UI thread only.
 extern fn ferro_subscribe_routes(object: int, event: int, routes: int32, handledToo: int8, function: fn(int, int, int) -> int, token: int) -> int
 // [`ferro_subscribe`] to the one dispatcher of the thread
 // ([`ferro_frame_dispatcher`](crate::ferro_frame_dispatcher)): every raise of the event calls
