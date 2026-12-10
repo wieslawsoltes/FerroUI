@@ -140,6 +140,79 @@ static void test_errors() {
     CHECK(thrown);
 }
 
+static std::int64_t completed_with = 0;
+
+static std::int64_t on_operation_complete(std::int64_t token, std::int64_t, FerroStatus status) {
+    completed_with = token * 100 + status;
+    return 0;
+}
+
+// An asynchronous operation (docs/c-abi.md, section 20): completed by the host here, as a picker
+// or a read of the clipboard is completed by the platform.
+static void test_operations() {
+    std::int64_t operation = ferro_operation_new();
+    CHECK(operation > 0);
+    CHECK(ferro_operation_status(operation) == FERRO_PENDING);
+    CHECK(ferro_operation_on_complete(operation, on_operation_complete, 5) == FERRO_OK);
+    CHECK(ferro_operation_add_str(operation, "picked.wav", -1) == FERRO_OK);
+    CHECK(ferro_operation_complete(operation, FERRO_OK, nullptr, 0) == FERRO_OK);
+    CHECK(completed_with == 0);
+    CHECK(ferro_run_jobs() == FERRO_OK);
+    CHECK(completed_with == 500);
+    CHECK(std::string(ferro_operation_cstr(operation, 0)) == "picked.wav");
+    CHECK(ferro_operation_release(operation) == FERRO_OK);
+}
+
+// A data object in several formats (docs/c-abi.md, section 21): what the clipboard and a drag carry.
+static void test_data() {
+    std::int64_t data = ferro_data_new();
+    CHECK(data > 0);
+    CHECK(ferro_data_add_text(data, "hello", -1) == FERRO_OK);
+    const std::uint8_t track[3] = {1, 2, 3};
+    CHECK(ferro_data_add_bytes(data, FERRO_FORMAT_APPLICATION, "com.example.track", -1, track, 3) == FERRO_OK);
+    CHECK(std::string(ferro_data_text(data)) == "hello");
+    CHECK(ferro_data_contains(data, FERRO_FORMAT_APPLICATION, "com.example.track", -1));
+    const std::uint8_t* bytes = nullptr;
+    std::int64_t length = 0;
+    CHECK(ferro_data_bytes(data, FERRO_FORMAT_APPLICATION, "com.example.track", -1, &bytes, &length) == FERRO_OK);
+    CHECK(length == 3 && bytes[2] == 3);
+    CHECK(ferro_data_release(data) == FERRO_OK);
+}
+
+// A list of keys feeding a list box, and its selection (docs/c-abi.md, section 22).
+static void test_lists() {
+    std::int64_t list = ferro_list_new(FERRO_LIST_KEYS);
+    CHECK(list > 0);
+    const std::int64_t keys[3] = {10, 20, 30};
+    CHECK(ferro_list_insert(list, 0, keys, 3) == FERRO_OK);
+    FerroHandle box = ferro_create(ferro_type_id("ListBox", -1));
+    CHECK(box != 0);
+    CHECK(ferro_items_set_list(box, list) == FERRO_OK);
+    CHECK(ferro_list_move(list, 2, 0) == FERRO_OK);
+    CHECK(ferro_selection_select(box, 1) == FERRO_OK);
+    CHECK(ferro_selection_count(box) == 1);
+    CHECK(ferro_list_key(list, ferro_selection_index(box, 0)) == 10);
+    CHECK(ferro_list_release(list) == FERRO_OK);
+    CHECK(ferro_release(box) == FERRO_OK);
+}
+
+// A theme variant and a resource found for custom drawing (docs/c-abi.md, section 23).
+static void test_theming() {
+    FerroHandle scope = ferro_create(ferro_type_id("ThemeVariantScope", -1));
+    FerroHandle border = ferro_create(ferro_type_id("Border", -1));
+    CHECK(ferro_add_child(scope, border) == FERRO_OK);
+    CHECK(ferro_theme_set_variant(scope, "Dark", -1) == FERRO_OK);
+    CHECK(std::string(ferro_theme_variant(border)) == "Dark");
+    CHECK(ferro_resource_set_color(scope, "TrackColor", -1, 0xFF336699) == FERRO_OK);
+    std::int64_t argb = 0;
+    CHECK(ferro_resource_find_color(border, "TrackColor", -1, &argb) == FERRO_OK);
+    CHECK(argb == 0xFF336699);
+    CHECK(ferro_style_class_add(border, "meter", -1) == FERRO_OK);
+    CHECK(ferro_style_class_has(border, "meter", -1));
+    CHECK(ferro_release(border) == FERRO_OK);
+    CHECK(ferro_release(scope) == FERRO_OK);
+}
+
 int main() {
     if (ferro_init() != FERRO_OK) {
         std::fprintf(stderr, "ferro_init: %s\n", ferro_last_error());
@@ -153,6 +226,10 @@ int main() {
         test_handles();
         test_events();
         test_errors();
+        test_theming();
+        test_lists();
+        test_data();
+        test_operations();
     } catch (const std::exception& error) {
         std::fprintf(stderr, "unexpected: %s\n", error.what());
         return 1;
