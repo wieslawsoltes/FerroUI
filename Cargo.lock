@@ -567,6 +567,7 @@ dependencies = [
  "ferroui-controls-livecharts",
  "ferroui-controls-markdown",
  "ferroui-controls-motion",
+ "ferroui-controls-pdf",
  "ferroui-controls-repeater",
  "ferroui-controls-treedatagrid",
  "ferroui-controls-webview",
@@ -2304,6 +2305,40 @@ dependencies = [
 ]
 
 [[package]]
+name = "ferroui-controls-pdf"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+ "ferroui-pdfium-sys",
+]
+
+[[package]]
+name = "ferroui-controls-pdf-comparison"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-controls-pdf",
+ "ferroui-pdfium-sys",
+ "ferroui-render-backends-comparison",
+]
+
+[[package]]
+name = "ferroui-controls-pdf-default-namespace-tests"
+version = "0.7.0-preview.1"
+dependencies = [
+ "ferroui-base",
+ "ferroui-build",
+ "ferroui-controls",
+ "ferroui-controls-pdf",
+ "ferroui-markup-xaml",
+ "ferroui-markup-xaml-loader",
+]
+
+[[package]]
 name = "ferroui-controls-repeater"
 version = "0.7.0-preview.1"
 dependencies = [
@@ -2714,6 +2749,7 @@ version = "0.7.0-preview.1"
 dependencies = [
  "ferroui-base",
  "ferroui-controls",
+ "ferroui-controls-pdf",
  "ferroui-desktop",
  "ferroui-harfbuzz",
  "ferroui-metal",
@@ -3380,6 +3416,10 @@ dependencies = [
  "ferroui-view",
  "serde_json",
 ]
+
+[[package]]
+name = "ferroui-pdfium-sys"
+version = "0.7.0-preview.1"
 
 [[package]]
 name = "ferroui-pretext"
