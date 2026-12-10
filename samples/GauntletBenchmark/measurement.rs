@@ -213,6 +213,142 @@ fn default_backend_name() -> String {
     }
 }
 
+/// Number of sequential time buckets summarized in over-time graphs (`timeline_ms`).
+pub const TIMELINE_BUCKETS: usize = 24;
+
+/// Rolling window size (in frames) used to detect sustained frame-drop bursts (`worst_window_ms`).
+pub const ROLLING_WINDOW_FRAMES: usize = 16;
+
+/// Over-time frame-time distribution, rolling burst, drift, spike, and timeline summary computed
+/// from sequential per-frame wall-time samples (in milliseconds).
+#[derive(Clone, Debug)]
+pub struct OverTimeStats {
+    pub p50_ms: f64,
+    pub p95_ms: f64,
+    pub p99_ms: f64,
+    pub max_ms: f64,
+    pub worst_window_ms: f64,
+    pub early_mean_ms: f64,
+    pub late_mean_ms: f64,
+    pub drift_ratio: f64,
+    pub spike_threshold_ms: f64,
+    pub spike_count: usize,
+    pub spike_pct: f64,
+    /// Sequential `(mean_ms, max_ms)` pairs across up to `TIMELINE_BUCKETS` equal slices of the run.
+    pub timeline: Vec<(f64, f64)>,
+}
+
+impl OverTimeStats {
+    pub fn from_samples(samples: &[f64]) -> Self {
+        if samples.is_empty() {
+            return Self {
+                p50_ms: 0.0,
+                p95_ms: 0.0,
+                p99_ms: 0.0,
+                max_ms: 0.0,
+                worst_window_ms: 0.0,
+                early_mean_ms: 0.0,
+                late_mean_ms: 0.0,
+                drift_ratio: 1.0,
+                spike_threshold_ms: 0.0,
+                spike_count: 0,
+                spike_pct: 0.0,
+                timeline: Vec::new(),
+            };
+        }
+        let n = samples.len();
+        let mut sorted = samples.to_vec();
+        sorted.sort_by(f64::total_cmp);
+        let pct = |p: f64| -> f64 {
+            let idx = (((n - 1) as f64) * p).ceil() as usize;
+            sorted[idx.min(n - 1)]
+        };
+        let p50_ms = sorted[n / 2];
+        let p95_ms = pct(0.95);
+        let p99_ms = pct(0.99);
+        let max_ms = *sorted.last().unwrap_or(&0.0);
+
+        // Worst rolling window mean catches sustained multi-frame drops that whole-run mean hides.
+        let win = ROLLING_WINDOW_FRAMES.min(n).max(1);
+        let mut win_sum: f64 = samples[..win].iter().sum();
+        let mut worst_window_ms = win_sum / win as f64;
+        for i in win..n {
+            win_sum += samples[i] - samples[i - win];
+            let mean = win_sum / win as f64;
+            if mean > worst_window_ms {
+                worst_window_ms = mean;
+            }
+        }
+
+        // First-quarter vs last-quarter mean catches progressive slowdown / leak drift over time.
+        let q = (n / 4).max(1);
+        let early_mean_ms = samples[..q].iter().sum::<f64>() / q as f64;
+        let late_mean_ms = samples[n - q..].iter().sum::<f64>() / q as f64;
+        let drift_ratio = if early_mean_ms > 1e-6 {
+            late_mean_ms / early_mean_ms
+        } else {
+            1.0
+        };
+
+        // Frames exceeding both 2x median and median + 4ms are flagged as hitch spikes.
+        let spike_threshold_ms = (p50_ms * 2.0).max(p50_ms + 4.0);
+        let spike_count = samples.iter().filter(|&&v| v > spike_threshold_ms).count();
+        let spike_pct = (spike_count as f64) * 100.0 / (n as f64);
+
+        let buckets = TIMELINE_BUCKETS.min(n).max(1);
+        let mut timeline = Vec::with_capacity(buckets);
+        for b in 0..buckets {
+            let start = b * n / buckets;
+            let end = ((b + 1) * n / buckets).max(start + 1).min(n);
+            let slice = &samples[start..end];
+            let b_mean = slice.iter().sum::<f64>() / slice.len() as f64;
+            let b_max = slice.iter().copied().fold(0.0_f64, f64::max);
+            timeline.push((b_mean, b_max));
+        }
+
+        Self {
+            p50_ms,
+            p95_ms,
+            p99_ms,
+            max_ms,
+            worst_window_ms,
+            early_mean_ms,
+            late_mean_ms,
+            drift_ratio,
+            spike_threshold_ms,
+            spike_count,
+            spike_pct,
+            timeline,
+        }
+    }
+
+    /// Formats `timeline` as compact JSON `[[mean,max],...]`.
+    pub fn timeline_json(&self) -> String {
+        let items: Vec<String> = self
+            .timeline
+            .iter()
+            .map(|(mean, max)| format!("[{mean:.3},{max:.3}]"))
+            .collect();
+        format!("[{}]", items.join(","))
+    }
+
+    /// Renders a Unicode block sparkline of bucket means over time (scaled to `[0, max_bucket_mean]`).
+    pub fn sparkline(&self) -> String {
+        const BARS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+        let hi = self.timeline.iter().map(|(m, _)| *m).fold(0.0_f64, f64::max);
+        let lo = self.timeline.iter().map(|(m, _)| *m).fold(hi, f64::min);
+        let span = (hi - lo).max(0.001);
+        self.timeline
+            .iter()
+            .map(|(m, _)| {
+                let norm = ((*m - lo) / span).clamp(0.0, 1.0);
+                let idx = (norm * 7.0).round() as usize;
+                BARS[idx.min(7)]
+            })
+            .collect()
+    }
+}
+
 /// Called before advancing the scene index, after the preceding batch rendered.
 pub(crate) fn on_frame(top_level: Option<&TopLevel>) -> bool {
     if !ensure_run_initialized() {
@@ -252,10 +388,9 @@ pub(crate) fn on_frame(top_level: Option<&TopLevel>) -> bool {
         run.done = true;
         let elapsed_ms: f64 = run.samples.iter().sum();
         let mean = elapsed_ms / run.frames as f64;
-        let mut sorted = run.samples.clone();
-        sorted.sort_by(f64::total_cmp);
-        let median = sorted[sorted.len() / 2];
-        let p95 = sorted[((sorted.len() - 1) as f64 * 0.95).ceil() as usize];
+        let overtime = OverTimeStats::from_samples(&run.samples);
+        let median = overtime.p50_ms;
+        let p95 = overtime.p95_ms;
         let backend = default_backend_name();
         let samples_json: String = run
             .samples
@@ -276,7 +411,7 @@ pub(crate) fn on_frame(top_level: Option<&TopLevel>) -> bool {
         let native_extra = String::new();
 
         let result = format!(
-            "{{\"backend\":{},\"platform\":{},\"scenario\":{},\"tier\":{},\"warmup_frames\":{},\"measured_frames\":{},\"last_scene_frame\":{},\"elapsed_ms\":{:.4},\"mean_ms\":{:.4},\"callback_fps\":{:.2},\"median_ms\":{:.4},\"p95_ms\":{:.4},\"first_callback_ms\":{:.2},\"client_width\":{:.1},\"client_height\":{:.1},\"render_scaling\":{:.2},\"viewport_changed_during_measurement\":{},\"pointer_over_frames\":{},\"samples_ms\":[{}]{}}}",
+            "{{\"backend\":{},\"platform\":{},\"scenario\":{},\"tier\":{},\"warmup_frames\":{},\"measured_frames\":{},\"last_scene_frame\":{},\"elapsed_ms\":{:.4},\"mean_ms\":{:.4},\"callback_fps\":{:.2},\"median_ms\":{:.4},\"p95_ms\":{:.4},\"p99_ms\":{:.4},\"max_ms\":{:.4},\"worst_window_ms\":{:.4},\"early_mean_ms\":{:.4},\"late_mean_ms\":{:.4},\"drift_ratio\":{:.4},\"spike_count\":{},\"spike_pct\":{:.2},\"timeline_ms\":{},\"first_callback_ms\":{:.2},\"client_width\":{:.1},\"client_height\":{:.1},\"render_scaling\":{:.2},\"viewport_changed_during_measurement\":{},\"pointer_over_frames\":{},\"samples_ms\":[{}]{}}}",
             json_escape(&backend),
             json_escape(std::env::consts::OS),
             json_escape(Launch::get().scenario()),
@@ -289,6 +424,15 @@ pub(crate) fn on_frame(top_level: Option<&TopLevel>) -> bool {
             1000.0 / mean,
             median,
             p95,
+            overtime.p99_ms,
+            overtime.max_ms,
+            overtime.worst_window_ms,
+            overtime.early_mean_ms,
+            overtime.late_mean_ms,
+            overtime.drift_ratio,
+            overtime.spike_count,
+            overtime.spike_pct,
+            overtime.timeline_json(),
             run.first_callback_ms,
             client.width,
             client.height,

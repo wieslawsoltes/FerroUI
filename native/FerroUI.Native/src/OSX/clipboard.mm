@@ -386,7 +386,11 @@ NSString* TryConvertFormatToUti(NSString* format)
             continue;
     
         // Only UTIs must be returned from writableTypesForPasteboard or an exception will be thrown
-        auto formatString = GetNSStringAndRelease(format);
+        // An empty format names no type: TryConvertFormatToUti would make an empty UTI of it. A
+        // FerroUI change.
+        auto formatString = GetNonEmptyNSStringAndRelease(format);
+        if (formatString == nil)
+            continue;
         auto uti = TryConvertFormatToUti(formatString);
         if (uti != nil)
             [utis addObject:uti];
