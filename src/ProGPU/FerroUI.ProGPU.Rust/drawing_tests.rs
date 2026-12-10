@@ -14,7 +14,7 @@ fn device() -> Option<ProGpuEngine> {
     match ProGpuDevice::new().and_then(|device| ProGpuEngine::new(&Rc::new(device), TargetFormat::Rgba8)) {
         Ok(engine) => Some(engine),
         Err(error) => {
-            eprintln!("skipped: {error}");
+            crate::skip_or_fail_gpu_test(&error);
             None
         }
     }
@@ -296,4 +296,63 @@ fn many_clipped_clears_in_one_frame_keep_their_order() {
         assert_eq!(expected, pixel(&pixels, (cell % 12) * 8 + 4, (cell / 12) * 8 + 4), "cell {cell}");
     }
     assert_eq!([0, 0, 255, 255], pixel(&pixels, 4, 4), "drawn after the clears");
+}
+
+#[test]
+fn analytic_shape_recognition_and_geometry_fast_paths() {
+    use crate::geometry::{AnalyticShape, PathBuilder};
+    use ferroui_base::platform::IGeometryContext;
+
+    assert!(matches!(PathData::rectangle(Rect::new(4.0, 6.0, 40.0, 20.0)).analytic_shape(), Some(AnalyticShape::RoundedRect(r)) if !r.is_rounded()));
+    assert!(matches!(PathData::ellipse(Rect::new(4.0, 6.0, 40.0, 20.0)).analytic_shape(), Some(AnalyticShape::Ellipse(_))));
+
+    let make_cubic_rrect = |rect: Rect, r: f64| -> PathData {
+        const K: f64 = 0.5522847498307936;
+        let (x, y, right, bottom) = (rect.x, rect.y, rect.x + rect.width, rect.y + rect.height);
+        let mut b = PathBuilder::default();
+        b.begin_figure(Point::new(x + r, y), true);
+        b.line_to(Point::new(right - r, y), true);
+        b.cubic_bezier_to(Point::new(right - r * (1.0 - K), y), Point::new(right, y + r * (1.0 - K)), Point::new(right, y + r), true);
+        b.line_to(Point::new(right, bottom - r), true);
+        b.cubic_bezier_to(Point::new(right, bottom - r * (1.0 - K)), Point::new(right - r * (1.0 - K), bottom), Point::new(right - r, bottom), true);
+        b.line_to(Point::new(x + r, bottom), true);
+        b.cubic_bezier_to(Point::new(x + r * (1.0 - K), bottom), Point::new(x, bottom - r * (1.0 - K)), Point::new(x, bottom - r), true);
+        b.line_to(Point::new(x, y + r), true);
+        b.cubic_bezier_to(Point::new(x, y + r * (1.0 - K)), Point::new(x + r * (1.0 - K), y), Point::new(x + r, y), true);
+        b.end_figure(true);
+        b.finish()
+    };
+
+    let sharp = make_cubic_rrect(Rect::new(10.0, 12.0, 60.0, 40.0), 0.0);
+    assert!(matches!(sharp.analytic_shape(), Some(AnalyticShape::RoundedRect(rr)) if !rr.is_rounded() && (rr.rect.width - 60.0).abs() < 1e-3));
+
+    let rounded = make_cubic_rrect(Rect::new(10.0, 12.0, 60.0, 40.0), 12.0);
+    assert!(matches!(rounded.analytic_shape(), Some(AnalyticShape::RoundedRect(rr)) if (rr.radii_top_left.x - 12.0).abs() < 1e-2 && rr.is_uniform()));
+
+    let mut tri = PathBuilder::default();
+    tri.begin_figure(Point::new(0.0, 0.0), true);
+    tri.line_to(Point::new(40.0, 0.0), true);
+    tri.line_to(Point::new(20.0, 40.0), true);
+    tri.end_figure(true);
+    assert!(tri.finish().analytic_shape().is_none());
+
+    let Some(device) = device() else { return };
+    let red = solid(220, 40, 40);
+    let geom = ProGpuGeometry::new(rounded);
+    let via_geom = render(&device, |ctx| {
+        ctx.draw_geometry(Some(red.as_ref() as &dyn IBrush), None, geom.as_ref());
+    });
+    let via_rect = render(&device, |ctx| {
+        let rr = RoundedRect::from_uniform_radii(Rect::new(10.0, 12.0, 60.0, 40.0), Vector::new(12.0, 12.0));
+        ctx.draw_rectangle(Some(red.as_ref() as &dyn IBrush), None, rr, &BoxShadows::default());
+    });
+    assert_eq!(via_geom, via_rect, "cubic rounded-rect geometry must render identically to analytic draw_rectangle");
+
+    let clipped = render(&device, |ctx| {
+        ctx.push_geometry_clip(geom.as_ref());
+        ctx.draw_rectangle(Some(red.as_ref() as &dyn IBrush), None, RoundedRect::from(Rect::new(0.0, 0.0, 96.0, 96.0)), &BoxShadows::default());
+        ctx.pop_geometry_clip();
+    });
+    assert_eq!([220, 40, 40, 255], pixel(&clipped, 40, 32), "inside rounded geometry clip");
+    assert_eq!([255, 255, 255, 255], pixel(&clipped, 11, 13), "outside rounded corner of geometry clip");
 }
