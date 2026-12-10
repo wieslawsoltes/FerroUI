@@ -362,7 +362,7 @@ index 59aea73125..29fb059c8a 100644
  #include "automation.h"
  #import "WindowInterfaces.h"
  #import "WindowImpl.h"
-@@ -166,6 +170,22 @@
+@@ -166,6 +170,22 @@ - (BOOL)acceptsFirstResponder
      return true;
  }
  
@@ -386,37 +386,42 @@ index 59aea73125..29fb059c8a 100644
  {
      return true;
 diff --git a/native/FerroUI.Native/src/OSX/TopLevelImpl.h b/native/FerroUI.Native/src/OSX/TopLevelImpl.h
-index 98900d0a08..4c8a6d971e 100644
+index 6ace008dae..2a88f849c7 100644
 --- a/native/FerroUI.Native/src/OSX/TopLevelImpl.h
 +++ b/native/FerroUI.Native/src/OSX/TopLevelImpl.h
-@@ -14,14 +14,23 @@
- #include "AutoFitContentView.h"
+@@ -15,12 +15,17 @@
  #include <list>
  
+ @class FrnAlerts;
 +@class FrnTextMenu;
-+
-+// IFrnTextMenu with the `text-menu` feature of ferroui-native (FRN_TEXT_MENU) only.
+ 
+-// IFrnAlerts with the `alerts` feature of ferroui-native (FRN_ALERTS) only.
++// IFrnAlerts with the `alerts` feature of ferroui-native (FRN_ALERTS) only, IFrnTextMenu with its
++// `text-menu` feature (FRN_TEXT_MENU) only.
  class TopLevelImpl : public virtual ComObject,
                       public virtual IFrnTopLevel,
+ #if FRN_ALERTS
+                      public virtual IFrnAlerts,
++#endif
 +#if FRN_TEXT_MENU
 +                     public virtual IFrnTextMenu,
-+#endif
+ #endif
                       public INSViewHolder{
      
- public:
-     FORWARD_IUNKNOWN()
-     BEGIN_INTERFACE_MAP()
+@@ -30,6 +35,9 @@ public:
      INTERFACE_MAP_ENTRY(IFrnTopLevel, IID_IFrnTopLevel)
+ #if FRN_ALERTS
+     INTERFACE_MAP_ENTRY(IFrnAlerts, IID_IFrnAlerts)
++#endif
 +#if FRN_TEXT_MENU
 +    INTERFACE_MAP_ENTRY(IFrnTextMenu, IID_IFrnTextMenu)
-+#endif
+ #endif
      END_INTERFACE_MAP()
      
-     virtual ~TopLevelImpl();
-@@ -67,6 +76,14 @@ public:
-         IFrnDndResultCallback* callback,
-         void* sourceHandle) override;
- 
+@@ -83,6 +91,13 @@ public:
+     virtual HRESULT ShowAlert(IFrnAlertEvents* events) override;
+     virtual void DismissAlert() override;
+ #endif
 +#if FRN_TEXT_MENU
 +    // IFrnTextMenu: the context menu of a text view (FrnTextMenu.mm, #1797).
 +    virtual HRESULT ShowTextMenu(FrnRect anchor, int commands, const char* selectedText, bool editable,
@@ -424,14 +429,13 @@ index 98900d0a08..4c8a6d971e 100644
 +    virtual void MoveTextMenu(FrnRect anchor) override;
 +    virtual void HideTextMenu() override;
 +#endif
-+
+ 
  protected:
      NSCursor *cursor;
-     virtual void UpdateAppearance();
-@@ -76,6 +93,10 @@ public:
-     ComPtr<FrnTextInputMethod> InputMethod;
-     ComPtr<IFrnTopLevelEvents> TopLevelEvents;
-     FrnView *View;
+@@ -97,6 +112,10 @@ public:
+     // The alerts of the top level, made by the first BeginAlert.
+     FrnAlerts *Alerts;
+ #endif
 +#if FRN_TEXT_MENU
 +    // The context menu of a text view, made by the first ShowTextMenu.
 +    FrnTextMenu *TextMenu;
@@ -440,30 +444,33 @@ index 98900d0a08..4c8a6d971e 100644
      void UpdateCursor();
      virtual void SetClientSize(NSSize size);
 diff --git a/native/FerroUI.Native/src/OSX/TopLevelImpl.mm b/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
-index 14bd397799..681f18d00a 100644
+index 2c5a4b5f7d..0404354c45 100644
 --- a/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
 +++ b/native/FerroUI.Native/src/OSX/TopLevelImpl.mm
-@@ -6,10 +6,17 @@
- #include "TopLevelImpl.h"
- #include "FrnTextInputMethod.h"
- #include "FrnView.h"
+@@ -9,6 +9,9 @@
+ #if FRN_ALERTS
+ #include "FrnAlerts.h"
+ #endif
 +#if FRN_TEXT_MENU
 +#include "FrnTextMenu.h"
 +#endif
  #include "common.h"
  #include "clipboard.h"
  
- TopLevelImpl::~TopLevelImpl() {
+@@ -16,6 +19,10 @@
+ #if FRN_ALERTS
+     [Alerts dismiss];
+     Alerts = nil;
++#endif
 +#if FRN_TEXT_MENU
 +    [TextMenu hide];
 +    TextMenu = nil;
-+#endif
+ #endif
      View = nullptr;
  }
- 
-@@ -335,6 +342,35 @@ HRESULT TopLevelImpl::BeginDragAndDropOperation(
-     return S_OK;
+@@ -395,6 +402,35 @@
  }
+ #endif // FRN_ALERTS
  
 +#if FRN_TEXT_MENU
 +HRESULT TopLevelImpl::ShowTextMenu(FrnRect anchor, int commands, const char* selectedText, bool editable,
