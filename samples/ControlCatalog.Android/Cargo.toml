@@ -22,7 +22,7 @@ crate-type = ["cdylib"]
 [dependencies]
 ferroui-base = { workspace = true }
 ferroui-controls = { workspace = true }
-ferroui-android = { path = "../../src/Android/FerroUI.Android", default-features = false, features = ["alerts"] }
+ferroui-android = { path = "../../src/Android/FerroUI.Android", default-features = false, features = ["alerts", "share"] }
 control-catalog = { path = "../ControlCatalog" }
 # Named only to turn on its 3D scenes (`media3d`) for the pages of the section "3D" of the catalog:
 # on Ganesh GLES the GL executor of `ferroui-opengl` draws them on the GPU (docs/porting/media3d.md,
