@@ -43,6 +43,11 @@ vulkan = ["dep:ferroui-skia", "ferroui-skia/vulkan"]
 # `ferroui-capi`), so an application without it (a hello world) links none of it. Without it the
 # text controls show the menus of the framework (docs/porting/native-text-services.md).
 text-menu = []
+# A trace of the UI Automation traffic (#430; docs/porting/win32-platform.md, section 13.8): every
+# call a client makes on the providers of the backend and every event the backend raises, written
+# to the file `FERROUI_UIA_TRACE` names ("-" for the standard error). Off by default: without it the
+# trace is compiled out and the providers are as before.
+uia-trace = []
 
 [dependencies]
 ferroui-base.workspace = true
