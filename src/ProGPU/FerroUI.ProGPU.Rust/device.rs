@@ -10,6 +10,7 @@ use progpu::native_scene::engine::{
 };
 use progpu::native_scene::wire;
 use std::cell::{Cell, RefCell};
+#[cfg(any(target_os = "macos", target_os = "ios"))]
 use std::ffi::c_void;
 use std::fmt;
 use std::future::Future;
@@ -104,8 +105,13 @@ pub struct ExternalImage {
     pub height: u32,
 }
 
-/// Shared `wgpu::Device`, `wgpu::Queue`, adapter summary, and `Arc<SharedPipelineCache>`.
+/// Shared `wgpu::Instance`, `wgpu::Adapter`, `wgpu::Device`, `wgpu::Queue`, adapter summary, and
+/// `Arc<SharedPipelineCache>`.
 pub struct ProGpuDevice {
+    #[allow(dead_code)]
+    instance: wgpu::Instance,
+    #[allow(dead_code)]
+    adapter: wgpu::Adapter,
     device: wgpu::Device,
     queue: wgpu::Queue,
     adapter_summary: String,
@@ -330,6 +336,9 @@ fn device_descriptor(adapter: &wgpu::Adapter) -> wgpu::DeviceDescriptor<'static>
         .max_buffer_size
         .max(256 * 1024 * 1024)
         .min(adapter_limits.max_buffer_size);
+    if !limits.check_limits(&adapter_limits) {
+        limits = adapter_limits;
+    }
     wgpu::DeviceDescriptor {
         label: Some("FerroUI ProGPU.Rust device"),
         required_features,
@@ -350,20 +359,32 @@ impl ProGpuDevice {
         } else {
             wgpu::Backends::VULKAN | wgpu::Backends::GL
         };
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
-            backends: preferred_backends,
-            // Avoid wgpu-hal 31's unconditional Metal ICB startup probe (6 PSOs + 2 synchronous
-            // GPU waitUntilCompleted stalls = 40-100 ms); ProGPU never uses multi-draw ICB lowering.
-            flags: wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE,
-            ..wgpu::InstanceDescriptor::new_without_display_handle()
-        });
-        let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-            power_preference: wgpu::PowerPreference::HighPerformance,
-            compatible_surface: None,
-            force_fallback_adapter: false,
-            apply_limit_buckets: false,
-        }))
-        .map_err(|_| ProGpuDeviceError::NoAdapter)?;
+        // On macOS, `STRICT_WEBGPU_COMPLIANCE` skips wgpu-hal 31's unconditional Metal ICB
+        // startup probe (40-100 ms); on iOS Simulator, Android, Linux software adapters, and older
+        // GPUs it rejects adapters lacking full desktop `CORE_FEATURES_AND_LIMITS`, so use empty
+        // flags there and fall back to empty flags if strict compliance finds no adapter.
+        let try_open = |flags: wgpu::InstanceFlags| -> Option<(wgpu::Instance, wgpu::Adapter)> {
+            let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+                backends: preferred_backends,
+                flags,
+                ..wgpu::InstanceDescriptor::new_without_display_handle()
+            });
+            let adapter = block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+                power_preference: wgpu::PowerPreference::HighPerformance,
+                compatible_surface: None,
+                force_fallback_adapter: false,
+                apply_limit_buckets: false,
+            }))
+            .ok()?;
+            Some((instance, adapter))
+        };
+        let (instance, adapter) = if cfg!(target_os = "macos") {
+            try_open(wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE)
+                .or_else(|| try_open(wgpu::InstanceFlags::empty()))
+        } else {
+            try_open(wgpu::InstanceFlags::empty())
+        }
+        .ok_or(ProGpuDeviceError::NoAdapter)?;
         let info = adapter.get_info();
         let adapter_summary = format!("{} ({:?})", info.name, info.backend);
         let is_software_adapter = info.device_type == wgpu::DeviceType::Cpu;
@@ -373,6 +394,8 @@ impl ProGpuDevice {
         let (pipeline_cache, pipeline_cache_path) = open_pipeline_cache(&device, &info);
         let pipelines = SharedPipelineCache::with_pipeline_cache(&device, pipeline_cache.clone());
         Ok(Self {
+            instance,
+            adapter,
             device,
             queue,
             adapter_summary,
@@ -410,23 +433,38 @@ impl ProGpuDevice {
         let mtl_q: Retained<ProtocolObject<dyn MTLCommandQueue>> =
             unsafe { Retained::retain(mtl_queue.cast()) }.ok_or(ProGpuDeviceError::NoAdapter)?;
 
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
-            backends: wgpu::Backends::METAL,
-            // STRICT_WEBGPU_COMPLIANCE disables wgpu-hal 31's unconditional Metal ICB runtime
-            // probe (6 PSOs + 2 synchronous waitUntilCompleted GPU stalls = 40-100 ms on startup)
-            // while keeping every WebGPU/ProGPU capability intact.
-            flags: wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE,
-            ..wgpu::InstanceDescriptor::new_without_display_handle()
-        });
         let registry_id = mtl_dev.registryID();
-        let adapter = block_on(instance.enumerate_adapters(wgpu::Backends::METAL))
-            .into_iter()
-            .find(|adapter| {
-                // SAFETY: only reads the adapter's Metal device registry ID.
-                unsafe { adapter.as_hal::<hal::api::Metal>() }
-                    .is_some_and(|a| a.raw_device().registryID() == registry_id)
-            })
-            .ok_or(ProGpuDeviceError::NoAdapter)?;
+        let find_metal_adapter = |flags: wgpu::InstanceFlags| -> Option<(wgpu::Instance, wgpu::Adapter)> {
+            let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+                backends: wgpu::Backends::METAL,
+                flags,
+                ..wgpu::InstanceDescriptor::new_without_display_handle()
+            });
+            let adapters = block_on(instance.enumerate_adapters(wgpu::Backends::METAL));
+            let matched = adapters
+                .into_iter()
+                .find(|adapter| {
+                    // SAFETY: only reads the adapter's Metal device registry ID.
+                    unsafe { adapter.as_hal::<hal::api::Metal>() }
+                        .is_some_and(|a| a.raw_device().registryID() == registry_id)
+                })
+                .or_else(|| {
+                    block_on(instance.enumerate_adapters(wgpu::Backends::METAL))
+                        .into_iter()
+                        .next()
+                })?;
+            Some((instance, matched))
+        };
+        // On macOS, `STRICT_WEBGPU_COMPLIANCE` skips wgpu-hal 31's Metal ICB startup probe
+        // (40-100 ms); on iOS Simulator it rejects adapters lacking desktop `CORE_FEATURES_AND_LIMITS`,
+        // so fall back to `InstanceFlags::empty()`.
+        let (instance, adapter) = if cfg!(target_os = "macos") {
+            find_metal_adapter(wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE)
+                .or_else(|| find_metal_adapter(wgpu::InstanceFlags::empty()))
+        } else {
+            find_metal_adapter(wgpu::InstanceFlags::empty())
+        }
+        .ok_or(ProGpuDeviceError::NoAdapter)?;
 
         let info = adapter.get_info();
         let adapter_summary = format!("{} ({:?})", info.name, info.backend);
@@ -471,6 +509,8 @@ impl ProGpuDevice {
         let (pipeline_cache, pipeline_cache_path) = open_pipeline_cache(&device, &info);
         let pipelines = SharedPipelineCache::with_pipeline_cache(&device, pipeline_cache.clone());
         Ok(Self {
+            instance,
+            adapter,
             device,
             queue,
             adapter_summary,
@@ -564,6 +604,18 @@ impl ProGpuDevice {
             )
         };
         Some(texture)
+    }
+
+    /// Borrows the underlying `wgpu::Instance` (used for native window swapchain surfaces).
+    #[cfg(any(target_os = "linux", windows, target_os = "android"))]
+    pub(crate) fn instance(&self) -> &wgpu::Instance {
+        &self.instance
+    }
+
+    /// Borrows the underlying `wgpu::Adapter` (used to query native window surface capabilities).
+    #[cfg(any(target_os = "linux", windows, target_os = "android"))]
+    pub(crate) fn adapter(&self) -> &wgpu::Adapter {
+        &self.adapter
     }
 
     /// Borrows the underlying `wgpu::Device`.
@@ -929,7 +981,7 @@ impl ProGpuEngine {
 
     /// Creates a standalone thread-transferable `NativeEngine` sharing `pipelines` (for macOS
     /// multi-band parallel render workers in `pipelined_layer.rs`).
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) fn new_raw_shared(
         device: &wgpu::Device,
         queue: &wgpu::Queue,
