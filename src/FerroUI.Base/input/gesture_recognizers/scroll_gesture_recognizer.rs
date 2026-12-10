@@ -515,6 +515,23 @@ impl ScrollGestureRecognizer {
         ));
     }
 
+    /// The distance the inertia started with `inertia` (pixels per second)
+    /// covers from `from` to `to` seconds after the release: the integral of
+    /// its speed, `inertia * INERTIAL_RESISTANCE^t`.
+    ///
+    /// Deviation (DEVIATIONS.md, Input): upstream's `OnAnimationRequested`
+    /// moves by the speed at the tick times the time since the tick before:
+    /// the distance of a flick then depends on the frame rate, a little at 60
+    /// frames a second (1.6 % less) and almost wholly when the frames take
+    /// long (a first frame two and a half seconds after the release moved a
+    /// flick by 4 % of its distance, one after five seconds by less than a
+    /// pixel). The integral is the same however the time is split into
+    /// frames.
+    fn inertia_distance(inertia: Vector, from: f64, to: f64) -> Vector {
+        let resistance = Self::INERTIAL_RESISTANCE;
+        inertia * ((resistance.powf(from) - resistance.powf(to)) / -resistance.ln())
+    }
+
     fn inertia_tick(&self) {
         // Another gesture has started, finish the current one
         let Some(inertia) = self.inertia.get() else {
@@ -528,12 +545,13 @@ impl ScrollGestureRecognizer {
         }
 
         let time_span = stop_watch.elapsed();
-        let elapsed_since_last_tick = time_span.saturating_sub(self.last_time.get());
+        let start = self.inertia_start_time.get();
+        let from = self.last_time.get().saturating_sub(start).as_secs_f64();
+        let to = time_span.saturating_sub(start).as_secs_f64();
         self.last_time.set(time_span);
 
-        let speed = inertia
-            * Self::INERTIAL_RESISTANCE.powf(time_span.saturating_sub(self.inertia_start_time.get()).as_secs_f64());
-        let distance = speed * elapsed_since_last_tick.as_secs_f64();
+        let speed = inertia * Self::INERTIAL_RESISTANCE.powf(to);
+        let distance = Self::inertia_distance(inertia, from, to);
         let id = self.gesture_id.get();
         let scroll_gesture_event_args = ScrollGestureEventArgs::new(id, distance);
         if let Some(target) = self.target() {
@@ -604,6 +622,28 @@ mod inertia_tests {
             assert_eq!(ended.get(), 1);
             assert!(!MediaContext::instance().media_context_clock().has_subscriptions());
         }
+    }
+
+    #[test]
+    fn the_distance_of_the_inertia_does_not_depend_on_the_frame_times() {
+        let inertia = Vector::new(0.0, 1562.5);
+        // The whole distance: the speed over the logarithm of the resistance.
+        let whole = 1562.5 / -ScrollGestureRecognizer::INERTIAL_RESISTANCE.ln();
+        for frame in [0.008, 1.0 / 60.0, 0.1, 0.5, 2.5] {
+            let (mut time, mut distance) = (0.0, 0.0);
+            while time < 20.0 {
+                distance += ScrollGestureRecognizer::inertia_distance(inertia, time, time + frame).y;
+                time += frame;
+            }
+            assert!((distance - whole).abs() < 1e-6, "frames of {frame} s: {distance} of {whole}");
+        }
+        // One long frame covers what the short ones it stands for cover.
+        let long = ScrollGestureRecognizer::inertia_distance(inertia, 0.0, 2.5).y;
+        let short: f64 = (0..150)
+            .map(|i| ScrollGestureRecognizer::inertia_distance(inertia, f64::from(i) / 60.0, f64::from(i + 1) / 60.0).y)
+            .sum();
+        assert!((long - short).abs() < 1e-6 && long > 0.99 * whole, "{long} {short} {whole}");
+        assert_eq!(ScrollGestureRecognizer::inertia_distance(inertia, 1.0, 1.0), Vector::default());
     }
 
     #[test]
