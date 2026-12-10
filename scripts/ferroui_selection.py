@@ -42,6 +42,8 @@ OPT_IN = {
     # Themes, resources, style classes and styles at run time (section 23).
     "theming": ("ferro_theme_", "ferro_resource_", "ferro_resources_", "ferro_style_class_", "ferro_pseudo_class_",
                 "ferro_styles_"),
+    # Screens, windows and system settings (section 24).
+    "system": ("ferro_screen_", "ferro_screens_", "ferro_window_", "ferro_system_"),
 }
 GROUPS.update(OPT_IN)
 
