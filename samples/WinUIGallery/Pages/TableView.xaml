@@ -1,0 +1,197 @@
+<!-- Ported from the five pinned TableView examples of WinUI Gallery (14061eea) on the TableView of
+     ferroui-controls with its WinUI additions (#558), from the default XML namespace, with the code
+     behind of TableViewPage.xaml.cs in Rust (table_samples.rs); see ../NOTICE.md. The items are
+     the source's TableViewSampleItem, a model type of table_samples.rs, set by the code behind
+     (the source's x:Bind of the page's collections); {x:Bind} in the cell templates is {Binding}.
+     The options of the source ($(...)) are controls of the page. ThemeResource is
+     DynamicResource; text styles are written as their sizes and weights. -->
+<StackPanel xmlns="https://github.com/ferroui"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Spacing="24">
+
+  <!-- Example 1: BasicTable.txt -->
+  <TextBlock Text="A basic TableView" FontSize="18" />
+  <Grid ColumnDefinitions="*,220" ColumnSpacing="24">
+    <StackPanel Spacing="8">
+      <TableView x:Name="BasicTable" Height="280" MaxWidth="480" HorizontalAlignment="Left"
+                 AutomationProperties.Name="Basic table"
+                 CanUserResizeColumns="True" CanUserSortColumns="True" IsReadOnly="True">
+        <TableView.Columns>
+          <TableViewTextColumn x:Name="BasicIdColumn" Binding="{Binding Id}" CanUserResize="False" CanSort="False"
+                               FrozenEdge="Leading" Header="ID" Width="80" />
+          <TableViewTextColumn Binding="{Binding Name}" Header="Name" SortCycle="AscendingDescendingNone" Width="220" />
+          <TableViewTextColumn Binding="{Binding Category}" Header="Category" SortCycle="AscendingDescendingNone" Width="180" />
+          <TableViewTextColumn Binding="{Binding Value}" Header="Value" SortCycle="DescendingAscendingNone" Width="140" />
+        </TableView.Columns>
+      </TableView>
+      <TextBlock x:Name="SortStatusText" AutomationProperties.LiveSetting="Polite" Text="Rows are in source order." />
+      <TextBlock x:Name="SelectionStatusText" AutomationProperties.LiveSetting="Polite" Text="No row selected." />
+    </StackPanel>
+    <StackPanel Grid.Column="1" Spacing="12">
+      <CheckBox x:Name="BasicCanResize" Content="CanUserResizeColumns" IsChecked="True" />
+      <CheckBox x:Name="BasicFrozen" Content="Freeze the ID column" IsChecked="True" />
+      <TextBlock Text="SelectionMode" />
+      <ComboBox x:Name="BasicSelectionMode" SelectedIndex="0" AutomationProperties.Name="SelectionMode">
+        <ComboBoxItem Content="Single" />
+        <ComboBoxItem Content="Multiple" />
+        <ComboBoxItem Content="None" />
+      </ComboBox>
+    </StackPanel>
+  </Grid>
+
+  <!-- Example 2: FilteringGroupingTable.txt -->
+  <TextBlock Text="Filtering and grouping rows" FontSize="18" />
+  <StackPanel Spacing="12">
+    <TextBlock Text="Filter by name or category" />
+    <TextBox x:Name="FilterBox" Width="300" HorizontalAlignment="Left"
+             AutomationProperties.Name="Filter by name or category"
+             PlaceholderText="Try Alpha or Item 2" />
+    <TableView x:Name="FilteringGroupingTable" Height="320" MaxWidth="480" HorizontalAlignment="Left"
+               AutomationProperties.Name="Filtered and grouped items"
+               CanUserResizeColumns="False" CanUserSortColumns="False" IsReadOnly="True">
+      <TableView.EmptyTemplate>
+        <DataTemplate>
+          <TextBlock Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center"
+                     Text="No items match the filter." />
+        </DataTemplate>
+      </TableView.EmptyTemplate>
+      <TableView.Columns>
+        <TableViewTextColumn Binding="{Binding Name}" Header="Name" Width="*" />
+        <TableViewTextColumn Binding="{Binding Category}" Header="Category" Width="140" />
+        <TableViewTextColumn Binding="{Binding Value}" Header="Value" Width="100" />
+      </TableView.Columns>
+    </TableView>
+    <TextBlock Text="Group by" />
+    <ComboBox x:Name="GroupByComboBox" SelectedIndex="1" AutomationProperties.Name="Group rows by">
+      <ComboBoxItem Content="None" />
+      <ComboBoxItem Content="Category" />
+    </ComboBox>
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <Button x:Name="ExpandAllGroupsButton" AutomationProperties.Name="Expand all groups" Content="Expand all groups" />
+      <Button x:Name="CollapseAllGroupsButton" AutomationProperties.Name="Collapse all groups" Content="Collapse all groups" />
+    </StackPanel>
+  </StackPanel>
+
+  <!-- Example 3: CustomColumnsTable.txt -->
+  <TextBlock Text="Customizing cells with data templates" FontSize="18" />
+  <TableView x:Name="CustomColumnsTable" Height="340" MaxWidth="900" HorizontalAlignment="Left"
+             AutomationProperties.Name="Table with custom cell templates"
+             CanUserResizeColumns="False" CanUserSortColumns="True" GridLinesVisibility="None"
+             IsReadOnly="True">
+    <TableView.Columns>
+      <TableViewTextColumn Binding="{Binding Id}" Header="ID" Width="64" />
+      <TableViewTemplateColumn CellToolTipBinding="{Binding Name}" Header="Item"
+                               HeaderToolTip="The item's name and category" SortMemberPath="Name" Width="200">
+        <TableViewTemplateColumn.CellTemplate>
+          <DataTemplate>
+            <StackPanel Margin="12,6" Orientation="Horizontal" Spacing="12">
+              <PersonPicture Width="32" Height="32" AutomationProperties.AccessibilityView="Raw"
+                             DisplayName="{Binding Name}" />
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock FontSize="14" FontWeight="SemiBold" Text="{Binding Name}" />
+                <TextBlock FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                           Text="{Binding Category}" />
+              </StackPanel>
+            </StackPanel>
+          </DataTemplate>
+        </TableViewTemplateColumn.CellTemplate>
+      </TableViewTemplateColumn>
+      <TableViewTemplateColumn Header="Status" SortMemberPath="Status" Width="120">
+        <TableViewTemplateColumn.CellTemplate>
+          <DataTemplate>
+            <Border Margin="12,0" Padding="8,4" HorizontalAlignment="Left" VerticalAlignment="Center"
+                    Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                    CornerRadius="{DynamicResource ControlCornerRadius}">
+              <TextBlock FontSize="12" Text="{Binding Status}" />
+            </Border>
+          </DataTemplate>
+        </TableViewTemplateColumn.CellTemplate>
+      </TableViewTemplateColumn>
+      <TableViewTemplateColumn Header="Value" SortMemberPath="Value" Width="220">
+        <TableViewTemplateColumn.CellTemplate>
+          <DataTemplate>
+            <Grid Margin="12,0" ColumnDefinitions="*,32" ColumnSpacing="12">
+              <ProgressBar VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw"
+                           IsHitTestVisible="False" Maximum="100" Value="{Binding Value}" />
+              <TextBlock Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center"
+                         Text="{Binding Value}" />
+            </Grid>
+          </DataTemplate>
+        </TableViewTemplateColumn.CellTemplate>
+      </TableViewTemplateColumn>
+      <TableViewTemplateColumn Header="Rating" SortMemberPath="Rating" Width="180">
+        <TableViewTemplateColumn.CellTemplate>
+          <DataTemplate>
+            <RatingControl Margin="12,0" VerticalAlignment="Center" AutomationProperties.Name="Item rating"
+                           IsReadOnly="True" IsTabStop="False" MaxRating="5" Value="{Binding Rating}" />
+          </DataTemplate>
+        </TableViewTemplateColumn.CellTemplate>
+      </TableViewTemplateColumn>
+    </TableView.Columns>
+  </TableView>
+
+  <!-- Example 4: EditingCellsTable.txt -->
+  <TextBlock Text="Editing cells and validating changes" FontSize="18" />
+  <Grid ColumnDefinitions="*,220" ColumnSpacing="24">
+    <StackPanel Spacing="8">
+      <TableView x:Name="EditingTable" Height="260" AutomationProperties.Name="Editable cells"
+                 CanUserResizeColumns="False" CanUserSortColumns="False"
+                 IsReadOnly="False">
+        <TableView.Columns>
+          <TableViewTextColumn Binding="{Binding Id}" Header="ID" IsReadOnly="True" Width="80" />
+          <TableViewTextColumn Binding="{Binding Name}" Header="Name" Width="180" />
+          <TableViewTextColumn Binding="{Binding Category}" Header="Category" Width="180" />
+        </TableView.Columns>
+      </TableView>
+      <TextBlock x:Name="EditStatusText" AutomationProperties.LiveSetting="Polite"
+                 Text="Double click a cell or press F2 to edit it." />
+    </StackPanel>
+    <StackPanel Grid.Column="1" Spacing="12">
+      <CheckBox x:Name="EditingReadOnly" Content="IsReadOnly" IsChecked="False" />
+    </StackPanel>
+  </Grid>
+
+  <!-- Example 5: PresentationTable.txt -->
+  <TextBlock Text="An advanced TableView" FontSize="18" />
+  <Grid ColumnDefinitions="*,220" ColumnSpacing="24">
+    <TableView x:Name="PresentationTable" Height="320"
+               AutomationProperties.Name="Advanced table presentation and empty state"
+               CanUserResizeColumns="False" CanUserSortColumns="False" IsReadOnly="True"
+               RowBackground="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+      <TableView.EmptyTemplate>
+        <DataTemplate>
+          <StackPanel Margin="32" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+            <FontIcon AutomationProperties.AccessibilityView="Raw" FontSize="32" Glyph="&#xE9D9;" />
+            <TextBlock HorizontalAlignment="Center" FontSize="20" FontWeight="SemiBold" Text="No items" />
+            <TextBlock MaxWidth="320" HorizontalAlignment="Center"
+                       Text="Turn off the empty-state option to restore 1,000 items."
+                       TextAlignment="Center" TextWrapping="Wrap" />
+          </StackPanel>
+        </DataTemplate>
+      </TableView.EmptyTemplate>
+      <TableView.Columns>
+        <TableViewTextColumn Binding="{Binding Id}" Header="ID" Width="80" />
+        <TableViewTextColumn Binding="{Binding Name}" Header="Name" Width="180" />
+        <TableViewTextColumn Binding="{Binding Category}" Header="Category" Width="140" />
+        <TableViewTextColumn Binding="{Binding Value}" Header="Value" Width="100" />
+      </TableView.Columns>
+    </TableView>
+    <StackPanel Grid.Column="1" Spacing="12">
+      <TextBlock Text="Density" />
+      <ComboBox x:Name="PresentationDensity" SelectedIndex="0" AutomationProperties.Name="Density">
+        <ComboBoxItem Content="Standard" />
+        <ComboBoxItem Content="Compact" />
+        <ComboBoxItem Content="Comfortable" />
+      </ComboBox>
+      <TextBlock Text="GridLinesVisibility" />
+      <ComboBox x:Name="PresentationGridLines" SelectedIndex="0" AutomationProperties.Name="GridLinesVisibility">
+        <ComboBoxItem Content="All" />
+        <ComboBoxItem Content="Horizontal" />
+        <ComboBoxItem Content="Vertical" />
+        <ComboBoxItem Content="None" />
+      </ComboBox>
+      <CheckBox x:Name="PresentationAlternating" Content="AlternatingRowBackground" IsChecked="True" />
+      <ToggleSwitch x:Name="EmptyStateToggle" OnContent="Empty" OffContent="1,000 items"
+                    AutomationProperties.Name="Show the empty state" />
+    </StackPanel>
+  </Grid>
+</StackPanel>
