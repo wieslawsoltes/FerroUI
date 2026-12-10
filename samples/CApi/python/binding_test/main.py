@@ -15,6 +15,8 @@ from ferroui import (  # noqa: E402
     check_library, event_id, init, load_markup, raise_event,
 )
 
+import ferroui as _ferroui  # noqa: E402
+
 checks = 0
 
 
@@ -157,6 +159,108 @@ def test_markup():
     root.release()
 
 
+def test_operations():
+    """An asynchronous operation (docs/c-abi.md, section 20) over the raw calls of the library."""
+    import ctypes as c
+
+    fn, i64, s32 = _ferroui._fn, _ferroui._I, _ferroui._S
+    completion = c.CFUNCTYPE(i64, i64, i64, s32)
+    new = fn("ferro_operation_new", i64)
+    status = fn("ferro_operation_status", s32, i64)
+    on_complete = fn("ferro_operation_on_complete", s32, i64, completion, i64)
+    add_str = fn("ferro_operation_add_str", s32, i64, c.c_char_p, i64)
+    complete = fn("ferro_operation_complete", s32, i64, s32, c.c_char_p, i64)
+    cstr = fn("ferro_operation_cstr", c.c_char_p, i64, i64)
+    release = fn("ferro_operation_release", s32, i64)
+    run_jobs = fn("ferro_run_jobs", s32)
+    seen = []
+    callback = completion(lambda token, operation, code: seen.append((token, code)) or 0)
+    operation = new()
+    check(operation > 0, "an operation")
+    check(status(operation) == 1, "pending")
+    check(on_complete(operation, callback, 5) == 0, "a completion callback")
+    check(add_str(operation, b"picked.wav", -1) == 0, "a text result")
+    check(complete(operation, 0, None, 0) == 0, "completed")
+    check(seen == [], "not inside the call")
+    check(run_jobs() == 0, "the dispatcher runs")
+    check(seen == [(5, 0)], "called once with FERRO_OK")
+    check(cstr(operation, 0) == b"picked.wav", "the result")
+    check(release(operation) == 0, "released")
+
+
+def test_data():
+    """A data object in several formats (docs/c-abi.md, section 21)."""
+    import ctypes as c
+
+    fn, i64, s32 = _ferroui._fn, _ferroui._I, _ferroui._S
+    new = fn("ferro_data_new", i64)
+    add_text = fn("ferro_data_add_text", s32, i64, c.c_char_p, i64)
+    add_bytes = fn("ferro_data_add_bytes", s32, i64, i64, c.c_char_p, i64, c.c_char_p, i64)
+    text = fn("ferro_data_text", c.c_char_p, i64)
+    data_bytes = fn("ferro_data_bytes", s32, i64, i64, c.c_char_p, i64, c.POINTER(c.POINTER(c.c_uint8)), c.POINTER(i64))
+    release = fn("ferro_data_release", s32, i64)
+    data = new()
+    check(data > 0, "a data object")
+    check(add_text(data, b"hello", -1) == 0, "text")
+    check(add_bytes(data, 0, b"com.example.track", -1, b"\x01\x02\x03", 3) == 0, "bytes of the application")
+    check(text(data) == b"hello", "the text")
+    pointer, length = c.POINTER(c.c_uint8)(), i64()
+    check(data_bytes(data, 0, b"com.example.track", -1, c.byref(pointer), c.byref(length)) == 0, "lent bytes")
+    check(bytes(pointer[: length.value]) == b"\x01\x02\x03", "the bytes")
+    check(release(data) == 0, "released")
+
+
+def test_lists():
+    """A list of keys feeding a list box, and its selection (docs/c-abi.md, section 22)."""
+    import ctypes as c
+
+    fn, i64, s32, h = _ferroui._fn, _ferroui._I, _ferroui._S, _ferroui._H
+    new = fn("ferro_list_new", i64, i64)
+    insert = fn("ferro_list_insert", s32, i64, i64, c.POINTER(i64), i64)
+    key = fn("ferro_list_key", i64, i64, i64)
+    set_list = fn("ferro_items_set_list", s32, h, i64)
+    select = fn("ferro_selection_select", s32, h, i64)
+    index = fn("ferro_selection_index", i64, h, i64)
+    release = fn("ferro_list_release", s32, i64)
+    keys = (i64 * 3)(10, 20, 30)
+    items = new(0)
+    check(insert(items, 0, keys, 3) == 0, "keys inserted")
+    box = _ferroui.ListBox()
+    check(set_list(box.handle, items) == 0, "the list in a list box")
+    check(select(box.handle, 2) == 0, "selected")
+    check(key(items, index(box.handle, 0)) == 30, "the key of the selected item")
+    check(release(items) == 0, "the ID released")
+    box.release()
+
+
+def test_theming():
+    """A theme variant and a resource found for custom drawing (docs/c-abi.md, section 23)."""
+    import ctypes as c
+
+    fn, i64, s32, h = _ferroui._fn, _ferroui._I, _ferroui._S, _ferroui._H
+    set_variant = fn("ferro_theme_set_variant", s32, h, c.c_char_p, i64)
+    variant = fn("ferro_theme_variant", c.c_char_p, h)
+    set_color = fn("ferro_resource_set_color", s32, h, c.c_char_p, i64, i64)
+    find_color = fn("ferro_resource_find_color", s32, h, c.c_char_p, i64, c.POINTER(i64))
+    scope = _ferroui.ThemeVariantScope()
+    border = Border()
+    check(_ferroui._add_child(scope.handle, border.handle) == 0, "a child of the scope")
+    check(set_variant(scope.handle, b"Dark", -1) == 0, "the dark variant")
+    check(variant(border.handle) == b"Dark", "the variant of the child")
+    check(set_color(scope.handle, b"TrackColor", -1, 0xFF336699) == 0, "a colour")
+    argb = i64()
+    check(find_color(border.handle, b"TrackColor", -1, c.byref(argb)) == 0, "found")
+    check(argb.value == 0xFF336699, "the colour")
+    border.release()
+    scope.release()
+
+
+def test_system():
+    """A system setting (docs/c-abi.md, section 24): there is no platform in this test."""
+    setting = _ferroui._fn("ferro_system_setting", _ferroui._I, _ferroui._I)
+    check(setting(1) in (0, 1, -12), "dark mode, or no platform")
+
+
 if __name__ == "__main__":
     init()
     check_library()
@@ -166,6 +270,11 @@ if __name__ == "__main__":
     test_wrappers()
     test_events()
     test_errors()
+    test_system()
+    test_theming()
+    test_lists()
+    test_data()
+    test_operations()
     if os.environ.get("FERROUI_MARKUP") == "1":
         test_markup()
     print(f"ok: {checks} checks")
