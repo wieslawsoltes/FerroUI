@@ -616,6 +616,77 @@ def _word_count(prop):
     return len(prop["words"])
 
 
+# The data of the event being handled (docs/c-abi.md, section 22): read from inside a handler.
+INPUT = r"""
+final _ferroEventValue =
+    _lib.lookupFunction<ffi.Double Function(ffi.Int32), double Function(int)>('ferro_event_value', isLeaf: true);
+final _ferroEventText =
+    _lib.lookupFunction<ffi.Pointer<pkg.Utf8> Function(), ffi.Pointer<pkg.Utf8> Function()>('ferro_event_text');
+final _ferroEventSetHandled =
+    _lib.lookupFunction<ffi.Int32 Function(ffi.Bool), int Function(bool)>('ferro_event_set_handled');
+final _ferroEventSource = _lib.lookupFunction<ffi.Uint64 Function(), int Function()>('ferro_event_source');
+final _ferroEventCapture =
+    _lib.lookupFunction<ffi.Int32 Function(ffi.Uint64), int Function(int)>('ferro_event_capture');
+final _ferroFocusMove =
+    _lib.lookupFunction<ffi.Int32 Function(ffi.Uint64, ffi.Int32), int Function(int, int)>('ferro_focus_move');
+
+/// The event being handled (docs/c-abi.md, section 22): call these from inside a handler.
+abstract final class Event {
+  static const int modifiers = 1;
+  static const int key = 2;
+  static const int physicalKey = 3;
+  static const int keyDevice = 4;
+  static const int repeat = 5;
+  static const int pointerId = 6;
+  static const int pointerType = 7;
+  static const int primary = 8;
+  static const int pressure = 9;
+  static const int twist = 10;
+  static const int tiltX = 11;
+  static const int tiltY = 12;
+  static const int contactWidth = 13;
+  static const int contactHeight = 14;
+  static const int buttons = 15;
+  static const int clickCount = 16;
+  static const int timestamp = 17;
+  static const int wheelX = 18;
+  static const int wheelY = 19;
+  static const int wheelPixelsX = 20;
+  static const int wheelPixelsY = 21;
+  static const int scale = 22;
+  static const int angle = 23;
+  static const int angleDelta = 24;
+  static const int deltaX = 25;
+  static const int deltaY = 26;
+  static const int handled = 27;
+  static const int route = 28;
+  static const int navigationMethod = 29;
+  static const int caret = 30;
+  static const int fromInputMethod = 31;
+
+  /// One field of the event; NaN when it has none.
+  static double value(int field) => _ferroEventValue(field);
+
+  /// The text of the event (text input, a composition, the character of a key), or null.
+  static String? text() {
+    final text = _ferroEventText();
+    return text == ffi.nullptr ? null : text.toDartString();
+  }
+
+  static void setHandled([bool handled = true]) => _check(_ferroEventSetHandled(handled));
+
+  /// The element the event was raised on first (release it).
+  static FerroObject source() => FerroObject(_ferroEventSource());
+
+  /// Captures the pointer of the event to [target] (null releases it).
+  static void capture(FerroObject? target) => _check(_ferroEventCapture(target?.handle ?? 0));
+}
+
+/// Moves the focus of the window of [element]: 0 next, 1 previous, 2 first, 3 last, 4 left, 5 right,
+/// 6 up, 7 down (XY navigation).
+void focusMove(FerroObject element, int direction) => _check(_ferroFocusMove(element.handle, direction));
+"""
+
 # Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 20): the wrappers of the group of
 # calls `images`, emitted when the selection has it.
 IMAGES = r"""
@@ -795,6 +866,7 @@ def generate(model, manifest=None):
               f"const int _bufferTooSmall = {statuses['FERRO_BUFFER_TOO_SMALL']};",
               f"const int _apiFingerprint = {model['fingerprint']};",
               f"const int _selectionFingerprint = {selection.fingerprint};", ""]
+    lines += INPUT.strip("\n").split("\n") + [""]
     if "images" in selection.groups:
         lines += IMAGES.strip("\n").split("\n") + [""]
     entries = [] if selection.full else [cls["entry"] for cls in model["classes"] if cls.get("entry") and selection.cls(cls)]

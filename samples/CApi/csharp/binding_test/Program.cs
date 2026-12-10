@@ -171,6 +171,26 @@ internal static class Program
         button.Release();
     }
 
+    // The data of the event being handled, from a handler (docs/c-abi.md, section 22).
+    private static void TestEventData()
+    {
+        var button = Button.Create();
+        var handled = -1.0;
+        var fromSource = false;
+        button.OnClick(sender =>
+        {
+            handled = Event.Value(Event.Handled);
+            var source = Event.Source();
+            fromSource = source.Handle == sender.Handle;
+            source.Release();
+            Event.SetHandled();
+        });
+        Ferro.Raise(button, Ferro.EventId("Click"));
+        Check(handled == 0 && fromSource, "the data of the event from a handler");
+        Check(double.IsNaN(Event.Value(Event.Key)), "no event outside a handler");
+        button.Release();
+    }
+
     private static int Main()
     {
         Ferro.Init();
@@ -182,6 +202,7 @@ internal static class Program
         TestEvents();
         TestErrors();
         TestImages();
+        TestEventData();
         Console.WriteLine($"ok: {checks} checks");
         return 0;
     }

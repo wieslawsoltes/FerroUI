@@ -273,6 +273,37 @@ protected:
 };
 """
 
+# The data of the event being handled (docs/c-abi.md, section 22): read from inside a handler.
+INPUT = r"""
+/// The event being handled (docs/c-abi.md, section 22): call these from inside a handler. The
+/// fields are the `FERRO_EVENT_*` constants of the C header.
+namespace event {
+
+/// One field of the event; NaN when it has none.
+inline double value(std::int32_t field) noexcept { return ferro_event_value(field); }
+
+/// The text of the event (text input, a composition, the character of a key), empty when none.
+inline std::string text() {
+    const char* text = ferro_event_text();
+    return text != nullptr ? std::string(text) : std::string();
+}
+
+inline void set_handled(bool handled = true) { detail::check(ferro_event_set_handled(handled)); }
+
+/// The element the event was raised on first.
+inline Object source() { return Object(detail::Adopt{}, ferro_event_source()); }
+
+/// Captures the pointer of the event to `target` (an empty object releases it).
+inline void capture(const Object& target) { detail::check(ferro_event_capture(target.handle())); }
+
+}  // namespace event
+
+/// Moves the focus of the window of `element` (`FERRO_NAVIGATE_*`: the tab order or XY navigation).
+inline void focus_move(const Object& element, std::int32_t direction) {
+    detail::check(ferro_focus_move(element.handle(), direction));
+}
+"""
+
 # Bitmaps and the shared-buffer pattern (docs/c-abi.md, section 20): the wrappers of the group of
 # calls `images`, emitted when the selection has it.
 IMAGES = r"""
@@ -642,6 +673,7 @@ def generate(model, manifest=None):
     lines += RUNTIME.rstrip("\n").split("\n")
     lines += ["", f"inline constexpr std::int64_t api_fingerprint = {_int64(model['fingerprint'])};",
               f"inline constexpr std::int64_t selection_fingerprint = {_int64(selection.fingerprint)};", ""]
+    lines += INPUT.strip("\n").split("\n") + [""]
     if "images" in selection.groups:
         lines += IMAGES.strip("\n").split("\n") + [""]
     # The enumerations the classes of the selection use.

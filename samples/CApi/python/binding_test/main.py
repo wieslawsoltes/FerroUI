@@ -11,7 +11,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "bindings", "python", "full"))
 
 from ferroui import (  # noqa: E402
-    PIXEL_BGRA8888, Bitmap, Border, BufferLock, Button, Control, FerroError, FerroObject, Grid,
+    PIXEL_BGRA8888, Bitmap, Border, BufferLock, Button, Control, Event, FerroError, FerroObject, Grid,
     HorizontalAlignment, StackPanel, TextBlock, check_library, event_id, init, load_markup, raise_event,
 )
 
@@ -165,6 +165,25 @@ def test_images():
     button.release()
 
 
+def test_event_data():
+    button = Button()
+    seen = []
+
+    def handler(sender):
+        source = Event.source()
+        seen.append((Event.value(Event.HANDLED), source == sender))
+        if source is not None:
+            source.release()
+        Event.set_handled()
+
+    button.on_click(handler)
+    raise_event(button, event_id("Click"))
+    check(seen == [(0.0, True)], "the data of the event from a handler")
+    value = Event.value(Event.KEY)
+    check(value != value, "no event outside a handler")
+    button.release()
+
+
 def test_markup():
     root = load_markup(
         '<StackPanel xmlns="https://github.com/ferroui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">'
@@ -191,6 +210,7 @@ if __name__ == "__main__":
     test_events()
     test_errors()
     test_images()
+    test_event_data()
     if os.environ.get("FERROUI_MARKUP") == "1":
         test_markup()
     print(f"ok: {checks} checks")
