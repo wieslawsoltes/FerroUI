@@ -5,9 +5,9 @@
 
 use super::support::*;
 use crate::*;
-use ferroui_base::input::text_input::{TextInputMethodClient, TextInputMethodClientRequestedEventArgs};
+use ferroui_base::input::text_input::TextInputMethodClientRequestedEventArgs;
 use ferroui_base::input::{
-    InputElement, Key, KeyEventArgs, KeyModifiers, PhysicalKey, Pointer, PointerPointProperties, PointerPressedEventArgs,
+    IPointer, InputElement, Key, KeyEventArgs, KeyModifiers, PhysicalKey, Pointer, PointerPointProperties, PointerPressedEventArgs,
     PointerType, PointerUpdateKind, PointerWheelEventArgs, RawInputModifiers, TextInputEventArgs,
 };
 use ferroui_base::interactivity::{IRoutedEventArgs, Interactive};
@@ -251,7 +251,7 @@ fn a_class_gets_wheel_text_and_composition_input() {
         target.raise_event(&typed);
 
         // The input method asks the focused element for its client and composes through it.
-        let mut requested = TextInputMethodClientRequestedEventArgs::new();
+        let requested = TextInputMethodClientRequestedEventArgs::new();
         requested.set_routed_event(Some(&InputElement::text_input_method_client_requested_event()));
         target.raise_event(&requested);
         let client = requested.client().expect("the class gives a client");
