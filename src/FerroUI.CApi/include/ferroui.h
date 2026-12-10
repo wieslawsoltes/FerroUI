@@ -2948,6 +2948,13 @@ int64_t ferro_clipboard_clear(FerroHandle element);
 // ends with `0` where the platform has no drag and drop. UI thread only.
 int64_t ferro_drag_start(int64_t data, int64_t allowed_effects);
 
+// Makes `element` a drop target (`allow` true) or not: sets its `DragDrop.AllowDrop`, and registers
+// the routed events of drag and drop (`DragDrop.DragEnter`, `DragDrop.DragOver`,
+// `DragDrop.DragLeave`, `DragDrop.Drop`), which [`ferro_event_id`](crate::ferro_event_id) and
+// [`ferro_subscribe`](crate::ferro_subscribe) then find on any element. Call it before subscribing
+// to those events. UI thread only.
+FerroStatus ferro_drag_allow(FerroHandle element, bool allow);
+
 // The data of the drag event being handled (`DragEnter`, `DragOver`, `Drop` of `DragDrop`, on an
 // element with `DragDrop.AllowDrop`) as a data object, read with the readers of data objects
 // within the handler; the caller releases it ([`ferro_data_release`]). Returns its positive ID, or

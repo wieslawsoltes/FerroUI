@@ -700,6 +700,32 @@ pub extern "C" fn ferro_drag_start(data: i64, allowed_effects: i64) -> i64 {
     })
 }
 
+/// Makes `element` a drop target (`allow` true) or not: sets its `DragDrop.AllowDrop`, and registers
+/// the routed events of drag and drop (`DragDrop.DragEnter`, `DragDrop.DragOver`,
+/// `DragDrop.DragLeave`, `DragDrop.Drop`), which [`ferro_event_id`](crate::ferro_event_id) and
+/// [`ferro_subscribe`](crate::ferro_subscribe) then find on any element. Call it before subscribing
+/// to those events. UI thread only.
+#[no_mangle]
+pub extern "C" fn ferro_drag_allow(element: FerroHandle, allow: bool) -> FerroStatus {
+    status(|| {
+        thread::check()?;
+        let object = handles::get(element)?;
+        let interactive = object
+            .cast::<ferroui_base::interactivity::Interactive>()
+            .ok_or_else(|| Error::new(FERRO_TYPE_MISMATCH, format!("a {} takes no input", object.get_type().name())))?;
+        // A routed event is registered by its accessor: run them, so that the events are found by
+        // name. Only a program that accepts drops through the ABI links this.
+        let _ = (
+            DragDrop::drag_enter_event(),
+            DragDrop::drag_over_event(),
+            DragDrop::drag_leave_event(),
+            DragDrop::drop_event(),
+        );
+        DragDrop::set_allow_drop(&interactive, allow);
+        Ok(())
+    })
+}
+
 /// The data of the drag event being handled (`DragEnter`, `DragOver`, `Drop` of `DragDrop`, on an
 /// element with `DragDrop.AllowDrop`) as a data object, read with the readers of data objects
 /// within the handler; the caller releases it ([`ferro_data_release`]). Returns its positive ID, or

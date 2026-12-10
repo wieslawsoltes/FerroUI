@@ -3026,6 +3026,21 @@
     "doc": "Starts a drag of the data object `data` from the handler of a `PointerPressed` event (the event that starts the drag), with the effects it allows (`FERRO_DRAG_COPY`, `_MOVE`, `_LINK`, combined): an asynchronous operation whose integer result is the effect the target performed (`0`: the drop was refused or canceled). The drag takes the data over: its ID is no longer valid after the call. [`FERRO_INVALID_STATE`] outside the handler of a pointer press; the operation ends with `0` where the platform has no drag and drop. UI thread only."
    },
    {
+    "name": "ferro_drag_allow",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "allow",
+      "type": "bool"
+     }
+    ],
+    "doc": "Makes `element` a drop target (`allow` true) or not: sets its `DragDrop.AllowDrop`, and registers the routed events of drag and drop (`DragDrop.DragEnter`, `DragDrop.DragOver`, `DragDrop.DragLeave`, `DragDrop.Drop`), which [`ferro_event_id`](crate::ferro_event_id) and [`ferro_subscribe`](crate::ferro_subscribe) then find on any element. Call it before subscribing to those events. UI thread only."
+   },
+   {
     "name": "ferro_event_drag_data",
     "returns": "i64",
     "params": [],
