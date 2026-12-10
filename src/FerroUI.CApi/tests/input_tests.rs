@@ -11,7 +11,7 @@ use ferroui_base::input::{
     PointerType, PointerUpdateKind, PointerWheelEventArgs, RawInputModifiers, TextInputEventArgs,
 };
 use ferroui_base::interactivity::{IRoutedEventArgs, Interactive};
-use ferroui_base::{Point, Upcast, Vector, Visual};
+use ferroui_base::{Point, Vector, Visual};
 use std::ffi::{c_void, CStr};
 use std::sync::Mutex;
 
