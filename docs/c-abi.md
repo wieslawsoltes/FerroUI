@@ -1209,7 +1209,29 @@ for a library built for one application, with the group `values` of its manifest
 What it costs (`cargo bench -p ferroui-capi --no-default-features --features values --bench
 call_overhead`, the `values:` lines):
 
-VALUES_TABLE
+Measured 2026-12-10 on the M1 of the project with the `bench` profile, the median of 9 samples; the machine ran other builds (load 30 to 45), so single numbers moved by up to 40 % between runs: compare the lines of one run.
+
+| Operation | Single calls | One batch |
+| --- | ---: | ---: |
+| 100 writes of `FontSize` | 6.80 us | 6.93 us |
+| 100 reads of `FontSize` | 2.20 us | 2.29 us |
+| one write (`ferro_set_f64` / `ferro_set_value`) | 71.4 ns | 66.1 ns |
+| 100 texts that change (`ferro_set_str` / one batch) | 12.45 us | 12.48 us |
+| the same 100 texts as a frame / one batch | 31.2 us | 12.48 us |
+| raise `Click`: a handler with scalars / with values | 99.2 ns | 137.7 ns |
+| Python (ctypes), a write per value: a call / `set_values` / a kept `ValueBatch` | 1005 ns | 1382 ns / 554 ns |
+
+- **From C and Rust a batch costs what the calls cost**: the setter of the framework is most of a
+  write, and a call is a few nanoseconds of it (section 13.3). A batch is not a faster setter there.
+- **It pays where a call is expensive**: through ctypes a kept batch (`ValueBatch`, the records made
+  once, the values changed in place) writes a value in about half the time of a call; `set_values`,
+  which makes the records again on every call, does not.
+- **Against a frame that changes everything** a batch of the same texts is 2.5 times faster: it
+  writes what it is given, with no reconcile.
+- A handler with values costs about 40 ns more per event than one with scalars (the value of the
+  property, read and given as text, and the arguments of the event); `ferro_subscribe` does not pay it.
+- The existing calls are unchanged within the noise (the overhead of a write of `FontSize` 16.3 ns
+  against 19.3 and 46.4 ns in two runs of main, a read 9.8 ns against 9.7 and 19.5 ns).
 
 The tests are `src/FerroUI.CApi/tests/tagged_tests.rs` and `test_tagged_values` of
 `samples/CApi/abi_test.c`; the Python bindings have `set_values` and `get_values` (the binding test
@@ -1249,5 +1271,20 @@ api->set_f64(text, api->property_id("FontSize", -1), 20);
 What a call through the table costs against a call of the symbol (`call_overhead`, the `table:`
 lines, and `samples/CApi/call_overhead.c`):
 
-TABLE_TABLE
+Measured 2026-12-10 on the M1 of the project with the `bench` profile, the median of 9 samples; the machine ran other builds (load 30 to 45), so single numbers moved by up to 40 % between runs: compare the lines of one run.
+
+| Operation | The symbol | The entry |
+| --- | ---: | ---: |
+| Rust: `ferro_retain` + `ferro_release` (through a pointer) | 10.1 ns | 10.1 ns |
+| Rust: write `FontSize` | 70.1 ns | 76.1 ns |
+| C, three runs: `ferro_retain` + `ferro_release` | 10.9, 13.5, 12.1 ns | 10.1, 14.1, 11.6 ns |
+| Python: `ferro_retain` + `ferro_release`, two runs | 799, 706 ns | 845, 686 ns |
+| Python: resolve the 31 calls of the bindings / take the table with its 168 entries | 201 to 462 us | 34 to 91 us |
+| `ferro_get_api` | | 5.3 ns |
+
+A call through an entry is the call through a resolved symbol: an indirect call either way. The
+table saves the lookups when a library is opened, not anything per call, so the generated bindings
+(which resolve their calls once, lazily for the optional groups) do not switch to it: it would make
+them depend on the group `api`, which a library for one application has only when its manifest
+names it.
 
