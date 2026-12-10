@@ -87,6 +87,8 @@ enum HostSubscriptions {
 }
 
 impl DynamicResourceExpression {
+    // The extension makes the held anchor itself (`with_held_anchor`); only the tests call this.
+    #[cfg(test)]
     pub(crate) fn new(
         resource_key: ResourceKey,
         anchor: Option<DynamicResourceAnchor>,

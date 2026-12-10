@@ -2,7 +2,10 @@
 use crate::{FerroXamlLoader, XamlLoadError};
 use ferroui_base::metadata::IServiceProvider;
 use ferroui_base::{BoxedValue, TypeInfo};
-use std::{cell::RefCell, collections::HashMap, rc::Rc};
+use std::rc::Rc;
+// The tables exist with the constructor-scoped overrides (`hot-reload` turns them on as well).
+#[cfg(any(feature = "runtime-populate", test))]
+use std::{cell::RefCell, collections::HashMap};
 
 pub type PopulateOverride =
     Rc<dyn Fn(Option<&Rc<dyn IServiceProvider>>, &BoxedValue) -> Result<(), XamlLoadError>>;
@@ -17,7 +20,10 @@ ferroui_base::ferro_thread_local! {
 /// Restores the previous override even when construction unwinds. UI-thread only.
 #[must_use]
 pub struct PopulateOverrideGuard {
+    // Only `scoped_populate_override` makes a guard, under the same `cfg`.
+    #[cfg(any(feature = "runtime-populate", test))]
     key: usize,
+    #[cfg(any(feature = "runtime-populate", test))]
     previous: Option<PopulateOverride>,
     _thread: std::marker::PhantomData<Rc<()>>,
 }

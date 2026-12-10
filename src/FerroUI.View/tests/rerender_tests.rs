@@ -12,10 +12,6 @@ use ferroui_controls::{Border, Button, Control, ListBox, StackPanel, TextBlock};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-fn mount(element: impl IntoElement) -> (Ref<Control>, Owner) {
-    element.into_element().mount_root()
-}
-
 fn children(panel: &Ref<Control>) -> Vec<Ref<Control>> {
     panel.cast::<StackPanel>().expect("a panel").children().to_vec().into_iter().collect()
 }

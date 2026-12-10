@@ -1859,6 +1859,10 @@ fn crate_file_with_plan(
     text.push_str("    /// Registers the assets and the compiled markup of the crate. The assembly is made known\n");
     text.push_str("    /// to the asset loader even without assets: a load by URI asks it for the assembly of the\n");
     text.push_str("    /// document.\n");
+    // The `register_types()` of a crate calls `register`, and through it every item of this
+    // module; a crate that registers its types otherwise (a test crate that loads its documents
+    // through the run-time loader) does not, which the generated code cannot know (#2046).
+    text.push_str("    #[allow(dead_code)]\n");
     text.push_str("    pub fn register() {\n");
     text.push_str("        ::ferroui_base::platform::register_assets(ASSEMBLY_NAME, ASSETS);\n");
     text.push_str("        ::ferroui_markup_xaml::FerroXamlLoader::register_compiled_xaml_with_documents(ASSEMBLY_NAME, try_load, PUBLIC_COMPILED_DOCUMENTS);\n");
@@ -1933,6 +1937,46 @@ mod tests {
         assert!(text.contains("= super::compiled_main_window::try_load(service_provider, uri)?"), "{text}");
         assert!(text.contains("\"ferres://Tests/Public.xaml\""), "{text}");
         assert!(text.contains("register_compiled_xaml_with_documents(ASSEMBLY_NAME, try_load, PUBLIC_COMPILED_DOCUMENTS)"), "{text}");
+    }
+
+    /// Not from upstream (#2046): the file a crate includes compiles without a warning in a
+    /// crate that never calls `register` (a test crate): its items are reached through
+    /// `register`, which alone allows `dead_code`. The other `allow` attributes are the ones the
+    /// generator states: the documents a group merges, and the loader of a crate without tables.
+    #[test]
+    fn crate_file_allows_only_what_it_cannot_know() {
+        let module = |name: &str, file: bool| Module {
+            name: name.to_string(),
+            path: PathBuf::from(format!("/out/xaml/{name}.rs")),
+            exported: true,
+            file,
+        };
+        let text = crate_file(
+            "Tests",
+            &[
+                module("compiled_xaml", false),
+                module("compiled_main_window", true),
+            ],
+            &[],
+            &[],
+            &[],
+            &[],
+        );
+        assert!(
+            text.contains("    #[allow(dead_code)]\n    pub fn register() {\n"),
+            "{text}"
+        );
+        let allowed = [
+            "#[allow(dead_code, clippy::approx_constant)]",
+            "    #[allow(unused_variables)]",
+            "    #[allow(dead_code)]",
+        ];
+        for line in text.lines().filter(|line| line.contains("#[allow(")) {
+            assert!(
+                allowed.contains(&line),
+                "an `allow` the generator does not state: {line}\n{text}"
+            );
+        }
     }
 
     /// Not from upstream (#568, step 3): the parts table of a theme the application trims is a

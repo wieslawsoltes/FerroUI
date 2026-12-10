@@ -5,9 +5,9 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use xamlx::ast::{
-    IXamlAstNode, IXamlAstTypeReference, IXamlAstValueNode, IXamlAstVisitor, IXamlLineInfo,
-    XamlAstNodeExtensions, XamlAstObjectNode, XamlAstTextNode, XamlAstXmlDirective,
-    XamlAstXmlTypeReference, XamlValueWithSideEffectNodeBase,
+    IXamlAstNode, IXamlAstTypeReference, IXamlAstValueNode, IXamlAstVisitor, XamlAstNodeExtensions,
+    XamlAstObjectNode, XamlAstTextNode, XamlAstXmlDirective, XamlAstXmlTypeReference,
+    XamlValueWithSideEffectNodeBase,
 };
 use xamlx::exceptions::{XamlError, XamlResult};
 use xamlx::transform::{AstTransformationContext, IXamlAstTransformer};
