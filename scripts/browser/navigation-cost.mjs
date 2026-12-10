@@ -63,7 +63,10 @@ export const BUDGET = {
 };
 
 // Non-vacuous WebGPU budgets for ProGPU browser sites: zero validation errors, zero new pipeline
-// compilations on repeat visits (verifying pipeline caching), and bounded texture allocations.
+// compilations on repeat visits (verifying pipeline caching), and bounded texture allocations. The
+// pipelines a switch is charged with are those its frames make: the idle prewarm of a GPU adapter
+// (src/ProGPU/FerroUI.ProGPU/targets.rs, `schedule_idle_prewarm`) makes pipelines no page asked for
+// yet, between the frames and at times of its own; they are counted apart (`prewarmed`).
 export const WEBGPU_BUDGET = {
     first: {
         Buttons: { validationErrors: 0, textures: 32, texturePixels: 8_000_000 },
@@ -127,7 +130,7 @@ const TIMES = `(() => {
 })()`;
 
 /**
- * Goes through the route `rounds` times and returns `{ rendering, navigations, first, again }`:
+ * Goes through the route `rounds` times and returns `{ rendering, adapter, navigations, first, again }`:
  * every switch (`{ page, visit, frames, shownMs, endedMs, paintedMs, ...counts }`), and for each page of the route the
  * switch that showed it first (`first`; not for the page the site starts on) and the median of the
  * switches that showed it again (`again`).
@@ -159,6 +162,7 @@ export async function measure(site, { rounds = 3, width = 1400, height = 900, an
                 packets: globalThis.__ferrouiProGpuBridge?.packetsSubmitted ?? 0,
                 commands: globalThis.__ferrouiProGpuBridge?.commandsExecuted ?? 0,
                 pipelines: globalThis.__ferrouiProGpuBridge?.pipelinesCreated ?? 0,
+                prewarmed: globalThis.__ferrouiProGpuBridge?.pipelinesPrewarmed ?? 0,
                 shaders: globalThis.__ferrouiProGpuBridge?.shadersCreated ?? 0,
                 textures: globalThis.__ferrouiProGpuBridge?.texturesCreated ?? 0,
                 texturePixels: globalThis.__ferrouiProGpuBridge?.texturePixelsUploaded ?? 0,
@@ -183,7 +187,8 @@ export async function measure(site, { rounds = 3, width = 1400, height = 900, an
                 const bridgeAfter = await readBridge();
                 work = {
                     draws: Math.max(0, bridgeAfter.commands - bridgeBefore.commands),
-                    programs: Math.max(0, bridgeAfter.pipelines - bridgeBefore.pipelines),
+                    programs: Math.max(0, (bridgeAfter.pipelines - bridgeAfter.prewarmed) - (bridgeBefore.pipelines - bridgeBefore.prewarmed)),
+                    prewarmed: Math.max(0, bridgeAfter.prewarmed - bridgeBefore.prewarmed),
                     shaders: Math.max(0, bridgeAfter.shaders - bridgeBefore.shaders),
                     textures: Math.max(0, bridgeAfter.textures - bridgeBefore.textures),
                     texturePixels: Math.max(0, bridgeAfter.texturePixels - bridgeBefore.texturePixels),
@@ -222,6 +227,18 @@ export async function measure(site, { rounds = 3, width = 1400, height = 900, an
             }
         }
         if (page.errors.length) { throw new Error(`the page reported errors: ${page.errors.slice(0, 5).join(" | ").slice(0, 600)}`); }
+        // What the bridge takes the adapter of the page for, and what the adapter says it is: a
+        // software adapter (SwiftShader on a machine without a GPU) prewarms no pipeline.
+        const adapter = isWebGpu ? JSON.parse(await page.evaluate(`(async () => {
+            const info = (await navigator.gpu.requestAdapter())?.info ?? {};
+            const text = [info.vendor, info.architecture, info.device, info.description].join(" ");
+            return JSON.stringify({
+                info: { vendor: info.vendor, architecture: info.architecture, description: info.description, isFallbackAdapter: info.isFallbackAdapter },
+                software: Boolean(info.isFallbackAdapter) || /swiftshader|llvmpipe|lavapipe|software|microsoft basic render|warp/i.test(text),
+                bridge: globalThis.__ferrouiProGpuBridge.isFallbackAdapter(),
+                prewarmed: globalThis.__ferrouiProGpuBridge.pipelinesPrewarmed ?? 0,
+            });
+        })()`)) : null;
 
         const first = {}; const again = {};
         for (const text of ROUTE) {
@@ -229,12 +246,12 @@ export async function measure(site, { rounds = 3, width = 1400, height = 900, an
             if (of("first").length) { first[text] = of("first")[0]; }
             if (of("again").length) {
                 const fields = isWebGpu
-                    ? ["frames", "shownMs", "endedMs", "paintedMs", ...GL_WORK_COUNTS, "packets", "shaders", "bytesUploaded", "validationErrors"]
+                    ? ["frames", "shownMs", "endedMs", "paintedMs", ...GL_WORK_COUNTS, "prewarmed", "packets", "shaders", "bytesUploaded", "validationErrors"]
                     : ["frames", "shownMs", "endedMs", "paintedMs", ...GL_WORK_COUNTS];
                 again[text] = Object.fromEntries(fields.map((name) => [name, median(of("again").map((n) => n[name] ?? 0))]));
             }
         }
-        return { rendering, navigations, first, again };
+        return { rendering, adapter, navigations, first, again };
     } finally {
         await page.close();
         if (address) { fs.rmSync(directory, { recursive: true, force: true }); }
@@ -259,7 +276,7 @@ export function overBudget(result, budget = undefined) {
 
 /** The lines of a table of a result: a row for each page and visit. */
 export function table(result) {
-    const columns = ["frames", "draws", "programs", "textures", "texturePixels", "masks", "maskPixels", "framebufferBinds", "clears", "shownMs", "endedMs", "paintedMs"];
+    const columns = ["frames", "draws", "programs", ...(result.rendering?.kind === "webgpu" ? ["prewarmed"] : []), "textures", "texturePixels", "masks", "maskPixels", "framebufferBinds", "clears", "shownMs", "endedMs", "paintedMs"];
     const rows = [["switch to", ...columns]];
     for (const [visit, label] of [["first", "first visit"], ["again", "shown again"]]) {
         for (const [text, numbers] of Object.entries(result[visit])) { rows.push([`${text}, ${label}`, ...columns.map((name) => String(numbers[name]))]); }
