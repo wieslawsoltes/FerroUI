@@ -4,6 +4,7 @@
 
 mod abi_tests;
 mod collections_tests;
+mod diagnostics_tests;
 mod events_tests;
 mod foreign_tests;
 mod frame_tests;

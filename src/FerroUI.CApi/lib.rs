@@ -56,6 +56,9 @@
 //!   window position, events and close requests ([`ferro_window_on_event`],
 //!   [`ferro_window_on_closing`]), safe areas, and settings such as dark mode and reduced motion
 //!   ([`ferro_system_setting`]).
+//! - **Diagnostics**: the framework's log records through a C sink ([`ferro_log_set_sink`]), where a
+//!   failure was detected ([`ferro_last_error_location`]), DevTools ([`ferro_devtools_attach`]) and
+//!   the layout counters and debug overlays of a window.
 //! - **Callbacks** are a C function pointer and an `int64_t` token ([`FerroEventFn`]), which
 //!   every language can make (a language without closures dispatches on the token), or a
 //!   function with a `void *` and a release function for it ([`FerroEventDataFn`]).
@@ -71,6 +74,8 @@ mod api_ids;
 mod api_types;
 // Lists, items sources, templates, selection and commands (#2071).
 mod collections;
+// The log sink, failure locations, DevTools and performance counters (#2079).
+mod diagnostics;
 mod error;
 mod event_data;
 mod events;
@@ -108,6 +113,12 @@ pub use collections::{
     ferro_list_replace_text, ferro_list_reset, ferro_list_text, ferro_selection_clear, ferro_selection_count,
     ferro_selection_deselect, ferro_selection_index, ferro_selection_select, FerroChildrenFn, FerroCommandFn,
     FerroTemplateFn, FERRO_LIST_KEYS, FERRO_LIST_TEXT,
+};
+pub use diagnostics::{
+    ferro_devtools_attach, ferro_diagnostics_layout, ferro_diagnostics_overlays, ferro_diagnostics_set_overlays,
+    ferro_last_error_location, ferro_log_set_sink, FerroLogFn, FERRO_LOG_DEBUG, FERRO_LOG_ERROR, FERRO_LOG_FATAL,
+    FERRO_LOG_INFORMATION, FERRO_LOG_VERBOSE, FERRO_LOG_WARNING, FERRO_OVERLAY_DIRTY_RECTS, FERRO_OVERLAY_FPS,
+    FERRO_OVERLAY_LAYOUT_TIME, FERRO_OVERLAY_RENDER_TIME,
 };
 pub use error::{ferro_clear_error, ferro_last_error, ferro_last_error_code};
 pub use event_data::{ferro_event_button, ferro_event_key, ferro_event_x, ferro_event_y, ferro_focus};

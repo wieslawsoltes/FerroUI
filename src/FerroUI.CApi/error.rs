@@ -16,6 +16,14 @@ ferroui_base::ferro_thread_local! {
     static LAST_MESSAGE: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
 }
 
+#[cfg(feature = "error-locations")]
+ferroui_base::ferro_thread_local! {
+    /// Where the last error of this thread was made (`Error::new`), until it is recorded.
+    static PENDING_LOCATION: Cell<Option<&'static std::panic::Location<'static>>> = const { Cell::new(None) };
+    /// Where the last failure of this thread was detected (`ferro_last_error_location`), with its NUL.
+    static LAST_LOCATION: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+}
+
 /// A failure of a call: its status code and a message for [`ferro_last_error`].
 #[derive(Debug)]
 pub(crate) struct Error {
@@ -24,8 +32,14 @@ pub(crate) struct Error {
 }
 
 impl Error {
+    /// A failure with its code and message. With the feature `error-locations` it also remembers
+    /// where in the library it was made, for [`ferro_last_error_location`](crate::ferro_last_error_location);
+    /// without it nothing is added to any call site.
     #[cold]
+    #[cfg_attr(feature = "error-locations", track_caller)]
     pub(crate) fn new(code: FerroStatus, message: impl Into<Cow<'static, str>>) -> Self {
+        #[cfg(feature = "error-locations")]
+        let _ = PENDING_LOCATION.try_with(|pending| pending.set(Some(std::panic::Location::caller())));
         Self { code, message: message.into() }
     }
 
@@ -51,6 +65,46 @@ fn record(code: FerroStatus, message: &str) {
         last.extend_from_slice(text.as_bytes());
         last.push(0);
     });
+    #[cfg(feature = "error-locations")]
+    {
+        // A panic has no location of the library: it is recorded with none.
+        let location =
+            if code == FERRO_PANIC { None } else { PENDING_LOCATION.try_with(|pending| pending.take()).ok().flatten() };
+        let _ = LAST_LOCATION.try_with(|last| {
+            let mut last = last.borrow_mut();
+            last.clear();
+            if let Some(location) = location {
+                // The file name without its folders: no path of the machine that built the library.
+                let file = location.file().rsplit(['/', '\\']).next().unwrap_or_default();
+                let _ = std::io::Write::write_fmt(&mut *last, format_args!("{file}:{}", location.line()));
+            }
+            last.push(0);
+        });
+    }
+}
+
+/// Where the last failure of the calling thread was detected, NUL-terminated (empty without the
+/// feature `error-locations`).
+pub(crate) fn last_location() -> *const c_char {
+    static EMPTY: &[u8] = b"\0";
+    #[cfg(feature = "error-locations")]
+    {
+        LAST_LOCATION
+            .try_with(|last| {
+                let last = last.borrow();
+                if last.is_empty() {
+                    EMPTY.as_ptr()
+                } else {
+                    last.as_ptr()
+                }
+            })
+            .unwrap_or(EMPTY.as_ptr())
+            .cast()
+    }
+    #[cfg(not(feature = "error-locations"))]
+    {
+        EMPTY.as_ptr().cast()
+    }
 }
 
 /// The text of a panic payload.
@@ -137,4 +191,6 @@ pub extern "C" fn ferro_last_error_code() -> FerroStatus {
 pub extern "C" fn ferro_clear_error() {
     let _ = LAST_CODE.try_with(|last| last.set(FERRO_OK));
     let _ = LAST_MESSAGE.try_with(|last| last.borrow_mut().clear());
+    #[cfg(feature = "error-locations")]
+    let _ = LAST_LOCATION.try_with(|last| last.borrow_mut().clear());
 }

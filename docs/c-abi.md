@@ -1514,3 +1514,43 @@ element without a window and for an object that is not a window, with the checks
 ranges; the system settings read through the platform settings of the framework, their
 notification, and the thread rule. The screens and the window events need a platform: the C hello
 world and the samples run them on the desktop.
+
+## 25. Diagnostics and logging
+
+What a host needs to find out why something does not work (#2079).
+
+**The log sink.** `ferro_log_set_sink(function, token, minimum_level)` sends the framework's log
+records from a level up (`FERRO_LOG_VERBOSE` `0` to `FERRO_LOG_FATAL` `5`; a failed binding is a
+warning) to a C function:
+
+```c
+typedef int64_t (*FerroLogFn)(int64_t token, int64_t level, const char *area, const char *message);
+```
+
+The area (`Binding`, `Layout`, `Visual`, ...) and the message (its template with the values put
+in) are NUL-terminated and borrowed for the call. Records are logged on any thread, so the function
+is called on any thread. A sink the application set before keeps receiving them; a second call
+replaces the function, and `NULL` takes it out. Any thread.
+
+**Where a failure was detected.** Beside the code (`ferro_last_error_code`) and the message
+(`ferro_last_error`), `ferro_last_error_location()` gives the file and line of the check in the
+library that failed (`values.rs:52`), in a library built with the feature `error-locations`. The
+feature is off by default, so that no call site carries the location; a build for development turns
+it on. It is an empty string without the feature and for a panic.
+
+**DevTools.** `ferro_devtools_attach(element, gesture, length)` attaches the developer tools of
+FerroUI to the window of an element: the gesture (`F12` by default) opens them on the logical and
+visual trees, the properties and their value sources, the routed events and the layout. In a
+library built with the feature `devtools` (which brings `ferroui-diagnostics`); without it the call
+returns `FERRO_NOT_SUPPORTED`.
+
+**Performance counters.** `ferro_diagnostics_layout(element, &passes, &last_ms)` gives the layout
+passes the window has run and the time of the last one; `ferro_diagnostics_set_overlays(element,
+flags)` and `ferro_diagnostics_overlays(element)` set and read the debug overlays of its renderer:
+`FERRO_OVERLAY_FPS`, `FERRO_OVERLAY_DIRTY_RECTS`, `FERRO_OVERLAY_LAYOUT_TIME`,
+`FERRO_OVERLAY_RENDER_TIME`.
+
+**Tests.** `src/FerroUI.CApi/tests/diagnostics_tests.rs`: the sink with its level filter, a
+replaced sink and the sink of before restored; message templates; the location of a failure with
+and without the feature; the window calls refused for an element without a window. `abi_test.c`
+tests the same from C.

@@ -575,6 +575,95 @@
     "doc": "Releases the ID `command`; the controls it is attached to keep it. UI thread only."
    },
    {
+    "name": "ferro_log_set_sink",
+    "returns": "status",
+    "params": [
+     {
+      "name": "function",
+      "type": "callback:FerroLogFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     },
+     {
+      "name": "minimum_level",
+      "type": "i64"
+     }
+    ],
+    "doc": "Sends the log records of the framework from `minimum_level` up (`FERRO_LOG_VERBOSE` to `FERRO_LOG_FATAL`) to `function(token, level, area, message)` (see [`FerroLogFn`]); a sink the application set before keeps receiving them. A second call replaces the function; `NULL` takes it out. Records are logged on any thread, so the function is called on any thread. Any thread."
+   },
+   {
+    "name": "ferro_last_error_location",
+    "returns": "utf8",
+    "params": [],
+    "doc": "Where the library detected the last failure of the calling thread: the file and line of the check in the sources of the library (`values.rs:52`), beside its code ([`ferro_last_error_code`](crate::ferro_last_error_code)) and message ([`ferro_last_error`](crate::ferro_last_error)). NUL-terminated, valid until the next failure on the thread. An empty string in a library built without the feature `error-locations` (which costs nothing then), and for a failure that was a panic. Any thread."
+   },
+   {
+    "name": "ferro_devtools_attach",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "gesture",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Attaches the developer tools to the window of `element`: they open on `gesture` (UTF-8, `length` bytes, negative for NUL-terminated: `F12`, `Ctrl+Shift+D`; `NULL` with `0` for `F12`) and show the logical and visual trees, the properties and their value sources, the routed events and the layout. [`crate::FERRO_NOT_SUPPORTED`] in a library built without the feature `devtools`. UI thread only."
+   },
+   {
+    "name": "ferro_diagnostics_layout",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "passes",
+      "type": "out_i64"
+     },
+     {
+      "name": "last_ms",
+      "type": "out_f64"
+     }
+    ],
+    "doc": "Writes the layout passes the window of `element` has run to `*passes` and the time of the last one in milliseconds to `*last_ms`. UI thread only."
+   },
+   {
+    "name": "ferro_diagnostics_set_overlays",
+    "returns": "status",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     },
+     {
+      "name": "overlays",
+      "type": "i64"
+     }
+    ],
+    "doc": "Sets the debug overlays the renderer of the window of `element` draws: `FERRO_OVERLAY_FPS`, `FERRO_OVERLAY_DIRTY_RECTS`, `FERRO_OVERLAY_LAYOUT_TIME`, `FERRO_OVERLAY_RENDER_TIME`, combined (`0`: none). UI thread only."
+   },
+   {
+    "name": "ferro_diagnostics_overlays",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "element",
+      "type": "handle"
+     }
+    ],
+    "doc": "The debug overlays the renderer of the window of `element` draws, or a negative status. UI thread only."
+   },
+   {
     "name": "ferro_last_error",
     "returns": "utf8",
     "params": [],
@@ -4161,6 +4250,28 @@
     ],
     "doc": "The callback of a command ([`ferro_command_new`]): called on the UI thread with the token of the command and its parameter (the `CommandParameter` of the control when it is an integer, else `0`). For can-execute a result other than `0` means the command can run; for execute the result is ignored."
    },
+   "FerroLogFn": {
+    "returns": "i64",
+    "params": [
+     {
+      "name": "token",
+      "type": "i64"
+     },
+     {
+      "name": "level",
+      "type": "i64"
+     },
+     {
+      "name": "area",
+      "type": "utf8"
+     },
+     {
+      "name": "message",
+      "type": "utf8"
+     }
+    ],
+    "doc": "The function of a log sink ([`ferro_log_set_sink`]): called with its token, the level of the record (`0` verbose to `5` fatal), the area (`Layout`, `Binding`, `Visual`, ...) and the message, both NUL-terminated and borrowed for the call. It is called on the thread that logs, which may be any thread. The result is ignored."
+   },
    "FerroEventFn": {
     "returns": "i64",
     "params": [
@@ -4411,6 +4522,56 @@
     "name": "FERRO_LIST_TEXT",
     "value": 1,
     "doc": "[`ferro_list_new`]: a list of texts."
+   },
+   {
+    "name": "FERRO_LOG_VERBOSE",
+    "value": 0,
+    "doc": "[`ferro_log_set_sink`]: every record."
+   },
+   {
+    "name": "FERRO_LOG_DEBUG",
+    "value": 1,
+    "doc": "Records for debugging."
+   },
+   {
+    "name": "FERRO_LOG_INFORMATION",
+    "value": 2,
+    "doc": "Information."
+   },
+   {
+    "name": "FERRO_LOG_WARNING",
+    "value": 3,
+    "doc": "Warnings: something the application should look at (a binding that failed)."
+   },
+   {
+    "name": "FERRO_LOG_ERROR",
+    "value": 4,
+    "doc": "Errors."
+   },
+   {
+    "name": "FERRO_LOG_FATAL",
+    "value": 5,
+    "doc": "Failures the framework cannot go on after."
+   },
+   {
+    "name": "FERRO_OVERLAY_FPS",
+    "value": 1,
+    "doc": "[`ferro_diagnostics_set_overlays`]: a frames-per-second counter."
+   },
+   {
+    "name": "FERRO_OVERLAY_DIRTY_RECTS",
+    "value": 2,
+    "doc": "The rectangles drawn again in each frame."
+   },
+   {
+    "name": "FERRO_OVERLAY_LAYOUT_TIME",
+    "value": 4,
+    "doc": "A graph of the time of the layout passes."
+   },
+   {
+    "name": "FERRO_OVERLAY_RENDER_TIME",
+    "value": 8,
+    "doc": "A graph of the time of the render passes."
    },
    {
     "name": "FERRO_POINTER_PRESSED",

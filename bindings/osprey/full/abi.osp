@@ -1984,6 +1984,27 @@ extern fn ferro_command_attach(object: int, property: int, command: int) -> int3
 extern fn ferro_command_changed(command: int) -> int32
 // Releases the ID `command`; the controls it is attached to keep it. UI thread only.
 extern fn ferro_command_release(command: int) -> int32
+// Where the library detected the last failure of the calling thread: the file and line of the
+// check in the sources of the library (`values.rs:52`), beside its code
+// ([`ferro_last_error_code`](crate::ferro_last_error_code)) and message
+// ([`ferro_last_error`](crate::ferro_last_error)). NUL-terminated, valid until the next
+// failure on the thread. An empty string in a library built without the feature
+// `error-locations` (which costs nothing then), and for a failure that was a panic. Any
+// thread.
+extern fn ferro_last_error_location() -> string
+// Attaches the developer tools to the window of `element`: they open on `gesture` (UTF-8,
+// `length` bytes, negative for NUL-terminated: `F12`, `Ctrl+Shift+D`; `NULL` with `0` for
+// `F12`) and show the logical and visual trees, the properties and their value sources, the
+// routed events and the layout. [`crate::FERRO_NOT_SUPPORTED`] in a library built without the
+// feature `devtools`. UI thread only.
+extern fn ferro_devtools_attach(element: int, gesture: string, length: int) -> int32
+// Sets the debug overlays the renderer of the window of `element` draws: `FERRO_OVERLAY_FPS`,
+// `FERRO_OVERLAY_DIRTY_RECTS`, `FERRO_OVERLAY_LAYOUT_TIME`, `FERRO_OVERLAY_RENDER_TIME`,
+// combined (`0`: none). UI thread only.
+extern fn ferro_diagnostics_set_overlays(element: int, overlays: int) -> int32
+// The debug overlays the renderer of the window of `element` draws, or a negative status. UI
+// thread only.
+extern fn ferro_diagnostics_overlays(element: int) -> int
 // The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the
 // end; an empty string when none has failed. Successful calls leave it as it is (as `errno`).
 // The text stays valid until the next failure on the thread. Any thread.
@@ -2771,7 +2792,7 @@ fn registerTypes() = 0
 extern fn osprey_ffi_null() -> Ptr
 
 // Not declared, because Osprey cannot pass what they take (a pointer to a result, a buffer,
-// UTF-16, bytes) or return (a string that can be NULL): ferro_app_set_wake, ferro_view_native_handle, ferro_list_insert, ferro_list_reset, ferro_subscribe_data, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_operation_on_complete_data, ferro_operation_str, ferro_operation_bytes, ferro_operation_add_bytes, ferro_signal_table, ferro_screen_rect, ferro_window_position, ferro_window_client_size, ferro_window_safe_area, ferro_resource_find_color, ferro_resource_find_f64, ferro_resource_find_handle, ferro_post_data, ferro_timer_start, ferro_data_add_bytes, ferro_data_bytes, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
+// UTF-16, bytes) or return (a string that can be NULL): ferro_app_set_wake, ferro_view_native_handle, ferro_list_insert, ferro_list_reset, ferro_log_set_sink, ferro_diagnostics_layout, ferro_subscribe_data, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_operation_on_complete_data, ferro_operation_str, ferro_operation_bytes, ferro_operation_add_bytes, ferro_signal_table, ferro_screen_rect, ferro_window_position, ferro_window_client_size, ferro_window_safe_area, ferro_resource_find_color, ferro_resource_find_f64, ferro_resource_find_handle, ferro_post_data, ferro_timer_start, ferro_data_add_bytes, ferro_data_bytes, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
 
 // ---- enumerations ----------------------------------------------------------------------------
 

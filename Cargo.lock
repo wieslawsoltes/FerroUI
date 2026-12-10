@@ -2080,6 +2080,7 @@ dependencies = [
  "ferroui-build",
  "ferroui-controls",
  "ferroui-desktop",
+ "ferroui-diagnostics",
  "ferroui-markup-xaml",
  "ferroui-markup-xaml-loader",
  "ferroui-native",

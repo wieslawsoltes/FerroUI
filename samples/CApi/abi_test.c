@@ -3,7 +3,8 @@
  * with a fallback, timers, the data of the event being handled and the focus, frames, signals
  * shared through memory (section 14), a control written in C (section 15), asynchronous
  * operations (section 20), the platform services (section 21), collections (section 22),
- * themes and resources (section 23) and screens, windows and system settings (section 24). No
+ * themes and resources (section 23), screens, windows and system settings (section 24) and
+ * diagnostics (section 25). No
  * window is opened: the thread is made the UI thread with ferro_init and driven with
  * ferro_run_jobs, so the tests run without a display and without the desktop platform.
  *
@@ -676,6 +677,30 @@ static void test_system(void) {
     CHECK(ferro_system_setting(99) == FERRO_INVALID_ARGUMENT || ferro_system_setting(99) == FERRO_NOT_SUPPORTED);
 }
 
+static int64_t log_records;
+
+static int64_t on_log(int64_t token, int64_t level, const char *area, const char *message) {
+    (void)token;
+    (void)level;
+    (void)area;
+    (void)message;
+    log_records++;
+    return 0;
+}
+
+static void test_diagnostics(void) {
+    CHECK_STATUS(FERRO_OK, ferro_log_set_sink(on_log, 0, FERRO_LOG_WARNING));
+    CHECK_STATUS(FERRO_INVALID_ARGUMENT, ferro_log_set_sink(on_log, 0, 9));
+    CHECK_STATUS(FERRO_OK, ferro_log_set_sink(NULL, 0, FERRO_LOG_VERBOSE));
+    CHECK_STATUS(FERRO_BAD_HANDLE, ferro_release(0));
+    CHECK(ferro_last_error_location() != NULL);
+    FerroHandle button = create("Button");
+    CHECK_STATUS(FERRO_INVALID_STATE, ferro_diagnostics_set_overlays(button, FERRO_OVERLAY_FPS));
+    CHECK_STATUS(FERRO_INVALID_STATE, ferro_devtools_attach(button, NULL, 0));
+    CHECK_STATUS(FERRO_OK, ferro_release(button));
+    CHECK(log_records >= 0);
+}
+
 int main(void) {
     CHECK(ferro_abi_version() == FERRO_ABI_VERSION);
     CHECK(!ferro_is_ui_thread());
@@ -702,6 +727,7 @@ int main(void) {
     test_collections();
     test_theming();
     test_system();
+    test_diagnostics();
 
     if (failures != 0) {
         fprintf(stderr, "abi_test: %d of %d checks failed\n", failures, checks);

@@ -51,6 +51,36 @@
 // [`ferro_list_new`]: a list of texts.
 #define FERRO_LIST_TEXT 1
 
+// [`ferro_log_set_sink`]: every record.
+#define FERRO_LOG_VERBOSE 0
+
+// Records for debugging.
+#define FERRO_LOG_DEBUG 1
+
+// Information.
+#define FERRO_LOG_INFORMATION 2
+
+// Warnings: something the application should look at (a binding that failed).
+#define FERRO_LOG_WARNING 3
+
+// Errors.
+#define FERRO_LOG_ERROR 4
+
+// Failures the framework cannot go on after.
+#define FERRO_LOG_FATAL 5
+
+// [`ferro_diagnostics_set_overlays`]: a frames-per-second counter.
+#define FERRO_OVERLAY_FPS 1
+
+// The rectangles drawn again in each frame.
+#define FERRO_OVERLAY_DIRTY_RECTS 2
+
+// A graph of the time of the layout passes.
+#define FERRO_OVERLAY_LAYOUT_TIME 4
+
+// A graph of the time of the render passes.
+#define FERRO_OVERLAY_RENDER_TIME 8
+
 // A pointer was pressed on the instance.
 #define FERRO_POINTER_PRESSED 1
 
@@ -213,6 +243,12 @@ typedef int64_t (*FerroChildrenFn)(int64_t token, int64_t key);
 // `0`). For can-execute a result other than `0` means the command can run; for execute the result
 // is ignored.
 typedef int64_t (*FerroCommandFn)(int64_t token, int64_t parameter);
+
+// The function of a log sink ([`ferro_log_set_sink`]): called with its token, the level of the
+// record (`0` verbose to `5` fatal), the area (`Layout`, `Binding`, `Visual`, ...) and the message,
+// both NUL-terminated and borrowed for the call. It is called on the thread that logs, which may
+// be any thread. The result is ignored.
+typedef int64_t (*FerroLogFn)(int64_t token, int64_t level, const char *area, const char *message);
 
 // The handler of an event ([`ferro_subscribe`]): called on the UI thread with the token of the
 // subscription, the handle of the object the handler is attached to (borrowed for the call:
@@ -2085,6 +2121,40 @@ FerroStatus ferro_command_changed(int64_t command);
 
 // Releases the ID `command`; the controls it is attached to keep it. UI thread only.
 FerroStatus ferro_command_release(int64_t command);
+
+// Sends the log records of the framework from `minimum_level` up (`FERRO_LOG_VERBOSE` to
+// `FERRO_LOG_FATAL`) to `function(token, level, area, message)` (see [`FerroLogFn`]); a sink the
+// application set before keeps receiving them. A second call replaces the function; `NULL` takes
+// it out. Records are logged on any thread, so the function is called on any thread. Any thread.
+FerroStatus ferro_log_set_sink(FerroLogFn function, int64_t token, int64_t minimum_level);
+
+// Where the library detected the last failure of the calling thread: the file and line of the
+// check in the sources of the library (`values.rs:52`), beside its code
+// ([`ferro_last_error_code`](crate::ferro_last_error_code)) and message
+// ([`ferro_last_error`](crate::ferro_last_error)). NUL-terminated, valid until the next failure on
+// the thread. An empty string in a library built without the feature `error-locations` (which
+// costs nothing then), and for a failure that was a panic. Any thread.
+const char *ferro_last_error_location(void);
+
+// Attaches the developer tools to the window of `element`: they open on `gesture` (UTF-8, `length`
+// bytes, negative for NUL-terminated: `F12`, `Ctrl+Shift+D`; `NULL` with `0` for `F12`) and show
+// the logical and visual trees, the properties and their value sources, the routed events and the
+// layout. [`crate::FERRO_NOT_SUPPORTED`] in a library built without the feature `devtools`. UI
+// thread only.
+FerroStatus ferro_devtools_attach(FerroHandle element, const char *gesture, int64_t length);
+
+// Writes the layout passes the window of `element` has run to `*passes` and the time of the last
+// one in milliseconds to `*last_ms`. UI thread only.
+FerroStatus ferro_diagnostics_layout(FerroHandle element, int64_t *passes, double *last_ms);
+
+// Sets the debug overlays the renderer of the window of `element` draws: `FERRO_OVERLAY_FPS`,
+// `FERRO_OVERLAY_DIRTY_RECTS`, `FERRO_OVERLAY_LAYOUT_TIME`, `FERRO_OVERLAY_RENDER_TIME`, combined
+// (`0`: none). UI thread only.
+FerroStatus ferro_diagnostics_set_overlays(FerroHandle element, int64_t overlays);
+
+// The debug overlays the renderer of the window of `element` draws, or a negative status. UI
+// thread only.
+int64_t ferro_diagnostics_overlays(FerroHandle element);
 
 // The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the end;
 // an empty string when none has failed. Successful calls leave it as it is (as `errno`). The text

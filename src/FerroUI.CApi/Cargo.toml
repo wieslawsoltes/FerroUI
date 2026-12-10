@@ -59,6 +59,13 @@ android = ["desktop", "dep:ferroui-android"]
 # time with the run-time loader. Off by default, so a library of controls built in code does not
 # carry the XAML compiler; without it both functions return `FERRO_NOT_SUPPORTED`.
 markup = ["dep:ferroui-markup-xaml-loader"]
+# `ferro_last_error_location` (#2079, docs/c-abi.md, section 25): each failure remembers where in
+# the library it was detected. Off by default, so that no call site of an error carries it; a build
+# for development turns it on.
+error-locations = []
+# `ferro_devtools_attach` (#2079): the developer tools of FerroUI (`ferroui-diagnostics`) for the
+# windows of a C application. Off by default: without it the call returns `FERRO_NOT_SUPPORTED`.
+devtools = ["desktop", "dep:ferroui-diagnostics"]
 
 [dependencies]
 ferroui-base = { workspace = true }
@@ -67,6 +74,8 @@ ferroui-controls = { workspace = true }
 # already depends on it.
 url = { workspace = true }
 ferroui-desktop = { workspace = true, optional = true }
+# The developer tools (feature `devtools`).
+ferroui-diagnostics = { workspace = true, optional = true }
 ferroui-themes-fluent = { workspace = true, optional = true }
 # The units of the Fluent theme the class entries name (`api_types.rs`), and the parts table the
 # theme is constructed with in the by-use mode.

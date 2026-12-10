@@ -237,7 +237,9 @@ def param_of(text):
 # The callback types added after the list above: the asynchronous operations (#2073).
 CALLBACKS = ("FerroCompletionFn", "FerroCompletionDataFn", "FerroProgressFn",
              # The templates and commands of items controls (#2071).
-             "FerroTemplateFn", "FerroChildrenFn", "FerroCommandFn")
+             "FerroTemplateFn", "FerroChildrenFn", "FerroCommandFn",
+             # The log sink (#2079).
+             "FerroLogFn")
 
 
 # ---- the frame layout ------------------------------------------------------------------------
