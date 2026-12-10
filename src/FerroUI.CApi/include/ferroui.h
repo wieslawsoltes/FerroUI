@@ -2652,8 +2652,8 @@ int64_t ferro_launch_uri(FerroHandle element, const char *uri, int64_t length);
 int64_t ferro_launch_file(FerroHandle element, const char *path, int64_t length);
 
 // Whether the application can show notifications: the notification service of the platform is
-// registered ([`ferro_notifications_register`]) and can show them for this application. UI thread
-// only (`false` elsewhere).
+// registered ([`ferro_notifications_register`]) and can show them for this application. It never
+// fails: `false` off the UI thread. UI thread only.
 bool ferro_notifications_supported(void);
 
 // Sets the notifications of the application up: registers the notification service of the
@@ -3039,7 +3039,8 @@ int64_t ferro_clipboard_get_text(FerroHandle element);
 // Reads the bytes on the clipboard of the window of `element` in the format `kind` and `name`
 // ([`FERRO_FORMAT_APPLICATION`], [`FERRO_FORMAT_PLATFORM`], or `Text` of [`FERRO_FORMAT_UNIVERSAL`]
 // as UTF-8): an asynchronous operation whose result is one item of bytes, or no item when the
-// clipboard has nothing in the format. UI thread only.
+// clipboard has nothing in the format. A negative status at once for an element that is not in a
+// window or a format the kind does not take. UI thread only.
 int64_t ferro_clipboard_get_bytes(FerroHandle element,
                                   int64_t kind,
                                   const char *name,
@@ -3047,12 +3048,13 @@ int64_t ferro_clipboard_get_bytes(FerroHandle element,
 
 // Reads the files and folders on the clipboard of the window of `element`: an asynchronous
 // operation whose result is one text item per file, its local path (its URI when it has none).
-// UI thread only.
+// A negative status at once for an element that is not in a window. UI thread only.
 int64_t ferro_clipboard_get_files(FerroHandle element);
 
 // Reads the formats on the clipboard of the window of `element`: an asynchronous operation whose
 // result is one text item per format, its identifier (`Text`, `File`, an identifier of an
-// application, a name of the platform). UI thread only.
+// application, a name of the platform). A negative status at once for an element that is not in a
+// window. UI thread only.
 int64_t ferro_clipboard_get_formats(FerroHandle element);
 
 // Places the data object `data` ([`ferro_data_new`]) on the clipboard of the window of `element`:
@@ -3062,10 +3064,12 @@ int64_t ferro_clipboard_get_formats(FerroHandle element);
 int64_t ferro_clipboard_set(FerroHandle element, int64_t data);
 
 // Places text (UTF-8, `length` bytes, negative for NUL-terminated) on the clipboard of the window
-// of `element`: [`ferro_clipboard_set`] with a data object of that text. UI thread only.
+// of `element`: [`ferro_clipboard_set`] with a data object of that text. A negative status at once
+// for an element that is not in a window. UI thread only.
 int64_t ferro_clipboard_set_text(FerroHandle element, const char *text, int64_t length);
 
-// Clears the clipboard of the window of `element`: an asynchronous operation. UI thread only.
+// Clears the clipboard of the window of `element`: an asynchronous operation, or a negative status
+// at once for an element that is not in a window. UI thread only.
 int64_t ferro_clipboard_clear(FerroHandle element);
 
 // Starts a drag of the data object `data` from the handler of a `PointerPressed` event (the event
