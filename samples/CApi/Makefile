@@ -19,7 +19,7 @@
 #   make -C samples/CApi test-swift  # the tests of the Swift bindings (no window, no display)
 #   make -C samples/CApi run-zig     # the hello world window in Zig (needs a Zig toolchain, 0.15 or later)
 #   make -C samples/CApi test-zig    # the tests of the Zig bindings (no window, no display)
-#   make -C samples/CApi bench CARGO_FLAGS="--release --no-default-features --features type-tables,values,api-table,lifetimes,assets,host-frames" PROFILE=release
+#   make -C samples/CApi bench CARGO_FLAGS="--release --no-default-features --features type-tables,values,api-table,lifetimes,assets,host-frames,compiled-markup" PROFILE=release
 #                                  # the cost of the calls from C (call_overhead.c)
 #
 # The library is built with cargo first. CARGO_FLAGS go to that build: `--no-default-features
