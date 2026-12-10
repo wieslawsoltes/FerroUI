@@ -14,7 +14,7 @@ use ferroui_base::media::imaging::Bitmap;
 use ferroui_base::media::{
     FontSimulations, FontStretch, FontStyle, FontWeight, GlyphTypeface, IFontMemory, IPlatformTypeface, Typeface,
 };
-use ferroui_base::platform::{IBitmapImpl, ICursorFactory, ICursorImpl, IFontManagerImpl};
+use ferroui_base::platform::{ICursorFactory, ICursorImpl, IFontManagerImpl};
 use ferroui_base::reactive::{IDisposable, Subscription};
 use ferroui_base::utilities::{Locale, ReadOnlyMemory};
 use ferroui_base::{PixelPoint, PixelRect};
