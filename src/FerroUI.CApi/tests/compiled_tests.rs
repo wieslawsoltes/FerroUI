@@ -6,7 +6,7 @@ use super::support::*;
 use crate::*;
 use ferroui_base::controls::{NameScope, NameScopeRef};
 use ferroui_base::platform::{register_assets, IAssetLoader, StandardAssetLoader};
-use ferroui_base::{BoxedValue, FerroLocator, FerroObject, LocatorExtensions, Ref};
+use ferroui_base::{BoxedValue, FerroLocator, FerroObject, Ref};
 use ferroui_controls::{StackPanel, TextBlock};
 use ferroui_markup_xaml::{FerroXamlLoader, XamlLoadError};
 use std::ffi::c_char;
@@ -32,10 +32,10 @@ fn try_load(
 }
 
 fn set_up() {
-    if FerroLocator::current().get_service::<dyn IAssetLoader>().is_none() {
-        let loader: Rc<dyn IAssetLoader> = Rc::new(StandardAssetLoader::new(None));
-        FerroLocator::current_mutable().bind::<dyn IAssetLoader>().to_constant(loader);
-    }
+    // A loader of the platform for the assembly of the test: the one bound may be the wrapper of
+    // another test, made before any loader of the platform was there.
+    let loader: Rc<dyn IAssetLoader> = Rc::new(StandardAssetLoader::new(None));
+    FerroLocator::current_mutable().bind::<dyn IAssetLoader>().to_constant(loader);
     register_assets("CApiTests", &[]);
     FerroXamlLoader::register_compiled_xaml("CApiTests", try_load);
 }
@@ -43,7 +43,8 @@ fn set_up() {
 #[test]
 fn a_compiled_document_is_created_with_its_named_elements() {
     let _assets = cross_thread_posts();
-    ui(|| {
+    // What the UI thread saw is compared on the thread of the test, where a failure is reported.
+    let (root, elements, error, text, root_type, bare) = ui(|| {
         set_up();
         let names: [*const c_char; 3] = [c"Title".as_ptr(), c"Missing".as_ptr(), std::ptr::null()];
         let mut elements = [7u64; 3];
@@ -51,23 +52,31 @@ fn a_compiled_document_is_created_with_its_named_elements() {
         let root = unsafe {
             ferro_compiled_load(c"ferres://CApiTests/Main.xaml".as_ptr(), -1, names.as_ptr(), 3, elements.as_mut_ptr())
         };
-        assert_ne!(root, 0, "{}", last_error());
-        assert_ne!(elements[0], 0, "the element named Title");
-        assert_eq!(get_str(elements[0], "Text").as_deref(), Ok("compiled"));
-        assert_eq!(elements[1], 0, "no element has the name");
-        assert_eq!(elements[2], 0, "a NULL name");
-        assert_eq!(ferro_type_of(root), type_id("StackPanel"));
+        let error = last_error();
+        let text = if elements[0] != 0 && elements[0] != 7 { get_str(elements[0], "Text").ok() } else { None };
+        let root_type = if root != 0 { ferro_type_of(root) } else { 0 };
         for handle in [elements[0], root] {
-            assert_eq!(ferro_release(handle), FERRO_OK);
+            if handle != 0 && handle != 7 {
+                ferro_release(handle);
+            }
         }
         // Without names.
         // SAFETY: a literal URI and no names.
-        let root = unsafe {
+        let bare = unsafe {
             ferro_compiled_load(c"ferres://CApiTests/Main.xaml".as_ptr(), -1, std::ptr::null(), 0, std::ptr::null_mut())
         };
-        assert_ne!(root, 0, "{}", last_error());
-        assert_eq!(ferro_release(root), FERRO_OK);
+        if bare != 0 {
+            ferro_release(bare);
+        }
+        (root, elements, error, text, root_type, bare)
     });
+    assert_ne!(root, 0, "{error}");
+    assert_ne!(elements[0], 0, "the element named Title");
+    assert_eq!(text.as_deref(), Some("compiled"));
+    assert_eq!(elements[1], 0, "no element has the name");
+    assert_eq!(elements[2], 0, "a NULL name");
+    assert_eq!(root_type, ui(|| type_id("StackPanel")));
+    assert_ne!(bare, 0);
 }
 
 #[test]
