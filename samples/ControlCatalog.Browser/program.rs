@@ -567,7 +567,7 @@ fn parse_args(args: &[&str]) -> Option<BrowserPlatformOptions> {
         match BrowserRenderer::parse(&name) {
             Some(renderer) if renderer.is_available() => options.renderer = renderer,
             Some(renderer) => println!(
-                "DemoBrowserPlatformOptions.Renderer: {} is not in this module (built without the feature `vello`)",
+                "DemoBrowserPlatformOptions.Renderer: {} is not in this module (built without its backend feature)",
                 renderer.name()
             ),
             None => {
