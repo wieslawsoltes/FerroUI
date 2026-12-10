@@ -66,8 +66,10 @@ fn a_theme_variant_root_sets_the_variant_of_what_it_holds() {
         assert_eq!(variant(border), "Dark");
         assert_eq!(set_variant(scope, "Light"), FERRO_OK);
         assert_eq!(variant(border), "Light");
-        // Only a theme variant root takes a requested variant.
-        assert_eq!(set_variant(border, "Dark"), FERRO_NOT_FOUND);
+        // An object without the property takes no variant.
+        let brush = create("SolidColorBrush");
+        assert_eq!(set_variant(brush, "Dark"), FERRO_NOT_FOUND);
+        assert_eq!(ferro_release(brush), FERRO_OK);
         assert_eq!(set_variant(scope, ""), FERRO_INVALID_ARGUMENT);
         assert_eq!(set_variant(scope, "HighContrast"), FERRO_NOT_SUPPORTED, "no theme with a high contrast variant");
         assert_eq!(set_variant(0, "Dark") == FERRO_OK, ferroui_controls::Application::current().is_some());
