@@ -170,8 +170,8 @@ mod uikit {
         };
         #[cfg(all(not(ferroui_docsrs), feature = "skia", not(feature = "quartz-metal")))]
         let builder = builder.use_harfbuzz().use_skia();
-        #[cfg(all(not(ferroui_docsrs), not(any(feature = "skia", feature = "quartz-metal"))))]
-        compile_error!("Select an iOS renderer: skia or quartz-metal");
+        // When built with `--no-default-features` (neither `skia` nor `quartz-metal`), the caller
+        // chains an external render backend such as `.use_progpu()` or `.use_progpu_rust()`.
         builder
     }
 
