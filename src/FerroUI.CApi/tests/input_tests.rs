@@ -48,7 +48,7 @@ fn key_event(key: Key, physical: PhysicalKey, down: bool) -> KeyEventArgs {
     args.key_modifiers = KeyModifiers::SHIFT;
     args.key_symbol = Some("A".to_owned());
     let event = if down { InputElement::key_down_event() } else { InputElement::key_up_event() };
-    args.set_routed_event(Some(&event));
+    args.set_routed_event(Some(event));
     args
 }
 
@@ -247,12 +247,12 @@ fn a_class_gets_wheel_text_and_composition_input() {
         assert!(wheel.as_routed_event_args().handled(), "a status of 1 handles the event");
         let mut typed = TextInputEventArgs::new();
         typed.text = Some("ż".to_owned());
-        typed.set_routed_event(Some(&InputElement::text_input_event()));
+        typed.set_routed_event(Some(InputElement::text_input_event()));
         target.raise_event(&typed);
 
         // The input method asks the focused element for its client and composes through it.
         let requested = TextInputMethodClientRequestedEventArgs::new();
-        requested.set_routed_event(Some(&InputElement::text_input_method_client_requested_event()));
+        requested.set_routed_event(Some(InputElement::text_input_method_client_requested_event()));
         target.raise_event(&requested);
         let client = requested.client().expect("the class gives a client");
         assert!(client.supports_preedit());

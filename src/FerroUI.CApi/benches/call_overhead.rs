@@ -620,13 +620,13 @@ fn input() {
         let mut args = KeyEventArgs::new();
         args.key = if i & 1 == 0 { Key::A } else { Key::B };
         args.key_modifiers = KeyModifiers::SHIFT;
-        args.set_routed_event(Some(&event));
+        args.set_routed_event(Some(event));
         args
     };
     let rust_text = TextBlock::new();
     let rust_keys = Rc::new(Cell::new(0u64));
     let counter = rust_keys.clone();
-    rust_text.add_handler(&event, move |_, args: &KeyEventArgs| {
+    rust_text.add_handler(event, move |_, args: &KeyEventArgs| {
         counter.set(counter.get() + (black_box(args.key as u64 + args.key_modifiers.bits() as u64) & 1 | 1));
     });
     let rust = measure(|i| rust_text.raise_event(&args(i)));
