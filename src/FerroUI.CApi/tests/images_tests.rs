@@ -338,7 +338,7 @@ fn a_render_callback_draws_a_bitmap() {
         assert_eq!(ferro_draw_image(1, bitmap, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0), FERRO_INVALID_STATE);
         // The instance that drew it is invalidated by a write (no failure, nothing left locked).
         // SAFETY: one row of 4 bytes.
-        assert_eq!(unsafe { ferro_buffer_write(bitmap, 0, 0, 1, 1, [1u8, 2, 3, 4].as_ptr(), 4) }, FERRO_OK);
+        assert_eq!(unsafe { ferro_buffer_write(bitmap, 0, 0, 1, 1, 4, [1u8, 2, 3, 4].as_ptr()) }, FERRO_OK);
         drop(visual);
         assert_eq!(ferro_release(object), FERRO_OK);
         assert_eq!(ferro_release(bitmap), FERRO_OK);
