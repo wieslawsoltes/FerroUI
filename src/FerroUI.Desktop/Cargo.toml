@@ -43,6 +43,10 @@ text-editor = ["ferroui-native/text-editor"]
 # The AppKit wheel axes of the wheel events on macOS (`ferroui-native/platform-wheel-delta`), for an
 # application that reads `PointerWheelEventArgs::platform_delta`.
 platform-wheel-delta = ["ferroui-native/platform-wheel-delta"]
+# The alerts of the platform for a text-only ContentDialog (#1864): NSAlert sheets on macOS
+# (`ferroui-native/alerts`). Opt-in on the desktop, so an application that does not use them links
+# none of it; without it the dialogs are drawn by the framework.
+alerts = ["ferroui-native/alerts"]
 # The haptic feedback of the platform for the controls (#1837): the Force Touch trackpad on macOS
 # (`ferroui-native/haptics`). Opt-in on the desktop, so an application that plays no haptic feedback
 # links none of it.
