@@ -917,14 +917,14 @@ impl TopLevelImpl {
         {
             let text_menu = self.text_menu.borrow_mut().take();
             if let Some(text_menu) = text_menu {
-                text_menu.hide();
+                ferroui_base::platform::ITextMenuImpl::hide(&*text_menu);
             }
         }
         #[cfg(feature = "platform-menu")]
         {
             let platform_menu = self.platform_menu.borrow_mut().take();
             if let Some(platform_menu) = platform_menu {
-                platform_menu.hide();
+                ferroui_base::platform::IPlatformMenuImpl::hide(&*platform_menu);
             }
         }
     }
