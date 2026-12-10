@@ -445,118 +445,118 @@ fn getIsPointerOver(object) = ferro_get_bool_or(object: object, property: 480, f
 // isTabStop(object: int, value: bool) -> int: sets IsTabStop (Hyperlink, InputElement).
 // Defines the `IsTabStop` property.
 fn isTabStop(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 497, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 498, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getIsTabStop(object: int) -> bool: reads IsTabStop (Hyperlink, InputElement); the fallback
 // of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getIsTabStop(object) = ferro_get_bool_or(object: object, property: 497, fallback: toInt8(0)) != toInt8(0)
+fn getIsTabStop(object) = ferro_get_bool_or(object: object, property: 498, fallback: toInt8(0)) != toInt8(0)
 // getIsTextTrimmed(object: int) -> bool: reads IsTextTrimmed (RichTextBlock, TextBlock); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getIsTextTrimmed(object) = ferro_get_bool_or(object: object, property: 502, fallback: toInt8(0)) != toInt8(0)
+fn getIsTextTrimmed(object) = ferro_get_bool_or(object: object, property: 503, fallback: toInt8(0)) != toInt8(0)
 // isVisible(object: int, value: bool) -> int: sets IsVisible (NativeMenuItem, TableViewColumn,
 // TrayIcon, Visual). Defines the `IsVisible` property.
 fn isVisible(object, value) = {
-    let _ = ferro_set_bool(object: object, property: 509, value: value ? toInt8(1) : toInt8(0))
+    let _ = ferro_set_bool(object: object, property: 510, value: value ? toInt8(1) : toInt8(0))
     object
 }
 // getIsVisible(object: int) -> bool: reads IsVisible (NativeMenuItem, TableViewColumn,
 // TrayIcon, Visual); the fallback of its kind when the read fails (`failure()` tells): a plain
 // value, no Result.
-fn getIsVisible(object) = ferro_get_bool_or(object: object, property: 509, fallback: toInt8(0)) != toInt8(0)
+fn getIsVisible(object) = ferro_get_bool_or(object: object, property: 510, fallback: toInt8(0)) != toInt8(0)
 // letterSpacing(object: int, value: float) -> int: sets LetterSpacing (ContentPresenter,
 // RichEditBox, RichTextBlock, TemplatedControl, TextBlock). Defines the `LetterSpacing`
 // property.
 fn letterSpacing(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 567, value: value)
+    let _ = ferro_set_f64(object: object, property: 568, value: value)
     object
 }
 // getLetterSpacing(object: int) -> float: reads LetterSpacing (ContentPresenter, RichEditBox,
 // RichTextBlock, TemplatedControl, TextBlock); the fallback of its kind when the read fails
 // (`failure()` tells): a plain value, no Result.
-fn getLetterSpacing(object) = ferro_get_f64_or(object: object, property: 567, fallback: 0.0)
+fn getLetterSpacing(object) = ferro_get_f64_or(object: object, property: 568, fallback: 0.0)
 // margin(object: int, value: string) -> int: sets Margin (Block, Layoutable). Defines the
 // `Margin` property.
 fn margin(object, value) = {
-    let _ = ferro_set_str(object: object, property: 583, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 584, text: value, length: -1)
     object
 }
 // getMargin(object: int) -> string: reads Margin (Block, Layoutable); the fallback of its kind
 // when the read fails (`failure()` tells): a plain value, no Result.
-fn getMargin(object) = "${ferro_get_cstr_or(object: object, property: 583, fallback: "")}"
+fn getMargin(object) = "${ferro_get_cstr_or(object: object, property: 584, fallback: "")}"
 // maxHeight(object: int, value: float) -> int: sets MaxHeight (Layoutable, RowDefinition).
 // Defines the `MaxHeight` property.
 fn maxHeight(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 592, value: value)
+    let _ = ferro_set_f64(object: object, property: 593, value: value)
     object
 }
 // getMaxHeight(object: int) -> float: reads MaxHeight (Layoutable, RowDefinition); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getMaxHeight(object) = ferro_get_f64_or(object: object, property: 592, fallback: 0.0)
+fn getMaxHeight(object) = ferro_get_f64_or(object: object, property: 593, fallback: 0.0)
 // maxWidth(object: int, value: float) -> int: sets MaxWidth (ColumnDefinition, Layoutable).
 // Defines the `MaxWidth` property.
 fn maxWidth(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 600, value: value)
+    let _ = ferro_set_f64(object: object, property: 601, value: value)
     object
 }
 // getMaxWidth(object: int) -> float: reads MaxWidth (ColumnDefinition, Layoutable); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getMaxWidth(object) = ferro_get_f64_or(object: object, property: 600, fallback: 0.0)
+fn getMaxWidth(object) = ferro_get_f64_or(object: object, property: 601, fallback: 0.0)
 // minHeight(object: int, value: float) -> int: sets MinHeight (Layoutable, RowDefinition).
 // Defines the `MinHeight` property.
 fn minHeight(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 612, value: value)
+    let _ = ferro_set_f64(object: object, property: 613, value: value)
     object
 }
 // getMinHeight(object: int) -> float: reads MinHeight (Layoutable, RowDefinition); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getMinHeight(object) = ferro_get_f64_or(object: object, property: 612, fallback: 0.0)
+fn getMinHeight(object) = ferro_get_f64_or(object: object, property: 613, fallback: 0.0)
 // minWidth(object: int, value: float) -> int: sets MinWidth (ColumnDefinition, Layoutable).
 // Defines the `MinWidth` property.
 fn minWidth(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 614, value: value)
+    let _ = ferro_set_f64(object: object, property: 615, value: value)
     object
 }
 // getMinWidth(object: int) -> float: reads MinWidth (ColumnDefinition, Layoutable); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getMinWidth(object) = ferro_get_f64_or(object: object, property: 614, fallback: 0.0)
+fn getMinWidth(object) = ferro_get_f64_or(object: object, property: 615, fallback: 0.0)
 // name(object: int, value: string) -> int: sets Name (Application, StyledElement). Defines the
 // `Name` property.
 fn name(object, value) = {
-    let _ = ferro_set_str(object: object, property: 630, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 631, text: value, length: -1)
     object
 }
 // getName(object: int) -> string: reads Name (Application, StyledElement); the fallback of its
 // kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getName(object) = "${ferro_get_cstr_or(object: object, property: 630, fallback: "")}"
+fn getName(object) = "${ferro_get_cstr_or(object: object, property: 631, fallback: "")}"
 // getOffScreenMargin(object: int) -> string: reads OffScreenMargin (Window); the fallback of
 // its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getOffScreenMargin(object) = "${ferro_get_cstr_or(object: object, property: 661, fallback: "")}"
+fn getOffScreenMargin(object) = "${ferro_get_cstr_or(object: object, property: 662, fallback: "")}"
 // opacity(object: int, value: float) -> int: sets Opacity (Brush, DrawingGroup,
 // DropShadowEffectBase, Visual). Defines the `Opacity` property.
 fn opacity(object, value) = {
-    let _ = ferro_set_f64(object: object, property: 667, value: value)
+    let _ = ferro_set_f64(object: object, property: 668, value: value)
     object
 }
 // getOpacity(object: int) -> float: reads Opacity (Brush, DrawingGroup, DropShadowEffectBase,
 // Visual); the fallback of its kind when the read fails (`failure()` tells): a plain value, no
 // Result.
-fn getOpacity(object) = ferro_get_f64_or(object: object, property: 667, fallback: 0.0)
+fn getOpacity(object) = ferro_get_f64_or(object: object, property: 668, fallback: 0.0)
 // opacityMask(object: int, value: string) -> int: sets OpacityMask (DrawingGroup, Visual).
 // Defines the `OpacityMask` property.
 fn opacityMask(object, value) = {
-    let _ = ferro_set_str(object: object, property: 668, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 669, text: value, length: -1)
     object
 }
 // getOpacityMask(object: int) -> string: reads OpacityMask (DrawingGroup, Visual); the
 // fallback of its kind when the read fails (`failure()` tells): a plain value, no Result.
-fn getOpacityMask(object) = "${ferro_get_cstr_or(object: object, property: 668, fallback: "")}"
+fn getOpacityMask(object) = "${ferro_get_cstr_or(object: object, property: 669, fallback: "")}"
 // orientation(object: int, value: Orientation) -> int: sets Orientation (PipsPager,
 // ProgressBar, RefreshVisualizer, ScrollBar, Slider, StackPanel, TickBar, Track,
 // VariableSizedWrapGrid, VirtualizingStackPanel, WrapPanel). Defines the `Orientation`
 // property.
 fn orientation(object, value) = {
-    let _ = ferro_set_str(object: object, property: 670, text: orientationName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 671, text: orientationName(value: value), length: -1)
     object
 }
 // orientationRefreshVisualizerOrientation(object: int, value: RefreshVisualizerOrientation) ->
@@ -564,25 +564,25 @@ fn orientation(object, value) = {
 // StackPanel, TickBar, Track, VariableSizedWrapGrid, VirtualizingStackPanel, WrapPanel).
 // Defines the `Orientation` property.
 fn orientationRefreshVisualizerOrientation(object, value) = {
-    let _ = ferro_set_str(object: object, property: 670, text: refreshVisualizerOrientationName(value: value), length: -1)
+    let _ = ferro_set_str(object: object, property: 671, text: refreshVisualizerOrientationName(value: value), length: -1)
     object
 }
 // ownerObject(object: int, value: int) -> int: sets Owner (DataValidationErrors, WindowBase)
 // to an object; 0 is null.
 fn ownerObject(object, value) = {
-    let _ = ferro_set_handle(object: object, property: 676, value: value)
+    let _ = ferro_set_handle(object: object, property: 677, value: value)
     object
 }
 // padding(object: int, value: string) -> int: sets Padding (ContentPresenter, Decorator, Grid,
 // RichTextBlock, TemplatedControl, TextBlock). Defines the `Padding` property.
 fn padding(object, value) = {
-    let _ = ferro_set_str(object: object, property: 677, text: value, length: -1)
+    let _ = ferro_set_str(object: object, property: 678, text: value, length: -1)
     object
 }
 // getPadding(object: int) -> string: reads Padding (ContentPresenter, Decorator, Grid,
 // RichTextBlock, TemplatedControl, TextBlock); the fallback of its kind when the read fails
 // (`failure()` tells): a plain value, no Result.
-fn getPadding(object) = "${ferro_get_cstr_or(object: object, property: 677, fallback: "")}"
+fn getPadding(object) = "${ferro_get_cstr_or(object: object, property: 678, fallback: "")}"
 // renderTransform(object: int, value: string) -> int: sets RenderTransform (Visual). Defines
 // the `RenderTransform` property.
 fn renderTransform(object, value) = {

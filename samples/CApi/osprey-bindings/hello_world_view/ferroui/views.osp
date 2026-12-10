@@ -138,41 +138,41 @@ fn isEnabled(value) = AttrBool { attrBoolProperty: 445, attrBoolValue: value }
 // isHitTestVisible(value: bool) -> Attr<M>: sets IsHitTestVisible (InputElement).
 fn isHitTestVisible(value) = AttrBool { attrBoolProperty: 455, attrBoolValue: value }
 // isTabStop(value: bool) -> Attr<M>: sets IsTabStop (Hyperlink, InputElement).
-fn isTabStop(value) = AttrBool { attrBoolProperty: 497, attrBoolValue: value }
+fn isTabStop(value) = AttrBool { attrBoolProperty: 498, attrBoolValue: value }
 // isVisible(value: bool) -> Attr<M>: sets IsVisible (NativeMenuItem, TableViewColumn,
 // TrayIcon, Visual).
-fn isVisible(value) = AttrBool { attrBoolProperty: 509, attrBoolValue: value }
+fn isVisible(value) = AttrBool { attrBoolProperty: 510, attrBoolValue: value }
 // letterSpacing(value: float) -> Attr<M>: sets LetterSpacing (ContentPresenter, RichEditBox,
 // RichTextBlock, TemplatedControl, TextBlock).
-fn letterSpacing(value) = AttrNumber { attrNumberProperty: 567, attrNumberValue: value }
+fn letterSpacing(value) = AttrNumber { attrNumberProperty: 568, attrNumberValue: value }
 // margin(value: string) -> Attr<M>: sets Margin (Block, Layoutable).
-fn margin(value) = AttrText { attrTextProperty: 583, attrTextValue: value }
+fn margin(value) = AttrText { attrTextProperty: 584, attrTextValue: value }
 // maxHeight(value: float) -> Attr<M>: sets MaxHeight (Layoutable, RowDefinition).
-fn maxHeight(value) = AttrNumber { attrNumberProperty: 592, attrNumberValue: value }
+fn maxHeight(value) = AttrNumber { attrNumberProperty: 593, attrNumberValue: value }
 // maxWidth(value: float) -> Attr<M>: sets MaxWidth (ColumnDefinition, Layoutable).
-fn maxWidth(value) = AttrNumber { attrNumberProperty: 600, attrNumberValue: value }
+fn maxWidth(value) = AttrNumber { attrNumberProperty: 601, attrNumberValue: value }
 // minHeight(value: float) -> Attr<M>: sets MinHeight (Layoutable, RowDefinition).
-fn minHeight(value) = AttrNumber { attrNumberProperty: 612, attrNumberValue: value }
+fn minHeight(value) = AttrNumber { attrNumberProperty: 613, attrNumberValue: value }
 // minWidth(value: float) -> Attr<M>: sets MinWidth (ColumnDefinition, Layoutable).
-fn minWidth(value) = AttrNumber { attrNumberProperty: 614, attrNumberValue: value }
+fn minWidth(value) = AttrNumber { attrNumberProperty: 615, attrNumberValue: value }
 // name(value: string) -> Attr<M>: sets Name (Application, StyledElement).
-fn name(value) = AttrText { attrTextProperty: 630, attrTextValue: value }
+fn name(value) = AttrText { attrTextProperty: 631, attrTextValue: value }
 // opacity(value: float) -> Attr<M>: sets Opacity (Brush, DrawingGroup, DropShadowEffectBase,
 // Visual).
-fn opacity(value) = AttrNumber { attrNumberProperty: 667, attrNumberValue: value }
+fn opacity(value) = AttrNumber { attrNumberProperty: 668, attrNumberValue: value }
 // opacityMask(value: string) -> Attr<M>: sets OpacityMask (DrawingGroup, Visual).
-fn opacityMask(value) = AttrText { attrTextProperty: 668, attrTextValue: value }
+fn opacityMask(value) = AttrText { attrTextProperty: 669, attrTextValue: value }
 // orientation(value: Orientation) -> Attr<M>: sets Orientation (PipsPager, ProgressBar,
 // RefreshVisualizer, ScrollBar, Slider, StackPanel, TickBar, Track, VariableSizedWrapGrid,
 // VirtualizingStackPanel, WrapPanel).
-fn orientation(value) = AttrText { attrTextProperty: 670, attrTextValue: orientationName(value: value) }
+fn orientation(value) = AttrText { attrTextProperty: 671, attrTextValue: orientationName(value: value) }
 // orientationRefreshVisualizerOrientation(value: RefreshVisualizerOrientation) -> Attr<M>:
 // sets Orientation (PipsPager, ProgressBar, RefreshVisualizer, ScrollBar, Slider, StackPanel,
 // TickBar, Track, VariableSizedWrapGrid, VirtualizingStackPanel, WrapPanel).
-fn orientationRefreshVisualizerOrientation(value) = AttrText { attrTextProperty: 670, attrTextValue: refreshVisualizerOrientationName(value: value) }
+fn orientationRefreshVisualizerOrientation(value) = AttrText { attrTextProperty: 671, attrTextValue: refreshVisualizerOrientationName(value: value) }
 // padding(value: string) -> Attr<M>: sets Padding (ContentPresenter, Decorator, Grid,
 // RichTextBlock, TemplatedControl, TextBlock).
-fn padding(value) = AttrText { attrTextProperty: 677, attrTextValue: value }
+fn padding(value) = AttrText { attrTextProperty: 678, attrTextValue: value }
 // renderTransform(value: string) -> Attr<M>: sets RenderTransform (Visual).
 fn renderTransform(value) = AttrText { attrTextProperty: 778, attrTextValue: value }
 // renderTransformOrigin(value: string) -> Attr<M>: sets RenderTransformOrigin (Visual).

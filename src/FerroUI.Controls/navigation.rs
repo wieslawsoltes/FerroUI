@@ -611,13 +611,13 @@ pub(crate) fn register_value_type_table() {
 
 impl ferroui_base::data::core::ValueTypeRegistration for NavigationMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<NavigationMode>();
+        ValueTypes::register_nullable_enum::<NavigationMode>();
     }
 }
 
 impl ferroui_base::data::core::ValueTypeRegistration for NavigationCacheMode {
     fn register_value_conversions() {
-        ValueTypes::register_nullable::<NavigationCacheMode>();
+        ValueTypes::register_nullable_enum::<NavigationCacheMode>();
     }
 }
 
