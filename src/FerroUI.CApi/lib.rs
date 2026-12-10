@@ -48,6 +48,8 @@
 //! - **Host integration**: assets of URI schemes of the host ([`ferro_asset_scheme`]), frames paced
 //!   by the host and its clock ([`ferro_app_frames_from_host`]), and the host-driven mode on iOS and
 //!   in the browser (`FERRO_VIEW_UIVIEW`, `FERRO_VIEW_BROWSER`).
+//! - **Compiled markup** ([`ferro_compiled_load`]): documents compiled into a library for one
+//!   application, created by URI with their named elements.
 //! - **Function table** ([`ferro_get_api`]): one versioned, append-only table of every call of the
 //!   library for a binding that opens it at run time, with what the library has (feature
 //!   discovery).
@@ -58,6 +60,9 @@
 #![allow(clippy::missing_safety_doc)]
 
 mod app;
+// Compiled markup through the ABI (#2114), behind the feature `compiled-markup`.
+#[cfg(feature = "compiled-markup")]
+mod compiled;
 // Assets served by the host (#2113), behind the feature `assets`.
 #[cfg(feature = "assets")]
 mod assets;
@@ -112,6 +117,8 @@ pub use assets::{
 };
 #[cfg(feature = "host-frames")]
 pub use host_frames::{ferro_app_frame, ferro_app_frames_from_host, ferro_app_set_clock, ferro_app_wants_frame, FerroClockFn};
+#[cfg(feature = "compiled-markup")]
+pub use compiled::ferro_compiled_load;
 pub use app::{ferro_app_run, ferro_close, ferro_quit, ferro_show};
 pub use hosted::{
     ferro_app_init_hosted, ferro_app_loop_kind, ferro_app_next_wake, ferro_app_pump, ferro_app_set_wake,

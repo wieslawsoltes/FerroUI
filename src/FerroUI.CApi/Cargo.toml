@@ -27,7 +27,7 @@ path = "lib.rs"
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [features]
-default = ["desktop", "type-tables", "values", "api-table", "lifetimes", "assets", "host-frames"]
+default = ["desktop", "type-tables", "values", "api-table", "lifetimes", "assets", "host-frames", "compiled-markup"]
 # The tables of every type (`ferroui-base/full-reflection`): every class, property and event is found
 # by name from the start (`ferro_type_id`), and markup can name any type. Without it (the by-use
 # mode, docs/c-abi.md, section 16) a class is known once it is registered by its entry
@@ -80,6 +80,10 @@ assets = ["dep:url"]
 # Frames paced by the host and its clock (#2113, section 29): `ferro_app_frames_from_host`,
 # `ferro_app_frame`, `ferro_app_set_clock`. With the group `host` of a manifest.
 host-frames = ["ferroui-base/host-frames"]
+# Compiled markup through the ABI (#2114, docs/c-abi.md, section 30): `ferro_compiled_load`
+# creates a document compiled into a library for one application (`scripts/capi/app_library.py`,
+# the `markup` of its manifest) with its named elements. With the group `compiled` of a manifest.
+compiled-markup = ["dep:ferroui-markup-xaml"]
 # The host-driven mode on iOS (#2113, section 29): the platform of `ferroui-ios` set up without an
 # application delegate, and views (`FERRO_VIEW_UIVIEW`) in the host's view hierarchy.
 ios = ["desktop", "dep:ferroui-ios", "dep:objc2"]

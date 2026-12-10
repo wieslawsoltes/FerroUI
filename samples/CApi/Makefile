@@ -3,6 +3,7 @@
 #   make -C samples/CApi run       # the hello world window (the library with the desktop platform)
 #   make -C samples/CApi run-gauge # a window with gauges, a control written in C (gauge.h)
 #   make -C samples/CApi test      # the C tests of the ABI (no window, no display)
+#   make -C samples/CApi run-compiled # compiled markup in the library of compiled.ferroui.json (macOS)
 #   make -C samples/CApi run-cpp   # the hello world window in C++, over the generated bindings
 #   make -C samples/CApi test-cpp  # the tests of the C++ bindings (no window, no display)
 #   make -C samples/CApi bench-cpp # the cost of the C++ bindings against the C calls
@@ -51,7 +52,7 @@ GO_ENV = CGO_ENABLED=1 CGO_CFLAGS="-I$(INCLUDE)" CGO_LDFLAGS="-L$(LIBDIR) -lferr
 WARNINGS := -Wall -Wextra -Werror
 LIBS := -L$(LIBDIR) -lferroui_capi -Wl,-rpath,$(LIBDIR) -lpthread
 
-.PHONY: all library run run-gauge run-cpp run-go run-dart run-csharp run-python run-swift run-zig test test-cpp test-go test-dart test-csharp test-python test-swift test-zig bench bench-cpp clean
+.PHONY: all library run run-compiled run-gauge run-cpp run-go run-dart run-csharp run-python run-swift run-zig test test-cpp test-go test-dart test-csharp test-python test-swift test-zig bench bench-cpp clean
 
 all: $(OUT)/hello_world $(OUT)/gauge $(OUT)/abi_test
 
@@ -139,3 +140,18 @@ bench-cpp: $(OUT)/call_overhead_cpp
 
 clean:
 	rm -rf $(OUT)
+
+# Compiled markup (docs/c-abi.md, section 30): the library of compiled.ferroui.json, with the
+# documents of its manifest compiled into it, built by scripts/capi/app_library.py (macOS).
+COMPILED_LIBRARY := $(OUT)/compiled-library
+
+$(COMPILED_LIBRARY)/libferroui_capi.dylib: compiled.ferroui.json compiled/Main.xaml
+	mkdir -p $(OUT)
+	cd $(ROOT) && $(PYTHON) scripts/capi/app_library.py samples/CApi/compiled.ferroui.json --out $(COMPILED_LIBRARY) --build
+
+$(OUT)/compiled: compiled.c $(INCLUDE)/ferroui.h $(INCLUDE)/ferroui_helpers.h $(COMPILED_LIBRARY)/libferroui_capi.dylib
+	$(CC) $(CFLAGS) $(WARNINGS) -I$(INCLUDE) -I$(COMPILED_LIBRARY) $< -o $@ -L$(COMPILED_LIBRARY) -lferroui_capi -Wl,-rpath,$(COMPILED_LIBRARY)
+
+run-compiled: $(OUT)/compiled
+	$(OUT)/compiled
+

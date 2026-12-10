@@ -39,6 +39,8 @@ OPTIONAL_GROUPS = {
     "assets": ("ferro_asset_",),
     # Frames paced by the host and its clock (section 29, #2113).
     "host": ("ferro_app_frames_from_host", "ferro_app_frame", "ferro_app_wants_frame", "ferro_app_set_clock"),
+    # Compiled markup (section 30, #2114): a manifest with `markup` has it.
+    "compiled": ("ferro_compiled_load",),
 }
 
 # The Cargo feature of `ferroui-capi` of each optional group.
@@ -48,6 +50,7 @@ GROUP_FEATURES = {
     "lifetimes": "lifetimes",
     "assets": "assets",
     "host": "host-frames",
+    "compiled": "compiled-markup",
 }
 
 
@@ -99,7 +102,12 @@ class AppSelection:
                 self.classes.append(name)
         self.classes.sort()
         self.entries = [by_name[name]["entry"] for name in self.classes if by_name[name].get("entry")]
-        groups = manifest.get("abi", sorted(GROUPS))
+        groups = list(manifest.get("abi", sorted(GROUPS)))
+        # Markup compiled into the library (section 30): the documents of the manifest, which the
+        # call that creates them comes with.
+        self.markup = sorted(manifest.get("markup", []))
+        if self.markup and "compiled" not in groups:
+            groups.append("compiled")
         known = set(GROUPS) | set(OPTIONAL_GROUPS)
         unknown = set(groups) - known
         if unknown:
@@ -109,10 +117,14 @@ class AppSelection:
         self.features = sorted(GROUP_FEATURES[group] for group in self.groups if group in GROUP_FEATURES)
         self.functions = sorted(function["name"] for function in model["abi"]["functions"]
                                 if group_of(function["name"]) in ("core", *self.groups))
-        self.exports = sorted(self.functions + self.entries)
+        # The library registers its compiled documents with this export (`ferroui_app.h`).
+        self.exports = sorted(self.functions + self.entries + (["ferro_app_register_markup"] if self.markup else []))
         # The model the IDs come from, the classes and the calls: what a binding and a library of
         # the selection have to agree on.
+        # The documents of compiled markup count only for a manifest that has them, so the
+        # fingerprints of the others stay.
+        markup = ["markup", *self.markup] if self.markup else []
         self.fingerprint = fnv1a("\n".join(["model", str(model["fingerprint"]), "classes", *self.classes,
-                                            "groups", *self.groups]))
+                                            "groups", *self.groups, *markup]))
         if self.fingerprint == 0:
             self.fingerprint = 1  # 0 is the library of every class and call
