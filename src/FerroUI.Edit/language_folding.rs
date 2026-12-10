@@ -1,5 +1,7 @@
+#[cfg(test)]
+use ferroui_edit_core::document::TextSnapshot;
 use ferroui_edit_core::document::{
-    DocumentChangeEventArgs, ILineTracker, LiveDocumentLine, TextDocument, TextSnapshot,
+    DocumentChangeEventArgs, ILineTracker, LiveDocumentLine, TextDocument,
 };
 use ferroui_edit_core::folding::NewFolding;
 use ferroui_textmate::{FoldMarker, FoldingRules};
