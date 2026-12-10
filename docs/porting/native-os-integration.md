@@ -134,8 +134,9 @@ The core (#1829) is in place:
 - **Override.** An application overrides a setting by registering its own
   `IPlatformAccessibilitySettings` (wrapping the platform's) before its windows are made.
 - **Property changes.** A change of `IsTextScaleFactorEnabled` lays the text out again through
-  class handlers of the text classes that enabling adds, so the change handlers of the text
-  classes, which every application links, do not name the property.
+  class handlers of the text classes, so the change handlers of the text classes, which every
+  application links, do not name the property. The first top level of a thread that follows the
+  settings adds them for that thread: properties and their class handlers belong to a thread.
 - **Later.** The platform readers (#1830 to #1833); `RichEditBox` documents keep the sizes of their
   character formats; contrast `More` is reported but no theme reacts to it yet.
 
