@@ -273,8 +273,8 @@ ferroui_base::ferro_thread_local! {
 }
 
 /// Whether the application can show notifications: the notification service of the platform is
-/// registered ([`ferro_notifications_register`]) and can show them for this application. UI thread
-/// only (`false` elsewhere).
+/// registered ([`ferro_notifications_register`]) and can show them for this application. It never
+/// fails: `false` off the UI thread. UI thread only.
 #[no_mangle]
 pub extern "C" fn ferro_notifications_supported() -> bool {
     guard(false, || thread::check().is_ok() && AppNotificationManager::is_supported())
