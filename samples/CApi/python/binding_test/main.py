@@ -210,6 +210,29 @@ def test_data():
     check(release(data) == 0, "released")
 
 
+def test_lists():
+    """A list of keys feeding a list box, and its selection (docs/c-abi.md, section 22)."""
+    import ctypes as c
+
+    fn, i64, s32, h = _ferroui._fn, _ferroui._I, _ferroui._S, _ferroui._H
+    new = fn("ferro_list_new", i64, i64)
+    insert = fn("ferro_list_insert", s32, i64, i64, c.POINTER(i64), i64)
+    key = fn("ferro_list_key", i64, i64, i64)
+    set_list = fn("ferro_items_set_list", s32, h, i64)
+    select = fn("ferro_selection_select", s32, h, i64)
+    index = fn("ferro_selection_index", i64, h, i64)
+    release = fn("ferro_list_release", s32, i64)
+    keys = (i64 * 3)(10, 20, 30)
+    items = new(0)
+    check(insert(items, 0, keys, 3) == 0, "keys inserted")
+    box = _ferroui.ListBox()
+    check(set_list(box.handle, items) == 0, "the list in a list box")
+    check(select(box.handle, 2) == 0, "selected")
+    check(key(items, index(box.handle, 0)) == 30, "the key of the selected item")
+    check(release(items) == 0, "the ID released")
+    box.release()
+
+
 if __name__ == "__main__":
     init()
     check_library()
@@ -219,6 +242,7 @@ if __name__ == "__main__":
     test_wrappers()
     test_events()
     test_errors()
+    test_lists()
     test_data()
     test_operations()
     if os.environ.get("FERROUI_MARKUP") == "1":

@@ -179,6 +179,23 @@ static void test_data() {
     CHECK(ferro_data_release(data) == FERRO_OK);
 }
 
+// A list of keys feeding a list box, and its selection (docs/c-abi.md, section 22).
+static void test_lists() {
+    std::int64_t list = ferro_list_new(FERRO_LIST_KEYS);
+    CHECK(list > 0);
+    const std::int64_t keys[3] = {10, 20, 30};
+    CHECK(ferro_list_insert(list, 0, keys, 3) == FERRO_OK);
+    FerroHandle box = ferro_create(ferro_type_id("ListBox", -1));
+    CHECK(box != 0);
+    CHECK(ferro_items_set_list(box, list) == FERRO_OK);
+    CHECK(ferro_list_move(list, 2, 0) == FERRO_OK);
+    CHECK(ferro_selection_select(box, 1) == FERRO_OK);
+    CHECK(ferro_selection_count(box) == 1);
+    CHECK(ferro_list_key(list, ferro_selection_index(box, 0)) == 10);
+    CHECK(ferro_list_release(list) == FERRO_OK);
+    CHECK(ferro_release(box) == FERRO_OK);
+}
+
 int main() {
     if (ferro_init() != FERRO_OK) {
         std::fprintf(stderr, "ferro_init: %s\n", ferro_last_error());
@@ -192,6 +209,7 @@ int main() {
         test_handles();
         test_events();
         test_errors();
+        test_lists();
         test_data();
         test_operations();
     } catch (const std::exception& error) {
