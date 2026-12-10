@@ -521,7 +521,8 @@ private let ferroLastErrorCode = Library.function("ferro_last_error_code", (@con
 private let ferroBitmapCreate = Library.function(
     "ferro_bitmap_create", (@convention(c) (Int32, Int32, Int32, Int32) -> UInt64).self)
 private let ferroBitmapFromPixels = Library.function(
-    "ferro_bitmap_from_pixels", (@convention(c) (Int32, Int32, Int32, Int32, UnsafePointer<UInt8>?, Int32) -> UInt64).self)
+    "ferro_bitmap_from_pixels",
+    (@convention(c) (Int32, Int32, Int32, Int32, Int32, UnsafePointer<UInt8>?, Int64) -> UInt64).self)
 private let ferroBitmapDecode = Library.function(
     "ferro_bitmap_decode", (@convention(c) (UnsafePointer<UInt8>?, Int64, Int32) -> UInt64).self)
 private let ferroBitmapPixelWidth = Library.function("ferro_bitmap_pixel_width", (@convention(c) (UInt64) -> Int64).self)
@@ -533,10 +534,10 @@ private let ferroBufferRelease = Library.function("ferro_buffer_release", (@conv
 private let ferroBufferGeneration = Library.function("ferro_buffer_generation", (@convention(c) (UInt64) -> Int64).self)
 private let ferroBufferRead = Library.function(
     "ferro_buffer_read",
-    (@convention(c) (UInt64, Int32, Int32, Int32, Int32, Int32, UnsafeMutablePointer<UInt8>?) -> Int32).self)
+    (@convention(c) (UInt64, Int32, Int32, Int32, Int32, Int32, UnsafeMutablePointer<UInt8>?, Int64) -> Int32).self)
 private let ferroBufferWrite = Library.function(
     "ferro_buffer_write",
-    (@convention(c) (UInt64, Int32, Int32, Int32, Int32, Int32, UnsafePointer<UInt8>?) -> Int32).self)
+    (@convention(c) (UInt64, Int32, Int32, Int32, Int32, Int32, UnsafePointer<UInt8>?, Int64) -> Int32).self)
 
 private func ferroIssued(_ handle: UInt64) throws -> UInt64 {
     if handle == 0 { throw FerroError(status: Int64(ferroLastErrorCode()), message: lastError()) }
@@ -570,7 +571,7 @@ public struct Bitmap: FerroObjectProtocol, Hashable {
     /// A bitmap with a copy of `pixels`, rows `stride` bytes apart.
     public static func fromPixels(width: Int32, height: Int32, pixels: [UInt8], stride: Int32, format: Int32 = bgra8888,
                                   alpha: Int32 = premul) throws -> Bitmap {
-        let handle = pixels.withUnsafeBufferPointer { ferroBitmapFromPixels(width, height, format, alpha, $0.baseAddress, stride) }
+        let handle = pixels.withUnsafeBufferPointer { ferroBitmapFromPixels(width, height, format, alpha, stride, $0.baseAddress, Int64($0.count)) }
         return Bitmap(handle: try ferroIssued(handle))
     }
 
@@ -592,7 +593,7 @@ public struct Bitmap: FerroObjectProtocol, Hashable {
 
     /// Copies `pixels` into a rectangle (one copy, a lock and a release).
     public func writePixels(x: Int32, y: Int32, width: Int32, height: Int32, pixels: [UInt8], stride: Int32) throws {
-        let status = pixels.withUnsafeBufferPointer { ferroBufferWrite(handle, x, y, width, height, stride, $0.baseAddress) }
+        let status = pixels.withUnsafeBufferPointer { ferroBufferWrite(handle, x, y, width, height, stride, $0.baseAddress, Int64($0.count)) }
         try ferroCheck(status)
     }
 
@@ -600,7 +601,7 @@ public struct Bitmap: FerroObjectProtocol, Hashable {
     public func readPixels(x: Int32, y: Int32, width: Int32, height: Int32, stride: Int32) throws -> [UInt8] {
         var pixels = [UInt8](repeating: 0, count: Int(stride) * Int(height))
         let status = pixels.withUnsafeMutableBufferPointer {
-            ferroBufferRead(handle, x, y, width, height, stride, $0.baseAddress)
+            ferroBufferRead(handle, x, y, width, height, stride, $0.baseAddress, Int64($0.count))
         }
         try ferroCheck(status)
         return pixels

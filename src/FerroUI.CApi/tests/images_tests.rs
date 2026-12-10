@@ -151,26 +151,30 @@ fn pixels_are_copied_in_and_out_of_a_rectangle() {
         let pixels: Vec<u8> = (1..=16).collect();
         // Two pixels wide and two high, rows 8 bytes apart.
         // SAFETY: two rows of 8 bytes.
-        let written = unsafe { ferro_buffer_write(bitmap, 1, 1, 2, 2, 8, pixels.as_ptr()) };
+        let written = unsafe { ferro_buffer_write(bitmap, 1, 1, 2, 2, 8, pixels.as_ptr(), 16) };
         assert_eq!(written, FERRO_OK, "{}", last_error());
         assert_eq!(ferro_buffer_generation(bitmap), 2, "a copy in is a write");
         let mut read = vec![0u8; 16];
         // SAFETY: two rows of 8 bytes.
-        let code = unsafe { ferro_buffer_read(bitmap, 1, 1, 2, 2, 8, read.as_mut_ptr()) };
+        let code = unsafe { ferro_buffer_read(bitmap, 1, 1, 2, 2, 8, read.as_mut_ptr(), 16) };
         assert_eq!(code, FERRO_OK, "{}", last_error());
         assert_eq!(read, pixels);
         // The pixel left of the rectangle was not written.
         let mut left = [9u8; 4];
         // SAFETY: one row of 4 bytes.
-        assert_eq!(unsafe { ferro_buffer_read(bitmap, 0, 1, 1, 1, 4, left.as_mut_ptr()) }, FERRO_OK);
+        assert_eq!(unsafe { ferro_buffer_read(bitmap, 0, 1, 1, 1, 4, left.as_mut_ptr(), 4) }, FERRO_OK);
         assert_eq!(left, [0, 0, 0, 0]);
-        // A rectangle outside the bitmap, a stride shorter than a row, no pixels.
+        // A rectangle outside the bitmap, a stride shorter than a row, fewer bytes than the
+        // rectangle (the last row needs only its 8: 15 are short, 16 are enough), no pixels.
         // SAFETY: the calls fail before they read.
         unsafe {
-            assert_eq!(ferro_buffer_read(bitmap, 3, 3, 2, 2, 8, read.as_mut_ptr()), FERRO_INVALID_ARGUMENT);
-            assert_eq!(ferro_buffer_read(bitmap, 0, 0, 2, 2, 4, read.as_mut_ptr()), FERRO_BUFFER_TOO_SMALL);
-            assert_eq!(ferro_buffer_write(bitmap, 0, 0, 1, 1, 4, std::ptr::null()), FERRO_NULL_POINTER);
+            assert_eq!(ferro_buffer_read(bitmap, 3, 3, 2, 2, 8, read.as_mut_ptr(), 16), FERRO_INVALID_ARGUMENT);
+            assert_eq!(ferro_buffer_read(bitmap, 0, 0, 2, 2, 4, read.as_mut_ptr(), 16), FERRO_BUFFER_TOO_SMALL);
+            assert_eq!(ferro_buffer_read(bitmap, 0, 0, 2, 2, 8, read.as_mut_ptr(), 15), FERRO_BUFFER_TOO_SMALL);
+            assert_eq!(ferro_buffer_write(bitmap, 0, 0, 2, 2, 8, pixels.as_ptr(), 15), FERRO_BUFFER_TOO_SMALL);
+            assert_eq!(ferro_buffer_write(bitmap, 0, 0, 1, 1, 4, std::ptr::null(), 4), FERRO_NULL_POINTER);
         }
+        assert_eq!(ferro_buffer_generation(bitmap), 2, "a refused copy writes nothing");
         // A failed copy leaves no lock behind.
         // SAFETY: a NULL description is allowed.
         let lock = unsafe { ferro_buffer_lock(bitmap, FERRO_BUFFER_READ, std::ptr::null_mut()) };
@@ -186,21 +190,24 @@ fn a_bitmap_from_pixels_is_a_copy_read_only() {
         // Two rows of two RGBA pixels, 12 bytes apart; the last row only has its 8 bytes.
         let pixels: [u8; 20] = [1, 2, 3, 4, 5, 6, 7, 8, 0, 0, 0, 0, 9, 10, 11, 12, 13, 14, 15, 16];
         // SAFETY: the rows as described.
-        let bitmap = unsafe { ferro_bitmap_from_pixels(2, 2, FERRO_PIXEL_RGBA8888, FERRO_ALPHA_UNPREMUL, pixels.as_ptr(), 12) };
+        let bitmap = unsafe { ferro_bitmap_from_pixels(2, 2, FERRO_PIXEL_RGBA8888, FERRO_ALPHA_UNPREMUL, 12, pixels.as_ptr(), 20) };
         assert_ne!(bitmap, 0, "{}", last_error());
         let mut read = [0u8; 16];
         // SAFETY: two rows of 8 bytes.
-        assert_eq!(unsafe { ferro_buffer_read(bitmap, 0, 0, 2, 2, 8, read.as_mut_ptr()) }, FERRO_OK);
+        assert_eq!(unsafe { ferro_buffer_read(bitmap, 0, 0, 2, 2, 8, read.as_mut_ptr(), 16) }, FERRO_OK);
         assert_eq!(read, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
         // SAFETY: a NULL description is allowed.
         let write = unsafe { ferro_buffer_lock(bitmap, FERRO_BUFFER_WRITE, std::ptr::null_mut()) };
         assert_eq!(write, i64::from(FERRO_NOT_SUPPORTED));
-        // A stride shorter than a row, NULL pixels, a size out of range, a format that is not one.
+        // A stride shorter than a row, fewer bytes than the rows, NULL pixels, a size out of
+        // range, a format that is not one.
         // SAFETY: the calls fail before they read.
         unsafe {
-            assert_eq!(ferro_bitmap_from_pixels(2, 2, FERRO_PIXEL_RGBA8888, 0, pixels.as_ptr(), 4), 0);
+            assert_eq!(ferro_bitmap_from_pixels(2, 2, FERRO_PIXEL_RGBA8888, 0, 4, pixels.as_ptr(), 20), 0);
             assert_eq!(ferro_last_error_code(), FERRO_INVALID_ARGUMENT);
-            assert_eq!(ferro_bitmap_from_pixels(2, 2, FERRO_PIXEL_RGBA8888, 0, std::ptr::null(), 8), 0);
+            assert_eq!(ferro_bitmap_from_pixels(2, 2, FERRO_PIXEL_RGBA8888, 0, 12, pixels.as_ptr(), 19), 0);
+            assert_eq!(ferro_last_error_code(), FERRO_BUFFER_TOO_SMALL);
+            assert_eq!(ferro_bitmap_from_pixels(2, 2, FERRO_PIXEL_RGBA8888, 0, 8, std::ptr::null(), 16), 0);
             assert_eq!(ferro_last_error_code(), FERRO_NULL_POINTER);
         }
         assert_eq!(ferro_bitmap_create(0, 2, FERRO_PIXEL_RGBA8888, 0), 0);
@@ -338,7 +345,7 @@ fn a_render_callback_draws_a_bitmap() {
         assert_eq!(ferro_draw_image(1, bitmap, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0), FERRO_INVALID_STATE);
         // The instance that drew it is invalidated by a write (no failure, nothing left locked).
         // SAFETY: one row of 4 bytes.
-        assert_eq!(unsafe { ferro_buffer_write(bitmap, 0, 0, 1, 1, 4, [1u8, 2, 3, 4].as_ptr()) }, FERRO_OK);
+        assert_eq!(unsafe { ferro_buffer_write(bitmap, 0, 0, 1, 1, 4, [1u8, 2, 3, 4].as_ptr(), 4) }, FERRO_OK);
         drop(visual);
         assert_eq!(ferro_release(object), FERRO_OK);
         assert_eq!(ferro_release(bitmap), FERRO_OK);

@@ -152,7 +152,7 @@ static void test_images() {
         }
         CHECK(bitmap.generation() == 2);
         std::uint8_t pixel[4] = {};
-        bitmap.read_pixels(0, 0, 1, 1, pixel, 4);
+        bitmap.read_pixels(0, 0, 1, 1, pixel, sizeof pixel, 4);
         CHECK(pixel[0] == 7);
     } catch (const Error& error) {
         CHECK(error.status() == FERRO_NOT_SUPPORTED);
