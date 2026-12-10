@@ -432,12 +432,13 @@ on first use, and the crate does not link it.
 - **Permission.** `register` sets the delegate and asks for alerts, sounds and badges, as #1276
   does. `request_permission` asks the same and resolves with the answer. `setting` maps the last
   authorization status the center reported (not determined; denied: `DisabledForApplication`;
-  authorized, provisional or ephemeral: `Enabled`) and asks for it again. `unregister_all` also
-  clears the flag and the categories.
+  authorized, provisional or ephemeral: `Enabled`) and asks for it again. `show` never fails with
+  `Disabled`: macOS reports a refusal only asynchronously, to the completion handler of the
+  request after `show` returned, and `setting` and `request_permission` report it.
+  `unregister_all` also clears the flag and the categories.
 - **Bundle.** The center serves an application bundle only (it raises an exception otherwise):
   without an `.app` bundle, also for an executable that embeds an information property list,
-  `is_supported` is `false`, `setting` is `Unsupported` and `show` fails with `NotSupported`. The
-  center reports a refused notification only to its completion handler.
+  `is_supported` is `false`, `setting` is `Unsupported` and `show` fails with `NotSupported`.
 - **Removal.** As on iOS: by ID, and by tag and group, through the request identifiers; by tag
   alone or by group, through the notifications the center shows, so they also reach those of an
   earlier run. The removals return nothing.

@@ -52,10 +52,13 @@
 //!
 //! `setting` maps the authorization status the center reported last (not determined; denied:
 //! `DisabledForApplication`; authorized, provisional or ephemeral: `Enabled`) and asks for it
-//! again; `request_permission` asks and resolves with the answer. Combo boxes, sound events, the
-//! logo override (the center shows the application's icon), the time stamp, the expiration, the
-//! expiry on reboot, the icons and tool tips of the buttons and the `Success` style have no
-//! counterpart. The classes of the framework are found at run time: the crate does not link it.
+//! again; `request_permission` asks and resolves with the answer. `show` does not fail with
+//! `AppNotificationError::Disabled`: macOS reports a refusal only asynchronously, to the completion
+//! handler of the request after `show` returned, and `setting` and `request_permission` report it.
+//! Combo boxes, sound events, the logo override (the center shows the application's icon), the time
+//! stamp, the expiration, the expiry on reboot, the icons and tool tips of the buttons and the
+//! `Success` style have no counterpart. The classes of the framework are found at run time: the
+//! crate does not link it.
 //!
 //! The center serves an application bundle only (it raises an exception otherwise): `is_supported`
 //! is `false` for an executable that is not in an `.app` bundle, also one that embeds an
