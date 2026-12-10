@@ -15,7 +15,7 @@
 //! shows it: the `Image` elements through the invalidation of the framework, the instances whose
 //! render callbacks drew it by themselves.
 
-use crate::buffers::{self, BufferSource, FERRO_BUFFER_WRITE};
+use crate::buffers::{self, BufferProvider, FERRO_BUFFER_WRITE};
 use crate::error::{status, Error, Result};
 use crate::foreign;
 use crate::handles;
@@ -182,7 +182,7 @@ impl IImageBrushSource for ImageOf {
 /// The memory of a bitmap, for the shared-buffer pattern.
 struct BitmapBuffer(Ref<BitmapSource>);
 
-impl BufferSource for BitmapBuffer {
+impl BufferProvider for BitmapBuffer {
     fn lock(&self, access: i32) -> Result<Rc<dyn ILockedFramebuffer>> {
         match &self.0.pixels {
             Pixels::Writeable(bitmap) => Ok(bitmap.lock()),
@@ -211,16 +211,16 @@ impl BufferSource for BitmapBuffer {
     }
 }
 
-fn buffer_of(object: &Ref<FerroObject>) -> Option<Rc<dyn BufferSource>> {
+fn buffer_of(object: &Ref<FerroObject>) -> Option<Rc<dyn BufferProvider>> {
     let bitmap = object.cast::<BitmapSource>()?;
     Some(Rc::new(BitmapBuffer(bitmap)))
 }
 
-/// Whether the conversions and the buffer source are registered: once, by the first bitmap.
+/// Whether the conversions and the buffer provider are registered: once, by the first bitmap.
 static REGISTERED: UiCell<bool> = UiCell::new(false);
 
 /// Registers what a bitmap needs beyond its class, the first time one is made: the conversions to
-/// the image interfaces and the source of the shared-buffer pattern.
+/// the image interfaces and the provider of the shared-buffer pattern.
 fn register() -> Result<()> {
     if REGISTERED.with(|registered| std::mem::replace(registered, true))? {
         return Ok(());
@@ -229,7 +229,7 @@ fn register() -> Result<()> {
     ValueTypes::register_interface::<BitmapSource, Rc<dyn IImageBrushSource>>(|bitmap| {
         Rc::new(ImageOf(bitmap)) as Rc<dyn IImageBrushSource>
     });
-    buffers::register_source(buffer_of)
+    buffers::register_provider(buffer_of)
 }
 
 /// The renderer of the platform: bitmaps are its own.
