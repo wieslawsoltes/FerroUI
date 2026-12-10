@@ -365,6 +365,8 @@ mod core_host_sdk_tests;
 
 #[cfg(test)]
 mod core_controls_sdk_tests;
+#[cfg(test)]
+mod default_xml_namespace_tests;
 
 #[cfg(test)]
 mod native_document_factory_sdk_tests;

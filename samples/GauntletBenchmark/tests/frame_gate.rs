@@ -384,6 +384,22 @@ fn with_backend(services: TestServices) -> TestServices {
             .with_text_shaper_impl(shaper);
     }
 
+    #[cfg(feature = "progpu-rust")]
+    if renderer == Some("progpu-rust") {
+        let shaper_env = std::env::var("FERROUI_TEXT_SHAPER").ok();
+        let shaper: Rc<dyn ferroui_base::platform::ITextShaperImpl> = match shaper_env.as_deref() {
+            Some("direct-ot") | Some("direct_ot") | Some("directot") => {
+                Rc::new(ferroui_progpu_rust::DirectOpenTypeTextShaper::new())
+            }
+            Some("harfbuzz") | Some("hb") => Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new()),
+            _ => Rc::new(ferroui_progpu_rust::ProGpuTextShaper::new()),
+        };
+        return services
+            .with_render_interface(Rc::new(ferroui_progpu_rust::ProGpuPlatformRenderInterface::new()))
+            .with_font_manager_impl(Rc::new(ferroui_progpu_rust::ProGpuFontManager::new()))
+            .with_text_shaper_impl(shaper);
+    }
+
     #[cfg(feature = "vello")]
     if let Some(options) = match renderer {
         Some("vello") => Some(ferroui_vello::VelloOptions::default()),
@@ -412,10 +428,20 @@ fn with_backend(services: TestServices) -> TestServices {
             .with_text_shaper_impl(Rc::new(ferroui_quartz::QuartzTextShaper));
     }
 
-    services
-        .with_render_interface(Rc::new(ferroui_skia::PlatformRenderInterface::new(None, None)))
-        .with_font_manager_impl(Rc::new(ferroui_skia::FontManagerImpl::new()))
-        .with_text_shaper_impl(Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new()))
+    #[cfg(feature = "skia")]
+    {
+        services
+            .with_render_interface(Rc::new(ferroui_skia::PlatformRenderInterface::new(None, None)))
+            .with_font_manager_impl(Rc::new(ferroui_skia::FontManagerImpl::new()))
+            .with_text_shaper_impl(Rc::new(ferroui_harfbuzz::HarfBuzzTextShaper::new()))
+    }
+    #[cfg(not(feature = "skia"))]
+    {
+        let _ = services;
+        panic!(
+            "frame_gate built without `skia` requires FERROUI_RENDERER matching an enabled feature (got {renderer:?})"
+        );
+    }
 }
 
 impl Gate {
@@ -592,15 +618,22 @@ fn measure(bench: &str, pointer: Option<Point>, screen: impl FnOnce() -> Ref<Con
     }
 }
 
-/// The memory the process holds, in megabytes: the resident set `ps` reports; zero without `ps`.
+/// The memory the process holds, in megabytes: the resident set `ps` reports on Unix; zero without `ps`.
 fn resident_megabytes() -> f64 {
-    std::process::Command::new("ps")
-        .args(["-o", "rss=", "-p", &std::process::id().to_string()])
-        .output()
-        .ok()
-        .and_then(|output| String::from_utf8(output.stdout).ok())
-        .and_then(|kilobytes| kilobytes.trim().parse::<f64>().ok())
-        .map_or(0.0, |kilobytes| kilobytes / 1024.0)
+    #[cfg(unix)]
+    {
+        std::process::Command::new("ps")
+            .args(["-o", "rss=", "-p", &std::process::id().to_string()])
+            .output()
+            .ok()
+            .and_then(|output| String::from_utf8(output.stdout).ok())
+            .and_then(|kilobytes| kilobytes.trim().parse::<f64>().ok())
+            .map_or(0.0, |kilobytes| kilobytes / 1024.0)
+    }
+    #[cfg(not(unix))]
+    {
+        0.0
+    }
 }
 
 #[test]

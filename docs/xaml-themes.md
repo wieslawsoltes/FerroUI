@@ -490,8 +490,9 @@ its sources do not name (#954).
 `rt::apply_theme_unit(active_theme_units(), unit, run, ..)` where the entries of a run were:
 the call looks the active table up and searches it for the unit, and a unit the application
 trimmed adds nothing. The WinUI theme has 347 such calls in its two population functions, and
-hello world keeps 16 of its 166 units. An experiment of #853 changes two things, each with a
-switch of `ThemeUnitPlan` (`rust_emitter`), both off: the generated files are what they were.
+hello world keeps 16 of its 166 units. #853 changes two things, each with a switch of
+`ThemeUnitPlan` (`rust_emitter`), both on (`DEFAULT_THEME_UNIT_PLAN`; with both off the generated
+files are what they were before).
 
 - `keys_in_runs`: every merged `*_themeresources.xaml` assigns the key of its theme dictionary
   (`<ResourceDictionary x:Key="Default">`) to the theme dictionary of the theme it was merged
@@ -508,11 +509,13 @@ switch of `ThemeUnitPlan` (`rust_emitter`), both off: the generated files are wh
   ascend, and it walks the table once. A region needs its indices in 16 bits, else its calls
   stay. A call alone stays a call of `rt::apply_theme_unit`.
 
-Turning it on: `DEFAULT_THEME_UNIT_PLAN = ThemeUnitPlan::ON` in
-`rust_emitter/theme_units.rs`, then the checked-in generated files are regenerated (section 2,
-and `tests/FerroUI.Markup.Xaml.UnitTests/emitter/generated.rs` where it changes). Whether it
-stays on is decided by the size of the stripped hello world and of a larger sample, and by the
-start (`docs/binary-size.md`).
+Changing the plan (`DEFAULT_THEME_UNIT_PLAN` in `rust_emitter/theme_units.rs`) regenerates the
+checked-in generated files (section 2, and `tests/FerroUI.Markup.Xaml.UnitTests/emitter/generated.rs`
+where it changes). It is on because each run is otherwise an inline call in the population
+function of the theme, in every application, whether the application keeps the unit or not: a
+new `*_themeresources.xaml` merged into the WinUI theme grew every hello world by about 90 bytes
+(BreadcrumbBar, #1450). With the plan on, the dist hello world of macOS has 5,928 bytes less
+code than before BreadcrumbBar (macOS arm64, `__text`).
 
 ## 4. Rules for theme markup
 
@@ -769,7 +772,7 @@ section 9).
 | Resource and constant rows (step 1) | #568 | On `main` |
 | Units and the unit graph, all four checked-in themes (step 2) | #568 | On `main` |
 | Root tables, `with_parts`, debug diagnostic (step 3) | #568, #598 | On `main` |
-| The runs of a build as regions, key assignments of merged theme dictionaries in their units (`ThemeUnitPlan`, off) | #853 | In review, to be measured |
+| The runs of a build as regions, key assignments of merged theme dictionaries in their units (`ThemeUnitPlan`, on) | #853 | On: dist hello world -5,928 bytes |
 | `with_parts` only for a class that has it (the capability in its type model); one allocator for generated names | #849 | On `main` |
 | Includes found by the XML parser; the manifest table read as TOML; consumed documents not embedded again | #850 | In review |
 | Roots from code: creates edges, source names and literals (step 4) | #568, #600 | On `main` |

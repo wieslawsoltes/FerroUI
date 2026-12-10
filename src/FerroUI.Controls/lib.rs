@@ -4,6 +4,9 @@
 pub mod animation;
 mod swipe_control;
 mod breadcrumb_bar;
+mod ui_command;
+mod command_bar_flyout;
+pub use command_bar_flyout::CommandBarFlyout;
 pub mod application_lifetimes;
 pub mod automation;
 pub mod chrome;
@@ -118,6 +121,8 @@ pub use window_transparency_level::{WindowTransparencyLevel, WindowTransparencyL
 mod system_backdrop_element;
 pub use system_backdrop_element::SystemBackdropElement;
 pub use wrap_panel::{WrapPanel, WrapPanelItemsAlignment, WrapPanelItemsStretch};
+mod variable_sized_wrap_grid;
+pub use variable_sized_wrap_grid::VariableSizedWrapGrid;
 
 mod button;
 mod button_spinner;
@@ -166,6 +171,10 @@ pub use i_command_source::{as_command_source, register_command_source};
 pub use button_spinner::{ButtonSpinner, ButtonSpinnerImpl, ButtonSpinnerImplExt, ButtonSpinnerVTable, Location};
 pub use check_box::CheckBox;
 pub use breadcrumb_bar::{BreadcrumbBar, BreadcrumbBarItem, BreadcrumbBarItemClickedEventArgs};
+pub use ui_command::{
+    CanExecuteRequestedEventArgs, ExecuteRequestedEventArgs, KeyboardAccelerator, StandardUICommand,
+    StandardUICommandKind, XamlUICommand,
+};
 pub use swipe_control::{
     ExecuteItemsHaveOneItem, SwipeBehaviorOnInvoked, SwipeControl, SwipeItem, SwipeItemInvokedEventArgs, SwipeItems,
     SwipeMode,
@@ -330,7 +339,7 @@ pub use info_bar::{
     InfoBar, InfoBarCloseReason, InfoBarClosedEventArgs, InfoBarClosingEventArgs, InfoBarOpenedEventArgs,
     InfoBarSeverity,
 };
-pub use progress_ring::ProgressRing;
+pub use progress_ring::{IProgressRingVisualHost, ProgressRing};
 #[cfg(test)]
 mod info_badge_tests;
 #[cfg(test)]
@@ -708,6 +717,10 @@ pub use content_dialog::{
 };
 #[cfg(test)]
 mod content_dialog_tests;
+mod platform_dialog;
+pub use platform_dialog::PlatformDialog;
+#[cfg(test)]
+mod platform_dialog_tests;
 mod selector_bar;
 pub use selector_bar::{SelectorBar, SelectorBarItem};
 #[cfg(test)]
@@ -884,7 +897,7 @@ mod calendar;
 mod calendar_date_picker;
 pub use calendar::{
     Calendar, CalendarBlackoutDatesCollection, CalendarDateChangedEventArgs, CalendarDateRange, CalendarMode, CalendarModeChangedEventArgs,
-    CalendarSelectionMode,
+    CalendarIdentifiers, CalendarSelectionMode,
 };
 pub use calendar_date_picker::{
     CalendarDatePicker, CalendarDatePickerDateValidationErrorEventArgs, CalendarDatePickerFormat,
@@ -936,13 +949,24 @@ pub use semantic_zoom::{
 
 // --- tableview ---
 mod table_view;
+mod table_view_binding_probe;
 mod table_view_cell;
 mod table_view_column;
 mod table_view_column_header;
+mod table_view_column_types;
+mod table_view_editing;
+mod table_view_grouping;
 mod table_view_row;
-pub use table_view::TableView;
+mod table_view_sorting;
+mod table_view_source;
+pub use table_view::{TableView, TableViewDensity, TableViewGridLinesVisibility};
+pub use table_view_column_types::{TableViewTemplateColumn, TableViewTextColumn};
+pub use table_view_editing::{TableViewBeginningEditEventArgs, TableViewCellEditEndingEventArgs, TableViewEditAction};
+pub use table_view_sorting::{TableViewSortCycle, TableViewSortDirection, TableViewSortedEventArgs};
+pub use table_view_grouping::{TableViewGroupHeader, TableViewGroupHeaderToggleRequestedEventArgs, TableViewGroupInfo};
+pub use table_view_source::{TableViewFilterPredicate, TableViewIdentitySelector, TableViewKeySelector, TableViewSource};
 pub use table_view_cell::TableViewCell;
-pub use table_view_column::TableViewColumn;
+pub use table_view_column::{TableViewColumn, TableViewFrozenEdge};
 pub use table_view_column_header::TableViewColumnHeader;
 pub use table_view_row::TableViewRow;
 // WinUI's visual state manager (docs/porting/winui-calculator-gaps.md).
@@ -955,7 +979,15 @@ pub use visual_state::{
 #[cfg(test)]
 mod table_view_column_header_tests;
 #[cfg(test)]
+mod table_view_sorting_tests;
+#[cfg(test)]
+mod table_view_editing_tests;
+#[cfg(test)]
+mod table_view_grouping_tests;
+#[cfg(test)]
 mod table_view_tests;
+#[cfg(test)]
+mod table_view_winui_tests;
 
 // --- textselection ---
 

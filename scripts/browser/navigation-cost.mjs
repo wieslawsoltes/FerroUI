@@ -62,6 +62,20 @@ export const BUDGET = {
     },
 };
 
+// Non-vacuous WebGPU budgets for ProGPU browser sites: zero validation errors, zero new pipeline
+// compilations on repeat visits (verifying pipeline caching), and bounded texture allocations.
+export const WEBGPU_BUDGET = {
+    first: {
+        Buttons: { validationErrors: 0, textures: 32, texturePixels: 8_000_000 },
+        CheckBox: { validationErrors: 0, textures: 24, texturePixels: 4_000_000 },
+    },
+    again: {
+        Buttons: { validationErrors: 0, programs: 0, textures: 16, texturePixels: 4_000_000 },
+        CheckBox: { validationErrors: 0, programs: 0, textures: 16, texturePixels: 4_000_000 },
+        Home: { validationErrors: 0, programs: 0, textures: 24, texturePixels: 8_000_000 },
+    },
+};
+
 const median = (values) => {
     const sorted = [...values].sort((a, b) => a - b);
     return sorted.length % 2 ? sorted[(sorted.length - 1) / 2] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
@@ -122,29 +136,74 @@ export async function measure(site, { rounds = 3, width = 1400, height = 900, an
     const address = /^https?:/.test(site) ? site : null;
     const directory = address ? fs.mkdtempSync(path.join(os.tmpdir(), "ferroui-navigation-")) : site;
     const threaded = !address && fs.existsSync(path.join(site, "ferroui-threads.js"));
+    const moduleScript = !address
+        ? ["control-catalog-browser.js", "control_catalog_browser.js"].map((name) => path.join(site, name)).find((file) => fs.existsSync(file))
+        : undefined;
+    const progpuSite = !address && !/(?:^|&)Renderer=(?:Skia|Vello)(?:&|$)/i.test(query)
+        && moduleScript !== undefined
+        && /(?:__ferrouiProGpuBridge|progpuSubmitPacket)/.test(fs.readFileSync(moduleScript, "utf8"));
     const page = drive(await open(directory, {
-        query: `?RenderingMode=WebGL2${threaded ? "&RenderThread=false" : ""}${query}`, width, height, angle,
+        query: `?RenderingMode=${progpuSite ? "WebGPU" : "WebGL2"}${threaded ? "&RenderThread=false" : ""}${query}`, width, height, angle,
         isolated: threaded, initScript: GL_WORK_PROBE, navigate: !address,
     }));
     try {
         if (address) { await page.send("Page.navigate", { url: address }); }
         await waitUntilReady(page, START_TIMEOUT);
         const rendering = await page.rendering();
+        const isWebGpu = rendering.kind === "webgpu";
         await page.evaluate(TIMES);
         if (slowdown > 1) { await page.send("Emulation.setCPUThrottlingRate", { rate: slowdown }); }
+
+        const readBridge = async () => JSON.parse(await page.evaluate(
+            `JSON.stringify({
+                packets: globalThis.__ferrouiProGpuBridge?.packetsSubmitted ?? 0,
+                commands: globalThis.__ferrouiProGpuBridge?.commandsExecuted ?? 0,
+                pipelines: globalThis.__ferrouiProGpuBridge?.pipelinesCreated ?? 0,
+                shaders: globalThis.__ferrouiProGpuBridge?.shadersCreated ?? 0,
+                textures: globalThis.__ferrouiProGpuBridge?.texturesCreated ?? 0,
+                texturePixels: globalThis.__ferrouiProGpuBridge?.texturePixelsUploaded ?? 0,
+                renderPasses: globalThis.__ferrouiProGpuBridge?.renderPasses ?? 0,
+                clears: globalThis.__ferrouiProGpuBridge?.clears ?? 0,
+                bytesUploaded: globalThis.__ferrouiProGpuBridge?.bytesUploaded ?? 0,
+                errors: globalThis.__ferrouiProGpuBridge?.validationErrors?.length ?? 0,
+            })`
+        ));
 
         const go = async (text) => {
             const entry = await page.find(text, inDrawer);
             const before = Number((await page.rendering()).frames);
+            const bridgeBefore = isWebGpu ? await readBridge() : null;
             await page.evaluate(`(__ferroNavigation.target = ${JSON.stringify(text)}, __ferroNavigation.start = 0, __ferroNavigation.before = __ferroNavigation.pixels(), 0)`);
             await page.clickElement(entry);
             await page.until(`the page "${text}" is shown`, (s) => s.page === text && !s.navigating, 60_000);
             await sleep(SETTLE);
             const times = JSON.parse(await page.evaluate("JSON.stringify(__ferroNavigation)"));
-            const work = await readGlWork(page);
-            if (work.draws === 0) {
-                throw new Error(`no draw call was counted for the switch to "${text}": the frames of the site are not `
-                    + `drawn with WebGL on the thread of the page (${JSON.stringify(rendering)})`);
+            let work;
+            if (isWebGpu) {
+                const bridgeAfter = await readBridge();
+                work = {
+                    draws: Math.max(0, bridgeAfter.commands - bridgeBefore.commands),
+                    programs: Math.max(0, bridgeAfter.pipelines - bridgeBefore.pipelines),
+                    shaders: Math.max(0, bridgeAfter.shaders - bridgeBefore.shaders),
+                    textures: Math.max(0, bridgeAfter.textures - bridgeBefore.textures),
+                    texturePixels: Math.max(0, bridgeAfter.texturePixels - bridgeBefore.texturePixels),
+                    masks: 0,
+                    maskPixels: 0,
+                    framebufferBinds: Math.max(0, bridgeAfter.renderPasses - bridgeBefore.renderPasses),
+                    clears: Math.max(0, bridgeAfter.clears - bridgeBefore.clears),
+                    bytesUploaded: Math.max(0, bridgeAfter.bytesUploaded - bridgeBefore.bytesUploaded),
+                    packets: Math.max(0, bridgeAfter.packets - bridgeBefore.packets),
+                    validationErrors: bridgeAfter.errors,
+                };
+                if (work.draws === 0 && work.packets === 0) {
+                    throw new Error(`no WebGPU packet was submitted for the switch to "${text}" (${JSON.stringify(rendering)})`);
+                }
+            } else {
+                work = await readGlWork(page);
+                if (work.draws === 0) {
+                    throw new Error(`no draw call was counted for the switch to "${text}": the frames of the site are not `
+                        + `drawn with WebGL on the thread of the page (${JSON.stringify(rendering)})`);
+                }
             }
             return { page: text, frames: Number((await page.rendering()).frames) - before, shownMs: Math.round(times.shown ?? 0), endedMs: Math.round(times.drawn ?? times.ended ?? 0), paintedMs: Math.round(times.painted ?? 0), ...work };
         };
@@ -169,7 +228,10 @@ export async function measure(site, { rounds = 3, width = 1400, height = 900, an
             const of = (visit) => navigations.filter((n) => n.page === text && n.visit === visit);
             if (of("first").length) { first[text] = of("first")[0]; }
             if (of("again").length) {
-                again[text] = Object.fromEntries(["frames", "shownMs", "endedMs", "paintedMs", ...GL_WORK_COUNTS].map((name) => [name, median(of("again").map((n) => n[name]))]));
+                const fields = isWebGpu
+                    ? ["frames", "shownMs", "endedMs", "paintedMs", ...GL_WORK_COUNTS, "packets", "shaders", "bytesUploaded", "validationErrors"]
+                    : ["frames", "shownMs", "endedMs", "paintedMs", ...GL_WORK_COUNTS];
+                again[text] = Object.fromEntries(fields.map((name) => [name, median(of("again").map((n) => n[name] ?? 0))]));
             }
         }
         return { rendering, navigations, first, again };
@@ -180,11 +242,12 @@ export async function measure(site, { rounds = 3, width = 1400, height = 900, an
 }
 
 /** The switches of a result that are over the budget, as lines of text; none when it is kept. */
-export function overBudget(result, budget = BUDGET) {
+export function overBudget(result, budget = undefined) {
+    const activeBudget = budget ?? (result?.rendering?.kind === "webgpu" ? WEBGPU_BUDGET : BUDGET);
     const over = [];
     for (const visit of ["first", "again"]) {
         for (const [text, numbers] of Object.entries(result[visit])) {
-            for (const [name, limit] of Object.entries(budget[visit][text] ?? {})) {
+            for (const [name, limit] of Object.entries(activeBudget[visit]?.[text] ?? {})) {
                 if (numbers[name] > limit) {
                     over.push(`${text}, ${visit === "first" ? "first visit" : "shown again"}: ${name} ${numbers[name]}, the budget is ${limit}`);
                 }
