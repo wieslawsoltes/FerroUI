@@ -384,14 +384,25 @@ impl ProGpuDevice {
                 wgpuInstanceRelease(instance);
                 return Err(ProGpuDeviceError::NoAdapter);
             }
+            // Request at least 8 storage buffers per shader stage (ProGPU's native path raster
+            // compute pass binds 5 storage buffers; `wgpu-native`'s default downlevel fallback on
+            // iOS Simulator and some mobile adapters caps this at 4 when `descriptor` is NULL).
+            let mut limits: WGPULimits = std::mem::zeroed();
+            if wgpuAdapterGetLimits(adapter, &mut limits) != WGPUStatus_Success {
+                std::ptr::write_bytes(&mut limits as *mut WGPULimits as *mut u8, 0xFF, std::mem::size_of::<WGPULimits>());
+                limits.nextInChain = ptr::null_mut();
+                limits.maxStorageBuffersPerShaderStage = 8;
+            }
+            let mut dev_desc: WGPUDeviceDescriptor = std::mem::zeroed();
+            dev_desc.requiredLimits = &limits;
             #[cfg(any(target_os = "linux", target_os = "android"))]
-            let mut device: WGPUDevice = wgpuAdapterCreateDeviceWithVulkanDmaBuf(adapter, ptr::null());
+            let mut device: WGPUDevice = wgpuAdapterCreateDeviceWithVulkanDmaBuf(adapter, &dev_desc);
             #[cfg(not(any(target_os = "linux", target_os = "android")))]
             let mut device: WGPUDevice = ptr::null_mut();
             if device.is_null() {
                 wgpuAdapterRequestDevice(
                     adapter,
-                    ptr::null(),
+                    &dev_desc,
                     WGPURequestDeviceCallbackInfo {
                         nextInChain: ptr::null_mut(),
                         mode: WGPUCallbackMode_AllowSpontaneous,
@@ -441,7 +452,16 @@ impl ProGpuDevice {
             if instance.is_null() {
                 return Err(ProGpuDeviceError::NoAdapter);
             }
-            let device = wgpuInstanceCreateDeviceFromMetal(instance, mtl_device, mtl_queue, ptr::null());
+            // Request at least 8 storage buffers per shader stage so ProGPU's 5-storage-buffer
+            // compute path rasterizer never hits `wgpu-native`'s downlevel fallback limit (4) on
+            // iOS Simulator or mobile Metal devices.
+            let mut limits: WGPULimits = std::mem::zeroed();
+            std::ptr::write_bytes(&mut limits as *mut WGPULimits as *mut u8, 0xFF, std::mem::size_of::<WGPULimits>());
+            limits.nextInChain = ptr::null_mut();
+            limits.maxStorageBuffersPerShaderStage = 8;
+            let mut dev_desc: WGPUDeviceDescriptor = std::mem::zeroed();
+            dev_desc.requiredLimits = &limits;
+            let device = wgpuInstanceCreateDeviceFromMetal(instance, mtl_device, mtl_queue, &dev_desc);
             if device.is_null() {
                 wgpuInstanceRelease(instance);
                 return Err(ProGpuDeviceError::NoDevice);
@@ -513,7 +533,7 @@ impl ProGpuDevice {
 
     /// Wraps a host Metal texture (`id<MTLTexture>`) without allocating a `WGPUTextureView`, for
     /// copy-only present blits that have no overlay commands to render into the drawable.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub unsafe fn wrap_metal_texture_only(
         &self,
         mtl_texture: *mut c_void,
@@ -546,7 +566,7 @@ impl ProGpuDevice {
     }
 
     /// Releases a texture handle created by [`wrap_metal_texture_only`].
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub fn release_texture_only(&self, texture: WGPUTexture) {
         if thread_is_ending() {
             return;
@@ -854,14 +874,14 @@ impl ProGpuDevice {
     }
 
     /// The WebGPU instance.
-    #[cfg(any(target_os = "linux", windows))]
+    #[cfg(any(target_os = "linux", windows, target_os = "android"))]
     pub(crate) fn instance(&self) -> WGPUInstance {
         self.enter();
         self.instance
     }
 
     /// The WebGPU adapter.
-    #[cfg(any(target_os = "linux", windows))]
+    #[cfg(any(target_os = "linux", windows, target_os = "android"))]
     pub(crate) fn adapter(&self) -> WGPUAdapter {
         self.enter();
         self.adapter
@@ -881,7 +901,7 @@ impl ProGpuDevice {
 
     /// Raw `(instance, device, queue)` handles as `usize` for a background worker thread that
     /// creates its own `progpu_native_engine` on this device while the device stays alive.
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
     pub(crate) fn raw_handles(&self) -> (usize, usize, usize) {
         (self.instance as usize, self.device as usize, self.queue as usize)
     }
