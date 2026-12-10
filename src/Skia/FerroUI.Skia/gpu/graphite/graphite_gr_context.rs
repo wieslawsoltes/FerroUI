@@ -75,6 +75,17 @@ fn perform_deferred_cleanup(context: &mut graphite::Context, recorder: &mut grap
     }
 }
 
+/// Runs `performDeferredCleanup` on a standalone `graphite::Recorder` (e.g. a pipelined band worker).
+pub(super) fn perform_recorder_cleanup(recorder: &mut graphite::Recorder, age_ms: i64) {
+    let age = || unsafe { std::mem::transmute::<i64, skia_bindings::std_chrono_milliseconds>(age_ms) };
+    let no_limit = || skia_bindings::__BindgenOpaqueArray([0u64; 2]);
+    // SAFETY: `RefHandle` is `repr(transparent)` over the owned native `Recorder` pointer.
+    unsafe {
+        let recorder = *(recorder as *mut graphite::Recorder).cast::<*mut skia_bindings::skgpu_graphite_Recorder>();
+        (*recorder).performDeferredCleanup(age(), no_limit());
+    }
+}
+
 /// An image that was uploaded for drawing: the image it was made from and
 /// its textures on the recorder.
 struct UploadedImage {
