@@ -369,7 +369,12 @@ mod imp {
                     Report::Dialog { accepted: true, settings, printer } => {
                         let ticket = settings.apply_to(&initial.ticket, false);
                         let printer = printer.map(|name| PrinterInfo::new(name.clone(), name));
-                        Ok(Some(PrintSettings { printer, ticket, output_file: initial.output_file }))
+                        Ok(Some(PrintSettings {
+                            printer,
+                            ticket,
+                            output_file: initial.output_file,
+                            output_folder: initial.output_folder,
+                        }))
                     }
                     _ => Ok(None),
                 }
