@@ -539,10 +539,12 @@ extern fn ferro_frame_find(root: int, key: int) -> int
 extern fn ferro_frame_clear(root: int) -> int32
 // A brush object (an `ImageBrush` with a bitmap, a gradient brush made with `ferro_create`) as
 // a brush of the drawing calls: its ID, the same for the same object, which the brush keeps
-// alive. A stroke takes the brush as it is now. UI thread only.
+// alive, or a negative status on a failure. A stroke takes the brush as it is now. UI thread
+// only.
 extern fn ferro_draw_brush_object(brush: int) -> int
 // Begins a path with the fill rule `fill_rule` (`FERRO_FILL_*`): a positive path token for the
-// `ferro_path_*` calls, until [`ferro_path_finish`] makes it a geometry. UI thread only.
+// `ferro_path_*` calls, until [`ferro_path_finish`] makes it a geometry, or a negative status
+// on a failure. UI thread only.
 extern fn ferro_path_begin(fillRule: int32) -> int
 // Begins a figure of a path at `x`, `y`; `filled` makes its inside part of the fill. UI thread
 // only.
@@ -565,17 +567,17 @@ extern fn ferro_path_end_figure(path: int, closed: int8) -> int32
 // `StreamGeometry`) with one reference counted, or `0` (the failure recorded). UI thread only.
 extern fn ferro_path_finish(path: int) -> int
 // A rectangle with the corner radii `radius_x`, `radius_y`: a geometry handle with one
-// reference counted, or `0`. UI thread only.
+// reference counted, or `0` on a failure (the failure recorded). UI thread only.
 extern fn ferro_geometry_rectangle(x: float, y: float, width: float, height: float, radiusX: float, radiusY: float) -> int
-// The ellipse in a rectangle: a geometry handle with one reference counted, or `0`. UI thread
-// only.
+// The ellipse in a rectangle: a geometry handle with one reference counted, or `0` on a
+// failure (the failure recorded). UI thread only.
 extern fn ferro_geometry_ellipse(x: float, y: float, width: float, height: float) -> int
 // The geometry of path markup (`M 0,0 L 10,10 Z`, UTF-8, `length` bytes, negative for
 // NUL-terminated): a handle with one reference counted, or `0` with [`FERRO_INVALID_VALUE`].
 // UI thread only.
 extern fn ferro_geometry_parse(data: string, length: int) -> int
 // Combines two geometries with `mode` (`FERRO_COMBINE_*`): a new geometry handle with one
-// reference counted, or `0`. UI thread only.
+// reference counted, or `0` on a failure (the failure recorded). UI thread only.
 extern fn ferro_geometry_combine(first: int, second: int, mode: int32) -> int
 // `1` when the point `x`, `y` is inside the fill of a geometry, `0` when it is not, or a
 // negative status. UI thread only.

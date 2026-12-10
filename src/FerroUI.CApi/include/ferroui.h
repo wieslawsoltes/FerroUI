@@ -2540,7 +2540,8 @@ FerroStatus ferro_frame_clear(FerroHandle root);
 
 // A linear gradient from `x1`, `y1` to `x2`, `y2` (in the coordinates of the drawing) through
 // `count` stops (two or more), with the spread `spread` (`FERRO_SPREAD_*`): a brush ID of the
-// drawing calls, the same for the same parameters. UI thread only.
+// drawing calls, the same for the same parameters, or a negative status on a failure. UI thread
+// only.
 int64_t ferro_draw_linear_gradient(double x1,
                                    double y1,
                                    double x2,
@@ -2550,8 +2551,8 @@ int64_t ferro_draw_linear_gradient(double x1,
                                    int32_t spread);
 
 // A radial gradient around `center_x`, `center_y` with the radii `radius_x`, `radius_y`, starting
-// at `origin_x`, `origin_y`, through `count` stops: a brush ID of the drawing calls. UI thread
-// only.
+// at `origin_x`, `origin_y`, through `count` stops: a brush ID of the drawing calls, or a negative
+// status on a failure. UI thread only.
 int64_t ferro_draw_radial_gradient(double center_x,
                                    double center_y,
                                    double radius_x,
@@ -2563,7 +2564,8 @@ int64_t ferro_draw_radial_gradient(double center_x,
                                    int32_t spread);
 
 // A conic (sweep) gradient around `center_x`, `center_y`, starting at `angle` degrees (clockwise
-// from the top), through `count` stops: a brush ID of the drawing calls. UI thread only.
+// from the top), through `count` stops: a brush ID of the drawing calls, or a negative status on a
+// failure. UI thread only.
 int64_t ferro_draw_conic_gradient(double center_x,
                                   double center_y,
                                   double angle,
@@ -2572,8 +2574,8 @@ int64_t ferro_draw_conic_gradient(double center_x,
                                   int32_t spread);
 
 // A brush object (an `ImageBrush` with a bitmap, a gradient brush made with `ferro_create`) as a
-// brush of the drawing calls: its ID, the same for the same object, which the brush keeps alive.
-// A stroke takes the brush as it is now. UI thread only.
+// brush of the drawing calls: its ID, the same for the same object, which the brush keeps alive,
+// or a negative status on a failure. A stroke takes the brush as it is now. UI thread only.
 int64_t ferro_draw_brush_object(FerroHandle brush);
 
 // A stroke of the brush `brush` (an ID of the drawing calls), `thickness` wide, with the caps
@@ -2591,7 +2593,8 @@ int64_t ferro_draw_stroke(int64_t brush,
                           double dash_offset);
 
 // Begins a path with the fill rule `fill_rule` (`FERRO_FILL_*`): a positive path token for the
-// `ferro_path_*` calls, until [`ferro_path_finish`] makes it a geometry. UI thread only.
+// `ferro_path_*` calls, until [`ferro_path_finish`] makes it a geometry, or a negative status on a
+// failure. UI thread only.
 int64_t ferro_path_begin(int32_t fill_rule);
 
 // Begins a figure of a path at `x`, `y`; `filled` makes its inside part of the fill. UI thread
@@ -2637,7 +2640,7 @@ FerroStatus ferro_path_end_figure(int64_t path, bool closed);
 FerroHandle ferro_path_finish(int64_t path);
 
 // A rectangle with the corner radii `radius_x`, `radius_y`: a geometry handle with one reference
-// counted, or `0`. UI thread only.
+// counted, or `0` on a failure (the failure recorded). UI thread only.
 FerroHandle ferro_geometry_rectangle(double x,
                                      double y,
                                      double width,
@@ -2645,7 +2648,8 @@ FerroHandle ferro_geometry_rectangle(double x,
                                      double radius_x,
                                      double radius_y);
 
-// The ellipse in a rectangle: a geometry handle with one reference counted, or `0`. UI thread only.
+// The ellipse in a rectangle: a geometry handle with one reference counted, or `0` on a failure
+// (the failure recorded). UI thread only.
 FerroHandle ferro_geometry_ellipse(double x, double y, double width, double height);
 
 // The geometry of path markup (`M 0,0 L 10,10 Z`, UTF-8, `length` bytes, negative for
@@ -2654,7 +2658,7 @@ FerroHandle ferro_geometry_ellipse(double x, double y, double width, double heig
 FerroHandle ferro_geometry_parse(const char *data, int64_t length);
 
 // Combines two geometries with `mode` (`FERRO_COMBINE_*`): a new geometry handle with one reference
-// counted, or `0`. UI thread only.
+// counted, or `0` on a failure (the failure recorded). UI thread only.
 FerroHandle ferro_geometry_combine(FerroHandle first, FerroHandle second, int32_t mode);
 
 // Writes the bounds of the fill of a geometry into `bounds`. UI thread only.
