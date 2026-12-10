@@ -74,6 +74,28 @@ pub trait StyledValue: Clone + PartialEq + 'static {
     fn with_storage<R>(storage: &Self::Storage, read: impl FnOnce(&Self) -> R) -> R {
         read(&Self::from_storage(storage.clone()))
     }
+
+    /// Converts a stored value produced by [`into_storage`](Self::into_storage) back to `Self`
+    /// without re-checking invariants already enforced by the property store.
+    ///
+    /// # Safety
+    /// `storage` must have been produced by `Self::into_storage` for this exact `Self` type.
+    #[doc(hidden)]
+    #[inline(always)]
+    unsafe fn from_storage_trusted(storage: Self::Storage) -> Self {
+        Self::from_storage(storage)
+    }
+
+    /// Borrows a stored value as `&Self` without re-checking invariants already enforced by
+    /// the property store.
+    ///
+    /// # Safety
+    /// `storage` must have been produced by `Self::into_storage` for this exact `Self` type.
+    #[doc(hidden)]
+    #[inline(always)]
+    unsafe fn with_storage_trusted<R>(storage: &Self::Storage, read: impl FnOnce(&Self) -> R) -> R {
+        Self::with_storage(storage, read)
+    }
 }
 
 /// Implements [`StyledValue`] for types whose values the property store keeps as they are (the
@@ -284,10 +306,30 @@ impl<T: StyledValue> StyledValue for Option<T> {
     fn with_storage<R>(storage: &Option<T::Storage>, read: impl FnOnce(&Self) -> R) -> R {
         // An `Option` of a type that is its own storage type is its own storage type too: the
         // stored value is borrowed (the check is decided when the function is compiled).
-        if let Some(value) = (storage as &dyn Any).downcast_ref::<Self>() {
-            return read(value);
+        if core::any::TypeId::of::<Self>() == core::any::TypeId::of::<Option<T::Storage>>() {
+            // SAFETY: `Self` and `Option<T::Storage>` are the exact same type.
+            return read(unsafe { &*(storage as *const Option<T::Storage> as *const Self) });
         }
         read(&Self::from_storage(storage.clone()))
+    }
+
+    #[inline(always)]
+    unsafe fn from_storage_trusted(storage: Option<T::Storage>) -> Self {
+        // SAFETY: caller guarantees `storage` came from `Option::<T>::into_storage`.
+        storage.map(|value| unsafe { T::from_storage_trusted(value) })
+    }
+
+    #[inline]
+    unsafe fn with_storage_trusted<R>(storage: &Option<T::Storage>, read: impl FnOnce(&Self) -> R) -> R {
+        if core::any::TypeId::of::<Self>() == core::any::TypeId::of::<Option<T::Storage>>() {
+            // SAFETY: `Self` and `Option<T::Storage>` are the exact same type.
+            return read(unsafe { &*(storage as *const Option<T::Storage> as *const Self) });
+        }
+        match storage {
+            None => read(&None),
+            // SAFETY: caller guarantees `storage` came from `Option::<T>::into_storage`.
+            Some(value) => read(&Some(unsafe { T::from_storage_trusted(value.clone()) })),
+        }
     }
 }
 
