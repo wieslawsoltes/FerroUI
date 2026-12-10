@@ -2035,11 +2035,11 @@ mod tests {
     fn a_pointer_event_handled_long_after_it_was_raised_keeps_the_time_it_was_raised() {
         // A gesture whose events are handled more than a minute late: each keeps its own time.
         let now = 200_000.0;
-        let raised = [100_000u64, 100_016, 100_032, 100_048];
+        let raised = [100_000u32, 100_016, 100_032, 100_048];
         let mut last = 0;
         for time in raised {
-            last = BrowserInputHandler::pointer_timestamp(now, now - time as f64, last);
-            assert_eq!(last, time);
+            last = BrowserInputHandler::pointer_timestamp(now, now - f64::from(time), last);
+            assert_eq!(last, u64::from(time));
         }
         // An age of another origin (older than the handler, negative, not a number) is now, and the
         // time stamps do not go back.

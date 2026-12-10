@@ -638,7 +638,9 @@ mod inertia_tests {
         }
         // One long frame covers what the short ones it stands for cover.
         let long = ScrollGestureRecognizer::inertia_distance(inertia, 0.0, 2.5).y;
-        let short: f64 = (0..150).map(|i| ScrollGestureRecognizer::inertia_distance(inertia, i as f64 / 60.0, (i + 1) as f64 / 60.0).y).sum();
+        let short: f64 = (0..150)
+            .map(|i| ScrollGestureRecognizer::inertia_distance(inertia, f64::from(i) / 60.0, f64::from(i + 1) / 60.0).y)
+            .sum();
         assert!((long - short).abs() < 1e-6 && long > 0.99 * whole, "{long} {short} {whole}");
         assert_eq!(ScrollGestureRecognizer::inertia_distance(inertia, 1.0, 1.0), Vector::default());
     }
