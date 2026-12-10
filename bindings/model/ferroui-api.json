@@ -60,6 +60,122 @@
     "doc": "Runs an application on the platform of the operating system (macOS, Windows or Linux, with the Fluent theme): makes the calling thread the UI thread ([`ferro_init`](crate::ferro_init); on macOS it must be the main thread), sets the application up, calls `on_start(token)`, and runs the main loop until the last window shown with [`ferro_show`] closes or [`ferro_quit`] is called; then returns [`FERRO_OK`](crate::FERRO_OK). `on_start` creates the windows and shows them; if it returns a value other than `0` the loop does not run and the result is [`FERRO_START_FAILED`](crate::FERRO_START_FAILED). `options` is reserved and must be `NULL` in ABI version 1. Runs once per process ([`FERRO_INVALID_STATE`] the second time). With the environment variable `FERROUI_SMOKE_EXIT_MS=<n>` the windows close after `n` milliseconds, as for every sample of the repository (the smoke runs of continuous integration). A build without the desktop platform (the feature `desktop` of `ferroui-capi`) returns [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED)."
    },
    {
+    "name": "ferro_automation_result",
+    "returns": "status",
+    "params": [
+     {
+      "name": "value",
+      "type": "f64"
+     }
+    ],
+    "doc": "Answers the query of the running automation callback with a number. UI thread only, in the callback."
+   },
+   {
+    "name": "ferro_automation_result_text",
+    "returns": "status",
+    "params": [
+     {
+      "name": "text",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "Answers the query of the running automation callback with a text (UTF-8, `length` bytes, negative for NUL-terminated). UI thread only, in the callback."
+   },
+   {
+    "name": "ferro_automation_result_rect",
+    "returns": "status",
+    "params": [
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "width",
+      "type": "f64"
+     },
+     {
+      "name": "height",
+      "type": "f64"
+     }
+    ],
+    "doc": "Answers [`FERRO_AUTOMATION_BOUNDS`] of the running automation callback: the bounds of the element in its own coordinates (a key of a piano drawn in one control). UI thread only, in the callback."
+   },
+   {
+    "name": "ferro_automation_text",
+    "returns": "utf8",
+    "params": [],
+    "doc": "The text of the running action [`FERRO_AUTOMATION_SET_VALUE`], NUL-terminated and owned by the library until the callback returns; `NULL` (recorded) outside it. UI thread only."
+   },
+   {
+    "name": "ferro_class_set_automation",
+    "returns": "status",
+    "params": [
+     {
+      "name": "class_id",
+      "type": "i64"
+     },
+     {
+      "name": "control_type",
+      "type": "i32"
+     },
+     {
+      "name": "patterns",
+      "type": "i64"
+     },
+     {
+      "name": "callback",
+      "type": "callback:FerroAutomationFn"
+     }
+    ],
+    "doc": "Gives the instances of a class an automation peer: the control type `control_type` (`FERRO_CONTROL_*`, or any member of `AutomationControlType` by its position), the patterns `patterns` (`FERRO_PATTERN_*`, combined) and the callback that answers and acts (`NULL`: the peer of the base class). Instances made before keep the peer they have. UI thread only."
+   },
+   {
+    "name": "ferro_automation_changed",
+    "returns": "status",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "query",
+      "type": "i32"
+     }
+    ],
+    "doc": "Tells the screen readers that the answer to `query` (`FERRO_AUTOMATION_NAME` to `FERRO_AUTOMATION_BOUNDS`) of an instance changed: its peer raises the change with the new answer. Nothing is raised before a screen reader asked for the peer. UI thread only."
+   },
+   {
+    "name": "ferro_automation_announce",
+    "returns": "status",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "text",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "politeness",
+      "type": "i32"
+     }
+    ],
+    "doc": "Makes `object` a live region that says `text` (UTF-8, `length` bytes, negative for NUL-terminated): its automation name becomes the text and the screen readers read it, at once with [`FERRO_LIVE_ASSERTIVE`], when they are done with [`FERRO_LIVE_POLITE`]. Any element can announce (a status line, the value of a knob being turned); [`FERRO_LIVE_OFF`] with `NULL` and `0` ends the live region. UI thread only."
+   },
+   {
     "name": "ferro_app_init_hosted",
     "returns": "status",
     "params": [
@@ -183,6 +299,132 @@
     "doc": "Closes the view: takes it out of its parent, stops its rendering and releases what the library held for it. The handle stays valid until it is released ([`ferro_release`](crate::ferro_release)). UI thread only."
    },
    {
+    "name": "ferro_buffer_lock",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "access",
+      "type": "i32"
+     },
+     {
+      "name": "buffer",
+      "type": "buffer"
+     }
+    ],
+    "doc": "Locks the memory of `object` for `access` ([`FERRO_BUFFER_READ`], [`FERRO_BUFFER_WRITE`] or [`FERRO_BUFFER_READ_WRITE`]) and returns a positive lock token, or a negative status. When `buffer` is not `NULL`, the memory is described there (a language that cannot read a structure passes `NULL` and asks [`ferro_buffer_field`]). The memory stays mapped and valid until [`ferro_buffer_release`]: the language reads and writes it in place, from any thread, as long as it is done before the release. An object has one lock at a time ([`FERRO_INVALID_STATE`] for a second one); the lock holds a counted reference to it. A bitmap that is not writeable is locked for reading only ([`FERRO_NOT_SUPPORTED`] for a write). UI thread only."
+   },
+   {
+    "name": "ferro_buffer_field",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "lock",
+      "type": "i64"
+     },
+     {
+      "name": "field",
+      "type": "i32"
+     }
+    ],
+    "doc": "One field of the memory of a lock (`FERRO_BUFFER_FIELD_*`): for a language that cannot read a [`FerroBuffer`]. The address is returned as an integer. A negative status for a lock that was released or a field that does not exist. UI thread only."
+   },
+   {
+    "name": "ferro_buffer_release",
+    "returns": "status",
+    "params": [
+     {
+      "name": "lock",
+      "type": "i64"
+     }
+    ],
+    "doc": "Releases a lock of [`ferro_buffer_lock`]: the memory is unmapped (the pointer is no longer valid), and after a lock that could write the generation is raised and what shows the content is invalidated, so the next frame draws the new pixels. The token is not valid afterwards ([`FERRO_NOT_FOUND`]). UI thread only; another thread posts the release with [`ferro_post`](crate::ferro_post)."
+   },
+   {
+    "name": "ferro_buffer_generation",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     }
+    ],
+    "doc": "The generation of the content of `object`, without a lock: raised by every release of a lock that wrote, starting at `1` (a negative status for an object without memory). A reader that kept the generation of what it read knows whether anything changed. UI thread only."
+   },
+   {
+    "name": "ferro_buffer_read",
+    "returns": "status",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "x",
+      "type": "i32"
+     },
+     {
+      "name": "y",
+      "type": "i32"
+     },
+     {
+      "name": "width",
+      "type": "i32"
+     },
+     {
+      "name": "height",
+      "type": "i32"
+     },
+     {
+      "name": "pixels",
+      "type": "bytes_buffer"
+     },
+     {
+      "name": "stride",
+      "type": "i32"
+     }
+    ],
+    "doc": "Copies the pixels of the rectangle `x`, `y`, `width`, `height` of the memory of `object` into `pixels` (rows `stride` bytes apart, in the pixel format of the memory): a lock, a copy and a release in one call, for a language that cannot use the pointer of a lock. UI thread only."
+   },
+   {
+    "name": "ferro_buffer_write",
+    "returns": "status",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "x",
+      "type": "i32"
+     },
+     {
+      "name": "y",
+      "type": "i32"
+     },
+     {
+      "name": "width",
+      "type": "i32"
+     },
+     {
+      "name": "height",
+      "type": "i32"
+     },
+     {
+      "name": "pixels",
+      "type": "bytes"
+     },
+     {
+      "name": "stride",
+      "type": "i32"
+     }
+    ],
+    "doc": "Copies `pixels` (rows `stride` bytes apart, in the pixel format of the memory) into the rectangle `x`, `y`, `width`, `height` of the memory of `object`, and releases it as a lock that wrote does (the generation is raised, what shows it is invalidated): one copy, for a language that cannot use the pointer of a lock. UI thread only."
+   },
+   {
     "name": "ferro_last_error",
     "returns": "utf8",
     "params": [],
@@ -267,6 +509,37 @@
      }
     ],
     "doc": "Attaches `function` to the event `event` ([`ferro_event_id`](crate::ferro_event_id)) of `object`: it is called with `token` on every raise of the event, on the UI thread (see [`FerroEventFn`]). For a routed event the handler listens to the direct and the bubbling route of events that are not handled yet, and a result other than `0` marks the event as handled. Returns a positive subscription ID for [`ferro_unsubscribe`], or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_subscribe_routes",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "event",
+      "type": "i64"
+     },
+     {
+      "name": "routes",
+      "type": "i32"
+     },
+     {
+      "name": "handled_too",
+      "type": "bool"
+     },
+     {
+      "name": "function",
+      "type": "callback:FerroEventFn"
+     },
+     {
+      "name": "token",
+      "type": "i64"
+     }
+    ],
+    "doc": "[`ferro_subscribe`] on the routes `routes` of a routed event (`FERRO_ROUTE_DIRECT`, `_TUNNEL`, `_BUBBLE`, combined): a tunnel handler on an ancestor sees the event before the element it is raised on (a preview: a container that takes the keys of its children); `handled_too` also calls it for events a handler before it marked handled. An event that is not routed has no routes: it is subscribed as [`ferro_subscribe`] does. UI thread only."
    },
    {
     "name": "ferro_subscribe_dispatch",
@@ -523,6 +796,63 @@
      }
     ],
     "doc": "Sets the callback of key presses and releases on an instance. UI thread only."
+   },
+   {
+    "name": "ferro_class_on_input",
+    "returns": "status",
+    "params": [
+     {
+      "name": "class_id",
+      "type": "i64"
+     },
+     {
+      "name": "callback",
+      "type": "callback:FerroInputFn"
+     }
+    ],
+    "doc": "Sets the callback of the other input of an instance (`FERRO_INPUT_*`: the wheel, text input, the focus, the end of a pointer capture, a pointer entering and leaving, taps, a held touch, the composition of an input method): it reads the data of the event with `ferro_event_value` and `ferro_event_text`, and `1` marks the event as handled. The key and pointer callbacks read the same data. UI thread only."
+   },
+   {
+    "name": "ferro_class_set_text_input",
+    "returns": "status",
+    "params": [
+     {
+      "name": "class_id",
+      "type": "i64"
+     },
+     {
+      "name": "enabled",
+      "type": "bool"
+     }
+    ],
+    "doc": "Makes the instances of a class take text input from an input method (`enabled`): the input method composes text for them (a candidate window for Chinese, Japanese, Korean, dead keys, dictation), its composition goes to the input callback as [`FERRO_INPUT_COMPOSITION`], and the committed text as [`FERRO_INPUT_TEXT`]. An instance takes it while it has the keyboard focus (set `Focusable`). UI thread only."
+   },
+   {
+    "name": "ferro_text_input_set_caret",
+    "returns": "status",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "width",
+      "type": "f64"
+     },
+     {
+      "name": "height",
+      "type": "f64"
+     }
+    ],
+    "doc": "Places the caret of an instance of a class that takes text input (in its coordinates): the input method shows its candidate window there. UI thread only."
    },
    {
     "name": "ferro_class_set_data",
@@ -1320,6 +1650,680 @@
     "doc": "Takes the elements of the frames of `root` out of it, frees them, and lets the reference to `root` go. UI thread only."
    },
    {
+    "name": "ferro_draw_linear_gradient",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "x1",
+      "type": "f64"
+     },
+     {
+      "name": "y1",
+      "type": "f64"
+     },
+     {
+      "name": "x2",
+      "type": "f64"
+     },
+     {
+      "name": "y2",
+      "type": "f64"
+     },
+     {
+      "name": "stops",
+      "type": "const FerroGradientStop*"
+     },
+     {
+      "name": "count",
+      "type": "i32"
+     },
+     {
+      "name": "spread",
+      "type": "i32"
+     }
+    ],
+    "doc": "A linear gradient from `x1`, `y1` to `x2`, `y2` (in the coordinates of the drawing) through `count` stops (two or more), with the spread `spread` (`FERRO_SPREAD_*`): a brush ID of the drawing calls, the same for the same parameters. UI thread only."
+   },
+   {
+    "name": "ferro_draw_radial_gradient",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "center_x",
+      "type": "f64"
+     },
+     {
+      "name": "center_y",
+      "type": "f64"
+     },
+     {
+      "name": "radius_x",
+      "type": "f64"
+     },
+     {
+      "name": "radius_y",
+      "type": "f64"
+     },
+     {
+      "name": "origin_x",
+      "type": "f64"
+     },
+     {
+      "name": "origin_y",
+      "type": "f64"
+     },
+     {
+      "name": "stops",
+      "type": "const FerroGradientStop*"
+     },
+     {
+      "name": "count",
+      "type": "i32"
+     },
+     {
+      "name": "spread",
+      "type": "i32"
+     }
+    ],
+    "doc": "A radial gradient around `center_x`, `center_y` with the radii `radius_x`, `radius_y`, starting at `origin_x`, `origin_y`, through `count` stops: a brush ID of the drawing calls. UI thread only."
+   },
+   {
+    "name": "ferro_draw_conic_gradient",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "center_x",
+      "type": "f64"
+     },
+     {
+      "name": "center_y",
+      "type": "f64"
+     },
+     {
+      "name": "angle",
+      "type": "f64"
+     },
+     {
+      "name": "stops",
+      "type": "const FerroGradientStop*"
+     },
+     {
+      "name": "count",
+      "type": "i32"
+     },
+     {
+      "name": "spread",
+      "type": "i32"
+     }
+    ],
+    "doc": "A conic (sweep) gradient around `center_x`, `center_y`, starting at `angle` degrees (clockwise from the top), through `count` stops: a brush ID of the drawing calls. UI thread only."
+   },
+   {
+    "name": "ferro_draw_brush_object",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "brush",
+      "type": "handle"
+     }
+    ],
+    "doc": "A brush object (an `ImageBrush` with a bitmap, a gradient brush made with `ferro_create`) as a brush of the drawing calls: its ID, the same for the same object, which the brush keeps alive. A stroke takes the brush as it is now. UI thread only."
+   },
+   {
+    "name": "ferro_draw_stroke",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "brush",
+      "type": "i64"
+     },
+     {
+      "name": "thickness",
+      "type": "f64"
+     },
+     {
+      "name": "cap",
+      "type": "i32"
+     },
+     {
+      "name": "join",
+      "type": "i32"
+     },
+     {
+      "name": "miter_limit",
+      "type": "f64"
+     },
+     {
+      "name": "dashes",
+      "type": "f64_array"
+     },
+     {
+      "name": "dash_count",
+      "type": "i32"
+     },
+     {
+      "name": "dash_offset",
+      "type": "f64"
+     }
+    ],
+    "doc": "A stroke of the brush `brush` (an ID of the drawing calls), `thickness` wide, with the caps `cap` (`FERRO_CAP_*`), the joins `join` (`FERRO_JOIN_*`) and their miter limit, and dashes: `dash_count` lengths of dash and gap in multiples of the thickness (`NULL` with `0`: solid), starting `dash_offset` into the pattern. A pen ID of the drawing calls, the same for the same parameters. UI thread only."
+   },
+   {
+    "name": "ferro_path_begin",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "fill_rule",
+      "type": "i32"
+     }
+    ],
+    "doc": "Begins a path with the fill rule `fill_rule` (`FERRO_FILL_*`): a positive path token for the `ferro_path_*` calls, until [`ferro_path_finish`] makes it a geometry. UI thread only."
+   },
+   {
+    "name": "ferro_path_figure",
+    "returns": "status",
+    "params": [
+     {
+      "name": "path",
+      "type": "i64"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "filled",
+      "type": "bool"
+     }
+    ],
+    "doc": "Begins a figure of a path at `x`, `y`; `filled` makes its inside part of the fill. UI thread only."
+   },
+   {
+    "name": "ferro_path_line_to",
+    "returns": "status",
+    "params": [
+     {
+      "name": "path",
+      "type": "i64"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     }
+    ],
+    "doc": "A line of the figure to `x`, `y`. UI thread only."
+   },
+   {
+    "name": "ferro_path_quadratic_to",
+    "returns": "status",
+    "params": [
+     {
+      "name": "path",
+      "type": "i64"
+     },
+     {
+      "name": "control_x",
+      "type": "f64"
+     },
+     {
+      "name": "control_y",
+      "type": "f64"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     }
+    ],
+    "doc": "A quadratic Bezier curve of the figure through the control point to `x`, `y`. UI thread only."
+   },
+   {
+    "name": "ferro_path_cubic_to",
+    "returns": "status",
+    "params": [
+     {
+      "name": "path",
+      "type": "i64"
+     },
+     {
+      "name": "control1_x",
+      "type": "f64"
+     },
+     {
+      "name": "control1_y",
+      "type": "f64"
+     },
+     {
+      "name": "control2_x",
+      "type": "f64"
+     },
+     {
+      "name": "control2_y",
+      "type": "f64"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     }
+    ],
+    "doc": "A cubic Bezier curve of the figure through the two control points to `x`, `y`. UI thread only."
+   },
+   {
+    "name": "ferro_path_arc_to",
+    "returns": "status",
+    "params": [
+     {
+      "name": "path",
+      "type": "i64"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "radius_x",
+      "type": "f64"
+     },
+     {
+      "name": "radius_y",
+      "type": "f64"
+     },
+     {
+      "name": "rotation",
+      "type": "f64"
+     },
+     {
+      "name": "large_arc",
+      "type": "bool"
+     },
+     {
+      "name": "clockwise",
+      "type": "bool"
+     }
+    ],
+    "doc": "An elliptic arc of the figure to `x`, `y` on an ellipse with the radii `radius_x`, `radius_y` turned by `rotation` degrees: the larger of the two arcs with `large_arc`, drawn clockwise with `clockwise`. UI thread only."
+   },
+   {
+    "name": "ferro_path_end_figure",
+    "returns": "status",
+    "params": [
+     {
+      "name": "path",
+      "type": "i64"
+     },
+     {
+      "name": "closed",
+      "type": "bool"
+     }
+    ],
+    "doc": "Ends the figure of a path; `closed` joins its end to its start. UI thread only."
+   },
+   {
+    "name": "ferro_path_finish",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "path",
+      "type": "i64"
+     }
+    ],
+    "doc": "Makes the path of `path` a geometry and forgets the token: the handle of the geometry (a `StreamGeometry`) with one reference counted, or `0` (the failure recorded). UI thread only."
+   },
+   {
+    "name": "ferro_geometry_rectangle",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "width",
+      "type": "f64"
+     },
+     {
+      "name": "height",
+      "type": "f64"
+     },
+     {
+      "name": "radius_x",
+      "type": "f64"
+     },
+     {
+      "name": "radius_y",
+      "type": "f64"
+     }
+    ],
+    "doc": "A rectangle with the corner radii `radius_x`, `radius_y`: a geometry handle with one reference counted, or `0`. UI thread only."
+   },
+   {
+    "name": "ferro_geometry_ellipse",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "width",
+      "type": "f64"
+     },
+     {
+      "name": "height",
+      "type": "f64"
+     }
+    ],
+    "doc": "The ellipse in a rectangle: a geometry handle with one reference counted, or `0`. UI thread only."
+   },
+   {
+    "name": "ferro_geometry_parse",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "data",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     }
+    ],
+    "doc": "The geometry of path markup (`M 0,0 L 10,10 Z`, UTF-8, `length` bytes, negative for NUL-terminated): a handle with one reference counted, or `0` with [`FERRO_INVALID_VALUE`]. UI thread only."
+   },
+   {
+    "name": "ferro_geometry_combine",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "first",
+      "type": "handle"
+     },
+     {
+      "name": "second",
+      "type": "handle"
+     },
+     {
+      "name": "mode",
+      "type": "i32"
+     }
+    ],
+    "doc": "Combines two geometries with `mode` (`FERRO_COMBINE_*`): a new geometry handle with one reference counted, or `0`. UI thread only."
+   },
+   {
+    "name": "ferro_geometry_bounds",
+    "returns": "status",
+    "params": [
+     {
+      "name": "geometry",
+      "type": "handle"
+     },
+     {
+      "name": "bounds",
+      "type": "FerroRect*"
+     }
+    ],
+    "doc": "Writes the bounds of the fill of a geometry into `bounds`. UI thread only."
+   },
+   {
+    "name": "ferro_geometry_stroke_bounds",
+    "returns": "status",
+    "params": [
+     {
+      "name": "geometry",
+      "type": "handle"
+     },
+     {
+      "name": "pen",
+      "type": "i64"
+     },
+     {
+      "name": "bounds",
+      "type": "FerroRect*"
+     }
+    ],
+    "doc": "Writes the bounds of a geometry stroked with the pen `pen` (an ID of the drawing calls) into `bounds`. UI thread only."
+   },
+   {
+    "name": "ferro_geometry_contains",
+    "returns": "i32",
+    "params": [
+     {
+      "name": "geometry",
+      "type": "handle"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     }
+    ],
+    "doc": "`1` when the point `x`, `y` is inside the fill of a geometry, `0` when it is not, or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_geometry_stroke_contains",
+    "returns": "i32",
+    "params": [
+     {
+      "name": "geometry",
+      "type": "handle"
+     },
+     {
+      "name": "pen",
+      "type": "i64"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     }
+    ],
+    "doc": "`1` when the point `x`, `y` is on the stroke of a geometry with the pen `pen`, `0` when it is not, or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_draw_geometry",
+    "returns": "status",
+    "params": [
+     {
+      "name": "context",
+      "type": "i64"
+     },
+     {
+      "name": "geometry",
+      "type": "handle"
+     },
+     {
+      "name": "brush",
+      "type": "i64"
+     },
+     {
+      "name": "pen",
+      "type": "i64"
+     }
+    ],
+    "doc": "Fills (`brush`) and strokes (`pen`) a geometry (IDs of the drawing calls, `0` for none). UI thread only, in a render callback."
+   },
+   {
+    "name": "ferro_draw_push_geometry_clip",
+    "returns": "status",
+    "params": [
+     {
+      "name": "context",
+      "type": "i64"
+     },
+     {
+      "name": "geometry",
+      "type": "handle"
+     }
+    ],
+    "doc": "Clips what is drawn next to a geometry, until `ferro_draw_pop`. UI thread only, in a render callback."
+   },
+   {
+    "name": "ferro_draw_shadow",
+    "returns": "status",
+    "params": [
+     {
+      "name": "context",
+      "type": "i64"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "width",
+      "type": "f64"
+     },
+     {
+      "name": "height",
+      "type": "f64"
+     },
+     {
+      "name": "radius",
+      "type": "f64"
+     },
+     {
+      "name": "brush",
+      "type": "i64"
+     },
+     {
+      "name": "argb",
+      "type": "i64"
+     },
+     {
+      "name": "offset_x",
+      "type": "f64"
+     },
+     {
+      "name": "offset_y",
+      "type": "f64"
+     },
+     {
+      "name": "blur",
+      "type": "f64"
+     },
+     {
+      "name": "spread",
+      "type": "f64"
+     },
+     {
+      "name": "inset",
+      "type": "bool"
+     }
+    ],
+    "doc": "Draws the box shadow of a rounded rectangle, and the rectangle over it with `brush` (`0`: the shadow alone): the shadow of the colour `argb`, moved by `offset_x`, `offset_y`, blurred by `blur` and grown by `spread`; `inset` draws it inside the rectangle. UI thread only, in a render callback."
+   },
+   {
+    "name": "ferro_draw_push_blur",
+    "returns": "status",
+    "params": [
+     {
+      "name": "context",
+      "type": "i64"
+     },
+     {
+      "name": "radius",
+      "type": "f64"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "width",
+      "type": "f64"
+     },
+     {
+      "name": "height",
+      "type": "f64"
+     }
+    ],
+    "doc": "Blurs what is drawn next in the rectangle by `radius`, until `ferro_draw_pop`: an effect of the renderer on the GPU. UI thread only, in a render callback."
+   },
+   {
+    "name": "ferro_draw_push_drop_shadow",
+    "returns": "status",
+    "params": [
+     {
+      "name": "context",
+      "type": "i64"
+     },
+     {
+      "name": "offset_x",
+      "type": "f64"
+     },
+     {
+      "name": "offset_y",
+      "type": "f64"
+     },
+     {
+      "name": "blur",
+      "type": "f64"
+     },
+     {
+      "name": "argb",
+      "type": "i64"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "width",
+      "type": "f64"
+     },
+     {
+      "name": "height",
+      "type": "f64"
+     }
+    ],
+    "doc": "Gives what is drawn next in the rectangle a drop shadow of the colour `argb`, moved by `offset_x`, `offset_y` and blurred by `blur`, until `ferro_draw_pop`. UI thread only, in a render callback."
+   },
+   {
     "name": "ferro_create",
     "returns": "handle",
     "params": [
@@ -1419,6 +2423,218 @@
      }
     ],
     "doc": "The event ID of the name `name` (`Click`): a routed event of the class of the object or of a base class, or an event its metadata declares; `Button.Click` is the routed event a class owns, for a handler on an ancestor of the objects that raise it. As for [`ferro_property_id`], the ID is the name, checked when it is first used with a class. Any thread."
+   },
+   {
+    "name": "ferro_bitmap_create",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "width",
+      "type": "i32"
+     },
+     {
+      "name": "height",
+      "type": "i32"
+     },
+     {
+      "name": "format",
+      "type": "i32"
+     },
+     {
+      "name": "alpha",
+      "type": "i32"
+     }
+    ],
+    "doc": "A writeable bitmap of `width` by `height` pixels (1 to 16384 each) in the pixel format `format` (`FERRO_PIXEL_*`) and the alpha format `alpha` (`FERRO_ALPHA_*`), transparent: its handle with one reference counted, or `0` (the failure recorded: [`FERRO_NOT_SUPPORTED`] without a renderer). Lock it with [`ferro_buffer_lock`](crate::ferro_buffer_lock) to write its pixels in place; [`ferro_bitmap_native_format`] is the format the renderer keeps without a conversion. UI thread only."
+   },
+   {
+    "name": "ferro_bitmap_from_pixels",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "width",
+      "type": "i32"
+     },
+     {
+      "name": "height",
+      "type": "i32"
+     },
+     {
+      "name": "format",
+      "type": "i32"
+     },
+     {
+      "name": "alpha",
+      "type": "i32"
+     },
+     {
+      "name": "pixels",
+      "type": "bytes"
+     },
+     {
+      "name": "stride",
+      "type": "i32"
+     }
+    ],
+    "doc": "A bitmap with a copy of `pixels`: `height` rows of `width` pixels of the format `format` and the alpha format `alpha`, `stride` bytes apart (the last row needs only its pixels). Its handle with one reference counted, or `0` (the failure recorded). The bitmap is not writeable (it can be locked for reading): the renderer keeps it as it draws it best. UI thread only."
+   },
+   {
+    "name": "ferro_bitmap_decode",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "data",
+      "type": "bytes"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "flags",
+      "type": "i32"
+     }
+    ],
+    "doc": "A bitmap decoded from `length` bytes of an encoded image (PNG, JPEG, WebP, and what else the renderer of the platform decodes): its handle with one reference counted, or `0` with [`FERRO_INVALID_VALUE`] when the bytes do not decode. With [`FERRO_BITMAP_WRITEABLE`] in `flags` the bitmap is writeable. UI thread only."
+   },
+   {
+    "name": "ferro_bitmap_pixel_width",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "bitmap",
+      "type": "handle"
+     }
+    ],
+    "doc": "The width of a bitmap in pixels, or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_bitmap_pixel_height",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "bitmap",
+      "type": "handle"
+     }
+    ],
+    "doc": "The height of a bitmap in pixels, or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_bitmap_native_format",
+    "returns": "i64",
+    "params": [],
+    "doc": "The pixel format (`FERRO_PIXEL_*`) the renderer of the platform keeps without a conversion: a writeable bitmap of it is written in place and drawn with no copy on the way; another format is converted when the lock is released. A negative status without a renderer. UI thread only."
+   },
+   {
+    "name": "ferro_draw_image",
+    "returns": "status",
+    "params": [
+     {
+      "name": "context",
+      "type": "i64"
+     },
+     {
+      "name": "image",
+      "type": "handle"
+     },
+     {
+      "name": "source_x",
+      "type": "f64"
+     },
+     {
+      "name": "source_y",
+      "type": "f64"
+     },
+     {
+      "name": "source_width",
+      "type": "f64"
+     },
+     {
+      "name": "source_height",
+      "type": "f64"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "width",
+      "type": "f64"
+     },
+     {
+      "name": "height",
+      "type": "f64"
+     },
+     {
+      "name": "interpolation",
+      "type": "i32"
+     }
+    ],
+    "doc": "Draws the part `source_x`, `source_y`, `source_width`, `source_height` of `image` (a bitmap, or an object of an image class) into the rectangle `x`, `y`, `width`, `height`, with the interpolation `interpolation` (`FERRO_INTERPOLATION_*`). A source width or height that is not positive draws the whole image. The bitmap is drawn by the renderer on the GPU, recorded into the retained scene; the instance that draws it is invalidated when its pixels change. UI thread only, in a render callback."
+   },
+   {
+    "name": "ferro_event_value",
+    "returns": "f64",
+    "params": [
+     {
+      "name": "field",
+      "type": "i32"
+     }
+    ],
+    "doc": "One field of the event being handled (`FERRO_EVENT_*`), as a number: integers (key codes, IDs, bits) are exact. From inside the handler of a routed event or an input callback of a class; NaN on a failure (recorded: [`FERRO_INVALID_STATE`] outside a handler, [`FERRO_NOT_SUPPORTED`] for a field the event does not have). UI thread only."
+   },
+   {
+    "name": "ferro_event_text",
+    "returns": "utf8",
+    "params": [],
+    "doc": "The text of the event being handled: the text of text input (`TextInput`, a committed composition), the composition of an input method (`FERRO_INPUT_COMPOSITION` of a class), or the character of a key event (its symbol); NUL-terminated, owned by the library until the next call of `ferro_event_text` on the thread. `NULL` on a failure (recorded). UI thread only."
+   },
+   {
+    "name": "ferro_event_set_handled",
+    "returns": "status",
+    "params": [
+     {
+      "name": "handled",
+      "type": "bool"
+     }
+    ],
+    "doc": "Marks the event being handled as handled (`true`), so the handlers further along its route that do not ask for handled events do not see it, or as not handled. UI thread only, in a handler."
+   },
+   {
+    "name": "ferro_event_source",
+    "returns": "handle",
+    "params": [],
+    "doc": "The object the event being handled was raised on first (its original source, which a handler on an ancestor tells apart from the sender), with one reference counted (release it), or `0` (recorded). UI thread only, in a handler."
+   },
+   {
+    "name": "ferro_event_capture",
+    "returns": "status",
+    "params": [
+     {
+      "name": "object",
+      "type": "handle"
+     }
+    ],
+    "doc": "Captures the pointer of the pointer event being handled to `object` (an input element): its moves and its release go to the object until the capture ends, also outside the object (a drag of a fader). `0` releases the capture. A `PointerCaptureLost` event (or `FERRO_INPUT_CAPTURE_LOST` of a class) tells when it ends. UI thread only, in a handler."
+   },
+   {
+    "name": "ferro_focus_move",
+    "returns": "status",
+    "params": [
+     {
+      "name": "from",
+      "type": "handle"
+     },
+     {
+      "name": "direction",
+      "type": "i32"
+     }
+    ],
+    "doc": "Moves the keyboard focus from the focus of the window of `from` (an element of that window) in `direction` (`FERRO_NAVIGATE_*`): the tab order (next, previous, first, last), or XY navigation to the nearest element in a direction, as the arrow keys of a keyboard, the directional pad of a gamepad or a remote move it. [`FERRO_INVALID_STATE`] when nothing takes the focus that way. UI thread only."
    },
    {
     "name": "ferro_markup_load",
@@ -1697,6 +2913,314 @@
      }
     ],
     "doc": "Clears `changed` bits of the slot for a language that cannot write memory, and returns whether it was set. Any thread."
+   },
+   {
+    "name": "ferro_text_layout_create",
+    "returns": "handle",
+    "params": [
+     {
+      "name": "text",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "family",
+      "type": "utf8"
+     },
+     {
+      "name": "family_length",
+      "type": "i64"
+     },
+     {
+      "name": "size",
+      "type": "f64"
+     },
+     {
+      "name": "weight",
+      "type": "i32"
+     },
+     {
+      "name": "style",
+      "type": "i32"
+     }
+    ],
+    "doc": "A text layout of `text` (UTF-8, `length` bytes, negative for NUL-terminated) in the font family `family` (`NULL` or empty for the default family) at `size`, with the weight `weight` (100 to 900, `400` normal, `700` bold) and the style `style` (`FERRO_FONT_*`): its handle with one reference counted, or `0` (the failure recorded: [`FERRO_NOT_SUPPORTED`] without the fonts of a platform). It does not wrap and has no maximum size until it is given one. UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_set_max_size",
+    "returns": "status",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "width",
+      "type": "f64"
+     },
+     {
+      "name": "height",
+      "type": "f64"
+     }
+    ],
+    "doc": "Sets the maximum width and height of a layout (`0` or infinity: none): wrapping breaks lines at the width, and lines below the height are left out. UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_set_wrapping",
+    "returns": "status",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "wrapping",
+      "type": "i32"
+     }
+    ],
+    "doc": "Sets how a layout wraps (`FERRO_TEXT_WRAP_NONE`, `FERRO_TEXT_WRAP`, `FERRO_TEXT_WRAP_OVERFLOW`). UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_set_trimming",
+    "returns": "status",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "trimming",
+      "type": "i32"
+     }
+    ],
+    "doc": "Sets how a layout trims what does not fit (`FERRO_TEXT_TRIM_*`). UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_set_alignment",
+    "returns": "status",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "alignment",
+      "type": "i32"
+     }
+    ],
+    "doc": "Sets how the lines of a layout are aligned (`FERRO_TEXT_ALIGN_*`). UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_set_lines",
+    "returns": "status",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "line_height",
+      "type": "f64"
+     },
+     {
+      "name": "max_lines",
+      "type": "i32"
+     }
+    ],
+    "doc": "Sets the height of every line of a layout (`0`: the height of the font), and the most lines it has (`0`: no limit). UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_set_brush",
+    "returns": "status",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "brush",
+      "type": "i64"
+     }
+    ],
+    "doc": "Sets the brush a layout is drawn with (a brush ID of the drawing calls: `ferro_draw_brush`, a gradient). UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_metrics",
+    "returns": "status",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "metrics",
+      "type": "FerroTextMetrics*"
+     }
+    ],
+    "doc": "Writes the size and the line count of a layout into `metrics`. UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_width",
+    "returns": "f64",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     }
+    ],
+    "doc": "The width of a layout (without trailing white space), for a language that cannot pass a pointer; NaN on a failure (recorded). UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_height",
+    "returns": "f64",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     }
+    ],
+    "doc": "The height of a layout, for a language that cannot pass a pointer; NaN on a failure (recorded). UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_line",
+    "returns": "status",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "index",
+      "type": "i64"
+     },
+     {
+      "name": "line",
+      "type": "FerroTextLine*"
+     }
+    ],
+    "doc": "Writes the line `index` of a layout into `line`: its text (byte offsets) and its box. [`FERRO_INVALID_ARGUMENT`] for an index past the last line. UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_hit_test",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     },
+     {
+      "name": "flags",
+      "type": "out_i32"
+     }
+    ],
+    "doc": "The text position (a byte offset) of the caret nearest to the point `x`, `y` of a layout, or a negative status. `flags`, when not `NULL`, gets [`FERRO_HIT_INSIDE`] when the point is on the text and [`FERRO_HIT_TRAILING`] when it is on the trailing half of a character. UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_caret_rect",
+    "returns": "status",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "offset",
+      "type": "i64"
+     },
+     {
+      "name": "rect",
+      "type": "FerroRect*"
+     }
+    ],
+    "doc": "Writes the box of the caret before the text position `offset` (a byte offset; negative: the end) of a layout into `rect`: its left edge, the top and the height of its line, and the width of the character after it. UI thread only."
+   },
+   {
+    "name": "ferro_text_layout_range_rects",
+    "returns": "i64",
+    "params": [
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "start",
+      "type": "i64"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "rects",
+      "type": "FerroRect*"
+     },
+     {
+      "name": "capacity",
+      "type": "i64"
+     }
+    ],
+    "doc": "The boxes of the text from `start` for `length` bytes of a layout (one per line or bidirectional run it covers): their number, of which the first `capacity` are written into `rects` (`NULL` with a capacity of `0` asks for the number), or a negative status. UI thread only."
+   },
+   {
+    "name": "ferro_text_measure",
+    "returns": "status",
+    "params": [
+     {
+      "name": "text",
+      "type": "utf8"
+     },
+     {
+      "name": "length",
+      "type": "i64"
+     },
+     {
+      "name": "size",
+      "type": "f64"
+     },
+     {
+      "name": "width",
+      "type": "out_f64"
+     },
+     {
+      "name": "height",
+      "type": "out_f64"
+     }
+    ],
+    "doc": "Measures `text` (UTF-8, `length` bytes, negative for NUL-terminated) on one line in the default typeface at `size`: its width and height into `width` and `height`. UI thread only."
+   },
+   {
+    "name": "ferro_draw_text_layout",
+    "returns": "status",
+    "params": [
+     {
+      "name": "context",
+      "type": "i64"
+     },
+     {
+      "name": "layout",
+      "type": "handle"
+     },
+     {
+      "name": "x",
+      "type": "f64"
+     },
+     {
+      "name": "y",
+      "type": "f64"
+     }
+    ],
+    "doc": "Draws a layout with its top left at `x`, `y`, with its brush ([`ferro_text_layout_set_brush`]; black without one). Text is drawn by the renderer of the platform as a `TextBlock` draws it, on the GPU. UI thread only, in a render callback."
    },
    {
     "name": "ferro_init",
@@ -2255,6 +3779,24 @@
     ],
     "doc": "A notification with one integer: a property of the class changed (`arg` is its property ID), the instance was attached to or detached from the visual tree, its template was applied."
    },
+   "FerroInputFn": {
+    "returns": "status",
+    "params": [
+     {
+      "name": "data",
+      "type": "pointer"
+     },
+     {
+      "name": "object",
+      "type": "handle"
+     },
+     {
+      "name": "kind",
+      "type": "i32"
+     }
+    ],
+    "doc": "The input of an instance beyond presses, releases, moves and keys (`FERRO_INPUT_*`): the callback reads the data of the event with `ferro_event_value` and `ferro_event_text`. A status of `1` marks the event as handled."
+   },
    "FerroReleaseDataFn": {
     "returns": "void",
     "params": [
@@ -2347,6 +3889,406 @@
     "doc": "[`ferro_view_create`]: `parent` is the native handle of a `FerroView` (Android)."
    },
    {
+    "name": "FERRO_PATTERN_INVOKE",
+    "value": 1,
+    "doc": "The pattern of an element that does one thing (a button): [`FERRO_AUTOMATION_INVOKE`]."
+   },
+   {
+    "name": "FERRO_PATTERN_VALUE",
+    "value": 2,
+    "doc": "The pattern of an element with a text value: [`FERRO_AUTOMATION_VALUE`], [`FERRO_AUTOMATION_SET_VALUE`]."
+   },
+   {
+    "name": "FERRO_PATTERN_RANGE_VALUE",
+    "value": 4,
+    "doc": "The pattern of an element with a value in a range (a knob, a fader, a slider)."
+   },
+   {
+    "name": "FERRO_PATTERN_TOGGLE",
+    "value": 8,
+    "doc": "The pattern of an element that is on, off or neither (a check box, a switch)."
+   },
+   {
+    "name": "FERRO_PATTERN_EXPAND_COLLAPSE",
+    "value": 16,
+    "doc": "The pattern of an element that expands and collapses (a tree node, a group)."
+   },
+   {
+    "name": "FERRO_PATTERN_SELECTION_ITEM",
+    "value": 32,
+    "doc": "The pattern of an element that is selected or not (a piano-roll note, a list item)."
+   },
+   {
+    "name": "FERRO_AUTOMATION_NAME",
+    "value": 1,
+    "doc": "Query: the name (text). `AutomationProperties.Name` of the instance wins over it."
+   },
+   {
+    "name": "FERRO_AUTOMATION_HELP_TEXT",
+    "value": 2,
+    "doc": "Query: the help text (text)."
+   },
+   {
+    "name": "FERRO_AUTOMATION_VALUE",
+    "value": 3,
+    "doc": "Query: the text value ([`FERRO_PATTERN_VALUE`])."
+   },
+   {
+    "name": "FERRO_AUTOMATION_RANGE_VALUE",
+    "value": 4,
+    "doc": "Query: the value in the range ([`FERRO_PATTERN_RANGE_VALUE`])."
+   },
+   {
+    "name": "FERRO_AUTOMATION_RANGE_MINIMUM",
+    "value": 5,
+    "doc": "Query: the minimum of the range."
+   },
+   {
+    "name": "FERRO_AUTOMATION_RANGE_MAXIMUM",
+    "value": 6,
+    "doc": "Query: the maximum of the range."
+   },
+   {
+    "name": "FERRO_AUTOMATION_RANGE_SMALL_CHANGE",
+    "value": 7,
+    "doc": "Query: the small step of the range (an arrow key)."
+   },
+   {
+    "name": "FERRO_AUTOMATION_RANGE_LARGE_CHANGE",
+    "value": 8,
+    "doc": "Query: the large step of the range (a page key)."
+   },
+   {
+    "name": "FERRO_AUTOMATION_TOGGLE_STATE",
+    "value": 9,
+    "doc": "Query: the toggle state: `0` off, `1` on, `2` indeterminate."
+   },
+   {
+    "name": "FERRO_AUTOMATION_EXPAND_STATE",
+    "value": 10,
+    "doc": "Query: the expand state: `0` collapsed, `1` expanded, `2` a leaf, `3` partially expanded."
+   },
+   {
+    "name": "FERRO_AUTOMATION_IS_SELECTED",
+    "value": 11,
+    "doc": "Query: `1` when the element is selected."
+   },
+   {
+    "name": "FERRO_AUTOMATION_IS_READ_ONLY",
+    "value": 12,
+    "doc": "Query: `1` when the value cannot be changed (value and range value)."
+   },
+   {
+    "name": "FERRO_AUTOMATION_BOUNDS",
+    "value": 13,
+    "doc": "Query: the bounds of the element, in its coordinates ([`ferro_automation_result_rect`]); without an answer, the element's own."
+   },
+   {
+    "name": "FERRO_AUTOMATION_INVOKE",
+    "value": 20,
+    "doc": "Action: do the one thing ([`FERRO_PATTERN_INVOKE`])."
+   },
+   {
+    "name": "FERRO_AUTOMATION_SET_VALUE",
+    "value": 21,
+    "doc": "Action: set the text value; [`ferro_automation_text`] is the text."
+   },
+   {
+    "name": "FERRO_AUTOMATION_SET_RANGE_VALUE",
+    "value": 22,
+    "doc": "Action: set the value in the range; the argument is the value."
+   },
+   {
+    "name": "FERRO_AUTOMATION_TOGGLE",
+    "value": 23,
+    "doc": "Action: toggle."
+   },
+   {
+    "name": "FERRO_AUTOMATION_EXPAND",
+    "value": 24,
+    "doc": "Action: expand."
+   },
+   {
+    "name": "FERRO_AUTOMATION_COLLAPSE",
+    "value": 25,
+    "doc": "Action: collapse."
+   },
+   {
+    "name": "FERRO_AUTOMATION_SELECT",
+    "value": 26,
+    "doc": "Action: select the element alone."
+   },
+   {
+    "name": "FERRO_AUTOMATION_ADD_TO_SELECTION",
+    "value": 27,
+    "doc": "Action: add the element to the selection."
+   },
+   {
+    "name": "FERRO_AUTOMATION_REMOVE_FROM_SELECTION",
+    "value": 28,
+    "doc": "Action: remove the element from the selection."
+   },
+   {
+    "name": "FERRO_LIVE_OFF",
+    "value": 0,
+    "doc": "[`ferro_automation_announce`]: not a live region."
+   },
+   {
+    "name": "FERRO_LIVE_POLITE",
+    "value": 1,
+    "doc": "[`ferro_automation_announce`]: read when the reader is done with what it reads."
+   },
+   {
+    "name": "FERRO_LIVE_ASSERTIVE",
+    "value": 2,
+    "doc": "[`ferro_automation_announce`]: read at once."
+   },
+   {
+    "name": "FERRO_CONTROL_BUTTON",
+    "value": 1,
+    "doc": "Control types of [`ferro_class_set_automation`]: every member of `AutomationControlType`, by its position (`0` none, `1` button ... `42` scroll viewer); the ones a custom control is most often."
+   },
+   {
+    "name": "FERRO_CONTROL_CHECK_BOX",
+    "value": 3,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_COMBO_BOX",
+    "value": 4,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_EDIT",
+    "value": 6,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_IMAGE",
+    "value": 8,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_LIST_ITEM",
+    "value": 9,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_LIST",
+    "value": 10,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_PROGRESS_BAR",
+    "value": 14,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_RADIO_BUTTON",
+    "value": 15,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_SLIDER",
+    "value": 17,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_SPINNER",
+    "value": 18,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_TEXT",
+    "value": 22,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_TREE_ITEM",
+    "value": 26,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_CUSTOM",
+    "value": 27,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_GROUP",
+    "value": 28,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_DOCUMENT",
+    "value": 32,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_CONTROL_PANE",
+    "value": 35,
+    "doc": ""
+   },
+   {
+    "name": "FERRO_BUFFER_LAYOUT",
+    "value": 1,
+    "doc": "The version of the layout of [`FerroBuffer`]: a later version only adds fields at the end."
+   },
+   {
+    "name": "FERRO_PIXEL_UNKNOWN",
+    "value": 0,
+    "doc": "A pixel format the ABI does not name (the buffer is still mapped; its stride and length hold)."
+   },
+   {
+    "name": "FERRO_PIXEL_BGRA8888",
+    "value": 1,
+    "doc": "32 bits a pixel: blue, green, red, alpha, one byte each in that order in memory."
+   },
+   {
+    "name": "FERRO_PIXEL_RGBA8888",
+    "value": 2,
+    "doc": "32 bits a pixel: red, green, blue, alpha, one byte each in that order in memory."
+   },
+   {
+    "name": "FERRO_PIXEL_RGB565",
+    "value": 3,
+    "doc": "16 bits a pixel: 5 bits of red, 6 of green, 5 of blue (little-endian)."
+   },
+   {
+    "name": "FERRO_PIXEL_GRAY8",
+    "value": 4,
+    "doc": "8 bits a pixel: a grey level."
+   },
+   {
+    "name": "FERRO_ALPHA_PREMUL",
+    "value": 0,
+    "doc": "The colour components are premultiplied by the alpha."
+   },
+   {
+    "name": "FERRO_ALPHA_UNPREMUL",
+    "value": 1,
+    "doc": "The colour components are not premultiplied."
+   },
+   {
+    "name": "FERRO_ALPHA_OPAQUE",
+    "value": 2,
+    "doc": "Every pixel is opaque; the alpha is ignored."
+   },
+   {
+    "name": "FERRO_BUFFER_READ",
+    "value": 1,
+    "doc": "[`ferro_buffer_lock`]: the memory is read."
+   },
+   {
+    "name": "FERRO_BUFFER_WRITE",
+    "value": 2,
+    "doc": "[`ferro_buffer_lock`]: the memory is written; the release raises the generation and invalidates what shows the content."
+   },
+   {
+    "name": "FERRO_BUFFER_READ_WRITE",
+    "value": 3,
+    "doc": "[`ferro_buffer_lock`]: the memory is read and written."
+   },
+   {
+    "name": "FERRO_BUFFER_FIELD_DATA",
+    "value": 1,
+    "doc": "[`ferro_buffer_field`]: the address of the first row, as an integer."
+   },
+   {
+    "name": "FERRO_BUFFER_FIELD_STRIDE",
+    "value": 2,
+    "doc": "[`ferro_buffer_field`]: the bytes from one row to the next."
+   },
+   {
+    "name": "FERRO_BUFFER_FIELD_WIDTH",
+    "value": 3,
+    "doc": "[`ferro_buffer_field`]: the width in pixels."
+   },
+   {
+    "name": "FERRO_BUFFER_FIELD_HEIGHT",
+    "value": 4,
+    "doc": "[`ferro_buffer_field`]: the height in pixels."
+   },
+   {
+    "name": "FERRO_BUFFER_FIELD_FORMAT",
+    "value": 5,
+    "doc": "[`ferro_buffer_field`]: the pixel format (`FERRO_PIXEL_*`)."
+   },
+   {
+    "name": "FERRO_BUFFER_FIELD_ALPHA",
+    "value": 6,
+    "doc": "[`ferro_buffer_field`]: the alpha format (`FERRO_ALPHA_*`)."
+   },
+   {
+    "name": "FERRO_BUFFER_FIELD_LENGTH",
+    "value": 7,
+    "doc": "[`ferro_buffer_field`]: the length of the memory in bytes."
+   },
+   {
+    "name": "FERRO_BUFFER_FIELD_GENERATION",
+    "value": 8,
+    "doc": "[`ferro_buffer_field`]: the generation of the content when it was locked."
+   },
+   {
+    "name": "FERRO_INPUT_WHEEL",
+    "value": 1,
+    "doc": "[`FerroInputFn`]: the wheel turned over the instance (`FERRO_EVENT_WHEEL_*`)."
+   },
+   {
+    "name": "FERRO_INPUT_TEXT",
+    "value": 2,
+    "doc": "[`FerroInputFn`]: text was typed or committed by an input method (`ferro_event_text`)."
+   },
+   {
+    "name": "FERRO_INPUT_GOT_FOCUS",
+    "value": 3,
+    "doc": "[`FerroInputFn`]: the instance got the keyboard focus (`FERRO_EVENT_NAVIGATION_METHOD`)."
+   },
+   {
+    "name": "FERRO_INPUT_LOST_FOCUS",
+    "value": 4,
+    "doc": "[`FerroInputFn`]: the instance lost the keyboard focus."
+   },
+   {
+    "name": "FERRO_INPUT_CAPTURE_LOST",
+    "value": 5,
+    "doc": "[`FerroInputFn`]: the instance lost the capture of a pointer."
+   },
+   {
+    "name": "FERRO_INPUT_POINTER_ENTERED",
+    "value": 6,
+    "doc": "[`FerroInputFn`]: a pointer entered the instance."
+   },
+   {
+    "name": "FERRO_INPUT_POINTER_EXITED",
+    "value": 7,
+    "doc": "[`FerroInputFn`]: a pointer left the instance."
+   },
+   {
+    "name": "FERRO_INPUT_TAPPED",
+    "value": 8,
+    "doc": "[`FerroInputFn`]: the instance was tapped (a click or a touch)."
+   },
+   {
+    "name": "FERRO_INPUT_DOUBLE_TAPPED",
+    "value": 9,
+    "doc": "[`FerroInputFn`]: the instance was tapped twice."
+   },
+   {
+    "name": "FERRO_INPUT_RIGHT_TAPPED",
+    "value": 10,
+    "doc": "[`FerroInputFn`]: the instance was tapped with the right button (or a long press)."
+   },
+   {
+    "name": "FERRO_INPUT_HOLDING",
+    "value": 11,
+    "doc": "[`FerroInputFn`]: a touch is held on the instance."
+   },
+   {
+    "name": "FERRO_INPUT_COMPOSITION",
+    "value": 12,
+    "doc": "[`FerroInputFn`]: the composition of an input method changed (`ferro_event_text` is its text, empty when it ended; `FERRO_EVENT_CARET` its caret). A class gets it with [`ferro_class_set_text_input`]."
+   },
+   {
     "name": "FERRO_POINTER_PRESSED",
     "value": 1,
     "doc": "A pointer was pressed on the instance."
@@ -2417,6 +4359,396 @@
     "doc": "A registered property is attached: it can be set on any control (`Owner.Name`)."
    },
    {
+    "name": "FERRO_SPREAD_PAD",
+    "value": 0,
+    "doc": "A gradient repeats its last colour beyond its end."
+   },
+   {
+    "name": "FERRO_SPREAD_REFLECT",
+    "value": 1,
+    "doc": "A gradient is mirrored beyond its end."
+   },
+   {
+    "name": "FERRO_SPREAD_REPEAT",
+    "value": 2,
+    "doc": "A gradient starts again beyond its end."
+   },
+   {
+    "name": "FERRO_CAP_FLAT",
+    "value": 0,
+    "doc": "[`ferro_draw_stroke`]: the line ends at its end point."
+   },
+   {
+    "name": "FERRO_CAP_ROUND",
+    "value": 1,
+    "doc": "[`ferro_draw_stroke`]: a half circle ends the line."
+   },
+   {
+    "name": "FERRO_CAP_SQUARE",
+    "value": 2,
+    "doc": "[`ferro_draw_stroke`]: a half square ends the line."
+   },
+   {
+    "name": "FERRO_JOIN_BEVEL",
+    "value": 0,
+    "doc": "[`ferro_draw_stroke`]: corners are cut off."
+   },
+   {
+    "name": "FERRO_JOIN_MITER",
+    "value": 1,
+    "doc": "[`ferro_draw_stroke`]: corners are sharp, up to the miter limit."
+   },
+   {
+    "name": "FERRO_JOIN_ROUND",
+    "value": 2,
+    "doc": "[`ferro_draw_stroke`]: corners are rounded."
+   },
+   {
+    "name": "FERRO_FILL_EVEN_ODD",
+    "value": 0,
+    "doc": "[`ferro_path_begin`]: a point is inside when a ray from it crosses an odd number of edges."
+   },
+   {
+    "name": "FERRO_FILL_NONZERO",
+    "value": 1,
+    "doc": "[`ferro_path_begin`]: a point is inside when the edges around it do not cancel out."
+   },
+   {
+    "name": "FERRO_COMBINE_UNION",
+    "value": 0,
+    "doc": "[`ferro_geometry_combine`]: the area of either."
+   },
+   {
+    "name": "FERRO_COMBINE_INTERSECT",
+    "value": 1,
+    "doc": "[`ferro_geometry_combine`]: the area of both."
+   },
+   {
+    "name": "FERRO_COMBINE_XOR",
+    "value": 2,
+    "doc": "[`ferro_geometry_combine`]: the area of one of them only."
+   },
+   {
+    "name": "FERRO_COMBINE_EXCLUDE",
+    "value": 3,
+    "doc": "[`ferro_geometry_combine`]: the area of the first without the second."
+   },
+   {
+    "name": "FERRO_BITMAP_WRITEABLE",
+    "value": 1,
+    "doc": "[`ferro_bitmap_decode`]: the bitmap is writeable (its pixels can be locked for writing)."
+   },
+   {
+    "name": "FERRO_INTERPOLATION_DEFAULT",
+    "value": 0,
+    "doc": "[`ferro_draw_image`]: the interpolation of the element that renders (its render options)."
+   },
+   {
+    "name": "FERRO_INTERPOLATION_NONE",
+    "value": 1,
+    "doc": "[`ferro_draw_image`]: no interpolation (the nearest pixel)."
+   },
+   {
+    "name": "FERRO_INTERPOLATION_LOW",
+    "value": 2,
+    "doc": "[`ferro_draw_image`]: a fast interpolation."
+   },
+   {
+    "name": "FERRO_INTERPOLATION_MEDIUM",
+    "value": 3,
+    "doc": "[`ferro_draw_image`]: a balanced interpolation."
+   },
+   {
+    "name": "FERRO_INTERPOLATION_HIGH",
+    "value": 4,
+    "doc": "[`ferro_draw_image`]: the best interpolation."
+   },
+   {
+    "name": "FERRO_MODIFIER_ALT",
+    "value": 1,
+    "doc": "The Alt key (Option on macOS) is held ([`FERRO_EVENT_MODIFIERS`])."
+   },
+   {
+    "name": "FERRO_MODIFIER_CONTROL",
+    "value": 2,
+    "doc": "The Control key is held."
+   },
+   {
+    "name": "FERRO_MODIFIER_SHIFT",
+    "value": 4,
+    "doc": "The Shift key is held."
+   },
+   {
+    "name": "FERRO_MODIFIER_META",
+    "value": 8,
+    "doc": "The Meta key (Command on macOS, Windows on Windows) is held."
+   },
+   {
+    "name": "FERRO_POINTER_MOUSE",
+    "value": 0,
+    "doc": "[`FERRO_EVENT_POINTER_TYPE`]: a mouse."
+   },
+   {
+    "name": "FERRO_POINTER_TOUCH",
+    "value": 1,
+    "doc": "[`FERRO_EVENT_POINTER_TYPE`]: a touch contact."
+   },
+   {
+    "name": "FERRO_POINTER_PEN",
+    "value": 2,
+    "doc": "[`FERRO_EVENT_POINTER_TYPE`]: a pen."
+   },
+   {
+    "name": "FERRO_KEY_DEVICE_KEYBOARD",
+    "value": 0,
+    "doc": "[`FERRO_EVENT_KEY_DEVICE`]: a keyboard."
+   },
+   {
+    "name": "FERRO_KEY_DEVICE_GAMEPAD",
+    "value": 1,
+    "doc": "[`FERRO_EVENT_KEY_DEVICE`]: a gamepad (its buttons arrive as keys)."
+   },
+   {
+    "name": "FERRO_KEY_DEVICE_REMOTE",
+    "value": 2,
+    "doc": "[`FERRO_EVENT_KEY_DEVICE`]: a remote control."
+   },
+   {
+    "name": "FERRO_BUTTON_LEFT",
+    "value": 1,
+    "doc": "[`FERRO_EVENT_BUTTONS`]: the left button is down."
+   },
+   {
+    "name": "FERRO_BUTTON_RIGHT",
+    "value": 2,
+    "doc": "[`FERRO_EVENT_BUTTONS`]: the right button is down."
+   },
+   {
+    "name": "FERRO_BUTTON_MIDDLE",
+    "value": 4,
+    "doc": "[`FERRO_EVENT_BUTTONS`]: the middle button is down."
+   },
+   {
+    "name": "FERRO_BUTTON_BARREL",
+    "value": 8,
+    "doc": "[`FERRO_EVENT_BUTTONS`]: the barrel button of a pen is down."
+   },
+   {
+    "name": "FERRO_BUTTON_ERASER",
+    "value": 16,
+    "doc": "[`FERRO_EVENT_BUTTONS`]: the pen is its eraser."
+   },
+   {
+    "name": "FERRO_ROUTE_DIRECT",
+    "value": 1,
+    "doc": "[`FERRO_EVENT_ROUTE`], [`ferro_subscribe_routes`]: on the element itself."
+   },
+   {
+    "name": "FERRO_ROUTE_TUNNEL",
+    "value": 2,
+    "doc": "[`FERRO_EVENT_ROUTE`], [`ferro_subscribe_routes`]: from the root down to the source, before the bubbling."
+   },
+   {
+    "name": "FERRO_ROUTE_BUBBLE",
+    "value": 4,
+    "doc": "[`FERRO_EVENT_ROUTE`], [`ferro_subscribe_routes`]: from the source up to the root."
+   },
+   {
+    "name": "FERRO_EVENT_MODIFIERS",
+    "value": 1,
+    "doc": "[`ferro_event_value`]: the key modifiers held (`FERRO_MODIFIER_*`)."
+   },
+   {
+    "name": "FERRO_EVENT_KEY",
+    "value": 2,
+    "doc": "[`ferro_event_value`]: the key, the value of the `Key` enumeration of the model."
+   },
+   {
+    "name": "FERRO_EVENT_PHYSICAL_KEY",
+    "value": 3,
+    "doc": "[`ferro_event_value`]: the physical key, where it is on the keyboard whatever the layout (the value of `PhysicalKey`)."
+   },
+   {
+    "name": "FERRO_EVENT_KEY_DEVICE",
+    "value": 4,
+    "doc": "[`ferro_event_value`]: the device of a key event (`FERRO_KEY_DEVICE_*`)."
+   },
+   {
+    "name": "FERRO_EVENT_REPEAT",
+    "value": 5,
+    "doc": "[`ferro_event_value`]: `1` for a key-down event of a key held down (a repeat), `0` for its first press."
+   },
+   {
+    "name": "FERRO_EVENT_POINTER_ID",
+    "value": 6,
+    "doc": "[`ferro_event_value`]: the ID of the pointer: each touch contact has its own."
+   },
+   {
+    "name": "FERRO_EVENT_POINTER_TYPE",
+    "value": 7,
+    "doc": "[`ferro_event_value`]: the kind of pointer (`FERRO_POINTER_*`)."
+   },
+   {
+    "name": "FERRO_EVENT_PRIMARY",
+    "value": 8,
+    "doc": "[`ferro_event_value`]: `1` for the primary pointer (the first touch contact)."
+   },
+   {
+    "name": "FERRO_EVENT_PRESSURE",
+    "value": 9,
+    "doc": "[`ferro_event_value`]: the pressure of a pen or a touch, from `0` to `1` (`0.5` without one)."
+   },
+   {
+    "name": "FERRO_EVENT_TWIST",
+    "value": 10,
+    "doc": "[`ferro_event_value`]: the twist of a pen, in degrees."
+   },
+   {
+    "name": "FERRO_EVENT_TILT_X",
+    "value": 11,
+    "doc": "[`ferro_event_value`]: the tilt of a pen along x, in degrees."
+   },
+   {
+    "name": "FERRO_EVENT_TILT_Y",
+    "value": 12,
+    "doc": "[`ferro_event_value`]: the tilt of a pen along y, in degrees."
+   },
+   {
+    "name": "FERRO_EVENT_CONTACT_WIDTH",
+    "value": 13,
+    "doc": "[`ferro_event_value`]: the width of the contact of a touch."
+   },
+   {
+    "name": "FERRO_EVENT_CONTACT_HEIGHT",
+    "value": 14,
+    "doc": "[`ferro_event_value`]: the height of the contact of a touch."
+   },
+   {
+    "name": "FERRO_EVENT_BUTTONS",
+    "value": 15,
+    "doc": "[`ferro_event_value`]: the buttons down (`FERRO_BUTTON_*`)."
+   },
+   {
+    "name": "FERRO_EVENT_CLICK_COUNT",
+    "value": 16,
+    "doc": "[`ferro_event_value`]: the number of clicks of a press (`2` for a double click)."
+   },
+   {
+    "name": "FERRO_EVENT_TIMESTAMP",
+    "value": 17,
+    "doc": "[`ferro_event_value`]: the time of a pointer event in milliseconds."
+   },
+   {
+    "name": "FERRO_EVENT_WHEEL_X",
+    "value": 18,
+    "doc": "[`ferro_event_value`]: the horizontal delta of a wheel, in lines."
+   },
+   {
+    "name": "FERRO_EVENT_WHEEL_Y",
+    "value": 19,
+    "doc": "[`ferro_event_value`]: the vertical delta of a wheel, in lines."
+   },
+   {
+    "name": "FERRO_EVENT_WHEEL_PIXELS_X",
+    "value": 20,
+    "doc": "[`ferro_event_value`]: the horizontal delta of a wheel in pixels, from a device that reports them (a trackpad); [`FERRO_NOT_SUPPORTED`] otherwise."
+   },
+   {
+    "name": "FERRO_EVENT_WHEEL_PIXELS_Y",
+    "value": 21,
+    "doc": "[`ferro_event_value`]: the vertical delta of a wheel in pixels; see [`FERRO_EVENT_WHEEL_PIXELS_X`]."
+   },
+   {
+    "name": "FERRO_EVENT_SCALE",
+    "value": 22,
+    "doc": "[`ferro_event_value`]: the scale of a pinch since it started."
+   },
+   {
+    "name": "FERRO_EVENT_ANGLE",
+    "value": 23,
+    "doc": "[`ferro_event_value`]: the angle of a pinch (a rotation) since it started, in degrees."
+   },
+   {
+    "name": "FERRO_EVENT_ANGLE_DELTA",
+    "value": 24,
+    "doc": "[`ferro_event_value`]: the angle of a pinch since its last event, in degrees."
+   },
+   {
+    "name": "FERRO_EVENT_DELTA_X",
+    "value": 25,
+    "doc": "[`ferro_event_value`]: the horizontal delta of a pan (a scroll gesture) or of a touchpad gesture."
+   },
+   {
+    "name": "FERRO_EVENT_DELTA_Y",
+    "value": 26,
+    "doc": "[`ferro_event_value`]: the vertical delta of a pan or of a touchpad gesture."
+   },
+   {
+    "name": "FERRO_EVENT_HANDLED",
+    "value": 27,
+    "doc": "[`ferro_event_value`]: `1` when the event is handled."
+   },
+   {
+    "name": "FERRO_EVENT_ROUTE",
+    "value": 28,
+    "doc": "[`ferro_event_value`]: the route the event is on (`FERRO_ROUTE_*`)."
+   },
+   {
+    "name": "FERRO_EVENT_NAVIGATION_METHOD",
+    "value": 29,
+    "doc": "[`ferro_event_value`]: how the focus moved, for a focus event: `0` unspecified, `1` tab, `2` a directional key (XY navigation), `3` a pointer."
+   },
+   {
+    "name": "FERRO_EVENT_CARET",
+    "value": 30,
+    "doc": "[`ferro_event_value`]: the caret in the composition of an input method, a byte offset into [`ferro_event_text`] (`-1` without one)."
+   },
+   {
+    "name": "FERRO_EVENT_FROM_INPUT_METHOD",
+    "value": 31,
+    "doc": "[`ferro_event_value`]: `1` when text input comes from an input method (a composition that was committed) rather than from a key."
+   },
+   {
+    "name": "FERRO_NAVIGATE_NEXT",
+    "value": 0,
+    "doc": "[`ferro_focus_move`]: the next element of the tab order."
+   },
+   {
+    "name": "FERRO_NAVIGATE_PREVIOUS",
+    "value": 1,
+    "doc": "[`ferro_focus_move`]: the previous element of the tab order."
+   },
+   {
+    "name": "FERRO_NAVIGATE_FIRST",
+    "value": 2,
+    "doc": "[`ferro_focus_move`]: the first element of the tab order."
+   },
+   {
+    "name": "FERRO_NAVIGATE_LAST",
+    "value": 3,
+    "doc": "[`ferro_focus_move`]: the last element of the tab order."
+   },
+   {
+    "name": "FERRO_NAVIGATE_LEFT",
+    "value": 4,
+    "doc": "[`ferro_focus_move`]: the nearest element to the left (XY navigation)."
+   },
+   {
+    "name": "FERRO_NAVIGATE_RIGHT",
+    "value": 5,
+    "doc": "[`ferro_focus_move`]: the nearest element to the right."
+   },
+   {
+    "name": "FERRO_NAVIGATE_UP",
+    "value": 6,
+    "doc": "[`ferro_focus_move`]: the nearest element above."
+   },
+   {
+    "name": "FERRO_NAVIGATE_DOWN",
+    "value": 7,
+    "doc": "[`ferro_focus_move`]: the nearest element below."
+   },
+   {
     "name": "FERRO_SIGNAL_FREE",
     "value": 0,
     "doc": "A free slot."
@@ -2450,6 +4782,81 @@
     "name": "FERRO_SIGNAL_LAYOUT",
     "value": 1,
     "doc": "The version of the layout of [`FerroSignalTable`]."
+   },
+   {
+    "name": "FERRO_TEXT_WRAP_NONE",
+    "value": 0,
+    "doc": "[`ferro_text_layout_set_wrapping`]: one line, cut at the maximum width."
+   },
+   {
+    "name": "FERRO_TEXT_WRAP",
+    "value": 1,
+    "doc": "[`ferro_text_layout_set_wrapping`]: lines break at the maximum width, inside a word if needed."
+   },
+   {
+    "name": "FERRO_TEXT_WRAP_OVERFLOW",
+    "value": 2,
+    "doc": "[`ferro_text_layout_set_wrapping`]: lines break at the maximum width; a word longer than a line overflows it."
+   },
+   {
+    "name": "FERRO_TEXT_TRIM_NONE",
+    "value": 0,
+    "doc": "[`ferro_text_layout_set_trimming`]: what does not fit is cut."
+   },
+   {
+    "name": "FERRO_TEXT_TRIM_CHARACTER",
+    "value": 1,
+    "doc": "[`ferro_text_layout_set_trimming`]: an ellipsis replaces what does not fit, at a character."
+   },
+   {
+    "name": "FERRO_TEXT_TRIM_WORD",
+    "value": 2,
+    "doc": "[`ferro_text_layout_set_trimming`]: an ellipsis replaces what does not fit, at a word."
+   },
+   {
+    "name": "FERRO_TEXT_ALIGN_LEFT",
+    "value": 0,
+    "doc": "[`ferro_text_layout_set_alignment`]: lines start at the left."
+   },
+   {
+    "name": "FERRO_TEXT_ALIGN_CENTER",
+    "value": 1,
+    "doc": "[`ferro_text_layout_set_alignment`]: lines are centred."
+   },
+   {
+    "name": "FERRO_TEXT_ALIGN_RIGHT",
+    "value": 2,
+    "doc": "[`ferro_text_layout_set_alignment`]: lines end at the right."
+   },
+   {
+    "name": "FERRO_TEXT_ALIGN_JUSTIFY",
+    "value": 3,
+    "doc": "[`ferro_text_layout_set_alignment`]: lines fill the maximum width (the last one starts at the left)."
+   },
+   {
+    "name": "FERRO_FONT_NORMAL",
+    "value": 0,
+    "doc": "[`ferro_text_layout_create`]: an upright font."
+   },
+   {
+    "name": "FERRO_FONT_ITALIC",
+    "value": 1,
+    "doc": "[`ferro_text_layout_create`]: an italic font."
+   },
+   {
+    "name": "FERRO_FONT_OBLIQUE",
+    "value": 2,
+    "doc": "[`ferro_text_layout_create`]: an oblique font."
+   },
+   {
+    "name": "FERRO_HIT_INSIDE",
+    "value": 1,
+    "doc": "[`ferro_text_layout_hit_test`]: the point is inside the text."
+   },
+   {
+    "name": "FERRO_HIT_TRAILING",
+    "value": 2,
+    "doc": "[`ferro_text_layout_hit_test`]: the point is on the trailing half of the character."
    },
    {
     "name": "FERRO_OK",
@@ -2928,6 +5335,119 @@
    "class": "ferro_class_set_data"
   },
   "status": "a callback returns 0 (or 1: handled) on success, a negative status on a failure"
+ },
+ "buffers": {
+  "lock": "ferro_buffer_lock",
+  "release": "ferro_buffer_release",
+  "field": "ferro_buffer_field",
+  "layout_version": 1,
+  "size": 48,
+  "fields": [
+   {
+    "field": "layout",
+    "type": "u32",
+    "offset": 0,
+    "doc": "the version of the layout"
+   },
+   {
+    "field": "format",
+    "type": "i32",
+    "offset": 4,
+    "doc": "the pixel format"
+   },
+   {
+    "field": "alpha",
+    "type": "i32",
+    "offset": 8,
+    "doc": "the alpha format"
+   },
+   {
+    "field": "width",
+    "type": "i32",
+    "offset": 12,
+    "doc": "in pixels"
+   },
+   {
+    "field": "height",
+    "type": "i32",
+    "offset": 16,
+    "doc": "in pixels"
+   },
+   {
+    "field": "stride",
+    "type": "i32",
+    "offset": 20,
+    "doc": "the bytes from one row to the next"
+   },
+   {
+    "field": "data",
+    "type": "pointer",
+    "offset": 24,
+    "doc": "the first byte of the first row"
+   },
+   {
+    "field": "length",
+    "type": "i64",
+    "offset": 32,
+    "doc": "stride * height"
+   },
+   {
+    "field": "generation",
+    "type": "u64",
+    "offset": 40,
+    "doc": "raised by every release of a lock that wrote, from 1"
+   }
+  ],
+  "access": [
+   {
+    "value": 1,
+    "name": "read"
+   },
+   {
+    "value": 2,
+    "name": "write"
+   },
+   {
+    "value": 3,
+    "name": "read_write"
+   }
+  ],
+  "pixel_formats": [
+   {
+    "value": 1,
+    "name": "bgra8888",
+    "bytes": 4
+   },
+   {
+    "value": 2,
+    "name": "rgba8888",
+    "bytes": 4
+   },
+   {
+    "value": 3,
+    "name": "rgb565",
+    "bytes": 2
+   },
+   {
+    "value": 4,
+    "name": "gray8",
+    "bytes": 1
+   }
+  ],
+  "alpha_formats": [
+   {
+    "value": 0,
+    "name": "premul"
+   },
+   {
+    "value": 1,
+    "name": "unpremul"
+   },
+   {
+    "value": 2,
+    "name": "opaque"
+   }
+  ]
  },
  "classes": [
   {

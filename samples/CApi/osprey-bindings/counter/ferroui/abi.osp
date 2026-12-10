@@ -12,7 +12,7 @@ namespace ferroui;
 fn apiFingerprint() = -7764925063419453127
 // selectionFingerprint() -> int: the fingerprint of the selection of these bindings, which a
 // library built for the same manifest returns (ferro_selection_fingerprint); 0 for every class.
-fn selectionFingerprint() = 7908459916581893537
+fn selectionFingerprint() = 5773247855258533345
 // abiVersion() -> int: the version of the ABI the bindings were generated for.
 fn abiVersion() = 1
 
@@ -269,6 +269,29 @@ extern fn ferro_quit() -> int32
 // without the desktop platform (the feature `desktop` of `ferroui-capi`) returns
 // [`FERRO_NOT_SUPPORTED`](crate::FERRO_NOT_SUPPORTED).
 extern fn ferro_app_run(options: Ptr, onStart: fn(int) -> int, token: int) -> int32
+// Answers the query of the running automation callback with a number. UI thread only, in the
+// callback.
+extern fn ferro_automation_result(value: float) -> int32
+// Answers the query of the running automation callback with a text (UTF-8, `length` bytes,
+// negative for NUL-terminated). UI thread only, in the callback.
+extern fn ferro_automation_result_text(text: string, length: int) -> int32
+// Answers [`FERRO_AUTOMATION_BOUNDS`] of the running automation callback: the bounds of the
+// element in its own coordinates (a key of a piano drawn in one control). UI thread only, in
+// the callback.
+extern fn ferro_automation_result_rect(x: float, y: float, width: float, height: float) -> int32
+// The text of the running action [`FERRO_AUTOMATION_SET_VALUE`], NUL-terminated and owned by
+// the library until the callback returns; `NULL` (recorded) outside it. UI thread only.
+extern fn ferro_automation_text() -> string
+// Tells the screen readers that the answer to `query` (`FERRO_AUTOMATION_NAME` to
+// `FERRO_AUTOMATION_BOUNDS`) of an instance changed: its peer raises the change with the new
+// answer. Nothing is raised before a screen reader asked for the peer. UI thread only.
+extern fn ferro_automation_changed(object: int, query: int32) -> int32
+// Makes `object` a live region that says `text` (UTF-8, `length` bytes, negative for
+// NUL-terminated): its automation name becomes the text and the screen readers read it, at
+// once with [`FERRO_LIVE_ASSERTIVE`], when they are done with [`FERRO_LIVE_POLITE`]. Any
+// element can announce (a status line, the value of a knob being turned); [`FERRO_LIVE_OFF`]
+// with `NULL` and `0` ends the live region. UI thread only.
+extern fn ferro_automation_announce(object: int, text: string, length: int, politeness: int32) -> int32
 // Sets the framework up on the calling thread for a host that owns its loop: makes it the UI
 // thread ([`ferro_init`](crate::ferro_init)), sets the platform of the operating system up as
 // [`ferro_app_run`](crate::ferro_app_run) does (with the Fluent theme), but runs no loop and
@@ -326,6 +349,30 @@ extern fn ferro_view_set_bounds(view: int, x: float, y: float, width: float, hei
 // library held for it. The handle stays valid until it is released
 // ([`ferro_release`](crate::ferro_release)). UI thread only.
 extern fn ferro_view_close(view: int) -> int32
+// Locks the memory of `object` for `access` ([`FERRO_BUFFER_READ`], [`FERRO_BUFFER_WRITE`] or
+// [`FERRO_BUFFER_READ_WRITE`]) and returns a positive lock token, or a negative status. When
+// `buffer` is not `NULL`, the memory is described there (a language that cannot read a
+// structure passes `NULL` and asks [`ferro_buffer_field`]). The memory stays mapped and valid
+// until [`ferro_buffer_release`]: the language reads and writes it in place, from any thread,
+// as long as it is done before the release. An object has one lock at a time
+// ([`FERRO_INVALID_STATE`] for a second one); the lock holds a counted reference to it. A
+// bitmap that is not writeable is locked for reading only ([`FERRO_NOT_SUPPORTED`] for a
+// write). UI thread only.
+extern fn ferro_buffer_lock(object: int, access: int32, buffer: Ptr) -> int
+// One field of the memory of a lock (`FERRO_BUFFER_FIELD_*`): for a language that cannot read
+// a [`FerroBuffer`]. The address is returned as an integer. A negative status for a lock that
+// was released or a field that does not exist. UI thread only.
+extern fn ferro_buffer_field(lock: int, field: int32) -> int
+// Releases a lock of [`ferro_buffer_lock`]: the memory is unmapped (the pointer is no longer
+// valid), and after a lock that could write the generation is raised and what shows the
+// content is invalidated, so the next frame draws the new pixels. The token is not valid
+// afterwards ([`FERRO_NOT_FOUND`]). UI thread only; another thread posts the release with
+// [`ferro_post`](crate::ferro_post).
+extern fn ferro_buffer_release(lock: int) -> int32
+// The generation of the content of `object`, without a lock: raised by every release of a lock
+// that wrote, starting at `1` (a negative status for an object without memory). A reader that
+// kept the generation of what it read knows whether anything changed. UI thread only.
+extern fn ferro_buffer_generation(object: int) -> int
 // The message of the last call that failed on the calling thread, as UTF-8 with a NUL at the
 // end; an empty string when none has failed. Successful calls leave it as it is (as `errno`).
 // The text stays valid until the next failure on the thread. Any thread.
@@ -369,6 +416,12 @@ extern fn ferro_focus(object: int) -> int32
 // handled. Returns a positive subscription ID for [`ferro_unsubscribe`], or a negative status.
 // UI thread only.
 extern fn ferro_subscribe(object: int, event: int, function: fn(int, int, int) -> int, token: int) -> int
+// [`ferro_subscribe`] on the routes `routes` of a routed event (`FERRO_ROUTE_DIRECT`,
+// `_TUNNEL`, `_BUBBLE`, combined): a tunnel handler on an ancestor sees the event before the
+// element it is raised on (a preview: a container that takes the keys of its children);
+// `handled_too` also calls it for events a handler before it marked handled. An event that is
+// not routed has no routes: it is subscribed as [`ferro_subscribe`] does. UI thread only.
+extern fn ferro_subscribe_routes(object: int, event: int, routes: int32, handledToo: int8, function: fn(int, int, int) -> int, token: int) -> int
 // [`ferro_subscribe`] to the one dispatcher of the thread
 // ([`ferro_frame_dispatcher`](crate::ferro_frame_dispatcher)): every raise of the event calls
 // it with `tag`, the sender and the argument, as an event bound in a frame does (the event
@@ -421,6 +474,15 @@ extern fn ferro_class_on_apply_template(classId: int, callback: fn(Ptr, int, int
 extern fn ferro_class_on_pointer(classId: int, callback: fn(Ptr, int, int32, float, float, int) -> int32) -> int32
 // Sets the callback of key presses and releases on an instance. UI thread only.
 extern fn ferro_class_on_key(classId: int, callback: fn(Ptr, int, int32, int, int) -> int32) -> int32
+// Makes the instances of a class take text input from an input method (`enabled`): the input
+// method composes text for them (a candidate window for Chinese, Japanese, Korean, dead keys,
+// dictation), its composition goes to the input callback as [`FERRO_INPUT_COMPOSITION`], and
+// the committed text as [`FERRO_INPUT_TEXT`]. An instance takes it while it has the keyboard
+// focus (set `Focusable`). UI thread only.
+extern fn ferro_class_set_text_input(classId: int, enabled: int8) -> int32
+// Places the caret of an instance of a class that takes text input (in its coordinates): the
+// input method shows its candidate window there. UI thread only.
+extern fn ferro_text_input_set_caret(object: int, x: float, y: float, width: float, height: float) -> int32
 // Sets the data of the class, given to its create callback. UI thread only.
 extern fn ferro_class_set_data(classId: int, data: Ptr) -> int32
 // The data of an instance of a foreign class (`NULL` for none or on a failure, recorded). UI
@@ -572,6 +634,70 @@ extern fn ferro_frame_find(root: int, key: int) -> int
 // Takes the elements of the frames of `root` out of it, frees them, and lets the reference to
 // `root` go. UI thread only.
 extern fn ferro_frame_clear(root: int) -> int32
+// A brush object (an `ImageBrush` with a bitmap, a gradient brush made with `ferro_create`) as
+// a brush of the drawing calls: its ID, the same for the same object, which the brush keeps
+// alive. A stroke takes the brush as it is now. UI thread only.
+extern fn ferro_draw_brush_object(brush: int) -> int
+// Begins a path with the fill rule `fill_rule` (`FERRO_FILL_*`): a positive path token for the
+// `ferro_path_*` calls, until [`ferro_path_finish`] makes it a geometry. UI thread only.
+extern fn ferro_path_begin(fillRule: int32) -> int
+// Begins a figure of a path at `x`, `y`; `filled` makes its inside part of the fill. UI thread
+// only.
+extern fn ferro_path_figure(path: int, x: float, y: float, filled: int8) -> int32
+// A line of the figure to `x`, `y`. UI thread only.
+extern fn ferro_path_line_to(path: int, x: float, y: float) -> int32
+// A quadratic Bezier curve of the figure through the control point to `x`, `y`. UI thread
+// only.
+extern fn ferro_path_quadratic_to(path: int, controlX: float, controlY: float, x: float, y: float) -> int32
+// A cubic Bezier curve of the figure through the two control points to `x`, `y`. UI thread
+// only.
+extern fn ferro_path_cubic_to(path: int, control1X: float, control1Y: float, control2X: float, control2Y: float, x: float, y: float) -> int32
+// An elliptic arc of the figure to `x`, `y` on an ellipse with the radii `radius_x`,
+// `radius_y` turned by `rotation` degrees: the larger of the two arcs with `large_arc`, drawn
+// clockwise with `clockwise`. UI thread only.
+extern fn ferro_path_arc_to(path: int, x: float, y: float, radiusX: float, radiusY: float, rotation: float, largeArc: int8, clockwise: int8) -> int32
+// Ends the figure of a path; `closed` joins its end to its start. UI thread only.
+extern fn ferro_path_end_figure(path: int, closed: int8) -> int32
+// Makes the path of `path` a geometry and forgets the token: the handle of the geometry (a
+// `StreamGeometry`) with one reference counted, or `0` (the failure recorded). UI thread only.
+extern fn ferro_path_finish(path: int) -> int
+// A rectangle with the corner radii `radius_x`, `radius_y`: a geometry handle with one
+// reference counted, or `0`. UI thread only.
+extern fn ferro_geometry_rectangle(x: float, y: float, width: float, height: float, radiusX: float, radiusY: float) -> int
+// The ellipse in a rectangle: a geometry handle with one reference counted, or `0`. UI thread
+// only.
+extern fn ferro_geometry_ellipse(x: float, y: float, width: float, height: float) -> int
+// The geometry of path markup (`M 0,0 L 10,10 Z`, UTF-8, `length` bytes, negative for
+// NUL-terminated): a handle with one reference counted, or `0` with [`FERRO_INVALID_VALUE`].
+// UI thread only.
+extern fn ferro_geometry_parse(data: string, length: int) -> int
+// Combines two geometries with `mode` (`FERRO_COMBINE_*`): a new geometry handle with one
+// reference counted, or `0`. UI thread only.
+extern fn ferro_geometry_combine(first: int, second: int, mode: int32) -> int
+// `1` when the point `x`, `y` is inside the fill of a geometry, `0` when it is not, or a
+// negative status. UI thread only.
+extern fn ferro_geometry_contains(geometry: int, x: float, y: float) -> int32
+// `1` when the point `x`, `y` is on the stroke of a geometry with the pen `pen`, `0` when it
+// is not, or a negative status. UI thread only.
+extern fn ferro_geometry_stroke_contains(geometry: int, pen: int, x: float, y: float) -> int32
+// Fills (`brush`) and strokes (`pen`) a geometry (IDs of the drawing calls, `0` for none). UI
+// thread only, in a render callback.
+extern fn ferro_draw_geometry(context: int, geometry: int, brush: int, pen: int) -> int32
+// Clips what is drawn next to a geometry, until `ferro_draw_pop`. UI thread only, in a render
+// callback.
+extern fn ferro_draw_push_geometry_clip(context: int, geometry: int) -> int32
+// Draws the box shadow of a rounded rectangle, and the rectangle over it with `brush` (`0`:
+// the shadow alone): the shadow of the colour `argb`, moved by `offset_x`, `offset_y`, blurred
+// by `blur` and grown by `spread`; `inset` draws it inside the rectangle. UI thread only, in a
+// render callback.
+extern fn ferro_draw_shadow(context: int, x: float, y: float, width: float, height: float, radius: float, brush: int, argb: int, offsetX: float, offsetY: float, blur: float, spread: float, inset: int8) -> int32
+// Blurs what is drawn next in the rectangle by `radius`, until `ferro_draw_pop`: an effect of
+// the renderer on the GPU. UI thread only, in a render callback.
+extern fn ferro_draw_push_blur(context: int, radius: float, x: float, y: float, width: float, height: float) -> int32
+// Gives what is drawn next in the rectangle a drop shadow of the colour `argb`, moved by
+// `offset_x`, `offset_y` and blurred by `blur`, until `ferro_draw_pop`. UI thread only, in a
+// render callback.
+extern fn ferro_draw_push_drop_shadow(context: int, offsetX: float, offsetY: float, blur: float, argb: int, x: float, y: float, width: float, height: float) -> int32
 // Creates an object of the type `type_id` ([`ferro_type_id`](crate::ferro_type_id)) with its
 // default constructor and returns its handle, with one reference counted. `0` on a failure
 // ([`ferro_last_error_code`](crate::ferro_last_error_code): [`FERRO_NOT_FOUND`] for an unknown
@@ -615,6 +741,59 @@ extern fn ferro_property_id(name: string, length: int) -> int
 // [`ferro_property_id`], the ID is the name, checked when it is first used with a class. Any
 // thread.
 extern fn ferro_event_id(name: string, length: int) -> int
+// A writeable bitmap of `width` by `height` pixels (1 to 16384 each) in the pixel format
+// `format` (`FERRO_PIXEL_*`) and the alpha format `alpha` (`FERRO_ALPHA_*`), transparent: its
+// handle with one reference counted, or `0` (the failure recorded: [`FERRO_NOT_SUPPORTED`]
+// without a renderer). Lock it with [`ferro_buffer_lock`](crate::ferro_buffer_lock) to write
+// its pixels in place; [`ferro_bitmap_native_format`] is the format the renderer keeps without
+// a conversion. UI thread only.
+extern fn ferro_bitmap_create(width: int32, height: int32, format: int32, alpha: int32) -> int
+// The width of a bitmap in pixels, or a negative status. UI thread only.
+extern fn ferro_bitmap_pixel_width(bitmap: int) -> int
+// The height of a bitmap in pixels, or a negative status. UI thread only.
+extern fn ferro_bitmap_pixel_height(bitmap: int) -> int
+// The pixel format (`FERRO_PIXEL_*`) the renderer of the platform keeps without a conversion:
+// a writeable bitmap of it is written in place and drawn with no copy on the way; another
+// format is converted when the lock is released. A negative status without a renderer. UI
+// thread only.
+extern fn ferro_bitmap_native_format() -> int
+// Draws the part `source_x`, `source_y`, `source_width`, `source_height` of `image` (a bitmap,
+// or an object of an image class) into the rectangle `x`, `y`, `width`, `height`, with the
+// interpolation `interpolation` (`FERRO_INTERPOLATION_*`). A source width or height that is
+// not positive draws the whole image. The bitmap is drawn by the renderer on the GPU, recorded
+// into the retained scene; the instance that draws it is invalidated when its pixels change.
+// UI thread only, in a render callback.
+extern fn ferro_draw_image(context: int, image: int, sourceX: float, sourceY: float, sourceWidth: float, sourceHeight: float, x: float, y: float, width: float, height: float, interpolation: int32) -> int32
+// One field of the event being handled (`FERRO_EVENT_*`), as a number: integers (key codes,
+// IDs, bits) are exact. From inside the handler of a routed event or an input callback of a
+// class; NaN on a failure (recorded: [`FERRO_INVALID_STATE`] outside a handler,
+// [`FERRO_NOT_SUPPORTED`] for a field the event does not have). UI thread only.
+extern fn ferro_event_value(field: int32) -> float
+// The text of the event being handled: the text of text input (`TextInput`, a committed
+// composition), the composition of an input method (`FERRO_INPUT_COMPOSITION` of a class), or
+// the character of a key event (its symbol); NUL-terminated, owned by the library until the
+// next call of `ferro_event_text` on the thread. `NULL` on a failure (recorded). UI thread
+// only.
+extern fn ferro_event_text() -> string
+// Marks the event being handled as handled (`true`), so the handlers further along its route
+// that do not ask for handled events do not see it, or as not handled. UI thread only, in a
+// handler.
+extern fn ferro_event_set_handled(handled: int8) -> int32
+// The object the event being handled was raised on first (its original source, which a handler
+// on an ancestor tells apart from the sender), with one reference counted (release it), or `0`
+// (recorded). UI thread only, in a handler.
+extern fn ferro_event_source() -> int
+// Captures the pointer of the pointer event being handled to `object` (an input element): its
+// moves and its release go to the object until the capture ends, also outside the object (a
+// drag of a fader). `0` releases the capture. A `PointerCaptureLost` event (or
+// `FERRO_INPUT_CAPTURE_LOST` of a class) tells when it ends. UI thread only, in a handler.
+extern fn ferro_event_capture(object: int) -> int32
+// Moves the keyboard focus from the focus of the window of `from` (an element of that window)
+// in `direction` (`FERRO_NAVIGATE_*`): the tab order (next, previous, first, last), or XY
+// navigation to the nearest element in a direction, as the arrow keys of a keyboard, the
+// directional pad of a gamepad or a remote move it. [`FERRO_INVALID_STATE`] when nothing takes
+// the focus that way. UI thread only.
+extern fn ferro_focus_move(from: int, direction: int32) -> int32
 // Loads `text` as XAML and returns the handle of the object of its root element, with one
 // reference counted. `length` is the length of the text in bytes; a negative length means a
 // NUL-terminated text. `0` on a failure: [`FERRO_INVALID_VALUE`] for markup that does not load
@@ -684,6 +863,39 @@ extern fn ferro_signals_apply() -> int
 // Clears `changed` bits of the slot for a language that cannot write memory, and returns
 // whether it was set. Any thread.
 extern fn ferro_signal_take_changed(slot: int) -> int8
+// A text layout of `text` (UTF-8, `length` bytes, negative for NUL-terminated) in the font
+// family `family` (`NULL` or empty for the default family) at `size`, with the weight `weight`
+// (100 to 900, `400` normal, `700` bold) and the style `style` (`FERRO_FONT_*`): its handle
+// with one reference counted, or `0` (the failure recorded: [`FERRO_NOT_SUPPORTED`] without
+// the fonts of a platform). It does not wrap and has no maximum size until it is given one. UI
+// thread only.
+extern fn ferro_text_layout_create(text: string, length: int, family: string, familyLength: int, size: float, weight: int32, style: int32) -> int
+// Sets the maximum width and height of a layout (`0` or infinity: none): wrapping breaks lines
+// at the width, and lines below the height are left out. UI thread only.
+extern fn ferro_text_layout_set_max_size(layout: int, width: float, height: float) -> int32
+// Sets how a layout wraps (`FERRO_TEXT_WRAP_NONE`, `FERRO_TEXT_WRAP`,
+// `FERRO_TEXT_WRAP_OVERFLOW`). UI thread only.
+extern fn ferro_text_layout_set_wrapping(layout: int, wrapping: int32) -> int32
+// Sets how a layout trims what does not fit (`FERRO_TEXT_TRIM_*`). UI thread only.
+extern fn ferro_text_layout_set_trimming(layout: int, trimming: int32) -> int32
+// Sets how the lines of a layout are aligned (`FERRO_TEXT_ALIGN_*`). UI thread only.
+extern fn ferro_text_layout_set_alignment(layout: int, alignment: int32) -> int32
+// Sets the height of every line of a layout (`0`: the height of the font), and the most lines
+// it has (`0`: no limit). UI thread only.
+extern fn ferro_text_layout_set_lines(layout: int, lineHeight: float, maxLines: int32) -> int32
+// Sets the brush a layout is drawn with (a brush ID of the drawing calls: `ferro_draw_brush`,
+// a gradient). UI thread only.
+extern fn ferro_text_layout_set_brush(layout: int, brush: int) -> int32
+// The width of a layout (without trailing white space), for a language that cannot pass a
+// pointer; NaN on a failure (recorded). UI thread only.
+extern fn ferro_text_layout_width(layout: int) -> float
+// The height of a layout, for a language that cannot pass a pointer; NaN on a failure
+// (recorded). UI thread only.
+extern fn ferro_text_layout_height(layout: int) -> float
+// Draws a layout with its top left at `x`, `y`, with its brush
+// ([`ferro_text_layout_set_brush`]; black without one). Text is drawn by the renderer of the
+// platform as a `TextBlock` draws it, on the GPU. UI thread only, in a render callback.
+extern fn ferro_draw_text_layout(context: int, layout: int, x: float, y: float) -> int32
 // Makes the calling thread the UI thread: UI objects can be created and used on it from now
 // on, and on no other thread. Registers the tables of types, so that every type, property and
 // event of the framework can be found by name. Calling it again on the UI thread does nothing;
@@ -772,7 +984,7 @@ fn registerTypes() = {
 extern fn osprey_ffi_null() -> Ptr
 
 // Not declared, because Osprey cannot pass what they take (a pointer to a result, a buffer,
-// UTF-16, bytes) or return (a string that can be NULL): ferro_app_set_wake, ferro_view_native_handle, ferro_subscribe_data, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_signal_table, ferro_post_data, ferro_timer_start, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
+// UTF-16, bytes) or return (a string that can be NULL): ferro_class_set_automation, ferro_app_set_wake, ferro_view_native_handle, ferro_buffer_read, ferro_buffer_write, ferro_subscribe_data, ferro_class_on_input, ferro_object_set_data, ferro_frame_str16, ferro_frame_commit_bytes, ferro_draw_linear_gradient, ferro_draw_radial_gradient, ferro_draw_conic_gradient, ferro_draw_stroke, ferro_geometry_bounds, ferro_geometry_stroke_bounds, ferro_bitmap_from_pixels, ferro_bitmap_decode, ferro_signal_table, ferro_text_layout_metrics, ferro_text_layout_line, ferro_text_layout_hit_test, ferro_text_layout_caret_rect, ferro_text_layout_range_rects, ferro_text_measure, ferro_post_data, ferro_timer_start, ferro_get_f64, ferro_get_i64, ferro_get_bool, ferro_get_str, ferro_get_cstr, ferro_get_handle, ferro_set_str16.
 
 // ---- enumerations ----------------------------------------------------------------------------
 

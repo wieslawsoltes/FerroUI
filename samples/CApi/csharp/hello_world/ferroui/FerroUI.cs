@@ -282,7 +282,7 @@ namespace FerroUI.Bindings
         internal const int AbiVersion = 1;
         internal const int BufferTooSmall = -14;
         internal const long ApiFingerprint = -7764925063419453127L;
-        internal const long SelectionFingerprint = -6036816801848122887L;
+        internal const long SelectionFingerprint = 5842428031344781241L;
 
         [global::System.Runtime.InteropServices.LibraryImport(Library)] private static partial long ferro_type_button();
         [global::System.Runtime.InteropServices.LibraryImport(Library)] private static partial long ferro_type_stack_panel();
@@ -294,6 +294,228 @@ namespace FerroUI.Bindings
             ferro_type_stack_panel();
             ferro_type_text_block();
             ferro_type_window();
+        }
+    }
+
+    internal static unsafe partial class Native
+    {
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial double ferro_event_value(int field);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial byte* ferro_event_text();
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_event_set_handled(byte handled);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_event_source();
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_event_capture(ulong target);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_focus_move(ulong element, int direction);
+    }
+
+    /// <summary>The event being handled (docs/c-abi.md, section 22): call these from inside a handler.</summary>
+    public static unsafe class Event
+    {
+        public const int Modifiers = 1;
+        public const int Key = 2;
+        public const int PhysicalKey = 3;
+        public const int KeyDevice = 4;
+        public const int Repeat = 5;
+        public const int PointerId = 6;
+        public const int PointerType = 7;
+        public const int Primary = 8;
+        public const int Pressure = 9;
+        public const int Twist = 10;
+        public const int TiltX = 11;
+        public const int TiltY = 12;
+        public const int ContactWidth = 13;
+        public const int ContactHeight = 14;
+        public const int Buttons = 15;
+        public const int ClickCount = 16;
+        public const int Timestamp = 17;
+        public const int WheelX = 18;
+        public const int WheelY = 19;
+        public const int WheelPixelsX = 20;
+        public const int WheelPixelsY = 21;
+        public const int Scale = 22;
+        public const int Angle = 23;
+        public const int AngleDelta = 24;
+        public const int DeltaX = 25;
+        public const int DeltaY = 26;
+        public const int Handled = 27;
+        public const int Route = 28;
+        public const int NavigationMethod = 29;
+        public const int Caret = 30;
+        public const int FromInputMethod = 31;
+
+        /// <summary>One field of the event; NaN when it has none.</summary>
+        public static double Value(int field) => Native.ferro_event_value(field);
+
+        /// <summary>The text of the event (text input, a composition, a key), or null.</summary>
+        public static string Text()
+        {
+            var text = Native.ferro_event_text();
+            return text == null ? null : global::System.Runtime.InteropServices.Marshal.PtrToStringUTF8((global::System.IntPtr)text);
+        }
+
+        public static void SetHandled(bool handled = true) => Native.Check(Native.ferro_event_set_handled(handled ? (byte)1 : (byte)0));
+
+        /// <summary>The element the event was raised on first (release it).</summary>
+        public static FerroObject Source() => new FerroObject(Native.ferro_event_source());
+
+        /// <summary>Captures the pointer of the event to the target (null releases it).</summary>
+        public static void Capture(IFerroObject target) => Native.Check(Native.ferro_event_capture(target?.Handle ?? 0));
+
+        /// <summary>Moves the focus of the window of the element: 0 next, 1 previous, 2 first, 3 last,
+        /// 4 left, 5 right, 6 up, 7 down (XY navigation).</summary>
+        public static void FocusMove(IFerroObject element, int direction) => Native.Check(Native.ferro_focus_move(element.Handle, direction));
+    }
+
+    internal static unsafe partial class Native
+    {
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_last_error_code();
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_bitmap_create(int width, int height, int format, int alpha);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_bitmap_from_pixels(int width, int height, int format, int alpha, byte* pixels, int stride);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial ulong ferro_bitmap_decode(byte* data, long length, int flags);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_bitmap_pixel_width(ulong bitmap);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_bitmap_pixel_height(ulong bitmap);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_bitmap_native_format();
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_buffer_lock(ulong handle, int access, FerroBuffer* buffer);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_buffer_release(long lockId);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial long ferro_buffer_generation(ulong handle);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_buffer_read(ulong handle, int x, int y, int width, int height, byte* pixels, int stride);
+        [global::System.Runtime.InteropServices.LibraryImport(Library)] internal static partial int ferro_buffer_write(ulong handle, int x, int y, int width, int height, byte* pixels, int stride);
+
+        internal static ulong Issued(ulong handle)
+        {
+            if (handle == 0)
+            {
+                throw new FerroException(ferro_last_error_code(), LastError());
+            }
+            return handle;
+        }
+
+        internal static long Value(long result)
+        {
+            if (result < 0)
+            {
+                throw new FerroException((int)result, LastError());
+            }
+            return result;
+        }
+    }
+
+    /// <summary>The memory of a lock (docs/c-abi.md, section 20), as the C ABI describes it.</summary>
+    [global::System.Runtime.InteropServices.StructLayout(global::System.Runtime.InteropServices.LayoutKind.Sequential)]
+    public struct FerroBuffer
+    {
+        public uint Layout;
+        public int Format;
+        public int Alpha;
+        public int Width;
+        public int Height;
+        public int Stride;
+        public global::System.IntPtr Data;
+        public long Length;
+        public ulong Generation;
+    }
+
+    /// <summary>A bitmap (docs/c-abi.md, section 20): the `Source` of an `Image` or an `ImageBrush`. A
+    /// writeable one is written in place through <see cref="Lock"/>.</summary>
+    public readonly unsafe struct Bitmap : IFerroObject
+    {
+        public const int Bgra8888 = 1;
+        public const int Rgba8888 = 2;
+        public const int Rgb565 = 3;
+        public const int Gray8 = 4;
+        public const int Premul = 0;
+        public const int Unpremul = 1;
+        public const int Opaque = 2;
+
+        public Bitmap(ulong handle) { Handle = handle; }
+
+        public ulong Handle { get; }
+
+        /// <summary>A writeable bitmap, transparent.</summary>
+        public static Bitmap Create(int width, int height, int format = Bgra8888, int alpha = Premul) =>
+            new Bitmap(Native.Issued(Native.ferro_bitmap_create(width, height, format, alpha)));
+
+        /// <summary>A bitmap with a copy of the pixels, rows `stride` bytes apart.</summary>
+        public static Bitmap FromPixels(int width, int height, global::System.ReadOnlySpan<byte> pixels, int stride,
+            int format = Bgra8888, int alpha = Premul)
+        {
+            fixed (byte* data = pixels)
+            {
+                return new Bitmap(Native.Issued(Native.ferro_bitmap_from_pixels(width, height, format, alpha, data, stride)));
+            }
+        }
+
+        /// <summary>A bitmap decoded from the bytes of a PNG, a JPEG or a WebP.</summary>
+        public static Bitmap Decode(global::System.ReadOnlySpan<byte> bytes, bool writeable = false)
+        {
+            fixed (byte* data = bytes)
+            {
+                return new Bitmap(Native.Issued(Native.ferro_bitmap_decode(data, bytes.Length, writeable ? 1 : 0)));
+            }
+        }
+
+        /// <summary>The pixel format the renderer keeps without a conversion.</summary>
+        public static int NativeFormat() => (int)Native.Value(Native.ferro_bitmap_native_format());
+
+        public int PixelWidth => (int)Native.Value(Native.ferro_bitmap_pixel_width(Handle));
+        public int PixelHeight => (int)Native.Value(Native.ferro_bitmap_pixel_height(Handle));
+
+        /// <summary>Raised by every release of a lock that wrote.</summary>
+        public ulong Generation => (ulong)Native.Value(Native.ferro_buffer_generation(Handle));
+
+        public BufferLock Lock(int access = BufferLock.Write) => new BufferLock(this, access);
+
+        /// <summary>Copies the pixels into a rectangle (one copy, a lock and a release).</summary>
+        public void WritePixels(int x, int y, int width, int height, global::System.ReadOnlySpan<byte> pixels, int stride)
+        {
+            fixed (byte* data = pixels)
+            {
+                Native.Check(Native.ferro_buffer_write(Handle, x, y, width, height, data, stride));
+            }
+        }
+
+        /// <summary>Copies the pixels of a rectangle into `pixels`, rows `stride` bytes apart.</summary>
+        public void ReadPixels(int x, int y, int width, int height, global::System.Span<byte> pixels, int stride)
+        {
+            fixed (byte* data = pixels)
+            {
+                Native.Check(Native.ferro_buffer_read(Handle, x, y, width, height, data, stride));
+            }
+        }
+    }
+
+    /// <summary>The memory of an object locked (docs/c-abi.md, section 20): <see cref="Memory"/> is its
+    /// bytes, the memory itself, rows <see cref="FerroBuffer.Stride"/> bytes apart, valid until it is
+    /// disposed, which raises the generation of the content after a write and shows the new pixels.</summary>
+    public sealed unsafe class BufferLock : global::System.IDisposable
+    {
+        public const int Read = 1;
+        public const int Write = 2;
+        public const int ReadWrite = 3;
+
+        private long id;
+
+        public BufferLock(IFerroObject target, int access = Write)
+        {
+            FerroBuffer buffer;
+            id = Native.Value(Native.ferro_buffer_lock(target.Handle, access, &buffer));
+            Buffer = buffer;
+        }
+
+        public FerroBuffer Buffer { get; }
+
+        public global::System.Span<byte> Memory =>
+            id == 0 ? default : new global::System.Span<byte>((void*)Buffer.Data, checked((int)Buffer.Length));
+
+        public global::System.Span<byte> Row(int y) => Memory.Slice(y * Buffer.Stride, Buffer.Stride);
+
+        public void Dispose()
+        {
+            var released = id;
+            id = 0;
+            if (released != 0)
+            {
+                Native.Check(Native.ferro_buffer_release(released));
+            }
         }
     }
 
