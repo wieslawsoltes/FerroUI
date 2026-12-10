@@ -437,7 +437,8 @@ pub unsafe extern "C" fn ferro_text_layout_hit_test(layout: FerroHandle, x: f64,
             if result.is_inside() {
                 found |= FERRO_HIT_INSIDE;
             }
-            if result.is_trailing() {
+            // The caret after the character: the hit is on its trailing half.
+            if hit.trailing_length() > 0 {
                 found |= FERRO_HIT_TRAILING;
             }
             // SAFETY: checked for NULL; the caller passes a pointer to an `int32_t`.
