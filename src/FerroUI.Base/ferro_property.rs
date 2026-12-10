@@ -5,7 +5,7 @@ use crate::reactive::{Disposable, IDisposable, IObservable, Subscription};
 use crate::utilities::HandlerList;
 use crate::type_system::{ChangeHandlerLayer, InheritedReaction};
 use crate::{
-    AttachedProperty, DirectProperty, DirectPropertyMetadata, FerroObject, FerroPropertyChangedEventArgs,
+    AttachedProperty, DirectProperty, DirectPropertyMetadata, EnumMembers, FerroObject, FerroPropertyChangedEventArgs,
     FerroPropertyMetadata, FerroPropertyRegistry, ObjectType, StaticType, StyledProperty, StyledPropertyMetadata,
     StyledValue, TypeIdentity, TypeInfo,
 };
@@ -176,6 +176,50 @@ impl fmt::Debug for dyn AnyValue {
 /// [`UnsetValueType`] and [`DoNothingType`]).
 pub type BoxedValue = Rc<dyn AnyValue>;
 
+/// A member of an enumeration as an untyped value: the member at `index` of the table of the
+/// enumeration ([`EnumMembers`]), the static values of its type. Boxing a member from its numeric
+/// value ([`box_enum_member`]) is then the same code for every enumeration, with no instance of
+/// [`AnyValue`] for each type.
+///
+/// For every untyped operation the box is the member itself: [`as_any`](dyn AnyValue::as_any)
+/// is the static value, a value of the enumeration type, so that `downcast_ref`, `is` and
+/// `value_type_id` see the type of the enumeration, and a value of the type compares equal to it.
+/// Two values of an enumeration are equal when their numeric values are, as the property store
+/// compares them ([`EnumValue`](crate::EnumValue)).
+///
+/// It implements no `PartialEq` of its own: it is a value of the enumeration, not a type of its
+/// own, and [`AnyValue`] is implemented here instead of by the implementation for every
+/// `PartialEq` type.
+struct EnumMemberValue {
+    members: &'static EnumMembers,
+    index: u32,
+}
+
+impl AnyValue for EnumMemberValue {
+    #[inline]
+    fn any_value_as_any(&self) -> &dyn Any {
+        // SAFETY: `box_enum_member` checks the index.
+        unsafe { self.members.get_unchecked(self.index as usize) }
+    }
+
+    fn any_value_eq(&self, other: &dyn AnyValue) -> bool {
+        self.members.number_of(other.any_value_as_any()) == self.members.number(self.index as usize)
+    }
+
+    fn any_value_type_name(&self) -> &'static str {
+        self.members.type_name()
+    }
+}
+
+/// The member at `index` of the table of an enumeration as an untyped value, a box of the member
+/// itself (see `EnumMemberValue`): the same code for every enumeration. `None` for an index that
+/// is no member.
+#[inline(never)]
+pub(crate) fn box_enum_member(members: &'static EnumMembers, index: usize) -> Option<BoxedValue> {
+    let index = u32::try_from(index).ok().filter(|&index| (index as usize) < members.len())?;
+    Some(Rc::new(EnumMemberValue { members, index }))
+}
+
 /// The type of the marker value that represents an unset property value.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct UnsetValueType;
@@ -267,10 +311,31 @@ impl PayloadSlot for BoxedPayloadSlot {
     }
 }
 
+/// `value`, a value of the value type of `property` (`any` is its [`as_any`](dyn AnyValue::as_any)),
+/// in a box that holds the value itself: the box as it is, or, for a value the box holds elsewhere
+/// (the static member of an enumeration made from its numeric value, `EnumMemberValue`), a copy in
+/// a box of the value type. What hands a box on to [`take_boxed_value`] calls it, compiled once: a
+/// box that holds its value itself is the box of the value's type.
+#[inline]
+pub(crate) fn own_box(property: &FerroProperty, value: &BoxedValue, any: &dyn Any) -> BoxedValue {
+    if std::ptr::addr_eq(any, Rc::as_ptr(value)) {
+        value.clone()
+    } else {
+        copy_held_value(property, value)
+    }
+}
+
+#[cold]
+#[inline(never)]
+fn copy_held_value(property: &FerroProperty, value: &BoxedValue) -> BoxedValue {
+    property.routes().route_box_value(value.as_any()).unwrap_or_else(|| value.clone())
+}
+
 /// The value of `value` if it holds exactly a `T`: moved out of the box when
 /// no one else holds it, else a clone. The typed end of the type-erased
 /// binding observers, which hand a box they made themselves (the copy of a
-/// converted or notified value) without a second copy.
+/// converted or notified value) without a second copy, or a box of the value
+/// type ([`own_box`]).
 pub(crate) fn take_boxed_value<T: PropertyValue>(value: BoxedValue) -> Option<T> {
     let value: Rc<dyn Any> = value;
     let value = value.downcast::<T>().ok()?;
@@ -841,8 +906,8 @@ pub struct FerroProperty {
     styled_codec: OnceCell<&'static dyn crate::styled_property::StyledCodec>,
     /// The members of the value type when it is an enumeration the store keeps as an
     /// [`EnumValue`](crate::EnumValue) ([`StyledValue::MEMBERS`]): what a change notification
-    /// hands out for a stored member. Empty otherwise.
-    members: &'static [(i64, &'static dyn Any)],
+    /// hands out for a stored member. `None` otherwise.
+    members: Option<&'static EnumMembers>,
     /// Whether the property validates its values (a styled property with a validation callback):
     /// [`is_valid_value`](Self::is_valid_value) asks its routes only then.
     validates: bool,
@@ -895,13 +960,13 @@ impl FerroProperty {
             changed: Rc::new(PropertyChangedObservable::new(init.inherits)),
             routes: OnceCell::new(),
             styled_codec: OnceCell::new(),
-            members: &[],
+            members: None,
             validates: false,
         }
     }
 
     /// The property with the members of its value type ([`StyledValue::MEMBERS`]).
-    pub(crate) fn with_members(mut self, members: &'static [(i64, &'static dyn Any)]) -> Self {
+    pub(crate) fn with_members(mut self, members: Option<&'static EnumMembers>) -> Self {
         self.members = members;
         self
     }
@@ -915,7 +980,7 @@ impl FerroProperty {
     /// The members of the value type, when it is an enumeration kept as an
     /// [`EnumValue`](crate::EnumValue).
     #[inline]
-    pub(crate) fn members(&self) -> &'static [(i64, &'static dyn Any)] {
+    pub(crate) fn members(&self) -> Option<&'static EnumMembers> {
         self.members
     }
 
