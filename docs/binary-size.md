@@ -2060,7 +2060,25 @@ as an `EnumValue`, a direct property as its type, and their routes box a value o
 a box of the value type: their untyped resolution copies a member held elsewhere into one, after
 one pointer comparison.
 
-MEASUREMENTS
+Measured on the M1 (`dist`, macOS ARM64, link maps of `samples/HelloWorld` and of the
+`hello_window` example of `ferroui-desktop`), against the `main` the change is made on:
+
+| Executable | `__TEXT,__text` | All sections |
+|---|---:|---:|
+| hello world | -25,828 B | -28,108 B |
+| hello_window | -24,676 B | -27,524 B |
+
+By function, in hello world: the operations of the nullable forms (`nullable_operation`,
+-12,760 B) and the two closures of each enumeration's metadata (`FnOnce::call_once`, -11,072 B)
+are gone; the instances of `AnyValue` of the enumerations and their nullable forms that only those
+made shrink by 5.4 kB (`any_value_eq` -4,096 B); the stubs of the nullable forms (+1,752 B, one
+of about 40 bytes for each enumeration) and the type names of the tables (+1,408 B, 16 bytes for
+each table) are what is added per type, and the shared code of the tables is about 1.4 kB. The
+data shrinks too: each `MarkupType` is 8 bytes smaller and an associated list of members is no
+longer copied into each crate that reads it (`__DATA_CONST,__const` -4,480 B), against the
+tables and their arrays (`__TEXT,__const` +2,688 B). A property is 8 bytes smaller (its members
+are one pointer).
+
 
 ## 5. What an executable is made of
 
