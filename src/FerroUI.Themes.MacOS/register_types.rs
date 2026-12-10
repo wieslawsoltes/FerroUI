@@ -64,12 +64,12 @@ pub fn register_types() {
 /// What the untyped value conversions must know about the types of this crate: the nullable
 /// forms of the enumerations and of the converter, and the converter as its contract.
 fn register_value_types() {
-    ValueTypes::register_nullable::<ControlSize>();
+    ValueTypes::register_nullable_enum::<ControlSize>();
     // `DensityStyle` is declared in ferroui-controls; the theme, whose property it is, registers
-    // its nullable form, so that its code generic over the type is compiled here with the property
-    // (docs/binary-size.md, section 10, rule 6).
-    ValueTypes::register_nullable::<DensityStyle>();
-    ValueTypes::register_nullable::<CornerRadiusToThicknessConverterKind>();
+    // its nullable form with the tables of the enumeration (docs/binary-size.md, section 10, rule 6;
+    // section 4.36).
+    ValueTypes::register_nullable_enum::<DensityStyle>();
+    ValueTypes::register_nullable_enum::<CornerRadiusToThicknessConverterKind>();
     ValueTypes::register_nullable::<Rc<CornerRadiusToThicknessConverter>>();
     ValueTypes::register_cast::<Rc<CornerRadiusToThicknessConverter>, Rc<dyn IValueConverter>>(|c| c.clone());
 }
